@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "note-ear",
-    "version": 2,
+    "version": 3,
     "sdkVersion": "0",
     "title": "Note Ear Trainer",
     "description": "Hear a note on piano, guitar, violin, sax or one of 30 instruments and name it, or find it on the keyboard. Start with a reference note or the key's chord to hear it against, or none at all for perfect pitch.",
@@ -757,6 +757,7 @@
   // ---------- Challenge ----------
   function startChallenge() {
     challenge = { endsAt: performance.now() + 60_000, score: 0 };
+    lockChallengeOptions(true);
     $("challenge").textContent = "Stop";
     $("challenge").setAttribute("aria-pressed", "true");
     $("clock-box").hidden = false;
@@ -778,6 +779,7 @@
     window.clearTimeout(autoNext);
     const score = challenge.score;
     challenge = null;
+    lockChallengeOptions(false);
     $("challenge").textContent = "60-second challenge";
     $("challenge").setAttribute("aria-pressed", "false");
     $("clock-box").hidden = true;
@@ -816,6 +818,20 @@
     $("best").textContent = bests[bestKey()] ?? 0;
     showAllowed();
   }
+  /**
+   * During a challenge, what the best is filed under (answer by, reference) is locked, and any other
+   * change asks a new question at once, keeping the clock and the score.
+   */
+  function lockChallengeOptions(on) {
+    for (const button of document.querySelectorAll("[data-answer]"))
+      button.disabled = on;
+    $("reference").disabled = on;
+  }
+  function refresh() {
+    if (challenge) next();
+    else reset();
+  }
+
   /** After a change, a question already asked is asked again with the new options (no sound until pressed). */
   function reset() {
     if (challenge) endChallenge(true);
@@ -852,14 +868,14 @@
     changed(() => {
       lab.sound.load(instrument().id);
       buildKeyboard();
-      reset();
+      refresh();
     }),
   );
   $("range").addEventListener(
     "change",
     changed(() => {
       buildKeyboard();
-      reset();
+      refresh();
     }),
   );
   $("labels").addEventListener(
@@ -876,7 +892,7 @@
       buildChoices();
       buildSetSelect();
       showProgress();
-      reset();
+      refresh();
     }),
   );
   $("names").addEventListener(
@@ -886,7 +902,7 @@
       buildChoices();
       buildSetSelect();
       showProgress();
-      reset();
+      refresh();
     }),
   );
   $("noteSet").addEventListener(

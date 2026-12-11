@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "metric-modulation-metronome",
-    "version": 2,
+    "version": 3,
     "sdkVersion": "0",
     "title": "Metric Modulation Metronome",
     "description": "Rehearse a tempo change by hearing the new beat inside the old one. Hear the full guide, then fewer cues, then make the change on your own.",
@@ -277,16 +277,20 @@
     settings.disabled = guide.disabled = false;
     play.hidden = false;
   });
-  for (const group of [settings, guide])
-    group.addEventListener("change", () => {
-      apply();
-      lab.save(config);
-    });
+  settings.addEventListener("change", () => {
+    apply();
+    lab.save(config);
+  });
+  // The guide can change while it plays: the next round's cues follow it.
+  guide.addEventListener("change", () => {
+    config = { ...config, guide: guide.value };
+    lab.save(config);
+  });
   lab.clock.on("start", () => {
-    settings.disabled = guide.disabled = true;
+    settings.disabled = true;
   });
   lab.clock.on("stop", () => {
-    settings.disabled = guide.disabled = false;
+    settings.disabled = false;
     phase.textContent = "Ready for count-in";
     hint.textContent =
       "The wood clicks preview the new beat before the change.";

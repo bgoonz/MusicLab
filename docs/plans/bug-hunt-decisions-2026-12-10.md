@@ -25,17 +25,17 @@ written so a session that has not seen the bug hunt can do the work. Nothing her
 
 Each batch is one commit (or a few), independent of the others, and can be merged on its own.
 
-| Batch | Items                                       | Where                     | Deploys                                | Size                  |
-| ----- | ------------------------------------------- | ------------------------- | -------------------------------------- | --------------------- |
-| 1     | K, L, M, N                                  | Worker                    | Worker                                 | small                 |
-| 2     | A                                           | app sidebar, Settings     | app                                    | small                 |
-| 3     | O, P, Q, usability (title, Settings, label) | app                       | app                                    | medium                |
-| 4     | R, T, U, usability (two templates)          | SDK, templates, REFERENCE | sandbox + Worker + app                 | medium                |
-| 5     | S                                           | SDK `excerpt.ts`          | sandbox + Worker + app                 | medium                |
-| 6     | B                                           | app export and import     | app                                    | large                 |
-| 7     | C, D, E, F                                  | legal text                | app, **after Bryan reads the wording** | small                 |
-| 8     | G, H, I, J                                  | Looper                    | sent to the Looper chat, not done here | –                     |
-| 9     | Settings editable while a tool runs         | 23 templates, REFERENCE   | sandbox + Worker + app                 | large, in three steps |
+| Batch | Items                                       | Where                     | Deploys                                | Size                  | Done                                                          |
+| ----- | ------------------------------------------- | ------------------------- | -------------------------------------- | --------------------- | ------------------------------------------------------------- |
+| 1     | K, L, M, N                                  | Worker                    | Worker                                 | small                 | `bbc1ab59`                                                    |
+| 2     | A                                           | app sidebar, Settings     | app                                    | small                 | `73b6edbe`                                                    |
+| 3     | O, P, Q, usability (title, Settings, label) | app                       | app                                    | medium                | `aa9850fc`, `f331902a`                                        |
+| 4     | R, T, U, usability (two templates)          | SDK, templates, REFERENCE | sandbox + Worker + app                 | medium                | `cf39ca6a`, `4458e624`                                        |
+| 5     | S                                           | SDK `excerpt.ts`          | sandbox + Worker + app                 | medium                | `e01c2f43`                                                    |
+| 6     | B                                           | app export and import     | app                                    | large                 | `57c045ab`, `e3e493d7` (step 3 is wording: batch 7)           |
+| 7     | C, D, E, F                                  | legal text                | app, **after Bryan reads the wording** | small                 | not started: Bryan reads the wording first                    |
+| 8     | G, H, I, J                                  | Looper                    | sent to the Looper chat, not done here | –                     | sent to the Looper chat                                       |
+| 9     | Settings editable while a tool runs         | 23 templates, REFERENCE   | sandbox + Worker + app                 | large, in three steps | step 1 `9530febc`, rule `712ba152`; steps 2 and 3 in progress |
 
 Batches 1 and 7 touch money and legal text. Bryan chose them, so they go ahead, but batch 7's wording
 needs his yes before it ships, and nothing in batch 1 changes live data.
@@ -601,6 +601,18 @@ builder reads REFERENCE.md), and `apps/worker/src/admin-chat.test.ts` checks the
 
 No SDK code change is needed. Check `score-player`'s `<lab-sheet>` controls by hand first and add it to
 step 1 or 3.
+
+**Checked 11 December:** `<lab-sheet>` (`packages/sdk/src/ui/elements/sheet.ts`, the `restart` listener)
+stops and restarts playback from the start of the range when from, to, loop, ramp, count, click, speed
+or wait change. Nothing is locked and nothing is scored, so it's a step 2 item (speed, click and wait
+at the next bar without going back to the start; from/to/loop at the next pass), and an SDK change:
+sandbox + Worker + app deploy.
+
+**Step 1 done 11 December** (all nine templates; each has a Playwright check that fails on the old
+template). `note-ear` also locks Reference during a challenge: the best is filed under answer-by and
+reference, and reference could change mid-challenge. `wait-mode-play-along` locks Passage too (the same
+half-apply). `offbeat-click-ladder` no longer disables its whole fieldset: Bars, Click position and
+Reference beat lock individually; Tempo stays live.
 
 Checks: each changed template's Playwright spec; the template tests (`npx vitest run templates`);
 manifest versions as in batch 4.

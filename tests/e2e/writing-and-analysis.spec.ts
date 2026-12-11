@@ -54,6 +54,19 @@ test("staff writer: the interval spelled right is right; the same key spelled an
   await noConsoleErrors(page);
 });
 
+test("staff writer: the challenge length is locked during a challenge, so a best is filed under the length played (batch 9)", async ({
+  page,
+}) => {
+  const { frame, sandbox } = await open(page, "staff-writer");
+  await expect.poll(() => sandbox.evaluate("Boolean(current)")).toBe(true);
+  await frame.locator("#challenge-button").click();
+  await expect(frame.locator("#challenge-button")).toHaveText("Stop challenge");
+  await expect(frame.locator("#challenge")).toBeDisabled();
+  await frame.locator("#challenge-button").click();
+  await expect(frame.locator("#challenge-button")).toHaveText("Challenge");
+  await expect(frame.locator("#challenge")).toBeEnabled();
+});
+
 test("theory calculator: typed notes are named as a chord and a Roman numeral in the key", async ({
   page,
 }) => {

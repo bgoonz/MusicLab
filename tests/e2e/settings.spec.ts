@@ -136,6 +136,71 @@ test("export everything, delete it, and import it back", async ({ page }) => {
   await expect(page.getByTestId("my-tools")).toContainText("Export Me");
 });
 
+test("the files kept in this browser download as one zip (bug hunt B)", async ({
+  page,
+}) => {
+  await page.goto("/settings");
+  await expect(page.getByTestId("export-all")).toBeVisible();
+  // Nothing kept yet: no button.
+  await expect(page.getByTestId("download-files")).toHaveCount(0);
+
+  // A take a tool recorded, put where lab.takes keeps them.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open("practice-lab-tool-takes", 1);
+        open.onupgradeneeded = () =>
+          open.result
+            .createObjectStore("takes", { keyPath: "id" })
+            .createIndex("byOwner", "owner");
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const tx = open.result.transaction("takes", "readwrite");
+          tx.objectStore("takes").put({
+            id: "take-e2e",
+            owner: "metronome",
+            tool: "Metronome",
+            name: "Warm-up",
+            note: "",
+            createdAt: Date.UTC(2026, 11, 10),
+            duration: 1,
+            startBar: null,
+            bpm: null,
+            rate: 1,
+            refStart: null,
+            offset: 0,
+            mime: "audio/webm",
+            bytes: 13,
+            blob: new Blob(["take-contents"], { type: "audio/webm" }),
+            peaks: [],
+            data: null,
+          });
+          tx.oncomplete = () => {
+            open.result.close();
+            resolve();
+          };
+        };
+      }),
+  );
+  await page.reload();
+  const button = page.getByTestId("download-files");
+  await expect(button).toBeVisible();
+  await expect(page.locator("#data")).toContainText(
+    "The file Practice Lab keeps",
+  );
+  const download = page.waitForEvent("download");
+  await button.click();
+  const saved = await download;
+  expect(saved.suggestedFilename()).toMatch(/^Practice Lab files .*\.zip$/);
+  const zip = readFileSync(await saved.path());
+  expect(zip.subarray(0, 2).toString()).toBe("PK");
+  expect(zip.toString("latin1")).toContain("Takes/Metronome/Warm-up.webm");
+  expect(zip.toString("latin1")).toContain("take-contents");
+  await expect(page.getByTestId("settings-status")).toContainText(
+    "Your files are downloading",
+  );
+});
+
 test("bulk delete asks in a dialog, and Cancel keeps everything", async ({
   page,
 }) => {

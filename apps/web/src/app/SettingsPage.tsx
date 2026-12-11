@@ -25,6 +25,9 @@ import { AiUsage } from "./free-ai";
 import { BillingPanel, requestCreditRefund } from "./Credits";
 import { KeySettings } from "./KeySettings";
 import { ToolMemoryPanel } from "./ToolMemory";
+import { deviceFiles } from "../services/device-files";
+import { zipBlobs } from "../library/zip";
+import { downloadBlob } from "../services/download";
 import { useConfirm } from "./ConfirmDialog";
 import { useServices } from "./services";
 import { deletePublicProfile } from "../services/public-profiles";
@@ -94,6 +97,25 @@ export function SettingsPage() {
   usePageMeta(T.meta.title, T.meta.description, { index: false });
 
   const stores = services;
+  // Files kept in this browser (Download your files), counted without reading them.
+  const [files, setFiles] = useState<{ count: number; bytes: number } | null>(
+    null,
+  );
+  useEffect(() => {
+    let live = true;
+    deviceFiles(services)
+      .then((list) => {
+        if (live)
+          setFiles({
+            count: list.length,
+            bytes: list.reduce((sum, file) => sum + file.size, 0),
+          });
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [services]);
   const set =
     <K extends keyof UserSettings>(key: K) =>
     (value: UserSettings[K]) =>
@@ -745,6 +767,36 @@ export function SettingsPage() {
                       {T.data.exportButton}
                     </Button>
                   </div>
+                  {files && files.count > 0 && (
+                    <div>
+                      <strong>{T.data.filesTitle}</strong>
+                      <p className={c("muted small")}>
+                        {T.data.filesBody(
+                          files.count,
+                          files.bytes < 1_000_000
+                            ? `${Math.max(1, Math.round(files.bytes / 1_000))} KB`
+                            : `${Math.round(files.bytes / 100_000) / 10} MB`,
+                        )}
+                      </p>
+                      <Button
+                        data-testid="download-files"
+                        onClick={() =>
+                          void run(T.data.zipping, async () => {
+                            const zip = await zipBlobs(
+                              await deviceFiles(services),
+                            );
+                            downloadBlob(
+                              `Practice Lab files ${new Date().toISOString().slice(0, 10)}.zip`,
+                              zip,
+                            );
+                            return T.data.zipped;
+                          })
+                        }
+                      >
+                        {T.data.filesButton}
+                      </Button>
+                    </div>
+                  )}
                   <div>
                     <strong>{T.data.importTitle}</strong>
                     <p className={c("muted small")}>{T.data.importBody}</p>

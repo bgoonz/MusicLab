@@ -341,6 +341,7 @@ dollars; see [credits.md](../features/credits.md).
   progress: [{ toolId, data }],
   lessons[], routines[], sessions[],
   calendar?[], excerpts?[], videos?[], playlists?[],   // optional: older exports lack them
+  memory?[], scores?[],                                // without ownerId; scores come back only under a lesson that's here
   settings: UserSettings | null,
 }
 ```

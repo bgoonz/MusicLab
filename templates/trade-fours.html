@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "trade-fours",
-    "version": 2,
+    "version": 3,
     "sdkVersion": "0",
     "title": "Trade Fours",
     "description": "Trade phrases with a virtual bandmate over a backing band: echo its rhythm back exactly, or answer with your own, and see how each trade lines up with the beat.",
@@ -582,7 +582,9 @@
     if ($("call").value !== "drums") lab.sound.load($("call").value);
     persist();
   });
-  for (const id of ["mode", "bars", "level"])
+  // The rhythms' level applies from the bandmate's next call, playing on.
+  $("level").addEventListener("change", persist);
+  for (const id of ["mode", "bars"])
     $(id).addEventListener("change", () => {
       lab.clock.stop();
       persist();

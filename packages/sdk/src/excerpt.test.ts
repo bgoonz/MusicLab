@@ -9,6 +9,7 @@ import {
   keyFifths,
 } from "./excerpt";
 import { parseTab } from "./ui/tab-model";
+import { parseAbc } from "./reading/abc";
 
 const excerpt: Excerpt = {
   title: "Test",
@@ -50,6 +51,36 @@ describe("lab.excerpt", () => {
     expect(excerptToAbc(excerpt)).toBe(
       "X:1\nM:4/4\nL:1/16\nK:G clef=treble\nG6 F2 =F2 F2 [ce]4- | [M:3/4] [ce]4 B4 z4 |]",
     );
+  });
+
+  it("writes triplets as tuplets, so the bar adds up (bug hunt S)", () => {
+    const third = 1 / 3;
+    const triplets: Excerpt = {
+      ...excerpt,
+      tempoMarks: [],
+      measures: [{ ...excerpt.measures[0]!, key: "C" }],
+      notes: [
+        // A quarter, a beat of triplet eighths, a triplet quarter and eighth, two eighths.
+        { start: 0, length: 1, measure: 0, pitches: [60] },
+        { start: 1, length: third, measure: 0, pitches: [62] },
+        { start: 1 + third, length: third, measure: 0, pitches: [64] },
+        { start: 1 + 2 * third, length: third, measure: 0, pitches: [65] },
+        { start: 2, length: 2 * third, measure: 0, pitches: [67] },
+        { start: 2 + 2 * third, length: third, measure: 0, pitches: [69] },
+        { start: 3, length: 0.5, measure: 0, pitches: [71] },
+        { start: 3.5, length: 0.5, measure: 0, pitches: [72] },
+      ],
+    };
+    const abc = excerptToAbc(triplets);
+    expect(abc).toBe(
+      "X:1\nM:4/4\nL:1/16\nK:C clef=treble\nC4 (3:2:3 D2 E2 F2 (3:2:2 G4 A2 B2 c2 |]",
+    );
+    const back = parseAbc(abc).notes;
+    expect(back.map((n) => n.midi)).toEqual([60, 62, 64, 65, 67, 69, 71, 72]);
+    back.forEach((note, i) => {
+      expect(note.start).toBeCloseTo(triplets.notes[i]!.start, 6);
+      expect(note.length).toBeCloseTo(triplets.notes[i]!.length, 6);
+    });
   });
 
   it("writes a rhythm-only line and single measures", () => {
