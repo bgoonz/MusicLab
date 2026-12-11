@@ -54,6 +54,7 @@ with a line saying how it ended.
 
 | Plan | What it is |
 |---|---|
+| [Cheaper and faster AI builds](plans/ai-build-cost-and-speed.md) | Written 11 December, for Bryan to review: a prompt about a third the size chosen per request, a brief call that plans before a cheaper model writes, small changes returned as edits, and the tests that guard quality. Five decisions for Bryan. |
 | [Routine editor and lesson context](plans/routine-editor-and-lesson-context.md) | A cleaner routine editor, and the lesson's notes beside a routine started from it. |
 | [Song Chord Map, more robust](plans/song-chord-map-robust.md) | Improve beat, key and tempo detection in Transcribe by Ear’s Find the chords mode. The two modes shipped together in the template dedupe. |
 | [Home page simplification](plans/home-page-simplification.md) | A friction pass over the Library without losing anything. |
