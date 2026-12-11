@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "key-signature-reader",
-    "version": 4,
+    "version": 5,
     "sdkVersion": "0",
     "title": "Key Signatures: Read and Write",
     "description": "Name the key a signature on the staff stands for, or write the signature for a key with sharps and flats in the right order and place. Major, minor or both, any clef, untimed or as a challenge.",
@@ -1535,13 +1535,26 @@
 
   // Saved data: { task, read, write }. Key Signature Reader's data from before 10 December is the read slot.
   let store = {};
-  const loaded = realLab.load().then((saved) => {
+  const CARRIED = { write: "key-signature-writer" };
+  const loaded = realLab.load().then(async (saved) => {
     if (saved && typeof saved === "object") {
       store =
         "task" in saved || "read" in saved || "write" in saved
           ? { ...saved }
           : { read: saved };
     }
+    // Progress saved by the Key Signature Writer before it joined: Write starts from it if it has none
+    // of its own. Fails soft: without it, Write starts fresh.
+    try {
+      const carried = (await realLab.carried?.()) ?? {};
+      let changed = false;
+      for (const [task, from] of Object.entries(CARRIED))
+        if (store[task] === undefined && carried[from] != null) {
+          store[task] = carried[from];
+          changed = true;
+        }
+      if (changed) writeStore();
+    } catch {}
   });
   const writeStore = () => realLab.save(store);
 

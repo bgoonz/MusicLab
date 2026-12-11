@@ -8,6 +8,9 @@ import {
   loadTemplate,
   loadTemplateSources,
   loadedTemplate,
+  RETIRED_TEMPLATES,
+  currentTemplate,
+  retiredInto,
 } from "./templates";
 
 describe("templates: manifests up front, HTML on demand", () => {
@@ -76,6 +79,30 @@ describe("templates removed on 10 December 2026", () => {
     for (const file of removed) {
       expect(TEMPLATE_IDS.has(file), file).toBe(true);
       expect(files, file).not.toContain(file);
+    }
+  });
+});
+
+describe("saved progress of retired templates (lab.carried)", () => {
+  it("a merged template reads what the templates retired into it saved", () => {
+    expect(retiredInto("note-reader")).toEqual(
+      expect.arrayContaining(["interval-reader", "chord-reader"]),
+    );
+    expect(retiredInto("key-signature-reader")).toEqual([
+      "key-signature-writer",
+    ]);
+  });
+
+  it("a template nothing was retired into reads nothing else", () => {
+    expect(retiredInto("standard-metronome")).toEqual([]);
+    expect(retiredInto("not-a-template")).toEqual([]);
+  });
+
+  it("every retired template leads to one that is still in the catalog", () => {
+    const files = new Set(TEMPLATES.map((template) => template.file));
+    for (const from of Object.keys(RETIRED_TEMPLATES)) {
+      expect(files.has(currentTemplate(from)), from).toBe(true);
+      expect(retiredInto(currentTemplate(from)), from).toContain(from);
     }
   });
 });

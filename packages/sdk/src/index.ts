@@ -660,6 +660,18 @@ function createLab(host: LabHost) {
     async load<T = unknown>(): Promise<T | null> {
       return ((await host.request("storage.load")) ?? null) as T | null;
     },
+
+    /**
+     * What the tools merged into this one saved before the merge, by their old ids
+     * ({ "chord-quality-ear": { … } }); {} for every other tool. The app decides which ids, from its
+     * list of retired templates, so a tool can't read another's progress. Read only: save as usual.
+     */
+    async carried(): Promise<Record<string, unknown>> {
+      const found = await host.request("storage.carried");
+      return found && typeof found === "object"
+        ? (found as Record<string, unknown>)
+        : {};
+    },
   };
   pageShownFor.set(lab, recovery.pageShown);
   return lab;

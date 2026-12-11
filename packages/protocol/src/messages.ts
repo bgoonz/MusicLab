@@ -25,7 +25,11 @@ import {
 export const THEMES = ["light", "dark"] as const;
 export type Theme = (typeof THEMES)[number];
 
-export const STORAGE_METHODS = ["storage.load", "storage.save"] as const;
+export const STORAGE_METHODS = [
+  "storage.load",
+  "storage.save",
+  "storage.carried",
+] as const;
 export type StorageMethod = (typeof STORAGE_METHODS)[number];
 
 /**

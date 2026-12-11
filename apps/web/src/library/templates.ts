@@ -149,6 +149,20 @@ export const TEMPLATE_IDS: ReadonlySet<string> = new Set([
   ...REMOVED_TEMPLATES,
 ]);
 
+/**
+ * The templates retired into `file`, following a template retired into one that was retired in turn:
+ * their saved progress is what the merged tool can read with lab.carried(). [] for most templates.
+ */
+export function retiredInto(file: string): string[] {
+  const into = (from: string): string => {
+    const next = RETIRED_TEMPLATES[from];
+    return next === undefined || next === from ? from : into(next);
+  };
+  return Object.keys(RETIRED_TEMPLATES).filter(
+    (from) => from !== file && into(from) === file,
+  );
+}
+
 /** The template a file name means now: itself, or the one it was merged into. */
 export const currentTemplate = (file: string) =>
   loaders.has(file) ? file : (RETIRED_TEMPLATES[file] ?? file);

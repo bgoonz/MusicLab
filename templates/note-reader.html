@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "note-reader",
-    "version": 5,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Note, Interval and Chord Reader",
     "description": "Read the staff three ways: find single notes on the keyboard, a MIDI keyboard or your instrument; name the interval between two notes; or name a chord's root, quality and inversion. Any clef, untimed or against the clock.",
@@ -3011,7 +3011,8 @@
 
   // Saved data: { read, notes, intervals, chords }. Note Reader's data from before 10 December is the notes slot.
   let store = {};
-  const loaded = realLab.load().then((saved) => {
+  const CARRIED = { intervals: "interval-reader", chords: "chord-reader" };
+  const loaded = realLab.load().then(async (saved) => {
     if (saved && typeof saved === "object") {
       store =
         "read" in saved ||
@@ -3021,6 +3022,18 @@
           ? { ...saved }
           : { notes: saved };
     }
+    // Progress saved by the Interval Reader and Chord Reader before they joined: a mode that has none
+    // of its own starts from theirs. Fails soft: without it, the mode starts fresh.
+    try {
+      const carried = (await realLab.carried?.()) ?? {};
+      let changed = false;
+      for (const [read, from] of Object.entries(CARRIED))
+        if (store[read] === undefined && carried[from] != null) {
+          store[read] = carried[from];
+          changed = true;
+        }
+      if (changed) writeStore();
+    } catch {}
   });
   const writeStore = () => realLab.save(store);
 

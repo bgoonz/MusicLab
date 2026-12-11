@@ -64,6 +64,7 @@ import type { TakeHost, TakeReference } from "./takes";
 import type { LooperHost } from "./looper";
 import { loadLatency } from "../services/latency";
 import { offersTuner } from "./tuner-offer";
+import { retiredInto } from "../library/templates";
 import { TunerDialog } from "./TunerDialog";
 import { useFullPage } from "./full-page";
 import { ToolBar, useBackLeavesFullPage } from "./tool-bar";
@@ -461,7 +462,9 @@ export function ToolFrame({
       theme: latest.current.theme,
       progress,
       memory,
-      ...(storageKey ? { storageKey } : {}),
+      ...(storageKey
+        ? { storageKey }
+        : { carriedFrom: retiredInto(tool.manifest.id) }),
       settings: settingsKey ? (JSON.parse(settingsKey) as SettingValues) : null,
       review: reviewKey
         ? (JSON.parse(reviewKey) as (string | ReviewItem)[])
@@ -660,6 +663,10 @@ export function ToolFrame({
     });
     if (!ok) return;
     await progress.clear(storageKey ?? tool.manifest.id);
+    // What the tools merged into this one saved is part of it now (lab.carried): without this, a reset
+    // would bring their old scores straight back.
+    if (!storageKey)
+      for (const id of retiredInto(tool.manifest.id)) await progress.clear(id);
     setGeneration((value) => value + 1);
   };
 

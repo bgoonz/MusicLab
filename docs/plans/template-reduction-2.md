@@ -1,6 +1,6 @@
 # Template reduction, round 2 (11 December 2026)
 
-Status: **planned, not started.** Nothing here is built. Bryan reviews this plan first.
+Status: **in progress** on `claude/template-reduction-2` (worktree `.claude/worktrees/template-reduction-2`), started 11 December at Bryan's request. Decisions below were taken at the plan's recommendations; see Notes.
 
 Round 1 ([template-reduction.md](template-reduction.md)) took the templates from 51 to 37. This round
 merges tools that do the same job, from 37 to **28** (or 27, see Task 9). Do the tasks in order, one at
@@ -344,7 +344,7 @@ Commit for A: `Staff Reader and Staff Writer link to each other on the same subj
 
 ## Progress
 
-- [ ] Task 1: saved progress follows a retired tool
+- [x] Task 1: saved progress follows a retired tool
 - [ ] Task 2: AI builder examples outside the template list
 - [ ] Task 3: Ear Trainer
 - [ ] Task 4: Fretboard Finder into Fretboard Shapes
@@ -374,3 +374,22 @@ Each merge takes longer than it looks: round 1's two merges were most of that ro
 
 _Whoever does a task writes here: the "nothing is lost" list for that task, anything that didn't match
 this plan, and what wasn't checked._
+
+### Task 1 (done)
+
+- Saved progress is one entry per storage key (`practice-lab:progress:<id>` on the device, the same id
+  in Firestore when signed in). A template opened as itself uses its file name as the key.
+- New `lab.carried()` (SDK) and `storage.carried` (protocol): the app answers with the saved progress
+  of every template `retiredInto(file)` lists (`apps/web/src/library/templates.ts`, follows chains), and
+  only for a template opened as itself (no `storageKey`). A tool can't name ids. Not in REFERENCE.md
+  (listed in `UNDOCUMENTED`): AI-built tools never have retired templates, and the prompt stays the same.
+- A merge wrapper copies an old tool's data into a mode that has none of its own, then saves; its own
+  data wins after that. The old entry is never deleted, except by the tool bar's Reset, which now also
+  clears the retired ids (otherwise a reset would bring the old scores back).
+- Done for round 1 too: Note Reader (`interval-reader`, `chord-reader`) and Key Signatures
+  (`key-signature-writer`). Two e2e tests in `merge-note-reader.spec.ts`; Key Signatures has none of its
+  own (same code).
+- `lab.memory` shelves are also keyed by tool id, but none of the tools retired in this round uses
+  them (only the survivors `interval-ear` and `sight-reading-listen` do), so nothing to carry.
+- Needs the sandbox deployed with the app (SDK change). On an older sandbox `lab.carried` is missing
+  and the wrappers skip it.

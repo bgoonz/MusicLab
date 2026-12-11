@@ -133,6 +133,11 @@ export interface SandboxOptions {
    * Defaults to the manifest id (your own tools and templates, whose ids the app assigns).
    */
   storageKey?: string;
+  /**
+   * Storage keys of templates retired into this one (library/templates.ts, retiredInto), whose saved
+   * progress the tool may read with lab.carried(). Only for a template opened as itself.
+   */
+  carriedFrom?: readonly string[];
   /** Preset values for the tool's declared settings (e.g. from a routine). */
   settings?: SettingValues | null;
   /**
@@ -1118,6 +1123,14 @@ export class SandboxController {
             parsed.data,
           ),
         );
+      }
+      if (method === "storage.carried") {
+        const carried: Record<string, unknown> = {};
+        for (const id of this.#options.carriedFrom ?? []) {
+          const saved = await this.#options.progress.load(id);
+          if (saved !== null) carried[id] = saved;
+        }
+        return respond(true, carried);
       }
       if (method === "storage.load") {
         respond(true, await this.#options.progress.load(storageKey));
