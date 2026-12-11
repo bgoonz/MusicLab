@@ -88,16 +88,19 @@ const ALL = [
   "spaced-repetition-quiz",
   "fretboard-finder",
   "note-reader",
-  "key-signature-writer",
+  // Key Signatures in Write (Key Signature Writer until 10 December 2026).
+  "key-signature-reader:write",
   // Note Reader's other modes (Interval Reader and Chord Reader until 10 December 2026).
   "note-reader:intervals",
   "note-reader:chords",
   "scale-reader",
   "key-signature-reader",
 ];
-/** Presses one of Note Reader's mode buttons and waits for that mode's question. */
+/** Presses one of a merged tool's mode buttons (Note Reader, Key Signatures) and waits for that mode's question. */
 async function chooseRead(frame: FrameLocator, read: string) {
-  const button = frame.locator(`#read-switch button[data-read="${read}"]`);
+  const button = frame.locator(
+    `#read-switch button[data-read="${read}"], #task-switch button[data-task="${read}"]`,
+  );
   await button.press("Enter");
   await expect(button).toHaveAttribute("aria-pressed", "true");
   await expect(frame.locator("#feedback")).not.toHaveText("");

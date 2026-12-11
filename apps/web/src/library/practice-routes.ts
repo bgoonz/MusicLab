@@ -28,7 +28,6 @@ const slugs = {
   "wait-mode-play-along": "piano-wait-mode-play-along",
   "sing-back": "sing-back-intervals-melodies",
   looper: "online-looper-pedal",
-  "key-signature-writer": "key-signature-practice",
   "tab-riff-trainer": "guitar-tab-riff-trainer",
   "practice-randomizer": "random-chord-progression",
   "pop-schema-ear": "pop-chord-progression-ear-training",

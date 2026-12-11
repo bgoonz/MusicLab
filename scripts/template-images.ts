@@ -74,10 +74,6 @@ const previews: Record<string, [headline: string, crop: string]> = {
     "Review the music theory cards due today",
     "#boxes, .card",
   ],
-  "key-signature-writer": [
-    "Put sharps or flats on the staff",
-    "#prompt, #entry, #feedback",
-  ],
   "wait-mode-play-along": [
     "Play the next note when you’re ready",
     ".head, #rh, #lh, #phase",
@@ -312,7 +308,6 @@ const prepare: Partial<
       await expect(frame.locator("#layers li")).toHaveCount(index + 1);
     }
   },
-  "key-signature-writer": click("#show"),
   "sight-reading-listen": async (page, frame) => {
     // A real result on the music: Ode to Joy played at its own pace with five slips (so it plays back), the notes posted as
     // the app's microphone readings (as tests/e2e/sight-reading-listen.spec.ts does).

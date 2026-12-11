@@ -766,7 +766,11 @@ test("the wait-mode play-along waits for each note and chord, then scores playin
 test("the key signature writer checks the signature written, names the key written instead, and shows the answer", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "Key Signature Writer");
+  const frame = await openTemplate(page, "Key Signatures: Read and Write");
+  // Write the signature (Key Signature Writer until 10 December 2026).
+  await frame
+    .getByRole("button", { name: "Write the signature" })
+    .press("Enter");
   const sandbox = page
     .frames()
     .find((f) => f.url().startsWith(SANDBOX_ORIGIN))!;

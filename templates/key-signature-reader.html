@@ -1,141 +1,161 @@
 <script type="application/lab-manifest">
   {
     "id": "key-signature-reader",
-    "version": 2,
+    "version": 3,
     "sdkVersion": "0",
-    "title": "Key Signature Reader",
-    "description": "A key signature appears on the staff and you name its key: the major key, the minor key, or both. Any clef or the grand staff, sharps, flats or both, untimed or as a challenge.",
+    "title": "Key Signatures: Read and Write",
+    "description": "Name the key a signature on the staff stands for, or write the signature for a key with sharps and flats in the right order and place. Major, minor or both, any clef, untimed or as a challenge.",
     "category": "Theory",
-    "instructions": "Read the sharps or flats and pick the key's tonic. Sharps: the major key is a half step above the last sharp. Flats: it's the second-to-last flat (one flat is F major). The relative minor is a minor 3rd below the major. Letters work too: type the tonic's letter, then # or - for a sharp or flat. Keys you miss come back until you know them. Challenge gives you 60 seconds or 20 signatures and keeps your best.",
+    "instructions": "Pick Read or Write at the top. Read: name the key's tonic. Sharps: the major key is a half step above the last sharp. Flats: it's the second-to-last flat (one flat is F major). The relative minor is a minor 3rd below the major. Letters work too: type the tonic's letter, then # or - for a sharp or flat. Challenge gives you 60 seconds or 20 signatures and keeps your best. Write: tap the staff to place each sharp or flat in the order you'd write it (or type its letter), then press Check. Keys you miss come back until you know them.",
     "review": true,
     "settings": [
-      { "key": "clef", "label": "Clef", "type": "select", "default": "treble",
-        "options": [{ "value": "treble", "label": "Treble" }, { "value": "bass", "label": "Bass" }, { "value": "alto", "label": "Alto" }, { "value": "tenor", "label": "Tenor" }, { "value": "grand", "label": "Grand staff" }, { "value": "treble-8", "label": "Treble 8vb (guitar)" }] },
-      { "key": "kinds", "label": "Keys", "type": "select", "default": "both",
-        "options": [{ "value": "sharps", "label": "Sharp keys" }, { "value": "flats", "label": "Flat keys" }, { "value": "both", "label": "Sharps and flats" }] },
-      { "key": "modes", "label": "Name the", "type": "select", "default": "major",
-        "options": [{ "value": "major", "label": "Major key" }, { "value": "minor", "label": "Minor key" }, { "value": "both", "label": "Major or minor (it asks which)" }, { "value": "pair", "label": "Both: the major and its relative minor" }] },
-      { "key": "most", "label": "Most sharps or flats", "type": "number", "default": 7, "min": 1, "max": 7 },
-      { "key": "none", "label": "Include C major / A minor (no sharps or flats)", "type": "boolean", "default": true },
-      { "key": "names", "label": "Note names", "type": "select", "default": "letter",
-        "options": [{ "value": "letter", "label": "Letters (C D E)" }, { "value": "german", "label": "German (H for B)" }, { "value": "solfege", "label": "Fixed do (Do Re Mi … Si)" }, { "value": "solfege-ti", "label": "Fixed do (… Ti)" }] },
-      { "key": "mode", "label": "Start with", "type": "select", "default": "practice",
-        "options": [{ "value": "practice", "label": "Untimed practice" }, { "value": "challenge", "label": "A challenge (press Challenge)" }] },
-      { "key": "challenge", "label": "Challenge", "type": "select", "default": "60s",
-        "options": [{ "value": "60s", "label": "60 seconds" }, { "value": "20q", "label": "20 signatures" }] }
+        {"key": "task", "label": "Practise", "type": "select", "default": "read", "options": [{"value": "read", "label": "Name the key"}, {"value": "write", "label": "Write the signature"}]},
+        {"key": "clef", "label": "Clef", "type": "select", "default": "treble", "options": [{"value": "treble", "label": "Treble"}, {"value": "bass", "label": "Bass"}, {"value": "alto", "label": "Alto"}, {"value": "tenor", "label": "Tenor"}, {"value": "grand", "label": "Grand staff"}, {"value": "treble-8", "label": "Treble 8vb (guitar)"}], "help": "Writing has treble, bass, alto and tenor; other clefs write in treble"},
+        {"key": "kinds", "label": "Keys", "type": "select", "default": "both", "options": [{"value": "sharps", "label": "Sharp keys"}, {"value": "flats", "label": "Flat keys"}, {"value": "both", "label": "Sharps and flats"}]},
+        {"key": "modes", "label": "Name the", "type": "select", "default": "major", "options": [{"value": "major", "label": "Major key"}, {"value": "minor", "label": "Minor key"}, {"value": "both", "label": "Major or minor (it asks which)"}, {"value": "pair", "label": "Both: the major and its relative minor"}], "help": "Writing has no pair: it asks major or minor"},
+        {"key": "most", "label": "Read: most sharps or flats", "type": "number", "default": 7, "min": 1, "max": 7},
+        {"key": "writeMost", "label": "Write: most sharps or flats", "type": "number", "default": 4, "min": 1, "max": 7},
+        {"key": "none", "label": "Read: include C major / A minor (no sharps or flats)", "type": "boolean", "default": true},
+        {"key": "names", "label": "Read: note names", "type": "select", "default": "letter", "options": [{"value": "letter", "label": "Letters (C D E)"}, {"value": "german", "label": "German (H for B)"}, {"value": "solfege", "label": "Fixed do (Do Re Mi … Si)"}, {"value": "solfege-ti", "label": "Fixed do (… Ti)"}]},
+        {"key": "mode", "label": "Start with", "type": "select", "default": "practice", "options": [{"value": "practice", "label": "Untimed practice"}, {"value": "challenge", "label": "A challenge (press Challenge)"}]},
+        {"key": "challenge", "label": "Read: challenge", "type": "select", "default": "60s", "options": [{"value": "60s", "label": "60 seconds"}, {"value": "20q", "label": "20 signatures"}]}
     ]
   }
 </script>
 
 <style>
-  .reader {
+  /* The mode switch: always on screen, one row even on a phone. */
+  .task-bar {
+    display: flex;
+    justify-content: center;
+    margin-bottom: var(--lab-space-3);
+  }
+  #task-switch {
+    flex-wrap: nowrap;
+  }
+  #task-switch > button {
+    padding-inline: var(--lab-space-3);
+  }
+  .top > .task-bar {
+    margin: 0;
+  }
+  @media (max-width: 520px) {
+    .task-bar {
+      margin-bottom: 2px;
+    }
+    #task-switch > button {
+      min-height: 36px;
+    }
+  }
+  /* Read (key-signature-reader until 10 December 2026). */
+  :root[data-task="read"] .reader {
     display: grid;
     gap: var(--lab-space-4);
     max-width: 720px;
     margin: 0 auto;
   }
-  .reader > * {
+  :root[data-task="read"] .reader > * {
     min-width: 0;
   }
-  .top {
+  :root[data-task="read"] .top {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: var(--lab-space-2) var(--lab-space-4);
     flex-wrap: wrap;
   }
-  .prompt {
+  :root[data-task="read"] .prompt {
     font-family: var(--lab-display);
     font-size: var(--lab-text-2xl);
     font-weight: 700;
     margin: 0;
     text-align: center;
   }
-  .staff-card {
+  :root[data-task="read"] .staff-card {
     display: grid;
     place-items: center;
     padding: var(--lab-space-2) var(--lab-space-3);
   }
-  #staff {
+  :root[data-task="read"] #staff {
     width: min(380px, 100%);
   }
-  .answers {
+  :root[data-task="read"] .answers {
     display: grid;
     gap: var(--lab-space-3);
   }
-  .answers .lab-label {
+  :root[data-task="read"] .answers .lab-label {
     display: block;
     margin-bottom: var(--lab-space-1h);
   }
-  .answers .lab-choices {
+  :root[data-task="read"] .answers .lab-choices {
     --lab-choice-min: 60px;
     --lab-choice-min-phone: 17%;
   }
-  .answers .lab-choices > button {
+  :root[data-task="read"] .answers .lab-choices > button {
     padding-inline: var(--lab-space-1);
   }
-  /* Tonics are picked by letter (E, then # or -), so the buttons don't show number keys. */
-  #rowMajor .lab-choices > button::after,
-  #rowMinor .lab-choices > button::after {
+  :root[data-task="read"] #rowMajor .lab-choices > button::after,
+  :root[data-task="read"] #rowMinor .lab-choices > button::after {
     content: none;
   }
-  .lab-choices > button[aria-pressed="true"]:not(.lab-correct, .lab-wrong) {
+  :root[data-task="read"]
+    .lab-choices
+    > button[aria-pressed="true"]:not(.lab-correct, .lab-wrong) {
     background: var(--lab-accent-soft);
     border-color: var(--lab-accent);
   }
-  .actions {
+  :root[data-task="read"] .actions {
     justify-content: center;
   }
-  .pair-switch {
+  :root[data-task="read"] .pair-switch {
     display: none;
   }
-  #progress summary .lab-muted {
+  :root[data-task="read"] #progress summary .lab-muted {
     font-weight: 400;
   }
-  #progress lab-accuracy {
+  :root[data-task="read"] #progress lab-accuracy {
     margin-top: var(--lab-space-3);
   }
-  .options {
+  :root[data-task="read"] .options {
     display: grid;
     gap: var(--lab-space-2);
     margin-top: var(--lab-space-3);
   }
-  .options label {
+  :root[data-task="read"] .options label {
     display: flex;
     gap: var(--lab-space-1h);
     align-items: center;
   }
   @media (max-width: 520px) {
-    .reader {
+    :root[data-task="read"] .reader {
       gap: var(--lab-space-3);
     }
-    .prompt {
+    :root[data-task="read"] .prompt {
       font-size: var(--lab-text-xl);
     }
-    .lab-settings {
+    :root[data-task="read"] .lab-settings {
       grid-template-columns: minmax(0, 1fr);
     }
-    .top .lab-stats {
+    :root[data-task="read"] .top .lab-stats {
       column-gap: var(--lab-space-4);
     }
-    .answers .lab-choices > button {
+    :root[data-task="read"] .answers .lab-choices > button {
       min-height: 44px;
     }
-    /* One screen: a smaller staff (set in the script), tonics six to a row, and with one row of answers its
-       name is for screen readers (the question above says which key). */
-    .reader {
+    :root[data-task="read"] .reader {
       gap: var(--lab-space-2);
     }
-    .staff-card {
+    :root[data-task="read"] .staff-card {
       padding-block: 0;
     }
-    .answers {
+    :root[data-task="read"] .answers {
       gap: var(--lab-space-2);
     }
-    .answers .lab-choices {
+    :root[data-task="read"] .answers .lab-choices {
       --lab-choice-min-phone: 14%;
     }
-    .answers:not(:has(> #rowMajor:not([hidden]) ~ #rowMinor:not([hidden])))
+    :root[data-task="read"]
+      .answers:not(:has(> #rowMajor:not([hidden]) ~ #rowMinor:not([hidden])))
       .lab-label {
       position: absolute;
       width: 1px;
@@ -144,82 +164,92 @@
       clip: rect(0 0 0 0);
       white-space: nowrap;
     }
-    .answers .lab-label {
+    :root[data-task="read"] .answers .lab-label {
       margin-bottom: 2px;
     }
-    #feedback {
+    :root[data-task="read"] #feedback {
       min-height: 2.6em;
       font-size: 14px;
       line-height: 1.3;
       display: grid;
       place-items: center;
     }
-    /* Naming both keys: one set of tonics at a time, a Major/Minor switch above it (picking the major moves
-       on to the minor); once answered, Hear the key and Next share the switch's row. */
-    .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden])) {
+    :root[data-task="read"]
+      .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden])) {
       grid-template-columns: minmax(0, 1fr) auto;
       column-gap: var(--lab-space-2);
     }
-    .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden])) > * {
+    :root[data-task="read"]
+      .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden]))
+      > * {
       grid-column: 1 / -1;
     }
-    .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden]))
+    :root[data-task="read"]
+      .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden]))
       > .pair-switch {
       display: flex;
       gap: 6px;
       grid-column: 1;
       order: 1;
     }
-    .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden]))
+    :root[data-task="read"]
+      .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden]))
       > .actions {
       grid-column: 2;
       order: 1;
       flex-wrap: nowrap;
       gap: 6px;
     }
-    .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden]))
+    :root[data-task="read"]
+      .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden]))
       > :is(.answers, #pairHint, .lab-settings, details) {
       order: 2;
     }
-    .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden])):has(
+    :root[data-task="read"]
+      .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden])):has(
         #next[hidden]
       )
       > .pair-switch {
       grid-column: 1 / -1;
     }
-    .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden])):has(
+    :root[data-task="read"]
+      .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden])):has(
         #next[hidden]
       )
       > .actions {
       display: none;
     }
-    .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden])):not(
+    :root[data-task="read"]
+      .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden])):not(
         :has(#next[hidden])
       )
       .pair-switch
       :is(.pair-word, .pair-pick) {
       display: none;
     }
-    .pair-switch > button {
+    :root[data-task="read"] .pair-switch > button {
       flex: 1 1 0;
       min-width: 0;
       min-height: 44px;
       padding-inline: var(--lab-space-2);
       white-space: nowrap;
     }
-    .pair-switch > button[aria-pressed="true"] {
+    :root[data-task="read"] .pair-switch > button[aria-pressed="true"] {
       background: var(--lab-accent-soft);
       border-color: var(--lab-accent);
     }
-    .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden]))
+    :root[data-task="read"]
+      .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden]))
       .answers[data-showing="major"]
       > #rowMinor,
-    .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden]))
+    :root[data-task="read"]
+      .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden]))
       .answers[data-showing="minor"]
       > #rowMajor {
       display: none;
     }
-    .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden]))
+    :root[data-task="read"]
+      .reader:has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden]))
       .answers
       .lab-label {
       position: absolute;
@@ -229,29 +259,30 @@
       clip: rect(0 0 0 0);
       white-space: nowrap;
     }
-    /* The grand staff is tall and its right side empty: once answered, Hear the key and Next stand beside it
-       instead of under the answers, and a long explanation still fits. (Naming both keys, they share the
-       Major/Minor switch's row, as above.) */
-    .reader:has(#staff[clef="grand"]):not(
+    :root[data-task="read"]
+      .reader:has(#staff[clef="grand"]):not(
         :has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden]))
       ) {
       grid-template-columns: minmax(0, 1fr) auto;
       column-gap: var(--lab-space-2);
     }
-    .reader:has(#staff[clef="grand"]):not(
+    :root[data-task="read"]
+      .reader:has(#staff[clef="grand"]):not(
         :has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden]))
       )
       > * {
       grid-column: 1 / -1;
     }
-    .reader:has(#staff[clef="grand"]):not(
+    :root[data-task="read"]
+      .reader:has(#staff[clef="grand"]):not(
         :has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden]))
       )
       > .staff-card {
       grid-column: 1;
       grid-row: 3;
     }
-    .reader:has(#staff[clef="grand"]):not(
+    :root[data-task="read"]
+      .reader:has(#staff[clef="grand"]):not(
         :has(#rowMajor:not([hidden])):has(#rowMinor:not([hidden]))
       )
       > .actions {
@@ -263,850 +294,1439 @@
       justify-content: center;
       gap: var(--lab-space-2);
     }
-    .reader:has(#staff[clef="grand"]) #feedback {
+    :root[data-task="read"] .reader:has(#staff[clef="grand"]) #feedback {
       font-size: 13px;
       line-height: 1.25;
     }
   }
+  /* Write (key-signature-writer until 10 December 2026). */
+  :root[data-task="write"] .writer {
+    display: grid;
+    gap: var(--lab-space-4);
+  }
+  :root[data-task="write"] .prompt {
+    font-family: var(--lab-display);
+    font-size: var(--lab-text-3xl);
+    font-weight: 700;
+    margin: 0;
+  }
+  @media (max-width: 520px) {
+    :root[data-task="write"] .writer {
+      gap: 10px;
+    }
+    :root[data-task="write"] .lab-settings {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 10px;
+    }
+    :root[data-task="write"] .lab-settings > :last-child:nth-child(odd) {
+      grid-column: auto;
+    }
+    :root[data-task="write"] #feedback {
+      min-height: 2.7em;
+      display: grid;
+      place-items: center;
+      line-height: 1.35;
+    }
+    :root[data-task="write"] #feedback:empty {
+      min-height: 0;
+    }
+  }
+  :root[data-task="write"] #entry .lab-staff-input-help {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  @media (max-width: 520px) {
+    :root[data-task="read"] .reader {
+      gap: 4px;
+    }
+  }
 </style>
 
-<div class="reader">
-  <div class="top">
-    <div class="lab-stats lab-num" id="practiceStats">
-      <div>
-        <span class="lab-label">Score</span><strong id="score">0 / 0</strong>
-      </div>
-      <div>
-        <span class="lab-label">Streak</span><strong id="streak">0</strong>
-      </div>
-      <div>
-        <span class="lab-label">Best streak</span><strong id="best">0</strong>
-      </div>
-    </div>
-    <div class="lab-stats lab-num" id="challengeStats" hidden>
-      <div>
-        <span class="lab-label">Right</span><strong id="cRight">0</strong>
-      </div>
-      <div>
-        <span class="lab-label" id="cTimeLabel">Time left</span
-        ><strong id="cTime">60</strong>
-      </div>
-      <div>
-        <span class="lab-label">Best</span><strong id="cBest">–</strong>
-      </div>
-    </div>
-    <button id="challenge">Challenge</button>
-  </div>
-
-  <p class="prompt" id="prompt">…</p>
-  <div class="lab-card staff-card">
-    <lab-staff id="staff" clef="treble" scale="2"></lab-staff>
-  </div>
-  <div class="lab-feedback" id="feedback" role="status"></div>
-
+<div class="task-bar">
   <div
-    class="pair-switch"
-    id="pairSwitch"
+    class="lab-segmented"
     role="group"
-    aria-label="Which key you're naming"
+    aria-label="Practise"
+    id="task-switch"
   >
-    <button type="button" data-row="major" aria-pressed="true">
-      Major<span class="pair-word"> key</span><span class="pair-pick"></span>
+    <button type="button" data-task="read" aria-pressed="false">
+      Name the key
     </button>
-    <button type="button" data-row="minor" aria-pressed="false">
-      Minor<span class="pair-word"> key</span><span class="pair-pick"></span>
+    <button type="button" data-task="write" aria-pressed="false">
+      Write the signature
     </button>
   </div>
-  <div class="answers" data-showing="major">
-    <div id="rowMajor">
-      <span class="lab-label">Major key</span>
-      <div class="lab-choices" aria-label="Major key"></div>
+</div>
+<div id="stage"></div>
+
+<template id="tpl-read">
+  <div class="reader">
+    <div class="top">
+      <div class="lab-stats lab-num" id="practiceStats">
+        <div>
+          <span class="lab-label">Score</span><strong id="score">0 / 0</strong>
+        </div>
+        <div>
+          <span class="lab-label">Streak</span><strong id="streak">0</strong>
+        </div>
+        <div>
+          <span class="lab-label">Best streak</span><strong id="best">0</strong>
+        </div>
+      </div>
+      <div class="lab-stats lab-num" id="challengeStats" hidden>
+        <div>
+          <span class="lab-label">Right</span><strong id="cRight">0</strong>
+        </div>
+        <div>
+          <span class="lab-label" id="cTimeLabel">Time left</span
+          ><strong id="cTime">60</strong>
+        </div>
+        <div>
+          <span class="lab-label">Best</span><strong id="cBest">–</strong>
+        </div>
+      </div>
+      <button id="challenge">Challenge</button>
     </div>
-    <div id="rowMinor">
-      <span class="lab-label">Minor key</span>
-      <div class="lab-choices" aria-label="Minor key"></div>
+
+    <p class="prompt" id="prompt">…</p>
+    <div class="lab-card staff-card">
+      <lab-staff id="staff" clef="treble" scale="2"></lab-staff>
     </div>
-  </div>
-  <div class="lab-row actions">
-    <button id="hear" hidden>Hear the key</button>
-    <button class="lab-primary" id="next" hidden>Next</button>
-  </div>
-  <p class="lab-hint" id="pairHint" role="status"></p>
+    <div class="lab-feedback" id="feedback" role="status"></div>
 
-  <div class="lab-settings">
-    <label
-      ><span class="lab-label">Clef</span
-      ><select id="clef"></select
-    ></label>
-    <label
-      ><span class="lab-label">Keys</span>
-      <select id="kinds">
-        <option value="sharps">Sharp keys</option>
-        <option value="flats">Flat keys</option>
-        <option value="both">Sharps and flats</option>
-      </select>
-    </label>
-    <label
-      ><span class="lab-label">Name the</span>
-      <select id="modes">
-        <option value="major">Major key</option>
-        <option value="minor">Minor key</option>
-        <option value="both">Major or minor</option>
-        <option value="pair">Both, major and minor</option>
-      </select>
-    </label>
-    <lab-slider
-      id="most"
-      label="Most sharps or flats"
-      min="1"
-      max="7"
-      value="7"
-    ></lab-slider>
-  </div>
+    <div
+      class="pair-switch"
+      id="pairSwitch"
+      role="group"
+      aria-label="Which key you're naming"
+    >
+      <button type="button" data-row="major" aria-pressed="true">
+        Major<span class="pair-word"> key</span><span class="pair-pick"></span>
+      </button>
+      <button type="button" data-row="minor" aria-pressed="false">
+        Minor<span class="pair-word"> key</span><span class="pair-pick"></span>
+      </button>
+    </div>
+    <div class="answers" data-showing="major">
+      <div id="rowMajor">
+        <span class="lab-label">Major key</span>
+        <div class="lab-choices" aria-label="Major key"></div>
+      </div>
+      <div id="rowMinor">
+        <span class="lab-label">Minor key</span>
+        <div class="lab-choices" aria-label="Minor key"></div>
+      </div>
+    </div>
+    <div class="lab-row actions">
+      <button id="hear" hidden>Hear the key</button>
+      <button class="lab-primary" id="next" hidden>Next</button>
+    </div>
+    <p class="lab-hint" id="pairHint" role="status"></p>
 
-  <details class="lab-card" id="progress" data-lab-settings>
-    <summary>
-      Your key signatures <span class="lab-muted" id="weak"></span>
-    </summary>
-    <lab-accuracy
-      id="accuracy"
-      empty="Answer a few to see how each key signature is going."
-    ></lab-accuracy>
-  </details>
-
-  <details class="lab-card" id="advanced">
-    <summary>Advanced</summary>
     <div class="lab-settings">
       <label
-        ><span class="lab-label">Note names</span
-        ><select id="names"></select
+        ><span class="lab-label">Clef</span
+        ><select id="clef"></select
       ></label>
       <label
-        ><span class="lab-label">Challenge</span>
-        <select id="challengeKind">
-          <option value="60s">60 seconds</option>
-          <option value="20q">20 signatures</option>
+        ><span class="lab-label">Keys</span>
+        <select id="kinds">
+          <option value="sharps">Sharp keys</option>
+          <option value="flats">Flat keys</option>
+          <option value="both">Sharps and flats</option>
         </select>
       </label>
+      <label
+        ><span class="lab-label">Name the</span>
+        <select id="modes">
+          <option value="major">Major key</option>
+          <option value="minor">Minor key</option>
+          <option value="both">Major or minor</option>
+          <option value="pair">Both, major and minor</option>
+        </select>
+      </label>
+      <lab-slider
+        id="most"
+        label="Most sharps or flats"
+        min="1"
+        max="7"
+        value="7"
+      ></lab-slider>
     </div>
-    <div class="options">
-      <label
-        ><input type="checkbox" id="none" checked /> Include C major and A minor
-        (no sharps or flats)</label
-      >
-      <label
-        ><input type="checkbox" id="hearAfter" /> Play the key's scale after
-        each answer</label
-      >
-      <label
-        ><input type="checkbox" id="autoNext" /> Go on by itself after a right
-        answer</label
-      >
-      <label
-        ><input type="checkbox" id="weighted" checked /> Ask the ones I miss
-        more often</label
+
+    <details class="lab-card" id="progress" data-lab-settings>
+      <summary>
+        Your key signatures <span class="lab-muted" id="weak"></span>
+      </summary>
+      <lab-accuracy
+        id="accuracy"
+        empty="Answer a few to see how each key signature is going."
+      ></lab-accuracy>
+    </details>
+
+    <details class="lab-card" id="advanced">
+      <summary>Advanced</summary>
+      <div class="lab-settings">
+        <label
+          ><span class="lab-label">Note names</span
+          ><select id="names"></select
+        ></label>
+        <label
+          ><span class="lab-label">Challenge</span>
+          <select id="challengeKind">
+            <option value="60s">60 seconds</option>
+            <option value="20q">20 signatures</option>
+          </select>
+        </label>
+      </div>
+      <div class="options">
+        <label
+          ><input type="checkbox" id="none" checked /> Include C major and A
+          minor (no sharps or flats)</label
+        >
+        <label
+          ><input type="checkbox" id="hearAfter" /> Play the key's scale after
+          each answer</label
+        >
+        <label
+          ><input type="checkbox" id="autoNext" /> Go on by itself after a right
+          answer</label
+        >
+        <label
+          ><input type="checkbox" id="weighted" checked /> Ask the ones I miss
+          more often</label
+        >
+      </div>
+    </details>
+  </div>
+</template>
+
+<template id="tpl-write">
+  <div class="writer">
+    <div class="lab-row" style="justify-content: space-between">
+      <p class="prompt" id="prompt" aria-live="polite">…</p>
+      <span class="lab-num"
+        ><span class="lab-label">Streak</span> <strong id="streak">0</strong> ·
+        <span class="lab-label">Best</span> <strong id="best">0</strong></span
       >
     </div>
-  </details>
-</div>
+    <lab-staff-input id="entry" key-signature clef="treble"></lab-staff-input>
+    <div class="lab-feedback" id="feedback" role="status"></div>
+    <div class="lab-row">
+      <button class="lab-primary" id="check">Check</button>
+      <button id="show">Show me</button>
+      <button id="next" hidden>Next key</button>
+    </div>
+    <p class="lab-hint" id="pairHint" role="status"></p>
+    <div class="lab-settings">
+      <label
+        ><span class="lab-label">Clef</span>
+        <select id="clef">
+          <option value="treble">Treble</option>
+          <option value="bass">Bass</option>
+          <option value="alto">Alto</option>
+          <option value="tenor">Tenor</option>
+        </select>
+      </label>
+      <label
+        ><span class="lab-label">Keys</span>
+        <select id="kinds">
+          <option value="sharps">Sharp keys</option>
+          <option value="flats">Flat keys</option>
+          <option value="both">Sharps and flats</option>
+        </select>
+      </label>
+      <label
+        ><span class="lab-label">Major or minor</span>
+        <select id="modes">
+          <option value="major">Major</option>
+          <option value="minor">Minor</option>
+          <option value="both">Both</option>
+        </select>
+      </label>
+      <lab-slider
+        id="most"
+        label="Most sharps or flats"
+        min="1"
+        max="7"
+        value="4"
+      ></lab-slider>
+    </div>
+  </div>
+</template>
 
 <script>
-  // The line after the quiz's last control (so no button moves) after a wrong answer: what separates the pick from the right answer
-  // (lab.theory.hint). Call it after the feedback is set; it clears itself when the feedback changes
-  // (the next question). A hint that can't be made is left out.
-  let pairHintFor = null;
-  function showPairHint(make) {
-    let text = "";
-    try {
-      text = make() || "";
-    } catch {
-      text = "";
+  function readMode(
+    lab,
+    mode,
+    setTimeout,
+    setInterval,
+    clearTimeout,
+    clearInterval,
+  ) {
+    // The line after the quiz's last control (so no button moves) after a wrong answer: what separates the pick from the right answer
+    // (lab.theory.hint). Call it after the feedback is set; it clears itself when the feedback changes
+    // (the next question). A hint that can't be made is left out.
+    let pairHintFor = null;
+    function showPairHint(make) {
+      let text = "";
+      try {
+        text = make() || "";
+      } catch {
+        text = "";
+      }
+      document.getElementById("pairHint").textContent = text;
+      pairHintFor = text
+        ? document.getElementById("feedback").textContent
+        : null;
     }
-    document.getElementById("pairHint").textContent = text;
-    pairHintFor = text ? document.getElementById("feedback").textContent : null;
-  }
-  new MutationObserver(() => {
-    if (
-      pairHintFor !== null &&
-      document.getElementById("feedback").textContent !== pairHintFor
-    )
-      showPairHint(() => "");
-  }).observe(document.getElementById("feedback"), {
-    childList: true,
-    characterData: true,
-    subtree: true,
-  });
-  const $ = (id) => document.getElementById(id);
-  const { Note, Scale } = lab.theory;
-  const staff = $("staff");
-  // Phones draw the staff a size smaller, so the signature and every answer share one screen.
-  const phone = matchMedia("(max-width: 520px)");
-  const fitPhone = () =>
-    staff.setAttribute(
-      "scale",
-      !phone.matches
-        ? "2"
-        : staff.getAttribute("clef") === "grand"
-          ? "1.1"
-          : "1.6",
-    );
-  fitPhone();
-  phone.addEventListener("change", fitPhone);
-  lab.sound.load("piano");
-
-  // ---------- Clefs ----------
-  // The clefs whose key signatures are drawn in their proper places.
-  const CLEFS = [
-    ["treble", "Treble"],
-    ["bass", "Bass"],
-    ["alto", "Alto"],
-    ["tenor", "Tenor"],
-    ["grand", "Grand staff"],
-    ["treble-8", "Treble 8vb (guitar)"],
-  ];
-  function fillClefs(selected) {
-    $("clef").replaceChildren(
-      ...CLEFS.map(([value, label]) =>
-        Object.assign(document.createElement("option"), {
-          value,
-          textContent: label,
-        }),
-      ),
-    );
-    $("clef").value = selected;
-    if (!$("clef").value) $("clef").value = "treble";
-  }
-  const stepOf = (note) => {
-    const n = Note.get(note);
-    return n.oct * 7 + n.step;
-  };
-
-  // ---------- Keys ----------
-  const SHARPS = "FCGDAEB",
-    FLATS = "BEADGCF";
-  // Major keys by number of sharps or flats, each with its relative minor (as key-signature-writer has them).
-  const MAJOR = {
-    sharps: ["C", "G", "D", "A", "E", "B", "F#", "C#"],
-    flats: ["C", "F", "Bb", "Eb", "Ab", "Db", "Gb", "Cb"],
-  };
-  const MINOR = {
-    sharps: ["A", "E", "B", "F#", "C#", "G#", "D#", "A#"],
-    flats: ["A", "D", "G", "C", "F", "Bb", "Eb", "Ab"],
-  };
-  const signatureOf = ({ kind, count }) =>
-    [...(kind === "sharps" ? SHARPS : FLATS)]
-      .slice(0, count)
-      .map((l) => l + (kind === "sharps" ? "#" : "b"));
-  const signatureName = ({ kind, count }) =>
-    count
-      ? `${count} ${kind === "sharps" ? "sharp" : "flat"}${count === 1 ? "" : "s"}`
-      : "no sharps or flats";
-  const COMMON = [
-    "C",
-    "C#",
-    "Db",
-    "D",
-    "D#",
-    "Eb",
-    "E",
-    "F",
-    "F#",
-    "Gb",
-    "G",
-    "G#",
-    "Ab",
-    "A",
-    "A#",
-    "Bb",
-    "B",
-  ];
-  const noteText = (pc) =>
-    lab.theory.noteLabel(pc, { names: $("names").value, octave: "none" });
-  const keyName = (tonic, minor) =>
-    `${noteText(tonic)} ${minor ? "minor" : "major"}`;
-  // Review items are written with plain letters ("Eb major") so they read back whatever the names setting.
-  const reviewName = (tonic, minor) => `${tonic} ${minor ? "minor" : "major"}`;
-
-  /** Every signature being practised: { kind, count, major, minor }, from fewest sharps or flats. */
-  function signatures() {
-    const most = Number($("most").value);
-    const kinds =
-      $("kinds").value === "both" ? ["sharps", "flats"] : [$("kinds").value];
-    const list = [];
-    if ($("none").checked)
-      list.push({ kind: "sharps", count: 0, major: "C", minor: "A" });
-    for (const kind of kinds)
-      for (let count = 1; count <= most; count++)
-        list.push({
-          kind,
-          count,
-          major: MAJOR[kind][count],
-          minor: MINOR[kind][count],
-        });
-    return list;
-  }
-  /** What the current question asks for: "major", "minor" or both. */
-  const asks = (way) => (way === "pair" ? ["major", "minor"] : [way]);
-
-  // ---------- Answer rows ----------
-  const rows = { major: $("rowMajor"), minor: $("rowMinor") };
-  const picks = {};
-  let lastRow = null;
-  const choiceList = (row) => rows[row].querySelector(".lab-choices");
-  function button(row, value) {
-    const b = document.createElement("button");
-    b.dataset.value = value;
-    b.textContent = noteText(value);
-    b.setAttribute("aria-pressed", "false");
-    b.addEventListener("click", () => pick(row, value));
-    return b;
-  }
-  /** Seventeen tonics, plus C♭ when a key with seven flats is in the set. */
-  function buildAnswers() {
-    const extra = signatures().some((s) => s.major === "Cb") ? ["Cb"] : [];
-    for (const row of ["major", "minor"]) {
-      choiceList(row).replaceChildren(
-        ...[...COMMON, ...extra].map((pc) => button(row, pc)),
+    new MutationObserver(() => {
+      if (
+        pairHintFor !== null &&
+        document.getElementById("feedback").textContent !== pairHintFor
+      )
+        showPairHint(() => "");
+    }).observe(document.getElementById("feedback"), {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+    const $ = (id) => document.getElementById(id);
+    const { Note, Scale } = lab.theory;
+    const staff = $("staff");
+    // Phones draw the staff a size smaller, so the signature and every answer share one screen.
+    const phone = matchMedia("(max-width: 520px)");
+    const fitPhone = () =>
+      staff.setAttribute(
+        "scale",
+        !phone.matches
+          ? "2"
+          : staff.getAttribute("clef") === "grand"
+            ? "0.95"
+            : "1.6",
       );
-      rows[row].hidden = !asks(current.way).includes(row);
+    fitPhone();
+    mode.on(phone, "change", fitPhone);
+    lab.sound.load("piano");
+
+    // ---------- Clefs ----------
+    // The clefs whose key signatures are drawn in their proper places.
+    const CLEFS = [
+      ["treble", "Treble"],
+      ["bass", "Bass"],
+      ["alto", "Alto"],
+      ["tenor", "Tenor"],
+      ["grand", "Grand staff"],
+      ["treble-8", "Treble 8vb (guitar)"],
+    ];
+    function fillClefs(selected) {
+      $("clef").replaceChildren(
+        ...CLEFS.map(([value, label]) =>
+          Object.assign(document.createElement("option"), {
+            value,
+            textContent: label,
+          }),
+        ),
+      );
+      $("clef").value = selected;
+      if (!$("clef").value) $("clef").value = "treble";
     }
-  }
-  const rowButtons = (row) => [
-    ...choiceList(row).querySelectorAll(":scope > button"),
-  ];
-  // Phones, naming both keys: one row of tonics shows at a time, and the Major/Minor switch says which.
-  const switches = [...$("pairSwitch").children];
-  function showRow(row) {
-    document.querySelector(".answers").dataset.showing = row;
-    for (const b of switches)
-      b.setAttribute("aria-pressed", String(b.dataset.row === row));
-  }
-  for (const b of switches)
-    b.addEventListener("click", () => showRow(b.dataset.row));
-  function pick(row, value) {
-    if (answered || !current || rows[row].hidden) return;
-    picks[row] = value;
-    lastRow = row;
-    for (const b of rowButtons(row))
-      b.setAttribute("aria-pressed", String(b.dataset.value === value));
-    switches
-      .find((b) => b.dataset.row === row)
-      .querySelector(".pair-pick").textContent = `: ${noteText(value)}`;
-    const waiting = asks(current.way).find((r) => picks[r] === undefined);
-    if (waiting) showRow(waiting);
-    if (asks(current.way).every((r) => picks[r] !== undefined)) check();
-  }
-  function resetRows() {
-    lastRow = null;
-    for (const b of switches) b.querySelector(".pair-pick").textContent = "";
-    showRow("major");
-    for (const row of Object.keys(rows)) {
-      delete picks[row];
-      for (const b of rowButtons(row)) {
-        b.disabled = false;
-        b.setAttribute("aria-pressed", "false");
-        b.classList.remove("lab-correct", "lab-wrong");
+    const stepOf = (note) => {
+      const n = Note.get(note);
+      return n.oct * 7 + n.step;
+    };
+
+    // ---------- Keys ----------
+    const SHARPS = "FCGDAEB",
+      FLATS = "BEADGCF";
+    // Major keys by number of sharps or flats, each with its relative minor (as Write has them).
+    const MAJOR = {
+      sharps: ["C", "G", "D", "A", "E", "B", "F#", "C#"],
+      flats: ["C", "F", "Bb", "Eb", "Ab", "Db", "Gb", "Cb"],
+    };
+    const MINOR = {
+      sharps: ["A", "E", "B", "F#", "C#", "G#", "D#", "A#"],
+      flats: ["A", "D", "G", "C", "F", "Bb", "Eb", "Ab"],
+    };
+    const signatureOf = ({ kind, count }) =>
+      [...(kind === "sharps" ? SHARPS : FLATS)]
+        .slice(0, count)
+        .map((l) => l + (kind === "sharps" ? "#" : "b"));
+    const signatureName = ({ kind, count }) =>
+      count
+        ? `${count} ${kind === "sharps" ? "sharp" : "flat"}${count === 1 ? "" : "s"}`
+        : "no sharps or flats";
+    const COMMON = [
+      "C",
+      "C#",
+      "Db",
+      "D",
+      "D#",
+      "Eb",
+      "E",
+      "F",
+      "F#",
+      "Gb",
+      "G",
+      "G#",
+      "Ab",
+      "A",
+      "A#",
+      "Bb",
+      "B",
+    ];
+    const noteText = (pc) =>
+      lab.theory.noteLabel(pc, { names: $("names").value, octave: "none" });
+    const keyName = (tonic, minor) =>
+      `${noteText(tonic)} ${minor ? "minor" : "major"}`;
+    // Review items are written with plain letters ("Eb major") so they read back whatever the names setting.
+    const reviewName = (tonic, minor) =>
+      `${tonic} ${minor ? "minor" : "major"}`;
+
+    /** Every signature being practised: { kind, count, major, minor }, from fewest sharps or flats. */
+    function signatures() {
+      const most = Number($("most").value);
+      const kinds =
+        $("kinds").value === "both" ? ["sharps", "flats"] : [$("kinds").value];
+      const list = [];
+      if ($("none").checked)
+        list.push({ kind: "sharps", count: 0, major: "C", minor: "A" });
+      for (const kind of kinds)
+        for (let count = 1; count <= most; count++)
+          list.push({
+            kind,
+            count,
+            major: MAJOR[kind][count],
+            minor: MINOR[kind][count],
+          });
+      return list;
+    }
+    /** What the current question asks for: "major", "minor" or both. */
+    const asks = (way) => (way === "pair" ? ["major", "minor"] : [way]);
+
+    // ---------- Answer rows ----------
+    const rows = { major: $("rowMajor"), minor: $("rowMinor") };
+    const picks = {};
+    let lastRow = null;
+    const choiceList = (row) => rows[row].querySelector(".lab-choices");
+    function button(row, value) {
+      const b = document.createElement("button");
+      b.dataset.value = value;
+      b.textContent = noteText(value);
+      b.setAttribute("aria-pressed", "false");
+      b.addEventListener("click", () => pick(row, value));
+      return b;
+    }
+    /** Seventeen tonics, plus C♭ when a key with seven flats is in the set. */
+    function buildAnswers() {
+      const extra = signatures().some((s) => s.major === "Cb") ? ["Cb"] : [];
+      for (const row of ["major", "minor"]) {
+        choiceList(row).replaceChildren(
+          ...[...COMMON, ...extra].map((pc) => button(row, pc)),
+        );
+        rows[row].hidden = !asks(current.way).includes(row);
       }
     }
-  }
-  // Keys: a letter picks that tonic in the first row still waiting; # or - sharpens or flattens the last pick.
-  document.addEventListener("keydown", (event) => {
-    if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
-    if (
-      event.target instanceof Element &&
-      event.target.closest("input, select, textarea")
-    )
-      return;
-    const key = event.key;
-    if (!answered && current && /^[a-g]$/i.test(key)) {
-      event.preventDefault();
-      const row =
-        asks(current.way).find((r) => picks[r] === undefined) ??
-        asks(current.way).at(-1);
-      pick(row, key.toUpperCase());
-    } else if (
-      !answered &&
-      current &&
-      (key === "#" || key === "-") &&
-      lastRow &&
-      picks[lastRow]
-    ) {
-      event.preventDefault();
-      const letter = picks[lastRow][0],
-        alt = picks[lastRow].slice(1);
-      const next =
-        key === "#"
-          ? alt === "b"
-            ? letter
-            : `${letter}#`
-          : alt === "#"
-            ? letter
-            : `${letter}b`;
-      if (rowButtons(lastRow).some((b) => b.dataset.value === next))
-        pick(lastRow, next);
-    } else if (/^[1-9]$/.test(key) && !answered) {
-      // The answers are tonics, not a numbered list: number keys do nothing here.
-      event.preventDefault();
-    } else if (
-      key === "Enter" &&
-      answered &&
-      !challenge &&
-      !(
-        event.target instanceof Element &&
-        event.target.closest("button, summary")
-      )
-    ) {
-      event.preventDefault();
-      next();
-    }
-  });
-
-  // ---------- State ----------
-  let tally = lab.tally();
-  let current = null,
-    answered = true,
-    pending = 0;
-  let streak = 0,
-    best = 0,
-    bests = {};
-  let attempts = 0,
-    correct = 0,
-    sessionBest = 0,
-    challengeBest = null;
-  const missed = new Map();
-  const rightItems = new Set();
-  let challenge = null;
-
-  const preferences = () => ({
-    best,
-    bests,
-    tally: tally.toJSON(),
-    clef: $("clef").value,
-    kinds: $("kinds").value,
-    modes: $("modes").value,
-    most: Number($("most").value),
-    none: $("none").checked,
-    names: $("names").value,
-    challenge: $("challengeKind").value,
-    hearAfter: $("hearAfter").checked,
-    autoNext: $("autoNext").checked,
-    weighted: $("weighted").checked,
-  });
-  const persist = () => lab.save(preferences());
-
-  function report() {
-    const parts = [
-      `${correct} of ${attempts} key signatures right`,
-      `best streak ${sessionBest}`,
+    const rowButtons = (row) => [
+      ...choiceList(row).querySelectorAll(":scope > button"),
     ];
-    if (challengeBest !== null)
-      parts.push(`best challenge ${challengeBest} right`);
-    lab.result({
-      summary: parts.join(", "),
-      attempts,
-      correct,
-      measurements: {
-        "best streak": sessionBest,
-        ...(challengeBest !== null ? { "challenge right": challengeBest } : {}),
-      },
-      missed: [...missed.entries()]
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 30)
-        .map(([name]) => name),
-      correctItems: [...rightItems]
-        .filter((name) => !missed.has(name))
-        .slice(-60),
-    });
-  }
-  function showProgress() {
-    const names = signatures().map(signatureName);
-    $("accuracy").show(tally.entries(names));
-    const weak = tally.weakest(2, names);
-    $("weak").textContent = weak.length
-      ? `· work on ${weak.join(" and ")}`
-      : "";
-  }
-  function showStats() {
-    $("score").textContent = `${correct} / ${attempts}`;
-    $("streak").textContent = streak;
-    $("best").textContent = best;
-  }
-
-  // ---------- Questions ----------
-  function next() {
-    window.clearTimeout(pending);
-    $("next").textContent = "Next";
-    const list = signatures();
-    if (!list.length) return;
-    const chosen = $("modes").value;
-    // Keys missed in recent sessions ("Eb major", "C# minor") come back about half the time.
-    const review = list
-      .flatMap((s) => [
-        [s, false],
-        [s, true],
-      ])
-      .filter(([s, minor]) =>
-        lab.review.includes(reviewName(minor ? s.minor : s.major, minor)),
-      );
-    let signature, way;
-    const usable = review.filter(
-      ([, minor]) =>
-        chosen === "pair" ||
-        chosen === "both" ||
-        (chosen === "minor") === minor,
-    );
-    if (usable.length && lab.random.chance(0.5)) {
-      const [s, minor] = lab.random.pick(
-        usable.filter(([s]) => s !== current?.signature).length > 0
-          ? usable.filter(([s]) => s !== current?.signature)
-          : usable,
-      );
-      signature = s;
-      way = chosen === "pair" ? "pair" : minor ? "minor" : "major";
-    } else {
-      signature = $("weighted").checked
-        ? tally.pick(list, signatureName, current?.signature)
-        : lab.random.pickNew(list, current?.signature);
-      way = chosen === "both" ? lab.random.pick(["major", "minor"]) : chosen;
+    // Phones, naming both keys: one row of tonics shows at a time, and the Major/Minor switch says which.
+    const switches = [...$("pairSwitch").children];
+    function showRow(row) {
+      document.querySelector(".answers").dataset.showing = row;
+      for (const b of switches)
+        b.setAttribute("aria-pressed", String(b.dataset.row === row));
     }
-    current = { signature, way };
-    answered = false;
-    buildAnswers();
-    resetRows();
-    $("next").hidden = true;
-    $("hear").hidden = true;
-    draw(false);
-    $("prompt").textContent =
-      way === "pair" ? "Which major and minor keys?" : `Which ${way} key?`;
-    $("feedback").textContent = "";
-    $("feedback").className = "lab-feedback";
-  }
-
-  /** The note `pc` in the octave that puts it nearest the middle of the staff. */
-  function onStaff(pc, clef) {
-    const middle =
-      clef === "grand"
-        ? stepOf("C4") + 2
-        : stepOf(lab.notation.clefTopLine(clef)) - 4;
-    let best = null;
-    for (let oct = 1; oct <= 6; oct++) {
-      const note = `${pc}${oct}`;
+    for (const b of switches)
+      b.addEventListener("click", () => showRow(b.dataset.row));
+    function pick(row, value) {
+      if (answered || !current || rows[row].hidden) return;
+      picks[row] = value;
+      lastRow = row;
+      for (const b of rowButtons(row))
+        b.setAttribute("aria-pressed", String(b.dataset.value === value));
+      switches
+        .find((b) => b.dataset.row === row)
+        .querySelector(".pair-pick").textContent = `: ${noteText(value)}`;
+      const waiting = asks(current.way).find((r) => picks[r] === undefined);
+      if (waiting) showRow(waiting);
+      if (asks(current.way).every((r) => picks[r] !== undefined)) check();
+    }
+    function resetRows() {
+      lastRow = null;
+      for (const b of switches) b.querySelector(".pair-pick").textContent = "";
+      showRow("major");
+      for (const row of Object.keys(rows)) {
+        delete picks[row];
+        for (const b of rowButtons(row)) {
+          b.disabled = false;
+          b.setAttribute("aria-pressed", "false");
+          b.classList.remove("lab-correct", "lab-wrong");
+        }
+      }
+    }
+    // Keys: a letter picks that tonic in the first row still waiting; # or - sharpens or flattens the last pick.
+    mode.on(document, "keydown", (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.repeat)
+        return;
       if (
-        !best ||
-        Math.abs(stepOf(note) - middle) < Math.abs(stepOf(best) - middle)
+        event.target instanceof Element &&
+        event.target.closest("input, select, textarea")
       )
-        best = note;
+        return;
+      const key = event.key;
+      if (!answered && current && /^[a-g]$/i.test(key)) {
+        event.preventDefault();
+        const row =
+          asks(current.way).find((r) => picks[r] === undefined) ??
+          asks(current.way).at(-1);
+        pick(row, key.toUpperCase());
+      } else if (
+        !answered &&
+        current &&
+        (key === "#" || key === "-") &&
+        lastRow &&
+        picks[lastRow]
+      ) {
+        event.preventDefault();
+        const letter = picks[lastRow][0],
+          alt = picks[lastRow].slice(1);
+        const next =
+          key === "#"
+            ? alt === "b"
+              ? letter
+              : `${letter}#`
+            : alt === "#"
+              ? letter
+              : `${letter}b`;
+        if (rowButtons(lastRow).some((b) => b.dataset.value === next))
+          pick(lastRow, next);
+      } else if (/^[1-9]$/.test(key) && !answered) {
+        // The answers are tonics, not a numbered list: number keys do nothing here.
+        event.preventDefault();
+      } else if (
+        key === "Enter" &&
+        answered &&
+        !challenge &&
+        !(
+          event.target instanceof Element &&
+          event.target.closest("button, summary")
+        )
+      ) {
+        event.preventDefault();
+        next();
+      }
+    });
+
+    // ---------- State ----------
+    let tally = lab.tally();
+    let current = null,
+      answered = true,
+      pending = 0;
+    let streak = 0,
+      best = 0,
+      bests = {};
+    let attempts = 0,
+      correct = 0,
+      sessionBest = 0,
+      challengeBest = null;
+    const missed = new Map();
+    const rightItems = new Set();
+    let challenge = null;
+
+    const preferences = () => ({
+      best,
+      bests,
+      tally: tally.toJSON(),
+      clef: $("clef").value,
+      kinds: $("kinds").value,
+      modes: $("modes").value,
+      most: Number($("most").value),
+      none: $("none").checked,
+      names: $("names").value,
+      challenge: $("challengeKind").value,
+      hearAfter: $("hearAfter").checked,
+      autoNext: $("autoNext").checked,
+      weighted: $("weighted").checked,
+    });
+    const persist = () => lab.save(preferences());
+
+    function report() {
+      const parts = [
+        `${correct} of ${attempts} key signatures right`,
+        `best streak ${sessionBest}`,
+      ];
+      if (challengeBest !== null)
+        parts.push(`best challenge ${challengeBest} right`);
+      lab.result({
+        summary: parts.join(", "),
+        attempts,
+        correct,
+        measurements: {
+          "best streak": sessionBest,
+          ...(challengeBest !== null
+            ? { "challenge right": challengeBest }
+            : {}),
+        },
+        missed: [...missed.entries()]
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 30)
+          .map(([name]) => name),
+        correctItems: [...rightItems]
+          .filter((name) => !missed.has(name))
+          .slice(-60),
+      });
     }
-    return best;
-  }
-  function draw(withTonics) {
-    const clef = $("clef").value;
-    const { signature, way } = current;
-    staff.setAttribute("clef", clef);
-    if (phone.matches) fitPhone();
-    staff.setAttribute("key", signature.major);
-    if (!withTonics) {
-      // Just the clef and the key signature: an invisible rest gives abcjs something to lay out.
+    function showProgress() {
+      const names = signatures().map(signatureName);
+      $("accuracy").show(tally.entries(names));
+      const weak = tally.weakest(2, names);
+      $("weak").textContent = weak.length
+        ? `· work on ${weak.join(" and ")}`
+        : "";
+    }
+    function showStats() {
+      $("score").textContent = `${correct} / ${attempts}`;
+      $("streak").textContent = streak;
+      $("best").textContent = best;
+    }
+
+    // ---------- Questions ----------
+    function next() {
+      clearTimeout(pending);
+      $("next").textContent = "Next";
+      const list = signatures();
+      if (!list.length) return;
+      const chosen = $("modes").value;
+      // Keys missed in recent sessions ("Eb major", "C# minor") come back about half the time.
+      const review = list
+        .flatMap((s) => [
+          [s, false],
+          [s, true],
+        ])
+        .filter(([s, minor]) =>
+          lab.review.includes(reviewName(minor ? s.minor : s.major, minor)),
+        );
+      let signature, way;
+      const usable = review.filter(
+        ([, minor]) =>
+          chosen === "pair" ||
+          chosen === "both" ||
+          (chosen === "minor") === minor,
+      );
+      if (usable.length && lab.random.chance(0.5)) {
+        const [s, minor] = lab.random.pick(
+          usable.filter(([s]) => s !== current?.signature).length > 0
+            ? usable.filter(([s]) => s !== current?.signature)
+            : usable,
+        );
+        signature = s;
+        way = chosen === "pair" ? "pair" : minor ? "minor" : "major";
+      } else {
+        signature = $("weighted").checked
+          ? tally.pick(list, signatureName, current?.signature)
+          : lab.random.pickNew(list, current?.signature);
+        way = chosen === "both" ? lab.random.pick(["major", "minor"]) : chosen;
+      }
+      current = { signature, way };
+      answered = false;
+      buildAnswers();
+      resetRows();
+      $("next").hidden = true;
+      $("hear").hidden = true;
+      draw(false);
+      $("prompt").textContent =
+        way === "pair" ? "Which major and minor keys?" : `Which ${way} key?`;
+      $("feedback").textContent = "";
+      $("feedback").className = "lab-feedback";
+    }
+
+    /** The note `pc` in the octave that puts it nearest the middle of the staff. */
+    function onStaff(pc, clef) {
+      const middle =
+        clef === "grand"
+          ? stepOf("C4") + 2
+          : stepOf(lab.notation.clefTopLine(clef)) - 4;
+      let best = null;
+      for (let oct = 1; oct <= 6; oct++) {
+        const note = `${pc}${oct}`;
+        if (
+          !best ||
+          Math.abs(stepOf(note) - middle) < Math.abs(stepOf(best) - middle)
+        )
+          best = note;
+      }
+      return best;
+    }
+    function draw(withTonics) {
+      const clef = $("clef").value;
+      const { signature, way } = current;
+      staff.setAttribute("clef", clef);
+      if (phone.matches) fitPhone();
+      staff.setAttribute("key", signature.major);
+      if (!withTonics) {
+        // Just the clef and the key signature: an invisible rest gives abcjs something to lay out.
+        staff.setAttribute(
+          "abc",
+          staffAbc(["z:4"], [], clef, signature).replace(/(^|\s)z/gm, "$1x"),
+        );
+        return;
+      }
+      // After the answer, each tonic as a whole note (major first), named underneath where there's room.
+      const tonics = asks(way).map((mode) =>
+        mode === "major" ? signature.major : signature.minor,
+      );
+      // Not on a phone when both keys are named or on the grand staff: the feedback names them, and the answers
+      // keep their room.
+      const named =
+        (staff.clientWidth >= 360 || signature.count < 5) &&
+        !(phone.matches && (way === "pair" || clef === "grand"));
+      const labels = named
+        ? asks(way).map(
+            (mode, i) => `${noteText(tonics[i])}${mode === "minor" ? "m" : ""}`,
+          )
+        : [];
       staff.setAttribute(
         "abc",
-        staffAbc(["z:4"], [], clef, signature).replace(/(^|\s)z/gm, "$1x"),
+        staffAbc(
+          tonics.map((pc) => `${onStaff(pc, clef)}:4`),
+          labels,
+          clef,
+          signature,
+        ),
       );
-      return;
     }
-    // After the answer, each tonic as a whole note (major first), named underneath where there's room.
-    const tonics = asks(way).map((mode) =>
-      mode === "major" ? signature.major : signature.minor,
-    );
-    // Not on a phone when both keys are named or on the grand staff: the feedback names them, and the answers
-    // keep their room.
-    const named =
-      (staff.clientWidth >= 360 || signature.count < 5) &&
-      !(phone.matches && (way === "pair" || clef === "grand"));
-    const labels = named
-      ? asks(way).map(
-          (mode, i) => `${noteText(tonics[i])}${mode === "minor" ? "m" : ""}`,
-        )
-      : [];
-    staff.setAttribute(
-      "abc",
-      staffAbc(
-        tonics.map((pc) => `${onStaff(pc, clef)}:4`),
-        labels,
+    /** The staff's ABC. Phones draw the grand staff's two staves closer together, so it and the answers share a screen. */
+    function staffAbc(notes, labels, clef, signature) {
+      const abc = lab.notation.notesToAbc(notes, {
         clef,
-        signature,
-      ),
-    );
-  }
-  /** The staff's ABC. Phones draw the grand staff's two staves closer together, so it and the answers share a screen. */
-  function staffAbc(notes, labels, clef, signature) {
-    const abc = lab.notation.notesToAbc(notes, {
-      clef,
-      key: signature.major,
-      labels,
-    });
-    return phone.matches && clef === "grand"
-      ? abc.replace(/^X:1$/m, "X:1\n%%sysstaffsep 16")
-      : abc;
-  }
-  function play() {
-    if (!current) return;
-    const minor = current.way === "minor";
-    const tonic = minor ? current.signature.minor : current.signature.major;
-    const notes = lab.theory.scaleNotes(
-      `${tonic} ${minor ? "minor" : "major"}`,
-      4,
-    );
-    lab.sound.sequence(notes, { gap: 0.28, duration: 0.35 });
-  }
-
-  /** How to read this signature, in one or two sentences. */
-  function hint(signature, wantMinor) {
-    const { kind, count, major, minor } = signature;
-    const signs = signatureOf(signature).map(noteText).join(" ");
-    let text;
-    if (!count) text = "No sharps or flats: C major.";
-    else if (kind === "sharps")
-      text = `${signatureName(signature)}: ${signs}. The major key is a half step above the last sharp: ${keyName(major, false)}.`;
-    else if (count === 1) text = `One flat (${signs}) is F major.`;
-    else
-      text = `${signatureName(signature)}: ${signs}. The major key is the second-to-last flat: ${keyName(major, false)}.`;
-    if (wantMinor)
-      text += ` Its relative minor is a minor 3rd below: ${keyName(minor, true)}.`;
-    return text[0].toUpperCase() + text.slice(1);
-  }
-
-  function check() {
-    answered = true;
-    const { signature, way } = current;
-    const want = { major: signature.major, minor: signature.minor };
-    const results = asks(way).map((row) => [row, picks[row] === want[row]]);
-    const isRight = results.every(([, right]) => right);
-    attempts += 1;
-    tally.add(signatureName(signature), isRight);
-    for (const [row, right] of results) {
-      const item = reviewName(want[row], row === "minor");
-      if (right) rightItems.add(item);
-      else missed.set(item, (missed.get(item) ?? 0) + 1);
+        key: signature.major,
+        labels,
+      });
+      return phone.matches && clef === "grand"
+        ? abc.replace(/^X:1$/m, "X:1\n%%sysstaffsep 16")
+        : abc;
     }
-    if (isRight) {
-      correct += 1;
-      streak += 1;
-      sessionBest = Math.max(sessionBest, streak);
-      if (streak > best) best = streak;
-    } else {
-      streak = 0;
+    function play() {
+      if (!current) return;
+      const minor = current.way === "minor";
+      const tonic = minor ? current.signature.minor : current.signature.major;
+      const notes = lab.theory.scaleNotes(
+        `${tonic} ${minor ? "minor" : "major"}`,
+        4,
+      );
+      lab.sound.sequence(notes, { gap: 0.28, duration: 0.35 });
     }
-    for (const [row] of results) {
-      for (const b of rowButtons(row)) {
-        b.disabled = true;
-        if (b.dataset.value === want[row]) b.classList.add("lab-correct");
-        else if (picks[row] === b.dataset.value) b.classList.add("lab-wrong");
+
+    /** How to read this signature, in one or two sentences. */
+    function hint(signature, wantMinor) {
+      const { kind, count, major, minor } = signature;
+      const signs = signatureOf(signature).map(noteText).join(" ");
+      let text;
+      if (!count) text = "No sharps or flats: C major.";
+      else if (kind === "sharps")
+        text = `${signatureName(signature)}: ${signs}. The major key is a half step above the last sharp: ${keyName(major, false)}.`;
+      else if (count === 1) text = `One flat (${signs}) is F major.`;
+      else
+        text = `${signatureName(signature)}: ${signs}. The major key is the second-to-last flat: ${keyName(major, false)}.`;
+      if (wantMinor)
+        text += ` Its relative minor is a minor 3rd below: ${keyName(minor, true)}.`;
+      return text[0].toUpperCase() + text.slice(1);
+    }
+
+    function check() {
+      answered = true;
+      const { signature, way } = current;
+      const want = { major: signature.major, minor: signature.minor };
+      const results = asks(way).map((row) => [row, picks[row] === want[row]]);
+      const isRight = results.every(([, right]) => right);
+      attempts += 1;
+      tally.add(signatureName(signature), isRight);
+      for (const [row, right] of results) {
+        const item = reviewName(want[row], row === "minor");
+        if (right) rightItems.add(item);
+        else missed.set(item, (missed.get(item) ?? 0) + 1);
+      }
+      if (isRight) {
+        correct += 1;
+        streak += 1;
+        sessionBest = Math.max(sessionBest, streak);
+        if (streak > best) best = streak;
+      } else {
+        streak = 0;
+      }
+      for (const [row] of results) {
+        for (const b of rowButtons(row)) {
+          b.disabled = true;
+          if (b.dataset.value === want[row]) b.classList.add("lab-correct");
+          else if (picks[row] === b.dataset.value) b.classList.add("lab-wrong");
+        }
+      }
+      // Hear the key and Next show before the staff is drawn: on a phone with the grand staff they stand beside it.
+      if (!challenge) {
+        $("hear").hidden = false;
+        $("next").hidden = false;
+      }
+      draw(true);
+      const names = asks(way)
+        .map((row) => keyName(want[row], row === "minor"))
+        .join(" and ");
+      $("feedback").textContent = isRight
+        ? `Right: ${names}.`
+        : `It's ${names}. ${hint(signature, asks(way).includes("minor"))}`;
+      $("feedback").className =
+        `lab-feedback ${isRight ? "lab-good" : "lab-bad"}`;
+      // The first wrong key against the key picked. Not when both keys are asked on a phone's grand staff:
+      // the explanation above already fills that screen.
+      const crowded =
+        way === "pair" &&
+        $("clef").value === "grand" &&
+        matchMedia("(max-width: 600px)").matches;
+      const missedRow = results.find(([, right]) => !right)?.[0];
+      showPairHint(() =>
+        isRight || crowded || !missedRow
+          ? ""
+          : lab.theory.hint.key(
+              missedRow === "minor"
+                ? `${want[missedRow]} minor`
+                : want[missedRow],
+              missedRow === "minor"
+                ? `${picks[missedRow]} minor`
+                : picks[missedRow],
+            ),
+      );
+      if ($("hearAfter").checked) play();
+      showStats();
+      showProgress();
+      report();
+      persist();
+      if (challenge) return challengeAnswered(isRight);
+      $("next").focus({ preventScroll: true });
+      if (isRight && $("autoNext").checked) pending = setTimeout(next, 1400);
+    }
+
+    // ---------- Challenge: 60 seconds or 20 signatures, best kept per set of options ----------
+    const challengeKey = () =>
+      [
+        $("challengeKind").value,
+        $("clef").value,
+        $("kinds").value,
+        $("modes").value,
+        $("most").value,
+        $("none").checked ? "c" : "",
+      ].join("|");
+    const formatBest = (record) =>
+      record
+        ? record.seconds
+          ? `${record.right}/20 · ${record.seconds}s`
+          : `${record.right}`
+        : "–";
+    const lockOptions = (locked) => {
+      for (const el of document.querySelectorAll(
+        ".lab-settings select, .lab-settings input, .options input",
+      ))
+        el.disabled = locked;
+    };
+    function startChallenge() {
+      const kind = $("challengeKind").value;
+      challenge = {
+        kind,
+        key: challengeKey(),
+        startedAt: performance.now(),
+        right: 0,
+        asked: 0,
+        timer: 0,
+      };
+      lockOptions(true);
+      $("challenge").textContent = "Stop challenge";
+      $("practiceStats").hidden = true;
+      $("challengeStats").hidden = false;
+      $("cTimeLabel").textContent = kind === "60s" ? "Time left" : "Signature";
+      $("cRight").textContent = "0";
+      $("cBest").textContent = formatBest(bests[challenge.key]);
+      challenge.timer = setInterval(tick, 100);
+      tick();
+      next();
+    }
+    function tick() {
+      if (!challenge) return;
+      const seconds = (performance.now() - challenge.startedAt) / 1000;
+      if (challenge.kind === "60s") {
+        if (seconds >= 60) return endChallenge(true);
+        $("cTime").textContent = Math.ceil(60 - seconds);
+      } else {
+        $("cTime").textContent = `${Math.min(challenge.asked + 1, 20)} / 20`;
       }
     }
-    // Hear the key and Next show before the staff is drawn: on a phone with the grand staff they stand beside it.
-    if (!challenge) {
-      $("hear").hidden = false;
-      $("next").hidden = false;
+    function challengeAnswered(isRight) {
+      challenge.asked += 1;
+      if (isRight) challenge.right += 1;
+      $("cRight").textContent = challenge.right;
+      if (challenge.kind === "20q" && challenge.asked >= 20)
+        return void (pending = setTimeout(() => endChallenge(true), 700));
+      pending = setTimeout(next, isRight ? 500 : 2000);
+      tick();
     }
-    draw(true);
-    const names = asks(way)
-      .map((row) => keyName(want[row], row === "minor"))
-      .join(" and ");
-    $("feedback").textContent = isRight
-      ? `Right: ${names}.`
-      : `It's ${names}. ${hint(signature, asks(way).includes("minor"))}`;
-    $("feedback").className =
-      `lab-feedback ${isRight ? "lab-good" : "lab-bad"}`;
-    // The first wrong key against the key picked. Not when both keys are asked on a phone's grand staff:
-    // the explanation above already fills that screen.
-    const crowded =
-      way === "pair" &&
-      $("clef").value === "grand" &&
-      window.matchMedia("(max-width: 600px)").matches;
-    const missedRow = results.find(([, right]) => !right)?.[0];
-    showPairHint(() =>
-      isRight || crowded || !missedRow
-        ? ""
-        : lab.theory.hint.key(
-            missedRow === "minor"
-              ? `${want[missedRow]} minor`
-              : want[missedRow],
-            missedRow === "minor"
-              ? `${picks[missedRow]} minor`
-              : picks[missedRow],
-          ),
-    );
-    if ($("hearAfter").checked) play();
-    showStats();
-    showProgress();
-    report();
-    persist();
-    if (challenge) return challengeAnswered(isRight);
-    $("next").focus({ preventScroll: true });
-    if (isRight && $("autoNext").checked)
-      pending = window.setTimeout(next, 1400);
-  }
-
-  // ---------- Challenge: 60 seconds or 20 signatures, best kept per set of options ----------
-  const challengeKey = () =>
-    [
-      $("challengeKind").value,
-      $("clef").value,
-      $("kinds").value,
-      $("modes").value,
-      $("most").value,
-      $("none").checked ? "c" : "",
-    ].join("|");
-  const formatBest = (record) =>
-    record
-      ? record.seconds
-        ? `${record.right}/20 · ${record.seconds}s`
-        : `${record.right}`
-      : "–";
-  const lockOptions = (locked) => {
-    for (const el of document.querySelectorAll(
-      ".lab-settings select, .lab-settings input, .options input",
-    ))
-      el.disabled = locked;
-  };
-  function startChallenge() {
-    const kind = $("challengeKind").value;
-    challenge = {
-      kind,
-      key: challengeKey(),
-      startedAt: performance.now(),
-      right: 0,
-      asked: 0,
-      timer: 0,
-    };
-    lockOptions(true);
-    $("challenge").textContent = "Stop challenge";
-    $("practiceStats").hidden = true;
-    $("challengeStats").hidden = false;
-    $("cTimeLabel").textContent = kind === "60s" ? "Time left" : "Signature";
-    $("cRight").textContent = "0";
-    $("cBest").textContent = formatBest(bests[challenge.key]);
-    challenge.timer = window.setInterval(tick, 100);
-    tick();
-    next();
-  }
-  function tick() {
-    if (!challenge) return;
-    const seconds = (performance.now() - challenge.startedAt) / 1000;
-    if (challenge.kind === "60s") {
-      if (seconds >= 60) return endChallenge(true);
-      $("cTime").textContent = Math.ceil(60 - seconds);
-    } else {
-      $("cTime").textContent = `${Math.min(challenge.asked + 1, 20)} / 20`;
-    }
-  }
-  function challengeAnswered(isRight) {
-    challenge.asked += 1;
-    if (isRight) challenge.right += 1;
-    $("cRight").textContent = challenge.right;
-    if (challenge.kind === "20q" && challenge.asked >= 20)
-      return void (pending = window.setTimeout(() => endChallenge(true), 700));
-    pending = window.setTimeout(next, isRight ? 500 : 2000);
-    tick();
-  }
-  function endChallenge(finished) {
-    if (!challenge) return;
-    window.clearInterval(challenge.timer);
-    window.clearTimeout(pending);
-    const { kind, key, right, asked, startedAt } = challenge;
-    challenge = null;
-    lockOptions(false);
-    $("challenge").textContent = "Challenge";
-    $("practiceStats").hidden = false;
-    $("challengeStats").hidden = true;
-    if (!finished) {
-      next();
-      $("feedback").textContent = "Challenge stopped. Back to practice.";
-      return;
-    }
-    const seconds = Math.round((performance.now() - startedAt) / 100) / 10;
-    const old = bests[key];
-    const better =
-      asked > 0 &&
-      (!old ||
-        right > old.right ||
-        (kind === "20q" && right === old.right && seconds < old.seconds));
-    if (better) bests[key] = kind === "20q" ? { right, seconds } : { right };
-    challengeBest = Math.max(challengeBest ?? 0, right);
-    persist();
-    report();
-    answered = true;
-    for (const b of document.querySelectorAll(".answers button"))
-      b.disabled = true;
-    $("feedback").textContent =
-      kind === "60s"
-        ? `Time! ${right} right out of ${asked} in 60 seconds.${better ? " A new best!" : ""}`
-        : `${right} of 20 right in ${seconds} seconds.${better ? " A new best!" : ""}`;
-    $("feedback").className = "lab-feedback";
-    $("next").hidden = false;
-    $("next").textContent = "Practice";
-    $("next").focus({ preventScroll: true });
-  }
-
-  // ---------- Controls ----------
-  function optionsChanged() {
-    persist();
-    showProgress();
-    next();
-  }
-  $("names").replaceChildren(
-    ...lab.theory.namingSystems
-      .filter((s) =>
-        ["letter", "german", "solfege", "solfege-ti"].includes(s.id),
-      )
-      .map((s) =>
-        Object.assign(document.createElement("option"), {
-          value: s.id,
-          textContent: s.label,
-        }),
-      ),
-  );
-  for (const id of ["kinds", "modes", "most", "none", "names", "weighted"])
-    $(id).addEventListener("change", optionsChanged);
-  // A new clef redraws the same signature.
-  $("clef").addEventListener("change", () => {
-    persist();
-    if (current) draw(answered);
-  });
-  for (const id of ["hearAfter", "autoNext", "challengeKind"])
-    $(id).addEventListener("change", persist);
-  $("hear").addEventListener("click", play);
-  $("next").addEventListener("click", next);
-  $("challenge").addEventListener("click", () =>
-    challenge ? endChallenge(false) : startChallenge(),
-  );
-
-  // A routine opens the reader with its own keys and clef; otherwise use the player's last choices.
-  lab.load().then((saved) => {
-    best = saved?.best ?? 0;
-    bests = saved?.bests && typeof saved.bests === "object" ? saved.bests : {};
-    tally = lab.tally(saved?.tally);
-    const start = lab.settings.preset
-      ? lab.settings.values
-      : { ...lab.settings.values, ...saved };
-    fillClefs(start.clef);
-    $("kinds").value = start.kinds;
-    $("modes").value = start.modes;
-    $("most").value = Number(start.most) || 7;
-    $("none").checked = start.none !== false;
-    $("names").value = start.names;
-    $("challengeKind").value = start.challenge;
-    for (const id of ["kinds", "modes", "names", "challengeKind"])
-      if (!$(id).value) $(id).selectedIndex = 0;
-    $("hearAfter").checked = saved?.hearAfter === true;
-    $("autoNext").checked = saved?.autoNext === true;
-    $("weighted").checked = saved?.weighted !== false;
-    showStats();
-    showProgress();
-    next();
-    if (lab.settings.values.mode === "challenge") {
+    function endChallenge(finished) {
+      if (!challenge) return;
+      clearInterval(challenge.timer);
+      clearTimeout(pending);
+      const { kind, key, right, asked, startedAt } = challenge;
+      challenge = null;
+      lockOptions(false);
+      $("challenge").textContent = "Challenge";
+      $("practiceStats").hidden = false;
+      $("challengeStats").hidden = true;
+      if (!finished) {
+        next();
+        $("feedback").textContent = "Challenge stopped. Back to practice.";
+        return;
+      }
+      const seconds = Math.round((performance.now() - startedAt) / 100) / 10;
+      const old = bests[key];
+      const better =
+        asked > 0 &&
+        (!old ||
+          right > old.right ||
+          (kind === "20q" && right === old.right && seconds < old.seconds));
+      if (better) bests[key] = kind === "20q" ? { right, seconds } : { right };
+      challengeBest = Math.max(challengeBest ?? 0, right);
+      persist();
+      report();
+      answered = true;
+      for (const b of document.querySelectorAll(".answers button"))
+        b.disabled = true;
       $("feedback").textContent =
-        `Press Challenge when you're ready: ${$("challengeKind").value === "60s" ? "60 seconds" : "20 signatures"}.`;
+        kind === "60s"
+          ? `Time! ${right} right out of ${asked} in 60 seconds.${better ? " A new best!" : ""}`
+          : `${right} of 20 right in ${seconds} seconds.${better ? " A new best!" : ""}`;
+      $("feedback").className = "lab-feedback";
+      $("next").hidden = false;
+      $("next").textContent = "Practice";
+      $("next").focus({ preventScroll: true });
     }
+
+    // ---------- Controls ----------
+    function optionsChanged() {
+      persist();
+      showProgress();
+      next();
+    }
+    $("names").replaceChildren(
+      ...lab.theory.namingSystems
+        .filter((s) =>
+          ["letter", "german", "solfege", "solfege-ti"].includes(s.id),
+        )
+        .map((s) =>
+          Object.assign(document.createElement("option"), {
+            value: s.id,
+            textContent: s.label,
+          }),
+        ),
+    );
+    for (const id of ["kinds", "modes", "most", "none", "names", "weighted"])
+      $(id).addEventListener("change", optionsChanged);
+    // A new clef redraws the same signature.
+    $("clef").addEventListener("change", () => {
+      persist();
+      if (current) draw(answered);
+    });
+    for (const id of ["hearAfter", "autoNext", "challengeKind"])
+      $(id).addEventListener("change", persist);
+    $("hear").addEventListener("click", play);
+    $("next").addEventListener("click", next);
+    $("challenge").addEventListener("click", () =>
+      challenge ? endChallenge(false) : startChallenge(),
+    );
+
+    // A routine opens the reader with its own keys and clef; otherwise use the player's last choices.
+    lab.load().then((saved) => {
+      best = saved?.best ?? 0;
+      bests =
+        saved?.bests && typeof saved.bests === "object" ? saved.bests : {};
+      tally = lab.tally(saved?.tally);
+      const start = lab.settings.preset
+        ? lab.settings.values
+        : { ...lab.settings.values, ...saved };
+      fillClefs(start.clef);
+      $("kinds").value = start.kinds;
+      $("modes").value = start.modes;
+      $("most").value = Number(start.most) || 7;
+      $("none").checked = start.none !== false;
+      $("names").value = start.names;
+      $("challengeKind").value = start.challenge;
+      for (const id of ["kinds", "modes", "names", "challengeKind"])
+        if (!$(id).value) $(id).selectedIndex = 0;
+      $("hearAfter").checked = saved?.hearAfter === true;
+      $("autoNext").checked = saved?.autoNext === true;
+      $("weighted").checked = saved?.weighted !== false;
+      showStats();
+      showProgress();
+      next();
+      if (lab.settings.values.mode === "challenge") {
+        $("feedback").textContent =
+          `Press Challenge when you're ready: ${$("challengeKind").value === "60s" ? "60 seconds" : "20 signatures"}.`;
+      }
+    });
+
+    // Leaving Read: no question waiting to come, no challenge clock.
+    mode.stop = () => {
+      clearTimeout(pending);
+      if (challenge) clearInterval(challenge.timer);
+      challenge = null;
+    };
+    mode.expose = { current: () => current, next: () => next };
+    mode.assign = { current: (value) => (current = value) };
+  }
+
+  function writeMode(
+    lab,
+    mode,
+    setTimeout,
+    setInterval,
+    clearTimeout,
+    clearInterval,
+  ) {
+    // The line after the quiz's last control (so no button moves) after a wrong answer: what separates the pick from the right answer
+    // (lab.theory.hint). Call it after the feedback is set; it clears itself when the feedback changes
+    // (the next question). A hint that can't be made is left out.
+    let pairHintFor = null;
+    function showPairHint(make) {
+      let text = "";
+      try {
+        text = make() || "";
+      } catch {
+        text = "";
+      }
+      document.getElementById("pairHint").textContent = text;
+      pairHintFor = text
+        ? document.getElementById("feedback").textContent
+        : null;
+    }
+    new MutationObserver(() => {
+      if (
+        pairHintFor !== null &&
+        document.getElementById("feedback").textContent !== pairHintFor
+      )
+        showPairHint(() => "");
+    }).observe(document.getElementById("feedback"), {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+    const $ = (id) => document.getElementById(id);
+    const entry = $("entry");
+    const SHARPS = "FCGDAEB",
+      FLATS = "BEADGCF";
+    // Every key with its signature: major keys by count, each with its relative minor.
+    const MAJOR = {
+      sharps: ["C", "G", "D", "A", "E", "B", "F#", "C#"],
+      flats: ["C", "F", "Bb", "Eb", "Ab", "Db", "Gb", "Cb"],
+    };
+    const MINOR = {
+      sharps: ["A", "E", "B", "F#", "C#", "G#", "D#", "A#"],
+      flats: ["A", "D", "G", "C", "F", "Bb", "Eb", "Ab"],
+    };
+    const spoken = (name) =>
+      name
+        .replace("#", "♯")
+        .replace(/b$/, "♭")
+        .replace(/^([A-G])b/, "$1♭");
+    const keyName = ({ tonic, minor }) =>
+      `${spoken(tonic)} ${minor ? "minor" : "major"}`;
+    const signatureOf = ({ kind, count }) =>
+      [...(kind === "sharps" ? SHARPS : FLATS)]
+        .slice(0, count)
+        .map((l) => l + (kind === "sharps" ? "#" : "b"));
+
+    function pool() {
+      const most = Number($("most").value);
+      const kinds =
+        $("kinds").value === "both" ? ["sharps", "flats"] : [$("kinds").value];
+      const modes =
+        $("modes").value === "both"
+          ? [false, true]
+          : [$("modes").value === "minor"];
+      const keys = [];
+      for (const kind of kinds)
+        for (const minor of modes)
+          for (let count = 1; count <= most; count++) {
+            keys.push({
+              tonic: (minor ? MINOR : MAJOR)[kind][count],
+              minor,
+              kind,
+              count,
+            });
+          }
+      return keys;
+    }
+
+    let current = null,
+      answered = false,
+      streak = 0,
+      best = 0;
+    // This session, for the practice recap.
+    let attempts = 0,
+      correct = 0,
+      sessionBest = 0;
+    const missed = new Map();
+
+    function report() {
+      lab.result({
+        summary: `${correct} of ${attempts} key signatures right, best streak ${sessionBest}`,
+        attempts,
+        correct,
+        measurements: { "best streak": sessionBest },
+        missed: [...missed.entries()]
+          .sort((a, b) => b[1] - a[1])
+          .map(([item]) => item),
+      });
+    }
+    const persist = () =>
+      lab.save({
+        best,
+        clef: $("clef").value,
+        kinds: $("kinds").value,
+        modes: $("modes").value,
+        most: $("most").value,
+      });
+
+    function next() {
+      const keys = pool();
+      // Keys missed in recent sessions ("E♭ major") come back about half the time.
+      const review = keys.filter((key) => lab.review.includes(keyName(key)));
+      let key;
+      if (review.length && lab.random.chance(0.5))
+        key = lab.random.pick(review);
+      else
+        do {
+          key = lab.random.pick(keys);
+        } while (
+          keys.length > 1 &&
+          current &&
+          keyName(key) === keyName(current)
+        );
+      current = key;
+      answered = false;
+      entry.clear();
+      $("prompt").textContent = keyName(key);
+      $("feedback").textContent = "Write its key signature.";
+      $("feedback").className = "lab-feedback";
+      $("next").hidden = true;
+      $("check").disabled = false;
+      $("show").disabled = false;
+    }
+
+    function finish(right, message) {
+      answered = true;
+      attempts += 1;
+      if (right) correct += 1;
+      else
+        missed.set(keyName(current), (missed.get(keyName(current)) ?? 0) + 1);
+      streak = right ? streak + 1 : 0;
+      sessionBest = Math.max(sessionBest, streak);
+      if (streak > best) {
+        best = streak;
+        persist();
+      }
+      report();
+      $("feedback").textContent = message;
+      $("feedback").className =
+        `lab-feedback ${right ? "lab-good" : "lab-bad"}`;
+      $("streak").textContent = streak;
+      $("best").textContent = best;
+      $("check").disabled = true;
+      $("show").disabled = true;
+      $("next").hidden = false;
+      $("next").focus();
+    }
+
+    $("check").addEventListener("click", () => {
+      if (answered) return;
+      const want = signatureOf(current);
+      const wrote = entry.signature;
+      // An empty staff is an answer only when the key has no sharps or flats (C major, A minor).
+      if (want.length && !wrote.accidentals.length) {
+        $("feedback").textContent = "Add sharps or flats first.";
+        $("feedback").className = "lab-feedback";
+        entry.querySelector(".lab-staff-input-staff")?.focus();
+        return;
+      }
+      if (want.join(" ") === wrote.accidentals.join(" "))
+        return finish(
+          true,
+          want.length
+            ? `Right: ${keyName(current)} has ${want.length} ${current.kind === "sharps" ? "sharp" : "flat"}${want.length === 1 ? "" : "s"}.`
+            : `Right: ${keyName(current)} has no sharps or flats.`,
+        );
+      // Say what was off: the signs, or only their order.
+      const sameSigns =
+        [...want].sort().join() === [...wrote.accidentals].sort().join();
+      const what = sameSigns
+        ? "The right signs, in the wrong order."
+        : wrote.key
+          ? `That's the signature of ${spoken(wrote.key)} major (${spoken(wrote.minor.replace("m", ""))} minor).`
+          : "Not quite.";
+      entry.value = want.join(" ");
+      finish(false, `${what} ${keyName(current)} is written like this.`);
+      // A real signature of another key: which signs and key that was.
+      if (!sameSigns && wrote.key)
+        showPairHint(() =>
+          lab.theory.hint.signature(
+            (current.kind === "sharps" ? 1 : -1) * current.count,
+            wrote.sharps ? wrote.sharps : -wrote.flats,
+          ),
+        );
+    });
+    $("show").addEventListener("click", () => {
+      if (answered) return;
+      entry.value = signatureOf(current).join(" ");
+      finish(false, `${keyName(current)} is written like this.`);
+    });
+    $("next").addEventListener("click", next);
+    $("clef").addEventListener("change", () => {
+      entry.setAttribute("clef", $("clef").value);
+      persist();
+    });
+    for (const id of ["kinds", "modes", "most"])
+      $(id).addEventListener("change", () => {
+        persist();
+        next();
+      });
+
+    // A routine opens it with its own keys and clef; otherwise use the player's last ones.
+    lab.load().then((saved) => {
+      best = saved?.best ?? 0;
+      $("best").textContent = best;
+      const start = lab.settings.preset
+        ? lab.settings.values
+        : { ...lab.settings.values, ...saved };
+      $("clef").value = start.clef;
+      $("kinds").value = start.kinds;
+      $("modes").value = start.modes;
+      $("most").value = Number(start.most);
+      entry.setAttribute("clef", start.clef);
+      next();
+    });
+
+    mode.expose = { current: () => current, next: () => next };
+    mode.assign = { current: (value) => (current = value) };
+  }
+
+  // ---------- Read or write ----------
+  // Each mode is the old tool's script, run inside its own function with a lab of its own: its saved data in
+  // its own slot, its settings, and its listeners and timers, all dropped when another mode takes over.
+  const realLab = lab;
+  const TASKS = { read: readMode, write: writeMode };
+  const stage = document.getElementById("stage");
+  const switchButtons = [...document.querySelectorAll("#task-switch button")];
+  // The switch: a row of its own above the mode.
+  const bar = document.querySelector(".task-bar");
+  function placeBar() {
+    if (bar.nextElementSibling !== stage) stage.before(bar);
+  }
+  const PANEL_PARTS = "[data-lab-settings], .lab-settings, details#advanced";
+
+  // Saved data: { task, read, write }. Key Signature Reader's data from before 10 December is the read slot.
+  let store = {};
+  const loaded = realLab.load().then((saved) => {
+    if (saved && typeof saved === "object") {
+      store =
+        "task" in saved || "read" in saved || "write" in saved
+          ? { ...saved }
+          : { read: saved };
+    }
+  });
+  const writeStore = () => realLab.save(store);
+
+  /** The settings one mode understands, from the shared ones. */
+  function settingsFor(read) {
+    const v = realLab.settings.values;
+    const values =
+      read === "read"
+        ? {
+            clef: v.clef,
+            kinds: v.kinds,
+            modes: v.modes,
+            most: v.most,
+            none: v.none,
+            names: v.names,
+            mode: v.mode,
+            challenge: v.challenge,
+          }
+        : {
+            clef: ["treble", "bass", "alto", "tenor"].includes(v.clef)
+              ? v.clef
+              : "treble",
+            kinds: v.kinds,
+            modes: v.modes === "pair" ? "both" : v.modes,
+            most: v.writeMost,
+          };
+    const frozen = Object.freeze(values);
+    return Object.freeze({
+      values: frozen,
+      preset: realLab.settings.preset,
+      get: (key) => frozen[key],
+    });
+  }
+
+  /** `real`'s members, read live; on… listeners are tracked so the mode can drop them. */
+  function tracked(real, offs) {
+    const out = {};
+    const keys = new Set();
+    for (
+      let o = real;
+      o && o !== Object.prototype;
+      o = Object.getPrototypeOf(o)
+    )
+      for (const key of Object.getOwnPropertyNames(o)) keys.add(key);
+    keys.delete("constructor");
+    for (const key of keys)
+      Object.defineProperty(out, key, {
+        get() {
+          const value = real[key];
+          if (typeof value !== "function") return value;
+          if (!/^on[A-Z]/.test(key)) return value.bind(real);
+          return (...args) => {
+            const off = value.apply(real, args);
+            if (typeof off === "function") offs.push(off);
+            return off;
+          };
+        },
+      });
+    return out;
+  }
+
+  let active = null;
+  function start(read) {
+    if (active) {
+      const old = active;
+      active = null;
+      old.alive = false;
+      try {
+        old.stop?.();
+      } catch {}
+      for (const off of old.offs.splice(0)) off();
+      for (const id of old.intervals) window.clearInterval(id);
+      for (const id of old.timeouts) window.clearTimeout(id);
+      // On phones the Settings panel may hold this mode's settings: take them out too.
+      for (const part of old.parts)
+        if (!stage.contains(part))
+          (part.closest(".lab-panel-field") ?? part).remove();
+      if (realLab.mic.active) realLab.mic.stop();
+    }
+    stage.before(bar);
+    stage.replaceChildren(
+      document.getElementById(`tpl-${read}`).content.cloneNode(true),
+    );
+    placeBar();
+    stage.dataset.task = read;
+    document.documentElement.dataset.task = read;
+    for (const button of switchButtons)
+      button.setAttribute("aria-pressed", String(button.dataset.task === read));
+    const mode = {
+      alive: true,
+      offs: [],
+      intervals: new Set(),
+      timeouts: new Set(),
+      parts: [...stage.querySelectorAll(PANEL_PARTS)],
+      on(target, type, listener) {
+        target.addEventListener(type, listener);
+        mode.offs.push(() => target.removeEventListener(type, listener));
+      },
+    };
+    const scopedLab = Object.create(null);
+    const offs = mode.offs;
+    const skip = new Set(["mic", "midi", "save", "load", "result", "settings"]);
+    for (const [key, desc] of Object.entries(
+      Object.getOwnPropertyDescriptors(tracked(realLab, offs)),
+    ))
+      if (!skip.has(key)) Object.defineProperty(scopedLab, key, desc);
+    Object.defineProperties(scopedLab, {
+      mic: { value: tracked(realLab.mic, offs) },
+      midi: { value: tracked(realLab.midi, offs) },
+      settings: { value: settingsFor(read) },
+      save: {
+        value: (data) => {
+          if (!mode.alive) return Promise.resolve();
+          store[read] = data;
+          return writeStore();
+        },
+      },
+      load: {
+        value: () =>
+          new Promise((resolve) =>
+            loaded.then(() => {
+              if (mode.alive) resolve(store[read] ?? null);
+            }),
+          ),
+      },
+      result: {
+        value: (result) => {
+          if (mode.alive) realLab.result(result);
+        },
+      },
+    });
+    const later = (fn, ms, ...args) => {
+      const id = window.setTimeout(() => {
+        mode.timeouts.delete(id);
+        if (mode.alive) fn(...args);
+      }, ms);
+      mode.timeouts.add(id);
+      return id;
+    };
+    const every = (fn, ms, ...args) => {
+      const id = window.setInterval(() => {
+        if (mode.alive) fn(...args);
+      }, ms);
+      mode.intervals.add(id);
+      return id;
+    };
+    const cancel = (id) => {
+      mode.timeouts.delete(id);
+      window.clearTimeout(id);
+    };
+    const cancelEvery = (id) => {
+      mode.intervals.delete(id);
+      window.clearInterval(id);
+    };
+    active = mode;
+    TASKS[read](
+      Object.freeze(scopedLab),
+      mode,
+      later,
+      every,
+      cancel,
+      cancelEvery,
+    );
+  }
+
+  // What tests and the console reach as globals: the current mode's question and moves.
+  for (const name of ["current", "next"])
+    Object.defineProperty(window, name, {
+      configurable: true,
+      get: () => active?.expose?.[name]?.(),
+      set: (value) => active?.assign?.[name]?.(value),
+    });
+
+  for (const button of switchButtons)
+    button.addEventListener("click", () => {
+      const read = button.dataset.task;
+      if (read === stage.dataset.task) return;
+      store.task = read;
+      writeStore();
+      start(read);
+    });
+
+  // A routine opens the task it was given; otherwise the last one used.
+  loaded.then(() => {
+    const read = realLab.settings.preset
+      ? realLab.settings.values.task
+      : (store.task ?? realLab.settings.values.task);
+    start(TASKS[read] ? read : "read");
   });
 </script>

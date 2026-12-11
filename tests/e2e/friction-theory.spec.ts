@@ -11,18 +11,32 @@ async function openTemplate(page: Page, file: string) {
   return toolFrame(page);
 }
 
+/** Key Signatures: Read and Write, in Write (Key Signature Writer until 10 December 2026). */
+async function openWriter(page: Page) {
+  const frame = await openTemplate(page, "key-signature-reader");
+  const write = frame.getByRole("button", { name: "Write the signature" });
+  await write.press("Enter");
+  await expect(write).toHaveAttribute("aria-pressed", "true");
+  return frame;
+}
+
 /** The first screen of each tool: what must be visible without scrolling, and what must not be primary. */
-const FIRST_SCREENS: { file: string; primary: string }[] = [
-  { file: "key-signature-writer", primary: "#check" },
+const FIRST_SCREENS: { file: string; task?: string; primary: string }[] = [
+  { file: "key-signature-reader", task: "write", primary: "#check" },
 ];
 
-for (const { file, primary } of FIRST_SCREENS) {
-  test(`${file}: the first screen shows its main action without scrolling, and fits a phone`, async ({
+for (const { file, task, primary } of FIRST_SCREENS) {
+  test(`${file}${task ? ` (${task})` : ""}: the first screen shows its main action without scrolling, and fits a phone`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`/templates/${file}`);
     const frame = toolFrame(page);
+    if (task) {
+      const button = frame.locator(`#task-switch button[data-task="${task}"]`);
+      await button.press("Enter");
+      await expect(button).toHaveAttribute("aria-pressed", "true");
+    }
     const target = frame.locator(primary);
     await expect(target).toBeVisible({ timeout: 15_000 });
     const box = (await target.boundingBox())!;
@@ -31,7 +45,7 @@ for (const { file, primary } of FIRST_SCREENS) {
     await expect(frame.locator("details#advanced[open]")).toHaveCount(0);
     // Only one filled button on arrival.
     await expect(frame.locator("button.lab-primary:visible")).toHaveCount(
-      file === "key-signature-writer" ? 1 : 0,
+      task === "write" ? 1 : 0,
     );
 
     await page.setViewportSize({ width: 390, height: 844 });
@@ -45,10 +59,30 @@ for (const { file, primary } of FIRST_SCREENS) {
   });
 }
 
+test("key signatures: Name the key and Write the signature are both on screen, each with its own question", async ({
+  page,
+}) => {
+  const frame = await openTemplate(page, "key-signature-reader");
+  const read = frame.getByRole("button", { name: "Name the key" });
+  const write = frame.getByRole("button", { name: "Write the signature" });
+  await expect(read).toBeVisible();
+  await expect(write).toBeVisible();
+  await expect(read).toHaveAttribute("aria-pressed", "true");
+  await expect(frame.locator(".staff-card")).toBeVisible();
+  await expect(frame.locator("lab-staff-input")).toHaveCount(0);
+  await write.press("Enter");
+  await expect(write).toHaveAttribute("aria-pressed", "true");
+  await expect(frame.locator("lab-staff-input")).toBeVisible();
+  await expect(frame.locator("#prompt")).toHaveText(/ (major|minor)$/);
+  await read.press("Enter");
+  await expect(frame.locator("lab-staff-input")).toHaveCount(0);
+  await expect(frame.locator(".staff-card")).toBeVisible();
+});
+
 test("the key signature writer asks for signs when Check is pressed on an empty staff", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "key-signature-writer");
+  const frame = await openWriter(page);
   await expect(frame.locator("#prompt")).not.toHaveText("…");
   const prompt = await frame.locator("#prompt").textContent();
   await frame.getByRole("button", { name: "Check" }).press("Enter");
@@ -76,7 +110,7 @@ test("the key signature writer asks for signs when Check is pressed on an empty 
 test("the key signature writer counts an empty staff right for a key with no sharps or flats", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "key-signature-writer");
+  const frame = await openWriter(page);
   await expect(frame.locator("#prompt")).not.toHaveText("…");
   await sandboxFrame(page).evaluate(
     `current = { tonic: "C", minor: false, kind: "sharps", count: 0 }`,

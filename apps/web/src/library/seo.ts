@@ -354,18 +354,6 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     skills: ["harmony", "reading"],
   },
   {
-    ...practiceRoute("key-signature-writer"),
-    title: "Key Signature Practice – Write Sharps and Flats",
-    searchTitle: "Key Signature Writing Practice",
-    description:
-      "Write the key signature for a major or minor key on the staff, sharps and flats in order, in treble, bass, alto or tenor clef.",
-    trains:
-      "Knowing every key signature cold: which sharps or flats, in what order, and where they sit on the staff in your clef.",
-    example:
-      "Start with sharp keys up to four sharps in treble clef. When you get ten in a row, add the flat keys, then the minor keys.",
-    skills: ["harmony", "reading"],
-  },
-  {
     ...practiceRoute("wait-mode-play-along"),
     title: "Wait-Mode Piano Play-Along – Learn Note by Note",
     searchTitle: "Wait-Mode Piano Play-Along",
@@ -450,14 +438,14 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
   },
   {
     ...practiceRoute("key-signature-reader"),
-    title: "Key Signature Identification – Name the Key",
-    searchTitle: "Key Signature Identification",
+    title: "Key Signature Practice – Read and Write Them",
+    searchTitle: "Key Signature Reading and Writing",
     description:
-      "Read a key signature and name the major key, the minor key, or both. Sharps, flats or both, in treble, bass, alto, tenor or the grand staff.",
+      "Name the key a signature stands for, or write the signature for a key: sharps and flats in order, in treble, bass, alto, tenor or the grand staff.",
     trains:
-      "Naming any key signature at a glance, the counterpart to writing them: which major key, which relative minor, in the clef you read.",
+      "Knowing every key signature both ways: which major key and relative minor it means, and which sharps or flats to write, in what order.",
     example:
-      "Name the major key for sharp keys up to four sharps. Then add flats, then switch to naming both the major key and its relative minor.",
+      "Name the major key for sharp keys up to four sharps, then write them. Then add flats, then name both the major key and its relative minor.",
     skills: ["reading", "harmony"],
   },
   {

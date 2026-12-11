@@ -225,6 +225,19 @@ describe("routines", () => {
     ).toEqual({ read: "chords" });
     expect(
       drillSettings(
+        newDrill(
+          { kind: "template", file: "key-signature-writer" },
+          "Write",
+          5,
+          {
+            most: 3,
+            clef: "bass",
+          },
+        ),
+      ),
+    ).toEqual({ task: "write", writeMost: 3, clef: "bass" });
+    expect(
+      drillSettings(
         newDrill({ kind: "template", file: "note-reader" }, "Notes", 5, null),
       ),
     ).toBeNull();

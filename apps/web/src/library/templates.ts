@@ -81,6 +81,7 @@ export const RETIRED_TEMPLATES: Readonly<Record<string, string>> = {
   "improv-jam-tracks": "chord-play-along",
   "interval-reader": "note-reader",
   "chord-reader": "note-reader",
+  "key-signature-writer": "key-signature-reader",
 };
 
 /**
@@ -121,6 +122,7 @@ export const RETIRED_PRESETS: Readonly<
   },
   "interval-reader": { read: "intervals" },
   "chord-reader": { read: "chords" },
+  "key-signature-writer": { task: "write" },
 };
 
 /** Settings a retired template named differently from the one it was merged into: old key to new key. */
@@ -134,6 +136,7 @@ export const RETIRED_KEYS: Readonly<
   // The two readers' challenge length is the reader's race setting now ("20q" falls back to "20").
   "interval-reader": { challenge: "race" },
   "chord-reader": { challenge: "race" },
+  "key-signature-writer": { most: "writeMost" },
 };
 
 /**

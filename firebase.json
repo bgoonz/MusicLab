@@ -380,6 +380,21 @@
         "source": "/templates/chord-reader/edit",
         "destination": "/templates/note-reader/edit",
         "type": 301
+      },
+      {
+        "source": "/practice/key-signature-practice",
+        "destination": "/practice/key-signature-identification",
+        "type": 301
+      },
+      {
+        "source": "/templates/key-signature-writer",
+        "destination": "/practice/key-signature-identification",
+        "type": 301
+      },
+      {
+        "source": "/templates/key-signature-writer/edit",
+        "destination": "/templates/key-signature-reader/edit",
+        "type": 301
       }
     ],
     "rewrites": [

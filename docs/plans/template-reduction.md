@@ -687,7 +687,7 @@ Model: cheap for the lists; the orchestrator reviews and deploys.
 - [x] Task 1: remove ten templates
 - [x] Task 2: Jam Tracks into Chord Play-Along
 - [x] Task 3: one reader (notes, intervals, chords)
-- [ ] Task 4: one key signature tool
+- [x] Task 4: one key signature tool
 - [ ] Task 5: Score Player hint, Staff Paper name
 - [ ] Task 6: Rhythm Reading warm-up bar
 - [ ] Task 7: Trade Fours notes mode
@@ -844,3 +844,44 @@ What was done, and what differs from the plan:
   SDK hints and the protocol); `staff-reading`, `theory-hints`, `merge-note-reader`, `settings` and
   `phone-fit`: 126 passed (after the switch moved into the top row; `staff-reading`, `merge-note-reader`
   and the Note Reader rows of the others run again after that change).
+
+### Task 4
+
+Settings before the merge:
+
+- **key-signature-reader** (version 2): `clef` select, treble (treble, bass, alto, tenor, grand,
+  treble-8); `kinds` select, both (sharps, flats, both); `modes` select, major (major, minor, both,
+  pair); `most` number, 7 (1 to 7); `none` boolean, true; `names` select, letter (letter, german,
+  solfege, solfege-ti); `mode` select, practice (practice, challenge); `challenge` select, 60s (60s, 20q).
+- **key-signature-writer** (version 3): `clef` select, treble (treble, bass, alto, tenor); `kinds`
+  select, both; `modes` select, major (major, minor, both); `most` number, 4 (1 to 7).
+
+What was done, and what differs from the plan:
+
+- Same structure as Task 3 (the builder was reused): Read and Write are `<template>`s, each script in
+  its own function with its own saved slot (`{ task, read, write }`; the reader's earlier data is the
+  Read slot). The switch ("Name the key", "Write the signature") is a row of its own above the mode,
+  in both modes and on every screen size: Write has no top row to put it in.
+- Settings: `task` added; `clef`, `kinds` and `modes` are shared. Write has no grand staff or guitar
+  clef (it writes in treble then) and no "pair" (it asks major or minor then). The two tools' `most`
+  had different defaults (7 to read, 4 to write), so Write has its own **`writeMost`**, and
+  `RETIRED_KEYS` maps the writer's `most` to it. Read's own settings got a "Read:" prefix.
+- **The writer's saved best streak and choices are not carried over** (stored under its old id).
+- `prompt-variants.ts`: `key-signature-reader.html` replaces the writer in `CURATED_EXAMPLES_V1`.
+  **For the orchestrator:** the writer was 334 lines; the merged file is about 1,700, so the AI
+  builder's prompt grows (see the `bench --dry` output under Task 12).
+- `seo.ts`: the page is now "Key Signature Practice – Read and Write Them"; search details no longer
+  call the writer a separate tool.
+- Tests: the writer's two `friction-theory` tests and its `templates.spec.ts` test open the merged tool
+  and press "Write the signature"; the first-screen check runs in Write; `theory-hints` checks Write.
+  New test: both buttons visible without opening Settings, and each shows its own question.
+  `window.current` can be set as well as read, as the old writer's tests did.
+- **Phones.** The switch's row pushed Read's hardest screen (grand staff, both keys named, a wrong answer's
+  four-line explanation) up to 26 px past one iPhone screen in `phone-fit`. To pay for it, on phones only:
+  Read's parts sit 4 px apart (was 8), the grand staff is drawn at 0.95 (was 1.1), the switch's buttons
+  are 36 px tall with 2 px under them. **For Bryan:** a slightly smaller grand staff on phones; say if
+  he'd rather the switch went somewhere else there.
+- Checks: typecheck; the standard vitest set (787 in `templates`, `library`, `services`, `generator`,
+  `protocol`, SDK hints); `friction-theory`, `theory-hints`, `staff-reading`, `phone-fit` and
+  `templates.spec` rows for key signatures: 22 passed, and the grand-staff phone test passed three
+  runs in a row.
