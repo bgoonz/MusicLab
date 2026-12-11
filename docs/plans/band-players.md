@@ -52,6 +52,13 @@ No free, commercially usable set of real **electric bass** or **keyboard comping
 
 ## Plan
 
+**Built on 10 December (branch `claude/band-sound-97355c`, not merged):** steps 0, 1, 2, 4, 6 and 7, and the
+rules-only half of step 3 (walking lines tuned to the FiloBass numbers, plus a two feel). How it works now:
+[band sound](../features/band-sound.md#what-the-players-play). **Step 3** (real walking phrases from JJazzLab, LGPL) was built on 11 December after Bryan's decision.
+**Not built:** step 5 (recording our own parts; Bryan: maybe later). Step 5(a) turned out weaker than hoped: GuitarSet's pop, rock, jazz
+and funk takes are strumming (9 to 12 strums a bar, or four to the bar), which is wrong on a keyboard, so keys
+take only the bossa rhythm.
+
 Each step is its own commit, fails soft to what plays today, and gets a before/after render with
 `npm run band:render`. Sizes: S is a day or two, M about a week.
 
@@ -94,12 +101,12 @@ Each step is its own commit, fails soft to what plays today, and gets a before/a
 Suggested order: 0, 1, 2, then 4 (data is free and checked), then 3 and 5 once Bryan decides about phrases, then 6
 and 7.
 
-## For Bryan to decide
+## Decided (Bryan, 11 December)
 
-1. **jjSwing's bass phrases under LGPL:** use them (fastest route to real walking bass), or keep everything in the
-   app permissive and record our own.
-2. **Recording our own:** whether he or someone he knows would play bass and keys parts for an hour, if the
-   capture page is built.
+1. **jjSwing's bass phrases under LGPL: yes.** Ship them as a separate, replaceable data file with the LGPL
+   notice and a link to their source, credited on /about. This unblocks step 3 (real walking phrases).
+2. **Recording our own parts: maybe later.** The capture page (step 5b) is not built for now; revisit after
+   listening to the clips.
 
 ## Not checked
 

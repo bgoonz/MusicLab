@@ -22,7 +22,13 @@ import {
 } from "./music/arrange";
 import { feelFor, type BassStyle, type Feel } from "./music/feel";
 import type { RecordedGroove } from "./music/recorded";
-import { loadRecordedGroove } from "./samples";
+import { compNameFor, type RecordedComp } from "./music/recorded-comp";
+import type { BassPhrases } from "./music/walking-phrases";
+import {
+  loadBassPhrases,
+  loadRecordedComp,
+  loadRecordedGroove,
+} from "./samples";
 
 /**
  * Backing parts: named layers (chords, bass, drums, click, or any a tool makes) that play on the
@@ -327,6 +333,12 @@ export interface BandOptions extends BandStyle {
    * with the drummer's own timing, ghost notes and fills. "pattern": always the groove as written.
    */
   drummer?: "recorded" | "pattern";
+  /**
+   * "live" (default): with feel "human", the bass follows the drummer's kick, walking lines and
+   * comping rhythms are chosen bar by bar and never twice running, and the band builds from the first
+   * time through the chart to the next. "written": one written pattern per bar, as before.
+   */
+  players?: "live" | "written";
   /** Room reverb on the band with feel "human" (0–1; default the style's, about 0.15–0.25; 0 for dry). */
   room?: number;
 }
@@ -426,6 +438,7 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
       feel: "human" | "strict";
       humanize: number;
       drummer: "recorded" | "pattern";
+      players: "live" | "written";
       room: number | undefined;
     } = {
       chords: ["C"],
@@ -442,6 +455,7 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
       feel: "human",
       humanize: 1,
       drummer: "recorded",
+      players: "live",
       room: undefined,
     };
     let arrangeState: ArrangeState = initialArrangeState();
@@ -455,6 +469,22 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
     /** Real drummers' bars by groove name, as they arrive; a groove without any plays its pattern. */
     const recordedGrooves = new Map<string, RecordedGroove>();
     const requestedGrooves = new Set<string>();
+    /** Real guitarists' comping by name (see compNameFor), as it arrives. */
+    const recordedComps = new Map<string, RecordedComp>();
+    const requestedComps = new Set<string>();
+    /** Real walking-bass phrases, fetched the first time a walking bass plays. */
+    const bassPhrases: { walking?: BassPhrases; twoFeel?: BassPhrases } = {};
+    let phrasesRequested = false;
+    const requestPhrases = () => {
+      if (phrasesRequested) return;
+      phrasesRequested = true;
+      void loadBassPhrases("walking").then((found) => {
+        if (found) bassPhrases.walking = found;
+      });
+      void loadBassPhrases("two-feel").then((found) => {
+        if (found) bassPhrases.twoFeel = found;
+      });
+    };
     const named = {
       chords: parts.create("chords"),
       bass: parts.create("bass"),
@@ -541,6 +571,14 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
                   : ("recorded" as const),
             }
           : {}),
+        ...(next.players !== undefined
+          ? {
+              players:
+                next.players === "written"
+                  ? ("written" as const)
+                  : ("live" as const),
+            }
+          : {}),
         ...(next.room !== undefined && Number.isFinite(next.room)
           ? { room: Math.min(1, Math.max(0, next.room)) }
           : {}),
@@ -558,9 +596,23 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
         )
       )
         void sound.load("drums");
+      // Fetch the walking-bass phrases up front for a style that walks, so its first bar has them.
+      if (
+        options.players !== "written" &&
+        (options.style ? STYLES[options.style]?.bass === "walking" : false)
+      )
+        requestPhrases();
       for (const settings of all) {
         const name = settings.groove;
         if (typeof name !== "string" || name === "off") continue;
+        const comp = compNameFor(name, settings.instrument);
+        if (comp && !requestedComps.has(comp)) {
+          requestedComps.add(comp);
+          void loadRecordedComp(comp).then((found) => {
+            if (found) recordedComps.set(comp, found);
+            else requestedComps.delete(comp);
+          });
+        }
         if (requestedGrooves.has(name)) continue;
         requestedGrooves.add(name);
         void loadRecordedGroove(name).then((found) => {
@@ -672,8 +724,12 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
           });
         } else if (event.role === "comp" && event.notes?.length) {
           const notes = [...event.notes].sort((a, b) => a - b);
+          const spread = event.strum ?? 0;
           const step =
-            notes.length > 1 ? (event.strum ?? 0) / (notes.length - 1) : 0;
+            notes.length > 1 ? Math.abs(spread) / (notes.length - 1) : 0;
+          const top = notes.at(-1);
+          // An up strum starts from the top string.
+          if (spread < 0) notes.reverse();
           if (step <= 0)
             named.chords.notes(notes, seconds, at, {
               instrument: settings.instrument,
@@ -686,7 +742,7 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
                 instrument: settings.instrument,
                 velocity: Math.min(
                   1,
-                  event.velocity * (i === notes.length - 1 ? 1.08 : 0.95),
+                  event.velocity * (midi === top ? 1.08 : 0.95),
                 ),
               }),
             );
@@ -713,6 +769,12 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
             sectionAt(bar) !== sectionAt(bar - 1),
           );
           const clockSwing = (clock as { swing?: number }).swing;
+          const bass =
+            symbol || segments(bar, beats).some((s) => s.symbol)
+              ? bassStyleOf(settings.bass, feel)
+              : false;
+          if (bass === "walking" && options.players !== "written")
+            requestPhrases();
           const result = arrangeBar(
             {
               bar,
@@ -731,20 +793,37 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
                   ? recordedGrooves.get(settings.groove)
                   : undefined,
               comping,
+              recordedComp:
+                typeof settings.groove === "string"
+                  ? recordedComps.get(
+                      compNameFor(settings.groove, settings.instrument) ?? "",
+                    )
+                  : undefined,
+              compGuitar: Boolean(settings.instrument?.includes("guitar")),
               compingName:
                 typeof settings.comping === "string"
                   ? settings.comping
                   : undefined,
-              bass:
-                symbol || segments(bar, beats).some((s) => s.symbol)
-                  ? bassStyleOf(settings.bass, feel)
-                  : false,
+              bass,
+              bassPhrases:
+                options.players !== "written" ? bassPhrases : undefined,
+              upcoming: [1, 2, 3].map((k) =>
+                segments(bar + k, beats).filter((s) => s.symbol),
+              ),
               crash: Boolean(
                 options.crash &&
                 groove &&
                 (bar % passBars() === 0 || sectionStart),
               ),
               humanize: options.humanize,
+              bpm,
+              form: {
+                index: bar % passBars(),
+                length: passBars(),
+                // A short vamp counts its passes in eight-bar blocks, so the band doesn't peak at once.
+                pass: Math.floor(bar / Math.max(8, passBars())),
+              },
+              players: options.players !== "written",
             },
             arrangeState,
           );

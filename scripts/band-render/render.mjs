@@ -23,41 +23,79 @@ mkdirSync(out, { recursive: true });
 
 const times = (chords, n) => Array.from({ length: n }, () => chords).flat();
 /** The charts: Improv Jam Tracks' vamps, with the electric piano it uses. */
+const BLUES = [
+  "C7",
+  "F7",
+  "C7",
+  "C7",
+  "F7",
+  "F7",
+  "C7",
+  "C7",
+  "G7",
+  "F7",
+  "C7",
+  "G7",
+];
+/**
+ * The charts: Improv Jam Tracks' vamps, with the electric piano it uses, and the guitar. `chords` is
+ * the form (the band plays it round and round, building as it goes); `bars` is how much to render.
+ */
 export const JOBS = [
   {
     id: "blues-C-96",
     bpm: 96,
-    chords: times(
-      ["C7", "F7", "C7", "C7", "F7", "F7", "C7", "C7", "G7", "F7", "C7", "G7"],
-      2,
-    ),
+    chords: BLUES,
+    bars: 24,
     band: { style: "blues", instrument: "electric-piano" },
   },
   {
     id: "blues-guitar-C-96",
     bpm: 96,
-    chords: times(
-      ["C7", "F7", "C7", "C7", "F7", "F7", "C7", "C7", "G7", "F7", "C7", "G7"],
-      2,
-    ),
+    chords: BLUES,
+    bars: 24,
     band: { style: "blues", instrument: "electric-guitar" },
   },
   {
     id: "funk-Cm-100",
     bpm: 100,
-    chords: times(["Cm7", "F7"], 8),
+    chords: ["Cm7", "Cm7", "F7", "F7", "Cm7", "Cm7", "F7", "G7"],
+    bars: 16,
     band: { style: "funk", instrument: "electric-piano" },
+  },
+  {
+    id: "funk-guitar-Cm-100",
+    bpm: 100,
+    chords: ["Cm7", "Cm7", "F7", "F7", "Cm7", "Cm7", "F7", "G7"],
+    bars: 16,
+    band: { style: "funk", instrument: "electric-guitar" },
   },
   {
     id: "pop-C-104",
     bpm: 104,
-    chords: times(["C", "G", "Am", "F"], 4),
+    chords: times(["C", "G", "Am", "F"], 2),
+    bars: 16,
     band: { style: "pop", instrument: "piano" },
+  },
+  {
+    id: "pop-guitar-C-104",
+    bpm: 104,
+    chords: times(["C", "G", "Am", "F"], 2),
+    bars: 16,
+    band: { style: "pop", instrument: "electric-guitar" },
+  },
+  {
+    id: "ballad-C-70",
+    bpm: 70,
+    chords: ["C", "Am", "F", "G", "C", "Em", "F", "G"],
+    bars: 12,
+    band: { style: "ballad", instrument: "piano" },
   },
   {
     id: "swing-C-132",
     bpm: 132,
-    chords: times(["Dm7", "G7", "Cmaj7", "A7"], 4),
+    chords: times(["Dm7", "G7", "Cmaj7", "A7"], 2),
+    bars: 24,
     band: {
       style: "medium swing",
       instrument: "piano",
@@ -65,12 +103,37 @@ export const JOBS = [
     },
   },
   {
+    id: "swing-guitar-C-132",
+    bpm: 132,
+    chords: times(["Dm7", "G7", "Cmaj7", "A7"], 2),
+    bars: 24,
+    band: {
+      style: "medium swing",
+      instrument: "electric-guitar",
+      bassInstrument: "acoustic-bass",
+    },
+  },
+  {
+    id: "bossa-guitar-Dm-130",
+    bpm: 130,
+    chords: ["Dm7", "G7", "Cmaj7", "Cmaj7", "Dm7", "G7", "Em7", "A7"],
+    bars: 16,
+    band: {
+      style: "bossa",
+      instrument: "electric-guitar",
+      bassInstrument: "acoustic-bass",
+    },
+  },
+  {
     id: "rock-A-120",
     bpm: 120,
-    chords: times(["A", "D", "E", "D"], 4),
+    chords: times(["A", "D", "E", "D"], 2),
+    bars: 16,
     band: { style: "rock", instrument: "electric-guitar" },
   },
 ];
+// --written: the parts as they were before the live players (for a before/after pair).
+const written = process.argv.includes("--written");
 
 const server = await createServer({ configFile: join(here, "vite.config.ts") });
 await server.listen();
@@ -90,7 +153,10 @@ try {
     timeout: 60_000,
   });
   for (const job of JOBS.filter((j) => !only || j.id.startsWith(only))) {
-    const result = await page.evaluate((j) => window.renderBand(j), job);
+    const result = await page.evaluate(
+      (j) => window.renderBand(j),
+      written ? { ...job, band: { ...job.band, players: "written" } } : job,
+    );
     if (!(result.peak > 0.05))
       throw new Error(`${job.id}: silent (peak ${result.peak})`);
     const wav = join(out, `${job.id}-${tag}.wav`);
@@ -114,7 +180,7 @@ try {
       // No afconvert (not a Mac): keep the WAV.
     }
     console.log(
-      `${file}  ${result.seconds.toFixed(1)} s, peak ${result.peak.toFixed(2)}, ${result.recorded ? "recorded drummer" : "programmed drums"}, ${result.layered} layered and ${result.plain} plain sampler notes`,
+      `${file}  ${result.seconds.toFixed(1)} s, peak ${result.peak.toFixed(2)}, ${result.recorded ? "recorded drummer" : "programmed drums"}, ${written ? "written parts" : result.comp ? "live players, recorded comping" : "live players"}, ${result.layered} layered and ${result.plain} plain sampler notes`,
     );
   }
 } finally {

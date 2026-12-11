@@ -10,16 +10,21 @@ import {
   createBand,
   type BandOptions,
 } from "../../packages/sdk/src/parts";
+import { compNameFor } from "../../packages/sdk/src/music/recorded-comp";
 import { encodeWav } from "../../packages/sdk/src/wav";
 import { STYLES } from "../../packages/sdk/src/patterns";
 import {
   LayeredSampler,
+  loadBassPhrases,
+  loadRecordedComp,
   loadRecordedGroove,
 } from "../../packages/sdk/src/samples";
 
 export interface RenderJob {
-  /** One chord a bar. */
+  /** One chord a bar: the form, played round and round. */
   chords: string[];
+  /** Bars to render (default: once through the chords). */
+  bars?: number;
   bpm: number;
   beats?: number;
   band: BandOptions;
@@ -36,9 +41,10 @@ LayeredSampler.prototype.triggerAttack = function (...args) {
 async function renderBand(job: RenderJob) {
   counts.layered = counts.plain = 0;
   let recorded = false;
+  let comp = false;
   const beats = job.beats ?? 4;
   const barSeconds = (beats * 60) / job.bpm;
-  const seconds = job.chords.length * barSeconds + 2;
+  const seconds = (job.bars ?? job.chords.length) * barSeconds + 2;
   const instruments = [
     job.band.instrument ?? "piano",
     job.band.bassInstrument ?? "electric-bass",
@@ -68,6 +74,13 @@ async function renderBand(job: RenderJob) {
         ? job.band.groove
         : STYLES[job.band.style ?? ""]?.groove;
     if (groove) recorded = Boolean(await loadRecordedGroove(groove));
+    if (job.band.players !== "written") {
+      await loadBassPhrases("walking");
+      await loadBassPhrases("two-feel");
+    }
+    const compName = compNameFor(groove, job.band.instrument ?? "piano");
+    if (compName && job.band.players !== "written")
+      comp = Boolean(await loadRecordedComp(compName));
     await new Promise((r) => setTimeout(r, 50));
     await clock.start();
     rendered = await offline.render();
@@ -83,7 +96,7 @@ async function renderBand(job: RenderJob) {
   let binary = "";
   for (let i = 0; i < wav.length; i += 0x8000)
     binary += String.fromCharCode(...wav.subarray(i, i + 0x8000));
-  return { wav: btoa(binary), seconds, peak, recorded, ...counts };
+  return { wav: btoa(binary), seconds, peak, recorded, comp, ...counts };
 }
 
 (window as unknown as { renderBand: typeof renderBand }).renderBand =
