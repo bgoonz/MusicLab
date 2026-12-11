@@ -3,7 +3,12 @@ import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { MAX_PICKED, pickExamples, words } from "./example-picker";
-import { buildMessages, buildSystemPrompt } from "./prompt";
+import {
+  buildMessages,
+  buildSystemPrompt,
+  cacheControl,
+  PROMPT_CACHE_TTL,
+} from "./prompt";
 import { CURATED_EXAMPLES_V1 } from "./prompt-variants";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -68,11 +73,12 @@ describe("curated-v1-picked messages", () => {
       cache_control?: unknown;
     }[];
     expect(parts[0]!.text).toBe(buildSystemPrompt(sources, "curated-v1"));
-    expect(parts[0]!.cache_control).toEqual({ type: "ephemeral", ttl: "1h" });
+    expect(parts[0]!.cache_control).toEqual(cacheControl(PROMPT_CACHE_TTL));
     expect(parts[1]!.text).toContain(
       '<template file="polyrhythm-trainer.html">',
     );
-    expect(parts[1]!.cache_control).toEqual({ type: "ephemeral", ttl: "5m" });
+    // OpenRouter's documented 5-minute breakpoint has no ttl field.
+    expect(parts[1]!.cache_control).toEqual({ type: "ephemeral" });
   });
 
   it("adds nothing to a refine, a vague request or another variant", () => {

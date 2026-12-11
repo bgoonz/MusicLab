@@ -43,16 +43,16 @@ export const AUTO_CANDIDATES: AutoCandidate[] = [
   {
     id: "anthropic/claude-opus-5.5",
     name: "Claude Opus 5.5",
-    cost: "about $0.17 a tool",
-    speed: "about 67 s",
+    cost: "about twice Sonnet's price",
+    speed: "about 67 s at medium effort",
     strengths:
-      "best quality; complex or polished tools, audio/timing logic, big changes",
+      "best quality; complex or polished tools, audio/timing logic, several features together, big changes",
   },
   {
     id: "anthropic/claude-sonnet-5.5",
     name: "Claude Sonnet 5.5",
-    cost: "est. $0.09 a tool (half Opus's price)",
-    speed: "est. faster than Opus",
+    cost: "about $0.06-0.16 a tool once the prompt is cached (measured 10 December)",
+    speed: "about 25-50 s (measured)",
     strengths: "near-Opus quality at half the price; good everyday choice",
   },
   {
@@ -85,6 +85,30 @@ export const AUTO_CANDIDATES: AutoCandidate[] = [
       "cheapest; fine for notes and plans, less reliable for working code",
   },
 ];
+
+/**
+ * What Auto may give a tool build, change or fix (Bryan, 11 December; step 1.2 of
+ * docs/plans/ai-build-cost-and-speed.md): Sonnet 5.5 for everyday requests, Opus 5.5 for hard ones. Each model
+ * keeps its own prompt cache, so two models instead of six find it warm more often. Lesson notes and the
+ * planner still choose among every candidate their host allows. A model picked by name is unaffected.
+ */
+export const TOOL_AUTO_MODELS: readonly string[] = [
+  "anthropic/claude-sonnet-5.5",
+  "anthropic/claude-opus-5.5",
+];
+
+/** A host's Auto options for a tool request: its candidates narrowed to TOOL_AUTO_MODELS. */
+export function toolAutoOptions(
+  auto: AutoOptions | undefined,
+): AutoOptions | undefined {
+  if (auto === false) return false;
+  return {
+    ...auto,
+    candidates: (auto?.candidates ?? AUTO_CANDIDATES).filter((c) =>
+      TOOL_AUTO_MODELS.includes(c.id),
+    ),
+  };
+}
 
 /** The candidates Auto may use, limited to `allowed` (for example the Worker's PAID_MODELS) when given. */
 export function autoCandidates(allowed?: readonly string[]): AutoCandidate[] {

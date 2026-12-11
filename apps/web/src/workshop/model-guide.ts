@@ -63,7 +63,8 @@ export const MODEL_GUIDE: ModelGuideEntry[] = [
     name: "Claude Sonnet 5.5",
     tag: "Balanced",
     bestFor: "Near-Opus quality at half the price. A good everyday choice.",
-    watchOut: "Not in our comparison yet.",
+    watchOut:
+      "Built all 12 test tools in our 10 December check, in 25 to 50 seconds each; not yet compared side by side with Opus.",
   },
   {
     id: "anthropic/claude-haiku-5.5",

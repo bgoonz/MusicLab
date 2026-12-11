@@ -86,10 +86,11 @@ export interface FreeConfig {
     monthlyCapUsd: number;
   };
   /**
-   * "Auto" model choice for free AI (FREE_AUTO_MODELS): the models a free build, lesson or planner
-   * request may be given when the musician leaves the model to Auto (on since 9 December). Empty: free AI
-   * keeps its fixed models (FREE_TIERS, FREE_ASSISTS) and ignores Auto. Paid requests always honour
-   * Auto, choosing among PAID_MODELS.
+   * "Auto" model choice for free AI (FREE_AUTO_MODELS): the models a free lesson or planner request may
+   * be given when the musician leaves the model to Auto (on since 9 December). Free builds always use
+   * their FREE_TIERS model (Bryan, 11 December), whatever this says. Empty: lessons and the planner keep
+   * FREE_ASSISTS and ignore Auto. Paid requests always honour Auto, choosing among PAID_MODELS (tool
+   * requests only Sonnet 5.5 and Opus 5.5 of them, TOOL_AUTO_MODELS in the generator).
    */
   freeAutoModels: string[];
 }

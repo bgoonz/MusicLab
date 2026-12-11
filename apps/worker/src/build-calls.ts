@@ -1,4 +1,8 @@
+import { PROMPT_CACHE_TTL } from "@practice-lab/generator";
 import type { D1Database } from "./store";
+
+/** What a cache write costs against the uncached input price, for the lifetime builds use now. */
+const WRITE_MULTIPLIER = PROMPT_CACHE_TTL === "1h" ? 2 : 1.25;
 
 /**
  * Usage of every upstream call a hosted tool build makes (Investigation 07, stage 1;
@@ -57,8 +61,9 @@ export interface BuildCallSummary {
   within1h: number | null;
   /**
    * What the cached prefix cost with caching, as a share of what it would have cost sent uncached,
-   * at Anthropic's multipliers (1-hour write 2×, read 0.1×, uncached 1×). Over 1 means caching cost
-   * more than it saved: builds are too far apart for the 1-hour cache. Null with no cache activity.
+   * at Anthropic's multipliers (a write 1.25× for the 5-minute cache, 2× for the 1-hour one; a read
+   * 0.1×; uncached 1×), for the cache lifetime builds use now (PROMPT_CACHE_TTL). Over 1 means
+   * caching cost more than it saved: builds are too far apart. Null with no cache activity.
    */
   cacheCostRatio: number | null;
 }
@@ -173,7 +178,9 @@ export class BuildCallStore {
       within5m: share(5),
       within1h: share(60),
       cacheCostRatio:
-        read + write ? (write * 2 + read * 0.1) / (write + read) : null,
+        read + write
+          ? (write * WRITE_MULTIPLIER + read * 0.1) / (write + read)
+          : null,
     };
   }
 }

@@ -4,7 +4,7 @@ import {
   serializeToolFile,
   type GenerateRequest,
 } from "@practice-lab/protocol";
-import type { ChatMessage } from "./openrouter";
+import type { ChatMessage, TextPart } from "./openrouter";
 import {
   CURATED_EXAMPLES_V1,
   DEFAULT_PROMPT_VARIANT,
@@ -172,6 +172,25 @@ export function pickedExamplesFor(
   );
 }
 
+/**
+ * How long the cached prompt prefix lives (step 1.3 of docs/plans/ai-build-cost-and-speed.md, 11 December).
+ * A 5-minute cache write costs 1.25 times the input price and a 1-hour one 2 times; a read costs 0.1 times
+ * either way and restarts the timer. Build usage since 10 December showed one hosted build in a day, cold,
+ * with no change or fix after it: the hour was paid for and never used. A build's own correction and the
+ * Workshop's automatic fix follow within minutes, so they still read the cache. Go back to "1h" when
+ * people iterate on tools more (Admin → System → Build usage shows how far apart builds are).
+ */
+export const PROMPT_CACHE_TTL: "5m" | "1h" = "5m";
+
+/** An OpenRouter cache breakpoint with this lifetime (the documented 5-minute form has no `ttl`). */
+export function cacheControl(ttl: "5m" | "1h"): NonNullable<
+  TextPart["cache_control"]
+> {
+  return ttl === "1h"
+    ? { type: "ephemeral", ttl: "1h" }
+    : { type: "ephemeral" };
+}
+
 export function buildMessages(
   sources: GeneratorSources,
   request: GenerateRequest,
@@ -179,16 +198,16 @@ export function buildMessages(
 ): ChatMessage[] {
   const picked = pickedExamplesFor(sources, request, variant);
   return [
-    // A cache breakpoint on the large, stable prefix. 1 hour suits a person iterating on a tool.
-    // Examples picked for this request come after it, so the prefix stays shared by every request;
-    // their own 5-minute breakpoint covers this build's correction call.
+    // A cache breakpoint on the large, stable prefix (PROMPT_CACHE_TTL). Examples picked for this
+    // request come after it, so the prefix stays shared by every request; their own 5-minute
+    // breakpoint covers this build's correction call.
     {
       role: "system",
       content: [
         {
           type: "text",
           text: buildSystemPrompt(sources, variant),
-          cache_control: { type: "ephemeral", ttl: "1h" },
+          cache_control: cacheControl(PROMPT_CACHE_TTL),
         },
         ...(picked.length
           ? [
@@ -200,10 +219,7 @@ export function buildMessages(
                       `<template file="${t.file}">\n${t.source.trim()}\n</template>`,
                   )
                   .join("\n\n")}\n</more_examples>`,
-                cache_control: {
-                  type: "ephemeral" as const,
-                  ttl: "5m" as const,
-                },
+                cache_control: cacheControl("5m"),
               },
             ]
           : []),

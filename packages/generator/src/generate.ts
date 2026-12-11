@@ -20,13 +20,19 @@ import {
   progressCallbacks,
   unknownUsage,
 } from "./openrouter";
-import { chooseModel, toolTask, type AutoOptions } from "./pick-model";
+import {
+  chooseModel,
+  toolAutoOptions,
+  toolTask,
+  type AutoOptions,
+} from "./pick-model";
 import {
   buildMessages,
   pickedExamplesFor,
   type GeneratorSources,
 } from "./prompt";
 import {
+  buildSessionId,
   DEFAULT_PROMPT_VARIANT,
   examplesFor,
   promptVersion,
@@ -56,7 +62,10 @@ export interface GenerateOptions {
   fallbackModel?: string;
   /** Waits between retries; tests pass one that doesn't. */
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
-  /** What "Auto" (request.autoModel) may pick from, or false to ignore it. Default: every Auto candidate. */
+  /**
+   * What "Auto" (request.autoModel) may pick from, or false to ignore it. Default: every Auto candidate.
+   * Tool requests narrow it to TOOL_AUTO_MODELS (pick-model.ts).
+   */
   auto?: AutoOptions;
   /** Which examples the system prompt carries (prompt-variants.ts). Default "full", today's prompt. */
   promptVariant?: PromptVariant;
@@ -316,6 +325,8 @@ export async function generateTool(
     version && picked.length
       ? { ...version, picked: picked.map((t) => t.file) }
       : version;
+  // Keeps every build sent this prompt on the provider that holds its cache (step 1.1).
+  const sessionId = buildSessionId(version, variant);
   const attempts: AttemptRecord[] = [];
   const report = (record: AttemptRecord) => options.onAttempt?.(record);
   // Who the next call is for; set before each call (and by completeWithRetry's onRetry).
@@ -364,7 +375,7 @@ export async function generateTool(
     autoModel: resume ? false : request.autoModel,
     model: resume ? resume.model : request.model,
     defaultModel: options.defaultModel ?? DEFAULT_MODEL,
-    auto: options.auto,
+    auto: toolAutoOptions(options.auto),
     chat: recorded,
     signal: options.signal,
     task: () => toolTask(request),
@@ -403,6 +414,7 @@ export async function generateTool(
         model,
         effort,
         messages,
+        sessionId,
         signal: options.signal,
         ...progressCallbacks((chars) => emit({ type: "progress", chars })),
       },

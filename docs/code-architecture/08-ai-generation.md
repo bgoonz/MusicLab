@@ -59,8 +59,12 @@ fades instead of turning (`global.css`).
 ## The prompt
 
 `buildSystemPrompt(sources)` produces **the same text for every request**, placed first, with an
-OpenRouter cache breakpoint (`cache_control: { type: "ephemeral", ttl: "1h" }`). An hour suits
-someone iterating on one tool, and the cached prefix is by far the largest part of the request.
+OpenRouter cache breakpoint whose lifetime is `PROMPT_CACHE_TTL` (`prompt.ts`): five minutes since
+11 December, because hosted builds were hours apart with no change after them, so the hour's double-price
+write was never read. A build's correction and the Workshop's automatic fix still read it. Every build call
+also sends a `session_id` made from the prompt's version (`buildSessionId`, never anything about the
+person), so OpenRouter keeps a model's builds on the provider that holds the cache (it falls back to
+another provider when that one fails).
 
 ```
 You write music-practice tools for Practice Lab. …
@@ -173,7 +177,7 @@ LAUNCH_CAP_USD = "15"   LAUNCH_ENDS = "2026-12-31"   MONTHLY_CAP_USD = "15"
 RESERVE_USD = "1"       ASSIST_RESERVE_USD = "0.05"
 ```
 
-Each signed-in account gets two builds, up to two free repairs per build and ten separate assists for lesson notes or planning. Auto can select from `FREE_AUTO_MODELS`. The shared free budget is $15 for the launch period and $15 per calendar month afterward.
+Each signed-in account gets two builds, up to two free repairs per build and ten separate assists for lesson notes or planning. Free builds run on `FREE_TIERS`'s model (Opus 5.5 at high effort, Bryan, 11 December); Auto can select from `FREE_AUTO_MODELS` for lesson notes and the planner. The shared free budget is $15 for the launch period and $15 per calendar month afterward.
 
 `budgetPeriod()` decides which counter a moment falls in: everything up to the end of `LAUNCH_ENDS`
 shares one `"launch"` row, and each UTC calendar month after that has its own `"YYYY-MM"`. Keeping
@@ -276,8 +280,11 @@ the browser; the Worker only files the issue.
 - **Auto (default since 9 December).** The app stores Auto as no saved model (`AUTO_MODEL` in
   `apps/web/src/app/ai-progress.ts`) and sends `autoModel: true` plus the fallback `model`. `generateTool`,
   `digestLesson` and `planPractice` then call `chooseModel` (`pick-model.ts`): a short Opus 5.5 low-effort
-  pick among `AUTO_CANDIDATES` (the Worker limits them to `PAID_MODELS`, or `FREE_AUTO_MODELS` for free AI,
-  all six since 9 December; empty = Auto ignored; `freeGenerator` always sends `autoModel` unless paying with credits), a `{"type":"model","pick":{…}}` event, then the real request on the picked model.
+  pick among `AUTO_CANDIDATES` (the Worker limits them to `PAID_MODELS`, or `FREE_AUTO_MODELS` for free
+  lesson notes and the planner; empty = Auto ignored; `freeGenerator` always sends `autoModel` unless paying
+  with credits), a `{"type":"model","pick":{…}}` event, then the real request on the picked model. A tool
+  build, change or fix only ever gets Sonnet 5.5 or Opus 5.5 (`TOOL_AUTO_MODELS`, 11 December), and a free
+  build skips Auto and runs on its tier's model, Opus 5.5 at high effort.
   The pick's usage is added to the request's. A failed or invalid pick uses the fallback (`fellBack: true`).
   Rules and costs: [credits](../features/credits.md#auto-model-choice-9-december-2026).
 - `DEFAULT_MODEL = "anthropic/claude-opus-5.5"`, `DEFAULT_EFFORT = "medium"`.

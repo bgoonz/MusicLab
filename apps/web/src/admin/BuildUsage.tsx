@@ -43,7 +43,7 @@ export function cacheVerdict(summary: BuildUsageSummary): string {
   if (summary.cacheCostRatio === null)
     return "No cache activity yet: builds will show here as they happen.";
   if (summary.cacheCostRatio > 1)
-    return `Caching cost more than it saved (${summary.cacheCostRatio.toFixed(2)}× the uncached price): builds are too far apart for the 1-hour cache.`;
+    return `Caching cost more than it saved (${summary.cacheCostRatio.toFixed(2)}× the uncached price): builds are too far apart for the cache to pay.`;
   return `Caching paid ${Math.round(summary.cacheCostRatio * 100)}% of the uncached price for the prompt.`;
 }
 

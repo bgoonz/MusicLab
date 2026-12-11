@@ -68,8 +68,9 @@ describe("BuildCallStore", () => {
       cacheWriteTokens: 100_000,
       writes: 1,
     });
-    // One 2× write and two 0.1× reads, against three uncached sends.
-    expect(summary.cacheCostRatio).toBeCloseTo((2 + 0.2) / 3);
+    // One write (1.25×, the 5-minute cache since 11 December) and two 0.1× reads, against three
+    // uncached sends.
+    expect(summary.cacheCostRatio).toBeCloseTo((1.25 + 0.2) / 3);
   });
 
   it("keeps 90 days, ignores a build with no calls and never throws", async () => {

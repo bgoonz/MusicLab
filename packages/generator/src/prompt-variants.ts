@@ -133,6 +133,18 @@ export interface PromptVersion {
   picked?: string[];
 }
 
+/**
+ * The sticky-routing session (`session_id`) for build calls sent this prompt: the variant and the prompt's
+ * hash, so every build with the same cached prefix goes to the provider that holds it (step 1.1 of
+ * docs/plans/ai-build-cost-and-speed.md). Never anything about the person or the request.
+ */
+export function buildSessionId(
+  version: PromptVersion | undefined,
+  variant: PromptVariant,
+): string {
+  return `practice-lab-build:${variant}:${version?.sha256.slice(0, 16) ?? "unhashed"}`;
+}
+
 const lastVersion = new Map<
   PromptVariant,
   { text: string; version: PromptVersion }

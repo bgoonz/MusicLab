@@ -210,13 +210,18 @@ and cost and make a decision."
 - **Who pays for the pick:** whoever pays for the request. Your own key pays OpenRouter directly; with credits
   the pick runs inside the request's hold and is charged with it (only the known cost); free AI counts it
   in the free budget.
-- **Free AI uses Auto too** (Bryan, 9 December: "Everything should use the auto picker. Not just paid
-  requests."). `FREE_AUTO_MODELS` lists all six Auto models, and the app always asks for Auto on a free
-  request (nobody picks a model for free AI). The count and effort still come from `FREE_TIERS` (2 builds at
-  high effort) and `FREE_ASSISTS` (10 requests at medium), whose models (Opus 5.5, DeepSeek) are the fallback
-  when the pick fails. A fix of a free build keeps the model that made it. Each pick costs roughly $0.01–0.03
-  (Opus 5.5 low, ≤1,200 tokens), which can be more than a DeepSeek request itself, so the $15 free budget
-  runs out a little sooner; it can't be overspent.
+- **Tool requests choose between two models** (Bryan, 11 December; step 1.2 of the
+  [build cost plan](../plans/ai-build-cost-and-speed.md)): a build, change or fix on Auto gets Sonnet 5.5 for
+  everyday requests or Opus 5.5 for hard ones (`TOOL_AUTO_MODELS`), whatever else the host allows. Each model
+  keeps its own prompt cache, so two models find it warm more often than six. Lesson notes and the planner
+  still choose among all six. A model picked by name is unaffected.
+- **Free builds always use Opus 5.5** at high effort (`FREE_TIERS`; Bryan, 11 December: "They should use
+  Opus. Free builds only happen twice per user and we want to funnel new users into using the website."),
+  with no pick first. Free lesson notes and planner requests use Auto (Bryan, 9 December: "Everything should
+  use the auto picker."): `FREE_AUTO_MODELS` lists the six models, and `FREE_ASSISTS` (10 requests at medium)
+  gives the count, the effort and the fallback (DeepSeek). A fix of a free build keeps the model that made
+  it. Each pick costs roughly $0.01–0.03 (Opus 5.5 low, ≤1,200 tokens), which can be more than a DeepSeek
+  request itself, so the $15 free budget runs out a little sooner; it can't be overspent.
 - **The app shows the pick** in one line ("Auto chose Claude Sonnet 5.5: …") with "Choose a model", which opens
   Options.
 
