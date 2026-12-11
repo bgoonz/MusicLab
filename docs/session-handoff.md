@@ -33,7 +33,7 @@ Earlier release notes are in the [dated handoff snapshot](history/handoff-snapsh
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, desktop app (Claude, bug hunt decisions, building, 11 Dec): working through [bug-hunt-decisions-2026-12-10.md](plans/bug-hunt-decisions-2026-12-10.md) batch by batch on `claude/bug-hunt-cbb5c4`. Now batch 1: `apps/worker/src/ledger.ts`, `ledger.test.ts`, `app.ts`, `app.test.ts`, `feedback.ts`, `feedback.test.ts`, `docs/features/credits.md`.
-- Bryan / Mac, desktop app (Claude, template reduction, 10 Dec): on `claude/templates-chat-reduction-5e1661` (worktree `admin-template-hide-b28871`). Cutting eleven templates (Metric Modulation, Improv Jam Tracks, Echo a Phrase, Functional Ear, Note Ear, Practice Timer, Vibrato and Range Coach, Sight-Reading Placement, Accidental Helper, Keyboard Note Finder, Roman Numeral Decoder), merging the Chord/Interval/Note Readers and the two Key Signature tools, and changing Score Player, Rhythm Reading, Trade Fours, Transcribe by Ear, Intonation Drone, Tab Riff Trainer, the random chord progression tool, Chord Play-Along and Staff Paper. Touches `templates/*.html`, `apps/web/src/library/` (templates, practice-routes, seo, search-details, template-match), `firebase.json`, `scripts/template-images.ts`, their tests and docs.
+- Template reduction (planned 10 Dec, handed to the orchestrator to assign): [plan](plans/template-reduction.md) on `claude/templates-chat-reduction-5e1661` (worktree `admin-template-hide-b28871`). One worker at a time. Touches `templates/*.html`, `apps/web/src/library/` (templates, practice-routes, seo, search-details, template-match), `firebase.json`, `scripts/template-images.ts`, `packages/sdk/src/randomizer.ts` and `sound.ts`, `packages/generator/src/prompt-variants.ts`, their tests and docs. Whoever takes it puts their label here.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
@@ -43,6 +43,7 @@ Checked 10 December with `git branch --no-merged main` and `git worktree list`; 
 | Unmerged branch | State and next step |
 | --- | --- |
 | `claude/band-sound-97355c` (worktree `inv01-05-practice-measurement-79e251`) | **Being worked on:** band players (bass and chord parts, [plan](plans/band-players.md)), with uncommitted edits. Bryan hears renders before any merge. |
+| `claude/templates-chat-reduction-5e1661` (worktree `admin-template-hide-b28871`) | **Planned, not started:** [template reduction](plans/template-reduction.md), twelve tasks in order. Only the plan is committed. Next step: the orchestrator assigns Task 1. |
 | `claude/looper-echo-cancel-experiment` | Experiment, off by default. Not for merge or deploy until Bryan decides. |
 | `claude/overdub-test-hardening`, `claude/zen-shannon-e63314` | Unfinished Looper overdub-cancel test work (the second contains the first). Compare with the shipped test before resuming. |
 | `claude/music-gen-c13cb4` | Parked: AI-generated jam tracks ("Band for now"). |
@@ -51,13 +52,14 @@ Checked 10 December with `git branch --no-merged main` and `git worktree list`; 
 | `wip/phone-fit-wave2a-squeeze` | Superseded per-template phone layout experiment. |
 
 - **Detached release checkout** `ux-decisions-893fcf` (iPhone uploads) has a local `CapApp-SPM/Package.swift` change that `cap sync` makes; don't commit it.
-- **Merged and clean, waiting for Bryan's OK to remove:** worktrees `admin-template-hide-b28871`, `ai-options-default`, `build-cost-line`, `claude-tool-edit-6be938`, `music-engine-34b074`, `orchestrator-chores`, `qwerty-piano-1d0e5d`, `standard-metronome`, the two under `~/.codex/worktrees/`, and the merged local branches (`git branch --merged main`).
+- **Merged and clean, waiting for Bryan's OK to remove:** worktrees `ai-options-default`, `build-cost-line`, `claude-tool-edit-6be938`, `music-engine-34b074`, `orchestrator-chores`, `qwerty-piano-1d0e5d`, `standard-metronome`, the two under `~/.codex/worktrees/`, and the merged local branches (`git branch --merged main`).
 
 ## Open tasks
 
 Mark one as yours in **In flight** before starting it. Tasks only Bryan can do are ranked in [human-tasks.md](human-tasks.md).
 
 - **Growth and reliability first (Bryan, 7 December):** the [AI-first measurement and reliability queue](plans/exposure-plan.md#phased-execution), then the $0 organic and teacher pilot. It waits on [aggregate figures from Bryan](human-tasks.md#growth-inputs-ai-needs-from-bryan). No new spend or posting is approved. [Investigations](investigations/README.md) · [Outreach log](plans/outreach-posting-log.md)
+- **Template reduction (Bryan, 10 December):** cut ten templates, fold Jam Tracks into Chord Play-Along, merge the readers and the key signature tools, and change eight tools. Step-by-step [plan](plans/template-reduction.md) for a cheaper model; Task 11 (Transcribe by Ear's chord chart) needs a strong model and can ship later.
 - **Phone video panel is taller than the screen:** once a video loads on a phone, the stacked panel takes about 640 of 659px, so the tool's Clean rep sits below it. Needs a compact phone mode in `VideoPanel.tsx`, the sandbox player page (practice box collapsed, one action row) and `video-layout.ts`'s `controlsHeight`. Screenshot in the shared notes (`youtube-tools-phone/`).
 - **10 December improvement round, decided, not built:** Bryan chose to act on all 21 findings (A–U) and five usability notes. Eight batches, each with files, changes and tests, in [bug-hunt-decisions-2026-12-10.md](plans/bug-hunt-decisions-2026-12-10.md): Worker (K–N), More always in the sidebar (A), app (O–Q), SDK and templates (R, T, U), triplets (S), export (B), legal wording that Bryan reads first (C–F), G–J for the Looper chat, and (added the same day) settings that can be changed while a tool runs, in three steps across 23 templates. Any session can take a batch.
 - **Earlier bug hunt:** the "from the community" restriction is lost on copy, takes are keyed by device, App Check tokens aren't limited-use. Bryan decides ([E1](human-tasks.md#e1)). [Write-up](plans/bug-hunt-2026-12-06.md)
