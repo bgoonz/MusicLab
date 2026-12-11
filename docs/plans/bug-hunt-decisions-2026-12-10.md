@@ -555,6 +555,14 @@ still going and the score is unchanged after the change.
 | `sight-reading-listen`        | From/to bars (redraws under a running take today)      | Also a bug: lock both while a take is running.                                                               |
 | `staff-writer`                | Challenge length (can file a best under the wrong key) | Lock it during a challenge.                                                                                  |
 
+**Template reduction (11 December, from the orchestrator):** Bryan is cutting or merging templates
+([template-reduction.md](template-reduction.md) on main). Skip, as they'll be deleted:
+metric-modulation-metronome, echo-phrase, functional-ear, note-ear, practice-timer, vibrato-range-coach,
+sight-reading-placement, accidental-helper, keyboard-note-finder, roman-numeral-decoder, improv-jam-tracks,
+interval-reader, chord-reader, key-signature-writer. Keep changes small to these four, which will be
+rewritten: note-reader, key-signature-reader, chord-play-along, trade-fours. Step 1's committed changes to
+note-ear and metric-modulation-metronome stay until they're removed.
+
 ### Step 2: apply at the next boundary (about 10 templates, medium)
 
 The setting needs something recomputed. Keep the clock running, recompute, and swap at the boundary
