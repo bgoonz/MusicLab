@@ -14,6 +14,8 @@ const LETTER_SEMITONE: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, 
 const SHARP_ORDER = "FCGDAEB";
 const MAJOR_FIFTHS: Record<string, number> = {
   C: 0, G: 1, D: 2, A: 3, E: 4, B: 5, "F#": 6, "C#": 7,
+  // Tonics only minor keys and modes use: G#m is 8 - 3 = 5 sharps. (A major key on one wraps to its flat twin.)
+  "G#": 8, "D#": 9, "A#": 10,
   F: -1, Bb: -2, Eb: -3, Ab: -4, Db: -5, Gb: -6, Cb: -7,
 };
 const MODE_SHIFT: Record<string, number> = {
@@ -120,7 +122,11 @@ export function parseAbc(source: string): AbcMelody {
           meter = m;
           meterSet = true;
         }
-      } else if (name === "L") unit = parseFraction(value) ?? unit;
+      } else if (name === "L") {
+        // A new note length partway through applies from there on, like an inline [L:…], not to the notes before it.
+        if (!inBody) unit = parseFraction(value) ?? unit;
+        else if (voice === null || voice === firstVoice) body.push(`[L:${value.trim()}]`);
+      }
       else if (name === "Q" && !inBody) {
         const q = /(?:(\d+)\s*\/\s*(\d+)\s*=\s*)?(\d+)/.exec(value);
         if (q) tempo = Number(q[3]) * (q[1] ? (4 * Number(q[1])) / Number(q[2]) : 1);
