@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-play-along",
-    "version": 3,
+    "version": 4,
     "sdkVersion": "0",
     "title": "Chord Play-Along",
     "description": "Type a chord progression or a full chord chart with sections, repeats and endings, and a band plays it with you: loop the hard bars, take it through the keys, or drop out the bass or chords to play that part yourself. Show the scale to improvise over, through all twelve keys.",
@@ -692,7 +692,7 @@ C G Am F</textarea>
       charts.set(
         shift,
         lab.charts.parse(transposeText(baseText, shift), {
-          beatsPerBar: lab.clock.meter.beats,
+          beatsPerBar: playingBeats,
         }),
       );
     return charts.get(shift);
@@ -739,9 +739,30 @@ C G Am F</textarea>
     bassInstrument: "electric-bass",
   });
 
+  // The beats in a bar the band is playing now. A groove in another meter, picked while it plays, waits
+  // for the end of the bar (\`grooveWaiting\`) and then starts the next bar through a meter mark in the
+  // tempo map, so the bars count on from there (setMeter would re-count them all from bar 0).
+  let playingBeats = 4;
+  let grooveWaiting = false;
+  let grooveMarks = [];
+
+  function useTempoMap() {
+    if (chart?.meterMap.length) {
+      // The chart's own time signatures; before the first, the groove's meter.
+      const start =
+        playingBeats !== lab.clock.meter.beats &&
+        !chart.meterMap.some((mark) => mark.bar === 0)
+          ? [{ bar: 0, meter: [playingBeats, 4] }]
+          : [];
+      lab.clock.setTempoMap([...start, ...chart.meterMap]);
+    } else lab.clock.setTempoMap(grooveMarks.length ? grooveMarks : null);
+  }
+
   function applyFeel() {
     const feel = FEEL[$("drums").value];
-    if (lab.clock.meter.beats !== feel.beats) lab.clock.setMeter(feel.beats);
+    if (!lab.clock.running && lab.clock.meter.beats !== feel.beats)
+      lab.clock.setMeter(feel.beats);
+    playingBeats = feel.beats;
     lab.clock.setSwing(feel.swing, "8n");
   }
 
@@ -774,7 +795,7 @@ C G Am F</textarea>
     let parsed;
     try {
       parsed = lab.charts.parse(written, {
-        beatsPerBar: lab.clock.meter.beats,
+        beatsPerBar: playingBeats,
       });
     } catch (error) {
       $("error").textContent = error.message.replace(
@@ -789,7 +810,7 @@ C G Am F</textarea>
     chart = parsed;
     charts = new Map([[0, parsed]]);
     // Time signatures in the chart (| 3/4 Dm7 |) go to the clock, so bars and the band follow them.
-    lab.clock.setTempoMap(chart.meterMap.length ? chart.meterMap : null);
+    useTempoMap();
     band.set({ chart: chartFor(shift) });
     renderGrid(chartFor(shift));
     if (!lab.clock.running) restingScale();
@@ -930,9 +951,11 @@ C G Am F</textarea>
   /** The band's parts: the player can take the bass or the chords, or drop the drums. */
   function applyParts() {
     const bass = $("bass").value;
+    // A groove waiting for the end of the bar keeps the one playing (and its comping) until then.
     band.set({
-      groove: $("drums").value,
-      comping: $("style").value,
+      ...(grooveWaiting
+        ? {}
+        : { groove: $("drums").value, comping: $("style").value }),
       bass: bass === "off" ? false : bass,
       click: $("click").checked,
       instrument: $("sound").value,
@@ -948,8 +971,37 @@ C G Am F</textarea>
     const feel = FEEL[groove] ?? FEEL.pop;
     $("drums").value = FEEL[groove] ? groove : "pop";
     if (feel.comping) $("style").value = feel.comping;
-    if (feel.beats !== lab.clock.meter.beats && lab.clock.running)
-      lab.clock.stop();
+    if (lab.clock.running && feel.beats !== playingBeats) {
+      if (chart?.meterMap.length) {
+        // A chart that writes its own time signatures: its bars can't be moved under it, so start again.
+        lab.clock.stop();
+      } else if (lab.clock.range?.bars) {
+        // A loop's length is fixed when it starts: it starts again, in the new groove.
+        lab.clock.setMeter(feel.beats);
+        applyFeel();
+        read();
+        applyParts();
+        lab.clock.setRange(lab.clock.range);
+        return;
+      } else {
+        // Wait for the end of this bar (onBeat below), so the bar being heard isn't cut short.
+        grooveWaiting = true;
+        return;
+      }
+    }
+    grooveWaiting = false;
+    applyFeel();
+    read();
+    applyParts();
+  }
+
+  /** On the last beat of \`bar\`: the waiting groove starts with the next bar, in its own meter. */
+  function takeWaitingGroove(bar) {
+    grooveWaiting = false;
+    const beats = FEEL[$("drums").value].beats;
+    if (beats !== playingBeats) {
+      grooveMarks = [...grooveMarks, { bar: bar + 1, meter: [beats, 4] }];
+    }
     applyFeel();
     read();
     applyParts();
@@ -1070,7 +1122,9 @@ C G Am F</textarea>
     randomShifts = [0];
   });
   lab.clock.onBeat(
-    ({ bar, beat, bpm, pass, passStart, countingIn, ui }) => {
+    ({ bar, beat, bpm, meter, pass, passStart, countingIn, ui }) => {
+      if (!countingIn && grooveWaiting && beat === meter.beats - 1)
+        takeWaitingGroove(bar);
       if (countingIn) {
         // The count-in is big where the chord will be, so you see it coming as well as hear it.
         ui(() => {
@@ -1152,6 +1206,14 @@ C G Am F</textarea>
   );
 
   lab.clock.on("stop", () => {
+    // A groove picked while it played starts the next run from its first bar.
+    if (grooveMarks.length || grooveWaiting) {
+      grooveMarks = [];
+      grooveWaiting = false;
+      applyFeel();
+      read();
+      applyParts();
+    }
     // Back to the written key.
     shift = 0;
     shownShift = 0;

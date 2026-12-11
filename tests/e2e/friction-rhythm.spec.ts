@@ -457,6 +457,43 @@ test("rhythm reading: tap along through the warm-up bar, with a countdown to sco
   await expect(frame.locator(".score-card")).not.toHaveClass(/counting/);
 });
 
+test("rhythm reading: a level picked during a practice run waits for the next rhythm (bug hunt batch 9)", async ({
+  page,
+}) => {
+  const frame = await openTemplate(page, "rhythm-reading", "Rhythm Reading");
+  const tool = sandboxFrame(page);
+  await frame.locator("#advanced summary").press("Enter");
+  await frame.locator("#level").selectOption("1");
+  await tool.evaluate(() => {
+    window.lab.clock.bpm = 200;
+    window.lab.sound.unlock();
+  });
+  const abc = () => frame.locator("#staff").getAttribute("abc");
+  const play = frame.locator("lab-play-button button");
+  await play.press("Enter");
+  await expect(frame.locator("#phase")).toHaveText(/Your turn: bar 1/, {
+    timeout: 12_000,
+  });
+  const reading = await abc();
+  await frame.locator("#level").selectOption("2");
+  // The run plays on with the bar being read, and finishes by itself.
+  await expect(play).toHaveAttribute("data-playing", "true");
+  await expect(frame.locator("#phase")).toHaveText(/Your turn: bar 2/, {
+    timeout: 6_000,
+  });
+  expect(await abc()).toBe(reading);
+  await expect(play).toHaveAttribute("data-playing", "false", {
+    timeout: 10_000,
+  });
+  expect(await abc()).toBe(reading);
+  // The next run reads a new rhythm at the new level.
+  await play.press("Enter");
+  await expect(play).toHaveAttribute("data-playing", "true");
+  await expect.poll(abc).not.toBe(reading);
+  await expect(frame.locator("#level")).toHaveValue("2");
+  await play.press("Enter");
+});
+
 test("rhythm reading offers to measure the microphone's timing and explains a failed measurement", async ({
   page,
 }) => {

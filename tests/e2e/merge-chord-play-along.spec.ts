@@ -205,6 +205,106 @@ test("the play-along band plays a drum groove with a crash at the top, and its f
   expect(await tool.evaluate(() => window.lab.clock.swing)).toBe(0);
 });
 
+test("a groove in another meter, picked while it plays, starts at the next bar without stopping (bug hunt batch 9)", async ({
+  page,
+}) => {
+  const frame = await openPlayAlong(page);
+  const tool = sandboxFrame(page);
+  await frame.locator("#progression").fill("C G Am F");
+  await frame.locator("#advanced summary").press("Enter");
+  await frame.locator("lab-tempo input[type=range]").fill("240");
+  await tool.evaluate(() => {
+    const beats: [number, number, number][] = [];
+    (window as unknown as { beats: typeof beats }).beats = beats;
+    window.lab.clock.onBeat(({ bar, beat, meter, countingIn }) => {
+      if (!countingIn) beats.push([bar, beat, meter.beats]);
+    });
+    window.lab.sound.unlock();
+  });
+  const play = frame.locator("lab-play-button button");
+  await play.press("Enter");
+  await expect(frame.locator("#bar")).toHaveText(/^Bar 2 of 4/, {
+    timeout: 15_000,
+  });
+  await frame.locator("#drums").selectOption("waltz");
+  await expect(frame.locator("#bar")).toHaveText(/ · beat 3$/, {
+    timeout: 10_000,
+  });
+  // Two whole bars of 3/4 heard after the change.
+  await expect
+    .poll(
+      () =>
+        tool.evaluate(
+          () =>
+            (
+              window as unknown as { beats: [number, number, number][] }
+            ).beats.filter(([, , beats]) => beats === 3).length,
+        ),
+      { timeout: 10_000 },
+    )
+    .toBeGreaterThanOrEqual(6);
+  await expect(play).toHaveAttribute("data-playing", "true");
+  const beats = await tool.evaluate(
+    () => (window as unknown as { beats: [number, number, number][] }).beats,
+  );
+  // Every beat in order: the bars count on (no jump back to bar 1), each bar whole in its own meter,
+  // and the meter changes on a downbeat.
+  for (let i = 1; i < beats.length; i++) {
+    const [bar, beat] = beats[i]!;
+    const [lastBar, lastBeat, lastBeats] = beats[i - 1]!;
+    if (beat === 0) {
+      expect(bar).toBe(lastBar + 1);
+      expect(lastBeat).toBe(lastBeats - 1);
+    } else {
+      expect([bar, beat]).toEqual([lastBar, lastBeat + 1]);
+      expect(beats[i]![2]).toBe(lastBeats);
+    }
+  }
+  expect(beats[0]![2]).toBe(4);
+  expect(beats.at(-1)![2]).toBe(3);
+  // The chart follows: four chords, one 3/4 bar each.
+  await expect(frame.locator("#grid .cell")).toHaveText(["C", "G", "Am", "F"]);
+
+  // Stopped, it starts again from bar 1 in 3/4.
+  await play.press("Enter");
+  await expect(play).toHaveAttribute("data-playing", "false");
+  expect(await tool.evaluate(() => window.lab.clock.meter.beats)).toBe(3);
+  expect(await tool.evaluate(() => window.lab.clock.meterAt(40).beats)).toBe(3);
+});
+
+test("a groove in another meter, picked while a loop plays, starts the loop again in that groove", async ({
+  page,
+}) => {
+  const frame = await openPlayAlong(page);
+  const tool = sandboxFrame(page);
+  await frame.locator("#progression").fill("C G Am F");
+  await frame.locator("#grid .cell", { hasText: "Am" }).press("Enter");
+  await frame.locator("#grid .cell", { hasText: "F" }).press("Enter");
+  await frame.locator("#advanced summary").press("Enter");
+  await expect(frame.locator("#loop")).toBeChecked();
+  await frame.locator("lab-tempo input[type=range]").fill("240");
+  await tool.evaluate(() => window.lab.sound.unlock());
+  const play = frame.locator("lab-play-button button");
+  await play.press("Enter");
+  await expect(frame.locator("#bar")).toHaveText(/^Bar 3 of 4/, {
+    timeout: 15_000,
+  });
+  await frame.locator("#drums").selectOption("waltz");
+  await expect(play).toHaveAttribute("data-playing", "true");
+  await expect(frame.locator("#bar")).toHaveText(/^Bar [34] of 4 · beat 3/, {
+    timeout: 10_000,
+  });
+  expect(
+    await tool.evaluate(() => [
+      window.lab.clock.running,
+      window.lab.clock.meter.beats,
+      window.lab.clock.range?.bars,
+    ]),
+  ).toEqual([true, 3, 2]);
+  await expect(frame.locator("#grid .cell.in-loop")).toHaveText(["Am", "F"]);
+  await play.press("Enter");
+});
+
 test("the play-along reads a chart with sections and repeats, walks the bass, and lets you take a part", async ({
   page,
 }) => {
@@ -240,7 +340,8 @@ test("the play-along reads a chart with sections and repeats, walks the bass, an
     .toBeGreaterThanOrEqual(4);
   const line = (await sandbox.evaluate("bassNotes.slice(0, 4)")) as number[];
   expect(line[0]).toBe(2);
-  for (const pitch of line.slice(1, 3)) expect([0, 2, 4, 5, 7, 9, 11]).toContain(pitch);
+  for (const pitch of line.slice(1, 3))
+    expect([0, 2, 4, 5, 7, 9, 11]).toContain(pitch);
   expect([6, 8]).toContain(line[3]);
   // The bassist takes the bass; a pianist takes the chords.
   await frame.locator("#bass").selectOption("off");
@@ -248,11 +349,15 @@ test("the play-along reads a chart with sections and repeats, walks the bass, an
   expect(
     await sandbox.evaluate("[band.options.bass, band.parts.chords.muted]"),
   ).toEqual([false, true]);
-  // A waltz groove puts the clock and the chart in 3.
+  // A waltz groove puts the clock and the chart in 3, from the next bar, still playing.
   await frame.locator("#drums").selectOption("waltz");
-  expect(
-    await sandbox.evaluate("[lab.clock.meter.beats, chart.beatsPerBar]"),
-  ).toEqual([3, 3]);
+  await expect
+    .poll(() =>
+      sandbox.evaluate(
+        "[lab.clock.running, lab.clock.meterAt(10_000).beats, chart.beatsPerBar]",
+      ),
+    )
+    .toEqual([true, 3, 3]);
   // Practice speed plays the written tempo slower and says what it's really playing.
   await frame.locator("#speed").selectOption("70");
   await expect(frame.locator("#speed-info")).toHaveText(

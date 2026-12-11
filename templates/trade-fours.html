@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "trade-fours",
-    "version": 4,
+    "version": 5,
     "sdkVersion": "0",
     "title": "Trade Fours",
     "description": "Trade phrases with a virtual bandmate over a backing band: echo its rhythm back exactly, or answer with your own, and see how each trade lines up with the beat. Or play its melody back on your instrument, always from the same starting note.",
@@ -457,9 +457,25 @@
   let melodies = {}; // trade → [{ note, midi, time }]
   let heardNotes = []; // { midi, time }
   let rhythmMode = "echo"; // what Tap the rhythm goes back to
-  const notesMode = () => $("mode").value === "notes";
+  // The mode, length and starting note the run is using. Changed while it plays, they wait for the
+  // bandmate's next call (\`settingsWaiting\`); trades count on from there (\`liveFrom\`).
+  const wanted = () => ({
+    mode: $("mode").value,
+    bars: Number($("bars").value),
+    startNote: $("startNote").value || "C",
+  });
+  let live = { mode: "echo", bars: 4, startNote: "C" };
+  let liveFrom = { bar: 0, trade: 0 };
+  let settingsWaiting = false;
+  const notesMode = () => live.mode === "notes";
+  const wantNotes = () => $("mode").value === "notes";
   const pretty = (name) => name.replace(/^([A-G])b/, "$1♭").replace("#", "♯");
-  const startNote = () => $("startNote").value;
+  const startNote = () => live.startNote;
+  function takeSettings() {
+    settingsWaiting = false;
+    live = wanted();
+    band.set({ chords: bandChords() });
+  }
   // The phrase's range: A3 to D5. Its first note is the starting note in the octave nearest the middle.
   const RANGE = [57, 74];
   function firstMidi() {
@@ -561,15 +577,26 @@
       ui(() => setTurn("Count-in", `${beat + 1}`, ""));
       return;
     }
-    const bars = Number($("bars").value);
-    const trade = Math.floor(bar / (bars * 2));
-    const inTrade = bar % (bars * 2);
-    const yourTurn = inTrade >= bars;
     if (beat !== 0) return;
+    const settings = live;
+    let trade =
+      liveFrom.trade + Math.floor((bar - liveFrom.bar) / (settings.bars * 2));
+    let inTrade = (bar - liveFrom.bar) % (settings.bars * 2);
+    if (inTrade === 0 && settingsWaiting) {
+      // New settings start with this call; the last trade is scored as it was played.
+      if (trade > 0) {
+        const last = trade - 1;
+        ui(() => setTimeout(() => scoreTrade(last, settings), 500));
+      }
+      liveFrom = { bar, trade };
+      takeSettings();
+    }
+    const bars = live.bars;
     if (inTrade === 0 && notesMode()) {
       // Playing the notes: the bandmate plays a melody; you'll play it back a turn later. The last
       // trade is scored half a second on, so a last note on the final sixteenth has been heard.
-      if (trade > 0) ui(() => setTimeout(() => scoreTrade(trade - 1), 500));
+      if (trade > 0 && liveFrom.bar !== bar)
+        ui(() => setTimeout(() => scoreTrade(trade - 1, settings), 500));
       current = trade;
       const secondsPerBeat = 60 / bpm;
       const notes = makeMelody(bars);
@@ -597,7 +624,8 @@
     }
     if (inTrade === 0) {
       // A new trade: score the last one when its answer is done, then the bandmate plays.
-      if (trade > 0) ui(() => scoreTrade(trade - 1));
+      if (trade > 0 && liveFrom.bar !== bar)
+        ui(() => scoreTrade(trade - 1, settings));
       phrase = makePhrase(bars);
       current = trade;
       const call = $("call").value;
@@ -616,7 +644,7 @@
       // Your turn starts: what you'll be scored against.
       const start = time;
       const answer =
-        $("mode").value === "echo"
+        live.mode === "echo"
           ? phrase.expected({ start, bpm, bar, pass: trade })
           : lab.patterns
               .rhythm("x".repeat(bars * 16), { step: 0.25 })
@@ -625,7 +653,7 @@
       ui(() =>
         setTurn(
           "You",
-          $("mode").value === "echo" ? "Echo it" : "Answer it",
+          live.mode === "echo" ? "Echo it" : "Answer it",
           `Trade ${trade + 1}`,
         ),
       );
@@ -681,8 +709,8 @@
   }
 
   /** Score one trade from what was played during its answer. */
-  function scoreTrade(trade) {
-    if (notesMode()) return scoreMelody(trade);
+  function scoreTrade(trade, settings = live) {
+    if (settings.mode === "notes") return scoreMelody(trade);
     const mine = expected.filter((e) => e.pass === trade);
     if (!mine.length) return;
     const from = mine[0].time - 0.15;
@@ -690,7 +718,7 @@
     const takes = played.filter((t) => t >= from && t <= to);
     const secondsPerBeat = 60 / (lab.clock.bpm * lab.clock.speed);
     let entry;
-    if ($("mode").value === "echo") {
+    if (settings.mode === "echo") {
       const result = lab.score.match(mine, takes, {
         missMs: Math.min(150, secondsPerBeat * 1000 * 0.2),
       });
@@ -803,6 +831,8 @@
   });
 
   lab.clock.on("start", () => {
+    liveFrom = { bar: 0, trade: 0 };
+    takeSettings();
     expected = [];
     played = [];
     melodies = {};
@@ -826,6 +856,7 @@
       if (mine.length && mine.at(-1).time < lab.clock.inputTime())
         scoreTrade(current);
     }
+    if (settingsWaiting) takeSettings();
     setTurn(
       "Ready",
       "Press Start",
@@ -845,7 +876,7 @@
       ? Math.round(timed.reduce((sum, t) => sum + t.ms, 0) / timed.length)
       : null;
     lab.result({
-      summary: `${trades.length} ${$("bars").value}-bar ${notesMode() ? (trades.length === 1 ? "melody" : "melodies") : $("mode").value === "echo" ? (trades.length === 1 ? "echo" : "echoes") : trades.length === 1 ? "answer" : "answers"} at ${Math.round(lab.clock.bpm)} BPM, average score ${average}`,
+      summary: `${trades.length} ${live.bars}-bar ${notesMode() ? (trades.length === 1 ? "melody" : "melodies") : live.mode === "echo" ? (trades.length === 1 ? "echo" : "echoes") : trades.length === 1 ? "answer" : "answers"} at ${Math.round(lab.clock.bpm)} BPM, average score ${average}`,
       reps: trades.length,
       attempts: trades.length,
       correct: trades.filter((t) => t.score >= 80).length,
@@ -878,19 +909,24 @@
   });
   // The rhythms' level applies from the bandmate's next call, playing on.
   $("level").addEventListener("change", persist);
+  // Mode, length and starting note: from the bandmate's next call while it plays.
+  function settingsChanged() {
+    if (lab.clock.running) {
+      settingsWaiting = true;
+      if (wantNotes()) startListening();
+    } else takeSettings();
+    showKind();
+    persist();
+  }
   for (const id of ["mode", "bars", "startNote"])
-    $(id).addEventListener("change", () => {
-      lab.clock.stop();
-      showKind();
-      persist();
-    });
+    $(id).addEventListener("change", settingsChanged);
 
   // The two ways to trade, on screen: Tap the rhythm (Echo or Answer, as set) or Play the notes.
   function showKind() {
-    const notes = notesMode();
-    band.set({ chords: bandChords() });
+    const notes = wantNotes();
     if (!notes) rhythmMode = $("mode").value;
-    $("startsOn").textContent = `Starts on ${pretty(startNote())}`;
+    $("startsOn").textContent =
+      `Starts on ${pretty($("startNote").value || "C")}`;
     document.querySelector(".trade").classList.toggle("notes", notes);
     for (const button of $("kind").children)
       button.setAttribute(
@@ -902,11 +938,9 @@
   for (const button of $("kind").children)
     button.addEventListener("click", async () => {
       const notes = button.dataset.kind === "notes";
-      if (notes === notesMode()) return;
-      lab.clock.stop();
+      if (notes === wantNotes()) return;
       $("mode").value = notes ? "notes" : rhythmMode;
-      showKind();
-      persist();
+      settingsChanged();
       if (notes && (await startListening()))
         $("detail").textContent = "The microphone is listening.";
     });
@@ -924,6 +958,7 @@
     for (const id of ["mode", "bars", "level", "groove", "call", "startNote"])
       $(id).value = String(start[id] ?? lab.settings.values[id]);
     if (!$("startNote").value) $("startNote").value = "C";
+    takeSettings();
     showKind();
     lab.clock.bpm = Number(start.bpm);
     band.set({ groove: $("groove").value });

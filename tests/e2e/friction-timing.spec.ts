@@ -256,6 +256,53 @@ test("trade fours: Play the notes starts every phrase on the same note and score
   expect(errors).toEqual([]);
 });
 
+test("trade fours: mode and length changed while it plays start with the next call, and the trade played is scored as it was (bug hunt batch 9)", async ({
+  page,
+}) => {
+  const frame = await openTemplate(page, "trade-fours");
+  const tool = sandboxFrame(page);
+  const play = frame.locator("#play button");
+  await frame.locator("#mode").selectOption("echo");
+  await frame.locator("#bars").selectOption("1");
+  await frame.locator("lab-tempo input[type=range]").fill("200");
+  await play.click();
+  await expect(frame.locator("#what")).toHaveText("Echo it", {
+    timeout: 10_000,
+  });
+  await expect(frame.locator("#detail")).toHaveText("Trade 1");
+  // Echo the first phrase exactly, then ask for 2-bar answers.
+  await tool.evaluate(
+    "for (const e of expected.filter((e) => e.pass === 0)) tap(e.time + 0.02)",
+  );
+  await frame.locator("#mode").selectOption("answer");
+  await frame.locator("#bars").selectOption("2");
+  await expect(play).toHaveAccessibleName("Stop");
+  expect(
+    await tool.evaluate("[lab.clock.running, live.mode, live.bars]"),
+  ).toEqual([true, "echo", 1]);
+  // The next call is trade 2, in the new settings; trade 1 was scored as an echo.
+  await expect(frame.locator("#what")).toHaveText("Answer it", {
+    timeout: 10_000,
+  });
+  await expect(frame.locator("#detail")).toHaveText("Trade 2");
+  expect(await tool.evaluate("[live.mode, live.bars, phrase.beats]")).toEqual([
+    "answer",
+    2,
+    8,
+  ]);
+  await expect(frame.locator("#trades li")).toHaveCount(1, { timeout: 6_000 });
+  await expect(frame.locator("#trades li").first()).toContainText(
+    /Trade 1.*\d+ of \d+ notes/,
+  );
+  // Each trade's answer starts after its call: two bars of call, then two of answer.
+  const passes = (await tool.evaluate(
+    "[...new Set(expected.map((e) => e.pass))]",
+  )) as number[];
+  expect(passes).toEqual([0, 1]);
+  await play.click();
+  await expect(play).toHaveAccessibleName("Start");
+});
+
 test("trade fours: the rhythms' level changes from the next call, playing on (batch 9)", async ({
   page,
 }) => {
