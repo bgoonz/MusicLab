@@ -288,3 +288,64 @@ test("the tab riff trainer's Start becomes Stop and back", async ({ page }) => {
   expect(await sandboxFrame(page).evaluate("lab.clock.running")).toBe(false);
   await expect(frame.locator("lab-tab .lab-tab-active")).toHaveCount(0);
 });
+
+test("the tab riff trainer's Speed up and its settings change from the next loop, playing on (bug hunt batch 9)", async ({
+  page,
+}) => {
+  test.skip(
+    !ENABLE_TAB_RIFF_TRAINER,
+    "Tab Riff Trainer is off in the default build",
+  );
+  test.setTimeout(60_000);
+  const frame = await openTool(page, "tab-riff-trainer", "Tab Riff Trainer");
+  const sandbox = sandboxFrame(page);
+  const start = frame.locator("#start");
+  await frame.locator("#sound").press("Space");
+  await frame.locator("#countin").press("Space");
+  // One bar, looped fast, so loops come quickly.
+  await sandbox.evaluate(
+    `(() => { loop = { from: 0, to: 0 }; const t = document.getElementById("tempo"); t.value = 160; t.dispatchEvent(new Event("change")); })()`,
+  );
+  await start.press("Enter");
+  await expect(frame.locator("#status")).toContainText("Loop 2 at 160 BPM", {
+    timeout: 10_000,
+  });
+  // Speed up, turned on while it plays: +20 every loop, up to 200.
+  await frame.locator("#trainer").press("Space");
+  for (const [id, value] of [
+    ["#step", "20"],
+    ["#every", "1"],
+    ["#top", "200"],
+  ]) {
+    await frame.locator(id).fill(value);
+    await frame.locator(id).dispatchEvent("change");
+  }
+  await expect(frame.locator("#status")).toContainText(/at 200 BPM/, {
+    timeout: 15_000,
+  });
+  const loopNumber = async () =>
+    Number(
+      /Loop (\d+)/.exec(
+        (await frame.locator("#status").textContent()) ?? "",
+      )![1],
+    );
+  const before = await loopNumber();
+  expect(before).toBeGreaterThanOrEqual(4); // it never started again from Loop 1
+  // A higher top, changed while it plays, is followed from the next loop.
+  await frame.locator("#top").fill("220");
+  await frame.locator("#top").dispatchEvent("change");
+  await expect(frame.locator("#status")).toContainText(/at 220 BPM/, {
+    timeout: 10_000,
+  });
+  expect(await loopNumber()).toBeGreaterThan(before);
+  expect(await sandbox.evaluate("lab.clock.running")).toBe(true);
+  // Off again: the tempo stays where it got to.
+  await frame.locator("#trainer").press("Space");
+  const reached = await loopNumber();
+  await expect
+    .poll(loopNumber, { timeout: 10_000 })
+    .toBeGreaterThan(reached + 1);
+  await expect(frame.locator("#status")).toContainText("at 220 BPM");
+  await start.click();
+  await expect(start).toHaveText("Start");
+});

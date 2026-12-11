@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "rhythm-reading",
-    "version": 3,
+    "version": 4,
     "sdkVersion": "0",
     "title": "Rhythm Reading",
     "description": "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.",
@@ -660,7 +660,14 @@
     return Array.from({ length: level }, (_, i) => CELLS[i + 1]).flat();
   }
 
+  // A level picked during a practice run waits for the next run, so the bar being read isn't swapped.
+  let levelWaiting = false;
+  lab.clock.on("start", () => {
+    if (levelWaiting && !oneTake()) newRhythm();
+  });
+
   function newRhythm() {
+    levelWaiting = false;
     const pool = cellsFor(Number($("level").value));
     do {
       bar = Array.from({ length: 4 }, () => lab.random.pick(pool));
@@ -1200,6 +1207,10 @@
     }, 400);
   });
   $("level").addEventListener("change", () => {
+    if (lab.clock.running && !oneTake()) {
+      levelWaiting = true;
+      return;
+    }
     lab.clock.stop();
     if (oneTake()) newPassage();
     else newRhythm();

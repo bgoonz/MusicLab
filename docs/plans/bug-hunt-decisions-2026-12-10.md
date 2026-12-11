@@ -590,9 +590,11 @@ position, reference beat at the next round; its lock and note are gone), tempo-s
 apply from the next take), and Score Player's `<lab-sheet>` (speed and click from the next bar line, loop
 and trainer at the end of the pass; SDK `Sheet.adjust`). Meter changes land through a meter-only
 `lab.clock.setTempoMap` mark on the downbeat (calling `setMeter` mid-run re-counts the bars); the map is
-cleared on Stop. A meter change made during the count-in starts at the second bar. Left for after the
-template reduction (another chat rewrites them): chord-play-along, rhythm-reading, trade-fours,
-tab-riff-trainer.
+cleared on Stop. A meter change made during the count-in starts at the second bar. The last four, done
+on 11 December after the template reduction (`69f60ae7`): chord-play-along (a groove in another meter
+starts at the next bar; a loop starts again in it; a chart with its own time signatures still stops),
+rhythm-reading (practice mode: the level waits for the next run), trade-fours (mode, length and starting
+note from the next call) and tab-riff-trainer (Speed up and its settings from the next loop).
 
 ### Step 3: say why what stays locked is locked
 

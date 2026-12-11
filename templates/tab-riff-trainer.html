@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "tab-riff-trainer",
-    "version": 6,
+    "version": 7,
     "sdkVersion": "0",
     "title": "Tab Riff Trainer",
     "description": "Learn a guitar or bass riff from tab: write it, import it, or pick one, loop the bars you need, and let the speed trainer raise the tempo as it gets clean.",
@@ -1400,12 +1400,19 @@
       to: barStarts[loop.to + 1] ?? beats,
     };
   }
-  function trainerPasses(start) {
+  // The speed trainer, worked out at each loop from the controls as they are then, so a change to
+  // Speed up, its step, every or top applies from the next loop. It counts from \`trainer\`: the
+  // tempo and loop it started at (again from the tempo reached when a setting changes).
+  let trainer = null,
+    trainerChanged = false,
+    writtenBpm = 0;
+  function trainerTempo(pass) {
     const step = Math.max(1, Number($("step").value) || 5),
       every = Math.max(1, Number($("every").value) || 3);
-    const top = Math.max(start, Number($("top").value) || start);
-    return Array.from({ length: 300 }, (_, pass) =>
-      Math.min(top, start + step * Math.floor(pass / every)),
+    const top = Math.max(trainer.bpm, Number($("top").value) || trainer.bpm);
+    return Math.min(
+      top,
+      trainer.bpm + step * Math.floor((pass - trainer.pass) / every),
     );
   }
 
@@ -1421,10 +1428,21 @@
           $("status").textContent = `Count-in: ${beat + 1}`;
         });
       if (!passStart) return;
+      let next = writtenBpm;
       if (pendingBpm !== null) {
-        lab.clock.setBpm(pendingBpm, time);
-        bpm = pendingBpm * lab.clock.speed;
+        next = pendingBpm;
         pendingBpm = null;
+        trainerChanged = true;
+      }
+      if ($("trainer").checked) {
+        if (!trainer || trainerChanged) trainer = { bpm: next, pass };
+        next = trainerTempo(pass);
+      } else trainer = null;
+      trainerChanged = false;
+      if (next !== writtenBpm) {
+        writtenBpm = next;
+        lab.clock.setBpm(next, time);
+        bpm = next * lab.clock.speed;
       }
       const perBeat = 60 / bpm;
       const { from, to } = span();
@@ -1584,10 +1602,10 @@
     lab.clock.setRange({
       from: { bar: Math.floor(from / meter), beat: from % meter },
       beats: Math.max(0.25, to - from),
-      ...($("trainer").checked
-        ? { tempo: { passes: trainerPasses(bpm) } }
-        : {}),
     });
+    writtenBpm = bpm;
+    trainer = null;
+    trainerChanged = false;
     setTone();
     showRunning(true);
     if ($("sound").checked && !lab.sound.isLoaded(voice.instrument))
@@ -1692,20 +1710,17 @@
     else tab.removeAttribute("bars-per-line");
     persist();
   });
+  // Speed up and its settings apply from the next loop, playing on.
   $("trainer").addEventListener("change", () => {
     $("trainer-row").hidden = !$("trainer").checked;
     persist();
-    if (lab.clock.running) restart();
   });
-  for (const id of [
-    "sound",
-    "click",
-    "countin",
-    "step",
-    "every",
-    "top",
-    "advance",
-  ])
+  for (const id of ["step", "every", "top"])
+    $(id).addEventListener("change", () => {
+      trainerChanged = true;
+      persist();
+    });
+  for (const id of ["sound", "click", "countin", "advance"])
     $(id).addEventListener("change", persist);
 
   // A routine opens it with its own riff and tempo; otherwise use the player's last ones.
