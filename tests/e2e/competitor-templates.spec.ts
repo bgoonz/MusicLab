@@ -9,10 +9,18 @@ import { status, toolFrame } from "./helpers";
 // Several reloads and microphone runs per test: allow for a slow machine running the suite in parallel.
 test.describe.configure({ timeout: 60_000 });
 
-async function openTemplate(page: Page, file: string) {
+/** Opens a template in the workshop; "file:mode" then presses that mode of a merged tool. */
+async function openTemplate(page: Page, entry: string) {
+  const [file, mode] = entry.split(":");
   await page.goto(`/templates/${file}/edit`);
   await expect(status(page)).toHaveText("running", { timeout: 20_000 });
-  return toolFrame(page);
+  const frame = toolFrame(page);
+  if (mode) {
+    const button = frame.locator(`[data-switch="${mode}"]`);
+    await button.press("Enter");
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+  }
+  return frame;
 }
 const sandboxFrame = (page: Page) =>
   page.frames().find((f) => f.url().includes("/run"))!;
@@ -23,7 +31,7 @@ test("interval ear: accuracy per interval fills in, survives a reload, and compo
   const frame = await openTemplate(page, "interval-ear");
   const sandbox = sandboxFrame(page);
   await expect(frame.locator("details#progress")).not.toHaveAttribute("open");
-  await frame.locator("details#progress > summary").click();
+  await frame.locator("details#progress > summary").press("Enter");
   // Before any answer, every interval in the set shows "–".
   await expect(frame.locator("#accuracy [role=listitem]")).toHaveCount(3);
   await expect(
@@ -48,7 +56,7 @@ test("interval ear: accuracy per interval fills in, survives a reload, and compo
   await page.waitForTimeout(600);
   await page.reload();
   await expect(status(page)).toHaveText("running", { timeout: 20_000 });
-  await toolFrame(page).locator("details#progress > summary").click();
+  await toolFrame(page).locator("details#progress > summary").press("Enter");
   await expect(
     toolFrame(page).locator(`#accuracy [aria-label="${name}: 1 of 1 right"]`),
   ).toBeVisible();
@@ -70,7 +78,8 @@ test("interval ear: accuracy per interval fills in, survives a reload, and compo
 test("chord quality ear: inversions, the extra chord colours and accuracy per chord", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "chord-quality-ear");
+  // The Ear Trainer's Chords (Chord Quality Ear Trainer until 11 December 2026).
+  const frame = await openTemplate(page, "interval-ear:chords");
   const sandbox = sandboxFrame(page);
   // Let the saved settings finish loading, or they replace the set chosen here.
   await page.waitForTimeout(500);
@@ -92,13 +101,14 @@ test("chord quality ear: inversions, the extra chord colours and accuracy per ch
       await expect(frame.locator("#feedback")).toHaveText(/inversion\.$/);
   }
   expect(inverted).toBe(true);
-  await frame.locator("details#progress > summary").click();
+  await frame.locator("details#progress > summary").press("Enter");
   await expect(frame.locator("#accuracy [role=listitem]")).toHaveCount(7);
   await expect(frame.locator("#accuracy .good").first()).toBeVisible();
 });
 
 test("scale ear: accuracy per scale", async ({ page }) => {
-  const frame = await openTemplate(page, "scale-ear");
+  // The Ear Trainer's Scales (Scale & Mode Ear Trainer until 11 December 2026).
+  const frame = await openTemplate(page, "interval-ear:scales");
   const sandbox = sandboxFrame(page);
   await frame.locator("#start").click();
   const name = (await sandbox.evaluate("current.scale.name")) as string;
@@ -107,7 +117,7 @@ test("scale ear: accuracy per scale", async ({ page }) => {
     .filter({ hasNotText: new RegExp(`^${name}$`) })
     .first();
   await wrong.click();
-  await frame.locator("details#progress > summary").click();
+  await frame.locator("details#progress > summary").press("Enter");
   await expect(
     frame.locator(`#accuracy [aria-label="${name}: 0 of 1 right"]`),
   ).toHaveClass(/weak/);
@@ -116,7 +126,9 @@ test("scale ear: accuracy per scale", async ({ page }) => {
 test("fretboard finder: Find it by tapping or playing, strings to practise, bass and ukulele", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "fretboard-finder");
+  // Fretboard Shapes' Find notes (Fretboard Finder until 11 December 2026).
+  const frame = await openTemplate(page, "fretboard-shapes");
+  await frame.locator('[data-switch="finder"]').press("Enter");
   const sandbox = sandboxFrame(page);
   await expect(frame.locator("#names")).toBeVisible();
   await frame.locator("#mode-find").click();
@@ -165,22 +177,25 @@ test("fretboard finder: Find it by tapping or playing, strings to practise, bass
   await frame.locator("#listen").click();
 
   // Strings to practise, and the per-string accuracy.
-  await frame.locator("details#advanced > summary").click();
+  await frame.locator("details#advanced > summary").press("Enter");
   await expect(frame.locator("#strings label")).toHaveCount(6);
   await expect(frame.locator("#strings label").first()).toHaveText(/high E/);
-  await frame.locator("details#progress > summary").click();
+  await frame.locator("details#progress > summary").press("Enter");
   await expect(frame.locator("#accuracy [role=listitem]")).toHaveCount(6);
-  for (const name of ["high E", "B", "G", "D", "A"])
-    await frame
+  // Pressed, not clicked: the frame resizes as the accuracy list shrinks, and a click can miss.
+  for (const name of ["high E", "B", "G", "D", "A"]) {
+    const box = frame
       .locator("#strings label", { hasText: new RegExp(`^ ${name}$`) })
-      .locator("input")
-      .uncheck();
+      .locator("input");
+    await box.press("Space");
+    await expect(box).not.toBeChecked();
+  }
   await expect(frame.locator("#accuracy [role=listitem]")).toHaveCount(1);
   // The last string can't be turned off.
   await frame
     .locator("#strings label", { hasText: "low E" })
     .locator("input")
-    .click();
+    .press("Space");
   await expect(
     frame.locator("#strings label", { hasText: "low E" }).locator("input"),
   ).toBeChecked();
@@ -294,7 +309,7 @@ test("groove pads: the groove library loads onto the pads, and an older five-row
 
 for (const [file, rootOf, nameOf, fixedRoot] of [
   ["interval-ear", "current.root", "current.interval.name", 60],
-  ["chord-quality-ear", "current.root", "current.quality.name", "C"],
+  ["interval-ear:chords", "current.root", "current.quality.name", "C"],
 ] as const) {
   test(`${file}: a fixed root, and going on by itself after a right answer only`, async ({
     page,

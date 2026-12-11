@@ -61,9 +61,15 @@ export const SettingFieldSchema = z.discriminatedUnion("type", [
 ]);
 export type SettingField = z.infer<typeof SettingFieldSchema>;
 
+/**
+ * How many settings a tool may declare. 24 since 11 December 2026 (was 16): a merged template keeps every
+ * setting of the tools it replaced (docs/plans/template-reduction-2.md, Task 8).
+ */
+export const MAX_SETTINGS = 24;
+
 export const SettingsSchema = z
   .array(SettingFieldSchema)
-  .max(16)
+  .max(MAX_SETTINGS)
   .refine(
     (fields) => new Set(fields.map((f) => f.key)).size === fields.length,
     "setting keys must be unique",

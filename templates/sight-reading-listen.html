@@ -1,861 +1,2953 @@
 <script type="application/lab-manifest">
   {
     "id": "sight-reading-listen",
-    "version": 4,
+    "version": 5,
     "sdkVersion": "0",
     "title": "Play It as Written",
-    "description": "Play a short tune from the music on your instrument or voice, with a metronome. Each note turns green as you play it right; after a slip it plays the passage for you, then you try again. Twenty public-domain tunes, or your own MusicXML, MIDI or ABC file.",
+    "description": "Play from the music on your instrument or voice. Tunes: a short tune with a metronome, each note turning green as you play it right. Wait for me: the music waits until you play the right note, one hand or both, then you play it in time for a score.",
     "category": "Sight-reading",
-    "permissions": ["microphone", "midi"],
+    "permissions": [
+      "microphone",
+      "midi"
+    ],
     "excerpt": true,
-    "instructions": "Pick a tune and read it through. Press Start: after a bar of count-in, play it with the metronome. Each note turns green as you play it right, amber when it's early, late or in another octave, red when it's wrong or missed; the blue note is the one to play now. Below the pass mark it plays the passage for you, then Try again. Notes within half a semitone count, a steady out-of-tune instrument is allowed for, and a stray note or two doesn't fail you. The metronome is kept out of the judging; headphones are still best. Turn it off, or play at your own pace, in Settings.",
+    "instructions": "Pick Tunes or Wait for me at the top. Tunes: pick a tune and read it through, then press Start and play it with the metronome after a bar of count-in. Each note turns green when right, amber when early, late or in another octave, red when wrong or missed; below the pass mark it plays the passage for you, then Try again. Wait for me: press Start and play each highlighted note; the music waits for the right one while the other hand plays itself. When a hand is clean, try both, then set its mode to Play in time for a scored run. Both listen with the microphone, which hears one note at a time (headphones help; in Wait for me any note of a chord counts), or take a MIDI keyboard or the keys on screen. An excerpt from a score you imported can be the music.",
     "settings": [
-      { "key": "tune", "label": "Tune", "type": "select", "default": "ode-to-joy",
-        "options": [
-          { "value": "ode-to-joy", "label": "Ode to Joy" },
-          { "value": "frere-jacques", "label": "Frère Jacques" },
-          { "value": "au-clair", "label": "Au clair de la lune" },
-          { "value": "lightly-row", "label": "Lightly Row" },
-          { "value": "mary", "label": "Mary Had a Little Lamb" },
-          { "value": "row-your-boat", "label": "Row, Row, Row Your Boat" },
-          { "value": "london-bridge", "label": "London Bridge" },
-          { "value": "yankee-doodle", "label": "Yankee Doodle" },
-          { "value": "old-macdonald", "label": "Old MacDonald" },
-          { "value": "amazing-grace", "label": "Amazing Grace" },
-          { "value": "auld-lang-syne", "label": "Auld Lang Syne" },
-          { "value": "oh-susanna", "label": "Oh! Susanna" },
-          { "value": "minuet-in-g", "label": "Minuet in G" },
-          { "value": "greensleeves", "label": "Greensleeves" },
-          { "value": "eine-kleine", "label": "Eine kleine Nachtmusik" },
-          { "value": "fur-elise", "label": "Für Elise" },
-          { "value": "ode-bass", "label": "Ode to Joy (bass clef)" },
-          { "value": "lightly-row-bass", "label": "Lightly Row (bass clef)" },
-          { "value": "amazing-grace-bass", "label": "Amazing Grace (bass clef)" },
-          { "value": "twinkle-alto", "label": "Twinkle, Twinkle (alto clef)" }
-        ] },
-      { "key": "input", "label": "How you play", "type": "select", "default": "mic",
-        "options": [{ "value": "mic", "label": "My instrument or voice (microphone)" }, { "value": "midi", "label": "MIDI keyboard" }, { "value": "keys", "label": "Keys on screen" }] },
-      { "key": "timing", "label": "Timing", "type": "select", "default": "beat",
-        "options": [{ "value": "beat", "label": "With the beat (count-in)" }, { "value": "free", "label": "My own pace (notes only)" }] },
-      { "key": "speed", "label": "Speed", "type": "number", "default": 100, "min": 40, "max": 150, "step": 5, "unit": "%" },
-      { "key": "pass", "label": "Pass mark", "type": "number", "default": 85, "min": 50, "max": 100, "step": 5, "unit": "%" },
-      { "key": "cents", "label": "Pitch tolerance", "type": "select", "default": "50",
-        "options": [{ "value": "50", "label": "Half a semitone (50 cents)" }, { "value": "35", "label": "Tighter (35 cents)" }, { "value": "25", "label": "Strict (25 cents)" }] },
-      { "key": "octaves", "label": "Any octave counts", "type": "boolean", "default": false },
-      { "key": "metronome", "label": "Metronome while I play", "type": "boolean", "default": true }
+        {"key": "play", "label": "Play", "type": "select", "default": "tunes", "options": [{"value": "tunes", "label": "Tunes"}, {"value": "wait", "label": "Wait for me"}]},
+        {"key": "input", "label": "How you play", "type": "select", "default": "mic", "options": [{"value": "mic", "label": "My instrument or voice (microphone)"}, {"value": "midi", "label": "MIDI keyboard"}, {"value": "keys", "label": "Keys on screen"}]},
+        {"key": "tune", "label": "Tunes: tune", "type": "select", "default": "ode-to-joy", "options": [{"value": "ode-to-joy", "label": "Ode to Joy"}, {"value": "frere-jacques", "label": "Frère Jacques"}, {"value": "au-clair", "label": "Au clair de la lune"}, {"value": "lightly-row", "label": "Lightly Row"}, {"value": "mary", "label": "Mary Had a Little Lamb"}, {"value": "row-your-boat", "label": "Row, Row, Row Your Boat"}, {"value": "london-bridge", "label": "London Bridge"}, {"value": "yankee-doodle", "label": "Yankee Doodle"}, {"value": "old-macdonald", "label": "Old MacDonald"}, {"value": "amazing-grace", "label": "Amazing Grace"}, {"value": "auld-lang-syne", "label": "Auld Lang Syne"}, {"value": "oh-susanna", "label": "Oh! Susanna"}, {"value": "minuet-in-g", "label": "Minuet in G"}, {"value": "greensleeves", "label": "Greensleeves"}, {"value": "eine-kleine", "label": "Eine kleine Nachtmusik"}, {"value": "fur-elise", "label": "Für Elise"}, {"value": "ode-bass", "label": "Ode to Joy (bass clef)"}, {"value": "lightly-row-bass", "label": "Lightly Row (bass clef)"}, {"value": "amazing-grace-bass", "label": "Amazing Grace (bass clef)"}, {"value": "twinkle-alto", "label": "Twinkle, Twinkle (alto clef)"}]},
+        {"key": "timing", "label": "Tunes: timing", "type": "select", "default": "beat", "options": [{"value": "beat", "label": "With the beat (count-in)"}, {"value": "free", "label": "My own pace (notes only)"}]},
+        {"key": "speed", "label": "Tunes: speed", "type": "number", "default": 100, "min": 40, "max": 150, "step": 5, "unit": "%"},
+        {"key": "pass", "label": "Tunes: pass mark", "type": "number", "default": 85, "min": 50, "max": 100, "step": 5, "unit": "%"},
+        {"key": "cents", "label": "Tunes: pitch tolerance", "type": "select", "default": "50", "options": [{"value": "50", "label": "Half a semitone (50 cents)"}, {"value": "35", "label": "Tighter (35 cents)"}, {"value": "25", "label": "Strict (25 cents)"}]},
+        {"key": "octaves", "label": "Tunes: any octave counts", "type": "boolean", "default": false},
+        {"key": "metronome", "label": "Tunes: metronome while I play", "type": "boolean", "default": true},
+        {"key": "passage", "label": "Wait for me: passage", "type": "select", "default": "five-finger", "options": [{"value": "five-finger", "label": "Five-finger warm-up (C)"}, {"value": "ode", "label": "Ode to Joy (Beethoven)"}, {"value": "chorale", "label": "Little chorale in G (3/4)"}]},
+        {"key": "hand", "label": "Wait for me: hand", "type": "select", "default": "right", "options": [{"value": "right", "label": "Right hand"}, {"value": "left", "label": "Left hand"}, {"value": "both", "label": "Both hands"}]},
+        {"key": "waitMode", "label": "Wait for me: mode", "type": "select", "default": "wait", "options": [{"value": "wait", "label": "Wait for me"}, {"value": "time", "label": "Play in time"}]},
+        {"key": "bpm", "label": "Wait for me: tempo for playing in time", "type": "number", "default": 72, "min": 40, "max": 160, "unit": "BPM"},
+        {"key": "accompany", "label": "Wait for me: play the other hand for me", "type": "boolean", "default": true},
+        {"key": "hints", "label": "Wait for me: show the keys to play", "type": "boolean", "default": true},
+        {"key": "waitOctaves", "label": "Wait for me: with the microphone, another octave counts", "type": "boolean", "default": true}
     ]
   }
 </script>
 
 <style>
-  .reader {
+  @media (max-width: 520px) {
+    :root[data-play="tunes"] .play-bar {
+      display: none;
+    }
+    :root[data-play="tunes"] .play-copy {
+      display: grid;
+    }
+    :root[data-play="tunes"]
+      #stage
+      :has(> .play-bar):not(:has(> :not(.play-bar))) {
+      display: none;
+    }
+  }
+  @media (max-width: 520px) {
+    :root[data-play="wait"] .play-bar {
+      display: none;
+    }
+    :root[data-play="wait"] .play-copy {
+      display: grid;
+    }
+    :root[data-play="wait"]
+      #stage
+      :has(> .play-bar):not(:has(> :not(.play-bar))) {
+      display: none;
+    }
+  }
+  /* The mode switch: always on screen, one row even on a phone. */
+  .play-bar {
+    display: flex;
+    justify-content: center;
+    margin-bottom: var(--lab-space-3);
+  }
+  #play-switch {
+    flex-wrap: nowrap;
+    max-width: 100%;
+  }
+  #play-switch > button {
+    padding-inline: var(--lab-space-3);
+  }
+  #stage .play-bar {
+    margin: 0;
+  }
+  .play-copy {
+    display: none;
+    gap: var(--lab-space-1);
+  }
+  @media (max-width: 520px) {
+    .play-bar {
+      margin-bottom: var(--lab-space-2);
+    }
+    #play-switch > button {
+      min-height: 40px;
+      padding-inline: var(--lab-space-2);
+    }
+  }
+  /* Tunes (sight-reading-listen until 11 December 2026). */
+  :root[data-play="tunes"] .reader {
     display: grid;
     gap: var(--lab-space-4);
   }
-  .reader > * {
+  :root[data-play="tunes"] .reader > * {
     min-width: 0;
   }
-  .top {
+  :root[data-play="tunes"] .top {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--lab-space-3);
     align-items: end;
   }
-  .top label {
+  :root[data-play="tunes"] .top label {
     display: grid;
     gap: var(--lab-space-1);
     min-width: 0;
   }
-  .top select {
+  :root[data-play="tunes"] .top select {
     width: 100%;
   }
-  .about {
+  :root[data-play="tunes"] .about {
     display: flex;
     justify-content: space-between;
     gap: var(--lab-space-3);
     font-size: var(--lab-text-sm);
     min-height: 1.4em;
   }
-  .about > span {
+  :root[data-play="tunes"] .about > span {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     min-width: 0;
   }
-  .about > #tempo-info {
+  :root[data-play="tunes"] .about > #tempo-info {
     flex: none;
   }
-  lab-score {
+  :root[data-play="tunes"] lab-score {
     display: block;
     min-height: 150px;
   }
-  /* The note to play now (and the one sounding in Hear it): blue, apart from the ink, green, amber, red. */
-  #score .lab-score-active,
-  #score .lab-score-active * {
+  :root[data-play="tunes"] #score .lab-score-active,
+  :root[data-play="tunes"] #score .lab-score-active * {
     fill: var(--lab-key-lit);
   }
-  .result-row {
+  :root[data-play="tunes"] .result-row {
     display: grid;
     gap: var(--lab-space-2);
     min-height: 92px;
   }
-  .actions {
+  :root[data-play="tunes"] .actions {
     display: flex;
     gap: var(--lab-space-2);
     flex-wrap: nowrap;
   }
-  .actions button {
+  :root[data-play="tunes"] .actions button {
     flex: 1 1 0;
     min-width: 0;
     min-height: 48px;
   }
-  /* Start (Stop, Done, Try again) is the one thing to press: big, first, and it never moves. */
-  .actions #start {
+  :root[data-play="tunes"] .actions #start {
     flex: 2 1 0;
     font-size: var(--lab-text-lg, 1.15rem);
   }
-  .bars-row {
+  :root[data-play="tunes"] .bars-row {
     display: flex;
     gap: var(--lab-space-2);
     align-items: end;
   }
-  .bars-row label {
+  :root[data-play="tunes"] .bars-row label {
     display: grid;
     gap: var(--lab-space-1);
   }
-  .bars-row input {
+  :root[data-play="tunes"] .bars-row input {
     width: 5em;
   }
-  .credits {
+  :root[data-play="tunes"] .credits {
     font-size: var(--lab-text-xs);
   }
-  .credits li {
+  :root[data-play="tunes"] .credits li {
     margin-block: 2px;
   }
   @media (max-width: 520px) {
-    .reader {
+    :root[data-play="tunes"] .reader {
       gap: var(--lab-space-2);
     }
-    lab-score {
+    :root[data-play="tunes"] lab-score {
       min-height: 120px;
     }
-    .result-row {
+    :root[data-play="tunes"] .result-row {
       min-height: 84px;
+    }
+  }
+  /* Wait for me (wait-mode-play-along until 11 December 2026). */
+  :root[data-play="wait"] .along {
+    display: grid;
+    gap: var(--lab-space-4);
+  }
+  :root[data-play="wait"] .along > * {
+    min-width: 0;
+  }
+  :root[data-play="wait"] .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--lab-space-3);
+    flex-wrap: wrap;
+  }
+  :root[data-play="wait"] .head strong {
+    font: 700 var(--lab-text-xl) var(--lab-display);
+  }
+  :root[data-play="wait"] lab-score {
+    display: block;
+    min-height: 110px;
+  }
+  :root[data-play="wait"] .last {
+    text-align: center;
+    min-height: 1.3em;
+  }
+  :root[data-play="wait"] .verdict {
+    font-size: var(--lab-text-xl);
+  }
+  :root[data-play="wait"] lab-note-highway {
+    height: 150px;
+  }
+  :root[data-play="wait"] .transport {
+    justify-content: center;
+  }
+  :root[data-play="wait"] .options {
+    --lab-settings-min: 160px;
+  }
+  :root[data-play="wait"] .options .tempo {
+    display: grid;
+    gap: var(--lab-space-1h);
+  }
+  :root[data-play="wait"] .status {
+    font-size: var(--lab-text-md);
+    text-align: center;
+  }
+  :root[data-play="wait"] .status:empty {
+    display: none;
+  }
+  @media (max-width: 520px) {
+    :root[data-play="wait"] .transport > button {
+      flex: 1 1 0;
+    }
+    :root[data-play="wait"] .verdict:empty {
+      display: none;
+    }
+    :root[data-play="wait"] .lab-stack > .options {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    :root[data-play="wait"] .lab-stack > .options > label:has(#passage),
+    :root[data-play="wait"] #hand-row[hidden] + label {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (max-width: 520px) {
+    :root[data-play="wait"] .along {
+      gap: 6px;
+    }
+    :root[data-play="wait"] .along > .lab-card.lab-stack:first-child {
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+      display: flex;
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 0 8px;
+    }
+    :root[data-play="wait"]
+      .along
+      > .lab-card.lab-stack:first-child
+      > :is(.transport, .options) {
+      display: contents;
+    }
+    :root[data-play="wait"] .along > .lab-card.lab-stack:first-child > * > * {
+      margin-bottom: 8px;
+    }
+    :root[data-play="wait"] .along > .lab-card.lab-stack:first-child::before {
+      content: "";
+      order: 4;
+      flex-basis: 100%;
+      height: 0;
+    }
+    :root[data-play="wait"] .transport > :is(#go, #stop) {
+      order: 1;
+      flex: 0 0 auto;
+      min-width: 104px;
+    }
+    :root[data-play="wait"] .transport > #restart {
+      order: 2;
+      flex: 0 0 auto;
+    }
+    :root[data-play="wait"] .lab-stack > .options > label:has(#passage) {
+      order: 3;
+      flex: 1 1 0;
+      min-width: 0;
+      grid-column: auto;
+    }
+    :root[data-play="wait"] .lab-stack > .options > #hand-row {
+      order: 5;
+      flex: 1 1 0;
+      min-width: 0;
+    }
+    :root[data-play="wait"] .lab-stack > .options > #hand-row + label {
+      order: 6;
+      flex: 1 1 0;
+      min-width: 0;
+      grid-column: auto;
+    }
+    :root[data-play="wait"] .transport > #hear {
+      order: 7;
+      flex: 0 0 auto;
+    }
+    :root[data-play="wait"] .lab-stack > .options > .tempo {
+      order: 8;
+      flex: 1 1 100%;
+      margin-bottom: 0;
+    }
+    :root[data-play="wait"] .transport > button {
+      min-width: 0;
+      padding-inline: 8px;
+    }
+    :root[data-play="wait"] .lab-stack > .options .lab-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    :root[data-play="wait"] .lab-stack > .options > label {
+      gap: 0;
+    }
+    :root[data-play="wait"] .lab-stack > .options .tempo {
+      gap: 0;
+    }
+    :root[data-play="wait"] .lab-stack > .options .tempo lab-tempo {
+      max-width: none;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    :root[data-play="wait"]
+      .lab-stack
+      > .options
+      .tempo
+      lab-tempo
+      .lab-tempo-top {
+      gap: 6px;
+      flex: none;
+    }
+    :root[data-play="wait"]
+      .lab-stack
+      > .options
+      .tempo
+      lab-tempo
+      .lab-tempo-step {
+      width: 44px;
+      height: 44px;
+    }
+    :root[data-play="wait"]
+      .lab-stack
+      > .options
+      .tempo
+      lab-tempo
+      .lab-tempo-value {
+      display: flex;
+      align-items: baseline;
+      gap: 3px;
+    }
+    :root[data-play="wait"]
+      .lab-stack
+      > .options
+      .tempo
+      lab-tempo
+      .lab-tempo-value
+      .lab-label {
+      position: static;
+      width: auto;
+      height: auto;
+      clip-path: none;
+      font-size: 11px;
+    }
+    :root[data-play="wait"]
+      .lab-stack
+      > .options
+      .tempo
+      lab-tempo
+      .lab-tempo-number {
+      width: 3ch;
+      margin: 0;
+      font-size: 1.6rem;
+    }
+    :root[data-play="wait"]
+      .lab-stack
+      > .options
+      .tempo
+      lab-tempo
+      .lab-tempo-bottom {
+      flex: 1;
+      min-width: 0;
+      margin: 0;
+      gap: 8px;
+    }
+    :root[data-play="wait"]
+      .lab-stack
+      > .options
+      .tempo
+      lab-tempo
+      input[type="range"] {
+      flex: 1 1 auto;
+      min-width: 72px;
+    }
+    :root[data-play="wait"]
+      .lab-stack
+      > .options
+      .tempo
+      lab-tempo
+      .lab-tempo-tap {
+      padding-inline: 8px;
+    }
+    :root[data-play="wait"]
+      .along
+      > .lab-card.lab-stack:first-child:not(:has(> .options))::before {
+      content: none;
+    }
+    :root[data-play="wait"]
+      .along
+      > .lab-card.lab-stack:first-child:not(:has(> .options))
+      > *
+      > * {
+      margin-bottom: 0;
+    }
+    :root[data-play="wait"] #phase {
+      font-size: var(--lab-text-md);
+    }
+    :root[data-play="wait"] .along > .lab-card.lab-stack:has(> lab-score) {
+      padding: 4px 8px;
+      gap: 0;
+    }
+    :root[data-play="wait"] .head {
+      display: none;
+    }
+    :root[data-play="wait"] lab-score {
+      min-height: 0;
+    }
+    :root[data-play="wait"] .last {
+      min-height: 1.4em;
+      font-size: var(--lab-text-md);
+      line-height: 1.4;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    :root[data-play="wait"] lab-note-highway {
+      height: 90px;
+    }
+    :root[data-play="wait"] lab-keyboard .lab-keys {
+      height: 88px;
+    }
+    :root[data-play="wait"] .lab-stats {
+      gap: 0 18px;
+    }
+    :root[data-play="wait"] .lab-stats > * {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+    :root[data-play="wait"] .lab-stats strong {
+      font-size: var(--lab-text-lg);
+    }
+    :root[data-play="wait"] .status {
+      font-size: 12px;
+      line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    :root[data-play="wait"]
+      .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options)) {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 5px 8px;
+    }
+    :root[data-play="wait"]
+      .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options))
+      > * {
+      grid-column: 1 / -1;
+    }
+    :root[data-play="wait"]
+      .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options))
+      > .lab-card:first-child {
+      grid-column: 1;
+    }
+    :root[data-play="wait"]
+      .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options))
+      .transport
+      > :is(#go, #stop) {
+      min-width: 80px;
+    }
+    :root[data-play="wait"]
+      .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options))
+      > #phase {
+      grid-column: 2 / -1;
+      align-self: center;
+      text-align: left;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.25;
+    }
+    :root[data-play="wait"]
+      .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options))
+      > :is(#highway, #verdict) {
+      order: 1;
+    }
+    :root[data-play="wait"]
+      .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options))
+      > .lab-card:has(> lab-score) {
+      padding-block: 2px;
+    }
+    :root[data-play="wait"]
+      .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options))
+      > :is(#keys, #midi-status, .lab-stats, #advanced) {
+      order: 2;
+    }
+    :root[data-play="wait"]
+      .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options))
+      > #highway {
+      height: 50px;
+      margin-bottom: -5px;
+    }
+    :root[data-play="wait"]
+      .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options))
+      > #keys
+      .lab-keys {
+      height: 72px;
+    }
+    :root[data-play="wait"]
+      .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options))
+      > #midi-status {
+      grid-column: 1 / 3;
+      align-self: center;
+      text-align: left;
+    }
+    :root[data-play="wait"]
+      .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options))
+      > .lab-stats {
+      grid-column: 3;
+    }
+    :root[data-play="wait"]
+      .along:has(> #highway:not([hidden])):not(
+        :has(> .lab-stack > .options)
+      ):has(> #midi-status:empty)
+      > .lab-stats {
+      grid-column: 1 / -1;
+    }
+    :root[data-play="wait"]
+      .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options))
+      > .lab-stats
+      > :has(#step, #wrong) {
+      display: none;
+    }
+    :root[data-play="wait"]
+      .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options))
+      > #verdict {
+      font-size: 15px;
+      line-height: 1.25;
+    }
+    :root[data-play="wait"]
+      .along:has(> #highway:not([hidden])):not(
+        :has(> .lab-stack > .options)
+      ):has(> #verdict:not(:empty))
+      > #highway {
+      display: none;
+    }
+    :root[data-play="wait"]
+      .along:has(> #highway:not([hidden])):not(
+        :has(> .lab-stack > .options)
+      ):has(> #verdict:not(:empty))
+      .last {
+      display: none;
     }
   }
 </style>
 
-<div class="reader">
-  <div class="lab-card lab-stack">
-    <div class="top">
-      <label
-        ><span class="lab-label">Tune</span>
-        <select id="tune" aria-label="Tune"></select>
-      </label>
-      <button id="next">Next tune</button>
-    </div>
-    <div class="about">
-      <span id="about"></span><span class="lab-muted lab-num" id="tempo-info"></span>
-    </div>
-    <!-- No clock attribute: the tool lights the note to play itself, so a note's green shows at once. -->
-    <lab-score id="score" start-bar="0"></lab-score>
-    <div class="result-row">
-      <div class="lab-feedback" id="feedback" role="status">
-        Read it through, then press Start.
+<div class="play-bar">
+  <div class="lab-segmented" role="group" aria-label="Play" id="play-switch">
+    <button
+      type="button"
+      data-play="tunes"
+      data-switch="tunes"
+      aria-pressed="false"
+    >
+      Tunes
+    </button>
+    <button
+      type="button"
+      data-play="wait"
+      data-switch="wait"
+      aria-pressed="false"
+    >
+      Wait for me
+    </button>
+  </div>
+</div>
+<div id="stage"></div>
+
+<template id="tpl-tunes">
+  <div class="reader">
+    <div class="lab-card lab-stack">
+      <div class="top">
+        <label
+          ><span class="lab-label">Tune</span>
+          <select id="tune" aria-label="Tune"></select>
+        </label>
+        <button id="next">Next tune</button>
       </div>
-      <div class="actions">
-        <button class="lab-primary" id="start">Start</button>
+      <div class="about">
+        <span id="about"></span
+        ><span class="lab-muted lab-num" id="tempo-info"></span>
+      </div>
+      <!-- No clock attribute: the tool lights the note to play itself, so a note's green shows at once. -->
+      <lab-score id="score" start-bar="0"></lab-score>
+      <div class="result-row">
+        <div class="lab-feedback" id="feedback" role="status">
+          Read it through, then press Start.
+        </div>
+        <div class="actions">
+          <button class="lab-primary" id="start">Start</button>
+          <button id="hear">Hear it</button>
+        </div>
+      </div>
+    </div>
+    <lab-keyboard
+      id="keys"
+      from="C3"
+      to="C6"
+      sound
+      labels="c"
+      hidden
+    ></lab-keyboard>
+    <div class="lab-bad" id="error" role="status"></div>
+
+    <details class="lab-card" id="advanced">
+      <summary>Settings and your own scores</summary>
+      <div class="lab-settings">
+        <label
+          ><span class="lab-label">How you play</span>
+          <select id="input">
+            <option value="mic">Instrument or voice (microphone)</option>
+            <option value="midi">MIDI keyboard</option>
+            <option value="keys">Keys on screen</option>
+          </select></label
+        >
+        <label
+          ><span class="lab-label">Timing</span>
+          <select id="timing">
+            <option value="beat">With the beat (count-in)</option>
+            <option value="free">My own pace (notes only)</option>
+          </select></label
+        >
+        <label
+          ><span class="lab-label">Speed</span>
+          <select id="speed">
+            <option value="50">50%</option>
+            <option value="70">70%</option>
+            <option value="85">85%</option>
+            <option value="100">100%</option>
+            <option value="120">120%</option>
+          </select></label
+        >
+        <label
+          ><span class="lab-label">Pass mark</span>
+          <select id="pass">
+            <option value="70">70%</option>
+            <option value="80">80%</option>
+            <option value="85">85%</option>
+            <option value="90">90%</option>
+            <option value="100">100%</option>
+          </select></label
+        >
+        <label
+          ><span class="lab-label">Pitch tolerance</span>
+          <select id="cents">
+            <option value="50">Half a semitone</option>
+            <option value="35">Tighter (35 cents)</option>
+            <option value="25">Strict (25 cents)</option>
+          </select></label
+        >
+        <label><input type="checkbox" id="octaves" /> Any octave counts</label>
+        <label
+          ><input type="checkbox" id="metronome" checked /> Metronome while I
+          play and in Hear it</label
+        >
+      </div>
+      <div class="bars-row" id="bars-row" hidden>
+        <label
+          ><span class="lab-label">From bar</span
+          ><input id="from" type="number" min="1" step="1"
+        /></label>
+        <label
+          ><span class="lab-label">To bar</span
+          ><input id="to" type="number" min="1" step="1"
+        /></label>
+        <span class="lab-muted" id="bars-info"></span>
+        <span class="lab-muted" id="locked" hidden>Stop to change these.</span>
+      </div>
+      <h2 class="lab-label">Your own scores</h2>
+      <p class="lab-muted">
+        Open a MusicXML (.musicxml, .mxl), MIDI (.mid) or ABC (.abc) file. The
+        melody is read: the top note of chords and the first part, voice and
+        staff.
+      </p>
+      <button id="open">Open a score file</button>
+      <input
+        type="file"
+        id="file"
+        hidden
+        accept=".musicxml,.xml,.mxl,.mid,.midi,.abc,.txt"
+      />
+      <p class="lab-muted" id="dropped"></p>
+      <lab-shelf
+        id="mine"
+        shelf="scores"
+        empty="Scores you open are kept here."
+      ></lab-shelf>
+      <h2 class="lab-label">Where the tunes come from</h2>
+      <ul class="credits lab-muted" id="credits"></ul>
+    </details>
+  </div>
+</template>
+
+<template id="tpl-wait">
+  <div class="along">
+    <div class="lab-card lab-stack">
+      <div class="lab-row transport">
+        <button class="lab-primary" id="go">Start</button>
+        <button class="lab-primary" id="stop" hidden>Stop</button>
+        <button id="restart" hidden>Start over</button>
         <button id="hear">Hear it</button>
       </div>
+      <div class="options lab-settings">
+        <label
+          ><span class="lab-label">Passage</span
+          ><select id="passage"></select
+        ></label>
+        <label id="hand-row"
+          ><span class="lab-label">Hand</span>
+          <select id="hand">
+            <option value="right">Right hand</option>
+            <option value="left">Left hand</option>
+            <option value="both">Both hands</option>
+          </select>
+        </label>
+        <label
+          ><span class="lab-label">Mode</span>
+          <select id="mode">
+            <option value="wait">Wait for me</option>
+            <option value="time">Play in time</option>
+          </select>
+        </label>
+        <p class="lab-muted lab-wide" id="locked" hidden>
+          Stop to change these.
+        </p>
+        <div class="tempo lab-wide">
+          <span class="lab-label">Tempo</span
+          ><lab-tempo clock min="40" max="160" value="72"></lab-tempo>
+        </div>
+      </div>
     </div>
-  </div>
-  <lab-keyboard id="keys" from="C3" to="C6" sound labels="c" hidden></lab-keyboard>
-  <div class="lab-bad" id="error" role="status"></div>
+    <div class="phase lab-feedback" id="phase" role="status">Press Start.</div>
+    <div class="lab-card lab-stack">
+      <div class="head">
+        <strong id="title">Passage</strong
+        ><span class="lab-muted" id="info"></span>
+      </div>
+      <lab-score id="rh" clock start-bar="0" clef="treble"></lab-score>
+      <lab-score id="lh" clock start-bar="0" clef="bass"></lab-score>
+      <div class="last lab-muted" id="last"></div>
+    </div>
+    <lab-note-highway
+      id="highway"
+      for="keys"
+      lead="3"
+      hidden
+    ></lab-note-highway>
+    <lab-keyboard id="keys" from="C3" to="B5" sound labels="c"></lab-keyboard>
+    <div class="status lab-muted" id="midi-status" role="status"></div>
+    <div class="lab-stats">
+      <div><span class="lab-label">Step</span><strong id="step">–</strong></div>
+      <div>
+        <span class="lab-label">Wrong notes</span><strong id="wrong">0</strong>
+      </div>
+      <div><span class="lab-label">Best</span><strong id="best">–</strong></div>
+    </div>
+    <div class="verdict lab-feedback" id="verdict"></div>
 
-  <details class="lab-card" id="advanced">
-    <summary>Settings and your own scores</summary>
-    <div class="lab-settings">
-      <label
-        ><span class="lab-label">How you play</span>
-        <select id="input">
-          <option value="mic">Instrument or voice (microphone)</option>
-          <option value="midi">MIDI keyboard</option>
-          <option value="keys">Keys on screen</option>
-        </select></label
-      >
-      <label
-        ><span class="lab-label">Timing</span>
-        <select id="timing">
-          <option value="beat">With the beat (count-in)</option>
-          <option value="free">My own pace (notes only)</option>
-        </select></label
-      >
-      <label
-        ><span class="lab-label">Speed</span>
-        <select id="speed">
-          <option value="50">50%</option>
-          <option value="70">70%</option>
-          <option value="85">85%</option>
-          <option value="100">100%</option>
-          <option value="120">120%</option>
-        </select></label
-      >
-      <label
-        ><span class="lab-label">Pass mark</span>
-        <select id="pass">
-          <option value="70">70%</option>
-          <option value="80">80%</option>
-          <option value="85">85%</option>
-          <option value="90">90%</option>
-          <option value="100">100%</option>
-        </select></label
-      >
-      <label
-        ><span class="lab-label">Pitch tolerance</span>
-        <select id="cents">
-          <option value="50">Half a semitone</option>
-          <option value="35">Tighter (35 cents)</option>
-          <option value="25">Strict (25 cents)</option>
-        </select></label
-      >
-      <label><input type="checkbox" id="octaves" /> Any octave counts</label>
-      <label><input type="checkbox" id="metronome" checked /> Metronome while I play and in Hear it</label>
-    </div>
-    <div class="bars-row" id="bars-row" hidden>
-      <label
-        ><span class="lab-label">From bar</span><input id="from" type="number" min="1" step="1"
-      /></label>
-      <label
-        ><span class="lab-label">To bar</span><input id="to" type="number" min="1" step="1"
-      /></label>
-      <span class="lab-muted" id="bars-info"></span>
-      <span class="lab-muted" id="locked" hidden>Stop to change these.</span>
-    </div>
-    <h2 class="lab-label">Your own scores</h2>
-    <p class="lab-muted">
-      Open a MusicXML (.musicxml, .mxl), MIDI (.mid) or ABC (.abc) file. The melody is read: the top
-      note of chords and the first part, voice and staff.
-    </p>
-    <button id="open">Open a score file</button>
-    <input type="file" id="file" hidden accept=".musicxml,.xml,.mxl,.mid,.midi,.abc,.txt" />
-    <p class="lab-muted" id="dropped"></p>
-    <lab-shelf id="mine" shelf="scores" empty="Scores you open are kept here."></lab-shelf>
-    <h2 class="lab-label">Where the tunes come from</h2>
-    <ul class="credits lab-muted" id="credits"></ul>
-  </details>
-</div>
+    <details class="lab-card" id="advanced">
+      <summary>Advanced</summary>
+      <div class="options lab-settings">
+        <label
+          ><span class="lab-label">Play on</span>
+          <select id="input">
+            <option value="mic">Your instrument (microphone)</option>
+            <option value="keys">A MIDI keyboard or the keys on screen</option>
+          </select>
+        </label>
+        <label id="octaves-row"
+          ><input type="checkbox" id="octaves" checked /> A note in another
+          octave counts (microphone)</label
+        >
+        <label id="accompany-row"
+          ><input type="checkbox" id="accompany" checked /> Play the other hand
+          for me</label
+        >
+        <label
+          ><input type="checkbox" id="hints" checked /> Show the keys to
+          play</label
+        >
+        <label
+          ><input type="checkbox" id="midiSound" /> Sound for MIDI keys</label
+        >
+      </div>
+    </details>
+  </div>
+</template>
 
 <script>
-  const $ = (id) => document.getElementById(id);
-  // Built-in tunes: public-domain melodies (traditional, or composers who died long ago), written out
-  // in ABC for this tool. Easy ones first, then medium, then other clefs.
-  const TUNES = [
-    { id: "ode-to-joy", level: "Easy", by: "Ludwig van Beethoven, Symphony No. 9 (1824)", abc: "T:Ode to Joy\nM:4/4\nL:1/4\nQ:1/4=90\nK:C\nE E F G | G F E D | C C D E | E3/2 D/ D2 | E E F G | G F E D | C C D E | D3/2 C/ C2 |]" },
-    { id: "frere-jacques", level: "Easy", by: "Traditional, France", abc: "T:Frère Jacques\nM:4/4\nL:1/4\nQ:1/4=96\nK:C\nC D E C | C D E C | E F G2 | E F G2 | G/A/ G/F/ E C | G/A/ G/F/ E C | C G, C2 | C G, C2 |]" },
-    { id: "au-clair", level: "Easy", by: "Traditional, France", abc: "T:Au clair de la lune\nM:4/4\nL:1/4\nQ:1/4=92\nK:G\nG G G A | B2 A2 | G B A A | G4 | G G G A | B2 A2 | G B A A | G4 |]" },
-    { id: "lightly-row", level: "Easy", by: "Traditional, Germany (Hänschen klein)", abc: "T:Lightly Row\nM:4/4\nL:1/4\nQ:1/4=100\nK:G\nd B B2 | c A A2 | G A B c | d d d2 | d B B2 | c A A2 | G B d d | G4 |]" },
-    { id: "mary", level: "Easy", by: "Lowell Mason (1830s)", abc: "T:Mary Had a Little Lamb\nM:4/4\nL:1/4\nQ:1/4=100\nK:C\nE D C D | E E E2 | D D D2 | E G G2 | E D C D | E E E E | D D E D | C4 |]" },
-    { id: "row-your-boat", level: "Easy", by: "Traditional", abc: "T:Row, Row, Row Your Boat\nM:6/8\nL:1/8\nQ:3/8=60\nK:C\nC3 C3 | C2 D E3 | E2 D E2 F | G6 | c c c G G G | E E E C C C | G2 F E2 D | C6 |]" },
-    { id: "london-bridge", level: "Easy", by: "Traditional, England", abc: "T:London Bridge\nM:2/4\nL:1/8\nQ:1/4=100\nK:C\nG3/2 A/ G F | E F G2 | D E F2 | E F G2 | G3/2 A/ G F | E F G2 | D2 G2 | E2 C2 |]" },
-    { id: "yankee-doodle", level: "Easy", by: "Traditional, America", abc: "T:Yankee Doodle\nM:2/4\nL:1/8\nQ:1/4=96\nK:G\nG G A B | G B A D | G G A B | G2 F2 | G G A B | c B A G | F D E F | G2 G2 |]" },
-    { id: "old-macdonald", level: "Easy", by: "Traditional", abc: "T:Old MacDonald\nM:4/4\nL:1/4\nQ:1/4=110\nK:G\nG G G D | E E D2 | B B A A | G3 D | G G G D | E E D2 | B B A A | G4 |]" },
-    { id: "amazing-grace", level: "Medium", by: "Traditional, America (New Britain, 1829)", abc: "T:Amazing Grace\nM:3/4\nL:1/4\nQ:1/4=84\nK:G\nD | G2 B/G/ | B2 A | G2 E | D2 D | G2 B/G/ | B2 A/B/ | d3- | d2 B | d3/2 B/ d/B/ | G2 D | E3/2 G/ G/E/ | D2 D | G2 B/G/ | B2 A | G3- | G2 |]" },
-    { id: "auld-lang-syne", level: "Medium", by: "Traditional, Scotland", abc: "T:Auld Lang Syne\nM:4/4\nL:1/8\nQ:1/4=80\nK:F\nC2 | F3 F F2 A2 | G3 F G2 A2 | F3 F A2 c2 | d6 d2 | c3 A A2 F2 | G3 F G2 A2 | F3 D D2 C2 | F6 |]" },
-    { id: "oh-susanna", level: "Medium", by: "Stephen Foster (1848)", abc: "T:Oh! Susanna\nM:4/4\nL:1/8\nQ:1/4=100\nK:C\nC D | E G G3/2 A/ G E C3/2 D/ | E E D C D2 C D | E G G3/2 A/ G E C3/2 D/ | E E D D C2 |]" },
-    { id: "minuet-in-g", level: "Medium", by: "Christian Petzold, Minuet in G, BWV Anh. 114 (1725)", abc: "T:Minuet in G\nM:3/4\nL:1/8\nQ:1/4=100\nK:G\nd2 G A B c | d2 G2 G2 | e2 c d e f | g2 G2 G2 | c2 d c B A | B2 c B A G | F2 G A B G | A6 |]" },
-    { id: "greensleeves", level: "Medium", by: "Traditional, England (16th century)", abc: "T:Greensleeves\nM:6/8\nL:1/8\nQ:3/8=50\nK:Am\nA | c2 d e>f e | d2 B G>A B | c2 A A>^G A | B2 ^G E2 A | c2 d e>f e | d2 B G>A B | c>B A ^G>^F ^G | A3 A2 |]" },
-    { id: "eine-kleine", level: "Medium", by: "Wolfgang Amadeus Mozart, Eine kleine Nachtmusik (1787)", abc: "T:Eine kleine Nachtmusik\nM:4/4\nL:1/8\nQ:1/4=90\nK:G\nG2 z D G2 z D | G D G B d4 | c2 z A c2 z A | c A F A D4 |]" },
-    { id: "fur-elise", level: "Medium", by: "Ludwig van Beethoven, Für Elise (1810)", abc: "T:Für Elise\nM:3/8\nL:1/16\nQ:1/8=120\nK:Am\ne^d | e^d e B =d c | A2 z C E A | B2 z E ^G B | c2 z E e^d | e^d e B =d c | A2 z C E A | B2 z E c B | A4 |]" },
-    { id: "ode-bass", level: "Easy", by: "Ludwig van Beethoven, Symphony No. 9 (1824)", abc: "T:Ode to Joy (bass clef)\nM:4/4\nL:1/4\nQ:1/4=90\nK:C clef=bass\nE, E, F, G, | G, F, E, D, | C, C, D, E, | E,3/2 D,/ D,2 | E, E, F, G, | G, F, E, D, | C, C, D, E, | D,3/2 C,/ C,2 |]" },
-    { id: "lightly-row-bass", level: "Easy", by: "Traditional, Germany (Hänschen klein)", abc: "T:Lightly Row (bass clef)\nM:4/4\nL:1/4\nQ:1/4=100\nK:G clef=bass\nD, B,, B,,2 | C, A,, A,,2 | G,, A,, B,, C, | D, D, D,2 | D, B,, B,,2 | C, A,, A,,2 | G,, B,, D, D, | G,,4 |]" },
-    { id: "amazing-grace-bass", level: "Medium", by: "Traditional, America (New Britain, 1829)", abc: "T:Amazing Grace (bass clef)\nM:3/4\nL:1/4\nQ:1/4=84\nK:F clef=bass\nC, | F,2 A,/F,/ | A,2 G, | F,2 D, | C,2 C, | F,2 A,/F,/ | A,2 G,/A,/ | C3- | C2 A, | C3/2 A,/ C/A,/ | F,2 C, | D,3/2 F,/ F,/D,/ | C,2 C, | F,2 A,/F,/ | A,2 G, | F,3- | F,2 |]" },
-    { id: "twinkle-alto", level: "Easy", by: "Traditional, France (Ah! vous dirai-je, maman, 1761)", abc: "T:Twinkle, Twinkle (alto clef)\nM:4/4\nL:1/4\nQ:1/4=96\nK:C clef=alto\nC C G G | A A G2 | F F E E | D D C2 | G G F F | E E D2 | G G F F | E E D2 | C C G G | A A G2 | F F E E | D D C2 |]" },
-  ];
-  // Passages longer than this many bars are played a section at a time.
-  const MAX_BARS = 16;
+  function tunesMode(
+    lab,
+    __mode,
+    setTimeout,
+    setInterval,
+    clearTimeout,
+    clearInterval,
+  ) {
+    const $ = (id) => document.getElementById(id);
+    // Built-in tunes: public-domain melodies (traditional, or composers who died long ago), written out
+    // in ABC for this tool. Easy ones first, then medium, then other clefs.
+    const TUNES = [
+      {
+        id: "ode-to-joy",
+        level: "Easy",
+        by: "Ludwig van Beethoven, Symphony No. 9 (1824)",
+        abc: "T:Ode to Joy\nM:4/4\nL:1/4\nQ:1/4=90\nK:C\nE E F G | G F E D | C C D E | E3/2 D/ D2 | E E F G | G F E D | C C D E | D3/2 C/ C2 |]",
+      },
+      {
+        id: "frere-jacques",
+        level: "Easy",
+        by: "Traditional, France",
+        abc: "T:Frère Jacques\nM:4/4\nL:1/4\nQ:1/4=96\nK:C\nC D E C | C D E C | E F G2 | E F G2 | G/A/ G/F/ E C | G/A/ G/F/ E C | C G, C2 | C G, C2 |]",
+      },
+      {
+        id: "au-clair",
+        level: "Easy",
+        by: "Traditional, France",
+        abc: "T:Au clair de la lune\nM:4/4\nL:1/4\nQ:1/4=92\nK:G\nG G G A | B2 A2 | G B A A | G4 | G G G A | B2 A2 | G B A A | G4 |]",
+      },
+      {
+        id: "lightly-row",
+        level: "Easy",
+        by: "Traditional, Germany (Hänschen klein)",
+        abc: "T:Lightly Row\nM:4/4\nL:1/4\nQ:1/4=100\nK:G\nd B B2 | c A A2 | G A B c | d d d2 | d B B2 | c A A2 | G B d d | G4 |]",
+      },
+      {
+        id: "mary",
+        level: "Easy",
+        by: "Lowell Mason (1830s)",
+        abc: "T:Mary Had a Little Lamb\nM:4/4\nL:1/4\nQ:1/4=100\nK:C\nE D C D | E E E2 | D D D2 | E G G2 | E D C D | E E E E | D D E D | C4 |]",
+      },
+      {
+        id: "row-your-boat",
+        level: "Easy",
+        by: "Traditional",
+        abc: "T:Row, Row, Row Your Boat\nM:6/8\nL:1/8\nQ:3/8=60\nK:C\nC3 C3 | C2 D E3 | E2 D E2 F | G6 | c c c G G G | E E E C C C | G2 F E2 D | C6 |]",
+      },
+      {
+        id: "london-bridge",
+        level: "Easy",
+        by: "Traditional, England",
+        abc: "T:London Bridge\nM:2/4\nL:1/8\nQ:1/4=100\nK:C\nG3/2 A/ G F | E F G2 | D E F2 | E F G2 | G3/2 A/ G F | E F G2 | D2 G2 | E2 C2 |]",
+      },
+      {
+        id: "yankee-doodle",
+        level: "Easy",
+        by: "Traditional, America",
+        abc: "T:Yankee Doodle\nM:2/4\nL:1/8\nQ:1/4=96\nK:G\nG G A B | G B A D | G G A B | G2 F2 | G G A B | c B A G | F D E F | G2 G2 |]",
+      },
+      {
+        id: "old-macdonald",
+        level: "Easy",
+        by: "Traditional",
+        abc: "T:Old MacDonald\nM:4/4\nL:1/4\nQ:1/4=110\nK:G\nG G G D | E E D2 | B B A A | G3 D | G G G D | E E D2 | B B A A | G4 |]",
+      },
+      {
+        id: "amazing-grace",
+        level: "Medium",
+        by: "Traditional, America (New Britain, 1829)",
+        abc: "T:Amazing Grace\nM:3/4\nL:1/4\nQ:1/4=84\nK:G\nD | G2 B/G/ | B2 A | G2 E | D2 D | G2 B/G/ | B2 A/B/ | d3- | d2 B | d3/2 B/ d/B/ | G2 D | E3/2 G/ G/E/ | D2 D | G2 B/G/ | B2 A | G3- | G2 |]",
+      },
+      {
+        id: "auld-lang-syne",
+        level: "Medium",
+        by: "Traditional, Scotland",
+        abc: "T:Auld Lang Syne\nM:4/4\nL:1/8\nQ:1/4=80\nK:F\nC2 | F3 F F2 A2 | G3 F G2 A2 | F3 F A2 c2 | d6 d2 | c3 A A2 F2 | G3 F G2 A2 | F3 D D2 C2 | F6 |]",
+      },
+      {
+        id: "oh-susanna",
+        level: "Medium",
+        by: "Stephen Foster (1848)",
+        abc: "T:Oh! Susanna\nM:4/4\nL:1/8\nQ:1/4=100\nK:C\nC D | E G G3/2 A/ G E C3/2 D/ | E E D C D2 C D | E G G3/2 A/ G E C3/2 D/ | E E D D C2 |]",
+      },
+      {
+        id: "minuet-in-g",
+        level: "Medium",
+        by: "Christian Petzold, Minuet in G, BWV Anh. 114 (1725)",
+        abc: "T:Minuet in G\nM:3/4\nL:1/8\nQ:1/4=100\nK:G\nd2 G A B c | d2 G2 G2 | e2 c d e f | g2 G2 G2 | c2 d c B A | B2 c B A G | F2 G A B G | A6 |]",
+      },
+      {
+        id: "greensleeves",
+        level: "Medium",
+        by: "Traditional, England (16th century)",
+        abc: "T:Greensleeves\nM:6/8\nL:1/8\nQ:3/8=50\nK:Am\nA | c2 d e>f e | d2 B G>A B | c2 A A>^G A | B2 ^G E2 A | c2 d e>f e | d2 B G>A B | c>B A ^G>^F ^G | A3 A2 |]",
+      },
+      {
+        id: "eine-kleine",
+        level: "Medium",
+        by: "Wolfgang Amadeus Mozart, Eine kleine Nachtmusik (1787)",
+        abc: "T:Eine kleine Nachtmusik\nM:4/4\nL:1/8\nQ:1/4=90\nK:G\nG2 z D G2 z D | G D G B d4 | c2 z A c2 z A | c A F A D4 |]",
+      },
+      {
+        id: "fur-elise",
+        level: "Medium",
+        by: "Ludwig van Beethoven, Für Elise (1810)",
+        abc: "T:Für Elise\nM:3/8\nL:1/16\nQ:1/8=120\nK:Am\ne^d | e^d e B =d c | A2 z C E A | B2 z E ^G B | c2 z E e^d | e^d e B =d c | A2 z C E A | B2 z E c B | A4 |]",
+      },
+      {
+        id: "ode-bass",
+        level: "Easy",
+        by: "Ludwig van Beethoven, Symphony No. 9 (1824)",
+        abc: "T:Ode to Joy (bass clef)\nM:4/4\nL:1/4\nQ:1/4=90\nK:C clef=bass\nE, E, F, G, | G, F, E, D, | C, C, D, E, | E,3/2 D,/ D,2 | E, E, F, G, | G, F, E, D, | C, C, D, E, | D,3/2 C,/ C,2 |]",
+      },
+      {
+        id: "lightly-row-bass",
+        level: "Easy",
+        by: "Traditional, Germany (Hänschen klein)",
+        abc: "T:Lightly Row (bass clef)\nM:4/4\nL:1/4\nQ:1/4=100\nK:G clef=bass\nD, B,, B,,2 | C, A,, A,,2 | G,, A,, B,, C, | D, D, D,2 | D, B,, B,,2 | C, A,, A,,2 | G,, B,, D, D, | G,,4 |]",
+      },
+      {
+        id: "amazing-grace-bass",
+        level: "Medium",
+        by: "Traditional, America (New Britain, 1829)",
+        abc: "T:Amazing Grace (bass clef)\nM:3/4\nL:1/4\nQ:1/4=84\nK:F clef=bass\nC, | F,2 A,/F,/ | A,2 G, | F,2 D, | C,2 C, | F,2 A,/F,/ | A,2 G,/A,/ | C3- | C2 A, | C3/2 A,/ C/A,/ | F,2 C, | D,3/2 F,/ F,/D,/ | C,2 C, | F,2 A,/F,/ | A,2 G, | F,3- | F,2 |]",
+      },
+      {
+        id: "twinkle-alto",
+        level: "Easy",
+        by: "Traditional, France (Ah! vous dirai-je, maman, 1761)",
+        abc: "T:Twinkle, Twinkle (alto clef)\nM:4/4\nL:1/4\nQ:1/4=96\nK:C clef=alto\nC C G G | A A G2 | F F E E | D D C2 | G G F F | E E D2 | G G F F | E E D2 | C C G G | A A G2 | F F E E | D D C2 |]",
+      },
+    ];
+    // Passages longer than this many bars are played a section at a time.
+    const MAX_BARS = 16;
 
-  const score = $("score"),
-    keys = $("keys");
-  const shelf = lab.memory("scores");
-  const setting = {
-    input: $("input"),
-    timing: $("timing"),
-    speed: $("speed"),
-    pass: $("pass"),
-    cents: $("cents"),
-  };
-  // Every passage to choose from: built-in tunes, the passage chosen in the app, scores opened here.
-  let mineOpened = null; // { id, passage }
-  let passage = null; // the passage being read (lab.excerpt shape)
-  let from = 0,
-    to = 0; // measures shown (indexes)
-  let written = []; // { pitch, start (quarters from bar `from`), id (note index) }
-  let tries = 0,
-    rounds = 0,
-    passes = 0,
-    missedTunes = [];
-  let listening = false;
-  let heard = []; // MIDI and on-screen keys
-  let firstBeat = 0,
-    playedBpm = 0,
-    reachedEnd = false,
-    clicks = []; // { time, accent, velocity }: every click sounded while listening
-  let freeTimer = 0,
-    liveTimer = 0;
-  let lastResult = null; // the last judgement, for anyone inspecting the tool
-  let echo = null; // how loud the click comes back through the microphone, per unit of velocity
+    const score = $("score"),
+      keys = $("keys");
+    const shelf = lab.memory("scores");
+    const setting = {
+      input: $("input"),
+      timing: $("timing"),
+      speed: $("speed"),
+      pass: $("pass"),
+      cents: $("cents"),
+    };
+    // Every passage to choose from: built-in tunes, the passage chosen in the app, scores opened here.
+    let mineOpened = null; // { id, passage }
+    let passage = null; // the passage being read (lab.excerpt shape)
+    let from = 0,
+      to = 0; // measures shown (indexes)
+    let written = []; // { pitch, start (quarters from bar `from`), id (note index) }
+    let tries = 0,
+      rounds = 0,
+      passes = 0,
+      missedTunes = [];
+    let listening = false;
+    let heard = []; // MIDI and on-screen keys
+    let firstBeat = 0,
+      playedBpm = 0,
+      reachedEnd = false,
+      clicks = []; // { time, accent, velocity }: every click sounded while listening
+    let freeTimer = 0,
+      liveTimer = 0;
+    let lastResult = null; // the last judgement, for anyone inspecting the tool
+    let echo = null; // how loud the click comes back through the microphone, per unit of velocity
 
-  /* live-marks:start */
-  // Pure helpers (tested in sight-reading-listen.test.ts): the metronome kept out of the judging, and
-  // the marks shown while you play.
+    /* live-marks:start */
+    // Pure helpers (tested in sight-reading-listen.test.ts): the metronome kept out of the judging, and
+    // the marks shown while you play.
 
-  /** The click (count-in or metronome, { time, accent, velocity }) whose sound could be heard at `time`. */
-  function clickNear(time, clicks) {
-    return clicks.find((c) => time >= c.time - 0.03 && time <= c.time + 0.15) ?? null;
-  }
-  /**
-   * Whether an attack the microphone heard is the click coming back through the speaker rather than
-   * the player. In the count-in only the click sounds; after it an attack at a click is the player's
-   * when it is clearly louder than the click's echo (an attack right on the beat still counts), or
-   * when the click was never heard (headphones).
-   */
-  function isClickEcho(onset, clicks, echo, firstBeat) {
-    const click = clickNear(onset.time, clicks);
-    if (!click) return false;
-    if (!firstBeat || onset.time < firstBeat - 0.1) return true;
-    if (echo === null) return false;
-    return onset.level <= 2 * echo * click.velocity;
-  }
-  /** The click's echo level per unit of velocity, learned from attacks heard at count-in clicks. */
-  function learnEcho(echo, onset, click) {
-    const level = onset.level / click.velocity;
-    return echo === null ? level : echo * 0.7 + level * 0.3;
-  }
-  /** A pitch reading of the click itself: the beep's own pitch (A6 accent, D6 otherwise) just after it. */
-  function isClickPitch(time, pitch, clicks) {
-    const click = clickNear(time, clicks);
-    return !!click && Math.abs(pitch - (click.accent ? 93 : 86)) < 0.7;
-  }
-  /** The score mark for a verdict. */
-  const markOf = (verdict) => (verdict === "right" ? "good" : verdict === "wrong" || verdict === "missed" ? "bad" : "ok");
-  /**
-   * Marks while you play: match what's been heard so far against the notes due so far. `elapsed` is
-   * quarters since the first beat (with the beat) or null (own pace). A note is marked as soon as it's
-   * heard; a missed one only once it is well past (two beats, with the beat; once a later note is
-   * played, at your own pace), so a note isn't called missed while you're still on your way to it.
-   * Returns { marks: [{ result, mark }], next } where `next` is the index of the note to play now.
-   */
-  function liveMarks(written, heard, { match, options, elapsed }) {
-    const timed = elapsed !== null && elapsed !== undefined;
-    let due = 0;
-    if (timed) while (due < written.length && written[due].start <= elapsed + 0.5) due++;
-    else due = Math.min(written.length, heard.length + 3);
-    const marks = [];
-    let last = -1;
-    if (due) {
-      const result = match(written.slice(0, due), heard, options);
-      for (const r of result.results) if (r.verdict !== "missed") last = r.index;
-      for (const r of result.results) {
-        if (r.verdict !== "missed") marks.push({ result: r, mark: markOf(r.verdict) });
-        else if (timed ? written[r.index].start < elapsed - 2 : r.index < last) marks.push({ result: r, mark: "bad" });
-      }
-    }
-    let next = -1;
-    if (timed) {
-      for (let i = 0; i < written.length; i++) if (written[i].start <= elapsed + 0.05) next = i;
-      if (next >= 0 && marks.some((m) => m.result.index === next)) next = -1;
-    } else next = last + 1 < written.length ? last + 1 : -1;
-    return { marks, next };
-  }
-  /* live-marks:end */
-
-  // The metronome's own sound isn't the player (headphones are still best): its attacks are told from
-  // the player's by loudness, and its ringing pitch is left out.
-  const listener = lab.reading.listen({
-    ignoreOnset: (time, onset) => {
-      const click = clickNear(time, clicks);
-      if (click && (!firstBeat || time < firstBeat - 0.1)) echo = learnEcho(echo, onset, click);
-      return isClickEcho(onset, clicks, echo, firstBeat);
-    },
-    ignorePitch: (time, pitch) => isClickPitch(time, pitch, clicks),
-  });
-
-  for (const tune of TUNES) $("tune").append(new Option(tune.abc.match(/^T:(.*)$/m)[1], tune.id));
-  if (lab.excerpt) $("tune").prepend(new Option(`Your passage: ${lab.excerpt.title}`, "excerpt"));
-  $("credits").replaceChildren(
-    ...TUNES.map((tune) => {
-      const item = document.createElement("li");
-      item.textContent = `${tune.abc.match(/^T:(.*)$/m)[1]}: ${tune.by}. Public domain; written out for Practice Lab.`;
-      return item;
-    }),
-  );
-
-  // The score library's melodies (lab.library): songs, fiddle tunes, cello and viola lines. Added when
-  // it loads; without it the built-in tunes are all there is.
-  let library = [];
-  let wantedLibrary = null;
-  lab.library.list({ format: ["musicxml", "midi", "abc"], instrument: ["voice", "violin", "viola", "cello", "strings", "melody"] }).then((entries) => {
-    library = entries.filter((e) => !e.builtIn);
-    if (!library.length) return;
-    const group = document.createElement("optgroup");
-    group.label = "Library";
-    for (const e of library) group.append(new Option(`${e.title} (${e.composer.replace(/\s*\(.*\)$/, "")})`, `lib:${e.id}`));
-    $("tune").append(group);
-    for (const e of library) {
-      const item = document.createElement("li");
-      item.textContent = `${e.title}: ${e.composer}. ${e.credit} (${e.license}).`;
-      $("credits").append(item);
-    }
-    if (wantedLibrary && library.some((e) => `lib:${e.id}` === wantedLibrary)) {
-      $("tune").value = wantedLibrary;
-      choose();
-    }
-  });
-
-  const preferences = () => ({
-    tune: $("tune").value === "mine" ? "ode-to-joy" : $("tune").value,
-    ...Object.fromEntries(Object.entries(setting).map(([key, el]) => [key, el.value])),
-    octaves: $("octaves").checked,
-    metronome: $("metronome").checked,
-  });
-
-  lab.load().then((saved) => {
-    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
-    for (const [key, el] of Object.entries(setting)) {
-      el.value = String(start[key]);
-      if (!el.value) el.value = String(lab.settings.values[key]);
-    }
-    $("octaves").checked = Boolean(start.octaves);
-    // On unless turned off (the old "click" setting, off by default, no longer applies).
-    $("metronome").checked = start.metronome !== false;
-    const wanted = lab.excerpt ? "excerpt" : start.tune;
-    $("tune").value = TUNES.some((t) => t.id === wanted) || wanted === "excerpt" ? wanted : "ode-to-joy";
-    if (String(wanted).startsWith("lib:")) wantedLibrary = wanted;
-    showInput();
-    choose();
-  });
-
-  for (const [key, el] of Object.entries(setting))
-    el.addEventListener("change", () => {
-      if (key === "input") showInput();
-      if (key === "speed") showTempo();
-      lab.save(preferences());
-    });
-  for (const id of ["octaves", "metronome"]) $(id).addEventListener("change", () => lab.save(preferences()));
-  $("tune").addEventListener("change", () => {
-    choose();
-    lab.save(preferences());
-  });
-
-  function showInput() {
-    keys.hidden = setting.input.value !== "keys";
-    $("error").textContent = "";
-    if (setting.input.value !== "mic") lab.mic.stop();
-  }
-
-  // ---- Choosing a passage --------------------------------------------------------------------
-
-  function choose() {
-    stopListening();
-    const id = $("tune").value;
-    $("dropped").textContent = "";
-    if (id === "excerpt" && lab.excerpt) passage = lab.excerpt;
-    else if (id === "mine" && mineOpened) passage = mineOpened.passage;
-    else if (id.startsWith("lib:")) return void chooseLibrary(id);
-    else passage = lab.reading.abc(TUNES.find((t) => t.id === id)?.abc ?? TUNES[0].abc);
-    ready();
-  }
-
-  async function chooseLibrary(id) {
-    const entry = library.find((e) => `lib:${e.id}` === id);
-    $("feedback").textContent = "Opening…";
-    try {
-      const opened = await lab.reading.open(await lab.library.open(entry));
-      if ($("tune").value !== id) return; // chose another meanwhile
-      passage = opened;
-      ready();
-    } catch (error) {
-      $("feedback").textContent = `Couldn't open ${entry?.title ?? "that piece"}. Choose another.`;
-    }
-  }
-
-  function ready() {
-    if (passage.dropped?.length) $("dropped").textContent = `Melody only. Left out: ${passage.dropped.join("; ")}.`;
-    from = 0;
-    to = Math.min(passage.bars, MAX_BARS) - 1;
-    $("bars-row").hidden = passage.bars <= MAX_BARS;
-    $("from").max = $("to").max = String(passage.bars);
-    $("from").value = "1";
-    $("to").value = String(to + 1);
-    $("bars-info").textContent = `of ${passage.bars}`;
-    show();
-  }
-
-  function setBars() {
-    const a = Math.max(1, Math.min(passage.bars, Number($("from").value) || 1));
-    const b = Math.max(a, Math.min(passage.bars, a + MAX_BARS - 1, Number($("to").value) || a));
-    $("from").value = String(a);
-    $("to").value = String(b);
-    from = a - 1;
-    to = b - 1;
-    show();
-  }
-  $("from").addEventListener("change", setBars);
-  $("to").addEventListener("change", setBars);
-
-  function show() {
-    tries = 0;
-    lastResult = null;
-    score.setAttribute("abc", passage.toAbc({ from, to }));
-    score.clear();
-    const offset = passage.measures[from].start;
-    written = passage.notes
-      .map((note, index) => ({ note, index }))
-      .filter(({ note }) => note.measure >= from && note.measure <= to)
-      .map(({ note, index }, i) => ({ pitch: note.pitches.at(-1), start: note.start - offset, id: i, index }));
-    const meter = passage.meter;
-    lab.clock.setMeter(meter.beats, meter.unit);
-    lab.clock.bpm = passage.tempo ?? 90;
-    const tune = TUNES.find((t) => t.id === $("tune").value);
-    const fromLibrary = library.find((e) => `lib:${e.id}` === $("tune").value);
-    $("about").textContent = tune
-      ? `${tune.level} · ${tune.by}`
-      : fromLibrary
-      ? `${fromLibrary.level[0].toUpperCase()}${fromLibrary.level.slice(1)} · ${fromLibrary.composer}`
-      : `${passage.part || "Melody"}${passage.bars > MAX_BARS ? ` · bars ${from + 1}–${to + 1}` : ""}`;
-    showTempo();
-    $("feedback").textContent = "Read it through, then press Start.";
-    $("feedback").className = "lab-feedback";
-    $("start").textContent = "Start";
-  }
-
-  function showTempo() {
-    lab.clock.speed = Number(setting.speed.value) / 100;
-    $("tempo-info").textContent = `${Math.round(lab.clock.bpm * lab.clock.speed)} BPM`;
-  }
-
-  $("next").addEventListener("click", () => {
-    const options = [...$("tune").options].map((o) => o.value);
-    $("tune").value = options[(options.indexOf($("tune").value) + 1) % options.length];
-    choose();
-    lab.save(preferences());
-  });
-
-  // ---- Playing it for you ------------------------------------------------------------------
-
-  let replayTimers = [];
-  function hear() {
-    stopListening();
-    stopReplay();
-    const bpm = lab.clock.bpm * lab.clock.speed;
-    const beat = 60 / bpm;
-    const t0 = lab.clock.now() + 0.15;
-    const offset = passage.measures[from].start;
-    const instrument = passage.clef === "bass" ? "cello" : "piano";
-    if ($("metronome").checked) {
-      // The metronome under it too, on the meter's beats, accented on each bar's first (a pickup bar's
-      // beats are counted back from the next bar).
-      const beatQ = 4 / passage.meter.unit,
-        beats = passage.meter.beats;
-      const anchor = (passage.measures[from + 1]?.start ?? offset) - offset;
-      const totalQ = Math.max(...written.map((w) => w.start + passage.notes[w.index].length));
-      for (let q = anchor - Math.floor(anchor / beatQ + 1e-6) * beatQ; q < totalQ - 1e-6; q += beatQ) {
-        const k = Math.round((q - anchor) / beatQ);
-        lab.sound.click(t0 + q * beat, { accent: ((k % beats) + beats) % beats === 0 });
-      }
-    }
-    let end = t0;
-    for (const w of written) {
-      const note = passage.notes[w.index];
-      const at = t0 + (note.start - offset) * beat;
-      lab.sound.note(w.pitch, Math.max(0.12, note.length * beat * 0.95), at, { instrument });
-      end = Math.max(end, at + note.length * beat);
-      replayTimers.push(
-        setTimeout(() => score.highlight([w.id], "active"), (at - lab.clock.now()) * 1000),
+    /** The click (count-in or metronome, { time, accent, velocity }) whose sound could be heard at `time`. */
+    function clickNear(time, clicks) {
+      return (
+        clicks.find((c) => time >= c.time - 0.03 && time <= c.time + 0.15) ??
+        null
       );
     }
-    replayTimers.push(
-      setTimeout(() => {
-        replayTimers = [];
-        restoreMarks();
-        $("hear").textContent = "Hear it";
-      }, (end - lab.clock.now()) * 1000 + 100),
+    /**
+     * Whether an attack the microphone heard is the click coming back through the speaker rather than
+     * the player. In the count-in only the click sounds; after it an attack at a click is the player's
+     * when it is clearly louder than the click's echo (an attack right on the beat still counts), or
+     * when the click was never heard (headphones).
+     */
+    function isClickEcho(onset, clicks, echo, firstBeat) {
+      const click = clickNear(onset.time, clicks);
+      if (!click) return false;
+      if (!firstBeat || onset.time < firstBeat - 0.1) return true;
+      if (echo === null) return false;
+      return onset.level <= 2 * echo * click.velocity;
+    }
+    /** The click's echo level per unit of velocity, learned from attacks heard at count-in clicks. */
+    function learnEcho(echo, onset, click) {
+      const level = onset.level / click.velocity;
+      return echo === null ? level : echo * 0.7 + level * 0.3;
+    }
+    /** A pitch reading of the click itself: the beep's own pitch (A6 accent, D6 otherwise) just after it. */
+    function isClickPitch(time, pitch, clicks) {
+      const click = clickNear(time, clicks);
+      return !!click && Math.abs(pitch - (click.accent ? 93 : 86)) < 0.7;
+    }
+    /** The score mark for a verdict. */
+    const markOf = (verdict) =>
+      verdict === "right"
+        ? "good"
+        : verdict === "wrong" || verdict === "missed"
+          ? "bad"
+          : "ok";
+    /**
+     * Marks while you play: match what's been heard so far against the notes due so far. `elapsed` is
+     * quarters since the first beat (with the beat) or null (own pace). A note is marked as soon as it's
+     * heard; a missed one only once it is well past (two beats, with the beat; once a later note is
+     * played, at your own pace), so a note isn't called missed while you're still on your way to it.
+     * Returns { marks: [{ result, mark }], next } where `next` is the index of the note to play now.
+     */
+    function liveMarks(written, heard, { match, options, elapsed }) {
+      const timed = elapsed !== null && elapsed !== undefined;
+      let due = 0;
+      if (timed)
+        while (due < written.length && written[due].start <= elapsed + 0.5)
+          due++;
+      else due = Math.min(written.length, heard.length + 3);
+      const marks = [];
+      let last = -1;
+      if (due) {
+        const result = match(written.slice(0, due), heard, options);
+        for (const r of result.results)
+          if (r.verdict !== "missed") last = r.index;
+        for (const r of result.results) {
+          if (r.verdict !== "missed")
+            marks.push({ result: r, mark: markOf(r.verdict) });
+          else if (
+            timed ? written[r.index].start < elapsed - 2 : r.index < last
+          )
+            marks.push({ result: r, mark: "bad" });
+        }
+      }
+      let next = -1;
+      if (timed) {
+        for (let i = 0; i < written.length; i++)
+          if (written[i].start <= elapsed + 0.05) next = i;
+        if (next >= 0 && marks.some((m) => m.result.index === next)) next = -1;
+      } else next = last + 1 < written.length ? last + 1 : -1;
+      return { marks, next };
+    }
+    /* live-marks:end */
+
+    // The metronome's own sound isn't the player (headphones are still best): its attacks are told from
+    // the player's by loudness, and its ringing pitch is left out.
+    const listener = lab.reading.listen({
+      ignoreOnset: (time, onset) => {
+        const click = clickNear(time, clicks);
+        if (click && (!firstBeat || time < firstBeat - 0.1))
+          echo = learnEcho(echo, onset, click);
+        return isClickEcho(onset, clicks, echo, firstBeat);
+      },
+      ignorePitch: (time, pitch) => isClickPitch(time, pitch, clicks),
+    });
+
+    for (const tune of TUNES)
+      $("tune").append(new Option(tune.abc.match(/^T:(.*)$/m)[1], tune.id));
+    if (lab.excerpt)
+      $("tune").prepend(
+        new Option(`Your passage: ${lab.excerpt.title}`, "excerpt"),
+      );
+    $("credits").replaceChildren(
+      ...TUNES.map((tune) => {
+        const item = document.createElement("li");
+        item.textContent = `${tune.abc.match(/^T:(.*)$/m)[1]}: ${tune.by}. Public domain; written out for Practice Lab.`;
+        return item;
+      }),
     );
-    $("hear").textContent = "Stop";
-  }
-  function stopReplay() {
-    if (!replayTimers.length) return false;
-    replayTimers.forEach(clearTimeout);
-    replayTimers = [];
-    lab.sound.cancelScheduled();
-    restoreMarks();
-    $("hear").textContent = "Hear it";
-    return true;
-  }
-  // Lighting a note as it plays replaces its mark, so put the last result's marks back afterwards.
-  function restoreMarks() {
-    score.clear("active");
-    if (lastResult && !listening) mark(lastResult);
-  }
-  $("hear").addEventListener("click", () => {
-    if (!stopReplay()) hear();
-  });
 
-  // ---- Listening ---------------------------------------------------------------------------
+    // The score library's melodies (lab.library): songs, fiddle tunes, cello and viola lines. Added when
+    // it loads; without it the built-in tunes are all there is.
+    let library = [];
+    let wantedLibrary = null;
+    lab.library
+      .list({
+        format: ["musicxml", "midi", "abc"],
+        instrument: ["voice", "violin", "viola", "cello", "strings", "melody"],
+      })
+      .then((entries) => {
+        library = entries.filter((e) => !e.builtIn);
+        if (!library.length) return;
+        const group = document.createElement("optgroup");
+        group.label = "Library";
+        for (const e of library)
+          group.append(
+            new Option(
+              `${e.title} (${e.composer.replace(/\s*\(.*\)$/, "")})`,
+              `lib:${e.id}`,
+            ),
+          );
+        $("tune").append(group);
+        for (const e of library) {
+          const item = document.createElement("li");
+          item.textContent = `${e.title}: ${e.composer}. ${e.credit} (${e.license}).`;
+          $("credits").append(item);
+        }
+        if (
+          wantedLibrary &&
+          library.some((e) => `lib:${e.id}` === wantedLibrary)
+        ) {
+          $("tune").value = wantedLibrary;
+          choose();
+        }
+      });
 
-  async function start() {
-    // While listening the button is Done (own pace: score what was played) or Stop (with the beat:
-    // not scored, as a passage stopped halfway says little).
-    if (listening) return setting.timing.value === "free" ? finish() : lab.clock.stop();
-    stopReplay();
-    $("error").textContent = "";
-    try {
-      if (setting.input.value === "mic") await lab.mic.start();
-      if (setting.input.value === "midi") await lab.midi.start();
-    } catch (error) {
-      $("error").textContent = `${error.message} Choose Keys on screen in Settings to try it without.`;
-      return;
-    }
-    heard = [];
-    clicks = [];
-    echo = null;
-    firstBeat = 0;
-    lastResult = null;
-    shownLive = "";
-    listener.clear();
-    score.clear();
-    tries += 1;
-    listening = true;
-    // The bars being scored stay put until the take ends (a change would redraw under it).
-    $("from").disabled = $("to").disabled = true;
-    $("locked").hidden = false;
-    reachedEnd = false;
-    $("feedback").className = "lab-feedback";
-    liveTimer = setInterval(showLive, 100);
-    if (setting.timing.value === "free") {
-      $("feedback").textContent = "Listening: play it at your own pace.";
-      $("start").textContent = "Done";
-      lab.announce("Listening. Play it at your own pace.");
-      freeTimer = setInterval(checkFreeEnd, 250);
-      return;
-    }
-    $("start").textContent = "Stop";
-    lab.clock.setRange({ from: 0, bars: to - from + 1, repeat: 1 });
-    await lab.clock.start({ countIn: 1 });
-  }
-  $("start").addEventListener("click", start);
-
-  lab.clock.onBeat(
-    ({ time, bar, beat, bpm, countingIn, ui }) => {
-      if (!listening) return;
-      const accent = beat === 0;
-      if (countingIn) {
-        // The clock plays the count-in's clicks; remember them, so their echo is learned.
-        clicks.push({ time, accent, velocity: accent ? 1 : 0.6 });
-        ui(() => ($("feedback").textContent = `Count-in: ${beat + 1}`));
-        return;
-      }
-      if (bar === 0 && beat === 0) {
-        firstBeat = time;
-        playedBpm = bpm;
-      }
-      // The metronome keeps going the whole time you play (Settings turns it off).
-      if ($("metronome").checked) {
-        lab.sound.click(time, { accent });
-        clicks.push({ time, accent, velocity: accent ? 1 : 0.6 });
-      }
-      if (bar === to - from && beat === lab.clock.meter.beats - 1) reachedEnd = true;
-      ui(() => ($("feedback").textContent = `Bar ${bar + 1} of ${to - from + 1}`));
-    },
-    { duringCountIn: true },
-  );
-
-  // ---- Marks while you play ----------------------------------------------------------------
-
-  let shownLive = "";
-  const matchOptions = (timed) => ({
-    cents: Number(setting.cents.value),
-    octaves: $("octaves").checked,
-    pass: Number(setting.pass.value),
-    ...(timed ? { start: firstBeat, bpm: playedBpm } : {}),
-  });
-  /** Light each note as it's played: green when right, the note to play now in the accent colour. */
-  function showLive() {
-    if (!listening) return;
-    const timed = setting.timing.value === "beat";
-    if (timed && !firstBeat) return;
-    const now = lab.clock.inputTime();
-    const elapsed = timed ? (now - firstBeat) / (60 / playedBpm) : null;
-    const { marks, next } = liveMarks(written, currentNotes(now), {
-      match: lab.reading.match,
-      options: matchOptions(timed),
-      elapsed: timed ? Math.max(-1, elapsed) : null,
+    const preferences = () => ({
+      tune: $("tune").value === "mine" ? "ode-to-joy" : $("tune").value,
+      ...Object.fromEntries(
+        Object.entries(setting).map(([key, el]) => [key, el.value]),
+      ),
+      octaves: $("octaves").checked,
+      metronome: $("metronome").checked,
     });
-    const key = `${marks.map((m) => `${m.result.index}${m.result.verdict}`).join()}|${next}`;
-    if (key === shownLive) return;
-    shownLive = key;
-    score.clear();
-    for (const { result, mark } of marks) score.highlight([written[result.index].id], mark, tip(result));
-    if (next >= 0) score.highlight([written[next].id], "active");
-  }
-  lab.clock.on("stop", () => {
-    if (!listening || setting.timing.value === "free") return;
-    if (!reachedEnd) {
+
+    lab.load().then((saved) => {
+      const start = lab.settings.preset
+        ? lab.settings.values
+        : { ...lab.settings.values, ...saved };
+      for (const [key, el] of Object.entries(setting)) {
+        el.value = String(start[key]);
+        if (!el.value) el.value = String(lab.settings.values[key]);
+      }
+      $("octaves").checked = Boolean(start.octaves);
+      // On unless turned off (the old "click" setting, off by default, no longer applies).
+      $("metronome").checked = start.metronome !== false;
+      const wanted = lab.excerpt ? "excerpt" : start.tune;
+      $("tune").value =
+        TUNES.some((t) => t.id === wanted) || wanted === "excerpt"
+          ? wanted
+          : "ode-to-joy";
+      if (String(wanted).startsWith("lib:")) wantedLibrary = wanted;
+      showInput();
+      choose();
+    });
+
+    for (const [key, el] of Object.entries(setting))
+      el.addEventListener("change", () => {
+        if (key === "input") showInput();
+        if (key === "speed") showTempo();
+        lab.save(preferences());
+      });
+    for (const id of ["octaves", "metronome"])
+      $(id).addEventListener("change", () => lab.save(preferences()));
+    $("tune").addEventListener("change", () => {
+      choose();
+      lab.save(preferences());
+    });
+
+    function showInput() {
+      keys.hidden = setting.input.value !== "keys";
+      $("error").textContent = "";
+      if (setting.input.value !== "mic") lab.mic.stop();
+    }
+
+    // ---- Choosing a passage --------------------------------------------------------------------
+
+    function choose() {
       stopListening();
-      $("feedback").textContent = "Stopped before the end, so it isn't scored.";
-      return;
+      const id = $("tune").value;
+      $("dropped").textContent = "";
+      if (id === "excerpt" && lab.excerpt) passage = lab.excerpt;
+      else if (id === "mine" && mineOpened) passage = mineOpened.passage;
+      else if (id.startsWith("lib:")) return void chooseLibrary(id);
+      else
+        passage = lab.reading.abc(
+          TUNES.find((t) => t.id === id)?.abc ?? TUNES[0].abc,
+        );
+      ready();
     }
-    // Let the last note ring a moment, then score.
-    $("start").disabled = true;
-    setTimeout(finish, 600);
-  });
 
-  // In your own time it ends when every note has had its turn and you've stopped, or with Done.
-  let lastHeardAt = 0;
-  function checkFreeEnd() {
-    const now = lab.clock.inputTime();
-    const notes = currentNotes(now);
-    if (notes.length) lastHeardAt = Math.max(lastHeardAt, notes.at(-1).time + (notes.at(-1).duration ?? 0));
-    if (notes.length >= written.length && now - lastHeardAt > 1.5) finish();
-  }
-
-  function currentNotes(now) {
-    return setting.input.value === "mic" ? listener.notes(now) : heard;
-  }
-
-  keys.addEventListener("note", ({ detail }) => {
-    if (listening && setting.input.value === "keys") heard.push({ time: lab.clock.inputTime(), pitch: detail.midi });
-  });
-  lab.midi.onNote((note) => {
-    if (listening && note.type === "note-on" && setting.input.value === "midi") heard.push({ time: note.time, pitch: note.midi });
-  });
-
-  function stopListening() {
-    clearInterval(freeTimer);
-    clearInterval(liveTimer);
-    const was = listening;
-    listening = false;
-    $("from").disabled = $("to").disabled = false;
-    $("locked").hidden = true;
-    if (lab.clock.running) lab.clock.stop();
-    $("start").disabled = false;
-    $("start").textContent = "Start";
-    return was;
-  }
-
-  // ---- Scoring -----------------------------------------------------------------------------
-
-  const NAMES = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
-  const named = (midi) => `${NAMES[((Math.round(midi) % 12) + 12) % 12]}${Math.floor(Math.round(midi) / 12) - 1}`;
-
-  function finish() {
-    if (!listening) return;
-    listener.flush();
-    const notes = currentNotes(lab.clock.inputTime() + 1);
-    stopListening();
-    const timed = setting.timing.value === "beat" && firstBeat > 0;
-    const result = lab.reading.match(written, notes, matchOptions(timed));
-    lastResult = result;
-    mark(result);
-    rounds += 1;
-    const title = passage.title;
-    const parts = [
-      `${result.right} of ${result.total} right`,
-      result.wrong && `${result.wrong} wrong`,
-      result.missed && `${result.missed} missed`,
-      result.early + result.late && `${result.early + result.late} off the beat`,
-      result.octave && `${result.octave} in another octave`,
-      result.extra && `${result.extra} extra`,
-    ].filter(Boolean);
-    const firstWrong = result.results.find((r) => r.verdict === "wrong");
-    const hint = firstWrong ? ` First slip: ${named(firstWrong.heard.pitch)} for ${named(written[firstWrong.index].pitch)}.` : "";
-    const tuning = Math.abs(result.tuningCents) >= 15 ? ` (Your tuning was ${Math.abs(result.tuningCents)} cents ${result.tuningCents > 0 ? "sharp" : "flat"}; allowed for.)` : "";
-    if (!notes.length) {
-      $("feedback").textContent =
-        setting.input.value === "mic"
-          ? "Nothing was heard. Check the microphone and play a little louder, then Try again."
-          : "No notes came in. Try again.";
-      $("feedback").className = "lab-feedback lab-bad";
-    } else if (result.passed) {
-      passes += 1;
-      $("feedback").textContent = `Well played: ${result.percent}%. ${parts.join(", ")}.${tuning}`;
-      $("feedback").className = "lab-feedback lab-good";
-    } else {
-      $("feedback").textContent = `${result.percent}%: ${parts.join(", ")}.${hint} Here's how it goes.`;
-      $("feedback").className = "lab-feedback lab-bad";
-      if (!missedTunes.includes(title)) missedTunes.push(title);
+    async function chooseLibrary(id) {
+      const entry = library.find((e) => `lib:${e.id}` === id);
+      $("feedback").textContent = "Opening…";
+      try {
+        const opened = await lab.reading.open(await lab.library.open(entry));
+        if ($("tune").value !== id) return; // chose another meanwhile
+        passage = opened;
+        ready();
+      } catch (error) {
+        $("feedback").textContent =
+          `Couldn't open ${entry?.title ?? "that piece"}. Choose another.`;
+      }
     }
-    lab.announce($("feedback").textContent);
-    $("start").textContent = "Try again";
-    $("start").focus();
-    // Wrong: play the passage for them, then let them try again.
-    if (!result.passed && notes.length) setTimeout(hear, 700);
-    report(result);
+
+    function ready() {
+      if (passage.dropped?.length)
+        $("dropped").textContent =
+          `Melody only. Left out: ${passage.dropped.join("; ")}.`;
+      from = 0;
+      to = Math.min(passage.bars, MAX_BARS) - 1;
+      $("bars-row").hidden = passage.bars <= MAX_BARS;
+      $("from").max = $("to").max = String(passage.bars);
+      $("from").value = "1";
+      $("to").value = String(to + 1);
+      $("bars-info").textContent = `of ${passage.bars}`;
+      show();
+    }
+
+    function setBars() {
+      const a = Math.max(
+        1,
+        Math.min(passage.bars, Number($("from").value) || 1),
+      );
+      const b = Math.max(
+        a,
+        Math.min(passage.bars, a + MAX_BARS - 1, Number($("to").value) || a),
+      );
+      $("from").value = String(a);
+      $("to").value = String(b);
+      from = a - 1;
+      to = b - 1;
+      show();
+    }
+    $("from").addEventListener("change", setBars);
+    $("to").addEventListener("change", setBars);
+
+    function show() {
+      tries = 0;
+      lastResult = null;
+      score.setAttribute("abc", passage.toAbc({ from, to }));
+      score.clear();
+      const offset = passage.measures[from].start;
+      written = passage.notes
+        .map((note, index) => ({ note, index }))
+        .filter(({ note }) => note.measure >= from && note.measure <= to)
+        .map(({ note, index }, i) => ({
+          pitch: note.pitches.at(-1),
+          start: note.start - offset,
+          id: i,
+          index,
+        }));
+      const meter = passage.meter;
+      lab.clock.setMeter(meter.beats, meter.unit);
+      lab.clock.bpm = passage.tempo ?? 90;
+      const tune = TUNES.find((t) => t.id === $("tune").value);
+      const fromLibrary = library.find(
+        (e) => `lib:${e.id}` === $("tune").value,
+      );
+      $("about").textContent = tune
+        ? `${tune.level} · ${tune.by}`
+        : fromLibrary
+          ? `${fromLibrary.level[0].toUpperCase()}${fromLibrary.level.slice(1)} · ${fromLibrary.composer}`
+          : `${passage.part || "Melody"}${passage.bars > MAX_BARS ? ` · bars ${from + 1}–${to + 1}` : ""}`;
+      showTempo();
+      $("feedback").textContent = "Read it through, then press Start.";
+      $("feedback").className = "lab-feedback";
+      $("start").textContent = "Start";
+    }
+
+    function showTempo() {
+      lab.clock.speed = Number(setting.speed.value) / 100;
+      $("tempo-info").textContent =
+        `${Math.round(lab.clock.bpm * lab.clock.speed)} BPM`;
+    }
+
+    $("next").addEventListener("click", () => {
+      const options = [...$("tune").options].map((o) => o.value);
+      $("tune").value =
+        options[(options.indexOf($("tune").value) + 1) % options.length];
+      choose();
+      lab.save(preferences());
+    });
+
+    // ---- Playing it for you ------------------------------------------------------------------
+
+    let replayTimers = [];
+    function hear() {
+      stopListening();
+      stopReplay();
+      const bpm = lab.clock.bpm * lab.clock.speed;
+      const beat = 60 / bpm;
+      const t0 = lab.clock.now() + 0.15;
+      const offset = passage.measures[from].start;
+      const instrument = passage.clef === "bass" ? "cello" : "piano";
+      if ($("metronome").checked) {
+        // The metronome under it too, on the meter's beats, accented on each bar's first (a pickup bar's
+        // beats are counted back from the next bar).
+        const beatQ = 4 / passage.meter.unit,
+          beats = passage.meter.beats;
+        const anchor = (passage.measures[from + 1]?.start ?? offset) - offset;
+        const totalQ = Math.max(
+          ...written.map((w) => w.start + passage.notes[w.index].length),
+        );
+        for (
+          let q = anchor - Math.floor(anchor / beatQ + 1e-6) * beatQ;
+          q < totalQ - 1e-6;
+          q += beatQ
+        ) {
+          const k = Math.round((q - anchor) / beatQ);
+          lab.sound.click(t0 + q * beat, {
+            accent: ((k % beats) + beats) % beats === 0,
+          });
+        }
+      }
+      let end = t0;
+      for (const w of written) {
+        const note = passage.notes[w.index];
+        const at = t0 + (note.start - offset) * beat;
+        lab.sound.note(w.pitch, Math.max(0.12, note.length * beat * 0.95), at, {
+          instrument,
+        });
+        end = Math.max(end, at + note.length * beat);
+        replayTimers.push(
+          setTimeout(
+            () => score.highlight([w.id], "active"),
+            (at - lab.clock.now()) * 1000,
+          ),
+        );
+      }
+      replayTimers.push(
+        setTimeout(
+          () => {
+            replayTimers = [];
+            restoreMarks();
+            $("hear").textContent = "Hear it";
+          },
+          (end - lab.clock.now()) * 1000 + 100,
+        ),
+      );
+      $("hear").textContent = "Stop";
+    }
+    function stopReplay() {
+      if (!replayTimers.length) return false;
+      replayTimers.forEach(clearTimeout);
+      replayTimers = [];
+      lab.sound.cancelScheduled();
+      restoreMarks();
+      $("hear").textContent = "Hear it";
+      return true;
+    }
+    // Lighting a note as it plays replaces its mark, so put the last result's marks back afterwards.
+    function restoreMarks() {
+      score.clear("active");
+      if (lastResult && !listening) mark(lastResult);
+    }
+    $("hear").addEventListener("click", () => {
+      if (!stopReplay()) hear();
+    });
+
+    // ---- Listening ---------------------------------------------------------------------------
+
+    async function start() {
+      // While listening the button is Done (own pace: score what was played) or Stop (with the beat:
+      // not scored, as a passage stopped halfway says little).
+      if (listening)
+        return setting.timing.value === "free" ? finish() : lab.clock.stop();
+      stopReplay();
+      $("error").textContent = "";
+      try {
+        if (setting.input.value === "mic") await lab.mic.start();
+        if (setting.input.value === "midi") await lab.midi.start();
+      } catch (error) {
+        $("error").textContent =
+          `${error.message} Choose Keys on screen in Settings to try it without.`;
+        return;
+      }
+      heard = [];
+      clicks = [];
+      echo = null;
+      firstBeat = 0;
+      lastResult = null;
+      shownLive = "";
+      listener.clear();
+      score.clear();
+      tries += 1;
+      listening = true;
+      // The bars being scored stay put until the take ends (a change would redraw under it).
+      $("from").disabled = $("to").disabled = true;
+      $("locked").hidden = false;
+      reachedEnd = false;
+      $("feedback").className = "lab-feedback";
+      liveTimer = setInterval(showLive, 100);
+      if (setting.timing.value === "free") {
+        $("feedback").textContent = "Listening: play it at your own pace.";
+        $("start").textContent = "Done";
+        lab.announce("Listening. Play it at your own pace.");
+        freeTimer = setInterval(checkFreeEnd, 250);
+        return;
+      }
+      $("start").textContent = "Stop";
+      lab.clock.setRange({ from: 0, bars: to - from + 1, repeat: 1 });
+      await lab.clock.start({ countIn: 1 });
+    }
+    $("start").addEventListener("click", start);
+
+    lab.clock.onBeat(
+      ({ time, bar, beat, bpm, countingIn, ui }) => {
+        if (!listening) return;
+        const accent = beat === 0;
+        if (countingIn) {
+          // The clock plays the count-in's clicks; remember them, so their echo is learned.
+          clicks.push({ time, accent, velocity: accent ? 1 : 0.6 });
+          ui(() => ($("feedback").textContent = `Count-in: ${beat + 1}`));
+          return;
+        }
+        if (bar === 0 && beat === 0) {
+          firstBeat = time;
+          playedBpm = bpm;
+        }
+        // The metronome keeps going the whole time you play (Settings turns it off).
+        if ($("metronome").checked) {
+          lab.sound.click(time, { accent });
+          clicks.push({ time, accent, velocity: accent ? 1 : 0.6 });
+        }
+        if (bar === to - from && beat === lab.clock.meter.beats - 1)
+          reachedEnd = true;
+        ui(
+          () =>
+            ($("feedback").textContent = `Bar ${bar + 1} of ${to - from + 1}`),
+        );
+      },
+      { duringCountIn: true },
+    );
+
+    // ---- Marks while you play ----------------------------------------------------------------
+
+    let shownLive = "";
+    const matchOptions = (timed) => ({
+      cents: Number(setting.cents.value),
+      octaves: $("octaves").checked,
+      pass: Number(setting.pass.value),
+      ...(timed ? { start: firstBeat, bpm: playedBpm } : {}),
+    });
+    /** Light each note as it's played: green when right, the note to play now in the accent colour. */
+    function showLive() {
+      if (!listening) return;
+      const timed = setting.timing.value === "beat";
+      if (timed && !firstBeat) return;
+      const now = lab.clock.inputTime();
+      const elapsed = timed ? (now - firstBeat) / (60 / playedBpm) : null;
+      const { marks, next } = liveMarks(written, currentNotes(now), {
+        match: lab.reading.match,
+        options: matchOptions(timed),
+        elapsed: timed ? Math.max(-1, elapsed) : null,
+      });
+      const key = `${marks.map((m) => `${m.result.index}${m.result.verdict}`).join()}|${next}`;
+      if (key === shownLive) return;
+      shownLive = key;
+      score.clear();
+      for (const { result, mark } of marks)
+        score.highlight([written[result.index].id], mark, tip(result));
+      if (next >= 0) score.highlight([written[next].id], "active");
+    }
+    lab.clock.on("stop", () => {
+      if (!listening || setting.timing.value === "free") return;
+      if (!reachedEnd) {
+        stopListening();
+        $("feedback").textContent =
+          "Stopped before the end, so it isn't scored.";
+        return;
+      }
+      // Let the last note ring a moment, then score.
+      $("start").disabled = true;
+      setTimeout(finish, 600);
+    });
+
+    // In your own time it ends when every note has had its turn and you've stopped, or with Done.
+    let lastHeardAt = 0;
+    function checkFreeEnd() {
+      const now = lab.clock.inputTime();
+      const notes = currentNotes(now);
+      if (notes.length)
+        lastHeardAt = Math.max(
+          lastHeardAt,
+          notes.at(-1).time + (notes.at(-1).duration ?? 0),
+        );
+      if (notes.length >= written.length && now - lastHeardAt > 1.5) finish();
+    }
+
+    function currentNotes(now) {
+      return setting.input.value === "mic" ? listener.notes(now) : heard;
+    }
+
+    keys.addEventListener("note", ({ detail }) => {
+      if (listening && setting.input.value === "keys")
+        heard.push({ time: lab.clock.inputTime(), pitch: detail.midi });
+    });
+    lab.midi.onNote((note) => {
+      if (
+        listening &&
+        note.type === "note-on" &&
+        setting.input.value === "midi"
+      )
+        heard.push({ time: note.time, pitch: note.midi });
+    });
+
+    function stopListening() {
+      clearInterval(freeTimer);
+      clearInterval(liveTimer);
+      const was = listening;
+      listening = false;
+      $("from").disabled = $("to").disabled = false;
+      $("locked").hidden = true;
+      if (lab.clock.running) lab.clock.stop();
+      $("start").disabled = false;
+      $("start").textContent = "Start";
+      return was;
+    }
+
+    // ---- Scoring -----------------------------------------------------------------------------
+
+    const NAMES = [
+      "C",
+      "C♯",
+      "D",
+      "E♭",
+      "E",
+      "F",
+      "F♯",
+      "G",
+      "A♭",
+      "A",
+      "B♭",
+      "B",
+    ];
+    const named = (midi) =>
+      `${NAMES[((Math.round(midi) % 12) + 12) % 12]}${Math.floor(Math.round(midi) / 12) - 1}`;
+
+    function finish() {
+      if (!listening) return;
+      listener.flush();
+      const notes = currentNotes(lab.clock.inputTime() + 1);
+      stopListening();
+      const timed = setting.timing.value === "beat" && firstBeat > 0;
+      const result = lab.reading.match(written, notes, matchOptions(timed));
+      lastResult = result;
+      mark(result);
+      rounds += 1;
+      const title = passage.title;
+      const parts = [
+        `${result.right} of ${result.total} right`,
+        result.wrong && `${result.wrong} wrong`,
+        result.missed && `${result.missed} missed`,
+        result.early + result.late &&
+          `${result.early + result.late} off the beat`,
+        result.octave && `${result.octave} in another octave`,
+        result.extra && `${result.extra} extra`,
+      ].filter(Boolean);
+      const firstWrong = result.results.find((r) => r.verdict === "wrong");
+      const hint = firstWrong
+        ? ` First slip: ${named(firstWrong.heard.pitch)} for ${named(written[firstWrong.index].pitch)}.`
+        : "";
+      const tuning =
+        Math.abs(result.tuningCents) >= 15
+          ? ` (Your tuning was ${Math.abs(result.tuningCents)} cents ${result.tuningCents > 0 ? "sharp" : "flat"}; allowed for.)`
+          : "";
+      if (!notes.length) {
+        $("feedback").textContent =
+          setting.input.value === "mic"
+            ? "Nothing was heard. Check the microphone and play a little louder, then Try again."
+            : "No notes came in. Try again.";
+        $("feedback").className = "lab-feedback lab-bad";
+      } else if (result.passed) {
+        passes += 1;
+        $("feedback").textContent =
+          `Well played: ${result.percent}%. ${parts.join(", ")}.${tuning}`;
+        $("feedback").className = "lab-feedback lab-good";
+      } else {
+        $("feedback").textContent =
+          `${result.percent}%: ${parts.join(", ")}.${hint} Here's how it goes.`;
+        $("feedback").className = "lab-feedback lab-bad";
+        if (!missedTunes.includes(title)) missedTunes.push(title);
+      }
+      lab.announce($("feedback").textContent);
+      $("start").textContent = "Try again";
+      $("start").focus();
+      // Wrong: play the passage for them, then let them try again.
+      if (!result.passed && notes.length) setTimeout(hear, 700);
+      report(result);
+    }
+
+    const tip = (r) =>
+      r.verdict === "missed"
+        ? "Missed"
+        : r.verdict === "wrong"
+          ? `Played ${named(r.heard.pitch)}`
+          : r.verdict === "octave"
+            ? `Another octave (${named(r.heard.pitch)})`
+            : r.verdict === "early" || r.verdict === "late"
+              ? `${Math.abs(r.offset)} beat ${r.verdict}`
+              : "Right";
+    function mark(result) {
+      score.clear();
+      for (const r of result.results)
+        score.highlight([written[r.index].id], markOf(r.verdict), tip(r));
+    }
+
+    function report(result) {
+      lab.result({
+        summary: `Played ${rounds} ${rounds === 1 ? "passage" : "passages"} as written, ${passes} passed (last: ${passage.title}, ${result.percent}%)`,
+        attempts: rounds,
+        correct: passes,
+        measurements: {
+          "last score": result.percent,
+          "notes right": result.right,
+          tries,
+        },
+      });
+    }
+
+    // ---- Your own scores ---------------------------------------------------------------------
+
+    $("open").addEventListener("click", () => $("file").click());
+    $("file").addEventListener("change", async () => {
+      const file = $("file").files?.[0];
+      $("file").value = "";
+      if (!file) return;
+      $("error").textContent = "";
+      try {
+        const opened = await lab.reading.open(file);
+        const item = await shelf.add({
+          name: opened.title,
+          data: { kind: opened.kind },
+          file,
+        });
+        useOpened(item.id, opened);
+      } catch (error) {
+        $("error").textContent = error.message;
+      }
+    });
+    $("mine").addEventListener("open", async ({ detail }) => {
+      $("error").textContent = "";
+      try {
+        const file = await shelf.file(detail.item);
+        if (!file) {
+          $("error").textContent =
+            "This score's file is on another device. Open the file here to keep it on this device too.";
+          return;
+        }
+        useOpened(detail.item.id ?? detail.item, await lab.reading.open(file));
+      } catch (error) {
+        $("error").textContent = error.message;
+      }
+    });
+    function useOpened(id, opened) {
+      mineOpened = { id, passage: opened };
+      $("mine").current = id;
+      let option = [...$("tune").options].find((o) => o.value === "mine");
+      if (!option) {
+        option = new Option("", "mine");
+        $("tune").prepend(option);
+      }
+      option.textContent = `Yours: ${opened.title}`;
+      $("tune").value = "mine";
+      choose();
+    }
+    __mode.stop = () => listener.stop();
+    __mode.expose = {
+      written: () => written,
+      lastResult: () => lastResult,
+      clicks: () => clicks,
+      firstBeat: () => firstBeat,
+    };
   }
 
-  const tip = (r) =>
-    r.verdict === "missed"
-      ? "Missed"
-      : r.verdict === "wrong"
-        ? `Played ${named(r.heard.pitch)}`
-        : r.verdict === "octave"
-          ? `Another octave (${named(r.heard.pitch)})`
-          : r.verdict === "early" || r.verdict === "late"
-            ? `${Math.abs(r.offset)} beat ${r.verdict}`
-            : "Right";
-  function mark(result) {
-    score.clear();
-    for (const r of result.results) score.highlight([written[r.index].id], markOf(r.verdict), tip(r));
+  function waitMode(
+    lab,
+    __mode,
+    setTimeout,
+    setInterval,
+    clearTimeout,
+    clearInterval,
+  ) {
+    const $ = (id) => document.getElementById(id);
+    // Built-in passages, written as <lab-score notes>: + joins a chord, :2 is two beats long.
+    const PASSAGES = {
+      "five-finger": {
+        name: "Five-finger warm-up",
+        key: "C",
+        meter: 4,
+        bpm: 72,
+        right: "C4 D4 E4 F4 | G4:2 E4:2 | F4 E4 D4 G4 | C4:4",
+        left: "C3:4 | E3:2 C3:2 | D3:2 G2:2 | C3:4",
+      },
+      ode: {
+        name: "Ode to Joy (Beethoven)",
+        key: "C",
+        meter: 4,
+        bpm: 80,
+        right: "E4 E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | E4:3/2 D4:1/2 D4:2",
+        left: "C3+G3:4 | B2+G3:4 | C3+G3:2 A2+E3:2 | G2+D3:4",
+      },
+      chorale: {
+        name: "Little chorale in G",
+        key: "G",
+        meter: 3,
+        bpm: 66,
+        right: "B4:2 A4 | G4:2 B4 | A4 B4 A4 | G4:3",
+        left: "G2+D3:3 | E2+B2:3 | D3:2 D2 | G2+D3:3",
+      },
+    };
+    /* mic-math:start */
+    // Hearing the player through the microphone: pure (no lab, no DOM), so it's tested on its own.
+    const pitchClass = (midi) => ((Math.round(midi) % 12) + 12) % 12;
+    /** A heard pitch (fractional MIDI) against a step's notes: "right", "octave" (one of them in another octave) or "wrong". */
+    function judgeHeard(pitch, pitches) {
+      const near = Math.round(pitch);
+      if (pitches.includes(near)) return "right";
+      if (pitches.some((p) => pitchClass(p) === pitchClass(near)))
+        return "octave";
+      return "wrong";
+    }
+    /**
+     * Whether a heard note is the tool's own sound through the speaker rather than the player: a note of the
+     * same name as one the tool is sounding then (from just before its start to a little after it ends). A
+     * note the player is meant to play then still counts, unless it began within `attack` seconds of the
+     * tool's note (in wait mode the other hand starts right after the player's note, so that attack is the
+     * tool's).
+     */
+    function isBleed(note, sounding, expectedPitches, attack) {
+      const heard = pitchClass(note.pitch);
+      const wanted = expectedPitches.map(pitchClass);
+      for (const s of sounding) {
+        if (note.time < s.start - 0.05 || note.time > s.end + 0.3) continue;
+        if (!s.pitches.some((p) => pitchClass(p) === heard)) continue;
+        if (!wanted.includes(heard)) return true;
+        if (Math.abs(note.time - s.start) < attack) return true;
+      }
+      return false;
+    }
+    /** An attack the microphone heard at `time` that is the tool's own note starting. */
+    const bleedOnset = (time, sounding) =>
+      sounding.some((s) => Math.abs(s.start - time) < 0.05);
+    /** The tool's notes still worth remembering at `now`. */
+    const prune = (sounding, now) => sounding.filter((s) => s.end + 1 > now);
+    /** The step whose time is nearest `time`, within `window` seconds, or null. */
+    function nearestStep(time, times, window) {
+      let best = null;
+      for (let i = 0; i < times.length; i++)
+        if (
+          Math.abs(times[i] - time) <= window &&
+          (best === null ||
+            Math.abs(times[i] - time) < Math.abs(times[best] - time))
+        )
+          best = i;
+      return best;
+    }
+    /**
+     * In time, the note a heard pitch counts as for scoring: the step's top note when it is any note of the
+     * step (in another octave too, with `octaves`), otherwise its own nearest semitone (a wrong note).
+     */
+    function heardAs(pitch, pitches, octaves) {
+      const verdict = judgeHeard(pitch, pitches);
+      return verdict === "right" || (verdict === "octave" && octaves)
+        ? Math.max(...pitches)
+        : Math.round(pitch);
+    }
+    /** Timing spread: the standard deviation of the offsets (ms), whole ms; 0 with fewer than two. */
+    function spread(offsets) {
+      if (offsets.length < 2) return 0;
+      const mean = offsets.reduce((a, b) => a + b, 0) / offsets.length;
+      const variance =
+        offsets.reduce((a, b) => a + (b - mean) ** 2, 0) / (offsets.length - 1);
+      return Math.round(Math.sqrt(variance));
+    }
+    /* mic-math:end */
+
+    const rh = $("rh"),
+      lh = $("lh"),
+      highway = $("highway");
+    // Phones only: smaller staves, so both hands and the keys fit one screen (wider screens keep the default).
+    const phone = matchMedia("(max-width: 520px)");
+    const sizeStaves = () => {
+      for (const score of [rh, lh]) {
+        if (phone.matches) score.setAttribute("scale", "0.76");
+        else score.removeAttribute("scale");
+      }
+    };
+    if (phone.matches) sizeStaves();
+    __mode.on(phone, "change", sizeStaves);
+    let keys = $("keys");
+    const select = {
+      passage: $("passage"),
+      hand: $("hand"),
+      mode: $("mode"),
+      input: $("input"),
+    };
+    const checks = {
+      accompany: $("accompany"),
+      hints: $("hints"),
+      midiSound: $("midiSound"),
+      octaves: $("octaves"),
+    };
+    const pretty = (midi) =>
+      lab.theory.Note.fromMidiSharps(midi).replace("#", "♯");
+    const chordName = (pitches) => pitches.map(pretty).join(" + ");
+
+    for (const [value, passage] of Object.entries(PASSAGES))
+      select.passage.append(new Option(passage.name, value));
+    if (lab.excerpt)
+      select.passage.prepend(
+        new Option(`Your excerpt: ${lab.excerpt.title}`, "excerpt"),
+      );
+
+    let bests = {};
+    let steps = [],
+      accompaniment = [],
+      measures = 0;
+    // Wait mode: where we are, what's been played for this step, and the tally.
+    let running = false,
+      index = 0,
+      got = new Set(),
+      stepWrong = 0,
+      wrongTotal = 0,
+      cleanSteps = 0,
+      startedAt = 0;
+    // Stopped part-way in wait mode: Resume carries on from the same step (time already played is kept).
+    let paused = false,
+      playedMs = 0;
+    // Play in time: expected notes for lab.score.match, which note each one is, and what was played.
+    let expected = [],
+      refs = [],
+      stepTimes = [],
+      played = [],
+      listening = false,
+      reachedEnd = false,
+      passageEnd = 0;
+    let runs = 0,
+      lastRun = null;
+
+    const preferences = () => ({
+      ...Object.fromEntries(
+        Object.entries(select).map(([k, el]) => [k, el.value]),
+      ),
+      ...Object.fromEntries(
+        Object.entries(checks).map(([k, el]) => [k, el.checked]),
+      ),
+      bpm: lab.clock.bpm,
+      bests,
+    });
+
+    lab.sound.load("piano");
+    lab.load().then((saved) => {
+      bests = saved?.bests ?? {};
+      const start = lab.settings.preset
+        ? lab.settings.values
+        : { ...lab.settings.values, ...saved };
+      for (const [key, element] of Object.entries(select)) {
+        if (key === "passage" && lab.excerpt && !lab.settings.preset) continue; // an excerpt chosen now wins
+        element.value = String(start[key]);
+        if (!element.value) element.value = String(lab.settings.values[key]);
+      }
+      for (const [key, element] of Object.entries(checks))
+        element.checked = start[key] ?? element.checked;
+      showInput();
+      load(start.bpm);
+    });
+
+    for (const [key, element] of Object.entries(select))
+      element.addEventListener("change", () => {
+        if (key === "input") {
+          micRefused = false;
+          if (element.value !== "mic") lab.mic.stop();
+          stopAll();
+          showInput();
+        }
+        if (key === "passage") load();
+        else reset();
+        lab.save(preferences());
+      });
+    for (const element of Object.values(checks))
+      element.addEventListener("change", () => {
+        showHints();
+        lab.save(preferences());
+      });
+    document
+      .querySelector("lab-tempo")
+      .addEventListener("change", () => lab.save(preferences()));
+
+    const passageKey = () =>
+      `${select.passage.value}:${select.passage.value === "excerpt" ? "part" : select.hand.value}:${select.mode.value}`;
+    const activeHands = () =>
+      select.passage.value === "excerpt"
+        ? ["right"]
+        : select.hand.value === "both"
+          ? ["right", "left"]
+          : [select.hand.value];
+    const scoreFor = (hand) => (hand === "right" ? rh : lh);
+
+    // ---- The passage ---------------------------------------------------------------------------
+
+    function load(bpm) {
+      stopAll();
+      const excerpt = select.passage.value === "excerpt" ? lab.excerpt : null;
+      $("hand-row").hidden = $("accompany-row").hidden = !!excerpt;
+      if (excerpt) {
+        lab.clock.setMeter(excerpt.meter.beats, excerpt.meter.unit);
+        rh.removeAttribute("notes");
+        rh.setAttribute("abc", excerpt.toAbc());
+        lh.hidden = true;
+        $("title").textContent = excerpt.title;
+        $("info").textContent = excerpt.part;
+        lab.clock.bpm = bpm ?? excerpt.tempo ?? 72;
+      } else {
+        const passage = PASSAGES[select.passage.value];
+        lab.clock.setMeter(passage.meter);
+        for (const [score, hand] of [
+          [rh, "right"],
+          [lh, "left"],
+        ]) {
+          score.removeAttribute("abc");
+          score.setAttribute("key", passage.key);
+          score.setAttribute("meter", `${passage.meter}/4`);
+          score.setAttribute("notes", passage[hand]);
+        }
+        lh.hidden = false;
+        $("title").textContent = passage.name;
+        $("info").textContent = `${passage.meter}/4`;
+        lab.clock.bpm = bpm ?? passage.bpm;
+      }
+      reset();
+    }
+
+    // The scores tell us where every note falls once they're drawn.
+    rh.addEventListener("render", () => {
+      if (!paused) reset();
+    });
+    lh.addEventListener("render", () => {
+      if (!paused) reset();
+    });
+
+    /** Group the notes into steps: everything that starts together in the hands being played. */
+    function build() {
+      const hands = activeHands();
+      const shown =
+        select.passage.value === "excerpt" ? ["right"] : ["right", "left"];
+      const byBeat = new Map();
+      accompaniment = [];
+      measures = 0;
+      for (const hand of shown) {
+        const score = scoreFor(hand);
+        measures = Math.max(measures, score.measures);
+        for (const note of score.notes) {
+          if (!hands.includes(hand)) {
+            accompaniment.push({ ...note, hand });
+            continue;
+          }
+          const beat = Math.round(note.beat * 1000) / 1000;
+          const step = byBeat.get(beat) ?? { beat, pitches: [], refs: [] };
+          step.pitches.push(...note.pitches);
+          step.refs.push({ hand, index: note.index, beats: note.beats });
+          byBeat.set(beat, step);
+        }
+      }
+      steps = [...byBeat.values()]
+        .sort((a, b) => a.beat - b.beat)
+        .map((step) => ({
+          ...step,
+          pitches: [...new Set(step.pitches)].sort((a, b) => a - b),
+        }));
+      // Fit the keyboard to the music, at least two octaves from a C.
+      const all = [
+        ...steps.flatMap((s) => s.pitches),
+        ...accompaniment.flatMap((n) => n.pitches),
+      ];
+      if (all.length) {
+        let from = Math.floor(Math.min(...all) / 12) * 12,
+          to = Math.ceil((Math.max(...all) + 1) / 12) * 12 - 1;
+        if (to - from < 23) to = from + 23;
+        const [low, high] = [
+          lab.theory.Note.fromMidiSharps(from),
+          lab.theory.Note.fromMidiSharps(to),
+        ];
+        // A keyboard is drawn once, so a new range means a new keyboard.
+        if (
+          keys.getAttribute("from") !== low ||
+          keys.getAttribute("to") !== high
+        ) {
+          const fresh = document.createElement("lab-keyboard");
+          for (const [name, value] of [
+            ["id", "keys"],
+            ["from", low],
+            ["to", high],
+            ["sound", ""],
+            ["labels", "c"],
+          ])
+            fresh.setAttribute(name, value);
+          fresh.addEventListener("note", onScreenKey);
+          keys.replaceWith(fresh);
+          keys = fresh;
+        }
+      }
+    }
+
+    function reset() {
+      if (running || lab.clock.running) return;
+      paused = false;
+      playedMs = 0;
+      build();
+      index = 0;
+      got = new Set();
+      stepWrong = 0;
+      wrongTotal = 0;
+      cleanSteps = 0;
+      rh.clear();
+      lh.clear();
+      keys.clear();
+      highway.clear();
+      highway.hidden = select.mode.value !== "time";
+      $("step").textContent = steps.length ? `0 / ${steps.length}` : "–";
+      $("wrong").textContent = "0";
+      $("verdict").textContent = "";
+      $("last").textContent = "";
+      $("phase").textContent =
+        select.mode.value === "wait"
+          ? steps.length
+            ? `${steps.length} ${steps.length === 1 ? "step" : "steps"}, each waiting for you.`
+            : "Loading the music…"
+          : `One bar of count-in, then the passage once at ${Math.round(lab.clock.bpm)} BPM.`;
+      $("go").textContent = "Start";
+      $("restart").hidden = true;
+      showBest();
+    }
+
+    function showBest() {
+      const best = bests[passageKey()];
+      $("best").textContent = !best
+        ? "–"
+        : select.mode.value === "wait"
+          ? `${best}% clean`
+          : `${best}`;
+    }
+
+    // ---- Starting and stopping --------------------------------------------------------------------
+
+    async function connectMidi() {
+      try {
+        await lab.midi.start();
+        $("midi-status").textContent = lab.midi.inputs.length
+          ? `MIDI: ${lab.midi.inputs.join(", ")}`
+          : "No MIDI keyboard found: plug one in, or play the keys on screen.";
+      } catch (error) {
+        $("midi-status").textContent =
+          `${error.message} Play the keys on screen instead.`;
+      }
+    }
+    lab.midi.onChange(() => {
+      if (lab.midi.active)
+        $("midi-status").textContent = lab.midi.inputs.length
+          ? `MIDI: ${lab.midi.inputs.join(", ")}`
+          : "No MIDI keyboard found: plug one in, or play the keys on screen.";
+    });
+
+    // ---- The microphone ---------------------------------------------------------------------------
+
+    // The tool's own sound (the other hand, Hear it, the count-in, a key tapped on screen) reaches the
+    // microphone through the speaker: what it played and when, so those notes aren't taken for yours.
+    let sounding = [],
+      clicks = [];
+    let micRefused = false; // the microphone wasn't allowed: the keys on screen take over until Play on changes
+    let micFrom = 0; // notes heard before this (clock time) belong to before Start
+    const judged = new Set(); // start times of heard notes already judged
+    const listener = lab.reading.listen({
+      ignoreOnset: (time) =>
+        bleedOnset(time, sounding) ||
+        clicks.some((click) => Math.abs(click - time) < 0.05),
+    });
+    const micInput = () => select.input.value === "mic" && !micRefused;
+
+    function showInput() {
+      $("octaves-row").hidden = select.input.value !== "mic";
+      $("midiSound").closest("label").hidden = select.input.value === "mic";
+      $("midi-status").textContent = "";
+    }
+
+    /** What the tool plays from now on, for telling it apart from the player. */
+    function sounds(pitches, start, seconds) {
+      sounding = prune(sounding, lab.clock.now());
+      sounding.push({ pitches, start, end: start + seconds });
+    }
+
+    async function connectInput() {
+      if (micInput()) {
+        try {
+          await lab.mic.start();
+          listener.clear();
+          judged.clear();
+          sounding = [];
+          clicks = [];
+          micFrom = lab.clock.inputTime();
+          $("midi-status").textContent =
+            "Listening: play on your instrument. Headphones help.";
+          return;
+        } catch (error) {
+          micRefused = true;
+          await connectMidi(); // a MIDI keyboard works too
+          $("midi-status").textContent =
+            `${error.message} Play the keys on screen instead (or choose under Advanced).`;
+          return;
+        }
+      }
+      await connectMidi();
+    }
+
+    // Each note the microphone hears, judged once it has settled (about 75 ms), while it still sounds.
+    lab.mic.onPitch(() => {
+      if (!micInput() || (!running && !listening)) return;
+      for (const note of listener.notes()) {
+        if (judged.has(note.time) || note.time < micFrom) continue;
+        judged.add(note.time);
+        heard(note);
+      }
+    });
+
+    function heard(note) {
+      sounding = prune(sounding, note.time);
+      if (running) {
+        const step = steps[index];
+        // In wait mode the other hand starts right after your note: its attack is never yours.
+        if (isBleed(note, sounding, step.pitches, 0.12)) return;
+        const verdict = judgeHeard(note.pitch, step.pitches);
+        if (
+          verdict === "right" ||
+          (verdict === "octave" && checks.octaves.checked)
+        ) {
+          for (const pitch of step.pitches) got.add(pitch);
+          return advance();
+        }
+        return wrongNote(Math.round(note.pitch), verdict === "octave");
+      }
+      if (listening) {
+        const at = nearestStep(note.time, stepTimes, missMs() / 1000 + 0.1);
+        const pitches = at === null ? [] : steps[at].pitches;
+        if (isBleed(note, sounding, pitches, 0)) return;
+        press(
+          at === null
+            ? Math.round(note.pitch)
+            : heardAs(note.pitch, pitches, checks.octaves.checked),
+          note.time,
+        );
+      }
+    }
+
+    async function start() {
+      if (lab.clock.running) return;
+      await connectInput();
+      running = false;
+      reset();
+      if (!steps.length) {
+        $("phase").textContent =
+          "The music is still loading: press Start again in a moment.";
+        return;
+      }
+      transport(true);
+      if (select.mode.value === "wait") {
+        running = true;
+        startedAt = performance.now();
+        playAccompaniment(-Infinity, steps[0].beat);
+        showStep();
+      } else {
+        played = [];
+        expected = [];
+        reachedEnd = false;
+        lab.clock.setRange({ from: 0, bars: measures, repeat: 1 });
+        await lab.clock.start({ countIn: 1 });
+      }
+    }
+
+    function stopAll() {
+      running = false;
+      listening = false;
+      if (lab.clock.running) lab.clock.stop();
+      if (micInput()) lab.mic.stop();
+      transport(false);
+    }
+
+    /**
+     * Start becomes Stop while a run goes, and the passage, hand and mode being scored are locked
+     * until it stops (a change would half-apply: the steps are built at Start).
+     */
+    function transport(on) {
+      for (const control of [select.passage, select.hand, select.mode])
+        control.disabled = on;
+      $("locked").hidden = !on;
+      $("go").hidden = on;
+      $("stop").hidden = !on;
+      if (on) $("restart").hidden = true;
+    }
+
+    /** Wait mode, stopped part-way: carry on from the same step. */
+    async function resume() {
+      await connectInput();
+      paused = false;
+      running = true;
+      startedAt = performance.now();
+      $("go").textContent = "Start";
+      transport(true);
+      showStep();
+    }
+
+    // ---- Wait mode ------------------------------------------------------------------------------
+
+    function showStep() {
+      const step = steps[index];
+      for (const hand of ["right", "left"]) scoreFor(hand).clear("active");
+      for (const ref of step.refs)
+        scoreFor(ref.hand).highlight(ref.index, "active");
+      $("step").textContent = `${index + 1} / ${steps.length}`;
+      $("phase").textContent =
+        step.pitches.length === 1
+          ? `Play ${pretty(step.pitches[0])}`
+          : micInput()
+            ? `Play ${pretty(step.pitches.at(-1))} (or any note of ${chordName(step.pitches)})`
+            : `Play ${chordName(step.pitches)} together`;
+      showHints();
+    }
+
+    function showHints() {
+      keys.clear("hint");
+      keys.clear("good");
+      if (!running || !checks.hints.checked) return;
+      const step = steps[index];
+      keys.highlight(
+        step.pitches.filter((p) => !got.has(p)),
+        "hint",
+      );
+      keys.highlight([...got], "good");
+    }
+
+    /** Any key, from MIDI or the screen. */
+    function press(midi, time) {
+      if (running) return waitPress(midi);
+      if (listening) {
+        played.push({ time, midi });
+        const result = lab.score.match(expected, played, {
+          missMs: missMs(),
+          now: lab.clock.inputTime(),
+        });
+        const note = result.results.find(
+          (r) => r.played?.index === played.length - 1,
+        );
+        $("last").textContent = !note
+          ? `${pretty(midi)}: not in the music here`
+          : note.pitchOk === false
+            ? `Wrong note (${pretty(midi)}), ${signed(Math.round(note.offsetMs))}`
+            : signed(Math.round(note.offsetMs));
+      }
+    }
+
+    function waitPress(midi) {
+      const step = steps[index];
+      if (step.pitches.includes(midi)) {
+        got.add(midi);
+        if (step.pitches.every((p) => got.has(p))) return advance();
+        $("last").textContent =
+          `${pretty(midi)} ✓ and ${chordName(step.pitches.filter((p) => !got.has(p)))} to go`;
+        showHints();
+        return;
+      }
+      wrongNote(midi);
+    }
+
+    function wrongNote(midi, octave = false) {
+      const step = steps[index];
+      stepWrong += 1;
+      wrongTotal += 1;
+      $("wrong").textContent = String(wrongTotal);
+      $("last").textContent = octave
+        ? `${pretty(midi)} is another octave: this one is ${chordName(step.pitches)}`
+        : `Not ${pretty(midi)}: this one is ${chordName(step.pitches)}`;
+      keys.highlight([midi], "bad");
+      setTimeout(() => keys.clear("bad"), 300);
+    }
+
+    function advance() {
+      const step = steps[index];
+      const clean = stepWrong === 0;
+      if (clean) cleanSteps += 1;
+      for (const ref of step.refs)
+        scoreFor(ref.hand).highlight(
+          ref.index,
+          clean ? "good" : "ok",
+          clean
+            ? "clean"
+            : `${stepWrong} wrong ${stepWrong === 1 ? "note" : "notes"} first`,
+        );
+      $("last").textContent = clean
+        ? `${chordName(step.pitches)} ✓`
+        : `${chordName(step.pitches)} ✓ after ${stepWrong} wrong`;
+      const next = steps[index + 1];
+      playAccompaniment(step.beat, next ? next.beat : Infinity);
+      index += 1;
+      got = new Set();
+      stepWrong = 0;
+      if (!next) return finishWait();
+      showStep();
+    }
+
+    /** The other hand's notes from one step to the next, at the passage's tempo. */
+    function playAccompaniment(from, to) {
+      if (!checks.accompany.checked || select.passage.value === "excerpt")
+        return;
+      const notes = accompaniment.filter((n) => n.beat >= from && n.beat < to);
+      if (!notes.length) return;
+      const perBeat = 60 / lab.clock.bpm;
+      const base = Number.isFinite(from) ? from : notes[0].beat;
+      const now = lab.clock.now() + 0.03;
+      for (const note of notes) {
+        const seconds = Math.max(
+          0.2,
+          Math.min(note.beats, to - note.beat) * perBeat,
+        );
+        const at = now + (note.beat - base) * perBeat;
+        lab.sound.notes(note.pitches, seconds, at, { instrument: "piano" });
+        sounds(note.pitches, at, seconds);
+      }
+    }
+
+    function finishWait() {
+      running = false;
+      if (micInput()) lab.mic.stop();
+      transport(false);
+      keys.clear();
+      for (const hand of ["right", "left"]) scoreFor(hand).clear("active");
+      const seconds = Math.round(
+        (playedMs + performance.now() - startedAt) / 1000,
+      );
+      const percent = Math.round((cleanSteps / steps.length) * 100);
+      const key = passageKey();
+      const best = !bests[key] || percent > bests[key];
+      if (best) {
+        bests[key] = percent;
+        lab.save(preferences());
+      }
+      runs += 1;
+      lastRun = { mode: "wait", percent, wrong: wrongTotal, seconds };
+      const advice =
+        percent >= 90
+          ? select.hand.value === "both" || select.passage.value === "excerpt"
+            ? " Ready to play it in time."
+            : " Try both hands next, or play it in time."
+          : " Go again: the notes in yellow are the ones to slow down for.";
+      $("verdict").textContent =
+        `${cleanSteps} of ${steps.length} right first try (${percent}%), ${wrongTotal} wrong ${wrongTotal === 1 ? "note" : "notes"}, ${seconds} s.${best ? " A new best!" : ""}${advice}`;
+      $("phase").textContent = "Done. Press Start to go again.";
+      lab.announce($("verdict").textContent);
+      showBest();
+      report();
+    }
+
+    // ---- Play in time -----------------------------------------------------------------------------
+
+    const missMs = () => {
+      const perBeat = 60 / lab.clock.bpm / lab.clock.speed;
+      const gaps = steps.slice(1).map((s, i) => s.beat - steps[i].beat);
+      return Math.min(150, (Math.min(1, ...gaps) * perBeat * 1000) / 2);
+    };
+    const signed = (ms) =>
+      ms > 0 ? `${ms} ms late` : ms < 0 ? `${-ms} ms early` : "dead on";
+
+    lab.clock.onBeat(
+      ({ time, bar, beat, bpm, countingIn, ui }) => {
+        if (countingIn) {
+          clicks.push(time);
+          ui(() => {
+            $("phase").textContent = `Count-in: ${beat + 1}`;
+          });
+          return;
+        }
+        if (bar === 0 && beat === 0) {
+          const perBeat = 60 / bpm;
+          expected = [];
+          refs = [];
+          stepTimes = steps.map((step) => time + step.beat * perBeat);
+          for (const [i, step] of steps.entries()) {
+            if (micInput()) {
+              // The microphone hears one note at a time: one note a step (its top note; any note of it counts).
+              const first = scoreFor(step.refs[0].hand).notes[
+                step.refs[0].index
+              ];
+              refs.push(step.refs);
+              expected.push({
+                time: stepTimes[i],
+                pitch: step.pitches.at(-1),
+                bar: first.measure,
+                id: expected.length,
+                duration: Math.max(...step.refs.map((r) => r.beats)) * perBeat,
+              });
+              continue;
+            }
+            for (const ref of step.refs) {
+              const note = scoreFor(ref.hand).notes[ref.index];
+              for (const pitch of note.pitches) {
+                refs.push([ref]);
+                expected.push({
+                  time: stepTimes[i],
+                  pitch,
+                  bar: note.measure,
+                  id: expected.length,
+                  duration: note.beats * perBeat,
+                });
+              }
+            }
+          }
+          if (checks.accompany.checked && select.passage.value !== "excerpt") {
+            for (const note of accompaniment) {
+              const at = time + note.beat * perBeat;
+              lab.sound.notes(note.pitches, note.beats * perBeat * 0.95, at, {
+                instrument: "piano",
+              });
+              sounds(note.pitches, at, note.beats * perBeat);
+            }
+          }
+          passageEnd = time + measures * lab.clock.meter.beats * perBeat;
+          listening = true;
+          ui(() =>
+            highway.show(
+              expected.map((e) => ({
+                time: e.time,
+                pitch: e.pitch,
+                duration: e.duration,
+                id: e.id,
+              })),
+            ),
+          );
+        }
+        if (bar === measures - 1 && beat === lab.clock.meter.beats - 1)
+          reachedEnd = true;
+        ui(() => {
+          $("phase").textContent = `Bar ${bar + 1} of ${measures}`;
+        });
+      },
+      { duringCountIn: true },
+    );
+
+    lab.clock.on("stop", () => {
+      transport(false);
+      if (select.mode.value !== "time") return;
+      if (!reachedEnd) {
+        listening = false;
+        $("phase").textContent = "Stopped before the end, so it isn't scored.";
+        return;
+      }
+      const wait = Math.max(0, passageEnd + 0.15 - lab.clock.inputTime());
+      setTimeout(finishTime, wait * 1000);
+    });
+
+    function finishTime() {
+      listening = false;
+      if (micInput()) lab.mic.stop();
+      const result = lab.score.match(expected, played, { missMs: missMs() });
+      highway.mark(result);
+      // Colour each written note by its worst-played pitch (a chord is only as good as its weakest note).
+      const order = { good: 0, ok: 1, off: 2, missed: 3 };
+      const worst = new Map();
+      result.results.forEach((r, i) => {
+        for (const ref of refs[i]) {
+          const id = `${ref.hand}:${ref.index}`;
+          const rating = r.pitchOk === false ? "missed" : r.rating;
+          if (!worst.has(id) || order[rating] > order[worst.get(id).rating])
+            worst.set(id, {
+              ref,
+              rating,
+              offsetMs: r.offsetMs,
+              pitchOk: r.pitchOk,
+            });
+        }
+      });
+      // How evenly the notes were placed: the spread of the right notes' timing.
+      const evenness = spread(
+        result.results
+          .filter((r) => r.offsetMs !== null && r.pitchOk !== false)
+          .map((r) => r.offsetMs),
+      );
+      for (const { ref, rating, offsetMs, pitchOk } of worst.values()) {
+        const title =
+          pitchOk === false
+            ? "wrong note"
+            : offsetMs === null
+              ? "missed"
+              : signed(Math.round(offsetMs));
+        scoreFor(ref.hand).highlight(
+          ref.index,
+          rating === "good" ? "good" : rating === "ok" ? "ok" : "bad",
+          title,
+        );
+      }
+      const key = passageKey();
+      const best = !bests[key] || result.score > bests[key];
+      if (best) {
+        bests[key] = result.score;
+        lab.save(preferences());
+      }
+      runs += 1;
+      lastRun = {
+        mode: "time",
+        score: result.score,
+        missed: result.missed,
+        wrong: result.wrongPitch,
+        offset: Math.round(result.meanAbsOffsetMs ?? 0),
+        spread: evenness,
+      };
+      const tendency =
+        result.tendency === "early"
+          ? ", rushing a little"
+          : result.tendency === "late"
+            ? ", dragging a little"
+            : "";
+      $("verdict").textContent =
+        `Score ${result.score}: ${result.matched - result.wrongPitch} of ${result.notes} notes right${result.missed ? `, ${result.missed} missed` : ""}${result.wrongPitch ? `, ${result.wrongPitch} wrong` : ""}${result.matched ? `, ${Math.round(result.meanAbsOffsetMs)} ms off on average${tendency}, timing spread ±${evenness} ms` : ""}.${best ? " A new best!" : ""}`;
+      $("phase").textContent =
+        "Your notes are marked on the music: green on time, yellow a little off, red missed or wrong.";
+      lab.announce($("verdict").textContent);
+      showBest();
+      report();
+    }
+
+    function report() {
+      if (!lastRun) return;
+      const what = `${select.passage.selectedOptions[0].textContent}, ${select.passage.value === "excerpt" ? "your part" : select.hand.selectedOptions[0].textContent.toLowerCase()}`;
+      lab.result(
+        lastRun.mode === "wait"
+          ? {
+              summary: `${what}, wait mode: ${lastRun.percent}% of steps clean, ${lastRun.wrong} wrong notes, ${lastRun.seconds} s`,
+              attempts: runs,
+              reps: runs,
+              measurements: {
+                "clean steps %": lastRun.percent,
+                "wrong notes": lastRun.wrong,
+                seconds: lastRun.seconds,
+              },
+            }
+          : {
+              summary: `${what}, in time at ${Math.round(lab.clock.bpm * lab.clock.speed)} BPM: score ${lastRun.score}`,
+              attempts: runs,
+              reps: runs,
+              measurements: {
+                score: lastRun.score,
+                "missed notes": lastRun.missed,
+                "wrong notes": lastRun.wrong,
+                "average ms off": lastRun.offset,
+                "timing spread ms": lastRun.spread,
+                BPM: Math.round(lab.clock.bpm * lab.clock.speed),
+              },
+            },
+      );
+    }
+
+    // ---- Input ------------------------------------------------------------------------------------
+
+    function onScreenKey({ detail }) {
+      // With the microphone, a key tapped on screen just sounds (and isn't taken for you).
+      if (micInput()) return sounds([detail.midi], lab.clock.now(), 1);
+      press(detail.midi, lab.clock.inputTime());
+    }
+    keys.addEventListener("note", onScreenKey);
+    lab.midi.onNote((note) => {
+      if (note.type !== "note-on" || micInput()) return;
+      if (checks.midiSound.checked)
+        lab.sound.note(note.midi, "4n", undefined, {
+          instrument: "piano",
+          velocity: note.velocity,
+        });
+      press(note.midi, note.time);
+    });
+
+    $("go").addEventListener("click", () => (paused ? resume() : start()));
+    $("restart").addEventListener("click", () => {
+      paused = false;
+      start();
+    });
+    $("stop").addEventListener("click", () => {
+      const wasWaiting = running;
+      stopAll();
+      if (!wasWaiting) return;
+      // Keep the place: the notes played stay marked, and Resume carries on from this step.
+      paused = true;
+      playedMs += performance.now() - startedAt;
+      keys.clear("hint");
+      keys.clear("good");
+      $("go").textContent = "Resume";
+      $("restart").hidden = false;
+      $("phase").textContent =
+        `Stopped at step ${index + 1} of ${steps.length}.`;
+      $("go").focus();
+    });
+    $("hear").addEventListener("click", () => {
+      // The whole passage at the tempo, both hands, so you know how it should go.
+      const perBeat = 60 / lab.clock.bpm;
+      const now = lab.clock.now() + 0.1;
+      const shown = select.passage.value === "excerpt" ? [rh] : [rh, lh];
+      for (const score of shown)
+        for (const note of score.notes) {
+          lab.sound.notes(
+            note.pitches,
+            note.beats * perBeat * 0.95,
+            now + note.beat * perBeat,
+            { instrument: "piano" },
+          );
+          sounds(note.pitches, now + note.beat * perBeat, note.beats * perBeat);
+        }
+    });
+    __mode.stop = () => listener.stop();
+    __mode.expose = {
+      steps: () => steps,
+      clicks: () => clicks,
+      expected: () => expected,
+      press: () => press,
+    };
   }
 
-  function report(result) {
-    lab.result({
-      summary: `Played ${rounds} ${rounds === 1 ? "passage" : "passages"} as written, ${passes} passed (last: ${passage.title}, ${result.percent}%)`,
-      attempts: rounds,
-      correct: passes,
-      measurements: { "last score": result.percent, "notes right": result.right, tries },
+  // ---------- Play It as Written: one tool, two modes ----------
+  // Each mode is an old tool's script, run inside its own function with a lab of its own: its saved data in
+  // its own slot, its settings, and its listeners and timers, all dropped when another mode takes over.
+  const realLab = lab;
+  const MODES = { tunes: tunesMode, wait: waitMode };
+  // A mode with no saved data of its own starts from what its old tool saved before the merge.
+  const CARRIED = { wait: "wait-mode-play-along" };
+  const stage = document.getElementById("stage");
+  const switchButtons = [...document.querySelectorAll("#play-switch button")];
+  const bar = document.querySelector(".play-bar");
+  // Where a mode puts the switch: in a row of its own (no entry), or at the start of one of its rows (a row
+  // whose controls go into the Settings panel on a phone, so the switch costs no height there).
+  const BAR_IN = {};
+  // Modes whose switch is in the Settings panel on a phone, beside the mode's own settings (no height there).
+  const PANEL_SWITCH = ["tunes", "wait"];
+  const PANEL_PARTS = "[data-lab-settings], .lab-settings, details#advanced";
+
+  // Saved data: { play, slots: { mode: its data } }. What sight-reading-listen saved before the merge is its slot.
+  let store = { slots: {} };
+  const loaded = realLab.load().then(async (saved) => {
+    if (
+      saved &&
+      typeof saved === "object" &&
+      saved.slots &&
+      typeof saved.slots === "object"
+    )
+      store = { ...saved, slots: { ...saved.slots } };
+    else if (saved !== null && saved !== undefined)
+      store = { slots: { tunes: saved } };
+    try {
+      const carried = (await realLab.carried?.()) ?? {};
+      let changed = false;
+      for (const [name, from] of Object.entries(CARRIED))
+        if (store.slots[name] === undefined && carried[from] != null) {
+          store.slots[name] = carried[from];
+          changed = true;
+        }
+      if (changed) writeStore();
+    } catch {}
+  });
+  const writeStore = () => realLab.save(store);
+
+  /** The settings one mode understands, from the shared ones. */
+  function settingsFor(name) {
+    const v = realLab.settings.values;
+    let values = {};
+    switch (name) {
+      case "tunes":
+        values = {
+          tune: v.tune,
+          input: v.input,
+          timing: v.timing,
+          speed: v.speed,
+          pass: v.pass,
+          cents: v.cents,
+          octaves: v.octaves,
+          metronome: v.metronome,
+        };
+        break;
+      case "wait":
+        values = {
+          passage: v.passage,
+          hand: v.hand,
+          mode: v.waitMode,
+          bpm: v.bpm,
+          accompany: v.accompany,
+          hints: v.hints,
+          input: v.input === "mic" ? "mic" : "keys",
+          octaves: v.waitOctaves,
+        };
+        break;
+    }
+    const frozen = Object.freeze(values);
+    return Object.freeze({
+      values: frozen,
+      preset: realLab.settings.preset,
+      get: (key) => frozen[key],
     });
   }
 
-  // ---- Your own scores ---------------------------------------------------------------------
-
-  $("open").addEventListener("click", () => $("file").click());
-  $("file").addEventListener("change", async () => {
-    const file = $("file").files?.[0];
-    $("file").value = "";
-    if (!file) return;
-    $("error").textContent = "";
-    try {
-      const opened = await lab.reading.open(file);
-      const item = await shelf.add({ name: opened.title, data: { kind: opened.kind }, file });
-      useOpened(item.id, opened);
-    } catch (error) {
-      $("error").textContent = error.message;
-    }
-  });
-  $("mine").addEventListener("open", async ({ detail }) => {
-    $("error").textContent = "";
-    try {
-      const file = await shelf.file(detail.item);
-      if (!file) {
-        $("error").textContent = "This score's file is on another device. Open the file here to keep it on this device too.";
-        return;
-      }
-      useOpened(detail.item.id ?? detail.item, await lab.reading.open(file));
-    } catch (error) {
-      $("error").textContent = error.message;
-    }
-  });
-  function useOpened(id, opened) {
-    mineOpened = { id, passage: opened };
-    $("mine").current = id;
-    let option = [...$("tune").options].find((o) => o.value === "mine");
-    if (!option) {
-      option = new Option("", "mine");
-      $("tune").prepend(option);
-    }
-    option.textContent = `Yours: ${opened.title}`;
-    $("tune").value = "mine";
-    choose();
+  /** `real`'s members, read live; listeners (on…, every) are tracked so the mode can drop them. */
+  function tracked(real, offs) {
+    const out = {};
+    const keys = new Set();
+    for (
+      let o = real;
+      o && o !== Object.prototype;
+      o = Object.getPrototypeOf(o)
+    )
+      for (const key of Object.getOwnPropertyNames(o)) keys.add(key);
+    keys.delete("constructor");
+    for (const key of keys)
+      Object.defineProperty(out, key, {
+        enumerable: true,
+        get() {
+          const value = real[key];
+          if (typeof value !== "function") return value;
+          if (!/^on[A-Z]/.test(key) && key !== "every") return value.bind(real);
+          return (...args) => {
+            const off = value.apply(real, args);
+            if (typeof off === "function") offs.push(off);
+            return off;
+          };
+        },
+        // An assignment (lab.clock.bpm = 90) reaches the real object.
+        set(value) {
+          real[key] = value;
+        },
+      });
+    return out;
   }
+
+  /** Everything a mode leaves running: its sound, the clock and the microphone. */
+  function quiet() {
+    try {
+      realLab.clock?.stop?.();
+    } catch {}
+    try {
+      realLab.sound?.stopAll?.();
+    } catch {}
+    try {
+      if (realLab.mic?.active) realLab.mic.stop();
+    } catch {}
+  }
+
+  let active = null;
+  function start(name) {
+    if (active) {
+      const old = active;
+      active = null;
+      old.alive = false;
+      try {
+        old.stop?.();
+      } catch {}
+      for (const off of old.offs.splice(0))
+        try {
+          off();
+        } catch {}
+      for (const id of old.intervals) window.clearInterval(id);
+      for (const id of old.timeouts) window.clearTimeout(id);
+      for (const observer of old.observers) observer.disconnect();
+      // On phones the Settings panel may hold this mode's settings: take them out too.
+      for (const part of old.parts)
+        if (!stage.contains(part))
+          (part.closest(".lab-panel-field") ?? part).remove();
+      quiet();
+    }
+    stage.before(bar);
+    stage.replaceChildren(
+      document.getElementById(`tpl-${name}`).content.cloneNode(true),
+    );
+    const host = BAR_IN[name] && stage.querySelector(BAR_IN[name]);
+    if (host) host.prepend(bar);
+    // A mode whose switch sits in the Settings panel on a phone gets a copy there (CSS shows one of the two).
+    if (PANEL_SWITCH.includes(name)) {
+      const copy = document.createElement("div");
+      copy.className = "play-copy";
+      copy.dataset.labSettings = "";
+      const label = document.createElement("span");
+      label.className = "lab-label";
+      label.textContent = bar.firstElementChild.getAttribute("aria-label");
+      const group = bar.firstElementChild.cloneNode(true);
+      group.removeAttribute("id");
+      for (const button of group.querySelectorAll("button")) {
+        button.dataset.switchTo = button.dataset.switch;
+        button.removeAttribute("data-switch");
+        button.setAttribute(
+          "aria-pressed",
+          String(button.dataset.switchTo === name),
+        );
+      }
+      copy.append(label, group);
+      (host ?? stage.firstElementChild ?? stage).prepend(copy);
+    }
+    stage.dataset.play = name;
+    document.documentElement.dataset.play = name;
+    for (const button of switchButtons)
+      button.setAttribute("aria-pressed", String(button.dataset.play === name));
+    const mode = {
+      alive: true,
+      offs: [],
+      intervals: new Set(),
+      timeouts: new Set(),
+      observers: [],
+      parts: [...stage.querySelectorAll(PANEL_PARTS)],
+      on(target, type, listener, options) {
+        target.addEventListener(type, listener, options);
+        mode.offs.push(() =>
+          target.removeEventListener(type, listener, options),
+        );
+      },
+    };
+    const scopedLab = Object.create(null);
+    const offs = mode.offs;
+    const own = new Set([
+      "mic",
+      "midi",
+      "clock",
+      "video",
+      "media",
+      "audio",
+      "save",
+      "load",
+      "carried",
+      "result",
+      "settings",
+    ]);
+    for (const [key, desc] of Object.entries(
+      Object.getOwnPropertyDescriptors(tracked(realLab, offs)),
+    ))
+      if (!own.has(key)) Object.defineProperty(scopedLab, key, desc);
+    for (const key of ["mic", "midi", "clock", "video", "media", "audio"])
+      if (realLab[key])
+        Object.defineProperty(scopedLab, key, {
+          value: tracked(realLab[key], offs),
+        });
+    Object.defineProperties(scopedLab, {
+      settings: { value: settingsFor(name) },
+      save: {
+        value: (data) => {
+          if (!mode.alive) return Promise.resolve();
+          store.slots[name] = data;
+          return writeStore();
+        },
+      },
+      load: {
+        value: () =>
+          new Promise((resolve) =>
+            loaded.then(() => {
+              if (mode.alive) resolve(store.slots[name] ?? null);
+            }),
+          ),
+      },
+      carried: { value: async () => ({}) },
+      result: {
+        value: (result) => {
+          if (mode.alive) realLab.result(result);
+        },
+      },
+    });
+    const later = (fn, ms, ...args) => {
+      const id = window.setTimeout(() => {
+        mode.timeouts.delete(id);
+        if (mode.alive) fn(...args);
+      }, ms);
+      mode.timeouts.add(id);
+      return id;
+    };
+    const every = (fn, ms, ...args) => {
+      const id = window.setInterval(() => {
+        if (mode.alive) fn(...args);
+      }, ms);
+      mode.intervals.add(id);
+      return id;
+    };
+    const cancel = (id) => {
+      mode.timeouts.delete(id);
+      window.clearTimeout(id);
+    };
+    const cancelEvery = (id) => {
+      mode.intervals.delete(id);
+      window.clearInterval(id);
+    };
+    // MutationObservers the old script makes are disconnected with the mode.
+    const RealObserver = window.MutationObserver;
+    window.MutationObserver = class extends RealObserver {
+      constructor(callback) {
+        super(callback);
+        mode.observers.push(this);
+      }
+    };
+    active = mode;
+    try {
+      MODES[name](
+        Object.freeze(scopedLab),
+        mode,
+        later,
+        every,
+        cancel,
+        cancelEvery,
+      );
+    } finally {
+      window.MutationObserver = RealObserver;
+    }
+  }
+
+  // What tests and the console reach as globals: the current mode's own.
+  for (const name of [
+    "written",
+    "lastResult",
+    "clicks",
+    "firstBeat",
+    "steps",
+    "expected",
+    "press",
+  ])
+    Object.defineProperty(window, name, {
+      configurable: true,
+      get: () => active?.expose?.[name]?.(),
+      set: (value) => active?.assign?.[name]?.(value),
+    });
+
+  function choose(name) {
+    if (!MODES[name] || name === stage.dataset.play) return;
+    store.play = name;
+    writeStore();
+    start(name);
+  }
+  for (const button of switchButtons)
+    button.addEventListener("click", () => choose(button.dataset.play));
+  // The copy of the switch in the Settings panel (it moves out of #stage, so listen on the document).
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest?.("[data-switch-to]");
+    if (button) choose(button.dataset.switchTo);
+  });
+
+  // A routine opens the mode it was given; otherwise the last one used.
+  loaded.then(() => {
+    const name = realLab.settings.preset
+      ? realLab.settings.values.play
+      : (store.play ?? realLab.settings.values.play);
+    start(MODES[name] ? name : "tunes");
+  });
 </script>

@@ -2,7 +2,7 @@ import { expect, test, type Frame, type Page } from "@playwright/test";
 import { status, toolFrame } from "./helpers";
 
 /**
- * Wait-Mode Play-Along listens by microphone (Bryan, 10 December: "can the default mode be to play it on
+ * Wait-Mode Play-Along (Play It as Written's Wait for me since 11 December 2026) listens by microphone (Bryan, 10 December: "can the default mode be to play it on
  * your instrument into the microphone and it scores the accuracy of your reading?"). The microphone is
  * faked: the app's pitch readings and attacks are posted to the tool, as the app sends them.
  */
@@ -13,9 +13,12 @@ const sandboxFrame = (page: Page): Frame =>
     .find((f) => f !== page.mainFrame() && f.url().includes("/run"))!;
 
 async function open(page: Page) {
-  await page.goto("/templates/wait-mode-play-along/edit");
+  await page.goto("/templates/sight-reading-listen/edit");
   await expect(status(page)).toHaveText("running");
   const frame = toolFrame(page);
+  const wait = frame.locator('[data-switch="wait"]');
+  await wait.press("Enter");
+  await expect(wait).toHaveAttribute("aria-pressed", "true");
   await expect(frame.locator("#go")).toBeVisible();
   const sandbox = sandboxFrame(page);
   await frame.locator("#passage").selectOption("ode");

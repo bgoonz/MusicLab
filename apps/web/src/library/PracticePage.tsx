@@ -4,7 +4,7 @@ import type { Excerpt } from "@practice-lab/protocol";
 import { usePassageSlot } from "../excerpts/passage-slot";
 import { IS_NATIVE } from "../platform";
 import { useAiOff } from "../app/settings";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { BuildingElsewhereNotice } from "../app/BuildingElsewhereNotice";
 import { rememberOpened } from "../services/recent";
 import {
@@ -23,6 +23,7 @@ import { PermissionBadges } from "../tool/PermissionBadges";
 import { useCountOpened } from "../tool/useCountOpened";
 import { useKeepScore } from "../tool/KeepScore";
 import { useSettingsLink } from "../tool/SettingsLink";
+import { templateOpener } from "../tool/open-template";
 import { shareImage, usePageMeta } from "../app/page-meta";
 import {
   SKILL_NAMES,
@@ -54,6 +55,7 @@ function onGapClickResult(event: SandboxEvent) {
  */
 export function PracticePage() {
   const aiOff = useAiOff();
+  const navigate = useNavigate();
   const { slug = "" } = useParams();
   const page = pageBySlug(slug);
   // The manifest comes with the app; the tool's HTML loads with the page (preloaded when the visit lands here).
@@ -128,6 +130,7 @@ export function PracticePage() {
           settings={settingsLink.settings}
           excerpt={excerpt ?? null}
           onFullPageSlot={passage.onFullPageSlot}
+          openTool={templateOpener("practice", navigate)}
           onEvent={(event) => {
             keepScore.onEvent(event);
             if (isGapClick) onGapClickResult(event);

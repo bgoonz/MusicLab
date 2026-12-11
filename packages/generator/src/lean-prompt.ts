@@ -503,7 +503,11 @@ export interface LeanSelection {
  * chose when there is one. A change or fix: what the tool's own code uses, plus what the request names.
  */
 export function leanSelection(
-  sources: { reference: string; templates: readonly TemplateSource[] },
+  sources: {
+    reference: string;
+    templates: readonly TemplateSource[];
+    examples?: readonly TemplateSource[];
+  },
   request: GenerateRequest,
   brief?: { capabilities?: readonly string[]; examples?: readonly string[] },
 ): LeanSelection {
@@ -518,7 +522,16 @@ export function leanSelection(
   const sections = sectionsFor(sources.reference, caps);
   const examples =
     request.mode === "create"
-      ? leanExamples(text, caps, sources.templates, brief?.examples)
+      ? leanExamples(
+          text,
+          caps,
+          // A template a merge made several tools long is shown as its one-tool version
+          // (packages/generator/examples/), as the curated prompt does.
+          sources.templates.map(
+            (t) => sources.examples?.find((e) => e.file === t.file) ?? t,
+          ),
+          brief?.examples,
+        )
       : [];
   return { sections, examples };
 }

@@ -82,28 +82,44 @@ async function hintShift(frame: FrameLocator, text?: string) {
 
 const ALL = [
   "interval-ear",
-  "chord-quality-ear",
-  "scale-ear",
-  "pop-schema-ear",
+  // The Ear Trainer's modes (separate tools until 11 December 2026).
+  "interval-ear:chords",
+  "interval-ear:scales",
+  "interval-ear:progressions",
   "spaced-repetition-quiz",
-  "fretboard-finder",
+  // Fretboard Shapes' Find notes (Fretboard Finder until 11 December 2026).
+  "fretboard-shapes:finder",
   "note-reader",
   // Key Signatures in Write (Key Signature Writer until 10 December 2026).
   "key-signature-reader:write",
   // Note Reader's other modes (Interval Reader and Chord Reader until 10 December 2026).
   "note-reader:intervals",
   "note-reader:chords",
-  "scale-reader",
+  // The Staff Reader's Scales (Scale Reader until 11 December 2026).
+  "note-reader:scales",
   "key-signature-reader",
 ];
-/** Presses one of a merged tool's mode buttons (Note Reader, Key Signatures) and waits for that mode's question. */
+/**
+ * Presses one of a merged tool's mode buttons and waits for that mode. On a phone a mode may keep the switch
+ * in the Settings panel (Fretboard Shapes): its copy there is pressed instead. The readers' modes show their
+ * question at once; the Ear Trainer's wait for Start.
+ */
 async function chooseRead(frame: FrameLocator, read: string) {
   const button = frame.locator(
-    `#read-switch button[data-read="${read}"], #task-switch button[data-task="${read}"]`,
+    `#read-switch button[data-read="${read}"], #task-switch button[data-task="${read}"], [data-switch="${read}"]`,
   );
-  await button.press("Enter");
+  if (await button.isVisible()) await button.press("Enter");
+  else
+    await frame
+      .locator(`[data-switch-to="${read}"]`)
+      .first()
+      .evaluate((copy) => (copy as HTMLElement).click());
   await expect(button).toHaveAttribute("aria-pressed", "true");
-  await expect(frame.locator("#feedback")).not.toHaveText("");
+  if (
+    !["chords", "scales", "progressions"].includes(read) ||
+    (await frame.locator("#hear-switch").count()) === 0
+  )
+    await expect(frame.locator("#feedback")).not.toHaveText("");
 }
 
 // A long hint: two lines at phone width.
@@ -119,10 +135,12 @@ for (const width of [375, 1280]) {
       await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
       await page.goto(`/templates/${file}`);
       const frame = toolFrame(page);
-      await expect(frame.locator("#pairHint")).toBeAttached({
-        timeout: 15_000,
-      });
+      // A merged tool's first mode may have no hint line: choose the mode first.
+      await expect(
+        frame.locator(read ? '[id$="-switch"]' : "#pairHint"),
+      ).toBeAttached({ timeout: 15_000 });
       if (read) await chooseRead(frame, read);
+      await expect(frame.locator("#pairHint")).toBeAttached();
       // Start a question where the quiz has a Start (or Play): its answers are then on screen.
       for (const id of ["#start", "#next"]) {
         const button = frame.locator(`${id}.lab-primary:visible`);

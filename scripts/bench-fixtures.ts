@@ -249,7 +249,8 @@ export const BENCH_FIXTURES: BenchFixture[] = [
     id: "p-offbeat-save",
     mode: "repair",
     family: "repair",
-    base: "offbeat-click-ladder.html",
+    // The Timing Trainer (Offbeat Click Ladder is its Offbeats since 11 December 2026).
+    base: "gap-click-ramp.html",
     inject: { find: "lab.save(", replace: "lab.saev(" },
     errors: ["TypeError: lab.saev is not a function"],
     capabilities: ["lab.clock", "lab.save"],
@@ -264,7 +265,8 @@ export const BENCH_FIXTURES: BenchFixture[] = [
     id: "p-chord-load",
     mode: "repair",
     family: "repair",
-    base: "chord-quality-ear.html",
+    // The Ear Trainer (Chord Quality Ear Trainer is its Chords since 11 December 2026).
+    base: "interval-ear.html",
     inject: { find: "lab.load(", replace: "lab.lod(" },
     errors: ["TypeError: lab.lod is not a function"],
     capabilities: ["lab.load", "lab.tally"],

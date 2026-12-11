@@ -186,11 +186,11 @@ test("changing a template saves your own copy, and the model is remembered", asy
   expect(bodies[0]).toMatchObject({
     mode: "refine",
     prompt: "add a swing control",
-    base: { manifest: { title: "Gap Click Ramp" } },
+    base: { manifest: { title: "Timing Trainer" } },
   });
   expect(
     (bodies[0] as { base: { manifest: { id: string } } }).base.manifest.id,
-  ).toMatch(/^gap-click-ramp-[0-9a-f]{6}$/);
+  ).toMatch(/^timing-trainer-[0-9a-f]{6}$/);
   await expect(page).toHaveURL(/\/t\/[^/]+\/edit$/);
   await expect(page.getByTestId("template-banner")).toHaveCount(0);
 

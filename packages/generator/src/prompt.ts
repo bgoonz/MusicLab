@@ -24,6 +24,12 @@ export interface GeneratorSources {
   conventions: string;
   /** Every template tool file. */
   templates: { file: string; source: string }[];
+  /**
+   * packages/generator/examples/: the one-tool version of a curated example that a template merge made
+   * several tools long, by the merged template's file name. The curated arms show it instead, so a merge
+   * doesn't grow the prompt (template reduction round 2, Task 2). Not shipped and never in the Library.
+   */
+  examples?: { file: string; source: string }[];
 }
 
 /**
@@ -36,7 +42,7 @@ export function buildSystemPrompt(
   variant: PromptVariant = DEFAULT_PROMPT_VARIANT,
 ): string {
   const lean = variant === "lean-v1";
-  const templates = examplesFor(sources.templates, variant)
+  const templates = examplesFor(sources.templates, variant, sources.examples)
     .map((t) => `<template file="${t.file}">\n${t.source.trim()}\n</template>`)
     .join("\n\n");
   // lean-v1 (lean-prompt.ts): the reference's core here; the sections and examples a request needs

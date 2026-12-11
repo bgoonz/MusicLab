@@ -145,14 +145,14 @@ const fromTemplate = (name: string, field: string) => {
 const QUALITIES = [
   ...new Set([
     ...fromTemplate("note-reader", "symbol"),
-    ...fromTemplate("chord-quality-ear", "symbol"),
+    ...fromTemplate("interval-ear", "symbol"),
   ]),
 ];
-// Every scale the scale ear and scale reader ask about.
+// Every scale the scale ear and the reader (Scales) ask about.
 const SCALE_TYPES = [
   ...new Set([
-    ...fromTemplate("scale-ear", "scale"),
-    ...fromTemplate("scale-reader", "scale"),
+    ...fromTemplate("interval-ear", "scale"),
+    ...fromTemplate("note-reader", "scale"),
   ]),
 ];
 const toneSet = (suffix: string) => Chord.get(`C${suffix || "M"}`).intervals;
@@ -473,7 +473,7 @@ describe("scale degrees and progressions", () => {
   });
   it("every pair of the pop schema ear's own progressions", () => {
     const html = readFileSync(
-      new URL("../../../templates/pop-schema-ear.html", import.meta.url),
+      new URL("../../../templates/interval-ear.html", import.meta.url),
       "utf8",
     );
     const loops = [...html.matchAll(/numerals: \[([^\]]+)\]/g)].map((m) =>

@@ -107,7 +107,10 @@ test("a template runs offline on the app's own sandbox, with its samples", async
   context,
 }) => {
   const served = await serveAppCopy(context);
-  await page.goto("/practice/offbeat-click-metronome");
+  // Where /practice/offbeat-click-metronome redirects: the Timing Trainer in Offbeats.
+  await page.goto(
+    "/practice/metronome-with-silent-bars?settings=eyJkcmlsbCI6Im9mZmJlYXRzIn0",
+  );
   const settings = toolFrame(page).getByRole("group", {
     name: "Metronome settings",
   });
@@ -219,7 +222,10 @@ test("online but unable to reach the live sandbox, a tool moves to the app's cop
   await serveAppCopy(context);
   // Wi-Fi with no internet: the browser still says online, but the live sandbox never answers.
   await context.route(`${SANDBOX_ORIGIN}/**`, (route) => route.abort());
-  await page.goto("/practice/offbeat-click-metronome");
+  // Where /practice/offbeat-click-metronome redirects: the Timing Trainer in Offbeats.
+  await page.goto(
+    "/practice/metronome-with-silent-bars?settings=eyJkcmlsbCI6Im9mZmJlYXRzIn0",
+  );
   await expect(
     toolFrame(page).getByRole("group", { name: "Metronome settings" }),
   ).toBeEnabled({ timeout: 20_000 });

@@ -1565,7 +1565,7 @@ newest page; the first page already exists.
 ## `lab.settings`: presets from a routine
 
 Musicians save drills in routines ("Today's Practice") with exact settings. Declare the settings a
-musician would want to preset in the manifest's `"settings"` array (up to 16), and the app shows
+musician would want to preset in the manifest's `"settings"` array (up to 24), and the app shows
 them as a form and passes chosen values back when it opens the tool.
 
 | Field type | Keys |

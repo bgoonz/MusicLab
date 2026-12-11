@@ -5,12 +5,16 @@
 
 Ideas for practice tools: new built-in templates, upgrades to existing ones, and community starters.
 These are tools built **with** the SDK; anything a tool can't do yet is in the SDK docs and linked
-below. Templates today: 37, listed in the [template README](../../templates/README.md). The
+below. Templates today: 29, listed in the [template README](../../templates/README.md). The
 [template reduction](../plans/template-reduction.md) of 10 December 2026 removed Keyboard Note Finder,
 Practice Timer, Roman Numeral Decoder, Functional Ear, Echo a Phrase, Vibrato & Range Coach and four
 others, folded Jam Tracks into Chord Play-Along, and merged the readers (Note, Interval and Chord
-Reader) and the key signature tools (Key Signatures: Read and Write). Names below are as they were
-when each idea was written.
+Reader) and the key signature tools (Key Signatures: Read and Write). [Round 2](../plans/template-reduction-2.md)
+(11 December, in progress) folds tools into others: Fretboard Finder into Fretboard Shapes (Find
+notes); Scale Reader into the Staff Reader; the Chord Quality, Scale & Mode and Chord Progression Ear
+Trainers into the Ear Trainer (once Interval Ear Trainer); Offbeat Click Ladder and Tempo Switch
+Practice into the Timing Trainer (once Gap Click Ramp); Wait-Mode Play-Along into Play It as Written
+(Wait for me). Names below are as they were when each idea was written.
 
 Sources: [custom tool ideas](../history/ideation/custom-tool-ideas.md) (C),
 [practice tools survey](../history/ideation/reports/Music%20practice%20tools%20survey.md) (S).
@@ -28,7 +32,7 @@ to them or played a real instrument or voice into them.
 | **Polyrhythm trainer**                  | PolyNome, Bounce Metronome          | Two or three voices (3:2, 4:3, 5:4), mute one voice and play it yourself, scored. **Built** as `polyrhythm-trainer` (`46fd41e`).                                                                                                                                                                       |
 | **Functional ear trainer**              | Functional Ear Trainer, Perfect Ear | Cadence sets the key, one note plays, answer the scale degree, hear it resolve to the tonic. **Built** as `functional-ear` (`46fd41e`), removed 10 December 2026 (template reduction).                                                                                                                 |
 | **Sing-back interval and melody check** | EarMaster, Theta                    | Hear an interval or short melody, sing it, pitch matched by the mic. **Built** as `sing-back` (`cb52f7c`, deployed in `cc7ec96`).                                                                                                                                                                      |
-| **Wait-mode MIDI play-along**           | Synthesia, Flowkey, Simply Piano    | The clock pauses until the right key is pressed; per-hand practice from an excerpt. **Built** as `wait-mode-play-along` (`cb52f7c`, deployed in `cc7ec96`).                                                                                                                                            |
+| **Wait-mode MIDI play-along**           | Synthesia, Flowkey, Simply Piano    | The clock pauses until the right key is pressed; per-hand practice from an excerpt. **Built** as `wait-mode-play-along` (`cb52f7c`, deployed in `cc7ec96`); Play It as Written's Wait for me since 11 December 2026.                                                                                   |
 | **Vocal range finder and warm-ups**     | Singing Carrots, SWIFTSCALES        | Find lowest and highest steady notes, then generate warm-up scales inside that range. `vibrato-range-coach` tracks the range (`7b035f1`). **Built and live** (SDK wave 1) as `vocal-warm-ups`: sirens, a five-note scale and lip trills moved a half step at a time through the singer's range and back down. |
 | **Long-tone stability score**           | FirstChair, Tonestro                | Timer runs only while sounding; score from pitch and level steadiness. **Partly built:** `intonation-long-tones` measures held notes' intonation and steadiness (`7b035f1`).                                                                                                                           |
 | **Note-reading race**                   | Note Rush, Flashnote Derby          | Notes on the staff, answer by playing them (mic or MIDI), timed stars. **Built** as `note-reading-race` (`46fd41e`).                                                                                                                                                                                   |
@@ -71,7 +75,7 @@ Original exercises in Practice Lab's own style, each with a clear goal and a few
 | Staff recognition                                     | Name a note, key signature, interval, scale or chord                  | Today (extend Note Reader)                                                                                                             |
 | Staff construction                                    | Place a note, fill a key signature, build an interval, scale or chord | Key signatures shipped (`key-signature-writer`). Notes, intervals and chords can use [`<lab-staff-input>`](sdk-notation-and-scores.md) |
 | Keyboard recognition                                  | Both directions; multi-note questions                                 | Note Reader (Keyboard Note Finder was removed 10 December 2026)                                                                        |
-| Fretboard recognition                                 | Notes, intervals, scales, chord shapes; string and fret ranges        | Today (extend Fretboard Finder)                                                                                                        |
+| Fretboard recognition                                 | Notes, intervals, scales, chord shapes; string and fret ranges        | Today (extend Fretboard Shapes' Find notes)                                                                                            |
 | Ear training                                          | Single notes with optional reference; intervals, scales, chords       | Today (adapt the ear trainers)                                                                                                         |
 | Accidental helper, interval, scale and chord builders | Calculators with staff view and playback                              | Today                                                                                                                                  |
 | Twelve-tone matrix                                    | Row → matrix with labelled transformations                            | Removed 5 December 2026. The catalog page was too complicated.                                                                         |

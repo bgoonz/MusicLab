@@ -44,7 +44,7 @@ for (const title of TITLES) {
 }
 
 test("the metronome clock runs and counts in", async ({ page }) => {
-  const frame = await openTemplate(page, "Gap Click Ramp");
+  const frame = await openTemplate(page, "Timing Trainer");
   const play = frame.locator("lab-play-button button");
   await play.click();
   await expect(play).toHaveAttribute("data-playing", "true");
@@ -93,19 +93,28 @@ test("groove pads drop out for a bar and report how far your taps drifted", asyn
   ).toEqual([true, false, false, true]);
 });
 
-for (const title of ["Chord Quality Ear Trainer", "Scale & Mode Ear Trainer"]) {
-  test(`the ${title.toLowerCase()} quizzes and reveals the answer`, async ({
+// The Ear Trainer's Chords and Scales (separate tools until 11 December 2026).
+for (const mode of ["chords", "scales"]) {
+  test(`the ear trainer's ${mode} quizzes and reveals the answer`, async ({
     page,
   }) => {
-    const frame = await openTemplate(page, title);
-    await expect(frame.locator("#choices button").first()).toBeDisabled();
-    await frame.locator("#start").click();
-    await frame.locator("#choices button").first().click();
+    const frame = await openTemplate(page, "Ear Trainer");
+    await frame.locator(`[data-switch="${mode}"]`).press("Enter");
+    await expect(frame.locator(`[data-switch="${mode}"]`)).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    const choices = frame.locator("#choices button:not([hidden])");
+    await expect(choices.first()).toBeDisabled();
+    // Pressed, not clicked: the frame resizes as a mode starts, and a click can land beside the button.
+    await frame.locator("#start").press("Enter");
+    await expect(choices.first()).toBeEnabled();
+    await choices.first().press("Enter");
     await expect(frame.locator("#feedback")).toHaveText(/^(Correct|That was)/);
     await expect(frame.locator("#choices .lab-correct")).toHaveCount(1);
     await expect(frame.locator("#score")).toHaveText(/\d \/ 1/);
     // After the answer, a choice plays its own sound to compare: it doesn't count again.
-    await frame.locator("#choices button").last().click();
+    await choices.last().press("Enter");
     await expect(frame.locator("#score")).toHaveText(/\d \/ 1/);
   });
 }
@@ -241,7 +250,9 @@ test("the chord voicing lab voices a progression smoothly and shows each shape",
 test("the fretboard numbers strings like players do, draws inlays, and plays from the keyboard", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "Fretboard Finder");
+  // Fretboard Shapes' Find notes (Fretboard Finder until 11 December 2026).
+  const frame = await openTemplate(page, "Fretboard Shapes");
+  await frame.locator('[data-switch="finder"]').press("Enter");
   const board = frame.locator("lab-fretboard").first();
   // High E is string 1 and low E string 6. A quiz board doesn't name the note.
   await expect(board.locator(".lab-fret").first()).toHaveAttribute(
@@ -274,7 +285,7 @@ test("the fretboard numbers strings like players do, draws inlays, and plays fro
 test("sliders are named for screen readers, with their units", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "Gap Click Ramp");
+  const frame = await openTemplate(page, "Timing Trainer");
   await expect(frame.getByRole("slider", { name: "Tempo" })).toHaveAttribute(
     "aria-valuetext",
     /^\d+ BPM$/,
@@ -291,7 +302,7 @@ test("sliders are named for screen readers, with their units", async ({
 test("results are announced politely and answers are marked with more than color", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "Interval Ear Trainer");
+  const frame = await openTemplate(page, "Ear Trainer");
   await expect(frame.locator("#feedback")).toHaveAttribute("role", "status");
   // Choose your own set: only the picked intervals can be asked or answered.
   await frame.locator("#focus").selectOption("custom");
@@ -728,7 +739,11 @@ async function playMidi(page: Page, notes: number[], gapMs = 30) {
 test("the wait-mode play-along waits for each note and chord, then scores playing in time", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "Wait-Mode Play-Along");
+  // Play It as Written's Wait for me (Wait-Mode Play-Along until 11 December 2026).
+  const frame = await openTemplate(page, "Play It as Written");
+  const wait = frame.locator('[data-switch="wait"]');
+  await wait.press("Enter");
+  await expect(wait).toHaveAttribute("aria-pressed", "true");
   const sandbox = sandboxFrame(page);
   await frame.locator("#passage").selectOption("ode");
   await frame.locator("#hand").selectOption("right");
@@ -737,10 +752,12 @@ test("the wait-mode play-along waits for each note and chord, then scores playin
     .poll(() => sandbox.evaluate("steps.length"), { timeout: 8_000 })
     .toBe(15);
   // Played on MIDI and the keys on screen here (the microphone is the default: wait-mode-mic.spec.ts).
-  await frame.locator("#advanced summary").click();
+  // Pressed, not clicked: the frame shrinks as Advanced closes, and a click can miss.
+  await frame.locator("#advanced summary").press("Enter");
   await frame.locator("#input").selectOption("keys");
-  await frame.locator("#advanced summary").click();
-  await frame.locator("#go").click();
+  await frame.locator("#advanced summary").press("Enter");
+  await expect(frame.locator("#advanced")).not.toHaveAttribute("open", "");
+  await frame.locator("#go").press("Enter");
   await expect(frame.locator("#phase")).toHaveText("Play E4");
   await expect(frame.locator("lab-keyboard .lab-key.hint")).toHaveCount(1);
   // A wrong key from the MIDI keyboard doesn't move on.

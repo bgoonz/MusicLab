@@ -5,10 +5,20 @@ import { status, toolFrame } from "./helpers";
 const sandboxFrame = (page: Page) =>
   page.frames().find((f) => f.url().includes("/run"))!;
 
-async function openTemplate(page: Page, file: string) {
+/** Opens a template in the workshop; "file:mode" then presses that mode of a merged tool. */
+async function openTemplate(page: Page, entry: string) {
+  const [file, mode] = entry.split(":");
   await page.goto(`/templates/${file}/edit`);
   await expect(status(page)).toHaveText("running");
-  return toolFrame(page);
+  const frame = toolFrame(page);
+  if (mode) await choose(frame, mode);
+  return frame;
+}
+
+async function choose(frame: ReturnType<typeof toolFrame>, mode: string) {
+  const button = frame.locator(`[data-switch="${mode}"]`);
+  await button.press("Enter");
+  await expect(button).toHaveAttribute("aria-pressed", "true");
 }
 
 /** The first screen of each ear trainer: its one filled button, and what stays hidden (or, where hiding it
@@ -20,9 +30,10 @@ const FIRST_SCREENS: {
   disabled?: string[];
 }[] = [
   { file: "interval-ear", primary: "#start", hidden: ["#replay"] },
-  { file: "chord-quality-ear", primary: "#start", hidden: ["#replay"] },
-  { file: "scale-ear", primary: "#start", hidden: ["#replay"] },
-  { file: "pop-schema-ear", primary: "#next", hidden: ["#stop"] },
+  // The Ear Trainer's other modes (separate tools until 11 December 2026).
+  { file: "interval-ear:chords", primary: "#start", hidden: ["#replay"] },
+  { file: "interval-ear:scales", primary: "#start", hidden: ["#replay"] },
+  { file: "interval-ear:progressions", primary: "#next", hidden: ["#stop"] },
 ];
 
 for (const { file, primary, hidden, disabled = [] } of FIRST_SCREENS) {
@@ -30,8 +41,10 @@ for (const { file, primary, hidden, disabled = [] } of FIRST_SCREENS) {
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto(`/templates/${file}`);
+    const [name, mode] = file.split(":");
+    await page.goto(`/templates/${name}`);
     const frame = toolFrame(page);
+    if (mode) await choose(frame, mode);
     const target = frame.locator(primary);
     await expect(target).toBeVisible({ timeout: 15_000 });
     await expect(target).toHaveClass(/lab-primary/);
@@ -79,7 +92,7 @@ test("the interval ear trainer starts on fourths, fifths and the octave, and sho
 test("the chord quality ear trainer starts on major and minor, broken, and offers the sevenths up front", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "chord-quality-ear");
+  const frame = await openTemplate(page, "interval-ear:chords");
   await expect(frame.locator("#set")).toHaveValue("major-minor");
   await expect(frame.locator("#mode")).toHaveValue("broken");
   await expect(frame.locator("#choices button")).toHaveText(["Major", "Minor"]);
@@ -114,7 +127,7 @@ test("the chord quality ear trainer starts on major and minor, broken, and offer
 test("the scale ear trainer starts on major, Dorian and Mixolydian over a drone, with more scales in its menu", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "scale-ear");
+  const frame = await openTemplate(page, "interval-ear:scales");
   await expect(frame.locator("#set")).toHaveValue("bright-modes");
   await expect(frame.locator("#drone")).toBeChecked();
   await expect(frame.locator("#choices button")).toHaveText([
@@ -138,7 +151,7 @@ test("the scale ear trainer starts on major, Dorian and Mixolydian over a drone,
 test("the chord progression ear trainer starts on jazz with a labelled genre and its other settings under Advanced", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "pop-schema-ear");
+  const frame = await openTemplate(page, "interval-ear:progressions");
   await expect(frame.locator("#set")).toHaveValue("jazz");
   await expect(frame.getByLabel("Genre")).toBeVisible();
   for (const id of ["#start", "#swaps", "#style"])
@@ -171,7 +184,7 @@ test("the chord progression ear trainer starts on jazz with a labelled genre and
 test("the chord progression ear trainer names a progression from several genres", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "pop-schema-ear");
+  const frame = await openTemplate(page, "interval-ear:progressions");
   const sandbox = sandboxFrame(page);
   await frame.locator("#set").selectOption("all");
   await frame.locator("#next").click();

@@ -25,7 +25,11 @@ import {
 export const THEMES = ["light", "dark"] as const;
 export type Theme = (typeof THEMES)[number];
 
-export const STORAGE_METHODS = ["storage.load", "storage.save"] as const;
+export const STORAGE_METHODS = [
+  "storage.load",
+  "storage.save",
+  "storage.carried",
+] as const;
 export type StorageMethod = (typeof STORAGE_METHODS)[number];
 
 /**
@@ -54,6 +58,7 @@ export const REQUEST_METHODS = [
   "memory",
   "view",
   "link.open",
+  "tool.open",
 ] as const;
 export type RequestMethod = (typeof REQUEST_METHODS)[number];
 
@@ -63,6 +68,18 @@ export type RequestMethod = (typeof REQUEST_METHODS)[number];
  */
 export const ViewRequestSchema = z.object({ fullPage: z.boolean() });
 export type ViewRequest = z.infer<typeof ViewRequestSchema>;
+
+/**
+ * lab.openTool / lab.canOpenTool: a built-in template opens its partner template (Staff Reader and Staff
+ * Writer) on the same subject, with these settings. `check` only asks whether this page can. The app
+ * answers only for built-in templates on their own pages, and opens only after a press in the tool.
+ */
+export const ToolOpenRequestSchema = z.object({
+  file: z.string().min(1).max(80),
+  settings: SettingValuesSchema.optional(),
+  check: z.boolean().optional(),
+});
+export type ToolOpenRequest = z.infer<typeof ToolOpenRequestSchema>;
 
 export const INPUT_SOURCES = ["microphone", "midi"] as const;
 export type InputSource = (typeof INPUT_SOURCES)[number];

@@ -161,7 +161,8 @@ set to 9:41 with full signal and battery. Saved as JPEG (App Store Connect takes
 | iPhone 6.5″ (optional once 6.9″ is given) | iPhone 11 Pro Max     | 1242 × 2688   | `iphone-6.5/…`                                   |
 | iPad 13″ (required: the app runs on iPad) | iPad Pro 13-inch (M5) | 2064 × 2752   | `ipad-13/…`                                      |
 
-Order: 1 Library, 2 Templates, 3 a tool (Gap Click Ramp, the two-minute timing drill), 4 Community. They
+Order: 1 Library, 2 Templates, 3 a tool (Gap Click Ramp, the two-minute timing drill; the Timing Trainer since
+11 December 2026, so screen 3 shows the old name until it is re-taken), 4 Community. They
 are plain screens: no captions or device frames yet. Captions are optional; if Bryan wants them, put short
 lines above each screen ("Over 50 ready-made tools", "Keep time when the click drops out", …).
 

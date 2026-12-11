@@ -65,17 +65,23 @@ export interface TemplateSource {
   source: string;
 }
 
-/** The examples a variant sends, sorted by file name (the order the prompt uses). */
+/**
+ * The examples a variant sends, sorted by file name (the order the prompt uses). A curated example that a
+ * merge made several tools long comes from `examples` (packages/generator/examples/), its one-tool version.
+ */
 export function examplesFor(
   templates: readonly TemplateSource[],
   variant: PromptVariant = DEFAULT_PROMPT_VARIANT,
+  examples: readonly TemplateSource[] = [],
 ): TemplateSource[] {
   // lean-v1's core carries no examples; each request's block has its own (lean-prompt.ts).
   if (variant === "lean-v1") return [];
   const chosen =
     variant === "full"
       ? [...templates]
-      : templates.filter((t) => CURATED_EXAMPLES_V1.includes(t.file));
+      : templates
+          .filter((t) => CURATED_EXAMPLES_V1.includes(t.file))
+          .map((t) => examples.find((e) => e.file === t.file) ?? t);
   // "curated-v1-picked" shares curated-v1's core; its per-request extras are in buildMessages.
   return chosen.sort((a, b) => a.file.localeCompare(b.file));
 }

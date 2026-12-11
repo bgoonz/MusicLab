@@ -30,30 +30,19 @@ const previews: Record<string, [headline: string, crop: string]> = {
     "Keep the beat when the click drops out",
     ".ramp > .lab-center, #pad",
   ],
-  "offbeat-click-ladder": ["Hold the beat against an offbeat click", ".stage"],
-  "tempo-switch-practice": ["Find your cleanest tempo", ".stage, #summary"],
   "chord-play-along": ["Play along with a chord progression", ".now, #grid"],
   "groove-pads": ["Build a beat on a 16-step grid", ".controls, #pads"],
   "rhythm-reading": ["Read a rhythm, then tap it", ".score-card, #pad"],
   "interval-ear": [
-    "Hear two notes and name the interval",
+    "Name intervals, chords, scales and progressions by ear",
     "#feedback, #choices",
   ],
-  "chord-quality-ear": [
-    "Hear a chord and name its quality",
-    "#feedback, #choices",
-  ],
-  "scale-ear": ["Tell a scale or mode by ear", "#feedback, #notes, #choices"],
   "vocal-warm-ups": ["Warm up in your own range", ".now"],
   "chromatic-tuner": ["Tune any instrument", "#tuner, .controls"],
   "intonation-drone": ["Tune against a steady drone", "#orb, #phase, #play"],
   "note-reader": [
-    "Read notes, intervals and chords",
+    "Read notes, intervals, scales and chords",
     ".staff-card, lab-keyboard",
-  ],
-  "fretboard-finder": [
-    "Name the marked note on the fretboard",
-    "#neck, #names",
   ],
   "tab-riff-trainer": ["Read a riff in guitar tab", "#tab, #neck"],
   "trade-fours": ["Hear a rhythm and play your answer", "#turn, #pad"],
@@ -74,10 +63,6 @@ const previews: Record<string, [headline: string, crop: string]> = {
     "Review the music theory cards due today",
     "#boxes, .card",
   ],
-  "wait-mode-play-along": [
-    "Play the next note when you’re ready",
-    ".head, #rh, #lh, #phase",
-  ],
   "sing-back": [
     "Sing back an interval and check each note",
     "#notes, #staff, #verdict",
@@ -88,8 +73,6 @@ const previews: Record<string, [headline: string, crop: string]> = {
   ],
   "practice-randomizer": ["Roll a progression and play it", ".shot"],
   "score-player": ["Play your own score, bar by bar", "lab-sheet"],
-  "pop-schema-ear": ["Name the chord progression by ear", "#bars, #choices"],
-  "scale-reader": ["Name the scale on the staff", ".staff-card, .answers"],
   "key-signature-reader": [
     "Read and write key signatures",
     ".staff-card, .answers",
@@ -99,7 +82,7 @@ const previews: Record<string, [headline: string, crop: string]> = {
     "#kind, #keys-host, #roots, #qualities",
   ],
   "fretboard-shapes": [
-    "Name the shape on the neck",
+    "Find notes and shapes on the neck",
     "#kind, #neck-host, #roots, #qualities",
   ],
   "staff-paper": ["Print blank staff paper", ".paper"],
@@ -177,19 +160,6 @@ const prepare: Partial<
       timeout: 9_000,
     });
   },
-  "offbeat-click-ladder": async (_, frame) => {
-    await frame.locator("lab-play-button button").press("Enter");
-    await expect(frame.locator("#phase")).toHaveText("Click on &", {
-      timeout: 9_000,
-    });
-  },
-  "tempo-switch-practice": async (_, frame) => {
-    await frame.locator("#bars").fill("1");
-    await frame.locator("#bars").press("Tab");
-    await frame.locator("#next").press("Enter");
-    await expect(frame.locator("#clean")).toBeVisible({ timeout: 9_000 });
-    await frame.locator("#clean").press("Enter");
-  },
   "video-loop-practice": async (_, frame) => {
     await frame.locator("#advanced summary").click();
     await frame.locator("#start").fill("4");
@@ -225,8 +195,6 @@ const prepare: Partial<
     await frame.locator("#paper").selectOption("grand");
     await frame.locator("#title").fill("Theory homework, week 3");
   },
-  "chord-quality-ear": click("#start"),
-  "scale-ear": click("#start"),
   "spaced-repetition-quiz": click("#start"),
   "intonation-drone": click("#play button"),
   "trade-fours": async (_, frame) => {
@@ -254,10 +222,6 @@ const prepare: Partial<
     await expect(frame.locator("lab-sheet svg").first()).toBeVisible({
       timeout: 20_000,
     });
-  },
-  "pop-schema-ear": async (_, frame) => {
-    await frame.locator("#next").press("Enter");
-    await expect(frame.locator("#choices button")).toHaveCount(6);
   },
   "practice-randomizer": async (_, frame) => {
     await expect(frame.locator("#status")).toHaveText(/^Roll \d+$/);
