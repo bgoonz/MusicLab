@@ -233,6 +233,7 @@ for (const tool of TOOLS)
       const beats: Beat[] = [];
       const onsets: TapOnset[] = [];
       let contexts = 0;
+      let kinds: string[] = [];
       const take = async () => {
         const spy = (await frame.evaluate(TAKE_SPY)) as {
           clicks: Requested[];
@@ -243,10 +244,12 @@ for (const tool of TOOLS)
         const tap = (await frame.evaluate("window.__benchTap.take()")) as {
           onsets: TapOnset[];
           contexts: number;
+          kinds: string[];
           errors: string[];
         };
         onsets.push(...tap.onsets);
         contexts = tap.contexts;
+        kinds = tap.kinds;
         expect(tap.errors).toEqual([]);
       };
       const audioNow = () =>
@@ -319,6 +322,7 @@ for (const tool of TOOLS)
         hidden,
         visibility,
         contexts,
+        kinds,
         whole,
         whileHidden: hiddenAudio
           ? scoreClock({

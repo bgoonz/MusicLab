@@ -76,13 +76,14 @@ export const TAP_SCRIPT = `(() => {
   const url = URL.createObjectURL(new Blob([${JSON.stringify(WORKLET)}], { type: "text/javascript" }));
   const taps = new Map();
   const order = [];
-  const state = { on: false, onsets: [], contexts: 0, errors: [] };
+  const state = { on: false, onsets: [], contexts: 0, kinds: [], errors: [] };
   const tapFor = (context) => {
     let tap = taps.get(context);
     if (tap) return tap;
     const gain = context.createGain();
     connect.call(gain, context.destination);
     tap = { gain, node: null, id: ++state.contexts };
+    state.kinds.push(context.constructor.name);
     taps.set(context, tap);
     order.push(context);
     context.audioWorklet.addModule(url).then(() => {
@@ -122,7 +123,7 @@ export const TAP_SCRIPT = `(() => {
     stop() { state.on = false; for (const tap of taps.values()) tap.node && tap.node.port.postMessage("stop"); },
     /** The audio clock (currentTime) of the first context that played, the one onsets are dated on. */
     now() { return order.length ? order[0].currentTime : null; },
-    take() { const onsets = state.onsets; state.onsets = []; return { onsets, contexts: state.contexts, ready: [...taps.values()].filter((t) => t.node).length, errors: state.errors }; },
+    take() { const onsets = state.onsets; state.onsets = []; return { onsets, contexts: state.contexts, kinds: state.kinds, ready: [...taps.values()].filter((t) => t.node).length, errors: state.errors }; },
   };
 })();`;
 

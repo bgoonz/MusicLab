@@ -15,6 +15,8 @@ export interface ClockRun {
   /** What document.visibilityState said in the tool frame while hidden. */
   visibility: string | null;
   contexts: number;
+  /** Each audio context's kind (AudioContext, OfflineAudioContext), in the order they played. */
+  kinds?: string[];
   whole: ClockScore;
   /** Only the clicks due while the tab was hidden. */
   whileHidden: ClockScore | null;
@@ -75,7 +77,9 @@ export function clockMarkdown(runs: ClockRun[]) {
         ? ` (${run.slowdown.toFixed(1)}× measured)`
         : "") +
       // Onsets are scored on the first context only; a second one (sound recovery) would show as missing.
-      (run.contexts > 1 ? `, ${run.contexts} audio contexts` : "");
+      (run.contexts > 1
+        ? `, ${run.contexts} audio contexts${run.kinds ? ` (${run.kinds.join(", ")})` : ""}`
+        : "");
     lines.push(
       row(TOOLS[run.tool] ?? run.tool, run.condition + measured, run.whole),
     );
