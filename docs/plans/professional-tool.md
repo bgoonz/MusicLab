@@ -250,6 +250,48 @@ Answered by Bryan on 11 December, in a form. Each line gives the question, what 
 8. **The circle.** Recommended: ten players and teachers for three weeks. **Fewer: five.** The proof target is three of five still using it in week 3, and two named quotes.
 9. **The gate for reach.** Recommended: ads and outreach restart when the scoreboard is green. **"Not for another few weeks after the app is greatly improved."**
 
+### Decision 5, the privacy check (task 0.8, 11 December)
+
+Decision 5 said yes to the two counters **after a session checks the privacy wording**. The check, against
+`apps/web/src/legal/messages.ts` (the privacy policy's "Usage counts" bullet) on `7b000e8e`:
+
+- **What it says today:** "the live site records anonymous daily totals, such as how many visits came from search,
+  how many tools were opened, and how many practice sessions were finished. These counts have no account ids,
+  email addresses or text." It is open-ended ("such as") and what it promises stays true for the new counters:
+  fixed names, no ids, no text.
+- **What it does not say, so it does not cover the counters as they are:** (1) nothing about failures: a tool
+  that errors, a sound that did not start, a microphone that could not be opened; (2) nothing about counting
+  people who come back. That needs the browser to keep two dates on the device (the day of the first practice
+  and the last day it was counted), a small stored marker that the existing counters never need (they use only
+  a per-tab flag). The marker never leaves the device and identifies no one, but a reader would not expect it.
+  `legal/messages.test.ts` has no sentence about usage counts.
+- **So the counter code is not built.** Nothing in `analytics.ts`, `firestore.rules` or Admin → Growth changed.
+  The orchestrator relays this to Bryan ([E23](../human-tasks.md#e23)).
+
+**Proposed replacement for that bullet** (the only change; Bryan's OK, then a test that pins it, as batch 7 did):
+
+> **Usage counts:** the live site records anonymous daily totals, such as how many visits came from search, how many
+> tools were opened, how many practice sessions were finished, how often a tool shows an error, a sound doesn't
+> start or the microphone can't be opened, and how many people come back to practice in the days and weeks after
+> their first practice. To count people coming back, your browser keeps two dates on your device (the day you first
+> practiced and the last day it counted you); they are not sent to us and are not tied to an account. These counts
+> have no account ids, email addresses or text.
+
+**Ready to build once Bryan agrees** (a short session; rules deploy before the app):
+
+- Counters, fixed names: `practice_first`, `practice_return_d2_7` and `practice_return_w2_4` (each added at most once per
+  browser: a return is counted the first time a practice day falls on days 2 to 7, or on days 8 to 28, after the
+  first one; day 0 is the first practice, as [investigation 05, step 4](../investigations/05-practice-discovery.md#measurement-plan)
+  defines it), `tool_error`, `sound_not_started` and `mic_failed`. Add each to `COUNTERS` in `services/analytics.ts`
+  with a cap, and to the `hasOnly` list of `analytics/{day}` in `firestore.rules`, then run the rules tests.
+- A "real practice" is a free-play sitting that reaches the 60-second minimum ([practice time](../features/practice-time.md))
+  or a saved routine session with at least 60 seconds. The two dates live in one `localStorage` key.
+- Hooks: tool errors from the frame's `error` events and failed statuses (`ToolFrame.tsx`), the microphone from
+  `input-blocked` and failed opens; "sound that didn't start" needs a look at `packages/sdk/src/sound-recovery.ts` (it may need a
+  new protocol message, which ships the sandbox and the app together).
+- Admin → Growth (`admin/Analytics.tsx`): the new counters beside the existing ones, and the cohort rate
+  (`practice_return_*` over `practice_first`).
+
 ## What it needs from Bryan
 
 | When             | What                                                | Time                            |

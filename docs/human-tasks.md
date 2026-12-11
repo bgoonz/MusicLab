@@ -252,6 +252,11 @@ pay for or land on.
 
 Quick yes/no calls a session can act on straight away. Sessions can bring these to you as a form.
 
+<a id="e23"></a>
+
+- [ ] **E23. Privacy wording for the two counters (return and errors).** (2 min.) [Decision 5](plans/professional-tool.md#decisions-for-bryan) said yes after a session checks the policy. It did (11 December): the "Usage counts" bullet covers anonymous daily totals in general, but says nothing about failures, and nothing about the browser keeping two dates on your device to count people coming back. Yes or no to the [proposed sentence](plans/professional-tool.md#decision-5-the-privacy-check-task-08-11-december); on yes a session adds it to the policy, pins it with a test, then builds the counters. No change to the policy or the app until you answer.
+  - Source: [professional-tool.md](plans/professional-tool.md#decision-5-the-privacy-check-task-08-11-december).
+
 <a id="e22"></a>
 
 - [x] **E22. Professional tool plan: nine decisions.** Done 11 December, in a form: agreed the audience and promise; the daily five as listed, with Tab Riff Trainer as the third signature; the home page leads with practicing, page title included (replaces the 10 December call that the copy stays); practice history on the Library; the two counters after a privacy check; only sound with the screen locked for the phone app after approval; fewer, better (cut sounds leave, no new templates until the daily five pass); a circle of five ([F15](#f15)); ads and outreach "not for another few weeks after the app is greatly improved".
