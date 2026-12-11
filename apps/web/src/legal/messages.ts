@@ -44,7 +44,7 @@ export const TERMS: LegalDocument = {
     {
       heading: "About Practice Lab",
       body: [
-        "Practice Lab is a music practice service: a website and an iPhone and iPad app. You can build small practice tools (with AI or by hand, on the website), keep lesson notes and practice routines, track your practice on a calendar, and optionally share tools with other people in the Community. By using the app you agree to these terms. If you don't agree, please don't use it.",
+        "Practice Lab is a music practice service on the web at practicelabmusic.com. You can build small practice tools (with AI or by hand, on the website), keep lesson notes and practice routines, track your practice on a calendar, and optionally share tools with other people in the Community. By using the app you agree to these terms. If you don't agree, please don't use it.",
         "Practice Lab is still being developed. Features may change, and parts of the service may be unavailable from time to time.",
       ],
     },
@@ -66,7 +66,7 @@ export const TERMS: LegalDocument = {
       body: [
         "Practice Lab uses AI models (through OpenRouter) to write tools, clean up lessons and plan practice. AI output can be wrong, incomplete or unsafe to rely on. Check tools and plans before relying on them, and don't use them for anything where a mistake could cause harm. Practice Lab is not a substitute for a qualified teacher.",
         "If you use your own OpenRouter key, you are responsible for that account and for any charges it makes. If the server runs with a shared key, use it reasonably; we may limit or switch off generation to keep the service running.",
-        "**Credits.** Where you can buy credits, they pay for AI requests after your free allowance, and for the live-lesson relay. If you have added your own OpenRouter key, it is used first and credits aren't. Each request uses credits according to the model and how much work it does, and a failed request uses none. Stripe calculates any applicable sales tax and shows the total before you pay. Credits don't expire.",
+        "**Credits.** Where you can buy credits, they pay for AI requests after your free allowance, and for the live-lesson relay. If you have added your own OpenRouter key, it is used first by default and credits aren't; you can choose otherwise in the **Options** beside each AI request. Each request uses credits according to the model and how much work it does, and a failed request uses none. Stripe calculates any applicable sales tax and shows the total before you pay. Credits don't expire.",
         "**Refunds and cancellations.** You can refund your unused credits at any time from Settings › Plan & billing. The refund is made straight away, without needing anyone's approval, to the card that paid, including the sales tax paid on those credits; banks usually show it within 5–10 business days. Credits you have used, and credits we added for you at no charge, aren't refundable. Unused credits are refunded automatically when you delete your account. Where memberships are offered, you can cancel one at any time and won't be charged again; the period you have already paid for isn't refunded, and the membership keeps working until that period ends.",
         "When you publish a tool to the Community, a low-cost AI model checks its title, description and text first. It may stop a tool from being published or ask an admin to look at it. (With No AI on, this AI check is skipped. The tool still runs only in the sandbox, the same size limits apply, and an admin can still remove it.)",
       ],
@@ -132,7 +132,7 @@ export const TERMS: LegalDocument = {
     {
       heading: "No warranty and limits of liability",
       body: [
-        `Practice Lab is provided "as is" and "as available", without warranties of any kind, to the extent the law allows. We are not liable for lost practice data, lost progress, or any indirect or consequential loss arising from your use of the service. Please keep your own backups; use Settings → Your data to export everything.`,
+        `Practice Lab is provided "as is" and "as available", without warranties of any kind, to the extent the law allows. We are not liable for lost practice data, lost progress, or any indirect or consequential loss arising from your use of the service. Please keep your own backups; use Settings → Your data to export your tools, lessons, routines and practice history, and to download the files you've kept.`,
       ],
     },
     {
@@ -174,6 +174,7 @@ export const PRIVACY: LegalDocument = {
             "**Usage counts:** the live site records anonymous daily totals, such as how many visits came from search, how many tools were opened, and how many practice sessions were finished. These counts have no account ids, email addresses or text.",
             "**Google Analytics:** the live web app uses Google Analytics for site measurement. It collects usage data such as pages viewed, referral information, and browser and device information. For the public silent-bar metronome, we also measure whether the drill starts and whether it completes a cycle with an audible and a silent part. When you buy a credit pack, we record that a pack was bought and its price, without your name, email or payment details. Google Analytics is linked to our Google Ads account so we can see which of our ads lead to practice or a purchase; we don't use it for personalized advertising. The iPhone and iPad app doesn't use Google Analytics or our daily usage counts.",
             "**Microphone and recordings:** tools that listen to you (a tuner, tap-along timing, takes) process the sound on your device. Recordings you make are saved only on your device. Neither is sent to us.",
+            "**Live lessons (beta, on the website only):** a live lesson's room (who is in it, and the details needed to connect the call) and its transcript are stored in the database so both people can see them. The call itself goes directly between the two browsers where it can, and otherwise through a Cloudflare relay that passes it along without storing it. If you turn on the transcript in Chrome, your browser sends the audio to Google's speech recognition service to turn it into text. Recordings you make stay on your device.",
           ],
         },
       ],
@@ -206,11 +207,12 @@ export const PRIVACY: LegalDocument = {
             "**Google:** sign-in with Google, the database, hosting, website analytics, and reCAPTCHA (Firebase App Check), which checks that purchases and AI requests come from the app in a real browser.",
             "**Apple:** Sign in with Apple, and App Store distribution of the iPhone and iPad app. When you delete your account, we ask Apple to end the app's access to your Apple ID.",
             "**Stripe:** payments for credit packs. Stripe collects your card details and billing address directly; we never see your card number.",
-            "**Cloudflare:** runs the server that handles free AI, credits and payments.",
+            "**Cloudflare:** runs the server that handles free AI, credits and payments, and the relay for live-lesson calls.",
             "**OpenRouter** and the AI model providers it routes to: AI requests, as described above.",
             "**Formspree:** feedback messages.",
             "**Resend:** sends the one welcome email to a new account's address.",
             "**GitHub:** feedback messages, without your email, as public issues.",
+            "**YouTube, TikTok, Instagram and Facebook:** when you load a video in a tool or in your YouTube library, the video plays from that company's own player inside the page. That company sees your internet address and browser details and may set its own cookies, under its own privacy policy. Nothing is loaded from them until you load a video, except the preview pictures of YouTube videos you've saved, which come from YouTube's image server.",
           ],
         },
         "The person who runs Practice Lab can open account data in the database. This is used for operating the service (for example, the admin dashboard shows counts and lets the operator look at accounts). It is limited to people listed as admins, and we don't use it for anything else. We may also share information if the law requires it.",
@@ -228,7 +230,7 @@ export const PRIVACY: LegalDocument = {
       body: [
         {
           ul: [
-            "**Export:** Settings → Your data downloads everything as one JSON file.",
+            "**Export:** Settings → Your data downloads your tools, lessons, routines, scores and practice history as one JSON file, and the files you've kept as a zip.",
             "**Delete:** remove tools, lessons or routines in bulk, clear guest data, or delete your account.",
             "**Access and correction:** the app shows and lets you edit your data. For anything else, contact us through the feedback form.",
             "**Local-only use:** you can skip signing in and keep everything on your device.",
@@ -240,7 +242,7 @@ export const PRIVACY: LegalDocument = {
     {
       heading: "Cookies and on-device storage",
       body: [
-        "The website uses browser storage for your sign-in state, theme, settings and guest data; the app keeps the same things in its own storage on your device, which is deleted when you delete the app. On the website, Google Analytics may set cookies to measure site usage, and Google sign-in, reCAPTCHA and Stripe Checkout may set cookies of their own. In the app, YouTube, TikTok and Instagram links open in those apps if you have them installed, and otherwise in your browser; links to other websites open in an in-app browser view (Safari on iPhone and iPad). Those sites' own policies and cookies apply there, the browser view keeps its cookies apart from the app, and the app can't see what you do on them.",
+        "The website uses browser storage for your sign-in state, theme, settings and guest data; the app keeps the same things in its own storage on your device, which is deleted when you delete the app. On the website, Google Analytics may set cookies to measure site usage, and Google sign-in, reCAPTCHA and Stripe Checkout may set cookies of their own. So may the video players (YouTube, TikTok, Instagram, Facebook) when you play a video. In the app, YouTube, TikTok and Instagram links open in those apps if you have them installed, and otherwise in your browser; links to other websites open in an in-app browser view (Safari on iPhone and iPad). Those sites' own policies and cookies apply there, the browser view keeps its cookies apart from the app, and the app can't see what you do on them.",
       ],
     },
     {

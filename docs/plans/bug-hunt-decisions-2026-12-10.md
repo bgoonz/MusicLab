@@ -33,7 +33,7 @@ Each batch is one commit (or a few), independent of the others, and can be merge
 | 4     | R, T, U, usability (two templates)          | SDK, templates, REFERENCE | sandbox + Worker + app                 | medium                | `cf39ca6a`, `4458e624`                                                            |
 | 5     | S                                           | SDK `excerpt.ts`          | sandbox + Worker + app                 | medium                | `e01c2f43`                                                                        |
 | 6     | B                                           | app export and import     | app                                    | large                 | `57c045ab`, `e3e493d7` (step 3 is wording: batch 7)                               |
-| 7     | C, D, E, F                                  | legal text                | app, **after Bryan reads the wording** | small                 | not started: Bryan reads the wording first                                        |
+| 7     | C, D, E, F                                  | legal text                | app, **after Bryan reads the wording** | small                 | `1a6e5b62` (approved 10 Dec; D, E and F corrected against the code)               |
 | 8     | G, H, I, J                                  | Looper                    | sent to the Looper chat, not done here | –                     | sent to the Looper chat                                                           |
 | 9     | Settings editable while a tool runs         | 23 templates, REFERENCE   | sandbox + Worker + app                 | large, in three steps | steps 1–3 `9530febc`, `2ff54834`, `1d9701b7` and the next commit; rule `712ba152` |
 
