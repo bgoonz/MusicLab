@@ -64,6 +64,19 @@ export interface DrillOutcome {
   reviewed?: string[];
 }
 
+/**
+ * What a free-play sitting adds to a session record: practice in a tool outside any routine
+ * (services/free-play.ts). Such a record has no routine (`routineId` is ""), no drills, and this.
+ */
+export interface FreePlay {
+  /** Which tool: `template:<file>`, `tool:<id>` or `community:<id>`. */
+  tool: string;
+  /** The tool's title when it was played. */
+  title: string;
+  /** Seconds the tool was sounding or listening, not counting stops. */
+  seconds: number;
+}
+
 export interface SessionRecord extends OwnedRecord {
   routineId: string;
   routineTitle: string;
@@ -72,7 +85,19 @@ export interface SessionRecord extends OwnedRecord {
   drills: DrillOutcome[];
   /** "Where to pick up next time", written at the end. */
   pickUp: string;
+  /** Set on a free-play record only; a routine's session never has it. */
+  freePlay?: FreePlay;
 }
+
+export const isFreePlay = (session: SessionRecord) =>
+  session.freePlay !== undefined;
+
+/**
+ * The sessions a routine made. Everything that reads sessions as routine history (the calendar, the
+ * planner, spaced review, "Last time") takes these, so free play never shows up as a routine.
+ */
+export const routineSessions = (sessions: readonly SessionRecord[]) =>
+  sessions.filter((session) => !isFreePlay(session));
 
 export const MAX_DRILLS = 30;
 const shortId = () => crypto.randomUUID().slice(0, 8);

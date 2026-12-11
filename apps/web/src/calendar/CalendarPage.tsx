@@ -19,7 +19,11 @@ import {
   type CalendarDay,
   type CalendarWeek,
 } from "../services/calendar";
-import { type RoutineRecord, type SessionRecord } from "../services/routines";
+import {
+  routineSessions,
+  type RoutineRecord,
+  type SessionRecord,
+} from "../services/routines";
 import { AddToCalendar } from "./AddToCalendar";
 import { PlannerChat } from "./PlannerChat";
 import { classes } from "../app/classes";
@@ -98,7 +102,8 @@ export function CalendarPage() {
         setRoutineList(
           allRoutines.sort((a, b) => a.title.localeCompare(b.title)),
         );
-        setSessionList(allSessions);
+        // Free play (practice outside a routine) belongs to the log (task 3.3), not to a routine's day.
+        setSessionList(routineSessions(allSessions));
         setLoaded(true);
       })
       .catch((e: unknown) => live && setError((e as Error).message));

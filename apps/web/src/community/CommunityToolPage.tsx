@@ -10,6 +10,7 @@ import { ToolFrame } from "../sandbox/ToolFrame";
 import type { Excerpt } from "@practice-lab/protocol";
 import { usePassageSlot } from "../excerpts/passage-slot";
 import { useKeepScore } from "../tool/KeepScore";
+import { useFreePlay } from "../tool/use-free-play";
 import { useSettingsLink } from "../tool/SettingsLink";
 import {
   communityImageUrl,
@@ -86,6 +87,10 @@ export function CommunityToolPage() {
   // Signed out, a finished score asks to sign in rather than staying on the device without a word.
   const keepScore = useKeepScore(
     publishedId ? `community:${publishedId}` : null,
+  );
+  // Time the tool sounds is kept as practice (a session record, signed in or not).
+  const freePlay = useFreePlay(
+    entry ? { key: `community:${entry.id}`, title: entry.title } : null,
   );
   // Tools that take a passage of music (Tab Riff Trainer): Import and Paste tab, as on the template page.
   // Undefined until the picker has read the saved choice.
@@ -530,7 +535,10 @@ export function CommunityToolPage() {
             excerpt={excerpt ?? null}
             onFullPageSlot={passage.onFullPageSlot}
             onEvent={keepScore.onEvent}
-            onActivity={keepScore.onActivity}
+            onActivity={(change, source) => {
+              keepScore.onActivity();
+              freePlay(change, source);
+            }}
           />
         ) : (
           <LoadingStatus>Loading the tool…</LoadingStatus>

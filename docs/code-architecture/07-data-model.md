@@ -183,6 +183,10 @@ interface SessionRecord extends OwnedRecord {
 }
 ```
 
+A session may also be **free play**: practice in a tool outside any routine, saved automatically by the tool's own
+page (`routineId: ""`, `drills: []`, and `freePlay: { tool, title, seconds }`). Code that reads sessions as routine
+history takes `routineSessions()`. The rules and limits are in [practice time](../features/practice-time.md).
+
 `dueReview()` (`services/review.ts`) replays every session *of that tool, from any routine*, with
 FSRS (`spacedReview` from `packages/sdk/src/spaced.ts`, on `ts-fsrs`): each session's report is one review,
 a missed item is due again straight away, an item reported right waits whole days that grow as it keeps

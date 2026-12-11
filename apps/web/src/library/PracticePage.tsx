@@ -22,6 +22,7 @@ import { ToolIntro } from "../tool/ToolIntro";
 import { PermissionBadges } from "../tool/PermissionBadges";
 import { useCountOpened } from "../tool/useCountOpened";
 import { useKeepScore } from "../tool/KeepScore";
+import { useFreePlay } from "../tool/use-free-play";
 import { useSettingsLink } from "../tool/SettingsLink";
 import { templateOpener } from "../tool/open-template";
 import { shareImage, usePageMeta } from "../app/page-meta";
@@ -86,6 +87,12 @@ export function PracticePage() {
   useCountOpened(Boolean(tool), analytics);
   // Signed out, a finished score asks to sign in rather than staying on the device without a word.
   const keepScore = useKeepScore(manifest?.id ?? null);
+  // Time the tool sounds is kept as practice (a session record, signed in or not).
+  const freePlay = useFreePlay(
+    page && manifest
+      ? { key: `template:${page.file}`, title: manifest.title }
+      : null,
+  );
   // "Link with settings", and the settings a link opened this page with.
   const settingsLink = useSettingsLink(manifest?.settings, {
     idPrefix: "practice",
@@ -137,7 +144,10 @@ export function PracticePage() {
             if (event.kind === "result")
               reportPracticeResult(page.file, event.result, manifest.version);
           }}
-          onActivity={keepScore.onActivity}
+          onActivity={(change, source) => {
+            keepScore.onActivity();
+            freePlay(change, source);
+          }}
         />
       ) : (
         <LoadingStatus>Loading the tool…</LoadingStatus>
