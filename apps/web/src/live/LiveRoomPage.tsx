@@ -74,6 +74,7 @@ import { StatusLine } from "./StatusLine";
 import { CallSettings } from "./CallSettings";
 import { BeatLight } from "./BeatLight";
 import { CopyLink } from "./CopyLink";
+import { useNow } from "./useNow";
 
 const c = classes(styles);
 
@@ -1217,16 +1218,6 @@ const TranscriptLines = memo(function TranscriptLines({
     </div>
   );
 });
-
-function useNow(running: boolean) {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    if (!running) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [running]);
-  return now;
-}
 
 const formatBytes = (bytes: number) =>
   bytes > 1e9
