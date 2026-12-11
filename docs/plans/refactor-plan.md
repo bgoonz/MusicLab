@@ -1,6 +1,6 @@
 # Refactor plan (11 December 2026)
 
-Status: **plan only.** Nothing here is built. Bryan reviews it first.
+Status: **decided 11 December, A-group in progress** (see Decisions for Bryan).
 
 It starts from a written review of the codebase (11 December) and checks each of its claims against
 `main` at `31011f0d`. It replaces the order and line counts in [large-modules.md](large-modules.md) and
@@ -210,6 +210,15 @@ change, no minified Worker, no style lint. `global.css` (1,928 lines) is one cac
 is tidying, and it can ride along when a page's styles are being changed anyway.
 
 ## Decisions for Bryan
+
+**Answered 11 December (Bryan):** 1. Yes, drop the screenshots from Admin → Docs. 2. Yes, add ESLint (hooks
+rules only) and put it in the checks. 3. Keep the looper experiment and test it first; the looper move
+waits. 4. Hold the Worker split (B) until after the iPhone submission.
+
+Delegated 11 December to `refactor-a-group` (own worktree, Sonnet): A2, A4, A5, A6, then A1 and A3. The
+orchestrator reviews, merges to main and deploys.
+
+The questions as asked:
 
 1. **A1:** may Admin → Docs stop showing the 12 App Store screenshots? They stay in the repository.
 2. **A3:** add ESLint (hooks rules only) as a dev dependency and to the checks before committing?
