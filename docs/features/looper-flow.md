@@ -112,7 +112,8 @@ Checked and left as they were:
   changes what you hear, not what is recorded.
 - **Leaving the app mid-recording:** the app drops a microphone layer and says why. The tool's overdub
   plan clears itself when the app's status moves on.
-- **"Until I press again"** (Overdub length) still records until the press, up to 8 passes.
+- **"Until I press again"** (Overdub length) records until the press, however many passes that is
+  (it sends `passes: null`; until bug hunt H on 10 December it stopped by itself after 8).
 - **The native iPhone audio session can't be tested headless.** The context-resume fix is reasoned
   from the code.
 
@@ -369,3 +370,31 @@ AEC3):
     (AVAudioSession's data sources).
   - Play the loop less loud while overdubbing; at +6 dB the speaker distorts.
   - Wear headphones.
+
+## Bug hunt G–J, 10 December (branch `claude/frosty-sanderson-7e8c2b`)
+
+From the [improvement round](../plans/bug-hunt-2026-12-10.md#looper-the-looper-chat-owns-these-files-not-touched); Bryan chose all four.
+Tests: `tests/e2e/looper-bug-hunt.spec.ts` (each fails on the template before the fix) and
+`looper.test.ts` ("records an overdub of `passes: null` until finish").
+
+- **G. The hints promised the first loop "starts looping".** It stops and waits for Play (Bryan's flow
+  above), so the words changed, not the behaviour: the empty-state hints for With a click, Free and Free on
+  sound, and the hints while the first layer records, now end "press Play to hear it". By sound still plays
+  straight away and still says so.
+- **H. "Until I press again" stopped by itself after 8 passes** (about 43 s for 2 bars at 90 BPM). The API
+  gained `passes: null` (protocol, SDK, host and `REFERENCE.md`): the overdub has no end (`recording.endsAt`
+  is null) and records sound on sound until `finish()` or a pedal press. The template sends it for that
+  option; the saved setting is still "8", so nobody's settings change.
+- **I. After a mouse click on a button, Z, C, T and 1–8 did nothing and Space pressed that button again.**
+  The key handler skipped any focused button. Now only typing fields (text and number inputs, selects,
+  textareas) are skipped. On a button, switch, chip or slider the shortcut keys work, and Space and Enter go
+  to the pedal and Play, with the button's own press prevented. A control reached with the keyboard (Tab)
+  keeps Space and Enter for itself. Which is which is tracked from the pointer press, since Chrome turns on
+  `:focus-visible` for a clicked button as soon as any key is pressed.
+  - Found on the way: every render re-appended each layer row, which took the focus off its Mute button or
+    volume slider (a keyboard user lost their place on every state change). Rows now move only when out of
+    order.
+- **J. On a 393 px phone,** the "Other" bars chip was already fixed by the mobile polish (`b19a3193`): it
+  sits on the lengths row, the same size as the rest. Play still overlapped Stop by 8.5 px after Record:
+  `.transport #play`'s `min-width: 7.5em` (an id selector) beat the phone rule's `min-width: 0`. The phone
+  rule now names `#play` too.

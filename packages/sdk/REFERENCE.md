@@ -352,7 +352,8 @@ lab.looper.onChange((state) => {
   `bpm` and `beatsPerBar` (default `lab.clock`'s tempo and meter), or leave `bars` out for a free loop
   that `finish()` closes, rounded to whole beats (`quantize: "beat"`, the default), `"bar"` or `"none"`.
   Later calls overdub while the loop plays (starting it from the top if it was stopped) and stop by
-  themselves after `passes` (1–8, default 1). `at` is a clock time, `"bar"` (the clock's next
+  themselves after `passes` (1–8, default 1), or go on until `finish()` (or a `pedal()` press) with
+  `passes: null`. `at` is a clock time, `"bar"` (the clock's next
   downbeat), `"loop"` (the loop's next start) or `"now"`; without `at`, `countIn` (0–8) clicks first.
   `at: "sound"` (first layer only, no count-in) waits until the musician starts playing and begins
   there, keeping the 30 ms before the first loud sound, so nobody has to press and play at once: the

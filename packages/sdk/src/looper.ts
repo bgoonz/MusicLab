@@ -33,8 +33,8 @@ export interface LooperRecordOptions {
   beatsPerBar?: number;
   /** Free loops: round the length to whole "beat"s (default), "bar"s, or "none". */
   quantize?: "beat" | "bar" | "none";
-  /** Overdubs: passes to record before stopping by itself (1–8, default 1). */
-  passes?: number;
+  /** Overdubs: passes to record before stopping by itself (1–8, default 1), or null to record until finish() (or a pedal press). */
+  passes?: number | null;
   /** Overdubs: silence the loop from this audio-clock time (a count-in's first beat) until the layer begins, so the count-in is heard with the click alone. */
   quietFrom?: number;
   /** First layer: false to stop when the loop closes, so the musician presses Play to hear it (default true: it plays). */

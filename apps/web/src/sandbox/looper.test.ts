@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ExportFile, LooperState } from "@practice-lab/protocol";
+import { LooperRequestSchema } from "@practice-lab/protocol";
 import { memoryTakeStore } from "../services/tool-takes";
 import { MAKEUP_MAX, MAKEUP_TARGET } from "../services/makeup-gain";
 import {
@@ -583,6 +584,27 @@ describe("the app's looper", () => {
     audio.page!(false);
     expect(host.state.status).not.toBe("overdubbing");
     expect(states.at(-1)?.stopped).toMatch(/went to the background/);
+    expect(host.state.layers).toHaveLength(2);
+  });
+
+  it("records an overdub of `passes: null` until finish, past the 8-pass limit (bug hunt H)", async () => {
+    const { host, advance } = setup({ signal: () => 0.6 });
+    await host.handle(
+      { action: "record", bars: 1, bpm: 120, beatsPerBar: 4 },
+      true,
+    );
+    advance(2_600);
+    expect(LooperRequestSchema.safeParse({ action: "record", passes: null }).success).toBe(true);
+    await host.handle({ action: "record", passes: null }, true);
+    advance(600);
+    expect(host.state.status).toBe("overdubbing");
+    expect(host.state.recording?.endsAt).toBeNull();
+    // A 2 s loop: 10 passes later (the old "until I press again" stopped at 8) it is still recording.
+    for (let i = 0; i < 20; i++) advance(1_000);
+    expect(host.state.status).toBe("overdubbing");
+    await host.handle({ action: "finish" }, true);
+    advance(1_000);
+    expect(host.state.status).toBe("playing");
     expect(host.state.layers).toHaveLength(2);
   });
 
