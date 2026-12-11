@@ -11,7 +11,12 @@ export async function loadSources(): Promise<GeneratorSources> {
   const files = (await readdir(templateDir)).filter(
     (file) => file.endsWith(".html") && isTemplateAvailable(file.slice(0, -5)),
   );
-  const [reference, conventions, templates] = await Promise.all([
+  // One-tool versions of curated examples that a merge made longer (GeneratorSources.examples).
+  const exampleDir = `${ROOT}packages/generator/examples/`;
+  const exampleFiles = (await readdir(exampleDir)).filter((file) =>
+    file.endsWith(".html"),
+  );
+  const [reference, conventions, templates, examples] = await Promise.all([
     readFile(`${ROOT}packages/sdk/REFERENCE.md`, "utf8"),
     readFile(`${templateDir}README.md`, "utf8"),
     Promise.all(
@@ -20,8 +25,14 @@ export async function loadSources(): Promise<GeneratorSources> {
         source: await readFile(`${templateDir}${file}`, "utf8"),
       })),
     ),
+    Promise.all(
+      exampleFiles.map(async (file) => ({
+        file,
+        source: await readFile(`${exampleDir}${file}`, "utf8"),
+      })),
+    ),
   ]);
-  return { reference, conventions, templates };
+  return { reference, conventions, templates, examples };
 }
 
 export const ENV_FILE = `${ROOT}.env`;

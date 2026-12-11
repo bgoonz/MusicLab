@@ -12,8 +12,10 @@ const POPULAR = [
   "interval-ear-training",
   "chromatic-tuner",
   "online-drum-machine",
-  "guitar-fretboard-notes",
-  "chord-ear-training",
+  // Fretboard Shapes (Fretboard Finder joined it, 11 December 2026).
+  "guitar-fretboard-intervals-chords",
+  // In chord ear training's place: that is the Ear Trainer's Chords now, the first entry above.
+  "note-reading-practice",
 ];
 
 export const popularPages = (): PracticePage[] =>

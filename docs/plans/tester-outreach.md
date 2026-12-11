@@ -59,7 +59,7 @@ Use the 150 leads as a research inventory. Start with **three teacher invitation
 - [ ] **17. JamWith** · [Chord Play-Along](https://practicelabmusic.com/practice/chord-progression-play-along). Ask admins about a prep resource for jam sessions; share an original backing progression. [Destination](https://discord.com/servers/jamwith-801559161065963540).
 - [ ] **18. Musicians Nexus** · [Gap click](https://practicelabmusic.com/practice/metronome-with-silent-bars). Ask for the practice-resource route; suggest an 80 BPM challenge across instruments. [Destination](https://discord.com/servers/711948166089670746).
 - [ ] **19. Musician’s Outpost** · [Looper Pedal](https://practicelabmusic.com/practice/online-looper-pedal). Ask staff if a two-layer performance challenge fits; use original material. [Destination](https://discord.com/servers/musician-s-outpost-995721953375703140).
-- [ ] **20. Jazzcord** · [Chord Progression Ear Trainer](https://practicelabmusic.com/practice/pop-chord-progression-ear-training). Get mod approval for a ii–V recognition round users can retry between jam sessions. [Destination](https://discord.com/servers/jazzcord-294608735953747969).
+- [ ] **20. Jazzcord** · [Ear Trainer, Progressions](https://practicelabmusic.com/practice/interval-ear-training?settings=eyJoZWFyIjoicHJvZ3Jlc3Npb25zIn0). Get mod approval for a ii–V recognition round users can retry between jam sessions. [Destination](https://discord.com/servers/jazzcord-294608735953747969).
 
 ## Batch 3 · Discord for piano, voice and recording
 

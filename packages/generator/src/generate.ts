@@ -279,7 +279,9 @@ async function versionOf(
     return await promptVersion(
       text,
       variant,
-      examplesFor(sources.templates, variant).map((t) => t.file),
+      examplesFor(sources.templates, variant, sources.examples).map(
+        (t) => t.file,
+      ),
     );
   } catch {
     return undefined;

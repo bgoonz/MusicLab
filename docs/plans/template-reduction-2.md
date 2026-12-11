@@ -408,6 +408,47 @@ this plan, and what wasn't checked._
   tool's preset as `?settings=` (tool/settings-link.ts), so an old address opens the right mode.
 - Mode buttons carry `data-switch="<mode>"` for tests.
 
+### Task 3 (done)
+
+- Built by `scripts/merges/ear_trainer.py` (`merge_template.py`). Title "Ear Trainer" (decision 6).
+  Switch **Intervals · Chords · Scales · Progressions**, setting `hear`, default `intervals`. Each
+  mode is the old tool whole, with its own saved slot. Intervals' slot is what `interval-ear` saved
+  before; Chords, Scales and Progressions start from what their old tools saved (`lab.carried`).
+- Settings (14) as planned, labels starting with the mode. `RETIRED_PRESETS` and `RETIRED_KEYS` as
+  planned (routines.test.ts). The starter routine's Ear Trainer drill names `hear: "intervals"`.
+- Size: 89,000 bytes, not the 73,000 the plan guessed (the four scripts plus the switch). Under the
+  256,000 limit.
+- Redirects: the three old `/practice/…` addresses and `/templates/…` open the right mode.
+- Public page: title "Ear Training: Intervals, Chords, Scales and Progressions"; its search title is
+  "Interval and Chord Ear Training", so the tab title stays under 60 characters. Every search word
+  of the three moved to `interval-ear`'s list.
+- The plan was wrong about `lab.memory`: none of the four uses it. Each mode keeps its own
+  `lab.tally` in its own slot, so accuracy tables and weighting stay per mode.
+- **The one small change.** The review list (`lab.review`, names missed in recent routines) is kept
+  per tool, and the four now share one tool. A name two modes both use comes back in both: "Major"
+  (a chord and a scale), "Phrygian" and "Mixolydian" (a scale and a progression). That only makes
+  those come up a little more often in the other mode. Scores are not shared.
+- `PopularTools.tsx`: the home page's "chord ear training" card now shows Staff Reader
+  (`note-reading-practice`), so the Ear Trainer isn't listed twice. **For Bryan**: swap it for
+  another tool if you prefer. The Fretboard card now points at Shapes' page (Task 4 missed it).
+- Nothing lost: every control of the three (types and custom set, how to play, voicing, weighted,
+  fixed root, auto next, drone, genre, start, substitutions, band, tempo, Stop) is the same markup in
+  its mode. Tests moved to their modes: competitor-templates, friction-ear, theory-hints,
+  templates.spec, hints.test, template-match.test. New in merge-round-2.spec.ts: all four buttons on
+  the first screen on a laptop and a phone, each mode asks its own question, leaving Progressions
+  while it plays stops the band, carried progress, the old addresses.
+
+### Task 2 (done, because Task 3 needed it)
+
+- `interval-ear` is one of the AI builder's curated examples, and the merge made it five times
+  longer, so the curated prompt grew past its size checks. The curated arms now show its one-tool
+  version from before the merge, kept in `packages/generator/examples/interval-ear.html` (never in
+  the Library, not a template). `GeneratorSources.examples` carries the folder; `examplesFor` swaps
+  it in for the curated arms only (the "full" arm shows templates as shipped). The Worker, the local
+  server, the in-browser builder and the bench all load it. A test checks each file there is a
+  curated example whose template still exists.
+- If a later merge makes another curated example longer, put its old version in the same folder.
+
 ### Task 4 (done)
 
 - Built differently from the plan, nothing lost: the top switch is **Shapes · Find notes**, each a whole

@@ -23,7 +23,8 @@ import type { VideoResources } from "./youtube-library";
  */
 
 export type DrillSource =
-  { kind: "template"; file: string } | { kind: "tool"; id: string };
+  | { kind: "template"; file: string }
+  | { kind: "tool"; id: string };
 
 export interface Drill {
   id: string;
@@ -168,7 +169,7 @@ export function starterRoutine(ownerId: string): RoutineRecord {
       { kind: "template", file: "interval-ear" },
       "Interval Ear Trainer",
       2,
-      { direction: "up", focus: "all", sound: "piano" },
+      { hear: "intervals", direction: "up", focus: "all", sound: "piano" },
       "Name each interval before replaying",
     ),
     newDrill(

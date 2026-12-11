@@ -21,6 +21,12 @@ import type { ToolGenerator } from "./generation";
  */
 let sources: Promise<GeneratorSources> | null = null;
 
+// One-tool versions of curated examples that a merge made longer (GeneratorSources.examples).
+const exampleFiles = import.meta.glob<string>(
+  "../../../../packages/generator/examples/*.html",
+  { query: "?raw", import: "default", eager: true },
+);
+
 function loadSources(): Promise<GeneratorSources> {
   return (sources ??= loadTemplateSources().then((templates) => ({
     reference,
@@ -28,6 +34,10 @@ function loadSources(): Promise<GeneratorSources> {
     templates: templates.map((t) => ({
       file: `${t.file}.html`,
       source: t.source,
+    })),
+    examples: Object.entries(exampleFiles).map(([path, source]) => ({
+      file: path.replace(/^.*\//, ""),
+      source,
     })),
   })));
 }

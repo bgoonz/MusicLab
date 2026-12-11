@@ -130,6 +130,120 @@ test.describe("Staff Reader with Scales (Scale Reader until 11 December 2026)", 
   });
 });
 
+test.describe("Ear Trainer (Chord Quality, Scale & Mode and Chord Progression Ear Trainers until 11 December 2026)", () => {
+  const sandbox = (page: Page) =>
+    page.frames().find((f) => f.url().includes("/run"))!;
+
+  test("all four modes are on the first screen, on a laptop and a phone, without opening Settings", async ({
+    page,
+  }) => {
+    for (const size of [
+      { width: 1280, height: 800 },
+      { width: 393, height: 852 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto("/templates/interval-ear");
+      for (const mode of ["intervals", "chords", "scales", "progressions"])
+        await expect(modeButton(page, mode)).toBeInViewport({
+          timeout: 20_000,
+        });
+    }
+  });
+
+  test("each mode asks its own question, and switching leaves no errors", async ({
+    page,
+  }) => {
+    const frame = await open(page, "interval-ear");
+    await expect(modeButton(page, "intervals")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    // What each mode is asking: an interval, a chord quality, a scale, a progression.
+    const asks = {
+      intervals: "current.interval.name",
+      chords: "current.quality.name",
+      scales: "current.scale.name",
+      progressions: "current.schema.name",
+    };
+    for (const [mode, question] of Object.entries(asks)) {
+      await choose(page, mode);
+      const go = mode === "progressions" ? "#next" : "#start";
+      await frame.locator(go).press("Enter");
+      await expect
+        .poll(() => sandbox(page).evaluate(`typeof (${question})`))
+        .toBe("string");
+      expect(
+        await frame.locator("#choices button").count(),
+        mode,
+      ).toBeGreaterThan(1);
+    }
+    await choose(page, "intervals");
+    await noErrors(page);
+  });
+
+  test("leaving a mode while its question plays stops the sound", async ({
+    page,
+  }) => {
+    const frame = await open(page, "interval-ear");
+    await choose(page, "progressions");
+    await frame.locator("#next").press("Enter");
+    await expect
+      .poll(() => sandbox(page).evaluate("lab.clock.running"))
+      .toBe(true);
+    await choose(page, "chords");
+    await expect
+      .poll(() => sandbox(page).evaluate("lab.clock.running"))
+      .toBe(false);
+    await expect(frame.locator("#stop")).toHaveCount(0);
+  });
+
+  test("the old tools' saved progress comes into their modes", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.evaluate(() => {
+      const save = (id: string, data: unknown) =>
+        localStorage.setItem(
+          `practice-lab:progress:${id}`,
+          JSON.stringify(data),
+        );
+      save("chord-quality-ear", { best: 9, mode: "block" });
+      save("scale-ear", { best: 6 });
+      save("pop-schema-ear", { best: 4 });
+    });
+    const frame = await open(page, "interval-ear");
+    await choose(page, "chords");
+    await expect(frame.locator("#best")).toHaveText("9");
+    await expect(frame.locator("#mode")).toHaveValue("block");
+    await choose(page, "scales");
+    await expect(frame.locator("#best")).toHaveText("6");
+    await choose(page, "progressions");
+    await expect(frame.locator("#best")).toHaveText("4");
+  });
+
+  test("an old address opens its mode", async ({ page }) => {
+    // Where /practice/chord-ear-training now redirects (firebase.json), with an old routine's chord types.
+    await page.goto(
+      `/practice/interval-ear-training?settings=${settingsParam({ hear: "chords", types: "sevenths" })}`,
+    );
+    await expect(modeButton(page, "chords")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+      { timeout: 20_000 },
+    );
+    await expect(toolFrame(page).locator("#start")).toBeVisible();
+    await page.goto(
+      `/practice/interval-ear-training?settings=${settingsParam({ hear: "progressions" })}`,
+    );
+    await expect(modeButton(page, "progressions")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+      { timeout: 20_000 },
+    );
+    await expect(toolFrame(page).locator("#next")).toBeVisible();
+  });
+});
+
 // Task 9: the two stay apart, and each opens the other on the same subject and clef.
 test.describe("Staff Reader and Staff Writer open each other", () => {
   test("from the Reader's page, Write scales opens the Writer on scales in bass clef", async ({

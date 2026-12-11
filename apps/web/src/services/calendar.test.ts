@@ -138,7 +138,7 @@ describe("planner proposals", () => {
     expect(created).toMatchObject({ ok: true });
     const [routine] = await s.routines.list();
     expect(routine!.drills[0]).toMatchObject({
-      title: "Interval Ear Trainer",
+      title: "Ear Trainer",
       minutes: 5,
       settings: { focus: "perfect", direction: "up" },
     });

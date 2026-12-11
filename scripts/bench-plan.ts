@@ -303,7 +303,9 @@ export async function armSizes(
       const version = await promptVersion(
         text,
         arm,
-        examplesFor(sources.templates, arm).map((t) => t.file),
+        examplesFor(sources.templates, arm, sources.examples).map(
+          (t) => t.file,
+        ),
       );
       return {
         ...version,
@@ -433,7 +435,7 @@ export function coverageRows(
 ): CoverageRow[] {
   return fixtures.flatMap((fixture) =>
     arms.map((arm) => {
-      const examples = examplesFor(sources.templates, arm);
+      const examples = examplesFor(sources.templates, arm, sources.examples);
       const base = fixture.base
         ? sources.templates.filter((t) => t.file === fixture.base)
         : [];

@@ -32,7 +32,10 @@ describe("routines", () => {
       );
       const fields = template?.tool?.manifest.settings;
       expect(fields, drill.title).toBeTruthy();
-      expect(resolveSettings(fields!, drill.settings)).toEqual(drill.settings);
+      // Every value given is kept as given (a merged tool fills in its other modes' defaults).
+      expect(resolveSettings(fields!, drill.settings)).toMatchObject(
+        drill.settings!,
+      );
     }
   });
 
@@ -287,6 +290,29 @@ describe("routines", () => {
     expect(drill("scale-reader", null)).toEqual({
       read: "scales",
       race: "60s",
+    });
+    // The Ear Trainer: Chord Quality's "mode" (how the chord is played) is "chordPlay" now.
+    expect(
+      drill("chord-quality-ear", {
+        types: "sevenths",
+        mode: "block",
+        voicing: "inversions",
+      }),
+    ).toEqual({
+      hear: "chords",
+      types: "sevenths",
+      chordPlay: "block",
+      voicing: "inversions",
+    });
+    expect(drill("scale-ear", { scales: "modes", drone: false })).toEqual({
+      hear: "scales",
+      scales: "modes",
+      drone: false,
+    });
+    expect(drill("pop-schema-ear", { set: "jazz", bpm: 90 })).toEqual({
+      hear: "progressions",
+      set: "jazz",
+      bpm: 90,
     });
   });
 });

@@ -36,19 +36,14 @@ const previews: Record<string, [headline: string, crop: string]> = {
   "groove-pads": ["Build a beat on a 16-step grid", ".controls, #pads"],
   "rhythm-reading": ["Read a rhythm, then tap it", ".score-card, #pad"],
   "interval-ear": [
-    "Hear two notes and name the interval",
+    "Name intervals, chords, scales and progressions by ear",
     "#feedback, #choices",
   ],
-  "chord-quality-ear": [
-    "Hear a chord and name its quality",
-    "#feedback, #choices",
-  ],
-  "scale-ear": ["Tell a scale or mode by ear", "#feedback, #notes, #choices"],
   "vocal-warm-ups": ["Warm up in your own range", ".now"],
   "chromatic-tuner": ["Tune any instrument", "#tuner, .controls"],
   "intonation-drone": ["Tune against a steady drone", "#orb, #phase, #play"],
   "note-reader": [
-    "Read notes, intervals and chords",
+    "Read notes, intervals, scales and chords",
     ".staff-card, lab-keyboard",
   ],
   "tab-riff-trainer": ["Read a riff in guitar tab", "#tab, #neck"],
@@ -84,7 +79,6 @@ const previews: Record<string, [headline: string, crop: string]> = {
   ],
   "practice-randomizer": ["Roll a progression and play it", ".shot"],
   "score-player": ["Play your own score, bar by bar", "lab-sheet"],
-  "pop-schema-ear": ["Name the chord progression by ear", "#bars, #choices"],
   "key-signature-reader": [
     "Read and write key signatures",
     ".staff-card, .answers",
@@ -94,7 +88,7 @@ const previews: Record<string, [headline: string, crop: string]> = {
     "#kind, #keys-host, #roots, #qualities",
   ],
   "fretboard-shapes": [
-    "Name the shape on the neck",
+    "Find notes and shapes on the neck",
     "#kind, #neck-host, #roots, #qualities",
   ],
   "staff-paper": ["Print blank staff paper", ".paper"],
@@ -220,8 +214,6 @@ const prepare: Partial<
     await frame.locator("#paper").selectOption("grand");
     await frame.locator("#title").fill("Theory homework, week 3");
   },
-  "chord-quality-ear": click("#start"),
-  "scale-ear": click("#start"),
   "spaced-repetition-quiz": click("#start"),
   "intonation-drone": click("#play button"),
   "trade-fours": async (_, frame) => {
@@ -249,10 +241,6 @@ const prepare: Partial<
     await expect(frame.locator("lab-sheet svg").first()).toBeVisible({
       timeout: 20_000,
     });
-  },
-  "pop-schema-ear": async (_, frame) => {
-    await frame.locator("#next").press("Enter");
-    await expect(frame.locator("#choices button")).toHaveCount(6);
   },
   "practice-randomizer": async (_, frame) => {
     await expect(frame.locator("#status")).toHaveText(/^Roll \d+$/);

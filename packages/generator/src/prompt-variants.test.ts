@@ -19,7 +19,13 @@ const templates = readdirSync(`${root}templates`)
     file,
     source: readFileSync(`${root}templates/${file}`, "utf8"),
   }));
-const sources = { reference: "r", conventions: "c", templates };
+const examples = readdirSync(`${root}packages/generator/examples`)
+  .filter((f) => f.endsWith(".html"))
+  .map((file) => ({
+    file,
+    source: readFileSync(`${root}packages/generator/examples/${file}`, "utf8"),
+  }));
+const sources = { reference: "r", conventions: "c", templates, examples };
 
 /**
  * Shown by one template each and left to the reference (prompt-variants.ts says why). lab.voicings
@@ -37,10 +43,32 @@ const LEFT_TO_THE_REFERENCE = [
 ];
 
 describe("curated examples (arm B)", () => {
+  it("shows a merged template by the one-tool version kept in packages/generator/examples/", () => {
+    const files = new Set(templates.map((t) => t.file));
+    for (const example of examples) {
+      // Only for a curated example whose template is still there (merged into it, so longer).
+      expect(CURATED_EXAMPLES_V1, example.file).toContain(example.file);
+      expect(files, example.file).toContain(example.file);
+      const id = example.file.replace(/\.html$/, "");
+      expect(example.source, example.file).toContain(`"id": "${id}"`);
+    }
+    const shown = examplesFor(templates, "curated-v1", examples);
+    for (const example of examples)
+      expect(shown.find((t) => t.file === example.file)?.source).toBe(
+        example.source,
+      );
+    // The full arm still shows every template as shipped.
+    expect(
+      examplesFor(templates, "full", examples).find(
+        (t) => t.file === "interval-ear.html",
+      )?.source,
+    ).toBe(templates.find((t) => t.file === "interval-ear.html")!.source);
+  });
+
   it("names templates that exist", () => {
     const files = new Set(templates.map((t) => t.file));
     expect(CURATED_EXAMPLES_V1.filter((f) => !files.has(f))).toEqual([]);
-    expect(examplesFor(templates, "curated-v1")).toHaveLength(
+    expect(examplesFor(templates, "curated-v1", examples)).toHaveLength(
       CURATED_EXAMPLES_V1.length,
     );
   });
@@ -53,7 +81,7 @@ describe("curated examples (arm B)", () => {
     const topLevel = [...all].filter((c) => c.split(".").length <= 2);
     const { missing } = selectionCoverage(
       topLevel,
-      examplesFor(templates, "curated-v1"),
+      examplesFor(templates, "curated-v1", examples),
     );
     expect(missing.sort()).toEqual([...LEFT_TO_THE_REFERENCE].sort());
   });

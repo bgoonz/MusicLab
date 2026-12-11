@@ -60,9 +60,8 @@ test.describe("first screens at 1280x800", () => {
   test("the fretboard finder opens on the question, the neck and the answers", async ({
     page,
   }) => {
-    const frame =
-      await // The old address, guitar-fretboard-notes, redirects here (firebase.json).
-      openPractice(page, FINDER);
+    // The old address, guitar-fretboard-notes, redirects here (firebase.json).
+    const frame = await openPractice(page, FINDER);
     await expect(frame.locator("#feedback")).toHaveText("What note is this?");
     await expect(frame.locator("#feedback")).toBeInViewport();
     await expect(frame.locator("#names button")).toHaveCount(12);
@@ -101,9 +100,8 @@ test("the fretboard finder fits a phone: the whole neck, the question and no sid
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const frame =
-    await // The old address, guitar-fretboard-notes, redirects here (firebase.json).
-    openPractice(page, FINDER);
+  // The old address, guitar-fretboard-notes, redirects here (firebase.json).
+  const frame = await openPractice(page, FINDER);
   const neck = frame.locator("#neck");
   await expect(neck.locator(".lab-fret")).toHaveCount(78);
   expect(

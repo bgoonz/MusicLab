@@ -85,6 +85,9 @@ export const RETIRED_TEMPLATES: Readonly<Record<string, string>> = {
   // 11 December 2026, Bryan (docs/plans/template-reduction-2.md)
   "fretboard-finder": "fretboard-shapes",
   "scale-reader": "note-reader",
+  "chord-quality-ear": "interval-ear",
+  "scale-ear": "interval-ear",
+  "pop-schema-ear": "interval-ear",
 };
 
 /**
@@ -129,6 +132,9 @@ export const RETIRED_PRESETS: Readonly<
   // 11 December 2026, Bryan (docs/plans/template-reduction-2.md)
   "fretboard-finder": { tool: "finder" },
   "scale-reader": { read: "scales", race: "60s" },
+  "chord-quality-ear": { hear: "chords" },
+  "scale-ear": { hear: "scales" },
+  "pop-schema-ear": { hear: "progressions" },
 };
 
 /** Settings a retired template named differently from the one it was merged into: old key to new key. */
@@ -154,6 +160,7 @@ export const RETIRED_KEYS: Readonly<
     direction: "scaleDirection",
     challenge: "race",
   },
+  "chord-quality-ear": { mode: "chordPlay" },
 };
 
 /**

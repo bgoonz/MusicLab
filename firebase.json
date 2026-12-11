@@ -425,6 +425,51 @@
         "source": "/templates/scale-reader/edit",
         "destination": "/templates/note-reader/edit",
         "type": 301
+      },
+      {
+        "source": "/practice/chord-ear-training",
+        "destination": "/practice/interval-ear-training?settings=eyJoZWFyIjoiY2hvcmRzIn0",
+        "type": 301
+      },
+      {
+        "source": "/templates/chord-quality-ear",
+        "destination": "/templates/interval-ear?settings=eyJoZWFyIjoiY2hvcmRzIn0",
+        "type": 301
+      },
+      {
+        "source": "/templates/chord-quality-ear/edit",
+        "destination": "/templates/interval-ear/edit",
+        "type": 301
+      },
+      {
+        "source": "/practice/scale-and-mode-ear-training",
+        "destination": "/practice/interval-ear-training?settings=eyJoZWFyIjoic2NhbGVzIn0",
+        "type": 301
+      },
+      {
+        "source": "/templates/scale-ear",
+        "destination": "/templates/interval-ear?settings=eyJoZWFyIjoic2NhbGVzIn0",
+        "type": 301
+      },
+      {
+        "source": "/templates/scale-ear/edit",
+        "destination": "/templates/interval-ear/edit",
+        "type": 301
+      },
+      {
+        "source": "/practice/pop-chord-progression-ear-training",
+        "destination": "/practice/interval-ear-training?settings=eyJoZWFyIjoicHJvZ3Jlc3Npb25zIn0",
+        "type": 301
+      },
+      {
+        "source": "/templates/pop-schema-ear",
+        "destination": "/templates/interval-ear?settings=eyJoZWFyIjoicHJvZ3Jlc3Npb25zIn0",
+        "type": 301
+      },
+      {
+        "source": "/templates/pop-schema-ear/edit",
+        "destination": "/templates/interval-ear/edit",
+        "type": 301
       }
     ],
     "rewrites": [

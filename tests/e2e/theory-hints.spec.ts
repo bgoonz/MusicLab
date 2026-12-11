@@ -82,9 +82,10 @@ async function hintShift(frame: FrameLocator, text?: string) {
 
 const ALL = [
   "interval-ear",
-  "chord-quality-ear",
-  "scale-ear",
-  "pop-schema-ear",
+  // The Ear Trainer's modes (separate tools until 11 December 2026).
+  "interval-ear:chords",
+  "interval-ear:scales",
+  "interval-ear:progressions",
   "spaced-repetition-quiz",
   // Fretboard Shapes' Find notes (Fretboard Finder until 11 December 2026).
   "fretboard-shapes:finder",
@@ -98,14 +99,27 @@ const ALL = [
   "note-reader:scales",
   "key-signature-reader",
 ];
-/** Presses one of a merged tool's mode buttons (Note Reader, Key Signatures) and waits for that mode's question. */
+/**
+ * Presses one of a merged tool's mode buttons and waits for that mode. On a phone a mode may keep the switch
+ * in the Settings panel (Fretboard Shapes): its copy there is pressed instead. The readers' modes show their
+ * question at once; the Ear Trainer's wait for Start.
+ */
 async function chooseRead(frame: FrameLocator, read: string) {
   const button = frame.locator(
     `#read-switch button[data-read="${read}"], #task-switch button[data-task="${read}"], [data-switch="${read}"]`,
   );
-  await button.press("Enter");
+  if (await button.isVisible()) await button.press("Enter");
+  else
+    await frame
+      .locator(`[data-switch-to="${read}"]`)
+      .first()
+      .evaluate((copy) => (copy as HTMLElement).click());
   await expect(button).toHaveAttribute("aria-pressed", "true");
-  await expect(frame.locator("#feedback")).not.toHaveText("");
+  if (
+    !["chords", "scales", "progressions"].includes(read) ||
+    (await frame.locator("#hear-switch").count()) === 0
+  )
+    await expect(frame.locator("#feedback")).not.toHaveText("");
 }
 
 // A long hint: two lines at phone width.

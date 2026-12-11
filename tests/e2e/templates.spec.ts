@@ -93,19 +93,28 @@ test("groove pads drop out for a bar and report how far your taps drifted", asyn
   ).toEqual([true, false, false, true]);
 });
 
-for (const title of ["Chord Quality Ear Trainer", "Scale & Mode Ear Trainer"]) {
-  test(`the ${title.toLowerCase()} quizzes and reveals the answer`, async ({
+// The Ear Trainer's Chords and Scales (separate tools until 11 December 2026).
+for (const mode of ["chords", "scales"]) {
+  test(`the ear trainer's ${mode} quizzes and reveals the answer`, async ({
     page,
   }) => {
-    const frame = await openTemplate(page, title);
-    await expect(frame.locator("#choices button").first()).toBeDisabled();
-    await frame.locator("#start").click();
-    await frame.locator("#choices button").first().click();
+    const frame = await openTemplate(page, "Ear Trainer");
+    await frame.locator(`[data-switch="${mode}"]`).press("Enter");
+    await expect(frame.locator(`[data-switch="${mode}"]`)).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    const choices = frame.locator("#choices button:not([hidden])");
+    await expect(choices.first()).toBeDisabled();
+    // Pressed, not clicked: the frame resizes as a mode starts, and a click can land beside the button.
+    await frame.locator("#start").press("Enter");
+    await expect(choices.first()).toBeEnabled();
+    await choices.first().press("Enter");
     await expect(frame.locator("#feedback")).toHaveText(/^(Correct|That was)/);
     await expect(frame.locator("#choices .lab-correct")).toHaveCount(1);
     await expect(frame.locator("#score")).toHaveText(/\d \/ 1/);
     // After the answer, a choice plays its own sound to compare: it doesn't count again.
-    await frame.locator("#choices button").last().click();
+    await choices.last().press("Enter");
     await expect(frame.locator("#score")).toHaveText(/\d \/ 1/);
   });
 }
@@ -293,7 +302,7 @@ test("sliders are named for screen readers, with their units", async ({
 test("results are announced politely and answers are marked with more than color", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "Interval Ear Trainer");
+  const frame = await openTemplate(page, "Ear Trainer");
   await expect(frame.locator("#feedback")).toHaveAttribute("role", "status");
   // Choose your own set: only the picked intervals can be asked or answered.
   await frame.locator("#focus").selectOption("custom");

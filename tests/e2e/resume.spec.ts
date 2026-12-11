@@ -30,17 +30,16 @@ test("a first visit offers templates, and the Templates page says when each was 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Templates");
   await expect(
     page
-      .getByRole("link", { name: /Interval Ear/ })
+      .getByRole("link", { name: /^Ear Trainer/ })
       .filter({ hasText: "Practiced" }),
   ).toHaveCount(1);
   await page.getByTestId("template-search").fill("chord");
   await expect(page).toHaveURL(/\/templates\?q=chord$/);
+  // Chord ear training is the Ear Trainer's Chords now (11 December 2026).
   await expect(page.getByTestId("all-templates")).not.toContainText(
-    "Interval Ear",
+    "Chromatic Tuner",
   );
-  await expect(page.getByTestId("all-templates")).toContainText(
-    "Chord Quality Ear Trainer",
-  );
+  await expect(page.getByTestId("all-templates")).toContainText("Ear Trainer");
 });
 
 test("the Library previews the five newest tools and links to the full list", async ({

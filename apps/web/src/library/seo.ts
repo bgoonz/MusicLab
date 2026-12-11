@@ -177,39 +177,15 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
   },
   {
     ...practiceRoute("interval-ear"),
-    title: "Interval Ear Training – Name the Distance Between Notes",
-    searchTitle: "Interval Ear Training",
+    title: "Ear Training: Intervals, Chords, Scales and Progressions",
+    searchTitle: "Interval and Chord Ear Training",
     description:
-      "Free interval ear training: hear two notes, ascending, descending or together, and name the interval. Track your best streak.",
+      "Free ear training: name intervals, chord qualities, scales and modes, or a chord progression a band loops. Each tracks your accuracy.",
     trains:
-      "Hearing the distance between two notes, the foundation for playing by ear, transcribing and singing in tune.",
+      "Hearing intervals, chord qualities, scales and progressions, the foundation for playing by ear, transcribing and singing in tune.",
     example:
-      "Start with just perfect fourths and fifths, ascending. When you can name ten in a row, add thirds, then switch to descending.",
-    skills: ["ear", "pitch"],
-  },
-  {
-    ...practiceRoute("chord-quality-ear"),
-    title: "Chord Ear Training – Major, Minor, Diminished, Sevenths",
-    searchTitle: "Chord Quality Ear Training",
-    description:
-      "Hear a chord and name its quality: major, minor, diminished, augmented and the common seventh chords. Broken mode plays notes one by one.",
-    trains:
-      "Recognizing chord colors by ear, so you can follow harmony when you listen, comp and transcribe.",
-    example:
-      "Begin with major and minor only, in broken mode. Add diminished and augmented, then major 7 against dominant 7, the pair most people mix up.",
-    skills: ["ear", "harmony"],
-  },
-  {
-    ...practiceRoute("scale-ear"),
-    title: "Scale and Mode Ear Training – Hear Major, Minor, Modes",
-    searchTitle: "Scale and Mode Ear Training",
-    description:
-      "Hear a scale from a random root and name it: major, minor, the modes, pentatonics and the blues scale, with an optional drone.",
-    trains:
-      "Hearing the character of each scale and mode, which helps when improvising, composing and recognizing tonality in songs.",
-    example:
-      "Pick Ionian, Dorian and Mixolydian, turn on the root drone and listen for the one note that changes the color of each.",
-    skills: ["ear", "harmony"],
+      "Start with perfect fourths and fifths, ascending. When you can name ten in a row, try Chords with major and minor, then Scales and Progressions.",
+    skills: ["ear", "pitch", "harmony"],
   },
   {
     ...practiceRoute("vocal-warm-ups"),
@@ -376,18 +352,6 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     example:
       "Record a two-bar chord vamp at 80 BPM, overdub a bass line, then improvise over both. Mute the chords and keep the groove with only the bass.",
     skills: ["timing", "rhythm"],
-  },
-  {
-    ...practiceRoute("pop-schema-ear"),
-    title: "Chord Progression Ear Training – Pop, Jazz, Blues, Classical, Rock",
-    searchTitle: "Chord Progression Ear Training",
-    description:
-      "Hear a progression in a random key and name it: pop, jazz, blues, classical, rock, country, Latin, gospel, film, and more.",
-    trains:
-      "Hearing the progression itself: a ii–V–I against a twelve-bar blues, a lament against a canon, a plagal vamp against a train beat.",
-    example:
-      "Pick one genre, Jazz or Blues, until you name ten in a row. Then switch to All genres. Turn on Substitutions once the plain forms are easy.",
-    skills: ["ear", "harmony"],
   },
   {
     ...practiceRoute("score-player"),

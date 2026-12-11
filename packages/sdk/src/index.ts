@@ -663,7 +663,7 @@ function createLab(host: LabHost) {
 
     /**
      * What the tools merged into this one saved before the merge, by their old ids
-     * ({ "chord-quality-ear": { … } }); {} for every other tool. The app decides which ids, from its
+     * ({ "scale-reader": { … } }); {} for every other tool. The app decides which ids, from its
      * list of retired templates, so a tool can't read another's progress. Read only: save as usual.
      */
     async carried(): Promise<Record<string, unknown>> {
