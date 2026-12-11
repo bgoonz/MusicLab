@@ -12,6 +12,7 @@ import {
   type PromptVariant,
 } from "./prompt-variants";
 import { pickExamples } from "./example-picker";
+import { briefBlock, type Brief } from "./brief";
 import { leanBlock, leanCore, leanSelection } from "./lean-prompt";
 
 /** The documents the generator teaches the model with. Loaded from disk on the server, bundled in the browser. */
@@ -116,7 +117,10 @@ function pictureNote(images: readonly string[] | undefined): string | null {
   return `${noun}. Use ${pronoun} as a reference for what to build, as your instructions describe.`;
 }
 
-export function buildUserMessage(request: GenerateRequest): string {
+export function buildUserMessage(
+  request: GenerateRequest,
+  hints?: BuildHints,
+): string {
   switch (request.mode) {
     case "create":
       return [
@@ -127,6 +131,7 @@ export function buildUserMessage(request: GenerateRequest): string {
           : null,
         aboutBlock(request.about),
         pictureNote(request.images),
+        hints?.brief ? briefBlock(hints.brief) : null,
       ]
         .filter(Boolean)
         .join("\n\n");
@@ -157,8 +162,9 @@ export function buildUserMessage(request: GenerateRequest): string {
 /** The user turn: text, plus any pasted pictures as image parts the model can see. */
 export function buildUserContent(
   request: GenerateRequest,
+  hints?: BuildHints,
 ): ChatMessage["content"] {
-  const text = buildUserMessage(request);
+  const text = buildUserMessage(request, hints);
   if (!request.images?.length) return text;
   return [
     { type: "text", text },
@@ -178,10 +184,10 @@ export function pickedExamplesFor(
   sources: GeneratorSources,
   request: GenerateRequest,
   variant: PromptVariant = DEFAULT_PROMPT_VARIANT,
-  brief?: LeanHints,
+  hints?: BuildHints,
 ): { file: string; source: string }[] {
   if (variant === "lean-v1")
-    return leanSelection(sources, request, brief).examples;
+    return leanSelection(sources, request, hints).examples;
   if (variant !== "curated-v1-picked" || request.mode !== "create") return [];
   return pickExamples(
     `${request.prompt}\n${request.lesson ?? ""}`,
@@ -190,10 +196,14 @@ export function pickedExamplesFor(
   );
 }
 
-/** What a brief (step 3) tells the lean prompt to include: capability ids and template files. */
-export interface LeanHints {
+/**
+ * What a brief (step 3, brief.ts) adds to a new tool's request: the capability ids and template files
+ * the lean prompt should carry, and the plan itself for the model that writes the tool.
+ */
+export interface BuildHints {
   capabilities?: readonly string[];
   examples?: readonly string[];
+  brief?: Brief;
 }
 
 /**
@@ -219,10 +229,10 @@ export function buildMessages(
   sources: GeneratorSources,
   request: GenerateRequest,
   variant: PromptVariant = DEFAULT_PROMPT_VARIANT,
-  brief?: LeanHints,
+  hints?: BuildHints,
 ): ChatMessage[] {
   if (variant === "lean-v1") {
-    const extra = leanBlock(leanSelection(sources, request, brief));
+    const extra = leanBlock(leanSelection(sources, request, hints));
     return [
       {
         role: "system",
@@ -244,7 +254,7 @@ export function buildMessages(
             : []),
         ],
       },
-      { role: "user", content: buildUserContent(request) },
+      { role: "user", content: buildUserContent(request, hints) },
     ];
   }
   const picked = pickedExamplesFor(sources, request, variant);
@@ -276,6 +286,6 @@ export function buildMessages(
           : []),
       ],
     },
-    { role: "user", content: buildUserContent(request) },
+    { role: "user", content: buildUserContent(request, hints) },
   ];
 }

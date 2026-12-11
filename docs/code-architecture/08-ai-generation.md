@@ -80,6 +80,27 @@ Output format: at most two sentences, then the whole file in one ```html block
 
 All three hosts default to `curated-v1-picked`. A create request can add up to two matching templates in a separate system content block after the cached prefix. The extra block has a five-minute cache lifetime. Refine and repair use the curated core and the current tool. Hosted builds record prompt and usage details in D1 `build_calls`, visible under Admin → System → Build usage. When writing a batch, the Worker deletes records older than 90 days (`BUILD_CALLS_KEEP_MS` in `build-calls.ts`).
 
+**The smaller prompt, `lean-v1`** (`lean-prompt.ts`, built 11 December, off until tested; step 2 of the
+[build cost plan](../plans/ai-build-cost-and-speed.md)): the cached core is the instructions, the template
+guide and the reference sections every tool needs (`CORE_SECTIONS`); a second block, for this request only,
+adds the sections its features need (`WORD_CAPABILITIES` for a new tool's words, the tool's own
+`templateCapabilities` for a change or fix) and, for a new tool, two or three whole templates
+(`leanExamples`). Measured: 136k–204k characters against 716k–757k for `curated-v1-picked`. Tests check
+nothing in the reference is lost or unreachable (`lean-prompt.test.ts`).
+
+**The brief** (`brief.ts`, built 11 December, off until tested; step 3, Bryan's plan-then-write idea): before
+a new tool is written, one Sonnet 5.5 low-effort call (8 s at most) reads the request, the capability list
+and a line per template, and answers with a title and one line for the musician (the `brief` event, shown as
+"Building: …"), the SDK parts and example templates the lean prompt should carry, a short design for the
+writer (`<brief>` at the end of its request), whether the build is hard (Opus) or everyday (Sonnet), and a
+template that already does it. On Auto it replaces the model pick. If it fails or is slow, the build goes on
+without it, on the default model, with no second wait.
+
+**While you wait** (`workshop/WhileYouWait.tsx`, live): during a new build the Workshop offers the closest
+template to play (`closestTemplate`, a keyword match, or the brief's template when it says one already does
+this). Opening it leaves the build running; the template's page says so (`BuildingElsewhereNotice`), the
+finished tool is saved to Your tools, and `BuildNotice` says when it's ready (`while-you-wait.spec.ts`).
+
 `buildUserMessage(request)` differs per mode:
 
 | Mode | Contains |

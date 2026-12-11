@@ -5,6 +5,7 @@ import { usePassageSlot } from "../excerpts/passage-slot";
 import { IS_NATIVE } from "../platform";
 import { useAiOff } from "../app/settings";
 import { Link, useParams } from "react-router";
+import { BuildingElsewhereNotice } from "../app/BuildingElsewhereNotice";
 import { rememberOpened } from "../services/recent";
 import {
   reportGapClickPractice,
@@ -229,6 +230,7 @@ export function PracticePage() {
           </ButtonLink>
         </div>
       </div>
+      <BuildingElsewhereNotice />
       {settingsLink.panel}
       <ToolIntro
         permissions={manifest.permissions}

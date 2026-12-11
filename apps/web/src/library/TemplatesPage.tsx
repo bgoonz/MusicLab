@@ -5,7 +5,7 @@ import { useServices } from "../app/services";
 import { useUserSettings } from "../app/settings";
 import { lastOpened } from "../services/recent";
 import { timeAgo } from "./files";
-import { practiceSlug } from "./practice-routes";
+import { templatePath } from "./practice-routes";
 import addedAt from "virtual:practice-lab-template-added";
 import { CARD_IMAGE_HEIGHT, CARD_IMAGE_WIDTH, cardImageSrc } from "./card-art";
 import { PAGE_ART, TEMPLATES_DESCRIPTION, TEMPLATES_TITLE } from "./site-meta";
@@ -35,11 +35,7 @@ export const matchesQuery = (
   return words.every((word) => haystack.includes(word));
 };
 
-/** Where a template opens: its practice page when it has one, otherwise the template page. */
-export const templatePath = (file: string) => {
-  const slug = practiceSlug(file);
-  return slug ? `/practice/${slug}` : `/templates/${file}`;
-};
+export { templatePath };
 
 /**
  * Templates matching a search, with their category, in category order. Hidden and deleted templates

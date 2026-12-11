@@ -12,3 +12,4 @@ export * from "./pick-model";
 export * from "./sdk-check";
 export * from "./error-kinds";
 export * from "./lean-prompt";
+export * from "./brief";

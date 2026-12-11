@@ -42,19 +42,20 @@ export function words(text: string): Set<string> {
   return out;
 }
 
-interface Manifest {
+export interface TemplateManifest {
   title?: string;
   description?: string;
   instructions?: string;
 }
 
-function manifestOf(source: string): Manifest {
+/** A template's manifest fields, or nothing when it can't be read. */
+export function manifestOf(source: string): TemplateManifest {
   const m = source.match(
     /<script type="application\/lab-manifest">([\s\S]*?)<\/script>/,
   );
   if (!m) return {};
   try {
-    return JSON.parse(m[1]!) as Manifest;
+    return JSON.parse(m[1]!) as TemplateManifest;
   } catch {
     return {};
   }

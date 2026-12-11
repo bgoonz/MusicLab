@@ -4,6 +4,7 @@ import { useAiOff } from "../app/settings";
 import { usePassageSlot } from "../excerpts/passage-slot";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { BuildingElsewhereNotice } from "../app/BuildingElsewhereNotice";
 import { useServices } from "../app/services";
 import { useTheme } from "../app/theme";
 import { downloadTool, timeAgo } from "../library/files";
@@ -330,6 +331,7 @@ export function ToolPage() {
           )}
         </div>
       </div>
+      <BuildingElsewhereNotice />
       {settingsLink.panel}
       {loaded.kind === "saved" && (
         <TemplateUpdateBar

@@ -150,7 +150,16 @@ export function useGeneration(deps: GenerationDeps) {
     if (previous?.cancel) void previous.cancel(previous.runId);
     const controller = new AbortController();
     abort.current = controller;
-    setState({ busy: true, ...startProgress(Date.now()) });
+    setState({
+      busy: true,
+      ...startProgress(Date.now()),
+      building: {
+        mode: request.mode,
+        ...("prompt" in request && request.prompt
+          ? { prompt: request.prompt }
+          : {}),
+      },
+    });
     // Auto's choice for this request, kept on the result so the line stays after it finishes.
     let pick: GenerationState["pick"];
     const started = performance.now();

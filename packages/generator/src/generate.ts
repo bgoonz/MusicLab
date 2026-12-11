@@ -3,6 +3,7 @@ import type {
   GenerateEvent,
   GenerateRequest,
   GenerateUsage,
+  ModelPick,
   RunCost,
   Tool,
 } from "@practice-lab/protocol";
@@ -28,8 +29,17 @@ import {
   type AutoOptions,
 } from "./pick-model";
 import {
+  BRIEF_ENABLED,
+  BRIEF_EVERYDAY_MODEL,
+  BRIEF_HARD_MODEL,
+  briefSummary,
+  writeBrief,
+  type Brief,
+} from "./brief";
+import {
   buildMessages,
   pickedExamplesFor,
+  type BuildHints,
   type GeneratorSources,
 } from "./prompt";
 import { leanSelection } from "./lean-prompt";
@@ -78,6 +88,13 @@ export interface GenerateOptions {
   /** Which examples the system prompt carries (prompt-variants.ts). Default "full", today's prompt. */
   promptVariant?: PromptVariant;
   /**
+   * Plan a new tool with a brief before writing it (brief.ts). Default BRIEF_ENABLED (off). On Auto it
+   * takes the place of the model pick.
+   */
+  brief?: boolean;
+  /** How long the brief may take (BRIEF_TIMEOUT_MS); tests pass a short one. */
+  briefTimeoutMs?: number;
+  /**
    * Check every lab.* name and <lab-*> element against the SDK before accepting a tool (sdk-check.ts).
    * Default SDK_NAME_CHECK (on). An unknown name costs one correction call; on the last attempt the tool
    * is accepted anyway, as it would have been without the check.
@@ -118,6 +135,7 @@ export interface BuildDraft {
  */
 export type AttemptRole =
   | "picker"
+  | "brief"
   | "first"
   | "retry"
   | "correction"
@@ -342,26 +360,6 @@ export async function generateTool(
   const maxAttempts = options.maxAttempts ?? 2;
   const base = request.mode === "create" ? undefined : request.base;
   const variant = options.promptVariant ?? DEFAULT_PROMPT_VARIANT;
-  const messages: ChatMessage[] = buildMessages(
-    options.sources,
-    request,
-    variant,
-  );
-  const picked = pickedExamplesFor(options.sources, request, variant);
-  const sections =
-    variant === "lean-v1"
-      ? leanSelection(options.sources, request).sections.map((s) => s.heading)
-      : [];
-  const version = await versionOf(messages, variant, options.sources);
-  const prompt = version
-    ? {
-        ...version,
-        ...(picked.length ? { picked: picked.map((t) => t.file) } : {}),
-        ...(sections.length ? { sections } : {}),
-      }
-    : version;
-  // Keeps every build sent this prompt on the provider that holds its cache (step 1.1).
-  const sessionId = buildSessionId(version, variant);
   const attempts: AttemptRecord[] = [];
   const report = (record: AttemptRecord) => options.onAttempt?.(record);
   const nameCheck = options.nameCheck ?? SDK_NAME_CHECK;
@@ -394,7 +392,7 @@ export async function generateTool(
         record.durationMs = Date.now() - started;
         record.finishReason = result.finishReason;
         record.usage = callUsageOf(result);
-        if (record.role === "picker") report(record);
+        if (record.role === "picker" || record.role === "brief") report(record);
         return result;
       } catch (error) {
         record.durationMs = Date.now() - started;
@@ -409,20 +407,111 @@ export async function generateTool(
     },
   };
   const resume = options.resumeFrom;
-  if (request.autoModel && options.auto !== false && !resume)
-    emit({ type: "status", message: "Choosing a model…" });
-  const chosen = await chooseModel({
-    autoModel: resume ? false : request.autoModel,
-    model: resume ? resume.model : request.model,
-    defaultModel: options.defaultModel ?? DEFAULT_MODEL,
-    auto: toolAutoOptions(options.auto),
-    chat: recorded,
-    signal: options.signal,
-    task: () => toolTask(request),
-    onPick: (pick) => emit({ type: "model", pick }),
-  });
-  const model = chosen.model;
-  let usage: GenerateUsage | undefined = chosen.usage;
+  const auto = toolAutoOptions(options.auto);
+  const autoApplies = Boolean(request.autoModel) && auto !== false && !resume;
+  let usage: GenerateUsage | undefined;
+
+  // The brief (brief.ts, step 3): a new tool's plan before it is written, in place of Auto's pick.
+  let brief: Brief | null = null;
+  const briefed =
+    request.mode === "create" && !resume && (options.brief ?? BRIEF_ENABLED);
+  if (briefed) {
+    emit({ type: "status", message: "Planning your tool…" });
+    role = "brief";
+    const answer = await writeBrief(request, {
+      chat: recorded,
+      sources: options.sources,
+      ...(options.signal ? { signal: options.signal } : {}),
+      ...(options.briefTimeoutMs ? { timeoutMs: options.briefTimeoutMs } : {}),
+    });
+    const answered = attempts.filter((a) => a.role === "brief").at(-1);
+    if (answer) {
+      brief = answer.brief;
+      usage = addUsage(usage, answer.usage);
+      if (answered) answered.outcome = "valid";
+      emit({ type: "brief", brief: briefSummary(brief) });
+    } else if (answered?.outcome === "answered") answered.outcome = "invalid";
+  }
+
+  let model: string;
+  const fallbackModel =
+    (auto ? auto.fallback : undefined) ??
+    request.model ??
+    options.defaultModel ??
+    DEFAULT_MODEL;
+  if (briefed && autoApplies) {
+    // The brief chooses: Opus for a hard build, Sonnet for an everyday one (among what Auto may
+    // use here); without a brief, the default, with no second wait for a pick.
+    const allowed = (auto ? auto.candidates : undefined) ?? [];
+    const wanted = brief?.hard ? BRIEF_HARD_MODEL : BRIEF_EVERYDAY_MODEL;
+    const pick: ModelPick = brief
+      ? {
+          model: allowed.some((c) => c.id === wanted)
+            ? wanted
+            : (allowed[0]?.id ?? fallbackModel),
+          reason:
+            brief.reason ||
+            (brief.hard
+              ? "Several parts working together: the stronger model writes it."
+              : "A focused tool: the quicker model writes it."),
+          auto: true,
+        }
+      : {
+          model: fallbackModel,
+          reason: "The plan took too long, so the default model writes it.",
+          auto: true,
+          fellBack: true,
+        };
+    emit({ type: "model", pick });
+    model = pick.model;
+  } else {
+    if (autoApplies) emit({ type: "status", message: "Choosing a model…" });
+    role = "picker";
+    const chosen = await chooseModel({
+      autoModel: resume ? false : request.autoModel,
+      model: resume ? resume.model : request.model,
+      defaultModel: options.defaultModel ?? DEFAULT_MODEL,
+      auto,
+      chat: recorded,
+      signal: options.signal,
+      task: () => toolTask(request),
+      onPick: (pick) => emit({ type: "model", pick }),
+    });
+    model = chosen.model;
+    usage = addUsage(usage, chosen.usage);
+  }
+
+  // The request itself, now that the brief (if any) says what it needs.
+  const hints: BuildHints | undefined = brief
+    ? {
+        capabilities: brief.capabilities,
+        examples: brief.examples,
+        brief,
+      }
+    : undefined;
+  const messages: ChatMessage[] = buildMessages(
+    options.sources,
+    request,
+    variant,
+    hints,
+  );
+  const picked = pickedExamplesFor(options.sources, request, variant, hints);
+  const sections =
+    variant === "lean-v1"
+      ? leanSelection(options.sources, request, hints).sections.map(
+          (s) => s.heading,
+        )
+      : [];
+  const version = await versionOf(messages, variant, options.sources);
+  const prompt = version
+    ? {
+        ...version,
+        ...(picked.length ? { picked: picked.map((t) => t.file) } : {}),
+        ...(sections.length ? { sections } : {}),
+      }
+    : version;
+  // Keeps every build sent this prompt on the provider that holds its cache (step 1.1).
+  const sessionId = buildSessionId(version, variant);
   let lastProblems: string[] = [];
   let firstAttempt = 1;
   // A tool that was usable except for made-up SDK names: what this request returned before the

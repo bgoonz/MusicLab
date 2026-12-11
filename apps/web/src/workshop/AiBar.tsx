@@ -17,6 +17,7 @@ import { useFreeOffer } from "../app/ai";
 import { useWarmAppCheck } from "../app/useWarmAppCheck";
 import { RequestError } from "../app/RequestError";
 import { PromptPictures, type PromptImageControls } from "./PromptPictures";
+import { BriefLine, WhileYouWait } from "./WhileYouWait";
 import { promptWithPictures } from "./prompt-images";
 import { classes } from "../app/classes";
 import { Button, Card } from "../ui";
@@ -27,6 +28,8 @@ export type { KeySource };
 
 export interface GenerationState extends AiProgressState {
   busy: boolean;
+  /** What is being built right now (for "While you wait"). */
+  building?: { mode: "create" | "refine" | "repair"; prompt?: string };
   error?: string;
   /** The Worker can stop the free run that's already going and start this one. */
   replaceable?: boolean;
@@ -252,6 +255,13 @@ export function AiBar(props: AiBarProps) {
 
       <div className={c("ai-status")} role="status" data-testid="ai-status">
         {state.busy && <AiProgress progress={state} />}
+        {state.busy && state.brief && <BriefLine brief={state.brief} />}
+        {state.busy && state.building?.mode === "create" && (
+          <WhileYouWait
+            prompt={state.building.prompt ?? ""}
+            {...(state.brief ? { brief: state.brief } : {})}
+          />
+        )}
         {state.pick && (
           <PickedModel pick={state.pick} onChoose={ai.openOptions} />
         )}
