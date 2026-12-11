@@ -693,7 +693,7 @@ Model: cheap for the lists; the orchestrator reviews and deploys.
 - [x] Task 7: Trade Fours notes mode
 - [x] Task 8: Intonation Drone instruments
 - [x] Task 9: Tab Riff Trainer phone centering
-- [ ] Task 10: harmony rules for random progressions
+- [x] Task 10: harmony rules for random progressions
 - [ ] Task 11: Transcribe by Ear chord chart (strong model; may ship later)
 - [ ] Task 12: pictures, docs, full checks, handoff
 
@@ -965,3 +965,33 @@ What was done, and what differs from the plan:
   phone). The new `tests/e2e/tab-riff-phone.spec.ts` waits for bar 2, on the second line.
 - Checks: typecheck; reference coverage; the new test 5 runs in a row; Tab Riff rows of
   `friction-chords`, `excerpts`, `excerpts-mobile`, `quick-wins`, `phone-fit` (11 passed).
+
+### Task 10
+
+- The rules are `followsHarmony(chords, { mode, level, locked })` in a new
+  `packages/sdk/src/harmony-rules.ts` (not in `randomizer.ts`, to keep that file readable). It returns
+  each broken rule with the chords it is about.
+- How the roll keeps them: common patterns whose own steps break a rule in this level are skipped;
+  the fill-in for locked phrases weighs only chords that flow; then a mending pass (no random draws,
+  so seeds still repeat) swaps unlocked chords, never the first, for the diatonic chord that breaks
+  the fewest rules; color's swaps go in only if they add no broken rule.
+- Readings the plan left open, decided here:
+  - Rule 4's "IV" is major's IV. Minor's own iv has no rule (i–iv–VI–V stays).
+  - Rule 3's "vi" includes minor's VI (i–V–VI–iv stays).
+  - Rule 6: "at most one outside chord in any four in a row"; a secondary dominant's target is
+    diatonic, so "two outside chords side by side" never happens.
+  - Rule 5: the last chord is V, V7, IV, IVmaj7, iv, iv7 or ♭VII. vii° no longer ends a progression
+    (it must go home, so it can't be last).
+  - Rules apply inside the progression; the loop back to the first chord is only rule 5.
+- Four common major patterns now roll only where they fit: I–IV–V–IV and I–V–IV–V (V–IV, "simple"
+  only), I–ii–IV–V (ii–IV) and I–IV–vi–V (IV–vi). Two were added to keep the variety:
+  I–vi–iii–IV and I–iii–ii–V. **For Bryan:** say if he'd rather those four stayed.
+- No pinned-seed test needed new values.
+- When locks leave no way to follow every rule (I, locked ii, then two chords), the roll breaks the
+  fewest it can: one, next to the lock.
+- Template (version 3): an outside chord's small line says "Pulls to Dm" (secondary dominant) or
+  "From C minor" (borrowed) instead of "Secondary dominant" / "Borrowed". No new e2e test for it:
+  which chords come out depends on the roll.
+- Checks: typecheck; `randomizer.test.ts` and the new `harmony-rules.test.ts` (31: one test per rule
+  over 500 rolls per level and mode, lock cases, and the checker catching each wrong turn); reference
+  coverage; `friction-reading`, `computer-keys`, `phone-fit` rows for the randomizer (4 passed).

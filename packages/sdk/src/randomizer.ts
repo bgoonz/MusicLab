@@ -22,6 +22,7 @@ import {
 } from "./random";
 import { createTheory } from "./theory";
 
+import { followsHarmony, type HarmonyOptions } from "./harmony-rules";
 const theory = createTheory();
 
 export const RANDOMIZER_KEYS = {
@@ -366,6 +367,10 @@ const PATTERNS: Record<
       [["I", "V", "IV", "V"], 1.5],
       [["I", "iii", "IV", "V"], 1.5],
       [["I", "iii", "vi", "IV"], 1],
+      // Above, V–IV (outside "simple"), ii–IV and IV–vi break harmony-rules.ts and only roll where
+      // they don't; these two keep the variety.
+      [["I", "vi", "iii", "IV"], 1],
+      [["I", "iii", "ii", "V"], 1],
     ],
     3: [
       [["I", "IV", "V"], 3],
@@ -494,7 +499,17 @@ function applyColor(
   mode: RandomizerMode,
   locked: readonly (string | null)[] | undefined,
   rng: Random,
+  rules: HarmonyOptions,
 ) {
+  // An outside chord goes in only where it breaks no rule of harmony (harmony-rules.ts).
+  const fits = (index: number, chord: RandomChord) => {
+    const before = followsHarmony(chords, rules).length;
+    const old = chords[index]!;
+    chords[index] = chord;
+    if (followsHarmony(chords, rules).length <= before) return true;
+    chords[index] = old;
+    return false;
+  };
   const protect = new Set<number>();
   let placed = 0;
   const cap = Math.max(1, Math.floor(chords.length / 2));
@@ -505,19 +520,20 @@ function applyColor(
     if (next.degree === null || next.degree === 0 || next.degree === 6)
       continue;
     if (!rng.chance(0.55)) continue;
-    chords[i] = chordFromNumeral(tonic, mode, `V7/${next.numeral}`);
+    if (!fits(i, chordFromNumeral(tonic, mode, `V7/${next.numeral}`))) continue;
     protect.add(i + 1);
     placed++;
   }
   if (mode === "major") {
     if (rng.chance(0.65)) {
-      const index = chords.findIndex(
+      const iv = chordFromNumeral(tonic, mode, "iv");
+      chords.some(
         (chord, i) =>
           chord.numeral === "IV" &&
           !lockedNumeral(locked, i) &&
-          !protect.has(i),
+          !protect.has(i) &&
+          fits(i, iv),
       );
-      if (index >= 0) chords[index] = chordFromNumeral(tonic, mode, "iv");
     }
     if (rng.chance(0.4)) {
       for (let i = chords.length - 1; i >= 0; i--) {
@@ -526,21 +542,23 @@ function applyColor(
           next.degree === 0 &&
           !lockedNumeral(locked, i) &&
           !protect.has(i) &&
-          chords[i]!.function === "dominant"
-        ) {
-          chords[i] = chordFromNumeral(tonic, mode, "bVII");
+          chords[i]!.function === "dominant" &&
+          fits(i, chordFromNumeral(tonic, mode, "bVII"))
+        )
           break;
-        }
       }
     }
     return;
   }
   if (rng.chance(0.65)) {
-    const index = chords.findIndex(
+    const IV = chordFromNumeral(tonic, mode, "IV");
+    chords.some(
       (chord, i) =>
-        chord.numeral === "iv" && !lockedNumeral(locked, i) && !protect.has(i),
+        chord.numeral === "iv" &&
+        !lockedNumeral(locked, i) &&
+        !protect.has(i) &&
+        fits(i, IV),
     );
-    if (index >= 0) chords[index] = chordFromNumeral(tonic, mode, "IV");
   }
 }
 
@@ -557,10 +575,25 @@ function buildProgression(
   const home = pool.find((spec) => spec.degree === 0) ?? pool[0]!;
   // Reject an unknown tonic before any chord is chosen.
   diatonicSymbol(tonic, mode, 0, sevenths);
+  const rules: HarmonyOptions = { mode, level, locked: options.locked };
+  // Spelling a chord asks tonal for the key each time; the rules check many candidates, so remember them.
+  const spelled = new Map<string, RandomChord>();
+  const spell = (spec: DegreeSpec, sevenths: boolean) => {
+    const key = `${spec.numeral}|${sevenths}`;
+    let chord = spelled.get(key);
+    if (!chord)
+      spelled.set(key, (chord = realize(tonic, mode, spec, sevenths)));
+    return { ...chord };
+  };
+  /** Whether these chords, side by side, keep every rule about one chord leading to the next. */
+  const flows = (run: readonly RandomChord[]) =>
+    followsHarmony(run, { mode, level }).every(
+      (broken) => broken.rule === "ends-leading-home",
+    );
 
   const chords: RandomChord[] = new Array(bars);
   const place = (index: number, spec: DegreeSpec) => {
-    chords[index] = realize(tonic, mode, spec, sevenths);
+    chords[index] = spell(spec, sevenths);
   };
   const held = (index: number) => {
     const numeral = lockedNumeral(options.locked, index);
@@ -577,7 +610,7 @@ function buildProgression(
     const numeral = lockedNumeral(options.locked, index);
     return numeral
       ? chordFromNumeral(tonic, mode, numeral)
-      : realize(tonic, mode, home, sevenths);
+      : spell(home, sevenths);
   };
 
   let start = 0;
@@ -590,15 +623,15 @@ function buildProgression(
       continue;
     }
     // Common progressions in this level that agree with every chord locked in this phrase.
-    const fits = (PATTERNS[mode][length] ?? []).filter(([numerals]) =>
-      numerals.every((numeral, offset) => {
-        if (!inPool(numeral)) return false;
-        const lock = lockedNumeral(options.locked, start + offset);
-        return (
-          !lock ||
-          realize(tonic, mode, specOf(numeral), sevenths).numeral === lock
-        );
-      }),
+    const fits = (PATTERNS[mode][length] ?? []).filter(
+      ([numerals]) =>
+        numerals.every((numeral, offset) => {
+          if (!inPool(numeral)) return false;
+          const lock = lockedNumeral(options.locked, start + offset);
+          return !lock || spell(specOf(numeral), sevenths).numeral === lock;
+        }) &&
+        // In this level, every chord leads where harmony expects (V–IV only in "simple").
+        flows(numerals.map((numeral) => spell(specOf(numeral), sevenths))),
     );
     if (fits.length) {
       // A second phrase is usually a different progression, sometimes the same one again.
@@ -624,19 +657,62 @@ function buildProgression(
         if (held(i)) continue;
         const before = chords[i - 1]!;
         const following = i === end - 1 ? chords[end]! : null;
-        const weights = pool.map((spec) => {
+        const weights = pool.map((spec): number => {
           const symbol = diatonicSymbol(tonic, mode, spec.degree, sevenths);
           if (symbol === before.symbol || symbol === following?.symbol)
             return 0;
+          const chord = spell(spec, sevenths);
+          if (!flows(following ? [before, chord, following] : [before, chord]))
+            return 0;
           return motionWeight(before, spec);
         });
+        // Nothing flows (locks on both sides): any chord but a repeat; the mending below decides.
+        if (!weights.some((weight) => weight > 0))
+          pool.forEach((spec, n) => {
+            const symbol = diatonicSymbol(tonic, mode, spec.degree, sevenths);
+            if (symbol !== before.symbol && symbol !== following?.symbol)
+              weights[n] = motionWeight(before, spec);
+          });
         place(i, weighted(rng, pool, weights));
       }
       previous = null;
     }
     start += length;
   }
-  if (level === "color") applyColor(chords, tonic, mode, options.locked, rng);
+  // Mend what the phrases broke where they meet (a lock, a cadence into the next phrase): change an
+  // unlocked chord (never the first) to the diatonic chord that breaks the fewest rules. No random
+  // draws, so a seed still gives the same roll.
+  for (let pass = 0; pass < chords.length; pass++) {
+    const broken = followsHarmony(chords, rules);
+    if (!broken.length) break;
+    let mended = false;
+    for (const rule of broken) {
+      for (const index of [...rule.spot].reverse()) {
+        if (index === 0 || lockedNumeral(options.locked, index)) continue;
+        const old = chords[index]!;
+        let best: RandomChord | null = null;
+        let fewest = broken.length;
+        for (const spec of pool) {
+          const chord = spell(spec, sevenths);
+          chords[index] = chord;
+          const count = followsHarmony(chords, rules).length;
+          if (count < fewest) {
+            best = chord;
+            fewest = count;
+          }
+        }
+        chords[index] = best ?? old;
+        if (best) {
+          mended = true;
+          break;
+        }
+      }
+      if (mended) break;
+    }
+    if (!mended) break;
+  }
+  if (level === "color")
+    applyColor(chords, tonic, mode, options.locked, rng, rules);
   return { key: tonic, mode, level, chords };
 }
 

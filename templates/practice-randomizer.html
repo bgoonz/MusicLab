@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "practice-randomizer",
-    "version": 2,
+    "version": 3,
     "sdkVersion": "0",
     "title": "Random Chord Progression and Rhythm",
     "description": "Roll a chord progression that moves like a song, a one-bar rhythm to play it with, and a short lick in the key. Lock any chord and roll the rest.",
@@ -350,6 +350,18 @@
     borrowed: "Borrowed",
   };
 
+  // A chord's job, in plain words: an outside chord says what it does ("Pulls to Dm", "From C minor").
+  function why(chord, index) {
+    const { chords, key, mode } = current.progression;
+    if (chord.function === "secondary") {
+      const next = chords[index + 1];
+      return next ? `Pulls to ${pretty(next.symbol)}` : FUNCTIONS.secondary;
+    }
+    if (chord.function === "borrowed")
+      return `From ${pretty(key)} ${mode === "major" ? "minor" : "major"}`;
+    return FUNCTIONS[chord.function];
+  }
+
   lab.sound.load("piano");
   // Phones: Key, Mode and the keyboard (it shows the first chord and the lick) wait under Advanced, so the
   // roll fits one screen; wider screens show them with Chords and Tempo.
@@ -488,7 +500,7 @@
         const name = document.createElement("strong");
         name.textContent = pretty(chord.symbol);
         const job = document.createElement("small");
-        job.textContent = FUNCTIONS[chord.function];
+        job.textContent = why(chord, index);
         const lock = document.createElement("span");
         lock.className = "lock";
         lock.setAttribute("aria-hidden", "true");
