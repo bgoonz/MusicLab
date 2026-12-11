@@ -4,6 +4,8 @@
 **a simpler page that still does everything it does today.** This is the plan only; nobody has reviewed the
 page against it yet. That review is step 1.
 
+**11 December:** the one job (step 2) is decided: "start practicing now" with the daily five, the build box second, and the page title to match ([professional tool plan](professional-tool.md#decisions-for-bryan), decision 3). The rest of the plan stands.
+
 ## The rule: simplify, don't remove
 
 Every thing a visitor can do on the page today must still be possible afterwards, at most one click away.
