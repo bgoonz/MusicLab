@@ -4,7 +4,6 @@ import {
   collection,
   deleteDoc,
   doc,
-  documentId,
   getCountFromServer,
   getDoc,
   getDocs,
@@ -23,24 +22,15 @@ import { Link, Navigate, useLocation, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { SANDBOX_ORIGIN } from "../config";
 import { usePageMeta } from "../app/page-meta";
-import { COUNTERS, dayKey, type Counter } from "../services/analytics";
 import {
   AccountsGrid,
-  DaysGrid,
   HealthGrid,
   PublishedGrid,
   RecordsGrid,
   ReportsGrid,
   ServicesGrid,
-  TotalsGrid,
   type ReportRow,
 } from "./AdminGrids";
-import {
-  analyticsTotals,
-  dayRows,
-  sumDays,
-  type DayCounts,
-} from "./admin-grids";
 import { forModeration, type PublishedTool } from "../services/community";
 import { firebaseConfig } from "../services/firebase";
 import type { Profile } from "../services/profiles";
@@ -97,9 +87,9 @@ import {
 import { GROUPS, groupOf, type GroupId } from "./home";
 import { AdminDocsSection } from "./AdminDocs";
 import styles from "./AdminPage.module.css";
-import { since } from "./since";
 import { Admins } from "./Admins";
 import { Usage } from "./Usage";
+import { Analytics } from "./Analytics";
 
 const c = classes(styles);
 
@@ -271,73 +261,6 @@ function AdminLog({ db }: { db: Firestore }) {
         an entry.
       </p>
       <AdminLogList log={log} />
-    </Card>
-  );
-}
-
-// ---------- analytics ----------
-
-const ALL_COUNTERS = Object.keys(COUNTERS) as Counter[];
-
-function Analytics({ db }: { db: Firestore }) {
-  const [days, setDays] = useState<DayCounts[] | null>(null);
-  const [error, setError] = useState("");
-  useEffect(() => {
-    getDocs(
-      query(
-        collection(db, "analytics"),
-        where(documentId(), ">=", dayKey(new Date(since(30)))),
-      ),
-    )
-      .then((snapshot) =>
-        setDays(
-          snapshot.docs
-            .map((d) => ({
-              day: d.id,
-              ...(d.data() as Partial<Record<Counter, number>>),
-            }))
-            .sort((a, b) => b.day.localeCompare(a.day)),
-        ),
-      )
-      .catch((e: unknown) => setError((e as Error).message));
-  }, [db]);
-
-  const totals = useMemo(
-    () => analyticsTotals(sumDays(days ?? [], ALL_COUNTERS)),
-    [days],
-  );
-  const byDay = useMemo(() => dayRows(days ?? [], ALL_COUNTERS), [days]);
-
-  return (
-    <Card
-      as="section"
-      pad="lg"
-      id="analytics"
-      className={c("admin-card")}
-      aria-labelledby="analytics-title"
-    >
-      <h2 id="analytics-title">Analytics, last 30 days</h2>
-      {error && <p className={c("error")}>{error}</p>}
-      {days === null && !error ? (
-        <LoadingStatus>Loading…</LoadingStatus>
-      ) : (
-        days && (
-          <>
-            <TotalsGrid rows={totals} />
-            {days.length > 0 ? (
-              <>
-                <h3>By day</h3>
-                <DaysGrid rows={byDay} />
-              </>
-            ) : (
-              <p className={c("muted small")}>
-                No visits counted yet. Only the live site counts (not
-                localhost), and only from this release on.
-              </p>
-            )}
-          </>
-        )
-      )}
     </Card>
   );
 }
