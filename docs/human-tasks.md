@@ -254,7 +254,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 <a id="e22"></a>
 
-- [ ] **E22. Professional tool plan: nine decisions** (~30 min, one sitting; added 11 December). The plan you asked for, to make Practice Lab something people depend on instead of a novelty. Each decision has a recommendation: who it is for, the daily five tools held to a measured bar, the home page leading with "start practicing now" (this changes your 10 December call that the homepage copy stays), where practice history lives, two small counters, the phone app after approval (sound with the screen locked, a reminder, MIDI), fewer and better sounds, the circle of ten ([F15](#f15)), and the gate for turning ads back on. Nothing in it is built.
+- [x] **E22. Professional tool plan: nine decisions.** Done 11 December, in a form: agreed the audience and promise; the daily five as listed, with Tab Riff Trainer as the third signature; the home page leads with practicing, page title included (replaces the 10 December call that the copy stays); practice history on the Library; the two counters after a privacy check; only sound with the screen locked for the phone app after approval; fewer, better (cut sounds leave, no new templates until the daily five pass); a circle of five ([F15](#f15)); ads and outreach "not for another few weeks after the app is greatly improved".
   - Source: [professional-tool.md](plans/professional-tool.md#decisions-for-bryan).
 
 <a id="e21"></a>
@@ -404,7 +404,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 - [ ] **F10. Usability tests:** watch 5–8 people try a first visit, then three a month.
   - Paid tester services (BetaList, Maze, UserTesting and others) are a spend decision.
   - Sources: [ux-and-accessibility.md](proposals/ux-and-accessibility.md), [tester-outreach.md](plans/tester-outreach.md).
-- [ ] **F11. Home page simplification:** pick "the one job", approve the new order and the removals, then sign off.
+- [ ] **F11. Home page simplification:** approve the new order and the removals, then sign off. The one job was decided 11 December ([E22](#e22)): start practicing now, with the build box second.
   - Source: [home-page-simplification.md](plans/home-page-simplification.md).
 - [ ] **F12. Pick what to build next** from the ranked proposals list, and approve starting the routine editor and lesson-context plan.
   - Sources: [proposals/README.md](proposals/README.md), [routine-editor-and-lesson-context.md](plans/routine-editor-and-lesson-context.md).
@@ -414,7 +414,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 - [ ] **F14. Credit economics, later:** grow the free pool with revenue, and pay OpenRouter from the Stripe balance (a Stripe Issuing card).
   - Source: [credits.md](features/credits.md).
     <a id="f15"></a>
-- [ ] **F15. The circle of ten** (asking them, then ~15 min a week for three weeks; added 11 December; only if you say yes in [E22](#e22)). Ten players and teachers you know use Practice Lab for their real practice. One short check-in a week; sessions fix what they report within days. Start asking while the trust work runs, so they arrive when the finish work lands. It is the plan's proof step and the only part no session can do.
+- [ ] **F15. The circle of five** (asking them, then ~15 min a week for three weeks; added 11 December; you chose five in [E22](#e22)). Five players and teachers you know use Practice Lab for their real practice. One short check-in a week; sessions fix what they report within days. Start asking while the trust work runs, so they arrive when the finish work lands. It is the plan's proof step and the only part no session can do.
   - Source: [professional-tool.md](plans/professional-tool.md#phase-6-proof-then-reach).
 
 ## G. Recurring (put these on a calendar)
