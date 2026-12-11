@@ -32,7 +32,7 @@ Earlier release notes are in the [dated handoff snapshot](history/handoff-snapsh
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (Claude, bug hunt decisions, building, 11 Dec): working through [bug-hunt-decisions-2026-12-10.md](plans/bug-hunt-decisions-2026-12-10.md) batch by batch on `claude/bug-hunt-cbb5c4`. Now batch 1: `apps/worker/src/ledger.ts`, `ledger.test.ts`, `app.ts`, `app.test.ts`, `feedback.ts`, `feedback.test.ts`, `docs/features/credits.md`.
+- Bryan / Mac, desktop app (Claude, bug hunt decisions, building, 11 Dec): working through [bug-hunt-decisions-2026-12-10.md](plans/bug-hunt-decisions-2026-12-10.md) batch by batch on `claude/bug-hunt-cbb5c4`. Batches 1–6 and batch 9 steps 1 and 3 committed. Now batch 9 step 2 (settings that apply at the next bar or question): `templates/standard-metronome.html`, `polyrhythm-trainer`, `vocal-warm-ups`, `rhythm-reading`, `tab-riff-trainer`, `offbeat-click-ladder`, `tempo-switch-practice`, small ones in `chord-play-along` and `trade-fours`, their specs, and maybe `packages/sdk/src/ui/elements/sheet.ts`.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
