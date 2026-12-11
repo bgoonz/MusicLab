@@ -79,6 +79,15 @@ export function SettingsPage() {
   useEffect(() => {
     if (billing) window.scrollTo(0, 0);
   }, [billing]);
+  // A link to one section (the sidebar's More → /settings#beta) lands on it: the router doesn't scroll.
+  useEffect(() => {
+    const id = location.hash.slice(1);
+    if (!id || id === "billing") return;
+    const frame = requestAnimationFrame(() =>
+      document.getElementById(id)?.scrollIntoView({ block: "start" }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [location.hash, location.key]);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const importInput = useRef<HTMLInputElement>(null);
   const { confirm, dialog } = useConfirm();
