@@ -3,6 +3,12 @@ import { practiceSlug } from "../library/practice-routes";
 import { TEMPLATE_IDS } from "../library/templates";
 import { rawSettingsParam, withSettingsParam } from "./settings-link";
 
+/** The templates each template may open with lab.openTool: its partner, and no other. */
+const PARTNERS: Readonly<Record<string, readonly string[]>> = {
+  "note-reader": ["staff-writer"],
+  "staff-writer": ["note-reader"],
+};
+
 /**
  * lab.openTool, for a built-in template's own pages: Staff Reader and Staff Writer open each other on the
  * same subject and clef (docs/plans/template-reduction-2.md, Task 9). A public practice page opens the
@@ -11,9 +17,12 @@ import { rawSettingsParam, withSettingsParam } from "./settings-link";
  */
 export function templateOpener(
   kind: "practice" | "template",
+  /** The template that asks: it may open only its partner. */
+  from: string,
   navigate: (path: string) => void,
 ) {
   const path = (file: string) => {
+    if (!PARTNERS[from]?.includes(file)) return null;
     if (kind === "practice") {
       const slug = practiceSlug(file);
       return slug ? `/practice/${slug}` : null;

@@ -368,6 +368,47 @@ test.describe("Timing Trainer (Gap Click Ramp, Offbeat Click Ladder and Tempo Sw
     );
     await expect(frame.locator("#bpm")).toHaveValue("80");
   });
+
+  test("an address that names only the drill keeps the musician's own settings, in every drill", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.evaluate(() => {
+      const save = (id: string, data: unknown) =>
+        localStorage.setItem(
+          `practice-lab:progress:${id}`,
+          JSON.stringify(data),
+        );
+      save("offbeat-click-ladder", { bpm: 104, bars: 4, position: "e" });
+      save("tempo-switch-practice", { target: 100, bars: 3 });
+    });
+    // Where /practice/offbeat-click-ladder now redirects (firebase.json): the old tool's settings come over.
+    await page.goto(
+      `/practice/metronome-with-silent-bars?settings=${settingsParam({ drill: "offbeats" })}`,
+    );
+    await expect(modeButton(page, "offbeats")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+      { timeout: 20_000 },
+    );
+    const frame = toolFrame(page);
+    await expect(frame.locator("#bpm")).toHaveValue("104");
+    await expect(frame.locator("#position")).toHaveValue("e");
+    await choose(page, "switch");
+    await expect(frame.locator("#target")).toHaveValue("100");
+    // A setting the address does change wins, in its own drill only.
+    await page.goto(
+      `/practice/metronome-with-silent-bars?settings=${settingsParam({ drill: "offbeats", offbeatBpm: 120 })}`,
+    );
+    await expect(modeButton(page, "offbeats")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+      { timeout: 20_000 },
+    );
+    await expect(frame.locator("#bpm")).toHaveValue("120");
+    await choose(page, "switch");
+    await expect(frame.locator("#target")).toHaveValue("100");
+  });
 });
 
 test.describe("Play It as Written with Wait for me (Wait-Mode Play-Along until 11 December 2026)", () => {

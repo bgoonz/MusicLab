@@ -129,7 +129,7 @@ export function PracticePage() {
           settings={settingsLink.settings}
           excerpt={excerpt ?? null}
           onFullPageSlot={passage.onFullPageSlot}
-          openTool={templateOpener("practice", navigate)}
+          openTool={templateOpener("practice", page.file, navigate)}
           onEvent={(event) => {
             keepScore.onEvent(event);
             if (isGapClick) onGapClickResult(event);

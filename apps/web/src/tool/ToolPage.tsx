@@ -224,7 +224,7 @@ export function ToolPage() {
           onSnapshot={snapshot}
           onFullPageSlot={passage.onFullPageSlot}
           {...(loaded.kind === "template"
-            ? { openTool: templateOpener("template", navigate) }
+            ? { openTool: templateOpener("template", loaded.file, navigate) }
             : {})}
         />
       )}

@@ -1,5 +1,5 @@
 import { devices, expect, test } from "@playwright/test";
-import { toolFrame } from "./helpers";
+import { runTool, toolFile, toolFrame } from "./helpers";
 
 // Template reduction round 2 on a phone (docs/plans/template-reduction-2.md): a merged tool still fits one
 // screen (phone-fit.spec.ts checks every template), and every mode is reachable.
@@ -69,4 +69,36 @@ test("Play It as Written on a phone: Tunes and Wait for me are in the Settings p
   await panel.getByRole("button", { name: "Tunes" }).click();
   await panel.getByRole("button", { name: "Done" }).click();
   await expect(frame.locator("#start")).toHaveText("Start");
+});
+
+/** A tool that draws its settings again with innerHTML each time Redraw is pressed, as AI-built tools often do. */
+const REDRAWN = toolFile(
+  "panel-redraw-sample",
+  `<div id="host"></div><button class="lab-primary" id="redraw">Redraw</button>` +
+    `<script>` +
+    `const host = document.getElementById("host"); let times = 0;` +
+    `function draw() { times += 1; host.innerHTML = '<div class="lab-settings" data-lab-settings><label><span class="lab-label">Speed</span><select id="speed"><option>Drawn ' + times + ' times</option></select></label></div>'; }` +
+    `draw(); document.getElementById("redraw").addEventListener("click", draw);` +
+    `</script>`,
+  { title: "Panel Redraw Sample", description: "Draws its settings again." },
+);
+
+test("a tool that draws its settings again has one copy of them in the Settings panel", async ({
+  page,
+}) => {
+  await runTool(page, REDRAWN);
+  await page.goto("/t/panel-redraw-sample");
+  const panelButton = page.getByTestId("tool-panel");
+  // The first drawing is in the panel before the tool draws again.
+  await expect(panelButton).toHaveAccessibleName("Settings", {
+    timeout: 15_000,
+  });
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Redraw" }).click();
+  await frame.getByRole("button", { name: "Redraw" }).click();
+  await panelButton.click();
+  const panel = frame.getByRole("dialog", { name: "Settings" });
+  await expect(panel.getByLabel("Speed")).toHaveCount(1);
+  await expect(panel.getByLabel("Speed")).toContainText("Drawn 3 times");
+  await expect(frame.locator("#speed")).toHaveCount(1);
 });
