@@ -88,9 +88,9 @@ export function AboutPage() {
       {demo && (
         <Section id="demo" title="Try one right here" headingId="demo-title">
           <p>
-            This is a real Practice Lab tool, running on this page: the Interval
-            Ear Trainer. Press Start, listen, and pick the interval. No account
-            needed.
+            This is a real Practice Lab tool, running on this page: the Ear
+            Trainer, on intervals. Press Start, listen, and pick the interval.
+            No account needed.
           </p>
           <div className={c("about-demo")} data-testid="about-demo">
             <ToolFrame tool={demo} theme={theme} progress={progress} />

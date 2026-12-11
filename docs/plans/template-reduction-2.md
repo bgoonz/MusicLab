@@ -1,6 +1,6 @@
 # Template reduction, round 2 (11 December 2026)
 
-Status: **in progress** on `claude/template-reduction-2` (worktree `.claude/worktrees/template-reduction-2`), started 11 December at Bryan's request. Decisions below were taken at the plan's recommendations; see Notes.
+Status: **Tasks 1 to 6 and 8 to 10 done** on `claude/template-reduction-2` (worktree `.claude/worktrees/template-reduction-2`), started 11 December at Bryan's request; 29 templates. Task 7 waits for round 1's Task 11. Decisions below were taken at the plan's recommendations; see Notes.
 
 Round 1 ([template-reduction.md](template-reduction.md)) took the templates from 51 to 37. This round
 merges tools that do the same job, from 37 to **28** (or 27, see Task 9). Do the tasks in order, one at
@@ -345,15 +345,15 @@ Commit for A: `Staff Reader and Staff Writer link to each other on the same subj
 ## Progress
 
 - [x] Task 1: saved progress follows a retired tool
-- [ ] Task 2: AI builder examples outside the template list
-- [ ] Task 3: Ear Trainer
+- [x] Task 2: AI builder examples outside the template list
+- [x] Task 3: Ear Trainer
 - [x] Task 4: Fretboard Finder into Fretboard Shapes
-- [ ] Task 5: Timing Trainer
-- [ ] Task 6: Wait-Mode into Play It as Written
-- [ ] Task 7: Loop a Passage (after round 1's Task 11)
+- [x] Task 5: Timing Trainer
+- [x] Task 6: Wait-Mode into Play It as Written
+- [ ] Task 7: Loop a Passage (after round 1's Task 11; nobody has Task 11 yet)
 - [x] Task 8: settings limit to 24, Scale Reader into the Reader
 - [x] Task 9: Staff Writer (A or B, Bryan decides)
-- [ ] Task 10: pictures, docs, full checks, handoff
+- [x] Task 10: pictures, docs, full checks, handoff
 
 ## Who should do which task
 
@@ -449,6 +449,35 @@ this plan, and what wasn't checked._
   curated example whose template still exists.
 - If a later merge makes another curated example longer, put its old version in the same folder.
 
+### Task 10 (done)
+
+- Count: 29 templates. 28 once Task 7 is done (Task 9 was option A).
+- Pictures re-shot: Ear Trainer (new headline), Timing Trainer, Play It as Written, Staff Reader and
+  Fretboard Shapes; their thumbnails made again. Crops unchanged: each is the tool's own area, without
+  the switch.
+- `npm run bench -- --dry`: 24 calls, all fixtures built, $0.00. `p-chord-load` and `p-offbeat-save`
+  now start from the merged files (`interval-ear.html`, `gap-click-ramp.html`).
+- Checks: typecheck clean; `npx vitest run --maxWorkers=4` 2,330 passed; the Worker's vitest 283
+  passed; `npx playwright test --workers=2` 783 passed, 5 skipped, 3 failed. Run alone, the Ear
+  Trainer's "scale ear: accuracy per scale" and public.spec's canonical link pass. looper-overdub's
+  "Pause stops the loop where it is" fails 2 of 5 alone too: nothing on this branch runs in the Looper
+  (no tool was retired into it, the phone panel change returns at once on a laptop), and the Looper,
+  its SDK code and the test are the same on main. Not run on main to confirm.
+- `docs/plans/app-store-listing.md`: the App Store's screen 3 shows Gap Click Ramp by its old name until
+  it is re-taken (it needs the iPhone build). Nothing else in `docs/features/` or the listing names a
+  retired tool.
+- `apps/mobile` names Gap Click Ramp only in comments about the iPhone audio-session fix of 10 December: left as
+  history.
+- The starter routine's first drill is titled "Ear Trainer" (was "Interval Ear Trainer"), and the About
+  page's demo says "the Ear Trainer, on intervals".
+- **Merging with main:** T3 is on main now. A trial merge (`git merge-tree`, nothing changed) conflicts in
+  `apps/web/src/library/PracticePage.tsx`, `packages/generator/src/prompt.ts`, `scripts/bench-plan.ts`
+  and four docs. T3's `sdk-names.ts` is generated from the SDK and checked by
+  `reference-coverage.test.ts`, so after the merge it must be regenerated (it gains `openTool` and
+  `canOpenTool`): `UPDATE_SDK_NAMES=1 npx vitest run packages/sdk/src/reference-coverage.test.ts`, then
+  `npx prettier --write packages/generator/src/sdk-names.ts`. Listing them there only lets an AI-built
+  tool's call pass the made-up-name check; the app still refuses it outside built-in templates.
+
 ### Task 6 (done)
 
 - Built by `scripts/merges/play_as_written.py`. Switch **Tunes · Wait for me**, setting `play`, default
@@ -475,6 +504,12 @@ this plan, and what wasn't checked._
 - Its public page text moved into Play It as Written's (search details 1,164 characters; its
   `trains` line names Wait for me). Redirects: `/practice/piano-wait-mode-play-along` and the old
   `/templates/…` addresses open Wait for me.
+- Nothing lost: every control of Wait-Mode Play-Along (Passage, Hand, Mode, Tempo, Play the other hand
+  for me, Show the keys, Play on, the MIDI sound, another octave counts; Start, Stop, Start over, Hear
+  it; Step, Wrong notes, Best and the per-passage bests it saves) is the same markup in Wait for me.
+  Shown by: friction-playalong (first screen, Start/Stop/Resume/Start over), templates.spec (waits for
+  each note and chord, then scores playing in time), wait-mode-mic (the microphone, bleed, octaves),
+  merge-round-2 (its saved bests and hand come across).
 - Tests moved: friction-playalong, wait-mode-mic, templates.spec, mic-audio-session (Play It as Written
   was already listed). New in merge-round-2.spec.ts: both one press away, leaving Tunes while it plays
   stops the metronome, Wait-Mode's saved progress, the old address; phone-fit checks Wait for me, and
