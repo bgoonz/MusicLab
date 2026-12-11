@@ -22,6 +22,7 @@ import { rememberOpened } from "../services/recent";
 import { useDeleteTool } from "./useDeleteTool";
 import { Button, ButtonLink, PageHeader } from "../ui";
 import { useSettingsLink } from "./SettingsLink";
+import { templateOpener } from "./open-template";
 import { TemplateUpdateBar } from "./TemplateUpdateBar";
 import { ToolAbout } from "./ToolAbout";
 
@@ -222,6 +223,9 @@ export function ToolPage() {
           excerpt={excerpt ?? null}
           onSnapshot={snapshot}
           onFullPageSlot={passage.onFullPageSlot}
+          {...(loaded.kind === "template"
+            ? { openTool: templateOpener("template", navigate) }
+            : {})}
         />
       )}
     </div>

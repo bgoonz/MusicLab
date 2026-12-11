@@ -64,7 +64,7 @@ import type { TakeHost, TakeReference } from "./takes";
 import type { LooperHost } from "./looper";
 import { loadLatency } from "../services/latency";
 import { offersTuner } from "./tuner-offer";
-import { retiredInto } from "../library/templates";
+import { retiredInto, TEMPLATE_IDS } from "../library/templates";
 import { TunerDialog } from "./TunerDialog";
 import { useFullPage } from "./full-page";
 import { ToolBar, useBackLeavesFullPage } from "./tool-bar";
@@ -111,6 +111,14 @@ interface ToolFrameProps {
    * called with that place when full screen starts and with null when it ends.
    */
   onFullPageSlot?: (slot: HTMLElement | null) => void;
+  /**
+   * lab.openTool: where a built-in template may open another (tool/open-template.ts). Only a template's
+   * own pages pass it; elsewhere (the workshop, routines, the community) tools can't leave the page.
+   */
+  openTool?: {
+    can: (file: string) => boolean;
+    open: (file: string, settings: SettingValues | undefined) => void;
+  };
 }
 
 /** The card picture's size: the share-image shape (1200 × 630), small enough to keep with the tool. */
@@ -200,6 +208,7 @@ export function ToolFrame({
   className,
   toolbar = true,
   onFullPageSlot,
+  openTool,
 }: ToolFrameProps) {
   const settingsKey = settings ? JSON.stringify(settings) : "";
   const reviewKey = review?.length ? JSON.stringify(review) : "";
@@ -224,13 +233,13 @@ export function ToolFrame({
       controller.current?.onLevel(listener),
     [],
   );
-  const latest = useRef({ theme, onEvent, onActivity, onSnapshot });
+  const latest = useRef({ theme, onEvent, onActivity, onSnapshot, openTool });
   // Phones: the tool's settings panel (ui/panel.ts in the SDK), opened by the bar's Settings button.
   const [panel, setPanel] = useState<{
     settings: boolean;
     open: boolean;
   } | null>(null);
-  latest.current = { theme, onEvent, onActivity, onSnapshot };
+  latest.current = { theme, onEvent, onActivity, onSnapshot, openTool };
   const playing = useRef<Playing>({ ...NOTHING_PLAYING });
   // The screen stays on while the tool plays or listens.
   const awake = useRef<ReturnType<typeof createScreenAwake> | null>(null);
@@ -506,6 +515,18 @@ export function ToolFrame({
           }
         : {}),
       fullPage: fullPage.request,
+      // Built-in templates only, opened as themselves; the page decides where they may go.
+      ...(!storageKey && TEMPLATE_IDS.has(tool.manifest.id)
+        ? {
+            openTool: {
+              can: (file: string) =>
+                file !== tool.manifest.id &&
+                (latest.current.openTool?.can(file) ?? false),
+              open: (file: string, settings: SettingValues | undefined) =>
+                latest.current.openTool?.open(file, settings),
+            },
+          }
+        : {}),
       panel: toolbar,
       onEvent: (event) => {
         if (

@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "staff-writer",
-    "version": 3,
+    "version": 4,
     "sdkVersion": "0",
     "title": "Staff Writer",
     "description": "Write notes, intervals, scales and chords on the staff, spelled the way they're written: D♯ is not E♭. A wrong answer shows the right one beside yours, and you can hear both.",
@@ -214,6 +214,10 @@
       display: none !important;
     }
   }
+  .pair {
+    margin: 0;
+    text-align: center;
+  }
 </style>
 
 <div class="writer">
@@ -418,6 +422,10 @@
       <p class="lab-muted lab-wide" id="locked" hidden>Stop to change these.</p>
     </div>
   </details>
+  <!-- Staff Reader reads the same four: on the tool's own pages, open it on the same subject and clef. -->
+  <p class="pair" id="pair" data-lab-settings hidden>
+    <button type="button" id="pairOpen">Read notes instead</button>
+  </p>
 </div>
 
 <script>
@@ -1326,10 +1334,17 @@
       if (!$("next").hidden) next();
     } else check();
   });
+  // Staff Reader reads the same four (lab.openTool, only on the tool's own pages).
+  const pairLabel = () => ($("pairOpen").textContent = `Read ${mode}s instead`);
+  lab.canOpenTool?.("note-reader").then((can) => ($("pair").hidden = !can));
+  $("pairOpen").addEventListener("click", () =>
+    lab.openTool("note-reader", { read: `${mode}s`, clef: $("clef").value }),
+  );
   $("modes").addEventListener("click", (event) => {
     const button = event.target.closest("button[data-mode]");
     if (!button || challenge || button.dataset.mode === mode) return;
     mode = button.dataset.mode;
+    pairLabel();
     showOptionsFor();
     persist();
     next();
@@ -1380,6 +1395,7 @@
     entry.setAttribute("clef", $("clef").value);
     answerStaff.setAttribute("clef", $("clef").value);
     fitPhone();
+    pairLabel();
     showOptionsFor();
     renderStats();
     starting = false;

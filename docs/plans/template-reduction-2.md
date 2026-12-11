@@ -352,7 +352,7 @@ Commit for A: `Staff Reader and Staff Writer link to each other on the same subj
 - [ ] Task 6: Wait-Mode into Play It as Written
 - [ ] Task 7: Loop a Passage (after round 1's Task 11)
 - [x] Task 8: settings limit to 24, Scale Reader into the Reader
-- [ ] Task 9: Staff Writer (A or B, Bryan decides)
+- [x] Task 9: Staff Writer (A or B, Bryan decides)
 - [ ] Task 10: pictures, docs, full checks, handoff
 
 ## Who should do which task
@@ -462,3 +462,25 @@ direction: "scaleDirection", challenge: "race" }`. A routine's `20q` is not a Re
   fields are its slot. Tests moved to Scales: staff-reading (letter keys; batch 9's challenge lock),
   theory-hints, hints.test (scale names read from the Reader). New in merge-round-2.spec.ts: carried
   progress and settings, switching all four with no errors, the old address.
+
+### Task 9 (done, option A)
+
+- Option A (decision 5 at the plan's recommendation): the two stay apart, 28 templates. Each has a
+  button under the tool, "Write scales instead" in the Reader and "Read chords instead" in the Writer
+  (the word follows the subject chosen), that opens the other on the same subject and clef.
+- No tool could open another before, so this adds `lab.openTool(file, settings)` and
+  `lab.canOpenTool(file)` (request `tool.open`). Left out of REFERENCE.md, so the AI builder's prompt
+  doesn't grow and AI-built tools don't use it. The app answers only for a built-in template opened as
+  itself (not a community copy), only on its own pages (`/practice/…` and `/templates/…`, through
+  `tool/open-template.ts`), only to another built-in template, and opens it only after a press in the
+  tool. In the workshop, a routine or the community the button stays hidden.
+- The other tool opens with a shared settings link, so its page says "Opened with shared settings"
+  with "Use my own settings" beside it. On a phone the button sits in the Settings panel, so the
+  screen fit is unchanged (phone-fit passes for both).
+- **Deploy**: the sandbox (SDK and protocol changed) with the app. The Worker too, for Task 8.
+- Tests: `open-template.test.ts`; `merge-round-2.spec.ts` (Reader to Writer from the practice page,
+  Writer to Reader from the template page, hidden in the workshop).
+- **Open:** `packages/generator/src/prompt-variants.test.ts` (T3's area) fails on this branch until
+  `lab.canOpenTool` and `lab.openTool` join its `LEFT_TO_THE_REFERENCE` list: the Writer calls them and
+  the curated examples (rightly) don't. A test-only change of two names; waiting for T3's OK before
+  touching it. Merge only after it passes.

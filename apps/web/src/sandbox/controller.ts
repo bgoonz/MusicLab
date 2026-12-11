@@ -14,6 +14,7 @@ import {
   MemoryRequestSchema,
   ViewRequestSchema,
   LinkOpenRequestSchema,
+  ToolOpenRequestSchema,
   mayOpenLink,
   openableLink,
   handleMemoryRequest,
@@ -155,6 +156,14 @@ export interface SandboxOptions {
    * page. Without it, tools here can't go full page.
    */
   fullPage?: (on: boolean) => boolean;
+  /**
+   * lab.openTool: a built-in template opens its partner template, on its own page, with these settings.
+   * `can` says whether `file` may be opened from here. Without it, tools here can't open others.
+   */
+  openTool?: {
+    can: (file: string) => boolean;
+    open: (file: string, settings: SettingValues | undefined) => void;
+  };
   /**
    * The app draws a Settings button above the tool, so on a phone the tool's settings and "How to use" may
    * move into a panel it opens (sendPanel). Off where there is no bar (the tuner popup).
@@ -1040,6 +1049,18 @@ export class SandboxController {
           // noopener: the new tab gets no handle on the app (window.open then returns null).
           window.open(link.url, "_blank", "noopener,noreferrer");
         }
+        return respond(true, true);
+      }
+      if (method === "tool.open") {
+        const parsed = ToolOpenRequestSchema.safeParse(params);
+        if (!parsed.success)
+          return respond(false, undefined, "Invalid lab.openTool request.");
+        const opener = this.#options.openTool;
+        const can = opener?.can(parsed.data.file) ?? false;
+        if (parsed.data.check || !can) return respond(true, can);
+        // Only after a press in the tool, so a tool can't leave the page by itself.
+        if (!this.#pressedInTool()) return respond(true, false);
+        opener!.open(parsed.data.file, parsed.data.settings);
         return respond(true, true);
       }
       if (method === "view") {

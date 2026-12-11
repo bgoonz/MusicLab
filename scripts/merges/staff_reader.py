@@ -61,7 +61,8 @@ settings = [
     {**chord["voicing"], "label": "Chords: on the grand staff"},
 ]
 manifest.update(
-    version=manifest["version"] + 1,
+    # +1 for Scales (Task 8), +1 for the button that opens Staff Writer (Task 9).
+    version=manifest["version"] + 2,
     title="Staff Reader",
     description="Read the staff four ways: find single notes on the keyboard, a MIDI keyboard or your instrument; name an interval; name a written scale's tonic and type; or name a chord's root, quality and inversion. Any clef, untimed or against the clock.",
     instructions="Pick Notes, Intervals, Scales or Chords at the top. Notes: play the key that matches the note; any octave counts. Intervals: count the letter names for the number, then the half steps for the quality. Scales: the first note is the tonic; where the half steps fall gives the type. Chords: stack the notes in thirds to find the root, then pick the root, quality and inversion. Keys 1–9 answer the rows. Hear plays what's on the staff. Race and Challenge time you and keep your best. Advanced has the microphone, more clefs and more options.",
@@ -176,6 +177,57 @@ swap("""                  answer: "auto",""", """                  answer: v.ans
 swap("""                  voicing: "close",
                   names: "letter",""", """                  voicing: v.voicing,
                   names: v.names,""")
+
+# Task 9: Staff Writer writes the same four. On the tool's own pages a button opens it on the same subject
+# and clef (lab.openTool); elsewhere it stays hidden. On a phone it moves into the Settings panel.
+swap(
+    """<div id="stage"></div>""",
+    """<div id="stage"></div>
+<p class="pair" id="pair" data-lab-settings hidden>
+  <button type="button" id="pairOpen">Write notes instead</button>
+</p>""",
+)
+swap(
+    """  let active = null;
+  function start(read) {""",
+    """  const pair = document.getElementById("pair");
+  const pairOpen = document.getElementById("pairOpen");
+  const WRITE = {
+    notes: "note",
+    intervals: "interval",
+    scales: "scale",
+    chords: "chord",
+  };
+  realLab.canOpenTool?.("staff-writer").then((can) => {
+    pair.hidden = !can;
+  });
+  pairOpen.addEventListener("click", () => {
+    const read = stage.dataset.read ?? "notes";
+    const clef = document.getElementById("clef")?.value;
+    realLab.openTool("staff-writer", {
+      mode: WRITE[read],
+      ...(clef ? { clef } : {}),
+    });
+  });
+
+  let active = null;
+  function start(read) {""",
+)
+swap(
+    """    stage.dataset.read = read;
+    document.documentElement.dataset.read = read;""",
+    """    stage.dataset.read = read;
+    document.documentElement.dataset.read = read;
+    pairOpen.textContent = `Write ${read} instead`;""",
+)
+swap(
+    """  #read-switch > button {""",
+    """  .pair {
+    margin: var(--lab-space-3) 0 0;
+    text-align: center;
+  }
+  #read-switch > button {""",
+)
 
 path = ROOT / "templates" / "note-reader.html"
 path.write_text(doc)

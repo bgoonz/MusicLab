@@ -43,6 +43,10 @@ const UNDOCUMENTED: Record<string, string> = {
   "lab.version": "the SDK version string; tools declare sdkVersion in the manifest instead",
   "lab.carried":
     "saved progress of built-in templates merged into another; an AI-built tool never has any",
+  "lab.canOpenTool":
+    "built-in templates opening their partner (Staff Reader and Writer); an AI-built tool can't",
+  "lab.openTool":
+    "built-in templates opening their partner (Staff Reader and Writer); an AI-built tool can't",
   "lab.sound.unlock": "the SDK resumes audio on every press itself",
   "lab.sound.effects": "the effects bus behind part.effects / band.effects, which are documented",
   "lab.sound.effectsReady": "as lab.sound.effects; part.effectsReady() is documented",

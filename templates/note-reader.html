@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "note-reader",
-    "version": 7,
+    "version": 8,
     "sdkVersion": "0",
     "title": "Staff Reader",
     "description": "Read the staff four ways: find single notes on the keyboard, a MIDI keyboard or your instrument; name an interval; name a written scale's tonic and type; or name a chord's root, quality and inversion. Any clef, untimed or against the clock.",
@@ -48,6 +48,10 @@
   }
   #read-switch {
     flex-wrap: nowrap;
+  }
+  .pair {
+    margin: var(--lab-space-3) 0 0;
+    text-align: center;
   }
   #read-switch > button {
     padding-inline: var(--lab-space-1);
@@ -571,6 +575,9 @@
   </div>
 </div>
 <div id="stage"></div>
+<p class="pair" id="pair" data-lab-settings hidden>
+  <button type="button" id="pairOpen">Write notes instead</button>
+</p>
 
 <template id="tpl-notes">
   <div class="reader">
@@ -4320,6 +4327,26 @@
     return out;
   }
 
+  const pair = document.getElementById("pair");
+  const pairOpen = document.getElementById("pairOpen");
+  const WRITE = {
+    notes: "note",
+    intervals: "interval",
+    scales: "scale",
+    chords: "chord",
+  };
+  realLab.canOpenTool?.("staff-writer").then((can) => {
+    pair.hidden = !can;
+  });
+  pairOpen.addEventListener("click", () => {
+    const read = stage.dataset.read ?? "notes";
+    const clef = document.getElementById("clef")?.value;
+    realLab.openTool("staff-writer", {
+      mode: WRITE[read],
+      ...(clef ? { clef } : {}),
+    });
+  });
+
   let active = null;
   function start(read) {
     if (active) {
@@ -4345,6 +4372,7 @@
     placeBar();
     stage.dataset.read = read;
     document.documentElement.dataset.read = read;
+    pairOpen.textContent = `Write ${read} instead`;
     for (const button of switchButtons)
       button.setAttribute("aria-pressed", String(button.dataset.read === read));
     const mode = {

@@ -97,6 +97,18 @@ export function decodeSettings(
   return resolveSettings(fields, kept);
 }
 
+/**
+ * The `?settings=` value for values chosen by a tool itself (lab.openTool), not yet checked against the
+ * tool that opens them: decodeSettings checks them there. Null when there are none.
+ */
+export function rawSettingsParam(
+  values: SettingValues | undefined,
+): string | null {
+  return values && Object.keys(values).length
+    ? toBase64Url(JSON.stringify(values))
+    : null;
+}
+
 /** `path` (with its query) with the settings parameter set to `param`, or removed when `param` is null. */
 export function withSettingsParam(path: string, param: string | null): string {
   const url = new URL(path, "https://x.invalid");

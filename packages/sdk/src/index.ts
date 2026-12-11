@@ -672,6 +672,30 @@ function createLab(host: LabHost) {
         ? (found as Record<string, unknown>)
         : {};
     },
+
+    /**
+     * Whether this page can open the built-in template `file` (lab.openTool). False in the workshop, a
+     * routine, the community and for tools built with AI: show the button only when true.
+     */
+    async canOpenTool(file: string): Promise<boolean> {
+      return (await host.request("tool.open", { file, check: true })) === true;
+    },
+
+    /**
+     * After a press: leaves this tool for the built-in template `file`, opened with `settings` (as a
+     * shared settings link). Resolves false when the page can't.
+     */
+    async openTool(
+      file: string,
+      settings?: Record<string, string | number | boolean>,
+    ): Promise<boolean> {
+      return (
+        (await host.request("tool.open", {
+          file,
+          ...(settings ? { settings } : {}),
+        })) === true
+      );
+    },
   };
   pageShownFor.set(lab, recovery.pageShown);
   return lab;
