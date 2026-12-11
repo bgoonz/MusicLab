@@ -103,11 +103,9 @@ import {
 import { GROUPS, groupOf, type GroupId } from "./home";
 import { AdminDocsSection } from "./AdminDocs";
 import styles from "./AdminPage.module.css";
+import { since } from "./since";
 
 const c = classes(styles);
-
-const DAY = 86_400_000;
-const since = (days: number) => Date.now() - days * DAY;
 
 /**
  * Owner-only dashboard in seven groups (Docs added 8 December) (docs/proposals/admin-panel.md), each at its own address
