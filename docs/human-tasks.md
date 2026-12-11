@@ -279,8 +279,8 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - Source: [score-player.md](plans/score-player.md).
 - [ ] **E10. Find the chords (was Song Chord Map):** is a paid server-side model worth it? Check Essentia.js's AGPL licence before using it.
   - Source: [song-chord-map-robust.md](plans/song-chord-map-robust.md).
-- [ ] **E11. One template merge left.** Keep Fretboard Finder and Fretboard Shapes' Notes mode apart, or merge them? The other overlaps were merged on 6 and 10 December.
-  - Source: [template-dedupe.md](plans/template-dedupe.md).
+- [ ] **E11. "Name it" twice in Fretboard Shapes.** Round 2 put Fretboard Finder in Fretboard Shapes as its Find notes mode, whole. So naming a note on the neck is in Find notes (Name it) and in Shapes (Notes). Once you've tried both, keep both or say which goes.
+  - Source: [template-reduction-2.md](plans/template-reduction-2.md), Task 4.
 - [ ] **E12. iPhone review proposals not built yet:**
   - a Templates "Recently opened" strip;
   - Community cards two across;

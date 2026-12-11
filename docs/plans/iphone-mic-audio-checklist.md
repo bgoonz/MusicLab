@@ -213,7 +213,7 @@ For each tool: allow the microphone, Start, and check that you hear its sound an
 | Looper Pedal                                             | the click, then your loop playing back        | the loop recording (not silent)          |
 | Chord-Change Minute                                      | the wood click                                | the strums counted                       |
 | Chromatic Tuner, and the tuner popup over a playing tool | the reference tone                            | the note, with a steady needle           |
-| Fretboard Finder                                         | the note hints                                | the notes played                         |
+| Fretboard Shapes, Find notes                             | the note hints                                | the notes played                         |
 | Note Reader                                              | key sounds                                    | the notes played                         |
 
 Also:

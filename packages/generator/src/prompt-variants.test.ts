@@ -31,6 +31,9 @@ const LEFT_TO_THE_REFERENCE = [
   "lab-sheet",
   "lab.pdf",
   "lab.voicings",
+  // Built-in templates only (Staff Reader and Writer open each other); not in the reference either.
+  "lab.canOpenTool",
+  "lab.openTool",
 ];
 
 describe("curated examples (arm B)", () => {

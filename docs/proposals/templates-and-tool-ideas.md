@@ -2,11 +2,13 @@
 
 Ideas for practice tools: new built-in templates, upgrades to existing ones, and community starters.
 These are tools built **with** the SDK; anything a tool can't do yet is in the SDK docs and linked
-below. Templates today: 37, listed in the [template README](../../templates/README.md). The
+below. Templates today: 35, listed in the [template README](../../templates/README.md). The
 [template reduction](../plans/template-reduction.md) of 10 December 2026 removed Keyboard Note Finder,
 Practice Timer, Roman Numeral Decoder, Functional Ear, Echo a Phrase, Vibrato & Range Coach and four
 others, folded Jam Tracks into Chord Play-Along, and merged the readers (Note, Interval and Chord
-Reader) and the key signature tools (Key Signatures: Read and Write). Names below are as they were
+Reader) and the key signature tools (Key Signatures: Read and Write). [Round 2](../plans/template-reduction-2.md)
+(11 December, in progress) folded Fretboard Finder into Fretboard Shapes (Find notes) and Scale Reader
+into the Staff Reader. Names below are as they were
 when each idea was written.
 
 Sources: [custom tool ideas](../history/ideation/custom-tool-ideas.md) (C),
@@ -68,7 +70,7 @@ Original exercises in Practice Lab's own style, each with a clear goal and a few
 | Staff recognition                                     | Name a note, key signature, interval, scale or chord                  | Today (extend Note Reader)                                                                                                             |
 | Staff construction                                    | Place a note, fill a key signature, build an interval, scale or chord | Key signatures shipped (`key-signature-writer`). Notes, intervals and chords can use [`<lab-staff-input>`](sdk-notation-and-scores.md) |
 | Keyboard recognition                                  | Both directions; multi-note questions                                 | Note Reader (Keyboard Note Finder was removed 10 December 2026)                                                                        |
-| Fretboard recognition                                 | Notes, intervals, scales, chord shapes; string and fret ranges        | Today (extend Fretboard Finder)                                                                                                        |
+| Fretboard recognition                                 | Notes, intervals, scales, chord shapes; string and fret ranges        | Today (extend Fretboard Shapes' Find notes)                                                                                            |
 | Ear training                                          | Single notes with optional reference; intervals, scales, chords       | Today (adapt the ear trainers)                                                                                                         |
 | Accidental helper, interval, scale and chord builders | Calculators with staff view and playback                              | Today                                                                                                                                  |
 | Twelve-tone matrix                                    | Row → matrix with labelled transformations                            | Removed 5 December 2026. The catalog page was too complicated.                                                                         |

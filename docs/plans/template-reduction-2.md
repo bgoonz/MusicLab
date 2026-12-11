@@ -480,7 +480,8 @@ direction: "scaleDirection", challenge: "race" }`. A routine's `20q` is not a Re
 - **Deploy**: the sandbox (SDK and protocol changed) with the app. The Worker too, for Task 8.
 - Tests: `open-template.test.ts`; `merge-round-2.spec.ts` (Reader to Writer from the practice page,
   Writer to Reader from the template page, hidden in the workshop).
-- **Open:** `packages/generator/src/prompt-variants.test.ts` (T3's area) fails on this branch until
-  `lab.canOpenTool` and `lab.openTool` join its `LEFT_TO_THE_REFERENCE` list: the Writer calls them and
-  the curated examples (rightly) don't. A test-only change of two names; waiting for T3's OK before
-  touching it. Merge only after it passes.
+- `packages/generator/src/prompt-variants.test.ts`: `lab.canOpenTool` and `lab.openTool` joined its
+  `LEFT_TO_THE_REFERENCE` list (the Writer calls them; the curated examples rightly don't). The
+  orchestrator OK'd the edit; T3 changes the same file, so the second branch to merge resolves. If T3's
+  `sdk-names.ts` (the builder's made-up-name check) is on main by then, check whether these two need
+  adding there.
