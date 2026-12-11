@@ -152,8 +152,21 @@ test("a tool's microphone opens again after it was stopped, on a page set to pla
     .click();
   await expect(page.getByTestId("listening")).toHaveCount(0);
   await page.waitForTimeout(300);
+  // Clear the first "mic on", so the second open is the one checked. (Waiting on the old text sent
+  // Take while the microphone was still reopening: the listening bar then moved the frame under the
+  // click, and headless Chromium gave the click to the app page's iframe element, not the tool.)
+  await toolFrame(page)
+    .locator("#out")
+    .evaluate((element) => (element.textContent = ""));
   await press(page, "Mic");
-  await expect(out(page)).toContainText("mic on");
+  await expect(out(page)).toHaveText("mic on");
+  await expect(page.getByTestId("listening")).toBeVisible();
   await press(page, "Take");
   await expect(out(page)).toContainText("take ");
+  // Each open, the second Mic's and the take's too, found the page set to play-and-record.
+  const log = await page.evaluate(
+    () => (window as unknown as { __sessionLog: string[] }).__sessionLog,
+  );
+  expect(log.length).toBeGreaterThanOrEqual(3);
+  expect(log.every((type) => type === "play-and-record")).toBe(true);
 });
