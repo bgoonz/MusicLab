@@ -50,6 +50,7 @@ import styles from "./CalendarPage.module.css";
 import { label, TOUCH, monthFocus } from "./shared";
 import { RoutinePicker } from "./RoutinePicker";
 import { TodayStart } from "./TodayStart";
+import { RoutineTray } from "./RoutineTray";
 
 const c = classes(styles);
 
@@ -632,60 +633,6 @@ interface DayCardProps {
   onAddHere: (routineId: string) => void;
   /** Something was dragged over a day that can't take it (a past day). */
   onRefused: () => void;
-}
-
-/** Your routines as chips to drag onto a day. */
-function RoutineTray({
-  routines,
-  daysLeft,
-  onNextWeek,
-  hint,
-}: {
-  routines: RoutineRecord[];
-  daysLeft: number;
-  onNextWeek: () => void;
-  /** Replaces the usual instructions. */ hint?: string;
-}) {
-  if (!routines.length)
-    return (
-      <p className={c("muted small routine-tray")}>
-        Make a routine below, then drag it onto a day to plan it.
-      </p>
-    );
-  return (
-    <div className={c("routine-tray")} data-testid="routine-tray">
-      <span className={c("muted small")}>
-        {hint ??
-          (TOUCH
-            ? "Your routines. Use + Add on a day to plan one"
-            : "Your routines. Drag one onto a day, or use + Add")}
-        {!hint && daysLeft <= 2 ? (
-          <>
-            , or{" "}
-            <Button variant="link" className={c("small")} onClick={onNextWeek}>
-              plan next week
-            </Button>
-          </>
-        ) : null}
-        :
-      </span>
-      {routines.map((r) => (
-        <span
-          key={r.id}
-          className={c("tray-routine")}
-          draggable
-          data-testid="tray-routine"
-          title={`Drag "${r.title}" onto a day to plan it`}
-          onDragStart={(event) => {
-            event.dataTransfer.setData(ROUTINE_TYPE, r.id);
-            event.dataTransfer.effectAllowed = "copy";
-          }}
-        >
-          {r.title} <span className={c("muted")}>{routineMinutes(r)} min</span>
-        </span>
-      ))}
-    </div>
-  );
 }
 
 function DayCard({
