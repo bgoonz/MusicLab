@@ -53,6 +53,7 @@ import {
 } from "../ui";
 import styles from "./CalendarPage.module.css";
 import { label, TOUCH, monthFocus } from "./shared";
+import { RoutinePicker } from "./RoutinePicker";
 
 const c = classes(styles);
 
@@ -1138,57 +1139,6 @@ function DayCard({
         </Menu>
       </div>
     </section>
-  );
-}
-
-/** The "+ Add" list: type part of a routine's name to narrow it, Enter adds the first match. */
-function RoutinePicker({
-  routines,
-  weekday,
-  onPick,
-}: {
-  routines: RoutineRecord[];
-  weekday: string;
-  onPick: (routineId: string) => void;
-}) {
-  const [query, setQuery] = useState("");
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const matches = routines.filter((r) =>
-    words.every((w) => r.title.toLowerCase().includes(w)),
-  );
-  return (
-    <>
-      {routines.length > 3 && (
-        <input
-          type="search"
-          className={c("picker-search")}
-          placeholder="Find a routine…"
-          aria-label={`Find a routine to add on ${weekday}`}
-          autoFocus
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && matches.length) {
-              event.preventDefault();
-              // Choose the first match the way a click does: it adds the routine and closes the menu.
-              (
-                event.currentTarget
-                  .closest("[role=menu]")
-                  ?.querySelector("[role=menuitem]") as HTMLElement | null
-              )?.click();
-            }
-          }}
-        />
-      )}
-      {matches.map((r) => (
-        <MenuItem key={r.id} onSelect={() => onPick(r.id)}>
-          {r.title} · {routineMinutes(r)} min
-        </MenuItem>
-      ))}
-      {!matches.length && (
-        <p className={c("picker-empty")}>No routine called “{query}”.</p>
-      )}
-    </>
   );
 }
 
