@@ -33,6 +33,7 @@ Earlier release notes are in the [dated handoff snapshot](history/handoff-snapsh
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, desktop app (Claude, bug hunt decisions, building, 11 Dec): working through [bug-hunt-decisions-2026-12-10.md](plans/bug-hunt-decisions-2026-12-10.md) batch by batch on `claude/bug-hunt-cbb5c4`. Now batch 1: `apps/worker/src/ledger.ts`, `ledger.test.ts`, `app.ts`, `app.test.ts`, `feedback.ts`, `feedback.test.ts`, `docs/features/credits.md`.
+- Bryan / Mac, desktop app (Claude, template reduction, 10 Dec): on `claude/templates-chat-reduction-5e1661` (worktree `admin-template-hide-b28871`). Cutting eleven templates (Metric Modulation, Improv Jam Tracks, Echo a Phrase, Functional Ear, Note Ear, Practice Timer, Vibrato and Range Coach, Sight-Reading Placement, Accidental Helper, Keyboard Note Finder, Roman Numeral Decoder), merging the Chord/Interval/Note Readers and the two Key Signature tools, and changing Score Player, Rhythm Reading, Trade Fours, Transcribe by Ear, Intonation Drone, Tab Riff Trainer, the random chord progression tool, Chord Play-Along and Staff Paper. Touches `templates/*.html`, `apps/web/src/library/` (templates, practice-routes, seo, search-details, template-match), `firebase.json`, `scripts/template-images.ts`, their tests and docs.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
