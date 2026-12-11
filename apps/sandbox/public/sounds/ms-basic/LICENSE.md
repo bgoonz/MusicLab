@@ -573,3 +573,13 @@ take per style, timing centred on the beat, pitches left out (the band plays its
 The walking-bass and two-feel phrases in bass-phrases/*.json come from **JJazzLab** by Jerome
 Lelasseux (https://github.com/jjazzboss/JJazzLab) and are licensed under the GNU Lesser General Public
 License 2.1, not the licences above. See bass-phrases/README.md and bass-phrases/LICENSE-LGPL-2.1.txt.
+
+---
+
+# Cello, double bass and clarinet: VSCO 2 Community Edition
+
+The cello (cello/), double bass (contrabass/) and clarinet (clarinet/) samples are held notes from the
+**Versilian Community Sample Library 2, Community Edition** by **Versilian Studios** (cello section with
+vibrato, solo double bass with vibrato, clarinet; https://github.com/sgossner/VSCO-2-CE), released under
+**CC0 1.0** (public domain; no credit required, given anyway). Changes: one loudness layer, shortened
+to 4.8 s with a fade, levelled, encoded as mono MP3.
