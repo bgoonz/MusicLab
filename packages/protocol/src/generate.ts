@@ -133,6 +133,8 @@ export type GenerateEvent =
   | { type: "status"; message: string }
   | { type: "progress"; chars: number }
   | { type: "model"; pick: ModelPick }
+  /** A new tool's plan, before it is written (the brief, when it's on): shown while it builds. */
+  | { type: "brief"; brief: BriefSummary }
   | {
       type: "tool";
       tool: z.infer<typeof ToolSchema>;
@@ -164,6 +166,14 @@ export type RunCost =
       /** Free builds left after this one (builds only). */
       buildsLeft?: number;
     };
+
+/** What the musician sees of a new tool's brief: its name, one line of plan, and a template that already does it. */
+export interface BriefSummary {
+  title: string;
+  plan: string;
+  /** A template file ("gap-click-ramp.html") that already does what was asked. */
+  template?: string;
+}
 
 /** Which model "Auto" chose for a request, and why in one line. `fellBack`: the pick failed, so the default ran. */
 export interface ModelPick {

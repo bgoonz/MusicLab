@@ -4,7 +4,7 @@ import {
   serializeToolFile,
   type GenerateRequest,
 } from "@practice-lab/protocol";
-import type { ChatMessage } from "./openrouter";
+import type { ChatMessage, TextPart } from "./openrouter";
 import {
   CURATED_EXAMPLES_V1,
   DEFAULT_PROMPT_VARIANT,
@@ -12,6 +12,9 @@ import {
   type PromptVariant,
 } from "./prompt-variants";
 import { pickExamples } from "./example-picker";
+import { briefBlock, type Brief } from "./brief";
+import { EDIT_FORMAT } from "./edits";
+import { leanBlock, leanCore, leanSelection } from "./lean-prompt";
 
 /** The documents the generator teaches the model with. Loaded from disk on the server, bundled in the browser. */
 export interface GeneratorSources {
@@ -32,16 +35,25 @@ export function buildSystemPrompt(
   sources: GeneratorSources,
   variant: PromptVariant = DEFAULT_PROMPT_VARIANT,
 ): string {
+  const lean = variant === "lean-v1";
   const templates = examplesFor(sources.templates, variant)
     .map((t) => `<template file="${t.file}">\n${t.source.trim()}\n</template>`)
     .join("\n\n");
+  // lean-v1 (lean-prompt.ts): the reference's core here; the sections and examples a request needs
+  // follow in a block of their own, after this cached prefix.
+  const reference = lean
+    ? leanCore(sources.reference)
+    : sources.reference.trim();
+  const scope = lean
+    ? "The reference below is the core of the API, and the parts this tool is likely to need follow it in <more_reference>. Nothing outside the reference and the standard browser DOM is available, so use only what it documents."
+    : "The reference below is the complete API, and nothing outside it and the standard browser DOM is available.";
 
   return `You write music-practice tools for Practice Lab. Musicians describe what they want to practice, paste notes from a lesson, or attach a picture of a tool, and you build a focused, interactive tool for it.
 
-A tool is a single HTML file that runs in a sandboxed iframe. The Practice SDK is preloaded as the global \`lab\`. The reference below is the complete API, and nothing outside it and the standard browser DOM is available. Its first section, "What the SDK gives you", lists every capability and the permission each needs: check it before writing anything yourself. The next, "Combining capabilities", shows how they fit together (sing-back, sight-reading, play-alongs, quizzes that remember, call and response); most good tools join two or three.
+A tool is a single HTML file that runs in a sandboxed iframe. The Practice SDK is preloaded as the global \`lab\`. ${scope} Its first section, "What the SDK gives you", lists every capability and the permission each needs: check it before writing anything yourself. The next, "Combining capabilities", shows how they fit together (sing-back, sight-reading, play-alongs, quizzes that remember, call and response); most good tools join two or three.
 
 <sdk_reference>
-${sources.reference.trim()}
+${reference}
 </sdk_reference>
 
 <template_guide>
@@ -76,13 +88,17 @@ Output format: at most two short sentences saying what you built or changed, the
 Permissions are any of: ${PERMISSIONS.filter((p) => p !== "youtube" && p !== "audio").join(", ")} (only the ones the tool uses).
 </script>
 
-The category is one of: ${CATEGORIES.join(", ")}. The description is one or two sentences for the library; instructions say how to practice with the tool. Always return the whole file, never a diff or an excerpt.
+The category is one of: ${CATEGORIES.join(", ")}. The description is one or two sentences for the library; instructions say how to practice with the tool. Always return the whole file, never a diff or an excerpt.${
+    lean
+      ? ""
+      : `
 
 <examples>
 ${variant === "full" ? "These are the current templates." : "These are some of the current templates, chosen to show each kind of capability."} Follow their patterns and their quality bar.
 
 ${templates}
-</examples>`;
+</examples>`
+  }`;
 }
 
 /** What the musician told us about themselves (settings), for requests that build or change a tool. */
@@ -102,7 +118,10 @@ function pictureNote(images: readonly string[] | undefined): string | null {
   return `${noun}. Use ${pronoun} as a reference for what to build, as your instructions describe.`;
 }
 
-export function buildUserMessage(request: GenerateRequest): string {
+export function buildUserMessage(
+  request: GenerateRequest,
+  hints?: BuildHints,
+): string {
   switch (request.mode) {
     case "create":
       return [
@@ -113,6 +132,7 @@ export function buildUserMessage(request: GenerateRequest): string {
           : null,
         aboutBlock(request.about),
         pictureNote(request.images),
+        hints?.brief ? briefBlock(hints.brief) : null,
       ]
         .filter(Boolean)
         .join("\n\n");
@@ -122,6 +142,9 @@ export function buildUserMessage(request: GenerateRequest): string {
         `Change it as follows:\n<request>\n${request.prompt}\n</request>`,
         aboutBlock(request.about),
         pictureNote(request.images),
+        hints?.edits
+          ? `For this change, answer with edits rather than the whole file. ${EDIT_FORMAT}`
+          : null,
       ]
         .filter(Boolean)
         .join("\n\n");
@@ -134,6 +157,9 @@ export function buildUserMessage(request: GenerateRequest): string {
           : null,
         pictureNote(request.images),
         "Find and fix the cause. Otherwise keep the tool's behaviour the same.",
+        hints?.edits
+          ? `For this fix, answer with edits rather than the whole file. ${EDIT_FORMAT}`
+          : null,
       ]
         .filter(Boolean)
         .join("\n\n");
@@ -143,8 +169,9 @@ export function buildUserMessage(request: GenerateRequest): string {
 /** The user turn: text, plus any pasted pictures as image parts the model can see. */
 export function buildUserContent(
   request: GenerateRequest,
+  hints?: BuildHints,
 ): ChatMessage["content"] {
-  const text = buildUserMessage(request);
+  const text = buildUserMessage(request, hints);
   if (!request.images?.length) return text;
   return [
     { type: "text", text },
@@ -157,13 +184,17 @@ export function buildUserContent(
 
 /**
  * The templates "curated-v1-picked" adds for this request: only for a new tool (a refine or repair
- * already carries the tool it changes), matched on the request and any lesson notes.
+ * already carries the tool it changes), matched on the request and any lesson notes. For "lean-v1",
+ * the examples its per-request block carries.
  */
 export function pickedExamplesFor(
   sources: GeneratorSources,
   request: GenerateRequest,
   variant: PromptVariant = DEFAULT_PROMPT_VARIANT,
+  hints?: BuildHints,
 ): { file: string; source: string }[] {
+  if (variant === "lean-v1")
+    return leanSelection(sources, request, hints).examples;
   if (variant !== "curated-v1-picked" || request.mode !== "create") return [];
   return pickExamples(
     `${request.prompt}\n${request.lesson ?? ""}`,
@@ -172,23 +203,81 @@ export function pickedExamplesFor(
   );
 }
 
+/**
+ * What a brief (step 3, brief.ts) adds to a new tool's request: the capability ids and template files
+ * the lean prompt should carry, and the plan itself for the model that writes the tool.
+ */
+export interface BuildHints {
+  capabilities?: readonly string[];
+  examples?: readonly string[];
+  brief?: Brief;
+  /** A change or fix answers with edits (edits.ts, step 4). */
+  edits?: boolean;
+}
+
+/**
+ * How long the cached prompt prefix lives (step 1.3 of docs/plans/ai-build-cost-and-speed.md, 11 December).
+ * A 5-minute cache write costs 1.25 times the input price and a 1-hour one 2 times; a read costs 0.1 times
+ * either way and restarts the timer. Build usage since 10 December showed one hosted build in a day, cold,
+ * with no change or fix after it: the hour was paid for and never used. A build's own correction and the
+ * Workshop's automatic fix follow within minutes, so they still read the cache. Go back to "1h" when
+ * people iterate on tools more (Admin → System → Build usage shows how far apart builds are).
+ */
+export const PROMPT_CACHE_TTL: "5m" | "1h" = "5m";
+
+/** An OpenRouter cache breakpoint with this lifetime (the documented 5-minute form has no `ttl`). */
+export function cacheControl(
+  ttl: "5m" | "1h",
+): NonNullable<TextPart["cache_control"]> {
+  return ttl === "1h"
+    ? { type: "ephemeral", ttl: "1h" }
+    : { type: "ephemeral" };
+}
+
 export function buildMessages(
   sources: GeneratorSources,
   request: GenerateRequest,
   variant: PromptVariant = DEFAULT_PROMPT_VARIANT,
+  hints?: BuildHints,
 ): ChatMessage[] {
+  if (variant === "lean-v1") {
+    const extra = leanBlock(leanSelection(sources, request, hints));
+    return [
+      {
+        role: "system",
+        content: [
+          {
+            type: "text",
+            text: buildSystemPrompt(sources, variant),
+            cache_control: cacheControl(PROMPT_CACHE_TTL),
+          },
+          // This request's sections and examples: billed once, then read by its own correction.
+          ...(extra
+            ? [
+                {
+                  type: "text" as const,
+                  text: extra,
+                  cache_control: cacheControl("5m"),
+                },
+              ]
+            : []),
+        ],
+      },
+      { role: "user", content: buildUserContent(request, hints) },
+    ];
+  }
   const picked = pickedExamplesFor(sources, request, variant);
   return [
-    // A cache breakpoint on the large, stable prefix. 1 hour suits a person iterating on a tool.
-    // Examples picked for this request come after it, so the prefix stays shared by every request;
-    // their own 5-minute breakpoint covers this build's correction call.
+    // A cache breakpoint on the large, stable prefix (PROMPT_CACHE_TTL). Examples picked for this
+    // request come after it, so the prefix stays shared by every request; their own 5-minute
+    // breakpoint covers this build's correction call.
     {
       role: "system",
       content: [
         {
           type: "text",
           text: buildSystemPrompt(sources, variant),
-          cache_control: { type: "ephemeral", ttl: "1h" },
+          cache_control: cacheControl(PROMPT_CACHE_TTL),
         },
         ...(picked.length
           ? [
@@ -200,15 +289,12 @@ export function buildMessages(
                       `<template file="${t.file}">\n${t.source.trim()}\n</template>`,
                   )
                   .join("\n\n")}\n</more_examples>`,
-                cache_control: {
-                  type: "ephemeral" as const,
-                  ttl: "5m" as const,
-                },
+                cache_control: cacheControl("5m"),
               },
             ]
           : []),
       ],
     },
-    { role: "user", content: buildUserContent(request) },
+    { role: "user", content: buildUserContent(request, hints) },
   ];
 }

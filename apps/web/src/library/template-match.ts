@@ -288,41 +288,63 @@ const words = (text: string) =>
     .filter((w) => w.length > 2 && !STOP.has(w));
 
 /**
- * The template that already does what a build request describes, if one clearly does: a synonym
- * phrase counts 3, a word in the title 2, a word in the description 1. Needs 4 with a synonym phrase
- * (6 without one) and a clear lead over the runner-up. Local and free: no AI involved.
+ * Every template scored against a request, best first: a synonym phrase counts 3, a word in the title
+ * 2, a word in the description 1.
+ */
+function scoreTemplates(templates: Template[], request: string) {
+  const text = ` ${request.toLowerCase().replace(/\s+/g, " ")} `;
+  const asked = [...new Set(words(request))];
+  return {
+    asked,
+    scored: templates
+      .flatMap((template) => {
+        if (!template.tool) return [];
+        const title = new Set(words(template.tool.manifest.title));
+        const description = new Set(words(template.tool.manifest.description));
+        // Whole words, allowing a plural ("chord" finds "chords").
+        const has = (set: Set<string>, word: string) =>
+          set.has(word) ||
+          set.has(`${word}s`) ||
+          (word.endsWith("s") && set.has(word.slice(0, -1)));
+        const phrases = (SYNONYMS[template.file] ?? []).filter((phrase) =>
+          text.includes(` ${phrase}`),
+        ).length;
+        const fromWords = asked.reduce(
+          (sum, word) =>
+            sum + (has(title, word) ? 2 : has(description, word) ? 1 : 0),
+          0,
+        );
+        return [{ template, phrases, score: phrases * 3 + fromWords }];
+      })
+      .sort((a, b) => b.score - a.score),
+  };
+}
+
+/**
+ * The template that already does what a build request describes, if one clearly does. Needs 4 with a
+ * synonym phrase (6 without one) and a clear lead over the runner-up. Local and free: no AI involved.
  */
 export function matchTemplate(
   templates: Template[],
   request: string,
 ): Template | null {
-  const text = ` ${request.toLowerCase().replace(/\s+/g, " ")} `;
-  const asked = [...new Set(words(request))];
+  const { asked, scored } = scoreTemplates(templates, request);
   if (asked.length < 2) return null;
-  const scored = templates
-    .flatMap((template) => {
-      if (!template.tool) return [];
-      const title = new Set(words(template.tool.manifest.title));
-      const description = new Set(words(template.tool.manifest.description));
-      // Whole words, allowing a plural ("chord" finds "chords").
-      const has = (set: Set<string>, word: string) =>
-        set.has(word) ||
-        set.has(`${word}s`) ||
-        (word.endsWith("s") && set.has(word.slice(0, -1)));
-      const phrases = (SYNONYMS[template.file] ?? []).filter((phrase) =>
-        text.includes(` ${phrase}`),
-      ).length;
-      const fromWords = asked.reduce(
-        (sum, word) =>
-          sum + (has(title, word) ? 2 : has(description, word) ? 1 : 0),
-        0,
-      );
-      return [{ template, phrases, score: phrases * 3 + fromWords }];
-    })
-    .sort((a, b) => b.score - a.score);
   const [best, next] = scored;
   // A known phrase ("drops out", "long tones") is a strong sign; loose word overlap needs more.
   if (!best || best.score < (best.phrases ? 4 : 6)) return null;
   if (next && next.score > best.score - 2) return null;
   return best.template;
+}
+
+/**
+ * The template closest to a request, to play while a tool is built: looser than matchTemplate (a
+ * synonym phrase, or a title word and a description word, is enough), but never just anything.
+ */
+export function closestTemplate(
+  templates: Template[],
+  request: string,
+): Template | null {
+  const [best] = scoreTemplates(templates, request).scored;
+  return best && best.score >= 3 ? best.template : null;
 }

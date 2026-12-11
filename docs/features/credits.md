@@ -33,7 +33,7 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
 - **Price:** packs are the AI cost plus 40% (`CREDIT_PACKS` in `apps/worker/wrangler.toml`): $5 for $3.57 of AI, $10 for $7.14, $25 for $17.86. Stripe's fee (2.9% + $0.30) comes out of the markup, about 9% of a $5 pack and 3% of a $25 one.
 - **Credits never expire.**
 - **Your own key pays first, until you choose otherwise** (changed 4 December 2026). Options, beside Build, lesson cleanup and the planner, picks your OpenRouter key, the one-time free allowance, or paid credits, and the model and effort for a key or credits. Until an effort is chosen, the planner runs at low and tool builds and lesson cleanup at medium. With nothing saved, a key still wins, then the free allowance, then credits.
-- **The free allowance (decided 7 December): 2 tool builds on Claude Opus 5.5 at high effort** (`FREE_TIERS`; was 2 Opus low + 10 GPT-6.2 Sol), plus 10 DeepSeek requests (`FREE_ASSISTS`) for lesson notes and the planner. Building and fixing no longer fall back onto those requests (decided 7 December, to bring the paid moment forward): after the 2 builds, and each build's 2 free fixes, building uses credits or the musician's own key. `GET /free/status` reports `repairsRemaining` so the app keeps Fix with AI open while free fixes are left. The public `GET /free/offer` also lists the packs on sale, for the `/pricing` page.
+- **The free allowance (decided 7 December): 2 tool builds on Claude Opus 5.5** (`FREE_TIERS`; at high effort until 11 December, medium since: Bryan, after a high-effort build took over four minutes; was 2 Opus low + 10 GPT-6.2 Sol before 7 December), plus 10 DeepSeek requests (`FREE_ASSISTS`) for lesson notes and the planner. Building and fixing no longer fall back onto those requests (decided 7 December, to bring the paid moment forward): after the 2 builds, and each build's 2 free fixes, building uses credits or the musician's own key. `GET /free/status` reports `repairsRemaining` so the app keeps Fix with AI open while free fixes are left. The public `GET /free/offer` also lists the packs on sale, for the `/pricing` page.
 - **The free allowance is once per account.** Builds, fixes and the other free requests are lifetime counts on `free_users`. A new month does not give them back. The monthly cap (`MONTHLY_CAP_USD`) is only the shared pool Practice Lab pays for, so new people can still start after the pool refills.
 - **Refunds are automatic (decided 2 December).** Unused purchased credit is refunded on request, with no approval, and automatically when an account is deleted. `POST /free/credits/refund` (`refundToCards` in `apps/worker/src/app.ts`) goes through the account's purchases newest first. For each payment it takes the unused credit off the balance as a `refund` entry under the payment's `pi_…:` ref, then asks Stripe to refund that share of what the payment charged, sales tax included (`POST /v1/refunds`, with an idempotency key). Because the credit comes off first, it can't be spent while the refund runs. The `charge.refunded` webhook that follows finds the credit already taken (`refundedFor`), so nothing is taken twice. If Stripe refuses, the entry is cancelled (`…:undo`) and the remaining credit falls back to `refund_requests` for a person to refund by hand. In the admin panel: Admin › Money › Refund requests, **Refund in Stripe** opens
   the account's newest card payment, refund it there (the `charge.refunded` webhook takes the credit back),
@@ -210,13 +210,18 @@ and cost and make a decision."
 - **Who pays for the pick:** whoever pays for the request. Your own key pays OpenRouter directly; with credits
   the pick runs inside the request's hold and is charged with it (only the known cost); free AI counts it
   in the free budget.
-- **Free AI uses Auto too** (Bryan, 9 December: "Everything should use the auto picker. Not just paid
-  requests."). `FREE_AUTO_MODELS` lists all six Auto models, and the app always asks for Auto on a free
-  request (nobody picks a model for free AI). The count and effort still come from `FREE_TIERS` (2 builds at
-  high effort) and `FREE_ASSISTS` (10 requests at medium), whose models (Opus 5.5, DeepSeek) are the fallback
-  when the pick fails. A fix of a free build keeps the model that made it. Each pick costs roughly $0.01–0.03
-  (Opus 5.5 low, ≤1,200 tokens), which can be more than a DeepSeek request itself, so the $15 free budget
-  runs out a little sooner; it can't be overspent.
+- **Tool requests choose between two models** (Bryan, 11 December; step 1.2 of the
+  [build cost plan](../plans/ai-build-cost-and-speed.md)): a build, change or fix on Auto gets Sonnet 5.5 for
+  everyday requests or Opus 5.5 for hard ones (`TOOL_AUTO_MODELS`), whatever else the host allows. Each model
+  keeps its own prompt cache, so two models find it warm more often than six. Lesson notes and the planner
+  still choose among all six. A model picked by name is unaffected.
+- **Free builds always use Opus 5.5** at medium effort (`FREE_TIERS`; Bryan, 11 December: "They should use
+  Opus. Free builds only happen twice per user and we want to funnel new users into using the website."),
+  with no pick first. Free lesson notes and planner requests use Auto (Bryan, 9 December: "Everything should
+  use the auto picker."): `FREE_AUTO_MODELS` lists the six models, and `FREE_ASSISTS` (10 requests at medium)
+  gives the count, the effort and the fallback (DeepSeek). A fix of a free build keeps the model that made
+  it. Each pick costs roughly $0.01–0.03 (Opus 5.5 low, ≤1,200 tokens), which can be more than a DeepSeek
+  request itself, so the $15 free budget runs out a little sooner; it can't be overspent.
 - **The app shows the pick** in one line ("Auto chose Claude Sonnet 5.5: …") with "Choose a model", which opens
   Options.
 

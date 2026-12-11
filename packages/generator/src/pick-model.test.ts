@@ -16,6 +16,8 @@ import {
   buildPickerMessages,
   parsePick,
   pickModel,
+  TOOL_AUTO_MODELS,
+  toolAutoOptions,
   toolTask,
 } from "./pick-model";
 import { planPractice } from "./planner";
@@ -218,7 +220,7 @@ describe("Auto model choice", () => {
 
   it("builds on the picked model, reports the pick, and counts the pick's cost with the build", async () => {
     const { chat, calls } = scripted(
-      '{"model":"openai/gpt-6.2-sol","reason":"A simple tool; the fastest model will do."}',
+      '{"model":"anthropic/claude-sonnet-5.5","reason":"A simple tool; Sonnet will do."}',
     );
     const events: unknown[] = [];
     const result = await generateTool(
@@ -236,22 +238,76 @@ describe("Auto model choice", () => {
     );
     expect(calls.map((c) => c.model)).toEqual([
       PICKER_MODEL,
-      "openai/gpt-6.2-sol",
+      "anthropic/claude-sonnet-5.5",
     ]);
     expect(events).toContainEqual({
       type: "model",
       pick: {
-        model: "openai/gpt-6.2-sol",
-        reason: "A simple tool; the fastest model will do.",
+        model: "anthropic/claude-sonnet-5.5",
+        reason: "A simple tool; Sonnet will do.",
         auto: true,
       },
     });
-    expect(result.model).toBe("openai/gpt-6.2-sol");
+    expect(result.model).toBe("anthropic/claude-sonnet-5.5");
     expect(result.usage?.cost).toBeCloseTo(0.054);
     // The summed usage names both models that were paid for: the picker's and the build's.
     expect(result.usage?.model).toBe(
-      "anthropic/claude-opus-5.5 + openai/gpt-6.2-sol",
+      "anthropic/claude-opus-5.5 + anthropic/claude-sonnet-5.5",
     );
+    // The build call keeps to the provider holding the prompt's cache; the picker's prompt is tiny.
+    expect(calls[0]!.sessionId).toBeUndefined();
+    expect(calls[1]!.sessionId).toMatch(
+      /^practice-lab-build:curated-v1-picked:[0-9a-f]{16}$/,
+    );
+  });
+
+  it("offers a tool request only Sonnet 5.5 and Opus 5.5, whatever else the host allows (11 December)", async () => {
+    const offered = scripted(
+      '{"model":"openai/gpt-6.2-sol","reason":"The fastest will do."}',
+    );
+    const result = await generateTool(
+      {
+        mode: "refine",
+        prompt: "make it louder",
+        base: {
+          manifest: {
+            id: "drone-lab",
+            version: 1,
+            sdkVersion: "0",
+            title: "Drone Lab",
+            description: "A drone.",
+            category: "Technique",
+            permissions: [],
+          },
+          html: '<script>lab.sound.drone("A3")</script>',
+        },
+        autoModel: true,
+        model: "anthropic/claude-opus-5.5",
+      },
+      {
+        chat: offered.chat,
+        sources: { reference: "", conventions: "", templates: [] },
+        auto: { candidates: AUTO_CANDIDATES },
+      },
+    );
+    const prompt = JSON.stringify(offered.calls[0]!.messages);
+    expect(prompt).toContain("anthropic/claude-sonnet-5.5");
+    expect(prompt).toContain("anthropic/claude-opus-5.5");
+    for (const other of [
+      "openai/gpt-6.2-sol",
+      "moonshotai/kimi-k3",
+      "anthropic/claude-haiku-5.5",
+      "deepseek/deepseek-v4.1-flash",
+    ])
+      expect(prompt).not.toContain(other);
+    // A pick outside the two isn't taken: the request's own model is used.
+    expect(result.model).toBe("anthropic/claude-opus-5.5");
+    expect(toolAutoOptions(false)).toBe(false);
+    expect(
+      (toolAutoOptions(undefined) as { candidates: { id: string }[] })
+        .candidates.map((c) => c.id)
+        .sort(),
+    ).toEqual([...TOOL_AUTO_MODELS].sort());
   });
 
   it("uses the request's model as the fallback, and skips Auto where the host fixes the model", async () => {

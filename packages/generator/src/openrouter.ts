@@ -32,6 +32,14 @@ export interface CompletionRequest {
   messages: ChatMessage[];
   maxTokens?: number;
   signal?: AbortSignal;
+  /**
+   * OpenRouter's sticky-routing key (`session_id`, at most 256 characters): every request with the
+   * same id goes to the provider that served the first one, per model, so a cached prompt prefix is
+   * found again instead of landing on one of the model's other providers with an empty cache. It
+   * falls back to another provider when that one fails, and lapses after an hour of no requests.
+   * Never anything about the person: builds send the prompt's version (generate.ts).
+   */
+  sessionId?: string;
   /** Called as text streams in, with the total characters so far. */
   onText?: (totalChars: number) => void;
   /**
@@ -221,6 +229,9 @@ export function createOpenRouterModel(options: {
             messages: request.messages,
             stream: true,
             max_tokens: request.maxTokens ?? 64_000,
+            ...(request.sessionId
+              ? { session_id: request.sessionId.slice(0, 256) }
+              : {}),
             // Reasoning improves the code; its text isn't needed, only the answer.
             reasoning: { effort: request.effort, exclude: true },
             // Ask for the final usage chunk both ways OpenRouter understands.

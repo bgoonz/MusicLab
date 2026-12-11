@@ -54,9 +54,22 @@ function suffix() {
   return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/**
+ * What kind of problem made an answer unusable: a label for measurement (Build usage counts them, step 5
+ * of docs/plans/ai-build-cost-and-speed.md), never the problem's text.
+ */
+export type ProblemKind =
+  | "truncated"
+  | "no-file"
+  | "manifest"
+  | "lint"
+  | "structure"
+  | "unknown-sdk-name"
+  | "edit-failed";
+
 export type Finalized =
   | { ok: true; tool: Tool; warnings: string[] }
-  | { ok: false; problems: string[] };
+  | { ok: false; problems: string[]; kinds: ProblemKind[] };
 
 /**
  * Turn a model-written file into a valid tool. Fields the app owns (id, version, SDK version)
@@ -70,6 +83,7 @@ export function finalizeTool(file: string, base?: Tool): Finalized {
       problems: [
         'The file must start with a <script type="application/lab-manifest"> block.',
       ],
+      kinds: ["manifest"],
     };
 
   let manifest: Record<string, unknown>;
@@ -79,6 +93,7 @@ export function finalizeTool(file: string, base?: Tool): Finalized {
     return {
       ok: false,
       problems: [`The manifest is not valid JSON: ${(error as Error).message}`],
+      kinds: ["manifest"],
     };
   }
   const title =
@@ -101,13 +116,22 @@ export function finalizeTool(file: string, base?: Tool): Finalized {
       problems: [
         error instanceof ToolFileError ? error.message : String(error),
       ],
+      kinds: ["manifest"],
     };
   }
   const lint = lintToolHtml(tool.html).map((problem) => problem.message);
   if (!/<script[\s>]/i.test(tool.html))
     lint.push("The tool has no <script>; it needs code to do anything.");
-  lint.push(...structureProblems(tool.html));
-  return lint.length
-    ? { ok: false, problems: lint }
+  const structure = structureProblems(tool.html);
+  const problems = [...lint, ...structure];
+  return problems.length
+    ? {
+        ok: false,
+        problems,
+        kinds: [
+          ...(lint.length ? (["lint"] as const) : []),
+          ...(structure.length ? (["structure"] as const) : []),
+        ],
+      }
     : { ok: true, tool, warnings: [] };
 }

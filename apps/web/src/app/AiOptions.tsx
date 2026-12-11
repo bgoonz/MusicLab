@@ -245,13 +245,19 @@ export function AiOptions({
                   : "Add API key"}
             </button>
           )}
-          {ai.payer === "free" && (
-            <p className={c("hint")}>
-              Free AI uses Auto: it picks the model for each request, or uses{" "}
-              {assigned} if it can't. The allowance is once per account. Model
-              and effort apply when you use your key or credits.
-            </p>
-          )}
+          {ai.payer === "free" &&
+            (kind === "build" ? (
+              <p className={c("hint")}>
+                Free builds use {assigned}. The allowance is once per account.
+                Model and effort apply when you use your key or credits.
+              </p>
+            ) : (
+              <p className={c("hint")}>
+                Free AI uses Auto: it picks the model for each request, or uses{" "}
+                {assigned} if it can't. The allowance is once per account. Model
+                and effort apply when you use your key or credits.
+              </p>
+            ))}
           {choosing && (
             <div className={c("fields")}>
               <div className={c("model-row")}>

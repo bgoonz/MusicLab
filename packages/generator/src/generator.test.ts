@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { parseToolFile, type GenerateEvent } from "@practice-lab/protocol";
 import {
   buildMessages,
+  cacheControl,
   buildSystemPrompt,
   createOpenRouterModel,
   extractToolFile,
@@ -78,10 +79,12 @@ describe("prompt", () => {
       ),
     ).toBe(system);
     const [first] = buildMessages(SOURCES, { mode: "create", prompt: "x" });
-    expect(first).toMatchObject({
-      role: "system",
-      content: [{ cache_control: { type: "ephemeral", ttl: "1h" } }],
-    });
+    expect(first).toMatchObject({ role: "system" });
+    // Five minutes since 11 December (step 0: builds far apart, no change after them).
+    expect(
+      (first!.content as { cache_control?: unknown }[])[0]!.cache_control,
+    ).toEqual({ type: "ephemeral" });
+    expect(cacheControl("1h")).toEqual({ type: "ephemeral", ttl: "1h" });
     expect(system).toContain("Pictures attached to a request");
   });
 
@@ -327,9 +330,28 @@ describe("OpenRouter client", () => {
       stream: true,
       reasoning: { effort: "high", exclude: true },
     });
+    // No sticky-routing session unless the caller gives one.
+    expect(JSON.parse(String(init.body))).not.toHaveProperty("session_id");
     expect((init.headers as Record<string, string>).Authorization).toBe(
       "Bearer sk-or-test",
     );
+  });
+
+  it("sends the sticky-routing session id OpenRouter keeps a model on one provider with", async () => {
+    const fetch = sse([
+      'data: {"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}',
+      "data: [DONE]",
+    ]);
+    await createOpenRouterModel({ apiKey: "k", fetch }).complete({
+      model: "anthropic/claude-sonnet-5.5",
+      effort: "medium",
+      messages: [{ role: "user", content: "hi" }],
+      sessionId: `practice-lab-build:x:${"a".repeat(300)}`,
+    });
+    const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    const sent = JSON.parse(String(init.body)) as { session_id: string };
+    expect(sent.session_id.startsWith("practice-lab-build:x:")).toBe(true);
+    expect(sent.session_id).toHaveLength(256);
   });
 
   it("treats a stream that ends with no finish_reason and no [DONE] as a dropped connection, worth retrying", async () => {

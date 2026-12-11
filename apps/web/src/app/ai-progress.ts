@@ -1,4 +1,4 @@
-import type { ModelPick } from "@practice-lab/protocol";
+import type { BriefSummary, ModelPick } from "@practice-lab/protocol";
 
 /**
  * "Auto": no model chosen, so a short call picks one for each request (Bryan, 9 December). Stored
@@ -29,16 +29,25 @@ export interface AiProgressState {
   chars?: number;
   /** Auto's choice for this request. */
   pick?: ModelPick;
+  /** A new tool's plan, when the brief is on: its name and one line. */
+  brief?: BriefSummary;
 }
 
 export function startProgress(now: number, message = "Starting…") {
-  return { startedAt: now, lastEventAt: now, message, chars: undefined };
+  return {
+    startedAt: now,
+    lastEventAt: now,
+    message,
+    chars: undefined,
+    brief: undefined,
+  };
 }
 
 type AiEvent =
   | { type: "status"; message: string }
   | { type: "progress"; chars: number }
   | { type: "model"; pick: ModelPick }
+  | { type: "brief"; brief: BriefSummary }
   | { type: string };
 
 /** The progress after one streamed event. Any event shows the request is alive. */
@@ -52,6 +61,7 @@ export function progressAfter<S extends AiProgressState>(
     next.message = event.message;
   if (event.type === "progress" && "chars" in event) next.chars = event.chars;
   if (event.type === "model" && "pick" in event) next.pick = event.pick;
+  if (event.type === "brief" && "brief" in event) next.brief = event.brief;
   return next;
 }
 

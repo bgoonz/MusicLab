@@ -1361,10 +1361,12 @@ export function createFreeApp(deps: FreeAppDeps) {
         : kind === "repair"
           ? repairTier!
           : tierFor(config.tiers, builds);
-    // Free AI keeps its fixed models unless FREE_AUTO_MODELS lists what Auto may choose; a fix keeps
-    // the model that made the tool. The pick's cost is counted in this run's budget (metered).
+    // Free builds always run on their tier's model (Opus 5.5; Bryan, 11 December: "Free builds only
+    // happen twice per user and we want to funnel new users into using the website"), and a fix keeps
+    // the model that made the tool. Lesson notes and the planner may use Auto among FREE_AUTO_MODELS;
+    // the pick's cost is counted in this run's budget (metered).
     const auto: AutoOptions =
-      chosen?.autoModel && kind !== "repair" && config.freeAutoModels.length
+      chosen?.autoModel && kind === "assist" && config.freeAutoModels.length
         ? {
             candidates: autoCandidates(config.freeAutoModels),
             fallback: tier.model,

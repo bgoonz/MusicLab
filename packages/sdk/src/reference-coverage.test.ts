@@ -2,9 +2,10 @@
 // prompt). These checks keep the two in step: every part of `lab` a tool can call is mentioned there, every
 // <lab-*> element is shown, and every `lab.x.y` the reference, the template guide or the prompt names exists.
 // Add the docs when you add an API; when something is deliberately left out, add it to UNDOCUMENTED with why.
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
+import { SDK_ELEMENTS, SDK_NAMESPACES } from "../../generator/src/sdk-names";
 
 /** A stand-in for anything: every property, call and `new` gives another one. */
 function anything(): any {
@@ -120,6 +121,34 @@ function sectionsAbout(name: string): string {
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const word = (name: string) => new RegExp(`\\b${escape(name)}\\b`);
 
+/**
+ * Every property name `member in value` is true for, as a tool would use it, without the ones every object
+ * or function has (the AI builder's check allows those anyway).
+ */
+function allMembers(value: unknown): string[] {
+  const names = new Set<string>();
+  for (
+    let object: unknown = value;
+    object && object !== Object.prototype && object !== Function.prototype;
+    object = Object.getPrototypeOf(object)
+  )
+    for (const name of Object.getOwnPropertyNames(object)) if (name !== "constructor") names.add(name);
+  return [...names];
+}
+
+function renderNames(names: { namespaces: Record<string, string[] | "*">; elements: string[] }) {
+  return `// Generated from the SDK by packages/sdk/src/reference-coverage.test.ts; don't edit by hand.
+// After an SDK change: UPDATE_SDK_NAMES=1 npx vitest run packages/sdk/src/reference-coverage.test.ts
+// then npx prettier --write packages/generator/src/sdk-names.ts
+
+/** Every \`lab.x\` a tool can use, with the members each has ("*": members not checked). */
+export const SDK_NAMESPACES: Readonly<Record<string, readonly string[] | "*">> = ${JSON.stringify(names.namespaces, null, 2)};
+
+/** Every <lab-*> element the SDK defines. */
+export const SDK_ELEMENTS: readonly string[] = ${JSON.stringify(names.elements, null, 2)};
+`;
+}
+
 /** `member` of `lab.<space>` is documented if named in full anywhere, or as a word in its own section. */
 function documented(space: string, member: string, section = sectionsAbout(`lab.${space}`)) {
   return word(`lab.${space}.${member}`).test(reference) || word(member).test(section);
@@ -192,6 +221,32 @@ describe("REFERENCE.md covers the SDK the AI builds with", () => {
       }
     }
     expect([...new Set(wrong)], "these don't exist in the SDK: fix the text or the API").toEqual([]);
+  });
+
+  // The AI builder checks every lab.x.y and <lab-*> in a generated tool against this list
+  // (packages/generator/src/sdk-check.ts), so a made-up name goes back to the model before anyone sees
+  // the tool. After an SDK change, regenerate it:
+  //   UPDATE_SDK_NAMES=1 npx vitest run packages/sdk/src/reference-coverage.test.ts
+  //   npx prettier --write packages/generator/src/sdk-names.ts
+  it("keeps the AI builder's list of SDK names current", () => {
+    const namespaces: Record<string, string[] | "*"> = {};
+    for (const space of Object.keys(lab).sort()) {
+      const value = lab[space];
+      const checkable =
+        !MEMBERS_NOT_CHECKED.has(space) &&
+        value !== null &&
+        ((typeof value === "object" && !Array.isArray(value)) || typeof value === "function");
+      namespaces[space] = checkable ? allMembers(value).sort() : "*";
+    }
+    const current = { namespaces, elements: [...new Set(elements)].sort() };
+    if (process.env.UPDATE_SDK_NAMES) {
+      writeFileSync(root + "packages/generator/src/sdk-names.ts", renderNames(current));
+      return;
+    }
+    expect(
+      { namespaces: SDK_NAMESPACES, elements: SDK_ELEMENTS },
+      "the SDK changed: regenerate packages/generator/src/sdk-names.ts (see the comment above this test)",
+    ).toEqual(current);
   });
 
   it("keeps UNDOCUMENTED to things that still exist and are still undocumented", () => {

@@ -39,6 +39,13 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 
 ## A. Quick and high impact (15 minutes or less each): do these first
 
+<a id="a26"></a>
+
+- [ ] **A26. Get the AI build tests ready to run** (~5 min, about $20 of test money, which you approved on 11 December; [plan](plans/ai-build-cost-and-speed.md#status-11-december)).
+  1. OpenRouter › Keys: raise the **10 December test key's** total limit so about $20 is left on it.
+  2. In your Terminal: `scripts/add-paid-key.sh "/Users/bryan/Documents/Music Tool/.claude/worktrees/ai-build-cost"` and paste that test key (the prompt says "MusicLabPaidAutoTopUp"; paste the test key instead). It checks the key before anything is spent, and no session sees it.
+  3. Tell a session it's done. Each of the three runs still asks you first, with its cap.
+
 <a id="a24"></a>
 
 - [ ] **A24. Submit the iPhone app for App Review** (~20 min, free; submit by about 17 December, because Apple's review slows from 18 to 25 December).
@@ -143,6 +150,10 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 Each sitting clears many items. Do them in this order, since earlier sittings cover the parts of the site people
 pay for or land on.
 
+<a id="c9"></a>
+
+- [ ] **C9. Blind-rate the AI build tests** (~45 min a run, three runs; after each paid run of [A26](#a26)'s tests). Admin › System › Prompt comparison, blind mode: the 13 new-tool pairs and five of the eight change or fix pairs, as you chose on 11 December. **Add to my tools** keeps any tool you like. A step goes live only if you rate it no worse ([the gates](plans/ai-build-cost-and-speed.md#how-quality-is-protected)).
+
 - [ ] **C1. Phone sitting, about 1 hour, with an iPhone (Safari) and an Android phone (Chrome).** Use the live site, signed out first, then signed in.
   - The silent-bar drill, opened the way the ads open it: hear the click drop out and come back, then stop and start again. Note the phone model and browser.
   - Google sign-in as the first tap of a fresh visit, and again on a returning visit.
@@ -240,6 +251,10 @@ pay for or land on.
 ## E. Decisions: one sitting each (5–30 minutes), product and risk
 
 Quick yes/no calls a session can act on straight away. Sessions can bring these to you as a form.
+
+<a id="e21"></a>
+
+- [x] **E21. Free builds: Opus at high or medium effort?** Done 11 December: **medium** (Bryan). (5 min.) You chose Opus for free builds on 11 December. The one free-tier-style build in the records took 4 min 17 s at high effort (16.7k of its 30k output tokens were reasoning) and cost $2.74 with a cold cache, so the $15 a month covers about five free builds today, and about fifteen once the smaller prompt is live. Opus at medium effort took about 67 s a tool when it was last measured (30 November, four tools), and writes less reasoning, which is most of the output cost. The test runs don't cover Opus (Sonnet only, your budget), so this is a judgment call: how fast a new person's first tool arrives against the last bit of quality. [Plan](plans/ai-build-cost-and-speed.md#status-11-december)
 
 <a id="e1"></a>
 

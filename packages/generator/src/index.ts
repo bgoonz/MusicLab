@@ -9,3 +9,8 @@ export * from "./errors";
 export * from "./help";
 export * from "./structure";
 export * from "./pick-model";
+export * from "./sdk-check";
+export * from "./error-kinds";
+export * from "./lean-prompt";
+export * from "./brief";
+export * from "./edits";

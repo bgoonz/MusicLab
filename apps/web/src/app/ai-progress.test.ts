@@ -12,6 +12,22 @@ import {
 } from "./ai-progress";
 
 describe("AI progress line", () => {
+  it("keeps a new tool's brief for the Building line, and a new request starts without one", () => {
+    const briefed = progressAfter(
+      startProgress(0),
+      {
+        type: "brief",
+        brief: { title: "Silent bars", plan: "The click drops out." },
+      },
+      5,
+    );
+    expect(briefed.brief).toEqual({
+      title: "Silent bars",
+      plan: "The click drops out.",
+    });
+    expect({ ...briefed, ...startProgress(10) }.brief).toBeUndefined();
+  });
+
   it("says it's thinking until characters arrive, then counts them, with the time so far", () => {
     const start = startProgress(1_000);
     expect(describeProgress(start, 1_000).detail).toBe(

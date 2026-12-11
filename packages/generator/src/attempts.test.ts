@@ -110,7 +110,7 @@ describe("attempt records", () => {
 
   it("labels a request that used two models with both, not just the last", async () => {
     const pick = JSON.stringify({
-      model: "moonshotai/kimi-k3",
+      model: "anthropic/claude-sonnet-5.5",
       reason: "simple",
     });
     const { chat } = scripted(pick, toolReply());
@@ -119,7 +119,7 @@ describe("attempt records", () => {
       { chat, sources, sleep: noSleep },
     );
     expect(result.usage?.model).toBe(
-      "anthropic/claude-opus-5.5 + moonshotai/kimi-k3",
+      "anthropic/claude-opus-5.5 + anthropic/claude-sonnet-5.5",
     );
     expect(
       addUsage(

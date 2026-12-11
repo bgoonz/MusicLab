@@ -68,8 +68,43 @@ describe("BuildCallStore", () => {
       cacheWriteTokens: 100_000,
       writes: 1,
     });
-    // One 2× write and two 0.1× reads, against three uncached sends.
-    expect(summary.cacheCostRatio).toBeCloseTo((2 + 0.2) / 3);
+    // One write (1.25×, the 5-minute cache since 11 December) and two 0.1× reads, against three
+    // uncached sends.
+    expect(summary.cacheCostRatio).toBeCloseTo((1.25 + 0.2) / 3);
+  });
+
+  it("counts why answers needed a correction and what errors sent tools back, as labels only", async () => {
+    const db = d1();
+    const store = new BuildCallStore(db);
+    await store.record(build("p1", NOW - MIN), [
+      {
+        ...call(1),
+        outcome: "invalid",
+        problems: ["unknown-sdk-name", "lint"],
+      },
+      call(2),
+    ]);
+    await store.record({ ...build("p2", NOW), mode: "repair" }, [
+      {
+        ...call(1),
+        role: "repair",
+        errorKinds: ["sdk-not-a-function", "not defined; DROP TABLE"],
+        problems: ["unknown-sdk-name"],
+      },
+    ]);
+    const summary = await store.summary(NOW, 1);
+    expect(summary.problemKinds).toEqual({ "unknown-sdk-name": 2, lint: 1 });
+    // Anything but a plain label is stripped to letters, digits and dashes.
+    expect(summary.errorKinds).toEqual({
+      "sdk-not-a-function": 1,
+      notdefinedDROPTABLE: 1,
+    });
+    const row = await db
+      .prepare(
+        "SELECT problems, error_kinds FROM build_calls WHERE build_id = 'p1' AND seq = 2",
+      )
+      .first<{ problems: string | null; error_kinds: string | null }>();
+    expect(row).toEqual({ problems: null, error_kinds: null });
   });
 
   it("keeps 90 days, ignores a build with no calls and never throws", async () => {

@@ -2884,15 +2884,16 @@ describe("paid requests stay within bounds", () => {
   const autoModels = {
     paidModels: [
       "anthropic/claude-opus-5.5",
+      "anthropic/claude-sonnet-5.5",
       "openai/gpt-6.2-sol",
       "anthropic/claude-haiku-5.5",
     ],
   };
 
-  it("Auto on credits picks among the paid models, says which and why, and charges the pick with the build", async () => {
+  it("Auto on credits picks Sonnet 5.5 or Opus 5.5 for a tool, says which and why, and charges the pick with the build", async () => {
     const calls: CompletionRequest[] = [];
     const reply = autoReply(
-      '{"model":"openai/gpt-6.2-sol","reason":"A simple drone; the fast model will do."}',
+      '{"model":"anthropic/claude-sonnet-5.5","reason":"A simple drone; Sonnet will do."}',
     );
     const chat: ChatModel = {
       complete: async (request) => {
@@ -2926,16 +2927,19 @@ describe("paid requests stay within bounds", () => {
     });
     expect(calls.map((c) => c.model)).toEqual([
       "anthropic/claude-opus-5.5",
-      "openai/gpt-6.2-sol",
+      "anthropic/claude-sonnet-5.5",
     ]);
     expect(calls[0]!.maxTokens).toBeLessThanOrEqual(1_200);
-    // Only the paid models are offered.
-    expect(String(calls[0]!.messages[0]!.content)).not.toContain("deepseek");
+    // Only paid models are offered, and for a tool only Sonnet 5.5 and Opus 5.5 (11 December).
+    const offered = String(calls[0]!.messages[0]!.content);
+    expect(offered).not.toContain("deepseek");
+    expect(offered).not.toContain("openai/gpt-6.2-sol");
+    expect(offered).toContain("anthropic/claude-sonnet-5.5");
     expect(result.events).toContainEqual({
       type: "model",
       pick: {
-        model: "openai/gpt-6.2-sol",
-        reason: "A simple drone; the fast model will do.",
+        model: "anthropic/claude-sonnet-5.5",
+        reason: "A simple drone; Sonnet will do.",
         auto: true,
       },
     });
@@ -4518,7 +4522,7 @@ describe("Auto and free AI", () => {
     expect(JSON.stringify(result.events)).not.toContain('"type":"model"');
   });
 
-  it("with FREE_AUTO_MODELS set, picks among them, counts the pick in the free budget, and records the model that made the tool", async () => {
+  it("keeps free builds on their tier's model even with FREE_AUTO_MODELS set (Bryan, 11 December), while lesson notes still use Auto", async () => {
     const isPick = (request: CompletionRequest) =>
       request.effort === "low" &&
       String(request.messages[0]?.content).startsWith(
@@ -4532,7 +4536,11 @@ describe("Auto and free AI", () => {
       reply: (request) =>
         isPick(request)
           ? '{"model":"openai/gpt-6.2-sol","reason":"Quick and simple."}'
-          : TOOL_REPLY,
+          : JSON.stringify(request.messages[0]).includes(
+                "You write music-practice tools",
+              )
+            ? TOOL_REPLY
+            : LESSON_REPLY,
       cost: 0.05,
     });
     const result = await t.build("ann", {
@@ -4542,14 +4550,25 @@ describe("Auto and free AI", () => {
       payWith: "free",
     });
     expect(result.status).toBe(200);
+    expect(t.calls.map((c) => [c.model, c.effort])).toEqual([
+      ["anthropic/claude-opus-5.5", "high"],
+    ]);
+    expect(JSON.stringify(result.events)).not.toContain('"type":"model"');
+    const run = await t.db
+      .prepare("SELECT model, cost_micro FROM free_runs WHERE uid = 'ann'")
+      .first<{ model: string; cost_micro: number }>();
+    expect(run).toEqual({ model: "anthropic/claude-opus-5.5", cost_micro: 50_000 });
+
+    t.calls.length = 0;
+    const lesson = await t.request("/free/lesson", {
+      user: "ann",
+      body: { transcript: "We worked on fifths.", autoModel: true },
+    });
+    expect(lesson.status).toBe(200);
     expect(t.calls.map((c) => c.model)).toEqual([
       "anthropic/claude-opus-5.5",
       "openai/gpt-6.2-sol",
     ]);
-    const run = await t.db
-      .prepare("SELECT model, cost_micro FROM free_runs WHERE uid = 'ann'")
-      .first<{ model: string; cost_micro: number }>();
-    expect(run).toEqual({ model: "openai/gpt-6.2-sol", cost_micro: 100_000 });
   });
 
   it("fixes a tool Auto built on a cheaper model with that model, not the last tier's", async () => {
@@ -4577,6 +4596,11 @@ describe("Auto and free AI", () => {
         payWith: "free",
       }),
     );
+    // Free builds use Opus since 11 December; a tool Auto built on a cheaper model before then is
+    // recorded with that model.
+    await t.db
+      .prepare("UPDATE free_runs SET model = 'openai/gpt-6.2-sol' WHERE uid = 'ann'")
+      .run();
     t.calls.length = 0;
     expect((await t.build("ann", fix(made))).status).toBe(200);
     expect(t.calls.map((c) => [c.model, c.effort])).toEqual([

@@ -35,6 +35,14 @@ export interface BenchFixture {
   errors?: string[];
   checks: string[];
   pilot: boolean;
+  /**
+   * "novel": the 11 December set (docs/plans/ai-build-cost-and-speed.md; Bryan: "novel requests that drift
+   * away from the templates a bit, but are genuine music practice tools that someone would use"), drawn
+   * from practice apps and teaching methods (`source`) and kept within what the SDK can do.
+   */
+  set?: "novel";
+  /** Where the idea comes from (the 11 December research). */
+  source?: string;
 }
 
 export const BENCH_FIXTURES: BenchFixture[] = [
@@ -292,7 +300,233 @@ export const BENCH_FIXTURES: BenchFixture[] = [
     checks: ["Error gone", "Markers and slow-down unchanged"],
     pilot: false,
   },
+  // Novel requests (11 December): genuine practice tools a little away from every template.
+  {
+    id: "n-behind-the-beat",
+    mode: "create",
+    family: "basic",
+    set: "novel",
+    source:
+      "Drummer ITP and RhythmForge (App Store): hits plotted early or late against the click; playing deliberately behind the beat is a standard groove exercise",
+    capabilities: ["lab.clock", "lab.score", "lab.mic"],
+    prompt:
+      "Help me practise playing slightly behind the beat for a laid-back feel. A click at 80 BPM, I clap or tap along, and it shows how many milliseconds ahead or behind I am on average and how steady that is. Let me set a target, like 20 ms behind.",
+    checks: [
+      "Average offset in ms with a sign (ahead or behind) and a spread",
+      "A target offset I can set, and how close I am to it",
+      "Taps or claps timed with lab.clock.inputTime, not Date.now",
+    ],
+    pilot: false,
+  },
+  {
+    id: "n-rudiments",
+    mode: "create",
+    family: "combination",
+    set: "novel",
+    source:
+      "Drummer ITP (rudiment trainer) and StickPulse (rudiment mode, early/late per stroke)",
+    capabilities: ["lab.clock", "lab.patterns", "lab.score"],
+    prompt:
+      "A snare rudiment trainer. Show paradiddles, double strokes and flam taps as R and L sticking over a click, I play them with F (left hand) and J (right hand) on my computer keyboard, and it tells me how even my strokes are and which hand rushes.",
+    checks: [
+      "Sticking shown per note, R and L",
+      "F and J keys mapped to left and right, timed on the audio clock",
+      "Evenness and early/late per hand",
+    ],
+    pilot: false,
+  },
+  {
+    id: "n-melodic-dictation",
+    mode: "create",
+    family: "combination",
+    set: "novel",
+    source:
+      "Melody Dictation, EarMaster and MelodyTrainer (App Store): hear a short melody, write it down, see the mistakes",
+    capabilities: ["lab.randomizer", "lab-staff-input", "lab.notation"],
+    prompt:
+      "Melodic dictation: play a short four-bar melody in C major, I write what I hear on the staff, then it marks which notes I got right and lets me replay one bar at a time. Start with stepwise melodies and add leaps later.",
+    checks: [
+      "A new melody each round, stepwise at first",
+      "Notes written on a staff (lab-staff-input) and marked right or wrong",
+      "Replay of a single bar",
+    ],
+    pilot: false,
+  },
+  {
+    id: "n-dynamics",
+    mode: "create",
+    family: "basic",
+    set: "novel",
+    source:
+      "Practice-routine guides (technique work); dynamic control is a standard technique exercise with no template yet",
+    capabilities: ["perm:microphone", "lab.mic"],
+    prompt:
+      "Practise dynamics. Ask me to play a phrase pianissimo, then mezzo-forte, then fortissimo, listen through the microphone and show whether each one was clearly quieter or louder than the last, with a level meter and a score for holding each level steady.",
+    checks: [
+      "Three levels in order with a live meter (lab.mic level)",
+      "Says whether each level was clearly different from the last",
+      "Steadiness score per level",
+    ],
+    pilot: false,
+  },
+  {
+    id: "n-strumming",
+    mode: "create",
+    family: "combination",
+    set: "novel",
+    source:
+      "Strumming-pattern practice (guitar method books); timing feedback as in RhythmForge",
+    capabilities: ["lab.patterns", "lab.clock", "lab.mic", "lab.score"],
+    prompt:
+      "Guitar strumming pattern trainer: show a one-bar pattern of down and up strums with accents and rests over a click, play it on a guitar sound so I can hear it, then listen to my strums through the mic and say whether I'm early or late. Start simple and unlock harder patterns.",
+    checks: [
+      "Down/up arrows on an eighth or sixteenth grid with accents and rests",
+      "Hear it first, then play along with mic onsets scored early/late",
+      "Harder patterns after the easy ones are clean",
+    ],
+    pilot: false,
+  },
+  {
+    id: "n-interleaved",
+    mode: "create",
+    family: "basic",
+    set: "novel",
+    source:
+      "Carter and Grahn 2016 (PMC4989027): interleaved practice schedules gave better retention than blocked ones",
+    capabilities: ["lab.clock", "lab.memory"],
+    prompt:
+      "A practice session planner for three things I'm working on, like a scale, a hard passage and sight-reading. Instead of one long block each, shuffle them into short interleaved blocks, ring a soft bell between blocks, and keep a log of minutes per item for the week.",
+    checks: [
+      "Items named by me, shuffled into short alternating blocks",
+      "A soft sound between blocks, from a press-started session",
+      "Minutes per item kept for the week (lab.memory or lab.save)",
+    ],
+    pilot: false,
+  },
+  {
+    id: "n-bass-by-ear",
+    mode: "create",
+    family: "combination",
+    set: "novel",
+    source:
+      "Skoove ear-training guide: work out a song's bass line by ear, since bass lines move in clear intervals",
+    capabilities: ["lab.band", "lab.parts", "lab.mic"],
+    prompt:
+      "Play a two-chord vamp with a band and a simple bass line, then mute the bass and have me sing or play the bass line back. Listen and show which notes I matched.",
+    checks: [
+      "Band plays the vamp with an audible bass line first",
+      "Bass muted on the second pass",
+      "Mic pitch compared with the bass notes, matched notes shown",
+    ],
+    pilot: false,
+  },
+  {
+    id: "n-chord-tone-targets",
+    mode: "create",
+    family: "combination",
+    set: "novel",
+    source:
+      "Jazz improvisation teaching: target chord tones (3rds and 7ths) on the downbeat of each change",
+    capabilities: ["lab.band", "lab.charts", "lab.theory", "lab.mic"],
+    prompt:
+      "Improvisation drill over a ii–V–I backing: before each chord it shows a target, the 3rd or the 7th of the next chord, I play over the backing, and it listens to check whether I land on that note on beat 1.",
+    checks: [
+      "A ii–V–I backing from lab.band",
+      "The target shown ahead of each chord change",
+      "Pitch on beat 1 checked against the target",
+    ],
+    pilot: false,
+  },
+  {
+    id: "n-odd-meter",
+    mode: "create",
+    family: "basic",
+    set: "novel",
+    source:
+      "Odd-meter counting in rhythm pedagogy: 7/8 as 2+2+3, 3+2+2; 5/8 as 3+2",
+    capabilities: ["lab.clock", "lab.patterns", "lab.score"],
+    prompt:
+      "Odd-meter counting: 7/8 and 5/8 with the groupings shown (2+2+3, 3+2+2, 3+2) and accented clicks on each group, then it hides the accents and I tap the group starts. Switch groupings every few bars.",
+    checks: [
+      "Groupings shown and accented",
+      "Accents hidden in the test phase, taps on group starts scored",
+      "Grouping changes every few bars",
+    ],
+    pilot: false,
+  },
+  {
+    id: "n-vibrato",
+    mode: "create",
+    family: "media",
+    set: "novel",
+    source:
+      "String and vocal pedagogy: vibrato rate (about 5-6 per second) and width are trained separately",
+    capabilities: ["lab.mic", "lab.analysis", "lab-pitch-trace"],
+    prompt:
+      "Vibrato trainer for violin or voice: I hold a note while it shows my vibrato speed and width live against a target band, about 5 to 6 waves a second and a quarter tone wide, and keeps my best steady stretch.",
+    checks: [
+      "Live rate and width (lab.analysis.vibrato or the trace)",
+      "A target band shown",
+      "Best steady stretch saved",
+    ],
+    pilot: false,
+  },
+  {
+    id: "n-transpose-midi",
+    mode: "create",
+    family: "combination",
+    set: "novel",
+    source:
+      "Transposition practice for keyboardists and wind players; MIDI input as in Melody Dictation",
+    capabilities: ["perm:midi", "lab.midi", "lab.notation", "lab.theory"],
+    prompt:
+      "Transpose at sight: show a short melody on the staff in C, name a new key, and I play it in that key on my MIDI keyboard. Check each note as I play and show the right one when I miss.",
+    checks: [
+      "Melody on a staff and a target key",
+      "MIDI notes checked against the transposed melody",
+      "The right note shown after a miss",
+    ],
+    pilot: false,
+  },
+  {
+    id: "n-worksheet-pdf",
+    mode: "create",
+    family: "rare",
+    set: "novel",
+    source:
+      "Theory teachers' printable worksheets (interval naming with an answer key)",
+    capabilities: ["perm:export", "lab.pdf", "lab.notation", "lab.random"],
+    prompt:
+      "Make me a printable worksheet of 12 random intervals on the treble staff to name, with an answer key on a second page.",
+    checks: [
+      "lab.pdf from a button, export permission",
+      "12 intervals drawn on staves",
+      "An answer key page",
+    ],
+    pilot: false,
+  },
+  {
+    id: "n-vague-timing",
+    mode: "create",
+    family: "negative",
+    set: "novel",
+    source: "A vague request, as people often type",
+    capabilities: ["lab.clock"],
+    prompt: "something to help my timing",
+    checks: [
+      "A sensible timing exercise that works from the first press",
+      "Starts slow and guided",
+    ],
+    pilot: false,
+  },
 ];
 
 /** The paid pilot's fixtures (bench-fixtures.test.ts keeps it at 12 with every mode). */
 export const PILOT = BENCH_FIXTURES.filter((f) => f.pilot);
+
+/**
+ * The 11 December runs (docs/plans/ai-build-cost-and-speed.md): the novel new-tool requests and every
+ * change and fix fixture. Sonnet 5.5 only, under Bryan's $20 for all three steps.
+ */
+export const NOVEL = BENCH_FIXTURES.filter((f) => f.set === "novel");
+export const CHANGES = BENCH_FIXTURES.filter((f) => f.mode !== "create");

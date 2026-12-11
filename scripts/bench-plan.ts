@@ -2,9 +2,11 @@
 // the projected call matrix, a worst-case cost ceiling, offline selection coverage and a chat wrapper
 // that stops before a call could break the approved cap. Pure functions apart from capChat; no network.
 import {
+  buildMessages,
   buildSystemPrompt,
-  buildUserMessage,
   examplesFor,
+  isPromptVariant,
+  leanSelection,
   promptVersion,
   selectionCoverage,
   templateCapabilities,
@@ -287,26 +289,57 @@ export function fixtureRequest(
   };
 }
 
-export interface ArmSize extends PromptVersion {
+/**
+ * One arm of a comparison: a prompt variant, optionally with the brief (step 3) or edits (step 4) on,
+ * written "lean-v1", "lean-v1+brief" or "lean-v1+edits" (docs/plans/ai-build-cost-and-speed.md).
+ */
+export interface BenchArm {
+  label: string;
+  variant: PromptVariant;
+  brief: boolean;
+  edits: boolean;
+}
+
+/** An arm from its label, or null when the variant or an option is unknown. */
+export function parseArm(label: string): BenchArm | null {
+  const [variant, ...options] = label.split("+").map((s) => s.trim());
+  if (!isPromptVariant(variant)) return null;
+  if (options.some((o) => o !== "brief" && o !== "edits")) return null;
+  return {
+    label: [variant, ...options].join("+"),
+    variant,
+    brief: options.includes("brief"),
+    edits: options.includes("edits"),
+  };
+}
+
+/** An arm's cached prefix, as the admin page lists arms: `variant` is the arm's label. */
+export interface ArmSize extends Omit<PromptVersion, "variant"> {
+  variant: string;
+  /** The prompt variant behind the label. */
+  base: PromptVariant;
   typicalTokens: number;
   worstTokens: number;
 }
 
 export async function armSizes(
   sources: GeneratorSources,
-  arms: readonly PromptVariant[],
+  arms: readonly (BenchArm | PromptVariant)[],
   settings: PilotSettings,
 ): Promise<ArmSize[]> {
   return Promise.all(
-    arms.map(async (arm) => {
-      const text = buildSystemPrompt(sources, arm);
+    arms.map(async (given) => {
+      const arm = typeof given === "string" ? parseArm(given)! : given;
+      const text = buildSystemPrompt(sources, arm.variant);
       const version = await promptVersion(
         text,
-        arm,
-        examplesFor(sources.templates, arm).map((t) => t.file),
+        arm.variant,
+        examplesFor(sources.templates, arm.variant).map((t) => t.file),
       );
       return {
         ...version,
+        variant: arm.label,
+        base: arm.variant,
         typicalTokens: Math.ceil(text.length / settings.typicalCharsPerToken),
         worstTokens: Math.ceil(text.length / settings.worstCharsPerToken),
       };
@@ -314,15 +347,42 @@ export async function armSizes(
   );
 }
 
-/** Characters a request adds after the cached prefix (the user turn). */
-export function suffixChars(request: GenerateRequest) {
-  return buildUserMessage(request).length;
+const messagesChars = (messages: ReturnType<typeof buildMessages>) =>
+  messages.reduce(
+    (n, m) =>
+      n +
+      (typeof m.content === "string"
+        ? m.content.length
+        : m.content.reduce(
+            (k, p) => k + (p.type === "text" ? p.text.length : 0),
+            0,
+          )),
+    0,
+  );
+
+/**
+ * Characters a request adds after the cached prefix: the user turn, and for curated-v1-picked and
+ * lean-v1 the block chosen for this request.
+ */
+export function suffixChars(
+  request: GenerateRequest,
+  sources: GeneratorSources,
+  variant: PromptVariant,
+) {
+  return (
+    messagesChars(buildMessages(sources, request, variant)) -
+    buildSystemPrompt(sources, variant).length
+  );
 }
+
+/** About what a brief's call reads and writes (characters in, tokens out). */
+const BRIEF_CHARS = 14_000;
+const BRIEF_OUTPUT_TOKENS = 600;
 
 export interface MatrixRow {
   fixture: string;
   mode: BenchFixture["mode"];
-  arm: PromptVariant;
+  arm: string;
   repetitions: number;
   expectedCalls: number;
   maxCalls: number;
@@ -368,8 +428,10 @@ export function costPlan(
   const rows: MatrixRow[] = [];
   for (const fixture of fixtures) {
     const request = fixtureRequest(fixture, sources.templates, settings);
-    const suffix = suffixChars(request);
     for (const size of sizes) {
+      const suffix = suffixChars(request, sources, size.base);
+      const briefed =
+        size.variant.includes("+brief") && fixture.mode === "create";
       const callsPerEval =
         settings.maxAttempts * (1 + settings.transientRetries);
       const firstInput = size.chars + suffix;
@@ -387,18 +449,30 @@ export function costPlan(
       const r = ratesFor(rates, prefix + tail);
       const call = (prefixRate: number, extra = 0) =>
         (prefix * prefixRate + (tail + extra) * r.input + out * r.output) / 1e6;
+      const briefRates = ratesFor(
+        rates,
+        BRIEF_CHARS / settings.typicalCharsPerToken,
+      );
       const typicalEval =
         call(r.cacheRead) +
-        settings.typicalCorrectionRate * call(r.cacheRead, out);
+        settings.typicalCorrectionRate * call(r.cacheRead, out) +
+        (briefed
+          ? ((BRIEF_CHARS / settings.typicalCharsPerToken) * briefRates.input +
+              BRIEF_OUTPUT_TOKENS * briefRates.output) /
+            1e6
+          : 0);
       rows.push({
         fixture: fixture.id,
         mode: fixture.mode,
         arm: size.variant,
         repetitions: settings.repetitions,
-        expectedCalls: 1 + settings.typicalCorrectionRate,
-        maxCalls: callsPerEval,
+        expectedCalls: 1 + settings.typicalCorrectionRate + (briefed ? 1 : 0),
+        maxCalls: callsPerEval + (briefed ? 1 : 0),
         suffixChars: suffix,
-        worstUsd: worstEval * settings.repetitions,
+        worstUsd:
+          (worstEval +
+            (briefed ? worstCallUsd(BRIEF_CHARS, settings, rates) : 0)) *
+          settings.repetitions,
         typicalUsd: typicalEval * settings.repetitions,
       });
     }
@@ -419,7 +493,7 @@ export function costPlan(
 
 export interface CoverageRow extends SelectionCoverage {
   fixture: string;
-  arm: PromptVariant;
+  arm: string;
 }
 
 /**
@@ -429,18 +503,34 @@ export interface CoverageRow extends SelectionCoverage {
 export function coverageRows(
   fixtures: readonly BenchFixture[],
   sources: GeneratorSources,
-  arms: readonly PromptVariant[],
+  arms: readonly (BenchArm | PromptVariant)[],
 ): CoverageRow[] {
   return fixtures.flatMap((fixture) =>
-    arms.map((arm) => {
-      const examples = examplesFor(sources.templates, arm);
+    arms.map((given) => {
+      const arm = typeof given === "string" ? parseArm(given)! : given;
+      // What the model sees: the cached examples, a lean request's own examples, and the base tool.
+      const lean =
+        arm.variant === "lean-v1"
+          ? leanSelection(
+              sources,
+              fixtureRequest(fixture, sources.templates, {
+                model: "x/y",
+                effort: "medium",
+              }),
+            ).examples
+          : [];
+      const examples = examplesFor(sources.templates, arm.variant);
       const base = fixture.base
         ? sources.templates.filter((t) => t.file === fixture.base)
         : [];
       return {
         fixture: fixture.id,
-        arm,
-        ...selectionCoverage(fixture.capabilities, [...examples, ...base]),
+        arm: arm.label,
+        ...selectionCoverage(fixture.capabilities, [
+          ...examples,
+          ...lean,
+          ...base,
+        ]),
       };
     }),
   );

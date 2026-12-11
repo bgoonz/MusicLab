@@ -1,4 +1,8 @@
+import { PROMPT_CACHE_TTL } from "@practice-lab/generator";
 import type { D1Database } from "./store";
+
+/** What a cache write costs against the uncached input price, for the lifetime builds use now. */
+const WRITE_MULTIPLIER = PROMPT_CACHE_TTL === "1h" ? 2 : 1.25;
 
 /**
  * Usage of every upstream call a hosted tool build makes (Investigation 07, stage 1;
@@ -15,6 +19,10 @@ export interface BuildCall {
   outcome: string;
   configuredModel: string;
   durationMs: number;
+  /** Why the answer needed a correction, as labels (AttemptRecord.problems). */
+  problems?: readonly string[];
+  /** A repair's first call: the kinds of error the tool reported (AttemptRecord.errorKinds). */
+  errorKinds?: readonly string[];
   usage: {
     resolvedModel: string | null;
     provider: string | null;
@@ -52,18 +60,42 @@ export interface BuildCallSummary {
   byVariant: BuildCallVariantSummary[];
   /** Minutes between one build's start and the previous one's (same model), median; null if < 2. */
   medianGapMinutes: number | null;
+  /** Calls whose answer had each kind of problem (a correction followed, or the tool kept it). */
+  problemKinds: Record<string, number>;
+  /** Automatic and manual fixes by the kind of error the tool reported. */
+  errorKinds: Record<string, number>;
   /** Share of builds that started within 5 minutes / 1 hour of the previous one on the same model. */
   within5m: number | null;
   within1h: number | null;
   /**
    * What the cached prefix cost with caching, as a share of what it would have cost sent uncached,
-   * at Anthropic's multipliers (1-hour write 2×, read 0.1×, uncached 1×). Over 1 means caching cost
-   * more than it saved: builds are too far apart for the 1-hour cache. Null with no cache activity.
+   * at Anthropic's multipliers (a write 1.25× for the 5-minute cache, 2× for the 1-hour one; a read
+   * 0.1×; uncached 1×), for the cache lifetime builds use now (PROMPT_CACHE_TTL). Over 1 means
+   * caching cost more than it saved: builds are too far apart. Null with no cache activity.
    */
   cacheCostRatio: number | null;
 }
 
 const num = (v: unknown) => (typeof v === "number" ? v : Number(v ?? 0) || 0);
+
+/** Labels as stored: plain words joined by commas, or null when there are none. */
+function labels(list: readonly string[] | undefined): string | null {
+  const clean = (list ?? [])
+    .map((label) => label.replace(/[^a-z0-9-]/gi, "").slice(0, 40))
+    .filter(Boolean);
+  return clean.length ? clean.join(",").slice(0, 200) : null;
+}
+
+/** How many rows carry each label. */
+function countLabels(
+  rows: { labels: string | null }[],
+): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const row of rows)
+    for (const label of row.labels?.split(",") ?? [])
+      if (label) counts[label] = (counts[label] ?? 0) + 1;
+  return counts;
+}
 
 export class BuildCallStore {
   constructor(private readonly db: D1Database) {}
@@ -84,8 +116,8 @@ export class BuildCallStore {
       const insert = this.db.prepare(
         `INSERT OR IGNORE INTO build_calls (build_id, seq, at, mode, paid, role, outcome, model, resolved_model,
           provider, prompt_variant, duration_ms, prompt_tokens, completion_tokens, cache_read_tokens,
-          cache_write_tokens, reasoning_tokens, cost_micro)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          cache_write_tokens, reasoning_tokens, cost_micro, problems, error_kinds)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       );
       await this.db.batch([
         ...calls.map((call) =>
@@ -108,6 +140,8 @@ export class BuildCallStore {
             call.usage.cacheWriteTokens,
             call.usage.reasoningTokens,
             call.usage.cost === null ? null : Math.round(call.usage.cost * 1e6),
+            labels(call.problems),
+            labels(call.errorKinds),
           ),
         ),
         this.db
@@ -161,6 +195,19 @@ export class BuildCallStore {
     const share = (limit: number) =>
       gaps.length ? gaps.filter((g) => g <= limit).length / gaps.length : null;
 
+    const { results: problemRows } = await this.db
+      .prepare(
+        "SELECT problems AS labels FROM build_calls WHERE at >= ? AND problems IS NOT NULL",
+      )
+      .bind(since)
+      .all<{ labels: string | null }>();
+    const { results: errorRows } = await this.db
+      .prepare(
+        "SELECT error_kinds AS labels FROM build_calls WHERE at >= ? AND error_kinds IS NOT NULL",
+      )
+      .bind(since)
+      .all<{ labels: string | null }>();
+
     const read = byVariant.reduce((n, v) => n + v.cacheReadTokens, 0);
     const write = byVariant.reduce((n, v) => n + v.cacheWriteTokens, 0);
     return {
@@ -169,11 +216,15 @@ export class BuildCallStore {
       calls: byVariant.reduce((n, v) => n + v.calls, 0),
       costMicro: byVariant.reduce((n, v) => n + v.costMicro, 0),
       byVariant,
+      problemKinds: countLabels(problemRows),
+      errorKinds: countLabels(errorRows),
       medianGapMinutes: gaps.length ? gaps[Math.floor(gaps.length / 2)]! : null,
       within5m: share(5),
       within1h: share(60),
       cacheCostRatio:
-        read + write ? (write * 2 + read * 0.1) / (write + read) : null,
+        read + write
+          ? (write * WRITE_MULTIPLIER + read * 0.1) / (write + read)
+          : null,
     };
   }
 }

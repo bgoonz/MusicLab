@@ -1,12 +1,16 @@
-import type {
-  Effort,
-  GenerateEvent,
-  GenerateRequest,
-  GenerateUsage,
-  RunCost,
-  Tool,
+import {
+  serializeToolFile,
+  type Effort,
+  type GenerateEvent,
+  type GenerateRequest,
+  type GenerateUsage,
+  type ModelPick,
+  type RunCost,
+  type Tool,
 } from "@practice-lab/protocol";
-import { extractToolFile, finalizeTool } from "./extract";
+import { applyEdits, EDIT_FORMAT, EDITS_ENABLED, parseEdits } from "./edits";
+import { runtimeErrorKinds, type RuntimeErrorKind } from "./error-kinds";
+import { extractToolFile, finalizeTool, type ProblemKind } from "./extract";
 import type {
   CallUsage,
   ChatMessage,
@@ -20,13 +24,35 @@ import {
   progressCallbacks,
   unknownUsage,
 } from "./openrouter";
-import { chooseModel, toolTask, type AutoOptions } from "./pick-model";
+import {
+  chooseModel,
+  toolAutoOptions,
+  toolTask,
+  type AutoOptions,
+} from "./pick-model";
+import {
+  BRIEF_ENABLED,
+  BRIEF_EVERYDAY_MODEL,
+  BRIEF_HARD_MODEL,
+  briefSummary,
+  writeBrief,
+  type Brief,
+} from "./brief";
 import {
   buildMessages,
   pickedExamplesFor,
+  type BuildHints,
   type GeneratorSources,
 } from "./prompt";
+import { leanSelection } from "./lean-prompt";
 import {
+  describeUnknown,
+  referenceFor,
+  SDK_NAME_CHECK,
+  unknownSdkNames,
+} from "./sdk-check";
+import {
+  buildSessionId,
   DEFAULT_PROMPT_VARIANT,
   examplesFor,
   promptVersion,
@@ -56,10 +82,31 @@ export interface GenerateOptions {
   fallbackModel?: string;
   /** Waits between retries; tests pass one that doesn't. */
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
-  /** What "Auto" (request.autoModel) may pick from, or false to ignore it. Default: every Auto candidate. */
+  /**
+   * What "Auto" (request.autoModel) may pick from, or false to ignore it. Default: every Auto candidate.
+   * Tool requests narrow it to TOOL_AUTO_MODELS (pick-model.ts).
+   */
   auto?: AutoOptions;
   /** Which examples the system prompt carries (prompt-variants.ts). Default "full", today's prompt. */
   promptVariant?: PromptVariant;
+  /**
+   * Plan a new tool with a brief before writing it (brief.ts). Default BRIEF_ENABLED (off). On Auto it
+   * takes the place of the model pick.
+   */
+  brief?: boolean;
+  /** How long the brief may take (BRIEF_TIMEOUT_MS); tests pass a short one. */
+  briefTimeoutMs?: number;
+  /**
+   * Changes, fixes and corrections answer with edits instead of whole files (edits.ts). Default
+   * EDITS_ENABLED (off).
+   */
+  edits?: boolean;
+  /**
+   * Check every lab.* name and <lab-*> element against the SDK before accepting a tool (sdk-check.ts).
+   * Default SDK_NAME_CHECK (on). An unknown name costs one correction call; on the last attempt the tool
+   * is accepted anyway, as it would have been without the check.
+   */
+  nameCheck?: boolean;
   /**
    * Called once per model call when its record is complete (after validation for a call that
    * answered), failed calls included. For measurement; it never changes what the build does.
@@ -95,6 +142,7 @@ export interface BuildDraft {
  */
 export type AttemptRole =
   | "picker"
+  | "brief"
   | "first"
   | "retry"
   | "correction"
@@ -129,6 +177,12 @@ export interface AttemptRecord {
   finishReason: string | null;
   durationMs: number;
   usage: CallUsage;
+  /** What was wrong with this call's answer, as labels (a valid answer kept with unknown names too). */
+  problems?: ProblemKind[];
+  /** A repair's first call: what kind of errors the tool reported when it ran. Labels only. */
+  errorKinds?: RuntimeErrorKind[];
+  /** How the answer came: as edits to apply, or as a whole file. */
+  format?: "edits" | "file";
 }
 
 /** A call's full usage, from `detail` when the chat model gives it, else from `usage`. */
@@ -229,13 +283,28 @@ export interface GenerateResult {
   cost?: RunCost;
 }
 
-/** The model's unusable reply and the request to correct it. */
-function correctionMessages(text: string, problems: string[]): ChatMessage[] {
+/**
+ * The model's unusable reply and the request to correct it. `reference`: the parts of the SDK reference
+ * that cover names it made up (the SDK-name check), so it can see what exists. `edits`: the fix may come
+ * as edits to the file it returned (step 4) instead of the whole file again.
+ */
+function correctionMessages(
+  text: string,
+  problems: string[],
+  reference?: string,
+  edits = false,
+): ChatMessage[] {
+  const excerpt = reference
+    ? `\n\nThe SDK reference for these:\n<sdk_reference_excerpt>\n${reference}\n</sdk_reference_excerpt>`
+    : "";
+  const ask = edits
+    ? `Fix them with edits to the file you returned rather than the whole file. ${EDIT_FORMAT}`
+    : "Return the complete corrected file in one ```html block.";
   return [
     { role: "assistant", content: text || "(empty reply)" },
     {
       role: "user",
-      content: `The file you returned can't be used yet:\n${problems.map((p) => `- ${p}`).join("\n")}\n\nReturn the complete corrected file in one \`\`\`html block.`,
+      content: `The file you returned can't be used yet:\n${problems.map((p) => `- ${p}`).join("\n")}${excerpt}\n\n${ask}`,
     },
   ];
 }
@@ -305,19 +374,12 @@ export async function generateTool(
   const maxAttempts = options.maxAttempts ?? 2;
   const base = request.mode === "create" ? undefined : request.base;
   const variant = options.promptVariant ?? DEFAULT_PROMPT_VARIANT;
-  const messages: ChatMessage[] = buildMessages(
-    options.sources,
-    request,
-    variant,
-  );
-  const picked = pickedExamplesFor(options.sources, request, variant);
-  const version = await versionOf(messages, variant, options.sources);
-  const prompt =
-    version && picked.length
-      ? { ...version, picked: picked.map((t) => t.file) }
-      : version;
   const attempts: AttemptRecord[] = [];
   const report = (record: AttemptRecord) => options.onAttempt?.(record);
+  const nameCheck = options.nameCheck ?? SDK_NAME_CHECK;
+  // What kind of errors sent a tool back for a fix (labels only), kept on the repair's first call.
+  const errorKinds =
+    request.mode === "repair" ? runtimeErrorKinds(request.errors) : undefined;
   // Who the next call is for; set before each call (and by completeWithRetry's onRetry).
   let role: AttemptRole = "picker";
   let attemptNo: number | null = null;
@@ -336,6 +398,7 @@ export async function generateTool(
         finishReason: null,
         durationMs: 0,
         usage: unknownUsage(),
+        ...(role === "repair" && errorKinds ? { errorKinds } : {}),
       };
       attempts.push(record);
       try {
@@ -343,7 +406,7 @@ export async function generateTool(
         record.durationMs = Date.now() - started;
         record.finishReason = result.finishReason;
         record.usage = callUsageOf(result);
-        if (record.role === "picker") report(record);
+        if (record.role === "picker" || record.role === "brief") report(record);
         return result;
       } catch (error) {
         record.durationMs = Date.now() - started;
@@ -358,22 +421,138 @@ export async function generateTool(
     },
   };
   const resume = options.resumeFrom;
-  if (request.autoModel && options.auto !== false && !resume)
-    emit({ type: "status", message: "Choosing a model…" });
-  const chosen = await chooseModel({
-    autoModel: resume ? false : request.autoModel,
-    model: resume ? resume.model : request.model,
-    defaultModel: options.defaultModel ?? DEFAULT_MODEL,
-    auto: options.auto,
-    chat: recorded,
-    signal: options.signal,
-    task: () => toolTask(request),
-    onPick: (pick) => emit({ type: "model", pick }),
-  });
-  const model = chosen.model;
-  let usage: GenerateUsage | undefined = chosen.usage;
+  const auto = toolAutoOptions(options.auto);
+  const autoApplies = Boolean(request.autoModel) && auto !== false && !resume;
+  let usage: GenerateUsage | undefined;
+
+  // The brief (brief.ts, step 3): a new tool's plan before it is written, in place of Auto's pick.
+  let brief: Brief | null = null;
+  const briefed =
+    request.mode === "create" && !resume && (options.brief ?? BRIEF_ENABLED);
+  if (briefed) {
+    emit({ type: "status", message: "Planning your tool…" });
+    role = "brief";
+    const answer = await writeBrief(request, {
+      chat: recorded,
+      sources: options.sources,
+      ...(options.signal ? { signal: options.signal } : {}),
+      ...(options.briefTimeoutMs ? { timeoutMs: options.briefTimeoutMs } : {}),
+    });
+    const answered = attempts.filter((a) => a.role === "brief").at(-1);
+    if (answer) {
+      brief = answer.brief;
+      usage = addUsage(usage, answer.usage);
+      if (answered) answered.outcome = "valid";
+      emit({ type: "brief", brief: briefSummary(brief) });
+    } else if (answered?.outcome === "answered") answered.outcome = "invalid";
+  }
+
+  let model: string;
+  const fallbackModel =
+    (auto ? auto.fallback : undefined) ??
+    request.model ??
+    options.defaultModel ??
+    DEFAULT_MODEL;
+  if (briefed && autoApplies) {
+    // The brief chooses: Opus for a hard build, Sonnet for an everyday one (among what Auto may
+    // use here); without a brief, the default, with no second wait for a pick.
+    const allowed = (auto ? auto.candidates : undefined) ?? [];
+    const wanted = brief?.hard ? BRIEF_HARD_MODEL : BRIEF_EVERYDAY_MODEL;
+    const pick: ModelPick = brief
+      ? {
+          model: allowed.some((c) => c.id === wanted)
+            ? wanted
+            : (allowed[0]?.id ?? fallbackModel),
+          reason:
+            brief.reason ||
+            (brief.hard
+              ? "Several parts working together: the stronger model writes it."
+              : "A focused tool: the quicker model writes it."),
+          auto: true,
+        }
+      : {
+          model: fallbackModel,
+          reason: "The plan took too long, so the default model writes it.",
+          auto: true,
+          fellBack: true,
+        };
+    emit({ type: "model", pick });
+    model = pick.model;
+  } else {
+    if (autoApplies) emit({ type: "status", message: "Choosing a model…" });
+    role = "picker";
+    const chosen = await chooseModel({
+      autoModel: resume ? false : request.autoModel,
+      model: resume ? resume.model : request.model,
+      defaultModel: options.defaultModel ?? DEFAULT_MODEL,
+      auto,
+      chat: recorded,
+      signal: options.signal,
+      task: () => toolTask(request),
+      onPick: (pick) => emit({ type: "model", pick }),
+    });
+    model = chosen.model;
+    usage = addUsage(usage, chosen.usage);
+  }
+
+  // Edits instead of whole files (edits.ts): what the next answer's edits apply to, when it may
+  // answer with edits. A change or fix starts from the tool as the model sees it.
+  const editsOn = options.edits ?? EDITS_ENABLED;
+  let editBase: string | undefined =
+    editsOn && request.mode !== "create" && !resume
+      ? serializeToolFile(request.base)
+      : undefined;
+
+  // The request itself, now that the brief (if any) says what it needs.
+  const hints: BuildHints | undefined =
+    brief || editBase !== undefined
+      ? {
+          ...(brief
+            ? {
+                capabilities: brief.capabilities,
+                examples: brief.examples,
+                brief,
+              }
+            : {}),
+          ...(editBase !== undefined ? { edits: true } : {}),
+        }
+      : undefined;
+  const messages: ChatMessage[] = buildMessages(
+    options.sources,
+    request,
+    variant,
+    hints,
+  );
+  const picked = pickedExamplesFor(options.sources, request, variant, hints);
+  const sections =
+    variant === "lean-v1"
+      ? leanSelection(options.sources, request, hints).sections.map(
+          (s) => s.heading,
+        )
+      : [];
+  const version = await versionOf(messages, variant, options.sources);
+  const prompt = version
+    ? {
+        ...version,
+        ...(picked.length ? { picked: picked.map((t) => t.file) } : {}),
+        ...(sections.length ? { sections } : {}),
+      }
+    : version;
+  // Keeps every build sent this prompt on the provider that holds its cache (step 1.1).
+  const sessionId = buildSessionId(version, variant);
   let lastProblems: string[] = [];
   let firstAttempt = 1;
+  // A tool that was usable except for made-up SDK names: what this request returned before the
+  // name check, so a correction that goes wrong never leaves the musician with less.
+  let kept: { tool: Tool; summary: string } | undefined;
+  const finish = (tool: Tool, summary: string): GenerateResult => ({
+    tool,
+    summary,
+    usage,
+    model,
+    attempts,
+    ...(prompt ? { prompt } : {}),
+  });
   if (resume) {
     // Picks up where the stopped request was: its draft and the correction it was about to ask for.
     lastProblems = resume.problems;
@@ -397,32 +576,43 @@ export async function generateTool(
           : "first";
     attemptNo = attempt;
     fallback = false;
-    const result = await completeWithRetry(
-      recorded,
-      {
-        model,
-        effort,
-        messages,
-        signal: options.signal,
-        ...progressCallbacks((chars) => emit({ type: "progress", chars })),
-      },
-      {
-        retries: options.transientRetries,
-        fallbackModel: options.fallbackModel,
-        sleep: options.sleep,
-        onRetry: (message, info) => {
-          role = "retry";
-          fallback = info.fallback;
-          emit({ type: "status", message });
+    let result: Awaited<ReturnType<typeof completeWithRetry>>;
+    try {
+      result = await completeWithRetry(
+        recorded,
+        {
+          model,
+          effort,
+          messages,
+          sessionId,
+          signal: options.signal,
+          ...progressCallbacks((chars) => emit({ type: "progress", chars })),
         },
-      },
-    );
+        {
+          retries: options.transientRetries,
+          fallbackModel: options.fallbackModel,
+          sleep: options.sleep,
+          onRetry: (message, info) => {
+            role = "retry";
+            fallback = info.fallback;
+            emit({ type: "status", message });
+          },
+        },
+      );
+    } catch (error) {
+      // The correction of made-up names failed: hand over the tool as it was.
+      if (kept && !options.signal?.aborted)
+        return finish(kept.tool, kept.summary);
+      throw error;
+    }
     usage = addUsage(usage, result.usage);
     const answered = attempts.at(-1)!;
 
     if (result.finishReason === "length") {
       answered.outcome = "truncated";
+      answered.problems = ["truncated"];
       report(answered);
+      if (kept) return finish(kept.tool, kept.summary);
       // Cut off at the output limit: ask once more for a tighter file, without sending the long
       // reply back (that would only cost more and leave less room).
       if (attempt === maxAttempts) {
@@ -447,32 +637,86 @@ export async function generateTool(
       );
       continue;
     }
-    const extracted = extractToolFile(result.text);
+    // An answer in edits is applied, strictly, to the file it was written against; anything else is
+    // read as a whole file, as always.
+    const edited = editBase !== undefined ? parseEdits(result.text) : null;
+    let extracted: { file: string; summary: string } | null = null;
+    let editProblem: string | null = null;
+    if (edited) {
+      answered.format = "edits";
+      const applied = edited.complete
+        ? applyEdits(editBase!, edited.blocks)
+        : {
+            ok: false as const,
+            problem: "The edits were cut off before the last one ended.",
+          };
+      if (applied.ok)
+        extracted = { file: applied.text, summary: edited.summary };
+      else editProblem = applied.problem;
+    } else {
+      extracted = extractToolFile(result.text);
+      if (extracted) answered.format = "file";
+    }
+    // Edits that failed, or an edited file that fails a check, are followed by a whole file (once).
+    // A whole file that fails a check may be fixed with edits to it.
+    editBase = editsOn && !edited && extracted ? extracted.file : undefined;
     const finalized = extracted
       ? finalizeTool(extracted.file, base)
-      : {
-          ok: false as const,
-          problems: [
-            "The reply did not contain a tool file. Reply with the complete file in one ```html block.",
-          ],
-        };
+      : editProblem
+        ? {
+            ok: false as const,
+            problems: [
+              `${editProblem} Nothing was changed. Return the whole changed file in one \`\`\`html block instead.`,
+            ],
+            kinds: ["edit-failed" as const],
+          }
+        : {
+            ok: false as const,
+            problems: [
+              "The reply did not contain a tool file. Reply with the complete file in one ```html block.",
+            ],
+            kinds: ["no-file" as const],
+          };
+    // Made-up lab.* names and <lab-*> elements (sdk-check.ts), checked in the same pass so one
+    // correction fixes everything.
+    const unknown =
+      extracted && nameCheck
+        ? unknownSdkNames(finalized.ok ? finalized.tool.html : extracted.file)
+        : [];
+    const summary = extracted?.summary ?? "";
 
-    answered.outcome = finalized.ok ? "valid" : "invalid";
+    if (finalized.ok && (!unknown.length || attempt === maxAttempts)) {
+      answered.outcome = "valid";
+      // On the last attempt the tool is accepted as it would have been without the check.
+      if (unknown.length) answered.problems = ["unknown-sdk-name"];
+      report(answered);
+      return finish(finalized.tool, summary);
+    }
+    if (finalized.ok) kept = { tool: finalized.tool, summary };
+
+    answered.outcome = "invalid";
+    answered.problems = [
+      ...(finalized.ok ? [] : finalized.kinds),
+      ...(unknown.length ? (["unknown-sdk-name"] as const) : []),
+    ];
     report(answered);
-    if (finalized.ok)
-      return {
-        tool: finalized.tool,
-        summary: extracted?.summary ?? "",
-        usage,
-        model,
-        attempts,
-        ...(prompt ? { prompt } : {}),
-      };
-
-    lastProblems = finalized.problems;
+    lastProblems = [
+      ...(finalized.ok ? [] : finalized.problems),
+      ...unknown.map(describeUnknown),
+    ];
     options.onDraft?.({ text: result.text, problems: lastProblems, model });
-    messages.push(...correctionMessages(result.text, lastProblems));
+    messages.push(
+      ...correctionMessages(
+        result.text,
+        lastProblems,
+        unknown.length
+          ? referenceFor(options.sources.reference, unknown)
+          : undefined,
+        editBase !== undefined,
+      ),
+    );
   }
+  if (kept) return finish(kept.tool, kept.summary);
   throw new GenerationError(
     `The model's tool still had problems after ${maxAttempts} attempts: ${lastProblems.join(" ")}`,
   );

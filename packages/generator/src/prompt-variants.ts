@@ -19,6 +19,10 @@ export const PROMPT_VARIANTS = [
   // curated-v1's cached core, plus up to two templates matched to a new tool's request in a block
   // after it (example-picker.ts).
   "curated-v1-picked",
+  // Step 2 of docs/plans/ai-build-cost-and-speed.md (11 December, off until tested): the reference's
+  // core and the instructions cached, then only the sections and two or three examples a request
+  // needs (lean-prompt.ts). About 80,000 tokens instead of 285,000.
+  "lean-v1",
 ] as const;
 export type PromptVariant = (typeof PROMPT_VARIANTS)[number];
 export const DEFAULT_PROMPT_VARIANT: PromptVariant = "curated-v1-picked";
@@ -66,6 +70,8 @@ export function examplesFor(
   templates: readonly TemplateSource[],
   variant: PromptVariant = DEFAULT_PROMPT_VARIANT,
 ): TemplateSource[] {
+  // lean-v1's core carries no examples; each request's block has its own (lean-prompt.ts).
+  if (variant === "lean-v1") return [];
   const chosen =
     variant === "full"
       ? [...templates]
@@ -129,8 +135,22 @@ export interface PromptVersion {
   bytes: number;
   /** The example files it carried, in prompt order. */
   examples: string[];
-  /** Extra examples matched to this request, after the cached core ("curated-v1-picked"). */
+  /** Extra examples matched to this request, after the cached core ("curated-v1-picked", "lean-v1"). */
   picked?: string[];
+  /** Reference sections added for this request ("lean-v1"), by heading. */
+  sections?: string[];
+}
+
+/**
+ * The sticky-routing session (`session_id`) for build calls sent this prompt: the variant and the prompt's
+ * hash, so every build with the same cached prefix goes to the provider that holds it (step 1.1 of
+ * docs/plans/ai-build-cost-and-speed.md). Never anything about the person or the request.
+ */
+export function buildSessionId(
+  version: PromptVersion | undefined,
+  variant: PromptVariant,
+): string {
+  return `practice-lab-build:${variant}:${version?.sha256.slice(0, 16) ?? "unhashed"}`;
 }
 
 const lastVersion = new Map<

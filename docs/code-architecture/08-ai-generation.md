@@ -59,8 +59,12 @@ fades instead of turning (`global.css`).
 ## The prompt
 
 `buildSystemPrompt(sources)` produces **the same text for every request**, placed first, with an
-OpenRouter cache breakpoint (`cache_control: { type: "ephemeral", ttl: "1h" }`). An hour suits
-someone iterating on one tool, and the cached prefix is by far the largest part of the request.
+OpenRouter cache breakpoint whose lifetime is `PROMPT_CACHE_TTL` (`prompt.ts`): five minutes since
+11 December, because hosted builds were hours apart with no change after them, so the hour's double-price
+write was never read. A build's correction and the Workshop's automatic fix still read it. Every build call
+also sends a `session_id` made from the prompt's version (`buildSessionId`, never anything about the
+person), so OpenRouter keeps a model's builds on the provider that holds the cache (it falls back to
+another provider when that one fails).
 
 ```
 You write music-practice tools for Practice Lab. …
@@ -75,6 +79,35 @@ Output format: at most two sentences, then the whole file in one ```html block
 ```
 
 All three hosts default to `curated-v1-picked`. A create request can add up to two matching templates in a separate system content block after the cached prefix. The extra block has a five-minute cache lifetime. Refine and repair use the curated core and the current tool. Hosted builds record prompt and usage details in D1 `build_calls`, visible under Admin → System → Build usage. When writing a batch, the Worker deletes records older than 90 days (`BUILD_CALLS_KEEP_MS` in `build-calls.ts`).
+
+**The smaller prompt, `lean-v1`** (`lean-prompt.ts`, built 11 December, off until tested; step 2 of the
+[build cost plan](../plans/ai-build-cost-and-speed.md)): the cached core is the instructions, the template
+guide and the reference sections every tool needs (`CORE_SECTIONS`); a second block, for this request only,
+adds the sections its features need (`WORD_CAPABILITIES` for a new tool's words, the tool's own
+`templateCapabilities` for a change or fix) and, for a new tool, two or three whole templates
+(`leanExamples`). Measured: 136k–204k characters against 716k–757k for `curated-v1-picked`. Tests check
+nothing in the reference is lost or unreachable (`lean-prompt.test.ts`).
+
+**The brief** (`brief.ts`, built 11 December, off until tested; step 3, Bryan's plan-then-write idea): before
+a new tool is written, one Sonnet 5.5 low-effort call (8 s at most) reads the request, the capability list
+and a line per template, and answers with a title and one line for the musician (the `brief` event, shown as
+"Building: …"), the SDK parts and example templates the lean prompt should carry, a short design for the
+writer (`<brief>` at the end of its request), whether the build is hard (Opus) or everyday (Sonnet), and a
+template that already does it. On Auto it replaces the model pick. If it fails or is slow, the build goes on
+without it, on the default model, with no second wait.
+
+**Edits for changes and fixes** (`edits.ts`, built 11 December, off until tested; step 4): with
+`EDITS_ENABLED`, a change or fix (and a correction of a whole file) answers with
+`<<<<<<< SEARCH` / `=======` / `>>>>>>> REPLACE` blocks. They are applied strictly, in order, each to
+exactly one place in the file as the blocks before left it; anything else (no match, two matches, a block cut
+off) changes nothing, and the model is asked once for the whole file. The edited file goes through every check
+a whole file does. The model may still answer with a whole file. Each call records `format` (`edits` or
+`file`) and `edit-failed` problems, so the apply rate can be read from the bench and Build usage.
+
+**While you wait** (`workshop/WhileYouWait.tsx`, live): during a new build the Workshop offers the closest
+template to play (`closestTemplate`, a keyword match, or the brief's template when it says one already does
+this). Opening it leaves the build running; the template's page says so (`BuildingElsewhereNotice`), the
+finished tool is saved to Your tools, and `BuildNotice` says when it's ready (`while-you-wait.spec.ts`).
 
 `buildUserMessage(request)` differs per mode:
 
@@ -125,6 +158,18 @@ Guards around that loop (see [build reliability](../plans/build-reliability.md))
 - **`structureProblems`** (`structure.ts`) rejects a file cut off inside `<script>`, or a script with
   unbalanced brackets or an unterminated string, template literal, comment or regex. It is a bracket scanner,
   not a parser, because Workers can't run `new Function`. It is checked against every template for false alarms.
+- **The SDK-name check** (`sdk-check.ts`, on since 11 December, `SDK_NAME_CHECK`): every `lab.x` / `lab.x.y`
+  in a tool's code (not its strings or comments) and every `<lab-*>` element in it is looked up in
+  `sdk-names.ts`, a list generated from the SDK itself; `reference-coverage.test.ts` fails when the SDK
+  changes until it's regenerated (`UPDATE_SDK_NAMES=1`). A made-up name (`lab.mic.onNote`, `<lab-metronome>`)
+  goes back in the same correction as any other problem, with "did you mean" and the reference sections
+  that cover it. On the last attempt, or if the correction fails, the tool is accepted as it would have
+  been without the check, so it never fails a build. No template trips it (`sdk-check.test.ts`).
+- **Problems and errors are counted by kind**, as labels only: each build call records why its answer
+  needed a correction (`truncated`, `no-file`, `manifest`, `lint`, `structure`, `unknown-sdk-name`) and a
+  repair's first call what kind of errors the tool reported (`sdk-not-a-function`, `not-defined`,
+  `sandbox-blocked`…, `error-kinds.ts`), in D1 `build_calls.problems` / `error_kinds` (migration 0019),
+  shown on Admin → System → Build usage.
 - **The Worker keeps the whole run in `waitUntil`**, so a browser that goes away no longer strands the run
   unsettled (the user's slot or credit held for 15 minutes).
 
@@ -166,14 +211,14 @@ that the app must never execute third-party or user-provided script outside the 
 Configured in `wrangler.toml`:
 
 ```toml
-FREE_TIERS   = "anthropic/claude-opus-5.5:high:2"
+FREE_TIERS   = "anthropic/claude-opus-5.5:medium:2"
 FREE_ASSISTS = "deepseek/deepseek-v4.1-flash:medium:10"
 FREE_REPAIRS_PER_BUILD = "2"
 LAUNCH_CAP_USD = "15"   LAUNCH_ENDS = "2026-12-31"   MONTHLY_CAP_USD = "15"
 RESERVE_USD = "1"       ASSIST_RESERVE_USD = "0.05"
 ```
 
-Each signed-in account gets two builds, up to two free repairs per build and ten separate assists for lesson notes or planning. Auto can select from `FREE_AUTO_MODELS`. The shared free budget is $15 for the launch period and $15 per calendar month afterward.
+Each signed-in account gets two builds, up to two free repairs per build and ten separate assists for lesson notes or planning. Free builds run on `FREE_TIERS`'s model (Opus 5.5 at medium effort; Bryan, 11 December); Auto can select from `FREE_AUTO_MODELS` for lesson notes and the planner. The shared free budget is $15 for the launch period and $15 per calendar month afterward.
 
 `budgetPeriod()` decides which counter a moment falls in: everything up to the end of `LAUNCH_ENDS`
 shares one `"launch"` row, and each UTC calendar month after that has its own `"YYYY-MM"`. Keeping
@@ -276,8 +321,11 @@ the browser; the Worker only files the issue.
 - **Auto (default since 9 December).** The app stores Auto as no saved model (`AUTO_MODEL` in
   `apps/web/src/app/ai-progress.ts`) and sends `autoModel: true` plus the fallback `model`. `generateTool`,
   `digestLesson` and `planPractice` then call `chooseModel` (`pick-model.ts`): a short Opus 5.5 low-effort
-  pick among `AUTO_CANDIDATES` (the Worker limits them to `PAID_MODELS`, or `FREE_AUTO_MODELS` for free AI,
-  all six since 9 December; empty = Auto ignored; `freeGenerator` always sends `autoModel` unless paying with credits), a `{"type":"model","pick":{…}}` event, then the real request on the picked model.
+  pick among `AUTO_CANDIDATES` (the Worker limits them to `PAID_MODELS`, or `FREE_AUTO_MODELS` for free
+  lesson notes and the planner; empty = Auto ignored; `freeGenerator` always sends `autoModel` unless paying
+  with credits), a `{"type":"model","pick":{…}}` event, then the real request on the picked model. A tool
+  build, change or fix only ever gets Sonnet 5.5 or Opus 5.5 (`TOOL_AUTO_MODELS`, 11 December), and a free
+  build skips Auto and runs on its tier's model, Opus 5.5 at medium effort.
   The pick's usage is added to the request's. A failed or invalid pick uses the fallback (`fellBack: true`).
   Rules and costs: [credits](../features/credits.md#auto-model-choice-9-december-2026).
 - `DEFAULT_MODEL = "anthropic/claude-opus-5.5"`, `DEFAULT_EFFORT = "medium"`.

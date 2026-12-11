@@ -19,16 +19,20 @@ FIREBASE_PROJECT_ID = "practice-lab-dev-9d0aa3"
 APP_ORIGINS = "https://practicelabmusic.com,https://practice-lab-dev-9d0aa3.web.app,https://practice-lab-dev-9d0aa3.firebaseapp.com,capacitor://localhost,https://localhost"
 # Messages from the feedback form become issues here, labelled "feedback".
 FEEDBACK_REPO = "bgoonz/MusicLab"
-# Free builds per user, in order, as model:effort:count. 2 on Claude Opus 5.5 at high effort (Bryan, 7 December;
-# was 2 Opus low + 10 GPT-6.2 Sol). Accounts only: signed-out visitors get no free build (8 December).
-FREE_TIERS = "anthropic/claude-opus-5.5:high:2"
+# Free builds per user, in order, as model:effort:count. 2 on Claude Opus 5.5 at medium effort (Bryan, 11 December:
+# high effort took over four minutes for a new person's first tool, $2.74 with a cold cache; was high since
+# 7 December, and before that 2 Opus low + 10 GPT-6.2 Sol). Accounts only: signed-out visitors get no free build
+# (8 December).
+FREE_TIERS = "anthropic/claude-opus-5.5:medium:2"
 FREE_REPAIRS_PER_BUILD = "2"
 # Free requests for everything else (lesson notes, the planner), as model:effort:count.
 FREE_ASSISTS = "deepseek/deepseek-v4.1-flash:medium:10"
 # "Auto" model choice (9 December): when the musician leaves the model to Auto, a short Opus 5.5 low-effort
-# call picks the model first. Paid requests pick among PAID_MODELS; free requests among the models below
-# (Bryan, 9 December: "Everything should use the auto picker. Not just paid requests."). The pick is charged
-# to the free budget. The effort and the count still come from FREE_TIERS / FREE_ASSISTS, whose model is the
+# call picks the model first. Paid requests pick among PAID_MODELS (a tool build, change or fix only Sonnet 5.5
+# or Opus 5.5, TOOL_AUTO_MODELS in packages/generator; Bryan, 11 December); free lesson notes and planner
+# requests among the models below. Free builds always use FREE_TIERS's model, Opus 5.5 (Bryan, 11 December:
+# "Free builds only happen twice per user and we want to funnel new users into using the website"). The pick
+# is charged to the free budget. The effort and the count still come from FREE_ASSISTS, whose model is the
 # fallback when the pick fails; a fix keeps the model that made the tool. Empty = free AI ignores Auto.
 FREE_AUTO_MODELS = "anthropic/claude-opus-5.5,anthropic/claude-sonnet-5.5,openai/gpt-6.2-sol,moonshotai/kimi-k3,anthropic/claude-haiku-5.5,deepseek/deepseek-v4.1-flash"
 # Free AI is the owner's own money: $15 a month (raised from $10 on 4 December), shared by every free

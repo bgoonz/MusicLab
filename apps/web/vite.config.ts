@@ -62,16 +62,24 @@ function benchFiles(): Plugin {
             .filter((f) => f.endsWith(".json"))
             .sort()
             .reverse();
-          const runs = await Promise.all(
-            files.map(async (f) =>
-              summary(
-                JSON.parse(await readFile(`${folder}/${f}`, "utf8")) as Record<
-                  string,
-                  unknown
-                >,
-              ),
-            ),
-          );
+          // A file that isn't a run (no id or results, half written, or another tool's output such as a
+          // first-run summary) is left out, not the whole list.
+          const runs = (
+            await Promise.all(
+              files.map(async (f) => {
+                try {
+                  const run = JSON.parse(
+                    await readFile(`${folder}/${f}`, "utf8"),
+                  ) as Record<string, unknown>;
+                  if (typeof run.id !== "string" || !Array.isArray(run.results))
+                    return [];
+                  return [summary(run)];
+                } catch {
+                  return [];
+                }
+              }),
+            )
+          ).flat();
           response.setHeader("Content-Type", "application/json");
           response.end(JSON.stringify(runs));
           return;

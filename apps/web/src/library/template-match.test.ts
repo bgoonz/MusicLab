@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TEMPLATES } from "./templates";
-import { matchTemplate } from "./template-match";
+import { closestTemplate, matchTemplate } from "./template-match";
 
 const match = (request: string) =>
   matchTemplate(TEMPLATES, request)?.file ?? null;
@@ -55,5 +55,19 @@ describe("matchTemplate", () => {
       match("a quiz on which year each famous composer was born"),
     ).toBeNull();
     expect(match("")).toBeNull();
+  });
+});
+
+describe("closestTemplate (to play while a tool is built)", () => {
+  const closest = (request: string) =>
+    closestTemplate(TEMPLATES, request)?.file ?? null;
+
+  it("finds a near template even without a clear winner, but not just anything", () => {
+    expect(
+      closest("a metronome that goes silent so I can check my timing"),
+    ).toBe("gap-click-ramp");
+    expect(closest("a tuner for my violin")).toBe("chromatic-tuner");
+    expect(closest("help me")).toBeNull();
+    expect(closest("something completely unrelated to music at all")).toBeNull();
   });
 });

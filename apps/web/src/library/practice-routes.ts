@@ -53,6 +53,12 @@ export const practiceFile = (slug: string) =>
 const byFile = new Map<string, string>(routes);
 export const practiceSlug = (file: string) => byFile.get(file);
 
+/** Where a template opens: its practice page when it has one, otherwise the template page. */
+export const templatePath = (file: string) => {
+  const slug = practiceSlug(file);
+  return slug ? `/practice/${slug}` : `/templates/${file}`;
+};
+
 /** Bump when replacing screenshots so a browser with fresh cached artwork requests the new files. */
 const PREVIEW_REVISION = 2;
 export const templatePreviewSrc = (file: string) =>
