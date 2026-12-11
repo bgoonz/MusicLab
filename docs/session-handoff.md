@@ -34,6 +34,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, desktop app (Claude, AI build test runs; branch `claude/ai-build-tests-bb7827`, worktree `.claude/worktrees/qwerty-piano-1d0e5d`; takes over from T3): the three paid bench runs of [the plan](plans/ai-build-cost-and-speed.md#status-11-december), `bench/results/`, switching on `DEFAULT_PROMPT_VARIANT` / `BRIEF_ENABLED` / `EDITS_ENABLED` in `packages/generator/src/` and `apps/worker/src/` if their steps pass, `docs/plans/ai-build-cost-and-speed.md`, `docs/code-architecture/08-ai-generation.md`.
+- Bryan / Mac, desktop app (Claude, professional-tool plan; branch `claude/tool-professionalization-plan-b39a7e`): docs only, no code. `docs/plans/professional-tool.md` (new), its row in `docs/README.md`, one Open tasks line here.
 
 ## Work in progress
 
