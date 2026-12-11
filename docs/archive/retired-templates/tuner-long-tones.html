@@ -1,0 +1,131 @@
+<script type="application/lab-manifest">
+{
+  "id": "tuner-long-tones",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Tuner & Long Tones",
+  "description": "A tuner that listens to you play or sing, with a long-tone challenge: hold a note in tune for as long as you can.",
+  "category": "Technique",
+  "instructions": "Press Start listening and play a sustained note. Pick a target note to practice a specific pitch, or leave it on Any note. The timer counts while you stay inside the green zone; your longest hold is saved.",
+  "permissions": ["microphone"],
+  "settings": [
+    { "key": "target", "label": "Target note", "type": "text", "default": "", "maxLength": 4, "help": "A note from E2 to C6, like A3. Leave empty for any note." },
+    { "key": "tolerance", "label": "In tune within", "type": "number", "default": 10, "min": 3, "max": 25, "unit": "cents" }
+  ]
+}
+</script>
+
+<style>
+  .tuner-tool { display: grid; gap: 22px; }
+  .hold { display: grid; justify-items: center; gap: 4px; }
+  .hold strong { font-size: 2.6rem; line-height: 1; font-variant-numeric: tabular-nums; }
+  .hold.holding strong { color: var(--lab-good); }
+  .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; align-items: end; }
+  .settings label { display: grid; gap: 6px; }
+  .settings select { width: 100%; }
+</style>
+
+<div class="tuner-tool">
+  <lab-tuner id="tuner" tolerance="10" history="6"></lab-tuner>
+
+  <div class="hold" id="hold">
+    <span class="lab-label">Held in tune</span>
+    <strong id="seconds">0.0 s</strong>
+    <span class="lab-muted" id="best">Best: –</span>
+  </div>
+
+  <div class="lab-card settings">
+    <label><span class="lab-label">Target note</span>
+      <select id="target"></select>
+    </label>
+    <lab-slider id="tolerance" label="In tune within" min="3" max="25" value="10" unit="¢"></lab-slider>
+    <button id="reference">Play reference</button>
+  </div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const tuner = $("tuner");
+  let holdStart = null;
+  let best = 0;
+  // This session, for the practice recap: holds of at least two seconds.
+  const holds = [];
+
+  function report() {
+    const longest = Math.max(...holds);
+    lab.result({
+      summary: `${holds.length} long ${holds.length === 1 ? "tone" : "tones"} in tune, longest ${longest.toFixed(1)} s${$("target").value ? ` on ${$("target").value}` : ""}`,
+      reps: holds.length,
+      measurements: { "longest hold seconds": Math.round(longest * 10) / 10, "average hold seconds": Math.round((holds.reduce((a, b) => a + b, 0) / holds.length) * 10) / 10 },
+    });
+  }
+
+  // Target choices: any note, or a specific one from E2 to C6.
+  $("target").add(new Option("Any note", ""));
+  for (let midi = 40; midi <= 84; midi++) {
+    const note = lab.theory.noteName(midi);
+    $("target").add(new Option(note.replace("#", "♯"), note));
+  }
+
+  function applySettings() {
+    if ($("target").value) tuner.setAttribute("target", $("target").value);
+    else tuner.removeAttribute("target");
+    tuner.setAttribute("tolerance", $("tolerance").value);
+    $("reference").disabled = !$("target").value;
+  }
+
+  function showHold(seconds) {
+    $("seconds").textContent = `${seconds.toFixed(1)} s`;
+    $("hold").classList.toggle("holding", seconds > 0);
+  }
+
+  // The hold timer runs while the tuner reports "in tune" without a break longer than 0.3 s.
+  let lastInTune = 0;
+  tuner.addEventListener("pitch", (event) => {
+    const now = performance.now();
+    if (event.detail.inTune) {
+      if (holdStart === null || now - lastInTune > 300) holdStart = now;
+      lastInTune = now;
+      showHold((now - holdStart) / 1000);
+    } else if (holdStart !== null) {
+      finishHold();
+    }
+  });
+
+  setInterval(() => {
+    if (holdStart !== null && performance.now() - lastInTune > 300) finishHold();
+  }, 100);
+
+  function finishHold() {
+    const held = (lastInTune - holdStart) / 1000;
+    holdStart = null;
+    showHold(0);
+    if (held >= 2) { holds.push(held); report(); }
+    if (held > best) {
+      best = held;
+      $("best").textContent = `Best: ${best.toFixed(1)} s`;
+      if (held >= 2) lab.announce(`New best hold: ${best.toFixed(1)} seconds.`);
+      lab.save({ best, target: $("target").value, tolerance: $("tolerance").value });
+    }
+  }
+
+  $("reference").addEventListener("click", () => {
+    if ($("target").value) lab.sound.note($("target").value, 2, undefined, { instrument: "strings" });
+  });
+  $("target").addEventListener("change", () => { applySettings(); lab.sound.load("strings"); });
+  $("tolerance").addEventListener("input", applySettings);
+
+  // A routine opens the tuner on its own target note; otherwise use the player's last choices.
+  lab.load().then((saved) => {
+    if (saved?.best) { best = saved.best; $("best").textContent = `Best: ${best.toFixed(1)} s`; }
+    const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
+    // Match by pitch, so a saved or typed "Db4" picks the C♯4 entry.
+    const wanted = lab.theory.Note.midi(String(start.target ?? "").trim());
+    const match = [...$("target").options].find((option) => option.value && lab.theory.Note.midi(option.value) === wanted);
+    if (match) $("target").value = match.value;
+    $("tolerance").value = Number(start.tolerance);
+    if ($("target").value) lab.sound.load("strings");
+    applySettings();
+  });
+  applySettings();
+</script>

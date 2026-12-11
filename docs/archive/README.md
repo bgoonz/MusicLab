@@ -6,6 +6,7 @@ earlier are in [history/plans](../history/README.md#finished-plans).
 
 | Archived                                               | What it covers                                                  | Still open in                                                 |
 | ------------------------------------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------- |
+| [Retired templates](retired-templates/README.md) | Every template taken out of the catalog, last version, importable. New retirements add theirs here. | [rules.md](../rules.md#retiring-a-template) |
 | [AI build test tools](ai-build-tests-2026-12-11/README.md) | All 61 tools from the 11 December test runs 1 and 2, as importable tool files, with Bryan's ratings. | [plans/ai-build-cost-and-speed.md](../plans/ai-build-cost-and-speed.md) |
 | [AI build failures](archive-build-reliability.md)      | Diagnosis and the guards shipped 7 December (merge `5489268`).  | [plans/build-reliability.md](../plans/build-reliability.md)   |
 | [Friction review](archive-friction-review.md)          | The fixes done for Library, Community, Templates and the tools. | [plans/friction-review.md](../plans/friction-review.md)       |

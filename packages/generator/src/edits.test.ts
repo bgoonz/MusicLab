@@ -125,8 +125,8 @@ const refine = (chat: ChatModel, edits = true) => {
 };
 
 describe("edits in a build", () => {
-  it("are off until tested", () => {
-    expect(EDITS_ENABLED).toBe(false);
+  it("are on (switched on after run 3, 11 December)", () => {
+    expect(EDITS_ENABLED).toBe(true);
   });
 
   it("asks a change for edits, applies them and changes nothing else", async () => {

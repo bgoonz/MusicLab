@@ -1,0 +1,428 @@
+<script type="application/lab-manifest">
+  {
+    "id": "echo-phrase",
+    "version": 2,
+    "sdkVersion": "0",
+    "title": "Echo a Phrase",
+    "description": "Hear a short phrase, tap its rhythm back, then find the same notes on the keyboard.",
+    "category": "Ear training",
+    "instructions": "Press Start and listen. Tap the rhythm back (every note is the same pitch), then play the notes in order on the keyboard; any octave counts. Start with three notes in C major until most rhythms score over 70, then try four.",
+    "review": true,
+    "settings": [
+      { "key": "step", "label": "Practice", "type": "select", "default": "both", "options": [{ "value": "both", "label": "Rhythm, then pitches" }, { "value": "rhythm", "label": "Rhythm only" }, { "value": "pitches", "label": "Pitches only" }] },
+      { "key": "notes", "label": "Notes in the phrase", "type": "select", "default": "3", "options": [{ "value": "3", "label": "3 notes" }, { "value": "4", "label": "4 notes" }] }
+    ]
+  }
+</script>
+
+<style>
+  .echo {
+    display: grid;
+    gap: var(--lab-space-4);
+  }
+  .head {
+    justify-content: space-between;
+  }
+  .head label {
+    gap: var(--lab-space-1h);
+  }
+  .actions {
+    justify-content: center;
+  }
+  .phase {
+    min-height: 1.5em;
+    font: 700 var(--lab-text-2xl)/1.3 var(--lab-display);
+  }
+  /* The script resets this line's class, so it keeps .lab-feedback's look here. */
+  .feedback {
+    min-height: 3em;
+    margin: 0;
+    font-weight: 600;
+    text-align: center;
+  }
+  .stats {
+    display: flex;
+    gap: var(--lab-space-5);
+  }
+  /* The pad keeps its space while hidden, so nothing below it jumps when it appears. */
+  .pad-slot {
+    display: flex;
+    justify-content: center;
+  }
+  #pad.off {
+    visibility: hidden;
+  }
+  /* One screen on a phone: Practice and Notes side by side, a shorter tap pad, tighter spacing. */
+  @media (max-width: 520px) {
+    .echo {
+      gap: 8px;
+    }
+    .head {
+      row-gap: 6px;
+    }
+    .head > .lab-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 84px;
+      gap: 10px;
+      width: 100%;
+    }
+    .phase {
+      font-size: 17px;
+      min-height: 2.6em;
+      display: grid;
+      place-items: center;
+    }
+    #pad {
+      min-height: 60px;
+      padding-block: 8px;
+    }
+    .feedback {
+      min-height: 2.9em;
+      line-height: 1.45;
+    }
+    #keys .lab-keys {
+      height: 140px;
+    }
+    /* Practice and Notes wait in the Settings panel (name above, full width); the stats have the line to themselves. */
+    .head > .lab-row:not(:has(> *)) {
+      display: none;
+    }
+    .head {
+      justify-content: center;
+    }
+    .pick {
+      display: grid;
+      gap: 4px;
+    }
+    .pick > select {
+      width: 100%;
+    }
+  }
+</style>
+
+<div class="echo">
+  <div class="lab-row head">
+    <div class="lab-row">
+      <label class="lab-row pick" data-lab-settings
+        >Practice
+        <select id="step">
+          <option value="both">Rhythm, then pitches</option>
+          <option value="rhythm">Rhythm only</option>
+          <option value="pitches">Pitches only</option>
+        </select>
+      </label>
+      <label class="lab-row pick" data-lab-settings
+        >Notes
+        <select id="notes">
+          <option value="3">3</option>
+          <option value="4">4</option>
+        </select>
+      </label>
+    </div>
+    <div class="stats">
+      <span
+        ><span class="lab-label">Phrases</span>
+        <strong class="lab-num" id="done">0</strong></span
+      >
+      <span
+        ><span class="lab-label">Rhythm score</span>
+        <strong class="lab-num" id="rhythm">–</strong></span
+      >
+    </div>
+  </div>
+  <div class="phase lab-feedback" id="phase" role="status">
+    Press Start and listen.
+  </div>
+  <div class="lab-row actions">
+    <button class="lab-primary" id="start">Start</button>
+    <button id="replay" hidden>Hear it again</button>
+  </div>
+  <div class="pad-slot" id="pad-slot">
+    <button id="pad" class="lab-pad off" tabindex="-1">
+      Tap the rhythm (Space)
+    </button>
+  </div>
+  <div class="feedback" id="feedback" role="status"></div>
+  <p id="answer" hidden></p>
+  <lab-keyboard id="keys" from="C4" to="C5" sound labels="c"></lab-keyboard>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const SCALE = ["C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5"];
+  lab.sound.load("piano");
+  lab.clock.bpm = 80;
+
+  let step = "both";
+  let phrase = [];
+  let stage = "ready"; // ready, listen, tap, between, pitches
+  let expected = [];
+  let played = [];
+  let pitchAt = 0;
+  let lock = false;
+  let phrases = 0;
+  let attempts = 0,
+    correct = 0;
+  let configured = false;
+  // Whether this phrase has been played yet: Start becomes Next phrase, and Hear it again appears.
+  let heard = false;
+  let running = false;
+  const missed = new Map();
+
+  const pretty = (name) => name.replace("#", "♯").replace(/(?<=[A-G])b/, "♭");
+  const wantsRhythm = () => step !== "pitches";
+  const wantsPitches = () => step !== "rhythm";
+
+  function report() {
+    lab.result({
+      summary: `${phrases} phrase${phrases === 1 ? "" : "s"} echoed, ${correct} of ${attempts} notes`,
+      attempts,
+      correct,
+      measurements: { phrases },
+      missed: [...missed.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .map(([name]) => name)
+        .slice(0, 30),
+    });
+  }
+
+  /** Start is Stop while the rhythm plays, then Next phrase; Hear it again shows once there's something to hear. */
+  function showButtons() {
+    $("start").textContent = running ? "Stop" : heard ? "Next phrase" : "Start";
+    $("replay").hidden = !heard || running;
+    $("pad-slot").hidden = !wantsRhythm();
+    $("pad").classList.toggle("off", stage !== "tap");
+  }
+
+  function newPhrase() {
+    const count = Number($("notes").value) === 4 ? 4 : 3;
+    const due = lab.review.filter((name) => SCALE.includes(name));
+    phrase = [];
+    let previous = null;
+    for (let i = 0; i < count; i++) {
+      previous =
+        i === 0 && due.length && lab.random.chance(0.5)
+          ? lab.random.pick(due)
+          : lab.random.pickNew(SCALE, previous);
+      phrase.push(previous);
+    }
+    // Off screen, so the page can be checked without showing the answer.
+    $("answer").textContent = phrase.join(" ");
+    pitchAt = 0;
+    lock = false;
+    heard = false;
+    stage = "ready";
+    $("keys").clear();
+    $("feedback").textContent = "";
+    $("feedback").className = "feedback";
+    $("phase").textContent = !wantsRhythm()
+      ? "Listen, then play the notes in order."
+      : wantsPitches()
+        ? "Listen, tap the rhythm, then find the notes."
+        : "Listen, then tap the rhythm.";
+    showButtons();
+  }
+
+  function phraseDone() {
+    phrases += 1;
+    $("done").textContent = phrases;
+    $("phase").textContent = "Phrase done.";
+    stage = "ready";
+    showButtons();
+  }
+
+  function playNotes() {
+    lab.sound.sequence(phrase, { gap: 0.5, duration: 0.4 });
+  }
+
+  function beginPitches() {
+    stage = "pitches";
+    pitchAt = 0;
+    lock = false;
+    $("keys").clear();
+    $("phase").textContent = "Now the notes";
+    $("feedback").textContent = "Play them in order. Any octave counts.";
+    $("feedback").className = "feedback";
+    showButtons();
+    playNotes();
+  }
+
+  function finishRhythm() {
+    if (stage !== "listen" && stage !== "tap") return;
+    running = false;
+    const finished = expected.length >= phrase.length;
+    stage = "between";
+    if (!finished) {
+      stage = "ready";
+      $("phase").textContent = "Stopped.";
+      showButtons();
+      return;
+    }
+    const result = lab.score.match(expected, played, {
+      pitch: "ignore",
+      missMs: 180,
+    });
+    $("rhythm").textContent = result.score;
+    const detail = `Rhythm: ${result.score} (${result.good} on time, ${result.missed} missed${result.extra ? `, ${result.extra} extra` : ""}).`;
+    if (result.score < 70)
+      missed.set("the rhythm", (missed.get("the rhythm") ?? 0) + 1);
+    report();
+    if (wantsPitches()) {
+      beginPitches();
+      $("feedback").textContent = `${detail} Now play the notes in order.`;
+    } else {
+      $("feedback").textContent = detail;
+      $("feedback").className =
+        `feedback ${result.score >= 70 ? "lab-good" : ""}`;
+      phraseDone();
+      report();
+    }
+  }
+
+  lab.clock.onBeat(
+    ({ time, bar, beat, pass, ui }) => {
+      if (bar < 0) {
+        ui(() => {
+          $("phase").textContent = `Count-in: ${beat + 1}`;
+        });
+        return;
+      }
+      if (beat >= phrase.length) return;
+      if (pass === 0) {
+        stage = "listen";
+        lab.sound.note("C4", "8n", time);
+        ui(() => {
+          $("phase").textContent = "Listen";
+          showButtons();
+        });
+      } else if (pass === 1) {
+        stage = "tap";
+        expected.push({ time, beat });
+        ui(() => {
+          $("phase").textContent = "Your turn: tap the rhythm";
+          showButtons();
+        });
+      }
+    },
+    { duringCountIn: true },
+  );
+  lab.clock.on("stop", finishRhythm);
+
+  function tap() {
+    if (stage !== "tap") return;
+    played.push(lab.clock.inputTime());
+    lab.sound.drum("clap", lab.clock.now());
+  }
+
+  /** Play the phrase: its rhythm first (if practiced), else straight to the notes. */
+  async function begin({ fresh }) {
+    if (fresh || !phrase.length) newPhrase();
+    heard = true;
+    $("feedback").textContent = "";
+    $("feedback").className = "feedback";
+    if (!wantsRhythm()) {
+      beginPitches();
+      return;
+    }
+    expected = [];
+    played = [];
+    pitchAt = 0;
+    $("keys").clear();
+    stage = "listen";
+    running = true;
+    $("phase").textContent = "Get ready";
+    showButtons();
+    lab.clock.bpm = 80;
+    lab.clock.setRange({ bars: 1, repeat: 2 });
+    await lab.clock.start({ countIn: 1 });
+  }
+
+  $("start").addEventListener("click", () => {
+    if (lab.clock.running || running) {
+      lab.clock.stop();
+      return;
+    }
+    void begin({ fresh: heard });
+  });
+  // During the notes, hear the notes; otherwise hear the rhythm round again, on the same phrase.
+  $("replay").addEventListener("click", () => {
+    if (stage === "pitches" || !wantsRhythm()) playNotes();
+    else void begin({ fresh: false });
+  });
+
+  $("keys").addEventListener("note", (event) => {
+    if (stage !== "pitches" || lock || pitchAt >= phrase.length) return;
+    const want = phrase[pitchAt];
+    const ok = event.detail.midi % 12 === lab.theory.Note.chroma(want);
+    attempts += 1;
+    if (ok) {
+      correct += 1;
+      $("keys").highlight(want, "good");
+      pitchAt += 1;
+      $("feedback").textContent =
+        pitchAt === phrase.length
+          ? "That's the phrase."
+          : `${pitchAt} of ${phrase.length}`;
+      $("feedback").className = "feedback lab-good";
+      if (pitchAt === phrase.length) phraseDone();
+    } else {
+      lock = true;
+      missed.set(want, (missed.get(want) ?? 0) + 1);
+      $("keys").highlight(event.detail.midi, "bad");
+      $("keys").highlight(want, "good");
+      const why = `That note was ${pretty(want)}.`;
+      $("feedback").textContent = why;
+      $("feedback").className = "feedback lab-bad";
+      // The answer stays in words after the keys clear, so there's time to read it.
+      setTimeout(() => {
+        lock = false;
+        $("keys").clear();
+        pitchAt += 1;
+        if (pitchAt >= phrase.length) {
+          $("feedback").textContent = `${why} That's the end of the phrase.`;
+          phraseDone();
+        } else {
+          $("feedback").textContent =
+            `${why} Now note ${pitchAt + 1} of ${phrase.length}.`;
+        }
+        report();
+      }, 900);
+    }
+    report();
+  });
+
+  $("pad").addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    tap();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.code !== "Space" || event.repeat) return;
+    event.preventDefault();
+    tap();
+  });
+  for (const id of ["step", "notes"]) {
+    $(id).addEventListener("change", () => {
+      configured = true;
+      step = $("step").value;
+      if (lab.clock.running) lab.clock.stop();
+      running = false;
+      stage = "ready";
+      lab.save({ step, notes: $("notes").value });
+      newPhrase();
+    });
+  }
+
+  lab.load().then((saved) => {
+    if (configured) return;
+    const startValues = lab.settings.preset
+      ? lab.settings.values
+      : { ...lab.settings.values, ...(saved ?? {}) };
+    step = ["both", "rhythm", "pitches"].includes(startValues.step)
+      ? startValues.step
+      : "both";
+    $("step").value = step;
+    $("notes").value = startValues.notes === "4" ? "4" : "3";
+    newPhrase();
+  });
+  newPhrase();
+</script>

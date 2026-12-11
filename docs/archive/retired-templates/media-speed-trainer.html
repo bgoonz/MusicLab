@@ -1,0 +1,213 @@
+<script type="application/lab-manifest">
+{
+  "id": "media-speed-trainer",
+  "version": 1,
+  "sdkVersion": "0",
+  "title": "Speed Trainer for Your Recordings",
+  "description": "Open a song, lesson recording or video from your device, loop the hard bit and let it speed up a little after every pass until you're at full tempo.",
+  "category": "Technique",
+  "instructions": "Open an audio or video file in the player above. Drag across the waveform here (or use Mark A and Mark B) to choose the passage, set where to start and finish, and press Start training. Play along each pass; the speed rises by the step each time. Transpose to match your tuning, and use Bass or Treble to hear one part.",
+  "permissions": ["media"],
+  "settings": [
+    { "key": "from", "label": "Start speed", "type": "number", "default": 60, "min": 25, "max": 200, "step": 5, "unit": "%" },
+    { "key": "to", "label": "Target speed", "type": "number", "default": 100, "min": 25, "max": 200, "step": 5, "unit": "%" },
+    { "key": "step", "label": "Speed-up per pass", "type": "number", "default": 5, "min": 1, "max": 50, "unit": "%" },
+    { "key": "gap", "label": "Pause between passes", "type": "number", "default": 1, "min": 0, "max": 10, "step": 0.5, "unit": "s" },
+    { "key": "transpose", "label": "Transpose", "type": "number", "default": 0, "min": -12, "max": 12, "unit": "semitones" }
+  ]
+}
+</script>
+
+<style>
+  .trainer { display: grid; gap: 16px; }
+  .wave { position: relative; height: 96px; border-radius: 10px; background: var(--lab-surface-2); cursor: crosshair; touch-action: none; }
+  .wave canvas { width: 100%; height: 100%; display: block; }
+  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+  .fields label { display: grid; gap: 4px; }
+  .now { display: flex; gap: 24px; justify-content: center; flex-wrap: wrap; text-align: center; }
+  .now div { display: grid; gap: 4px; }
+  #status:empty { display: none; }
+</style>
+
+<div class="lab-card trainer">
+  <div class="lab-row">
+    <button id="open" type="button">Open a file</button>
+    <span id="file" class="lab-muted">No file open yet.</span>
+  </div>
+  <div class="wave" id="wave" aria-label="Waveform: drag to choose the passage" role="img"><canvas id="canvas"></canvas></div>
+  <div class="fields">
+    <label>Start speed (%) <input id="from" type="number" min="25" max="200" step="5" value="60" /></label>
+    <label>Target speed (%) <input id="to" type="number" min="25" max="200" step="5" value="100" /></label>
+    <label>Speed-up per pass (%) <input id="step" type="number" min="1" max="50" value="5" /></label>
+    <label>Pause between passes (s) <input id="gap" type="number" min="0" max="10" step="0.5" value="1" /></label>
+    <label>Transpose (semitones) <input id="transpose" type="number" min="-12" max="12" value="0" /></label>
+    <label>Hear
+      <select id="focus">
+        <option value="full">Full mix</option>
+        <option value="low">Bass</option>
+        <option value="mid">Middle</option>
+        <option value="high">Treble</option>
+      </select>
+    </label>
+  </div>
+  <div class="lab-row">
+    <button id="train" class="lab-primary" type="button" disabled>Start training</button>
+    <button id="stop" type="button" disabled>Stop</button>
+    <label><input id="mirror" type="checkbox" /> Mirror video</label>
+  </div>
+  <div class="now">
+    <div><span class="lab-label">Speed</span><span class="lab-big" id="speed">–</span></div>
+    <div><span class="lab-label">Passes</span><span class="lab-big" id="passes">0</span></div>
+    <div><span class="lab-label">Best full pass</span><span class="lab-big" id="best">–</span></div>
+  </div>
+  <p id="status" role="status"></p>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const canvas = $("canvas");
+  let state = lab.media.state;
+  let selection = null;          // { start, end } in seconds, chosen on the waveform
+  let passesAtStart = 0;
+  let best = 0;                  // highest speed (%) of a finished pass
+  let training = false;
+
+  const percent = (id) => Number($(id).value) / 100;
+
+  function settings() {
+    const from = Math.min(percent("from"), percent("to"));
+    return {
+      trainer: { from, to: Math.max(percent("from"), percent("to")), step: Math.max(0.01, percent("step")) },
+      gap: Number($("gap").value) || 0,
+      transpose: Math.round(Number($("transpose").value) || 0),
+      focus: $("focus").value,
+      mirror: $("mirror").checked,
+    };
+  }
+
+  async function save() {
+    await lab.save({ from: Number($("from").value), to: Number($("to").value), step: Number($("step").value),
+      gap: Number($("gap").value), transpose: Number($("transpose").value), best });
+  }
+
+  // The waveform, the chosen passage and where the player is.
+  function draw() {
+    const ratio = window.devicePixelRatio || 1;
+    const width = canvas.clientWidth * ratio;
+    const height = canvas.clientHeight * ratio;
+    if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+    const ctx = canvas.getContext("2d");
+    const css = getComputedStyle(document.body);
+    ctx.clearRect(0, 0, width, height);
+    const peaks = lab.media.peaks;
+    const x = (seconds) => (state.duration ? (seconds / state.duration) * width : 0);
+    const range = selection ?? (state.loaded ? { start: state.start, end: state.end } : null);
+    if (range && state.duration) {
+      ctx.fillStyle = css.getPropertyValue("--lab-accent").trim();
+      ctx.globalAlpha = 0.18;
+      ctx.fillRect(x(range.start), 0, x(range.end) - x(range.start), height);
+      ctx.globalAlpha = 1;
+    }
+    ctx.fillStyle = css.getPropertyValue("--lab-muted").trim();
+    const bar = width / Math.max(1, peaks.length);
+    peaks.forEach((peak, i) => {
+      const h = Math.max(1, peak * height * 0.9);
+      ctx.fillRect(i * bar, (height - h) / 2, Math.max(1, bar * 0.7), h);
+    });
+    if (state.loaded) {
+      ctx.fillStyle = css.getPropertyValue("--lab-ink").trim();
+      ctx.fillRect(x(state.time) - ratio, 0, 2 * ratio, height);
+    }
+  }
+
+  // Drag on the waveform to choose the passage.
+  let dragFrom = null;
+  const secondsAt = (event) => {
+    const box = canvas.getBoundingClientRect();
+    return Math.max(0, Math.min(1, (event.clientX - box.left) / box.width)) * state.duration;
+  };
+  $("wave").addEventListener("pointerdown", (event) => {
+    if (!state.loaded) return;
+    $("wave").setPointerCapture(event.pointerId);
+    dragFrom = secondsAt(event);
+  });
+  $("wave").addEventListener("pointermove", (event) => {
+    if (dragFrom === null) return;
+    const at = secondsAt(event);
+    selection = { start: Math.min(dragFrom, at), end: Math.max(dragFrom, at) };
+    draw();
+  });
+  $("wave").addEventListener("pointerup", async (event) => {
+    if (dragFrom === null) return;
+    const at = secondsAt(event);
+    dragFrom = null;
+    if (selection && selection.end - selection.start >= 0.5) await lab.media.setRange(selection.start, selection.end);
+    else await lab.media.seek(at);
+    selection = null;
+  });
+
+  lab.media.onChange((next) => {
+    const finished = next.passes > state.passes;
+    state = next;
+    $("file").textContent = next.loaded ? `${next.name} · ${next.kind}` : "No file open yet.";
+    $("train").disabled = !next.loaded;
+    $("speed").textContent = next.loaded ? `${Math.round(next.rate * 100)}%` : "–";
+    $("passes").textContent = String(next.passes - passesAtStart);
+    if (finished && training) {
+      // The pass that just finished was played at the speed before this step.
+      const played = Math.round(Math.max(next.trainer?.from ?? next.rate, next.rate - (next.trainer?.step ?? 0)) * 100);
+      best = Math.max(best, played);
+      $("best").textContent = `${best}%`;
+      const done = next.trainer && next.rate >= next.trainer.to;
+      lab.result({
+        summary: `${next.passes - passesAtStart} passes, up to ${best}%${done ? " (target reached)" : ""}`,
+        attempts: next.passes - passesAtStart,
+        measurements: { "best speed %": best, "target %": Math.round((next.trainer?.to ?? 1) * 100) },
+      });
+      if (done) $("status").textContent = "Target speed reached. Keep going, or raise the target.";
+      void save();
+    }
+    draw();
+  });
+
+  $("open").addEventListener("click", () => {
+    // Start at the start speed; the trainer only begins with Start training.
+    const { trainer, ...rest } = settings();
+    lab.media.offer({ prompt: "Open the song, lesson or video you're practicing", kind: "any", loop: true, rate: trainer.from, ...rest });
+  });
+  const showError = (error) => { $("status").textContent = error.message; };
+
+  $("train").addEventListener("click", () => startTraining().catch(showError));
+  async function startTraining() {
+    const chosen = settings();
+    training = true;
+    passesAtStart = state.passes;
+    // One request for all the settings: tools may make about ten requests a second.
+    await lab.media.set({ loop: true, gap: chosen.gap, trainer: chosen.trainer });
+    await lab.media.play();
+    await save();
+    $("stop").disabled = false;
+    $("status").textContent = `Training from ${Math.round(chosen.trainer.from * 100)}% to ${Math.round(chosen.trainer.to * 100)}%.`;
+  }
+  $("stop").addEventListener("click", async () => {
+    training = false;
+    await lab.media.pause();
+    await lab.media.set({ trainer: null });
+    $("stop").disabled = true;
+    $("status").textContent = "";
+  });
+  $("transpose").addEventListener("change", () => lab.media.setTranspose(settings().transpose).catch(showError));
+  $("focus").addEventListener("change", () => lab.media.setFocus($("focus").value).catch(showError));
+  $("mirror").addEventListener("change", () => lab.media.setMirror($("mirror").checked).catch(showError));
+  new ResizeObserver(draw).observe(canvas);
+
+  (async () => {
+    const saved = lab.settings.preset ? lab.settings.values : await lab.load();
+    if (saved) {
+      for (const key of ["from", "to", "step", "gap", "transpose"]) if (saved[key] !== undefined) $(key).value = saved[key];
+      best = saved.best ?? 0;
+      if (best) $("best").textContent = `${best}%`;
+    }
+    draw();
+  })();
+</script>
