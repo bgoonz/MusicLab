@@ -1,7 +1,8 @@
 # Cheaper and faster AI builds, without losing quality
 
-**In progress (11 December).** Bryan answered the decisions in a form; step 1 and the SDK-name check are
-built and switched on; steps 2 to 4 are built and switched off until their test runs and his blind rating.
+**Steps 1 to 4 on (11 December); watching live for a week.** Bryan answered the decisions in a form; step 1
+and the SDK-name check went on first, then steps 2 to 4 after their test runs on 11 December
+([results](#status-11-december)). Left: a week on Build usage (rollout, below), then step 5.
 [Status](#status-11-december). Written 11 December 2026.
 It follows the [token-spend proposal](../proposals/reduce-ai-token-spend.md), which cut the prompt from 52
 examples to 13 and is live. This plan covers what that work left: the price of a build when the cache is
@@ -46,8 +47,8 @@ or fixes per run; the test requests are new ones drawn from research, and he can
 | Corrections and fixes counted by kind, D1 migration 0019 | On | — |
 | While you wait: the closest template, and the notice on its page | On | — |
 | 2. `lean-v1`, the smaller prompt: 136k–204k characters against 716k–757k | On after run 1 (Bryan's call) | `DEFAULT_PROMPT_VARIANT` |
-| 3. The brief (Sonnet 5.5, low effort, 8 s at most) | Off | `BRIEF_ENABLED` |
-| 4. Edits for changes, fixes and corrections | Off | `EDITS_ENABLED` |
+| 3. The brief (Sonnet 5.5, low effort, 8 s at most) | On after run 2 (Bryan's call) | `BRIEF_ENABLED` |
+| 4. Edits for changes, fixes and corrections | On after run 3 (passed every gate) | `EDITS_ENABLED` |
 | Bench: 13 new requests (`set: "novel"`), arms with `+brief` / `+edits`, first-run check, Add to my tools | Ready | — |
 
 The smaller prompt's examples show as much of what the 21 test requests need as today's prompt does (96.4%
@@ -75,16 +76,43 @@ p-transcribe-media, so 13 new tools and 5 changes or fixes were compared.
   running (block 1 of 6, timer counting, Pause showing): the probe counts a start only by the shared clock
   or a sound, and this tool keeps its own timer.
 
-**Next**, in order:
+**Run 2, step 3: the brief** (`2026-12-11-16-31-49-prompt-claude-sonnet-5-5.json`, $5.21; the $6 cap
+stopped the brief arm's n-vague-timing, so 12 pairs). Against lean-v1: valid first time 12 of 12 both;
+clean first runs 7 of 12 both; **Bryan's blind rating 9 wins to 3 for the brief** (he rated quickly; a
+blind AI code review, beside his, gave 6 to 2 with 4 the same). Fails the time gate: with a plan Sonnet
+writes about 50% more (11.7k output tokens against 7.7k), so the middle time to a working tool is **85 s
+against 53 s** (61 s on the old prompt), and cold cost $0.33 against $0.27 a tool (still 62% below the old
+prompt). The brief call itself: Sonnet, about 5 s, about 2 cents. **Bryan switched it on knowing that**
+(deployed 11 December). Bugs the review found, model-side: rudiments+brief ended early with a broken
+`lab.clock.every(…, null)` (finish reason stop, not the output limit); strumming+brief saves a level
+0-based and reads it 1-based.
 
-1. ~~Bryan: [A26](../human-tasks.md#a26), the test key.~~ Done.
-2. ~~Run 1, step 2 (cap $9)~~ Done, above; lean-v1 on: `npm run bench -- --model anthropic/claude-sonnet-5.5 --set novel+changes --arms curated-v1-picked,lean-v1 --cap-usd 9`,
-   then the first-run check (`FIRST_RUN_BENCH=bench/results/prompt/<run>.json scripts/heavy.sh npx playwright test -c playwright.acceptance.config.ts first-run --workers=2`; its summary goes to `bench/results/first-run/`),
-   then Bryan's blind rating ([C9](../human-tasks.md#c9)).
-3. Run 2, step 3 (cap $6): `--set novel --arms lean-v1,lean-v1+brief`.
-4. Run 3, step 4 (cap $4): `--set changes --arms lean-v1,lean-v1+edits`.
-5. After each: the gates below; a step that passes is switched on and deployed (Bryan's standing OK for
-   this plan), the Worker first, then the app's own-key path.
+**Run 3, step 4: edits** (`2026-12-11-17-33-05-prompt-claude-sonnet-5-5.json`, $2.02, all 8 changes and
+fixes). Bryan asked for this one to be rated by AI (he was busy); the rating is mine, from each tool's diff
+against its template.
+
+| Gate | lean-v1 (whole file) | lean-v1 + edits | |
+| --- | --- | --- | --- |
+| Valid first time | 7 of 8 | 8 of 8, every one as edits, no fallback | Pass |
+| Clean first run | 4 of 8 | 4 of 8 (the same tools; spaced-random timed out in both) | Pass |
+| Cost per working change, cold cache | $0.30 | $0.13 (−57%) | Pass |
+| Middle time | 44 s | 2.8 s | Pass |
+| Rating (AI, from the diffs) | 0 wins | 1 win, 7 the same | Pass |
+
+- The four fixes were the same one-line change in both arms. Interval range, gap defaults and back five
+  seconds were about the same (the whole files were a little tidier: no stale comment, an old saved value
+  clamped). The Looper count-in went to edits: 22 lines added, while the whole-file answer hit the 32k
+  output limit and its second try came back 62,800 characters against the template's 93,860.
+- **Switched on** (passed every gate; Bryan's standing OK for this plan).
+
+**Spend:** $14.41 of the test key over three runs ($7.18, $5.21, $2.02); the key shows $26.00 used of
+$30, the rest from other use between runs.
+
+**Next:** watch Build usage for a week (cost, calls and fixes per build; how often edits fall back to the
+whole file), then step 5. Roll back any step with its switch and a Worker and app deploy:
+`DEFAULT_PROMPT_VARIANT = "curated-v1-picked"`, `BRIEF_ENABLED = false`, `EDITS_ENABLED = false`.
+The first-run probe counts a start only by the shared clock or a sound, so tools with their own timer or
+that wait for a microphone, MIDI or a file show as "not started"; compare arms tool by tool.
 
 **Reading the runs.** The bench sends calls seconds apart, so the control arm's cache stays warm and its
 per-build cost looks lower than live, where nearly every build is cold. The 40% gate is about the cold
