@@ -76,6 +76,30 @@ function setup() {
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("practice progress offline", () => {
+  it("keeps the newer of two saves made in the same millisecond (bug hunt, 10 December)", async () => {
+    const account = new FakeAccount();
+    const slow: ProgressRepository = {
+      load: (id) => account.load(id),
+      save: async (id, data) => {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        await account.save(id, data);
+      },
+      clear: (id) => account.clear(id),
+      list: () => account.list(),
+      clearAll: () => account.clearAll(),
+    };
+    const repo = new OfflineFirstProgressRepository(slow, "uid1", {
+      store: new MapStore(),
+      now: () => 1000,
+    });
+    await repo.save("tool", { score: 1 });
+    await repo.save("tool", { score: 2 });
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    await repo.flush();
+    expect(account.data.get("tool")).toEqual({ score: 2 });
+    expect(await repo.load("tool")).toEqual({ score: 2 });
+  });
+
   it("saves at once while offline, and reaches the account when the connection is back", async () => {
     const { account, repo } = setup();
     account.online = false;

@@ -105,13 +105,26 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
     }
   }
 
+  /**
+   * When a save or clear was made: later than the one before it, even inside the same millisecond.
+   * #sendNow tells "nothing newer was saved while I was sending" by this number, so two saves with
+   * the same time used to let the first send put its older data back over the second.
+   */
+  #stamp(toolId: string): number {
+    return Math.max(this.#now(), (this.#read(toolId)?.at ?? 0) + 1);
+  }
+
   async save(toolId: string, data: unknown): Promise<void> {
-    this.#write(toolId, { data, pending: "save", at: this.#now() });
+    this.#write(toolId, { data, pending: "save", at: this.#stamp(toolId) });
     void this.#send(toolId);
   }
 
   async clear(toolId: string): Promise<void> {
-    this.#write(toolId, { data: null, pending: "clear", at: this.#now() });
+    this.#write(toolId, {
+      data: null,
+      pending: "clear",
+      at: this.#stamp(toolId),
+    });
     void this.#send(toolId);
   }
 

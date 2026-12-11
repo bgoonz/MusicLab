@@ -33,10 +33,10 @@ Earlier release notes and the former numbered queue are in the [dated handoff sn
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
-- Bryan / Mac, desktop app (Claude, bug hunt 10 Dec): branch `claude/bug-hunt-cbb5c4` (worktree `.claude/worktrees/claude-tool-edit-6be938`). Reading the code merged since 8 December (Worker, rules, looper, SDK, app); small, certain fixes with tests only, the rest written up in `docs/plans/bug-hunt-2026-12-10.md` (new).
 
 ## Work in progress
 
+- **Ready for the orchestrator, not merged:** `claude/bug-hunt-cbb5c4` (worktree `.claude/worktrees/claude-tool-edit-6be938`), 3 commits after `main` `30ee026e`: `c4d77ecc` (app: a lost second save, Delete for good clears what a tool kept, three text boxes named), `90b0cca6` (app: a paid build paused for credits after leaving the Workshop can be continued) and `a02e05cc` (SDK: ABC keys and `L:`, three `lab.theory.hint` fixes), plus the write-up [bug-hunt-2026-12-10.md](plans/bug-hunt-2026-12-10.md). Next: review, merge, deploy sandbox + Worker (SDK) and app. No protocol, rules or migration change. Items A–U in the write-up wait for Bryan; G–J are for the Looper chat.
 Local branch inventory checked against `main` on 10 December. Use `git branch --no-merged main`, `git worktree list` and `git stash list` on the machine you are using. The prior queue, backup locations and removed worktree records are in the [dated snapshot](history/handoff-snapshot-2026-12-10.md#work-in-progress).
 
 | Branch or checkout | Next step |
@@ -229,6 +229,8 @@ The remaining queues have named homes:
 They are in [rules.md](rules.md).
 
 ## Log
+
+- 11 Dec (Claude, bug hunt / improvement round): a fresh round over the whole app, in [bug-hunt-2026-12-10.md](plans/bug-hunt-2026-12-10.md): three code reviews (Worker, app and SDK, words against code) and a headless, muted sweep of all 50 templates and 27 pages on desktop and phone. 14 fixes, each with a test that fails before. Already live: the docs bundle back under budget, a free fix keeping Auto's model, `build_calls.paid`, stale wording (`0da8efba`, `9d079f6a`, `d90437c7`). On the branch, not merged: `c4d77ecc`, `90b0cca6`, `a02e05cc` (see Work in progress). Checks: typecheck, vitest 2,304, Worker 279, 77 Playwright tests. Not done: nothing was listened to; 21 findings (A–U) are left for Bryan, among them the homepage selling the hidden lessons and calendar, two gaps in the privacy policy, and the Looper's hints.
 
 - 11 Dec ~00:40 (Claude, orchestrator): mobile app polish merged (`b19a3193`) and live on all surfaces at `e76a9725` (Worker `999dd95c`); iPhone 1.0 (12) uploaded 18:37 local by the orchestrator (worktree `ux-decisions-893fcf`). Checks: tsc, vitest 2297, Playwright 46 (full-screen, mobile, looper*, about, help-snapshot). Next upload needs 13.
 - **10 December, documentation refresh (Codex).** Reconciled the project README, operational guidance and active queues with main, updated the AI and mobile references, and indexed the dated records under [history](history/README.md). Admin Docs refreshes on the Worker release.

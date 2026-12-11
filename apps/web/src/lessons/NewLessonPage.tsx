@@ -161,6 +161,7 @@ export function NewLessonPage() {
         <textarea
           disabled={busy}
           data-testid="lesson-transcript"
+          aria-label="Transcript or notes"
           rows={14}
           value={transcript}
           placeholder={

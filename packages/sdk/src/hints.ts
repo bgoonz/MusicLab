@@ -1,5 +1,6 @@
 import { Chord, Interval, Key, Note, Scale } from "tonal";
 import { accidentalSymbol, asciiAccidentals, parseKey } from "./note-names";
+import { splitSlash } from "./chord-symbol";
 import { numeral as spellNumeral } from "./numerals";
 
 /**
@@ -123,17 +124,19 @@ export function parseInterval(value: number | string): ParsedInterval {
     return { semitones: n, name: PLAIN_NAMES[n] ?? `${n} half steps` };
   }
   const text = value.trim();
-  const plain = PLAIN_NAMES.indexOf(text.toLowerCase());
+  // A spelled name ("minor 3rd", "augmented 2nd") keeps its letter count, so two names for the same
+  // sound can be told apart; only the names with no spelling ("tritone", "octave") are plain.
+  const words =
+    /^(doubly diminished|doubly augmented|diminished|minor|perfect|major|augmented) (\d+)(?:st|nd|rd|th)$/i.exec(
+      text,
+    );
+  const plain = words ? -1 : PLAIN_NAMES.indexOf(text.toLowerCase());
   if (plain >= 0) return { semitones: plain, name: PLAIN_NAMES[plain]! };
   const compound = /^(.+?) \+ (\d+) octaves?$/.exec(text);
   if (compound) {
     const base = parseInterval(compound[1]!);
     return parseInterval(base.semitones + 12 * Number(compound[2]));
   }
-  const words =
-    /^(doubly diminished|doubly augmented|diminished|minor|perfect|major|augmented) (\d+)(?:st|nd|rd|th)$/i.exec(
-      text,
-    );
   const short = words
     ? `${Object.entries(QUALITY_WORDS).find(([, w]) => w === words[1]!.toLowerCase())![0]}${words[2]}`
     : text;
@@ -272,7 +275,8 @@ const INVERSIONS = [
 /** "Dm7", "G7/B", "C" or { root, quality, inversion } → a chord answer. */
 export function parseChord(value: string | ChordAnswer): ChordAnswer {
   if (typeof value !== "string") return { inversion: 0, ...value };
-  const [main = "", bass] = asciiAccidentals(value.trim()).split("/");
+  // Only a note name after the last "/" is a bass: "C6/9" is one chord, not C6 over "9".
+  const [main, bass] = splitSlash(asciiAccidentals(value.trim()));
   const [tonic, suffix] = Chord.tokenize(main);
   if (!tonic) throw new RangeError(`Unknown chord "${value}"`);
   const q = suffix === "M" || suffix === "maj" ? "" : (suffix ?? "");
@@ -575,6 +579,30 @@ const prettyDegree = (value: string) =>
     .replace(/^##|^x/, "𝄪")
     .replace(/^#/, "♯");
 
+// A raised degree takes its sharp syllable (♯1 is di, not ra) and ♭5 is se, not fi.
+const SHARP_SOLFEGE: Record<number, string> = {
+  1: "di",
+  3: "ri",
+  6: "fi",
+  8: "si",
+  10: "li",
+};
+function syllable(degree: string, semitones: number): string {
+  const text = asciiAccidentals(degree.trim());
+  const within = mod(semitones, 12);
+  if (/^#\d/.test(text) && SHARP_SOLFEGE[within]) return SHARP_SOLFEGE[within];
+  if (/^b\d/.test(text) && within === 6) return "se";
+  return SOLFEGE[within]!;
+}
+/** Where a degree leans because of how it is spelled: a raised one up to the next degree, ♭5 down to 4. */
+function spelledLean(degree: string): string | undefined {
+  const match = /^(#|b)(\d+)$/.exec(asciiAccidentals(degree.trim()));
+  if (!match) return undefined;
+  const num = mod(Number(match[2]) - 1, 7) + 1;
+  if (match[1] === "#") return `leans up to ${(num % 7) + 1}`;
+  return num === 5 ? "leans down to 4" : undefined;
+}
+
 // Where each degree leans, by semitones above the tonic. Without a mode, only what holds in both.
 const TENDENCY: Record<"major" | "minor" | "any", Record<number, string>> = {
   major: {
@@ -624,10 +652,10 @@ export function degree(
   if (r === p) return "";
   const R = prettyDegree(right);
   const P = prettyDegree(pick);
-  const base = `${R} (${SOLFEGE[mod(r, 12)]}) is ${stepSize(r - p)} ${r > p ? "higher" : "lower"} than ${P} (${SOLFEGE[mod(p, 12)]})`;
+  const base = `${R} (${syllable(right, r)}) is ${stepSize(r - p)} ${r > p ? "higher" : "lower"} than ${P} (${syllable(pick, p)})`;
   const mode = options.mode;
   const within = mod(r, 12);
-  const leans = TENDENCY[mode ?? "any"][within];
+  const leans = spelledLean(right) ?? TENDENCY[mode ?? "any"][within];
   if (leans) return `${base}; ${R} ${leans}.`;
   if (mode && !SCALE_STEPS[mode].includes(within))
     return `${base}; ${R} is outside the ${mode} scale.`;

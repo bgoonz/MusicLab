@@ -228,7 +228,26 @@ export async function moveDeviceMemory(
   return records.length;
 }
 
-/** Remove every item and file a tool keeps (Settings). */
+/**
+ * Everything a tool saved, to clear when the tool is deleted for good: its progress (lab.save) and
+ * what it kept with lab.memory, files included. Each part fails soft: the tool is already gone.
+ * Deleting for good used to clear only the progress, so the tool's items stayed in the account and
+ * its files kept counting toward the device's limit (bug hunt, 10 December).
+ */
+export function savedByTool(
+  progress: { clear(toolId: string): Promise<void> },
+  records: MemoryRepository,
+  files: MemoryFileStore,
+) {
+  return {
+    async clear(toolId: string) {
+      await progress.clear(toolId).catch(() => {});
+      await forgetToolMemory(records, files, toolId).catch(() => {});
+    },
+  };
+}
+
+/** Remove every item and file a tool keeps (Settings, and deleting a tool for good). */
 export async function forgetToolMemory(
   records: MemoryRepository,
   files: MemoryFileStore,

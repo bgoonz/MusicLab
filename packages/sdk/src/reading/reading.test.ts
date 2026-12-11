@@ -320,3 +320,24 @@ describe("reading files", () => {
     await expect(readMelody({ name: "photo.png", bytes: new Uint8Array([1, 2, 3]) })).rejects.toThrow(/MusicXML/);
   });
 });
+
+// Bug hunt, 10 December.
+describe("ABC keys and note lengths", () => {
+  it("reads G♯, D♯ and A♯ minor (and modes on them) in their own key, not C minor", () => {
+    expect(parseAbcKey("G#m").fifths).toBe(5);
+    expect(parseAbcKey("D#m").fifths).toBe(6);
+    expect(parseAbcKey("A#m").fifths).toBe(7);
+    expect(parseAbcKey("G#dor").fifths).toBe(6);
+    expect(parseAbcKey("D#phr").fifths).toBe(5);
+    expect(parseAbc("X:1\nM:6/8\nL:1/8\nK:G#m\nG2A|").notes.map((n) => n.midi)).toEqual([68, 70]);
+    // Unchanged.
+    expect(parseAbcKey("F#m").fifths).toBe(3);
+    expect(parseAbcKey("Bbm").fifths).toBe(-5);
+  });
+  it("applies an L: line partway through from there on, not to the notes before it", () => {
+    const tune = parseAbc("X:1\nM:4/4\nL:1/4\nK:C\nCDEF|\nL:1/8\nCDEFGABc|");
+    expect(tune.notes.slice(0, 4).map((n) => n.length)).toEqual([1, 1, 1, 1]);
+    expect(tune.notes.slice(4).map((n) => n.length)).toEqual(Array(8).fill(0.5));
+    expect(tune.length).toBe(8);
+  });
+});

@@ -648,4 +648,36 @@ describe("hint basics", () => {
   it("is on lab.theory", () => {
     expect(theory.hint.degree("7", "1")).toContain("leans up to 1");
   });
+
+  // Bug hunt, 10 December.
+  it("names raised degrees and ♭5 by their own syllables and leanings", () => {
+    expect(theory.hint.degree("#1", "1")).toMatch(/\(di\).*leans up to 2/);
+    expect(theory.hint.degree("#5", "5")).toMatch(/\(si\).*leans up to 6/);
+    expect(theory.hint.degree("b5", "5")).toMatch(/\(se\).*leans down to 4/);
+    expect(theory.hint.degree("#2", "2", { mode: "major" })).toContain("(ri)");
+    expect(theory.hint.degree("#6", "6")).toContain("(li)");
+    // Unchanged: the flat side and ♯4.
+    expect(theory.hint.degree("b2", "2")).toMatch(/\(ra\).*leans down to 1/);
+    expect(theory.hint.degree("#4", "4")).toMatch(/\(fi\).*leans up to 5/);
+    expect(theory.hint.degree("♭3", "3", { mode: "minor" })).toBe(
+      "♭3 (me) is a half step lower than 3 (mi); ♭3 is a stable note.",
+    );
+  });
+  it("reads C6/9 as one chord, not C6 over a bass of 9", () => {
+    expect(() => theory.hint.chord("C6/9", "C6")).not.toThrow();
+    expect(theory.hint.chord("C6/9", "C6")).toBe(
+      theory.hint.chord("C69", "C6"),
+    );
+    expect(theory.hint.chord("C/E", "C")).not.toBe("");
+  });
+  it("tells two names for the same sound apart when they are written out", () => {
+    expect(theory.hint.interval("augmented 2nd", "minor 3rd")).toBe(
+      theory.hint.interval("A2", "m3"),
+    );
+    expect(theory.hint.interval("augmented 2nd", "minor 3rd")).toContain(
+      "Same sound, spelled differently",
+    );
+    expect(theory.hint.interval("minor 3rd", "minor 3rd")).toBe("");
+    expect(theory.hint.interval("tritone", "perfect 5th")).not.toBe("");
+  });
 });
