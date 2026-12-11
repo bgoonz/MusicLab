@@ -20,7 +20,7 @@ Bryan's decision of 7 December 2026: **one email a day, only when something need
 
 The same checks are on the admin Home's "Needs attention", which also has the sandbox and community reports.
 
-**Community reports email at once** (App Review 1.2 and 4.7.1, branch `claude/app-review-ugc`). After the app files a
+**Community reports email at once** (App Review 1.2 and 4.7.1). After the app files a
 report, it calls `POST /free/report-alert` (signed in only; `apps/worker/src/report-alert.ts`), which sends the tool's
 link and the reason through the same binding and addresses, never anything about the reporter. At most 5 a day per
 reporter and 30 a day in all (counted in `feedback_sends` with a `report:` sender). Without the binding it only logs.

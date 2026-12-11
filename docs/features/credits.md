@@ -35,11 +35,10 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
 - **Your own key pays first, until you choose otherwise** (changed 4 December 2026). Options, beside Build, lesson cleanup and the planner, picks your OpenRouter key, the one-time free allowance, or paid credits, and the model and effort for a key or credits. Until an effort is chosen, the planner runs at low and tool builds and lesson cleanup at medium. With nothing saved, a key still wins, then the free allowance, then credits.
 - **The free allowance (decided 7 December): 2 tool builds on Claude Opus 5.5 at high effort** (`FREE_TIERS`; was 2 Opus low + 10 GPT-6.2 Sol), plus 10 DeepSeek requests (`FREE_ASSISTS`) for lesson notes and the planner. Building and fixing no longer fall back onto those requests (decided 7 December, to bring the paid moment forward): after the 2 builds, and each build's 2 free fixes, building uses credits or the musician's own key. `GET /free/status` reports `repairsRemaining` so the app keeps Fix with AI open while free fixes are left. The public `GET /free/offer` also lists the packs on sale, for the `/pricing` page.
 - **The free allowance is once per account.** Builds, fixes and the other free requests are lifetime counts on `free_users`. A new month does not give them back. The monthly cap (`MONTHLY_CAP_USD`) is only the shared pool Practice Lab pays for, so new people can still start after the pool refills.
-- **Refunds are automatic (decided 2 December).** Unused purchased credit is refunded on request, with no approval, and automatically when an account is deleted. `POST /free/credits/refund` (`refundToCards` in `apps/worker/src/app.ts`) goes through the account's purchases newest first. For each payment it takes the unused credit off the balance as a `refund` entry under the payment's `pi_…:` ref, then asks Stripe to refund that share of what the payment charged, sales tax included (`POST /v1/refunds`, with an idempotency key). Because the credit comes off first, it can't be spent while the refund runs. The `charge.refunded` webhook that follows finds the credit already taken (`refundedFor`), so nothing is taken twice. If Stripe refuses, the entry is cancelled (`…:undo`) and the remaining credit falls back to `refund_requests` for a person to refund by hand. In the admin panel
-  (branch `claude/admin-decisions`, 7 December): Admin › Money › Refund requests, **Refund in Stripe** opens
+- **Refunds are automatic (decided 2 December).** Unused purchased credit is refunded on request, with no approval, and automatically when an account is deleted. `POST /free/credits/refund` (`refundToCards` in `apps/worker/src/app.ts`) goes through the account's purchases newest first. For each payment it takes the unused credit off the balance as a `refund` entry under the payment's `pi_…:` ref, then asks Stripe to refund that share of what the payment charged, sales tax included (`POST /v1/refunds`, with an idempotency key). Because the credit comes off first, it can't be spent while the refund runs. The `charge.refunded` webhook that follows finds the credit already taken (`refundedFor`), so nothing is taken twice. If Stripe refuses, the entry is cancelled (`…:undo`) and the remaining credit falls back to `refund_requests` for a person to refund by hand. In the admin panel: Admin › Money › Refund requests, **Refund in Stripe** opens
   the account's newest card payment, refund it there (the `charge.refunded` webhook takes the credit back),
   then **Mark refunded** (`POST /free/admin/refunds/done`, logged in the audit log). Open requests and card
-  disputes are also in the [daily alert](admin-alerts.md). Before that ships, or from a terminal:
+  disputes are also in the [daily alert](admin-alerts.md). From a terminal:
   `npx wrangler d1 execute practice-lab-free --remote --command "SELECT * FROM refund_requests WHERE status = 'open'"`
   `npx wrangler d1 execute practice-lab-free --remote --command "UPDATE refund_requests SET status = 'done', done_at = unixepoch() * 1000 WHERE id = '…'"`
   Credit from a `grant` isn't money, so it isn't refunded. Used credit isn't refundable.
@@ -70,6 +69,16 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
   3. `APP_CHECK_PROJECT_NUMBER` is set in `wrangler.toml` (138237056136). Deploy the app, check checkout still works, then set `APP_CHECK = "true"` and deploy the Worker.
 - **Subscriptions** (Pro, Teacher) come after credit packs.
 - **The live-lesson relay is paid (decided 1 December).** Direct calls are free. The TURN relay, the one part of a live lesson that costs money (Cloudflare: 1,000 GB a month free, then $0.05 per GB), costs **$1 of credit per hour**, taken up front when someone chooses "Use the relay" after a direct call fails. Each purchase is a one-hour credential, and an account can buy at most **4 hours a day**. An hour of a relayed lesson is a few GB, so even past the free tier the price is several times the cost, and with packs at cost plus 40% the person pays $1.40. A failed credential request (no answer, or an answer without a usable TURN server) is charged nothing and doesn't count toward the daily limit. The limit and the credit are reserved in one D1 step, so two requests at once can't both take the last hour, and everyone together can buy at most `TURN_SERVICE_DAILY_HOURS` (100) a day. The page sends a `requestId` per purchase: sending it again returns the hour already paid for (a new credential ending when that hour does), never a second charge. Change the price and the limits with `TURN_HOUR_USD`, `TURN_DAILY_HOURS` and `TURN_SERVICE_DAILY_HOURS` in `wrangler.toml`. Code: `POST /free/turn` in `apps/worker/src/app.ts`, `live/useIceServers.ts`.
+
+## Running out part-way, and what a build cost (10 December)
+
+- A paid build that stops for lack of credit (`credits_short`) is not charged; the Worker keeps its draft in
+  `run_results`. After adding credits, a request with `resume: <runId>` carries on from it. The app holds the
+  paused build for a day (`services/paused-build.ts`), and `POST /free/checkout` takes a Workshop `returnTo`.
+- A finished hosted build reports its cost in the AI bar (`RunCost`, `workshop/run-cost.ts`): credits charged and
+  left, or free builds left.
+- Checkout analytics: each order gets a random id (`stripe_checkouts.analytics_id`), and the app sends GA4
+  `purchase` only after `GET /free/checkout/order` says the order is credited.
 
 ## Safeguards (security audit, 1 December)
 
@@ -222,13 +231,10 @@ needs an account: the Worker's `signed_out`, the builder's AI line, "How free AI
 About FAQ, the build guide and the page-help facts. Moving a guest's work into a new account is
 unchanged.
 
-## Funnel events, inline buy button, Opus visitor trial (7 December 2026)
-
-*(The visitor trial below was removed on 8 December 2026; see above.)*
+## Funnel events and inline buy button (7 December 2026)
 
 - **Funnel events** (`apps/web/src/services/funnel.ts`, Google Analytics on the live site only): `sign_up` / `login`, `build_start` / `build_done` / `build_failed` (mode, who pays: visitor, free, credits, browser or server key; a failure's code, never its message), `build_delivered` / `build_delivery_failed` (after `build_done`: the tool was saved and ran with no errors, or the fixed stage delivery stopped at, with `path` direct or reconnect and `step` first pass, automatic or manual fix; `workshop/delivery.ts`), `free_builds_used` (once a tab), `begin_checkout` (pack, price, where: `settings` or `free_builds_used`), `checkout_cancelled`, and `purchase` (`purchase-measurement.ts`). No account, email, prompt or payment detail is sent.
 - **Inline buy button** (`app/BuyCredits.tsx`): where a signed-in person's free builds run out, "Buy 500 credits, $5.00" goes straight to Stripe Checkout for the smallest pack on sale (`GET /free/offer` packs), with "Other packs" linking to Plan & billing. Not in the iOS and Android apps.
-- **Visitor trial on Opus:** a signed-out visitor's one trial build uses `VISITOR_TIER` (`anthropic/claude-opus-5.5:medium:1`) instead of the DeepSeek assists model, and `VISITOR_DAILY_BUILDS` went from 100 to 10 so trials can't use up the $15 month in a day.
 
 ## Paid hold decisions (7 December 2026)
 

@@ -358,6 +358,9 @@ lab.looper.onChange((state) => {
   there, keeping the 30 ms before the first loud sound, so nobody has to press and play at once: the
   status is `"waiting"` with `recording.sound: true` until then, and it gives up after 30 s of quiet.
   For a free loop played to no click, pass `quantize: "none"` so its length isn't rounded to a beat.
+  `playAfter: false` (first layer) stops when the loop closes, so the musician presses Play to hear it;
+  `quietFrom` (overdubs, a clock time) silences the loop from there until the layer begins, so a count-in
+  is heard with the click alone.
   With `at: "sound"`, `stopOn: "silence"` also closes the loop by itself when the musician stops: the
   input quiet (judged against the room heard while waiting) for `silenceSeconds` (default 2), just
   after the last note's ring, rounded by `quantize` (leaning short, so a ringing last note isn't
@@ -374,8 +377,8 @@ lab.looper.onChange((state) => {
   a click going with the loop, start `lab.clock` and pass bar 1's downbeat time as `at`, as
   `templates/looper.html` does.
 - `finish()` ends the recording now and keeps playing (closes a free loop). `stop()` stops playing; a
-  recording in progress is kept. `play({ at })` plays from the loop's start (`at`: a clock time or
-  `"bar"`).
+  recording in progress is kept. `play({ at, from })` plays from the loop's start, or `from` seconds
+  into it to carry on after a pause (`at`: a clock time or `"bar"`).
 - `mute(layer, muted = true)`, `volume(layer, 0–1)`, `remove(layer)` (gone for good); `layer` is a
   layer or its id.
 - `undo()` takes away the last layer (or throws away the one being recorded); `redo()` brings it back.

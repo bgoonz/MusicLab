@@ -6,16 +6,16 @@ goal: a tool can do anything with its own page and its own saved data, and nothi
 ## Layers
 
 1. **Separate site.** The sandbox is served from a different site than the app (locally
-   `127.0.0.1:5174` vs `localhost:5173`; in production a dedicated domain, such as a second
-   Firebase Hosting site on `web.app`). Browsers with site isolation put it in its own process,
+   `127.0.0.1:5174` vs `localhost:5173`; in production its own Cloudflare Pages site,
+   `practice-lab-sandbox.pages.dev`). Browsers with site isolation put it in its own process,
    so a frozen tool can't freeze the app.
 2. **`sandbox="allow-scripts"` iframe** with no `allow-same-origin`. The document gets an opaque
    origin, so it has no cookies, storage or access to the parent page. It also can't submit
    forms, open popups, show modal dialogs or navigate the top window.
 3. **Content Security Policy** (`apps/sandbox/headers.mjs`): `default-src 'none'`, and
-   `connect-src` limited to the sandbox's own `/sounds/` path so the SDK can load its sample
-   library. No other fetch, XHR, WebSocket or beacon, and no remote images, fonts or scripts.
-   No eval. `frame-ancestors` restricts embedding to the app. The `/sounds/` exception only
+   `connect-src` limited to the sandbox's own `/sounds/` and `/scores/` paths so the SDK can load its
+   sample and score libraries. No other fetch, XHR, WebSocket or beacon, and no remote images, fonts or scripts.
+   No eval. `frame-ancestors` restricts embedding to the app. Those two exceptions only
    reaches static files we host; at worst a tool could put data in a query string that lands in
    our own hosting logs.
 4. **Host-side protocol** (`apps/web/src/sandbox/controller.ts`). Every message from the frame
@@ -31,7 +31,7 @@ goal: a tool can do anything with its own page and its own saved data, and nothi
 ## Verified by tests
 
 `tests/e2e/sandbox.spec.ts` runs hostile tools in real Chromium and checks that each of these
-is blocked: fetch (app, external, the sandbox outside `/sounds/`, and a `/sounds/../` path
+is blocked: fetch (app, external, the sandbox outside its libraries, and a `/sounds/../` path
 escape), XHR, WebSocket, remote images, cookies, localStorage, IndexedDB, reading the parent DOM
 or URL, top-level navigation, popups, WebRTC and oversized saves. It also checks that the sample
 library loads, self-navigation, infinite loops, error reporting and storage.
@@ -73,24 +73,27 @@ Browsers refuse `getUserMedia` in opaque-origin frames ("Invalid security origin
 can never open the microphone, and the iframe gets no microphone or MIDI delegation at all. When
 a tool that declares `"microphone"` or `"midi"` in its manifest asks, the app
 (`apps/web/src/sandbox/input.ts`) opens the device itself and forwards only musical events:
-pitch readings, attack times, a level and MIDI notes. A tool can't record audio, the browser's
+pitch readings, attack times, a level and MIDI notes. With `"record"` the app records takes and Looper
+layers itself; a tool gets summaries, waveforms and notes, never the audio. A tool can't record on its own, the browser's
 permission prompt names the app, the app shows a "Listening" indicator with Stop buttons outside
 the sandbox, and input stops when the tool is closed. The app re-checks the manifest on every
 request, so a tool that skips the SDK and posts `input.start` itself is refused (tested).
 
-## YouTube
+## Video and links
 
-Tools with the `youtube` permission can offer one video at a time through the validated host
-protocol. The app constructs the embed URL from the video ID and bounded playback options and
+Tools with the `video` (or older `youtube`) permission can offer one video at a time (YouTube, TikTok,
+Facebook or Instagram) through the validated host protocol. The app constructs the embed URL from the video ID and bounded playback options and
 renders a separate cross-origin player document after a user click. That document has its own
-Content Security Policy for YouTube's IFrame API. The tool document's policy keeps external
-scripts and nested frames blocked.
+Content Security Policy for that site's player. The tool document's policy keeps external
+scripts and nested frames blocked. `lab.openLink` asks the app to open a YouTube, TikTok or Instagram
+search or video link; the app rebuilds the address (`packages/protocol/src/open-link.ts`) and acts only
+after a press in the tool, so the frame still has no popups.
 
 ## Production checklist
 
 - The sandbox domain must not be same-site with the app (different registrable domain, or a
   public-suffix host like `*.web.app`).
 - Serve `run.html` with exactly the headers from `documentHeaders()`, and assets with
-  `assetHeaders()`. Generate `firebase.json` headers from `headers.mjs`; don't copy them by hand.
+  `assetHeaders()`. The build writes them from `headers.mjs` (the Pages `_headers` file); don't copy them by hand.
 - Set `APP_ORIGINS` and `SANDBOX_ORIGIN` at build time for both apps (`VITE_SANDBOX_ORIGIN` for
   the web app).

@@ -3,12 +3,11 @@
 The Capacitor 9 wrapper around the website's own bundle. The plan, the scope and every open decision are in
 [docs/plans/capacitor-app.md](../../docs/plans/capacitor-app.md). Read it first.
 
-## What's here so far
+## What's here
 
 - `capacitor.config.ts`: app id `com.practicelabmusic.app`, name "Practice Lab Music", web assets from
   `apps/web/dist-native`, origins `capacitor://localhost` (iOS) and `https://localhost` (Android).
-- The Capacitor packages (`@capacitor/core`, `cli`, `ios`, `android`).
-
+- The Capacitor packages (`@capacitor/core`, `cli`, `ios`, `android` and the plugins in `package.json`).
 - `ios/` and `android/`: the native projects, made with `npx cap add ios` and `npx cap add android`
   (Capacitor 9.1, Swift Package Manager on iOS). They're committed because they'll hold hand edits (Info.plist,
   the bridge and permission patches, the audio session plugin). Their own `.gitignore` files keep out the
@@ -56,9 +55,8 @@ code serves when there's no network: `plsandbox://sandbox` on iOS (`CapacitorVie
 
 ## Not working yet
 
-The plan's spike comes before any of this works on a phone:
-
-- **Allowlists.** The sandbox and the Worker refuse the app's origins until `deploy.json` `appOrigins` and
-  the Worker's `APP_ORIGINS` include them.
-- **Sign-in** still uses the web popup, which can't work in a web view.
-- **App Check** still uses reCAPTCHA.
+- **Android sign-in.** Native Apple and Google sign-in is iOS only (`NativeSignInPlugin.swift`); Android has no
+  equivalent plugin yet.
+- **Real devices.** iOS builds go out through TestFlight; what only a real iPhone can check is in the
+  [mic and sound checklist](../../docs/plans/iphone-mic-audio-checklist.md) and
+  [App Review risks](../../docs/plans/app-review-risks.md). Android hasn't been tried on a phone.

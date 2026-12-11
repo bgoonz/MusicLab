@@ -1,7 +1,9 @@
 # Practice Lab Music on iOS and Android with Capacitor: build plan
 
 A detailed plan for shipping the Practice Lab website as iOS and Android apps with **Capacitor**. Written
-6 December 2026. **Planning only:** nothing is installed, built, deployed or paid for. It goes deeper than the
+6 December 2026, and updated as it was built: the iOS and Android projects are in `apps/mobile`, and the iPhone
+app is on TestFlight, waiting to be submitted ([A24](../human-tasks.md#a24)). Android has not been released. Later
+sections still read as the plan; where they differ from the code, the code wins. It goes deeper than the
 [mobile app plan](mobile-app.md), which compared Capacitor with React Native, and settles that choice in
 favour of Capacitor. The store-rule background is in the [research notes](mobile-app-research.md). This
 plan re-checks those rules as of today and grounds each technical claim in the code (`file:line`).
@@ -101,7 +103,7 @@ beta features in settings."_
 | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | **Library** (`/`, `/tools`, `/t/:id`, routines `/routines/**`, `/shared/:shareId`)                          | Yes, main sidebar                                               | Unchanged pages; "Change with AI" menu items already read `useAiOff()` (`library/ToolCard.tsx:136`)                              |
 | **Community** (`/community`, `/community/:publishedId`)                                                     | Yes: browse, run, rate, report, add to library, **block** (new) | Publishing from the app is left out in v1 (see [tools](#user-made-tools-and-app-review))                                         |
-| **Templates** (`/templates`, `/templates/:file`, `/practice/:slug`)                                         | Yes, all 49                                                     | "Customize with AI" becomes nothing; see the Workshop row                                                                        |
+| **Templates** (`/templates`, `/templates/:file`, `/practice/:slug`)                                         | Yes, all                                                        | "Customize with AI" becomes nothing; see the Workshop row                                                                        |
 | **Settings**                                                                                                | Yes                                                             | Without the No AI toggle, model, effort, key and AI-payer fields, and Plan & billing                                             |
 | **Guides, About, Terms, Privacy, Feedback**                                                                 | Yes                                                             | Feedback posts to Formspree / the Worker; check Formspree's allowed-domains setting                                              |
 | **Calendar** (`/calendar`)                                                                                  | Beta, off by default                                            | `betaFeatures: "calendar"`; the AI planner chat is already hidden when AI is off (`calendar/CalendarPage.tsx:300`)               |

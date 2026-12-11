@@ -1,6 +1,6 @@
 # App Store listing and submission answers
 
-The first iOS listing for Practice Lab Music (`com.practicelabmusic.app`) was entered in App Store Connect on 9 December. Build 1.0 (11) was uploaded on 10 December. Bryan still needs to check the build on his iPhone, confirm availability and submit. The copy and review answers below are the submission record. [Submission checklist](../human-tasks.md#a24) · [Published Terms and Privacy changes](../history/plans/app-store-legal-draft.md)
+The first iOS listing for Practice Lab Music (`com.practicelabmusic.app`) was entered in App Store Connect on 9 December. Builds are on TestFlight (the latest is in the [handoff](../session-handoff.md#current-state)). Bryan still needs to check the build on his iPhone, confirm availability and submit. The copy and review answers below are the submission record. [Submission checklist](../human-tasks.md#a24) · [Published Terms and Privacy changes](../history/plans/app-store-legal-draft.md)
 
 ## Contents
 
@@ -80,7 +80,7 @@ indexed anyway, so they're left out):**
 | Price                    | Free; no in-app purchases                                                                                                                       |
 | Availability             | All countries, or start with a few. EU: the trader declaration (individual account, decided 6 December) needs a contact address that isn't home |
 | Copyright                | `2026 <Bryan's legal name or business name>`: Bryan fills it in                                                                                 |
-| Version / build          | 1.0 (1), from `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` in the Xcode project                                                              |
+| Version / build          | 1.0, from `MARKETING_VERSION`; each upload takes a higher `CURRENT_PROJECT_VERSION`                                                              |
 | Devices                  | iPhone and iPad (`TARGETED_DEVICE_FAMILY = 1,2`). Untick "Make this app available on Mac" (Apple silicon) and Vision Pro for v1                 |
 | Sign-in required?        | No: every template and the Community work as a guest                                                                                            |
 
@@ -248,7 +248,7 @@ form in the app (Settings → About).
   its Beta features switch isn't shown there), so "Messaging and chat" is No.
 - ~~Create the App Store Connect record, the TestFlight build, the demo account and the review contact.~~
   Done 9 December: the record, listing, age rating 13+, App Privacy, price Free, review notes and contact
-  are in App Store Connect; build 1.0 (2) is on TestFlight (group "Me") and on the version page. No demo
+  are in App Store Connect; builds are on TestFlight (group "Me"). The version page still had build 1.0 (2) on 10 December: select the tested build before submitting. No demo
   account: sign-in is optional, and the notes point the reviewer to Sign in with Apple. Left for Bryan:
   test the latest uploaded build, choose availability and submit. [Current submission checklist](../human-tasks.md#a24)
 - The Terms and Privacy changes were published on 10 December. [Approved wording and publication adjustments](../history/plans/app-store-legal-draft.md#adjustments-when-published)

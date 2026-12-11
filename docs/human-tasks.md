@@ -42,14 +42,14 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 <a id="a24"></a>
 
 - [ ] **A24. Submit the iPhone app for App Review** (~20 min, free; submit by about 17 December, because Apple's review slows from 18 to 25 December).
-  - **Latest upload recorded on 10 December:** 1.0 (11), built from `d7a76ac5`. The listing, screenshots, age rating, App Privacy, free price and review contact were entered on 9 December. Availability and submission remain Bryan’s steps.
+  - **Latest upload recorded on 10 December:** 1.0 (12), built from `e76a9725`; use build 13 once it is uploaded. The listing, screenshots, age rating, App Privacy, free price and review contact were entered on 9 December. Availability and submission remain Bryan’s steps.
   1. Install the latest available build in TestFlight. Check audio, microphone permissions, calibration, app switching, headphones and overdubbing on the phone. Also check sign-in, universal links, Report and Block, and export. [Audio checks](plans/iphone-mic-audio-checklist.md) · [App Review checks](plans/app-review-risks.md#checks-only-a-real-iphone-can-do) · [Looper changes](features/looper-flow.md)
   2. Confirm the countries under Pricing and Availability, then select the tested build on the version page. The listing plan records the availability decisions and prerequisites. [App Store listing](plans/app-store-listing.md#before-submitting-whats-left)
-  3. Choose **Add for Review** and **Submit** once those checks pass. Release is manual after approval. The next upload after build 11 needs a higher build number.
+  3. Choose **Add for Review** and **Submit** once those checks pass. Release is manual after approval.
 
 - [ ] **A23. Turn on 2-Step Verification for the Google account that owns Google Ads and Firebase** (~5 min, free; Google Ads 541-016-8637 suggested it, 10 December). Go to https://myaccount.google.com/security › 2-Step Verification › Get started, and pick a passkey or the Google prompt on your phone; save the backup codes somewhere safe. If it's already on, tick this. A session can't do it: it changes your account's security and needs your password and phone.
 
-- [ ] **A19. Delete the Hugging Face Read token** (~2 min, optional). AI-generated jam tracks are parked ("Band for now", 9 December), so the token made for testing isn't needed: huggingface.co/settings/tokens › delete it. The research and options (an own Space needs HF PRO, about $9/month) are in `docs/proposals/music-gen-plan.md` on branch `claude/music-gen-c13cb4`, kept unmerged.
+- [ ] **A19. Delete the Hugging Face Read token** (~2 min, optional). AI-generated jam tracks are parked ("Band for now", 9 December), so the token made for testing isn't needed: huggingface.co/settings/tokens › delete it. The research and options (an own Space needs HF PRO, about $9/month) are in `docs/proposals/music-gen-plan.md` on the unmerged branch `claude/music-gen-c13cb4`.
 
 <a id="a2"></a>
 
@@ -103,6 +103,8 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
   - You already OK'd this. It's only waiting for the events to arrive.
   - Source: memory note on the GA key events.
 
+<a id="a11"></a>
+
 - [ ] **A11. Say when and where the build-reliability check may read D1** (~2 min). It's a read-only look at failed builds since the 7 December deploys.
   - Source: [session-handoff.md](session-handoff.md), Open tasks.
 
@@ -148,7 +150,7 @@ pay for or land on.
   - The record gate and first take on a slow connection, and the Looper with headphones.
   - The inline Buy button, and checkout with App Check. A real purchase also confirms the GA4/Ads `purchase` event.
   - Score Player pinch zoom, the Tab Riff Trainer editor, wake lock, typing a tempo, taps not registering as swipes, full screen, Reset, `.ics` import, and YouTube, TikTok and Facebook links.
-  - Sources: [performance-next.md](plans/performance-next.md), [mobile-performance.md](plans/mobile-performance.md), [exposure-plan.md](plans/exposure-plan.md), handoff Open tasks 8, 10 and 12.
+  - Sources: [performance-next.md](plans/performance-next.md), [mobile-performance.md](plans/mobile-performance.md), [exposure-plan.md](plans/exposure-plan.md), [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), tasks 8, 10 and 12.
 - [ ] **C2. Two-device live lesson, about 45 minutes: two Google accounts, ideally a computer and a phone on two different networks.**
   - Camera, mic, the pre-call check, and "Play a test sound" (it should come through the headphones, not the room).
   - The shared metronome in time on both ends.
@@ -161,15 +163,15 @@ pay for or land on.
   - Backing styles: country, funk, two-beat bass, Jam Tracks feel, and the Chart Play-Along examples.
   - Practice-speed presets at half speed, SDK effects (balance, drive loudness) and Vocal Warm-Ups with a real voice.
   - The vibrato coach sung live, and the tuner on a real instrument.
-  - Strum a real chord into "Check my chord" and Song Chord Map.
-  - The competitor-research templates once deployed: pure vs equal drones, subdivisions, and interval and chord ear v4.
+  - Strum a real chord into "Check my chord" and Transcribe by Ear's **Find the chords**.
+  - The competitor-research templates: pure vs equal drones, subdivisions, and interval and chord ear v4.
   - Group D templates (polyrhythm, functional ear, chord-change minute, sight-reading).
-  - Sources: handoff Open tasks 15 and 17, [template-competitor-research.md](plans/template-competitor-research.md), history/autonomous-tasks.md.
+  - Sources: [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), tasks 15 and 17; [template-competitor-research.md](plans/template-competitor-research.md), history/autonomous-tasks.md.
 - [ ] **C4. Hardware and files sitting, about 45 minutes.**
   - A USB MIDI keyboard in wait mode.
   - Real Guitar Pro files (GP3/4/5/GPX/GP8) and text tabs.
   - A teacher's real `.mxl` file.
-  - About 10 of your own recordings with chords marked by hand, for Song Chord Map.
+  - About 10 of your own recordings with chords marked by hand, for Find the chords.
   - The Looper and takes through a real audio interface.
   - Sources: [song-chord-map-robust.md](plans/song-chord-map-robust.md), history/plans/alphatab-spike.md.
 - [ ] **C5. Staff sitting, about 30 minutes, signed in as staff.**
@@ -178,7 +180,7 @@ pay for or land on.
   - Press Admin › Growth › "Tell search engines" once, then check Bing's IndexNow report the next day.
   - Send one real feedback message, to check the email and GitHub-issue split.
   - Feedback rewards end to end, with a second account.
-  - Sources: [ag-grid-tables.md](archive/ag-grid-tables.md), [admin-and-operations.md](proposals/admin-and-operations.md), handoff Open task 16.
+  - Sources: [ag-grid-tables.md](archive/ag-grid-tables.md), [admin-and-operations.md](proposals/admin-and-operations.md), [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), task 16.
 - [ ] **C6. Accessibility sitting, about 1 hour, on a phone with VoiceOver.**
   - `<lab-staff-input>`, the lyrics lanes and the staff.
   - Routine Play scrolling, export and save, and markers on real video embeds.
@@ -238,8 +240,9 @@ pay for or land on.
 
 Quick yes/no calls a session can act on straight away. Sessions can bring these to you as a form.
 
-- [ ] **E1. Bug-hunt items still open:**
-  - a non-JSON `/credits` answer skips the fallback (N);
+<a id="e1"></a>
+
+- [ ] **E1. Bug-hunt items still open (6 December):**
   - takes copied from the community lose their restriction;
   - takes are keyed by device, not account;
   - App Check tokens aren't limited-use;
@@ -261,7 +264,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - The pilot's gate: the real-phone sitting C1 and GA4 attribution pass first.
   - Sources: [exposure-plan.md](plans/exposure-plan.md), [growth-and-search.md](proposals/growth-and-search.md).
 - [ ] **E5. Approve the paid benchmark** of the new models (`npm run bench`), and how much it may spend.
-  - Source: handoff Open task 5.
+  - Source: [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), task 5.
 - [ ] **E6. One paid build with Worker logs** (about $1), to find out why OpenRouter reports no cost for some paid calls. Those calls are now charged nothing.
   - Source: [build-reliability.md](plans/build-reliability.md).
 - [ ] **E7. Feature flags.**
@@ -273,10 +276,10 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - Source: handoff Open tasks.
 - [ ] **E9. Score Player:** is cloud storage for scores worth the cost (Pro or Teacher only)? Should phases 1–5 be free, or recording sync behind Pro?
   - Source: [score-player.md](plans/score-player.md).
-- [ ] **E10. Song Chord Map:** is a paid server-side model worth it? Check Essentia.js's AGPL licence before using it.
+- [ ] **E10. Find the chords (was Song Chord Map):** is a paid server-side model worth it? Check Essentia.js's AGPL licence before using it.
   - Source: [song-chord-map-robust.md](plans/song-chord-map-robust.md).
-- [ ] **E11. Template merges.** Friction review section 8 lists overlapping templates; decide which to merge.
-  - Source: [friction-review.md](plans/friction-review.md).
+- [ ] **E11. One template merge left.** Keep Fretboard Finder and Fretboard Shapes' Notes mode apart, or merge them? The other overlaps were merged on 6 and 10 December.
+  - Source: [template-dedupe.md](plans/template-dedupe.md).
 - [ ] **E12. iPhone review proposals not built yet:**
   - a Templates "Recently opened" strip;
   - Community cards two across;
@@ -288,7 +291,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - slider fill;
   - the faint disabled buttons.
   - Also the Apple report's "six larger bets".
-  - Sources: [iphone-review.md](plans/iphone-review.md), handoff Open task 11.
+  - Sources: [iphone-review.md](plans/iphone-review.md), [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), task 11.
 - [ ] **E13. zod to zod/mini** (about a week of session work for speed): approve or defer.
   - Source: [performance-next.md](plans/performance-next.md).
 - [ ] **E14. Admin panel leftovers:**
@@ -298,7 +301,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - Source: [admin-panel.md](proposals/admin-panel.md).
 - [ ] **E15. Hosting rules:** a `/social/**` cache header (a 1-day stale picture or no-cache), and leftover root files (`app/`, `dist/`, `firebase-debug 2.log`) that can be deleted.
   - Sources: [performance-next.md](plans/performance-next.md), [02-repository-map.md](code-architecture/02-repository-map.md).
-- [ ] **E16. Open Music Theory proposal (Cursor):** commit it or drop it once it's written.
+- [ ] **E16. Open Music Theory proposal (Cursor):** the [doc](proposals/open-music-theory.md) is committed, but the handoff still has a Cursor In flight line for it. Say whether that session is finished.
 
 
 - [ ] **E18. Take your email out of the code** (security audit, 9 December). Your Google address is written into
@@ -308,6 +311,11 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - then remove the literal from the rules and the app.
   - Source: [audit finding 6](security/audit-2026-12-09.md#6-low-for-bryan-the-owners-email-address-is-in-the-code).
 
+
+<a id="e20"></a>
+
+- [ ] **E20. Decide the 10 December improvement round's findings A–U** (~30 min). Among them: the homepage sells lessons and the calendar, which are hidden; two gaps in the privacy policy; the Looper's hints. A session can bring them as a form.
+  - Source: [bug-hunt-2026-12-10.md](plans/bug-hunt-2026-12-10.md).
 
 ## F. Bigger pieces (hours to days): high impact, more effort
 
@@ -333,7 +341,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 - [ ] **F6. Mobile app track**, only if you're going ahead. Decided so far: Capacitor, Library/Community/Templates only, no AI builder, individual developer accounts.
   - Accounts and tools:
     - ~~Sign in to Xcode with your Apple ID.~~ Done 8 December: Xcode sees the paid individual team.
-    - Create the App Store Connect record.
+    - ~~Create the App Store Connect record.~~ Done: builds are on TestFlight.
     - Open a Google Play Console account ($25 plus an identity check).
     - Recruit 12–20 Android testers for the 14-day closed test. This is the longest wait in the plan.
     - ~~Register your iPhone for development.~~ Done 8 December: Developer Mode on, the app installs on it.
@@ -377,7 +385,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - Sources: [ux-and-accessibility.md](proposals/ux-and-accessibility.md), [tester-outreach.md](plans/tester-outreach.md).
 - [ ] **F11. Home page simplification:** pick "the one job", approve the new order and the removals, then sign off.
   - Source: [home-page-simplification.md](plans/home-page-simplification.md).
-- [ ] **F12. Pick what to build next** from the ranked proposals list (39 rows), and approve starting the routine editor and lesson-context plan.
+- [ ] **F12. Pick what to build next** from the ranked proposals list, and approve starting the routine editor and lesson-context plan.
   - Sources: [proposals/README.md](proposals/README.md), [routine-editor-and-lesson-context.md](plans/routine-editor-and-lesson-context.md).
 - [ ] **F13. Dev environment:** a second Firebase project, Stripe test mode, a $5 OpenRouter dev key, and the dev host and privacy choice.
   - Why: tests would stop touching real money and real users.

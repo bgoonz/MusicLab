@@ -85,6 +85,8 @@ one database, and is the only place the app's own money is spent.
 | `/free/credits` · `checkout` · `credits/refund` | Balance, ledger, buying and refunds | Stripe, D1 |
 | `/stripe/webhook` | Verified payment events | Stripe, D1 |
 | `/free/turn` | An hour of relay for a live lesson | Cloudflare Realtime, D1 |
+| `/free/run/:id` (+ `/cancel`) · `checkout/order` | A build's outcome after a broken stream; whether an order was credited | D1 |
+| `/free/welcome` · `report-alert` · `reward-feedback` · `admin/*` | Welcome and alert emails, feedback rewards, staff pages | Resend, Email Routing, D1 |
 | `/free/practice/{start,finish,verify}` | Signed completion codes | — (HMAC only) |
 | `/feedback` | A message becomes a GitHub issue | GitHub, D1 |
 
@@ -95,8 +97,8 @@ stay direct-only; no `OPENROUTER_PAID_KEY` ⇒ no `adminChat`. There is no half-
 
 ## Cloudflare D1 — the Worker's database
 
-Database `practice-lab-free`, bound as `DB`, migrations in `apps/worker/migrations/` (0001–0011,
-applied through `0011_turn_requests.sql`). `scripts/deploy.mjs worker` applies migrations
+Database `practice-lab-free`, bound as `DB`, migrations in `apps/worker/migrations/` (`0001` to
+`0018_checkout_analytics.sql`). `scripts/deploy.mjs worker` applies migrations
 **before** deploying the code.
 
 | Area | Tables | Added by |
@@ -107,6 +109,7 @@ applied through `0011_turn_requests.sql`). `scripts/deploy.mjs worker` applies m
 | Refunds | `refund_requests` | 0006 |
 | Payments | `stripe_checkouts`, `stripe_events`, `payment_locks`, `credit_shortfalls` | 0008 |
 | Relay | `turn_requests` | 0011 |
+| Newer | `reward_feedback`, `run_results`, `welcome_emails`, `worker_settings`, `build_calls` and added columns | 0012–0018 |
 
 Money is stored in **micro-dollars** (integers), never floats. `D1Database` in `store.ts` is a
 four-method interface, which is why the Worker's tests run the real SQL on `node:sqlite` instead
