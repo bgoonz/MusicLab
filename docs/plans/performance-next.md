@@ -9,11 +9,13 @@ stand-in Firebase config.
 ## Speed as a test (11 December, task 0.9 of the [professional tool plan](professional-tool.md))
 
 Two checks fail when a budget is passed. Both use a production build with a stand-in Firebase config and refuse
-every host but this machine, so nothing is contacted. Run them through `scripts/heavy.sh`.
+every host but this machine, so nothing is contacted. The builds go into their own folders
+(`apps/web/dist-e2e-speed`, `apps/sandbox/dist-e2e-speed`), so the `apps/web/dist` that deploys and other checks use
+is never replaced. Run the build and the timing through `scripts/heavy.sh`.
 
 ```bash
 scripts/heavy.sh npm run speed:ready   # builds the app and the sandbox, then times the daily five
-npm run speed:home                      # reuses that app build; also prints the entry chunk alone
+npm run speed:home                      # reads that app build (apps/web/dist-e2e-speed); also prints the entry chunk alone
 ```
 
 - **`npm run speed:home`** (`scripts/measure-home-js.mjs`): every script the homepage loads, idle loads included,

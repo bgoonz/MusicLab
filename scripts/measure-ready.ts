@@ -14,8 +14,9 @@
  *
  *   scripts/heavy.sh npx tsx scripts/measure-ready.ts [--runs 3] [--page <path-part>] [--no-build] [--report-only]
  *
- * The build step makes the two production builds (the app into apps/web/dist, the sandbox into
- * apps/sandbox/dist-e2e-speed). Ports: SPEED_APP_PORT (5455) and SPEED_SANDBOX_PORT (5456).
+ * The build step makes the two production builds into their own folders (the app into
+ * apps/web/dist-e2e-speed, the sandbox into apps/sandbox/dist-e2e-speed), so it never replaces the
+ * apps/web/dist that deploys and other checks use. Ports: SPEED_APP_PORT (5455) and SPEED_SANDBOX_PORT (5456).
  */
 import { execFileSync } from "node:child_process";
 import { createServer, type Server } from "node:http";
@@ -37,7 +38,7 @@ const APP_PORT = Number(process.env.SPEED_APP_PORT ?? 5455);
 const SANDBOX_PORT = Number(process.env.SPEED_SANDBOX_PORT ?? 5456);
 const APP_ORIGIN = `http://localhost:${APP_PORT}`;
 const SANDBOX_ORIGIN = `http://127.0.0.1:${SANDBOX_PORT}`;
-const APP_DIST = resolve("apps/web/dist");
+const APP_DIST = resolve("apps/web/dist-e2e-speed");
 const SANDBOX_DIST = resolve("apps/sandbox/dist-e2e-speed");
 
 /** Lighthouse's mobile "Slow 4G" and its 4x CPU slowdown. */
@@ -201,6 +202,7 @@ function build() {
   run(
     "the app",
     {
+      WEB_OUT_DIR: "dist-e2e-speed",
       VITE_SANDBOX_ORIGIN: SANDBOX_ORIGIN,
       VITE_FIREBASE_API_KEY: "x",
       VITE_FIREBASE_PROJECT_ID: "x",

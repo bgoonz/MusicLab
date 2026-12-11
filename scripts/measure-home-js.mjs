@@ -3,8 +3,11 @@
 // page loads (including what loads when idle) is counted in Brotli bytes. Exits 1 over the budget
 // (300 KiB, docs/plans/performance-next.md), so it can sit in a check; --report-only prints and exits 0.
 //
-//   VITE_FIREBASE_API_KEY=x VITE_FIREBASE_PROJECT_ID=x VITE_FIREBASE_APP_ID=x npm run build -w @practice-lab/web
-//   node scripts/measure-home-js.mjs [--report-only] [--budget-kib 300]
+// It reads the build `npm run speed:ready` leaves in apps/web/dist-e2e-speed (a stand-in Firebase config,
+// its own folder, so the apps/web/dist that deploys is never replaced). Without that build, make it:
+//   WEB_OUT_DIR=dist-e2e-speed VITE_FIREBASE_API_KEY=x VITE_FIREBASE_PROJECT_ID=x VITE_FIREBASE_APP_ID=x \
+//     scripts/heavy.sh npm run build -w @practice-lab/web
+//   node scripts/measure-home-js.mjs [--report-only] [--budget-kib 300] [--dist <folder>]
 import { readFile, stat } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import { brotliCompressSync } from "node:zlib";
@@ -21,11 +24,12 @@ if (!Number.isFinite(budgetKiB) || budgetKiB <= 0) {
   process.exit(2);
 }
 
-const dist = resolve("apps/web/dist");
+const distFlag = args.indexOf("--dist");
+const dist = resolve(
+  distFlag >= 0 ? (args[distFlag + 1] ?? "") : "apps/web/dist-e2e-speed",
+);
 if (!(await stat(resolve(dist, "index.html")).catch(() => null))) {
-  console.error(
-    "No build in apps/web/dist. Build first (see the top of this file).",
-  );
+  console.error(`No build in ${dist}. Build first (see the top of this file).`);
   process.exit(2);
 }
 const origin = "https://test.invalid";
