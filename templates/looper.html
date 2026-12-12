@@ -1,12 +1,12 @@
 <script type="application/lab-manifest">
   {
     "id": "looper",
-    "version": 5,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Looper Pedal",
     "description": "A looper like a pedal on the floor: loop to a click, or just start playing and it starts with you. Record a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.",
     "category": "Play-along",
-    "permissions": ["record"],
+    "permissions": ["record", "microphone"],
     "instructions": "Press Record, play after the count-in, and the loop closes by itself and stops: press Play to hear it. Press Overdub to add a layer: it counts you in with the click alone, then plays the loop from the top while you record one pass, and carries on playing every layer. Or choose Free to loop from your first note (it stops by itself after 5 seconds of quiet, or press again), or By sound to start when you play and stop when you stop. Wear headphones so overdubs don't record the loop again, and say so under Advanced to keep the click on while you record. An audio interface, MIDI keyboard or audio file goes under Input.",
     "settings": [
       { "key": "bpm", "label": "Tempo", "type": "number", "default": 90, "min": 40, "max": 240, "unit": "BPM" },
@@ -26,7 +26,7 @@
         "options": [{ "value": "auto", "label": "On the speaker" }, { "value": "on", "label": "Always" }, { "value": "off", "label": "Never" }] },
       { "key": "system", "label": "The phone's own echo cancelling while overdubbing", "type": "select", "default": "off",
         "options": [{ "value": "off", "label": "Never" }, { "value": "auto", "label": "On the speaker" }, { "value": "on", "label": "Always" }] },
-      { "key": "trim", "label": "Silence the quiet at either end of a take", "type": "boolean", "default": true }
+      { "key": "trim", "label": "Trim the quiet at either end of a take", "type": "boolean", "default": true }
     ]
   }
 </script>
@@ -1006,12 +1006,23 @@
           instrument's sound. Try it if the loop still comes through.</span
         >
       </label>
+      <p class="overdub-timing">
+        <span id="timing">Overdub timing: not measured on this device</span>
+        <button id="measure">Measure</button>
+        <span class="lab-muted"
+          >Measure on the speaker, not with headphones. It plays 8 clicks and
+          listens (about 7 seconds), so overdubs land where you played
+          them.</span
+        >
+      </p>
       <p class="lab-muted" id="bleed-report" hidden></p>
       <button id="save-check" hidden>Save the last overdub for checking</button>
       <label
-        ><input type="checkbox" id="trim" /> Silence the quiet at either end of
-        a take
-        <span class="lab-muted">(it stays in time with the loop)</span></label
+        ><input type="checkbox" id="trim" /> Trim the quiet at either end of a
+        take
+        <span class="lab-muted"
+          >(a free loop gets shorter; a loop in bars keeps its length)</span
+        ></label
       >
     </div>
     <p class="lab-muted" id="locked" hidden>
@@ -1026,6 +1037,10 @@
   const RING = 289.03;
   let recorded = 0;
   let best = 0;
+  /** Measuring this device's microphone timing (Advanced, Measure). */
+  let measuring = false;
+  /** The wireless headphones line was shown this visit. */
+  let wirelessSaid = false;
   // "on": click every beat; "countIn": only the count-in bar; "off".
   let clickMode = "off";
   let busy = false;
@@ -1593,7 +1608,14 @@
 
   // ---------- the pedal ----------
 
-  async function pedal() {
+  /** An event's own time on the audio clock: when the finger landed or the key went down. */
+  const pressTime = (event) =>
+    lab.clock.now() -
+    Math.max(0, performance.now() - (event.timeStamp || performance.now())) /
+      1000;
+
+  /** `at`: when the press happened (audio clock), so a recording ends where the finger landed. */
+  async function pedal(at) {
     if (busy) {
       // A press during an overdub's count-in cancels it, even while the app is still answering the
       // press that armed it (on a busy phone the count-in can start before that answer arrives).
@@ -1621,12 +1643,19 @@
         return;
       }
       if (state.status === "recording" || state.status === "overdubbing")
-        return await lab.looper.finish();
+        return await lab.looper.finish(typeof at === "number" ? { at } : {});
       if (source === "file") return await addFile();
       if (state.status === "empty") return await recordFirst();
       // A press meant to end the layer that just closed by itself doesn't start another.
       if (performance.now() - closedAt < LATE_PRESS_MS) return;
       // Playing or stopped (or paused): count in, then record one pass over the loop from its top.
+      // Wireless headphones add a delay no page can see: said once a visit, before the first overdub.
+      if (state.wireless && !wirelessSaid) {
+        wirelessSaid = true;
+        message(
+          "Wireless headphones add a delay the app can't see, so overdubs can land late. Wired headphones or the speaker stay in time.",
+        );
+      }
       await armOverdub();
     } catch (error) {
       message(error.message);
@@ -1671,7 +1700,9 @@
       return await armStoppedOverdub(state);
     const count = overdubCount(state);
     const now = lab.clock.now();
-    const lead = (count ? count.beats * count.beat : 0) + 0.15;
+    // With no count-in, 0.6 s: a phone can take that long to open the microphone, and a late one
+    // loses the start of the layer.
+    const lead = count ? count.beats * count.beat + 0.15 : 0.6;
     const pass = state.length / state.speed;
     const next = lab.looper.nextLoopStart();
     let at = next ?? now + lead;
@@ -1913,7 +1944,14 @@
         playAfter: false,
         trim: o.trim,
       });
-      first = { at: take.at, seconds: lengthOf(bars, o) };
+      // With no start given, the app begins the layer when the microphone first sends sound (a phone
+      // can take a moment): its end moves by as much, and the ring follows it (tick).
+      const recording = lab.looper.state.recording;
+      first = {
+        at: take.at,
+        seconds: lengthOf(bars, o),
+        endsAt: recording ? recording.endsAt : null,
+      };
     }
   }
 
@@ -2029,7 +2067,25 @@
     lab.announce(`Layer ${layer.number} ${layer.muted ? "on" : "muted"}.`);
   }
 
-  $("pedal").addEventListener("click", pedal);
+  // Ending a recording counts from the finger landing (pointerdown), not lifting (click): on a busy
+  // phone that is 50–150 ms sooner. Starting one stays on click, since the browser allows the
+  // microphone only from a finished press. The click that follows a finishing pointerdown is ignored.
+  let finishedOnDown = false;
+  $("pedal").addEventListener("pointerdown", (event) => {
+    finishedOnDown = false;
+    if (event.button !== 0 || busy) return;
+    const status = lab.looper.state.status;
+    if (status !== "recording" && status !== "overdubbing") return;
+    finishedOnDown = true;
+    pedal(pressTime(event));
+  });
+  $("pedal").addEventListener("click", () => {
+    if (finishedOnDown) {
+      finishedOnDown = false;
+      return;
+    }
+    pedal();
+  });
   $("play").addEventListener("click", () => press(playOrPause));
   $("stop").addEventListener("click", () => press(stop));
   $("tap").addEventListener("click", tap);
@@ -2072,6 +2128,37 @@
         passes: 4,
       });
       message(saved ? `Saved ${name}.` : "Not saved.");
+    }),
+  );
+  // This device's microphone timing (lab.mic.latency), which lines overdubs up with the loop: shown
+  // under Advanced, and measured from here (the app plays 8 clicks and listens; `measuring` is at the top).
+  function showTiming() {
+    const ms = Math.round(lab.mic.latency * 1000);
+    $("timing").textContent = measuring
+      ? "Overdub timing: measuring…"
+      : ms
+        ? `Overdub timing: measured, ${ms} ms`
+        : "Overdub timing: not measured on this device";
+  }
+  $("measure").addEventListener("click", () =>
+    press(async () => {
+      if (measuring) return;
+      measuring = true;
+      render(lab.looper.state);
+      message(
+        "Speaker on, no headphones, stay quiet: listening for 8 clicks…",
+      );
+      try {
+        const result = await lab.mic.calibrate();
+        message(
+          result.ok
+            ? `Overdub timing measured: ${result.latencyMs} ms.`
+            : result.message,
+        );
+      } finally {
+        measuring = false;
+        render(lab.looper.state);
+      }
     }),
   );
   // For checking the bleed on a phone: the last overdub as recorded, with what the speaker played.
@@ -2144,7 +2231,7 @@
     }
     if (event.code === "Space") {
       event.preventDefault();
-      pedal();
+      pedal(pressTime(event));
     } else if (event.key === "Enter") {
       event.preventDefault();
       press(playOrPause);
@@ -2421,6 +2508,14 @@
     $("check-input").textContent = monitoring ? "Stop checking" : "Check input";
     $("check-input").setAttribute("aria-pressed", String(monitoring));
     $("check-input").disabled = recording || state.status === "waiting";
+    // Not while anything records or plays (the clicks would be heard in it, or it in them).
+    $("measure").disabled =
+      measuring ||
+      Boolean(overdub) ||
+      monitoring ||
+      lab.clock.running ||
+      (state.status !== "empty" && state.status !== "stopped");
+    showTiming();
     $("check-level").value = monitoring || recording ? state.level : 0;
     const chosen = input.channel || 0;
     if (
@@ -2507,6 +2602,11 @@
     const passes = options().passes;
     if (state.status !== "recording" && state.status !== "waiting")
       first = null;
+    const ends = state.recording ? state.recording.endsAt : null;
+    if (first && first.endsAt && ends && ends !== first.endsAt) {
+      first.at += (ends - first.endsAt) / 1000;
+      first.endsAt = ends;
+    }
     if (state.status === "recording" && first && first.seconds) {
       // The first layer of a bar loop: full exactly as it closes (audio clock).
       const elapsed = Math.max(0, now - first.at);
@@ -2647,6 +2747,10 @@
     // An overdub the musician cancelled: "Overdub cancelled." already says it.
     if (state.stopped && performance.now() - cancelledAt > 3000)
       message(state.stopped);
+    if (state.finished && !state.stopped) {
+      const line = finishedLine(state);
+      if (line) message(line);
+    }
     if (state.finished) {
       recorded += 1;
       best = Math.max(best, state.layers.length);
@@ -2657,6 +2761,26 @@
       report(state);
     }
   });
+
+  /**
+   * One line under the pedal about the layer that just finished, the most useful one: it never stops
+   * the music. Null when there is nothing to say.
+   */
+  function finishedLine(state) {
+    const layer = state.finished;
+    const peak = layer.inputPeak;
+    if (typeof peak === "number" && peak < 0.005)
+      return "That layer is almost silent. Check the input under Input, then Undo and try again.";
+    if (typeof peak === "number" && peak >= 0.98)
+      return "That layer was too loud and may sound rough. Move back from the microphone or turn the input down.";
+    // A take whose place was set (a clock, the loop's top) but whose microphone opened late.
+    if (layer.lateSeconds)
+      return `The microphone took ${layer.lateSeconds.toFixed(1)} s to open, so the start of that layer is missing. Count in one bar avoids it.`;
+    // A free loop whose ends were cut to the playing (the app's trim, on by default).
+    if (layer.trimmed && state.layers.length === 1 && !state.bars)
+      return "Loop recorded. The quiet at the ends was trimmed.";
+    return null;
+  }
 
   function report(state) {
     const loop = state.bars

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   cancelBleed,
   gateSilence,
+  levels,
   playingSpan,
   solveToeplitz,
 } from "./looper-dsp";
@@ -243,5 +244,61 @@ describe("gateSilence: silence on either side of a take", () => {
     const all = new Float64Array(RATE);
     for (let k = 0; k < 4; k++) note(all, k * 0.25, 0.3, 220, 0.5);
     expect(gateSilence(Float32Array.from(all), RATE)).toBeNull();
+  });
+
+  /**
+   * Strums that never stop (Bryan, 11 December: "pauses awkwardly at the end before it restarts"):
+   * 2 bars at 48 kHz, a 196 Hz tone at 0.4 restarting on every beat with a 2 ms attack and dying away
+   * `decayDb` by the next beat, over room noise at 0.002.
+   */
+  function strums(bpm: number, decayDb: number) {
+    const rate = 48_000;
+    const beat = Math.round((60 / bpm) * rate);
+    const r = random(21);
+    const data = new Float32Array(8 * beat);
+    const attack = Math.round(0.002 * rate);
+    for (let i = 0; i < data.length; i++) {
+      const into = i % beat;
+      const envelope =
+        Math.min(1, into / attack) * 10 ** ((-decayDb * (into / beat)) / 20);
+      data[i] =
+        0.4 * envelope * Math.sin((2 * Math.PI * 196 * into) / rate) +
+        r() * 0.004;
+    }
+    return { data, rate };
+  }
+  /** Seconds of a take that the trim changed. */
+  function changed(before: Float32Array, after: Float32Array, rate: number) {
+    let count = 0;
+    for (let i = 0; i < before.length; i++)
+      if (before[i] !== after[i]) count += 1;
+    return count / rate;
+  }
+
+  it("never mutes the ring of strums that don't stop (the pause before the loop restarts)", () => {
+    for (const bpm of [60, 90, 120])
+      for (const decayDb of [6, 12, 20, 30]) {
+        const { data, rate } = strums(bpm, decayDb);
+        const kept = data.slice();
+        gateSilence(kept, rate);
+        expect(
+          changed(data, kept, rate),
+          `${decayDb} dB a beat at ${bpm} BPM`,
+        ).toBe(0);
+      }
+  });
+
+  it("mutes only what is far under the playing when notes die right away (40 dB a beat)", () => {
+    for (const bpm of [60, 90, 120]) {
+      const { data, rate } = strums(bpm, 40);
+      const kept = data.slice();
+      gateSilence(kept, rate);
+      const { size, rms, peak } = levels(data, rate);
+      for (let w = 0; w < rms.length; w++) {
+        const window = kept.subarray(w * size, (w + 1) * size);
+        if (window.some((v) => v !== 0)) continue;
+        expect(rms[w]!, `window ${w} at ${bpm} BPM`).toBeLessThan(peak * 0.03);
+      }
+    }
   });
 });

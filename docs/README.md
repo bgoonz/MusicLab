@@ -26,6 +26,7 @@ with a line saying how it ended.
 
 | Plan | Where it stands |
 |---|---|
+| [Looper: a loop that comes round perfectly](plans/looper-seamless.md) | Plan written 11 December, nothing built. The pause before the restart is the 10 December trim muting ringing notes (0.35 s on 2 bars at 90 BPM); tasks A1–A5 fix the seam, B1–B4 the feel on a phone. |
 | [Band players](plans/band-players.md) | Live (`c1781ca2`). Only recording our own parts is left, and Bryan parked it. |
 | [Template reduction, round 2](plans/template-reduction-2.md) | Done 11 December, merged and live (see the handoff): saved progress follows a merged tool, Fretboard Finder is in Shapes, Scale Reader is in the Staff Reader (settings limit 24), Staff Reader and Writer open each other, the four ear trainers are one Ear Trainer, the three timing drills one Timing Trainer, and Wait-Mode Play-Along is Play It as Written's Wait for me (the AI builder's curated examples stay the one-tool versions, in `packages/generator/examples/`). Plan: 37 templates to 28 with nothing lost (one Ear Trainer, Fretboard Finder into Shapes, one Timing Trainer, Wait-Mode into Play It as Written, video and recording loops together, Scale Reader into the Reader). Six decisions for Bryan are listed at its end. |
 | [Template reduction](plans/template-reduction.md) | Tasks 1–10 and 12 are live (`85a64405`). The plan is only Task 11, Transcribe by Ear's chord chart. |
@@ -86,6 +87,7 @@ with a line saying how it ended.
 | [Tool memory](features/tool-memory.md) | `lab.memory` and `<lab-shelf>`: what tools keep between visits (riffs, scores, files), where it's stored, limits, and Score Player v3. |
 | [Template updates](features/template-updates.md) | Saved copies of a template offer "Update to the latest version" when the template's `version` goes up: keep-both or replace, settings kept, Not now remembered. |
 | [Listening bench](features/listening-bench.md) | The tuner and clock benches: what each measures without ears, the one command for each, the first baseline (11 December), and what misses the professional tool plan's targets, worst first. |
+| [Sound review](features/sound-review.md) | The staff page to rate every sound (Keep, Fix, Cut): the rendered clips, how to re-render them, what the machine flags and where ratings are saved. |
 
 ## Security
 

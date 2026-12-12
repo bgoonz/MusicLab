@@ -30,11 +30,30 @@ export function routeFromLabel(label: string): OutputRoute {
   return "unknown";
 }
 
-/** The route now. Never throws: anything it can't tell is "unknown". */
-export async function currentOutputRoute(): Promise<OutputRoute> {
+/**
+ * Wireless headphones (AirPods, Bluetooth): they add 0.15–0.25 s that no web page can see, so overdubs
+ * can land late. From a browser's output name or the iPhone's port types.
+ */
+export function wirelessFromName(name: string): boolean {
+  return /airpods|bluetooth|buds|wireless/i.test(name);
+}
+
+/**
+ * The route now, and whether it is wireless where the output's name could be read (absent where it
+ * couldn't: iPhone Safari, Firefox). Never throws: anything it can't tell is "unknown".
+ */
+export async function currentOutput(): Promise<{
+  route: OutputRoute;
+  wireless?: boolean;
+}> {
   try {
     const session = await describeAudioSession();
-    if ("outputs" in session) return routeFromNative(session.outputs);
+    if ("outputs" in session) {
+      const route = routeFromNative(session.outputs);
+      return route === "unknown" || typeof session.outputs !== "string"
+        ? { route }
+        : { route, wireless: wirelessFromName(session.outputs) };
+    }
   } catch {
     /* fall back to the browser's own list */
   }
@@ -44,8 +63,18 @@ export async function currentOutputRoute(): Promise<OutputRoute> {
     const outputs = devices.filter((device) => device.kind === "audiooutput");
     const chosen =
       outputs.find((device) => device.deviceId === "default") ?? outputs[0];
-    return chosen?.label ? routeFromLabel(chosen.label) : "unknown";
+    return chosen?.label
+      ? {
+          route: routeFromLabel(chosen.label),
+          wireless: wirelessFromName(chosen.label),
+        }
+      : { route: "unknown" };
   } catch {
-    return "unknown";
+    return { route: "unknown" };
   }
+}
+
+/** The route now. Never throws: anything it can't tell is "unknown". */
+export async function currentOutputRoute(): Promise<OutputRoute> {
+  return (await currentOutput()).route;
 }

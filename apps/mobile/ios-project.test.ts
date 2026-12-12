@@ -79,6 +79,7 @@ describe("the Xcode project", () => {
       "SaveFilePlugin.swift",
       "AudioSessionPlugin.swift",
       "OpenLinkPlugin.swift",
+      "ScreenAwakePlugin.swift",
     ])
       expect(project, file).toContain(`/* ${file} in Sources */`);
   });
@@ -89,6 +90,7 @@ describe("the Xcode project", () => {
     expect(view).toContain("registerPluginInstance(SaveFilePlugin())");
     expect(view).toContain("registerPluginInstance(AudioSessionPlugin())");
     expect(view).toContain("registerPluginInstance(OpenLinkPlugin())");
+    expect(view).toContain("registerPluginInstance(ScreenAwakePlugin())");
     // Tools in frames never get the bridge or a device (4.7.2).
     expect(view).toContain("MainFrameGuard");
   });
@@ -128,6 +130,22 @@ describe("the Xcode project", () => {
     // And made active again when the app comes back from the background (the Looper, 1.0 (4)).
     expect(plugin).toContain("didBecomeActiveNotification");
     expect(plugin).toContain("reason != .categoryChange");
+  });
+
+  // The web wake lock works in a web view only from iOS 18.4; the app supports iOS 16 (M2 of
+  // docs/plans/professional-phone-app.md).
+  it("keeps the screen on natively, and lets it sleep when the app goes to the background", () => {
+    const plugin = read("./ios/App/App/ScreenAwakePlugin.swift");
+    expect(plugin).toContain('jsName = "ScreenAwake"');
+    expect(plugin).toContain('CAPPluginMethod(name: "setAwake"');
+    expect(plugin).toContain("UIApplication.shared.isIdleTimerDisabled = on");
+    // A page that never says "off" can't keep the screen on for good.
+    expect(plugin).toContain("didEnterBackgroundNotification");
+    expect(plugin).toContain(
+      "UIApplication.shared.isIdleTimerDisabled = false",
+    );
+    // UIKit wants the main thread.
+    expect(plugin).toContain("DispatchQueue.main.async");
   });
 
   it("points Swift packages at node_modules, not at a machine's cap sync symlinks", () => {

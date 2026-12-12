@@ -183,6 +183,48 @@ test("lab.sound glides a note's pitch (sampled and synth) and plays a dead note 
   await expect(consolePanel(page).locator("li.error")).toHaveCount(0);
 });
 
+test("lab.render.wav keeps sounds that end early: a cut open hi-hat and finished slides; live playback still frees them", async ({
+  page,
+}) => {
+  await runTool(
+    page,
+    toolFile(
+      "render-cut",
+      `
+    <output id="result">rendering</output>
+    <script>
+      // The left channel's loudest sample between two times of a 16-bit stereo WAV (44-byte header).
+      const peak = (wav, from, to) => { const view = new DataView(wav.buffer, wav.byteOffset); let most = 0; for (let i = Math.round(from * 44100); i < to * 44100; i++) most = Math.max(most, Math.abs(view.getInt16(44 + i * 4, true)) / 32768); return most; };
+      // Count the sample players let go of, for the live part.
+      let freed = 0;
+      const disconnect = AudioNode.prototype.disconnect;
+      AudioNode.prototype.disconnect = function (...args) { if (this instanceof AudioBufferSourceNode) freed++; return disconnect.apply(this, args); };
+      (async () => {
+        await lab.sound.load("piano", "drums");
+        // Everything ends well before the file does, which is when the sounds used to be lost.
+        const wav = await lab.render.wav({ seconds: 6, instruments: ["piano", "drums"] }, (sound) => {
+          sound.drum("openhat", 0);
+          sound.drum("hat", 0.6);
+          sound.note("C4", "8n", 1.5, { instrument: "piano", glide: { to: "C5" } });
+          sound.note("C4", "8n", 3.5, { instrument: "keys", glide: { to: "C5" } });
+        });
+        const heard = [["openhat", 0.05, 0.5], ["piano", 1.55, 1.75], ["keys", 3.55, 3.75]].map(([name, from, to]) => name + ":" + (peak(wav, from, to) > 0.005));
+        const before = freed;
+        lab.sound.drum("openhat");
+        lab.sound.drum("hat", "+0.2");
+        lab.sound.note("C4", "8n", undefined, { instrument: "piano", glide: { to: "C5" } });
+        for (let i = 0; i < 50 && freed - before < 2; i++) await new Promise((r) => setTimeout(r, 100));
+        document.getElementById("result").textContent = heard.join(" ") + " live-freed:" + (freed - before >= 2);
+      })().catch((e) => { document.getElementById("result").textContent = "failed: " + e.message; });
+    </script>`,
+    ),
+  );
+  await expect(toolFrame(page).locator("#result")).toHaveText(
+    "openhat:true piano:true keys:true live-freed:true",
+    { timeout: 20_000 },
+  );
+});
+
 test("kills a tool that navigates its own frame", async ({ page }) => {
   await runTool(
     page,

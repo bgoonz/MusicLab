@@ -273,6 +273,7 @@ export function VideoPanel({
   const layout = videoLayout({
     frame: fullPage ? space.width : space.frame,
     viewport: space.height,
+    window: space.width,
     size,
     portrait,
     fullPage,

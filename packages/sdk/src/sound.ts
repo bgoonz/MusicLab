@@ -235,6 +235,18 @@ export function softClip(x: number): number {
   );
 }
 
+/**
+ * Free a node that has finished playing, but not in an offline render (lab.render.wav). Tone runs its
+ * timers there before any audio is made, so disposing would cut off a sound that hasn't been rendered
+ * yet. The node's own context says which it is: by then the current one is the live one again.
+ */
+export function disposeLive(node: {
+  readonly context: { readonly isOffline: boolean };
+  dispose(): unknown;
+}) {
+  if (!node.context.isOffline) node.dispose();
+}
+
 /** A WaveShaper only shapes -1..1, so the input is scaled down first and the curve covers ±8. No delay. */
 function softClipper(): [Tone.Gain, Tone.WaveShaper] {
   return [
@@ -462,7 +474,7 @@ export function createSound(
       fadeOut: SAMPLE_STOP_FADE,
       onended: () => {
         openHats.delete(source);
-        source.dispose();
+        disposeLive(source);
       },
     }).connect(into);
     if (name === "openhat") openHats.add(source);
@@ -512,7 +524,7 @@ export function createSound(
       source.playbackRate.exponentialRampToValueAtTime(target / base, until);
       source.onended = () => {
         gliding.delete(source);
-        source.dispose();
+        disposeLive(source);
       };
       gliding.add(source);
       source.start(
@@ -539,7 +551,7 @@ export function createSound(
     Tone.getContext().setTimeout(
       () => {
         gliding.delete(note);
-        voice.dispose();
+        disposeLive(voice);
       },
       Math.max(0, at - Tone.immediate()) + seconds + release + 0.2,
     );
@@ -563,7 +575,7 @@ export function createSound(
       }).connect(out()));
     const source = new Tone.ToneBufferSource({
       url: scratchBuffer,
-      onended: () => source.dispose(),
+      onended: () => disposeLive(source),
     }).connect(into);
     source.start(at, 0, undefined, Math.min(2, velocity * 1.6));
   }
@@ -1022,7 +1034,7 @@ export function createSound(
             }).connect(gain);
             source.onended = () => {
               playing.delete(source);
-              source.dispose();
+              disposeLive(source);
             };
             playing.set(source, { base: frequency / rate, at: next });
             source.start(next, plan.from, plan.length / rate);
@@ -1063,9 +1075,9 @@ export function createSound(
             source.stop(Math.max(end, at + 0.01));
           window.setTimeout(
             () => {
-              oscillator.dispose();
-              toneGain.dispose();
-              gain.dispose();
+              disposeLive(oscillator);
+              disposeLive(toneGain);
+              disposeLive(gain);
             },
             (fadeOut + 0.2) * 1000,
           );

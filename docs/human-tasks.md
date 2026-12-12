@@ -49,7 +49,8 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 <a id="a24"></a>
 
 - [x] **A24. Submit the iPhone app for App Review** (done 11 December: build 1.0 (29) submitted, "Waiting for Review"; available in 174 countries, all except China mainland, which needs an AI-content filing and a security assessment; release is manual after approval. Bryan: "I think it is submitted") (~20 min, free; submit by about 17 December, because Apple's review slows from 18 to 25 December).
-  - **Latest upload, 11 December:** 1.0 (29), built from `eaed28b4`: build 28 plus the Terms sentence that names the app. Submit 29, or 1.0 (30) or later if the phone app wave 1 build (version check and keep-the-screen-on) is merged and checked on your phone by 15 December. The listing, screenshots, age rating, App Privacy, free price and review contact were entered on 9 December. Availability and submission remain Bryan’s steps.
+  - **Latest upload, 11 December:** 1.0 (30), built from `b89f01d1`: build 29 plus the screen kept on natively while a tool sounds or listens (phone app plan M2), on every iOS version. The version check (M1) is coming from another session in 1.0 (31) or later. Submit the newest build with both if you have checked them on your phone by 15 December; otherwise 29 (30 alone also carries the screen fix). The listing, screenshots, age rating, App Privacy, free price and review contact were entered on 9 December. Availability and submission remain Bryan’s steps.
+  - **Check 1.0 (30)'s screen (5 min):** Settings › Display & Brightness › Auto-Lock › 30 Seconds. In the app, play Standard Metronome and leave the phone alone for a minute: the screen stays on. Press Stop: it dims and locks about 30 seconds later. Optional: let Chromatic Tuner listen for a minute; the screen stays on. Put Auto-Lock back. Tell a session how it went; the Simulator can't show this (it never locks).
   1. Install the latest available build in TestFlight. Check audio, microphone permissions, calibration, app switching, headphones and overdubbing on the phone. Also check sign-in, universal links, Report and Block, and export. **Done 11 December on 1.0 (28).** Bryan: "I checked the app and it's good." [Audio checks](plans/iphone-mic-audio-checklist.md) · [App Review checks](plans/app-review-risks.md#checks-only-a-real-iphone-can-do) · [Looper changes](features/looper-flow.md)
   2. Confirm the countries under Pricing and Availability, then select the tested build on the version page. The listing plan records the availability decisions and prerequisites. [App Store listing](plans/app-store-listing.md#before-submitting-whats-left)
   3. ~~Before submitting, ask a session to put back the Terms' first sentence ("a music practice service: a website and an iPhone and iPad app"; it was changed to the website-only wording on 10 December, bug hunt C) and deploy it, so App Review reads terms that name the app.~~ Done 11 December: live on the site (`12343cf6`) and in build 29.
@@ -163,6 +164,18 @@ pay for or land on.
   - The inline Buy button, and checkout with App Check. A real purchase also confirms the GA4/Ads `purchase` event.
   - Score Player pinch zoom, the Tab Riff Trainer editor, wake lock, typing a tempo, taps not registering as swipes, full screen, Reset, `.ics` import, and YouTube, TikTok and Facebook links.
   - Sources: [performance-next.md](plans/performance-next.md), [mobile-performance.md](plans/mobile-performance.md), [exposure-plan.md](plans/exposure-plan.md), [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), tasks 8, 10 and 12.
+<a id="c11"></a>
+
+- [ ] **C11. The Looper on a phone, about 30 minutes, ** (11 December. Part A, the first four checks and the no-count-in check, is in TestFlight 1.0 (31); the press, the lines under the pedal, Measure and the wireless line (Part B, branch `claude/looper-seamless-9011e1`) need the next build; [the plan, Part C](plans/looper-seamless.md#part-c-checks-only-a-phone-can-make-for-bryan-after-the-testflight-build)). Nothing here can be checked headless.
+  - **Your complaint:** With a click, 2 bars, 90 BPM. Strum from the count-in to past the end, then Play: no pause and no tick at the restart.
+  - **Free:** play a phrase, wait a second, press. Play: it comes round straight after the last note rings.
+  - **Free, "As soon as I press Record"** (Advanced): press, wait, play, press. The quiet at both ends is gone.
+  - **An overdub ended by a press** (Overdub length "Until I press again"): no tick each pass.
+  - **No count-in** (Advanced): the first note of the loop and of an overdub are there, or the line under the pedal says the microphone opened late.
+  - **Speaker, then wired headphones, then AirPods:** one overdub each. Does it sit in time? With AirPods, does the "Wireless headphones" line show (it may not on an iPhone)? Try **Measure** under Advanced on the speaker.
+  - **The loop's volume while overdubbing on the speaker:** does it drop when recording starts? (iOS halves the output while the microphone is open; if it bothers you, the fix is a native audio-session change, not in this plan.)
+  - **The screen** stays on for 2 minutes while a loop plays with the click off.
+
 - [ ] **C2. Two-device live lesson, about 45 minutes: two Google accounts, ideally a computer and a phone on two different networks.**
   - Camera, mic, the pre-call check, and "Play a test sound" (it should come through the headphones, not the room).
   - The shared metronome in time on both ends.
@@ -180,6 +193,7 @@ pay for or land on.
   - The competitor-research templates: pure vs equal drones, subdivisions, and interval and chord ear v4.
   - Group D templates (polyrhythm, functional ear, chord-change minute, sight-reading).
   - Sources: [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), tasks 15 and 17; [template-competitor-research.md](plans/template-competitor-research.md), history/autonomous-tasks.md.
+- [ ] **C10. Sound review, 30–45 minutes, on headphones** ([professional tool plan](plans/professional-tool.md), task 1.2; **the page is live since 11 December**). 21 of the 74 clips carry a machine flag (clipping, loudness or a thin tone); the band styles' loudness spreads from −20.4 to −8.9 LUFS, so some will sound much quieter than others. Admin › System › Sound review: press **Start listening** and say Keep, Fix or Cut for each band style, instrument, drone sound and click, with a note where it helps. Keys K, F and C work too; Keep goes to the next one by itself. Nothing changes in the pickers until a later step, which acts on your ratings. When you're done, press **Copy ratings** and paste it into a chat. [How it works](features/sound-review.md)
 - [ ] **C4. Hardware and files sitting, about 45 minutes.**
   - A USB MIDI keyboard in wait mode.
   - Real Guitar Pro files (GP3/4/5/GPX/GP8) and text tabs.

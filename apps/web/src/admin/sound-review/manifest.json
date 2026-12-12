@@ -1,0 +1,1466 @@
+{
+  "renderedAt": "2026-12-12T03:13:59.318Z",
+  "commit": "67c8e5d9",
+  "clips": [
+    {
+      "id": "style-medium-swing",
+      "group": "style",
+      "name": "Medium swing",
+      "detail": "Grand piano, upright bass · 140 bpm · Dm7 G7 Cmaj7 A7 Dm7 G7 Cmaj7 A7",
+      "file": "style-medium-swing.mp3",
+      "hash": "79df19eb2cb6",
+      "measures": {
+        "seconds": 15.21,
+        "lufs": -15.4,
+        "peak": 0.993,
+        "hot": 0.00025,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "style-jazz-waltz",
+      "group": "style",
+      "name": "Jazz waltz",
+      "detail": "Grand piano, upright bass · 130 bpm · Dm7 G7 Cmaj7 A7 Dm7 G7 Cmaj7 A7",
+      "file": "style-jazz-waltz.mp3",
+      "hash": "3bacd5b0bb97",
+      "measures": {
+        "seconds": 12.58,
+        "lufs": -13.9,
+        "peak": 0.985,
+        "hot": 0.00099,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "style-bossa",
+      "group": "style",
+      "name": "Bossa",
+      "detail": "Nylon-string guitar, upright bass · 130 bpm · Dm7 G7 Cmaj7 Cmaj7 Dm7 G7 Em7 A7 · recorded rhythm",
+      "file": "style-bossa.mp3",
+      "hash": "5a7ad90bbbde",
+      "measures": {
+        "seconds": 16.27,
+        "lufs": -15.9,
+        "peak": 0.966,
+        "hot": 0.00013,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "style-samba",
+      "group": "style",
+      "name": "Samba",
+      "detail": "Nylon-string guitar, electric bass · 100 bpm · Am7 D7 Am7 D7 Dm7 G7 Cmaj7 E7 · recorded drummer",
+      "file": "style-samba.mp3",
+      "hash": "50ded355a5a3",
+      "measures": {
+        "seconds": 20.7,
+        "lufs": -15.9,
+        "peak": 0.838,
+        "hot": 0.00002,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "style-cha-cha",
+      "group": "style",
+      "name": "Cha-cha",
+      "detail": "Grand piano, electric bass · 116 bpm · Am7 D7 Am7 D7 Dm7 G7 Cmaj7 E7",
+      "file": "style-cha-cha.mp3",
+      "hash": "b385f92d650c",
+      "measures": {
+        "seconds": 18.05,
+        "lufs": -14.3,
+        "peak": 0.971,
+        "hot": 0.00024,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "style-afro-6-8",
+      "group": "style",
+      "name": "Afro 6/8",
+      "detail": "Electric piano, upright bass · 100 bpm · Am7 D7 Am7 D7 Dm7 G7 Cmaj7 E7",
+      "file": "style-afro-6-8.mp3",
+      "hash": "6e846829fa9b",
+      "measures": {
+        "seconds": 20.7,
+        "lufs": -12.5,
+        "peak": 0.99,
+        "hot": 0.00082,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "style-gospel",
+      "group": "style",
+      "name": "Gospel",
+      "detail": "Grand piano, electric bass · 70 bpm · C F C G7 C F C G7 · recorded drummer",
+      "file": "style-gospel.mp3",
+      "hash": "5772af3ac05a",
+      "measures": {
+        "seconds": 28.93,
+        "lufs": -17.1,
+        "peak": 0.96,
+        "hot": 0.00003,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "style-slow-blues",
+      "group": "style",
+      "name": "Slow blues",
+      "detail": "Electric piano, electric bass · 60 bpm · C7 F7 C7 C7 F7 F7 C7 G7 · recorded drummer",
+      "file": "style-slow-blues.mp3",
+      "hash": "f5ddd13f6dc2",
+      "measures": {
+        "seconds": 33.5,
+        "lufs": -8.9,
+        "peak": 0.993,
+        "hot": 0.00282,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "style-shuffle",
+      "group": "style",
+      "name": "Shuffle",
+      "detail": "Clean electric guitar, electric bass · 110 bpm · C7 F7 C7 C7 F7 F7 C7 G7 · recorded drummer",
+      "file": "style-shuffle.mp3",
+      "hash": "283340dced5e",
+      "measures": {
+        "seconds": 18.95,
+        "lufs": -15.4,
+        "peak": 0.889,
+        "hot": 0.00002,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "style-rock",
+      "group": "style",
+      "name": "Rock",
+      "detail": "Clean electric guitar, electric bass · 116 bpm · A D E D A D E D · recorded drummer · recorded rhythm",
+      "file": "style-rock.mp3",
+      "hash": "41afa7bc042d",
+      "measures": {
+        "seconds": 18.05,
+        "lufs": -16.6,
+        "peak": 0.925,
+        "hot": 0.00006,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "style-pop",
+      "group": "style",
+      "name": "Pop",
+      "detail": "Grand piano, electric bass · 104 bpm · C G Am F C G Am F · recorded drummer",
+      "file": "style-pop.mp3",
+      "hash": "8d40dd23e537",
+      "measures": {
+        "seconds": 19.96,
+        "lufs": -16.1,
+        "peak": 0.978,
+        "hot": 0.00009,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "style-ballad",
+      "group": "style",
+      "name": "Ballad",
+      "detail": "Grand piano, electric bass · 70 bpm · C Am F G C Em F G · recorded drummer",
+      "file": "style-ballad.mp3",
+      "hash": "3e23c4297fd4",
+      "measures": {
+        "seconds": 28.93,
+        "lufs": -20.4,
+        "peak": 0.834,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "style-funk",
+      "group": "style",
+      "name": "Funk",
+      "detail": "Electric piano, electric bass · 96 bpm · Cm7 Cm7 F7 F7 Cm7 Cm7 F7 G7 · recorded drummer",
+      "file": "style-funk.mp3",
+      "hash": "95e406973e4b",
+      "measures": {
+        "seconds": 21.5,
+        "lufs": -12.6,
+        "peak": 0.987,
+        "hot": 0.00078,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "style-hip-hop",
+      "group": "style",
+      "name": "Hip-hop",
+      "detail": "Electric piano, electric bass · 88 bpm · Cm7 Cm7 F7 F7 Cm7 Cm7 F7 G7 · recorded drummer",
+      "file": "style-hip-hop.mp3",
+      "hash": "644b139f4e50",
+      "measures": {
+        "seconds": 23.32,
+        "lufs": -10.3,
+        "peak": 0.993,
+        "hot": 0.00252,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "style-motown",
+      "group": "style",
+      "name": "Motown",
+      "detail": "Clean electric guitar, electric bass · 116 bpm · C G Am F C G Am F",
+      "file": "style-motown.mp3",
+      "hash": "4b4338834e4d",
+      "measures": {
+        "seconds": 18.05,
+        "lufs": -15.2,
+        "peak": 0.956,
+        "hot": 0.00007,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "style-disco",
+      "group": "style",
+      "name": "Disco",
+      "detail": "Electric piano, electric bass · 118 bpm · Cm7 Cm7 F7 F7 Cm7 Cm7 F7 G7 · recorded drummer",
+      "file": "style-disco.mp3",
+      "hash": "bd8bed1774c2",
+      "measures": {
+        "seconds": 17.77,
+        "lufs": -10.1,
+        "peak": 0.993,
+        "hot": 0.00401,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "style-reggae",
+      "group": "style",
+      "name": "Reggae",
+      "detail": "Organ, electric bass · 80 bpm · Am G F G Am G F G",
+      "file": "style-reggae.mp3",
+      "hash": "d3e8ab047939",
+      "measures": {
+        "seconds": 25.5,
+        "lufs": -16.5,
+        "peak": 0.844,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "style-country",
+      "group": "style",
+      "name": "Country",
+      "detail": "Steel-string guitar, electric bass · 112 bpm · C G Am F C G Am F",
+      "file": "style-country.mp3",
+      "hash": "9e93873bf825",
+      "measures": {
+        "seconds": 18.64,
+        "lufs": -16.7,
+        "peak": 0.887,
+        "hot": 0.00001,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "style-train",
+      "group": "style",
+      "name": "Train",
+      "detail": "Steel-string guitar, electric bass · 110 bpm · C G Am F C G Am F",
+      "file": "style-train.mp3",
+      "hash": "9ec5c86617f6",
+      "measures": {
+        "seconds": 18.95,
+        "lufs": -16.6,
+        "peak": 0.931,
+        "hot": 0.00004,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "style-waltz",
+      "group": "style",
+      "name": "Waltz",
+      "detail": "Grand piano, electric bass · 120 bpm · C Am F G C Em F G",
+      "file": "style-waltz.mp3",
+      "hash": "3be6f9178555",
+      "measures": {
+        "seconds": 13.5,
+        "lufs": -16.2,
+        "peak": 0.787,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "style-fusion",
+      "group": "style",
+      "name": "Fusion",
+      "detail": "Electric piano, electric bass · 100 bpm · Cm7 Cm7 F7 F7 Cm7 Cm7 F7 G7 · recorded drummer",
+      "file": "style-fusion.mp3",
+      "hash": "0fef569d948d",
+      "measures": {
+        "seconds": 20.7,
+        "lufs": -9.4,
+        "peak": 0.988,
+        "hot": 0.00228,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "style-blues",
+      "group": "style",
+      "name": "Blues",
+      "detail": "Clean electric guitar, electric bass · 104 bpm · C7 F7 C7 C7 F7 F7 C7 G7 · recorded drummer",
+      "file": "style-blues.mp3",
+      "hash": "270772a1a2d4",
+      "measures": {
+        "seconds": 19.96,
+        "lufs": -15.1,
+        "peak": 0.968,
+        "hot": 0.00003,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "instrument-piano",
+      "group": "instrument",
+      "name": "Grand piano",
+      "detail": "Single notes, a chord, a falling line and a wide chord",
+      "file": "instrument-piano.mp3",
+      "hash": "2045b7a9cdcb",
+      "measures": {
+        "seconds": 8.53,
+        "lufs": -19.1,
+        "peak": 0.592,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "instrument-electric-piano",
+      "group": "instrument",
+      "name": "Electric piano",
+      "detail": "Single notes, a chord, a falling line and a wide chord",
+      "file": "instrument-electric-piano.mp3",
+      "hash": "ccfd4feeb7c4",
+      "measures": {
+        "seconds": 8.53,
+        "lufs": -12.2,
+        "peak": 0.916,
+        "hot": 0.00019,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "instrument-organ",
+      "group": "instrument",
+      "name": "Organ",
+      "detail": "A short line, ending on a long note",
+      "file": "instrument-organ.mp3",
+      "hash": "5c9bf1a7a184",
+      "measures": {
+        "seconds": 8.53,
+        "lufs": -14.9,
+        "peak": 0.558,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0.193,
+        "movement": 3.48,
+        "midi": [48, 50, 52, 54, 56, 58]
+      },
+      "checkThin": true
+    },
+    {
+      "id": "instrument-vibraphone",
+      "group": "instrument",
+      "name": "Vibraphone",
+      "detail": "Single notes, a chord, a falling line and a wide chord",
+      "file": "instrument-vibraphone.mp3",
+      "hash": "c014bfd7b42d",
+      "measures": {
+        "seconds": 8.53,
+        "lufs": -15.9,
+        "peak": 0.701,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "instrument-marimba",
+      "group": "instrument",
+      "name": "Marimba",
+      "detail": "Single notes, a chord, a falling line and a wide chord",
+      "file": "instrument-marimba.mp3",
+      "hash": "4bd8fc075dcf",
+      "measures": {
+        "seconds": 8.53,
+        "lufs": -16.7,
+        "peak": 0.897,
+        "hot": 0.00015,
+        "flat": 0,
+        "gap": 0.45
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "instrument-nylon-guitar",
+      "group": "instrument",
+      "name": "Nylon-string guitar",
+      "detail": "Single notes, a chord, a falling line and a wide chord",
+      "file": "instrument-nylon-guitar.mp3",
+      "hash": "b71e3c3febe8",
+      "measures": {
+        "seconds": 8.53,
+        "lufs": -15.8,
+        "peak": 0.726,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "instrument-steel-guitar",
+      "group": "instrument",
+      "name": "Steel-string guitar",
+      "detail": "Single notes, a chord, a falling line and a wide chord",
+      "file": "instrument-steel-guitar.mp3",
+      "hash": "676ca36f1296",
+      "measures": {
+        "seconds": 8.53,
+        "lufs": -18.9,
+        "peak": 0.635,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "instrument-electric-guitar",
+      "group": "instrument",
+      "name": "Clean electric guitar",
+      "detail": "Single notes, a chord, a falling line and a wide chord",
+      "file": "instrument-electric-guitar.mp3",
+      "hash": "2e885ee78e4d",
+      "measures": {
+        "seconds": 8.53,
+        "lufs": -21.6,
+        "peak": 0.54,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "instrument-acoustic-bass",
+      "group": "instrument",
+      "name": "Upright bass",
+      "detail": "A walking line, ending on a long note",
+      "file": "instrument-acoustic-bass.mp3",
+      "hash": "abe737d6d31b",
+      "measures": {
+        "seconds": 9.2,
+        "lufs": -22,
+        "peak": 0.424,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "instrument-electric-bass",
+      "group": "instrument",
+      "name": "Electric bass",
+      "detail": "A walking line, ending on a long note",
+      "file": "instrument-electric-bass.mp3",
+      "hash": "8f44255b3e1c",
+      "measures": {
+        "seconds": 9.2,
+        "lufs": -24.6,
+        "peak": 0.423,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "instrument-violin",
+      "group": "instrument",
+      "name": "Violin",
+      "detail": "A short line, ending on a long note",
+      "file": "instrument-violin.mp3",
+      "hash": "893970a322cc",
+      "measures": {
+        "seconds": 8.53,
+        "lufs": -17.1,
+        "peak": 0.345,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0.004,
+        "movement": 0.74,
+        "midi": [56, 58]
+      },
+      "checkThin": true
+    },
+    {
+      "id": "instrument-cello",
+      "group": "instrument",
+      "name": "Cello",
+      "detail": "A short line, ending on a long note",
+      "file": "instrument-cello.mp3",
+      "hash": "c465c85beb02",
+      "measures": {
+        "seconds": 8.53,
+        "lufs": -18.4,
+        "peak": 0.366,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0.524,
+        "movement": 2.6,
+        "midi": [48, 50, 52, 54, 56, 58]
+      },
+      "checkThin": true
+    },
+    {
+      "id": "instrument-strings",
+      "group": "instrument",
+      "name": "String ensemble",
+      "detail": "A short line, ending on a long note",
+      "file": "instrument-strings.mp3",
+      "hash": "3c6104a9c6bd",
+      "measures": {
+        "seconds": 8.53,
+        "lufs": -18.5,
+        "peak": 0.468,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0.578,
+        "movement": 3.6,
+        "midi": [48, 50, 52, 54, 56, 58]
+      },
+      "checkThin": true
+    },
+    {
+      "id": "instrument-choir",
+      "group": "instrument",
+      "name": "Choir",
+      "detail": "A short line, ending on a long note",
+      "file": "instrument-choir.mp3",
+      "hash": "cba3a1de803c",
+      "measures": {
+        "seconds": 8.53,
+        "lufs": -16.9,
+        "peak": 0.519,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0.018,
+        "movement": 2.45,
+        "midi": [48, 50, 52, 54, 56, 58]
+      },
+      "checkThin": true
+    },
+    {
+      "id": "instrument-trumpet",
+      "group": "instrument",
+      "name": "Trumpet",
+      "detail": "A short line, ending on a long note",
+      "file": "instrument-trumpet.mp3",
+      "hash": "2ca71ea5db2d",
+      "measures": {
+        "seconds": 8.53,
+        "lufs": -20.2,
+        "peak": 0.338,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0.085,
+        "movement": 0.23,
+        "midi": [54, 56, 58]
+      },
+      "checkThin": true
+    },
+    {
+      "id": "instrument-trombone",
+      "group": "instrument",
+      "name": "Trombone",
+      "detail": "A short line, ending on a long note",
+      "file": "instrument-trombone.mp3",
+      "hash": "19718535a697",
+      "measures": {
+        "seconds": 8.53,
+        "lufs": -16.4,
+        "peak": 0.313,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0.021,
+        "movement": 0.05,
+        "midi": [48, 50, 52, 54, 56, 58]
+      },
+      "checkThin": true
+    },
+    {
+      "id": "instrument-alto-sax",
+      "group": "instrument",
+      "name": "Alto sax",
+      "detail": "A short line, ending on a long note",
+      "file": "instrument-alto-sax.mp3",
+      "hash": "78c0fa0f9da7",
+      "measures": {
+        "seconds": 8.53,
+        "lufs": -15.4,
+        "peak": 0.336,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0.031,
+        "movement": 0.91,
+        "midi": [50, 52, 54, 56, 58]
+      },
+      "checkThin": true
+    },
+    {
+      "id": "instrument-clarinet",
+      "group": "instrument",
+      "name": "Clarinet",
+      "detail": "A short line, ending on a long note",
+      "file": "instrument-clarinet.mp3",
+      "hash": "3c89e734e100",
+      "measures": {
+        "seconds": 8.53,
+        "lufs": -18,
+        "peak": 0.206,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0.089,
+        "movement": 0.76,
+        "midi": [50, 52, 54, 56, 58]
+      },
+      "checkThin": true
+    },
+    {
+      "id": "instrument-flute",
+      "group": "instrument",
+      "name": "Flute",
+      "detail": "A short line, ending on a long note",
+      "file": "instrument-flute.mp3",
+      "hash": "d293bf60fc26",
+      "measures": {
+        "seconds": 8.53,
+        "lufs": -15.3,
+        "peak": 0.288,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0.237,
+        "movement": 1.12,
+        "midi": [60, 64, 67]
+      },
+      "checkThin": false
+    },
+    {
+      "id": "instrument-piccolo",
+      "group": "instrument",
+      "name": "Piccolo",
+      "detail": "A short line, ending on a long note",
+      "file": "instrument-piccolo.mp3",
+      "hash": "95fcc2028275",
+      "measures": {
+        "seconds": 8.53,
+        "lufs": -11.8,
+        "peak": 0.338,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0.95,
+        "movement": 0.77,
+        "midi": [74, 78, 81]
+      },
+      "checkThin": false
+    },
+    {
+      "id": "instrument-oboe",
+      "group": "instrument",
+      "name": "Oboe",
+      "detail": "A short line, ending on a long note",
+      "file": "instrument-oboe.mp3",
+      "hash": "929a40355c6a",
+      "measures": {
+        "seconds": 8.53,
+        "lufs": -15.2,
+        "peak": 0.327,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0.091,
+        "movement": 1.21,
+        "midi": [58]
+      },
+      "checkThin": true
+    },
+    {
+      "id": "instrument-bassoon",
+      "group": "instrument",
+      "name": "Bassoon",
+      "detail": "A short line, ending on a long note",
+      "file": "instrument-bassoon.mp3",
+      "hash": "ec03aa2d723e",
+      "measures": {
+        "seconds": 8.53,
+        "lufs": -17.1,
+        "peak": 0.326,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0.003,
+        "movement": 1.47,
+        "midi": [48, 50, 52, 54, 56, 58]
+      },
+      "checkThin": true
+    },
+    {
+      "id": "instrument-soprano-sax",
+      "group": "instrument",
+      "name": "Soprano sax",
+      "detail": "A short line, ending on a long note",
+      "file": "instrument-soprano-sax.mp3",
+      "hash": "804b1e7d0dad",
+      "measures": {
+        "seconds": 8.53,
+        "lufs": -15.2,
+        "peak": 0.337,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0.139,
+        "movement": 0.38,
+        "midi": [56, 58]
+      },
+      "checkThin": true
+    },
+    {
+      "id": "instrument-tenor-sax",
+      "group": "instrument",
+      "name": "Tenor sax",
+      "detail": "A short line, ending on a long note",
+      "file": "instrument-tenor-sax.mp3",
+      "hash": "15c0f25c32f3",
+      "measures": {
+        "seconds": 8.53,
+        "lufs": -16,
+        "peak": 0.32,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0.029,
+        "movement": 0.82,
+        "midi": [48, 50, 52, 54, 56, 58]
+      },
+      "checkThin": true
+    },
+    {
+      "id": "instrument-baritone-sax",
+      "group": "instrument",
+      "name": "Baritone sax",
+      "detail": "A short line, ending on a long note",
+      "file": "instrument-baritone-sax.mp3",
+      "hash": "42efb1d99d38",
+      "measures": {
+        "seconds": 8.53,
+        "lufs": -17.9,
+        "peak": 0.311,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0.064,
+        "movement": 1.32,
+        "midi": [48, 50, 52, 54, 56, 58]
+      },
+      "checkThin": true
+    },
+    {
+      "id": "instrument-french-horn",
+      "group": "instrument",
+      "name": "French horn",
+      "detail": "A short line, ending on a long note",
+      "file": "instrument-french-horn.mp3",
+      "hash": "5fcfcc19f5aa",
+      "measures": {
+        "seconds": 8.53,
+        "lufs": -18.2,
+        "peak": 0.321,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0.043,
+        "movement": 3.05,
+        "midi": [48, 50, 52, 54, 56, 58]
+      },
+      "checkThin": true
+    },
+    {
+      "id": "instrument-tuba",
+      "group": "instrument",
+      "name": "Tuba",
+      "detail": "A short line, ending on a long note",
+      "file": "instrument-tuba.mp3",
+      "hash": "901067e88f5b",
+      "measures": {
+        "seconds": 9.2,
+        "lufs": -17.6,
+        "peak": 0.348,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0.719,
+        "movement": 0,
+        "midi": [48, 50, 52, 54, 56, 58]
+      },
+      "checkThin": true
+    },
+    {
+      "id": "instrument-viola",
+      "group": "instrument",
+      "name": "Viola",
+      "detail": "A short line, ending on a long note",
+      "file": "instrument-viola.mp3",
+      "hash": "a7f8f82bee94",
+      "measures": {
+        "seconds": 8.53,
+        "lufs": -18,
+        "peak": 0.326,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0.023,
+        "movement": 1.51,
+        "midi": [48, 50, 52, 54, 56, 58]
+      },
+      "checkThin": true
+    },
+    {
+      "id": "instrument-contrabass",
+      "group": "instrument",
+      "name": "Double bass (bowed)",
+      "detail": "A short line, ending on a long note",
+      "file": "instrument-contrabass.mp3",
+      "hash": "edaeb0d1edf8",
+      "measures": {
+        "seconds": 9.2,
+        "lufs": -18.2,
+        "peak": 0.274,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0.618,
+        "movement": 1.25,
+        "midi": [48, 50, 52, 54, 56, 58]
+      },
+      "checkThin": true
+    },
+    {
+      "id": "instrument-banjo",
+      "group": "instrument",
+      "name": "Banjo",
+      "detail": "Single notes, a chord, a falling line and a wide chord",
+      "file": "instrument-banjo.mp3",
+      "hash": "59007985ba41",
+      "measures": {
+        "seconds": 8.53,
+        "lufs": -19.8,
+        "peak": 0.613,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "instrument-keys",
+      "group": "instrument",
+      "name": "Keys (instant, synthesized)",
+      "detail": "Single notes, a chord, a falling line and a wide chord",
+      "file": "instrument-keys.mp3",
+      "hash": "5c7f6858df73",
+      "measures": {
+        "seconds": 8.53,
+        "lufs": -29.6,
+        "peak": 0.249,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "instrument-synth",
+      "group": "instrument",
+      "name": "Synth",
+      "detail": "Single notes, a chord, a falling line and a wide chord",
+      "file": "instrument-synth.mp3",
+      "hash": "355a40b73dd0",
+      "measures": {
+        "seconds": 8.53,
+        "lufs": -21.8,
+        "peak": 0.63,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "instrument-bass",
+      "group": "instrument",
+      "name": "Synth bass",
+      "detail": "A walking line, ending on a long note",
+      "file": "instrument-bass.mp3",
+      "hash": "ead5b5b2f905",
+      "measures": {
+        "seconds": 9.2,
+        "lufs": -24,
+        "peak": 0.315,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "instrument-pad",
+      "group": "instrument",
+      "name": "Pad",
+      "detail": "Single notes, a chord, a falling line and a wide chord",
+      "file": "instrument-pad.mp3",
+      "hash": "d68792a6920f",
+      "measures": {
+        "seconds": 8.53,
+        "lufs": -34.3,
+        "peak": 0.08,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "drone-sine",
+      "group": "drone",
+      "name": "Pure tone (sine)",
+      "detail": "The drone on C3, as Intonation Drone plays it (a plain tone, pure on purpose)",
+      "file": "drone-sine.mp3",
+      "hash": "800a7f7d44fa",
+      "measures": {
+        "seconds": 10,
+        "lufs": -11.9,
+        "peak": 0.3,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 1,
+        "movement": 0,
+        "midi": [48]
+      },
+      "checkThin": false
+    },
+    {
+      "id": "drone-triangle",
+      "group": "drone",
+      "name": "Soft tone (triangle)",
+      "detail": "The drone on C3, as Intonation Drone plays it (a plain tone, pure on purpose)",
+      "file": "drone-triangle.mp3",
+      "hash": "e13b8a205b78",
+      "measures": {
+        "seconds": 10,
+        "lufs": -13.7,
+        "peak": 0.299,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0.986,
+        "movement": 0,
+        "midi": [48]
+      },
+      "checkThin": false
+    },
+    {
+      "id": "drone-sawtooth",
+      "group": "drone",
+      "name": "Bright tone (sawtooth)",
+      "detail": "The drone on C3, as Intonation Drone plays it (a plain tone, pure on purpose)",
+      "file": "drone-sawtooth.mp3",
+      "hash": "6b02c1de649d",
+      "measures": {
+        "seconds": 10,
+        "lufs": -14.5,
+        "peak": 0.296,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0.599,
+        "movement": 0,
+        "midi": [48]
+      },
+      "checkThin": false
+    },
+    {
+      "id": "drone-organ",
+      "group": "drone",
+      "name": "Organ",
+      "detail": "The drone on C3, as Intonation Drone plays it: the sample looped",
+      "file": "drone-organ.mp3",
+      "hash": "ccad8a7c1a78",
+      "measures": {
+        "seconds": 10,
+        "lufs": -19.7,
+        "peak": 0.236,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0.217,
+        "movement": 2.8,
+        "midi": [48]
+      },
+      "checkThin": true
+    },
+    {
+      "id": "drone-strings",
+      "group": "drone",
+      "name": "String ensemble",
+      "detail": "The drone on C3, as Intonation Drone plays it: the sample looped",
+      "file": "drone-strings.mp3",
+      "hash": "1143d9bceb09",
+      "measures": {
+        "seconds": 10,
+        "lufs": -22.6,
+        "peak": 0.174,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0.356,
+        "movement": 3.88,
+        "midi": [48]
+      },
+      "checkThin": true
+    },
+    {
+      "id": "drone-cello",
+      "group": "drone",
+      "name": "Cello",
+      "detail": "The drone on C3, as Intonation Drone plays it: the sample looped",
+      "file": "drone-cello.mp3",
+      "hash": "a9a3503002ec",
+      "measures": {
+        "seconds": 10,
+        "lufs": -19.6,
+        "peak": 0.273,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0.463,
+        "movement": 3.01,
+        "midi": [48]
+      },
+      "checkThin": true
+    },
+    {
+      "id": "drone-viola",
+      "group": "drone",
+      "name": "Viola",
+      "detail": "The drone on C3, as Intonation Drone plays it: the sample looped",
+      "file": "drone-viola.mp3",
+      "hash": "df415b3c09f3",
+      "measures": {
+        "seconds": 10,
+        "lufs": -18.2,
+        "peak": 0.352,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0,
+        "movement": 1.18,
+        "midi": [48]
+      },
+      "checkThin": true
+    },
+    {
+      "id": "drone-contrabass",
+      "group": "drone",
+      "name": "Double bass (bowed)",
+      "detail": "The drone on C3, as Intonation Drone plays it: the sample looped",
+      "file": "drone-contrabass.mp3",
+      "hash": "1d5074e3deba",
+      "measures": {
+        "seconds": 10,
+        "lufs": -19.9,
+        "peak": 0.265,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0.437,
+        "movement": 1.97,
+        "midi": [48]
+      },
+      "checkThin": true
+    },
+    {
+      "id": "drone-choir",
+      "group": "drone",
+      "name": "Choir",
+      "detail": "The drone on C3, as Intonation Drone plays it: the sample looped",
+      "file": "drone-choir.mp3",
+      "hash": "ef3105d99243",
+      "measures": {
+        "seconds": 10,
+        "lufs": -21.5,
+        "peak": 0.241,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0.006,
+        "movement": 2.39,
+        "midi": [48]
+      },
+      "checkThin": true
+    },
+    {
+      "id": "drone-flute",
+      "group": "drone",
+      "name": "Flute",
+      "detail": "The drone on C3, as Intonation Drone plays it: the sample looped",
+      "file": "drone-flute.mp3",
+      "hash": "7c545a7931f5",
+      "measures": {
+        "seconds": 10,
+        "lufs": -19.8,
+        "peak": 0.325,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0.239,
+        "movement": 1.48,
+        "midi": [48]
+      },
+      "checkThin": true
+    },
+    {
+      "id": "drone-clarinet",
+      "group": "drone",
+      "name": "Clarinet",
+      "detail": "The drone on C3, as Intonation Drone plays it: the sample looped",
+      "file": "drone-clarinet.mp3",
+      "hash": "52b9d716dae3",
+      "measures": {
+        "seconds": 10,
+        "lufs": -18.1,
+        "peak": 0.269,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0.042,
+        "movement": 1.07,
+        "midi": [48]
+      },
+      "checkThin": true
+    },
+    {
+      "id": "drone-french-horn",
+      "group": "drone",
+      "name": "French horn",
+      "detail": "The drone on C3, as Intonation Drone plays it: the sample looped",
+      "file": "drone-french-horn.mp3",
+      "hash": "76445c50909e",
+      "measures": {
+        "seconds": 10,
+        "lufs": -20.7,
+        "peak": 0.245,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0
+      },
+      "tone": {
+        "share": 0.009,
+        "movement": 3.21,
+        "midi": [48]
+      },
+      "checkThin": true
+    },
+    {
+      "id": "click-beep",
+      "group": "click",
+      "name": "Beep click",
+      "detail": "Two bars of four at 100 bpm, beat one accented",
+      "file": "click-beep.mp3",
+      "hash": "2f2f34dfda53",
+      "measures": {
+        "seconds": 5.3,
+        "lufs": -26.2,
+        "peak": 0.629,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0.55
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "click-wood",
+      "group": "click",
+      "name": "Wood click",
+      "detail": "Two bars of four at 100 bpm, beat one accented",
+      "file": "click-wood.mp3",
+      "hash": "54e2ac6c2bd3",
+      "measures": {
+        "seconds": 5.3,
+        "lufs": -26.6,
+        "peak": 0.935,
+        "hot": 0.00005,
+        "flat": 0,
+        "gap": 0.55
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "click-woodblock",
+      "group": "click",
+      "name": "Woodblock click",
+      "detail": "Two bars of four at 100 bpm, beat one accented",
+      "file": "click-woodblock.mp3",
+      "hash": "3db61a4892a0",
+      "measures": {
+        "seconds": 5.3,
+        "lufs": -26.8,
+        "peak": 0.353,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0.35
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "click-claves",
+      "group": "click",
+      "name": "Claves click",
+      "detail": "Two bars of four at 100 bpm, beat one accented",
+      "file": "click-claves.mp3",
+      "hash": "8a37d3aa62af",
+      "measures": {
+        "seconds": 5.3,
+        "lufs": -28.2,
+        "peak": 0.231,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0.45
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "click-rim",
+      "group": "click",
+      "name": "Rim click",
+      "detail": "Two bars of four at 100 bpm, beat one accented",
+      "file": "click-rim.mp3",
+      "hash": "6a543f2234d8",
+      "measures": {
+        "seconds": 5.3,
+        "lufs": -26.1,
+        "peak": 0.362,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0.05
+      },
+      "tone": null,
+      "checkThin": false
+    },
+    {
+      "id": "instrument-drum-kit",
+      "group": "instrument",
+      "name": "Drum kit",
+      "detail": "Each drum once: kick, rim, snare, clap, hat, pedal-hat, openhat, tom-low, tom-mid, tom-high, crash, ride, ride-bell, tambourine, cowbell, shaker, claves, woodblock-high, woodblock-low",
+      "file": "instrument-drum-kit.mp3",
+      "hash": "bc819946d4c1",
+      "measures": {
+        "seconds": 8.8,
+        "lufs": -20.1,
+        "peak": 0.553,
+        "hot": 0,
+        "flat": 0,
+        "gap": 0.1
+      },
+      "tone": null,
+      "checkThin": false
+    }
+  ]
+}

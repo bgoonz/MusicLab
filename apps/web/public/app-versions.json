@@ -1,0 +1,5 @@
+{
+  "$comment": "The phone apps' version check (docs/plans/capacitor-app.md#the-reload-banner-becomes-a-version-check). An app below minimum shows Update Practice Lab over everything; below latest, a note it can dismiss. url, when given, must be the store listing (https://apps.apple.com/... for ios, https://play.google.com/... for android). Change it only with a Hosting deploy and a rollback row; minimum must never be above latest.",
+  "ios": { "minimum": "1.0", "latest": "1.0" },
+  "android": { "minimum": "1.0", "latest": "1.0" }
+}

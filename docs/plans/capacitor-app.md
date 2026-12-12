@@ -257,20 +257,44 @@ is needed; see [offline](#offline-and-caching).
 would never show. Fetching the live site's file instead would say "new version" after every web deploy,
 which an app can't act on.
 
-- **Native: no `UpdateBanner`.** In its place, `NativeVersionGate` fetches
-  `https://practicelabmusic.com/app-versions.json` (a static file on Hosting) at start and when the app
-  returns to the foreground:
+- **Native: no `UpdateBanner`.** In its place, `NativeVersionGate` (built 11 December,
+  `apps/web/src/app/NativeVersionGate.tsx`, rules in `app-versions.ts`) fetches
+  `https://practicelabmusic.com/app-versions.json` (`apps/web/public/app-versions.json`, a static file on
+  Hosting) once the first page is up, and again when the app comes back to the front, at most every 10
+  minutes after a good answer:
 
   ```json
   {
-    "ios": { "minimum": "1.0.0", "latest": "1.0.2" },
-    "android": { "minimum": "1.0.0", "latest": "1.0.2" }
+    "ios": {
+      "minimum": "1.0",
+      "latest": "1.0.2",
+      "url": "https://apps.apple.com/app/id…"
+    },
+    "android": { "minimum": "1.0", "latest": "1.0.2" }
   }
   ```
 
-  - **Below `minimum`:** a blocking "Update Practice Lab" screen, linking to the store listing.
-  - **Below `latest`:** a dismissible note.
-  - **Offline:** nothing, so practice is never blocked by a missing network.
+  - **Below `minimum`:** "Update Practice Lab" covers the whole app, with an Open the App Store (or Google
+    Play) button when `url` is that store's https listing, and plain words to update from the store when
+    there's no `url`. The app behind it stops drawing, so a tool that was sounding stops too. That can only
+    happen at start or on a return to the front, when iOS has already paused the sound.
+  - **Below `latest`:** a note under the banners, with Update and Dismiss. Dismissed, it stays away until
+    the file names a newer `latest`.
+  - **Anything else shows nothing:** no network, a slow answer (5 seconds), an answer other than 200, HTML
+    instead of JSON, a missing platform, `minimum` above `latest`, or a version that isn't plain numbers.
+    A failed check never takes away an answer already shown. Practice is never blocked by a missing network.
+  - The app asks the live address with `cache: "no-store"`, never the copy inside its own bundle.
+    `firebase.json` serves the file with `Access-Control-Allow-Origin: *` (the app's page is
+    `capacitor://localhost` or `https://localhost`) and no caching. The app has no content security policy
+    of its own, so nothing else needed changing.
+  - Versions compare as numbers, part by part: "1.0" equals "1.0.0", and "1.0.10" is newer than "1.0.9".
+  - **1.0 (29), the first public app, has no version check and never reads the file** (Bryan submitted it
+    before this was built). The first app that reads it is the update after it (1.0.1, or whatever version
+    Bryan gives that build). The file says 1.0 for both, so that app sees nothing either.
+  - Raise `latest` when an update is in the store; raise `minimum` only when an old app would break, after
+    the update is live ([old app versions](#old-app-versions-in-the-wild)). A test refuses a file with `minimum` above
+    `latest`, or one that would block 1.0, and the file changes only with a Hosting deploy and a rollback
+    row. Raising `minimum` never reaches 1.0 (29).
 
 - **Why a static file:** it costs nothing, needs no Worker change, and is changed with a Hosting deploy (with
   a rollback row, as usual). Remote-config services aren't needed.
@@ -831,17 +855,26 @@ bundling). If the app gets too large, bundle the samples the templates use and l
 A website deploy reaches everyone at once. An app update reaches people over weeks. With a remote sandbox
 and a shared Worker and Firestore:
 
+- **1.0 (29) can never be told to update.** It was submitted before the version check existed, so it
+  doesn't read `app-versions.json`. Everything below must stay compatible with it until Bryan decides it is
+  old enough to drop, judged by how few people still run it, since the file can't block it.
 - **Protocol.** Host-to-sandbox messages (`packages/protocol/src/messages.ts`) must stay
-  backward-compatible with the oldest app still allowed by `app-versions.json`. New request methods are fine.
-  Changing or removing one, or tightening a schema the old host sends, isn't. Add a protocol test that
-  replays fixed messages from each released app version.
+  backward-compatible with 1.0 (29) and with the oldest later app `app-versions.json` still allows. New request methods are fine.
+  Changing or removing one, or tightening a schema the old host sends, isn't.
+  `packages/protocol/src/app-1.0.test.ts` is the main guard for 1.0 (29). It replays what that app sends
+  (one message of every kind and every input event, written from the host code and schemas it was built from,
+  `main` `eaed28b4`; not captured from a phone) and checks that the
+  sandbox still sends every message 1.0 waits for. Anything new the sandbox sends must be listed there with
+  why a 1.0 app can do without it.
 - **SDK.** A Community tool written against a newer SDK feature runs in whatever sandbox the app loads. With
   the remote-first sandbox (option 2) that's the newest one online. Offline, the bundled one may be older,
   and the tool shows the sandbox's normal error ("lab.x is not a function"). Acceptable. Consider bumping
   `sdkVersion` for real breaks, as the manifest intends.
 - **Worker and Firestore rules.** Same rule: additive changes only, or raise `minimum` first.
-- **Handoff rule:** a deploy that breaks an old app version needs `app-versions.json` raised **and** the
-  store update live first. Add this to the handoff's working rules when the first app ships.
+- **Before a deploy:** stay compatible with 1.0 (29) until Bryan decides it is old enough to drop. For
+  later apps, a deploy that breaks an old version needs the store update live **and** `minimum` raised in
+  `app-versions.json` first, in that order. (Proposed on 11 December as a working rule for
+  [rules.md](../rules.md#deploying); Bryan hasn't decided yet, so for now it is guidance here.)
 
 ## Distribution
 
@@ -1028,7 +1061,6 @@ required spend is $124 in the first year.
 | 13  | **Reminder**                                          | A daily practice reminder in v1 (Settings, off by default, asked after the first finished routine)                                                                                                                                                                                                                                                                                      |
 
 **Decided and done since this table was written:** Capacitor, individual accounts, iOS project, native sign-in, TestFlight. The Apple key in Firebase is still [A17](../human-tasks.md#a17). Submitting the iPhone app is [A24](../human-tasks.md#a24). Android is not released.
-
 
 ## Sources
 
