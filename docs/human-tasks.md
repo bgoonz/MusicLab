@@ -179,6 +179,7 @@ pay for or land on.
   - The competitor-research templates: pure vs equal drones, subdivisions, and interval and chord ear v4.
   - Group D templates (polyrhythm, functional ear, chord-change minute, sight-reading).
   - Sources: [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), tasks 15 and 17; [template-competitor-research.md](plans/template-competitor-research.md), history/autonomous-tasks.md.
+- [ ] **C10. Sound review, 30–45 minutes, on headphones** ([professional tool plan](plans/professional-tool.md), task 1.2; once the page is live). Admin › System › Sound review: press **Start listening** and say Keep, Fix or Cut for each band style, instrument, drone sound and click, with a note where it helps. Keys K, F and C work too; Keep goes to the next one by itself. Nothing changes in the pickers until a later step, which acts on your ratings. When you're done, press **Copy ratings** and paste it into a chat. [How it works](features/sound-review.md)
 - [ ] **C4. Hardware and files sitting, about 45 minutes.**
   - A USB MIDI keyboard in wait mode.
   - Real Guitar Pro files (GP3/4/5/GPX/GP8) and text tabs.
