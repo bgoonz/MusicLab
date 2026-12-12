@@ -203,6 +203,8 @@ interface Layer {
   trimmed?: boolean;
   /** The microphone started sending this long (s) after the layer's set start (A4). */
   lateSeconds?: number;
+  /** The input's loudest moment before make-up gain (a microphone layer). */
+  inputPeak?: number;
   bleedDb?: number;
   bleed?: BleedReport & { systemCancel?: boolean };
   muted: boolean;
@@ -292,6 +294,8 @@ interface Recording {
   movable: boolean;
   /** The first heard frame the input delivered; null until it does. */
   firstHeard: number | null;
+  /** The loudest raw input sample inside the take, before make-up gain. */
+  inputPeak: number;
 }
 
 /** Minimum time between two recordings starting. */
@@ -743,6 +747,7 @@ export class LooperHost {
       movable:
         first && options.startAt === undefined && options.startOn !== "sound",
       firstHeard: null,
+      inputPeak: 0,
     };
     if (first) {
       this.#stopSources(ctx.currentTime);
@@ -1299,6 +1304,8 @@ export class LooperHost {
         }
         continue;
       }
+      if (Math.abs(raw) > recording.inputPeak)
+        recording.inputPeak = Math.abs(raw);
       if (recording.free) {
         // Kept raw until the loop closes (#closeFree fades what is in by then).
         const index = heard - recording.startFrame;
@@ -1550,6 +1557,9 @@ export class LooperHost {
     this.#recording = null;
     const layer = recording.layer;
     this.#lower();
+    // How loud the input really was, before make-up gain: the pedal says when it was almost silent
+    // or reached full level. MIDI is rendered at its level, so it has none.
+    if (this.#source === "microphone") layer.inputPeak = recording.inputPeak;
     if (recording.boost === null) this.#settleBoost(recording);
     else if (recording.boost > 1) {
       // The last moment was louder than what came before: bring it down to the target (never
@@ -2265,6 +2275,11 @@ export class LooperHost {
       ...(layer.lateSeconds === undefined
         ? {}
         : { lateSeconds: layer.lateSeconds }),
+      ...(layer.inputPeak === undefined
+        ? {}
+        : {
+            inputPeak: Math.min(1, Math.round(layer.inputPeak * 1000) / 1000),
+          }),
       ...(layer.bleedDb === undefined ? {} : { bleedDb: layer.bleedDb }),
       ...(layer.bleed ? { bleed: layer.bleed } : {}),
     };

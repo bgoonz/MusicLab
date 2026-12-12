@@ -2688,20 +2688,10 @@
     // An overdub the musician cancelled: "Overdub cancelled." already says it.
     if (state.stopped && performance.now() - cancelledAt > 3000)
       message(state.stopped);
-    // A take whose place was set (a clock, the loop's top) but whose microphone opened late.
-    if (state.finished && state.finished.lateSeconds && !state.stopped)
-      message(
-        `The microphone took ${state.finished.lateSeconds.toFixed(1)} s to open, so the start of that layer is missing. Count in one bar avoids it.`,
-      );
-    // A free loop whose ends were cut to the playing (the app's trim, on by default).
-    if (
-      state.finished &&
-      state.finished.trimmed &&
-      state.layers.length === 1 &&
-      !state.bars &&
-      !state.stopped
-    )
-      message("Loop recorded. The quiet at the ends was trimmed.");
+    if (state.finished && !state.stopped) {
+      const line = finishedLine(state);
+      if (line) message(line);
+    }
     if (state.finished) {
       recorded += 1;
       best = Math.max(best, state.layers.length);
@@ -2712,6 +2702,26 @@
       report(state);
     }
   });
+
+  /**
+   * One line under the pedal about the layer that just finished, the most useful one: it never stops
+   * the music. Null when there is nothing to say.
+   */
+  function finishedLine(state) {
+    const layer = state.finished;
+    const peak = layer.inputPeak;
+    if (typeof peak === "number" && peak < 0.005)
+      return "That layer is almost silent. Check the input under Input, then Undo and try again.";
+    if (typeof peak === "number" && peak >= 0.98)
+      return "That layer was too loud and may sound rough. Move back from the microphone or turn the input down.";
+    // A take whose place was set (a clock, the loop's top) but whose microphone opened late.
+    if (layer.lateSeconds)
+      return `The microphone took ${layer.lateSeconds.toFixed(1)} s to open, so the start of that layer is missing. Count in one bar avoids it.`;
+    // A free loop whose ends were cut to the playing (the app's trim, on by default).
+    if (layer.trimmed && state.layers.length === 1 && !state.bars)
+      return "Loop recorded. The quiet at the ends was trimmed.";
+    return null;
+  }
 
   function report(state) {
     const loop = state.bars

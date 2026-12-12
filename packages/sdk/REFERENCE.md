@@ -379,7 +379,9 @@ lab.looper.onChange((state) => {
   This device's measured microphone delay is taken off, so a layer lands where it was played. A first
   layer with no `at` begins when the microphone first sends sound (a phone can take a moment to open
   it); a take whose place was set keeps it, and when the microphone was over 20 ms late its summary
-  has `lateSeconds` (its start is missing). To keep
+  has `lateSeconds` (its start is missing). A microphone layer's summary has `inputPeak`, the input's
+  loudest moment before the app's make-up gain (under 0.005: almost silent; 0.98 or more: it reached
+  full level). To keep
   a click going with the loop, start `lab.clock` and pass bar 1's downbeat time as `at`, as
   `templates/looper.html` does.
 - `finish({ at })` ends the recording now and keeps playing (closes a free loop). `at` is when the

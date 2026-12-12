@@ -1389,6 +1389,24 @@ describe("the app's looper", () => {
     expect(Math.max(...loud.data)).toBeCloseTo(0.8, 5);
   });
 
+  it("tells the tool how loud the input really was (before make-up gain): almost silent, or too loud", async () => {
+    const take = async (level: number) => {
+      const { host, advance, states } = setup({ signal: () => level });
+      await host.handle(
+        { action: "record", bars: 1, bpm: 120, beatsPerBar: 4, trim: false },
+        true,
+      );
+      advance(2_600);
+      return states.find((state) => state.finished)!.finished!;
+    };
+    // A take the make-up gain raised by 30 dB: its own level was 0.001.
+    const quiet = await take(0.001);
+    expect(quiet.inputPeak).toBeCloseTo(0.001, 3);
+    expect(quiet.peak).toBeGreaterThan(0.03);
+    expect((await take(0.995)).inputPeak).toBeGreaterThanOrEqual(0.98);
+    expect((await take(0.4)).inputPeak).toBeCloseTo(0.4, 3);
+  });
+
   it("brings a boosted layer back down when its last moment was louder, never below what was played", async () => {
     // Quiet until just after the preview starts (heard frame ~1 690), then loud to the loop's end
     // (2 040). Read after the 12 ms fade in.
