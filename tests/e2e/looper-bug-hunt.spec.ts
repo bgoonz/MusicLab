@@ -62,7 +62,34 @@ test.describe("desktop", () => {
     expect((await looper(page)).status).toBe("stopped");
   });
 
-  // H: "Until I press again" recorded 8 passes and stopped by itself.
+  // Looper plan B1 (11 December): a press counts from the finger landing, not lifting.
+  test("B1: pointerdown on the pedal while recording closes the loop before the finger lifts", async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const frame = await open(page, 40); // one bar = 6 s, a bar of count-in first
+    await frame.locator("#pedal").press("Enter");
+    await expect(frame.locator("#status")).toHaveText("Recording the loop", {
+      timeout: 10_000,
+    });
+    await page.waitForTimeout(1_000);
+    const box = (await frame.locator("#pedal").boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await expect
+      .poll(async () => (await looper(page)).status, { timeout: 1_500 })
+      .toBe("stopped");
+    // The finger is still down, 5 s before the bar would end: the layer is kept (a bar loop keeps
+    // its length; the rest of the bar is silent).
+    expect((await looper(page)).layers).toBe(1);
+    await page.mouse.up();
+    // The click that follows is the same press: it doesn't arm an overdub.
+    await page.waitForTimeout(800);
+    await expect(frame.locator("#pedal")).toHaveAccessibleName("Overdub");
+    expect((await looper(page)).status).toBe("stopped");
+  });
+
+
   test("H: an overdub set to 'Until I press again' goes on past 8 passes until pressed", async ({
     page,
   }) => {

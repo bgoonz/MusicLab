@@ -327,6 +327,8 @@ const SILENCE_TAIL_S = 0.15;
 /** A free loop closed by a press: the quiet kept before its first note, and how long after the last note's ring a press must come for the loop to end at the ring instead. */
 const FREE_PREROLL_S = 0.03;
 const FREE_END_SLACK_S = 0.1;
+/** A press's own time (finish `at`) counts when it is at most this old (ms); older, the press ends now. */
+const PRESS_WINDOW_MS = 500;
 /** A microphone this late (s) past a take's set start is reported (state.finished.lateSeconds). */
 const LATE_S = 0.02;
 /** The soft clipper's input range: its curve covers ±this, so a louder loop rounds off instead of clipping. */
@@ -574,7 +576,7 @@ export class LooperHost {
         return this.record(request);
       }
       case "finish":
-        this.finish();
+        this.finish(false, request.at);
         return null;
       case "play":
         await this.play(request.startAt, request.from);
@@ -1080,16 +1082,21 @@ export class LooperHost {
     return { id: layer.id, trimmed };
   }
 
-  /** End the recording now (as heard) and keep playing: closes a free loop. */
-  finish(stopAfter = false) {
+  /**
+   * End the recording now (as heard) and keep playing: closes a free loop. `at` (wall-clock ms): when
+   * the musician pressed, if that was within the last half second (on a busy phone the message lands
+   * 50–150 ms after the finger).
+   */
+  finish(stopAfter = false, at?: number) {
     const recording = this.#recording;
     const ctx = this.#ctx;
     if (!recording || !ctx) return;
     const rate = ctx.sampleRate;
     recording.stopAfter ||= stopAfter;
-    const heard = Math.round(
-      this.#o.env.contextTime(ctx, this.#o.env.now()) * rate,
-    );
+    const now = this.#o.env.now();
+    const pressed =
+      at !== undefined && at <= now && at >= now - PRESS_WINDOW_MS ? at : now;
+    const heard = Math.round(this.#o.env.contextTime(ctx, pressed) * rate);
     if (heard <= recording.startFrame) {
       this.#abandon(
         recording,

@@ -201,9 +201,18 @@ export function createLooper(
       })) as { id: string; startAt: number };
       return { id: result.id, at: at ?? deps.fromWall(result.startAt) };
     },
-    /** End the recording now and keep playing; closes a free loop (its length rounded to the beat unless quantize said otherwise). */
-    async finish(): Promise<void> {
-      await send({ action: "finish" });
+    /**
+     * End the recording now and keep playing; closes a free loop (its length rounded to the beat unless
+     * quantize said otherwise). `at`: when the musician pressed (audio clock, as record's `at`), such
+     * as a pointerdown's time; the app uses it when it was within the last half second.
+     */
+    async finish(options: { at?: number } = {}): Promise<void> {
+      await send({
+        action: "finish",
+        ...(typeof options.at === "number" && Number.isFinite(options.at)
+          ? { at: deps.toWall(options.at) }
+          : {}),
+      });
     },
     /**
      * Play the loop from its start (or `from` seconds into it, to carry on after a pause), now or at an
@@ -241,7 +250,10 @@ export function createLooper(
         return "cancelled";
       }
       if (status === "recording" || status === "overdubbing") {
-        await send({ action: "finish" });
+        // A press's time (a number `at`) ends it where the finger landed.
+        await looper.finish(
+          typeof options.at === "number" ? { at: options.at } : {},
+        );
         return "finished";
       }
       if (status === "empty") {

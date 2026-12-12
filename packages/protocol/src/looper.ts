@@ -102,7 +102,14 @@ export const LooperRequestSchema = z.discriminatedUnion("action", [
     systemCancel: z.boolean().optional(),
   }),
   /** End the recording now and keep playing (closes a free-length loop). */
-  z.object({ action: z.literal("finish") }),
+  z.object({
+    action: z.literal("finish"),
+    /**
+     * When the musician pressed (wall-clock ms): the finger landing, before the message reached the
+     * app. Used when it is within the last half second; otherwise the recording ends now.
+     */
+    at: wallMs.optional(),
+  }),
   /** Play the loop from its start at `startAt` (wall-clock ms; now when left out). */
   z.object({
     action: z.literal("play"),

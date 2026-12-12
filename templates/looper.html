@@ -1595,7 +1595,14 @@
 
   // ---------- the pedal ----------
 
-  async function pedal() {
+  /** An event's own time on the audio clock: when the finger landed or the key went down. */
+  const pressTime = (event) =>
+    lab.clock.now() -
+    Math.max(0, performance.now() - (event.timeStamp || performance.now())) /
+      1000;
+
+  /** `at`: when the press happened (audio clock), so a recording ends where the finger landed. */
+  async function pedal(at) {
     if (busy) {
       // A press during an overdub's count-in cancels it, even while the app is still answering the
       // press that armed it (on a busy phone the count-in can start before that answer arrives).
@@ -1623,7 +1630,7 @@
         return;
       }
       if (state.status === "recording" || state.status === "overdubbing")
-        return await lab.looper.finish();
+        return await lab.looper.finish(typeof at === "number" ? { at } : {});
       if (source === "file") return await addFile();
       if (state.status === "empty") return await recordFirst();
       // A press meant to end the layer that just closed by itself doesn't start another.
@@ -2040,7 +2047,25 @@
     lab.announce(`Layer ${layer.number} ${layer.muted ? "on" : "muted"}.`);
   }
 
-  $("pedal").addEventListener("click", pedal);
+  // Ending a recording counts from the finger landing (pointerdown), not lifting (click): on a busy
+  // phone that is 50–150 ms sooner. Starting one stays on click, since the browser allows the
+  // microphone only from a finished press. The click that follows a finishing pointerdown is ignored.
+  let finishedOnDown = false;
+  $("pedal").addEventListener("pointerdown", (event) => {
+    finishedOnDown = false;
+    if (event.button !== 0 || busy) return;
+    const status = lab.looper.state.status;
+    if (status !== "recording" && status !== "overdubbing") return;
+    finishedOnDown = true;
+    pedal(pressTime(event));
+  });
+  $("pedal").addEventListener("click", () => {
+    if (finishedOnDown) {
+      finishedOnDown = false;
+      return;
+    }
+    pedal();
+  });
   $("play").addEventListener("click", () => press(playOrPause));
   $("stop").addEventListener("click", () => press(stop));
   $("tap").addEventListener("click", tap);
@@ -2155,7 +2180,7 @@
     }
     if (event.code === "Space") {
       event.preventDefault();
-      pedal();
+      pedal(pressTime(event));
     } else if (event.key === "Enter") {
       event.preventDefault();
       press(playOrPause);
