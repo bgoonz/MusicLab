@@ -619,7 +619,8 @@ export function createSound(
             sustain: 0.1,
             release: 0.6,
           },
-          volume: -10,
+          // 10 dB up from -10 (sound review round 1: "Too quiet"), level with the grand piano it stands in for.
+          volume: 0,
         });
         break;
       case "synth":
