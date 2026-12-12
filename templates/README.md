@@ -81,7 +81,9 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
   any other element marked `data-lab-settings` (a bare `select` needs an `aria-label`, which becomes its
   name): on a phone the SDK moves them, the same elements, into the Settings panel that the app's Settings
   button opens, with the manifest's `instructions` as "How to use", and moves them back on a wider screen.
-  Mark a `.lab-settings` that must stay on screen `data-lab-inline`. The SDK's parts shrink themselves on
+  Mark a `.lab-settings` that must stay on screen `data-lab-inline`. A setting's hint goes after its control
+  as `<span class="lab-muted">`: the SDK puts it under the field (under a checkbox's words) and gives that
+  field a row of its own, so don't lay hints out yourself. The SDK's parts shrink themselves on
   phones, so use them rather than your own sizes. Scores sit in one short `.lab-stats` row and answers three
   or four to a row; keep room for feedback from the start (a `min-height`) so nothing grows once it runs.
   Any other phone layout goes in `@media (max-width: 520px)`, and the desktop layout stays as it is. Touch
