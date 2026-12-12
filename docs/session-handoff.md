@@ -34,6 +34,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, desktop app (Claude, sound fixes round 1, task 1.2): branch `claude/sound-fixes-round-1` (worktree `.claude/worktrees/sound-fixes-r1`): `packages/sdk/src/{sound,sound-catalog,patterns,parts,samples}.ts`, `packages/sdk/src/music/*`, `apps/sandbox/public/sounds/ms-basic/*`, `scripts/sound-review/*`, `scripts/render-*`, `apps/web/src/admin/sound-review*`, `docs/plans/sound-fixes-round-1.md`, `docs/features/band-sound.md`.
+- Claude (Opus 5.5), branch `worktree-agent-a78b54239727ab11b`, phone app M15 (iPad layout pass): `apps/web/src/app` (TabBar, Sidebar, layout CSS), `apps/web/src/global.css`, iPad-only fixes where needed, `tests/app`, the M15 row, a new iPad check doc.
 
 ## Work in progress
 
