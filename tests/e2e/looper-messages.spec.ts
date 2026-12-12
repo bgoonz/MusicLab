@@ -33,6 +33,9 @@ function silentFile() {
 }
 
 test.use({
+  // Tall enough that nothing moves under the length chips while the page settles (as in
+  // looper-bug-hunt.spec.ts).
+  viewport: { width: 1280, height: 2000 },
   launchOptions: {
     args: [
       "--autoplay-policy=no-user-gesture-required",
