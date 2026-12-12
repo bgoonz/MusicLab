@@ -37,6 +37,12 @@ describe("videoLayout", () => {
     expect(full.compact).toBe(false);
   });
 
+  it("keeps Start and end open for a narrow tool on a computer (a dialog, a narrow frame)", () => {
+    const desk = { frame: 600, viewport: 900, size: 35 };
+    expect(videoLayout({ ...desk, window: 1280 }).compact).toBe(false);
+    expect(videoLayout({ ...desk, window: 700 }).compact).toBe(true);
+  });
+
   it("keeps a 16:9 video plus its controls, within the window's height", () => {
     const layout = videoLayout({ frame: 990, viewport: 1000, size: 100 });
     expect(layout.playerHeight).toBe(

@@ -54,6 +54,7 @@ export type VideoLayout = {
  * @param frame the tool frame's width (or, in full page, the window's)
  * @param viewport the window's height: the video plus its controls fit in it where they can
  * @param size the Player size slider, 0 to 100
+ * @param window the window's width; a narrow tool frame in a wide window (a computer) stays expanded
  */
 export function videoLayout({
   frame,
@@ -61,10 +62,12 @@ export function videoLayout({
   size,
   portrait = false,
   fullPage = false,
+  window: windowWidth,
 }: {
   frame: number;
   viewport: number;
   size: number;
+  window?: number;
   portrait?: boolean;
   fullPage?: boolean;
 }): VideoLayout {
@@ -116,6 +119,11 @@ export function videoLayout({
   const expanded = place(false);
   // A phone with the video stacked: collapse the passage row. A wide window keeps it, even when
   // the slider has stacked the video, and full page always shows every control.
-  const compact = !fullPage && !expanded.side && frame > 0 && frame <= 720;
+  const narrow = (width: number) => width > 0 && width <= 720;
+  const compact =
+    !fullPage &&
+    !expanded.side &&
+    narrow(frame) &&
+    narrow(windowWidth ?? frame);
   return compact ? place(true) : expanded;
 }
