@@ -37,11 +37,10 @@ starts so and keeps the rest; `-- --out DIR` writes somewhere else.
   run on the clock and on timers, which `lab.render.wav` doesn't run, so
   [their page](../../scripts/sound-review/page.ts) keeps an offline audio context current until the render
   is done, as `scripts/band-render` does.
-- **An offline render drops some sounds unless stopped from doing so.** Tone runs its timers before any
-  audio is made, and the SDK disposes finished or cut sources from those timers: the drone's loop copies,
-  an open hi-hat that another hit cuts off, a sampled slide. The render page makes that disposal do
-  nothing, so the clips sound as the app plays them live. The same still happens in a tool's own
-  `lab.render.wav` (a cut open hi-hat is missing from the export).
+- **Offline renders used to lose sounds.** Tone runs its timers before any audio is made, so a source the
+  SDK disposed from one was gone before it was heard: the drone's loop copies here, and in a tool's own
+  `lab.render.wav` every open hi-hat cut by a later hit and every finished slide. Fixed in the SDK
+  (`disposeLive`, 11 December); a "Drops out" flag now catches a clip with a hole in it.
 - Each clip renders on a freshly loaded page with a fixed random seed, so an unchanged sound renders the
   same bytes. A clip's `hash` is taken from them, and a rating of an older hash no longer counts (the row
   says "Sound changed since you rated it").
