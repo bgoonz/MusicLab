@@ -494,7 +494,8 @@ export function App({ platform }: { platform: Platform }) {
               <LiveDockProvider>
                 <ScrollToTop />
                 {!IS_NATIVE && <ReloadOnNavigate />}
-                {SignInChooser && (
+                {/* Not while the app needs an update: its dialog would sit above the update screen. */}
+                {SignInChooser && !appBlocked && (
                   <Suspense fallback={null}>
                     <SignInChooser />
                   </Suspense>

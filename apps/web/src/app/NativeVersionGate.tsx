@@ -117,8 +117,12 @@ export function NativeVersionGate({
   const blocked = current.kind === "block";
   useEffect(() => onBlockedChange(blocked), [blocked, onBlockedChange]);
   const heading = useRef<HTMLHeadingElement>(null);
+  // After the frame: App.tsx removes the page (and any open dialog, which hands focus back as it goes)
+  // in the render that follows this one.
   useEffect(() => {
-    if (blocked) heading.current?.focus();
+    if (!blocked) return;
+    const frame = requestAnimationFrame(() => heading.current?.focus());
+    return () => cancelAnimationFrame(frame);
   }, [blocked]);
   if (current.kind !== "block") return null;
   const store = STORE_NAME[platform];
