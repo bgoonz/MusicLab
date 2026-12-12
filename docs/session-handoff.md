@@ -34,6 +34,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, T3 (Grok): small safe fixes on `grok/small-safe-fixes`. Rules-test `localStorage` crash (`offline-progress.ts`), phone video panel height (`VideoPanel.tsx`, sandbox player page, `video-layout.ts`), Staff Reader phone overflow, "Exit full page" wording (`sheet.ts`), hide "Membership … Coming later" (`Credits.messages.ts`), stale plan index (`docs/README.md`), empty Your tools / one Open label / hide empty ratings. Not the phone-app files.
+- Bryan / Mac, desktop app (Claude Opus 5.5, tuner fixes, plan task 1.1): worktree `.claude/worktrees/modest-leavitt-0d104d`, branch `claude/modest-leavitt-0d104d`. `packages/sdk/src/input/pitch.ts`, `tuner-follow.ts` (and their tests), maybe `apps/web/src/sandbox/input.ts`'s framing, `tests/bench/tuner*`, `docs/features/listening-bench.md`, the plan's tuner Scoreboard row.
 - Bryan / Mac, T3 (Claude Opus 5.5, phone app wave 1): worktree `.claude/worktrees/phone-app`, one branch per task. M2 native keep-awake first (`apps/web/src/sandbox/wake-lock.ts`, new `apps/web/src/native/screen-awake.ts`, new `ScreenAwakePlugin.swift`, `CapacitorView.swift`, `project.pbxproj`, `ios-project.test.ts`), then M1 version check (new `app-versions.json`, `firebase.json` headers, the app shell, `rules.md` old-versions rule, a protocol replay test), then M3 and M4.
 
 ## Work in progress
