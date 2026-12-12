@@ -1,8 +1,10 @@
 # Professional phone app plan (11 December 2026)
 
 Status: **wave 1 in progress** (11 December). Bryan answered the [four decisions](#decisions-for-bryan)
-([E24](../human-tasks.md#e24)) on 11 December: a build 29 if M1 and M2 are ready by 15 December, headphones
-pulled out keep playing, the text size followed with a cap, unit checks on every push. Each task goes to an
+([E24](../human-tasks.md#e24)) on 11 December: a build 30 or later (29 went out with the Terms sentence) if M1 and
+M2 are ready by 15 December, headphones pulled out keep playing, the text size followed with a cap, unit checks
+on every push. **M2 is merged and in TestFlight 1.0 (30)**; M1, M3 and M4 are with another session
+([status](#status-11-december)). Each task goes to an
 **Opus 5.5** session (Bryan, 11 December), one at a time, and the session that wrote this plan reviews the
 committed diff before it merges.
 
@@ -102,9 +104,10 @@ Rules for every task:
 
 ### Wave 1: in the first public build
 
-Bryan chose a build 29 if M1 and M2 are merged and checked on his phone by 15 December
-([decision 1](#decisions-for-bryan)), so M1 and M2 go first. If they miss that date, build 28 is submitted,
-the same four tasks become 1.0.1 and M1's note about 1.0 applies.
+Bryan chose a build with M1 and M2 if they are merged and checked on his phone by 15 December
+([decision 1](#decisions-for-bryan)), so M1 and M2 go first. Build 29 went to TestFlight on 11 December with the
+Terms sentence only, so that build is 30 or later. If they miss the date, 29 is submitted, the same four tasks
+become 1.0.1 and M1's note about 1.0 applies.
 
 | #   | Task                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Done when                                                                                                                                                       | Effort |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
@@ -112,6 +115,20 @@ the same four tasks become 1.0.1 and M1's note about 1.0 applies.
 | M2  | **Keep the screen on, natively.** A small plugin sets `UIApplication.shared.isIdleTimerDisabled`; `createScreenAwake` uses it in the app (and still uses the web feature on the website). It turns off when the tool stops, when the page is left, and when the app goes to the background.                                                                                                                                                                                                                                                                                                                                                                                             | On an iOS 16 or 17 Simulator a sounding tool keeps the screen on past the auto-lock time and lets it sleep after Stop. Bryan's phone confirms once.             | S      |
 | M3  | **Version and build in Settings**, in the app only ("Practice Lab Music 1.0 (29)"), and sent with a feedback message from the app, so a report says which build it came from.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | e2e in the app-build test; the feedback record has the field.                                                                                                   | S      |
 | M4  | **A test of the app's own build.** A Playwright project that builds with the app's target, serves it, and opens it in WebKit at phone size with touch: the tab bar is the navigation and lights the right tab, the body keeps clear of the bars, no AI entry point is reachable, the offline note shows, a template plays. Native plugins are stubbed by a small fake `Capacitor` object, so M1 to M3 and every wave 2 task can be tested here. It runs with the browser tests, muted.                                                                                                                                                                                                  | The test fails when the tab bar is removed, when a page slides under it, or when a link to the builder appears.                                                 | S–M    |
+
+<a id="status-11-december"></a>
+
+**Status, 11 December.**
+
+- **M2 is merged** (`66833e2c`) and in **TestFlight 1.0 (30)** (`b89f01d1`). `ScreenAwakePlugin.swift` sets
+  `isIdleTimerDisabled`; `sandbox/wake-lock.ts` uses it in the app (every holder on the page shares one switch,
+  off while the page is hidden), the website keeps the web API, and going to the background turns it off
+  natively too. Checked: unit tests, the full suites, and in the Simulator (iOS 27.2) the plugin answers the
+  app's page. Not checked: the screen actually staying on. The Simulator never auto-locks and this Mac has no
+  iOS 16 or 17 runtime, so that is Bryan's phone check in [A24](../human-tasks.md#a24).
+- **M1, M3 and M4** are being built by another session's agent (branch `worktree-agent-a68165fcb67c387d8`),
+  which started them from the plan branch at the same time as this session. A second M1 written here was
+  dropped in favour of that one (`claude/phone-m1-version-check`, kept until Bryan says so).
 
 ### Wave 2: the habits of an iPhone app (1.0.1)
 
@@ -212,7 +229,7 @@ Updated by whoever finishes a task.
 
 |                            | Today (11 December)                                                                                      |
 | -------------------------- | -------------------------------------------------------------------------------------------------------- |
-| It never sleeps on you     | Web feature only; nothing on iOS 16.0 to 18.3. Not checked on a phone.                                   |
+| It never sleeps on you     | Native in the app from 1.0 (30), on every iOS version; the website keeps the web feature. Not checked on a phone yet. |
 | An old app can be reached  | No. Designed, not built.                                                                                 |
 | It survives the phone      | The audio session recovers; what the player sees is undecided and unchecked.                             |
 | It reads at your text size | Ignores the setting; zoom is off.                                                                        |
