@@ -20,7 +20,8 @@ type Versions = { status: number; body: string } | "fail";
  * Answers the version file as `versions` says, and keeps every other site off the network. The sign-in
  * choice that opens by itself at the first launch is skipped unless `firstLaunch`. `timeout`: how long
  * the app may take to draw (the expect default unless given). `commit`: don't wait for the page's load
- * event, which waits for the page code main.tsx preloads.
+ * event, which waits for the page code main.tsx preloads. `versionsHeld`: the version file is answered
+ * only once it settles.
  */
 async function open(
   page: Page,
@@ -30,7 +31,13 @@ async function open(
     firstLaunch = false,
     timeout,
     commit = false,
-  }: { firstLaunch?: boolean; timeout?: number; commit?: boolean } = {},
+    versionsHeld,
+  }: {
+    firstLaunch?: boolean;
+    timeout?: number;
+    commit?: boolean;
+    versionsHeld?: Promise<void>;
+  } = {},
 ) {
   await page.addInitScript(MUTE_SCRIPT);
   await page.addInitScript(FAKE_CAPACITOR_SCRIPT);
@@ -44,6 +51,7 @@ async function open(
     async (route: Route) => {
       if (route.request().url() === VERSIONS_URL) {
         asked += 1;
+        await versionsHeld;
         if (versions === "fail") return route.abort("internetdisconnected");
         return route.fulfill({
           status: versions.status,
@@ -437,12 +445,18 @@ test.describe("the version check", () => {
   test("covers the app below minimum, the first-launch sign-in choice too", async ({
     page,
   }) => {
+    // The answer waits until the sign-in choice is open: its modal <dialog> makes everything else inert,
+    // so the update screen can only take the focus once the dialog is gone.
+    let answer = () => {};
+    const versionsHeld = new Promise<void>((resolve) => (answer = resolve));
     await open(
       page,
       "/",
       file({ minimum: "1.0.1", latest: "1.0.1", url: STORE }),
-      { firstLaunch: true },
+      { firstLaunch: true, versionsHeld },
     );
+    await expect(page.getByTestId("sign-in-chooser")).toBeVisible();
+    answer();
     const screen = page.getByRole("dialog", { name: "Update Practice Lab" });
     await expect(screen).toBeVisible();
     await expect(page.getByTestId("app-update-required")).toBeVisible();

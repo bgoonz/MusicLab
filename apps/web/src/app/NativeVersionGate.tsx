@@ -14,7 +14,13 @@
  * A failed check changes nothing: no network, a timeout or a bad file never shows anything, and never
  * takes away an answer already shown.
  */
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { appInfo } from "../native/app-info";
 import { openVideoLink } from "../native/video-link";
 import { APP_VERSIONS_URL } from "../platform";
@@ -109,21 +115,25 @@ function useVersionCheck() {
 
 export function NativeVersionGate({
   onBlockedChange,
+  covering = false,
 }: {
   onBlockedChange: (blocked: boolean) => void;
+  /** App.tsx has drawn nothing else: the page and any open dialog are gone. */
+  covering?: boolean;
 }) {
   useVersionCheck();
   const current = useVerdict();
   const blocked = current.kind === "block";
   useEffect(() => onBlockedChange(blocked), [blocked, onBlockedChange]);
   const heading = useRef<HTMLHeadingElement>(null);
-  // After the frame: App.tsx removes the page (and any open dialog, which hands focus back as it goes)
-  // in the render that follows this one.
-  useEffect(() => {
-    if (!blocked) return;
-    const frame = requestAnimationFrame(() => heading.current?.focus());
-    return () => cancelAnimationFrame(frame);
-  }, [blocked]);
+  // Only once App.tsx has removed everything else, in the render after this one. Until then an open
+  // dialog (the first launch's sign-in choice is a modal <dialog>) makes the heading inert, so focus()
+  // does nothing, and closing the dialog hands focus back elsewhere. This runs in the commit that
+  // removed it, after its close.
+  const inFront = blocked && covering;
+  useLayoutEffect(() => {
+    if (inFront) heading.current?.focus();
+  }, [inFront]);
   if (current.kind !== "block") return null;
   const store = STORE_NAME[platform];
   return (
