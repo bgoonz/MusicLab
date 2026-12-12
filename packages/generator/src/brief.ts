@@ -216,6 +216,7 @@ export async function writeBrief(
   options.signal?.addEventListener("abort", onAbort, { once: true });
   
   
+  
   try {
     const result = await options.chat.complete({
       model: BRIEF_MODEL,
