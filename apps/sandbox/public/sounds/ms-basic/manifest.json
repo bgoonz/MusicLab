@@ -1,6 +1,6 @@
 {
-  "source": "MuseScore \"MS Basic\" SoundFont (MuseScore_General by S. Christian Collins), rendered dry and mono; acoustic kit from FreePats' MuldjordKit (Lars Muldjord), three velocity layers; grand piano from the Salamander Grand Piano (Alexander Holm); drum grooves played by the drummers of Google Magenta's Groove MIDI Dataset; electric bass from Karoryfer's Growlybass, upright bass from D. Smolken's double bass, clean electric guitar from Karoryfer's Black And Green Guitars, each with velocity layers and two takes; cello, double bass and clarinet from the Versilian Community Sample Library (VSCO 2 CE)",
-  "license": "MIT — see LICENSE.md; MuldjordKit CC-BY 4.0; Salamander Grand Piano CC-BY 3.0; Groove MIDI Dataset CC-BY 4.0; Growlybass, D. Smolken double bass and Black And Green Guitars CC0; comping rhythms played by the guitarists of GuitarSet (CC BY 4.0); walking-bass phrases from JJazzLab (LGPL 2.1, see bass-phrases/); VSCO 2 CE CC0",
+  "source": "MuseScore \"MS Basic\" SoundFont (MuseScore_General by S. Christian Collins), rendered dry and mono; acoustic kit from FreePats' MuldjordKit (Lars Muldjord), three velocity layers; grand piano from the Salamander Grand Piano (Alexander Holm); drum grooves played by the drummers of Google Magenta's Groove MIDI Dataset; electric bass from Karoryfer's Growlybass, upright bass from D. Smolken's double bass, clean electric guitar from Karoryfer's Black And Green Guitars, each with velocity layers and two takes; cello, double bass and clarinet from the Versilian Community Sample Library (VSCO 2 CE); nylon guitar from FreePats' Spanish classical guitar",
+  "license": "MIT — see LICENSE.md; MuldjordKit CC-BY 4.0; Salamander Grand Piano CC-BY 3.0; Groove MIDI Dataset CC-BY 4.0; Growlybass, D. Smolken double bass and Black And Green Guitars CC0; comping rhythms played by the guitarists of GuitarSet (CC BY 4.0); walking-bass phrases from JJazzLab (LGPL 2.1, see bass-phrases/); VSCO 2 CE CC0; FreePats Spanish classical guitar CC0",
   "instruments": {
     "piano": {
       "name": "Grand piano",
@@ -140,10 +140,10 @@
       "name": "Nylon-string guitar",
       "release": 0.6,
       "notes": [
-        40,
-        43,
-        46,
-        49,
+        38,
+        41,
+        45,
+        48,
         52,
         55,
         58,
@@ -154,8 +154,7 @@
         73,
         76,
         79,
-        82,
-        84
+        82
       ]
     },
     "steel-guitar": {

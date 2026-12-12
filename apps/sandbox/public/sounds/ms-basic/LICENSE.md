@@ -596,3 +596,12 @@ so each note sounds at the pitch its file name says (measured by the listening b
   kind (within 27 dB of the partials) were on the tuba's B1 and D2 and the trombone's E3 and E4
   (MuseScore_General), the grand piano's F#7, the upright bass's soft G3 and the double bass's G1 (VSCO 2
   CE). Each is cancelled by adding the note to itself one period later.
+
+---
+
+# Nylon-string guitar: FreePats Spanish classical guitar
+
+The nylon-string guitar samples (nylon-guitar/) are from the **Spanish classical guitar** sound bank of
+the **FreePats project** (recorded by Roberto, https://freepats.zenvoid.org/Guitar/acoustic-guitar.html),
+released under **CC0 1.0** (public domain; no credit required, given anyway). Changes: about every third
+note, shortened to 4 s with a fade, levelled, encoded as mono MP3.
