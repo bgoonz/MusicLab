@@ -58,7 +58,7 @@ left out of the median, 95th and worst columns, which measure the detector, not 
 
 **Decoding the mp3 files.** Once, with macOS's own `afconvert` (to 48 kHz mono float WAV, its best
 resampler), into `.cache/listening-bench/pcm/`; later runs read the WAV. `ffmpeg` is used instead where
-there is no `afconvert`, and the recorded-note test is skipped where there is neither. Chosen because it
+there is no `afconvert` (its 32-bit float WAV is the "extensible" kind, which the reader handles: `tests/bench/wav.test.ts`), and the recorded-note test is skipped where there is neither. Chosen because it
 needs no new dependency (nothing for the main checkout to `npm install`) and every Mac here has it. A file
 is decoded again only when its mp3 changes.
 
