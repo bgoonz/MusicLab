@@ -14,6 +14,14 @@ Run two paths in parallel. **Reach** starts with a playable, account-free exerci
 
 The first priority is measurement and first-use reliability. The silent-bar tool, guide, tagged demo, and initial Reddit posts already exist. Pricing, the visitor trial, the signed-in free allowance, inline checkout, the ledger, and the funnel events also exist. The work is to connect them and verify the transitions. The current campaign has a separate $50 total budget in the account record. The $150 pilot below remains unfunded. [Live capabilities and measurement caveats](#current-baseline-and-measurement-gaps) · [Research and first-person accounts](exposure-research.md#reach-and-sales-evidence--7-december-2026)
 
+### Two-day silent-bar assignment · ready for teacher review
+
+> **Today:** Open the [silent-bar metronome](https://practicelabmusic.com/practice/metronome-with-silent-bars) and press Play. Leave the tempo at 80 BPM. After the count-in, tap your knee with the click for two bars. Keep tapping for the two bars when it goes quiet. When the click returns, notice whether your tap arrives early, late, or together with it. Stop and write down what you heard.
+>
+> **Tomorrow:** Open the same link and repeat once at 80 BPM. Tell your teacher how your tap lined up each day.
+
+For a small teacher trial, ask how many students received the link, how many tried it once, and how many reported back after day two. Ask whether the teacher would assign it again. Count a return from a student's report; opening a link alone does not establish that they practised.
+
 ### Phased execution
 
 | Order and window                                                 | AI can do first                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Bryan or a participant supplies                                                                                                                                                                                                                                                                             | Exit or decision                                                                                                                                                                                                                                                                                                           |
