@@ -14,6 +14,29 @@ session's servers, give it spare ports: `E2E_APP_PORT=5273 E2E_SANDBOX_PORT=5274
 `apps/sandbox/dist-e2e-<port>` (ignored by git) so the shared `dist` is left alone. Tests take the
 origins from `tests/e2e/origins.ts`, never a hard-coded port.
 
+## On GitHub
+
+`.github/workflows/checks.yml` runs `npm ci`, the typecheck, lint, the unit tests and the Worker tests on every
+push and pull request, on Ubuntu with the Node version in `.nvmrc`, from a clone with the whole history (the
+Library's template dates come from git, and `template-added.test.ts` fails in a one-commit clone). No browser
+tests, and no format check until `npm run format:check` passes (phone app plan W1). Sessions don't push, so a
+run follows each push Bryan asks for. The repository is public, so a session can read the latest run without signing in:
+`curl -s "https://api.github.com/repos/bgoonz/MusicLab/actions/runs?branch=main&per_page=1"` (its
+`conclusion` is `success` or `failure`; the run's page is `html_url`). The emulator tests (`npm run test:rules`,
+`npm run test:tool-edit`) skip there, as they do in a plain `npx vitest run`.
+
+Linux tells file names apart by case and runs in UTC. To run the checks that way on the Mac, clone the branch
+onto a case-sensitive disk image and run them with `TZ=UTC LANG=C.UTF-8`:
+
+```bash
+hdiutil create -size 20g -type SPARSE -fs "Case-sensitive APFS" -volname ci-check <scratch>/ci.sparseimage
+hdiutil attach -nobrowse -mountpoint <scratch>/ci-vol <scratch>/ci.sparseimage
+git clone --branch <branch> "/Users/bryan/Documents/Music Tool" <scratch>/ci-vol/repo
+cd <scratch>/ci-vol/repo && npm ci && export TZ=UTC LANG=C.UTF-8 LC_ALL=C.UTF-8
+npm run typecheck && npm run lint && scripts/heavy.sh npx vitest run && (cd apps/worker && npx vitest run)
+hdiutil detach <scratch>/ci-vol   # then delete the image
+```
+
 ## Unit tests (Vitest)
 
 `vitest.config.ts` includes `packages/**/*.test.ts`, `apps/**/*.test.ts` `templates/*.test.ts` and `scripts/*.test.ts`, in the **node** environment — there is no jsdom. Anything needing a DOM is
