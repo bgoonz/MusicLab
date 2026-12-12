@@ -172,7 +172,7 @@ pay for or land on.
   - Sources: [performance-next.md](plans/performance-next.md), [mobile-performance.md](plans/mobile-performance.md), [exposure-plan.md](plans/exposure-plan.md), [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), tasks 8, 10 and 12.
 <a id="c14"></a>
 
-- [ ] **C14. Dark launch, sideways and taps in the app, about 5 minutes** (12 December, phone app tasks M9 and M10; needs the first TestFlight build with them). Open the app in Dark Mode (no light flash), turn it sideways (the top bar reaches both edges), and feel the taps on a switch, a routine step, a delete and a failed import. [The check](plans/iphone-small-finish-check.md). Nothing here can be checked headless.
+- [x] **C14. Dark launch, sideways and taps in the app, about 5 minutes** (**done 12 December on 1.0 (34)**: no light flash in dark mode, twice; no bounce at all; sideways fine both ways on Library and a template; switch, routine-step and delete taps all felt. The failed-import buzz couldn't be tried: the Files picker greys out files of the wrong type. Bryan: "All good.") (12 December, phone app tasks M9 and M10; needs the first TestFlight build with them). Open the app in Dark Mode (no light flash), turn it sideways (the top bar reaches both edges), and feel the taps on a switch, a routine step, a delete and a failed import. [The check](plans/iphone-small-finish-check.md). Nothing here can be checked headless.
 <a id="c13"></a>
 
 - [ ] **C13. The app at your text size, about 5 minutes** (12 December, phone app task M8; needs the first TestFlight build with M8). Look once at your own text size (nothing should look different) and once at the largest accessibility size. [The check](plans/iphone-text-size-check.md). Nothing here can be checked headless.
