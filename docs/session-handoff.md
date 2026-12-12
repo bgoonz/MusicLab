@@ -32,7 +32,6 @@ Earlier release notes are in the [dated handoff snapshot](history/handoff-snapsh
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (Claude Opus 5.5 agent of the professionalization session; phone app wave 1, **M1, M3, M4 only**; M2 is T3's): worktree `.claude/worktrees/agent-a68165fcb67c387d8`. The version gate and `app-versions.json`, `firebase.json` headers, Settings' version line, `packages/protocol` 1.0 fixture test, a new Playwright config for the app's build, `docs/rules.md` (one deploy rule).
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
@@ -41,6 +40,7 @@ Checked 10 December with `git branch --no-merged main` and `git worktree list`; 
 
 | Unmerged branch | State and next step |
 | --- | --- |
+| `worktree-agent-a68165fcb67c387d8` (worktree `agent-a68165fcb67c387d8`) | Phone app plan wave 1: M1 version check, M3 version in Settings, M4 `npm run test:app`. Reviewed by the professionalization session at `1c25289c` (full vitest, `test:app` 9/9, merges cleanly with main and with M2). Next: the orchestrator merges it with T3's `claude/phone-m2-keep-awake`, deploys the website (`app-versions.json`), then TestFlight 1.0 (31) or later. The old-app-versions rule waits for Bryan. |
 | `claude/looper-echo-cancel-experiment` | Experiment, off by default. Not for merge or deploy until Bryan decides. |
 | `claude/overdub-test-hardening`, `claude/zen-shannon-e63314` | Unfinished Looper overdub-cancel test work (the second contains the first). Compare with the shipped test before resuming. |
 | `claude/music-gen-c13cb4` | Parked: AI-generated jam tracks ("Band for now"). |
