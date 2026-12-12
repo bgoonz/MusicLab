@@ -270,7 +270,7 @@ export function servicesFor(config: ServiceConfig): Service[] {
       name: "Cloudflare Web Analytics",
       group: "Analytics and search",
       usedFor:
-        "Optional cookie-free page analytics, added to every page when a token is set.",
+        "Cookie-free page counts on the website, added when a token is set. The phone apps leave it out.",
       links: [{ label: "Web Analytics", url: cf("web-analytics") }],
       configured: config.cloudflareAnalytics,
     },

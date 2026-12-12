@@ -25,6 +25,43 @@ import {
   robotsContent,
 } from "./src/library/seo.ts";
 
+const SHELL = `<html><head><title>Practice Lab</title></head><body><div id="root"></div></body></html>`;
+
+/** The built page shell, as the production plugin rewrites it. */
+function builtShell(options: { analyticsToken?: string; native?: boolean }) {
+  const plugin = publicPages({
+    templatesDir: "templates",
+    siteUrl: "https://practicelabmusic.com",
+    ...options,
+  });
+  const transform = plugin.transformIndexHtml;
+  if (typeof transform !== "function")
+    throw new Error("transformIndexHtml should be a function");
+  // The hook's second argument is Vite's transform context. This beacon doesn't use it.
+  const html = (transform as (html: string) => string).call(plugin, SHELL);
+  if (typeof html !== "string") throw new Error("expected a page string");
+  return html;
+}
+
+describe("Cloudflare Web Analytics beacon", () => {
+  it("adds the beacon, and counts in-app navigation, when a token is set", () => {
+    const html = builtShell({ analyticsToken: "abc" });
+    expect(html).toContain(
+      "https://static.cloudflareinsights.com/beacon.min.js",
+    );
+    expect(html).toContain(
+      "data-cf-beacon='{&quot;token&quot;:&quot;abc&quot;,&quot;spa&quot;:true}'",
+    );
+  });
+
+  it("leaves the beacon out of the phone app, and out when no token is set", () => {
+    expect(builtShell({ analyticsToken: "abc", native: true })).not.toContain(
+      "cloudflareinsights",
+    );
+    expect(builtShell({})).not.toContain("cloudflareinsights");
+  });
+});
+
 describe("fillShell", () => {
   it("puts community text in the page literally, even with $& $` $' patterns (bug hunt)", () => {
     const shell = `<head><!-- page-meta --><title>x</title><!-- /page-meta --></head><body><div id="root"></div></body>`;

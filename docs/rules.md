@@ -90,6 +90,11 @@ Change a rule only when Bryan decides one, and say so in the handoff log.
 - **Check before committing:** `npm run typecheck`, `npm run lint` (the two React hooks rules only; a
   suppression needs `-- why` on its line), `npx vitest run`, the Worker tests
   (`cd apps/worker && npx vitest run`) and the `npx playwright test` files your change touches.
+- **GitHub runs the same unit-level checks on every push** (`.github/workflows/checks.yml`, Bryan's choice of
+  11 December): typecheck, lint, the unit tests and the Worker tests, on Linux, with no browser tests. It runs
+  only when Bryan pushes, so it never replaces the checks above. Linux tells file names apart by case and runs
+  in UTC, which the Mac doesn't, so an import must match its file's name exactly and a test can't rely on the
+  Mac's time zone.
 - **Link the page.** The admin change log links a commit to the one page it changes. When a change is about
   one place but touches shared code, add a body line `Link: /path` (e.g. `Link: /settings#beta`); the log
   uses it and hides it.
@@ -139,6 +144,12 @@ Change a rule only when Bryan decides one, and say so in the handoff log.
   break until the other side catches up.
 - **After a deploy,** check the live `/deploy-meta.json` (app), the Worker's `GET /deploy-meta` or the
   sandbox's `deploy-meta.json`, and record the commits and versions in the handoff's Current state and log.
+- **The golden-path check runs itself after an app or sandbox deploy** (`scripts/golden-path.ts`): each
+  daily-five page on the live site in muted headless Chromium, WebKit and Firefox is opened signed out,
+  timed until Play is ready, played, heard and stopped. It only reads, and a test tone made in the page
+  stands in for the microphone. A failure changes nothing: read its line, run `npm run golden-path` again
+  (`--page`, `--browser` narrow it), and roll back only if a page is really broken. Put its summary line in
+  the handoff log. It adds a few minutes; `GOLDEN_PATH=0` skips it.
 
 ## Retiring a template
 

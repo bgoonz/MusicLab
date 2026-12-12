@@ -72,7 +72,7 @@ If any of these fails, tell the orchestrator with what you saw.
 
 ## Left for later
 
-- **A tool's first second:** the tool area is a blank white box for a second or two while the sandbox starts (it tries the live sandbox, then the bundled one). A skeleton or the tool's title there would look more finished.
+- ~~**A tool's first second:** the tool area is a blank white box for a second or two while the sandbox starts.~~ Done 12 December ([phone app M6](professional-phone-app.md#wave-2-the-habits-of-an-iphone-app-101)): the tool's title and a still placeholder in the page's colours cover the frame until the tool has loaded.
 - **iPhone landscape:** the top bar's background stops at the safe areas, leaving a strip of page colour beside the Dynamic Island. Cosmetic, and landscape is rare for this app.
 - **A native audio session** (`AVAudioSession` `.playAndRecord` with `.defaultToSpeaker`, `.allowBluetoothA2DP`) if device check 4 or 5 fails; [capacitor-app.md](capacitor-app.md#the-ios-audio-session-mute-switch-speaker-latency) has the design.
 - **Keep the screen on:** the Screen Wake Lock API needs iOS 18.4+ in a web view; on older iOS the screen may dim during a long tuning. A native `isIdleTimerDisabled` fallback would cover it.

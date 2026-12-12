@@ -6,8 +6,13 @@ import type { Block } from "../app/rich-text";
  * moved without renumbering.
  */
 
-/** Last changed date shown on both pages. Update it when the text changes. */
+/** Last changed date for a legal page that doesn't set its own. */
 export const LEGAL_UPDATED = "11 December 2026";
+
+/** The line under a legal page's title. A page passes its own date when only it changed. */
+export function legalIntro(updated = LEGAL_UPDATED): string {
+  return `Last updated ${updated}. Plain-language summary: this is a music practice app. Your work stays yours, and we keep only what the app needs to work.`;
+}
 
 export interface LegalSection {
   heading: string;
@@ -20,18 +25,20 @@ export interface LegalDocument {
   sections: readonly LegalSection[];
   /** The small link to the other legal page at the bottom. */
   footer: string;
+  /** When this page's text last changed, if that is later than LEGAL_UPDATED. */
+  updated?: string;
 }
 
 /**
  * DRAFT, waiting for the person's approval (task 33, docs/plans/page-help-chat.md): the privacy policy's
  * sentence about page help. It isn't in the policy yet. Once approved, add it to PRIVACY's "AI requests"
- * section after its first paragraph, update LEGAL_UPDATED, and delete this note; then it can be deployed
+ * section after its first paragraph, set the privacy page's `updated` date, and delete this note; then it can be deployed
  * (page help itself stays behind its `help` feature flag until it's switched on).
  */
 export const PAGE_HELP_PRIVACY_DRAFT =
   "When you ask page help (the **Ask about this page** box under a page's **?**) a question, your question, the earlier questions and answers in that conversation, and a text outline of the page you're on go to the Practice Lab server, which forwards them to OpenRouter like other AI requests. The outline is the page's visible text, such as its headings, buttons and messages. It leaves out what you've typed into fields, keys, email addresses, and private parts of the app such as lesson notes and transcripts, live lessons and billing details.";
 
-export const LEGAL_INTRO = `Last updated ${LEGAL_UPDATED}. Plain-language summary: this is a music practice app. Your work stays yours, and we keep only what the app needs to work.`;
+export const LEGAL_INTRO = legalIntro();
 
 export const TERMS: LegalDocument = {
   meta: {
@@ -152,6 +159,7 @@ export const TERMS: LegalDocument = {
 };
 
 export const PRIVACY: LegalDocument = {
+  updated: "12 December 2026",
   meta: {
     title: "Privacy policy | Practice Lab",
     description:
@@ -173,6 +181,7 @@ export const PRIVACY: LegalDocument = {
             "**Feedback:** if you use the feedback form, your message and any email address you type are sent to our form service (Formspree) so we can reply. Messages from the Send feedback page (not your email) are also posted as public issues on Practice Lab's GitHub repository so requests can be tracked. A message that looks like a key or token is not posted there. Security reports belong on the [About page form](/about#contact), which is emailed and is not posted on GitHub.",
             "**Usage counts:** the live site records anonymous daily totals, such as how many visits came from search, how many tools were opened, how many practice sessions were finished, how often a tool shows an error, a sound doesn't start or the microphone can't be opened, and how many people come back to practice in the days and weeks after their first practice. To count people coming back, your browser keeps two dates on your device (the day you first practiced and the last day it counted you); they are not sent to us and are not tied to an account. These counts have no account ids, email addresses or text.",
             "**Google Analytics:** the live web app uses Google Analytics for site measurement. It collects usage data such as pages viewed, referral information, and browser and device information. For the public silent-bar metronome, we also measure whether the drill starts and whether it completes a cycle with an audible and a silent part. When you buy a credit pack, we record that a pack was bought and its price, without your name, email or payment details. Google Analytics is linked to our Google Ads account so we can see which of our ads lead to practice or a purchase; we don't use it for personalized advertising. The iPhone and iPad app doesn't use Google Analytics or our daily usage counts.",
+            "**Cloudflare Web Analytics:** the live website also counts page views with Cloudflare Web Analytics. It does not use cookies and does not tie a visit to an account. It sees the page address, the referring page, and browser and device information. The iPhone and iPad app doesn't load it.",
             "**Microphone and recordings:** tools that listen to you (a tuner, tap-along timing, takes) process the sound on your device. Recordings you make are saved only on your device. Neither is sent to us.",
             "**Live lessons (beta, on the website only):** a live lesson's room (who is in it, and the details needed to connect the call) and its transcript are stored in the database so both people can see them. The call itself goes directly between the two browsers where it can, and otherwise through a Cloudflare relay that passes it along without storing it. If you turn on the transcript in Chrome, your browser sends the audio to Google's speech recognition service to turn it into text. Recordings you make stay on your device.",
           ],
@@ -207,7 +216,7 @@ export const PRIVACY: LegalDocument = {
             "**Google:** sign-in with Google, the database, hosting, website analytics, and reCAPTCHA (Firebase App Check), which checks that purchases and AI requests come from the app in a real browser.",
             "**Apple:** Sign in with Apple, and App Store distribution of the iPhone and iPad app. When you delete your account, we ask Apple to end the app's access to your Apple ID.",
             "**Stripe:** payments for credit packs. Stripe collects your card details and billing address directly; we never see your card number.",
-            "**Cloudflare:** runs the server that handles free AI, credits and payments, and the relay for live-lesson calls.",
+            "**Cloudflare:** runs the server that handles free AI, credits and payments, the relay for live-lesson calls, and cookie-free page counts on the website (Cloudflare Web Analytics).",
             "**OpenRouter** and the AI model providers it routes to: AI requests, as described above.",
             "**Formspree:** feedback messages.",
             "**Resend:** sends the one welcome email to a new account's address.",
@@ -242,7 +251,7 @@ export const PRIVACY: LegalDocument = {
     {
       heading: "Cookies and on-device storage",
       body: [
-        "The website uses browser storage for your sign-in state, theme, settings and guest data; the app keeps the same things in its own storage on your device, which is deleted when you delete the app. On the website, Google Analytics may set cookies to measure site usage, and Google sign-in, reCAPTCHA and Stripe Checkout may set cookies of their own. So may the video players (YouTube, TikTok, Instagram, Facebook) when you play a video. In the app, YouTube, TikTok and Instagram links open in those apps if you have them installed, and otherwise in your browser; links to other websites open in an in-app browser view (Safari on iPhone and iPad). Those sites' own policies and cookies apply there, the browser view keeps its cookies apart from the app, and the app can't see what you do on them.",
+        "The website uses browser storage for your sign-in state, theme, settings and guest data; the app keeps the same things in its own storage on your device, which is deleted when you delete the app. On the website, Google Analytics may set cookies to measure site usage, and Google sign-in, reCAPTCHA and Stripe Checkout may set cookies of their own. Cloudflare Web Analytics, also on the website, counts page views and does not set a cookie. So may the video players (YouTube, TikTok, Instagram, Facebook) when you play a video. In the app, YouTube, TikTok and Instagram links open in those apps if you have them installed, and otherwise in your browser; links to other websites open in an in-app browser view (Safari on iPhone and iPad). Those sites' own policies and cookies apply there, the browser view keeps its cookies apart from the app, and the app can't see what you do on them.",
       ],
     },
     {
@@ -254,7 +263,7 @@ export const PRIVACY: LegalDocument = {
     {
       heading: "Where data is processed",
       body: [
-        "Google and OpenRouter may process data in countries other than your own. Their own terms describe how they protect it.",
+        "Google, Cloudflare and OpenRouter may process data in countries other than your own. Their own terms describe how they protect it.",
       ],
     },
     {

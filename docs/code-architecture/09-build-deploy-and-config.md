@@ -31,7 +31,7 @@ bundle.
   "sandboxOrigin": "https://practice-lab-sandbox.pages.dev",
   "pagesProject": "practice-lab-sandbox",
   "formspreeForm": "mwkydnkp",
-  "cloudflareAnalyticsToken": "",
+  "cloudflareAnalyticsToken": "<website beacon; the phone-app build clears it>",
   "firebaseMeasurementId": "G-E9RXM1DZGH",
   "appCheckSiteKey": "…",          // public reCAPTCHA Enterprise site key
   "freeApi": "https://practice-lab-free.bryan-guner5677.workers.dev"
@@ -69,7 +69,7 @@ trying a production build locally.
 | `VITE_API` | `"off"` in production | Turns off every `/api` call |
 | `VITE_FREE_API` | `deploy.json.freeApi` | The free-AI Worker; empty disables free AI |
 | `VITE_FORMSPREE_FORM` | `deploy.json.formspreeForm` | Enables the feedback form |
-| `VITE_CF_ANALYTICS_TOKEN` | `deploy.json` | Adds the cookie-free Cloudflare beacon |
+| `VITE_CF_ANALYTICS_TOKEN` | `deploy.json` | Adds the cookie-free Cloudflare beacon to the website. The phone-app build clears it |
 | `VITE_FIREBASE_MEASUREMENT_ID` | `deploy.json` | Google Analytics, live production only |
 | `VITE_APP_CHECK_SITE_KEY` | `deploy.json.appCheckSiteKey` | Turns on App Check; absent ⇒ no tokens |
 | `VITE_FIREBASE_*` | `apps/web/.env.local` (**never committed**) | Enables accounts; absent ⇒ fully local |
