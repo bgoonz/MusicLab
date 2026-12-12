@@ -8,6 +8,7 @@ import type { ChatMessage, TextPart } from "./openrouter";
 import {
   CURATED_EXAMPLES_V1,
   DEFAULT_PROMPT_VARIANT,
+  exampleCandidates,
   examplesFor,
   type PromptVariant,
 } from "./prompt-variants";
@@ -25,9 +26,10 @@ export interface GeneratorSources {
   /** Every template tool file. */
   templates: { file: string; source: string }[];
   /**
-   * packages/generator/examples/: the one-tool version of a curated example that a template merge made
-   * several tools long, by the merged template's file name. The curated arms show it instead, so a merge
-   * doesn't grow the prompt (template reduction round 2, Task 2). Not shipped and never in the Library.
+   * packages/generator/examples/: the one-tool version of a template that a merge made several tools long,
+   * by the merged template's file name, and of a curated example whose template was merged away
+   * (RETIRED_EXAMPLES). The curated arms and the lean prompt's candidates show them instead, so a merge
+   * doesn't change the prompt (template reduction rounds 2 and 3). Not shipped and never in the Library.
    */
   examples?: { file: string; source: string }[];
 }
@@ -202,9 +204,10 @@ export function pickedExamplesFor(
   if (variant === "lean-v1")
     return leanSelection(sources, request, hints).examples;
   if (variant !== "curated-v1-picked" || request.mode !== "create") return [];
+  // A merged template as its one-tool version, as the curated examples and the lean prompt show it.
   return pickExamples(
     `${request.prompt}\n${request.lesson ?? ""}`,
-    sources.templates,
+    exampleCandidates(sources.templates, sources.examples),
     CURATED_EXAMPLES_V1,
   );
 }

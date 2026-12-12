@@ -70,12 +70,8 @@ const phoneCases: {
   keep: string[];
   answer?: string;
 }[] = [
-  {
-    slug: "music-theory-flashcards",
-    start: "#start",
-    keep: ["#start", "#choices"],
-    answer: "#choices button",
-  },
+  // music-theory-flashcards left the Library on 12 December 2026 (template reduction round 3): the same
+  // check runs on its kept copy, in WebKit for every deck, in flashcards-webkit.spec.ts.
   {
     slug: "sing-back-intervals-melodies",
     start: "#next",

@@ -1,6 +1,6 @@
 // Arm B's example list against the real templates, so it can't quietly rot when templates are
 // renamed, removed or gain capabilities no curated example shows.
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
@@ -8,6 +8,7 @@ import {
   CURATED_EXAMPLES_V1,
   examplesFor,
   promptVersion,
+  RETIRED_EXAMPLES,
   selectionCoverage,
   templateCapabilities,
 } from "./index";
@@ -46,17 +47,33 @@ describe("curated examples (arm B)", () => {
   it("shows a merged template by the one-tool version kept in packages/generator/examples/", () => {
     const files = new Set(templates.map((t) => t.file));
     for (const example of examples) {
-      // Only for a curated example whose template is still there (merged into it, so longer).
-      expect(CURATED_EXAMPLES_V1, example.file).toContain(example.file);
-      expect(files, example.file).toContain(example.file);
+      // Only for a template that a merge made longer (its one-tool version, for the curated arms and the
+      // lean prompt's candidates), or one whose template was merged away (RETIRED_EXAMPLES), kept in the
+      // archive too.
+      if (RETIRED_EXAMPLES.includes(example.file)) {
+        expect(files, example.file).not.toContain(example.file);
+        expect(
+          existsSync(`${root}docs/archive/retired-templates/${example.file}`),
+          example.file,
+        ).toBe(true);
+      } else {
+        expect(files, example.file).toContain(example.file);
+        expect(
+          templates.find((t) => t.file === example.file)!.source.length,
+          example.file,
+        ).toBeGreaterThan(example.source.length);
+      }
       const id = example.file.replace(/\.html$/, "");
       expect(example.source, example.file).toContain(`"id": "${id}"`);
     }
+    for (const file of RETIRED_EXAMPLES)
+      expect(examples.map((e) => e.file)).toContain(file);
     const shown = examplesFor(templates, "curated-v1", examples);
     for (const example of examples)
-      expect(shown.find((t) => t.file === example.file)?.source).toBe(
-        example.source,
-      );
+      if (CURATED_EXAMPLES_V1.includes(example.file))
+        expect(shown.find((t) => t.file === example.file)?.source).toBe(
+          example.source,
+        );
     // The full arm still shows every template as shipped.
     expect(
       examplesFor(templates, "full", examples).find(
@@ -65,9 +82,13 @@ describe("curated examples (arm B)", () => {
     ).toBe(templates.find((t) => t.file === "interval-ear.html")!.source);
   });
 
-  it("names templates that exist", () => {
+  it("names templates that exist, or examples whose template was merged away", () => {
     const files = new Set(templates.map((t) => t.file));
-    expect(CURATED_EXAMPLES_V1.filter((f) => !files.has(f))).toEqual([]);
+    expect(
+      CURATED_EXAMPLES_V1.filter(
+        (f) => !files.has(f) && !RETIRED_EXAMPLES.includes(f),
+      ),
+    ).toEqual([]);
     expect(examplesFor(templates, "curated-v1", examples)).toHaveLength(
       CURATED_EXAMPLES_V1.length,
     );

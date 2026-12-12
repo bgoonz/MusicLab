@@ -9,7 +9,7 @@ import {
   cacheControl,
   PROMPT_CACHE_TTL,
 } from "./prompt";
-import { CURATED_EXAMPLES_V1 } from "./prompt-variants";
+import { CURATED_EXAMPLES_V1, exampleCandidates } from "./prompt-variants";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const templates = readdirSync(`${root}templates`)
@@ -18,9 +18,20 @@ const templates = readdirSync(`${root}templates`)
     file,
     source: readFileSync(`${root}templates/${file}`, "utf8"),
   }));
-const sources = { reference: "r", conventions: "c", templates };
+const examples = readdirSync(`${root}packages/generator/examples`)
+  .filter((file) => file.endsWith(".html"))
+  .map((file) => ({
+    file,
+    source: readFileSync(`${root}packages/generator/examples/${file}`, "utf8"),
+  }));
+const sources = { reference: "r", conventions: "c", templates, examples };
+// As pickedExamplesFor picks: a merged template as its one-tool version (packages/generator/examples/).
 const pick = (text: string) =>
-  pickExamples(text, templates, CURATED_EXAMPLES_V1).map((t) => t.file);
+  pickExamples(
+    text,
+    exampleCandidates(templates, examples),
+    CURATED_EXAMPLES_V1,
+  ).map((t) => t.file);
 
 describe("pickExamples", () => {
   it("adds the template a request is plainly about, never a core one", () => {

@@ -11,6 +11,15 @@ async function openTemplate(page: Page, file: string) {
   return toolFrame(page);
 }
 
+/** Loop a Passage in My recording (Transcribe by Ear until 12 December 2026, template reduction round 3). */
+async function openRecording(page: Page) {
+  const frame = await openTemplate(page, "video-loop-practice");
+  const mode = frame.locator('[data-switch="recording"]');
+  await mode.press("Enter");
+  await expect(mode).toHaveAttribute("aria-pressed", "true");
+  return frame;
+}
+
 /** The tool's own frame, for calling lab.* directly. */
 const toolRealm = (page: Page) =>
   page.frames().find((f) => f.url().includes("/run.html"))!;
@@ -23,7 +32,7 @@ const wav = () =>
   );
 
 async function openFile(page: Page, name: string) {
-  const frame = await openTemplate(page, "transcribe-helper");
+  const frame = await openRecording(page);
   await frame.getByRole("button", { name: "Open a recording" }).click();
   const panel = page.getByTestId("media-panel");
   await panel
@@ -36,7 +45,7 @@ async function openFile(page: Page, name: string) {
 test("Transcribe by Ear starts with one action, and shows the practice controls only once a recording is open", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "transcribe-helper");
+  const frame = await openRecording(page);
   await expect(
     frame.getByRole("button", { name: "Open a recording" }),
   ).toBeVisible();
@@ -154,7 +163,8 @@ test("the musician's own file plays in the app's player and speeds up each pass"
   await frame.getByLabel("Speed up to (%)").fill("80");
   await frame.getByLabel("Speed-up per pass (%)").fill("10");
   await frame.getByLabel("Speed-up per pass (%)").dispatchEvent("change");
-  await frame.getByRole("button", { name: "Play" }).click();
+  // By keyboard: Advanced has just opened and the frame is still growing, so a click can land beside Play.
+  await frame.getByRole("button", { name: "Play" }).press("Enter");
   await expect(panel).toContainText("Speed trainer: 60% → 80%, +10% a pass");
   await frame.getByRole("button", { name: "Stop" }).click();
 });

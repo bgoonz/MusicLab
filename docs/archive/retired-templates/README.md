@@ -6,6 +6,10 @@ Each file is a tool file: in the app, **Your tools › Import tool file** opens 
 
 | File | Title | Left | Why (the commit) |
 | --- | --- | --- | --- |
+| [spaced-repetition-quiz.html](spaced-repetition-quiz.html) | Spaced-Repetition Theory Quiz | 2026-12-12 | Retired: its decks are taught on the staff by Key Signatures, Staff Reader and Staff Writer; its routines open Key Signatures. Still an AI builder example (template reduction round 3) |
+| [chord-voicing-lab.html](chord-voicing-lab.html) | Chord Voicing Lab | 2026-12-12 | Chord Play-Along shows the chord shapes on guitar, ukulele or keyboard (template reduction round 3) |
+| [intonation-drone.html](intonation-drone.html) | Intonation Drone | 2026-12-12 | Tuner and Drone: Chromatic Tuner and Intonation Drone in one tool (template reduction round 3) |
+| [transcribe-helper.html](transcribe-helper.html) | Transcribe by Ear | 2026-12-12 | Loop a Passage: online video and your own recording in one tool (template reduction round 3) |
 | [wait-mode-play-along.html](wait-mode-play-along.html) | Wait-Mode Play-Along | 2026-12-11 | `3f67c523` Play It as Written: Wait-Mode Play-Along joins as "Wait for me" |
 | [offbeat-click-ladder.html](offbeat-click-ladder.html) | Offbeat Click Ladder | 2026-12-11 | `0730395d` Timing Trainer: silent bars, offbeats and tempo switching in one tool |
 | [tempo-switch-practice.html](tempo-switch-practice.html) | Tempo Switch Practice | 2026-12-11 | `0730395d` Timing Trainer: silent bars, offbeats and tempo switching in one tool |

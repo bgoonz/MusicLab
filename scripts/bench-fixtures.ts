@@ -292,7 +292,8 @@ export const BENCH_FIXTURES: BenchFixture[] = [
     id: "p-transcribe-media",
     mode: "repair",
     family: "repair",
-    base: "transcribe-helper.html",
+    // Loop a Passage's My recording (Transcribe by Ear until 12 December 2026): its first lab.media.
+    base: "video-loop-practice.html",
     inject: { find: "lab.media", replace: "lab.medai" },
     errors: [
       "TypeError: Cannot read properties of undefined (reading 'state')",

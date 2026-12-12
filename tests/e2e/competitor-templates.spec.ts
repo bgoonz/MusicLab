@@ -22,6 +22,7 @@ async function openTemplate(page: Page, entry: string) {
   }
   return frame;
 }
+
 const sandboxFrame = (page: Page) =>
   page.frames().find((f) => f.url().includes("/run"))!;
 
@@ -219,7 +220,7 @@ test("fretboard finder: Find it by tapping or playing, strings to practise, bass
 test("intonation drone: pure added notes, a reference pitch, and stepping through the keys", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "intonation-drone");
+  const frame = await openTemplate(page, "chromatic-tuner:drone");
   const sandbox = sandboxFrame(page);
   await frame.locator("#add").selectOption("major");
   await expect(frame.locator("#extra")).toHaveText("+ pure major chord");

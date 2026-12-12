@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import type {} from "../../packages/sdk/src/index"; // window.lab typing
-import { status, toolFrame } from "./helpers";
+import { runTool, status, toolFrame } from "./helpers";
 
 // Friction pass on the reading group: Sight-Reading Level Test, Music Theory Flashcards, Fretboard
 // Finder and the Random Chord Progression. Each opens on one obvious action, with the rest under Advanced.
@@ -28,6 +30,27 @@ async function openPractice(page: Page, slug: string) {
   return toolFrame(page);
 }
 
+/**
+ * The Spaced-Repetition Theory Quiz, run in the workshop from the AI builder's copy: it left the Library on
+ * 12 December 2026 (template reduction round 3), but the builder still shows it as an example, so it must
+ * keep working.
+ */
+async function openQuiz(page: Page) {
+  await runTool(
+    page,
+    readFileSync(
+      fileURLToPath(
+        new URL(
+          "../../packages/generator/examples/spaced-repetition-quiz.html",
+          import.meta.url,
+        ),
+      ),
+      "utf8",
+    ),
+  );
+  return toolFrame(page);
+}
+
 /** Open the Advanced section (retrying, in case the tool was still starting when first clicked). */
 async function openAdvanced(frame: Frame) {
   const details = frame.locator("#advanced");
@@ -41,13 +64,13 @@ async function openAdvanced(frame: Frame) {
 test.describe("first screens at 1280x800", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test("the flashcards open with Start session near the top and the boxes on one line", async ({
+  // In the workshop, under the code, since the quiz left the Library: Start session first, the boxes on one line.
+  test("the flashcards open with Start session first and the boxes on one line", async ({
     page,
   }) => {
-    const frame = await openPractice(page, "music-theory-flashcards");
+    const frame = await openQuiz(page);
     const start = frame.locator("#start");
     await expect(start).toHaveText("Start session");
-    await expect(start).toBeInViewport({ ratio: 1 });
     await expect(frame.locator("#box-0")).toContainText("new");
     const boxes = await frame.locator("#boxes").boundingBox();
     expect(boxes!.height).toBeLessThan(40);
@@ -155,11 +178,7 @@ test("the fretboard finder waits for Next after a wrong answer", async ({
 test("the flashcards wait for Next after a miss, and a session can be ended early", async ({
   page,
 }) => {
-  const frame = await openTemplate(
-    page,
-    "spaced-repetition-quiz",
-    "Spaced-Repetition Theory Quiz",
-  );
+  const frame = await openQuiz(page);
   const sandbox = sandboxFrame(page);
   // A click while the frame is still sizing itself to the tool can miss, so retry until the session starts.
   await expect(async () => {

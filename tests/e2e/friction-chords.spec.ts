@@ -40,9 +40,11 @@ const TOOLS = [
     primary: "#start",
     advanced: true,
   },
+  // Chord Play-Along with the chord shapes on (Chord Voicing Lab until 12 December 2026); ?settings= is
+  // {"shapes":"guitar"}, the way Voicing Lab's old address now redirects.
   {
-    file: "chord-voicing-lab",
-    title: "Chord Voicing Lab",
+    file: "chord-play-along?settings=eyJzaGFwZXMiOiJndWl0YXIifQ",
+    title: "Chord Play-Along with the chord shapes",
     primary: "lab-play-button button",
     advanced: true,
   },
@@ -235,18 +237,21 @@ test("the chord-change minute hears a chord from the microphone and keeps nothin
   await expect(page.getByText("Your takes")).toHaveCount(0);
 });
 
-test("the chord voicing lab plays from the top, marks only the shape and keeps tempo under Advanced", async ({
+// Chord Play-Along's chord shapes (Chord Voicing Lab until 12 December 2026): the shape follows the band.
+test("the chord shapes mark only the shape, and follow the chord the band plays", async ({
   page,
 }) => {
-  const frame = await openTool(page, "chord-voicing-lab", "Chord Voicing Lab");
+  const frame = await openTool(page, "chord-play-along", "Chord Play-Along");
+  await openAdvanced(frame);
+  await frame.locator("#shapes").selectOption("guitar");
+  await expect(frame.locator("#shape-card")).toBeVisible();
   const play = frame.locator("lab-play-button button");
-  await expect(frame.locator("lab-tempo")).toBeHidden();
   // Only the shape's frets are marked: no note name on every fret.
-  await expect(frame.locator("lab-fretboard .lab-fret.active")).not.toHaveCount(
-    0,
-  );
   await expect(
-    frame.locator("lab-fretboard .lab-fret span:not(:empty)"),
+    frame.locator("#shape-view lab-fretboard .lab-fret.active"),
+  ).not.toHaveCount(0);
+  await expect(
+    frame.locator("#shape-view lab-fretboard .lab-fret span:not(:empty)"),
   ).toHaveCount(0);
   await expect(async () => {
     if (!(await sandboxFrame(page).evaluate("lab.clock.running")))
@@ -255,14 +260,29 @@ test("the chord voicing lab plays from the top, marks only the shape and keeps t
       timeout: 1_500,
     });
   }).toPass();
-  await expect(frame.locator(".card.playing")).toHaveCount(1, {
-    timeout: 4_000,
+  await expect(frame.locator(".shape-chip.playing")).toHaveCount(1, {
+    timeout: 6_000,
   });
+  // The shape shown is the chord sounding (after the count-in).
+  await expect
+    .poll(async () => [
+      await frame.locator("#shape-name").textContent(),
+      await frame.locator(".shape-chip.playing strong").textContent(),
+      await frame.locator("#current").textContent(),
+    ])
+    .toEqual([
+      expect.stringMatching(/^(C|G|Am|F)$/),
+      expect.stringMatching(/^(C|G|Am|F)$/),
+      expect.stringMatching(/^(C|G|Am|F)$/),
+    ]);
+  const [name, card] = [
+    await frame.locator("#shape-name").textContent(),
+    await frame.locator(".shape-chip.playing strong").textContent(),
+  ];
+  expect(name).toBe(card);
   await play.click();
   await expect(play).toHaveAttribute("data-playing", "false");
-  await expect(frame.locator(".card.playing")).toHaveCount(0);
-  await openAdvanced(frame);
-  await expect(frame.locator("lab-tempo")).toBeVisible();
+  await expect(frame.locator(".shape-chip.playing")).toHaveCount(0);
 });
 
 test("the tab riff trainer's Start becomes Stop and back", async ({ page }) => {

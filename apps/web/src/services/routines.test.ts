@@ -185,12 +185,18 @@ describe("routines", () => {
           },
         ),
       ),
-    ).toEqual({ measure: true, root: "Eb", tuning: "equal", hold: 6 });
+    ).toEqual({
+      tool: "drone",
+      measure: true,
+      root: "Eb",
+      tuning: "equal",
+      droneHold: 6,
+    });
     expect(
       drillSettings(
         newDrill({ kind: "template", file: "song-chord-map" }, "Chords"),
       ),
-    ).toEqual({ speed: 100 });
+    ).toEqual({ source: "recording", speed: 100 });
     // Merged 10 December 2026: Jam Tracks opens Chord Play-Along on a ii–V–I through the keys, scale shown.
     expect(
       drillSettings(
@@ -351,6 +357,66 @@ describe("routines", () => {
       waitMode: "time",
       waitOctaves: false,
       input: "keys",
+    });
+  });
+
+  // Template reduction round 3 (docs/plans/template-reduction-3.md).
+  it("opens round 3's retired tools in their mode of the tool they joined", () => {
+    const drill = (file: string, settings: Record<string, unknown> | null) =>
+      drillSettings(
+        newDrill(
+          { kind: "template", file },
+          "Drill",
+          5,
+          settings as Parameters<typeof newDrill>[3],
+        ),
+      );
+    // Loop a Passage's My recording: Transcribe by Ear, and the two tools merged into it before.
+    expect(
+      drill("transcribe-helper", {
+        speed: 60,
+        gap: 2,
+        focus: "low",
+        transpose: -2,
+      }),
+    ).toEqual({
+      source: "recording",
+      speed: 60,
+      recordingGap: 2,
+      focus: "low",
+      transpose: -2,
+    });
+    expect(drill("media-speed-trainer", { from: 50, gap: 0 })).toEqual({
+      source: "recording",
+      from: 50,
+      recordingGap: 0,
+    });
+    expect(drill("transcribe-helper", null)).toEqual({ source: "recording" });
+    // Tuner and Drone's Drone: Intonation Drone, its long tone renamed.
+    expect(
+      drill("intonation-drone", { root: "D", hold: 12, measure: true }),
+    ).toEqual({ tool: "drone", root: "D", droneHold: 12, measure: true });
+    // The Tuner's own routines (and Tuner & Long Tones') open the Tuner.
+    expect(drill("tuner-long-tones", null)).toEqual({ hold: true });
+    // Chord Play-Along with the chord shapes: Chord Voicing Lab's instrument is the shapes' instrument, and
+    // a drill with no settings gets its old progression and tempo.
+    expect(
+      drill("chord-voicing-lab", {
+        progression: "C F",
+        instrument: "keyboard",
+        smooth: false,
+        bpm: 70,
+      }),
+    ).toEqual({
+      shapes: "keyboard",
+      progression: "C F",
+      smooth: false,
+      bpm: 70,
+    });
+    expect(drill("chord-voicing-lab", null)).toEqual({
+      shapes: "guitar",
+      progression: "Dm7 G7 Cmaj7 A7",
+      bpm: 80,
     });
   });
 });

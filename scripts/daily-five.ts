@@ -32,16 +32,19 @@ export const DAILY_FIVE: readonly DailyPage[] = [
     path: "/practice/online-metronome",
     ready: /^Play$/,
   },
+  // Tuner and Drone, both modes (Chromatic Tuner and Intonation Drone until 12 December 2026). It opens on
+  // the Tuner; the Drone is opened the way its old address now redirects.
   {
     id: "tuner",
-    name: "Chromatic Tuner",
+    name: "Tuner and Drone, tuner",
     path: "/practice/chromatic-tuner",
     ready: /^Start listening$/,
   },
   {
     id: "drone",
-    name: "Intonation Drone",
-    path: "/practice/tuning-drone-intonation",
+    name: "Tuner and Drone, drone",
+    // ?settings= is {"tool":"drone"}, as a shared settings link carries it (tool/settings-link.ts).
+    path: "/practice/chromatic-tuner?settings=eyJ0b29sIjoiZHJvbmUifQ",
     ready: /^Start drone$/,
   },
   {
@@ -50,16 +53,19 @@ export const DAILY_FIVE: readonly DailyPage[] = [
     path: "/practice/chord-progression-play-along",
     ready: /^Play$/,
   },
+  // Loop a Passage, both modes (Video Loop Practice and Transcribe by Ear until 12 December 2026). A
+  // fresh visitor opens Online video; My recording is opened the way its old address now redirects.
   {
     id: "video-loop",
-    name: "Video Loop Practice",
+    name: "Loop a Passage, online video",
     path: "/practice/loop-tiktok-instagram-video",
     ready: /^Search YouTube$/,
   },
   {
     id: "transcribe",
-    name: "Transcribe by Ear",
-    path: "/practice/transcribe-music-by-ear",
+    name: "Loop a Passage, my recording",
+    // ?settings= is {"source":"recording"}, as a shared settings link carries it (tool/settings-link.ts).
+    path: "/practice/loop-tiktok-instagram-video?settings=eyJzb3VyY2UiOiJyZWNvcmRpbmcifQ",
     ready: /^Open a recording$/,
   },
   {

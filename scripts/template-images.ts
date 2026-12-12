@@ -18,10 +18,6 @@ const height = 630;
 // Each crop keeps the controls or feedback that explain the exercise at card size.
 const previews: Record<string, [headline: string, crop: string]> = {
   "video-loop-practice": ["Loop a short video passage", ".setup"],
-  "transcribe-helper": [
-    "Mark phrases and play them by ear",
-    "#markers, lab-keyboard",
-  ],
   "standard-metronome": [
     "A metronome for any time signature",
     ".meter-row, .dots, lab-tempo, lab-play-button",
@@ -39,14 +35,12 @@ const previews: Record<string, [headline: string, crop: string]> = {
   ],
   "vocal-warm-ups": ["Warm up in your own range", ".now"],
   "chromatic-tuner": ["Tune any instrument", "#tuner, .controls"],
-  "intonation-drone": ["Tune against a steady drone", "#orb, #phase, #play"],
   "note-reader": [
     "Read notes, intervals, scales and chords",
     ".staff-card, lab-keyboard",
   ],
   "tab-riff-trainer": ["Read a riff in guitar tab", "#tab, #neck"],
   "trade-fours": ["Hear a rhythm and play your answer", "#turn, #pad"],
-  "chord-voicing-lab": ["Try different fingerings for a chord", ".detail"],
   "polyrhythm-trainer": [
     "Play two rhythms over the same pulse",
     ".rows, #pads",
@@ -58,10 +52,6 @@ const previews: Record<string, [headline: string, crop: string]> = {
   "sight-reading-listen": [
     "Play it as written: every note checked",
     ".top, #score, .result-row",
-  ],
-  "spaced-repetition-quiz": [
-    "Review the music theory cards due today",
-    "#boxes, .card",
   ],
   "sing-back": [
     "Sing back an interval and check each note",
@@ -135,13 +125,6 @@ function demoWave(kind: "phrase" | "vibrato", transpose = 0) {
 }
 
 const phrase = demoWave("phrase");
-async function loadRecording(page: Page, frame: Frame, filename: string) {
-  await frame.locator("#open").press("Enter");
-  await page
-    .getByTestId("media-panel-file")
-    .setInputFiles({ name: filename, mimeType: "audio/wav", buffer: phrase });
-  await expect(frame.locator("#file")).toContainText(filename);
-}
 
 const click = (selector: string) => async (_: Page, frame: Frame) =>
   frame.locator(selector).press("Enter");
@@ -164,13 +147,6 @@ const prepare: Partial<
     await frame.locator("#advanced summary").click();
     await frame.locator("#start").fill("4");
     await frame.locator("#end").fill("11");
-  },
-  "transcribe-helper": async (page, frame) => {
-    await loadRecording(page, frame, "Melody sketch.wav");
-    await frame.evaluate(
-      'lab.media.set({ markers: [{ time: 0.5, name: "Opening phrase" }, { time: 3.2, name: "Answer" }] })',
-    );
-    await expect(frame.locator("#markers li")).toHaveCount(2);
   },
   "gap-click-ramp": async (_, frame) => {
     await frame.evaluate("lab.clock.bpm = 180");
@@ -195,8 +171,6 @@ const prepare: Partial<
     await frame.locator("#paper").selectOption("grand");
     await frame.locator("#title").fill("Theory homework, week 3");
   },
-  "spaced-repetition-quiz": click("#start"),
-  "intonation-drone": click("#play button"),
   "trade-fours": async (_, frame) => {
     await frame.locator("#bars").selectOption("1");
     await frame.locator("#play button").press("Enter");

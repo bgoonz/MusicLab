@@ -2,7 +2,7 @@
 
 Planned 6 December 2026. Not started. Research notes, when added, go at the end.
 
-**10 December 2026:** Song Chord Map was merged into Transcribe by Ear ([template dedupe](../history/plans/template-dedupe.md)): its chart is now Transcribe by Ear's **Find the chords**, beside Guess the notes. That replaces the "one tool, chord mode and notes mode" decision below; the robustness steps still apply, to that chart.
+**12 December 2026:** Transcribe by Ear is now Loop a Passage's **My recording** (`templates/video-loop-practice.html`, [template reduction round 3](template-reduction-3.md)); everything below applies to that mode. **10 December 2026:** Song Chord Map was merged into Transcribe by Ear ([template dedupe](../history/plans/template-dedupe.md)): its chart is now Transcribe by Ear's **Find the chords**, beside Guess the notes. That replaces the "one tool, chord mode and notes mode" decision below; the robustness steps still apply, to that chart.
 
 ## Today
 

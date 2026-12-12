@@ -8,7 +8,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { parseToolFile } from "../../packages/protocol/src/index";
 import type {} from "../../packages/sdk/src/index"; // window.lab typing
 import { SANDBOX_ORIGIN } from "./origins";
-import { consolePanel, openCode, status, toolFrame } from "./helpers";
+import { consolePanel, openCode, runTool, status, toolFrame } from "./helpers";
 
 const TEMPLATE_DIR = join(import.meta.dirname, "..", "..", "templates");
 const TEMPLATES = readdirSync(TEMPLATE_DIR)
@@ -220,31 +220,58 @@ test("trade fours: the bandmate plays a phrase, you echo it, and the trade is sc
   await frame.locator("lab-play-button button").click();
 });
 
-test("the chord voicing lab voices a progression smoothly and shows each shape", async ({
+/** Chord Play-Along with its chord shapes on (Chord Voicing Lab until 12 December 2026). */
+async function openShapes(page: Page, kind = "guitar") {
+  const frame = await openTemplate(page, "Chord Play-Along");
+  const advanced = frame.locator("#advanced");
+  await expect(async () => {
+    if ((await advanced.getAttribute("open")) === null)
+      await advanced.locator("summary").click();
+    await expect(advanced).toHaveAttribute("open", "", { timeout: 1_000 });
+  }).toPass();
+  await frame.locator("#shapes").selectOption(kind);
+  await expect(frame.locator("#shape-card")).toBeVisible();
+  return frame;
+}
+
+/** Untick Smooth voice leading; the card growing can move it as it's clicked, so try again. */
+async function roughShapes(frame: ReturnType<typeof toolFrame>) {
+  const smooth = frame.locator("#smooth");
+  await expect(async () => {
+    if (await smooth.isChecked()) await smooth.press("Space");
+    await expect(smooth).not.toBeChecked({ timeout: 1_000 });
+  }).toPass();
+}
+
+test("the chord shapes voice a progression smoothly and show each shape", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "Chord Voicing Lab");
+  const frame = await openShapes(page);
   await frame.locator("#progression").fill("C Am F G");
-  await expect(frame.locator(".card")).toHaveCount(4);
-  await frame.locator("#smooth").uncheck();
+  await expect(frame.locator(".shape-chip")).toHaveCount(4);
+  await roughShapes(frame);
   // Easiest shapes: the open chords.
-  await expect(frame.locator(".card .shape").nth(0)).toHaveText("x32010");
-  await expect(frame.locator(".card .shape").nth(1)).toHaveText("x02210");
-  await frame.locator(".card").nth(0).click();
-  await expect(frame.locator("lab-fretboard .lab-fret.active")).toHaveCount(5);
-  await frame.locator("#next").click();
-  await expect(frame.locator("#which")).toHaveText(/^2 of \d+$/);
+  await expect(frame.locator(".shape-chip .shape").nth(0)).toHaveText("x32010");
+  await expect(frame.locator(".shape-chip .shape").nth(1)).toHaveText("x02210");
+  await frame.locator(".shape-chip").nth(0).click();
+  await expect(
+    frame.locator("#shape-view lab-fretboard .lab-fret.active"),
+  ).toHaveCount(5);
+  await frame.locator("#shape-next").click();
+  await expect(frame.locator("#shape-which")).toHaveText(/^2 of \d+$/);
   await frame.locator("#smooth").check();
-  await expect(frame.locator("#movement")).toContainText("semitones in total");
-  await frame.locator("#instrument").selectOption("keyboard");
-  await expect(frame.locator("lab-keyboard")).toBeVisible();
-  await expect(frame.locator(".card").first().locator(".shape")).toHaveText(
-    /^[A-G]#?\d( [A-G]#?\d){2}$/,
+  await expect(frame.locator("#shape-movement")).toContainText(
+    "semitones in total",
   );
-  await frame.locator("#instrument").selectOption("ukulele");
-  await expect(frame.locator(".card").first().locator(".shape")).toHaveText(
-    "0 0 0 3",
-  );
+  await frame.locator("#shapes").selectOption("keyboard");
+  await expect(frame.locator("#shape-view lab-keyboard")).toBeVisible();
+  await expect(
+    frame.locator(".shape-chip").first().locator(".shape"),
+  ).toHaveText(/^[A-G]#?\d( [A-G]#?\d){2}$/);
+  await frame.locator("#shapes").selectOption("ukulele");
+  await expect(
+    frame.locator(".shape-chip").first().locator(".shape"),
+  ).toHaveText("0 0 0 3");
 });
 
 test("the fretboard numbers strings like players do, draws inlays, and plays from the keyboard", async ({
@@ -329,8 +356,10 @@ test("results are announced politely and answers are marked with more than color
   );
 });
 
+// Tuner and Drone's Drone (Intonation Drone until 12 December 2026).
 test("the drone names its octave and frequency", async ({ page }) => {
-  const frame = await openTemplate(page, "Intonation Drone");
+  const frame = await openTemplate(page, "Tuner and Drone");
+  await frame.locator('[data-switch="drone"]').press("Enter");
   await expect(frame.locator("#pitch")).toHaveText("A3 · 220.0 Hz");
   await frame.locator("#octave").selectOption("4");
   await expect(frame.locator("#pitch")).toHaveText("A4 · 440.0 Hz");
@@ -340,14 +369,14 @@ test("the drone names its octave and frequency", async ({ page }) => {
   );
 });
 
-test("the chord voicing lab spells the chord tones and the shape in words", async ({
+test("the chord shapes spell the chord tones and the shape in words", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "Chord Voicing Lab");
+  const frame = await openShapes(page);
   await frame.locator("#progression").fill("C G");
-  await frame.locator("#smooth").uncheck();
-  await frame.locator(".card").nth(0).click();
-  await expect(frame.locator("#spelled")).toHaveText(
+  await roughShapes(frame);
+  await frame.locator(".shape-chip").nth(0).click();
+  await expect(frame.locator("#shape-spelled")).toHaveText(
     "C: C (root), E (major 3rd), G (5th). Strings, low to high: 6 muted, 5 fret 3 C, 4 fret 2 E, 3 open G, 2 fret 1 C, 1 open E.",
   );
 });
@@ -624,17 +653,32 @@ test("the live chord checker distinguishes strummed C and Cm on one open microph
   await expect(page.getByTestId("listening")).toHaveCount(0);
 });
 
+// The quiz left the Library on 12 December 2026 (template reduction round 3) and is an AI builder example:
+// run its kept copy in the workshop.
 test("the spaced-repetition quiz schedules cards with FSRS and saves them", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "Spaced-Repetition Theory Quiz");
+  await runTool(
+    page,
+    readFileSync(
+      join(
+        import.meta.dirname,
+        "..",
+        "..",
+        "packages/generator/examples/spaced-repetition-quiz.html",
+      ),
+      "utf8",
+    ),
+  );
+  const frame = toolFrame(page);
   const sandbox = sandboxFrame(page);
   await frame.locator("#deck").selectOption("intervals");
   await expect(frame.locator("#box-0 strong")).toHaveText("48");
   await expect(frame.locator("#due")).toHaveText(
     "Nothing due: start a session to learn new cards.",
   );
-  await frame.locator("#start").click();
+  // By keyboard: in the workshop the frame is still settling, and a click can land beside it.
+  await frame.locator("#start").press("Enter");
   await expect(frame.locator("#card-box")).toHaveText("New card");
   await expect(frame.locator("#choices button")).toHaveCount(4);
   const answer = (await sandbox.evaluate("card.answer")) as string;
@@ -652,7 +696,7 @@ test("the spaced-repetition quiz schedules cards with FSRS and saves them", asyn
   await expect(frame.locator(`#box-${first.box} strong`)).toHaveText("1");
   await expect(frame.locator("#box-0 strong")).toHaveText("47");
   // A miss goes to box 1 and comes back later in the session.
-  await frame.locator("#start").click();
+  await frame.locator("#start").press("Enter");
   const missed = (await sandbox.evaluate("card.prompt")) as string;
   const right = (await sandbox.evaluate("card.answer")) as string;
   await frame

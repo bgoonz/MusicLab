@@ -88,8 +88,10 @@ describe("saved progress of retired templates (lab.carried)", () => {
     expect(retiredInto("note-reader")).toEqual(
       expect.arrayContaining(["interval-reader", "chord-reader"]),
     );
+    // The quiz's routines open Key Signatures (12 December 2026); its saved cards aren't Key Signatures'.
     expect(retiredInto("key-signature-reader")).toEqual([
       "key-signature-writer",
+      "spaced-repetition-quiz",
     ]);
   });
 

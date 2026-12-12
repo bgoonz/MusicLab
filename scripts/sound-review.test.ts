@@ -28,9 +28,10 @@ describe("sound review clips", () => {
       expect(ids).toContain(`instrument-${synth}`);
   });
 
-  it("has the sounds Intonation Drone's picker offers", () => {
+  // Tuner and Drone's Drone (Intonation Drone until 12 December 2026).
+  it("has the sounds the Drone's picker offers", () => {
     const picker = /<select id="wave">([\s\S]*?)<\/select>/.exec(
-      read("../templates/intonation-drone.html"),
+      read("../templates/chromatic-tuner.html"),
     )![1]!;
     const offered = [...picker.matchAll(/<option value="([^"]+)"/g)].map(
       (m) => m[1],
