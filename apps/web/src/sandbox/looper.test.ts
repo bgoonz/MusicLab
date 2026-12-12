@@ -958,6 +958,73 @@ describe("the app's looper", () => {
     expect(host.state.bars).toBe(1);
   });
 
+  /** The microphone delivers nothing until it has been open for `ms` (as heard): an iPhone's slow start. */
+  const lateMic = (kit: ReturnType<typeof setup>, ms: number) => {
+    const open = kit.env.openMic.bind(kit.env);
+    kit.env.openMic = (context, onSamples, options) => {
+      const from = Math.round(context.currentTime * RATE) + DELAY * RATE + ms;
+      return open(
+        context,
+        (frame, samples) => {
+          if (frame >= from) onSamples(frame, samples);
+        },
+        options,
+      );
+    };
+  };
+
+  it("starts a first layer with no count-in when the microphone is really listening, so the first note is kept", async () => {
+    const kit = setup({ signal: () => 0.6 });
+    lateMic(kit, 300);
+    const { host, advance, states } = kit;
+    await host.handle(
+      { action: "record", bars: 1, bpm: 120, beatsPerBar: 4, trim: false },
+      true,
+    );
+    advance(3_000);
+    expect(host.state.layers).toHaveLength(1);
+    const loop = host.mix().samples;
+    expect(loop).toHaveLength(2_000);
+    // Its first 20 ms hold the playing (after the 12 ms fade in), not the time the microphone took.
+    expect(Math.max(...loop.subarray(0, 20).map(Math.abs))).toBeGreaterThan(0.3);
+    expect(Math.min(...loop.subarray(SEAM).map(Math.abs))).toBeGreaterThan(0.3);
+    expect(states.find((state) => state.finished)!.finished!.lateSeconds).toBe(
+      undefined,
+    );
+  });
+
+  it("keeps an overdub at its given time when the microphone opens late, and says how late", async () => {
+    const kit = setup({ signal: () => 0.6 });
+    const { host, advance, states, sources } = kit;
+    await host.handle(
+      { action: "record", bars: 1, bpm: 120, beatsPerBar: 4, trim: false },
+      true,
+    );
+    advance(2_600);
+    lateMic(kit, 300);
+    // 100 ms ahead, at loop position 0.6 s.
+    const at = kit.now() + 100;
+    const position = (at - host.state.start!) % 2_000;
+    await host.handle(
+      { action: "record", startAt: at, passes: 1, trim: false },
+      true,
+    );
+    advance(2_600);
+    expect(host.state.layers).toHaveLength(2);
+    const finished = states.find((state) => state.finished?.number === 2)!
+      .finished!;
+    expect(finished.lateSeconds).toBeCloseTo(0.2, 1);
+    // In its place: silent for the 0.2 s the microphone missed (after the pass's own end, faded out
+    // over its first 12 ms), then the playing.
+    const take = playing(sources).at(-1)!.data();
+    expect(
+      Math.max(
+        ...take.subarray(position + SEAM, position + 190).map(Math.abs),
+      ),
+    ).toBe(0);
+    expect(take[(position + 260) % 2_000]).toBeCloseTo(0.6, 5);
+  });
+
   it("plays the loop louder while an overdub records (a speaker), then back to its level", async () => {
     const { host, advance, gains } = setup({ signal: () => 0.6 });
     await host.handle(

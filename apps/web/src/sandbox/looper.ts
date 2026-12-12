@@ -201,6 +201,8 @@ interface Layer {
   data: Float32Array;
   /** What cleaning the take did (#clean). */
   trimmed?: boolean;
+  /** The microphone started sending this long (s) after the layer's set start (A4). */
+  lateSeconds?: number;
   bleedDb?: number;
   bleed?: BleedReport & { systemCancel?: boolean };
   muted: boolean;
@@ -283,6 +285,13 @@ interface Recording {
   seam: number;
   /** Fade the take's first frames in: not when it began on the first note (its attack stays whole). */
   fadeIn: boolean;
+  /**
+   * A first layer with no start given (no clock, no count-in): it may begin when the microphone
+   * first delivers, instead of at the press (#capture).
+   */
+  movable: boolean;
+  /** The first heard frame the input delivered; null until it does. */
+  firstHeard: number | null;
 }
 
 /** Minimum time between two recordings starting. */
@@ -318,6 +327,8 @@ const SILENCE_TAIL_S = 0.15;
 /** A free loop closed by a press: the quiet kept before its first note, and how long after the last note's ring a press must come for the loop to end at the ring instead. */
 const FREE_PREROLL_S = 0.03;
 const FREE_END_SLACK_S = 0.1;
+/** A microphone this late (s) past a take's set start is reported (state.finished.lateSeconds). */
+const LATE_S = 0.02;
 /** The soft clipper's input range: its curve covers ±this, so a louder loop rounds off instead of clipping. */
 const CLIP_RANGE = 8;
 /** The soft clipper's curve (looper-dsp.ts, the same as lab.sound's): unchanged up to its knee. */
@@ -727,6 +738,9 @@ export class LooperHost {
       systemCancel: !first && options.systemCancel === true,
       seam: Math.max(1, Math.round(SEAM_S * rate)),
       fadeIn: options.startOn !== "sound",
+      movable:
+        first && options.startAt === undefined && options.startOn !== "sound",
+      firstHeard: null,
     };
     if (first) {
       this.#stopSources(ctx.currentTime);
@@ -1246,6 +1260,7 @@ export class LooperHost {
     if (this.#recording !== recording) return;
     recording.lastHeard = this.#o.env.now();
     const from = frame - recording.delayFrames;
+    if (recording.firstHeard === null) this.#firstHeard(recording, from);
     if (recording.sound && !this.#hearStart(recording, from, samples)) {
       let peak = 0;
       for (let i = 0; i < samples.length; i++)
@@ -1350,6 +1365,27 @@ export class LooperHost {
 
   #rate() {
     return this.#ctx?.sampleRate ?? 48_000;
+  }
+
+  /**
+   * The input's first block (A4): an iPhone can take a few hundred ms to open the microphone, and
+   * whatever was played before it delivers is lost. A first layer with no start given begins there
+   * instead (start, anchor and a bar loop's end move together); a take whose place was set keeps it,
+   * and its summary says how late the microphone was (more than 20 ms).
+   */
+  #firstHeard(recording: Recording, from: number) {
+    recording.firstHeard = from;
+    if (recording.sound || from <= recording.startFrame) return;
+    if (recording.movable) {
+      const by = from - recording.startFrame;
+      recording.startFrame = from;
+      recording.anchorFrame = from;
+      if (recording.endFrame !== null) recording.endFrame += by;
+      this.#emit();
+      return;
+    }
+    const late = (from - recording.startFrame) / this.#rate();
+    if (late > LATE_S) recording.layer.lateSeconds = Math.round(late * 100) / 100;
   }
 
   /** Called on every tick while recording: preview the layer before it ends, keep it once every sample is in. */
@@ -2219,6 +2255,9 @@ export class LooperHost {
       volume: layer.volume,
       peak: Math.min(1, Math.round(layer.peak * 1000) / 1000),
       ...(layer.trimmed ? { trimmed: true } : {}),
+      ...(layer.lateSeconds === undefined
+        ? {}
+        : { lateSeconds: layer.lateSeconds }),
       ...(layer.bleedDb === undefined ? {} : { bleedDb: layer.bleedDb }),
       ...(layer.bleed ? { bleed: layer.bleed } : {}),
     };

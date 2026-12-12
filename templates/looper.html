@@ -1673,7 +1673,9 @@
       return await armStoppedOverdub(state);
     const count = overdubCount(state);
     const now = lab.clock.now();
-    const lead = (count ? count.beats * count.beat : 0) + 0.15;
+    // With no count-in, 0.6 s: a phone can take that long to open the microphone, and a late one
+    // loses the start of the layer.
+    const lead = count ? count.beats * count.beat + 0.15 : 0.6;
     const pass = state.length / state.speed;
     const next = lab.looper.nextLoopStart();
     let at = next ?? now + lead;
@@ -1915,7 +1917,14 @@
         playAfter: false,
         trim: o.trim,
       });
-      first = { at: take.at, seconds: lengthOf(bars, o) };
+      // With no start given, the app begins the layer when the microphone first sends sound (a phone
+      // can take a moment): its end moves by as much, and the ring follows it (tick).
+      const recording = lab.looper.state.recording;
+      first = {
+        at: take.at,
+        seconds: lengthOf(bars, o),
+        endsAt: recording ? recording.endsAt : null,
+      };
     }
   }
 
@@ -2509,6 +2518,11 @@
     const passes = options().passes;
     if (state.status !== "recording" && state.status !== "waiting")
       first = null;
+    const ends = state.recording ? state.recording.endsAt : null;
+    if (first && first.endsAt && ends && ends !== first.endsAt) {
+      first.at += (ends - first.endsAt) / 1000;
+      first.endsAt = ends;
+    }
     if (state.status === "recording" && first && first.seconds) {
       // The first layer of a bar loop: full exactly as it closes (audio clock).
       const elapsed = Math.max(0, now - first.at);
@@ -2649,6 +2663,11 @@
     // An overdub the musician cancelled: "Overdub cancelled." already says it.
     if (state.stopped && performance.now() - cancelledAt > 3000)
       message(state.stopped);
+    // A take whose place was set (a clock, the loop's top) but whose microphone opened late.
+    if (state.finished && state.finished.lateSeconds && !state.stopped)
+      message(
+        `The microphone took ${state.finished.lateSeconds.toFixed(1)} s to open, so the start of that layer is missing. Count in one bar avoids it.`,
+      );
     // A free loop whose ends were cut to the playing (the app's trim, on by default).
     if (
       state.finished &&

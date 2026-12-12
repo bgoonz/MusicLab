@@ -376,7 +376,10 @@ lab.looper.onChange((state) => {
   ("cancelled", "unsure" or "unclear"), `delayMs` (how late the loop's sound reached the microphone)
   and what each stage took out. `systemCancel: true` opens the overdub's microphone with the device's
   own echo cancelling (an iPhone's voice processing), noise suppression and gain control still off.
-  This device's measured microphone delay is taken off, so a layer lands where it was played. To keep
+  This device's measured microphone delay is taken off, so a layer lands where it was played. A first
+  layer with no `at` begins when the microphone first sends sound (a phone can take a moment to open
+  it); a take whose place was set keeps it, and when the microphone was over 20 ms late its summary
+  has `lateSeconds` (its start is missing). To keep
   a click going with the loop, start `lab.clock` and pass bar 1's downbeat time as `at`, as
   `templates/looper.html` does.
 - `finish()` ends the recording now and keeps playing (closes a free loop). `stop()` stops playing; a

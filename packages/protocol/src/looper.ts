@@ -194,6 +194,11 @@ export const LooperLayerSchema = z.object({
   peak: z.number().min(0).max(1),
   /** The quiet before the first note or after the last was silenced. */
   trimmed: z.boolean().optional(),
+  /**
+   * Seconds the microphone took to start sending after the layer's set start (more than 20 ms): the
+   * layer kept its place, so its start is missing. Absent when it was on time.
+   */
+  lateSeconds: z.number().min(0).max(60).optional(),
   /** How loud the loop's bleed taken out of this take was, dB relative to the take (cancelBleed). */
   bleedDb: z.number().optional(),
   /** What cancelBleed did with this take, for checking (looper-dsp.ts's BleedReport). */
