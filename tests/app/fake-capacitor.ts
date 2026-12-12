@@ -6,8 +6,10 @@
  *
  * App.getInfo answers with `window.__fakeAppInfo` when a test sets it, so a test can pick the running
  * version. `window.__nativeEvent(plugin, eventName, data)` sends a plugin event to the page's listeners,
- * as the native side would (AudioSession's "interruption" and "routeChange"). Nothing here touches a real
- * device, the network or the speakers.
+ * as the native side would (AudioSession's "interruption" and "routeChange", App's "appUrlOpen" for a link
+ * or a home-screen shortcut). App.getLaunchUrl answers with `window.__fakeLaunchUrl` when a test sets it,
+ * the link or shortcut the app was started from. Nothing here touches a real device, the network or the
+ * speakers.
  */
 export interface NativeCall {
   plugin: string;
@@ -28,6 +30,7 @@ const PLUGINS = [
   "AudioSession",
   "Browser",
   "Haptics",
+  "HomeShortcuts",
   "Keyboard",
   "NativeSignIn",
   "OpenLink",
@@ -61,6 +64,8 @@ const PROMISE_METHODS = [
   "canOpenUrl",
   "share",
   "setAwake",
+  "setLastTool",
+  "clearLastTool",
   "setCapturing",
   "describe",
   "setAccessoryBarVisible",
@@ -78,7 +83,8 @@ export const FAKE_CAPACITOR_SCRIPT = `(() => {
     .concat([{ name: "addListener", rtype: "callback" }]);
   const answers = {
     "App.getInfo": () => window.__fakeAppInfo || info,
-    "App.getLaunchUrl": () => ({}),
+    "App.getLaunchUrl": () =>
+      window.__fakeLaunchUrl ? { url: window.__fakeLaunchUrl } : {},
     "App.getState": () => ({ isActive: true }),
     "AppLauncher.openUrl": () => ({ completed: true }),
     "AppLauncher.canOpenUrl": () => ({ value: true }),

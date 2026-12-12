@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { NATIVE_VIEWPORT, WEB_VIEWPORT } from "../web/prerender";
+import { templatePath } from "../web/src/library/practice-routes";
 
 /**
  * Checks on the iOS project that App Review, or a crash on a phone, would otherwise find first
@@ -83,6 +84,7 @@ describe("the Xcode project", () => {
       "AudioSessionPlugin.swift",
       "OpenLinkPlugin.swift",
       "ScreenAwakePlugin.swift",
+      "HomeShortcutsPlugin.swift",
     ])
       expect(project, file).toContain(`/* ${file} in Sources */`);
   });
@@ -94,6 +96,7 @@ describe("the Xcode project", () => {
     expect(view).toContain("registerPluginInstance(AudioSessionPlugin())");
     expect(view).toContain("registerPluginInstance(OpenLinkPlugin())");
     expect(view).toContain("registerPluginInstance(ScreenAwakePlugin())");
+    expect(view).toContain("registerPluginInstance(HomeShortcutsPlugin())");
     // Tools in frames never get the bridge or a device (4.7.2).
     expect(view).toContain("MainFrameGuard");
   });
@@ -182,6 +185,104 @@ describe("the Xcode project", () => {
     );
     // UIKit wants the main thread.
     expect(plugin).toContain("DispatchQueue.main.async");
+  });
+
+  // Phone app plan M13: a long press on the icon offers Metronome, Tuner and the last tool.
+  it("offers Metronome and Tuner on the icon, each opening its practice page", () => {
+    const block =
+      /<key>UIApplicationShortcutItems<\/key>\s*<array>([\s\S]*?)<\/array>/.exec(
+        plist,
+      )?.[1];
+    expect(block).toBeTruthy();
+    const items = [
+      ...block!.matchAll(
+        /<dict>\s*<key>UIApplicationShortcutItemType[\s\S]*?<\/dict>\s*<\/dict>/g,
+      ),
+    ].map(([item]) => {
+      const value = (key: string) =>
+        new RegExp(`<key>${key}</key>\\s*<string>([^<]*)</string>`).exec(
+          item,
+        )?.[1];
+      return {
+        type: value("UIApplicationShortcutItemType"),
+        title: value("UIApplicationShortcutItemTitle"),
+        symbol: value("UIApplicationShortcutItemIconSymbolName"),
+        path: value("path"),
+      };
+    });
+    expect(items).toEqual([
+      {
+        type: "com.practicelabmusic.app.metronome",
+        title: "Metronome",
+        symbol: "metronome",
+        path: templatePath("standard-metronome"),
+      },
+      {
+        type: "com.practicelabmusic.app.tuner",
+        title: "Tuner",
+        symbol: "tuningfork",
+        path: templatePath("chromatic-tuner"),
+      },
+    ]);
+    // The pages the web side leaves out of "last tool" (native/shortcuts.ts) are these same two.
+    const page = read("../web/src/native/shortcuts.ts");
+    expect(page).toContain('templatePath("standard-metronome")');
+    expect(page).toContain('templatePath("chromatic-tuner")');
+  });
+
+  it("sets the last tool as the one dynamic shortcut, from the app's page only", () => {
+    const plugin = read("./ios/App/App/HomeShortcutsPlugin.swift");
+    expect(plugin).toContain('jsName = "HomeShortcuts"');
+    expect(plugin).toContain('CAPPluginMethod(name: "setLastTool"');
+    expect(plugin).toContain("UIApplication.shared.shortcutItems = [item]");
+    // Sign-out and account deletion take it away (App Review 5.1.1(v)); Info.plist's fixed items stay.
+    expect(plugin).toContain('CAPPluginMethod(name: "clearLastTool"');
+    expect(plugin).toContain("UIApplication.shared.shortcutItems = []");
+    expect(plugin).toContain("DispatchQueue.main.async");
+    expect(plugin).toContain("UIApplicationShortcutIcon(systemImageName:");
+    // Never another site's address: an in-app path on the website's host only.
+    expect(plugin).toContain('!path.hasPrefix("//")');
+    expect(plugin).toContain('url.host == "practicelabmusic.com"');
+    // The page's plugin name and method match.
+    const page = read("../web/src/native/shortcuts.ts");
+    expect(page).toContain(
+      'registerPlugin<HomeShortcutsPlugin>("HomeShortcuts")',
+    );
+    expect(page).toContain("setLastTool(");
+    expect(page).toContain("clearLastTool()");
+    // The website's build stays without it.
+    expect(read("../web/vite.config.ts")).toContain(
+      '"/src/native/shortcuts.ts"',
+    );
+    expect(read("../../scripts/website-bundle.mjs")).toContain(
+      '"HomeShortcuts"',
+    );
+  });
+
+  it("opens a shortcut on a cold start and in a running app, as a link to the website", () => {
+    const scene = read("./ios/App/App/SceneDelegate.swift");
+    // Cold start: the shortcut comes with the scene's connection options only.
+    expect(scene).toMatch(
+      /willConnectTo session[\s\S]*connectionOptions\.shortcutItem[\s\S]*HomeShortcuts\.open\(shortcutItem\)/,
+    );
+    // Running: performActionFor.
+    expect(scene).toMatch(
+      /performActionFor shortcutItem[\s\S]*completionHandler\(HomeShortcuts\.open\(shortcutItem\)\)/,
+    );
+    // URL delivery stays with App.swift's .onOpenURL.
+    expect(scene).not.toMatch(/func scene\([^)]*openURLContexts/);
+    // The existing link path (Capacitor's appUrlOpen and getLaunchUrl, native/shell.ts), no second one.
+    const plugin = read("./ios/App/App/HomeShortcutsPlugin.swift");
+    expect(plugin).toContain("NSUserActivityTypeBrowsingWeb");
+    expect(plugin).toContain(
+      "SceneDelegateProxy.shared.handle(userActivity: activity)",
+    );
+    expect(plugin).toContain(
+      'static let site = "https://practicelabmusic.com"',
+    );
+    expect(read("../web/src/native/shell.ts")).toContain(
+      '"practicelabmusic.com"',
+    );
   });
 
   // Phone app plan M10: the web view's own background shows before the page draws; one light colour

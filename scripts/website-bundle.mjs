@@ -1,12 +1,12 @@
 // The website's build must carry none of the app-only native code (vite.config.ts leaves native/shell.ts
 // and friends out of it). build-prod.mjs checks the built files after the website's build and stops a
-// deploy that would ship them. Today: the haptics plugin (phone app plan M9, services/haptics.ts), which
-// only the app's shell may load.
+// deploy that would ship them. Today: the haptics plugin (phone app plan M9, services/haptics.ts) and the
+// home-screen shortcuts plugin (M13, native/shortcuts.ts), which only the app's shell may load.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 /** Capacitor plugins registered by name (`registerPlugin("Haptics", …)`) that only the app may load. */
-export const APP_ONLY_PLUGINS = ["Haptics"];
+export const APP_ONLY_PLUGINS = ["Haptics", "HomeShortcuts"];
 
 /**
  * The built JavaScript files under `dir` that register an app-only plugin, with the plugin's name.

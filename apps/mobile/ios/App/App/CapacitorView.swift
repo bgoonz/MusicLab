@@ -44,6 +44,8 @@ class PracticeLabViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(ScreenAwakePlugin())
         // Video links go straight to iOS, so the YouTube app opens with "◀ Practice Lab" (OpenLinkPlugin.swift).
         bridge?.registerPluginInstance(OpenLinkPlugin())
+        // The home-screen shortcut to the last tool opened (HomeShortcutsPlugin.swift, M13).
+        bridge?.registerPluginInstance(HomeShortcutsPlugin())
         // Swiping in from the screen's left edge goes back a page, like other iOS apps.
         webView?.allowsBackForwardNavigationGestures = true
         // No link-preview pop-up on a long press of a link: it would offer to open the page in Safari.
