@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "looper",
-    "version": 5,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Looper Pedal",
     "description": "A looper like a pedal on the floor: loop to a click, or just start playing and it starts with you. Record a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.",
@@ -26,7 +26,7 @@
         "options": [{ "value": "auto", "label": "On the speaker" }, { "value": "on", "label": "Always" }, { "value": "off", "label": "Never" }] },
       { "key": "system", "label": "The phone's own echo cancelling while overdubbing", "type": "select", "default": "off",
         "options": [{ "value": "off", "label": "Never" }, { "value": "auto", "label": "On the speaker" }, { "value": "on", "label": "Always" }] },
-      { "key": "trim", "label": "Silence the quiet at either end of a take", "type": "boolean", "default": true }
+      { "key": "trim", "label": "Trim the quiet at either end of a take", "type": "boolean", "default": true }
     ]
   }
 </script>
@@ -1009,9 +1009,11 @@
       <p class="lab-muted" id="bleed-report" hidden></p>
       <button id="save-check" hidden>Save the last overdub for checking</button>
       <label
-        ><input type="checkbox" id="trim" /> Silence the quiet at either end of
-        a take
-        <span class="lab-muted">(it stays in time with the loop)</span></label
+        ><input type="checkbox" id="trim" /> Trim the quiet at either end of a
+        take
+        <span class="lab-muted"
+          >(a free loop gets shorter; a loop in bars keeps its length)</span
+        ></label
       >
     </div>
     <p class="lab-muted" id="locked" hidden>
@@ -2647,6 +2649,15 @@
     // An overdub the musician cancelled: "Overdub cancelled." already says it.
     if (state.stopped && performance.now() - cancelledAt > 3000)
       message(state.stopped);
+    // A free loop whose ends were cut to the playing (the app's trim, on by default).
+    if (
+      state.finished &&
+      state.finished.trimmed &&
+      state.layers.length === 1 &&
+      !state.bars &&
+      !state.stopped
+    )
+      message("Loop recorded. The quiet at the ends was trimmed.");
     if (state.finished) {
       recorded += 1;
       best = Math.max(best, state.layers.length);

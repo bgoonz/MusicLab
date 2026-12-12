@@ -21,6 +21,7 @@ import { parseMidiMessage } from "@practice-lab/sdk/analysis";
 import { encodeWav as encodePcmWav } from "@practice-lab/sdk/wav";
 import {
   cleanTake,
+  playingSpan,
   softClip,
   speakerFeed,
   type BleedReport,
@@ -270,7 +271,7 @@ interface Recording {
     loudest: number;
     window: { peak: number; filled: number; frames: number };
   } | null;
-  /** Silence the quiet at either end when it is kept. */
+  /** Silence the quiet at either end when it is kept (and cut a free loop's ends, #playedFrames). */
   trim: boolean;
   /** Take the loop's bleed back out when it is kept (overdubs). */
   cancelBleed: boolean;
@@ -314,6 +315,9 @@ const SOUND_WAIT_S = 30;
 const SILENCE_S = 2;
 const SILENCE_MIN_S = 0.5;
 const SILENCE_TAIL_S = 0.15;
+/** A free loop closed by a press: the quiet kept before its first note, and how long after the last note's ring a press must come for the loop to end at the ring instead. */
+const FREE_PREROLL_S = 0.03;
+const FREE_END_SLACK_S = 0.1;
 /** The soft clipper's input range: its curve covers ±this, so a louder loop rounds off instead of clipping. */
 const CLIP_RANGE = 8;
 /** The soft clipper's curve (looper-dsp.ts, the same as lab.sound's): unchanged up to its knee. */
@@ -1082,12 +1086,58 @@ export class LooperHost {
       return;
     }
     if (recording.free) {
-      this.#closeFree(recording, heard - recording.startFrame);
+      this.#closeFree(
+        recording,
+        this.#playedFrames(recording, heard - recording.startFrame),
+      );
       return;
     }
     if (recording.endFrame === null || heard < recording.endFrame)
       recording.endFrame = heard;
     if (recording.stopAfter) this.#stopPlaying();
+  }
+
+  /**
+   * A free loop closed by a press, with no tempo to round to: the quiet between the last note and
+   * the press isn't part of the loop, nor the quiet before the first note when the layer began at
+   * the press (Bryan, 11 December: "trim the relative silence on either side"). Returns the loop's
+   * length in frames, having moved its start if the front was cut. Anything unsure, a loop rounded
+   * to beats or bars, or the trim switched off: `frames`, as pressed.
+   */
+  #playedFrames(recording: Recording, frames: number): number {
+    const rate = this.#rate();
+    const free = recording.free;
+    const unrounded = recording.quantize === "none" || !recording.bpm;
+    if (!free || !recording.trim || !unrounded) return frames;
+    // Only what has arrived can be judged (the last moments before the press are still on their way).
+    const captured = Math.min(
+      frames,
+      free.length,
+      recording.heardUpTo - recording.startFrame,
+    );
+    const least = Math.ceil(LOOPER_LIMITS.minSeconds * rate);
+    if (!(captured > least)) return frames;
+    const span = playingSpan(free.subarray(0, captured), rate, {
+      preroll: FREE_PREROLL_S,
+      tail: SILENCE_TAIL_S,
+      byPeak: true,
+    });
+    if (!span) return frames;
+    let end = frames;
+    // The end: only when the ring was heard out (the span stops short of what has arrived) and the
+    // press came more than a tenth of a second after it.
+    if (span.end < captured && frames - span.end > FREE_END_SLACK_S * rate)
+      end = span.end;
+    // The start: not for a layer begun on its first note, which already starts there.
+    const start = recording.fadeIn ? span.start : 0;
+    if (end - start < least || (start === 0 && end === frames)) return frames;
+    if (start > 0) {
+      free.copyWithin(0, start, Math.max(captured, end));
+      recording.startFrame += start;
+      recording.anchorFrame += start;
+    }
+    recording.layer.trimmed = true;
+    return end - start;
   }
 
   #closeFree(recording: Recording, frames: number) {

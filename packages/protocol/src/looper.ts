@@ -82,7 +82,10 @@ export const LooperRequestSchema = z.discriminatedUnion("action", [
      */
     stopOn: z.literal("silence").optional(),
     silenceSeconds: z.number().min(0.5).max(8).optional(),
-    /** Silence the quiet before the first note and after the last (default true). The take keeps its length. */
+    /**
+     * Silence the quiet before the first note and after the last (default true). The take keeps its
+     * length, except a free loop with no rounding closed by "finish": that is cut to the playing.
+     */
     trim: z.boolean().optional(),
     /**
      * Overdubs: take the loop's own sound back out of the take (it bleeds into the microphone from

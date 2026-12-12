@@ -860,6 +860,104 @@ describe("the app's looper", () => {
     }
   });
 
+  /** A free loop with no tempo, begun at heard frame 1 000 and closed by a press at 3 400 (2.4 s). */
+  const freeLoop = async (
+    signal: (frame: number) => number,
+    options: { trim?: boolean; pressAt?: number } = {},
+  ) => {
+    const kit = setup({ signal });
+    await kit.host.handle(
+      {
+        action: "record",
+        startAt: BASE + 1_000,
+        bars: null,
+        quantize: "none",
+        playAfter: false,
+        ...(options.trim === false ? { trim: false } : {}),
+      },
+      true,
+    );
+    kit.advance(options.pressAt ?? 3_400);
+    expect(kit.host.state.status).toBe("recording");
+    kit.host.finish();
+    kit.advance(400);
+    expect(kit.host.state.status).toBe("stopped");
+    return kit;
+  };
+  const loud = (frame: number) => (frame % 2 ? 0.3 : -0.3);
+  const room = (frame: number) => (frame % 2 ? 0.001 : -0.001);
+
+  it("ends a free loop where the playing ends, not at a late press", async () => {
+    // Playing for 1.5 s, then quiet until the press at 2.4 s.
+    const signal = (frame: number) =>
+      frame < 2_500 ? loud(frame) : room(frame);
+    const { host, states } = await freeLoop(signal);
+    // The last note's end plus 150 ms of ring.
+    expect(host.state.length).toBeGreaterThan(1.62);
+    expect(host.state.length).toBeLessThan(1.68);
+    expect(states.find((state) => state.finished)!.finished!.trimmed).toBe(
+      true,
+    );
+    // With the trim switched off, the loop runs to the press.
+    const untrimmed = await freeLoop(signal, { trim: false });
+    expect(untrimmed.host.state.length).toBeCloseTo(2.4, 2);
+  });
+
+  it("leaves a free loop played right up to the press at its length", async () => {
+    const { host } = await freeLoop(loud);
+    expect(host.state.length).toBeCloseTo(2.4, 2);
+  });
+
+  it("drops the quiet before the first note of a free loop begun at the press", async () => {
+    // Half a second of quiet after the press, then playing to the end.
+    const signal = (frame: number) =>
+      frame >= 1_500 ? loud(frame) : room(frame);
+    const { host } = await freeLoop(signal);
+    const loop = host.mix().samples;
+    // From 30 ms before the first note to the press.
+    expect(host.state.length).toBeGreaterThan(1.9);
+    expect(host.state.length).toBeLessThan(1.96);
+    const first = loop.findIndex((value) => Math.abs(value) > 0.1);
+    expect(first).toBeGreaterThanOrEqual(0);
+    expect(first).toBeLessThanOrEqual(40);
+    // And it is the take, moved whole: every sample after the fade in is the playing (one level,
+    // raised by make-up gain), alternating as it was played.
+    const body = loop.subarray(60).map(Math.abs);
+    expect(Math.min(...body)).toBeCloseTo(Math.max(...body), 5);
+    expect(Math.min(...body)).toBeGreaterThan(0.29);
+  });
+
+  it("ends a long, steady free loop at the playing too (a short wait before the press)", async () => {
+    // Four seconds with no let-up, then 0.3 s before the press: the quiet is under a tenth of the take.
+    const signal = (frame: number) =>
+      frame < 5_000 ? loud(frame) : room(frame);
+    const { host } = await freeLoop(signal, { pressAt: 5_300 });
+    expect(host.state.length).toBeGreaterThan(4.12);
+    expect(host.state.length).toBeLessThan(4.18);
+  });
+
+  it("never shortens a loop rounded to beats or bars", async () => {
+    const signal = (frame: number) =>
+      frame < 2_500 ? loud(frame) : room(frame);
+    const { host, advance } = setup({ signal });
+    await host.handle(
+      {
+        action: "record",
+        startAt: BASE + 1_000,
+        bars: null,
+        bpm: 120,
+        beatsPerBar: 4,
+        quantize: "bar",
+      },
+      true,
+    );
+    advance(3_400);
+    host.finish();
+    advance(400);
+    expect(host.state.length).toBe(2);
+    expect(host.state.bars).toBe(1);
+  });
+
   it("plays the loop louder while an overdub records (a speaker), then back to its level", async () => {
     const { host, advance, gains } = setup({ signal: () => 0.6 });
     await host.handle(

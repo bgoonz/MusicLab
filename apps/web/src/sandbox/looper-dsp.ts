@@ -778,6 +778,13 @@ export interface GateOptions {
   /** Fades at the cut (seconds). */
   fadeIn?: number;
   fadeOut?: number;
+  /**
+   * When the take has no clear floor (the quiet is under a tenth of it, and the playing is steady),
+   * still find the playing: by the loudest window alone (30 dB under it is silence). Off for
+   * muting in place; on for cutting a free loop's ends, where a short wait before the press is
+   * the usual case.
+   */
+  byPeak?: boolean;
 }
 
 export const GATE_DEFAULTS = {
@@ -785,6 +792,7 @@ export const GATE_DEFAULTS = {
   tail: 0.12,
   fadeIn: 0.005,
   fadeOut: 0.03,
+  byPeak: false,
 } as const;
 
 const WINDOW_S = 0.01;
@@ -811,7 +819,8 @@ export function levels(data: Float32Array, rate: number) {
  * window is silence only when it is both within 12 dB of the take's own noise floor and at least
  * 30 dB under the loudest window: when the musician never stops, the "floor" is music, and a dying
  * note must not count as silence (11 December: it muted 0.35 s before the loop came round). Null
- * when there is no clear playing (all noise, or all playing).
+ * when there is no clear playing (all noise, or all playing; with `byPeak`, all playing is judged
+ * by the loudest window alone).
  */
 export function playingSpan(
   data: Float32Array,
@@ -821,9 +830,13 @@ export function playingSpan(
   const o = { ...GATE_DEFAULTS, ...options };
   const { size, rms, floor, peak } = levels(data, rate);
   // Nothing stands out from the noise: leave it.
-  if (!(peak > 1e-4) || peak < floor * 6) return null;
+  const clearFloor = peak >= floor * 6;
+  if (!(peak > 1e-4) || (!clearFloor && !o.byPeak)) return null;
   // Playing: over 4x the floor, or over 3% of the loudest window (whichever is lower).
-  const threshold = Math.max(1e-4, Math.min(floor * 4, peak * 0.03));
+  const threshold = Math.max(
+    1e-4,
+    clearFloor ? Math.min(floor * 4, peak * 0.03) : peak * 0.03,
+  );
   let first = -1;
   let last = -1;
   for (let w = 0; w < rms.length; w++)

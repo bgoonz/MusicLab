@@ -366,7 +366,9 @@ lab.looper.onChange((state) => {
   input quiet (judged against the room heard while waiting) for `silenceSeconds` (default 2), just
   after the last note's ring, rounded by `quantize` (leaning short, so a ringing last note isn't
   another bar). `trim` (default true) silences the quiet before a take's first note and after its
-  last, keeping its length and place in the loop. For overdubs on a speaker: `louder` (1–4) plays the
+  last, keeping its length and place in the loop; a free loop with no rounding (`quantize: "none"`
+  or no `bpm`) closed by `finish()` is also cut to the playing, so it comes round straight after the
+  last note's ring (and, begun at the press, starts at the first note). For overdubs on a speaker: `louder` (1–4) plays the
   loop that many times louder while the layer records (soft-clipped), and `cancelBleed: true` takes
   the loop's own sound back out of the take when the app can tell it from the playing (otherwise the
   take stays as recorded); a layer it did so for has `bleedDb` in its summary, and `trimmed: true`
