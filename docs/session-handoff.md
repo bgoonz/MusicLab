@@ -33,6 +33,7 @@ Earlier release notes are in the [dated handoff snapshot](history/handoff-snapsh
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
+- Bryan / Mac, desktop app (Claude, sound fixes round 1, task 1.2): branch `claude/sound-fixes-round-1` (worktree `.claude/worktrees/sound-fixes-r1`): `packages/sdk/src/{sound,sound-catalog,patterns,parts,samples}.ts`, `packages/sdk/src/music/*`, `apps/sandbox/public/sounds/ms-basic/*`, `scripts/sound-review/*`, `scripts/render-*`, `apps/web/src/admin/sound-review*`, `docs/plans/sound-fixes-round-1.md`, `docs/features/band-sound.md`.
 
 ## Work in progress
 
