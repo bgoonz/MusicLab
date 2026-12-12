@@ -254,7 +254,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 <a id="e24"></a>
 
-- [ ] **E24. Professional phone app plan: three decisions left.** (5 min.) The first was answered 11 December: a build 29 with the version check and a native keep-the-screen-on, being built now. Left: stop the sound when headphones are pulled out, follow the phone's text size, and a check on every push to GitHub. Each has a recommendation.
+- [ ] **E24. Professional phone app plan: three decisions left.** (5 min.) The first was answered 11 December: a new build (1.0 (30) or later, since 29 went out with the Terms fix) with the version check and a native keep-the-screen-on, being built now. Left: stop the sound when headphones are pulled out, follow the phone's text size, and a check on every push to GitHub. Each has a recommendation.
   - Source: [professional-phone-app.md](plans/professional-phone-app.md#decisions-for-bryan).
 
 <a id="e23"></a>
