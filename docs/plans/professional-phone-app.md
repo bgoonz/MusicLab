@@ -1,6 +1,6 @@
 # Professional phone app plan (11 December 2026)
 
-Status: **wave 1 started 11 December** (Bryan chose a new build with it, [decision 1](#decisions-for-bryan)). 1.0 (29) went out without it, so wave 1 is 1.0 (30) or later. M2 is on `claude/phone-m2-keep-awake` (a T3 session); M1, M3 and M4 on an Opus 5.5 agent's branch; nothing is merged. Decisions 2 to 4 still wait ([E24](../human-tasks.md#e24)). Each task goes to an **Opus 5.5** session (Bryan, 11 December), one at a time, and the session that wrote this plan reviews the committed diff before it merges.
+Status: **wave 1 in progress.** Bryan submitted 1.0 (29) to App Review on 11 December **without** wave 1 ([decision 1](#decisions-for-bryan) answered: submit, then update), so 1.0 is the app that can never be told to update, as M1 below warns. Wave 1 ships as the first update after approval, 1.0 (30) or later. M2 is on `claude/phone-m2-keep-awake` (a T3 session); M1, M3 and M4 on an Opus 5.5 agent's branch; nothing is merged. Decisions 2 to 4 wait ([E24](../human-tasks.md#e24)). Each task goes to an **Opus 5.5** session (Bryan, 11 December), one at a time, and the session that wrote this plan reviews the committed diff before it merges.
 
 Bryan asked what could be taken up "in terms of professionalization", with the phone app first: "a
 professional product as far as Capacitor allows", and the website still in view. This plan is the phone
