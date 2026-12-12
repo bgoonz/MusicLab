@@ -1,0 +1,335 @@
+{
+  "$comment": "Frozen 11 December 2026 from what the 1.0 phone app (build 29) sends the live sandbox and what it understands back. Never edit these to make a test pass: an app on a phone can't change. See app-1.0.test.ts and docs/rules.md#deploying.",
+  "hostToSandbox": [
+    {
+      "type": "init",
+      "tool": {
+        "manifest": {
+          "id": "gap-click-ramp",
+          "version": 1,
+          "sdkVersion": "0",
+          "title": "Gap Click Ramp",
+          "description": "A metronome that drops bars.",
+          "category": "Metronome",
+          "permissions": ["microphone"]
+        },
+        "html": "<p>Tool</p>\n<script>lab.clock.bpm = 90;</script>"
+      },
+      "theme": "dark",
+      "settings": {
+        "bpm": 90,
+        "drill": "gaps",
+        "count": true
+      },
+      "defaults": {
+        "instrument": "guitar"
+      },
+      "review": ["C4", "F#3"],
+      "reviewItems": [
+        {
+          "item": "C4",
+          "box": 1,
+          "due": 1765400000000,
+          "seen": 1765300000000,
+          "misses": 2
+        }
+      ],
+      "inputLatencyMs": 42,
+      "panel": true,
+      "phone": true
+    },
+    {
+      "type": "init",
+      "tool": {
+        "manifest": {
+          "id": "my-tool",
+          "version": 1,
+          "sdkVersion": "0",
+          "title": "Mine",
+          "category": "Metronome"
+        },
+        "html": ""
+      },
+      "theme": "light"
+    },
+    {
+      "type": "snapshot",
+      "id": 1,
+      "width": 1200,
+      "height": 630
+    },
+    {
+      "type": "ping",
+      "id": 7
+    },
+    {
+      "type": "response",
+      "id": 3,
+      "ok": true,
+      "result": {
+        "saved": true
+      }
+    },
+    {
+      "type": "response",
+      "id": 4,
+      "ok": false,
+      "error": "Not allowed."
+    },
+    {
+      "type": "theme",
+      "theme": "light"
+    },
+    {
+      "type": "key",
+      "key": " "
+    },
+    {
+      "type": "key",
+      "key": "K"
+    },
+    {
+      "type": "piano-key",
+      "code": "KeyA",
+      "key": "a",
+      "down": true
+    },
+    {
+      "type": "input",
+      "event": {
+        "kind": "chord-pitches",
+        "midi": [60, 64, 67]
+      }
+    },
+    {
+      "type": "input",
+      "event": {
+        "kind": "pitch",
+        "hz": 440,
+        "clarity": 0.93,
+        "at": 1765400000000.5
+      }
+    },
+    {
+      "type": "input",
+      "event": {
+        "kind": "onset",
+        "level": 0.6,
+        "bright": 0.4,
+        "at": 1765400000001
+      }
+    },
+    {
+      "type": "input",
+      "event": {
+        "kind": "level",
+        "value": 0.2
+      }
+    },
+    {
+      "type": "input",
+      "event": {
+        "kind": "silence",
+        "at": 1765400000002
+      }
+    },
+    {
+      "type": "input",
+      "event": {
+        "kind": "midi",
+        "type": "note-on",
+        "midi": 60,
+        "velocity": 0.8,
+        "channel": 1,
+        "input": "USB MIDI",
+        "at": 1765400000003
+      }
+    },
+    {
+      "type": "input",
+      "event": {
+        "kind": "midi-inputs",
+        "inputs": ["USB MIDI"]
+      }
+    },
+    {
+      "type": "input",
+      "event": {
+        "kind": "stopped",
+        "source": "microphone",
+        "reason": "The microphone was turned off."
+      }
+    },
+    {
+      "type": "input",
+      "event": {
+        "kind": "capture",
+        "on": true
+      }
+    },
+    {
+      "type": "input",
+      "event": {
+        "kind": "latency",
+        "ms": 35
+      }
+    },
+    {
+      "type": "input",
+      "event": {
+        "kind": "audio",
+        "state": {
+          "loaded": true,
+          "name": "take.m4a",
+          "duration": 30,
+          "time": 1.5,
+          "playing": true,
+          "rate": 1,
+          "start": 0,
+          "end": 30,
+          "loop": false
+        }
+      }
+    },
+    {
+      "type": "input",
+      "event": {
+        "kind": "media",
+        "state": {
+          "loaded": true,
+          "name": "take.m4a",
+          "duration": 30,
+          "time": 1.5,
+          "playing": true,
+          "rate": 1,
+          "start": 0,
+          "end": 30,
+          "loop": false,
+          "kind": "audio",
+          "transpose": 0,
+          "focus": "full",
+          "gap": 0,
+          "trainer": null,
+          "mirror": false,
+          "passes": 2,
+          "markers": []
+        }
+      }
+    },
+    {
+      "type": "input",
+      "event": {
+        "kind": "video",
+        "state": {
+          "provider": "youtube",
+          "loaded": true,
+          "playing": false,
+          "time": 12,
+          "duration": 200,
+          "rate": 0.75,
+          "start": 10,
+          "end": null,
+          "loop": true,
+          "gap": 1,
+          "passes": 0,
+          "markers": []
+        }
+      }
+    },
+    {
+      "type": "input",
+      "event": {
+        "kind": "takes",
+        "state": {
+          "status": "idle",
+          "take": null,
+          "time": 0,
+          "count": 0
+        }
+      }
+    },
+    {
+      "type": "input",
+      "event": {
+        "kind": "looper",
+        "state": {
+          "status": "empty",
+          "length": 0,
+          "bars": null,
+          "beatsPerBar": null,
+          "bpm": null,
+          "start": null,
+          "position": 0,
+          "pass": 0,
+          "speed": 1,
+          "reverse": false,
+          "volume": 1,
+          "layers": [],
+          "redo": 0,
+          "recording": null,
+          "level": 0,
+          "monitoring": false,
+          "input": {
+            "source": "microphone",
+            "deviceId": "",
+            "label": "Microphone",
+            "permission": "unknown",
+            "channel": 0,
+            "channels": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "input",
+      "event": {
+        "kind": "view",
+        "fullPage": true
+      }
+    },
+    {
+      "type": "input",
+      "event": {
+        "kind": "panel",
+        "open": false,
+        "phone": true
+      }
+    }
+  ],
+  "sandboxToHostTypes": [
+    "activity",
+    "panel",
+    "snapshot",
+    "result",
+    "size",
+    "ready",
+    "loaded",
+    "pong",
+    "error",
+    "console",
+    "request"
+  ],
+  "requestMethods": [
+    "storage.load",
+    "storage.save",
+    "storage.carried",
+    "input.start",
+    "input.stop",
+    "latency.calibrate",
+    "youtube.player",
+    "audio.player",
+    "audio.control",
+    "video.player",
+    "video.control",
+    "media.player",
+    "media.control",
+    "media.transcribe",
+    "file.export",
+    "takes",
+    "looper",
+    "memory",
+    "view",
+    "link.open",
+    "tool.open"
+  ]
+}

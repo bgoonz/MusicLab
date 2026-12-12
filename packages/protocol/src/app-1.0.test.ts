@@ -1,0 +1,100 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import {
+  HostToSandboxSchema,
+  REQUEST_METHODS,
+  SandboxToHostSchema,
+} from "./index";
+
+/**
+ * The 1.0 phone app can't be changed once it is on phones, but it loads the live sandbox. These checks
+ * replay what a 1.0 app sends the sandbox (one message of every kind, every input event, from the
+ * schemas as they were on 11 December 2026; not a capture from a phone) and the messages it understands
+ * back. A change that fails here breaks every 1.0 app still installed.
+ *
+ * The rule (docs/rules.md#deploying, "Old app versions"): host↔sandbox messages only grow. To change one
+ * incompatibly, first raise `minimum` in apps/web/public/app-versions.json above 1.0 with the store update
+ * live, and only then change this fixture.
+ */
+const fixture = JSON.parse(
+  readFileSync(new URL("./fixtures/app-1.0.json", import.meta.url), "utf8"),
+) as {
+  hostToSandbox: unknown[];
+  sandboxToHostTypes: string[];
+  requestMethods: string[];
+};
+
+const RULE =
+  "a 1.0 phone app sends this and can't be updated (docs/rules.md#deploying, old app versions)";
+
+/**
+ * Sandbox → host messages and request methods added after 1.0. A 1.0 app drops a message type it doesn't
+ * know, and a request with a method it doesn't know is never answered, so a tool must still work without
+ * them. Add a new one here only with a line saying why that is so.
+ */
+const ADDED_AFTER_1_0 = {
+  sandboxToHostTypes: [] as string[],
+  requestMethods: [] as string[],
+};
+
+describe("the 1.0 phone app and today's sandbox", () => {
+  it("covers every message the app can send, and every input event", () => {
+    const types = new Set(
+      fixture.hostToSandbox.map(
+        (message) => (message as { type: string }).type,
+      ),
+    );
+    const known = HostToSandboxSchema.options.map(
+      (option) => option.shape.type.value,
+    );
+    // A message type added after 1.0 isn't sent by 1.0, so only check 1.0's are all here.
+    for (const type of types) expect(known).toContain(type);
+    expect(types.size).toBeGreaterThanOrEqual(8);
+    const events = fixture.hostToSandbox
+      .filter((message) => (message as { type: string }).type === "input")
+      .map((message) => (message as { event: { kind: string } }).event.kind);
+    expect(new Set(events).size).toBe(17);
+  });
+
+  it.each(
+    fixture.hostToSandbox.map((message, index) => [
+      `${index}: ${(message as { type: string }).type}${(message as { event?: { kind: string } }).event ? ` ${(message as { event: { kind: string } }).event.kind}` : ""}`,
+      message,
+    ]),
+  )("the sandbox still accepts %s", (_name, message) => {
+    const parsed = HostToSandboxSchema.safeParse(message);
+    expect(
+      parsed.success,
+      `${RULE}: ${parsed.success ? "" : JSON.stringify(parsed.error.issues)}`,
+    ).toBe(true);
+  });
+
+  it("the sandbox still speaks every message a 1.0 app waits for", () => {
+    const types = SandboxToHostSchema.options.map(
+      (option) => option.shape.type.value as string,
+    );
+    for (const type of fixture.sandboxToHostTypes)
+      expect(types, `${type}: ${RULE}`).toContain(type);
+    for (const method of fixture.requestMethods)
+      expect(
+        REQUEST_METHODS as readonly string[],
+        `${method}: ${RULE}`,
+      ).toContain(method);
+  });
+
+  it("lists what was added after 1.0, which a 1.0 app ignores", () => {
+    const types = SandboxToHostSchema.options.map(
+      (option) => option.shape.type.value as string,
+    );
+    expect(
+      types.filter((type) => !fixture.sandboxToHostTypes.includes(type)),
+      "a new sandbox → host message: add it to ADDED_AFTER_1_0 with why a 1.0 app can do without it",
+    ).toEqual(ADDED_AFTER_1_0.sandboxToHostTypes);
+    expect(
+      REQUEST_METHODS.filter(
+        (method) => !fixture.requestMethods.includes(method),
+      ),
+      "a new request method: add it to ADDED_AFTER_1_0 with why a tool still works when a 1.0 app doesn't answer",
+    ).toEqual(ADDED_AFTER_1_0.requestMethods);
+  });
+});
