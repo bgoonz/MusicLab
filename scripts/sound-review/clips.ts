@@ -314,7 +314,7 @@ const BAND: Record<string, [number, string[], InstrumentName, InstrumentName]> =
     "hip-hop": [88, FUNK, "electric-piano", "electric-bass"],
     motown: [116, POP, "electric-guitar", "electric-bass"],
     disco: [118, FUNK, "electric-piano", "electric-bass"],
-    reggae: [80, REGGAE, "organ", "electric-bass"],
+    reggae: [80, REGGAE, "electric-guitar", "electric-bass"],
     country: [112, POP, "steel-guitar", "electric-bass"],
     train: [110, POP, "steel-guitar", "electric-bass"],
     waltz: [120, BALLAD, "piano", "electric-bass"],

@@ -363,12 +363,14 @@ const BASS_VALUES: unknown[] = [
 ];
 
 /**
- * Check a style's names and spell a named style out as its groove, comping and bass; anything the
- * settings give themselves wins over the style. Throws a RangeError naming what's unknown. Pure.
+ * Check a style's names and spell a named style out as its groove, comping and bass, and its chord
+ * instrument when it has one and `withInstrument` (the tool hasn't chosen one); anything the settings
+ * give themselves wins over the style. Throws a RangeError naming what's unknown. Pure.
  */
 export function expandStyle(
   settings: BandStyle,
   label = "band",
+  withInstrument = true,
 ): Omit<BandStyle, "style"> {
   const { style, ...rest } = settings;
   if (style !== undefined && !STYLES[style])
@@ -406,6 +408,9 @@ export function expandStyle(
         groove: named.groove,
         comping: named.comping,
         bass: named.bass,
+        ...(withInstrument && named.instrument
+          ? { instrument: named.instrument }
+          : {}),
         ...defined,
       }
     : defined;
@@ -501,8 +506,15 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
           ? (library[value] ?? null)
           : value;
 
+    /** Whether the tool has named a chord instrument; until it does, a style may bring its own. */
+    let instrumentChosen = false;
+
     function update(next: BandOptions) {
-      const own = expandStyle(next);
+      if (next.instrument !== undefined) instrumentChosen = true;
+      const free = !instrumentChosen;
+      const own = expandStyle(next, "band", free);
+      // A new style without an instrument of its own goes back to the band's default.
+      if (free && next.style !== undefined) own.instrument ??= "piano";
       const chords = (next.chords ?? options.chords).filter(
         (symbol) => !Chord.get(splitSlash(symbol)[0]).empty,
       );
@@ -521,6 +533,7 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
           expanded[section.name] = expandStyle(
             section.style,
             `band: section "${section.name}"`,
+            free,
           );
       }
       for (const [name, settings] of Object.entries(sections ?? {})) {
@@ -537,10 +550,11 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
         )?.style;
         expanded[name] = expandStyle(
           {
-            ...(fromChart ? expandStyle(fromChart) : {}),
-            ...expandStyle(settings ?? {}, `band: section "${name}"`),
+            ...(fromChart ? expandStyle(fromChart, "band", free) : {}),
+            ...expandStyle(settings ?? {}, `band: section "${name}"`, free),
           },
           `band: section "${name}"`,
+          free,
         );
       }
       options = {
@@ -702,6 +716,8 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
         : bass;
     };
 
+    /** Whether the tool set the band's effects itself (then the room is left to it). */
+    let ownEffects = false;
     /** Play one arranged bar starting at `time`. */
     function playArranged(
       events: ArrangedEvent[],
@@ -924,8 +940,6 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
     };
     let cancel: (() => void) | null = clock.onBeat(handle);
 
-    /** Whether the tool set the band's effects itself (then the room is left to it). */
-    let ownEffects = false;
     /** A little room on the band with feel "human", unless the tool set its own effects. */
     function applyRoom() {
       if (ownEffects) return;

@@ -167,3 +167,48 @@ describe("lab.band: styles written in the chart", () => {
     ]);
   });
 });
+
+describe("lab.band: a style's own chord instrument", () => {
+  it("plays reggae, country and blues on guitar when the tool names no instrument", () => {
+    const { band } = rig();
+    expect(band({ style: "reggae" }).styleAt(0).instrument).toBe(
+      "electric-guitar",
+    );
+    expect(band({ style: "country" }).styleAt(0).instrument).toBe(
+      "steel-guitar",
+    );
+    expect(band({ style: "blues" }).styleAt(0).instrument).toBe(
+      "electric-guitar",
+    );
+    expect(band({ style: "pop" }).styleAt(0).instrument).toBe("piano");
+  });
+
+  it("goes back to the piano for a style without one", () => {
+    const { band } = rig();
+    const handle = band({ style: "reggae" });
+    handle.set({ style: "pop" });
+    expect(handle.styleAt(0).instrument).toBe("piano");
+  });
+
+  it("never overrides an instrument the tool chose, now or later", () => {
+    const { band } = rig();
+    expect(
+      band({ style: "reggae", instrument: "organ" }).styleAt(0).instrument,
+    ).toBe("organ");
+    const handle = band({ instrument: "electric-piano" });
+    handle.set({ style: "blues" });
+    expect(handle.styleAt(0).instrument).toBe("electric-piano");
+    const charted = band({
+      chart: "[A] | C | [B: reggae] | C |",
+      instrument: "organ",
+    });
+    expect(charted.styleAt(1).instrument).toBe("organ");
+  });
+
+  it("applies in a chart section when the tool named none", () => {
+    const { band } = rig();
+    const handle = band({ chart: "[A] | C | [B: reggae] | C |" });
+    expect(handle.styleAt(0).instrument).toBe("piano");
+    expect(handle.styleAt(1).instrument).toBe("electric-guitar");
+  });
+});

@@ -1,5 +1,6 @@
 import { Chord, Interval, Note } from "tonal";
 import { splitSlash } from "./chord-symbol";
+import type { Instrument } from "./sound";
 
 /**
  * Reusable patterns: rhythms, drum grooves, comping and melodies as beat-relative events.
@@ -485,6 +486,11 @@ export interface Style {
   bass: "roots" | "walking" | "two-beat";
   /** Beats in the bar the style is written for (set lab.clock.setMeter to match). */
   beats: number;
+  /**
+   * The chord instrument the style is played on when the tool names none (lab.band's default is the
+   * piano): guitar for reggae, country and blues (sound review round 1, December 2026).
+   */
+  instrument?: Instrument;
 }
 
 /** Styles for lab.band({ style }), each a groove, comping and bass from the lists above. */
@@ -530,19 +536,32 @@ export const STYLES: Record<string, Style> = {
   },
   motown: { groove: "motown", comping: "pulse", bass: "roots", beats: 4 },
   disco: { groove: "disco", comping: "offbeats", bass: "roots", beats: 4 },
-  reggae: { groove: "reggae", comping: "skank", bass: "roots", beats: 4 },
+  reggae: {
+    groove: "reggae",
+    comping: "skank",
+    bass: "roots",
+    beats: 4,
+    instrument: "electric-guitar",
+  },
   country: {
     groove: "country",
     comping: "country",
     bass: "two-beat",
     beats: 4,
+    instrument: "steel-guitar",
   },
   train: { groove: "train", comping: "half notes", bass: "two-beat", beats: 4 },
   waltz: { groove: "waltz", comping: "waltz", bass: "roots", beats: 3 },
   /** Jazz fusion: sixteenth groove, fourths voicings, a syncopated electric bass. */
   fusion: { groove: "fusion", comping: "fusion", bass: "roots", beats: 4 },
   /** A blues shuffle with a boogie bass line (R 3 5 6 b7 6 5 3) and shell voicings. */
-  blues: { groove: "shuffle", comping: "shuffle", bass: "roots", beats: 4 },
+  blues: {
+    groove: "shuffle",
+    comping: "shuffle",
+    bass: "roots",
+    beats: 4,
+    instrument: "electric-guitar",
+  },
 };
 
 /** A style written in a chart section ("[B: bossa, comping=pulse]"): a style name and/or changes. */

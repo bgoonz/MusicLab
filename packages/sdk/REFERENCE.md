@@ -736,7 +736,9 @@ bar always plays the same way.
   Grading the *player* never depends on the band's feel: score against your own expected notes.
 - **Don't write your own synth, comping or bass logic for a backing track:** give `lab.band` the
   chords and a style; set `instrument` (`"piano"`, `"electric-piano"`, `"organ"`,
-  `"electric-guitar"`, `"nylon-guitar"`…) and `bassInstrument` (`"acoustic-bass"` for jazz).
+  `"electric-guitar"`, `"nylon-guitar"`…) and `bassInstrument` (`"acoustic-bass"` for jazz). With no
+  `instrument`, `reggae` and `blues` play the electric guitar and `country` the steel-string guitar; once
+  a tool names an instrument, the band keeps it whatever style follows.
 - If the arranger ever fails, the band plays that bar the plain way, so a tool never goes silent.
 
 `bass: "walking"` plays a walking line, one note a beat: the root, then a way through the chord's
