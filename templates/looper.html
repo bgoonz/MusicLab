@@ -6,7 +6,7 @@
     "title": "Looper Pedal",
     "description": "A looper like a pedal on the floor: loop to a click, or just start playing and it starts with you. Record a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.",
     "category": "Play-along",
-    "permissions": ["record"],
+    "permissions": ["record", "microphone"],
     "instructions": "Press Record, play after the count-in, and the loop closes by itself and stops: press Play to hear it. Press Overdub to add a layer: it counts you in with the click alone, then plays the loop from the top while you record one pass, and carries on playing every layer. Or choose Free to loop from your first note (it stops by itself after 5 seconds of quiet, or press again), or By sound to start when you play and stop when you stop. Wear headphones so overdubs don't record the loop again, and say so under Advanced to keep the click on while you record. An audio interface, MIDI keyboard or audio file goes under Input.",
     "settings": [
       { "key": "bpm", "label": "Tempo", "type": "number", "default": 90, "min": 40, "max": 240, "unit": "BPM" },
@@ -1006,6 +1006,15 @@
           instrument's sound. Try it if the loop still comes through.</span
         >
       </label>
+      <p class="overdub-timing">
+        <span id="timing">Overdub timing: not measured on this device</span>
+        <button id="measure">Measure</button>
+        <span class="lab-muted"
+          >Measure on the speaker, not with headphones. It plays 8 clicks and
+          listens (about 7 seconds), so overdubs land where you played
+          them.</span
+        >
+      </p>
       <p class="lab-muted" id="bleed-report" hidden></p>
       <button id="save-check" hidden>Save the last overdub for checking</button>
       <label
@@ -1028,6 +1037,8 @@
   const RING = 289.03;
   let recorded = 0;
   let best = 0;
+  /** Measuring this device's microphone timing (Advanced, Measure). */
+  let measuring = false;
   // "on": click every beat; "countIn": only the count-in bar; "off".
   let clickMode = "off";
   let busy = false;
@@ -2110,6 +2121,37 @@
       message(saved ? `Saved ${name}.` : "Not saved.");
     }),
   );
+  // This device's microphone timing (lab.mic.latency), which lines overdubs up with the loop: shown
+  // under Advanced, and measured from here (the app plays 8 clicks and listens; `measuring` is at the top).
+  function showTiming() {
+    const ms = Math.round(lab.mic.latency * 1000);
+    $("timing").textContent = measuring
+      ? "Overdub timing: measuring…"
+      : ms
+        ? `Overdub timing: measured, ${ms} ms`
+        : "Overdub timing: not measured on this device";
+  }
+  $("measure").addEventListener("click", () =>
+    press(async () => {
+      if (measuring) return;
+      measuring = true;
+      render(lab.looper.state);
+      message(
+        "Speaker on, no headphones, stay quiet: listening for 8 clicks…",
+      );
+      try {
+        const result = await lab.mic.calibrate();
+        message(
+          result.ok
+            ? `Overdub timing measured: ${result.latencyMs} ms.`
+            : result.message,
+        );
+      } finally {
+        measuring = false;
+        render(lab.looper.state);
+      }
+    }),
+  );
   // For checking the bleed on a phone: the last overdub as recorded, with what the speaker played.
   $("save-check").addEventListener("click", () =>
     press(async () => {
@@ -2457,6 +2499,14 @@
     $("check-input").textContent = monitoring ? "Stop checking" : "Check input";
     $("check-input").setAttribute("aria-pressed", String(monitoring));
     $("check-input").disabled = recording || state.status === "waiting";
+    // Not while anything records or plays (the clicks would be heard in it, or it in them).
+    $("measure").disabled =
+      measuring ||
+      Boolean(overdub) ||
+      monitoring ||
+      lab.clock.running ||
+      (state.status !== "empty" && state.status !== "stopped");
+    showTiming();
     $("check-level").value = monitoring || recording ? state.level : 0;
     const chosen = input.channel || 0;
     if (

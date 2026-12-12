@@ -89,7 +89,6 @@ test.describe("desktop", () => {
     expect((await looper(page)).status).toBe("stopped");
   });
 
-
   test("H: an overdub set to 'Until I press again' goes on past 8 passes until pressed", async ({
     page,
   }) => {
@@ -134,10 +133,7 @@ test.describe("desktop", () => {
     await expect(mute).toHaveAttribute("aria-pressed", "false");
     const clickBefore = await clickSwitch.getAttribute("aria-pressed");
     await page.keyboard.press("c");
-    await expect(clickSwitch).not.toHaveAttribute(
-      "aria-pressed",
-      clickBefore!,
-    );
+    await expect(clickSwitch).not.toHaveAttribute("aria-pressed", clickBefore!);
 
     // A mouse click on the Click switch, then Space: the pedal arms an overdub and the switch stays put.
     await clickSwitch.click();
@@ -172,7 +168,10 @@ test.describe("desktop", () => {
     const focused = await toolRealm(page).evaluate(
       () => document.activeElement?.id,
     );
-    test.skip(focused !== "redo" && focused !== "click", `focus went to ${focused}`);
+    test.skip(
+      focused !== "redo" && focused !== "click",
+      `focus went to ${focused}`,
+    );
     if (focused !== "click") await page.keyboard.press("Tab");
     await expect(clickSwitch).toBeFocused();
     const before = await clickSwitch.getAttribute("aria-pressed");
@@ -211,7 +210,9 @@ test.describe("phone", () => {
       const stop = (await frame.locator("#stop").boundingBox())!;
       const deck = (await frame.locator(".deck > .transport").boundingBox())!;
       expect(play.x + play.width).toBeLessThanOrEqual(stop.x + 0.5);
-      expect(stop.x + stop.width).toBeLessThanOrEqual(deck.x + deck.width + 0.5);
+      expect(stop.x + stop.width).toBeLessThanOrEqual(
+        deck.x + deck.width + 0.5,
+      );
     };
     await frame.locator("#pedal").tap();
     await expect(frame.locator("#play")).toBeVisible({ timeout: 10_000 });
@@ -220,5 +221,38 @@ test.describe("phone", () => {
       timeout: 15_000,
     });
     await apart();
+  });
+});
+
+// Looper plan B3 (11 December): the device's overdub timing, where it can be seen and measured.
+test.describe("desktop, timing", () => {
+  test.use({ viewport: { width: 1280, height: 2000 } });
+
+  test("B3: Advanced shows the overdub timing, and Measure changes it", async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const frame = await open(page);
+    await frame.locator("#more-options summary").click();
+    const line = frame.locator("#timing");
+    await expect(line).toHaveText(
+      /^Overdub timing: (measured, \d+ ms|not measured on this device)$/,
+    );
+    const measure = frame.locator("#measure");
+    await expect(measure).toBeEnabled();
+    await measure.click();
+    await expect(line).toHaveText("Overdub timing: measuring…");
+    await expect(measure).toBeDisabled();
+    // The fake microphone may not hear the clicks: either answer passes, and the pedal says which.
+    await expect(line).not.toHaveText("Overdub timing: measuring…", {
+      timeout: 20_000,
+    });
+    await expect(frame.locator("#message")).toHaveText(
+      /Overdub timing measured: \d+ ms\.|\S/,
+    );
+    await expect(frame.locator("#message")).not.toContainText(
+      "listening for 8",
+    );
+    await expect(measure).toBeEnabled();
   });
 });
