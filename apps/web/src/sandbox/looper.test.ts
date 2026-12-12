@@ -283,7 +283,15 @@ function setup(
   options: {
     signal?: (heardFrame: number) => number;
     save?: boolean;
-    outputRoute?: () => Promise<"speaker" | "headphones" | "unknown">;
+    outputRoute?: () => Promise<
+      | "speaker"
+      | "headphones"
+      | "unknown"
+      | {
+          route: "speaker" | "headphones" | "unknown";
+          wireless?: boolean;
+        }
+    >;
   } = {},
 ) {
   const fake = fakeEnv(options.signal);
@@ -347,6 +355,26 @@ describe("the app's looper", () => {
     await flush();
     expect(lookups).toEqual(["speaker", "headphones"]);
     expect(host.state.route).toBe("headphones");
+    host.dispose();
+  });
+
+  it("tells the tool when the headphones are wireless, and says nothing where it can't tell", async () => {
+    let output: { route: "headphones" | "unknown"; wireless?: boolean } = {
+      route: "headphones",
+      wireless: true,
+    };
+    const { host, states } = setup({ outputRoute: async () => output });
+    await flush();
+    expect(states.at(-1)).toMatchObject({
+      route: "headphones",
+      wireless: true,
+    });
+    // Back to a browser that can't read the name: no answer.
+    output = { route: "unknown" };
+    await host.handle({ action: "record", bars: 1, bpm: 120 }, true);
+    await flush();
+    expect(host.state.route).toBe("unknown");
+    expect(host.state.wireless).toBeUndefined();
     host.dispose();
   });
 

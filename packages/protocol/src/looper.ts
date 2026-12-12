@@ -306,6 +306,11 @@ export const LooperStateSchema = z.object({
    * "headphones", or "unknown" (most browsers don't say). Missing on older hosts.
    */
   route: z.enum(["speaker", "headphones", "unknown"]).optional(),
+  /**
+   * The output is wireless headphones (AirPods, Bluetooth), which add a delay the app can't see, so
+   * overdubs can land late. Only where the output's name can be read (absent in iPhone Safari).
+   */
+  wireless: z.boolean().optional(),
   /** What the tool said with the "headphones" request; null until it says. Missing on older hosts. */
   headphones: z.boolean().nullable().optional(),
   /** A layer that just finished recording (sent once). */

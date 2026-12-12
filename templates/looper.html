@@ -1039,6 +1039,8 @@
   let best = 0;
   /** Measuring this device's microphone timing (Advanced, Measure). */
   let measuring = false;
+  /** The wireless headphones line was shown this visit. */
+  let wirelessSaid = false;
   // "on": click every beat; "countIn": only the count-in bar; "off".
   let clickMode = "off";
   let busy = false;
@@ -1647,6 +1649,13 @@
       // A press meant to end the layer that just closed by itself doesn't start another.
       if (performance.now() - closedAt < LATE_PRESS_MS) return;
       // Playing or stopped (or paused): count in, then record one pass over the loop from its top.
+      // Wireless headphones add a delay no page can see: said once a visit, before the first overdub.
+      if (state.wireless && !wirelessSaid) {
+        wirelessSaid = true;
+        message(
+          "Wireless headphones add a delay the app can't see, so overdubs can land late. Wired headphones or the speaker stay in time.",
+        );
+      }
       await armOverdub();
     } catch (error) {
       message(error.message);

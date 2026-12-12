@@ -188,9 +188,15 @@ export interface LooperHostOptions {
   onAsking?(asking: boolean): void;
   /**
    * Where the sound comes out (services/output-route.ts), sent in state.route so the tool can default
-   * its "I'm wearing headphones" setting. Asked at the start and when a recording begins; never throws.
+   * its "I'm wearing headphones" setting, and whether it is wireless where that is known
+   * (state.wireless). Asked at the start and when a recording begins; never throws.
    */
-  outputRoute?(): Promise<"speaker" | "headphones" | "unknown">;
+  outputRoute?(): Promise<
+    | "speaker"
+    | "headphones"
+    | "unknown"
+    | { route: "speaker" | "headphones" | "unknown"; wireless?: boolean }
+  >;
 }
 
 // ---------- the looper ----------
@@ -537,6 +543,8 @@ export class LooperHost {
   #asking = false;
   /** Where the sound comes out, as far as outputRoute() could tell. */
   #route: "speaker" | "headphones" | "unknown" = "unknown";
+  /** Wireless headphones, where the output's name could be read; undefined where it couldn't. */
+  #wireless: boolean | undefined = undefined;
   /** The tool's "I'm wearing headphones" setting; null until it says. */
   #headphones: boolean | null = null;
 
@@ -554,9 +562,18 @@ export class LooperHost {
     Promise.resolve()
       .then(lookup)
       .then(
-        (route) => {
-          if (this.#disposed || route === this.#route) return;
+        (answer) => {
+          const { route, wireless } =
+            typeof answer === "string"
+              ? { route: answer, wireless: undefined }
+              : answer;
+          if (
+            this.#disposed ||
+            (route === this.#route && wireless === this.#wireless)
+          )
+            return;
           this.#route = route;
+          this.#wireless = wireless;
           this.#emit();
         },
         () => {
@@ -2381,6 +2398,7 @@ export class LooperHost {
         channels: this.#channels,
       },
       route: this.#route,
+      ...(this.#wireless === undefined ? {} : { wireless: this.#wireless }),
       headphones: this.#headphones,
       ...extra,
     };
