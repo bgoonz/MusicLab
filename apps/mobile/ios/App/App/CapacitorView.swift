@@ -40,6 +40,8 @@ class PracticeLabViewController: CAPBridgeViewController {
         // Saving files through the share sheet (SaveFilePlugin.swift): a blob: download does nothing in a web view.
         bridge?.registerPluginInstance(SaveFilePlugin())
         bridge?.registerPluginInstance(AudioSessionPlugin())
+        // The screen stays on while a tool sounds or listens (ScreenAwakePlugin.swift); the web wake lock needs iOS 18.4.
+        bridge?.registerPluginInstance(ScreenAwakePlugin())
         // Video links go straight to iOS, so the YouTube app opens with "◀ Practice Lab" (OpenLinkPlugin.swift).
         bridge?.registerPluginInstance(OpenLinkPlugin())
         // Swiping in from the screen's left edge goes back a page, like other iOS apps.

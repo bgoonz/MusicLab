@@ -8,6 +8,7 @@
  *   replacing the app. YouTube, TikTok and Instagram links go to those apps (video-link.ts).
  * - The splash screen stays up until the first page has drawn.
  * - The tab bar gives a light tap of haptic feedback.
+ * - On iOS the screen stays on while a tool sounds or listens, natively (screen-awake.ts).
  * - The keyboard matches the theme, has no form bar above it (the Keyboard plugin hides it by default)
  *   and shrinks the web view rather than sliding the page under the status bar; the tab bar steps aside
  *   while it is up, as in other iOS apps.
@@ -23,7 +24,9 @@ import { SplashScreen } from "@capacitor/splash-screen";
 import { isVideoSite } from "@practice-lab/protocol";
 import { openVideoLink } from "./video-link";
 import { nativeAudioSession } from "./audio-session";
+import { nativeScreenAwake } from "./screen-awake";
 import { setNativeAudioSession } from "../services/audio-session";
+import { setNativeScreenAwake } from "../sandbox/wake-lock";
 
 export function startNativeShell(): void {
   document.documentElement.classList.add(
@@ -32,9 +35,12 @@ export function startNativeShell(): void {
   );
   followTheme();
   followKeyboard();
-  // The AVAudioSession follows the page's open microphones (services/audio-session.ts).
-  if (Capacitor.getPlatform() === "ios")
+  if (Capacitor.getPlatform() === "ios") {
+    // The AVAudioSession follows the page's open microphones (services/audio-session.ts).
     setNativeAudioSession(nativeAudioSession());
+    // The screen stays on natively while a tool sounds or listens: the web wake lock needs iOS 18.4.
+    setNativeScreenAwake(nativeScreenAwake());
+  }
   openOtherSitesInBrowser();
   tabHaptics();
   openSiteLinksInApp();
