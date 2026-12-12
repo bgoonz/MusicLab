@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "looper",
-    "version": 6,
+    "version": 7,
     "sdkVersion": "0",
     "title": "Looper Pedal",
     "description": "A looper like a pedal on the floor: loop to a click, or just start playing and it starts with you. Record a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.",
@@ -430,6 +430,17 @@
     height: 16px;
   }
   .check-row .lab-muted {
+    flex-basis: 100%;
+  }
+  /* Overdub timing under Advanced: the line and its Measure button together, the note under them. */
+  .overdub-timing {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lab-space-1h) var(--lab-space-3);
+    margin: 0;
+  }
+  .overdub-timing > .lab-muted {
     flex-basis: 100%;
   }
   @media (max-width: 480px) {
