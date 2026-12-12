@@ -13,6 +13,10 @@
   border-right: 1px solid var(--side-line);
   /* Clear of the status bar in the iOS and Android app (0 on the website). */
   padding-top: calc(var(--space-6) + env(safe-area-inset-top));
+  /* And of an iPad's home indicator, below Sign in (0 on the website; phone app M15). */
+  padding-bottom: calc(
+    var(--space-4) + var(--safe-bottom, env(safe-area-inset-bottom))
+  );
 }
 .top {
   display: flex;

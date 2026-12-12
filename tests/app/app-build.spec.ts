@@ -69,9 +69,11 @@ async function open(
     },
   );
   await page.goto(path, commit ? { waitUntil: "commit" } : {});
+  // Wider than 960px (an iPad held sideways) the app has the sidebar, not the tab bar.
+  const wide = (page.viewportSize()?.width ?? 0) > 960;
   await expect(
     page
-      .getByTestId("tab-bar")
+      .getByTestId(wide ? "app-header" : "tab-bar")
       .or(page.getByTestId("app-update-required"))
       .first(),
   ).toBeVisible({ timeout });
@@ -829,6 +831,235 @@ test.describe("your text size", () => {
         ).toBeLessThanOrEqual(layout.barTop + 0.5);
       }
     });
+});
+
+/**
+ * The iPad (phone app M15). The app's page decides by width, not by device: up to 960px wide (an iPad mini or
+ * Air upright, and Split View or Slide Over) it is the phone layout with the tab bar; wider, the sidebar.
+ * An iPad crosses that line while the app runs (turning it, resizing a split), so both directions are
+ * checked. Headless WebKit has no safe areas: the test sets the app's own --safe-top and --safe-bottom
+ * (global.css) to an iPad's status bar and home indicator.
+ */
+test.describe("iPad", () => {
+  const IPADS = [
+    { name: "iPad mini", width: 744, height: 1133 },
+    { name: "iPad Air 11-inch", width: 820, height: 1180 },
+    { name: "iPad Pro 13-inch", width: 1032, height: 1376 },
+  ];
+  const SIZES = [
+    ...IPADS.flatMap((ipad) => [
+      { ...ipad, name: `${ipad.name} upright` },
+      {
+        name: `${ipad.name} sideways`,
+        width: ipad.height,
+        height: ipad.width,
+      },
+    ]),
+    // Split View and Slide Over beside another app on an iPad Air held sideways.
+    ...[320, 375, 507, 678].map((width) => ({
+      name: `split ${width}`,
+      width,
+      height: 820,
+    })),
+  ];
+
+  /** Which navigation shows, and whether anything runs off the side. */
+  const layout = (page: Page) =>
+    page.evaluate(() => {
+      const shown = (selector: string) => {
+        const el = document.querySelector(selector);
+        if (!el) return false;
+        const box = el.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        return (
+          box.width > 0 &&
+          box.height > 0 &&
+          style.display !== "none" &&
+          style.visibility !== "hidden"
+        );
+      };
+      const frame = document
+        .querySelector('iframe[data-testid="tool-iframe"]')
+        ?.getBoundingClientRect();
+      return {
+        tabBar: shown('[data-testid="tab-bar"]'),
+        sidebar: shown("#main-menu"),
+        overflow: document.documentElement.scrollWidth - innerWidth,
+        frame: frame
+          ? { left: frame.left, right: frame.right, height: frame.height }
+          : null,
+        bodyBottom: parseFloat(getComputedStyle(document.body).paddingBottom),
+      };
+    });
+
+  const expectLayout = async (page: Page, width: number, where: string) => {
+    const wide = width > 960;
+    const now = await layout(page);
+    expect(now.tabBar, `${where}: tab bar`).toBe(!wide);
+    expect(now.sidebar, `${where}: sidebar`).toBe(wide);
+    expect(now.overflow, `${where}: runs off the side`).toBeLessThanOrEqual(0);
+    // The page keeps room for the tab bar only while there is one.
+    if (wide) expect(now.bodyBottom, where).toBe(0);
+    else expect(now.bodyBottom, where).toBeGreaterThanOrEqual(60);
+    return now;
+  };
+
+  for (const size of SIZES)
+    test(`${size.name} (${size.width}×${size.height}) has one navigation and a whole tool`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await open(page, "/");
+      await expectLayout(page, size.width, `${size.name}, Library`);
+      await page.goto("/practice/online-metronome");
+      await expect(
+        page
+          .frameLocator('iframe[data-testid="tool-iframe"]')
+          .getByRole("button", { name: "Play" }),
+      ).toBeVisible({ timeout: 20_000 });
+      const tool = await expectLayout(
+        page,
+        size.width,
+        `${size.name}, Metronome`,
+      );
+      // The tool fills the page's width, inside the screen, and is tall enough to use.
+      expect(tool.frame).not.toBeNull();
+      expect(tool.frame!.left).toBeGreaterThanOrEqual(0);
+      expect(tool.frame!.right).toBeLessThanOrEqual(size.width);
+      expect(tool.frame!.right - tool.frame!.left).toBeGreaterThan(
+        (size.width > 960 ? size.width - 236 : size.width) * 0.85,
+      );
+      expect(tool.frame!.height).toBeGreaterThan(300);
+    });
+
+  test("turning the iPad and resizing a split cross the phone/tablet line cleanly, both ways", async ({
+    page,
+  }) => {
+    const steps = [
+      [1180, 820],
+      [820, 1180],
+      [1180, 820],
+      [678, 820],
+      [961, 820],
+      [960, 820],
+      [507, 820],
+      [1180, 820],
+    ] as const;
+    for (const path of ["/settings", "/practice/online-metronome"]) {
+      await page.setViewportSize({ width: 1180, height: 820 });
+      if (path === "/settings") await open(page, path);
+      else await page.goto(path);
+      for (const [width, height] of steps) {
+        await page.setViewportSize({ width, height });
+        const where = `${path} at ${width}×${height}`;
+        await expect
+          .poll(async () => (await layout(page)).tabBar, where)
+          .toBe(width <= 960);
+        await expectLayout(page, width, where);
+        // Share and ? stay on the screen, in the top bar when there is one.
+        const actions = await page.locator(".page-actions").boundingBox();
+        expect(actions, where).not.toBeNull();
+        expect(actions!.x + actions!.width, where).toBeLessThanOrEqual(width);
+        if (width <= 960) {
+          const bar = await page.getByTestId("app-header").boundingBox();
+          expect(actions!.y, where).toBeLessThan(bar!.y + bar!.height);
+        }
+      }
+    }
+  });
+
+  test("sideways with the sidebar, the page keeps clear of the status bar and the home indicator", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await page.addInitScript(() => {
+      if (window.top !== window) return;
+      const pin = () => {
+        document.documentElement.style.setProperty("--safe-top", "24px");
+        document.documentElement.style.setProperty("--safe-bottom", "20px");
+      };
+      if (document.documentElement) pin();
+      else document.addEventListener("DOMContentLoaded", pin);
+    });
+    await open(page, "/practice/online-metronome");
+    await expect(
+      page
+        .frameLocator('iframe[data-testid="tool-iframe"]')
+        .getByRole("button", { name: "Play" }),
+    ).toBeVisible({ timeout: 20_000 });
+    const boxes = await page.evaluate(() => {
+      const strip = getComputedStyle(document.body, "::before");
+      const box = (el: Element | null) => el?.getBoundingClientRect() ?? null;
+      const menu = document.querySelector("#main-menu");
+      return {
+        strip: {
+          height: strip.height,
+          position: strip.position,
+          background: strip.backgroundColor,
+          pageBackground: getComputedStyle(document.documentElement)
+            .backgroundColor,
+        },
+        actions: box(document.querySelector(".page-actions")),
+        frame: box(document.querySelector('iframe[data-testid="tool-iframe"]')),
+        sidebarEnd: box(menu?.lastElementChild ?? null),
+        sidebar: box(document.querySelector('[data-testid="app-header"]')),
+      };
+    });
+    // A strip of the page's own colour under the status bar, so nothing scrolls under the clock.
+    expect(boxes.strip.position).toBe("fixed");
+    expect(boxes.strip.height).toBe("24px");
+    expect(boxes.strip.background).toBe(boxes.strip.pageBackground);
+    // Share and ? sit below the status bar and above the tool, not on its Full screen button.
+    expect(boxes.actions!.y).toBeGreaterThanOrEqual(24);
+    expect(boxes.actions!.y + boxes.actions!.height).toBeLessThanOrEqual(
+      boxes.frame!.y + 1,
+    );
+    // The sidebar's last line (Sign in) ends above the home indicator.
+    expect(boxes.sidebarEnd!.y + boxes.sidebarEnd!.height).toBeLessThanOrEqual(
+      820 - 20,
+    );
+    // The page's lines stop at a readable length.
+    await page.goto("/settings");
+    await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+    const tooWide = await page.evaluate(() =>
+      [...document.querySelectorAll("main p")]
+        .filter((p) => {
+          const probe = document.createElement("span");
+          probe.style.cssText =
+            "position:absolute;visibility:hidden;width:75ch;font:inherit";
+          p.append(probe);
+          const limit = probe.getBoundingClientRect().width;
+          probe.remove();
+          return p.getBoundingClientRect().width > limit + 1;
+        })
+        .map((p) => p.textContent?.slice(0, 40)),
+    );
+    expect(tooWide).toEqual([]);
+  });
+
+  test("a keyboard that takes no space (a hardware keyboard's bar, a floating one) leaves the tab bar", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await open(page, "/settings");
+    const keyboard = (event: string, data: unknown) =>
+      page.evaluate(
+        ([e, d]) =>
+          (
+            window as unknown as {
+              __nativeEvent: (p: string, e: string, d: unknown) => number;
+            }
+          ).__nativeEvent("Keyboard", e as string, d),
+        [event, data] as const,
+      );
+    const tabBar = page.getByTestId("tab-bar");
+    expect(await keyboard("keyboardWillShow", { keyboardHeight: 0 })).toBe(1);
+    await expect(tabBar).toBeVisible();
+    await keyboard("keyboardWillShow", { keyboardHeight: 320 });
+    await expect(tabBar).toBeHidden();
+    await keyboard("keyboardWillHide", {});
+    await expect(tabBar).toBeVisible();
+  });
 });
 
 test.describe("the version check", () => {

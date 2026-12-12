@@ -19,6 +19,7 @@ vi.mock("@capacitor/keyboard", () => ({ Keyboard: {}, KeyboardStyle: {} }));
 vi.mock("@capacitor/splash-screen", () => ({ SplashScreen: {} }));
 const {
   appPathFor,
+  keyboardTakesSpace,
   launchLinkToFollow,
   LAST_LINK_KEY,
   leavesApp,
@@ -115,5 +116,15 @@ describe("the link that opened the app, after a reload (M13)", () => {
     };
     expect(launchLinkToFollow(METRONOME, broken)).toBe(METRONOME);
     expect(() => rememberLinkFollowed(METRONOME, broken)).not.toThrow();
+  });
+});
+
+describe("the keyboard and the tab bar (M15)", () => {
+  it("steps the tab bar aside only for a keyboard that takes space", () => {
+    expect(keyboardTakesSpace(336)).toBe(true);
+    // An iPad's hardware keyboard shortcut bar, or a floating keyboard: Capacitor reports 0.
+    expect(keyboardTakesSpace(0)).toBe(false);
+    // No height given: as before, the keyboard is taken to be up.
+    expect(keyboardTakesSpace(undefined)).toBe(true);
   });
 });
