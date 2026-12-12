@@ -104,20 +104,45 @@ export async function mediaStops(page: Page, timeout = STEP_MS): Promise<void> {
 }
 
 /**
- * A tool's frame is resized to fit its content, and a click made in the frames after a button appears can
- * land on the frame and never reach the tool. A person takes longer than this to press what just showed.
+ * A tool's frame is resized to fit its content, and a click made just after a button appears can land on the
+ * frame and never reach the tool's page (seen on the local build, on a busy machine even after a pause). A
+ * person is slower than that. So the check waits a moment, then makes sure the press arrived and presses
+ * again only if it did not: a tool that gets a press and ignores it still fails.
  */
 const SETTLE_MS = 300;
+const PRESSES = 3;
+type Pressed = Window & { __goldenPressed?: boolean };
 
 /** A press, with the step named when it can't be made. */
 async function press(target: Locator, what: string) {
-  await target
-    .waitFor({ state: "visible", timeout: STEP_MS })
-    .then(() => target.page().waitForTimeout(SETTLE_MS))
-    .then(() => target.click({ timeout: STEP_MS }))
-    .catch((error: unknown) => {
-      throw new Error(`couldn't press ${what}: ${firstLine(error)}`);
+  const attempt = async () => {
+    await target.waitFor({ state: "visible", timeout: STEP_MS });
+    await target.page().waitForTimeout(SETTLE_MS);
+    // Read through the frame: the button itself may be renamed or gone once pressed.
+    const handle = await target.elementHandle({ timeout: STEP_MS });
+    const frame = (await handle!.ownerFrame())!;
+    await frame.evaluate(() => {
+      const w = window as Pressed;
+      w.__goldenPressed = false;
+      window.addEventListener("pointerdown", () => (w.__goldenPressed = true), {
+        capture: true,
+        once: true,
+      });
     });
+    await target.click({ timeout: STEP_MS });
+    return frame.evaluate(() => (window as Pressed).__goldenPressed === true);
+  };
+  try {
+    for (let presses = 1; presses <= PRESSES; presses += 1) {
+      if (await attempt()) return;
+      console.log(
+        `golden path: a press of ${what} never reached the tool (${presses} of ${PRESSES})`,
+      );
+    }
+  } catch (error) {
+    throw new Error(`couldn't press ${what}: ${firstLine(error)}`);
+  }
+  throw new Error(`couldn't press ${what}: the press never reached the tool`);
 }
 async function shows(target: Locator, what: string, timeout = STEP_MS) {
   await target.waitFor({ state: "visible", timeout }).catch(() => {
