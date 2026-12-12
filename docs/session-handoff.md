@@ -32,7 +32,7 @@ Earlier release notes are in the [dated handoff snapshot](history/handoff-snapsh
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (Claude Opus 5.5 agent, phone app M9) on `worktree-agent-a312b9f049856e83a`: a haptics helper in `apps/web/src/native/` and its callers (switches, a routine step done, destructive confirms, failed actions), `vite.config.ts` stubs if needed, `tests/app/`, the M9 row of `docs/plans/professional-phone-app.md`.
+- Bryan / Mac, desktop app (Claude Opus 5.5 agent, phone app M9) on `worktree-agent-a312b9f049856e83a`: a haptics helper in `apps/web/src/native/` and its callers (switches, a routine step done, destructive confirms, failed actions), a website-bundle check (`scripts/website-bundle.mjs`, `scripts/build-prod.mjs`), `tests/app/`, the M9 row of `docs/plans/professional-phone-app.md`.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
