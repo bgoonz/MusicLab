@@ -1,4 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { NATIVE_VIEWPORT, WEB_VIEWPORT } from "../web/prerender";
@@ -7,6 +9,7 @@ import { NATIVE_VIEWPORT, WEB_VIEWPORT } from "../web/prerender";
  * Checks on the iOS project that App Review, or a crash on a phone, would otherwise find first
  * (docs/plans/app-review-risks.md).
  */
+const require = createRequire(import.meta.url);
 const read = (path: string) =>
   readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
 
@@ -179,6 +182,48 @@ describe("the Xcode project", () => {
     );
     // UIKit wants the main thread.
     expect(plugin).toContain("DispatchQueue.main.async");
+  });
+
+  // Phone app plan M10: the web view's own background shows before the page draws; one light colour
+  // flashed between the dark launch screen and the splash in dark mode.
+  it("gives the web view the page's background in light and dark mode", () => {
+    const view = read("./ios/App/App/CapacitorView.swift");
+    const css = read("../web/src/global.css");
+    expect(view).toContain("webView?.backgroundColor = Self.pageBackground");
+    expect(view).toContain(
+      "webView?.scrollView.backgroundColor = Self.pageBackground",
+    );
+    expect(view).toContain("traits.userInterfaceStyle == .dark");
+    // The same colours as the page's --bg, light then dark.
+    const hex = (r: number, g: number, b: number) =>
+      "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
+    const colours = [
+      ...view.matchAll(
+        /red: (\d+) \/ 255\.0, green: (\d+) \/ 255\.0, blue: (\d+) \/ 255\.0/g,
+      ),
+    ].map((m) => hex(Number(m[1]), Number(m[2]), Number(m[3])));
+    const light = /^:root \{[^}]*?--bg: (#[0-9a-f]{6})/m.exec(css)?.[1];
+    const dark = /:root\[data-theme="dark"\] \{[^}]*?--bg: (#[0-9a-f]{6})/.exec(
+      css,
+    )?.[1];
+    expect(light).toBeTruthy();
+    expect(colours).toEqual([dark, light]);
+  });
+
+  // M10: the whole page never rubber-bands under the fixed top bar and tab bar. Capacitor turns the web
+  // view's bounce off; a Capacitor update that stopped doing so would bring it back.
+  it("keeps the page from rubber-banding", () => {
+    const capacitor = readFileSync(
+      join(
+        dirname(require.resolve("@capacitor/ios/package.json")),
+        "Sources/Capacitor/CAPBridgeViewController.swift",
+      ),
+      "utf8",
+    );
+    expect(capacitor).toContain("aWebView.scrollView.bounces = false");
+    expect(read("./ios/App/App/CapacitorView.swift")).not.toMatch(
+      /bounces\s*=\s*true/,
+    );
   });
 
   it("points Swift packages at node_modules, not at a machine's cap sync symlinks", () => {

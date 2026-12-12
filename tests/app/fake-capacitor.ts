@@ -29,10 +29,10 @@ const PLUGINS = [
   "Browser",
   "Haptics",
   "Keyboard",
-  "KeepAwake",
   "NativeSignIn",
   "OpenLink",
   "SaveFile",
+  "ScreenAwake",
   "SplashScreen",
   "SystemBars",
 ];
@@ -60,7 +60,7 @@ const PROMISE_METHODS = [
   "openUrl",
   "canOpenUrl",
   "share",
-  "set",
+  "setAwake",
   "setCapturing",
   "describe",
   "setAccessoryBarVisible",
@@ -83,7 +83,6 @@ export const FAKE_CAPACITOR_SCRIPT = `(() => {
     "AppLauncher.openUrl": () => ({ completed: true }),
     "AppLauncher.canOpenUrl": () => ({ value: true }),
     "OpenLink.open": () => ({ opened: "app" }),
-    "KeepAwake.set": (options) => ({ on: Boolean(options && options.on) }),
     "AudioSession.describe": () => ({}),
   };
   let callbackId = 0;

@@ -48,6 +48,21 @@ class PracticeLabViewController: CAPBridgeViewController {
         webView?.allowsBackForwardNavigationGestures = true
         // No link-preview pop-up on a long press of a link: it would offer to open the page in Safari.
         webView?.allowsLinkPreview = false
+        // Before the page has drawn, the web view shows its own background (it is see-through until the first
+        // load, and the splash is added a moment after launch). capacitor.config.ts gives one colour, the
+        // light page's, which flashed light between the dark launch screen and the splash in dark mode. This
+        // follows the phone's mode with the page's own backgrounds (global.css --bg).
+        webView?.backgroundColor = Self.pageBackground
+        webView?.scrollView.backgroundColor = Self.pageBackground
+        // The page never rubber-bands under the fixed bars: Capacitor turns the web view's bounce off
+        // (prepareWebView), and nothing here turns it back on.
+    }
+
+    /// global.css --bg: #f4f4f0 light, #111317 dark.
+    static let pageBackground = UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 17 / 255.0, green: 19 / 255.0, blue: 23 / 255.0, alpha: 1)
+            : UIColor(red: 244 / 255.0, green: 244 / 255.0, blue: 240 / 255.0, alpha: 1)
     }
 }
 

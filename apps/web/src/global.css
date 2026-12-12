@@ -191,6 +191,10 @@ html.native-app {
      The page keeps this much free below it. Both grow with the phone's text size on iOS (below). */
   --tab-label: 11px;
   --tab-bar-height: calc(62px + (var(--tab-label) - 11px) * 1.55);
+  /* The screen's sides that are not safe (the Dynamic Island's side in landscape). Bars run edge to edge
+     under them and keep their content clear (Sidebar.module.css, TabBar.module.css); the page is inset. */
+  --safe-left: env(safe-area-inset-left);
+  --safe-right: env(safe-area-inset-right);
 }
 /* The iPhone app's text follows the phone's text size (Settings → Accessibility → Display & Text Size →
    Larger Text; phone app plan M8, Bryan's decision 3). The root takes iOS's body text size, so 1rem is 17px
@@ -275,6 +279,8 @@ html.native-app {
   }
 }
 html.native-app body {
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
