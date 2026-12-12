@@ -259,7 +259,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 <a id="e23"></a>
 
-- [ ] **E23. Privacy wording for the two counters (return and errors).** (2 min.) [Decision 5](plans/professional-tool.md#decisions-for-bryan) said yes after a session checks the policy. It did (11 December): the "Usage counts" bullet covers anonymous daily totals in general, but says nothing about failures, and nothing about the browser keeping two dates on your device to count people coming back. Yes or no to the [proposed sentence](plans/professional-tool.md#decision-5-the-privacy-check-task-08-11-december); on yes a session adds it to the policy, pins it with a test, then builds the counters. No change to the policy or the app until you answer.
+- [x] **E23. Privacy wording for the two counters (return and errors).** Done 11 December: you said yes, and the sentence is in the privacy policy ("Last updated 11 December"). (2 min.) [Decision 5](plans/professional-tool.md#decisions-for-bryan) said yes after a session checks the policy. It did (11 December): the "Usage counts" bullet covers anonymous daily totals in general, but says nothing about failures, and nothing about the browser keeping two dates on your device to count people coming back. Yes or no to the [proposed sentence](plans/professional-tool.md#decision-5-the-privacy-check-task-08-11-december); on yes a session adds it to the policy, pins it with a test, then builds the counters. No change to the policy or the app until you answer.
   - Source: [professional-tool.md](plans/professional-tool.md#decision-5-the-privacy-check-task-08-11-december).
 
 <a id="e22"></a>
