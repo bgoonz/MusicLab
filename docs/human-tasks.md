@@ -175,6 +175,7 @@ pay for or land on.
   - Backing styles: country, funk, two-beat bass, Jam Tracks feel, and the Chart Play-Along examples.
   - Practice-speed presets at half speed, SDK effects (balance, drive loudness) and Vocal Warm-Ups with a real voice.
   - The vibrato coach sung live, and the tuner on a real instrument.
+  - **The changed band samples (11 December, about 10 minutes, once branch `claude/lucid-gauss-a67699` is live):** the organ from C2 to C4 and the Intonation Drone on organ. The organ's sub-octave and fifth drawbars were taken out so each note sounds at its key, which makes the low notes lighter. Does it still sound like a good organ, and should organ be the drone's default again? Also the piano's lowest (A0 to F#1) and highest (F#6 to C8) notes, moved from stretch tuning to exact pitch. The full list is in the [listening bench](features/listening-bench.md#what-the-bench-found-in-the-samples-themselves).
   - Strum a real chord into "Check my chord" and Transcribe by Ear's **Find the chords**.
   - The competitor-research templates: pure vs equal drones, subdivisions, and interval and chord ear v4.
   - Group D templates (polyrhythm, functional ear, chord-change minute, sight-reading).
