@@ -77,6 +77,25 @@ describe("legal wording matches the app", () => {
     );
   });
 
+  it("says what the usage counts count and the two dates kept on the device (E23, 11 December)", () => {
+    // Bryan approved this wording before the return and error counters were built (plan task 0.8,
+    // docs/plans/professional-tool.md). When they are built, check them against it: fixed names, no
+    // ids or text, and the two dates never leave the device.
+    const stores = section(PRIVACY, "What Practice Lab stores");
+    expect(stores).toContain(
+      "how often a tool shows an error, a sound doesn't start or the microphone can't be opened",
+    );
+    expect(stores).toContain(
+      "how many people come back to practice in the days and weeks after their first practice",
+    );
+    expect(stores).toContain(
+      "your browser keeps two dates on your device (the day you first practiced and the last day it counted you); they are not sent to us and are not tied to an account",
+    );
+    expect(stores).toContain(
+      "These counts have no account ids, email addresses or text.",
+    );
+  });
+
   it("says what Settings → Your data exports (B)", () => {
     expect(section(PRIVACY, "Your choices")).toContain(
       "scores and practice history as one JSON file, and the files you've kept as a zip",
