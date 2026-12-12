@@ -64,6 +64,30 @@ const file = (ios: object) => ({
   body: JSON.stringify({ ios, android: { minimum: "1.0", latest: "1.0" } }),
 });
 
+/** The share of a box's pixels on screen that are near white (each channel 240 or more), read from a screenshot. */
+async function whiteShare(
+  page: Page,
+  box: { x: number; y: number; width: number; height: number },
+) {
+  const png = (await page.screenshot({ clip: box })).toString("base64");
+  return page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext("2d")!;
+    context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(0, 0, image.width, image.height).data;
+    let white = 0;
+    for (let i = 0; i < pixels.length; i += 4)
+      if (pixels[i]! >= 240 && pixels[i + 1]! >= 240 && pixels[i + 2]! >= 240)
+        white += 1;
+    return white / (pixels.length / 4);
+  }, png);
+}
+
 const nativeCalls = (page: Page) =>
   page.evaluate(
     () => (window as unknown as { __nativeCalls: NativeCall[] }).__nativeCalls,
@@ -152,6 +176,69 @@ test.describe("the app's own build", () => {
     expect((await scrollDown()).y).toBeGreaterThan(100);
     await page.getByTestId("tab-settings").tap();
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
+  test("a slow sandbox shows the tool's title in the dark theme, never a white box", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    // A slow network: the sandbox's page arrives (empty, with no colour scheme of its own) but its code, on
+    // 127.0.0.1 (the app is on localhost), is held back until the checks below are done (6 seconds at most).
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(
+      (url) =>
+        url.hostname === "127.0.0.1" && url.pathname.startsWith("/assets/"),
+      async (route) => {
+        await Promise.race([held, page.waitForTimeout(6_000)]);
+        await route.continue();
+      },
+    );
+    await open(page, "/templates/standard-metronome");
+    const iframe = page.getByTestId("tool-iframe");
+    const placeholder = page.getByTestId("tool-placeholder");
+    await expect(placeholder).toBeVisible();
+    const title = (await iframe.getAttribute("title"))!;
+    await expect(placeholder).toHaveAttribute("data-title", title);
+    // The name is drawn by CSS, from data-title.
+    expect(
+      await placeholder.evaluate(
+        (element) => getComputedStyle(element, "::before").content,
+      ),
+    ).toBe(JSON.stringify(title));
+    const box = (await iframe.boundingBox())!;
+    expect(await placeholder.boundingBox()).toEqual(box);
+    expect(await whiteShare(page, box)).toBe(0);
+    release();
+    await expect(placeholder).toHaveCount(0, { timeout: 15_000 });
+    const after = (await iframe.boundingBox())!;
+    expect([after.x, after.y, after.width]).toEqual([box.x, box.y, box.width]);
+  });
+
+  test("a page whose code is slow to arrive shows a placeholder, not an empty screen", async ({
+    page,
+  }) => {
+    // Moving between pages keeps the old page until the new one's code is here (React Router's
+    // transitions), so this shows only when the app opens on a page and its code takes longer than
+    // main.tsx's 4 seconds: the app then draws, and the page waits in its placeholder.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(
+      (url) =>
+        url.hostname === "localhost" &&
+        /^\/assets\/CommunityPage-[^.]+\.js$/.test(url.pathname),
+      async (route) => {
+        await Promise.race([held, page.waitForTimeout(12_000)]);
+        await route.continue();
+      },
+    );
+    await open(page, "/community");
+    const placeholder = page.getByTestId("page-placeholder");
+    await expect(placeholder).toBeVisible();
+    await expect(placeholder).toContainText("Loading page…");
+    release();
+    await expect(placeholder).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   });
 
   test("page content ends above the tab bar", async ({ page }) => {

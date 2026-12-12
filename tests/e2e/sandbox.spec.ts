@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import {
   consolePanel,
   openCode,
@@ -468,3 +468,76 @@ test("the SDK's charts, walking band, tuning, pitch analysis and drift work insi
   await openCode(page);
   await expect(consolePanel(page).locator("li.error")).toHaveCount(0);
 });
+
+/** The share of a box's pixels on screen that are near white (each channel 240 or more), read from a screenshot. */
+async function whiteShare(
+  page: Page,
+  box: { x: number; y: number; width: number; height: number },
+) {
+  const png = (await page.screenshot({ clip: box })).toString("base64");
+  return page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext("2d")!;
+    context.drawImage(image, 0, 0);
+    const { data: pixels } = context.getImageData(
+      0,
+      0,
+      image.width,
+      image.height,
+    );
+    let white = 0;
+    for (let i = 0; i < pixels.length; i += 4)
+      if (pixels[i]! >= 240 && pixels[i + 1]! >= 240 && pixels[i + 2]! >= 240)
+        white += 1;
+    return white / (pixels.length / 4);
+  }, png);
+}
+
+for (const scheme of ["light", "dark"] as const)
+  test(`a slow sandbox shows the tool's title, never a blank or white box (${scheme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    // A slow network: the sandbox's page arrives (empty, with no colour scheme of its own) but its code is held
+    // back until the checks below are done (8 seconds at most). That is when a frame shows white or blank.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(`${SANDBOX_ORIGIN}/assets/**`, async (route) => {
+      await Promise.race([held, page.waitForTimeout(8_000)]);
+      await route.continue();
+    });
+    await page.goto("/templates/standard-metronome");
+    const iframe = page.getByTestId("tool-iframe");
+    const placeholder = page.getByTestId("tool-placeholder");
+    await expect(placeholder).toBeVisible();
+    const title = (await iframe.getAttribute("title"))!;
+    await expect(placeholder).toHaveAttribute("data-title", title);
+    // The name is drawn by CSS, from data-title.
+    expect(
+      await placeholder.evaluate(
+        (element) => getComputedStyle(element, "::before").content,
+      ),
+    ).toBe(JSON.stringify(title));
+    // The placeholder covers the whole frame, in the page's colours.
+    const box = (await iframe.boundingBox())!;
+    expect(await placeholder.boundingBox()).toEqual(box);
+    const surface = await page.evaluate(() =>
+      getComputedStyle(document.documentElement)
+        .getPropertyValue("--surface")
+        .trim(),
+    );
+    expect(surface).toBe(scheme === "dark" ? "#1a1d23" : "#ffffff");
+    if (scheme === "dark") expect(await whiteShare(page, box)).toBe(0);
+    release();
+    // Once the tool has loaded, the placeholder goes and the tool is there, in the same box.
+    await expect(placeholder).toHaveCount(0, { timeout: 15_000 });
+    // Where the tool starts doesn't move (its height then follows the tool, as before).
+    const after = (await iframe.boundingBox())!;
+    expect([after.x, after.y, after.width]).toEqual([box.x, box.y, box.width]);
+    await expect(toolFrame(page).getByRole("button").first()).toBeVisible();
+  });

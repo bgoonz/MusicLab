@@ -1,4 +1,4 @@
-import { LoadingStatus } from "../ui/LoadingStatus";
+import { PagePlaceholder } from "./PagePlaceholder";
 import {
   lazy,
   Suspense,
@@ -528,13 +528,7 @@ export function App({ platform }: { platform: Platform }) {
                           <PageTip />
                         </div>
                         <PageErrorBoundary>
-                          <Suspense
-                            fallback={
-                              <main className="page">
-                                <LoadingStatus>Loading page…</LoadingStatus>
-                              </main>
-                            }
-                          >
+                          <Suspense fallback={<PagePlaceholder />}>
                             <OnlineOnlyGate>
                               <Routes>
                                 <Route path="/" element={<LibraryPage />} />

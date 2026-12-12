@@ -34,6 +34,7 @@ import {
   OFFLINE_SANDBOX_ORIGIN,
   chooseSandboxOrigin,
 } from "./offline-sandbox";
+import { PLACEHOLDER_FADE_MS, stillStarting } from "./tool-starting";
 import type { ProgressRepository } from "../services/progress";
 import { memoryBackend } from "../services/memory";
 import { useOptionalServices } from "../app/services";
@@ -275,6 +276,16 @@ export function ToolFrame({
     status: SandboxStatus;
     reason?: string;
   } | null>(null);
+  // The placeholder over the frame while the tool starts (tool-starting.ts); "leaving" while it fades.
+  const [starting, setStarting] = useState<"yes" | "leaving" | "no">("yes");
+  useEffect(() => {
+    if (starting !== "leaving") return;
+    const timer = window.setTimeout(
+      () => setStarting("no"),
+      PLACEHOLDER_FADE_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [starting]);
   const [listening, setListening] = useState<Record<InputSource, boolean>>({
     microphone: false,
     midi: false,
@@ -357,6 +368,7 @@ export function ToolFrame({
   useEffect(() => {
     if (!container.current) return;
     setFailure(null);
+    setStarting("yes");
     setListening({ microphone: false, midi: false });
     // The last tool's microphone notices aren't this one's (bug hunt U).
     setMicBlocked(false);
@@ -530,6 +542,14 @@ export function ToolFrame({
         : {}),
       panel: toolbar,
       onEvent: (event) => {
+        if (event.kind === "status")
+          setStarting((now) =>
+            stillStarting(event.status, canFallBack)
+              ? "yes"
+              : event.status === "running" && now !== "no"
+                ? "leaving"
+                : "no",
+          );
         if (
           helpId.current &&
           (event.kind === "error" ||
@@ -879,7 +899,24 @@ export function ToolFrame({
             data-testid="full-page-passage"
           />
         )}
-        <div ref={container} className={c("tool-frame-host")} />
+        <div ref={container} className={c("tool-frame-host")}>
+          {/* Over the frame, the same size, until the tool has loaded: never a blank or white box. The
+              controller adds the iframe to this same box. The tool's name is drawn from data-title. */}
+          {starting !== "no" && !failure && (
+            <div
+              className={c("tool-placeholder")}
+              data-testid="tool-placeholder"
+              data-leaving={starting === "leaving" || undefined}
+              // Drawn by CSS (::before), so the page's text and a screen reader don't get the name twice.
+              data-title={tool.manifest.title}
+              aria-hidden="true"
+            >
+              <span className={c("tool-placeholder-line")} />
+              <span className={c("tool-placeholder-line")} />
+              <span className={c("tool-placeholder-block")} />
+            </div>
+          )}
+        </div>
         {tunerOpen && (
           <TunerDialog
             theme={theme}
