@@ -251,6 +251,78 @@ test.describe("the app's own build", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   });
 
+  test("a call stops the playing tool and says why; headphones going away don't", async ({
+    page,
+  }) => {
+    await open(page, "/templates/standard-metronome");
+    const view = page.frameLocator('iframe[data-testid="tool-iframe"]');
+    const play = view.getByRole("button", { name: "Play" });
+    const stop = view.getByRole("button", { name: "Stop" });
+    const note = page.getByTestId("tool-interrupted");
+    /** The native side's AudioSession event (fake-capacitor.ts); answers how many listeners heard it. */
+    const native = (eventName: string, data: object) =>
+      page.evaluate(
+        ([name, payload]) =>
+          (
+            window as unknown as {
+              __nativeEvent: (p: string, e: string, d: unknown) => number;
+            }
+          ).__nativeEvent("AudioSession", name as string, payload),
+        [eventName, data] as const,
+      );
+    await expect(play).toBeVisible({ timeout: 20_000 });
+    await play.press("Enter");
+    await expect(stop).toBeVisible();
+
+    // Headphones out: the sound plays on (decision 2), with no note.
+    expect(
+      await native("routeChange", {
+        reason: "oldDeviceUnavailable",
+        outputs: "Speaker",
+      }),
+    ).toBe(1);
+    // The late notice of a trip to the background isn't a call either.
+    expect(await native("interruption", { type: "began", reason: 1 })).toBe(1);
+    await page.waitForTimeout(500);
+    await expect(stop).toBeVisible();
+    await expect(note).toHaveCount(0);
+
+    // A call: the tool stops, through its own Stop, and the app says why.
+    await native("interruption", { type: "began", wasSuspended: false });
+    await expect(note).toContainText("a call, Siri or an alarm");
+    await expect(play).toBeVisible();
+    // The call ends: nothing starts by itself.
+    await native("interruption", { type: "ended" });
+    await page.waitForTimeout(1_000);
+    await expect(play).toBeVisible();
+    await expect
+      .poll(() =>
+        page
+          .frames()
+          .find((frame) => frame.url().includes("/run.html"))!
+          .evaluate(
+            () =>
+              (window as unknown as { lab: { clock: { running: boolean } } })
+                .lab.clock.running,
+          ),
+      )
+      .toBe(false);
+    // Play works the first time, and the note goes.
+    await play.press("Enter");
+    await expect(stop).toBeVisible();
+    await expect(note).toHaveCount(0);
+
+    // Closed by hand, and not shown for a tool that had stopped already.
+    await native("interruption", { type: "began" });
+    await expect(note).toBeVisible();
+    await note.getByRole("button", { name: "Close" }).tap();
+    await expect(note).toHaveCount(0);
+    await page.waitForTimeout(2_000);
+    await native("interruption", { type: "began" });
+    await page.waitForTimeout(500);
+    await expect(note).toHaveCount(0);
+  });
+
   test("page content ends above the tab bar", async ({ page }) => {
     for (const path of ["/settings", "/templates", "/"]) {
       await open(page, path);

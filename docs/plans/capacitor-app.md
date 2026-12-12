@@ -602,6 +602,22 @@ is off looks broken, so this is the top audio item. Two ways, both tried in the 
    WebKit may reset the category when the page starts or stops capture, so the plugin listens for route and
    interruption changes and re-applies it.
 
+**Calls, Siri, alarms and headphones** (12 December, [phone app M7](professional-phone-app.md#wave-2-the-habits-of-an-iphone-app-101)).
+The plugin also sends the page an `interruption` event (`began` or `ended`) and a `routeChange` event
+(headphones gone or come). The page (`native/audio-session.ts` → `services/phone-sound.ts` → `ToolFrame`):
+
+- **The phone takes the sound:** every part of the tool stops through its own Stop. The tool gets the
+  `interrupted` input event, so the SDK stops `lab.clock` and every sound (`interruptions.ts`). The app stops
+  the microphone, the Looper, a take, the media player and a video. A note says why. Nothing starts again
+  by itself when the sound comes back. iOS doesn't say whether it was a call, Siri or an alarm, so the note
+  names all three. The late notice of a trip to the background (`reason` 1, `wasSuspended`) is ignored.
+- **Headphones go away:** the sound plays on from the speaker (Bryan's decision 2). Web Audio does by itself.
+  WebKit may pause the media player or a video, as Safari does; if one pauses within 1.5 s of the
+  notice, the app plays it on.
+- **Old apps and old sandboxes:** a sandbox from before drops the new input event (its schema doesn't parse
+  it), and the phone's own interruption still silences it. 1.0 (29) never sends it.
+- Bryan's check on the phone: [iphone-interruptions-check.md](iphone-interruptions-check.md).
+
 **What to watch:**
 
 - **Route.** When the mic starts, iOS may switch output to the _earpiece_, which makes the click almost

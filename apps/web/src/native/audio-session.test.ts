@@ -2,7 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@capacitor/core", () => ({ registerPlugin: () => ({}) }));
 
-const { nativeAudioSession } = await import("./audio-session");
+const {
+  interruptionEvent,
+  listenForPhoneSound,
+  nativeAudioSession,
+  routeEvent,
+} = await import("./audio-session");
 
 const unimplemented = Object.assign(new Error("not here"), {
   code: "UNIMPLEMENTED",
@@ -47,5 +52,78 @@ describe("the iPhone app's audio session plugin (JS side)", () => {
       describe: async () => details,
     });
     expect(await session.describe()).toBe(details);
+  });
+});
+
+describe("what the phone does to the sound, for the page (M7)", () => {
+  it("reads the plugin's interruption events", () => {
+    expect(interruptionEvent({ type: "began", wasSuspended: false })).toEqual({
+      kind: "interruption",
+      began: true,
+      suspended: false,
+    });
+    expect(interruptionEvent({ type: "ended" })).toEqual({
+      kind: "interruption",
+      began: false,
+      suspended: false,
+    });
+  });
+
+  it("marks the late notice of a trip to the background, by either key", () => {
+    expect(interruptionEvent({ type: "began", wasSuspended: true })).toEqual(
+      expect.objectContaining({ suspended: true }),
+    );
+    expect(interruptionEvent({ type: "began", reason: 1 })).toEqual(
+      expect.objectContaining({ suspended: true }),
+    );
+    // A muted built-in microphone (2) is a real interruption.
+    expect(interruptionEvent({ type: "began", reason: 2 })).toEqual(
+      expect.objectContaining({ suspended: false }),
+    );
+  });
+
+  it("drops what makes no sense", () => {
+    expect(interruptionEvent({ type: "paused" })).toBeNull();
+    expect(interruptionEvent(null)).toBeNull();
+    expect(routeEvent({ reason: "override" })).toBeNull();
+    expect(routeEvent(undefined)).toBeNull();
+  });
+
+  it("reads headphones going away and coming", () => {
+    expect(routeEvent({ reason: "oldDeviceUnavailable" })).toEqual({
+      kind: "route",
+      lost: true,
+    });
+    expect(routeEvent({ reason: "newDeviceAvailable" })).toEqual({
+      kind: "route",
+      lost: false,
+    });
+  });
+
+  it("passes the plugin's events on, and survives a build without them", async () => {
+    const handlers = new Map<string, (data: Record<string, unknown>) => void>();
+    const reported: unknown[] = [];
+    listenForPhoneSound((event) => reported.push(event), {
+      addListener: ((
+        name: string,
+        handler: (data: Record<string, unknown>) => void,
+      ) => {
+        handlers.set(name, handler);
+        return Promise.resolve({ remove: async () => {} });
+      }) as never,
+    });
+    handlers.get("interruption")!({ type: "began" });
+    handlers.get("routeChange")!({ reason: "categoryChange" });
+    handlers.get("routeChange")!({ reason: "oldDeviceUnavailable" });
+    expect(reported).toEqual([
+      { kind: "interruption", began: true, suspended: false },
+      { kind: "route", lost: true },
+    ]);
+    // An app build whose plugin has no events: nothing thrown.
+    expect(() =>
+      listenForPhoneSound(() => {}, {
+        addListener: (() => Promise.reject(unimplemented)) as never,
+      }),
+    ).not.toThrow();
   });
 });
