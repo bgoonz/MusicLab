@@ -592,5 +592,7 @@ so each note sounds at the pitch its file name says (measured by the listening b
   and C1; electric bass (Growlybass) E1 and C2; clean electric guitar (Black And Green Guitars) A#2 and
   A#5; banjo F#3 and A3 and bassoon A#1 and C#2 (MuseScore_General).
 - **A lower line taken out:** every organ note (MuseScore_General) and the grand piano's C8 carried a
-  line halfway between their partials, so they also sounded an octave lower. It is cancelled by adding
-  each note to itself one period later.
+  line halfway between their partials, so they also sounded an octave lower; fainter lines of the same
+  kind (within 27 dB of the partials) were on the tuba's B1 and D2 and the trombone's E3 and E4
+  (MuseScore_General), the grand piano's F#7, the upright bass's soft G3 and the double bass's G1 (VSCO 2
+  CE). Each is cancelled by adding the note to itself one period later.

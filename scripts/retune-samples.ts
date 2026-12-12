@@ -8,7 +8,8 @@
  *   between its partials, the piano's top C8 a line at 1½ times its pitch) has those lines taken out
  *   with a comb: the note plus itself one period later, halved. Its own partials pass unchanged; the
  *   lines halfway between them cancel. The note then repeats at the key played, and that is what a
- *   tuner names.
+ *   tuner names. Fainter lines of the same kind (−27 dB or more, on a few tuba, trombone, bass and
+ *   piano notes) go the same way.
  *
  * Each changed note keeps its loudness (the RMS of its steady part) and the time of its attack, and is
  * encoded as the rest are (mono, 44.1 kHz, 80 kbps). A note already within 10 cents and without the
@@ -42,6 +43,11 @@ const RATE = 44_100;
 const KBPS = 80;
 /** Notes further off their name than this are retuned. */
 const LIMIT = 10;
+/**
+ * A fainter lower line is taken out too when it holds this share of the partials' energy (−27 dB):
+ * some tuba, trombone and bass notes carry one, and the tuner follows it an octave down.
+ */
+const LOWER_LINE = 10 ** -2.7;
 const DRY = process.argv.includes("--dry");
 const ONLY = process.argv.includes("--only")
   ? process.argv[process.argv.indexOf("--only") + 1]
@@ -158,7 +164,7 @@ function rms(x: Float32Array, from: number, to: number) {
 function plan(ref: Reference) {
   return {
     cents: Math.abs(ref.centsFromNamed) > LIMIT ? ref.centsFromNamed : 0,
-    comb: ref.subOctave,
+    comb: ref.subOctave || ref.lowerLine > LOWER_LINE,
   };
 }
 
