@@ -50,7 +50,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 
 - [ ] **A24. Submit the iPhone app for App Review** (~20 min, free; submit by about 17 December, because Apple's review slows from 18 to 25 December).
   - **Latest upload recorded on 10 December:** 1.0 (28), built from `919b263d`. The listing, screenshots, age rating, App Privacy, free price and review contact were entered on 9 December. Availability and submission remain Bryan’s steps.
-  1. Install the latest available build in TestFlight. Check audio, microphone permissions, calibration, app switching, headphones and overdubbing on the phone. Also check sign-in, universal links, Report and Block, and export. [Audio checks](plans/iphone-mic-audio-checklist.md) · [App Review checks](plans/app-review-risks.md#checks-only-a-real-iphone-can-do) · [Looper changes](features/looper-flow.md)
+  1. Install the latest available build in TestFlight. Check audio, microphone permissions, calibration, app switching, headphones and overdubbing on the phone. Also check sign-in, universal links, Report and Block, and export. **Done 11 December on 1.0 (28).** Bryan: "I checked the app and it's good." [Audio checks](plans/iphone-mic-audio-checklist.md) · [App Review checks](plans/app-review-risks.md#checks-only-a-real-iphone-can-do) · [Looper changes](features/looper-flow.md)
   2. Confirm the countries under Pricing and Availability, then select the tested build on the version page. The listing plan records the availability decisions and prerequisites. [App Store listing](plans/app-store-listing.md#before-submitting-whats-left)
   3. Before submitting, ask a session to put back the Terms' first sentence ("a music practice service: a website and an iPhone and iPad app"; it was changed to the website-only wording on 10 December, bug hunt C) and deploy it, so App Review reads terms that name the app.
   4. Choose **Add for Review** and **Submit** once those checks pass. Release is manual after approval.
@@ -461,6 +461,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 The original setup instructions and decisions are in [completed owner tasks](history/completed-owner-tasks-2026-12-10.md).
 
+- **Admin click-through after the refactor (11 Dec):** Home, People, Money, Messages, Growth, System and Docs on the live site. Bryan: "Admin clickthrough is done and good."
 - **Intonation Drone instruments heard (11 Dec):** the real cello, double bass and clarinet recordings. Bryan: "This is working properly."
 - <a id="a1"></a>**A1.** Admin alert delivery enabled.
 - <a id="a8"></a>**A8.** OpenRouter balance reporting configured.
