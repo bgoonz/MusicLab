@@ -252,6 +252,11 @@ pay for or land on.
 
 Quick yes/no calls a session can act on straight away. Sessions can bring these to you as a form.
 
+<a id="e24"></a>
+
+- [ ] **E24. Professional phone app plan: four decisions.** (10 min.) The first is dated: submit build 28 as it is, or a build 29 that adds the version check and a native keep-the-screen-on first ([A24](#a24) says submit by about 17 December). Then: stop the sound when headphones are pulled out, follow the phone's text size, and a check on every push to GitHub. Each has a recommendation.
+  - Source: [professional-phone-app.md](plans/professional-phone-app.md#decisions-for-bryan).
+
 <a id="e23"></a>
 
 - [ ] **E23. Privacy wording for the two counters (return and errors).** (2 min.) [Decision 5](plans/professional-tool.md#decisions-for-bryan) said yes after a session checks the policy. It did (11 December): the "Usage counts" bullet covers anonymous daily totals in general, but says nothing about failures, and nothing about the browser keeping two dates on your device to count people coming back. Yes or no to the [proposed sentence](plans/professional-tool.md#decision-5-the-privacy-check-task-08-11-december); on yes a session adds it to the policy, pins it with a test, then builds the counters. No change to the policy or the app until you answer.
