@@ -33,6 +33,7 @@ Earlier release notes are in the [dated handoff snapshot](history/handoff-snapsh
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
+- Claude Sonnet, usage counters (professional-tool 0.8), branch `claude/eloquent-bun-875e25`: `services/analytics.ts`, new return/failure counters, `tool/ToolFrame.tsx` and microphone/sound hooks (maybe `packages/sdk`/`protocol`), `firestore.rules` `analytics/{day}`, `admin/Analytics.tsx`, their tests.
 
 ## Work in progress
 
