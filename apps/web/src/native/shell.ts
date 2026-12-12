@@ -16,7 +16,8 @@
  *   and shrinks the web view rather than sliding the page under the status bar; the tab bar steps aside
  *   while it is up, as in other iOS apps.
  * - A link to the website (a universal link, once the app has the Associated Domains entitlement)
- *   opens that page in the app. The path goes to React Router; the web view never loads the URL.
+ *   opens that page in the app. The path goes to React Router; the web view never loads the URL. A
+ *   reload of the page doesn't follow the link that opened the app a second time.
  * - On iOS a long press on the app's icon offers Metronome, Tuner and the last tool opened
  *   (shortcuts.ts). A shortcut arrives as a link to the website, by the same path as the one above.
  */
@@ -173,10 +174,52 @@ export function appPathFor(href: string): string | null {
   return `${url.pathname}${url.search}${url.hash}` || "/";
 }
 
+/** sessionStorage: the last link the app opened a page for. It survives a reload of the page, not a relaunch. */
+export const LAST_LINK_KEY = "practice-lab:last-link";
+
+type LinkStorage = Pick<Storage, "getItem" | "setItem">;
+
+/**
+ * The launch link to follow at start, or null. Capacitor keeps the link that opened the app (a universal
+ * link or a home-screen shortcut) as the launch URL for as long as the app runs, so after a reload of the
+ * page (the update banner's Reload, the version gate) getLaunchUrl() gives it again. A link already
+ * followed in this run of the app is not followed again: the musician stays on the page they were on.
+ */
+export function launchLinkToFollow(
+  url: string | undefined,
+  storage: LinkStorage | null,
+): string | null {
+  if (!url) return null;
+  try {
+    if (storage?.getItem(LAST_LINK_KEY) === url) return null;
+  } catch {
+    // No storage: follow it, as before.
+  }
+  return url;
+}
+
+/** Notes a link the app has followed (at start or from appUrlOpen). */
+export function rememberLinkFollowed(url: string, storage: LinkStorage | null) {
+  try {
+    storage?.setItem(LAST_LINK_KEY, url);
+  } catch {
+    // No storage: a reload may follow the launch link again.
+  }
+}
+
+function sessionStore(): LinkStorage | null {
+  try {
+    return sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
 function openSiteLinksInApp() {
   const go = (href: string | undefined) => {
     const path = href ? appPathFor(href) : null;
-    if (!path) return;
+    if (!href || !path) return;
+    rememberLinkFollowed(href, sessionStore());
     if (path === `${location.pathname}${location.search}${location.hash}`)
       return;
     // BrowserRouter follows popstate, so this is a client-side navigation, never a page load.
@@ -184,7 +227,10 @@ function openSiteLinksInApp() {
     window.dispatchEvent(new PopStateEvent("popstate"));
   };
   void App.getLaunchUrl()
-    .then((launch) => go(launch?.url))
+    .then((launch) =>
+      go(launchLinkToFollow(launch?.url, sessionStore()) ?? undefined),
+    )
     .catch(() => {});
+  // A new link while the app runs always opens its page, the same one again included.
   void App.addListener("appUrlOpen", ({ url }) => go(url));
 }

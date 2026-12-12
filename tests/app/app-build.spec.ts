@@ -501,6 +501,59 @@ test.describe("home-screen shortcuts", () => {
     // Told once: the same tool again changes nothing.
     expect(await lastTools(page)).toEqual([last]);
   });
+
+  /**
+   * Capacitor keeps the link that opened the app as the launch URL while the app runs, and the page asks
+   * for it again after a reload (the update banner's Reload, the version gate). The fake does the same:
+   * `e2e:launch` in sessionStorage stands for Capacitor's updated launch URL after a shortcut in a running app.
+   */
+  test("a reload stays on the page you went to, not the shortcut's", async ({
+    page,
+  }) => {
+    await page.addInitScript((url) => {
+      (window as unknown as { __fakeLaunchUrl: string }).__fakeLaunchUrl =
+        sessionStorage.getItem("e2e:launch") ?? url;
+    }, `${SITE}/practice/online-metronome`);
+    const reloadAndSettle = async () => {
+      await page.reload();
+      await expect(page.getByTestId("tab-bar")).toBeVisible();
+      // The page has asked for the launch link and had its answer.
+      await expect
+        .poll(async () =>
+          (await nativeCalls(page)).some(
+            (call) => call.plugin === "App" && call.method === "getLaunchUrl",
+          ),
+        )
+        .toBe(true);
+      await page.evaluate(
+        () => new Promise((resolve) => setTimeout(resolve, 500)),
+      );
+    };
+
+    // Opened from the Metronome shortcut, then to Library, then a reload: still Library.
+    await open(page, "/");
+    await expect(page).toHaveURL(/\/practice\/online-metronome$/);
+    await page.getByTestId("tab-library").tap();
+    await expect(page).toHaveURL(/\/$/);
+    await reloadAndSettle();
+    await expect(page).toHaveURL(/\/$/);
+
+    // Tuner chosen while the app runs becomes Capacitor's launch URL; the same goes for it.
+    await page.evaluate(
+      (url) => sessionStorage.setItem("e2e:launch", url),
+      `${SITE}/practice/chromatic-tuner`,
+    );
+    await shortcut(page, "/practice/chromatic-tuner");
+    await expect(page).toHaveURL(/\/practice\/chromatic-tuner$/);
+    await page.getByTestId("tab-settings").tap();
+    await expect(page).toHaveURL(/\/settings$/);
+    await reloadAndSettle();
+    await expect(page).toHaveURL(/\/settings$/);
+
+    // A shortcut chosen again still opens its page.
+    await shortcut(page, "/practice/chromatic-tuner");
+    await expect(page).toHaveURL(/\/practice\/chromatic-tuner$/);
+  });
 });
 
 /**

@@ -837,8 +837,12 @@ Android's `assetlinks.json` waits for the Play signing key.
   `windowScene(_:performActionFor:)` while the app runs, and `HomeShortcuts.open` hands
   `https://practicelabmusic.com<path>` to `SceneDelegateProxy.shared.handle(userActivity:)`. Capacitor keeps
   it as the launch URL and sends `appUrlOpen` once the page is there, so `getLaunchUrl()` and `appUrlOpen`
-  both arrive on a cold start; the second finds the page already open and does nothing. Like a universal
-  link, the launch URL stays set, so a full reload of the page (rare: chunk recovery) opens that page again.
+  both arrive on a cold start; the second finds the page already open and does nothing. Capacitor keeps the
+  launch URL set while the app runs, so after a reload of the page (the update banner's Reload, the version
+  gate) `getLaunchUrl()` gives it again. `native/shell.ts` notes each link it follows in `sessionStorage`
+  (kept across a reload, not a relaunch) and doesn't follow the same launch link twice; a new `appUrlOpen`
+  still opens its page. Signing out or deleting the account clears the last-tool item
+  (`clearLastTool`, called from `services/firebase-auth.ts`), so a private tool's name doesn't stay behind.
   Paths are checked on both sides: only a tool's own page is sent, and Swift takes only an in-app path on
   the website's host.
 - **Website to app:**

@@ -17,7 +17,13 @@ vi.mock("@capacitor/haptics", () => ({
 }));
 vi.mock("@capacitor/keyboard", () => ({ Keyboard: {}, KeyboardStyle: {} }));
 vi.mock("@capacitor/splash-screen", () => ({ SplashScreen: {} }));
-const { appPathFor, leavesApp } = await import("./shell");
+const {
+  appPathFor,
+  launchLinkToFollow,
+  LAST_LINK_KEY,
+  leavesApp,
+  rememberLinkFollowed,
+} = await import("./shell");
 
 describe("links in the app", () => {
   it("keeps the app's own pages in the app", () => {
@@ -62,5 +68,52 @@ describe("links that open the app", () => {
     expect(appPathFor("http://practicelabmusic.com/community/abc")).toBeNull();
     expect(appPathFor("file:///private/var/song.mid")).toBeNull();
     expect(appPathFor("not a url")).toBeNull();
+  });
+});
+
+describe("the link that opened the app, after a reload (M13)", () => {
+  const store = () => {
+    const items = new Map<string, string>();
+    return {
+      getItem: (key: string) => items.get(key) ?? null,
+      setItem: (key: string, value: string) => void items.set(key, value),
+    };
+  };
+  const METRONOME = "https://practicelabmusic.com/practice/online-metronome";
+  const TUNER = "https://practicelabmusic.com/practice/chromatic-tuner";
+
+  it("follows a launch link the first time", () => {
+    expect(launchLinkToFollow(METRONOME, store())).toBe(METRONOME);
+    expect(launchLinkToFollow(undefined, store())).toBeNull();
+  });
+
+  it("doesn't follow it again once it has been followed in this run", () => {
+    const session = store();
+    rememberLinkFollowed(METRONOME, session);
+    expect(session.getItem(LAST_LINK_KEY)).toBe(METRONOME);
+    expect(launchLinkToFollow(METRONOME, session)).toBeNull();
+  });
+
+  it("follows a newer launch link (a shortcut chosen while the app ran, then a reload, then another)", () => {
+    const session = store();
+    rememberLinkFollowed(METRONOME, session);
+    expect(launchLinkToFollow(TUNER, session)).toBe(TUNER);
+    // A link that came as appUrlOpen is noted too, so it isn't followed again after a reload.
+    rememberLinkFollowed(TUNER, session);
+    expect(launchLinkToFollow(TUNER, session)).toBeNull();
+  });
+
+  it("follows it as before when storage is missing or throws", () => {
+    expect(launchLinkToFollow(METRONOME, null)).toBe(METRONOME);
+    const broken = {
+      getItem: () => {
+        throw new Error("blocked");
+      },
+      setItem: () => {
+        throw new Error("blocked");
+      },
+    };
+    expect(launchLinkToFollow(METRONOME, broken)).toBe(METRONOME);
+    expect(() => rememberLinkFollowed(METRONOME, broken)).not.toThrow();
   });
 });
