@@ -84,6 +84,8 @@ are not checked.
 
 ## Ratings
 
+Round 1 (Bryan, 12 December): [sound-review-round-1.md](sound-review-round-1.md).
+
 One document, `bench/sound-review`, in the collection Prompt comparison uses: `ratings.<clip id>` holds
 `verdict`, `note`, the clip's `hash` and `at`. The existing rule (`bench`: admins only) covers it, so there
 is no rules change to deploy. **Copy ratings** on the page puts them on the clipboard as text.
