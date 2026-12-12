@@ -406,6 +406,40 @@ test.describe("the app's own build", () => {
   });
 });
 
+/**
+ * Held sideways, the phone's sides by the Dynamic Island aren't safe (phone app M10). The top bar and the
+ * tab bar run to the screen's edges and keep their content clear; the page is inset. Headless WebKit has
+ * no safe areas, so the test sets the app's own --safe-left/right (global.css) to an iPhone's 59 pt.
+ */
+test("held sideways, the top bar runs to the edges past the Dynamic Island", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await open(page, "/settings");
+  await page.evaluate(() => {
+    const root = document.documentElement.style;
+    root.setProperty("--safe-left", "59px");
+    root.setProperty("--safe-right", "59px");
+  });
+  const box = async (selector: string) =>
+    (await page.locator(selector).first().boundingBox())!;
+  for (const bar of ['[data-testid="app-header"]', '[data-testid="tab-bar"]']) {
+    const { x, width } = await box(bar);
+    expect([bar, x, x + width]).toEqual([bar, 0, 844]);
+  }
+  // The bars' content, and the page, stay out of the unsafe sides.
+  const brand = await box('[data-testid="app-header"] a');
+  expect(brand.x).toBeGreaterThanOrEqual(59);
+  const tabs = page.getByTestId("tab-bar").locator("a");
+  const first = (await tabs.first().boundingBox())!;
+  const last = (await tabs.last().boundingBox())!;
+  expect(first.x).toBeGreaterThanOrEqual(59);
+  expect(last.x + last.width).toBeLessThanOrEqual(844 - 59);
+  const main = await box("main");
+  expect(main.x).toBeGreaterThanOrEqual(59);
+  expect(main.x + main.width).toBeLessThanOrEqual(844 - 59);
+});
+
 /** Taps you can feel (M9, services/haptics.ts): a switch and a failed action each give one, nothing else. */
 test.describe("taps you can feel", () => {
   const haptics = async (page: Page) =>
