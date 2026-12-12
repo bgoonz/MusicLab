@@ -13,7 +13,7 @@ import {
  * code and schemas it was built from, main eaed28b4; not a capture from a phone) and the messages it
  * understands back. A change that fails here breaks every 1.0 app still installed.
  *
- * The rule (docs/rules.md#deploying, "Old app versions"): host↔sandbox messages only grow. This fixture
+ * The guidance (docs/plans/capacitor-app.md#old-app-versions-in-the-wild): host↔sandbox messages only grow. This fixture
  * changes only when Bryan decides 1.0 is old enough to drop, judged by how few people still run it.
  */
 const fixture = JSON.parse(
@@ -25,7 +25,7 @@ const fixture = JSON.parse(
 };
 
 const RULE =
-  "1.0 (29) sends this and can never be told to update (docs/rules.md#deploying, old app versions)";
+  "1.0 (29) sends this and can never be told to update (docs/plans/capacitor-app.md#old-app-versions-in-the-wild)";
 
 /**
  * Sandbox → host messages and request methods added after 1.0. A 1.0 app drops a message type it doesn't

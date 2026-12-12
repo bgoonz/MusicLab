@@ -137,14 +137,6 @@ Change a rule only when Bryan decides one, and say so in the handoff log.
 - **A host↔sandbox message change ships the sandbox and the app together.** A change to
   `packages/protocol` or what the app and the tool frame send each other must go out in both parts, or tools
   break until the other side catches up.
-- **Old app versions stay working.** An app on a phone keeps its code for months, but it uses the live
-  sandbox, Worker and Firestore rules, so changes to host↔sandbox messages, the Worker and the rules stay
-  additive for every app version still in use. **1.0 (29), the first public app, can never be told to
-  update:** it doesn't read [`app-versions.json`](../apps/web/public/app-versions.json). Everything must stay
-  compatible with it until Bryan decides it is old enough to drop, judged by how few people still run it
-  (`packages/protocol/src/app-1.0.test.ts` guards the messages). Apps from the next update on read that file:
-  for those, a deploy that would break an old version needs the store update live first and `minimum` raised
-  in the file, in that order ([old app versions](plans/capacitor-app.md#old-app-versions-in-the-wild)).
 - **After a deploy,** check the live `/deploy-meta.json` (app), the Worker's `GET /deploy-meta` or the
   sandbox's `deploy-meta.json`, and record the commits and versions in the handoff's Current state and log.
 

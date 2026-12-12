@@ -292,7 +292,7 @@ which an app can't act on.
     before this was built). The first app that reads it is the update after it (1.0.1, or whatever version
     Bryan gives that build). The file says 1.0 for both, so that app sees nothing either.
   - Raise `latest` when an update is in the store; raise `minimum` only when an old app would break, after
-    the update is live (the [deploy rule](../rules.md#deploying)). A test refuses a file with `minimum` above
+    the update is live ([old app versions](#old-app-versions-in-the-wild)). A test refuses a file with `minimum` above
     `latest`, or one that would block 1.0, and the file changes only with a Hosting deploy and a rollback
     row. Raising `minimum` never reaches 1.0 (29).
 
@@ -871,9 +871,10 @@ and a shared Worker and Firestore:
   and the tool shows the sandbox's normal error ("lab.x is not a function"). Acceptable. Consider bumping
   `sdkVersion` for real breaks, as the manifest intends.
 - **Worker and Firestore rules.** Same rule: additive changes only, or raise `minimum` first.
-- **Working rule** (in [rules.md](../rules.md#deploying) since 11 December): stay compatible with 1.0 (29);
-  for later apps, a deploy that breaks an old version needs the store update live **and**
-  `app-versions.json` raised first.
+- **Before a deploy:** stay compatible with 1.0 (29) until Bryan decides it is old enough to drop. For
+  later apps, a deploy that breaks an old version needs the store update live **and** `minimum` raised in
+  `app-versions.json` first, in that order. (Proposed on 11 December as a working rule for
+  [rules.md](../rules.md#deploying); Bryan hasn't decided yet, so for now it is guidance here.)
 
 ## Distribution
 
