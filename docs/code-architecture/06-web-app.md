@@ -342,4 +342,6 @@ Two more sections, at the top:
   `window.confirm`.
 - **Unfinished features** stay hidden behind flags (`app/features.ts`: `profiles`, `audio`, `help`).
 - **`UpdateBanner`** polls `/deploy-meta.json` on tab focus and every 5 minutes, and offers a
-  reload when the deployed commit differs from the one this tab loaded.
+  reload when the deployed commit differs from the one this tab loaded. The phone apps have none: their
+  `NativeVersionGate` reads the live `app-versions.json` instead and can ask for a store update
+  ([capacitor-app.md](../plans/capacitor-app.md#the-reload-banner-becomes-a-version-check)).

@@ -168,9 +168,21 @@ function leaveOutOfNative(): Plugin {
   };
 }
 
-/** The reverse for the website: the app's native shell (src/native/shell.ts, Capacitor plugins) becomes empty. */
+/**
+ * The reverse for the website: app-only modules become empty ones, so the website's build carries none of
+ * their code or the Capacitor plugins they import. Each is only ever loaded behind IS_NATIVE; the stub
+ * keeps the same export names. (Older app-only modules such as native/save-file.ts are still emitted as
+ * chunks the website never loads.)
+ */
+const NATIVE_ONLY: Record<string, string> = {
+  "/src/native/shell.ts":
+    "export const startNativeShell = () => {}; export const hideSplash = () => {};",
+  "/src/app/NativeVersionGate.tsx":
+    "export const NativeVersionGate = () => null; export const AppUpdateNote = () => null;",
+  "/src/native/app-info.ts": "export const appInfo = async () => null;",
+};
 function leaveOutOfWebsite(): Plugin {
-  const stub = "\0practice-lab:native-only";
+  const prefix = "\0practice-lab:native-only:";
   return {
     name: "practice-lab:leave-out-of-website",
     apply: (_config, env) =>
@@ -181,11 +193,14 @@ function leaveOutOfWebsite(): Plugin {
         ...options,
         skipSelf: true,
       });
-      return resolved?.id.endsWith("/src/native/shell.ts") ? stub : null;
+      const file = Object.keys(NATIVE_ONLY).find((path) =>
+        resolved?.id.endsWith(path),
+      );
+      return file ? prefix + file : null;
     },
     load(id) {
-      return id === stub
-        ? "export const startNativeShell = () => {}; export const hideSplash = () => {};"
+      return id.startsWith(prefix)
+        ? (NATIVE_ONLY[id.slice(prefix.length)] ?? null)
         : null;
     },
   };

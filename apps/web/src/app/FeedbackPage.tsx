@@ -4,6 +4,8 @@ import { usePageMeta } from "./page-meta";
 import { PAID_LIMIT_TOPIC } from "./PaidLimitNotice";
 import { RewardFeedbackForm } from "./RewardFeedbackForm";
 import { PageHeader } from "../ui";
+import { feedbackAppLine } from "./app-versions";
+import { useAppVersion } from "./use-app-version";
 
 export { FEEDBACK_FORM } from "./ContactForm";
 
@@ -16,6 +18,8 @@ export function FeedbackPage() {
   const state = location.state as { from?: string; topic?: string } | null;
   const from = state?.from ?? "";
   const [search] = useSearchParams();
+  // From the app, the email says which version and build sent it (never the public issue).
+  const appVersion = useAppVersion();
   // Reporting a paid spending limit (from PaidLimitNotice) or answering the promotion banner
   // (/feedback?reward) can earn credits: that feedback goes to the Worker with the account, and
   // staff award the credits from the admin page. Neither is filed as a public issue.
@@ -97,6 +101,7 @@ export function FeedbackPage() {
         subject="Practice Lab feedback"
         page={from}
         fileIssue
+        extra={appVersion ? { app: feedbackAppLine(appVersion) } : undefined}
         intro={
           <>
             <p className="muted">
