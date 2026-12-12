@@ -292,8 +292,30 @@ const ROCK = ["A", "D", "E", "D", "A", "D", "E", "D"];
 const FUNK = ["Cm7", "Cm7", "F7", "F7", "Cm7", "Cm7", "F7", "G7"];
 const LATIN = ["Am7", "D7", "Am7", "D7", "Dm7", "G7", "Cmaj7", "E7"];
 const REGGAE = ["Am", "G", "F", "G", "Am", "G", "F", "G"];
-const GOSPEL = ["C", "F", "C", "G7", "C", "F", "C", "G7"];
+const GOSPEL = ["C", "C7/E", "F", "F#dim7", "C/G", "A7", "Dm7", "G7"];
 const BALLAD = ["C", "Am", "F", "G", "C", "Em", "F", "G"];
+/** The verse changes of "Slow Dancing in a Burning Room" (Bryan, round 1): the progression only. */
+const SLOW_DANCING = ["C#m7", "Aadd9", "E", "E", "C#m7", "Aadd9", "E", "E"];
+const HIP_HOP = [
+  "Cm9",
+  "Cm9",
+  "Abmaj7",
+  "Abmaj7",
+  "Fm9",
+  "Fm9",
+  "G7#9",
+  "G7#9",
+];
+const FUSION = [
+  "Dm9",
+  "Dm9",
+  "Ebmaj7#11",
+  "Ebmaj7#11",
+  "Dm9",
+  "Dm9",
+  "Bbmaj7",
+  "C7sus4",
+];
 
 /** Tempo, chords and the two instruments each style is heard with. */
 const BAND: Record<string, [number, string[], InstrumentName, InstrumentName]> =
@@ -309,16 +331,16 @@ const BAND: Record<string, [number, string[], InstrumentName, InstrumentName]> =
     shuffle: [110, BLUES, "electric-guitar", "electric-bass"],
     rock: [116, ROCK, "electric-guitar", "electric-bass"],
     pop: [104, POP, "piano", "electric-bass"],
-    ballad: [70, BALLAD, "piano", "electric-bass"],
+    ballad: [66, SLOW_DANCING, "piano", "electric-bass"],
     funk: [96, FUNK, "electric-piano", "electric-bass"],
-    "hip-hop": [88, FUNK, "electric-piano", "electric-bass"],
+    "hip-hop": [88, HIP_HOP, "electric-piano", "electric-bass"],
     motown: [116, POP, "electric-guitar", "electric-bass"],
     disco: [118, FUNK, "electric-piano", "electric-bass"],
     reggae: [80, REGGAE, "electric-guitar", "electric-bass"],
     country: [112, POP, "steel-guitar", "electric-bass"],
     train: [110, POP, "steel-guitar", "electric-bass"],
     waltz: [120, BALLAD, "piano", "electric-bass"],
-    fusion: [100, FUNK, "electric-piano", "electric-bass"],
+    fusion: [100, FUSION, "electric-piano", "electric-bass"],
     blues: [104, BLUES, "electric-guitar", "electric-bass"],
   };
 
