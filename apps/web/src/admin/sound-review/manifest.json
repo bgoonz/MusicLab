@@ -1,6 +1,6 @@
 {
-  "renderedAt": "2026-12-12T03:13:59.318Z",
-  "commit": "67c8e5d9",
+  "renderedAt": "2026-12-12T16:01:09.130Z",
+  "commit": "408706c1+changes",
   "clips": [
     {
       "id": "style-medium-swing",
@@ -534,11 +534,11 @@
       "name": "Clean electric guitar",
       "detail": "Single notes, a chord, a falling line and a wide chord",
       "file": "instrument-electric-guitar.mp3",
-      "hash": "2e885ee78e4d",
+      "hash": "0772c3c4f351",
       "measures": {
         "seconds": 8.53,
-        "lufs": -21.6,
-        "peak": 0.54,
+        "lufs": -21.1,
+        "peak": 0.446,
         "hot": 0,
         "flat": 0,
         "gap": 0
@@ -720,10 +720,10 @@
       "name": "Alto sax",
       "detail": "A short line, ending on a long note",
       "file": "instrument-alto-sax.mp3",
-      "hash": "78c0fa0f9da7",
+      "hash": "343a44057d7e",
       "measures": {
         "seconds": 8.53,
-        "lufs": -15.4,
+        "lufs": -15.8,
         "peak": 0.336,
         "hot": 0,
         "flat": 0,
@@ -896,18 +896,18 @@
       "name": "Baritone sax",
       "detail": "A short line, ending on a long note",
       "file": "instrument-baritone-sax.mp3",
-      "hash": "42efb1d99d38",
+      "hash": "aad41efbc506",
       "measures": {
         "seconds": 8.53,
-        "lufs": -17.9,
-        "peak": 0.311,
+        "lufs": -20,
+        "peak": 0.291,
         "hot": 0,
         "flat": 0,
         "gap": 0
       },
       "tone": {
-        "share": 0.064,
-        "movement": 1.32,
+        "share": 0.343,
+        "movement": 1.43,
         "midi": [48, 50, 52, 54, 56, 58]
       },
       "checkThin": true
@@ -1024,11 +1024,11 @@
       "name": "Keys (instant, synthesized)",
       "detail": "Single notes, a chord, a falling line and a wide chord",
       "file": "instrument-keys.mp3",
-      "hash": "5c7f6858df73",
+      "hash": "2a261dc9d5dd",
       "measures": {
         "seconds": 8.53,
-        "lufs": -29.6,
-        "peak": 0.249,
+        "lufs": -19.6,
+        "peak": 0.789,
         "hot": 0,
         "flat": 0,
         "gap": 0

@@ -90,7 +90,7 @@ export const SAMPLED_INSTRUMENTS = [
     low: 40,
     high: 86,
     sustain: false,
-    release: 0.5,
+    release: 1.1,
   },
   {
     id: "acoustic-bass",
