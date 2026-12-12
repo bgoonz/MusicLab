@@ -202,7 +202,11 @@ export function nextUnrated(
   return null;
 }
 
-export type Filter = "all" | "unrated" | "flagged" | "fix" | "cut";
+export type Filter = "all" | "unrated" | "changed" | "flagged" | "fix" | "cut";
+
+/** Rated once, and re-rendered since: the clips to hear again in the next round. */
+export const changedSinceRated = (clip: Clip, ratings: Ratings) =>
+  !!ratings[clip.id] && ratings[clip.id]!.hash !== clip.hash;
 
 export function matchesFilter(
   clip: Clip,
@@ -212,6 +216,7 @@ export function matchesFilter(
 ) {
   if (filter === "all") return true;
   if (filter === "unrated") return !verdictOf(clip, ratings);
+  if (filter === "changed") return changedSinceRated(clip, ratings);
   if (filter === "flagged") return (flags.get(clip.id)?.length ?? 0) > 0;
   return verdictOf(clip, ratings) === filter;
 }
