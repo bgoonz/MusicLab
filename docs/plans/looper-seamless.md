@@ -1,8 +1,11 @@
 # Looper: a loop that comes round perfectly, in every mode (11 December 2026)
 
-Status: **plan written, nothing built yet.** Branch `claude/looper-seamless-9011e1`
-(worktree `.claude/worktrees/looper-seamless-9011e1`). One session executes the tasks below in order, one
-commit per task. The orchestrator reviews, merges and deploys.
+Status: **A1–A5 and B1–B4 built, 11 December, on branch `claude/looper-seamless-9011e1`** (worktree
+`.claude/worktrees/looper-seamless-9011e1`), one commit per task. Part A (to `9bf6f762`) is merged and live at
+`69a11010` and in TestFlight 1.0 (31); Part B is not merged yet. The orchestrator
+reviews, merges and deploys. What changed from this plan is written under A2, A3, A4, A5 and B3; the results are in
+[looper-flow.md, round 4](../features/looper-flow.md#round-4-11-december-branch-claudelooper-seamless-9011e1).
+Part C waits for Bryan ([C11](../human-tasks.md#c11)).
 
 Bryan, 11 December: the recorded loop "pauses awkwardly at the end before it restarts", even when he plays
 straight through. "When the loop is recorded, we should trim the relative silence on either side of the
@@ -74,6 +77,9 @@ starts on a level threshold; iOS halves the output volume while the microphone i
   0.35 s at D = 20, 90 BPM). For D = 40, whatever it mutes had a window level under 3% of the loudest.
   The existing tests (noise before and after one note is silenced; all noise is left) still pass.
 - **Done when:** those pass, and the table's 0.35 s reads 0.
+- **Done, 11 December:** this test's take (seeded noise) measured 0.39 s muted at 90 BPM, 20 dB a beat, and
+  0.63 s at 60 BPM, before; 0 after, in every case up to 30 dB a beat. At 40 dB a beat it still mutes
+  0.07–0.14 s, all under 3% of the loudest window.
 
 ### A2. A crossfade at the seam, and soft edges on every take
 
@@ -155,6 +161,9 @@ starts on a level threshold; iOS halves the output volume while the microphone i
 - **Tests:** in `looper.test.ts`, wrap the fake `openMic` so it opens 300 ms after `record()` returns. A
   first layer of one bar, no `startAt`: its first 20 ms isn't silent (today 300 ms is). An overdub at a
   given time 100 ms ahead: `finished.lateSeconds` is about 0.2 and the layer keeps its place.
+- **Found while building (11 December):** the template's ring for the first layer was drawn from the start
+  `record()` returned, so a moved start would have filled it early: it now follows `state.recording.endsAt`.
+  An overdub missing its start still has its own end crossfaded over the first 12 ms of the gap (A2).
 
 ### A5. Prove it in a browser
 
@@ -216,6 +225,10 @@ The last two need the raw peak in the layer's summary: optional `inputPeak` in `
   it: "Measure on the speaker, not with headphones."
 - **Test:** e2e: the line shows, and pressing Measure changes it (the fake microphone may answer "not
   heard"; either answer passes).
+- **Found while building (11 December):** `lab.mic.calibrate()` needs `"microphone"`, so the manifest asks
+  for `["record", "microphone"]`. With it the app draws its own mic-timing strip under the tool; it stays
+  hidden unless `lab.mic` listens (the Looper never starts it) or a measurement runs. `lab.mic.latency`
+  reads without the permission.
 
 ### B4. Wireless headphones: say it once
 

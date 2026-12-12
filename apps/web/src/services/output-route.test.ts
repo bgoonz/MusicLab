@@ -4,9 +4,11 @@ import {
   setNativeAudioSession,
 } from "./audio-session";
 import {
+  currentOutput,
   currentOutputRoute,
   routeFromLabel,
   routeFromNative,
+  wirelessFromName,
 } from "./output-route";
 
 afterEach(() => {
@@ -40,6 +42,58 @@ describe("where the sound comes out", () => {
     expect(routeFromLabel("Bryan's AirPods Pro")).toBe("headphones");
     expect(routeFromLabel("External Headphones")).toBe("headphones");
     expect(routeFromLabel("Scarlett 2i2 USB")).toBe("unknown");
+  });
+
+  it("tells wireless headphones by their name (they add a delay no page can see)", () => {
+    for (const name of [
+      "Bryan's AirPods Pro",
+      "Galaxy Buds2",
+      "JBL Bluetooth",
+      "Wireless Headphones",
+      "BluetoothA2DPOutput",
+      "BluetoothLE",
+    ])
+      expect(wirelessFromName(name), name).toBe(true);
+    for (const name of [
+      "Default - MacBook Pro Speakers (Built-in)",
+      "External Headphones",
+      "Headphones",
+      "Speaker",
+      "Scarlett 2i2 USB",
+    ])
+      expect(wirelessFromName(name), name).toBe(false);
+  });
+
+  it("says whether the output is wireless where it can read its name, and nothing where it can't", async () => {
+    setNativeAudioSession({
+      setCapturing: async () => {},
+      describe: async () => ({ outputs: "BluetoothA2DPOutput" }),
+    });
+    expect(await currentOutput()).toEqual({
+      route: "headphones",
+      wireless: true,
+    });
+    resetAudioSessionForTests();
+    vi.stubGlobal("navigator", {
+      mediaDevices: {
+        enumerateDevices: async () => [
+          { kind: "audiooutput", deviceId: "default", label: "Speakers" },
+        ],
+      },
+    });
+    expect(await currentOutput()).toEqual({
+      route: "speaker",
+      wireless: false,
+    });
+    // No name (Safari): no answer.
+    vi.stubGlobal("navigator", {
+      mediaDevices: {
+        enumerateDevices: async () => [
+          { kind: "audiooutput", deviceId: "default", label: "" },
+        ],
+      },
+    });
+    expect(await currentOutput()).toEqual({ route: "unknown" });
   });
 
   it("asks the native session first, then the browser", async () => {

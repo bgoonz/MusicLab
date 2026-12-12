@@ -283,7 +283,15 @@ function setup(
   options: {
     signal?: (heardFrame: number) => number;
     save?: boolean;
-    outputRoute?: () => Promise<"speaker" | "headphones" | "unknown">;
+    outputRoute?: () => Promise<
+      | "speaker"
+      | "headphones"
+      | "unknown"
+      | {
+          route: "speaker" | "headphones" | "unknown";
+          wireless?: boolean;
+        }
+    >;
   } = {},
 ) {
   const fake = fakeEnv(options.signal);
@@ -347,6 +355,26 @@ describe("the app's looper", () => {
     await flush();
     expect(lookups).toEqual(["speaker", "headphones"]);
     expect(host.state.route).toBe("headphones");
+    host.dispose();
+  });
+
+  it("tells the tool when the headphones are wireless, and says nothing where it can't tell", async () => {
+    let output: { route: "headphones" | "unknown"; wireless?: boolean } = {
+      route: "headphones",
+      wireless: true,
+    };
+    const { host, states } = setup({ outputRoute: async () => output });
+    await flush();
+    expect(states.at(-1)).toMatchObject({
+      route: "headphones",
+      wireless: true,
+    });
+    // Back to a browser that can't read the name: no answer.
+    output = { route: "unknown" };
+    await host.handle({ action: "record", bars: 1, bpm: 120 }, true);
+    await flush();
+    expect(host.state.route).toBe("unknown");
+    expect(host.state.wireless).toBeUndefined();
     host.dispose();
   });
 
@@ -607,7 +635,9 @@ describe("the app's looper", () => {
       true,
     );
     advance(2_600);
-    expect(LooperRequestSchema.safeParse({ action: "record", passes: null }).success).toBe(true);
+    expect(
+      LooperRequestSchema.safeParse({ action: "record", passes: null }).success,
+    ).toBe(true);
     await host.handle({ action: "record", passes: null }, true);
     advance(600);
     expect(host.state.status).toBe("overdubbing");
@@ -852,7 +882,8 @@ describe("the app's looper", () => {
     // The kept overdub is the last source started (the mix would scale two passes down).
     const take = playing(sources).at(-1)!.data();
     expect(take).toHaveLength(2_000);
-    for (let i = SEAM; i < take.length; i++) expect(take[i]).toBeCloseTo(1.2, 5);
+    for (let i = SEAM; i < take.length; i++)
+      expect(take[i]).toBeCloseTo(1.2, 5);
     // The start holds the second pass whole, plus the first pass fading in and the end fading out.
     for (let i = 0; i < SEAM; i++) {
       expect(take[i]!).toBeGreaterThan(1.19);
@@ -901,6 +932,53 @@ describe("the app's looper", () => {
     // With the trim switched off, the loop runs to the press.
     const untrimmed = await freeLoop(signal, { trim: false });
     expect(untrimmed.host.state.length).toBeCloseTo(2.4, 2);
+  });
+
+  it("ends a free loop where the finger landed (finish `at`), within the last half second", async () => {
+    const kit = await freeLoop(loud, { trim: false, pressAt: 3_400 - 1 });
+    expect(kit.host.state.length).toBeCloseTo(2.4, 2);
+    // The same, finished with the press's own time, 120 ms before the message arrived.
+    const pressed = setup({ signal: loud });
+    await pressed.host.handle(
+      {
+        action: "record",
+        startAt: BASE + 1_000,
+        bars: null,
+        quantize: "none",
+        playAfter: false,
+        trim: false,
+      },
+      true,
+    );
+    pressed.advance(3_400);
+    await pressed.host.handle(
+      { action: "finish", at: pressed.now() - 120 },
+      true,
+    );
+    pressed.advance(400);
+    expect(pressed.host.state.length).toBeCloseTo(2.28, 2);
+    // A time over half a second old (or still to come) isn't a press just now: it ends now.
+    for (const late of [-800, 300]) {
+      const other = setup({ signal: loud });
+      await other.host.handle(
+        {
+          action: "record",
+          startAt: BASE + 1_000,
+          bars: null,
+          quantize: "none",
+          playAfter: false,
+          trim: false,
+        },
+        true,
+      );
+      other.advance(3_400);
+      await other.host.handle(
+        { action: "finish", at: other.now() + late },
+        true,
+      );
+      other.advance(400);
+      expect(other.host.state.length).toBeCloseTo(2.4, 2);
+    }
   });
 
   it("leaves a free loop played right up to the press at its length", async () => {
@@ -986,7 +1064,9 @@ describe("the app's looper", () => {
     const loop = host.mix().samples;
     expect(loop).toHaveLength(2_000);
     // Its first 20 ms hold the playing (after the 12 ms fade in), not the time the microphone took.
-    expect(Math.max(...loop.subarray(0, 20).map(Math.abs))).toBeGreaterThan(0.3);
+    expect(Math.max(...loop.subarray(0, 20).map(Math.abs))).toBeGreaterThan(
+      0.3,
+    );
     expect(Math.min(...loop.subarray(SEAM).map(Math.abs))).toBeGreaterThan(0.3);
     expect(states.find((state) => state.finished)!.finished!.lateSeconds).toBe(
       undefined,
@@ -1011,16 +1091,15 @@ describe("the app's looper", () => {
     );
     advance(2_600);
     expect(host.state.layers).toHaveLength(2);
-    const finished = states.find((state) => state.finished?.number === 2)!
-      .finished!;
+    const finished = states.find(
+      (state) => state.finished?.number === 2,
+    )!.finished!;
     expect(finished.lateSeconds).toBeCloseTo(0.2, 1);
     // In its place: silent for the 0.2 s the microphone missed (after the pass's own end, faded out
     // over its first 12 ms), then the playing.
     const take = playing(sources).at(-1)!.data();
     expect(
-      Math.max(
-        ...take.subarray(position + SEAM, position + 190).map(Math.abs),
-      ),
+      Math.max(...take.subarray(position + SEAM, position + 190).map(Math.abs)),
     ).toBe(0);
     expect(take[(position + 260) % 2_000]).toBeCloseTo(0.6, 5);
   });
@@ -1103,7 +1182,9 @@ describe("the app's looper", () => {
     // All of the take was bleed: about as loud as the take, and taken out.
     expect(overdub!.bleedDb).toBeGreaterThan(-1);
     const cleaned = playing(sources).at(-1)!.data();
-    expect(Math.max(...cleaned.subarray(SEAM).map(Math.abs))).toBeLessThan(0.01);
+    expect(Math.max(...cleaned.subarray(SEAM).map(Math.abs))).toBeLessThan(
+      0.01,
+    );
     // In the take's first 12 ms the echo of the loop's end is crossfaded onto the echo of its start
     // (the seam), which the fit doesn't model: a little is left there, well under the echo itself.
     expect(overdub!.peak).toBeLessThan(0.15);
@@ -1122,7 +1203,9 @@ describe("the app's looper", () => {
     expect(saved).toEqual({ saved: true, name: "Overdub check.wav" });
     const wav = files.at(-1)!.bytes;
     // A stereo WAV: two channels.
-    expect(new DataView(wav.buffer, wav.byteOffset).getUint16(22, true)).toBe(2);
+    expect(new DataView(wav.buffer, wav.byteOffset).getUint16(22, true)).toBe(
+      2,
+    );
   });
 
   it("keeps the loop silent through an overdub's count-in (not before it), then brings it back at the top", async () => {
@@ -1332,6 +1415,24 @@ describe("the app's looper", () => {
     // Already loud: left as it was.
     const loud = await record(0.8);
     expect(Math.max(...loud.data)).toBeCloseTo(0.8, 5);
+  });
+
+  it("tells the tool how loud the input really was (before make-up gain): almost silent, or too loud", async () => {
+    const take = async (level: number) => {
+      const { host, advance, states } = setup({ signal: () => level });
+      await host.handle(
+        { action: "record", bars: 1, bpm: 120, beatsPerBar: 4, trim: false },
+        true,
+      );
+      advance(2_600);
+      return states.find((state) => state.finished)!.finished!;
+    };
+    // A take the make-up gain raised by 30 dB: its own level was 0.001.
+    const quiet = await take(0.001);
+    expect(quiet.inputPeak).toBeCloseTo(0.001, 3);
+    expect(quiet.peak).toBeGreaterThan(0.03);
+    expect((await take(0.995)).inputPeak).toBeGreaterThanOrEqual(0.98);
+    expect((await take(0.4)).inputPeak).toBeCloseTo(0.4, 3);
   });
 
   it("brings a boosted layer back down when its last moment was louder, never below what was played", async () => {

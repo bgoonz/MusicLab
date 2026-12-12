@@ -188,9 +188,15 @@ export interface LooperHostOptions {
   onAsking?(asking: boolean): void;
   /**
    * Where the sound comes out (services/output-route.ts), sent in state.route so the tool can default
-   * its "I'm wearing headphones" setting. Asked at the start and when a recording begins; never throws.
+   * its "I'm wearing headphones" setting, and whether it is wireless where that is known
+   * (state.wireless). Asked at the start and when a recording begins; never throws.
    */
-  outputRoute?(): Promise<"speaker" | "headphones" | "unknown">;
+  outputRoute?(): Promise<
+    | "speaker"
+    | "headphones"
+    | "unknown"
+    | { route: "speaker" | "headphones" | "unknown"; wireless?: boolean }
+  >;
 }
 
 // ---------- the looper ----------
@@ -203,6 +209,8 @@ interface Layer {
   trimmed?: boolean;
   /** The microphone started sending this long (s) after the layer's set start (A4). */
   lateSeconds?: number;
+  /** The input's loudest moment before make-up gain (a microphone layer). */
+  inputPeak?: number;
   bleedDb?: number;
   bleed?: BleedReport & { systemCancel?: boolean };
   muted: boolean;
@@ -292,6 +300,8 @@ interface Recording {
   movable: boolean;
   /** The first heard frame the input delivered; null until it does. */
   firstHeard: number | null;
+  /** The loudest raw input sample inside the take, before make-up gain. */
+  inputPeak: number;
 }
 
 /** Minimum time between two recordings starting. */
@@ -327,6 +337,8 @@ const SILENCE_TAIL_S = 0.15;
 /** A free loop closed by a press: the quiet kept before its first note, and how long after the last note's ring a press must come for the loop to end at the ring instead. */
 const FREE_PREROLL_S = 0.03;
 const FREE_END_SLACK_S = 0.1;
+/** A press's own time (finish `at`) counts when it is at most this old (ms); older, the press ends now. */
+const PRESS_WINDOW_MS = 500;
 /** A microphone this late (s) past a take's set start is reported (state.finished.lateSeconds). */
 const LATE_S = 0.02;
 /** The soft clipper's input range: its curve covers ±this, so a louder loop rounds off instead of clipping. */
@@ -531,6 +543,8 @@ export class LooperHost {
   #asking = false;
   /** Where the sound comes out, as far as outputRoute() could tell. */
   #route: "speaker" | "headphones" | "unknown" = "unknown";
+  /** Wireless headphones, where the output's name could be read; undefined where it couldn't. */
+  #wireless: boolean | undefined = undefined;
   /** The tool's "I'm wearing headphones" setting; null until it says. */
   #headphones: boolean | null = null;
 
@@ -548,9 +562,18 @@ export class LooperHost {
     Promise.resolve()
       .then(lookup)
       .then(
-        (route) => {
-          if (this.#disposed || route === this.#route) return;
+        (answer) => {
+          const { route, wireless } =
+            typeof answer === "string"
+              ? { route: answer, wireless: undefined }
+              : answer;
+          if (
+            this.#disposed ||
+            (route === this.#route && wireless === this.#wireless)
+          )
+            return;
           this.#route = route;
+          this.#wireless = wireless;
           this.#emit();
         },
         () => {
@@ -574,7 +597,7 @@ export class LooperHost {
         return this.record(request);
       }
       case "finish":
-        this.finish();
+        this.finish(false, request.at);
         return null;
       case "play":
         await this.play(request.startAt, request.from);
@@ -741,6 +764,7 @@ export class LooperHost {
       movable:
         first && options.startAt === undefined && options.startOn !== "sound",
       firstHeard: null,
+      inputPeak: 0,
     };
     if (first) {
       this.#stopSources(ctx.currentTime);
@@ -1080,16 +1104,21 @@ export class LooperHost {
     return { id: layer.id, trimmed };
   }
 
-  /** End the recording now (as heard) and keep playing: closes a free loop. */
-  finish(stopAfter = false) {
+  /**
+   * End the recording now (as heard) and keep playing: closes a free loop. `at` (wall-clock ms): when
+   * the musician pressed, if that was within the last half second (on a busy phone the message lands
+   * 50–150 ms after the finger).
+   */
+  finish(stopAfter = false, at?: number) {
     const recording = this.#recording;
     const ctx = this.#ctx;
     if (!recording || !ctx) return;
     const rate = ctx.sampleRate;
     recording.stopAfter ||= stopAfter;
-    const heard = Math.round(
-      this.#o.env.contextTime(ctx, this.#o.env.now()) * rate,
-    );
+    const now = this.#o.env.now();
+    const pressed =
+      at !== undefined && at <= now && at >= now - PRESS_WINDOW_MS ? at : now;
+    const heard = Math.round(this.#o.env.contextTime(ctx, pressed) * rate);
     if (heard <= recording.startFrame) {
       this.#abandon(
         recording,
@@ -1292,6 +1321,8 @@ export class LooperHost {
         }
         continue;
       }
+      if (Math.abs(raw) > recording.inputPeak)
+        recording.inputPeak = Math.abs(raw);
       if (recording.free) {
         // Kept raw until the loop closes (#closeFree fades what is in by then).
         const index = heard - recording.startFrame;
@@ -1543,6 +1574,9 @@ export class LooperHost {
     this.#recording = null;
     const layer = recording.layer;
     this.#lower();
+    // How loud the input really was, before make-up gain: the pedal says when it was almost silent
+    // or reached full level. MIDI is rendered at its level, so it has none.
+    if (this.#source === "microphone") layer.inputPeak = recording.inputPeak;
     if (recording.boost === null) this.#settleBoost(recording);
     else if (recording.boost > 1) {
       // The last moment was louder than what came before: bring it down to the target (never
@@ -2258,6 +2292,11 @@ export class LooperHost {
       ...(layer.lateSeconds === undefined
         ? {}
         : { lateSeconds: layer.lateSeconds }),
+      ...(layer.inputPeak === undefined
+        ? {}
+        : {
+            inputPeak: Math.min(1, Math.round(layer.inputPeak * 1000) / 1000),
+          }),
       ...(layer.bleedDb === undefined ? {} : { bleedDb: layer.bleedDb }),
       ...(layer.bleed ? { bleed: layer.bleed } : {}),
     };
@@ -2359,6 +2398,7 @@ export class LooperHost {
         channels: this.#channels,
       },
       route: this.#route,
+      ...(this.#wireless === undefined ? {} : { wireless: this.#wireless }),
       headphones: this.#headphones,
       ...extra,
     };

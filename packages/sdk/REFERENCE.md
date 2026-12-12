@@ -379,10 +379,15 @@ lab.looper.onChange((state) => {
   This device's measured microphone delay is taken off, so a layer lands where it was played. A first
   layer with no `at` begins when the microphone first sends sound (a phone can take a moment to open
   it); a take whose place was set keeps it, and when the microphone was over 20 ms late its summary
-  has `lateSeconds` (its start is missing). To keep
+  has `lateSeconds` (its start is missing). A microphone layer's summary has `inputPeak`, the input's
+  loudest moment before the app's make-up gain (under 0.005: almost silent; 0.98 or more: it reached
+  full level). To keep
   a click going with the loop, start `lab.clock` and pass bar 1's downbeat time as `at`, as
   `templates/looper.html` does.
-- `finish()` ends the recording now and keeps playing (closes a free loop). `stop()` stops playing; a
+- `finish({ at })` ends the recording now and keeps playing (closes a free loop). `at` is when the
+  musician pressed, on the audio clock (e.g. from a `pointerdown`'s time, so the loop ends where the
+  finger landed rather than when it lifted); the app uses it when it is within the last half second.
+  `stop()` stops playing; a
   recording in progress is kept. `play({ at, from })` plays from the loop's start, or `from` seconds
   into it to carry on after a pause (`at`: a clock time or `"bar"`).
 - `mute(layer, muted = true)`, `volume(layer, 0–1)`, `remove(layer)` (gone for good); `layer` is a
@@ -405,7 +410,8 @@ lab.looper.onChange((state) => {
   is `"granted"`, `"prompt"`, `"denied"` or `"unknown"`. `ask: true` (from a press) opens the browser's
   microphone prompt so the input names can be shown. `devices` are the microphones and audio interfaces.
 - `pedal(options)` is one footswitch, as on a pedal: from a press it records the first layer when the
-  looper is empty (`options` as for `record()`), finishes a recording or overdub, cancels a count-in,
+  looper is empty (`options` as for `record()`), finishes a recording or overdub (at `options.at`
+  when it is a time: the press's own), cancels a count-in,
   and otherwise overdubs (playing a stopped loop first; of `options`, an overdub uses only `passes`
   and `at`). Resolves to `"recorded"`, `"finished"`,
   `"cancelled"` or `"overdubbed"`. Pair it with `play()` and `stop()` buttons for a full transport.

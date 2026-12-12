@@ -102,7 +102,14 @@ export const LooperRequestSchema = z.discriminatedUnion("action", [
     systemCancel: z.boolean().optional(),
   }),
   /** End the recording now and keep playing (closes a free-length loop). */
-  z.object({ action: z.literal("finish") }),
+  z.object({
+    action: z.literal("finish"),
+    /**
+     * When the musician pressed (wall-clock ms): the finger landing, before the message reached the
+     * app. Used when it is within the last half second; otherwise the recording ends now.
+     */
+    at: wallMs.optional(),
+  }),
   /** Play the loop from its start at `startAt` (wall-clock ms; now when left out). */
   z.object({
     action: z.literal("play"),
@@ -199,6 +206,11 @@ export const LooperLayerSchema = z.object({
    * layer kept its place, so its start is missing. Absent when it was on time.
    */
   lateSeconds: z.number().min(0).max(60).optional(),
+  /**
+   * The loudest moment of the input as it came in, 0–1, before make-up gain (a microphone layer):
+   * under 0.005 the take is almost silent, at 0.98 or more it reached full level and may be rough.
+   */
+  inputPeak: z.number().min(0).max(1).optional(),
   /** How loud the loop's bleed taken out of this take was, dB relative to the take (cancelBleed). */
   bleedDb: z.number().optional(),
   /** What cancelBleed did with this take, for checking (looper-dsp.ts's BleedReport). */
@@ -294,6 +306,11 @@ export const LooperStateSchema = z.object({
    * "headphones", or "unknown" (most browsers don't say). Missing on older hosts.
    */
   route: z.enum(["speaker", "headphones", "unknown"]).optional(),
+  /**
+   * The output is wireless headphones (AirPods, Bluetooth), which add a delay the app can't see, so
+   * overdubs can land late. Only where the output's name can be read (absent in iPhone Safari).
+   */
+  wireless: z.boolean().optional(),
   /** What the tool said with the "headphones" request; null until it says. Missing on older hosts. */
   headphones: z.boolean().nullable().optional(),
   /** A layer that just finished recording (sent once). */

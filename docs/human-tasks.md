@@ -164,6 +164,18 @@ pay for or land on.
   - The inline Buy button, and checkout with App Check. A real purchase also confirms the GA4/Ads `purchase` event.
   - Score Player pinch zoom, the Tab Riff Trainer editor, wake lock, typing a tempo, taps not registering as swipes, full screen, Reset, `.ics` import, and YouTube, TikTok and Facebook links.
   - Sources: [performance-next.md](plans/performance-next.md), [mobile-performance.md](plans/mobile-performance.md), [exposure-plan.md](plans/exposure-plan.md), [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), tasks 8, 10 and 12.
+<a id="c11"></a>
+
+- [ ] **C11. The Looper on a phone, about 30 minutes, ** (11 December. Part A, the first four checks and the no-count-in check, is in TestFlight 1.0 (31); the press, the lines under the pedal, Measure and the wireless line (Part B, branch `claude/looper-seamless-9011e1`) need the next build; [the plan, Part C](plans/looper-seamless.md#part-c-checks-only-a-phone-can-make-for-bryan-after-the-testflight-build)). Nothing here can be checked headless.
+  - **Your complaint:** With a click, 2 bars, 90 BPM. Strum from the count-in to past the end, then Play: no pause and no tick at the restart.
+  - **Free:** play a phrase, wait a second, press. Play: it comes round straight after the last note rings.
+  - **Free, "As soon as I press Record"** (Advanced): press, wait, play, press. The quiet at both ends is gone.
+  - **An overdub ended by a press** (Overdub length "Until I press again"): no tick each pass.
+  - **No count-in** (Advanced): the first note of the loop and of an overdub are there, or the line under the pedal says the microphone opened late.
+  - **Speaker, then wired headphones, then AirPods:** one overdub each. Does it sit in time? With AirPods, does the "Wireless headphones" line show (it may not on an iPhone)? Try **Measure** under Advanced on the speaker.
+  - **The loop's volume while overdubbing on the speaker:** does it drop when recording starts? (iOS halves the output while the microphone is open; if it bothers you, the fix is a native audio-session change, not in this plan.)
+  - **The screen** stays on for 2 minutes while a loop plays with the click off.
+
 - [ ] **C2. Two-device live lesson, about 45 minutes: two Google accounts, ideally a computer and a phone on two different networks.**
   - Camera, mic, the pre-call check, and "Play a test sound" (it should come through the headphones, not the room).
   - The shared metronome in time on both ends.
