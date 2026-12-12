@@ -49,6 +49,13 @@ towards "Practiced N of the last 7 days"), the routines list's "Last time", the 
 sent to the AI) and spaced review. The Admin session counts (Usage, Accounts, an account's page) count every session record, so they are labelled "routines and free play"; they can't tell the two apart without a new Firestore index. The log (3.3) reads all of them. Backups, restore, moving guest data into an
 account and deleting everything carry free-play records because they are sessions.
 
+## Counting returns
+
+On the live website, a sitting of a minute or more, or a saved routine session with at least 60 seconds, is
+a "real practice". The browser keeps the day of the first one and the last day it was counted
+(`services/practice-days.ts`), and adds to an anonymous daily total the first time it practices again on
+days 2 to 7, and on days 8 to 28. See [the plan](../plans/professional-tool.md#what-was-built-12-december).
+
 ## Known limits
 
 - Two tabs playing at once add up (nothing joins them).
