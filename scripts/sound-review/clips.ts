@@ -116,7 +116,7 @@ const PHRASE: Record<InstrumentName, [Shape, number]> = {
   bassoon: ["line", 48],
   "soprano-sax": ["line", 67],
   "tenor-sax": ["line", 55],
-  "baritone-sax": ["line", 43],
+  "baritone-sax": ["line", 36],
   "french-horn": ["line", 53],
   tuba: ["bass", 36],
   viola: ["line", 60],
