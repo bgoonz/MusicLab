@@ -1,6 +1,6 @@
 {
-  "renderedAt": "2026-12-12T16:01:09.130Z",
-  "commit": "408706c1+changes",
+  "renderedAt": "2026-12-12T16:05:21.250Z",
+  "commit": "e178f63b+changes",
   "clips": [
     {
       "id": "style-medium-swing",
@@ -170,12 +170,12 @@
       "name": "Rock",
       "detail": "Clean electric guitar, electric bass · 116 bpm · A D E D A D E D · recorded drummer · recorded rhythm",
       "file": "style-rock.mp3",
-      "hash": "41afa7bc042d",
+      "hash": "f52abb4661d0",
       "measures": {
         "seconds": 18.05,
-        "lufs": -16.6,
-        "peak": 0.925,
-        "hot": 0.00006,
+        "lufs": -14.2,
+        "peak": 0.948,
+        "hot": 0.00012,
         "flat": 0,
         "gap": 0
       },
@@ -294,12 +294,12 @@
       "id": "style-reggae",
       "group": "style",
       "name": "Reggae",
-      "detail": "Organ, electric bass · 80 bpm · Am G F G Am G F G",
+      "detail": "Clean electric guitar, electric bass · 80 bpm · Am G F G Am G F G",
       "file": "style-reggae.mp3",
-      "hash": "d3e8ab047939",
+      "hash": "396e7aad0da8",
       "measures": {
         "seconds": 25.5,
-        "lufs": -16.5,
+        "lufs": -19,
         "peak": 0.844,
         "hot": 0,
         "flat": 0,

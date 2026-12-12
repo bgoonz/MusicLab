@@ -718,13 +718,44 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
 
     /** Whether the tool set the band's effects itself (then the room is left to it). */
     let ownEffects = false;
+    /** The overdrive the drive bus was last set to (it is built the first time a style asks). */
+    let driveSet = 0;
+    /**
+     * The bus a driven guitar plays through ("band-drive": overdrive, a speaker's top end rolled off,
+     * and the band's room), or none: no drive in the feel, not an electric guitar, or the tool set the
+     * band's or the chords' effects itself.
+     */
+    function driveBus(feel: Feel, instrument: Instrument): string | undefined {
+      if (!(feel.drive > 0) || instrument !== "electric-guitar") return;
+      if (ownEffects) return;
+      try {
+        const own = named.chords.effects();
+        if (own.eq || own.reverb || own.delay || own.drive) return;
+        if (driveSet !== feel.drive) {
+          sound.effects("band-drive", {
+            drive: feel.drive,
+            eq: { low: -9, mid: -4, high: -15 },
+            reverb: options.room ?? feel.room,
+          });
+          driveSet = feel.drive;
+        }
+        return "band-drive";
+      } catch {
+        // No effects (a test double): the guitar plays clean.
+        return;
+      }
+    }
+
     /** Play one arranged bar starting at `time`. */
     function playArranged(
       events: ArrangedEvent[],
       time: number,
       perBeat: number,
       settings: Settings,
+      feel?: Feel,
     ) {
+      const bus = feel ? driveBus(feel, settings.instrument) : undefined;
+      const routed = bus ? { bus } : {};
       for (const event of events) {
         const at = time + event.beat * perBeat + event.nudge;
         const seconds = Math.max(0.05, event.duration * perBeat);
@@ -750,12 +781,14 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
             named.chords.notes(notes, seconds, at, {
               instrument: settings.instrument,
               velocity: event.velocity,
+              ...routed,
             });
           // A strum or a rolled chord: low to high, the top note a touch louder (it carries the line).
           else
             notes.forEach((midi, i) =>
               named.chords.note(midi, seconds - i * step, at + i * step, {
                 instrument: settings.instrument,
+                ...routed,
                 velocity: Math.min(
                   1,
                   event.velocity * (midi === top ? 1.08 : 0.95),
@@ -844,7 +877,7 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
             arrangeState,
           );
           arrangeState = result.state;
-          playArranged(result.events, time, perBeat, settings);
+          playArranged(result.events, time, perBeat, settings, feel);
           if (options.click)
             named.click.click(time, { accent: true, volume: 0.5 });
           return;

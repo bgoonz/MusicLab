@@ -55,6 +55,8 @@ export interface Feel {
   varyComping: boolean;
   /** A little room reverb on the band (0–1). */
   room: number;
+  /** Overdrive on an electric guitar comping in this style (0–1; 0 = clean). */
+  drive: number;
 }
 
 const base: Feel = {
@@ -70,6 +72,7 @@ const base: Feel = {
   fills: "rock",
   varyComping: true,
   room: 0.16,
+  drive: 0,
 };
 const feel = (changes: Partial<Feel>): Feel => ({ ...base, ...changes });
 
@@ -149,6 +152,8 @@ export const FEELS: Record<string, Feel> = {
     bass: "rock",
     strum: 14,
     loose: { drums: 3, bass: 4, comp: 6 },
+    // Bryan, round 1: "Not enough distortion on guitar."
+    drive: 0.85,
   }),
   pop: feel({ voicing: "triads", bass: "pop", strum: 6 }),
   ballad: feel({
