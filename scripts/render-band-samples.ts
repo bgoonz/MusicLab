@@ -4,15 +4,18 @@
  * note, so a repeated note never sounds stamped out). The SDK picks the layer nearest a note's
  * velocity and alternates the takes (samples.ts).
  *
- *   npx tsx scripts/render-band-samples.ts [--probe]
+ *   npx tsx scripts/render-band-samples.ts [--probe] [--only electric-bass]
  *
  * Sources (not committed; see docs/features/band-sound.md for where to get them), unpacked under
  * ~/.cache/practice-lab-band-sound/src/:
- *   growlybass/  Karoryfer Samples "Growlybass" (Squier Jazz Bass), CC0
+ *   fashionbass/ Karoryfer Samples "Fashionbass" (a Jazz-style bass), CC0: the p and f takes 1 and 2 of
+ *                d1 f1 ab1 b1 d2 f2 ab2 b2 d3 f3 ab3 b3 d4 from its notes/ folder (58 MB). It replaced
+ *                Growlybass (sound review round 1: "Weird fret buzz on this... replace it").
  *   doublebass/  D. Smolken's 1958 Otto Rubner double bass, pizzicato, CC0
  *   gretsch/     Karoryfer Samples "Black And Green Guitars" (the green Gretsch Anniversary), CC0
  * Run it after render-sounds.ts (that script rewrites the manifest and these folders) and before
- * build-grooves.ts. --probe only prints each source note's measured pitch.
+ * build-grooves.ts. --probe only prints each source note's measured pitch; --only builds one instrument
+ * (the others keep their files, retuned since by retune-samples.ts).
  */
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -25,6 +28,9 @@ const OUT = `${ROOT}apps/sandbox/public/sounds/ms-basic/`;
 const RATE = 44_100;
 const PEAK = 0.95;
 const PROBE = process.argv.includes("--probe");
+const ONLY = process.argv.includes("--only")
+  ? process.argv[process.argv.indexOf("--only") + 1]
+  : undefined;
 
 const NAMES: Record<string, number> = {
   c: 0,
@@ -77,9 +83,9 @@ interface Build {
 const BUILDS: Build[] = [
   {
     id: "electric-bass",
-    folder: "growlybass",
-    notes: "e2 gb2 a2 c3 eb3 gb3 a3 c4 eb4 gb4 a4 c5 eb5".split(" "),
-    namedAbove: 12,
+    folder: "fashionbass",
+    notes: "d1 f1 ab1 b1 d2 f2 ab2 b2 d3 f3 ab3 b3 d4".split(" "),
+    namedAbove: 0,
     layers: [
       {
         velocity: 0.5,
@@ -97,12 +103,12 @@ const BUILDS: Build[] = [
     seconds: 2.8,
     kbps: 64,
     reference: 0.227,
-    credit: `# Electric bass: Growlybass
+    credit: `# Electric bass: Fashionbass
 
-The electric bass samples (electric-bass/) are from **Growlybass** by **Karoryfer Samples** (a Squier
-Jazz Bass, recorded direct; https://github.com/sfzinstruments/karoryfer.growlybass), released under
-**CC0 1.0** (public domain; no credit required, given anyway). Changes: a soft and a loud layer and two
-takes of every minor third, shortened with a fade, levelled, encoded as mono MP3.`,
+The electric bass samples (electric-bass/) are from **Fashionbass** by **Karoryfer Samples** (a Jazz-style
+bass played by D. Smolken, recorded direct; https://github.com/sfzinstruments/karoryfer.fashionbass),
+released under **CC0 1.0** (public domain; no credit required, given anyway). Changes: a soft and a loud
+layer and two takes of every minor third, shortened with a fade, levelled, encoded as mono MP3.`,
   },
   {
     id: "acoustic-bass",
@@ -317,6 +323,7 @@ async function main() {
   let license = await readFile(`${OUT}LICENSE.md`, "utf8");
   let total = 0;
   for (const build of BUILDS) {
+    if (ONLY && build.id !== ONLY) continue;
     const entry = manifest.instruments[build.id];
     if (!entry) throw new Error(`the manifest has no ${build.id}`);
     if (!PROBE) {
@@ -390,11 +397,18 @@ async function main() {
           (next < 0 ? "\n" : rest.slice(next));
   }
   if (PROBE) return;
-  if (!manifest.source.includes("Growlybass")) {
+  // Round 1 replaced Growlybass with Fashionbass (and its LICENSE.md section with Fashionbass's).
+  manifest.source = manifest.source.replace("Growlybass", "Fashionbass");
+  manifest.license = manifest.license.replace("Growlybass", "Fashionbass");
+  license = license.replace(
+    /\n\n---\n\n# Electric bass: Growlybass\n[\s\S]*?(?=\n\n---\n\n# |$)/,
+    "",
+  );
+  if (!manifest.source.includes("Fashionbass")) {
     manifest.source +=
-      "; electric bass from Karoryfer's Growlybass, upright bass from D. Smolken's double bass, clean electric guitar from Karoryfer's Black And Green Guitars, each with velocity layers and two takes";
+      "; electric bass from Karoryfer's Fashionbass, upright bass from D. Smolken's double bass, clean electric guitar from Karoryfer's Black And Green Guitars, each with velocity layers and two takes";
     manifest.license +=
-      "; Growlybass, D. Smolken double bass and Black And Green Guitars CC0";
+      "; Fashionbass, D. Smolken double bass and Black And Green Guitars CC0";
   }
   await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
   await writeFile(`${OUT}LICENSE.md`, license);

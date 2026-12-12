@@ -1,6 +1,6 @@
 {
-  "source": "MuseScore \"MS Basic\" SoundFont (MuseScore_General by S. Christian Collins), rendered dry and mono; acoustic kit from FreePats' MuldjordKit (Lars Muldjord), three velocity layers; grand piano from the Salamander Grand Piano (Alexander Holm); drum grooves played by the drummers of Google Magenta's Groove MIDI Dataset; electric bass from Karoryfer's Growlybass, upright bass from D. Smolken's double bass, clean electric guitar from Karoryfer's Black And Green Guitars, each with velocity layers and two takes; cello, double bass and clarinet from the Versilian Community Sample Library (VSCO 2 CE); nylon guitar from FreePats' Spanish classical guitar; steel-string guitar from a Martin HD28 sampled for the Discord SFZ GM Bank; trumpet from the Versilian Community Sample Library (VSCO 2 CE)",
-  "license": "MIT — see LICENSE.md; MuldjordKit CC-BY 4.0; Salamander Grand Piano CC-BY 3.0; Groove MIDI Dataset CC-BY 4.0; Growlybass, D. Smolken double bass and Black And Green Guitars CC0; comping rhythms played by the guitarists of GuitarSet (CC BY 4.0); walking-bass phrases from JJazzLab (LGPL 2.1, see bass-phrases/); VSCO 2 CE CC0; FreePats Spanish classical guitar CC0; Martin HD28 (Jeff Learman) CC0; VSCO 2 CE trumpet CC0",
+  "source": "MuseScore \"MS Basic\" SoundFont (MuseScore_General by S. Christian Collins), rendered dry and mono; acoustic kit from FreePats' MuldjordKit (Lars Muldjord), three velocity layers; grand piano from the Salamander Grand Piano (Alexander Holm); drum grooves played by the drummers of Google Magenta's Groove MIDI Dataset; electric bass from Karoryfer's Fashionbass, upright bass from D. Smolken's double bass, clean electric guitar from Karoryfer's Black And Green Guitars, each with velocity layers and two takes; cello, double bass and clarinet from the Versilian Community Sample Library (VSCO 2 CE); nylon guitar from FreePats' Spanish classical guitar; steel-string guitar from a Martin HD28 sampled for the Discord SFZ GM Bank; trumpet from the Versilian Community Sample Library (VSCO 2 CE)",
+  "license": "MIT — see LICENSE.md; MuldjordKit CC-BY 4.0; Salamander Grand Piano CC-BY 3.0; Groove MIDI Dataset CC-BY 4.0; Fashionbass, D. Smolken double bass and Black And Green Guitars CC0; comping rhythms played by the guitarists of GuitarSet (CC BY 4.0); walking-bass phrases from JJazzLab (LGPL 2.1, see bass-phrases/); VSCO 2 CE CC0; FreePats Spanish classical guitar CC0; Martin HD28 (Jeff Learman) CC0; VSCO 2 CE trumpet CC0",
   "instruments": {
     "piano": {
       "name": "Grand piano",
@@ -445,132 +445,132 @@
       "name": "Electric bass",
       "release": 0.3,
       "notes": [
-        28,
-        30,
-        33,
-        36,
-        39,
-        42,
-        45,
-        48,
-        51,
-        54,
-        57,
-        60,
-        63
+        26,
+        29,
+        32,
+        35,
+        38,
+        41,
+        44,
+        47,
+        50,
+        53,
+        56,
+        59,
+        62
       ],
       "layers": [
         {
           "velocity": 0.5,
           "files": {
-            "28": [
-              "electric-bass/soft/28-1.mp3",
-              "electric-bass/soft/28-2.mp3"
+            "26": [
+              "electric-bass/soft/26-1.mp3",
+              "electric-bass/soft/26-2.mp3"
             ],
-            "30": [
-              "electric-bass/soft/30-1.mp3",
-              "electric-bass/soft/30-2.mp3"
+            "29": [
+              "electric-bass/soft/29-1.mp3",
+              "electric-bass/soft/29-2.mp3"
             ],
-            "33": [
-              "electric-bass/soft/33-1.mp3",
-              "electric-bass/soft/33-2.mp3"
+            "32": [
+              "electric-bass/soft/32-1.mp3",
+              "electric-bass/soft/32-2.mp3"
             ],
-            "36": [
-              "electric-bass/soft/36-1.mp3",
-              "electric-bass/soft/36-2.mp3"
+            "35": [
+              "electric-bass/soft/35-1.mp3",
+              "electric-bass/soft/35-2.mp3"
             ],
-            "39": [
-              "electric-bass/soft/39-1.mp3",
-              "electric-bass/soft/39-2.mp3"
+            "38": [
+              "electric-bass/soft/38-1.mp3",
+              "electric-bass/soft/38-2.mp3"
             ],
-            "42": [
-              "electric-bass/soft/42-1.mp3",
-              "electric-bass/soft/42-2.mp3"
+            "41": [
+              "electric-bass/soft/41-1.mp3",
+              "electric-bass/soft/41-2.mp3"
             ],
-            "45": [
-              "electric-bass/soft/45-1.mp3",
-              "electric-bass/soft/45-2.mp3"
+            "44": [
+              "electric-bass/soft/44-1.mp3",
+              "electric-bass/soft/44-2.mp3"
             ],
-            "48": [
-              "electric-bass/soft/48-1.mp3",
-              "electric-bass/soft/48-2.mp3"
+            "47": [
+              "electric-bass/soft/47-1.mp3",
+              "electric-bass/soft/47-2.mp3"
             ],
-            "51": [
-              "electric-bass/soft/51-1.mp3",
-              "electric-bass/soft/51-2.mp3"
+            "50": [
+              "electric-bass/soft/50-1.mp3",
+              "electric-bass/soft/50-2.mp3"
             ],
-            "54": [
-              "electric-bass/soft/54-1.mp3",
-              "electric-bass/soft/54-2.mp3"
+            "53": [
+              "electric-bass/soft/53-1.mp3",
+              "electric-bass/soft/53-2.mp3"
             ],
-            "57": [
-              "electric-bass/soft/57-1.mp3",
-              "electric-bass/soft/57-2.mp3"
+            "56": [
+              "electric-bass/soft/56-1.mp3",
+              "electric-bass/soft/56-2.mp3"
             ],
-            "60": [
-              "electric-bass/soft/60-1.mp3",
-              "electric-bass/soft/60-2.mp3"
+            "59": [
+              "electric-bass/soft/59-1.mp3",
+              "electric-bass/soft/59-2.mp3"
             ],
-            "63": [
-              "electric-bass/soft/63-1.mp3",
-              "electric-bass/soft/63-2.mp3"
+            "62": [
+              "electric-bass/soft/62-1.mp3",
+              "electric-bass/soft/62-2.mp3"
             ]
           }
         },
         {
           "velocity": 0.9,
           "files": {
-            "28": [
-              "electric-bass/28.mp3",
-              "electric-bass/loud/28-2.mp3"
+            "26": [
+              "electric-bass/26.mp3",
+              "electric-bass/loud/26-2.mp3"
             ],
-            "30": [
-              "electric-bass/30.mp3",
-              "electric-bass/loud/30-2.mp3"
+            "29": [
+              "electric-bass/29.mp3",
+              "electric-bass/loud/29-2.mp3"
             ],
-            "33": [
-              "electric-bass/33.mp3",
-              "electric-bass/loud/33-2.mp3"
+            "32": [
+              "electric-bass/32.mp3",
+              "electric-bass/loud/32-2.mp3"
             ],
-            "36": [
-              "electric-bass/36.mp3",
-              "electric-bass/loud/36-2.mp3"
+            "35": [
+              "electric-bass/35.mp3",
+              "electric-bass/loud/35-2.mp3"
             ],
-            "39": [
-              "electric-bass/39.mp3",
-              "electric-bass/loud/39-2.mp3"
+            "38": [
+              "electric-bass/38.mp3",
+              "electric-bass/loud/38-2.mp3"
             ],
-            "42": [
-              "electric-bass/42.mp3",
-              "electric-bass/loud/42-2.mp3"
+            "41": [
+              "electric-bass/41.mp3",
+              "electric-bass/loud/41-2.mp3"
             ],
-            "45": [
-              "electric-bass/45.mp3",
-              "electric-bass/loud/45-2.mp3"
+            "44": [
+              "electric-bass/44.mp3",
+              "electric-bass/loud/44-2.mp3"
             ],
-            "48": [
-              "electric-bass/48.mp3",
-              "electric-bass/loud/48-2.mp3"
+            "47": [
+              "electric-bass/47.mp3",
+              "electric-bass/loud/47-2.mp3"
             ],
-            "51": [
-              "electric-bass/51.mp3",
-              "electric-bass/loud/51-2.mp3"
+            "50": [
+              "electric-bass/50.mp3",
+              "electric-bass/loud/50-2.mp3"
             ],
-            "54": [
-              "electric-bass/54.mp3",
-              "electric-bass/loud/54-2.mp3"
+            "53": [
+              "electric-bass/53.mp3",
+              "electric-bass/loud/53-2.mp3"
             ],
-            "57": [
-              "electric-bass/57.mp3",
-              "electric-bass/loud/57-2.mp3"
+            "56": [
+              "electric-bass/56.mp3",
+              "electric-bass/loud/56-2.mp3"
             ],
-            "60": [
-              "electric-bass/60.mp3",
-              "electric-bass/loud/60-2.mp3"
+            "59": [
+              "electric-bass/59.mp3",
+              "electric-bass/loud/59-2.mp3"
             ],
-            "63": [
-              "electric-bass/63.mp3",
-              "electric-bass/loud/63-2.mp3"
+            "62": [
+              "electric-bass/62.mp3",
+              "electric-bass/loud/62-2.mp3"
             ]
           }
         }

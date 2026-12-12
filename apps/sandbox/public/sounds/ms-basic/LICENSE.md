@@ -518,15 +518,6 @@ onto the click, loudness set per drum, crashes removed, stored as JSON. Takes us
 
 ---
 
-# Electric bass: Growlybass
-
-The electric bass samples (electric-bass/) are from **Growlybass** by **Karoryfer Samples** (a Squier
-Jazz Bass, recorded direct; https://github.com/sfzinstruments/karoryfer.growlybass), released under
-**CC0 1.0** (public domain; no credit required, given anyway). Changes: a soft and a loud layer and two
-takes of every minor third, shortened with a fade, levelled, encoded as mono MP3.
-
----
-
 # Upright bass: D. Smolken's double bass
 
 The upright bass samples (acoustic-bass/) are pizzicato notes of a 1958 Otto Rubner double bass played
@@ -589,7 +580,7 @@ so each note sounds at the pitch its file name says (measured by the listening b
 - **Retuned** (resampled by the measured amount, so the note is also up to 3.5% shorter or longer):
   grand piano (Salamander Grand Piano, CC BY 3.0) A0, C1, D#1, F#1, F#6, A6, C7, D#7, F#7, A7 and C8,
   which followed a piano's stretch tuning (up to 100 cents at the top); upright bass (D. Smolken) D#1, A#1
-  and C1; electric bass (Growlybass) E1 and C2; clean electric guitar (Black And Green Guitars) A#2 and
+  and C1; electric bass (Fashionbass, 12 December) soft F1 and G#1; clean electric guitar (Black And Green Guitars) A#2 and
   A#5; banjo F#3 and A3 and bassoon A#1 and C#2 (MuseScore_General).
 - **A lower line taken out:** every organ note (MuseScore_General) and the grand piano's C8 carried a
   line halfway between their partials, so they also sounded an octave lower; fainter lines of the same
@@ -623,3 +614,12 @@ The trumpet samples (trumpet/) are held notes from the **Versilian Community Sam
 Edition** by **Versilian Studios** (trumpet, sustained, loud; https://github.com/sgossner/VSCO-2-CE),
 released under **CC0 1.0** (public domain; no credit required, given anyway). Changes: one loudness
 layer, shortened to 4.8 s with a fade, levelled, encoded as mono MP3.
+
+---
+
+# Electric bass: Fashionbass
+
+The electric bass samples (electric-bass/) are from **Fashionbass** by **Karoryfer Samples** (a Jazz-style
+bass played by D. Smolken, recorded direct; https://github.com/sfzinstruments/karoryfer.fashionbass),
+released under **CC0 1.0** (public domain; no credit required, given anyway). Changes: a soft and a loud
+layer and two takes of every minor third, shortened with a fade, levelled, encoded as mono MP3.
