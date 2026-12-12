@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "intonation-drone",
-    "version": 6,
+    "version": 7,
     "sdkVersion": "0",
     "title": "Intonation Drone",
     "description": "A steady drone, optionally with a fifth, third, octave or chord tuned pure, for long tones, scales and tuning. Turn on Measure my notes to map how sharp or flat, and how steady, you hold each note. Organ, strings, cello or a plain tone. Set A to 442 or any reference.",
@@ -315,11 +315,11 @@
         <select id="wave">
           <optgroup label="Plain tones">
             <option value="sine">Pure (sine)</option>
-            <option value="triangle">Soft (triangle)</option>
+            <option value="triangle" selected>Soft (triangle)</option>
             <option value="sawtooth">Bright (sawtooth)</option>
           </optgroup>
           <optgroup label="Instruments">
-            <option value="organ" selected>Organ</option>
+            <option value="organ">Organ</option>
             <option value="strings">Strings</option>
             <option value="cello">Cello</option>
             <option value="viola">Viola</option>
