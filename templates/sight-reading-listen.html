@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "sight-reading-listen",
-    "version": 5,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Play It as Written",
     "description": "Play from the music on your instrument or voice. Tunes: a short tune with a metronome, each note turning green as you play it right. Wait for me: the music waits until you play the right note, one hand or both, then you play it in time for a score.",
@@ -220,6 +220,13 @@
   }
   :root[data-play="wait"] .options {
     --lab-settings-min: 160px;
+  }
+  /* A heading inside Settings (Your own scores, Where the tunes come from) has room above it, not flush with the
+     field before it. Wider screens only: the phone's Settings panel spaces its own. */
+  @media (min-width: 521px) {
+    #advanced > h2.lab-label {
+      margin: var(--lab-space-4) 0 var(--lab-space-1h);
+    }
   }
   :root[data-play="wait"] .options .tempo {
     display: grid;

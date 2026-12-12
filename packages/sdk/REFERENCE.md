@@ -1778,7 +1778,7 @@ or cycle, without stopping the clock or clearing the score: don't call `lab.cloc
 listener. Only a setting that defines the run (a timed challenge's length, a seeded passage being scored,
 what a best is filed under) is disabled while it runs, with a muted "Stop to change these." beside it.
 
-- `.lab-settings`: a grid of `<label>`s, each the label text then its `select`/`input` (checkbox labels sit inline; `.lab-wide` spans the row; `--lab-settings-min` sets the column width).
+- `.lab-settings`: a grid of `<label>`s, each the label text then its `select`/`input` (checkbox labels sit inline; `.lab-wide` spans the row; `--lab-settings-min` sets the column width). A hint goes after the control as `<span class="lab-muted">`: it sits under the field (under a checkbox's words), and that field takes a row of its own, as a `<p>` does.
 - `<details class="lab-card" id="advanced"><summary>Advanced</summary>…</details>`: the folded settings card; the summary is styled and spaced for you. On a phone it goes into the Settings panel, open.
 - `.lab-feedback`: the line that says right or wrong, centred and bold, keeping its height while empty (add `lab-good`/`lab-bad` for colour; `lab-feedback-start` aligns it left inside a left-aligned card; `lab-quiet` makes it a plain muted status line).
 - `.lab-hint`: a muted line for `lab.theory.hint` after a wrong answer, placed after the quiz's last control so no button moves when it shows; hidden while empty.
