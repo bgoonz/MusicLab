@@ -32,6 +32,7 @@ Earlier release notes are in the [dated handoff snapshot](history/handoff-snapsh
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (Claude Opus 5.5, looper seamless), branch `claude/looper-seamless-9011e1`: `apps/web/src/sandbox/looper.ts`, `looper-dsp.ts`, their tests, `templates/looper.html`, a new `tests/e2e/looper-seam.spec.ts`, `docs/features/looper-flow.md`.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, T3 (Claude Opus 5.5, phone app wave 1): **M2 only** now, branch `claude/phone-m2-keep-awake` (worktree `.claude/worktrees/phone-app`): `apps/web/src/sandbox/wake-lock.ts`, `apps/web/src/native/screen-awake.ts`, `apps/web/src/native/shell.ts` (imports and `startNativeShell`), `ScreenAwakePlugin.swift`, `CapacitorView.swift`, `project.pbxproj`, `ios-project.test.ts`; then the merge, an app deploy and TestFlight 1.0 (30). M1, M3 and M4 are with the session whose agent works in `.claude/worktrees/agent-a68165fcb67c387d8` (it started them from the plan branch at the same time); my own M1 is dropped (see Work in progress).
 
