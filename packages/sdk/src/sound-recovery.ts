@@ -53,6 +53,8 @@ interface RecoveryOptions {
   freshContext?: () => { close(): Promise<unknown> };
   /** The current context's state. */
   state?: () => string;
+  /** A start failed (the tool is told, as before). */
+  onFail?: () => void;
   /** Ask the current context to resume. */
   resume?: () => Promise<unknown>;
   setTimeout?: (callback: () => void, ms: number) => unknown;
@@ -223,9 +225,14 @@ export function createRecoverableSound(
     const fresh = ran && (stale || state() === "interrupted");
     if (fresh) renew();
     if (fresh || !starting) {
-      const current: Promise<void> = start(fresh).finally(() => {
-        if (starting === current) starting = null;
-      });
+      const current: Promise<void> = start(fresh)
+        .catch((error: unknown) => {
+          safely(() => options.onFail?.(), undefined);
+          throw error;
+        })
+        .finally(() => {
+          if (starting === current) starting = null;
+        });
       starting = current;
     } else if (!ran && firstStarted) {
       // Sound hasn't run yet and an earlier start is still waiting. On an iPhone the first may have

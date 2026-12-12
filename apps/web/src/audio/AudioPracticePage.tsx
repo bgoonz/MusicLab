@@ -7,6 +7,7 @@ import {
 } from "react";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
+import { countFailure } from "../services/failures";
 import { loadLatency } from "../services/latency";
 import { micProblem } from "../services/mic-access";
 import { rawAudio, stopTracks } from "../services/raw-mic";
@@ -309,6 +310,7 @@ export function AudioPracticePage() {
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: rawAudio() });
     } catch (e) {
+      countFailure("mic_failed");
       closeContext();
       session.current.end();
       setRecording("idle");

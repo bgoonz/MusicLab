@@ -84,6 +84,22 @@ export function analyticsTotals(t: Record<Counter, number>): TotalRow[] {
         ? `${share(t.session_completed, t.routine_started)} of started`
         : "",
     ),
+    row("Coming back", "First practice", t.practice_first),
+    row(
+      "Coming back",
+      "Practiced again on days 2 to 7",
+      t.practice_return_d2_7,
+      share(t.practice_return_d2_7, t.practice_first),
+    ),
+    row(
+      "Coming back",
+      "Practiced again on days 8 to 28",
+      t.practice_return_w2_4,
+      share(t.practice_return_w2_4, t.practice_first),
+    ),
+    row("Failures", "Tool errors", t.tool_error),
+    row("Failures", "Sound didn't start", t.sound_not_started),
+    row("Failures", "Microphone couldn't open", t.mic_failed),
     row("AI generation", "Builds started", t.gen_started),
     row(
       "AI generation",

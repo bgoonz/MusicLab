@@ -13,6 +13,7 @@ import {
   stopTracks,
 } from "../services/raw-mic";
 import { isMicBlocked, micProblem } from "../services/mic-access";
+import { countFailure } from "../services/failures";
 import { IS_NATIVE } from "../platform";
 
 /**
@@ -238,7 +239,13 @@ export class InputBroker {
     if (this.#mic) return;
     const generation = this.#generation.microphone;
     const cancelled = () => this.#generation.microphone !== generation;
-    const devices = mediaDevicesOrThrow();
+    let devices: MediaDevices;
+    try {
+      devices = mediaDevicesOrThrow();
+    } catch (error) {
+      countFailure("mic_failed");
+      throw error;
+    }
     let stream: MediaStream;
     // Ask at once (no await first); the reason shows only if the browser is really asking.
     let asking = true;
@@ -248,6 +255,7 @@ export class InputBroker {
     try {
       stream = await devices.getUserMedia({ audio: rawAudio() });
     } catch (error) {
+      if (!cancelled()) countFailure("mic_failed");
       if (isMicBlocked(error)) this.#onBlocked("microphone");
       throw explain(error);
     } finally {
@@ -266,6 +274,7 @@ export class InputBroker {
     } catch (error) {
       stopTracks(stream);
       void context.close();
+      if (!cancelled()) countFailure("mic_failed");
       throw error;
     }
     if (cancelled()) {

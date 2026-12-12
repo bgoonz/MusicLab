@@ -1,12 +1,14 @@
 import type { Firestore } from "firebase/firestore";
 import { afterStartup } from "./after-startup";
+import { practiceDay } from "./practice-days";
 
 /**
  * Privacy-friendly product analytics: a handful of counters per day (analytics/{YYYY-MM-DD}),
  * added up in the browser and written in one batch. No ids, no addresses, no text: only how many
  * visits came from search or social, which kind of page people landed on, and how many opened a
- * tool, started and finished practice, and built tools (with total time and cost). Only the live
- * site counts; local development and tests don't.
+ * tool, started and finished practice, came back to practice, saw something fail, and built tools (with
+ * total time and cost). Only the live website counts; local development, tests and the phone app don't.
+ * The privacy policy's "Usage counts" bullet (legal/messages.ts) says what these are.
  */
 
 /** Every counter, with the most one browser may add in one write (checked by firestore.rules too). */
@@ -32,6 +34,15 @@ export const COUNTERS = {
   gen_ms: 3_600_000,
   gen_cost_micro_usd: 20_000_000,
   lesson_cleaned: 20,
+  // A browser's first real practice, and its first practice day on days 2–7 and 8–28 after it
+  // (practice-days.ts). At most once each per browser.
+  practice_first: 1,
+  practice_return_d2_7: 1,
+  practice_return_w2_4: 1,
+  // Failures (failures.ts).
+  tool_error: 20,
+  sound_not_started: 20,
+  mic_failed: 20,
 } as const;
 export type Counter = keyof typeof COUNTERS;
 
@@ -74,6 +85,8 @@ export interface Analytics {
   count(counter: Counter, by?: number): void;
   /** Count the visit that loaded this page (once per tab). */
   visit(): void;
+  /** A real practice just happened: count it if it is this browser's first, or a first return. */
+  practiced(): void;
 }
 
 export class FirestoreAnalytics implements Analytics {
@@ -111,6 +124,18 @@ export class FirestoreAnalytics implements Analytics {
     afterStartup(() => void this.flush());
   }
 
+  practiced() {
+    try {
+      const counter = practiceDay();
+      if (!counter) return;
+      this.count(counter);
+      // At most three times in a browser's life, and often as the tab closes: written at once.
+      void this.flush();
+    } catch {
+      // Counting never gets in the way of practice.
+    }
+  }
+
   async flush() {
     if (this.#timer) window.clearTimeout(this.#timer);
     this.#timer = null;
@@ -139,4 +164,5 @@ export class FirestoreAnalytics implements Analytics {
 export class NoAnalytics implements Analytics {
   count() {}
   visit() {}
+  practiced() {}
 }

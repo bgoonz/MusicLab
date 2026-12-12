@@ -286,6 +286,8 @@ export function PlayRoutinePage() {
         }).catch(() => {});
       }
       analytics.count("session_completed");
+      if (session.drills.reduce((sum, o) => sum + o.seconds, 0) >= 60)
+        analytics.practiced();
       void profiles.practiced(user).catch(() => {});
       navigate("/calendar");
     } finally {

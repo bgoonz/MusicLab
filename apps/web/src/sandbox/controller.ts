@@ -96,6 +96,8 @@ export type SandboxEvent =
    * ever active. The routine player starts a drill's timer on these.
    */
   | { kind: "activity"; source: ActivitySource | InputSource; active: boolean }
+  /** Sound the tool asked for didn't start. */
+  | { kind: "sound-failed" }
   /** The tool reported how the session is going (lab.result). */
   | { kind: "result"; result: SessionResult }
   /** The tool offered a video (lab.video or lab.youtube) for the musician to load in the app, or removed it. */
@@ -707,6 +709,9 @@ export class SandboxController {
       case "request":
         void this.#handleRequest(message.id, message.method, message.params);
         break;
+      case "sound-failed":
+        this.#options.onEvent({ kind: "sound-failed" });
+        return;
       case "result":
         this.#emit({ kind: "result", result: message.result });
         break;

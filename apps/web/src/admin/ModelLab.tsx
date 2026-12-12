@@ -738,6 +738,7 @@ function RunView({
               <ToolFrame
                 key={open}
                 tool={opened.tool}
+                countFailures={false}
                 theme={theme}
                 progress={progress}
                 onEvent={(event) => {

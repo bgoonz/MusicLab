@@ -64,6 +64,7 @@ import {
   removeToolForHelp,
   updateToolForHelp,
 } from "../help/context";
+import { failuresOfOneRun } from "../services/failures";
 import { useConfirm } from "../app/ConfirmDialog";
 import { downloadBlob } from "../services/download";
 import { createExportGate, downloadFile, exportPrompt } from "./save-file";
@@ -112,6 +113,11 @@ interface ToolFrameProps {
    */
   onSnapshot?: (image: string) => void;
   className?: string;
+  /**
+   * Count this run's failures in the day's totals (services/failures.ts). Off where the tool is being
+   * made or tested (Workshop, the admin's labs), as "tool opened" is.
+   */
+  countFailures?: boolean;
   /** The app's Reset and Full screen bar above the tool (default on; off inside the tuner popup). */
   toolbar?: boolean;
   /**
@@ -221,6 +227,7 @@ export function ToolFrame({
   toolbar = true,
   onFullPageSlot,
   openTool,
+  countFailures = true,
 }: ToolFrameProps) {
   const settingsKey = settings ? JSON.stringify(settings) : "";
   const reviewKey = review?.length ? JSON.stringify(review) : "";
@@ -503,6 +510,7 @@ export function ToolFrame({
     const canFallBack =
       OFFLINE_SANDBOX_ORIGIN !== null &&
       sandboxOrigin !== OFFLINE_SANDBOX_ORIGIN;
+    const count = failuresOfOneRun(countFailures);
     const instance = new SandboxController({
       container: container.current,
       sandboxOrigin,
@@ -590,6 +598,15 @@ export function ToolFrame({
         ) {
           // No failure shown: the tool starts again on the app's own copy.
           setLiveSandboxFailed(true);
+          return;
+        }
+        if (
+          event.kind === "error" ||
+          (event.kind === "status" && FAILURE_TITLES[event.status])
+        )
+          count("tool_error");
+        if (event.kind === "sound-failed") {
+          count("sound_not_started");
           return;
         }
         if (event.kind === "status" && FAILURE_TITLES[event.status])

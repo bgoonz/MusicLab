@@ -220,6 +220,8 @@ export interface LabHost {
   excerpt?: Excerpt | null;
   /** Tell the host the tool started or stopped making music (the routine player's drill timer). */
   activity?(source: ActivitySource, active: boolean): void;
+  /** Sound the tool asked for didn't start; the app counts it. */
+  soundFailed?(): void;
 }
 
 /** What lab.review is: the words to bring back, with their boxes as `items` (box 1 when the host didn't say). */
@@ -252,7 +254,9 @@ function createLab(host: LabHost) {
     context: () => Tone.getContext().rawContext as unknown as ContextLike,
   });
   // The same lab.sound throughout, even when the phone's paused context is replaced (sound-recovery.ts).
-  const recovery = createRecoverableSound(session);
+  const recovery = createRecoverableSound(session, {
+    onFail: () => host.soundFailed?.(),
+  });
   const sound = recovery.sound;
   const input = {
     permissions: host.manifest.permissions,

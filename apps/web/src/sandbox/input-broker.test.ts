@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setFailureSink } from "../services/failures";
 import { InputBroker, explain, keepRunning } from "./input";
 import { APP_MIC_SETTING } from "../services/mic-access";
 
@@ -204,6 +205,48 @@ describe("a refused microphone", () => {
     allowed = true;
     await instance.start("microphone");
     expect(instance.listening.microphone).toBe(true);
+  });
+});
+
+describe("the day's count of microphones that couldn't open", () => {
+  const counted = () => {
+    const sink = vi.fn();
+    setFailureSink(sink);
+    return sink;
+  };
+  afterEach(() => setFailureSink(null));
+
+  it("counts a refused or busy microphone, once per try", async () => {
+    const sink = counted();
+    for (const name of ["NotAllowedError", "NotReadableError"]) {
+      stubBrowser(async () => {
+        throw domError(name);
+      });
+      await expect(broker().instance.start("microphone")).rejects.toThrow();
+    }
+    expect(sink.mock.calls).toEqual([["mic_failed"], ["mic_failed"]]);
+  });
+
+  it("counts a browser with no microphone to ask for", async () => {
+    const sink = counted();
+    stubBrowser(async () => new FakeStream());
+    vi.stubGlobal("navigator", {});
+    await expect(broker().instance.start("microphone")).rejects.toThrow();
+    expect(sink).toHaveBeenCalledExactlyOnceWith("mic_failed");
+  });
+
+  it("counts nothing when it opens, or when the musician had already moved on", async () => {
+    const sink = counted();
+    stubBrowser(async () => new FakeStream());
+    await broker().instance.start("microphone");
+    let refuse!: (error: unknown) => void;
+    stubBrowser(() => new Promise((_resolve, reject) => (refuse = reject)));
+    const { instance } = broker();
+    const starting = instance.start("microphone");
+    instance.dispose();
+    refuse(domError("NotAllowedError"));
+    await expect(starting).rejects.toThrow();
+    expect(sink).not.toHaveBeenCalled();
   });
 });
 

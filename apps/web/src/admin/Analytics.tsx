@@ -72,6 +72,12 @@ export function Analytics({ db }: { db: Firestore }) {
         days && (
           <>
             <TotalsGrid rows={totals} />
+            <p className={c("muted small")}>
+              "Coming back" rates are rough: they divide this period's returns
+              by this period's first practices, so some returns belong to people
+              who started earlier, and recent starters haven't had time to come
+              back. Failures are counted once per run of a tool.
+            </p>
             {days.length > 0 ? (
               <>
                 <h3>By day</h3>

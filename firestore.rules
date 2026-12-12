@@ -93,34 +93,48 @@ service cloud.firestore {
     match /analytics/{day} {
       allow read: if isAdmin();
       allow create, update: if day.matches('^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$')
-        && request.resource.data.keys().hasOnly(['visits', 'visits_search', 'visits_social', 'visits_direct', 'visits_other', 'land_home', 'land_practice', 'land_community', 'land_other', 'tool_opened', 'routine_started', 'session_completed', 'gen_started', 'gen_completed', 'gen_failed', 'gen_delivered', 'gen_delivery_failed', 'gen_ms', 'gen_cost_micro_usd', 'lesson_cleaned'])
-        && counterOk('visits', 1)
-        && counterOk('visits_search', 1)
-        && counterOk('visits_social', 1)
-        && counterOk('visits_direct', 1)
-        && counterOk('visits_other', 1)
-        && counterOk('land_home', 1)
-        && counterOk('land_practice', 1)
-        && counterOk('land_community', 1)
-        && counterOk('land_other', 1)
-        && counterOk('tool_opened', 50)
-        && counterOk('routine_started', 20)
-        && counterOk('session_completed', 20)
-        && counterOk('gen_started', 20)
-        && counterOk('gen_completed', 20)
-        && counterOk('gen_failed', 20)
-        && counterOk('gen_delivered', 20)
-        && counterOk('gen_delivery_failed', 20)
-        && counterOk('gen_ms', 3600000)
-        && counterOk('gen_cost_micro_usd', 20000000)
-        && counterOk('lesson_cleaned', 20);
+        && request.resource.data.keys().hasOnly(['visits', 'visits_search', 'visits_social', 'visits_direct', 'visits_other', 'land_home', 'land_practice', 'land_community', 'land_other', 'tool_opened', 'routine_started', 'session_completed', 'gen_started', 'gen_completed', 'gen_failed', 'gen_delivered', 'gen_delivery_failed', 'gen_ms', 'gen_cost_micro_usd', 'lesson_cleaned', 'practice_first', 'practice_return_d2_7', 'practice_return_w2_4', 'tool_error', 'sound_not_started', 'mic_failed'])
+        && countersOk(request.resource.data, resource == null ? {} : resource.data);
     }
 
-    function counterOk(key, cap) {
-      return !(key in request.resource.data)
-        || (request.resource.data[key] is int
-          && request.resource.data[key] - (resource == null ? 0 : resource.data.get(key, 0)) >= 0
-          && request.resource.data[key] - (resource == null ? 0 : resource.data.get(key, 0)) <= cap);
+    // Every counter the write changes must go up by at most its cap. Only the changed ones are worked
+    // out: a day's document holds every counter, and Firestore stops at 1,000 expressions a request
+    // (firestore-rules.test.ts writes to a full day).
+    function countersOk(next, old) {
+      let changed = next.diff(old).affectedKeys();
+      return true
+        && (!('visits' in changed) || counterOk('visits', 1, next, old))
+        && (!('visits_search' in changed) || counterOk('visits_search', 1, next, old))
+        && (!('visits_social' in changed) || counterOk('visits_social', 1, next, old))
+        && (!('visits_direct' in changed) || counterOk('visits_direct', 1, next, old))
+        && (!('visits_other' in changed) || counterOk('visits_other', 1, next, old))
+        && (!('land_home' in changed) || counterOk('land_home', 1, next, old))
+        && (!('land_practice' in changed) || counterOk('land_practice', 1, next, old))
+        && (!('land_community' in changed) || counterOk('land_community', 1, next, old))
+        && (!('land_other' in changed) || counterOk('land_other', 1, next, old))
+        && (!('tool_opened' in changed) || counterOk('tool_opened', 50, next, old))
+        && (!('routine_started' in changed) || counterOk('routine_started', 20, next, old))
+        && (!('session_completed' in changed) || counterOk('session_completed', 20, next, old))
+        && (!('gen_started' in changed) || counterOk('gen_started', 20, next, old))
+        && (!('gen_completed' in changed) || counterOk('gen_completed', 20, next, old))
+        && (!('gen_failed' in changed) || counterOk('gen_failed', 20, next, old))
+        && (!('gen_delivered' in changed) || counterOk('gen_delivered', 20, next, old))
+        && (!('gen_delivery_failed' in changed) || counterOk('gen_delivery_failed', 20, next, old))
+        && (!('gen_ms' in changed) || counterOk('gen_ms', 3600000, next, old))
+        && (!('gen_cost_micro_usd' in changed) || counterOk('gen_cost_micro_usd', 20000000, next, old))
+        && (!('lesson_cleaned' in changed) || counterOk('lesson_cleaned', 20, next, old))
+        && (!('practice_first' in changed) || counterOk('practice_first', 1, next, old))
+        && (!('practice_return_d2_7' in changed) || counterOk('practice_return_d2_7', 1, next, old))
+        && (!('practice_return_w2_4' in changed) || counterOk('practice_return_w2_4', 1, next, old))
+        && (!('tool_error' in changed) || counterOk('tool_error', 20, next, old))
+        && (!('sound_not_started' in changed) || counterOk('sound_not_started', 20, next, old))
+        && (!('mic_failed' in changed) || counterOk('mic_failed', 20, next, old));
+    }
+
+    function counterOk(key, cap, next, old) {
+      let value = next.get(key, 0);
+      let added = value - old.get(key, 0);
+      return value is int && added >= 0 && added <= cap;
     }
 
     match /users/{uid}/tools/{toolId} {

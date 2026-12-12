@@ -1,4 +1,5 @@
 import { INPUT_CHANNELS_MAX } from "@practice-lab/protocol";
+import { countingMicFailures } from "./failures";
 import { mediaDevicesOrThrow, rawAudio, stopTracks } from "./raw-mic";
 
 /**
@@ -95,9 +96,11 @@ export async function openRecordInput(
   input: RecordInput,
   options: { meter?: boolean } = {},
 ): Promise<OpenInput> {
-  const raw = await mediaDevicesOrThrow().getUserMedia({
-    audio: inputConstraints(input.deviceId || undefined, input.channel),
-  });
+  const raw = await countingMicFailures(async () =>
+    mediaDevicesOrThrow().getUserMedia({
+      audio: inputConstraints(input.deviceId || undefined, input.channel),
+    }),
+  );
   const track = raw.getAudioTracks()[0];
   const channels = Math.max(1, track?.getSettings().channelCount ?? 1);
   const stopRaw = () => stopTracks(raw);
@@ -172,9 +175,11 @@ export async function listRecordInputs(
 ): Promise<{ id: string; label: string }[]> {
   if (ask) {
     stopTracks(
-      await mediaDevicesOrThrow().getUserMedia({
-        audio: inputConstraints(undefined, 0),
-      }),
+      await countingMicFailures(async () =>
+        mediaDevicesOrThrow().getUserMedia({
+          audio: inputConstraints(undefined, 0),
+        }),
+      ),
     );
   }
   if (!navigator.mediaDevices?.enumerateDevices) return [];

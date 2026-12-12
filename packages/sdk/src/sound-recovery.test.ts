@@ -92,9 +92,11 @@ function world() {
     engines.push(made);
     return made;
   }
+  const onFail = vi.fn();
   const recovery = createRecoverableSound(
     createAudioSession({ session: () => undefined }),
     {
+      onFail,
       create: () => engine() as never,
       state: () => current().state,
       resume,
@@ -123,6 +125,7 @@ function world() {
     current,
     engines,
     recovery,
+    onFail,
     sound: recovery.sound,
     pause,
     options,
@@ -237,9 +240,13 @@ describe("lab.sound after the phone paused it", () => {
     w.pause();
     w.options.stuckNew = true;
     const started = w.sound.unlock();
+    // Two presses waiting on the same start: one failure.
     const failed = expect(started).rejects.toThrow("The sound didn't start");
+    const sameStart = expect(w.sound.unlock()).rejects.toThrow("didn't start");
     await vi.advanceTimersByTimeAsync(RESUME_WAIT_MS + FRESH_WAIT_MS);
     await failed;
+    await sameStart;
+    expect(w.onFail).toHaveBeenCalledTimes(1);
     expect(w.contexts).toHaveLength(2);
 
     // The phone lets go: the next press makes another context, and it runs.
