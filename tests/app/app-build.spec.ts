@@ -1,6 +1,11 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { MUTE_SCRIPT } from "../mute";
-import { FAKE_CAPACITOR_SCRIPT, type NativeCall } from "./fake-capacitor";
+import {
+  FAKE_CAPACITOR_SCRIPT,
+  IPHONE_BODY_TEXT,
+  textSizeScript,
+  type NativeCall,
+} from "./fake-capacitor";
 
 /**
  * The iPhone app's own build (playwright.app.config.ts): the layout only the app has, the parts it leaves
@@ -21,7 +26,8 @@ type Versions = { status: number; body: string } | "fail";
  * choice that opens by itself at the first launch is skipped unless `firstLaunch`. `timeout`: how long
  * the app may take to draw (the expect default unless given). `commit`: don't wait for the page's load
  * event, which waits for the page code main.tsx preloads. `versionsHeld`: the version file is answered
- * only once it settles.
+ * only once it settles. `textSize`: the phone's text size, as iOS's body size in px (17 is the default;
+ * APP_TEXT_SIZE runs the whole file at another).
  */
 async function open(
   page: Page,
@@ -32,15 +38,18 @@ async function open(
     timeout,
     commit = false,
     versionsHeld,
+    textSize = Number(process.env.APP_TEXT_SIZE ?? IPHONE_BODY_TEXT),
   }: {
     firstLaunch?: boolean;
     timeout?: number;
     commit?: boolean;
     versionsHeld?: Promise<void>;
+    textSize?: number;
   } = {},
 ) {
   await page.addInitScript(MUTE_SCRIPT);
   await page.addInitScript(FAKE_CAPACITOR_SCRIPT);
+  await page.addInitScript(textSizeScript(textSize));
   if (!firstLaunch)
     await page.addInitScript(() =>
       localStorage.setItem("practice-lab:sign-in-offered", "e2e"),
@@ -395,6 +404,191 @@ test.describe("the app's own build", () => {
       calls.some((call) => call.plugin === "App" && call.method === "getInfo"),
     ).toBe(true);
   });
+});
+
+/**
+ * The phone's text size (M8, global.css): the app's text follows it, capped, and nothing breaks at the
+ * default, the largest standard size and the largest accessibility size. Sizes are iOS's body text size.
+ */
+test.describe("your text size", () => {
+  const SIZES = [
+    { name: "the default size", body: 17, text: 15, tab: 11 },
+    {
+      name: "the largest standard size",
+      body: 23,
+      text: (15 * 23) / 17,
+      tab: (11 * 23) / 17,
+    },
+    // Capped: page text at twice its size, the bars at 1.35 times.
+    {
+      name: "the largest accessibility size",
+      body: 53,
+      text: 30,
+      tab: 11 * 1.35,
+    },
+  ];
+  const PAGES = [
+    "/",
+    "/community",
+    "/templates",
+    "/settings",
+    "/templates/standard-metronome",
+  ];
+
+  for (const size of SIZES)
+    test(`every page reads at ${size.name}`, async ({ page }) => {
+      test.setTimeout(90_000);
+      for (const path of PAGES) {
+        await open(page, path, "fail", { textSize: size.body });
+        await page.waitForLoadState("networkidle");
+        if (path.startsWith("/templates/"))
+          await expect(page.getByTestId("tool-bar")).toBeVisible();
+        const layout = await page.evaluate(() => {
+          const fontPx = (element: Element) =>
+            parseFloat(getComputedStyle(element).fontSize);
+          const width = document.documentElement.clientWidth;
+          // Inside a closed <details>: laid out by WebKit but not shown.
+          const hidden = (element: Element) => {
+            const details = element.closest("details:not([open])");
+            return Boolean(details && !element.closest("summary"));
+          };
+          const scrolls = (element: Element) => {
+            for (
+              let at: Element | null = element.parentElement;
+              at;
+              at = at.parentElement
+            )
+              if (/auto|scroll/.test(getComputedStyle(at).overflowX))
+                return true;
+            return false;
+          };
+          // A control past the right edge, outside anything that scrolls sideways.
+          const offScreen = [
+            ...document.querySelectorAll(
+              "button, a[href], input, select, [role='button']",
+            ),
+          ]
+            .filter((element) => {
+              const box = element.getBoundingClientRect();
+              return (
+                box.width > 0 &&
+                box.height > 0 &&
+                box.right > width + 1 &&
+                !scrolls(element) &&
+                !hidden(element)
+              );
+            })
+            .map((element) => element.outerHTML.slice(0, 120));
+          // A control too short for its own text: a fixed height that doesn't grow with it.
+          const cut = [
+            ...document.querySelectorAll("main :is(button, select, input, a)"),
+          ]
+            .filter((element) => {
+              const box = element.getBoundingClientRect();
+              if (box.width === 0 || box.height === 0 || hidden(element))
+                return false;
+              const style = getComputedStyle(element);
+              const line =
+                parseFloat(style.lineHeight) || fontPx(element) * 1.2;
+              const inner =
+                box.height -
+                parseFloat(style.paddingTop) -
+                parseFloat(style.paddingBottom) -
+                parseFloat(style.borderTopWidth) -
+                parseFloat(style.borderBottomWidth);
+              const text = (element as HTMLElement).innerText ?? "";
+              const hasText =
+                element.tagName === "SELECT" ||
+                (element.tagName === "INPUT" &&
+                  !/checkbox|radio|range|color|file/.test(
+                    (element as HTMLInputElement).type,
+                  )) ||
+                text.trim().length > 0;
+              return (
+                hasText && inner + 1 < Math.min(line, fontPx(element) * 1.15)
+              );
+            })
+            .map((element) => element.outerHTML.slice(0, 120));
+          const tabs = [
+            ...document.querySelectorAll("[data-testid='tab-bar'] a"),
+          ].map((tab) => {
+            const label = tab.querySelector("span")!;
+            const box = tab.getBoundingClientRect();
+            const text = label.getBoundingClientRect();
+            return {
+              label: label.textContent,
+              size: fontPx(label),
+              inside:
+                text.left >= box.left - 0.5 && text.right <= box.right + 0.5,
+              oneLine: text.height < fontPx(label) * 2,
+            };
+          });
+          const bar = document
+            .querySelector("[data-testid='tab-bar']")!
+            .getBoundingClientRect();
+          const header = document
+            .querySelector("[data-testid='app-header']")!
+            .getBoundingClientRect();
+          const toolBar = document.querySelector("[data-testid='tool-bar']");
+          window.scrollTo(0, document.documentElement.scrollHeight);
+          const main = document.querySelector("main")!;
+          const bottom = Math.max(
+            ...[...main.querySelectorAll("*")]
+              .filter((element) => !hidden(element))
+              .map((element) => element.getBoundingClientRect())
+              .filter((box) => box.width > 0 && box.height > 0)
+              .map((box) => box.bottom),
+          );
+          return {
+            text: fontPx(document.body),
+            sideways: document.documentElement.scrollWidth - width,
+            offScreen,
+            cut,
+            tabs,
+            barTop: bar.top,
+            barHeight: bar.height,
+            keptFree: parseFloat(getComputedStyle(document.body).paddingBottom),
+            headerHeight: header.height,
+            toolBarHeight: toolBar ? toolBar.getBoundingClientRect().height : 0,
+            bottom,
+          };
+        });
+        const where = `${path} at ${size.body} pt`;
+        expect(layout.text, `${where}: body text`).toBeCloseTo(size.text, 1);
+        expect(
+          layout.sideways,
+          `${where}: scrolls sideways`,
+        ).toBeLessThanOrEqual(0);
+        expect(layout.offScreen, `${where}: controls off screen`).toEqual([]);
+        expect(layout.cut, `${where}: controls cutting their text`).toEqual([]);
+        for (const tab of layout.tabs) {
+          expect(tab.size, `${where}: ${tab.label} tab`).toBeCloseTo(
+            size.tab,
+            1,
+          );
+          expect(tab.inside, `${where}: ${tab.label} tab's label fits`).toBe(
+            true,
+          );
+          expect(
+            tab.oneLine,
+            `${where}: ${tab.label} tab's label on one line`,
+          ).toBe(true);
+        }
+        // The top bar and the tool's bar keep one row of buttons (44px ones, with room for the capped text).
+        expect(layout.headerHeight, `${where}: top bar`).toBeLessThan(110);
+        if (path.startsWith("/templates/"))
+          expect(layout.toolBarHeight, `${where}: tool bar`).toBeLessThan(80);
+        // The room the page keeps below it grows with the tab bar (2px short at every size, as before M8).
+        expect(
+          layout.barHeight - layout.keptFree,
+          `${where}: room kept for the tab bar`,
+        ).toBeLessThanOrEqual(2.5);
+        expect(
+          layout.bottom,
+          `${where}: content under the tab bar`,
+        ).toBeLessThanOrEqual(layout.barTop + 0.5);
+      }
+    });
 });
 
 test.describe("the version check", () => {

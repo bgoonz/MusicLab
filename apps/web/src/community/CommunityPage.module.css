@@ -26,8 +26,9 @@
   gap: var(--space-3);
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
 }
+/* min-height, not height: in the app the text grows with the phone's text size (global.css). */
 :global(.app) .finder-filters select {
-  height: 44px;
+  min-height: 44px;
   min-width: 0;
 }
 
@@ -230,7 +231,7 @@
   font-size: var(--text-xl);
 }
 :global(.app) .publish-new select {
-  height: 44px;
+  min-height: 44px;
 }
 .publish-preview {
   display: grid;
