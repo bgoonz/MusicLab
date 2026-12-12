@@ -1,9 +1,6 @@
 # Professional phone app plan (11 December 2026)
 
-Status: **plan only.** Nothing here is built. It waits for Bryan's answers to the
-[four decisions](#decisions-for-bryan) ([E24](../human-tasks.md#e24)). When work starts, each task goes to an
-**Opus 5.5** session (Bryan, 11 December), one at a time, and the session that wrote this plan reviews the
-committed diff before it merges.
+Status: **wave 1 started 11 December** (Bryan chose a build 29 with it, [decision 1](#decisions-for-bryan)). M1 to M4 are being built by an Opus 5.5 session on its own branch; nothing is merged. Decisions 2 to 4 still wait ([E24](../human-tasks.md#e24)). Each task goes to an **Opus 5.5** session (Bryan, 11 December), one at a time, and the session that wrote this plan reviews the committed diff before it merges.
 
 Bryan asked what could be taken up "in terms of professionalization", with the phone app first: "a
 professional product as far as Capacitor allows", and the website still in view. This plan is the phone
