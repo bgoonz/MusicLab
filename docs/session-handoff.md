@@ -33,6 +33,7 @@ Earlier release notes are in the [dated handoff snapshot](history/handoff-snapsh
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
+- Bryan / Mac, T3 (Claude Opus 5.5, phone app plan W2: a check on every push) on `claude/ci-unit-checks`: `.github/workflows/` (new), the W2 row of `docs/plans/professional-phone-app.md`, a line in `docs/rules.md#committing`. Wave 2 (M5 on) stays with the agent on `worktree-agent-a312b9f049856e83a`.
 
 ## Work in progress
 
