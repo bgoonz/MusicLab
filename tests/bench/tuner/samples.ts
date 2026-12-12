@@ -143,7 +143,7 @@ export function loadNote(file: string): Float32Array {
   return readWav(cached);
 }
 
-/** A float or 16-bit PCM WAV, any chunk order (afconvert writes a padding chunk). Mono only. */
+/** A 32-bit float or 16-bit PCM WAV (plain or extensible), any chunk order (afconvert writes a padding chunk). Mono only. */
 export function readWav(path: string): Float32Array {
   const bytes = readFileSync(path);
   if (bytes.toString("ascii", 0, 4) !== "RIFF")
@@ -159,12 +159,18 @@ export function readWav(path: string): Float32Array {
     const body = offset + 8;
     if (id === "fmt ") {
       format = bytes.readUInt16LE(body);
+      // WAVE_FORMAT_EXTENSIBLE (ffmpeg writes it for float and anything over 16 bits): the real format
+      // is the first two bytes of the sub-format GUID.
+      if (format === 0xfffe && size >= 26)
+        format = bytes.readUInt16LE(body + 24);
       channels = bytes.readUInt16LE(body + 2);
       rate = bytes.readUInt32LE(body + 4);
       bits = bytes.readUInt16LE(body + 14);
     } else if (id === "data") {
       if (channels !== 1 || rate !== RATE)
         throw new Error(`${path}: expected mono ${RATE} Hz`);
+      if (!(format === 3 && bits === 32) && !(format === 1 && bits === 16))
+        throw new Error(`${path}: expected 32-bit float or 16-bit PCM`);
       const count = Math.floor(size / (bits / 8));
       const out = new Float32Array(count);
       for (let i = 0; i < count; i++)
