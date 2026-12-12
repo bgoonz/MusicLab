@@ -13,6 +13,15 @@ async function openTemplate(page: Page, file: string) {
   return toolFrame(page);
 }
 
+/** Loop a Passage in My recording (Transcribe by Ear until 12 December 2026, template reduction round 3). */
+async function openRecording(page: Page) {
+  const frame = await openTemplate(page, "video-loop-practice");
+  const mode = frame.locator('[data-switch="recording"]');
+  await mode.press("Enter");
+  await expect(mode).toHaveAttribute("aria-pressed", "true");
+  return frame;
+}
+
 /** The tool's own frame, for calling lab.* directly. */
 const toolRealm = (page: Page) =>
   page.frames().find((f) => f.url().includes("/run.html"))!;
@@ -44,7 +53,7 @@ test("Transcribe by Ear finds the chords in a progression, follows a seek, and s
   page,
 }) => {
   test.setTimeout(150_000);
-  const frame = await openTemplate(page, "transcribe-helper");
+  const frame = await openRecording(page);
   await frame.getByRole("button", { name: "Open a recording" }).press("Enter");
   await page.getByTestId("media-panel-file").setInputFiles({
     name: "chorus.wav",
@@ -67,14 +76,20 @@ test("Transcribe by Ear finds the chords in a progression, follows a seek, and s
   await expect(changes).toHaveCount(0);
 });
 
-test("Song Chord Map's old address opens Transcribe by Ear", async ({
+test("Song Chord Map's old address opens Loop a Passage, and its redirect opens My recording", async ({
   page,
 }) => {
   const frame = await openTemplate(page, "song-chord-map");
+  await expect(frame.locator('[data-switch="recording"]')).toBeVisible();
+  // Where /practice/song-chord-map redirects (firebase.json): My recording, Transcribe by Ear until
+  // 12 December 2026.
+  await page.goto(
+    `/practice/loop-tiktok-instagram-video?settings=${Buffer.from('{"source":"recording"}').toString("base64url")}`,
+  );
   await expect(
-    frame.getByRole("button", { name: "Open a recording" }),
-  ).toBeVisible();
-  await expect(frame.locator("#find-chords")).toBeAttached();
+    toolFrame(page).getByRole("button", { name: "Open a recording" }),
+  ).toBeVisible({ timeout: 20_000 });
+  await expect(toolFrame(page).locator("#find-chords")).toBeAttached();
 });
 
 test("Transcribe by Ear guesses the notes in the open recording (Basic Pitch, in the app)", async ({
@@ -82,7 +97,7 @@ test("Transcribe by Ear guesses the notes in the open recording (Basic Pitch, in
 }) => {
   // The model runs on the CPU here, slowly when many browsers share it.
   test.setTimeout(150_000);
-  const frame = await openTemplate(page, "transcribe-helper");
+  const frame = await openRecording(page);
   await frame.getByRole("button", { name: "Open a recording" }).click();
   const panel = page.getByTestId("media-panel");
   const wav = fileURLToPath(

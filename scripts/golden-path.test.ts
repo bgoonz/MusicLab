@@ -269,14 +269,23 @@ describe("its pages", () => {
     expect(new Set(DAILY_FIVE.map((p) => p.id)).size).toBe(DAILY_FIVE.length);
     for (const page of DAILY_FIVE) {
       expect(page.path, page.name).toMatch(/^\/practice\//);
-      expect(
-        practiceFile(page.path.slice("/practice/".length)),
-        page.name,
-      ).toBeTruthy();
+      const [slug, query] = page.path.slice("/practice/".length).split("?");
+      expect(practiceFile(slug!), page.name).toBeTruthy();
+      // A page opened in one mode carries it as a settings link.
+      if (query)
+        expect(
+          JSON.parse(
+            Buffer.from(
+              new URLSearchParams(query).get("settings")!,
+              "base64url",
+            ).toString(),
+          ),
+          page.name,
+        ).toBeTypeOf("object");
     }
   });
 
-  it("opens a real WAV in Transcribe by Ear", () => {
+  it("opens a real WAV in Loop a Passage's My recording", () => {
     const wav = toneWav(1, 8000);
     expect(wav.toString("ascii", 0, 4)).toBe("RIFF");
     expect(wav.readUInt32LE(40)).toBe(16000);

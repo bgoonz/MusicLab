@@ -104,6 +104,8 @@ const MERGED_MODES: [string, string][] = [
   ["gap-click-ramp", "offbeats"],
   ["gap-click-ramp", "switch"],
   ["sight-reading-listen", "wait"],
+  // Round 3 (docs/plans/template-reduction-3.md).
+  ["video-loop-practice", "recording"],
 ];
 for (const [id, mode] of MERGED_MODES) {
   test(`${id} in ${mode} fits one phone screen`, async ({ page }) => {

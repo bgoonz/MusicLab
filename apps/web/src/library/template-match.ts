@@ -200,7 +200,13 @@ const SYNONYMS: Record<string, string[]> = {
     "intonation tendencies",
   ],
   "trade-fours": ["trade fours", "call and response", "trading", "echo"],
-  "transcribe-helper": [
+  "video-loop-practice": [
+    "loop a video",
+    "tiktok",
+    "instagram",
+    "facebook video",
+    "youtube",
+    "video passage",
     "transcribe",
     "transcription",
     "work out a song",
@@ -214,14 +220,6 @@ const SYNONYMS: Record<string, string[]> = {
     "chords in a song",
     "find the chords",
     "chords of a song",
-  ],
-  "video-loop-practice": [
-    "loop a video",
-    "tiktok",
-    "instagram",
-    "facebook video",
-    "youtube",
-    "video passage",
   ],
   looper: [
     "looper",

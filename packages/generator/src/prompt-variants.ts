@@ -70,8 +70,35 @@ export interface TemplateSource {
 }
 
 /**
+ * Examples whose template was merged into another one and left the template list (template reduction
+ * round 3, 12 December 2026: docs/plans/template-reduction-3.md). Their one-tool version stays in
+ * packages/generator/examples/, so the AI builder shows them exactly as before the merge: in the curated
+ * arms, and among the lean prompt's candidates. They are never in the Library and have no page.
+ */
+export const RETIRED_EXAMPLES: readonly string[] = ["transcribe-helper.html"];
+
+/**
+ * What the AI builder may show as examples: every template, a merged one as its one-tool version from
+ * `examples` (packages/generator/examples/), plus the retired examples. A template hidden at runtime is
+ * not in `templates`, so it drops out; a retired example only goes with its own list.
+ */
+export function exampleCandidates(
+  templates: readonly TemplateSource[],
+  examples: readonly TemplateSource[] = [],
+): TemplateSource[] {
+  const files = new Set(templates.map((t) => t.file));
+  return [
+    ...templates.map((t) => examples.find((e) => e.file === t.file) ?? t),
+    ...examples.filter(
+      (e) => RETIRED_EXAMPLES.includes(e.file) && !files.has(e.file),
+    ),
+  ];
+}
+
+/**
  * The examples a variant sends, sorted by file name (the order the prompt uses). A curated example that a
- * merge made several tools long comes from `examples` (packages/generator/examples/), its one-tool version.
+ * merge made several tools long comes from `examples` (packages/generator/examples/), its one-tool version,
+ * and so does one whose template was merged away (RETIRED_EXAMPLES).
  */
 export function examplesFor(
   templates: readonly TemplateSource[],
@@ -83,9 +110,9 @@ export function examplesFor(
   const chosen =
     variant === "full"
       ? [...templates]
-      : templates
-          .filter((t) => CURATED_EXAMPLES_V1.includes(t.file))
-          .map((t) => examples.find((e) => e.file === t.file) ?? t);
+      : exampleCandidates(templates, examples).filter((t) =>
+          CURATED_EXAMPLES_V1.includes(t.file),
+        );
   // "curated-v1-picked" shares curated-v1's core; its per-request extras are in buildMessages.
   return chosen.sort((a, b) => a.file.localeCompare(b.file));
 }

@@ -65,27 +65,15 @@ export interface PracticePage {
 const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
   {
     ...practiceRoute("video-loop-practice"),
-    title: "Loop a Video Lick – YouTube, TikTok, Facebook",
-    searchTitle: "Loop YouTube, TikTok and Facebook Clips",
+    title: "Loop a Video Lick or Transcribe by Ear",
+    searchTitle: "Loop a Video or Transcribe by Ear",
     description:
-      "Paste a YouTube, TikTok or Facebook video link, loop the lick you want to learn with a pause between repeats, and count clean reps.",
+      "Loop a lick from a YouTube, TikTok or Facebook video and count clean reps, or transcribe a song from your recording: slow it down, mark phrases, find chords.",
     trains:
-      "Learning a lick or groove you found online. Repeating one short passage until it's clean builds accuracy faster than playing the whole clip.",
+      "Learning a lick or groove you found online. Repeating one short passage until it's clean builds accuracy faster than playing the whole clip. With your own recording it's ear training with real music: transcribing builds your ear, vocabulary and feel faster than drills alone.",
     example:
       "Paste a TikTok guitar lesson, set the four seconds of the lick, add a one-second pause between repeats and play along until you have ten clean reps.",
     skills: ["focus", "timing"],
-  },
-  {
-    ...practiceRoute("transcribe-helper"),
-    title: "Transcribe Music by Ear – Loop, Slow Down, Mark",
-    searchTitle: "Transcribe Music by Ear",
-    description:
-      "Work out songs and solos from your recordings: mark phrases, loop them slowed down, hear just the bass, find the notes on a keyboard and the chords.",
-    trains:
-      "Ear training with real music. Transcribing builds your ear, vocabulary and feel faster than drills alone.",
-    example:
-      "Open a recording, drop a marker at each phrase, loop the first one at 70% with Bass selected, and find the bass notes on the keyboard.",
-    skills: ["ear", "pitch"],
   },
   {
     ...practiceRoute("standard-metronome"),

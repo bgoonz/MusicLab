@@ -13,6 +13,15 @@ async function openTemplate(page: Page, file: string) {
   return toolFrame(page);
 }
 
+/** Loop a Passage in My recording (Transcribe by Ear until 12 December 2026, template reduction round 3). */
+async function openRecording(page: Page) {
+  const frame = await openTemplate(page, "video-loop-practice");
+  const mode = frame.locator('[data-switch="recording"]');
+  await mode.press("Enter");
+  await expect(mode).toHaveAttribute("aria-pressed", "true");
+  return frame;
+}
+
 /** The tool's own frame, for calling lab.* directly. */
 const toolRealm = (page: Page) =>
   page.frames().find((f) => f.url().includes("/run.html"))!;
@@ -185,7 +194,8 @@ test("Video Loop Practice: a pasted YouTube link shows the video, and the passag
   await expect
     .poll(() =>
       toolRealm(page).evaluate(
-        "lab.load().then((s) => [s?.link, s?.start, s?.end])",
+        // Loop a Passage keeps each mode in its own slot (round 3).
+        "lab.load().then((s) => [s?.slots?.video?.link, s?.slots?.video?.start, s?.slots?.video?.end])",
       ),
     )
     .toEqual(["https://youtu.be/M7lc1UVf-VE", 4, 11]);
@@ -512,7 +522,9 @@ test("Video Loop Practice: a saved passage comes back next time and opens in one
   );
   await expect
     .poll(() =>
-      toolRealm(page).evaluate("lab.load().then((s) => s?.passages?.length)"),
+      toolRealm(page).evaluate(
+        "lab.load().then((s) => s?.slots?.video?.passages?.length)",
+      ),
     )
     .toBe(1);
 
@@ -570,7 +582,7 @@ test("Video Loop Practice fits a phone: the search row and the count card don't 
 test("Transcribe by Ear: Open a recording comes first, then Find the chords once a file is open", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "transcribe-helper");
+  const frame = await openRecording(page);
   const open = frame.getByRole("button", { name: "Open a recording" });
   await aboveTheFold(open);
   await expect(open).toHaveClass(/lab-primary/);

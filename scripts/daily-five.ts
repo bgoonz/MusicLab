@@ -50,16 +50,19 @@ export const DAILY_FIVE: readonly DailyPage[] = [
     path: "/practice/chord-progression-play-along",
     ready: /^Play$/,
   },
+  // Loop a Passage, both modes (Video Loop Practice and Transcribe by Ear until 12 December 2026). A
+  // fresh visitor opens Online video; My recording is opened the way its old address now redirects.
   {
     id: "video-loop",
-    name: "Video Loop Practice",
+    name: "Loop a Passage, online video",
     path: "/practice/loop-tiktok-instagram-video",
     ready: /^Search YouTube$/,
   },
   {
     id: "transcribe",
-    name: "Transcribe by Ear",
-    path: "/practice/transcribe-music-by-ear",
+    name: "Loop a Passage, my recording",
+    // ?settings= is {"source":"recording"}, as a shared settings link carries it (tool/settings-link.ts).
+    path: "/practice/loop-tiktok-instagram-video?settings=eyJzb3VyY2UiOiJyZWNvcmRpbmcifQ",
     ready: /^Open a recording$/,
   },
   {

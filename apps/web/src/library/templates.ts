@@ -73,10 +73,10 @@ export const RETIRED_TEMPLATES: Readonly<Record<string, string>> = {
   "chart-play-along": "chord-play-along",
   "tuner-long-tones": "chromatic-tuner",
   "pitch-match": "sing-back",
-  "media-speed-trainer": "transcribe-helper",
+  "media-speed-trainer": "video-loop-practice",
   // 10 December 2026 (docs/plans/template-dedupe.md)
   "intonation-long-tones": "intonation-drone",
-  "song-chord-map": "transcribe-helper",
+  "song-chord-map": "video-loop-practice",
   // 10 December 2026, Bryan (docs/plans/template-reduction.md)
   "improv-jam-tracks": "chord-play-along",
   "interval-reader": "note-reader",
@@ -91,6 +91,8 @@ export const RETIRED_TEMPLATES: Readonly<Record<string, string>> = {
   "offbeat-click-ladder": "gap-click-ramp",
   "tempo-switch-practice": "gap-click-ramp",
   "wait-mode-play-along": "sight-reading-listen",
+  // 12 December 2026, Bryan (docs/plans/template-reduction-3.md)
+  "transcribe-helper": "video-loop-practice",
 };
 
 /**
@@ -121,7 +123,9 @@ export const RETIRED_PRESETS: Readonly<
   "tuner-long-tones": { hold: true },
   "chart-play-along": { drums: "swing", bass: "walking" },
   "intonation-long-tones": { measure: true, root: "Bb", hold: 4 },
-  "song-chord-map": { speed: 100 },
+  // Song Chord Map and the Speed Trainer were merged into Transcribe by Ear, which is My recording now.
+  "song-chord-map": { source: "recording", speed: 100 },
+  "media-speed-trainer": { source: "recording" },
   "improv-jam-tracks": {
     progression: "Dm7 G7 Cmaj7 Cmaj7",
     drums: "swing",
@@ -141,6 +145,8 @@ export const RETIRED_PRESETS: Readonly<
   "offbeat-click-ladder": { drill: "offbeats" },
   "tempo-switch-practice": { drill: "switch" },
   "wait-mode-play-along": { play: "wait" },
+  // 12 December 2026, Bryan (docs/plans/template-reduction-3.md)
+  "transcribe-helper": { source: "recording" },
 };
 
 /** Settings a retired template named differently from the one it was merged into: old key to new key. */
@@ -170,6 +176,9 @@ export const RETIRED_KEYS: Readonly<
   "offbeat-click-ladder": { bpm: "offbeatBpm", bars: "offbeatBars" },
   "tempo-switch-practice": { bars: "switchBars" },
   "wait-mode-play-along": { mode: "waitMode", octaves: "waitOctaves" },
+  // 12 December 2026, Bryan (docs/plans/template-reduction-3.md)
+  "transcribe-helper": { gap: "recordingGap" },
+  "media-speed-trainer": { gap: "recordingGap" },
 };
 
 /**

@@ -20,7 +20,7 @@ Model: **strong only.** This is research plus engineering. Don't give it to a ch
 
 What Bryan wants: record yourself playing (or open a recording), and get an accurate chord chart back, on recordings of a decent length, every time.
 
-Today: `templates/transcribe-helper.html` has **Find the chords**. It sends up to 90 seconds to `lab.media.transcribe` (Spotify's Basic Pitch, in a Web Worker in `apps/web/src/sandbox/`), then `lab.theory.chordTimeline` (`packages/sdk/src/chord-timeline.ts`) scores chord shapes on the notes and smooths with Viterbi.
+Today: Loop a Passage's **My recording** (Transcribe by Ear until 12 December 2026, now a mode of `templates/video-loop-practice.html`; see [round 3](template-reduction-3.md#task-1-loop-a-passage-done)) has **Find the chords**. It sends up to 90 seconds to `lab.media.transcribe` (Spotify's Basic Pitch, in a Web Worker in `apps/web/src/sandbox/`), then `lab.theory.chordTimeline` (`packages/sdk/src/chord-timeline.ts`) scores chord shapes on the notes and smooths with Viterbi.
 
 Limits that are already decided:
 

@@ -190,7 +190,7 @@ describe("routines", () => {
       drillSettings(
         newDrill({ kind: "template", file: "song-chord-map" }, "Chords"),
       ),
-    ).toEqual({ speed: 100 });
+    ).toEqual({ source: "recording", speed: 100 });
     // Merged 10 December 2026: Jam Tracks opens Chord Play-Along on a ii–V–I through the keys, scale shown.
     expect(
       drillSettings(
@@ -352,6 +352,40 @@ describe("routines", () => {
       waitOctaves: false,
       input: "keys",
     });
+  });
+
+  // Template reduction round 3 (docs/plans/template-reduction-3.md).
+  it("opens round 3's retired tools in their mode of the tool they joined", () => {
+    const drill = (file: string, settings: Record<string, unknown> | null) =>
+      drillSettings(
+        newDrill(
+          { kind: "template", file },
+          "Drill",
+          5,
+          settings as Parameters<typeof newDrill>[3],
+        ),
+      );
+    // Loop a Passage's My recording: Transcribe by Ear, and the two tools merged into it before.
+    expect(
+      drill("transcribe-helper", {
+        speed: 60,
+        gap: 2,
+        focus: "low",
+        transpose: -2,
+      }),
+    ).toEqual({
+      source: "recording",
+      speed: 60,
+      recordingGap: 2,
+      focus: "low",
+      transpose: -2,
+    });
+    expect(drill("media-speed-trainer", { from: 50, gap: 0 })).toEqual({
+      source: "recording",
+      from: 50,
+      recordingGap: 0,
+    });
+    expect(drill("transcribe-helper", null)).toEqual({ source: "recording" });
   });
 });
 

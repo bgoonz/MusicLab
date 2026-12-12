@@ -33,6 +33,8 @@ describe("offersTuner", () => {
       false,
     );
     expect(offersTuner(manifest("gap-click-ramp", ["microphone"]))).toBe(false);
-    expect(offersTuner(manifest("transcribe-helper", ["media"]))).toBe(false);
+    expect(
+      offersTuner(manifest("video-loop-practice", ["video", "media"])),
+    ).toBe(false);
   });
 });

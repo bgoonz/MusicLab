@@ -3,7 +3,6 @@ import { isTemplateAvailable } from "../../../../templates/feature-flags";
 /** Public practice URLs shared by the router, template cards and pre-rendered pages. */
 const slugs = {
   "video-loop-practice": "loop-tiktok-instagram-video",
-  "transcribe-helper": "transcribe-music-by-ear",
   "standard-metronome": "online-metronome",
   "gap-click-ramp": "metronome-with-silent-bars",
   "chord-play-along": "chord-progression-play-along",

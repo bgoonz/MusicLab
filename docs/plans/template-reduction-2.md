@@ -1,6 +1,6 @@
 # Template reduction, round 2 (11 December 2026)
 
-Status: **Tasks 1 to 6 and 8 to 10 done** on `claude/template-reduction-2` (worktree `.claude/worktrees/template-reduction-2`), started 11 December at Bryan's request; 29 templates. Task 7 waits for round 1's Task 11. Decisions below were taken at the plan's recommendations; see Notes.
+Status: **done.** Tasks 1 to 6 and 8 to 10 merged and live on 11 December (29 templates). Task 7 was built in [round 3](template-reduction-3.md) as its Task 1 on 12 December, before round 1's Task 11, which now works in Loop a Passage's My recording. Decisions below were taken at the plan's recommendations; see Notes.
 
 Round 1 ([template-reduction.md](template-reduction.md)) took the templates from 51 to 37. This round
 merges tools that do the same job, from 37 to **28** (or 27, see Task 9). Do the tasks in order, one at
@@ -352,7 +352,7 @@ Commit for A: `Staff Reader and Staff Writer link to each other on the same subj
 - [x] Task 4: Fretboard Finder into Fretboard Shapes
 - [x] Task 5: Timing Trainer
 - [x] Task 6: Wait-Mode into Play It as Written
-- [ ] Task 7: Loop a Passage (after round 1's Task 11; nobody has Task 11 yet)
+- [x] Task 7: Loop a Passage (built in round 3, 12 December: [template-reduction-3.md](template-reduction-3.md))
 - [x] Task 8: settings limit to 24, Scale Reader into the Reader
 - [x] Task 9: Staff Writer (A or B, Bryan decides)
 - [x] Task 10: pictures, docs, full checks, handoff

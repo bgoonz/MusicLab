@@ -3,7 +3,8 @@
 docs/plans/template-reduction.md ("The checklist for taking one template out"). Run from the repo root:
 
     python3 scripts/merges/retire.py '{"file": "fretboard-finder", "into": "fretboard-shapes",
-      "preset": {"tool": "finder"}, "keys": {"mode": "finderMode"}, "date": "11 December 2026"}'
+      "preset": {"tool": "finder"}, "keys": {"mode": "finderMode"}, "date": "11 December 2026",
+      "plan": "docs/plans/template-reduction-2.md"}'
 
 It removes the file, its test, its pictures, its practice route, public page, search text and picture
 entries and its README row; moves its search words to the survivor; adds it to RETIRED_TEMPLATES (with
@@ -203,7 +204,7 @@ def retire(spec: dict) -> None:
 
     p = "apps/web/src/library/templates.ts"
     s = read(p)
-    comment = f"{date}, Bryan (docs/plans/template-reduction-2.md)"
+    comment = f"{date}, Bryan ({spec.get('plan', 'docs/plans/template-reduction-2.md')})"
     # Templates retired into this one now lead to the survivor.
     s = re.sub(rf'^(  "?[\w-]+"?: )"{re.escape(file)}",$', rf'\1"{into}",', s, flags=re.M)
     s = add_to_object(s, "RETIRED_TEMPLATES", f'"{file}": "{into}",', comment)
