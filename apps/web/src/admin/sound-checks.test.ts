@@ -4,6 +4,7 @@ import {
   clippingOf,
   HOT_LEVEL,
   integratedLoudness,
+  longestGap,
   measureClip,
   toneShape,
 } from "./sound-checks";
@@ -60,6 +61,18 @@ describe("clipping", () => {
     const found = clippingOf([clipped]);
     expect(found.peak).toBe(1);
     expect(found.flat).toBeGreaterThan(100);
+  });
+
+  it("finds the longest silence in the middle, not at either end", () => {
+    const holed = signal(6, (t) =>
+      (t > 0.5 && t < 1) || (t > 3 && t < 4) ? sine(220, 0.3, t) : 0,
+    );
+    expect(longestGap([holed], RATE)).toBeCloseTo(2, 1);
+    expect(longestGap([signal(2, (t) => sine(220, 0.3, t))], RATE)).toBe(0);
+    // Sound in either channel counts.
+    expect(longestGap([holed, signal(6, (t) => sine(220, 0.3, t))], RATE)).toBe(
+      0,
+    );
   });
 
   it("measures a clip whole", () => {

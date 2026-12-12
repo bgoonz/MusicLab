@@ -234,12 +234,13 @@ async function main() {
           peak: round(measures.peak, 3),
           hot: round(measures.hot, 5),
           flat: measures.flat,
+          gap: round(measures.gap, 2),
         },
         tone,
         checkThin: spec.checkThin,
       });
       console.log(
-        `${spec.id.padEnd(30)} ${measures.seconds.toFixed(1).padStart(5)} s  ${measures.lufs?.toFixed(1).padStart(6) ?? "silent"} LUFS  peak ${measures.peak.toFixed(2)}  hot ${(measures.hot * 100).toFixed(2)}%${tone ? `  fundamental ${Math.round(tone.share * 100)}% movement ${tone.movement.toFixed(1)} dB` : ""}`,
+        `${spec.id.padEnd(30)} ${measures.seconds.toFixed(1).padStart(5)} s  ${measures.lufs?.toFixed(1).padStart(6) ?? "silent"} LUFS  peak ${measures.peak.toFixed(2)}  hot ${(measures.hot * 100).toFixed(2)}%  gap ${measures.gap.toFixed(1)} s${tone ? `  fundamental ${Math.round(tone.share * 100)}% movement ${tone.movement.toFixed(1)} dB` : ""}`,
       );
     }
   } finally {

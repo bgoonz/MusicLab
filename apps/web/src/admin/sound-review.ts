@@ -44,10 +44,19 @@ export const THIN_SHARE = 0.5;
 export const THIN_MOVEMENT = 1.2;
 /** A clip this far from its group's middle loudness stands out (the plan: styles within 3 LU). */
 export const LOUDNESS_LU = 3;
+/** This much silence in the middle of a clip is a hole, not a rest. */
+export const GAP_SECONDS = 1.5;
 /** More than one sample in a thousand above the soft clipper's knee. */
 export const HOT_SHARE = 0.001;
 
-export type FlagKind = "silent" | "clips" | "hot" | "loud" | "quiet" | "thin";
+export type FlagKind =
+  | "silent"
+  | "gap"
+  | "clips"
+  | "hot"
+  | "loud"
+  | "quiet"
+  | "thin";
 
 export interface Flag {
   kind: FlagKind;
@@ -88,18 +97,26 @@ export function flagsFor(clips: Clip[]): Map<string, Flag[]> {
   return new Map(
     clips.map((clip) => {
       const flags: Flag[] = [];
-      const { lufs, peak, hot, flat } = clip.measures;
+      const { lufs, peak, hot, flat, gap } = clip.measures;
       if (lufs === null || lufs < -60)
         flags.push({
           kind: "silent",
           label: "Silent",
           why: "Nothing to hear: the render probably failed.",
         });
+      if (gap >= GAP_SECONDS)
+        flags.push({
+          kind: "gap",
+          label: "Drops out",
+          why: `${gap.toFixed(1)} s of silence in the middle.`,
+        });
       if (flat > 0 || peak >= 0.99)
         flags.push({
           kind: "clips",
           label: "Clips",
-          why: `Peaks at ${peak.toFixed(2)} of full scale${flat ? `, with ${flat} flattened tops` : ""}.`,
+          why: flat
+            ? `${flat} flattened tops, peaking at ${peak.toFixed(2)} of full scale.`
+            : `Peaks at ${peak.toFixed(2)} of full scale: loud enough that the app's soft clipper is squashing it.`,
         });
       else if (hot > HOT_SHARE)
         flags.push({

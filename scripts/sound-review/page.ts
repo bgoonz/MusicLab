@@ -156,18 +156,25 @@ async function renderDrone(
       await sound.load(job.instrument);
       mustHave(sound, [job.instrument]);
     }
-    const drone = sound.drone(job.midi, {
+    sound.drone(job.midi, {
       ...(job.instrument ? { instrument: job.instrument } : {}),
       ...(job.waveform ? { waveform: job.waveform } : {}),
       volume: job.volume,
     });
-    // The loop starts once the samples' promise resolves.
+    // The loop starts once the samples' promise resolves. It is left playing: stopping it frees its
+    // output on a real-time timer, which could cut the render off; render.ts fades the end instead.
     await new Promise((resolve) => setTimeout(resolve, 50));
-    // The end of the clip fades as Stop does.
-    Tone.getContext().setTimeout(() => drone.stop(0.4), job.seconds - 0.5);
   });
   return { wav, used: { drummer: false, comping: false } };
 }
+
+// An offline render runs Tone's timers before any audio is made, so a source the SDK disposes from
+// one is cut off before it is heard: a drone's loop copies, an open hi-hat cut by the next hit, a
+// sampled slide. Live, disposing is only cleanup. Each clip has a fresh page, so nothing needs it here,
+// and the clips come out as the app plays them. (lab.render.wav in the app still has this.)
+Tone.ToneBufferSource.prototype.dispose = function () {
+  return this;
+};
 
 async function renderJob(job: Job, seed: string): Promise<Rendered> {
   // The same clip renders the same way every time, so a rating only goes stale when the sound changes.

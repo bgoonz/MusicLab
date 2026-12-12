@@ -19,6 +19,8 @@ export interface Measures {
   hot: number;
   /** Flattened tops: runs of 3+ identical samples at full scale or close. */
   flat: number;
+  /** The longest silence between the first sound and the last, in seconds. */
+  gap: number;
 }
 
 export interface ToneShape {
@@ -144,6 +146,29 @@ export function clippingOf(channels: ArrayLike<number>[]) {
   return { peak, hot: total ? hot / total : 0, flat };
 }
 
+/** The longest stretch under −60 dBFS with sound both before and after it, in seconds. */
+export function longestGap(channels: ArrayLike<number>[], rate: number) {
+  const step = Math.round(rate * 0.05);
+  const length = channels[0]?.length ?? 0;
+  let longest = 0;
+  let quiet = 0;
+  let heard = false;
+  for (let at = 0; at < length; at += step) {
+    const end = Math.min(length, at + step);
+    let loud = false;
+    for (const channel of channels)
+      for (let i = at; i < end && !loud; i++)
+        loud = Math.abs(channel[i]!) > 0.001;
+    if (!loud) quiet += end - at;
+    else {
+      if (heard) longest = Math.max(longest, quiet);
+      heard = true;
+      quiet = 0;
+    }
+  }
+  return longest / rate;
+}
+
 export function measureClip(
   channels: ArrayLike<number>[],
   rate: number,
@@ -152,6 +177,7 @@ export function measureClip(
     seconds: (channels[0]?.length ?? 0) / rate,
     lufs: integratedLoudness(channels, rate),
     ...clippingOf(channels),
+    gap: longestGap(channels, rate),
   };
 }
 

@@ -34,6 +34,7 @@ const AUTO_NEXT_KEY = "practice-lab:sound-review-auto-next";
 
 const FLAG_TONE: Record<FlagKind, "bad" | "warn"> = {
   silent: "bad",
+  gap: "bad",
   clips: "bad",
   hot: "warn",
   loud: "warn",

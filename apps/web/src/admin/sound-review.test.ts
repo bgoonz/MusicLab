@@ -20,7 +20,14 @@ function clip(id: string, extra: Partial<Clip> = {}): Clip {
     detail: "",
     file: `${id}.mp3`,
     hash: `hash-${id}`,
-    measures: { seconds: 10, lufs: -18, peak: 0.5, hot: 0, flat: 0 },
+    measures: {
+      seconds: 10,
+      lufs: -18,
+      peak: 0.5,
+      hot: 0,
+      flat: 0,
+      gap: 0,
+    },
     tone: null,
     checkThin: false,
     ...extra,
@@ -73,6 +80,16 @@ describe("flags", () => {
     expect(kinds(clips, "silent")).toEqual(["silent"]);
     expect(kinds(clips, "clipped")).toEqual(["clips"]);
     expect(kinds(clips, "hot")).toEqual(["hot"]);
+  });
+
+  it("flags a clip that drops out, not a rest", () => {
+    const clips = [
+      ...usual,
+      clip("hole", measures({ gap: 8 })),
+      clip("rest", measures({ gap: 0.6 })),
+    ];
+    expect(kinds(clips, "hole")).toEqual(["gap"]);
+    expect(kinds(clips, "rest")).toEqual([]);
   });
 
   it("flags a thin tone only where the measure applies", () => {

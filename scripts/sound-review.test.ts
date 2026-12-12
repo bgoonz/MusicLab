@@ -5,7 +5,7 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { Manifest } from "../apps/web/src/admin/sound-review";
+import { GAP_SECONDS, type Manifest } from "../apps/web/src/admin/sound-review";
 import { STYLES } from "../packages/sdk/src/patterns";
 import { SAMPLED_INSTRUMENTS } from "../packages/sdk/src/sound-catalog";
 import { clipSpecs, DRONE_PICKER, DRONE_WAVES } from "./sound-review/clips";
@@ -41,6 +41,11 @@ describe("sound review clips", () => {
   it("has rendered every one (npm run sounds:review)", () => {
     const rendered = manifest.clips.map((c) => c.id);
     expect(ids.filter((id) => !rendered.includes(id))).toEqual([]);
+  });
+
+  it("has no clip with a hole in it (a render that lost notes)", () => {
+    const holed = manifest.clips.filter((c) => c.measures.gap >= GAP_SECONDS);
+    expect(holed.map((c) => c.id)).toEqual([]);
   });
 
   it("keeps a file for each rendered clip, and no other", () => {
