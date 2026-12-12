@@ -254,7 +254,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 <a id="e24"></a>
 
-- [ ] **E24. Professional phone app plan: four decisions.** (10 min.) The first is dated: submit build 28 as it is, or a build 29 that adds the version check and a native keep-the-screen-on first ([A24](#a24) says submit by about 17 December). Then: stop the sound when headphones are pulled out, follow the phone's text size, and a check on every push to GitHub. Each has a recommendation.
+- [x] **E24. Professional phone app plan: four decisions.** Done 11 December, in a form: a build 29 with the version check and native keep-the-screen-on if both are merged and checked on your phone by 15 December, otherwise build 28 ([A24](#a24)); headphones pulled out keep the sound playing (not the recommendation); the app follows the phone's text size, with a cap; unit checks on every push to GitHub (the repository is public, so free).
   - Source: [professional-phone-app.md](plans/professional-phone-app.md#decisions-for-bryan).
 
 <a id="e23"></a>
