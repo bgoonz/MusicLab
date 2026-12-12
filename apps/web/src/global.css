@@ -195,6 +195,9 @@ html.native-app {
      under them and keep their content clear (Sidebar.module.css, TabBar.module.css); the page is inset. */
   --safe-left: env(safe-area-inset-left);
   --safe-right: env(safe-area-inset-right);
+  /* The status bar's and the home indicator's strips (an iPad's, with the sidebar: phone app M15). */
+  --safe-top: env(safe-area-inset-top);
+  --safe-bottom: env(safe-area-inset-bottom);
 }
 /* The iPhone app's text follows the phone's text size (Settings → Accessibility → Display & Text Size →
    Larger Text; phone app plan M8, Bryan's decision 3). The root takes iOS's body text size, so 1rem is 17px
@@ -289,6 +292,30 @@ html.native-app
   :is(input, textarea, select, [contenteditable="true"], pre, code) {
   -webkit-user-select: text;
   user-select: text;
+}
+/* The iPad app with the sidebar (phone app M15): no top bar covers the status bar, so a strip of the page's
+   colour keeps the page from scrolling under the clock and battery, and the page starts below it
+   (App.module.css). The sidebar keeps its own colour up there (its padding, Sidebar.module.css). Long lines
+   stop at a readable measure, as a page column would. The website and phones are unchanged. */
+@media (min-width: 961px) and (min-height: 501px) {
+  html.native-app body::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: calc(236px + var(--safe-left));
+    right: 0;
+    height: var(--safe-top);
+    background: var(--bg);
+    z-index: 16;
+    pointer-events: none;
+  }
+  html.native-app main p {
+    max-width: 75ch;
+  }
+  /* The page area already starts below the status bar. */
+  html.native-app .page-actions {
+    top: 12px;
+  }
 }
 @media (max-width: 960px), (max-height: 500px) {
   /* The top bar stays put while the page scrolls, and the page leaves room for the tab bar (TabBar.module.css). */
@@ -1695,7 +1722,8 @@ dialog:modal::backdrop {
   align-items: flex-start;
   gap: 6px;
   position: absolute;
-  /* Below the status bar in the iPad app, whose web view runs under it (0 on the website). */
+  /* Below the status bar in the iPad app, whose web view runs under it (0 on the website; the app's page
+     area starts below it with the sidebar, App.module.css). */
   top: calc(12px + env(safe-area-inset-top));
   right: calc(var(--gutter) + env(safe-area-inset-right));
   z-index: 15;

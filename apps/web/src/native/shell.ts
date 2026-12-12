@@ -89,10 +89,19 @@ function followTheme() {
 /** The class `html.keyboard-open` while the on-screen keyboard is up (global.css hides the tab bar). */
 export const KEYBOARD_OPEN = "keyboard-open";
 
+/**
+ * Whether the keyboard takes space at the bottom of the web view. An iPad's floating keyboard, or a hardware
+ * keyboard with only its shortcut bar showing, reports 0 (Capacitor's Keyboard plugin treats a bar under a
+ * fifth of the screen as no keyboard): the web view keeps its size, so the tab bar stays (phone app M15).
+ */
+export function keyboardTakesSpace(keyboardHeight: unknown): boolean {
+  return typeof keyboardHeight !== "number" || keyboardHeight > 0;
+}
+
 function followKeyboard() {
   const root = document.documentElement;
-  void Keyboard.addListener("keyboardWillShow", () =>
-    root.classList.add(KEYBOARD_OPEN),
+  void Keyboard.addListener("keyboardWillShow", ({ keyboardHeight }) =>
+    root.classList.toggle(KEYBOARD_OPEN, keyboardTakesSpace(keyboardHeight)),
   ).catch(() => {});
   void Keyboard.addListener("keyboardWillHide", () =>
     root.classList.remove(KEYBOARD_OPEN),
