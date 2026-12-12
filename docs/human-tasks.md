@@ -39,6 +39,12 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 
 ## A. Quick and high impact (15 minutes or less each): do these first
 
+<a id="a27"></a>
+
+- [ ] **A27. Sign Xcode back in to App Store Connect** (~2 min, free; added 12 December). The TestFlight upload of build 1.0 (34) failed: "App Store Connect access for “9DN5X6UGGU” is required. Ensure that your Apple Account usernames and passwords are correct in Accounts settings." Build 34 (phone app M6, M7 and the settings layout fix) is archived and ready.
+  1. Xcode › Settings › Accounts: select your Apple Account; if it says to sign in again, do so.
+  2. Tell the orchestrator chat it's done; it uploads build 34 (no rebuild needed).
+
 <a id="a26"></a>
 
 - [x] **A26. Get the AI build tests ready to run** (done 11 December: the key check matched and run 1 started) (~5 min, about $20 of test money, which you approved on 11 December; [plan](plans/ai-build-cost-and-speed.md#status-11-december)).

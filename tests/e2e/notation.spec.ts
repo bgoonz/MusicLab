@@ -366,11 +366,13 @@ test("<lab-tab> wraps bars into lines, takes bars-per-line, and reports taps", a
   // A tap says the nearest note, its bar and string; the loop and cursor draw over the tab.
   const note = fixed.locator(".lab-tab-note[data-index='9'] text").first();
   await note.click();
-  expect(JSON.parse((await frame.locator("#picked").textContent())!)).toEqual({
-    index: 9,
-    bar: 1,
-    string: 6,
-  });
+  // The tool writes #picked after the tap: wait for it rather than read it at once.
+  await expect
+    .poll(async () => {
+      const text = await frame.locator("#picked").textContent();
+      return text ? JSON.parse(text) : null;
+    })
+    .toEqual({ index: 9, bar: 1, string: 6 });
   await sandbox.evaluate(`document.getElementById("fixed").loop(1, 2)`);
   await expect(fixed.locator(".lab-tab-loop")).toHaveCount(2);
   await sandbox.evaluate(`document.getElementById("fixed").cursor(3, 2)`);
