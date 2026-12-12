@@ -665,8 +665,13 @@ function YourPublished({
                       <div>
                         <strong>{tool.title}</strong>
                         <span className={c("byline")}>
-                          Version {tool.version} ·{" "}
-                          <RatingBadge summary={ratings[tool.id]} />
+                          Version {tool.version}
+                          {ratings[tool.id]?.count ? (
+                            <>
+                              {" · "}
+                              <RatingBadge summary={ratings[tool.id]} />
+                            </>
+                          ) : null}
                         </span>
                       </div>
                       <Badge tone="good">Published</Badge>

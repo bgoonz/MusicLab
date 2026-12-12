@@ -160,6 +160,12 @@ export function VideoPanel({
       SANDBOX_ORIGIN,
     );
 
+  const tellCompact = (compact: boolean) =>
+    frame.current?.contentWindow?.postMessage(
+      { type: "lab-video-compact", compact },
+      SANDBOX_ORIGIN,
+    );
+
   /** Loop between two markers (or times): one batched setting, then go to the start. */
   function loopBetween(
     from: string | number,
@@ -271,6 +277,13 @@ export function VideoPanel({
     portrait,
     fullPage,
   });
+  useEffect(() => {
+    if (!player) return;
+    frame.current?.contentWindow?.postMessage(
+      { type: "lab-video-compact", compact: layout.compact },
+      SANDBOX_ORIGIN,
+    );
+  }, [player, layout.compact]);
   const dimensions = {
     "--video-panel-width": `${layout.panelWidth}px`,
     "--youtube-width": `${layout.playerWidth}px`,
@@ -364,7 +377,10 @@ export function VideoPanel({
           referrerPolicy="strict-origin"
           allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
           allowFullScreen
-          onLoad={() => send({ action: "hello" })}
+          onLoad={() => {
+            send({ action: "hello" });
+            tellCompact(layout.compact);
+          }}
         />
       )}
       {(can.state || markers.length > 0) && (

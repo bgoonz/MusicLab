@@ -23,7 +23,7 @@ import { classes } from "./classes";
 import { BILLING as T } from "./Credits.messages";
 import { Text } from "./RichText";
 import styles from "./Billing.module.css";
-import { Badge, Button, Card, Notice, PageHeader } from "../ui";
+import { Button, Card, Notice, PageHeader } from "../ui";
 import { DataGrid, type GridColumn } from "../ui/DataGrid";
 
 const c = classes(styles);
@@ -418,16 +418,6 @@ export function BillingPanel() {
               </div>
             </li>
           )}
-          <li
-            className={c("billing-option muted")}
-            data-testid="membership-soon"
-          >
-            <div>
-              <strong>{T.buy.membershipTitle}</strong>
-              <span className={c("small")}>{T.buy.membership}</span>
-            </div>
-            <Badge>{T.buy.soon}</Badge>
-          </li>
         </ul>
         {state?.purchasesOpen && (
           <p className={c("muted small")}>{T.buy.checkout}</p>

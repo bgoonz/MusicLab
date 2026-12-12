@@ -251,9 +251,11 @@ export function ToolCard({
             >
               <span className={c("dot")} aria-hidden="true" />
               Published
-              <span className={c("tile-rating")}>
-                <RatingBadge summary={rating} />
-              </span>
+              {rating?.count ? (
+                <span className={c("tile-rating")}>
+                  <RatingBadge summary={rating} />
+                </span>
+              ) : null}
             </Link>
           ) : state === "busy" ? (
             <Badge className={c("tile-badge")} role="status">
@@ -330,7 +332,13 @@ export function ToolCard({
               className={c("published-badge")}
               title="Open it in the community"
             >
-              Published · <RatingBadge summary={rating} />
+              Published
+              {rating?.count ? (
+                <>
+                  {" · "}
+                  <RatingBadge summary={rating} />
+                </>
+              ) : null}
             </Link>
           ) : state === "busy" ? (
             <span className={c("published-badge")} role="status">
