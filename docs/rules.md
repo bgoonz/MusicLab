@@ -139,6 +139,12 @@ Change a rule only when Bryan decides one, and say so in the handoff log.
   break until the other side catches up.
 - **After a deploy,** check the live `/deploy-meta.json` (app), the Worker's `GET /deploy-meta` or the
   sandbox's `deploy-meta.json`, and record the commits and versions in the handoff's Current state and log.
+- **The golden-path check runs itself after an app or sandbox deploy** (`scripts/golden-path.ts`): each
+  daily-five page on the live site in muted headless Chromium, WebKit and Firefox is opened signed out,
+  timed until Play is ready, played, heard and stopped. It only reads, and a test tone made in the page
+  stands in for the microphone. A failure changes nothing: read its line, run `npm run golden-path` again
+  (`--page`, `--browser` narrow it), and roll back only if a page is really broken. Put its summary line in
+  the handoff log. It adds a few minutes; `GOLDEN_PATH=0` skips it.
 
 ## Retiring a template
 
