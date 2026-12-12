@@ -94,6 +94,7 @@ export const RETIRED_TEMPLATES: Readonly<Record<string, string>> = {
   // 12 December 2026, Bryan (docs/plans/template-reduction-3.md)
   "transcribe-helper": "video-loop-practice",
   "intonation-drone": "chromatic-tuner",
+  "chord-voicing-lab": "chord-play-along",
 };
 
 /**
@@ -155,6 +156,11 @@ export const RETIRED_PRESETS: Readonly<
   // 12 December 2026, Bryan (docs/plans/template-reduction-3.md)
   "transcribe-helper": { source: "recording" },
   "intonation-drone": { tool: "drone" },
+  "chord-voicing-lab": {
+    shapes: "guitar",
+    progression: "Dm7 G7 Cmaj7 A7",
+    bpm: 80,
+  },
 };
 
 /** Settings a retired template named differently from the one it was merged into: old key to new key. */
@@ -192,6 +198,7 @@ export const RETIRED_KEYS: Readonly<
   "transcribe-helper": { gap: "recordingGap" },
   "media-speed-trainer": { gap: "recordingGap" },
   "intonation-drone": { hold: "droneHold" },
+  "chord-voicing-lab": { instrument: "shapes" },
 };
 
 /**

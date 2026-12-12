@@ -41,7 +41,6 @@ const previews: Record<string, [headline: string, crop: string]> = {
   ],
   "tab-riff-trainer": ["Read a riff in guitar tab", "#tab, #neck"],
   "trade-fours": ["Hear a rhythm and play your answer", "#turn, #pad"],
-  "chord-voicing-lab": ["Try different fingerings for a chord", ".detail"],
   "polyrhythm-trainer": [
     "Play two rhythms over the same pulse",
     ".rows, #pads",

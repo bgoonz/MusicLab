@@ -48,10 +48,9 @@ describe("curated examples (arm B)", () => {
     const files = new Set(templates.map((t) => t.file));
     for (const example of examples) {
       // Only for a template that a merge made longer (its one-tool version, for the curated arms and the
-      // lean prompt's candidates), or a curated example whose template was merged away (RETIRED_EXAMPLES),
-      // kept in the archive too.
+      // lean prompt's candidates), or one whose template was merged away (RETIRED_EXAMPLES), kept in the
+      // archive too.
       if (RETIRED_EXAMPLES.includes(example.file)) {
-        expect(CURATED_EXAMPLES_V1, example.file).toContain(example.file);
         expect(files, example.file).not.toContain(example.file);
         expect(
           existsSync(`${root}docs/archive/retired-templates/${example.file}`),

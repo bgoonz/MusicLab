@@ -108,11 +108,11 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     title: "Chord Progression Play-Along with Bass and Drums",
     searchTitle: "Chord Progression Play-Along",
     description:
-      "Type any chord progression and play along with a band, or improvise over jam tracks in all 12 keys with the scale shown on a keyboard or fretboard.",
+      "Type any chord progression and play along with a band, see each chord's shape on guitar, ukulele or keyboard, or improvise over jam tracks in all 12 keys.",
     trains:
-      "Clean chord changes in time, and improvising in every key. Seeing the next chord ahead and hearing a band keeps you changing on the downbeat; the scale for each chord shows which notes to solo with.",
+      "Clean chord changes in time, and improvising in every key. Seeing the next chord ahead and hearing a band keeps you changing on the downbeat; the chord shapes, chosen so your fingers move as little as possible, show a playable voicing for each chord, and the scale for each chord shows which notes to solo with.",
     example:
-      "Enter Am F C G, choose the pop groove at 70 BPM and strum along. To improvise, pick the ii–V–I vamp, show the scale on a keyboard, and take it up a 4th each time through all 12 keys.",
+      "Enter Am F C G, choose the pop groove at 70 BPM and strum along. For a ii–V–I like Dm7 G7 Cmaj7, show the chord shapes on guitar and compare the smooth ones with the easiest. To improvise, pick the ii–V–I vamp, show the scale on a keyboard, and take it up a 4th each time.",
     skills: ["harmony", "timing", "guitar", "piano"],
   },
   {
@@ -209,18 +209,6 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     example:
       "Start with 1-bar echoes at 90 BPM until most trades score 90 or more, then move to 2 bars, then real fours.",
     skills: ["rhythm", "timing", "ear"],
-  },
-  {
-    ...practiceRoute("chord-voicing-lab"),
-    title: "Chord Voicing Lab – Shapes for Guitar, Ukulele and Piano",
-    searchTitle: "Guitar, Ukulele & Piano Chord Voicings",
-    description:
-      "See and hear any chord progression voiced on guitar, ukulele or keyboard, with shapes chosen so your fingers move as little as possible.",
-    trains:
-      "Finding playable chord shapes and inversions, and voice leading: moving between chords with small steps instead of jumping around the neck or keyboard.",
-    example:
-      "Enter a ii–V–I like Dm7 G7 Cmaj7, compare the smooth shapes with the easiest ones, then play along at 70 BPM.",
-    skills: ["harmony", "guitar", "piano"],
   },
   {
     ...practiceRoute("polyrhythm-trainer"),

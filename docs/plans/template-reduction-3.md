@@ -63,7 +63,7 @@ lick are its own; a searched phrase), Staff Paper and Theory Calculator (useful,
 
 - [x] Task 1: Loop a Passage
 - [x] Task 2: Tuner and Drone
-- [ ] Task 3: chord shapes in Chord Play-Along
+- [x] Task 3: chord shapes in Chord Play-Along
 - [ ] Task 4: retire Spaced-Repetition Theory Quiz
 - [ ] Task 5: pictures, docs, full checks, handoff
 
@@ -152,3 +152,37 @@ lick are its own; a searched phrase), Staff Paper and Theory Calculator (useful,
   Drone. New in `merge-round-3.spec.ts`: both one press away, leaving the Drone while it plays stops it,
   it opens on the Tuner whichever was last, the old address opens the Drone, carried settings, and the
   tuner popup in Trade Fours opens the Tuner; `phone-fit` checks the Drone.
+
+### Task 3: chord shapes in Chord Play-Along (done)
+
+- Not a side-by-side merge: an option of Chord Play-Along (version 5), as the review proposed. Under
+  Advanced, a "Chord shapes" group: **Show the chord shapes on** Nothing · Guitar · Ukulele · Keyboard
+  (setting `shapes`, default off) and **Smooth voice leading** (`smooth`, default on). 18 settings.
+- When on, a card under the bars (so Play stays on the first screen) shows Chord Voicing Lab's shape view:
+  the chord's name and position, ◀ and ▶ for other shapes ("2 of 7"), Hear it, the neck or keys, the
+  chord spelled out (screen readers only on a phone), one card per chord with its shape and notes, and the
+  voices' total movement. The chords are the chart's, in the key being played: through the keys, the
+  shapes are made again in each key. Smooth voice leading runs over the chart's changes, each chord taking
+  the shape it gets where it first comes. A shape chosen with the arrows stays for that chord until the
+  instrument or the voice leading changes. While the band plays, the shape shown and the tinted card are
+  the chord sounding (the same per-bar hook as the scale).
+- Voicing Lab's code is carried over with its ids renamed (`shape-*`; Chord Play-Along already had a
+  `#next`), its CSS under `#shape-card`. Chord Play-Along is 67,500 bytes (was 50,100).
+- `RETIRED_PRESETS`: `chord-voicing-lab` `{ shapes: "guitar", progression: "Dm7 G7 Cmaj7 A7", bpm: 80 }`
+  (its old defaults; a routine's own values win), `RETIRED_KEYS` `{ instrument: "shapes" }`. Its old
+  address opens Chord Play-Along that way.
+- **What changed, small:** Voicing Lab's own playback (the shape strummed once a bar over a click) is the
+  band now; Hear it and a tap on a card still play the shape. Voicing Lab saved only its last progression,
+  instrument and tempo (no scores); those don't come across.
+- The AI builder: Chord Play-Along is a curated example, so its version before this change is kept in
+  `packages/generator/examples/` (the curated prompt doesn't grow); Voicing Lab's one-tool version is a
+  `RETIRED_EXAMPLES` entry for the lean prompt's candidates (`lab.voicings` requests). Prompt and candidates
+  are the same as on `main`.
+- Public page: Chord Play-Along's description, "trains", example and search details now carry Voicing
+  Lab's (950 characters); its 4 search words moved.
+- Nothing lost: every control of Chord Voicing Lab (progression, instrument, smooth voice leading, the
+  cards, ◀ ▶, Hear it, the neck or keys, the spelled shape, the movement line, tempo) is in Chord
+  Play-Along. Tests moved: `templates.spec` (voices smoothly, spells the shape), `friction-chords` (the
+  first screen with the shapes on, and on a phone; the shape follows the band). New in
+  `merge-round-3.spec.ts`: off by default and on from Advanced, an arrow's shape kept while the band plays,
+  the old address, the shapes following the key through the keys; `routines.test.ts`.

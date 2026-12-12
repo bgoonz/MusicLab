@@ -220,31 +220,58 @@ test("trade fours: the bandmate plays a phrase, you echo it, and the trade is sc
   await frame.locator("lab-play-button button").click();
 });
 
-test("the chord voicing lab voices a progression smoothly and shows each shape", async ({
+/** Chord Play-Along with its chord shapes on (Chord Voicing Lab until 12 December 2026). */
+async function openShapes(page: Page, kind = "guitar") {
+  const frame = await openTemplate(page, "Chord Play-Along");
+  const advanced = frame.locator("#advanced");
+  await expect(async () => {
+    if ((await advanced.getAttribute("open")) === null)
+      await advanced.locator("summary").click();
+    await expect(advanced).toHaveAttribute("open", "", { timeout: 1_000 });
+  }).toPass();
+  await frame.locator("#shapes").selectOption(kind);
+  await expect(frame.locator("#shape-card")).toBeVisible();
+  return frame;
+}
+
+/** Untick Smooth voice leading; the card growing can move it as it's clicked, so try again. */
+async function roughShapes(frame: ReturnType<typeof toolFrame>) {
+  const smooth = frame.locator("#smooth");
+  await expect(async () => {
+    if (await smooth.isChecked()) await smooth.press("Space");
+    await expect(smooth).not.toBeChecked({ timeout: 1_000 });
+  }).toPass();
+}
+
+test("the chord shapes voice a progression smoothly and show each shape", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "Chord Voicing Lab");
+  const frame = await openShapes(page);
   await frame.locator("#progression").fill("C Am F G");
-  await expect(frame.locator(".card")).toHaveCount(4);
-  await frame.locator("#smooth").uncheck();
+  await expect(frame.locator(".shape-chip")).toHaveCount(4);
+  await roughShapes(frame);
   // Easiest shapes: the open chords.
-  await expect(frame.locator(".card .shape").nth(0)).toHaveText("x32010");
-  await expect(frame.locator(".card .shape").nth(1)).toHaveText("x02210");
-  await frame.locator(".card").nth(0).click();
-  await expect(frame.locator("lab-fretboard .lab-fret.active")).toHaveCount(5);
-  await frame.locator("#next").click();
-  await expect(frame.locator("#which")).toHaveText(/^2 of \d+$/);
+  await expect(frame.locator(".shape-chip .shape").nth(0)).toHaveText("x32010");
+  await expect(frame.locator(".shape-chip .shape").nth(1)).toHaveText("x02210");
+  await frame.locator(".shape-chip").nth(0).click();
+  await expect(
+    frame.locator("#shape-view lab-fretboard .lab-fret.active"),
+  ).toHaveCount(5);
+  await frame.locator("#shape-next").click();
+  await expect(frame.locator("#shape-which")).toHaveText(/^2 of \d+$/);
   await frame.locator("#smooth").check();
-  await expect(frame.locator("#movement")).toContainText("semitones in total");
-  await frame.locator("#instrument").selectOption("keyboard");
-  await expect(frame.locator("lab-keyboard")).toBeVisible();
-  await expect(frame.locator(".card").first().locator(".shape")).toHaveText(
-    /^[A-G]#?\d( [A-G]#?\d){2}$/,
+  await expect(frame.locator("#shape-movement")).toContainText(
+    "semitones in total",
   );
-  await frame.locator("#instrument").selectOption("ukulele");
-  await expect(frame.locator(".card").first().locator(".shape")).toHaveText(
-    "0 0 0 3",
-  );
+  await frame.locator("#shapes").selectOption("keyboard");
+  await expect(frame.locator("#shape-view lab-keyboard")).toBeVisible();
+  await expect(
+    frame.locator(".shape-chip").first().locator(".shape"),
+  ).toHaveText(/^[A-G]#?\d( [A-G]#?\d){2}$/);
+  await frame.locator("#shapes").selectOption("ukulele");
+  await expect(
+    frame.locator(".shape-chip").first().locator(".shape"),
+  ).toHaveText("0 0 0 3");
 });
 
 test("the fretboard numbers strings like players do, draws inlays, and plays from the keyboard", async ({
@@ -340,14 +367,14 @@ test("the drone names its octave and frequency", async ({ page }) => {
   );
 });
 
-test("the chord voicing lab spells the chord tones and the shape in words", async ({
+test("the chord shapes spell the chord tones and the shape in words", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "Chord Voicing Lab");
+  const frame = await openShapes(page);
   await frame.locator("#progression").fill("C G");
-  await frame.locator("#smooth").uncheck();
-  await frame.locator(".card").nth(0).click();
-  await expect(frame.locator("#spelled")).toHaveText(
+  await roughShapes(frame);
+  await frame.locator(".shape-chip").nth(0).click();
+  await expect(frame.locator("#shape-spelled")).toHaveText(
     "C: C (root), E (major 3rd), G (5th). Strings, low to high: 6 muted, 5 fret 3 C, 4 fret 2 E, 3 open G, 2 fret 1 C, 1 open E.",
   );
 });

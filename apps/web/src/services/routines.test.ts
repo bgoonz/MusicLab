@@ -398,6 +398,26 @@ describe("routines", () => {
     ).toEqual({ tool: "drone", root: "D", droneHold: 12, measure: true });
     // The Tuner's own routines (and Tuner & Long Tones') open the Tuner.
     expect(drill("tuner-long-tones", null)).toEqual({ hold: true });
+    // Chord Play-Along with the chord shapes: Chord Voicing Lab's instrument is the shapes' instrument, and
+    // a drill with no settings gets its old progression and tempo.
+    expect(
+      drill("chord-voicing-lab", {
+        progression: "C F",
+        instrument: "keyboard",
+        smooth: false,
+        bpm: 70,
+      }),
+    ).toEqual({
+      shapes: "keyboard",
+      progression: "C F",
+      smooth: false,
+      bpm: 70,
+    });
+    expect(drill("chord-voicing-lab", null)).toEqual({
+      shapes: "guitar",
+      progression: "Dm7 G7 Cmaj7 A7",
+      bpm: 80,
+    });
   });
 });
 

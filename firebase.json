@@ -545,6 +545,21 @@
         "source": "/templates/intonation-drone/edit",
         "destination": "/templates/chromatic-tuner/edit",
         "type": 301
+      },
+      {
+        "source": "/practice/chord-voicings-guitar-ukulele-piano",
+        "destination": "/practice/chord-progression-play-along?settings=eyJzaGFwZXMiOiJndWl0YXIiLCJwcm9ncmVzc2lvbiI6IkRtNyBHNyBDbWFqNyBBNyIsImJwbSI6ODB9",
+        "type": 301
+      },
+      {
+        "source": "/templates/chord-voicing-lab",
+        "destination": "/templates/chord-play-along?settings=eyJzaGFwZXMiOiJndWl0YXIiLCJwcm9ncmVzc2lvbiI6IkRtNyBHNyBDbWFqNyBBNyIsImJwbSI6ODB9",
+        "type": 301
+      },
+      {
+        "source": "/templates/chord-voicing-lab/edit",
+        "destination": "/templates/chord-play-along/edit",
+        "type": 301
       }
     ],
     "rewrites": [

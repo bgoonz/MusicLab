@@ -150,8 +150,6 @@ const SYNONYMS: Record<string, string[]> = {
     "improvise",
     "improvisation",
     "solo over",
-  ],
-  "chord-voicing-lab": [
     "voicings",
     "voice leading",
     "chord shapes",

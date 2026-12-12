@@ -72,10 +72,11 @@ export interface TemplateSource {
 /**
  * Examples whose template was merged into another one and left the template list (template reduction
  * round 3, 12 December 2026: docs/plans/template-reduction-3.md). Their one-tool version stays in
- * packages/generator/examples/, so the AI builder shows them exactly as before the merge: in the curated
- * arms, and among the lean prompt's candidates. They are never in the Library and have no page.
+ * packages/generator/examples/, so the AI builder shows them exactly as before the merge: among the lean
+ * prompt's candidates, and in the curated arms when curated. Never in the Library, and no page.
  */
 export const RETIRED_EXAMPLES: readonly string[] = [
+  "chord-voicing-lab.html",
   "intonation-drone.html",
   "transcribe-helper.html",
 ];

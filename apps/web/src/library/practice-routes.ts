@@ -13,7 +13,6 @@ const slugs = {
   "chromatic-tuner": "chromatic-tuner",
   "note-reader": "note-reading-practice",
   "trade-fours": "trade-fours-rhythm-call-and-response",
-  "chord-voicing-lab": "chord-voicings-guitar-ukulele-piano",
   "polyrhythm-trainer": "polyrhythm-trainer",
   "chord-change-minute": "one-minute-chord-changes",
   "sight-reading-listen": "sight-reading-practice",
