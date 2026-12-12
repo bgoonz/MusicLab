@@ -29,9 +29,9 @@ function section(doc: LegalDocument, heading: string): string {
 // Bug hunt 10 December, batch 7 (C–F and B's wording): each sentence is checked against what the
 // code does, so a change to the code that makes a sentence untrue fails here.
 describe("legal wording matches the app", () => {
-  it("the terms describe the web service (C; put the app back before App Review, A24)", () => {
+  it("the terms name the website and the app (put back for App Review, A24)", () => {
     expect(text(TERMS)).toContain(
-      "Practice Lab is a music practice service on the web at practicelabmusic.com.",
+      "Practice Lab is a music practice service: a website and an iPhone and iPad app.",
     );
     // The App Store terms stay for the day the app is submitted.
     expect(text(TERMS)).toContain("Apple's App Store");
@@ -74,6 +74,25 @@ describe("legal wording matches the app", () => {
     expect(defaultPayer({ key: true, free: true, credits: true })).toBe("key");
     expect(text(TERMS)).toContain(
       "it is used first by default and credits aren't; you can choose otherwise in the **Options**",
+    );
+  });
+
+  it("says what the usage counts count and the two dates kept on the device (E23, 11 December)", () => {
+    // Bryan approved this wording before the return and error counters were built (plan task 0.8,
+    // docs/plans/professional-tool.md). When they are built, check them against it: fixed names, no
+    // ids or text, and the two dates never leave the device.
+    const stores = section(PRIVACY, "What Practice Lab stores");
+    expect(stores).toContain(
+      "how often a tool shows an error, a sound doesn't start or the microphone can't be opened",
+    );
+    expect(stores).toContain(
+      "how many people come back to practice in the days and weeks after their first practice",
+    );
+    expect(stores).toContain(
+      "your browser keeps two dates on your device (the day you first practiced and the last day it counted you); they are not sent to us and are not tied to an account",
+    );
+    expect(stores).toContain(
+      "These counts have no account ids, email addresses or text.",
     );
   });
 
