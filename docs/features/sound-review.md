@@ -48,7 +48,7 @@ starts so and keeps the rest; `-- --out DIR` writes somewhere else.
   or click has no clip.
 
 **Where they are.** `apps/web/src/admin/sound-review/`: `clips/*.mp3` and `manifest.json` (measurements
-and the commit they came from), in the repository (size: not measured, the full set has not been rendered yet). Instruments, drones and clicks are mono
+and the commit they came from), in the repository (12.6 MB for the 74). Instruments, drones and clicks are mono
 96 kbps, the band stereo 128 kbps. Only the admin pages import them, as hashed assets, so the phone apps
 don't carry them. Each re-render of everything adds about that much to the repository's history.
 
