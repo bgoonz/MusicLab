@@ -20,6 +20,8 @@ Tests:
   overdubbing).
 - `apps/web/src/sandbox/looper-dsp.test.ts` (trim and bleed cancelling, with measurements) and
   `tests/e2e/looper-round2.spec.ts` (the ring, By sound, the speaker options).
+- `tests/e2e/looper-seam.spec.ts` (no silence at the seam of a loop played straight through) and
+  `tests/e2e/looper-messages.spec.ts` (the line under the pedal after a silent take).
 
 ## The flow
 
@@ -398,3 +400,72 @@ Tests: `tests/e2e/looper-bug-hunt.spec.ts` (each fails on the template before th
   sits on the lengths row, the same size as the rest. Play still overlapped Stop by 8.5 px after Record:
   `.transport #play`'s `min-width: 7.5em` (an id selector) beat the phone rule's `min-width: 0`. The phone
   rule now names `#play` too.
+
+## Round 4, 11 December (branch `claude/looper-seamless-9011e1`)
+
+Bryan: the loop "pauses awkwardly at the end before it restarts", even played straight through, and every mode
+must be perfect. The cause, the decisions and the tasks are in [the plan](../plans/looper-seamless.md). Playback
+was never the problem: each layer restarts exactly to the sample. A pause can only be silence inside the
+recorded loop.
+
+**The seam**
+
+- **A1. The trim no longer mutes music.** Round 2's trim took the take's quietest tenth as the room's noise.
+  When you never stop, that tenth is music, so the ring of the last strum was muted before the restart. A
+  10 ms window is now silence only when it is both within 12 dB of the floor and at least 30 dB under the
+  loudest window (`playingSpan`).
+
+  Strums that never stop, 2 bars, 48 kHz (`looper-dsp.test.ts`): seconds muted before → after.
+
+  | Notes die away, per beat     | 60 BPM       | 90 BPM       | 120 BPM      |
+  | ---------------------------- | ------------ | ------------ | ------------ |
+  | 6 or 12 dB                   | 0 → 0        | 0 → 0        | 0 → 0        |
+  | 20 dB                        | 0.63 → **0** | 0.39 → **0** | 0.27 → **0** |
+  | 30 dB                        | 0.41 → **0** | 0.25 → **0** | 0.17 → **0** |
+  | 40 dB (silent between notes) | 0.33 → 0.14  | 0.19 → 0.07  | 0.13 → 0     |
+
+  At 40 dB a beat what is still muted is under 3% of the loudest moment. In the browser
+  (`looper-seam.spec.ts`, Chromium's fake microphone strumming without stopping) the 2-bar loop has no dead
+  silence at its ends; with the old rule it had 0.044 s (one bucket of its waveform).
+
+- **A2. A 12 ms crossfade at the seam.** Every take fades in over 12 ms, and the 12 ms heard after its end
+  are faded out and added at their place in the loop: for a take that fills the loop, an equal-power
+  crossfade of its end into its start (no tick at the restart); for an overdub ended by a press, a fade in
+  and out. A layer begun on the first note keeps its attack. A held, in-phase tone is up to 2.5 dB louder
+  for those 12 ms, and the first restart of a new loop plays its preview (the fade in only) for about 0.1 s.
+- **A3. A free loop ends where the playing ends.** With no tempo to round to and the trim on, the quiet
+  between the last note's ring (150 ms kept) and the press is cut, and on "As soon as I press Record" the
+  quiet before the first note (30 ms kept). A loop in beats or bars never changes length. The switch is now
+  "Trim the quiet at either end of a take" (a free loop gets shorter; a loop in bars keeps its length), and
+  the pedal says "Loop recorded. The quiet at the ends was trimmed." Template version 6.
+- **A4. The loop starts when the microphone is really listening.** With no count-in, a first layer begins
+  at the first frame the microphone delivers, not at the press (a phone can take a few hundred ms). A take
+  whose place was set keeps it, and its summary has `lateSeconds`: "The microphone took 0.4 s to open, so
+  the start of that layer is missing. Count in one bar avoids it." An overdub with no count-in leads by
+  0.6 s (was 0.15 s).
+
+**The press**
+
+- **B1. A press counts from the finger landing.** Ending a recording now happens on `pointerdown`, with
+  that event's time (`finish({ at })`; the app uses it when it is under half a second old). Starting one
+  stays on the click, since the browser allows the microphone only from a finished press. Space passes
+  its key-down time too.
+- **B2. One line under the pedal** after each layer, the most useful one: almost silent (the input under
+  0.005, before make-up gain: `inputPeak`), too loud (0.98 or more), the microphone late, or the quiet
+  trimmed.
+- **B3. Overdub timing under Advanced:** "Overdub timing: measured, 38 ms" or "not measured on this
+  device", with **Measure** (8 clicks from the speaker). The Looper now has the `"microphone"` permission
+  for it.
+- **B4. Wireless headphones:** once a visit, before the first overdub, when the output's name says
+  AirPods, Bluetooth, Buds or wireless: "Wireless headphones add a delay the app can't see, so overdubs can
+  land late. Wired headphones or the speaker stay in time." iPhone Safari can't read the name, so nothing
+  shows there; the iPhone app reads its port types.
+
+**Checks:** full vitest 2,450, Worker 286; the `looper*` browser specs, `clock-start-webkit` and the short
+clock bench 56 of 57, the one failure (`looper-messages`, a click that missed under load) fixed and 6 of 6
+since; the specs that open the Looper or the mic-timing strip, 55. `looper-overdub.spec.ts:154` ("Play
+carries on") failed 2 of 8 alone, both on this branch and with the old Looper files (a second Play press
+cancels the clock's start); it passed in the final run.
+
+**Not checked:** anything on a real phone or by ear; WebKit beyond `clock-start-webkit`. Bryan's checks are
+[C11](../human-tasks.md#c11).
