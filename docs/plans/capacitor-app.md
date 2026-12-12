@@ -128,6 +128,10 @@ On a phone the app looks and moves like a phone app, not the website in a frame:
   has no menu button (`Sidebar.module.css`, `html.native-app`); what the website's drawer alone held is on the
   Settings tab: theme, account, feedback, and an **Open** button for each beta page that is turned on.
   Tablets keep the sidebar.
+- **The lit tab does something** (12 December, [phone app M5](professional-phone-app.md#wave-2-the-habits-of-an-iphone-app-101)).
+  On a page under it, it goes back to the tab's first page; on that first page, it scrolls to the top
+  (smoothly, at once with reduced motion). `tabTap` in `app/TabBar.tsx`. A tab does not remember the page it
+  was on: the app has one history, which the back swipe and the ← button follow.
 - **A tool is one screen.** A tool's page (`/templates/…`, `/t/…`, `/practice/…`) is the tool and one row,
   **About this tool** (`tool/ToolAbout.tsx`), which opens a sheet with everything the website puts around
   the tool: description, what it uses, Customize on the website, Link with settings, Export, Delete, How to

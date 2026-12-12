@@ -109,6 +109,51 @@ test.describe("the app's own build", () => {
     );
   });
 
+  test("the lit tab goes back to its first page, then to the top", async ({
+    page,
+  }) => {
+    await open(page, "/settings");
+    await page.getByRole("link", { name: "Privacy policy" }).tap();
+    await expect(page).toHaveURL(/\/privacy$/);
+    // Another tab opens at its first page, and so does this one on the way back: one history, no per-tab pages.
+    await page.getByTestId("tab-library").tap();
+    await expect(page).toHaveURL(/\/$/);
+    await page.getByTestId("tab-settings").tap();
+    await expect(page).toHaveURL(/\/settings$/);
+    await page.getByRole("link", { name: "Privacy policy" }).tap();
+    await expect(page).toHaveURL(/\/privacy$/);
+    // On a page under it, the lit tab goes to the tab's first page, as an ordinary step the back swipe undoes.
+    await page.getByTestId("tab-settings").tap();
+    await expect(page).toHaveURL(/\/settings$/);
+    await expect(page.getByTestId("tab-settings")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await page.goBack();
+    await expect(page).toHaveURL(/\/privacy$/);
+    await page.goForward();
+    await expect(page).toHaveURL(/\/settings$/);
+
+    // On its first page, the lit tab scrolls to the top, smoothly, and goes nowhere.
+    const scrollDown = () =>
+      page.evaluate(() => {
+        window.scrollTo(0, document.documentElement.scrollHeight);
+        return { y: window.scrollY, entries: history.length };
+      });
+    const before = await scrollDown();
+    expect(before.y, "Settings is long enough to scroll").toBeGreaterThan(100);
+    await page.getByTestId("tab-settings").tap();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await expect(page).toHaveURL(/\/settings$/);
+    expect(await page.evaluate(() => history.length)).toBe(before.entries);
+
+    // With reduced motion it jumps there at once.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    expect((await scrollDown()).y).toBeGreaterThan(100);
+    await page.getByTestId("tab-settings").tap();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
   test("page content ends above the tab bar", async ({ page }) => {
     for (const path of ["/settings", "/templates", "/"]) {
       await open(page, path);
