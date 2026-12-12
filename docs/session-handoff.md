@@ -32,7 +32,6 @@ Earlier release notes are in the [dated handoff snapshot](history/handoff-snapsh
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (Claude Opus 5.5 agent, phone app M9) on `worktree-agent-a312b9f049856e83a`: a haptics helper in `apps/web/src/native/` and its callers (switches, a routine step done, destructive confirms, failed actions), a website-bundle check (`scripts/website-bundle.mjs`, `scripts/build-prod.mjs`), `tests/app/`, the M9 row of `docs/plans/professional-phone-app.md`.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
@@ -44,7 +43,7 @@ Checked 10 December with `git branch --no-merged main` and `git worktree list`; 
 | `claude/gifted-pasteur-f1c728` (worktree `gifted-pasteur-f1c728`) | **Handed to the orchestrator for review, 11 December:** the sound review page (plan task 0.5) with its 74 clips, and an SDK fix (`lab.render.wav` lost sounds that end early). Still to run on the final commit: full vitest, `tests/e2e/sandbox.spec.ts`, the live `sound-review` spec, the rules tests. No rules change. Ships as app and sandbox. |
 | `worktree-agent-a68165fcb67c387d8` (worktree `agent-a68165fcb67c387d8`) | Phone app wave 1 (M1, M3, M4): **merged** at `cfe2041b`, live at `69a11010`, in TestFlight 1.0 (31). Worktree can be removed with Bryan's OK. |
 | `claude/looper-seamless-9011e1` (worktree `.claude/worktrees/looper-seamless-9011e1`) | Looper seamless A1–B4: **all merged** (Part A `9bf6f762`, Part B `73d0fd9f`), live at `2a3f1b14`, in TestFlight 1.0 (32). Then, 12 December: **settings layout on a computer** (SDK grid, Looper v7, Sight Reading v6), committed, **waiting for the orchestrator's review**; ships as sandbox, then app, plus the Worker for `REFERENCE.md`. |
-| `worktree-agent-a312b9f049856e83a` (worktree `agent-a312b9f049856e83a`) | Phone app wave 2: M5 (`5a12e20b`), M6 (`3618b7c6`) and M7 (branch at `2dd39412`) **merged**; the plan author reviews each task, the orchestrator merges and deploys. M8 (text size follows the phone, capped) approved, with the orchestrator at `fe7f13b6`. M9 (taps you can feel) in progress. The same agent takes later tasks in this worktree. |
+| `worktree-agent-a312b9f049856e83a` (worktree `agent-a312b9f049856e83a`) | Phone app wave 2: M5 (`5a12e20b`), M6 (`3618b7c6`) and M7 (branch at `2dd39412`) **merged**; the plan author reviews each task, the orchestrator merges and deploys. M8 (text size follows the phone, capped) approved, with the orchestrator at `fe7f13b6`. M9 (taps you can feel) done at `68d3d2ce`, waiting for review. The same agent takes later tasks in this worktree. |
 | `claude/looper-seamless-9011e1` (worktree `.claude/worktrees/looper-seamless-9011e1`) | Looper seamless A1–B4: **all merged** (Part A `9bf6f762`, Part B `73d0fd9f`), live at `2a3f1b14`, in TestFlight 1.0 (32). Worktree clean; the chats are archived once their last background work ends. |
 | `claude/looper-echo-cancel-experiment` | Experiment, off by default. Not for merge or deploy until Bryan decides. |
 | `claude/overdub-test-hardening`, `claude/zen-shannon-e63314` | Unfinished Looper overdub-cancel test work (the second contains the first). Compare with the shipped test before resuming. |
