@@ -120,7 +120,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 
 <a id="a11"></a>
 
-- [ ] **A11. Say when and where the build-reliability check may read D1** (~2 min). It's a read-only look at failed builds since the 7 December deploys.
+- [x] **A11. Say when and where the build-reliability check may read D1** (~2 min). It's a read-only look at failed builds since the 7 December deploys. **Done 12 December:** Bryan said "OK" to a read-only D1 look, now; it also covers A25's three read-only D1 queries.
   - Source: [session-handoff.md](session-handoff.md), Open tasks.
 
 - [ ] **A25. Build-quality numbers and four GA4 dimensions** (~20 min, after the delivered-stage deploy; free). Investigation 03 needs aggregate counts only: the Admin → Growth by-day grid, three GA4 Explore tables, and three read-only D1 queries (the same OK as A11 covers them). The exact list and SQL are in [03-build-quality.md](investigations/03-build-quality.md#3-what-i-need-from-bryan-aggregates-only-nothing-here-has-been-read).
