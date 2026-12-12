@@ -11,10 +11,6 @@ import {
  * The iPhone app's own build (playwright.app.config.ts): the layout only the app has, the parts it leaves
  * out, and the native features that are web code (the version check, the version line). Fails when the
  * tab bar is removed, when a page slides under it, or when a way into the AI builder appears.
- *
- * TODO (when the keep-awake branch, claude/phone-m2-keep-awake, is merged): check that a tool starting to
- * sound calls KeepAwake.set({ on: true }) and Stop calls it with false. The fake already answers
- * KeepAwake.set and records every call in window.__nativeCalls.
  */
 const VERSIONS_URL = "https://practicelabmusic.com/app-versions.json";
 const STORE = "https://apps.apple.com/app/practice-lab-music/id123456789";
@@ -404,6 +400,36 @@ test.describe("the app's own build", () => {
       calls.some((call) => call.plugin === "App" && call.method === "getInfo"),
     ).toBe(true);
   });
+});
+
+/** The screen stays on natively while a tool sounds (M2, ScreenAwakePlugin.swift), and is let go at Stop. */
+test("a sounding tool keeps the screen on natively, and Stop lets it sleep", async ({
+  page,
+}) => {
+  await open(page, "/templates/standard-metronome");
+  const view = page.frameLocator('iframe[data-testid="tool-iframe"]');
+  const play = view.getByRole("button", { name: "Play" });
+  const stop = view.getByRole("button", { name: "Stop" });
+  const awake = async () =>
+    (await nativeCalls(page))
+      .filter((call) => call.plugin === "ScreenAwake")
+      .map((call) => `${call.method} ${JSON.stringify(call.options)}`);
+  await expect(play).toBeVisible({ timeout: 20_000 });
+  const on = 'setAwake {"on":true}';
+  const off = 'setAwake {"on":false}';
+  /** The calls from the first "on" (the tool's start may say "off" first, at any moment). */
+  const since = async () => {
+    const calls = await awake();
+    return calls.includes(on) ? calls.slice(calls.indexOf(on)) : [];
+  };
+  // Nothing sounds yet: the screen may sleep as usual.
+  expect(await since()).toEqual([]);
+  await play.press("Enter");
+  await expect(stop).toBeVisible();
+  await expect.poll(since).toEqual([on]);
+  await stop.press("Enter");
+  await expect(play).toBeVisible();
+  await expect.poll(since).toEqual([on, off]);
 });
 
 /**
