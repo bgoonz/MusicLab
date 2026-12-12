@@ -113,9 +113,8 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
   - Source: [teaching-and-lessons.md](proposals/teaching-and-lessons.md).
 
 - [ ] **A10. GA4 key events** (~10 min, once the data appears). Property 566350845, on your second Google account.
-  - When `free_builds_used` and `begin_checkout` show under Admin › Events, star both as key events.
-  - In Google Ads: Goals › Conversions › Import › GA4 › `begin_checkout`, set as **Secondary**.
-  - You already OK'd this. It's only waiting for the events to arrive.
+  - ~~Star both as key events~~: done (`free_builds_used` 9 Dec, `begin_checkout` 12 Dec).
+  - Left: in Google Ads, Goals › Conversions › New conversion › linked GA4 property › `begin_checkout`. The new setup only creates it as Primary (Secondary is greyed out), so open the action afterwards and switch it to **Secondary**.
   - Source: memory note on the GA key events.
 
 <a id="a11"></a>
