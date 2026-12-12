@@ -614,3 +614,12 @@ The steel-string guitar samples (steel-guitar/) are a 2017 **Martin HD28 Vintage
 **Jeff Learman** for the **Discord SFZ GM Bank** (https://github.com/sfzinstruments/Discord-SFZ-GM-Bank,
 "026-Acoustic Guitar (steel)"), released under **CC0 1.0** (public domain; no credit required, given
 anyway). Changes: shortened to 4 s with a fade, levelled, encoded as mono MP3.
+
+---
+
+# Trumpet: VSCO 2 Community Edition
+
+The trumpet samples (trumpet/) are held notes from the **Versilian Community Sample Library 2, Community
+Edition** by **Versilian Studios** (trumpet, sustained, loud; https://github.com/sgossner/VSCO-2-CE),
+released under **CC0 1.0** (public domain; no credit required, given anyway). Changes: one loudness
+layer, shortened to 4.8 s with a fade, levelled, encoded as mono MP3.
