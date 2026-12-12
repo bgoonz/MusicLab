@@ -93,7 +93,7 @@ service cloud.firestore {
     match /analytics/{day} {
       allow read: if isAdmin();
       allow create, update: if day.matches('^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$')
-        && request.resource.data.keys().hasOnly(['visits', 'visits_search', 'visits_social', 'visits_direct', 'visits_other', 'land_home', 'land_practice', 'land_community', 'land_other', 'tool_opened', 'routine_started', 'session_completed', 'gen_started', 'gen_completed', 'gen_failed', 'gen_delivered', 'gen_delivery_failed', 'gen_ms', 'gen_cost_micro_usd', 'lesson_cleaned', 'practice_first', 'practice_return_d2_7', 'practice_return_w2_4', 'tool_error', 'sound_not_started', 'mic_failed'])
+        && request.resource.data.keys().hasOnly(['visits', 'visits_search', 'visits_social', 'visits_direct', 'visits_other', 'land_home', 'land_practice', 'land_community', 'land_other', 'tool_opened', 'routine_started', 'session_completed', 'gen_started', 'gen_completed', 'gen_failed', 'gen_delivered', 'gen_delivery_failed', 'gen_ms', 'gen_cost_micro_usd', 'lesson_cleaned', 'practice_first', 'practice_return_d2_7', 'practice_return_w2_4', 'tool_error', 'sound_not_started', 'mic_failed', 'mic_denied'])
         && countersOk(request.resource.data, resource == null ? {} : resource.data);
     }
 
@@ -128,7 +128,8 @@ service cloud.firestore {
         && (!('practice_return_w2_4' in changed) || counterOk('practice_return_w2_4', 1, next, old))
         && (!('tool_error' in changed) || counterOk('tool_error', 20, next, old))
         && (!('sound_not_started' in changed) || counterOk('sound_not_started', 20, next, old))
-        && (!('mic_failed' in changed) || counterOk('mic_failed', 20, next, old));
+        && (!('mic_failed' in changed) || counterOk('mic_failed', 20, next, old))
+        && (!('mic_denied' in changed) || counterOk('mic_denied', 20, next, old));
     }
 
     function counterOk(key, cap, next, old) {

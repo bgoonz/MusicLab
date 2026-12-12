@@ -3,6 +3,7 @@ import {
   countFailure,
   countingMicFailures,
   failuresOfOneRun,
+  micFailure,
   setFailureSink,
 } from "./failures";
 
@@ -32,20 +33,34 @@ describe("failure counts", () => {
     ]);
   });
 
-  it("counts a microphone that can't be opened, and passes the error on", async () => {
-    const sink = vi.fn();
-    setFailureSink(sink);
-    const error = new Error("NotAllowedError");
-    await expect(
-      countingMicFailures(async () => Promise.reject(error)),
-    ).rejects.toBe(error);
-    expect(sink).toHaveBeenCalledExactlyOnceWith("mic_failed");
+  it("tells a refused microphone from one that couldn't open, and passes the error on", async () => {
+    const reported: unknown[] = [];
+    const refused = Object.assign(new Error("no"), { name: "NotAllowedError" });
+    const busy = Object.assign(new Error("busy"), { name: "NotReadableError" });
+    for (const error of [refused, busy])
+      await expect(
+        countingMicFailures(
+          async () => Promise.reject(error),
+          (e) => reported.push(e),
+        ),
+      ).rejects.toBe(error);
+    expect(reported.map(micFailure)).toEqual(["mic_denied", "mic_failed"]);
   });
 
-  it("counts nothing when it opens", async () => {
-    const sink = vi.fn();
-    setFailureSink(sink);
-    await expect(countingMicFailures(async () => "open")).resolves.toBe("open");
-    expect(sink).not.toHaveBeenCalled();
+  it("reports nothing when it opens, and a broken report doesn't hide the error", async () => {
+    const report = vi.fn();
+    await expect(countingMicFailures(async () => "open", report)).resolves.toBe(
+      "open",
+    );
+    expect(report).not.toHaveBeenCalled();
+    const error = new Error("busy");
+    await expect(
+      countingMicFailures(
+        async () => Promise.reject(error),
+        () => {
+          throw new Error("no counting today");
+        },
+      ),
+    ).rejects.toBe(error);
   });
 });

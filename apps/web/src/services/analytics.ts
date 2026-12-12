@@ -43,6 +43,8 @@ export const COUNTERS = {
   tool_error: 20,
   sound_not_started: 20,
   mic_failed: 20,
+  // Refused by the musician or the phone: their choice, not a failure, but worth knowing.
+  mic_denied: 20,
 } as const;
 export type Counter = keyof typeof COUNTERS;
 

@@ -54,7 +54,8 @@ account and deleting everything carry free-play records because they are session
 On the live website, a sitting of a minute or more, or a saved routine session with at least 60 seconds, is
 a "real practice". The browser keeps the day of the first one and the last day it was counted
 (`services/practice-days.ts`), and adds to an anonymous daily total the first time it practices again on
-days 2 to 7, and on days 8 to 28. See [the plan](../plans/professional-tool.md#what-was-built-12-december).
+days 2 to 7, and on days 8 to 28. Safari deletes these dates after 7 days without a visit, so a return
+after more than a week can count as a new first practice. See [the plan](../plans/professional-tool.md#what-was-built-12-december).
 
 ## Known limits
 

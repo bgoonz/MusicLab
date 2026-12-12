@@ -541,6 +541,7 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
         "tool_error",
         "sound_not_started",
         "mic_failed",
+        "mic_denied",
       ] as const) {
         await denied(add(guest, { [counter]: COUNTERS[counter] + 1 }));
         await denied(add(guest, { [counter]: -1 }));

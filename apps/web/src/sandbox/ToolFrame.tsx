@@ -64,7 +64,11 @@ import {
   removeToolForHelp,
   updateToolForHelp,
 } from "../help/context";
-import { failuresOfOneRun } from "../services/failures";
+import {
+  failuresOfOneRun,
+  micFailure,
+  type Failure,
+} from "../services/failures";
 import { useConfirm } from "../app/ConfirmDialog";
 import { downloadBlob } from "../services/download";
 import { createExportGate, downloadFile, exportPrompt } from "./save-file";
@@ -247,6 +251,8 @@ export function ToolFrame({
   // The browser's Back leaves full page (and full screen) before it leaves the page.
   useBackLeavesFullPage(fullPage.on, fullPage.leave);
   const getController = useCallback(() => controller.current, []);
+  /** The current run's failure count (set as each run starts), for the panels outside it. */
+  const countRun = useRef<(failure: Failure) => void>(() => {});
   const subscribeLevel = useCallback(
     (listener: (level: number) => void) =>
       controller.current?.onLevel(listener),
@@ -399,6 +405,10 @@ export function ToolFrame({
 
   useEffect(() => {
     if (!container.current) return;
+    // This run's failures, each kind counted once (services/failures.ts).
+    const count = failuresOfOneRun(countFailures);
+    const micError = (error: unknown) => count(micFailure(error));
+    countRun.current = count;
     setFailure(null);
     setStarting("yes");
     setInterrupted(false);
@@ -454,6 +464,7 @@ export function ToolFrame({
         env: kit.browserTakeEnv(
           () => loadLatency()?.latencyMs ?? 0,
           kit.waveformPeaks,
+          micError,
         ),
         confirm: (prompt) => confirm(prompt),
         download: (name, blob) => downloadBlob(name, blob),
@@ -468,7 +479,10 @@ export function ToolFrame({
       loop = new kit.LooperHost({
         owner: storageKey ?? tool.manifest.id,
         toolTitle: tool.manifest.title,
-        env: kit.browserLooperEnv(() => loadLatency()?.latencyMs ?? 0),
+        env: kit.browserLooperEnv(
+          () => loadLatency()?.latencyMs ?? 0,
+          micError,
+        ),
         onAsking: (asking) => setAskingRecord(asking),
         outputRoute: kit.currentOutput,
         takes: kit.deviceTakeStore,
@@ -510,7 +524,6 @@ export function ToolFrame({
     const canFallBack =
       OFFLINE_SANDBOX_ORIGIN !== null &&
       sandboxOrigin !== OFFLINE_SANDBOX_ORIGIN;
-    const count = failuresOfOneRun(countFailures);
     const instance = new SandboxController({
       container: container.current,
       sandboxOrigin,
@@ -637,8 +650,14 @@ export function ToolFrame({
           }));
         if (event.kind === "input-asking" && event.source === "microphone")
           setAskingMic(event.asking);
-        if (event.kind === "input-blocked" && event.source === "microphone")
+        if (event.kind === "input-blocked" && event.source === "microphone") {
+          count("mic_denied");
           setMicBlocked(true);
+        }
+        if (event.kind === "input-failed") {
+          if (event.source === "microphone") count("mic_failed");
+          return;
+        }
         if (
           event.kind === "input" &&
           event.source === "microphone" &&
@@ -1130,6 +1149,7 @@ export function ToolFrame({
           !failure &&
           recordKit.recordsTakes(tool.html) && (
             <recordKit.RecordInputPicker
+              onMicError={(error) => countRun.current(micFailure(error))}
               busy={
                 takesState.status === "recording" ||
                 takesState.status === "waiting"

@@ -57,6 +57,7 @@ describe("analytics rows", () => {
             tool_error: 3,
             sound_not_started: 1,
             mic_failed: 4,
+            mic_denied: 2,
           },
         ],
         ALL,
@@ -69,6 +70,7 @@ describe("analytics rows", () => {
     expect(find("Tool errors").count).toBe(3);
     expect(find("Sound didn't start").count).toBe(1);
     expect(find("Microphone couldn't open").count).toBe(4);
+    expect(find("Microphone refused (not a failure)").count).toBe(2);
   });
 
   it("lists every day newest first, with missing counters as 0", () => {

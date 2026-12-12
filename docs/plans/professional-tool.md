@@ -302,13 +302,24 @@ The outline above, on the live website only (local development, tests and the ph
 - `services/practice-days.ts` keeps the two dates under `practice-lab:practice-days` (the musician's own
   calendar days). A real practice is a free-play sitting of a minute (`tool/use-free-play.ts`) or a saved
   routine session with at least 60 seconds.
-- `tool_error` (an error from the tool's frame, or the frame stopped) and `sound_not_started` are counted
-  once per run of a tool, and not in the Workshop or the admin labs. `sound_not_started` comes from a new
-  sandbox message, `sound-failed`, sent when `lab.sound.unlock()` fails.
-- `mic_failed` counts each failed open: tools' listening, the looper, takes and the `/audio` page. Live
-  lessons are not counted.
+- Every failure kind is counted at most once per run of a tool (once per visit to `/audio`), and not in
+  the Workshop or the admin labs (`failuresOfOneRun` in `services/failures.ts`).
+- `tool_error`: an error from the tool's frame, or the frame stopped.
+- `sound_not_started`: a new sandbox message, `sound-failed`, sent when `lab.sound.unlock()` gives up (a
+  context that never starts, even fresh). It does **not** count a first Play that hangs silently: before
+  sound has ever run, unlock waits as long as the browser makes it and never throws. A tool that doesn't
+  catch the rejection also shows a `tool_error` (an unhandled promise) for the same press.
+- `mic_failed`: the microphone couldn't be opened (none, busy, broken, no getUserMedia) for a tool's
+  listening, the looper, takes, the record-input check or the `/audio` page. A refusal by the musician or
+  the phone (`NotAllowedError`, `isMicBlocked`) is not a failure: it goes to `mic_denied`, listed apart.
+  Live lessons are not counted.
 - Admin → Growth lists them. The return rates divide the last 30 days' returns by those days' first
-  practices, so they are rough, not a cohort's.
+  practices, so they are rough, not a cohort's. Two more ways they read wrong:
+  - **Safari deletes script-written storage after 7 days without a visit** (WebKit's tracking prevention;
+    every iPhone browser is WebKit). A musician back after more than a week then has no dates and counts as
+    a new first practice: days 8 to 28 read low and first practices read high.
+  - **First practices are high for the first few weeks after release** (12 December onward): every browser
+    that already practiced has no dates yet and starts over.
 - `firestore.rules` now works out only the counters a write changes. Before this, on a day holding all 20
   counters a write changing more than two passed Firestore's 1,000-expression limit and was refused
   (measured in the emulator). The rules test writes a 20-counter batch to a full day.

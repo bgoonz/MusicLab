@@ -7,7 +7,7 @@ import {
 } from "react";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
-import { countFailure } from "../services/failures";
+import { failuresOfOneRun, micFailure } from "../services/failures";
 import { loadLatency } from "../services/latency";
 import { micProblem } from "../services/mic-access";
 import { rawAudio, stopTracks } from "../services/raw-mic";
@@ -109,6 +109,8 @@ export function AudioPracticePage() {
   } | null>(null);
   // One take at a time; Stop and leaving the page let go of its microphone, recorder and count-in.
   const session = useRef(new RecordingSession());
+  // A microphone that can't be opened is counted once per visit to this page.
+  const countFailure = useRef(failuresOfOneRun(true));
   useEffect(() => () => session.current.end(), []);
 
   const activeTake = takes.find((t) => t.id === source) ?? null;
@@ -310,7 +312,7 @@ export function AudioPracticePage() {
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: rawAudio() });
     } catch (e) {
-      countFailure("mic_failed");
+      countFailure.current(micFailure(e));
       closeContext();
       session.current.end();
       setRecording("idle");

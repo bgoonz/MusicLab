@@ -100,6 +100,7 @@ export function analyticsTotals(t: Record<Counter, number>): TotalRow[] {
     row("Failures", "Tool errors", t.tool_error),
     row("Failures", "Sound didn't start", t.sound_not_started),
     row("Failures", "Microphone couldn't open", t.mic_failed),
+    row("Failures", "Microphone refused (not a failure)", t.mic_denied),
     row("AI generation", "Builds started", t.gen_started),
     row(
       "AI generation",
