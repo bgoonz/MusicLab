@@ -19,9 +19,9 @@ import {
  * so the next save (every three minutes, a stop, hiding the tab) tries again.
  */
 export function useFreePlay(tool: { key: string; title: string } | null) {
-  const { sessions, user } = useServices();
-  const latest = useRef({ sessions, user, tool });
-  latest.current = { sessions, user, tool };
+  const { sessions, user, analytics } = useServices();
+  const latest = useRef({ sessions, user, tool, analytics });
+  latest.current = { sessions, user, tool, analytics };
   const tracker = useRef<FreePlayTracker | null>(null);
   const key = tool?.key ?? null;
 
@@ -34,6 +34,8 @@ export function useFreePlay(tool: { key: string; title: string } | null) {
       visible: document.visibilityState !== "hidden",
       save(sitting) {
         const { sessions: store, user: who } = latest.current;
+        // The tracker saves only a sitting of a minute or more: that is a real practice.
+        latest.current.analytics.practiced();
         // The tracker takes a rejection as "not saved yet" and tries again at the next flush.
         return store.save(freePlayRecord(who.id, sitting, named));
       },

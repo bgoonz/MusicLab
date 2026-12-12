@@ -64,6 +64,11 @@ import {
   removeToolForHelp,
   updateToolForHelp,
 } from "../help/context";
+import {
+  failuresOfOneRun,
+  micFailure,
+  type Failure,
+} from "../services/failures";
 import { useConfirm } from "../app/ConfirmDialog";
 import { downloadBlob } from "../services/download";
 import { createExportGate, downloadFile, exportPrompt } from "./save-file";
@@ -112,6 +117,11 @@ interface ToolFrameProps {
    */
   onSnapshot?: (image: string) => void;
   className?: string;
+  /**
+   * Count this run's failures in the day's totals (services/failures.ts). Off where the tool is being
+   * made or tested (Workshop, the admin's labs), as "tool opened" is.
+   */
+  countFailures?: boolean;
   /** The app's Reset and Full screen bar above the tool (default on; off inside the tuner popup). */
   toolbar?: boolean;
   /**
@@ -221,6 +231,7 @@ export function ToolFrame({
   toolbar = true,
   onFullPageSlot,
   openTool,
+  countFailures = true,
 }: ToolFrameProps) {
   const settingsKey = settings ? JSON.stringify(settings) : "";
   const reviewKey = review?.length ? JSON.stringify(review) : "";
@@ -240,6 +251,8 @@ export function ToolFrame({
   // The browser's Back leaves full page (and full screen) before it leaves the page.
   useBackLeavesFullPage(fullPage.on, fullPage.leave);
   const getController = useCallback(() => controller.current, []);
+  /** The current run's failure count (set as each run starts), for the panels outside it. */
+  const countRun = useRef<(failure: Failure) => void>(() => {});
   const subscribeLevel = useCallback(
     (listener: (level: number) => void) =>
       controller.current?.onLevel(listener),
@@ -392,6 +405,10 @@ export function ToolFrame({
 
   useEffect(() => {
     if (!container.current) return;
+    // This run's failures, each kind counted once (services/failures.ts).
+    const count = failuresOfOneRun(countFailures);
+    const micError = (error: unknown) => count(micFailure(error));
+    countRun.current = count;
     setFailure(null);
     setStarting("yes");
     setInterrupted(false);
@@ -447,6 +464,7 @@ export function ToolFrame({
         env: kit.browserTakeEnv(
           () => loadLatency()?.latencyMs ?? 0,
           kit.waveformPeaks,
+          micError,
         ),
         confirm: (prompt) => confirm(prompt),
         download: (name, blob) => downloadBlob(name, blob),
@@ -461,7 +479,10 @@ export function ToolFrame({
       loop = new kit.LooperHost({
         owner: storageKey ?? tool.manifest.id,
         toolTitle: tool.manifest.title,
-        env: kit.browserLooperEnv(() => loadLatency()?.latencyMs ?? 0),
+        env: kit.browserLooperEnv(
+          () => loadLatency()?.latencyMs ?? 0,
+          micError,
+        ),
         onAsking: (asking) => setAskingRecord(asking),
         outputRoute: kit.currentOutput,
         takes: kit.deviceTakeStore,
@@ -592,6 +613,15 @@ export function ToolFrame({
           setLiveSandboxFailed(true);
           return;
         }
+        if (
+          event.kind === "error" ||
+          (event.kind === "status" && FAILURE_TITLES[event.status])
+        )
+          count("tool_error");
+        if (event.kind === "sound-failed") {
+          count("sound_not_started");
+          return;
+        }
         if (event.kind === "status" && FAILURE_TITLES[event.status])
           setFailure({ status: event.status, reason: event.reason });
         if (
@@ -620,8 +650,14 @@ export function ToolFrame({
           }));
         if (event.kind === "input-asking" && event.source === "microphone")
           setAskingMic(event.asking);
-        if (event.kind === "input-blocked" && event.source === "microphone")
+        if (event.kind === "input-blocked" && event.source === "microphone") {
+          count("mic_denied");
           setMicBlocked(true);
+        }
+        if (event.kind === "input-failed") {
+          if (event.source === "microphone") count("mic_failed");
+          return;
+        }
         if (
           event.kind === "input" &&
           event.source === "microphone" &&
@@ -1113,6 +1149,7 @@ export function ToolFrame({
           !failure &&
           recordKit.recordsTakes(tool.html) && (
             <recordKit.RecordInputPicker
+              onMicError={(error) => countRun.current(micFailure(error))}
               busy={
                 takesState.status === "recording" ||
                 takesState.status === "waiting"

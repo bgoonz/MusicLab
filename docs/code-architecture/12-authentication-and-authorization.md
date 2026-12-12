@@ -197,7 +197,8 @@ function counterOk(key, cap) {
 ```
 
 Caps are per counter (`visits` 1, `tool_opened` 50, `routine_started` 20, `gen_ms` 3,600,000,
-`gen_cost_micro_usd` 20,000,000, …). The key list mirrors `COUNTERS` in
+`gen_cost_micro_usd` 20,000,000, `practice_first` and the two `practice_return_*` 1, `tool_error`,
+`sound_not_started` and `mic_failed` 20, …). The key list mirrors `COUNTERS` in
 `apps/web/src/services/analytics.ts` **exactly** — change one and you must change the other, or the
 write is silently rejected.
 

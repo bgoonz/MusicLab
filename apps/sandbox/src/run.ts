@@ -299,6 +299,7 @@ function runTool(
     excerpt,
     report: (result) => reportResult({ type: "result", result }),
     activity: (source, active) => send({ type: "activity", source, active }),
+    soundFailed: () => send({ type: "sound-failed" }),
   });
 
   const parsed = new DOMParser().parseFromString(tool.html, "text/html");

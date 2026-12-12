@@ -469,6 +469,7 @@ export function WorkshopPage() {
           <ToolFrame
             key={runKey}
             tool={tool}
+            countFailures={false}
             theme={theme}
             progress={progress}
             onEvent={onEvent}

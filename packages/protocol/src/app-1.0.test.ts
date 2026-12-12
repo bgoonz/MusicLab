@@ -33,7 +33,8 @@ const RULE =
  * them. Add a new one here only with a line saying why that is so.
  */
 const ADDED_AFTER_1_0 = {
-  sandboxToHostTypes: [] as string[],
+  // Only counted by the website; a 1.0 app drops it, and the tool shows its own message as before.
+  sandboxToHostTypes: ["sound-failed"] as string[],
   requestMethods: [] as string[],
 };
 

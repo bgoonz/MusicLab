@@ -18,6 +18,7 @@ import {
 } from "../services/mic-access";
 import { isNoMicrophone } from "../services/raw-mic";
 import { loadRecordInput, openRecordInput } from "../services/record-input";
+import type { MicFailureReport } from "../services/failures";
 import {
   summarizeTake,
   type StoredTake,
@@ -808,10 +809,11 @@ export function trimPeaks(
 export function browserTakeEnv(
   latencyMs: () => number,
   waveform: (channels: Float32Array[], buckets: number) => number[],
+  onMicError?: MicFailureReport,
 ): TakeEnv {
   return {
     now: () => performance.timeOrigin + performance.now(),
-    openInput: () => openRecordInput(loadRecordInput()),
+    openInput: () => openRecordInput(loadRecordInput(), { onMicError }),
     createRecorder(stream) {
       const types = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"];
       const mimeType = types.find(

@@ -1,6 +1,6 @@
 # Professional tool plan (11 December 2026)
 
-Status: **decided 11 December** (Bryan answered the [nine decisions](#decisions-for-bryan)). Phase 0: the listening bench (0.2 and 0.3) is merged ([baseline](../features/listening-bench.md)), practice time for any tool (0.7) and the speed checks (0.9) are live, and the counters (0.8) are ready to build: Bryan approved their privacy wording ([E23](../human-tasks.md#e23)), now in the policy. The sound review page (0.5) is built on a branch and waiting for review ([how it works](../features/sound-review.md)). The task table says where each task stands.
+Status: **decided 11 December** (Bryan answered the [nine decisions](#decisions-for-bryan)). Phase 0: the listening bench (0.2 and 0.3) is merged ([baseline](../features/listening-bench.md)), practice time for any tool (0.7) and the speed checks (0.9) are live, and the counters (0.8) are built and waiting for review; their privacy wording ([E23](../human-tasks.md#e23)) is in the policy. The sound review page (0.5) is built on a branch and waiting for review ([how it works](../features/sound-review.md)). The task table says where each task stands.
 
 Bryan asked for a plan to make Practice Lab "as professional as possible. Something people will really want
 to use instead of a novelty." This is that plan. It does not replace the
@@ -151,7 +151,7 @@ Nothing a visitor sees changes.
 | 0.5 | **Sound review page.** Render every band style and instrument with `lab.render.wav`. A machine checks clipping, loudness and thin tone (the measure that matched what Bryan heard in the three "sine-like" drone instruments). A staff-only page, built like Prompt comparison, plays each clip and takes keep, fix or cut and a note. **Built 11 December** on `claude/gifted-pasteur-f1c728`, waiting for review.                                                                                  | Bryan can rate everything in one sitting on headphones; results are saved.                                                                                                                                                                                                                                            | M      | Sonnet                            |
 | 0.6 | **Golden-path check.** After each deploy: each daily-five page on three browsers, press Play, confirm the sound graph runs, press Stop, record the time to ready.                                                                                                                                                                                                                                                                                                                                    | Runs right after every deploy, from `scripts/deploy.mjs` or beside it; a failure is reported in the handoff. **Built 11 December, on the same branch:** `npm run golden-path`; `scripts/deploy.mjs` runs it after an app or sandbox deploy ([rules](../rules.md#deploying)). First run against live: 21 of 21 passed. | S      | Sonnet                            |
 | 0.7 | **Practice time for any tool.** The app already knows when a tool is sounding (the drill timer and wake lock use that signal). Save a session for free play as a routine drill does.                                                                                                                                                                                                                                                                                                                 | Thirty minutes in the metronome is a stored session, signed in or guest. **Live 11 December:** [practice time](../features/practice-time.md).                                                                                                                                                                         | S–M    | Sonnet                            |
-| 0.8 | **Return measure and error counters.** Count a return in days 2 to 7 and weeks 2 to 4 after a first real practice ([investigation 05, step 4](../investigations/05-practice-discovery.md#measurement-plan)), and count tool errors, sound that didn't start and microphone failures. Fixed names, no content, first-party daily counters. Rules deploy before the app (handoff gotcha).                                                                                                              | Counters on Admin → Growth; privacy wording checked. **Wording approved 11 December** ([E23](../human-tasks.md#e23)) and in the privacy policy ([the check](#decision-5-the-privacy-check-task-08-11-december)); the counters are not built yet.                                                                      | S      | Sonnet; decision 5                |
+| 0.8 | **Return measure and error counters.** Count a return in days 2 to 7 and weeks 2 to 4 after a first real practice ([investigation 05, step 4](../investigations/05-practice-discovery.md#measurement-plan)), and count tool errors, sound that didn't start and microphone failures. Fixed names, no content, first-party daily counters. Rules deploy before the app (handoff gotcha).                                                                                                              | Counters on Admin → Growth; privacy wording checked. **Wording approved 11 December** ([E23](../human-tasks.md#e23)) and in the privacy policy ([the check](#decision-5-the-privacy-check-task-08-11-december)); the counters are built ([what was built](#what-was-built-12-december)), waiting for review.                                                                      | S      | Sonnet; decision 5                |
 | 0.9 | **Speed as a test.** Turn `scripts/measure-home-js.mjs` into a check with a budget, and add time-to-ready for the daily-five pages.                                                                                                                                                                                                                                                                                                                                                                  | Fails when the budget is passed. **Merged 11 December** (checks only, not part of a deploy): `npm run speed:home` and `npm run speed:ready` ([how, and today's numbers](performance-next.md#speed-as-a-test-11-december-task-09-of-the-professional-tool-plan)).                                                      | S      | Haiku or Sonnet                   |
 
 ### Phase 1: trust
@@ -294,6 +294,37 @@ Decision 5 said yes to the two counters **after a session checks the privacy wor
   new protocol message, which ships the sandbox and the app together).
 - Admin → Growth (`admin/Analytics.tsx`): the new counters beside the existing ones, and the cohort rate
   (`practice_return_*` over `practice_first`).
+
+#### What was built (12 December)
+
+The outline above, on the live website only (local development, tests and the phone apps count nothing):
+
+- `services/practice-days.ts` keeps the two dates under `practice-lab:practice-days` (the musician's own
+  calendar days). A real practice is a free-play sitting of a minute (`tool/use-free-play.ts`) or a saved
+  routine session with at least 60 seconds.
+- Every failure kind is counted at most once per run of a tool (once per visit to `/audio`), and not in
+  the Workshop or the admin labs (`failuresOfOneRun` in `services/failures.ts`).
+- `tool_error`: an error from the tool's frame, or the frame stopped.
+- `sound_not_started`: a new sandbox message, `sound-failed`, sent when `lab.sound.unlock()` gives up (a
+  context that never starts, even fresh). It does **not** count a first Play that hangs silently: before
+  sound has ever run, unlock waits as long as the browser makes it and never throws. A tool that doesn't
+  catch the rejection also shows a `tool_error` (an unhandled promise) for the same press.
+- `mic_failed`: the microphone couldn't be opened (none, busy, broken, no getUserMedia) for a tool's
+  listening, the looper, takes, the record-input check or the `/audio` page. A refusal by the musician or
+  the phone (`NotAllowedError`, `isMicBlocked`) is not a failure: it goes to `mic_denied`, listed apart.
+  Live lessons are not counted.
+- Admin → Growth lists them. The return rates divide the last 30 days' returns by those days' first
+  practices, so they are rough, not a cohort's. Two more ways they read wrong:
+  - **Safari deletes script-written storage after 7 days without a visit** (WebKit's tracking prevention;
+    every iPhone browser is WebKit). A musician back after more than a week then has no dates and counts as
+    a new first practice: days 8 to 28 read low and first practices read high.
+  - **First practices are high for the first few weeks after release** (12 December onward): every browser
+    that already practiced has no dates yet and starts over.
+- `firestore.rules` now works out only the counters a write changes. Before this, on a day holding all 20
+  counters a write changing more than two passed Firestore's 1,000-expression limit and was refused
+  (measured in the emulator). The rules test writes a 20-counter batch to a full day.
+
+Not checked: a count arriving in the live database, and a real phone.
 
 ## What it needs from Bryan
 
