@@ -180,7 +180,11 @@ function commitId() {
 async function main() {
   const manifestPath = join(OUT, "manifest.json");
   const all = clipSpecs();
-  const wanted = all.filter((s) => !ONLY || s.id.startsWith(ONLY));
+  // --only takes one id prefix or several, comma-separated.
+  const prefixes = ONLY?.split(",").filter(Boolean) ?? [];
+  const wanted = all.filter(
+    (s) => !ONLY || prefixes.some((prefix) => s.id.startsWith(prefix)),
+  );
   if (!wanted.length) throw new Error(`No clip id starts with "${ONLY}".`);
   const kept: Clip[] =
     ONLY && existsSync(manifestPath)

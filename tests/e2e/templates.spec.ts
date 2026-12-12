@@ -565,7 +565,7 @@ test("the live chord checker distinguishes strummed C and Cm on one open microph
   const frame = await openTemplate(page, "Chord-Change Minute");
   // Play the project's nylon guitar samples through a real MediaStream, including staggered
   // string attacks and octave doublings. Only getUserMedia is replaced, before the first click.
-  const samples = [49, 55, 61, 64].map((midi) => ({
+  const samples = [48, 55, 61, 64].map((midi) => ({
     midi,
     data: readFileSync(
       join(

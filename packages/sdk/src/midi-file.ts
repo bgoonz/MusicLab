@@ -47,7 +47,8 @@ const SYNTH_PROGRAMS: Record<string, number> = {
   keys: 4,
   synth: 81,
   bass: 38,
-  pad: 89,
+  // Retired from the pickers; a saved "pad" plays the string ensemble (lab.sound), here too.
+  pad: 48,
 };
 
 function program(instrument: string | number | undefined): number {

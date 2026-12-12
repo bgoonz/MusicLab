@@ -1,3 +1,5 @@
+import { Chord, Note } from "tonal";
+import { splitSlash } from "../chord-symbol";
 import type { Pattern } from "../patterns";
 import { mulberry32, seedNumber } from "../random";
 import { bassLine, type BassNote } from "./bass-lines";
@@ -135,7 +137,20 @@ export interface ArrangeBarInput {
   players?: boolean;
 }
 
-type CompCell = [beat: number, duration: number, velocity: number];
+/**
+ * A comping hit: where, how long, how hard, and which of the voicing's notes ("top": the top two, as a
+ * pianist's right hand fills; "low": the bottom two). The whole voicing when left out.
+ */
+type CompCell = [
+  beat: number,
+  duration: number,
+  velocity: number,
+  part?: "top" | "low",
+];
+
+/** Triplet eighths, for the 12/8 and shuffle cells. */
+const T1 = 1 / 3;
+const T2 = 2 / 3;
 
 /** Comping rhythms a player varies between, by comping name (4/4). A cell at 3.5 anticipates the next chord. */
 export const COMP_VARIANTS: Record<string, CompCell[][]> = {
@@ -237,6 +252,37 @@ export const COMP_VARIANTS: Record<string, CompCell[][]> = {
       [3, 0.2, 0.6],
       [3.5, 0.2, 0.6],
     ],
+    // Round 1: "needs to be even funkier rhythmically": sixteenth stabs with ghosted chops between.
+    [
+      [0, 0.15, 0.7],
+      [0.5, 0.1, 0.3, "top"],
+      [0.75, 0.15, 0.6],
+      [1.5, 0.15, 0.62],
+      [1.75, 0.1, 0.32, "top"],
+      [2.5, 0.15, 0.66],
+      [3.25, 0.1, 0.34, "top"],
+      [3.5, 0.15, 0.62],
+    ],
+    [
+      [0.25, 0.1, 0.34, "top"],
+      [0.5, 0.2, 0.68],
+      [1.25, 0.1, 0.32, "top"],
+      [1.75, 0.2, 0.64],
+      [2.5, 0.15, 0.62],
+      [2.75, 0.1, 0.34, "top"],
+      [3.5, 0.15, 0.6],
+      [3.75, 0.12, 0.5],
+    ],
+    [
+      [0, 0.25, 0.72],
+      [0.5, 0.1, 0.3, "top"],
+      [0.75, 0.15, 0.6],
+      [1.5, 0.1, 0.34, "top"],
+      [2, 0.25, 0.68],
+      [2.75, 0.15, 0.6],
+      [3.25, 0.1, 0.34, "top"],
+      [3.75, 0.12, 0.56],
+    ],
   ],
   sustain: [
     [[0, 3.9, 0.58]],
@@ -275,7 +321,216 @@ export const COMP_VARIANTS: Record<string, CompCell[][]> = {
       [2, 1.9, 0.55],
     ],
   ],
+  /**
+   * Slow blues in 12/8 (round 1: "the rhythm the keyboard is playing is very boring"): held chords on
+   * 1 and 3 with right-hand triplet pickups, the backbeat answered, a triplet run into the next bar.
+   */
+  "12/8 blues": [
+    [
+      [0, 1.6, 0.56],
+      [1 + T2, 0.3, 0.42, "top"],
+      [2, 1.6, 0.52],
+      [3 + T2, 0.3, 0.42, "top"],
+    ],
+    [
+      [0, 0.9, 0.55],
+      [1, 0.3, 0.36, "top"],
+      [1 + T1, 0.3, 0.4, "top"],
+      [1 + T2, 0.3, 0.46],
+      [2, 1.9, 0.52],
+    ],
+    [
+      [T2, 0.3, 0.44, "top"],
+      [1, 0.9, 0.54],
+      [2 + T2, 0.3, 0.44, "top"],
+      [3, 0.9, 0.52],
+    ],
+    [
+      [0, 2.9, 0.5],
+      [3, 0.3, 0.38, "top"],
+      [3 + T1, 0.3, 0.42, "top"],
+      [3 + T2, 0.3, 0.48],
+    ],
+    [
+      [0, 0.6, 0.54],
+      [T2, 0.3, 0.4, "top"],
+      [1, 0.6, 0.5],
+      [1 + T2, 0.3, 0.4, "top"],
+      [2, 0.6, 0.52],
+      [2 + T2, 0.3, 0.4, "top"],
+      [3, 0.6, 0.5],
+      [3 + T2, 0.3, 0.44],
+    ],
+  ],
+  /**
+   * Shuffle on keys (round 1: "boring... weird sustain on the chords"): short chops on the beat and
+   * its last triplet, never held into the next one.
+   */
+  shuffle: [
+    [
+      [0, 0.45, 0.6],
+      [T2, 0.22, 0.42],
+      [1, 0.45, 0.55],
+      [1 + T2, 0.22, 0.42],
+      [2, 0.45, 0.58],
+      [2 + T2, 0.22, 0.42],
+      [3, 0.45, 0.55],
+      [3 + T2, 0.22, 0.42],
+    ],
+    [
+      [T2, 0.22, 0.48],
+      [1, 0.45, 0.58],
+      [2 + T2, 0.22, 0.48],
+      [3, 0.45, 0.58],
+    ],
+    [
+      [0, 0.45, 0.6],
+      [1, 0.45, 0.52],
+      [1 + T2, 0.22, 0.46, "top"],
+      [2 + T2, 0.22, 0.46, "top"],
+      [3, 0.45, 0.56],
+    ],
+    [
+      [0, 1.3, 0.58],
+      [1 + T2, 0.22, 0.46],
+      [2 + T2, 0.22, 0.46],
+      [3 + T2, 0.3, 0.52],
+    ],
+  ],
+  /** Gospel in 12/8: triplet runs up to the backbeat, held chords, the right hand answering. */
+  gospel: [
+    [
+      [0, 0.9, 0.64],
+      [1, 0.3, 0.42, "top"],
+      [1 + T1, 0.3, 0.48, "top"],
+      [1 + T2, 0.3, 0.56],
+      [2, 0.9, 0.62],
+      [3, 0.3, 0.42, "top"],
+      [3 + T1, 0.3, 0.48, "top"],
+      [3 + T2, 0.3, 0.58],
+    ],
+    [
+      [0, 1.9, 0.62],
+      [2, 0.6, 0.6],
+      [2 + T2, 0.3, 0.5, "top"],
+      [3, 0.6, 0.58],
+      [3 + T2, 0.3, 0.56],
+    ],
+    [
+      [0, 0.6, 0.64],
+      [T2, 0.3, 0.46, "top"],
+      [1, 0.6, 0.6],
+      [1 + T2, 0.3, 0.46, "top"],
+      [2, 1.6, 0.62],
+      [3 + T2, 0.3, 0.58],
+    ],
+    [
+      [0, 1.2, 0.62],
+      [1 + T2, 0.3, 0.5],
+      [2, 0.3, 0.44, "top"],
+      [2 + T1, 0.3, 0.48, "top"],
+      [2 + T2, 0.6, 0.58],
+      [3 + T2, 0.3, 0.56],
+    ],
+  ],
+  /**
+   * Disco keys (round 1: "the keyboards do not sound like disco"): pumping eighths with the off-beats
+   * leaning in, and syncopated stabs that push the bar.
+   */
+  offbeats: [
+    [
+      [0, 0.35, 0.48],
+      [0.5, 0.3, 0.62],
+      [1, 0.35, 0.44],
+      [1.5, 0.3, 0.62],
+      [2, 0.35, 0.48],
+      [2.5, 0.3, 0.62],
+      [3, 0.35, 0.44],
+      [3.5, 0.3, 0.62],
+    ],
+    [
+      [0, 0.3, 0.56],
+      [0.75, 0.2, 0.5],
+      [1.5, 0.4, 0.6],
+      [2.5, 0.3, 0.6],
+      [3.25, 0.2, 0.48],
+      [3.5, 0.4, 0.6],
+    ],
+    [
+      [0.5, 0.3, 0.6],
+      [1, 0.2, 0.4, "top"],
+      [1.5, 0.3, 0.6],
+      [2.5, 0.3, 0.6],
+      [3, 0.2, 0.4, "top"],
+      [3.5, 0.3, 0.6],
+    ],
+    [
+      [0, 0.6, 0.56],
+      [1, 0.2, 0.42, "top"],
+      [1.5, 0.2, 0.55],
+      [2, 0.2, 0.42, "top"],
+      [2.5, 0.6, 0.6],
+      [3.5, 0.3, 0.58],
+    ],
+  ],
+  /** Fusion: held chords pushed off the beat, a different push each bar. */
+  fusion: [
+    [
+      [0, 0.7, 0.56],
+      [0.75, 1, 0.5],
+      [1.75, 0.7, 0.5],
+      [2.5, 0.4, 0.46],
+      [3, 1, 0.5],
+    ],
+    [
+      [0, 2, 0.56],
+      [2.75, 0.5, 0.5],
+      [3.5, 0.5, 0.48],
+    ],
+    [
+      [0.5, 1, 0.54],
+      [2, 0.4, 0.46],
+      [2.75, 1.2, 0.54],
+    ],
+    [
+      [0, 0.3, 0.56],
+      [0.75, 0.3, 0.46],
+      [1.5, 1.5, 0.54],
+      [3.25, 0.6, 0.5],
+    ],
+  ],
+  /** A ballad's held chords, a little more present than "sustain" (round 1: quiet). */
+  ballad: [
+    [[0, 3.9, 0.68]],
+    [
+      [0, 2.4, 0.68],
+      [2.5, 1.4, 0.58],
+    ],
+    [
+      [0, 1.9, 0.68],
+      [2, 1.9, 0.6],
+    ],
+    [
+      [0, 1.4, 0.66],
+      [1.5, 0.5, 0.5, "top"],
+      [2, 1.9, 0.6],
+    ],
+  ],
 };
+
+/** The boogie's upper note above the root for each shuffle eighth of a bar: 5 5 6 6 (b7 b7) 6 6. */
+const BOOGIE: number[][] = [
+  [7, 7, 9, 9, 7, 7, 9, 9],
+  [7, 7, 9, 9, 10, 10, 9, 9],
+  [7, 9, 7, 9, 7, 9, 10, 9],
+];
+
+/** A chord symbol's root as a pitch class (0–11), or null. */
+function rootClass(symbol: string): number | null {
+  if (!symbol) return null;
+  const root = Chord.get(splitSlash(symbol)[0]!).tonic;
+  return root ? Note.chroma(root) : null;
+}
 
 const EPS = 1e-6;
 
@@ -620,6 +875,49 @@ export function arrangeBar(
       });
     }
     next.pushed = pushedOut;
+  } else if (
+    input.comping &&
+    feel.guitar === "boogie" &&
+    input.compGuitar === true &&
+    beats === 4 &&
+    lively
+  ) {
+    // A blues guitarist's shuffle (round 1: Shuffle and Blues sounded like a keyboard): the root on a
+    // low string with its fifth, rocking to the sixth (and the flat seventh in some bars), a chug on
+    // each beat and its last triplet. Swing comes from the triplet grid.
+    const tops =
+      BOOGIE[
+        pickWeighted(
+          variantWeights(
+            BOOGIE.map((cells) => ({ notes: new Set(cells).size })),
+            { bar, energy, recent: next.recentComp ?? [] },
+          ),
+          random,
+        )
+      ]!;
+    next.recentComp = remember(next.recentComp, BOOGIE.indexOf(tops));
+    for (let i = 0; i < 8; i++) {
+      const beat = Math.floor(i / 2) + (i % 2 ? T2 : 0);
+      const symbol = chordAt(segments, beat);
+      const root = rootClass(symbol);
+      if (root === null) continue;
+      // The root on the low E or A string: E2 (40) up to D#3 (51).
+      const low = 40 + ((root - 4 + 12) % 12);
+      events.push({
+        role: "comp",
+        beat,
+        nudge: nudge("comp"),
+        duration: i % 2 ? 0.26 : 0.5,
+        velocity: Math.min(
+          0.85,
+          velocity(i % 2 ? 0.46 : i % 4 === 2 ? 0.62 : 0.58, beat) * lift,
+        ),
+        notes: [low, low + tops[i]!],
+        chord: symbol,
+        strum: 0.006 * amount,
+      });
+    }
+    next.pushed = false;
   } else if (input.comping) {
     const variants =
       feel.varyComping && beats === 4 && input.compingName
@@ -659,7 +957,7 @@ export function arrangeBar(
         });
     }
     let pushedOut = false;
-    for (const [beat, duration, v] of cells) {
+    for (const [beat, duration, v, part] of cells) {
       if (beat < EPS && state.pushed) continue; // the chord came early, at the end of last bar
       const anticipates =
         beat >= beats - 0.5 - EPS &&
@@ -669,21 +967,39 @@ export function arrangeBar(
         amount > 0;
       const symbol = anticipates ? input.next : chordAt(segments, beat);
       if (!symbol) continue;
-      const voicing = voiceFor(symbol, {
+      // A gospel player slides into the next chord from a half step above, on the triplet before it.
+      const approaching =
+        feel.approach &&
+        lively &&
+        !anticipates &&
+        beat >= beats - 0.7 &&
+        beat < beats - 0.5 &&
+        duration <= 0.6 &&
+        Boolean(input.next) &&
+        input.next !== symbol;
+      const target = approaching ? input.next : symbol;
+      const voiced = voiceFor(target, {
         style: feel.voicing,
         range: feel.compRange,
         previous: next.voicing,
       });
-      if (!voicing.length) continue;
-      next.voicing = voicing;
+      if (!voiced.length) continue;
+      const voicing = approaching ? voiced.map((m) => m + 1) : voiced;
+      if (!approaching) next.voicing = voicing;
       if (anticipates) pushedOut = true;
+      const notes =
+        part === "top"
+          ? voicing.slice(-2)
+          : part === "low"
+            ? voicing.slice(0, 2)
+            : voicing;
       events.push({
         role: "comp",
         beat: place(beat),
         nudge: nudge("comp"),
         duration: anticipates ? Math.max(duration, 1) : duration,
         velocity: Math.min(0.85, velocity(v, beat) * lift),
-        notes: voicing,
+        notes,
         chord: symbol,
         strum: (feel.strum * amount) / 1000,
       });
@@ -692,5 +1008,9 @@ export function arrangeBar(
   }
   next.lastChord =
     segments.findLast((s) => s.symbol)?.symbol ?? state.lastChord;
+  if (feel.level && feel.level !== 1) {
+    for (const event of events)
+      event.velocity = Math.min(1, event.velocity * feel.level);
+  }
   return { events: events.sort((a, b) => a.beat - b.beat), state: next };
 }

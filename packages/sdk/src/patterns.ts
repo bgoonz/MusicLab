@@ -1,5 +1,6 @@
 import { Chord, Interval, Note } from "tonal";
 import { splitSlash } from "./chord-symbol";
+import type { Instrument } from "./sound";
 
 /**
  * Reusable patterns: rhythms, drum grooves, comping and melodies as beat-relative events.
@@ -475,6 +476,23 @@ export const COMPING: Record<string, Pattern> = {
   funk: rhythm("..x...x.x.x...x.", { step: 0.25, chord: true }),
   /** Fusion: held chords pushed off the beat. */
   fusion: rhythm("x--x---x--x.x---", { step: 0.25, chord: true }),
+  /**
+   * Hip-hop keys: a one-bar loop, the same every bar as a sampled loop is: a held chord, a soft re-hit
+   * on the last sixteenth of 2, a chord pushed onto the and of 3.
+   */
+  "hip-hop": pattern(
+    [
+      { beat: 0, duration: 1.5, chord: true, velocity: 0.55 },
+      { beat: 1.75, duration: 0.5, chord: true, velocity: 0.4 },
+      { beat: 2.5, duration: 1.2, chord: true, velocity: 0.5 },
+      { beat: 3.75, duration: 0.25, chord: true, velocity: 0.36 },
+    ],
+    { beats: 4 },
+  ),
+  /** Ballad: held chords, a little more present than "sustain". */
+  ballad: pattern([{ beat: 0, duration: 4, chord: true, velocity: 0.68 }], {
+    beats: 4,
+  }),
 };
 
 /** A named band style: a groove, comping and bass that go together (lab.band({ style })). */
@@ -485,6 +503,11 @@ export interface Style {
   bass: "roots" | "walking" | "two-beat";
   /** Beats in the bar the style is written for (set lab.clock.setMeter to match). */
   beats: number;
+  /**
+   * The chord instrument the style is played on when the tool names none (lab.band's default is the
+   * piano): guitar for reggae, country and blues (sound review round 1, December 2026).
+   */
+  instrument?: Instrument;
 }
 
 /** Styles for lab.band({ style }), each a groove, comping and bass from the lists above. */
@@ -520,29 +543,42 @@ export const STYLES: Record<string, Style> = {
   shuffle: { groove: "shuffle", comping: "shuffle", bass: "walking", beats: 4 },
   rock: { groove: "rock", comping: "pulse", bass: "roots", beats: 4 },
   pop: { groove: "pop", comping: "anticipation", bass: "roots", beats: 4 },
-  ballad: { groove: "ballad", comping: "sustain", bass: "roots", beats: 4 },
+  ballad: { groove: "ballad", comping: "ballad", bass: "roots", beats: 4 },
   funk: { groove: "funk", comping: "funk", bass: "roots", beats: 4 },
   "hip-hop": {
     groove: "hip-hop",
-    comping: "half notes",
+    comping: "hip-hop",
     bass: "roots",
     beats: 4,
   },
   motown: { groove: "motown", comping: "pulse", bass: "roots", beats: 4 },
   disco: { groove: "disco", comping: "offbeats", bass: "roots", beats: 4 },
-  reggae: { groove: "reggae", comping: "skank", bass: "roots", beats: 4 },
+  reggae: {
+    groove: "reggae",
+    comping: "skank",
+    bass: "roots",
+    beats: 4,
+    instrument: "electric-guitar",
+  },
   country: {
     groove: "country",
     comping: "country",
     bass: "two-beat",
     beats: 4,
+    instrument: "steel-guitar",
   },
   train: { groove: "train", comping: "half notes", bass: "two-beat", beats: 4 },
   waltz: { groove: "waltz", comping: "waltz", bass: "roots", beats: 3 },
   /** Jazz fusion: sixteenth groove, fourths voicings, a syncopated electric bass. */
   fusion: { groove: "fusion", comping: "fusion", bass: "roots", beats: 4 },
   /** A blues shuffle with a boogie bass line (R 3 5 6 b7 6 5 3) and shell voicings. */
-  blues: { groove: "shuffle", comping: "shuffle", bass: "roots", beats: 4 },
+  blues: {
+    groove: "shuffle",
+    comping: "shuffle",
+    bass: "roots",
+    beats: 4,
+    instrument: "electric-guitar",
+  },
 };
 
 /** A style written in a chart section ("[B: bossa, comping=pulse]"): a style name and/or changes. */

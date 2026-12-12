@@ -45,6 +45,7 @@ const FLAG_TONE: Record<FlagKind, "bad" | "warn"> = {
 const FILTERS: { value: Filter; label: string }[] = [
   { value: "all", label: "All" },
   { value: "unrated", label: "Not rated" },
+  { value: "changed", label: "Changed since rated" },
   { value: "flagged", label: "Flagged" },
   { value: "fix", label: "Fix" },
   { value: "cut", label: "Cut" },
@@ -131,8 +132,11 @@ export function SoundReview({ db }: { db: Firestore | null }) {
 
   function next(after: string | null) {
     const pool =
-      filter === "flagged"
-        ? clips.filter((x) => flags.get(x.id)!.length || x.id === after)
+      filter === "flagged" || filter === "changed"
+        ? clips.filter(
+            (x) =>
+              x.id === after || matchesFilter(x, filter, latest.current, flags),
+          )
         : clips;
     const found = nextUnrated(pool, latest.current, after ?? undefined);
     if (!found) {

@@ -363,12 +363,14 @@ const BASS_VALUES: unknown[] = [
 ];
 
 /**
- * Check a style's names and spell a named style out as its groove, comping and bass; anything the
- * settings give themselves wins over the style. Throws a RangeError naming what's unknown. Pure.
+ * Check a style's names and spell a named style out as its groove, comping and bass, and its chord
+ * instrument when it has one and `withInstrument` (the tool hasn't chosen one); anything the settings
+ * give themselves wins over the style. Throws a RangeError naming what's unknown. Pure.
  */
 export function expandStyle(
   settings: BandStyle,
   label = "band",
+  withInstrument = true,
 ): Omit<BandStyle, "style"> {
   const { style, ...rest } = settings;
   if (style !== undefined && !STYLES[style])
@@ -406,6 +408,9 @@ export function expandStyle(
         groove: named.groove,
         comping: named.comping,
         bass: named.bass,
+        ...(withInstrument && named.instrument
+          ? { instrument: named.instrument }
+          : {}),
         ...defined,
       }
     : defined;
@@ -501,8 +506,15 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
           ? (library[value] ?? null)
           : value;
 
+    /** Whether the tool has named a chord instrument; until it does, a style may bring its own. */
+    let instrumentChosen = false;
+
     function update(next: BandOptions) {
-      const own = expandStyle(next);
+      if (next.instrument !== undefined) instrumentChosen = true;
+      const free = !instrumentChosen;
+      const own = expandStyle(next, "band", free);
+      // A new style without an instrument of its own goes back to the band's default.
+      if (free && next.style !== undefined) own.instrument ??= "piano";
       const chords = (next.chords ?? options.chords).filter(
         (symbol) => !Chord.get(splitSlash(symbol)[0]).empty,
       );
@@ -521,6 +533,7 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
           expanded[section.name] = expandStyle(
             section.style,
             `band: section "${section.name}"`,
+            free,
           );
       }
       for (const [name, settings] of Object.entries(sections ?? {})) {
@@ -537,10 +550,11 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
         )?.style;
         expanded[name] = expandStyle(
           {
-            ...(fromChart ? expandStyle(fromChart) : {}),
-            ...expandStyle(settings ?? {}, `band: section "${name}"`),
+            ...(fromChart ? expandStyle(fromChart, "band", free) : {}),
+            ...expandStyle(settings ?? {}, `band: section "${name}"`, free),
           },
           `band: section "${name}"`,
+          free,
         );
       }
       options = {
@@ -702,13 +716,46 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
         : bass;
     };
 
+    /** Whether the tool set the band's effects itself (then the room is left to it). */
+    let ownEffects = false;
+    /** The overdrive the drive bus was last set to (it is built the first time a style asks). */
+    let driveSet = 0;
+    /**
+     * The bus a driven guitar plays through ("band-drive": overdrive, a speaker's top end rolled off,
+     * and the band's room), or none: no drive in the feel, not an electric guitar, or the tool set the
+     * band's or the chords' effects itself.
+     */
+    function driveBus(feel: Feel, instrument: Instrument): string | undefined {
+      if (!(feel.drive > 0) || instrument !== "electric-guitar") return;
+      if (ownEffects) return;
+      try {
+        const own = named.chords.effects();
+        if (own.eq || own.reverb || own.delay || own.drive) return;
+        if (driveSet !== feel.drive) {
+          sound.effects("band-drive", {
+            drive: feel.drive,
+            eq: { low: -9, mid: -4, high: -15 },
+            reverb: options.room ?? feel.room,
+          });
+          driveSet = feel.drive;
+        }
+        return "band-drive";
+      } catch {
+        // No effects (a test double): the guitar plays clean.
+        return;
+      }
+    }
+
     /** Play one arranged bar starting at `time`. */
     function playArranged(
       events: ArrangedEvent[],
       time: number,
       perBeat: number,
       settings: Settings,
+      feel?: Feel,
     ) {
+      const bus = feel ? driveBus(feel, settings.instrument) : undefined;
+      const routed = bus ? { bus } : {};
       for (const event of events) {
         const at = time + event.beat * perBeat + event.nudge;
         const seconds = Math.max(0.05, event.duration * perBeat);
@@ -734,12 +781,14 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
             named.chords.notes(notes, seconds, at, {
               instrument: settings.instrument,
               velocity: event.velocity,
+              ...routed,
             });
           // A strum or a rolled chord: low to high, the top note a touch louder (it carries the line).
           else
             notes.forEach((midi, i) =>
               named.chords.note(midi, seconds - i * step, at + i * step, {
                 instrument: settings.instrument,
+                ...routed,
                 velocity: Math.min(
                   1,
                   event.velocity * (midi === top ? 1.08 : 0.95),
@@ -828,7 +877,7 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
             arrangeState,
           );
           arrangeState = result.state;
-          playArranged(result.events, time, perBeat, settings);
+          playArranged(result.events, time, perBeat, settings, feel);
           if (options.click)
             named.click.click(time, { accent: true, volume: 0.5 });
           return;
@@ -924,8 +973,6 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
     };
     let cancel: (() => void) | null = clock.onBeat(handle);
 
-    /** Whether the tool set the band's effects itself (then the room is left to it). */
-    let ownEffects = false;
     /** A little room on the band with feel "human", unless the tool set its own effects. */
     function applyRoom() {
       if (ownEffects) return;

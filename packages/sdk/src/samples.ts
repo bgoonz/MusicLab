@@ -1,5 +1,6 @@
 import * as Tone from "tone";
 import {
+  SAMPLED_INSTRUMENTS,
   SOUND_LIBRARY_PATH,
   type SampledDrum,
   type SampledInstrumentId,
@@ -276,7 +277,11 @@ export function createSampleLibrary(
     const sampler = new LayeredSampler({
       urls: source.urls,
       release: source.release,
-      volume: -6,
+      volume:
+        -6 +
+        ((SAMPLED_INSTRUMENTS as readonly { id: string; gain?: number }[]).find(
+          (instrument) => instrument.id === id,
+        )?.gain ?? 0),
     }).connect(destination);
     const layers = layersOf.get(id);
     if (layers) sampler.setLayers(layers);

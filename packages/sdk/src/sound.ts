@@ -26,8 +26,18 @@ import {
 export type Pitch = string | number;
 
 /** Synthesized instruments: always available instantly, and used while samples load. */
-export const SYNTH_INSTRUMENTS = ["keys", "synth", "bass", "pad"] as const;
+export const SYNTH_INSTRUMENTS = ["keys", "synth", "bass"] as const;
 export type SynthInstrument = (typeof SYNTH_INSTRUMENTS)[number];
+/** Synths the SDK plays itself: the public ones, plus "pad", the stand-in for held instruments. */
+type SynthVoice = SynthInstrument | "pad";
+
+/**
+ * Instruments taken out of the pickers that a tool or saved setting may still name, and what plays
+ * instead. "pad" was cut in the sound review (December 2026; kept in docs/archive/retired-sounds).
+ */
+export const RETIRED_INSTRUMENTS: Readonly<Record<string, Instrument>> = {
+  pad: "strings",
+};
 
 /** Every instrument name: sampled ones first (the default is "piano"), then the synths. */
 export const INSTRUMENTS = [
@@ -40,7 +50,7 @@ export const DRUMS = Object.keys(DRUM_KIT) as SampledDrum[];
 export type Drum = SampledDrum;
 
 /** What plays a sampled instrument until its samples have loaded. */
-const STAND_IN: Record<SampledInstrumentId, SynthInstrument> = {
+const STAND_IN: Record<SampledInstrumentId, SynthVoice> = {
   piano: "keys",
   "electric-piano": "keys",
   vibraphone: "keys",
@@ -106,6 +116,9 @@ const isSynthInstrument = (name: string): name is SynthInstrument =>
   (SYNTH_INSTRUMENTS as readonly string[]).includes(name);
 const isSampledInstrument = (name: string): name is SampledInstrumentId =>
   SAMPLED_INSTRUMENTS.some((i) => i.id === name);
+/** The instrument that plays for `name`: itself, or what replaced it if it was retired. */
+const current = (name: string): string =>
+  Object.hasOwn(RETIRED_INSTRUMENTS, name) ? RETIRED_INSTRUMENTS[name]! : name;
 
 export interface NoteOptions {
   instrument?: Instrument;
@@ -346,7 +359,7 @@ export function createSound(
     silencedUntil = now + 2.5;
   }
 
-  const instruments = new Map<SynthInstrument, Tone.PolySynth>();
+  const instruments = new Map<SynthVoice, Tone.PolySynth>();
   const drones = new Set<Drone>();
   const library = createSampleLibrary(out);
   const drumBus = () => (drumOutput ??= new Tone.Volume(-3).connect(out()));
@@ -423,9 +436,10 @@ export function createSound(
 
   /** Whatever can play `name` right now: its samples once loaded, a synth stand-in until then. */
   function voice(
-    name: string = "piano",
+    asked: string = "piano",
     bus?: string,
   ): Tone.PolySynth | Tone.Sampler {
+    const name = current(asked);
     if (isSynthInstrument(name)) return synthVoice(name, bus);
     if (!isSampledInstrument(name))
       throw new RangeError(
@@ -442,7 +456,7 @@ export function createSound(
     return synthVoice(STAND_IN[name], bus);
   }
 
-  function synthVoice(name: SynthInstrument, bus?: string): Tone.PolySynth {
+  function synthVoice(name: SynthVoice, bus?: string): Tone.PolySynth {
     return (
       (busVoice(bus, name, (input) => makeSynth(name).connect(input)) as
         | Tone.PolySynth
@@ -557,6 +571,15 @@ export function createSound(
     );
   }
 
+  /**
+   * A dead note's hint of pitch stays as quiet as on a -10 dB synth: the keys went up 10 dB in sound
+   * review round 1, and their 1.1 s release would otherwise ring on after the scratch.
+   */
+  function hintLevel(instrument: Tone.PolySynth | Tone.Sampler) {
+    if (!(instrument instanceof Tone.PolySynth)) return 1;
+    return Math.min(1, 10 ** ((-10 - instrument.volume.value) / 20));
+  }
+
   /** A dead note's scratch: a short burst of band-passed noise. */
   function playScratch(at: number, velocity: number, bus?: string) {
     if (!scratchBuffer) {
@@ -580,7 +603,7 @@ export function createSound(
     source.start(at, 0, undefined, Math.min(2, velocity * 1.6));
   }
 
-  function synthInstrument(name: SynthInstrument): Tone.PolySynth {
+  function synthInstrument(name: SynthVoice): Tone.PolySynth {
     let synth = instruments.get(name);
     if (synth) return synth;
     synth = makeSynth(name);
@@ -589,7 +612,7 @@ export function createSound(
     return synth;
   }
 
-  function makeSynth(name: SynthInstrument): Tone.PolySynth {
+  function makeSynth(name: SynthVoice): Tone.PolySynth {
     let synth: Tone.PolySynth;
     switch (name) {
       case "keys":
@@ -605,7 +628,8 @@ export function createSound(
             sustain: 0.1,
             release: 0.6,
           },
-          volume: -10,
+          // 10 dB up from -10 (sound review round 1: "Too quiet"), level with the grand piano it stands in for.
+          volume: 0,
         });
         break;
       case "synth":
@@ -812,7 +836,12 @@ export function createSound(
       if (options.muted) {
         play(at, () => {
           playScratch(at, velocity, options.bus);
-          instrument.triggerAttackRelease(frequency, 0.03, at, velocity * 0.35);
+          instrument.triggerAttackRelease(
+            frequency,
+            0.03,
+            at,
+            velocity * 0.35 * hintLevel(instrument),
+          );
         });
         return;
       }
@@ -848,7 +877,7 @@ export function createSound(
             frequencies,
             0.03,
             at,
-            velocity * 0.3,
+            velocity * 0.3 * hintLevel(instrument),
           );
         });
         return;
@@ -896,6 +925,7 @@ export function createSound(
     async load(...names: (Instrument | "drums")[]) {
       await Promise.all(
         names
+          .map((name) => (name === "drums" ? name : current(name)))
           .filter((name) => name === "drums" || isSampledInstrument(name))
           .map((name) => library.load(name as SampledInstrumentId | "drums")),
       );
@@ -904,7 +934,11 @@ export function createSound(
     /** Whether a sampled instrument (or "drums") has finished loading. Synths are always ready. */
     isLoaded(name: Instrument | "drums") {
       if (name === "drums") return library.drumsLoaded();
-      return isSynthInstrument(name) || library.sampler(name) !== undefined;
+      const playing = current(name);
+      return (
+        isSynthInstrument(playing) ||
+        (isSampledInstrument(playing) && library.sampler(playing) !== undefined)
+      );
     },
 
     /** Play a chord from a symbol ("Cmaj7", "F#m7b5") or from a list of notes. */

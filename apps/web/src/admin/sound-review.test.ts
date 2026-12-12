@@ -147,6 +147,8 @@ describe("ratings", () => {
         .map((c) => c.id);
     expect(shown("all")).toEqual(["a", "b", "c", "d"]);
     expect(shown("unrated")).toEqual(["b", "d"]);
+    // d was rated before it was re-rendered: round 2 plays it again.
+    expect(shown("changed")).toEqual(["d"]);
     expect(shown("flagged")).toEqual(["b"]);
     expect(shown("cut")).toEqual(["c"]);
     expect(shown("fix")).toEqual([]);

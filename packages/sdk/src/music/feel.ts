@@ -55,6 +55,17 @@ export interface Feel {
   varyComping: boolean;
   /** A little room reverb on the band (0–1). */
   room: number;
+  /** Overdrive on an electric guitar comping in this style (0–1; 0 = clean). */
+  drive: number;
+  /** A guitar comping in this style plays a part of its own instead of chords: "boogie" (blues shuffle). */
+  guitar?: "boogie";
+  /** Slide into a new chord from a half step above, on the last triplet before it (gospel). */
+  approach?: boolean;
+  /**
+   * Every player's velocity is multiplied by this (capped at 1), for styles that came out much quieter
+   * than the rest (round 1: ballad and gospel about 4 LU under the median).
+   */
+  level?: number;
 }
 
 const base: Feel = {
@@ -70,6 +81,7 @@ const base: Feel = {
   fills: "rock",
   varyComping: true,
   room: 0.16,
+  drive: 0,
 };
 const feel = (changes: Partial<Feel>): Feel => ({ ...base, ...changes });
 
@@ -121,12 +133,14 @@ export const FEELS: Record<string, Feel> = {
   }),
   gospel: feel({
     voicing: "open",
+    approach: true,
     compRange: [48, 81],
     bass: "ballad",
     fills: "rock",
     push: { drums: 0, bass: 6, comp: 4 },
     strum: 8,
     room: 0.22,
+    level: 1.3,
   }),
   "slow blues": feel({
     voicing: "shell",
@@ -138,6 +152,7 @@ export const FEELS: Record<string, Feel> = {
   }),
   shuffle: feel({
     voicing: "shell",
+    guitar: "boogie",
     compRange: [48, 74],
     bass: "walking",
     fills: "rock",
@@ -149,6 +164,8 @@ export const FEELS: Record<string, Feel> = {
     bass: "rock",
     strum: 14,
     loose: { drums: 3, bass: 4, comp: 6 },
+    // Bryan, round 1: "Not enough distortion on guitar."
+    drive: 0.85,
   }),
   pop: feel({ voicing: "triads", bass: "pop", strum: 6 }),
   ballad: feel({
@@ -159,6 +176,7 @@ export const FEELS: Record<string, Feel> = {
     fills: "rock",
     room: 0.24,
     loose: { drums: 6, bass: 6, comp: 9 },
+    level: 1.45,
   }),
   funk: feel({
     swing: 0.18,
@@ -174,7 +192,10 @@ export const FEELS: Record<string, Feel> = {
   "hip-hop": feel({
     swing: 0.35,
     swingStep: 0.25,
-    voicing: "open",
+    // Neo-soul keys: rootless ninths in the middle of the keyboard (round 1: "does not sound like hip hop").
+    voicing: "rootless",
+    compRange: [50, 74],
+    varyComping: false,
     bass: "hip-hop",
     fills: "none",
     push: { drums: 6, bass: 8, comp: 12 },
@@ -182,7 +203,8 @@ export const FEELS: Record<string, Feel> = {
   }),
   motown: feel({ voicing: "triads", bass: "motown", strum: 8 }),
   disco: feel({
-    voicing: "triads",
+    voicing: "close",
+    compRange: [55, 79],
     bass: "disco",
     fills: "funk",
     loose: { drums: 2, bass: 3, comp: 5 },
@@ -217,6 +239,7 @@ export const FEELS: Record<string, Feel> = {
   blues: feel({
     swing: 0.6,
     voicing: "shell",
+    guitar: "boogie",
     compRange: [48, 74],
     bass: "boogie",
     fills: "rock",

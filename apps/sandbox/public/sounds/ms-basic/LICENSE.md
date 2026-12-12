@@ -518,15 +518,6 @@ onto the click, loudness set per drum, crashes removed, stored as JSON. Takes us
 
 ---
 
-# Electric bass: Growlybass
-
-The electric bass samples (electric-bass/) are from **Growlybass** by **Karoryfer Samples** (a Squier
-Jazz Bass, recorded direct; https://github.com/sfzinstruments/karoryfer.growlybass), released under
-**CC0 1.0** (public domain; no credit required, given anyway). Changes: a soft and a loud layer and two
-takes of every minor third, shortened with a fade, levelled, encoded as mono MP3.
-
----
-
 # Upright bass: D. Smolken's double bass
 
 The upright bass samples (acoustic-bass/) are pizzicato notes of a 1958 Otto Rubner double bass played
@@ -589,10 +580,46 @@ so each note sounds at the pitch its file name says (measured by the listening b
 - **Retuned** (resampled by the measured amount, so the note is also up to 3.5% shorter or longer):
   grand piano (Salamander Grand Piano, CC BY 3.0) A0, C1, D#1, F#1, F#6, A6, C7, D#7, F#7, A7 and C8,
   which followed a piano's stretch tuning (up to 100 cents at the top); upright bass (D. Smolken) D#1, A#1
-  and C1; electric bass (Growlybass) E1 and C2; clean electric guitar (Black And Green Guitars) A#2 and
+  and C1; electric bass (Fashionbass, 12 December) soft F1 and G#1; clean electric guitar (Black And Green Guitars) A#2 and
   A#5; banjo F#3 and A3 and bassoon A#1 and C#2 (MuseScore_General).
 - **A lower line taken out:** every organ note (MuseScore_General) and the grand piano's C8 carried a
   line halfway between their partials, so they also sounded an octave lower; fainter lines of the same
   kind (within 27 dB of the partials) were on the tuba's B1 and D2 and the trombone's E3 and E4
   (MuseScore_General), the grand piano's F#7, the upright bass's soft G3 and the double bass's G1 (VSCO 2
   CE). Each is cancelled by adding the note to itself one period later.
+
+---
+
+# Nylon-string guitar: FreePats Spanish classical guitar
+
+The nylon-string guitar samples (nylon-guitar/) are from the **Spanish classical guitar** sound bank of
+the **FreePats project** (recorded by Roberto, https://freepats.zenvoid.org/Guitar/acoustic-guitar.html),
+released under **CC0 1.0** (public domain; no credit required, given anyway). Changes: about every third
+note, shortened to 4 s with a fade, levelled, encoded as mono MP3.
+
+---
+
+# Steel-string guitar: Martin HD28, Discord SFZ GM Bank
+
+The steel-string guitar samples (steel-guitar/) are a 2017 **Martin HD28 Vintage Series** sampled by
+**Jeff Learman** for the **Discord SFZ GM Bank** (https://github.com/sfzinstruments/Discord-SFZ-GM-Bank,
+"026-Acoustic Guitar (steel)"), released under **CC0 1.0** (public domain; no credit required, given
+anyway). Changes: shortened to 4 s with a fade, levelled, encoded as mono MP3.
+
+---
+
+# Trumpet: VSCO 2 Community Edition
+
+The trumpet samples (trumpet/) are held notes from the **Versilian Community Sample Library 2, Community
+Edition** by **Versilian Studios** (trumpet, sustained, loud; https://github.com/sgossner/VSCO-2-CE),
+released under **CC0 1.0** (public domain; no credit required, given anyway). Changes: one loudness
+layer, shortened to 4.8 s with a fade, levelled, encoded as mono MP3.
+
+---
+
+# Electric bass: Fashionbass
+
+The electric bass samples (electric-bass/) are from **Fashionbass** by **Karoryfer Samples** (a Jazz-style
+bass played by D. Smolken, recorded direct; https://github.com/sfzinstruments/karoryfer.fashionbass),
+released under **CC0 1.0** (public domain; no credit required, given anyway). Changes: a soft and a loud
+layer and two takes of every minor third, shortened with a fade, levelled, encoded as mono MP3.
