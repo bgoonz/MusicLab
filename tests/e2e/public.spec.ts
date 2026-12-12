@@ -115,7 +115,7 @@ test("moving between pages in the app updates the canonical link and share tags"
   );
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
     "content",
-    "Practice Lab Music · AI Builds Your Practice Tool",
+    "Practice Lab Music · Free Music Practice Tools",
   );
   await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute(
     "content",

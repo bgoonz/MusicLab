@@ -199,7 +199,7 @@ test("the drone starts, paces long tones and stops", async ({ page }) => {
   await frame.getByLabel("Long-tone timer", { exact: true }).uncheck();
   await expect(frame.locator("#phase")).toHaveText(/^Drone playing/);
   await play.click();
-  await expect(frame.locator("#phase")).toHaveText(/Press play/);
+  await expect(frame.locator("#phase")).toHaveText(/Press Start drone/);
 });
 
 test("the drone plays an instrument's sound, root and fifth alike, without an error (Bryan, 10 December)", async ({
@@ -237,7 +237,7 @@ test("the drone plays an instrument's sound, root and fifth alike, without an er
   await expect(frame.locator("#orb")).toHaveClass(/playing/);
   await page.waitForTimeout(500);
   await play.click();
-  await expect(frame.locator("#phase")).toHaveText(/Press play/);
+  await expect(frame.locator("#phase")).toHaveText(/Press Start drone/);
   expect(errors).toEqual([]);
 });
 

@@ -38,7 +38,7 @@ const sdkWindow = window as Window & {
 const video = readVideo("facebook");
 if (!video || video.source.provider !== "facebook") {
   document.getElementById("status")!.textContent =
-    "This Facebook video or passage is invalid.";
+    "Couldn't load this Facebook video. Close the player and open it again.";
 } else {
   const loop = createLoopPlayer("facebook", video);
   const screen = document.getElementById("screen")!;

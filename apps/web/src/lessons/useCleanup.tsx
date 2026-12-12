@@ -57,7 +57,7 @@ export function useLessonCleanup() {
     if (!isAuto(ai.model) && !ModelIdSchema.safeParse(ai.model).success) {
       setState({
         busy: false,
-        error: `"${ai.model}" isn't a valid OpenRouter model id. Change it in the Workshop's model box.`,
+        error: `"${ai.model}" isn't a valid OpenRouter model id. Choose another model under Options.`,
       });
       return null;
     }

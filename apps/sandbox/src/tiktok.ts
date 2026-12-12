@@ -12,7 +12,7 @@ const TIKTOK = "https://www.tiktok.com";
 const video = readVideo("tiktok");
 if (!video || video.source.provider !== "tiktok") {
   document.getElementById("status")!.textContent =
-    "This TikTok video or passage is invalid.";
+    "Couldn't load this TikTok video. Close the player and open it again.";
 } else {
   const loop = createLoopPlayer("tiktok", video);
   const screen = document.getElementById("screen")!;

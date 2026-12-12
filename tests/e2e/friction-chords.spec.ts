@@ -189,7 +189,7 @@ test("the chord-change minute shows both shapes, counts changes and keeps a best
   await expect(frame.locator("#shape-a")).toHaveClass(/next/);
   await sandbox.evaluate("endsAt = 0");
   await expect(frame.locator("#verdict")).toHaveText(
-    "3 changes between C and G in 0:30 (6 a minute). A new best!",
+    "3 changes between C and G in 0:30 (6 a minute). New best.",
   );
   await expect(frame.locator("#start")).toHaveText("Start");
   await expect(frame.locator("#best")).toHaveText("3");

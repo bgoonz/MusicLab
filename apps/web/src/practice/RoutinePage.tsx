@@ -359,8 +359,8 @@ function RoutineDetail({ routineId }: { routineId: string }) {
                 />
               ) : tool ? (
                 <p className={c("muted small")}>
-                  This tool has no presettable settings; it opens as you last
-                  left it.
+                  This tool has no settings to preset. It opens as you last left
+                  it.
                 </p>
               ) : null}
             </Card>

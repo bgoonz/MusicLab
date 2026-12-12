@@ -7,7 +7,7 @@
     "description": "Two voices play a polyrhythm such as 3 against 2 or 4 against 3. Mute one and play it yourself, or play both with two hands, tapping or clapping into the microphone, and every note is scored early or late.",
     "category": "Rhythm",
     "permissions": ["microphone"],
-    "instructions": "Press play and listen to one cycle of 3 against 2, then play the low voice yourself on the pad or Space while the tool plays the high one. Switch to the high voice, or both (F with your left hand for high, J with your right for low). To clap instead, choose the microphone under Advanced: each clap counts for the nearest note, the tool's own notes coming back through the speaker are ignored, and headphones make it surest. Measure mic timing there once on a new device. Score 90 or more for a few cycles, then raise the tempo.",
+    "instructions": "Press Play and listen to one cycle of 3 against 2, then play the low voice yourself on the pad or Space while the tool plays the high one. Switch to the high voice, or both (F with your left hand for high, J with your right for low). To clap instead, choose the microphone under Advanced. Each clap counts for the nearest note, and the tool ignores its own notes coming back through the speaker; headphones work best. Measure mic timing there once on a new device. Score 90 or more for a few cycles, then raise the tempo.",
     "settings": [
       { "key": "ratio", "label": "Polyrhythm", "type": "select", "default": "3:2",
         "options": [{ "value": "3:2", "label": "3 against 2" }, { "value": "2:3", "label": "2 against 3" }, { "value": "4:3", "label": "4 against 3" }, { "value": "3:4", "label": "3 against 4" }, { "value": "5:4", "label": "5 against 4" }, { "value": "5:3", "label": "5 against 3" }, { "value": "7:4", "label": "7 against 4" }] },
@@ -380,7 +380,7 @@
 
     <div class="lab-card feedback">
       <span class="lab-label" id="state"
-        >Press play. You get one bar of count-in.</span
+        >Press Play. You get one bar of count-in.</span
       >
       <strong class="lab-feedback lab-num" id="last" role="status"></strong>
       <span id="cycle"></span>
@@ -1092,7 +1092,7 @@
     document
       .querySelectorAll(".dot.lit")
       .forEach((dot) => dot.classList.remove("lit"));
-    $("state").textContent = "Press play. You get one bar of count-in.";
+    $("state").textContent = "Press Play. You get one bar of count-in.";
     lab.save(preferences());
   });
 </script>

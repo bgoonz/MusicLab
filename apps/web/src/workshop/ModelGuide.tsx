@@ -180,7 +180,7 @@ export function ModelGuide({
                         {m.tested.clean} ran without errors
                       </span>
                     ) : (
-                      <span>Not tested yet</span>
+                      <span>Not in our comparison yet</span>
                     )}
                     {price && <span>{price}</span>}
                   </p>

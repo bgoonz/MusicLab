@@ -277,7 +277,7 @@ const REFUSALS: Record<
  * cap). The app answers `paid_limit` with an offer to refund unused credits or report it for a reward.
  */
 const PAID_LIMIT =
-  "Practice Lab is still in testing, so its AI spending has set limits, and paid AI just reached one. This request didn't use any of your credits. You can get your unused credits refunded, or report it and we'll add $5 of credits to your account.";
+  "Paid AI reached a spending limit we set while Practice Lab is still in testing. This request didn't use any of your credits. You can get your unused credits refunded, or report it and we'll add $5 of credits to your account.";
 
 /**
  * E17: paid AI paused for the rest of the UTC day after PAID_UNCHARGED_DAILY_LIMIT ended
@@ -1300,7 +1300,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       return c.json(
         {
           error:
-            "Paid credits aren't available for this account. Buy credits in Settings, or choose free AI or your own key.",
+            "Paid credits aren't available on this account. Choose free AI or your own OpenRouter key instead.",
           code: "no_credits",
         },
         402,

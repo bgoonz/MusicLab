@@ -431,7 +431,7 @@ test("rhythm reading: tap along through the warm-up bar, with a countdown to sco
 }) => {
   const frame = await openTemplate(page, "rhythm-reading", "Rhythm Reading");
   await expect(frame.locator("#phase")).toHaveText(
-    "Press play and tap along. The first bar is a warm-up.",
+    "Press Play and tap along. The first bar is a warm-up.",
   );
   const play = frame.locator("lab-play-button button");
   await expect(async () => {

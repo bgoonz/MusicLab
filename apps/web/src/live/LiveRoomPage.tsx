@@ -746,8 +746,8 @@ function Room({
             action={<Button onClick={rejoin}>Use it here instead</Button>}
           >
             This lesson is open in another tab or device with your account. To
-            join as the other person, sign in with a different Google account
-            there; two people can't share one account in a lesson.
+            join as the other person, sign in with a different account there;
+            two people can't share one account in a lesson.
           </Notice>
         )}
 

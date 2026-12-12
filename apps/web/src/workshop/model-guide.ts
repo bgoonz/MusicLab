@@ -64,7 +64,7 @@ export const MODEL_GUIDE: ModelGuideEntry[] = [
     tag: "Balanced",
     bestFor: "Near-Opus quality at half the price. A good everyday choice.",
     watchOut:
-      "Built all 12 test tools in our 10 December check, in 25 to 50 seconds each; not yet compared side by side with Opus.",
+      "Built all 12 tools in our 10 December check, in 25 to 50 seconds each, but hasn't been compared side by side with Opus.",
   },
   {
     id: "anthropic/claude-haiku-5.5",
@@ -72,23 +72,21 @@ export const MODEL_GUIDE: ModelGuideEntry[] = [
     tag: "Small and cheap",
     bestFor:
       "Simple tools and quick fixes. The calendar planner uses it by default.",
-    watchOut:
-      "Not in our comparison yet; may struggle with large or tricky tools.",
+    watchOut: "May struggle with large or tricky tools.",
   },
   {
     id: "anthropic/claude-fable-5.2",
     name: "Claude Fable 5.2",
     tag: "Premium",
     bestFor: "The hardest requests, when cost doesn't matter.",
-    watchOut: "Not in our comparison yet; about twice Opus's price.",
+    watchOut: "About twice Opus's price.",
   },
   {
     id: "google/gemini-4-carbon",
     name: "Gemini 4 Carbon",
     tag: "Alternative",
     bestFor: "A second opinion from Google.",
-    watchOut:
-      "Not in our comparison yet; early reviews of its frontend work are mixed.",
+    watchOut: "Early reviews of its frontend work are mixed.",
   },
   // Added 2 December 2026 from published reports; none of these is in our comparison yet.
   {
@@ -98,7 +96,7 @@ export const MODEL_GUIDE: ModelGuideEntry[] = [
     bestFor:
       "Amazon's new coding model (released 1 December 2026). Amazon reports it leads U.S. open-weight models on its coding benchmarks, at a quarter of Opus's input price.",
     watchOut:
-      "Brand new and not in our comparison yet. The benchmark results are Amazon's own, and Amazon says it still trails the best closed models on first attempts.",
+      "The benchmark results are Amazon's own, and Amazon says it still trails the best closed models on first attempts.",
   },
   {
     id: "moonshotai/kimi-k3.1-pro",
@@ -106,8 +104,7 @@ export const MODEL_GUIDE: ModelGuideEntry[] = [
     tag: "Strong, cheap input",
     bestFor:
       "The newer Kimi. Reported to beat Amazon Ergo on some coding benchmarks, with very cheap input tokens.",
-    watchOut:
-      "Not in our comparison yet. Output tokens cost about as much as Kimi K3's.",
+    watchOut: "Output tokens cost about as much as Kimi K3's.",
   },
   {
     id: "z-ai/glm-5.3-prime",
@@ -115,7 +112,6 @@ export const MODEL_GUIDE: ModelGuideEntry[] = [
     tag: "Lower cost",
     bestFor:
       "Recommended in recent guides as a lower-cost model for coding work.",
-    watchOut: "Not in our comparison yet.",
   },
   {
     id: "x-ai/grok-4.7",
@@ -123,7 +119,6 @@ export const MODEL_GUIDE: ModelGuideEntry[] = [
     tag: "Alternative",
     bestFor:
       "Named in recent guides among the strongest models for multi-file coding work.",
-    watchOut: "Not in our comparison yet.",
   },
   {
     id: "google/gemini-4-argon",
@@ -131,7 +126,7 @@ export const MODEL_GUIDE: ModelGuideEntry[] = [
     tag: "Alternative",
     bestFor:
       "Named in recent guides among the strongest models for harder coding work.",
-    watchOut: "Not in our comparison yet; priced like Opus.",
+    watchOut: "Priced like Opus.",
   },
 ];
 

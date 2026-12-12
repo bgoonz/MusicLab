@@ -240,7 +240,7 @@
     const hint = document.getElementById("staveHint");
     hint.hidden = staves < 2;
     hint.textContent = sheet.isolated
-      ? "Showing one stave. Click it again, or Show all staves, to bring the rest back."
+      ? "Showing one stave. Click it again or press Show all staves to bring the rest back."
       : "Click a stave to show just that one. Every part still plays.";
   }
   document.getElementById("sample").addEventListener("click", () => {

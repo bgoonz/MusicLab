@@ -7,7 +7,7 @@
     "description": "A looper like a pedal on the floor: loop to a click, or just start playing and it starts with you. Record a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.",
     "category": "Play-along",
     "permissions": ["record", "microphone"],
-    "instructions": "Press Record, play after the count-in, and the loop closes by itself and stops: press Play to hear it. Press Overdub to add a layer: it counts you in with the click alone, then plays the loop from the top while you record one pass, and carries on playing every layer. Or choose Free to loop from your first note (it stops by itself after 5 seconds of quiet, or press again), or By sound to start when you play and stop when you stop. Wear headphones so overdubs don't record the loop again, and say so under Advanced to keep the click on while you record. An audio interface, MIDI keyboard or audio file goes under Input.",
+    "instructions": "Press Record, play after the count-in, and the loop closes by itself and stops: press Play to hear it. Press Overdub to add a layer: it counts you in with the click alone, then plays the loop from the top while you record one pass, and carries on playing every layer. Or choose Free to loop from your first note (it stops by itself after 5 seconds of quiet, or press again), or By sound to start when you play and stop when you stop. Wear headphones so overdubs don't record the loop again, and tick I'm wearing headphones under Advanced to keep the click on while you record. An audio interface, MIDI keyboard or audio file goes under Input.",
     "settings": [
       { "key": "bpm", "label": "Tempo", "type": "number", "default": 90, "min": 40, "max": 240, "unit": "BPM" },
       { "key": "bars", "label": "Loop length", "type": "select", "default": "2",
@@ -2781,12 +2781,12 @@
     const layer = state.finished;
     const peak = layer.inputPeak;
     if (typeof peak === "number" && peak < 0.005)
-      return "That layer is almost silent. Check the input under Input, then Undo and try again.";
+      return "That layer is almost silent. Check the level under Input, then Undo and try again.";
     if (typeof peak === "number" && peak >= 0.98)
       return "That layer was too loud and may sound rough. Move back from the microphone or turn the input down.";
     // A take whose place was set (a clock, the loop's top) but whose microphone opened late.
     if (layer.lateSeconds)
-      return `The microphone took ${layer.lateSeconds.toFixed(1)} s to open, so the start of that layer is missing. Count in one bar avoids it.`;
+      return `The microphone took ${layer.lateSeconds.toFixed(1)} s to open, so the start of that layer is missing. Turn on Count in one bar under Advanced to avoid it.`;
     // A free loop whose ends were cut to the playing (the app's trim, on by default).
     if (layer.trimmed && state.layers.length === 1 && !state.bars)
       return "Loop recorded. The quiet at the ends was trimmed.";

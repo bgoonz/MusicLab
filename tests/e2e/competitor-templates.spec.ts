@@ -44,7 +44,7 @@ test("interval ear: accuracy per interval fills in, survives a reload, and compo
       hasText: new RegExp(`^${name}$`),
     })
     .click();
-  await expect(frame.locator("#feedback")).toHaveText("Correct!");
+  await expect(frame.locator("#feedback")).toHaveText(`Correct: ${name}.`);
   await expect(
     frame.locator(`#accuracy [aria-label="${name}: 1 of 1 right"]`),
   ).toBeVisible();

@@ -122,10 +122,10 @@ export function AiOptions({
   const freeLeft =
     kind === "build"
       ? ai.free
-        ? `${ai.free.remaining} builds left, once`
+        ? `${ai.free.remaining} ${ai.free.remaining === 1 ? "build" : "builds"} left`
         : "Once per account"
       : ai.free
-        ? `${ai.free.assists.remaining} requests left, once`
+        ? `${ai.free.assists.remaining} ${ai.free.assists.remaining === 1 ? "request" : "requests"} left`
         : "Once per account";
   const assigned = ai.free
     ? kind === "build"
@@ -182,7 +182,7 @@ export function AiOptions({
                   {ai.keySource === "browser"
                     ? "Saved on this device."
                     : ai.keySource === "server"
-                      ? "This computer's key."
+                      ? "This server's key."
                       : "Not added yet."}
                 </span>
               </span>
@@ -203,7 +203,7 @@ export function AiOptions({
               <span>
                 <strong>Free allowance</strong>
                 <span className={c("hint")}>
-                  {freeLeft}. It does not reset.
+                  {freeLeft}. It doesn't reset.
                 </span>
               </span>
             </label>
@@ -248,14 +248,14 @@ export function AiOptions({
           {ai.payer === "free" &&
             (kind === "build" ? (
               <p className={c("hint")}>
-                Free builds use {assigned}. The allowance is once per account.
-                Model and effort apply when you use your key or credits.
+                Free builds use {assigned}. Model and effort apply when you use
+                your key or credits.
               </p>
             ) : (
               <p className={c("hint")}>
                 Free AI uses Auto: it picks the model for each request, or uses{" "}
-                {assigned} if it can't. The allowance is once per account. Model
-                and effort apply when you use your key or credits.
+                {assigned} if it can't. Model and effort apply when you use your
+                key or credits.
               </p>
             ))}
           {choosing && (
@@ -301,7 +301,7 @@ export function AiOptions({
               )}
               {ai.payer === "credits" && (
                 <p className={c("hint")}>
-                  Credits can use the recommended models.
+                  Credits work with the recommended models only.
                 </p>
               )}
             </div>

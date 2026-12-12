@@ -57,8 +57,8 @@ export function explainFree(offer: FreeOffer & { repairsPerBuild?: number }) {
     `Fixing errors in a tool the free AI made for you is free: ${fixes} fixes per build, on the model that built it. Fixing any other tool (a template, or one you've edited) counts as a build.`,
     `You also get ${offer.assists.builds} free AI requests on ${backup} for lesson notes and the practice planner. They don't cover building: after your free builds, build with paid credits (packs from $5) or your own OpenRouter key.`,
     "Requests that fail don't use up anything, but after several, free AI pauses for your account.",
-    "Your free builds and requests are once per account. They do not come back next month, or ever.",
-    "Free AI always uses these models, whatever you pick. Practice Lab pays for them from a monthly budget shared by everyone. That shared budget can come back next month for people who still have their own allowance. To choose the model yourself, use Options and pick your key or paid credits.",
+    "Your free builds and requests are once per account. They don't reset.",
+    "Free AI always uses these models, whatever you pick. Practice Lab pays for them from a monthly budget shared by everyone. If that runs out, free AI pauses until next month, and what you have left is kept. To choose the model yourself, use Options and pick your key or paid credits.",
   ];
 }
 

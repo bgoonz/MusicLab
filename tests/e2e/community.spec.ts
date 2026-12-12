@@ -350,7 +350,7 @@ test("reporting uses a form, copies and originals are different actions, and lis
   await page.getByTestId("report-details").fill("Same as another tool.");
   await page.getByTestId("report-send").click();
   await expect(
-    page.getByRole("status").filter({ hasText: "they'll review the tool" }),
+    page.getByRole("status").filter({ hasText: "will review the tool" }),
   ).toBeVisible();
 
   // Back to the list: search, category and sort are kept.

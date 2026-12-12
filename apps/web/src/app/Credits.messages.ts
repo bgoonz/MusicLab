@@ -52,7 +52,8 @@ export const BILLING = {
     plusTax: "Plus applicable tax",
     checkout:
       "Review your total in Stripe before paying. Stripe handles your card details.",
-    failed: (status: number) => `The server answered ${status}`,
+    failed: (status: number) =>
+      `Checkout didn't open (error ${status}). Try again.`,
   },
 
   uses: {

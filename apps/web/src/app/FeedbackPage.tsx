@@ -45,7 +45,7 @@ export function FeedbackPage() {
           sent={
             <>
               <p data-testid="feedback-sent">
-                Thanks for the report! We'll add your $5 of credits once we've
+                Thanks for the report. We'll add your $5 of credits once we've
                 read it.
               </p>
               <p>
@@ -81,8 +81,8 @@ export function FeedbackPage() {
           sent={
             <>
               <p data-testid="feedback-sent">
-                Thanks! I read every one. If I use it, the credits will show up
-                in your account. Got more? Write it below.
+                Thanks. I read every one, and if I use yours, the credits show
+                up in your account. Got more? Write it below.
               </p>
               <p>
                 <Link to={from || "/"}>Back to practicing</Link>
@@ -118,7 +118,7 @@ export function FeedbackPage() {
         sent={
           <>
             <p data-testid="feedback-sent">
-              Thanks! Your message was sent. Got another? Write it below.
+              Thanks, your message was sent. Got another? Write it below.
             </p>
             <p>
               <Link to={from || "/"}>Back to practicing</Link>

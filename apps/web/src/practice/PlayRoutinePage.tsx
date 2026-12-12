@@ -398,14 +398,14 @@ export function PlayRoutinePage() {
         {routine.sharedFrom && proof && (
           <div className={c("small")} data-testid="completion-code">
             <p>
-              Completion code for {routine.sharedFrom.ownerName} (a signed time
-              report): Practice Lab signed at least{" "}
-              {Math.floor(proof.seconds / 60)} min with this routine open
+              Completion code for {routine.sharedFrom.ownerName}: a signed time
+              report of at least {Math.floor(proof.seconds / 60)} min with this
+              routine open
               {proof.scores
-                ? ", and the scores your tools reported on this device, so they can't be edited afterwards"
+                ? ", plus the scores your tools reported on this device, so they can't be edited afterwards"
                 : ""}
-              —not proof you practiced or how you played. It goes with your
-              recap if you send it, or copy it to send another way.
+              . It isn't proof that you practiced or of how you played. It goes
+              with your recap if you send it, or copy it to send another way.
             </p>
             <div className={c("row")}>
               <code className={c("proof-code")}>

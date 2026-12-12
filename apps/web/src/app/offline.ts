@@ -24,7 +24,7 @@ export function needsConnection(what: string): string {
 }
 
 export const SIGN_IN_OFFLINE =
-  "Signing in needs a connection. You can keep practising without an account.";
+  "Signing in needs a connection. You can keep practicing without an account.";
 
 /** Whether the browser says it's online, following changes. */
 export function useOnline(): boolean {

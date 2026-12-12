@@ -181,7 +181,7 @@ export function createMic(
       }
       const result = await host.request("latency.calibrate");
       if (!isCalibrationResult(result))
-        throw new Error("Measuring latency failed.");
+        throw new Error("Couldn't measure the microphone delay. Try again.");
       if (result.ok) latency = clampLatencyMs(result.latencyMs) / 1000;
       return result;
     },

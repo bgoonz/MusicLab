@@ -170,7 +170,7 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
             A video call made for music: full-range stereo sound without the
             speech filters that mute held notes, a live transcript, and
             recording to your computer. When the lesson ends, the transcript
-            becomes a lesson with notes and a practice plan.
+            is saved to Lessons, ready to turn into notes and a practice plan.
           </>
         }
       />
@@ -264,7 +264,7 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
                       ""
                     )}
                     {room.status === "open" ? " · open" : ""}
-                    {` · deleted ${new Date(
+                    {` · kept until ${new Date(
                       liveExpiry(room.createdAt)
                     ).toLocaleDateString(undefined, {
                       month: "short",

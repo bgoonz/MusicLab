@@ -705,7 +705,7 @@
     $("left").textContent = "0:00";
     $("shape-a").classList.remove("next");
     $("shape-b").classList.remove("next");
-    $("prompt").textContent = "Time!";
+    $("prompt").textContent = "Time's up";
     $("now").textContent = count;
     const seconds = Number(select.seconds.value);
     const key = pairKey();
@@ -720,7 +720,7 @@
     lab.save(preferences());
     results.push({ pair: key, count, seconds });
     const perMinute = Math.round((count * 60) / seconds);
-    const verdict = `${count} changes between ${chordName("a")} and ${chordName("b")} in ${format(seconds)}${seconds !== 60 ? ` (${perMinute} a minute)` : ""}.${isBest ? " A new best!" : ` Best: ${record.best}.`}`;
+    const verdict = `${count} changes between ${chordName("a")} and ${chordName("b")} in ${format(seconds)}${seconds !== 60 ? ` (${perMinute} a minute)` : ""}.${isBest ? " New best." : ` Best: ${record.best}.`}`;
     $("verdict").textContent = verdict;
     lab.announce(verdict);
     lab.result({

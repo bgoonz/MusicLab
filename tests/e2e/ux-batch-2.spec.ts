@@ -193,5 +193,5 @@ test("an ear quiz answers with number keys pressed on the page", async ({
   await expect(frame.locator("#replay")).toBeVisible();
   await expect(frame.locator("#choices button").first()).toBeEnabled();
   await page.keyboard.press("1");
-  await expect(frame.locator("#feedback")).toHaveText(/^(Correct!|That was)/);
+  await expect(frame.locator("#feedback")).toHaveText(/^(Correct: |That was)/);
 });

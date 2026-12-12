@@ -21,7 +21,7 @@ const c = classes(styles);
 
 const TITLE = "About Practice Lab";
 const DESCRIPTION =
-  "Practice Lab Music turns lessons and ideas into custom music practice tools. Try a free ear trainer and learn how your data is handled.";
+  "Practice Lab Music is a set of free practice tools that open in your browser with no account. Try the ear trainer here and see how your data is handled.";
 
 /** A short public About page: what Practice Lab is, how data is handled, and a contact form. */
 export function AboutPage() {
@@ -132,8 +132,9 @@ export function AboutPage() {
           <Section title="What you can do">
             <ul>
               <li>
-                <strong>Build a tool</strong> from a sentence, or start from one
-                of the <Link to="/templates">ready-made templates</Link>.
+                <strong>Practice with ready-made tools</strong> from the{" "}
+                <Link to="/templates">templates</Link>, or build your own from a
+                sentence.
               </li>
               <li>
                 <strong>Turn a lesson into a plan.</strong>{" "}
@@ -448,7 +449,7 @@ export function AboutPage() {
           }
           sent={
             <p data-testid="feedback-sent">
-              Thanks! Your message was sent. You can send another below.
+              Thanks, your message was sent. You can send another below.
             </p>
           }
         />

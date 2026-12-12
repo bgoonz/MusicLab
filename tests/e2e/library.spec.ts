@@ -337,7 +337,7 @@ test("guides are listed and each opens", async ({ page }) => {
     })
     .click();
   await page
-    .getByRole("link", { name: "Metronome with Silent Bars", exact: true })
+    .getByRole("link", { name: "Timing Trainer", exact: true })
     .click();
   await expect(
     page.getByRole("link", {

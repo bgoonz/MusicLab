@@ -10,7 +10,8 @@ import { readVideo } from "./players/loop";
 const video = readVideo("instagram");
 const status = document.getElementById("status")!;
 if (!video || video.source.provider !== "instagram") {
-  status.textContent = "This Instagram post is invalid.";
+  status.textContent =
+    "Couldn't load this Instagram post. Close the player and open it again.";
 } else {
   let loaded = false;
   const state = (): VideoPlayback => ({

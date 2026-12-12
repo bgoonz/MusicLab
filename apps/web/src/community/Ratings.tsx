@@ -253,7 +253,7 @@ export function Ratings({
             )}
             {state.kind === "saved" && (
               <span className={c("muted small")} role="status">
-                Thanks! Your review is posted as {publicName(user)}.
+                Posted as {publicName(user)}.
               </span>
             )}
             {state.kind === "error" && (

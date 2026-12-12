@@ -230,11 +230,11 @@ export function homeJsonLd(site?: string) {
         operatingSystem: "Any (web browser)",
         isAccessibleForFree: true,
         featureList: [
-          "Build a custom music practice tool from a sentence",
-          "Turn lesson notes into a practice plan",
-          "Schedule timed routines on your practice calendar",
-          "Play tools shared by other musicians",
           "Play built-in metronomes, ear trainers, rhythm drills and more",
+          "Schedule timed routines on your practice calendar",
+          "Turn lesson notes into a practice plan",
+          "Play tools shared by other musicians",
+          "Build a custom music practice tool from a sentence",
         ],
         offers: {
           "@type": "Offer",

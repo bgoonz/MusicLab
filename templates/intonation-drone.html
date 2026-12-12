@@ -239,7 +239,7 @@
       play-label="Start drone"
       stop-label="Stop drone"
     ></lab-play-button>
-    <div class="lab-feedback" id="phase">Press play to start the drone.</div>
+    <div class="lab-feedback" id="phase">Press Start drone, then play long notes against it.</div>
   </div>
   <div class="orb" id="orb">
     <div>
@@ -681,7 +681,7 @@
     if (!playing)
       $("phase").textContent = on
         ? "Press Start, then hold a note for a few seconds to measure it."
-        : "Press play to start the drone.";
+        : "Press Start drone, then play long notes against it.";
     if (!tones.length)
       $("last").textContent = playing
         ? "Listening: hold a note for a few seconds."

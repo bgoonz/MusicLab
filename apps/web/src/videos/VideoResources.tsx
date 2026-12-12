@@ -259,7 +259,9 @@ export function VideoResources({
                     const ids = current.playlistIds ?? [];
                     if (ids.includes(selectedPlaylist.id)) return current;
                     if (ids.length >= LINKED_PLAYLIST_MAX)
-                      throw new Error("The playlist limit has been reached.");
+                      throw new Error(
+                        `This ${kind} can link up to ${LINKED_PLAYLIST_MAX} playlists.`,
+                      );
                     return {
                       ...current,
                       playlistIds: [...ids, selectedPlaylist.id],

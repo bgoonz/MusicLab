@@ -290,7 +290,7 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     trains:
       "Theory facts you can recall instantly. Spacing the reviews out means you spend time on the cards you don't know yet, not the ones you do.",
     example:
-      "Do the key signature deck for five minutes a day with five new cards each time. In a couple of weeks most cards sit in box 4 or 5.",
+      "Do the key signature deck for five minutes a day with five new cards each time. In a couple of weeks most cards read Strong or Mastered.",
     skills: ["harmony", "reading"],
   },
   {

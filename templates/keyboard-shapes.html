@@ -1219,7 +1219,7 @@
     topChallenge = Math.max(topChallenge, score);
     $("best").textContent = bests[bestKey()] ?? 0;
     $("feedback").textContent = record
-      ? `New best: ${score} in 60 seconds!`
+      ? `New best: ${score} in 60 seconds.`
       : `${score} in 60 seconds. Best: ${bests[bestKey()]}.`;
     $("feedback").className = `lab-feedback ${record ? "lab-good" : ""}`;
     lab.announce($("feedback").textContent);

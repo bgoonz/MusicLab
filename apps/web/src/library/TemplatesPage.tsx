@@ -110,7 +110,7 @@ export function TemplatesPage() {
         className={c("head")}
         crumbs={[{ label: "Library", to: "/" }, { label: "Templates" }]}
         title="Templates"
-        lede="Ready-made practice tools. Open one and press Start."
+        lede="Ready-made practice tools. Every one is free and needs no account."
       >
         <SearchField
           id="template-search"

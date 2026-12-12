@@ -283,7 +283,7 @@ export function CommunityToolPage() {
     setReviewing(true);
     setReporting(false);
     setMessage(
-      "Thanks. The report went to the people who run Practice Lab; they'll review the tool.",
+      "Report sent. The people who run Practice Lab will review the tool.",
     );
   }
 
@@ -509,8 +509,8 @@ export function CommunityToolPage() {
       {guestReport && (
         <>
           <Notice role="status" data-testid="report-sign-in">
-            Reports come from an account, so we can follow up and stop misuse.
-            Sign in, then press Report again. To stop seeing this creator's
+            Reports need an account, so we can follow up and stop misuse. Sign
+            in, then press Report again. To stop seeing this creator's
             tools now, use Block {ownerLabel}.
           </Notice>
           <SignInButton />

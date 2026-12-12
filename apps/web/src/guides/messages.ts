@@ -17,7 +17,7 @@ export interface Guide {
 /** The /guides index page. */
 export const GUIDES_PAGE = {
   metaDescription:
-    "Learn how to build a custom practice tool, turn lesson notes into timed drills, and schedule your music practice with routines and the calendar.",
+    "Learn how to plan your music practice with routines and the calendar, turn lesson notes into timed drills, and build a custom practice tool.",
   eyebrow: "Guides",
   title: "How Practice Lab fits together",
   lede: "**Tools** are small practice exercises. A **routine** strings tools together with minutes for each, and the **calendar** plans routines across your week.",
@@ -51,7 +51,7 @@ export const GUIDES: readonly Guide[] = [
       {
         ol: [
           `On the [Library](/), answer *What do you want to practice?* in a sentence: "a metronome that drops out every fourth bar", "flashcards for notes on the bass clef up to two ledger lines", "trade fours with me over a blues in F".`,
-          "Press **Build tool**. Free AI tool builds need an account: sign in to use the free hosted AI allowance when available. Without signing in, add your own OpenRouter key. You can buy credits in [Plan & billing](/settings#billing) or add your own OpenRouter key in [AI settings](/settings#ai). Under *Options* you can pick the model and how hard it thinks, when you pay with your own key or credits.",
+          "Press **Build tool**. Sign in to use your account's free AI builds. After those, buy credits in [Plan & billing](/settings#billing), or add your own OpenRouter key in [AI settings](/settings#ai), which works without signing in. With credits or your own key, *Options* lets you pick the model and how hard it thinks.",
           `The tool opens in the Workshop. Try it. If it isn't right, describe the change ("make the clicks louder, add a tempo slider") and press **Change this tool**. Every result is kept as a version you can switch back to.`,
           "If a tool shows an error, it goes back to the AI for up to two automatic fixes, or press **Fix with AI** in its console.",
         ],
@@ -86,11 +86,11 @@ export const GUIDES: readonly Guide[] = [
     audience: "musicians",
     body: [
       { h2: "How do I set up a gap click?" },
-      "Open the [Metronome with Silent Bars](/practice/metronome-with-silent-bars). Begin with two bars of clicks followed by two bars of silence. If the gap feels too long, set **Clicks on** to four bars and **Silent** to one bar. Pick a comfortable tempo and repeat a short phrase or tap quarter notes through the silence.",
+      "Open the [Timing Trainer](/practice/metronome-with-silent-bars) on **Silent bars**. It starts with two bars of clicks followed by two bars of silence. If the gap feels too long, open **Advanced** and set **Clicks on** to four bars and **Silent** to one bar. Pick a comfortable tempo and repeat a short phrase or tap quarter notes through the silence.",
       { h2: "How can I tell if I rushed or slowed down?" },
       "Listen for the first click after the gap. If you expected the downbeat before it sounded, you rushed. If it sounded before you expected it, you slowed down. Keep counting through the gap and try again with the same settings.",
       { h2: "Can I do this in two minutes?" },
-      "Set **80 BPM**, **Clicks on** to two bars, **Silent** to two bars, and **Speed up each cycle by** to 0 BPM. Press play. After the count-in, tap or play quarter notes for the two bars of clicks and keep going through the two silent bars. Check where you land when the click returns. Repeat three times, then try the same drill with a short phrase from a song you're learning.",
+      "Set **80 BPM**, **Clicks on** to two bars, **Silent** to two bars, and **Speed up each cycle by** to 0 BPM. Press **Play**. After the count-in, tap or play quarter notes for the two bars of clicks and keep going through the two silent bars. Check where you land when the click returns. Repeat three times, then try the same drill with a short phrase from a song you're learning.",
       "To measure how early or late you land, tap the beat on the pad (or press Space) while it plays. After each cycle the tool shows whether you rushed or dragged. Under **Advanced** you can clap into the microphone instead.",
       { h2: "When should I make it harder?" },
       "Once you land with the click three times in a row, add a silent bar or shorten the audible section. When you can hold the pulse through several silent bars, try setting **Speed up each cycle by** to 2 BPM to build up to your target tempo.",
@@ -105,7 +105,7 @@ export const GUIDES: readonly Guide[] = [
       {
         ul: [
           "**Saved automatically.** Every tool is saved in this browser, or in your account when you're signed in, so it's on every device.",
-          "**Export** a tool as one `.html` file to keep or send it. Importing a file for a tool you already have replaces that tool with the file's version.",
+          "**Export** a tool as one `.html` file to keep or send it. Importing a file for a tool you already have adds the file as its newest version; the older versions stay.",
           "**Publish** a tool to the [community](/community) under a name you choose. Anyone can use it, rate it out of 10, or add a copy to their own library to change. Your saved progress stays private. After you change the tool you can publish it again, or unpublish at any time.",
           "**Everything at once:** Settings → Your data exports every tool, lesson, routine and setting as one file you can import later.",
         ],

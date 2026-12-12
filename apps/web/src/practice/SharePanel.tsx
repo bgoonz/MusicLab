@@ -147,8 +147,8 @@ export function SharePanel({
         Anyone with the link can add a copy of this routine, with each drill's
         settings, minutes and goal. Drills on your own tools need the tool
         published to the community. Students choose whether to send you their
-        recap; when they finish, they can include a completion code—a signed
-        time report of time with the routine open, not proof they practiced.
+        recap. A recap can include a completion code: a signed time report of
+        how long the routine was open, not proof they practiced.
       </p>
       {hasVideoResources(routine) && (
         <p className={c("small muted")}>

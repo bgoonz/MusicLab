@@ -26,7 +26,13 @@ export function BuildNotice() {
       {entry.status === "done" ? (
         <>
           <span>
-            Your tool <strong>{entry.title ?? "is ready"}</strong> is ready.
+            {entry.title ? (
+              <>
+                Your tool <strong>{entry.title}</strong> is ready.
+              </>
+            ) : (
+              "Your tool is ready."
+            )}
           </span>
           {entry.toolId && (
             <Link to={`/t/${entry.toolId}`} onClick={() => setEntry(null)}>

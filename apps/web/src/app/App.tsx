@@ -75,7 +75,7 @@ function WebOnlyPage() {
         lede={
           <>
             Building and editing tools isn't part of the app. Your tools and the
-            templates are all here to practise with.{" "}
+            templates are all here to practice with.{" "}
             <Link to="/">Back to the library</Link>.
           </>
         }

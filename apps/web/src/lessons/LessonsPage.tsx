@@ -87,7 +87,7 @@ export function LessonsPage() {
           Paste the transcript of a lesson, or your notes from it.
           {aiOff
             ? " They stay here by date, ready when you practice."
-            : " AI tidies it up into notes and a practice plan, and builds tools for the plan."}
+            : " AI turns it into notes and a practice plan, and can build a tool for anything in the plan."}
         </EmptyState>
       ) : (
         <div className={c("cards")} data-testid="lesson-list">

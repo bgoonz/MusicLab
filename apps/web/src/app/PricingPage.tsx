@@ -77,8 +77,8 @@ export function PricingPage() {
                 : "Free AI requests for lesson notes and the practice planner"}
             </li>
             <li>
-              Free AI needs an account: once per account, while the shared free
-              budget lasts
+              Once per account; they don't reset. If the shared monthly budget
+              runs out, free AI pauses until the next month
             </li>
           </ul>
           <ButtonLink to="/" variant="primary">

@@ -87,7 +87,7 @@ export function KeySettings({
     setDraft("");
     setMessage({
       tone: "good",
-      text: "Saved. Tools are now generated with your key.",
+      text: "Saved. AI requests now use your key.",
     });
   }
 

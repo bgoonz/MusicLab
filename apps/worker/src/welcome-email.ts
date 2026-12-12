@@ -189,20 +189,16 @@ export function welcomeMessage(
   const link = (path: string) => `${site}${path}`;
   const items: [string, string, string][] = [
     [
-      "Library",
-      "/",
-      "tools to practice with: metronomes, ear training, fretboard and rhythm drills, ready to open.",
-    ],
-    [
       "Templates",
       "/templates",
-      "starting points you can copy and make your own.",
+      "ready-made tools to practice with: metronome, tuner, ear training, reading and rhythm drills.",
     ],
+    ["Library", "/", "the tools you save, build or customize, in one place."],
     ["Community", "/community", "tools other musicians have built and shared."],
     [
       "Build a tool with AI",
       "/new",
-      "describe the practice tool you want and the AI builds it. Your account comes with 2 free AI builds.",
+      "describe the practice tool you want and AI builds it. Your account includes 2 free AI builds.",
     ],
   ];
   const subject = "Welcome to Practice Lab";
@@ -218,7 +214,7 @@ export function welcomeMessage(
     "",
     `Guides to how it all fits together: ${link("/guides")}`,
     "",
-    "Questions or ideas? Just reply to this email; a real person reads it.",
+    "Questions or ideas? Reply to this email; a person reads every reply.",
     "",
     "Happy practicing,",
     "Practice Lab",
@@ -237,7 +233,7 @@ export function welcomeMessage(
 ${items.map(([label, path, what]) => `<li style="margin:0 0 6px"><a href="${escapeHtml(link(path))}" style="color:#2f5bd3;font-weight:600">${escapeHtml(label)}</a>: ${escapeHtml(what)}</li>`).join("\n")}
 </ul>
 <p style="margin:0 0 16px"><a href="${escapeHtml(link("/guides"))}" style="color:#2f5bd3">Guides</a> show how it all fits together.</p>
-<p style="margin:0 0 16px">Questions or ideas? Just reply to this email; a real person reads it.</p>
+<p style="margin:0 0 16px">Questions or ideas? Reply to this email; a person reads every reply.</p>
 <p style="margin:0">Happy practicing,<br>Practice Lab<br><a href="${escapeHtml(site)}" style="color:#2f5bd3">${escapeHtml(site.replace(/^https?:\/\//, ""))}</a></p>
 </div>
 <p style="max-width:520px;margin:16px auto 0;font-size:12px;color:#6e6e73">This is a one-time welcome email for your new account. We don't send newsletters, so you won't get more email from us unless you ask. <a href="${escapeHtml(link("/privacy"))}" style="color:#6e6e73">Privacy policy</a></p>

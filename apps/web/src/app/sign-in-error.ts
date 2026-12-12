@@ -25,5 +25,5 @@ export function explainSignInError(error: unknown): string | null {
     return "Signing in isn't available in this version of the app yet.";
   if (code === "auth/unauthorized-domain")
     return "This address isn't allowed to sign in. Add it under Authentication → Settings → Authorized domains.";
-  return "Sign-in didn't work. Please try again.";
+  return "Sign-in didn't work. Try again.";
 }

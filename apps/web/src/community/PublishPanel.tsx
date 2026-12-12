@@ -145,7 +145,7 @@ export function PublishPanel({
       if (check?.verdict === "block") {
         setState({
           kind: "error",
-          message: `This tool can't be published: ${check.reason || "the automatic check found a problem."} Change it and try again, or use the feedback page if you think this is wrong.`,
+          message: `${check.reason || "The automatic check found a problem."} Change the tool and try again, or send feedback if you think the check is wrong.`,
         });
         return;
       }

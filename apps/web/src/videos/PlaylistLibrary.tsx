@@ -93,8 +93,9 @@ export function PlaylistLibrary({
         title: "Delete this playlist?",
         body: (
           <p>
-            Delete <strong>{playlist.title}</strong> everywhere it’s linked.
-            Videos saved individually will stay available.
+            Lessons and routines that link to <strong>{playlist.title}</strong>{" "}
+            will show it as unavailable. Videos you saved on their own stay in
+            your YouTube library.
           </p>
         ),
         action: "Delete playlist",

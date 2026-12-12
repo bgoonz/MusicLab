@@ -23,7 +23,9 @@ export function RoutineTray({
   if (!routines.length)
     return (
       <p className={c("muted small routine-tray")}>
-        Make a routine below, then drag it onto a day to plan it.
+        {TOUCH
+          ? "Make a routine below, then plan it with + Add routine on a day."
+          : "Make a routine below, then drag it onto a day to plan it."}
       </p>
     );
   return (
@@ -31,8 +33,8 @@ export function RoutineTray({
       <span className={c("muted small")}>
         {hint ??
           (TOUCH
-            ? "Your routines. Use + Add on a day to plan one"
-            : "Your routines. Drag one onto a day, or use + Add")}
+            ? "Your routines. Use + Add routine on a day to plan one"
+            : "Your routines. Drag one onto a day, or use + Add routine")}
         {!hint && daysLeft <= 2 ? (
           <>
             , or{" "}

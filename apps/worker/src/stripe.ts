@@ -71,7 +71,7 @@ export async function createCheckoutSession(options: {
     "line_items[0][quantity]": 1,
     "line_items[0][price_data][currency]": "usd",
     "line_items[0][price_data][unit_amount]": pack.priceCents,
-    "line_items[0][price_data][product_data][name]": `Practice Lab AI credits (${pack.id})`,
+    "line_items[0][price_data][product_data][name]": `Practice Lab AI credits (${pack.id} pack)`,
     ...(options.automaticTax
       ? {
           "automatic_tax[enabled]": "true",

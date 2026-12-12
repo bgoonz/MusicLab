@@ -6,7 +6,7 @@
     "title": "Key Signatures: Read and Write",
     "description": "Name the key a signature on the staff stands for, or write the signature for a key with sharps and flats in the right order and place. Major, minor or both, any clef, untimed or as a challenge.",
     "category": "Theory",
-    "instructions": "Pick Read or Write at the top. Read: name the key's tonic. Sharps: the major key is a half step above the last sharp. Flats: it's the second-to-last flat (one flat is F major). The relative minor is a minor 3rd below the major. Letters work too: type the tonic's letter, then # or - for a sharp or flat. Challenge gives you 60 seconds or 20 signatures and keeps your best. Write: tap the staff to place each sharp or flat in the order you'd write it (or type its letter), then press Check. Keys you miss come back until you know them.",
+    "instructions": "Pick Name the key or Write the signature at the top. Name the key: pick the tonic. With sharps, the major key is a half step above the last sharp. With flats, it's the second-to-last flat (one flat is F major). The relative minor is a minor 3rd below the major. You can also type the tonic's letter, then # or - for a sharp or flat. Challenge gives you 60 seconds or 20 signatures and keeps your best. Write the signature: tap the staff to place each sharp or flat in the order you'd write it (or type its letter), then press Check. Keys you miss come back until you know them.",
     "review": true,
     "settings": [
         {"key": "task", "label": "Practise", "type": "select", "default": "read", "options": [{"value": "read", "label": "Name the key"}, {"value": "write", "label": "Write the signature"}]},
@@ -1204,8 +1204,8 @@
         b.disabled = true;
       $("feedback").textContent =
         kind === "60s"
-          ? `Time! ${right} right out of ${asked} in 60 seconds.${better ? " A new best!" : ""}`
-          : `${right} of 20 right in ${seconds} seconds.${better ? " A new best!" : ""}`;
+          ? `Time's up: ${right} of ${asked} right in 60 seconds.${better ? " New best." : ""}`
+          : `${right} of 20 right in ${seconds} seconds.${better ? " New best." : ""}`;
       $("feedback").className = "lab-feedback";
       $("next").hidden = false;
       $("next").textContent = "Practice";

@@ -1299,7 +1299,7 @@
       ? `Time's up: ${run.right} right of ${run.done}.`
       : `Challenge done: ${run.right} of ${run.done} right in ${clock(seconds)}.`;
     $("feedback").textContent =
-      `${verdict}${better ? " A new best!" : ` Your best: ${bestText()}.`}`;
+      `${verdict}${better ? " New best." : ` Your best: ${bestText()}.`}`;
     $("feedback").className =
       `lab-feedback lab-feedback-start ${better ? "lab-good" : ""}`;
     lab.announce($("feedback").textContent);

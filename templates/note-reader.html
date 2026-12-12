@@ -10,7 +10,7 @@
       "midi",
       "microphone"
     ],
-    "instructions": "Pick Notes, Intervals, Scales or Chords at the top. Notes: play the key that matches the note; any octave counts. Intervals: count the letter names for the number, then the half steps for the quality. Scales: the first note is the tonic; where the half steps fall gives the type. Chords: stack the notes in thirds to find the root, then pick the root, quality and inversion. Keys 1–9 answer the rows. Hear plays what's on the staff. Race and Challenge time you and keep your best. Advanced has the microphone, more clefs and more options.",
+    "instructions": "Pick Notes, Intervals, Scales or Chords at the top. Notes: play the key that matches the note; any octave counts. Intervals: count the letter names for the number, then the half steps for the quality. Scales: the first note is the tonic; where the half steps fall gives the type. Chords: stack the notes in thirds to find the root, then pick the root, quality and inversion. Keys 1–9 answer the rows. Hear it plays what's on the staff. Race and Challenge time you and keep your best. The microphone and more clefs are under Advanced.",
     "review": true,
     "settings": [
         {"key": "read", "label": "Read", "type": "select", "default": "notes", "options": [{"value": "notes", "label": "Notes"}, {"value": "intervals", "label": "Intervals"}, {"value": "scales", "label": "Scales"}, {"value": "chords", "label": "Chords"}]},
@@ -1504,7 +1504,7 @@
         return true;
       } catch (error) {
         $("feedback").textContent =
-          `${error.message} Choose Keys on screen under Advanced instead.`;
+          `${error.message} Choose Keys on screen or MIDI under Advanced instead.`;
         $("feedback").className = "lab-feedback lab-bad";
         return false;
       }
@@ -1606,7 +1606,7 @@
       $("stars").textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
       $("stars").hidden = false;
       const verdict = done
-        ? `${done} ${done === 1 ? "note" : "notes"} in ${seconds.toFixed(1)} s with ${mistakes} ${mistakes === 1 ? "mistake" : "mistakes"}: ${perNote.toFixed(2)} s a note, ${stars} ${stars === 1 ? "star" : "stars"}.${isBest ? " A new best!" : ""}`
+        ? `${done} ${done === 1 ? "note" : "notes"} in ${seconds.toFixed(1)} s with ${mistakes} ${mistakes === 1 ? "mistake" : "mistakes"}: ${perNote.toFixed(2)} s a note, ${stars} ${stars === 1 ? "star" : "stars"}.${isBest ? " New best." : ""}`
         : "No notes this time. Press Race to try again.";
       endRace(verdict);
       $("feedback").className = "lab-feedback";
@@ -2308,8 +2308,8 @@
         b.disabled = true;
       const message =
         kind === "60s"
-          ? `Time! ${right} right out of ${asked} in 60 seconds.${better && asked ? " A new best!" : ""}`
-          : `${right} of 20 right in ${seconds} seconds.${better ? " A new best!" : ""}`;
+          ? `Time's up: ${right} of ${asked} right in 60 seconds.${better && asked ? " New best." : ""}`
+          : `${right} of 20 right in ${seconds} seconds.${better ? " New best." : ""}`;
       $("feedback").textContent = message;
       $("feedback").className = "lab-feedback";
       $("next").hidden = false;
@@ -3153,8 +3153,8 @@
         b.disabled = true;
       $("feedback").textContent =
         kind === "60s"
-          ? `Time! ${right} right out of ${asked} in 60 seconds.${better ? " A new best!" : ""}`
-          : `${right} of 20 right in ${seconds} seconds.${better ? " A new best!" : ""}`;
+          ? `Time's up: ${right} of ${asked} right in 60 seconds.${better ? " New best." : ""}`
+          : `${right} of 20 right in ${seconds} seconds.${better ? " New best." : ""}`;
       $("feedback").className = "lab-feedback";
       $("next").hidden = false;
       $("next").textContent = "Practice";
@@ -4063,8 +4063,8 @@
         b.disabled = true;
       $("feedback").textContent =
         kind === "60s"
-          ? `Time! ${right} right out of ${asked} in 60 seconds.${better ? " A new best!" : ""}`
-          : `${right} of 20 right in ${seconds} seconds.${better ? " A new best!" : ""}`;
+          ? `Time's up: ${right} of ${asked} right in 60 seconds.${better ? " New best." : ""}`
+          : `${right} of 20 right in ${seconds} seconds.${better ? " New best." : ""}`;
       $("feedback").className = "lab-feedback";
       $("next").hidden = false;
       $("next").textContent = "Practice";

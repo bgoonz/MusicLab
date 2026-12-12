@@ -197,7 +197,9 @@ export function LibraryPage() {
       setMine(await tools.list());
       setMoving(null);
     } catch (error) {
-      setMoving(`Couldn't move everything: ${(error as Error).message}`);
+      setMoving(
+        `Couldn't move everything (${(error as Error).message}). Press Move to my account to try again.`,
+      );
     }
   }
 
@@ -273,18 +275,18 @@ export function LibraryPage() {
           <div className={c("hero")}>
             <PageHeader
               className={c("hero-intro")}
-              eyebrow="Lesson → tools → routine → calendar"
-              title="From lesson notes to a daily routine, in minutes."
+              eyebrow="Practice tools"
+              title="Pick a tool and start practicing."
               lede={
                 <span id="hero-help">
-                  Paste what your teacher told you, or describe one drill.
-                  Practice Lab builds the tools, times them into a routine and
-                  puts it on your practice calendar, then recaps how it went.{" "}
+                  Metronomes, tuners, ear trainers, rhythm and reading drills,
+                  free in your browser. Need something specific? Describe it
+                  below and Practice Lab builds it. Had a lesson?{" "}
                   <Link
                     to="/guides/lessons-to-routines"
                     data-testid="hero-start"
                   >
-                    How it works
+                    Turn it into a routine
                   </Link>
                 </span>
               }

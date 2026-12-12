@@ -54,7 +54,7 @@ export function BuyCreditsButton({
       const { url, order } = await startCheckout(
         await auth.idToken(),
         pack.id,
-        (status) => `Checkout didn't open (the server answered ${status}).`,
+        (status) => `Checkout didn't open (error ${status}). Try again.`,
         placement,
         returnTo,
       );

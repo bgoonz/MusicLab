@@ -1010,7 +1010,7 @@
         .querySelector(`[data-semitones="${current.interval.semitones}"]`)
         .classList.add("lab-correct");
       $("feedback").textContent = isRight
-        ? "Correct!"
+        ? `Correct: ${current.interval.name}.`
         : `That was ${/^[aeiou]/i.test(current.interval.name) ? "an" : "a"} ${current.interval.name}. Tap your answer to hear the difference.`;
       $("feedback").className =
         `lab-feedback ${isRight ? "lab-good" : "lab-bad"}`;

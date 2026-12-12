@@ -328,7 +328,7 @@
     );
     chords = tokens.filter((symbol) => !bad.includes(symbol));
     $("error").textContent = bad.length
-      ? `Not recognized: ${bad.join(", ")}`
+      ? `Not recognized: ${bad.join(", ")}. Write chord symbols like C, Am, G7 or Dm7.`
       : "";
     const kind = instrument();
     options = chords.map((symbol) => {

@@ -194,10 +194,10 @@ export function SharedRoutinePage() {
             <>
               Students send these when they finish this routine and choose to
               share. You see titles, time and each drill's result, never their
-              saved progress. A completion code is a signed time report of time
-              with the routine open—not proof they practiced. Newer codes also
-              carry the scores each tool reported on the student's device,
-              signed so they can't be edited afterwards; they aren't proof of
+              saved progress. A completion code is a signed time report of how
+              long the routine was open, not proof they practiced. Newer codes
+              also carry the scores each tool reported on the student's device,
+              signed so they can't be edited afterwards. They aren't proof of
               how anyone played.
             </>
           }
@@ -248,7 +248,7 @@ export function SharedRoutinePage() {
             }}
           >
             <Field
-              label="Check a completion code (signed time report) a student sent you"
+              label="Check a completion code a student sent you"
               className={c("grow")}
             >
               <input

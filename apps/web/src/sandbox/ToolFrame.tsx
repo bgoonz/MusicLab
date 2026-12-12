@@ -739,7 +739,7 @@ export function ToolFrame({
   const reset = async () => {
     const ok = await confirm({
       title: `Reset ${tool.manifest.title}?`,
-      body: "The tool starts over and forgets everything it saved on this device: scores and streaks, the settings you chose, and what was due for review. Recorded takes, loops and what it keeps for you (like saved riffs or scores) stay; delete those in Settings.",
+      body: "The tool starts over and forgets everything it saved on this device: scores and streaks, the settings you chose, and what was due for review. Recorded takes, loops and files it keeps for you (like saved riffs or sheet music) stay. Delete those in Settings.",
       action: "Reset",
       tone: "danger",
     });

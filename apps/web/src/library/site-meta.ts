@@ -1,7 +1,7 @@
 export const SITE_NAME = "Practice Lab Music";
-export const HOME_TITLE = `${SITE_NAME} · AI Builds Your Practice Tool`;
+export const HOME_TITLE = `${SITE_NAME} · Free Music Practice Tools`;
 export const HOME_DESCRIPTION =
-  "AI builds a custom music practice tool from a sentence. Turn lesson notes into a routine, or play free metronomes, ear trainers and rhythm drills.";
+  "Free metronomes, tuners, ear trainers and rhythm drills that open in your browser, no account needed. Need something else? Describe it and AI builds it.";
 /** The iOS and Android app's home title and description: the app has no AI builder. */
 export const APP_HOME_TITLE = `${SITE_NAME} · Music Practice Tools`;
 export const APP_HOME_DESCRIPTION =

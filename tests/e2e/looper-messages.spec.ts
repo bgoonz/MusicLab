@@ -65,6 +65,6 @@ test("a silent take: the pedal says the layer is almost silent and how to fix it
     timeout: 10_000,
   });
   await expect(frame.locator("#message")).toHaveText(
-    "That layer is almost silent. Check the input under Input, then Undo and try again.",
+    "That layer is almost silent. Check the level under Input, then Undo and try again.",
   );
 });

@@ -988,7 +988,7 @@
       else if (ramp) summary.textContent = rampLine;
       else if (heardGap) {
         summary.textContent =
-          "Did you land with the returning click? Try again with a short phrase from a song, or add one silent bar if it felt steady.";
+          "Did you land with the click when it came back? If it felt steady, add a silent bar or try a short phrase from a song. Tap along to see how far off you were.";
       }
       sessionTop = Math.max(sessionTop, reached);
       lab.clock.bpm = startBpm;
@@ -1349,7 +1349,7 @@
       phase.textContent = clean
         ? `Clean at ${bpm} BPM`
         : `Needs work at ${bpm} BPM`;
-      cue.textContent = "Repeat this tempo or draw the next one.";
+      cue.textContent = "Repeat this tempo or move on to the next one.";
       render();
       next.focus();
       const results = [...totals.values()];

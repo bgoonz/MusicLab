@@ -143,7 +143,7 @@ test("a refused microphone falls back to the keys on screen", async ({
   const notes = await melody(sandbox);
   await frame.locator("#go").press("Enter");
   await expect(frame.locator("#midi-status")).toContainText(
-    "The microphone isn't allowed. Play the keys on screen instead",
+    "The microphone isn't allowed. For now, play the keys on screen or a MIDI keyboard.",
   );
   await expect(frame.locator("#phase")).toHaveText("Play E4");
   const key = (midi: number) =>

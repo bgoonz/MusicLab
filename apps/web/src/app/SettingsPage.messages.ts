@@ -78,7 +78,7 @@ export const SETTINGS = {
     guestBefore: "You're using Practice Lab without an account.",
     signIn: SIGN_IN_LABEL,
     guestAfter:
-      "to keep your tools, lessons, routines and settings in your account and publish to the community.",
+      "to keep your tools, lessons, routines and settings in your account and publish to the Community.",
     noAccounts:
       "Accounts aren't set up on this copy of Practice Lab, so everything stays in this browser.",
     profileNote: IS_NATIVE
@@ -91,7 +91,7 @@ export const SETTINGS = {
   practice: {
     title: "Practice",
     applies:
-      "Applies the next time a tool opens (reload a tool that's already open). A routine's own presets take precedence.",
+      "Applies the next time a tool opens. Reload a tool that's already open.",
     intro:
       "Starting points for tools that have these settings. A tool you've already set up keeps its own, and a routine's settings come first.",
     toolsOwn: "Each tool's own",
@@ -124,7 +124,7 @@ export const SETTINGS = {
     applies:
       "Applies to your next build, change or AI request. Nothing already built changes.",
     freeModels:
-      "Free AI is once per account and uses its own models. It does not reset each month. The model, planner model and effort below apply when Options is set to your key or paid credits.",
+      "Free AI is once per account, doesn't reset and uses its own models. The model, planner model and effort below apply when Options is set to your key or paid credits.",
     instrument: "Your instrument",
     instrumentPlaceholder: "e.g. guitar, alto sax, voice",
     model: "Model",
@@ -149,7 +149,7 @@ export const SETTINGS = {
     } satisfies Record<(typeof THEME_MODES)[number], string>,
     compact: "Compact templates (a list instead of cards)",
     pageTips:
-      "Page tips (a short note at the top of each page: what it's for and what it works with)",
+      "Page tips (the ? in each page's corner: what the page is for and how to use it)",
     showHidden: (count: number) => `Show the ${count} you hid again`,
     guides: "[How Practice Lab fits together](/guides)",
   },
@@ -164,7 +164,7 @@ export const SETTINGS = {
     exported: "Your export is downloading.",
     filesTitle: "Download your files",
     filesBody: (count: number, size: string) =>
-      `The ${count === 1 ? "file" : `${count} files`} Practice Lab keeps in this browser, which the export can't hold (${size}): files tools kept, takes and lesson recordings, as one zip. Import doesn't read the zip back; keep it as a copy.`,
+      `${count === 1 ? "1 file" : `${count} files`} (${size}) in this browser that the export can't hold: what tools kept, takes and lesson recordings, as one zip. Import can't read the zip, so keep it as a backup.`,
     filesButton: "Download files (.zip)",
     zipping: "Gathering your files…",
     zipped: "Your files are downloading.",
@@ -186,7 +186,7 @@ export const SETTINGS = {
       `Imported ${n.tools} tools, ${n.lessons} lessons, ${n.routines} routines, ${n.sessions} sessions, ${n.weeks} planned weeks, ${n.videos} YouTube videos and ${n.playlists} playlists${n.skipped ? ` (${n.skipped} already here, skipped)` : ""}.`,
     clearTitle: "Clear this device",
     clearBody:
-      "Removes what this browser kept from before you signed in (after moving it into your account, you won't need it).",
+      "Removes what this browser kept from before you signed in. Once that's in your account, you don't need it here.",
     clearButton: "Clear device data",
     clearConfirm: {
       title: "Clear this device's guest data?",

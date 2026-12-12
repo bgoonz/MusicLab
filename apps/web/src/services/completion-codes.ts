@@ -181,12 +181,12 @@ export function describeCode(
   if (!scores.length) {
     return {
       ok: true,
-      text: `${report} Practice Lab signed this; it reports elapsed time only, not whether anyone practiced.`,
+      text: `${report} It shows elapsed time only, not whether anyone practiced.`,
     };
   }
   return {
     ok: true,
-    text: `${report} Practice Lab signed this: the time is time with the routine open, not whether anyone practiced. The scores were reported by each tool on the student's device and signed so they can't be edited afterwards; they aren't proof of how anyone played.`,
+    text: `${report} The time shows how long the routine was open, not whether anyone practiced. The scores were reported by each tool on the student's device and signed so they can't be edited afterwards. They aren't proof of how anyone played.`,
     lines: scores.map(describeScore),
   };
 }

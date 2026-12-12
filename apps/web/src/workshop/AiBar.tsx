@@ -196,7 +196,7 @@ export function AiBar(props: AiBarProps) {
             aria-label="Lesson notes or a transcript"
             rows={4}
             value={lesson}
-            placeholder="Paste lesson notes or a transcript. New tools will be built around what the lesson worked on."
+            placeholder="Paste lesson notes or a transcript. New tools are built around what the lesson covered."
             onChange={(event) => setLesson(event.target.value)}
           />
         )}

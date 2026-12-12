@@ -420,7 +420,7 @@ export function excerptFrom(
   const first = Math.max(0, Math.min(from, part.measures.length - 1));
   const last = Math.max(first, Math.min(to, part.measures.length - 1));
   if (last - first + 1 > LIMITS_EXCERPT.measures)
-    throw new Error(`Choose at most ${LIMITS_EXCERPT.measures} measures.`);
+    throw new Error(`Choose at most ${LIMITS_EXCERPT.measures} bars.`);
   const base = part.measures[first]!.start;
   const end = part.measures[last]!.start + part.measures[last]!.length;
   const notes = part.notes.filter(
@@ -428,7 +428,7 @@ export function excerptFrom(
   );
   if (notes.length > LIMITS_EXCERPT.notes)
     throw new Error(
-      `That passage has ${notes.length} notes; choose fewer measures (at most ${LIMITS_EXCERPT.notes} notes).`,
+      `That passage has ${notes.length} notes; choose fewer bars (at most ${LIMITS_EXCERPT.notes} notes).`,
     );
   const before = part.tempoMarks
     .filter((m) => m.start <= base + EPSILON)

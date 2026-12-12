@@ -497,7 +497,7 @@
     <lab-score id="passage-score" clock start-bar="0" scale="1.2"></lab-score>
   </div>
   <div class="phase lab-feedback" id="phase">
-    Press play and tap along. The first bar is a warm-up.
+    Press Play and tap along. The first bar is a warm-up.
   </div>
   <button class="pad lab-pad" id="pad">Tap the rhythm (Space)</button>
   <div class="last" id="last"></div>
@@ -887,7 +887,7 @@
   lab.clock.on("stop", () => {
     if (!expected.length) {
       $("phase").textContent =
-        "Press play and tap along. The first bar is a warm-up.";
+        "Press Play and tap along. The first bar is a warm-up.";
       return;
     }
     const result = match(false);

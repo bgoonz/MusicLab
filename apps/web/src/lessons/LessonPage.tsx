@@ -423,7 +423,11 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
                     lesson.plan.filter((item) => item.toolId || item.template)
                       .length
                   }{" "}
-                  drills)
+                  {lesson.plan.filter((item) => item.toolId || item.template)
+                    .length === 1
+                    ? "drill"
+                    : "drills"}
+                  )
                 </Button>
               )}
           </>

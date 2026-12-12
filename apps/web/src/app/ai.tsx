@@ -309,7 +309,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
     if (free.paused)
       return "Free AI is paused for your account because several of your free requests ended without a result. Add your own OpenRouter key to keep going, or send feedback if something's wrong.";
     if (!free.budgetOpen)
-      return `Other people have used up this month's shared free-AI budget. It comes back on ${budgetBack}. Your own free allowance does not reset. Until then, use your key or paid credits.`;
+      return `This month's shared free AI budget has run out. It comes back on ${budgetBack}; your remaining free builds and requests are kept. Until then, use your key or paid credits.`;
     return usedUp;
   };
   const freeMessage = blocked(

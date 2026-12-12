@@ -41,7 +41,7 @@ const apiWindow = window as Window & {
 const video = readVideo("youtube");
 if (!video || video.source.provider !== "youtube") {
   document.getElementById("status")!.textContent =
-    "This YouTube video or passage is invalid.";
+    "Couldn't load this YouTube video. Close the player and open it again.";
 } else {
   const videoId = video.source.id;
   const loop = createLoopPlayer("youtube", video);
