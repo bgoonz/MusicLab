@@ -32,6 +32,7 @@ Earlier release notes are in the [dated handoff snapshot](history/handoff-snapsh
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (Claude, tuner and samples, branch `claude/lucid-gauss-a67699`): `packages/sdk/src/input/pitch.ts` and the mic's click filter, `tests/bench/tuner/`, organ and off-pitch files in `apps/sandbox/public/sounds/ms-basic/`, a new `scripts/retune-samples.ts`, `docs/features/listening-bench.md`, the plan's Scoreboard.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
