@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Note } from "tonal";
-import { COMPING, GROOVES } from "../patterns";
+import { COMPING, GROOVES, STYLES } from "../patterns";
+import { initialArrangeState, type ArrangedEvent } from "./arrange";
 import { toMidi } from "../midi-file";
 import {
   arrange,
@@ -346,5 +347,114 @@ describe("phrase", () => {
       ),
     ).toBe(true);
     expect(music.phrase({ chords: ["nope"] }).notes).toEqual([]);
+  });
+});
+
+describe("lab.music: round 1 comping (sound review, December 2026)", () => {
+  /** The comping events of `bars` bars of one chord progression, in a style, with the players live. */
+  function comp(
+    style: string,
+    chords: string[],
+    options: { guitar?: boolean; bars?: number } = {},
+  ) {
+    let state = initialArrangeState();
+    const bars: ArrangedEvent[][] = [];
+    for (let bar = 0; bar < (options.bars ?? 8); bar++) {
+      const symbol = chords[bar % chords.length]!;
+      const result = arrangeBar(
+        {
+          bar,
+          beats: 4,
+          segments: [{ symbol, beat: 0, beats: 4 }],
+          next: chords[(bar + 1) % chords.length]!,
+          feel: FEELS[style]!,
+          groove: null,
+          comping: COMPING[STYLES[style]!.comping]!,
+          compingName: STYLES[style]!.comping,
+          compGuitar: options.guitar ?? false,
+          bass: false,
+          seed: "test",
+        },
+        state,
+      );
+      state = result.state;
+      bars.push(result.events.filter((e) => e.role === "comp"));
+    }
+    return bars;
+  }
+  const rhythm = (events: ArrangedEvent[]) =>
+    events.map((e) => e.beat.toFixed(2)).join(" ");
+
+  it("plays the quiet styles louder by their level, never past full velocity", () => {
+    const quiet = comp("ballad", ["C", "F"], { bars: 4 }).flat();
+    const plain = (() => {
+      const level = FEELS.ballad!.level;
+      FEELS.ballad!.level = undefined;
+      try {
+        return comp("ballad", ["C", "F"], { bars: 4 }).flat();
+      } finally {
+        FEELS.ballad!.level = level;
+      }
+    })();
+    expect(quiet.length).toBe(plain.length);
+    quiet.forEach((event, i) => {
+      expect(event.velocity).toBeLessThanOrEqual(1);
+      expect(event.velocity).toBeCloseTo(
+        Math.min(1, plain[i]!.velocity * FEELS.ballad!.level!),
+      );
+    });
+    expect(FEELS.gospel!.level).toBeGreaterThan(1);
+  });
+
+  it("varies the slow blues, shuffle, gospel, disco and fusion comping from bar to bar", () => {
+    for (const style of [
+      "slow blues",
+      "shuffle",
+      "gospel",
+      "disco",
+      "fusion",
+    ]) {
+      const rhythms = new Set(comp(style, ["C7", "F7"]).map(rhythm));
+      expect(rhythms.size, style).toBeGreaterThan(2);
+    }
+  });
+
+  it("keeps the shuffle's chords short", () => {
+    for (const bar of comp("shuffle", ["C7"]))
+      for (const event of bar) expect(event.duration).toBeLessThanOrEqual(1.3);
+  });
+
+  it("plays a blues guitarist's boogie on a guitar in the shuffle and blues", () => {
+    for (const style of ["shuffle", "blues"]) {
+      const bars = comp(style, ["A7", "D7"], { guitar: true });
+      for (const [i, bar] of bars.entries()) {
+        expect(bar).toHaveLength(8);
+        const root = i % 2 ? 2 : 9;
+        for (const event of bar) {
+          expect(event.notes).toHaveLength(2);
+          expect(event.notes![0]! % 12).toBe(root);
+          expect(event.notes![0]!).toBeGreaterThanOrEqual(40);
+          expect(event.notes![0]!).toBeLessThanOrEqual(51);
+          expect([7, 9, 10]).toContain(event.notes![1]! - event.notes![0]!);
+        }
+      }
+    }
+  });
+
+  it("slides into a gospel chord change from a half step above", () => {
+    const bars = comp("gospel", ["C", "F"], { bars: 16 });
+    const approaches = bars
+      .flatMap((bar) => bar)
+      .filter((e) => e.beat > 3.2 && e.beat < 3.5);
+    expect(approaches.length).toBeGreaterThan(0);
+    // G-flat into F, D-flat into C: each has a note in neither C major nor F major.
+    const inKey = [0, 2, 4, 5, 7, 9, 11];
+    for (const event of approaches)
+      expect(event.notes!.some((m) => !inKey.includes(m % 12))).toBe(true);
+  });
+
+  it("loops the same hip-hop keys bar after bar", () => {
+    const rhythms = new Set(comp("hip-hop", ["Cm9"]).map(rhythm));
+    expect(rhythms.size).toBe(1);
   });
 });
