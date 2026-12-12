@@ -20,8 +20,10 @@ vi.mock("@capacitor/splash-screen", () => ({ SplashScreen: {} }));
 const { FIXED_SHORTCUTS, lastToolShortcut, nativeLastTool } =
   await import("./shortcuts");
 const { appPathFor } = await import("./shell");
-const { rememberOpened, setOpenedListener } =
+const { forgetLastOpened, rememberOpened, setOpenedListener } =
   await import("../services/recent");
+
+const noClear = async () => {};
 
 describe("the home-screen shortcut to the last tool (M13)", () => {
   afterEach(() => setOpenedListener(null));
@@ -75,12 +77,12 @@ describe("the home-screen shortcut to the last tool (M13)", () => {
 
   it("tells the plugin once per change, and never throws when it fails", async () => {
     const setLastTool = vi.fn(async () => {});
-    const report = nativeLastTool({ setLastTool });
-    report("/t/a", "A");
-    report("/t/a", "A");
-    report("/practice/online-metronome", "Metronome");
-    report("/t/b", "B");
-    report("/t/a", "A");
+    const { opened } = nativeLastTool({ setLastTool, clearLastTool: noClear });
+    opened("/t/a", "A");
+    opened("/t/a", "A");
+    opened("/practice/online-metronome", "Metronome");
+    opened("/t/b", "B");
+    opened("/t/a", "A");
     expect(setLastTool.mock.calls).toEqual([
       [{ path: "/t/a", title: "A" }],
       [{ path: "/t/b", title: "B" }],
@@ -89,18 +91,24 @@ describe("the home-screen shortcut to the last tool (M13)", () => {
     const failing = vi.fn(async () => {
       throw new Error("no plugin");
     });
-    const retry = nativeLastTool({ setLastTool: failing });
-    retry("/t/a", "A");
+    const retry = nativeLastTool({
+      setLastTool: failing,
+      clearLastTool: noClear,
+    });
+    retry.opened("/t/a", "A");
     await Promise.resolve();
     await Promise.resolve();
     // A failed call is tried again next time.
-    retry("/t/a", "A");
+    retry.opened("/t/a", "A");
     expect(failing).toHaveBeenCalledTimes(2);
   });
 
   it("hears every tool the Library's Continue hears of", () => {
     const heard: string[] = [];
-    setOpenedListener((path, title) => heard.push(`${path} ${title}`));
+    setOpenedListener({
+      opened: (path, title) => heard.push(`${path} ${title}`),
+      forget: () => {},
+    });
     rememberOpened("u1", "/practice/online-looper-pedal", "Looper");
     rememberOpened("u1", "/t/abc", "My scales");
     expect(heard).toEqual([
@@ -109,11 +117,63 @@ describe("the home-screen shortcut to the last tool (M13)", () => {
     ]);
   });
 
-  it("a listener that throws never stops a tool from being remembered", () => {
-    setOpenedListener(() => {
-      throw new Error("boom");
+  it("a listener that throws never stops a tool from being remembered, or a sign-out", () => {
+    setOpenedListener({
+      opened: () => {
+        throw new Error("boom");
+      },
+      forget: () => {
+        throw new Error("boom");
+      },
     });
     expect(() => rememberOpened("u2", "/t/x", "X")).not.toThrow();
+    expect(() => forgetLastOpened()).not.toThrow();
+  });
+});
+
+describe("signing out or deleting the account takes the last tool away (M13)", () => {
+  afterEach(() => setOpenedListener(null));
+
+  it("clears the shortcut, and the same tool opened again sets it again", async () => {
+    const calls: string[] = [];
+    const listener = nativeLastTool({
+      setLastTool: async ({ path }) => void calls.push(`set ${path}`),
+      clearLastTool: async () => void calls.push("clear"),
+    });
+    setOpenedListener(listener);
+    rememberOpened("u3", "/t/private", "My private tool");
+    forgetLastOpened();
+    await Promise.resolve();
+    rememberOpened("u4", "/t/private", "My private tool");
+    expect(calls).toEqual(["set /t/private", "clear", "set /t/private"]);
+  });
+
+  it("is safe on a build whose plugin has no clearLastTool", async () => {
+    const listener = nativeLastTool({
+      setLastTool: async () => {},
+      clearLastTool: () => {
+        throw new Error('"HomeShortcuts.clearLastTool()" is not implemented');
+      },
+    });
+    expect(() => listener.forget()).not.toThrow();
+    const missing = nativeLastTool({
+      setLastTool: async () => {},
+    } as unknown as Parameters<typeof nativeLastTool>[0]);
+    expect(() => missing.forget()).not.toThrow();
+    // The rejection is caught, not left unhandled.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+
+  it("is called by Firebase's sign-out and account deletion", async () => {
+    const { readFileSync } = await import("node:fs");
+    const auth = readFileSync(
+      new URL("../services/firebase-auth.ts", import.meta.url),
+      "utf8",
+    );
+    expect(auth).toMatch(
+      /async signOut\(\) \{[^}]*await signOut\(this\.auth\);[^}]*forgetLastOpened\(\);/,
+    );
+    expect(auth).toMatch(/await deleteUser\(user\);[^}]*forgetLastOpened\(\);/);
   });
 });
 

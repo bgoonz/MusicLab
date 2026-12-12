@@ -8,7 +8,7 @@ import UIKit
 /// - Metronome and Tuner are fixed, in Info.plist (`UIApplicationShortcutItems`), each with its page in
 ///   `UIApplicationShortcutItemUserInfo` → `path`.
 /// - The last tool is the one dynamic shortcut. The app's page sets it through this plugin
-///   (apps/web/src/native/shortcuts.ts) each time a tool opens.
+///   (apps/web/src/native/shortcuts.ts) each time a tool opens, and clears it on sign-out and account deletion.
 /// - Choosing one opens its page as a link to the website would: `https://practicelabmusic.com<path>` goes
 ///   to Capacitor as a universal link (`SceneDelegateProxy.handle(userActivity:)`), and the page's
 ///   `appUrlOpen` and `getLaunchUrl()` (native/shell.ts) send the path to React Router. SceneDelegate.swift
@@ -53,6 +53,7 @@ public class HomeShortcutsPlugin: CAPPlugin, CAPBridgedPlugin {
     public let jsName = "HomeShortcuts"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "setLastTool", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "clearLastTool", returnType: CAPPluginReturnPromise),
     ]
 
     /// `{ path, title }`: the tool's page and its name. Replaces the one dynamic shortcut.
@@ -72,6 +73,15 @@ public class HomeShortcutsPlugin: CAPPlugin, CAPBridgedPlugin {
         // UIKit wants the main thread.
         DispatchQueue.main.async {
             UIApplication.shared.shortcutItems = [item]
+            call.resolve()
+        }
+    }
+
+    /// Takes the last-tool shortcut away: the account signed out or was deleted, so a private tool's name
+    /// doesn't stay on the home screen (App Review 5.1.1(v)). Metronome and Tuner, in Info.plist, stay.
+    @objc func clearLastTool(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            UIApplication.shared.shortcutItems = []
             call.resolve()
         }
     }

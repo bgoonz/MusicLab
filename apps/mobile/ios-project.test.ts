@@ -235,6 +235,9 @@ describe("the Xcode project", () => {
     expect(plugin).toContain('jsName = "HomeShortcuts"');
     expect(plugin).toContain('CAPPluginMethod(name: "setLastTool"');
     expect(plugin).toContain("UIApplication.shared.shortcutItems = [item]");
+    // Sign-out and account deletion take it away (App Review 5.1.1(v)); Info.plist's fixed items stay.
+    expect(plugin).toContain('CAPPluginMethod(name: "clearLastTool"');
+    expect(plugin).toContain("UIApplication.shared.shortcutItems = []");
     expect(plugin).toContain("DispatchQueue.main.async");
     expect(plugin).toContain("UIApplicationShortcutIcon(systemImageName:");
     // Never another site's address: an in-app path on the website's host only.
@@ -246,6 +249,7 @@ describe("the Xcode project", () => {
       'registerPlugin<HomeShortcutsPlugin>("HomeShortcuts")',
     );
     expect(page).toContain("setLastTool(");
+    expect(page).toContain("clearLastTool()");
     // The website's build stays without it.
     expect(read("../web/vite.config.ts")).toContain(
       '"/src/native/shortcuts.ts"',

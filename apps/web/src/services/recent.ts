@@ -75,16 +75,32 @@ export function openCounts(userId: string): Map<string, number> {
 }
 
 /**
- * Told of each tool opened. The iPhone app's shell sets it, to keep the home-screen shortcut to the last
- * tool current (native/shortcuts.ts, phone app M13); on the website nothing is set.
+ * Told of each tool opened, and when the account signs out or is deleted. The iPhone app's shell sets it,
+ * to keep the home-screen shortcut to the last tool current and to take it away with the account
+ * (native/shortcuts.ts, phone app M13); on the website nothing is set.
  */
-let openedListener: ((path: string, title: string) => void) | null = null;
+export interface OpenedListener {
+  opened(path: string, title: string): void;
+  forget(): void;
+}
+
+let openedListener: OpenedListener | null = null;
 
 /** The app's shell listens to tools opened; null stops it (tests). */
-export function setOpenedListener(
-  listener: ((path: string, title: string) => void) | null,
-) {
+export function setOpenedListener(listener: OpenedListener | null) {
   openedListener = listener;
+}
+
+/**
+ * The account signed out or was deleted (services/firebase-auth.ts): nothing it opened stays on the
+ * phone's home screen. Never throws.
+ */
+export function forgetLastOpened() {
+  try {
+    openedListener?.forget();
+  } catch {
+    // A shortcut is a nicety: never let it stop a sign-out.
+  }
 }
 
 export function rememberOpened(
@@ -94,7 +110,7 @@ export function rememberOpened(
   at = Date.now(),
 ) {
   try {
-    openedListener?.(path, title);
+    openedListener?.opened(path, title);
   } catch {
     // A shortcut is a nicety: never let it stop a tool from opening.
   }

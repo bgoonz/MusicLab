@@ -65,6 +65,7 @@ const PROMISE_METHODS = [
   "share",
   "setAwake",
   "setLastTool",
+  "clearLastTool",
   "setCapturing",
   "describe",
   "setAccessoryBarVisible",

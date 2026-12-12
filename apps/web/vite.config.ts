@@ -181,7 +181,7 @@ const NATIVE_ONLY: Record<string, string> = {
     "export const NativeVersionGate = () => null; export const AppUpdateNote = () => null;",
   "/src/native/app-info.ts": "export const appInfo = async () => null;",
   "/src/native/shortcuts.ts":
-    "export const FIXED_SHORTCUTS = {}; export const lastToolShortcut = () => null; export const nativeLastTool = () => () => {};",
+    "export const FIXED_SHORTCUTS = {}; export const lastToolShortcut = () => null; export const nativeLastTool = () => ({ opened() {}, forget() {} });",
 };
 function leaveOutOfWebsite(): Plugin {
   const prefix = "\0practice-lab:native-only:";

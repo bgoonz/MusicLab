@@ -6,7 +6,8 @@
  *   opens. apps/mobile/ios-project.test.ts checks those pages are the ones below.
  * - The last tool is set here: each tool opened (services/recent.ts's rememberOpened, the same moment the
  *   Library's Continue hears of it) goes to HomeShortcutsPlugin.swift, which sets the app's one dynamic
- *   shortcut. Metronome and Tuner are left out of it, since they have their own.
+ *   shortcut. Metronome and Tuner are left out of it, since they have their own. Signing out or deleting
+ *   the account takes it away (services/firebase-auth.ts), so a private tool's name doesn't stay behind.
  * - Choosing a shortcut opens its page the way a link to the website does: Swift hands
  *   `https://practicelabmusic.com<path>` to Capacitor as a universal link, and native/shell.ts's
  *   `appUrlOpen` and `getLaunchUrl()` send the path to React Router. No second way in.
@@ -16,9 +17,12 @@
  */
 import { registerPlugin } from "@capacitor/core";
 import { templatePath } from "../library/practice-routes";
+import type { OpenedListener } from "../services/recent";
 
 export interface HomeShortcutsPlugin {
   setLastTool(options: { path: string; title: string }): Promise<void>;
+  /** Takes the last-tool shortcut away (sign-out, account deleted). */
+  clearLastTool(): Promise<void>;
 }
 
 const HomeShortcuts = registerPlugin<HomeShortcutsPlugin>("HomeShortcuts");
@@ -54,19 +58,31 @@ export function lastToolShortcut(
   };
 }
 
-/** services/recent.ts's listener, on top of the plugin (or a stand-in, for tests). Never throws. */
+/**
+ * services/recent.ts's listener, on top of the plugin (or a stand-in, for tests): each tool opened sets the
+ * shortcut; signing out or deleting the account takes it away. Never throws.
+ */
 export function nativeLastTool(
   plugin: HomeShortcutsPlugin = HomeShortcuts,
-): (path: string, title: string) => void {
+): OpenedListener {
   let sent = "";
-  return (path, title) => {
-    const shortcut = lastToolShortcut(path, title);
-    if (!shortcut) return;
-    const key = `${shortcut.path}\0${shortcut.title}`;
-    if (key === sent) return;
-    sent = key;
-    void plugin.setLastTool(shortcut).catch(() => {
+  return {
+    opened(path, title) {
+      const shortcut = lastToolShortcut(path, title);
+      if (!shortcut) return;
+      const key = `${shortcut.path}\0${shortcut.title}`;
+      if (key === sent) return;
+      sent = key;
+      void plugin.setLastTool(shortcut).catch(() => {
+        sent = "";
+      });
+    },
+    forget() {
       sent = "";
-    });
+      // A build without the method answers with an error: nothing to take away there.
+      void Promise.resolve()
+        .then(() => plugin.clearLastTool())
+        .catch(() => {});
+    },
   };
 }
