@@ -24,6 +24,7 @@ import {
 } from "firebase/firestore";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
+import { loadRatings, saveRating } from "../admin/sound-review-store";
 import type { AppUser } from "./auth";
 import {
   FirestoreCommunity,
@@ -579,6 +580,23 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
       await denied(getDocs(collection(alice, "bench", "run-1", "results")));
       await denied(setDoc(result(alice, "r3"), { fixtureId: "n-3" }));
       await deleteDoc(result(admin, "r2"));
+    });
+
+    it("sound review ratings: admins save one clip and keep the rest; others can't", async () => {
+      const admin = await listedAdmin();
+      const rock = { hash: "a", at: 1, verdict: "fix" as const, note: "bass" };
+      const pop = { hash: "b", at: 2, verdict: "keep" as const };
+      await saveRating(admin, "style-rock", rock);
+      await saveRating(admin, "style-pop", pop);
+      // Saving a clip again replaces its rating whole, so a cleared note goes.
+      const again = { hash: "a", at: 3, verdict: "keep" as const };
+      await saveRating(admin, "style-rock", again);
+      expect(await loadRatings(admin)).toEqual({
+        "style-rock": again,
+        "style-pop": pop,
+      });
+      await denied(loadRatings(alice));
+      await denied(saveRating(alice, "style-rock", pop));
     });
 
     it("Community is readable by everyone; a guest can't publish", async () => {
