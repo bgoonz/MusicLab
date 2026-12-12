@@ -18,13 +18,19 @@ type Versions = { status: number; body: string } | "fail";
 
 /**
  * Answers the version file as `versions` says, and keeps every other site off the network. The sign-in
- * choice that opens by itself at the first launch is skipped unless `firstLaunch`.
+ * choice that opens by itself at the first launch is skipped unless `firstLaunch`. `timeout`: how long
+ * the app may take to draw (the expect default unless given). `commit`: don't wait for the page's load
+ * event, which waits for the page code main.tsx preloads.
  */
 async function open(
   page: Page,
   path: string,
   versions: Versions = "fail",
-  { firstLaunch = false } = {},
+  {
+    firstLaunch = false,
+    timeout,
+    commit = false,
+  }: { firstLaunch?: boolean; timeout?: number; commit?: boolean } = {},
 ) {
   await page.addInitScript(MUTE_SCRIPT);
   await page.addInitScript(FAKE_CAPACITOR_SCRIPT);
@@ -49,13 +55,13 @@ async function open(
       return route.abort("blockedbyclient");
     },
   );
-  await page.goto(path);
+  await page.goto(path, commit ? { waitUntil: "commit" } : {});
   await expect(
     page
       .getByTestId("tab-bar")
       .or(page.getByTestId("app-update-required"))
       .first(),
-  ).toBeVisible();
+  ).toBeVisible({ timeout });
   return { asked: () => asked };
 }
 
@@ -220,7 +226,11 @@ test.describe("the app's own build", () => {
   }) => {
     // Moving between pages keeps the old page until the new one's code is here (React Router's
     // transitions), so this shows only when the app opens on a page and its code takes longer than
-    // main.tsx's 4 seconds: the app then draws, and the page waits in its placeholder.
+    // main.tsx's 4 seconds: the app then draws, and the page waits in its placeholder. The page's code
+    // is held until the placeholder has been seen, however long a loaded machine takes to get there,
+    // and the test gets room for that. It failed once under load with a 12-second hold: the page's load
+    // event waits for that code, so opening it waited out the hold and raced the placeholder away.
+    test.setTimeout(90_000);
     let release = () => {};
     const held = new Promise<void>((resolve) => (release = resolve));
     await page.route(
@@ -228,13 +238,13 @@ test.describe("the app's own build", () => {
         url.hostname === "localhost" &&
         /^\/assets\/CommunityPage-[^.]+\.js$/.test(url.pathname),
       async (route) => {
-        await Promise.race([held, page.waitForTimeout(12_000)]);
+        await held;
         await route.continue();
       },
     );
-    await open(page, "/community");
+    await open(page, "/community", "fail", { timeout: 30_000, commit: true });
     const placeholder = page.getByTestId("page-placeholder");
-    await expect(placeholder).toBeVisible();
+    await expect(placeholder).toBeVisible({ timeout: 30_000 });
     await expect(placeholder).toContainText("Loading page…");
     release();
     await expect(placeholder).toHaveCount(0);
