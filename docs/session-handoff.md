@@ -32,7 +32,6 @@ Earlier release notes are in the [dated handoff snapshot](history/handoff-snapsh
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, Codex: silent-bar adoption audit and two-day assignment in the exposure plan.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
@@ -204,6 +203,8 @@ Grouped by area. Add yours under the closest heading.
 They are in [rules.md](rules.md).
 
 ## Log
+
+- 11 December, Codex: [two-day silent-bar teacher assignment](plans/exposure-plan.md#two-day-silent-bar-assignment--ready-for-teacher-review) merged at `40cbdee8`. On the live app at `09b716b0`, fresh signed-out Chromium visits at 390 × 844 and 1280 × 844 showed Play in view and 80 BPM. Both progressed to the silent phase, returned to bar one, and stopped. Browser audio was muted; physical playback and student returns remain unverified. Teacher trial awaits outreach approval. Planning text only; no release or outreach.
 
 - **11 Dec, Claude (orchestrator):** Intonation Drone: the soft triangle is the default sound again (version 7; organ stays in the picker), because the listening bench found every organ sample sounds an octave below its name; Bryan's call. Sandbox, Worker and app at `09b716b0`; TestFlight 1.0 (28), built from `919b263d`. Also: the main checkout had `docs/session-handoff.md` deleted and an identical untracked `docs/session-handoff 2.md` (a file-sync conflict name); restored the file, nothing lost.
 - **11 Dec, Claude (orchestrator):** Deployed professional-tool Phase 0 (practice time for any tool, 3 h cap; speed checks, not in deploy): app at `cab962b6`. Sonnet work, so reviewed by an Opus subagent; its four fixes are in (Admin labels, retry failed saves, speed build in its own folder, the cap). Checks: typecheck, lint, vitest 2410, Worker 286, full browser suite on the branch 792 passed (2 known flakes, passed alone). TestFlight 1.0 (27), built from `b46b64ea`. 0.8's counters wait for Bryan's privacy wording OK (E23).
