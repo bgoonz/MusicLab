@@ -11,15 +11,15 @@ nothing in the pickers.** Task 1.2 acts on them: a "cut" sound leaves the picker
 
 ## What is on the page
 
-73 clips: the 22 band styles; the 29 sampled instruments, 4 synth sounds and the drum kit; the 12 sounds
+74 clips: the 22 band styles; the 30 sampled instruments, 4 synth sounds and the drum kit; the 12 sounds
 Intonation Drone's picker offers; and the 5 metronome clicks.
 
-| Group | What each clip is |
-| --- | --- |
-| Band styles | Eight bars with `lab.band`, its usual tempo, chords and two instruments, drums, the room reverb, and the recorded drummer and rhythm where the app has one |
-| Instruments | A short phrase for what the instrument does (chords, a bass line, or a melody); the drum kit plays each drum once |
-| Drone sounds | Ten seconds of `lab.sound.drone` on C3 at half volume, as the drone plays it |
-| Metronome clicks | Two bars of four at 100 bpm |
+| Group            | What each clip is                                                                                                                                          |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Band styles      | Eight bars with `lab.band`, its usual tempo, chords and two instruments, drums, the room reverb, and the recorded drummer and rhythm where the app has one |
+| Instruments      | A short phrase for what the instrument does (chords, a bass line, or a melody); the drum kit plays each drum once                                          |
+| Drone sounds     | Ten seconds of `lab.sound.drone` on C3 at half volume, as the drone plays it                                                                               |
+| Metronome clicks | Two bars of four at 100 bpm                                                                                                                                |
 
 Each style is heard at one tempo and on one chord progression, so a rating is of the style as heard there.
 
@@ -37,6 +37,11 @@ starts so and keeps the rest; `-- --out DIR` writes somewhere else.
   run on the clock and on timers, which `lab.render.wav` doesn't run, so
   [their page](../../scripts/sound-review/page.ts) keeps an offline audio context current until the render
   is done, as `scripts/band-render` does.
+- **An offline render drops some sounds unless stopped from doing so.** Tone runs its timers before any
+  audio is made, and the SDK disposes finished or cut sources from those timers: the drone's loop copies,
+  an open hi-hat that another hit cuts off, a sampled slide. The render page makes that disposal do
+  nothing, so the clips sound as the app plays them live. The same still happens in a tool's own
+  `lab.render.wav` (a cut open hi-hat is missing from the export).
 - Each clip renders on a freshly loaded page with a fixed random seed, so an unchanged sound renders the
   same bytes. A clip's `hash` is taken from them, and a rating of an older hash no longer counts (the row
   says "Sound changed since you rated it").
@@ -53,23 +58,24 @@ don't carry them. Each re-render of everything adds about that much to the repos
 A flag is a reason to listen, not a verdict ([sound-checks.ts](../../apps/web/src/admin/sound-checks.ts),
 [sound-review.ts](../../apps/web/src/admin/sound-review.ts)).
 
-| Flag | Rule |
-| --- | --- |
-| Silent | Under −60 LUFS or nothing: the render failed |
-| Clips | A sample at 0.99 of full scale or above, or flattened tops |
-| Very hot | More than 0.1% of samples above 0.8, where the app's soft clipper starts rounding peaks |
-| Louder, Quieter | Integrated loudness (ITU-R BS.1770-4) more than 3 LU from the middle of its group |
-| Thin | A held sound whose fundamental is at least 50% of its harmonics' power **and** moves 1.2 dB or less |
+| Flag            | Rule                                                                                                |
+| --------------- | --------------------------------------------------------------------------------------------------- |
+| Silent          | Under −60 LUFS or nothing: the render failed                                                        |
+| Drops out       | 1.5 s or more under −60 dBFS with sound before and after                                            |
+| Clips           | A sample at 0.99 of full scale or above (the soft clipper is squashing the mix), or flattened tops  |
+| Very hot        | More than 0.1% of samples above 0.8, where the app's soft clipper starts rounding peaks             |
+| Louder, Quieter | Integrated loudness (ITU-R BS.1770-4) more than 3 LU from the middle of its group                   |
+| Thin            | A held sound whose fundamental is at least 50% of its harmonics' power **and** moves 1.2 dB or less |
 
 **Thin** is calibrated on the drone sounds Bryan called sine-like (11 December): the old cello, double bass
 and clarinet samples (git, `ea54c403^`) against the VSCO 2 recordings that replaced them. Medians over
 the sample notes in octave 3:
 
-| Sound | Old: share, movement | New: share, movement |
-| --- | --- | --- |
-| Cello | 0.56, 0.79 dB | 0.56, 2.59 dB |
-| Clarinet | 0.64, 0.09 dB | 0.09, 0.75 dB |
-| Double bass | 0.63, 1.05 dB | 0.67, 1.46 dB |
+| Sound       | Old: share, movement | New: share, movement |
+| ----------- | -------------------- | -------------------- |
+| Cello       | 0.56, 0.79 dB        | 0.56, 2.59 dB        |
+| Clarinet    | 0.64, 0.09 dB        | 0.09, 0.75 dB        |
+| Double bass | 0.63, 1.05 dB        | 0.67, 1.46 dB        |
 
 A strong fundamental alone did not separate them (the new cello and double bass have it too); the old ones
 also barely moved. Three examples are not much to set a threshold by, and the double bass is close to it.
