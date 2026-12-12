@@ -768,6 +768,7 @@ a build-time choice made before resubmitting, never a remote switch.
 | **Files in and out**                                        | `@capawesome/capacitor-file-picker`, `@capacitor/filesystem`, `@capacitor/share`                                                                                       | [Below](#files-in-and-out)                                                                                                                                                                                      |
 | **Open in Practice Lab** (Files, AirDrop, Mail)             | iOS `CFBundleDocumentTypes` + `UTImportedTypeDeclarations`; Android intent filters for `ACTION_VIEW`/`ACTION_SEND`                                                     | MusicXML (`.musicxml`, `.mxl`), audio (`.mp3`, `.m4a`, `.wav`, `.aiff`), later Guitar Pro (`.gp`, `.gp5`, `.gpx`)                                                                                               |
 | **Deep and universal links**                                | `@capacitor/app` `appUrlOpen`                                                                                                                                          | [Below](#deep-links-and-universal-links)                                                                                                                                                                        |
+| **Home-screen shortcuts** (iOS)                             | `Info.plist` `UIApplicationShortcutItems`; `HomeShortcutsPlugin.swift`; `SceneDelegate.swift`; `native/shortcuts.ts` | Built 12 December ([M13](professional-phone-app.md#wave-3-what-only-an-app-can-do)). A long press on the icon offers Metronome, Tuner and the last tool opened. A shortcut opens as a universal link would ([below](#deep-links-and-universal-links)) |
 | **Practice reminder**                                       | `@capacitor/local-notifications`                                                                                                                                       | v1: one optional daily reminder at a chosen time (Settings). With Calendar on (beta): each planned session. Local, no server, works offline                                                                     |
 | **Push notifications** (optional)                           | `@capacitor/push-notifications` + FCM/APNs                                                                                                                             | Not in v1: nothing needs a server push. Adds an APNs key, a Worker sender and a privacy-label line                                                                                                              |
 | **Orientation**                                             | `Info.plist` `UISupportedInterfaceOrientations`; `@capacitor/screen-orientation`                                                                                       | Allow all on iPad and portrait plus landscape on iPhone; tools are responsive. Lock to landscape only in full-page tool mode if the tool asks (later)                                                           |
@@ -827,6 +828,19 @@ Android's `assetlinks.json` waits for the Play signing key.
 - **In the app:** `App.addListener("appUrlOpen", ({ url }) => navigate(new URL(url).pathname + search + hash))`,
   plus `App.getLaunchUrl()` on cold start. Never load the URL into the web view
   ([routing](#routing)).
+- **Home-screen shortcuts use the same path** (M13, 12 December). Metronome (`/practice/online-metronome`)
+  and Tuner (`/practice/chromatic-tuner`) are fixed in `Info.plist`, each with its page in the item's
+  `UIApplicationShortcutItemUserInfo` → `path`. The last tool opened is the one dynamic item:
+  `rememberOpened` (`services/recent.ts`) tells `native/shortcuts.ts`, which calls the `HomeShortcuts`
+  plugin's `setLastTool({ path, title })`; Metronome and Tuner never take its place. `SceneDelegate.swift`
+  gets the chosen item, from the scene's connection options on a cold start and from
+  `windowScene(_:performActionFor:)` while the app runs, and `HomeShortcuts.open` hands
+  `https://practicelabmusic.com<path>` to `SceneDelegateProxy.shared.handle(userActivity:)`. Capacitor keeps
+  it as the launch URL and sends `appUrlOpen` once the page is there, so `getLaunchUrl()` and `appUrlOpen`
+  both arrive on a cold start; the second finds the page already open and does nothing. Like a universal
+  link, the launch URL stays set, so a full reload of the page (rare: chunk recovery) opens that page again.
+  Paths are checked on both sides: only a tool's own page is sent, and Swift takes only an in-app path on
+  the website's host.
 - **Website to app:**
   - Safari's Smart App Banner (`<meta name="apple-itunes-app">`) on public pages, _not_ in the native
     `index.html`;

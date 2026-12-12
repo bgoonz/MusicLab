@@ -17,6 +17,8 @@
  *   while it is up, as in other iOS apps.
  * - A link to the website (a universal link, once the app has the Associated Domains entitlement)
  *   opens that page in the app. The path goes to React Router; the web view never loads the URL.
+ * - On iOS a long press on the app's icon offers Metronome, Tuner and the last tool opened
+ *   (shortcuts.ts). A shortcut arrives as a link to the website, by the same path as the one above.
  */
 import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { App } from "@capacitor/app";
@@ -28,9 +30,11 @@ import { openVideoLink } from "./video-link";
 import { feelFailedActions, nativeHaptics } from "./haptics";
 import { listenForPhoneSound, nativeAudioSession } from "./audio-session";
 import { nativeScreenAwake } from "./screen-awake";
+import { nativeLastTool } from "./shortcuts";
 import { setNativeAudioSession } from "../services/audio-session";
 import { feel, setNativeHaptics } from "../services/haptics";
 import { reportPhoneSound } from "../services/phone-sound";
+import { setOpenedListener } from "../services/recent";
 import { setNativeScreenAwake } from "../sandbox/wake-lock";
 
 export function startNativeShell(): void {
@@ -47,6 +51,8 @@ export function startNativeShell(): void {
     listenForPhoneSound(reportPhoneSound);
     // The screen stays on natively while a tool sounds or listens: the web wake lock needs iOS 18.4.
     setNativeScreenAwake(nativeScreenAwake());
+    // The home-screen shortcut to the last tool opened (M13); Metronome and Tuner are in Info.plist.
+    setOpenedListener(nativeLastTool());
   }
   openOtherSitesInBrowser();
   setNativeHaptics(nativeHaptics());

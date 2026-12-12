@@ -433,6 +433,77 @@ test("a sounding tool keeps the screen on natively, and Stop lets it sleep", asy
 });
 
 /**
+ * Home-screen shortcuts (phone app M13, HomeShortcutsPlugin.swift). iOS hands a shortcut to the app as a
+ * link to the website, which Capacitor gives the page as getLaunchUrl() on a cold start and as an
+ * "appUrlOpen" event while the app runs (native/shell.ts). The last tool opened is sent to the plugin.
+ */
+test.describe("home-screen shortcuts", () => {
+  const SITE = "https://practicelabmusic.com";
+  const shortcut = (page: Page, path: string) =>
+    page.evaluate(
+      (url) =>
+        (
+          window as unknown as {
+            __nativeEvent: (p: string, e: string, d: unknown) => number;
+          }
+        ).__nativeEvent("App", "appUrlOpen", { url }),
+      `${SITE}${path}`,
+    );
+  const lastTools = async (page: Page) =>
+    (await nativeCalls(page))
+      .filter((call) => call.plugin === "HomeShortcuts")
+      .map((call) => `${call.method} ${JSON.stringify(call.options)}`);
+  const title = (page: Page) => page.getByTestId("practice-title").first();
+
+  test("Metronome on a cold start opens a metronome ready to play", async ({
+    page,
+  }) => {
+    await page.addInitScript((url) => {
+      (window as unknown as { __fakeLaunchUrl: string }).__fakeLaunchUrl = url;
+    }, `${SITE}/practice/online-metronome`);
+    await open(page, "/");
+    await expect(page).toHaveURL(/\/practice\/online-metronome$/);
+    await expect(title(page)).toHaveText("Standard Metronome");
+    const view = page.frameLocator('iframe[data-testid="tool-iframe"]');
+    await expect(view.getByRole("button", { name: "Play" })).toBeVisible({
+      timeout: 20_000,
+    });
+    // Capacitor also sends the same link as an event once the page listens: no second step in the history.
+    const entries = await page.evaluate(() => history.length);
+    expect(await shortcut(page, "/practice/online-metronome")).toBe(1);
+    await expect(page).toHaveURL(/\/practice\/online-metronome$/);
+    expect(await page.evaluate(() => history.length)).toBe(entries);
+    // Metronome has a shortcut of its own, so it is never the "last tool".
+    expect(await lastTools(page)).toEqual([]);
+  });
+
+  test("in a running app, Tuner and the last tool open their pages, and the last tool is kept", async ({
+    page,
+  }) => {
+    await open(page, "/settings");
+    expect(await shortcut(page, "/practice/chromatic-tuner")).toBe(1);
+    await expect(page).toHaveURL(/\/practice\/chromatic-tuner$/);
+    await expect(title(page)).toHaveText("Chromatic Tuner");
+    expect(await lastTools(page)).toEqual([]);
+
+    // Opening another tool makes it the last tool.
+    await shortcut(page, "/practice/online-drum-machine");
+    await expect(title(page)).toHaveText("Groove Pads");
+    const last = `setLastTool ${JSON.stringify({ path: "/practice/online-drum-machine", title: "Groove Pads" })}`;
+    await expect.poll(() => lastTools(page)).toEqual([last]);
+
+    // The last tool's shortcut, chosen from another page, opens it again.
+    await page.getByTestId("tab-library").tap();
+    await expect(page).toHaveURL(/\/$/);
+    await shortcut(page, "/practice/online-drum-machine");
+    await expect(page).toHaveURL(/\/practice\/online-drum-machine$/);
+    await expect(title(page)).toHaveText("Groove Pads");
+    // Told once: the same tool again changes nothing.
+    expect(await lastTools(page)).toEqual([last]);
+  });
+});
+
+/**
  * Held sideways, the phone's sides by the Dynamic Island aren't safe (phone app M10). The top bar and the
  * tab bar run to the screen's edges and keep their content clear; the page is inset. Headless WebKit has
  * no safe areas, so the test sets the app's own --safe-left/right (global.css) to an iPhone's 59 pt.

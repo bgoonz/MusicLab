@@ -74,12 +74,30 @@ export function openCounts(userId: string): Map<string, number> {
   return new Map(Object.entries(readCounts(userId)));
 }
 
+/**
+ * Told of each tool opened. The iPhone app's shell sets it, to keep the home-screen shortcut to the last
+ * tool current (native/shortcuts.ts, phone app M13); on the website nothing is set.
+ */
+let openedListener: ((path: string, title: string) => void) | null = null;
+
+/** The app's shell listens to tools opened; null stops it (tests). */
+export function setOpenedListener(
+  listener: ((path: string, title: string) => void) | null,
+) {
+  openedListener = listener;
+}
+
 export function rememberOpened(
   userId: string,
   path: string,
   title: string,
   at = Date.now(),
 ) {
+  try {
+    openedListener?.(path, title);
+  } catch {
+    // A shortcut is a nicety: never let it stop a tool from opening.
+  }
   const counts = readCounts(userId);
   const bump = `${userId}\0${path}`;
   const previous = lastBump.get(bump) ?? 0;

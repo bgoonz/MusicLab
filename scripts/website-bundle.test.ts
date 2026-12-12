@@ -23,6 +23,15 @@ describe("the website's build carries no app-only code", () => {
     ]);
   });
 
+  it("finds the home-screen shortcuts plugin too", () => {
+    const dir = build({
+      "assets/shell-BBB.js": `const S=r('HomeShortcuts');`,
+    });
+    expect(appOnlyCodeIn(dir)).toEqual([
+      { file: join(dir, "assets/shell-BBB.js"), plugin: "HomeShortcuts" },
+    ]);
+  });
+
   it("passes a build without it, words in text included", () => {
     const dir = build({
       "assets/index-AAA.js": `const note="Taps you can feel: haptics in the app";`,
