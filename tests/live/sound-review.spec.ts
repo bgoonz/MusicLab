@@ -1,9 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import {
-  flagsFor,
-  type Manifest,
-} from "../../apps/web/src/admin/sound-review";
+import { flagsFor, type Manifest } from "../../apps/web/src/admin/sound-review";
 
 /**
  * Admin → System → Sound review, against the Auth and Firestore emulators and the real
@@ -136,6 +133,7 @@ test("staff listen and rate, and the ratings stay", async ({
   const other = clips.at(-1)!;
   const row = card.getByTestId(`sound-${other.id}`);
   await row.getByRole("button", { name: "Cut", exact: true }).click();
+  await expect(row.getByRole("textbox")).toBeFocused();
   await row.getByRole("textbox").fill("thin");
   await row.getByRole("textbox").press("Enter");
   await expect(progress).toContainText(`3 of ${clips.length} rated`);

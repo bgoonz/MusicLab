@@ -1,5 +1,5 @@
 import type { Firestore } from "firebase/firestore";
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { classes } from "../app/classes";
 import { Badge, Button, Card, Segmented } from "../ui";
 import {
@@ -48,6 +48,9 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: "fix", label: "Fix" },
   { value: "cut", label: "Cut" },
 ];
+
+/** A note field, looked up when a verdict wants a note. */
+type NoteRef = () => HTMLInputElement | null | undefined;
 
 const minutes = Math.ceil(
   MANIFEST.clips.reduce((sum, clip) => sum + clip.measures.seconds, 0) / 60,
@@ -137,9 +140,13 @@ export function SoundReview({ db }: { db: Firestore | null }) {
       return;
     }
     play(found);
-    document
-      .getElementById(`sound-${found.id}`)
-      ?.scrollIntoView({ block: "center" });
+    setTimeout(
+      () =>
+        document
+          .getElementById(`sound-${found.id}`)
+          ?.scrollIntoView({ block: "center" }),
+      0,
+    );
   }
 
   function save(
@@ -174,19 +181,14 @@ export function SoundReview({ db }: { db: Firestore | null }) {
   }
 
   /** Keep moves on to the next one; Fix and Cut wait for a note (Enter moves on). */
-  function rate(
-    target: Clip,
-    verdict: Verdict,
-    note: RefObject<HTMLInputElement | null> | HTMLInputElement | undefined,
-  ) {
+  function rate(target: Clip, verdict: Verdict, noteField: NoteRef) {
     if (!canRate) return;
     const clearing = verdictOf(target, latest.current) === verdict;
     save(target, { verdict: clearing ? "" : verdict });
     if (clearing) return;
     if (verdict !== "keep") {
-      const field = note && "current" in note ? note.current : note;
       // After the click has finished, so the button doesn't take the focus back.
-      setTimeout(() => field?.focus(), 0);
+      setTimeout(() => noteField()?.focus(), 0);
     } else if (autoNext && target.id === current) next(target.id);
   }
 
@@ -208,7 +210,7 @@ export function SoundReview({ db }: { db: Firestore | null }) {
       if (!clip) return;
       const key = event.key.toLowerCase();
       const verdict = VERDICTS.find((v) => v.key === key);
-      if (verdict) rate(clip, verdict.id, nowNote);
+      if (verdict) rate(clip, verdict.id, () => nowNote.current);
       else if (key === "r") play(clip);
       else if (key === "n") next(clip.id);
       else return;
@@ -228,16 +230,13 @@ export function SoundReview({ db }: { db: Firestore | null }) {
     }
   }
 
-  const controls = (
-    target: Clip,
-    note: RefObject<HTMLInputElement | null> | HTMLInputElement | undefined,
-  ) => (
+  const controls = (target: Clip, noteField: NoteRef) => (
     <Segmented<Verdict | "">
       label={`Rate ${target.name}`}
       className={c("sound-verdicts", !canRate && "sound-off")}
       options={VERDICTS.map((v) => ({ value: v.id, label: v.label }))}
       value={verdictOf(target, ratings) ?? ""}
-      onChange={(verdict) => verdict && rate(target, verdict, note)}
+      onChange={(verdict) => verdict && rate(target, verdict, noteField)}
     />
   );
 
@@ -299,7 +298,7 @@ export function SoundReview({ db }: { db: Firestore | null }) {
                 <Button size="sm" onClick={() => toggle(clip)}>
                   {playing ? "Pause" : "Play"}
                 </Button>
-                {controls(clip, nowNote)}
+                {controls(clip, () => nowNote.current)}
                 <Button size="sm" onClick={() => next(clip.id)}>
                   Next
                 </Button>
@@ -423,7 +422,7 @@ export function SoundReview({ db }: { db: Firestore | null }) {
                         ))}
                       </div>
                       <div className={c("sound-rate")}>
-                        {controls(x, rowNotes.current.get(x.id))}
+                        {controls(x, () => rowNotes.current.get(x.id))}
                         <NoteField
                           label={`Note on ${x.name}`}
                           note={rating?.note ?? ""}
@@ -508,7 +507,7 @@ function NoteField({
       onBlur={commit}
       onKeyDown={(event) => {
         if (event.key !== "Enter") return;
-        commit();
+        // Leaving the field saves it.
         event.currentTarget.blur();
         onEnter();
       }}
