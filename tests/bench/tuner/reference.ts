@@ -43,12 +43,14 @@ export interface Reference {
    * octave, and either reading can be defended.
    */
   subOctave: boolean;
+  /** Energy of those lines against the partials' (0 when there are none). */
+  lowerLine: number;
 }
 
 /** A note whose pitch holds within this (standard deviation, cents) is steady: the detector's own error. */
 export const STEADY_CENTS = 3;
 /** Bump when the measurement changes, so cached references are measured again. */
-export const REFERENCE_VERSION = 3;
+export const REFERENCE_VERSION = 4;
 
 const midiOf = (hz: number) => 69 + 12 * Math.log2(hz / 440);
 const hzOf = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
@@ -379,5 +381,6 @@ export function measureReference(
     end: part.end / rate,
     level: Math.sqrt(sum / segment.length),
     subOctave,
+    lowerLine: harmonic > 0 ? between / harmonic : 0,
   };
 }
