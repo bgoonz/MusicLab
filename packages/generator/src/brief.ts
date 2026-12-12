@@ -214,6 +214,8 @@ export async function writeBrief(
   );
   const onAbort = () => timeout.abort();
   options.signal?.addEventListener("abort", onAbort, { once: true });
+  
+  
   try {
     const result = await options.chat.complete({
       model: BRIEF_MODEL,
