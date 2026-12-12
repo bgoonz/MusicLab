@@ -86,7 +86,7 @@ function periodOf(
 
 const BLOCK = 256;
 /** A burst rises to at least this much the level before it (energy) within 16 ms... */
-const BURST_RISE = 1.4;
+const BURST_RISE = 2;
 /** ...and, if it is a click and not a note, is back near that level within 64 ms. */
 const BURST_SECONDS = 0.064;
 /** The shortest piece of a window worth reading on its own. */

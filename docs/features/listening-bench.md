@@ -223,6 +223,80 @@ Made-up tones, every semitone from A0 to C8, clean:
 | stretched string |    88 |     3976 |    98.2 |       100.00 |           0.00 |          0.00 |     0.52 |    0.5 |     1.5 |          0.52 |        100.00 |           0.50 |
 | weak fundamental |    88 |     3972 |    98.1 |      97.26 ✗ |         2.32 ✗ |          0.43 |     0.00 |    3.8 |    25.8 |          0.00 |         97.68 |           0.09 |
 
+### Tuner after the fixes, 11 December 2026
+
+Branch `claude/lucid-gauss-a67699`: the detector fixes in `packages/sdk/src/input/pitch.ts` and the
+sample fixes from `scripts/retune-samples.ts` ([below](#what-was-fixed)). Full run, all 546 recorded notes
+(the organ now counts like any other instrument); the baseline's all-546 figure in brackets.
+
+| Condition  |  Right note % | Octave slips % | Other wrong % |    Median ¢ | 95th ¢ |     Heard % | Shown right % |
+| ---------- | ------------: | -------------: | ------------: | ----------: | -----: | ----------: | ------------: |
+| clean      | 99.79 (94.72) |    0.15 (5.17) |   0.07 (0.11) | 0.73 (0.68) |    9.3 | 93.7 (94.5) | 99.74 (94.65) |
+| click      | 99.06 (92.28) |  0.63 ✗ (5.80) |   0.32 (1.91) | 0.75 (0.70) |    9.8 | 91.5 (91.6) | 99.50 (92.53) |
+| phone mic  | 99.64 (94.44) |    0.25 (5.37) |   0.11 (0.19) | 0.77 (0.73) |   10.4 | 93.2 (94.0) | 99.58 (94.41) |
+| room noise | 99.63 (94.68) |    0.27 (5.22) |   0.10 (0.11) | 0.93 (0.86) |   11.3 | 85.4 (86.3) | 99.66 (94.68) |
+
+Right note now meets the 99% bar in every condition, and octave slips meet the 0.5% bar in every condition
+but the click (0.63%). By register, right note % / octave slips %:
+
+| Octave | clean       | room noise     | click          | phone mic    |
+| ------ | ----------- | -------------- | -------------- | ------------ |
+| 0      | 100.0 / 0.0 | 100.0 / 0.0    | 100.0 / 0.0    | –            |
+| 1      | 99.7 / 0.2  | 99.4 / 0.5 ✗   | 99.4 / 0.5     | 99.7 / 0.2   |
+| 2      | 99.8 / 0.2  | 99.0 ✗ / 0.9 ✗ | 99.1 / 0.7 ✗   | 99.1 / 0.8 ✗ |
+| 3      | 99.8 / 0.1  | 99.8 / 0.1     | 99.2 / 0.4     | 99.8 / 0.1   |
+| 4      | 99.8 / 0.1  | 99.7 / 0.1     | 99.1 / 0.7 ✗   | 99.9 / 0.1   |
+| 5      | 99.8 / 0.2  | 99.9 / 0.1     | 99.0 ✗ / 0.7 ✗ | 99.7 / 0.2   |
+| 6      | 99.6 / 0.3  | 99.9 / 0.1     | 98.5 ✗ / 1.0 ✗ | 99.6 / 0.4   |
+| 7      | 100.0 / 0.0 | 100.0 / 0.0    | 98.1 ✗ / 1.7 ✗ | 99.9 / 0.0   |
+| 8      | 100.0 / 0.0 | 100.0 / 0.0    | 100.0 / 0.0    | 100.0 / 0.0  |
+
+**The medians.** Each condition's median is 0.04 to 0.07 cents higher than the baseline's. That is not a
+loss of precision: the same readings are measured as before, and more of them now count. The organ's 2,900
+readings now name the right note, at a median of 1.7 cents (the comb changes its waveform a little). The
+guitars' fading tails were octave slips before and now count as right notes, and those tails are noisier.
+Instrument by instrument, clean medians are the baseline's within 0.1 cents, except the bassoon
+(2.5 → 2.7) and the contrabass (2.1 → 2.4). One setting did cost precision, a click cut that fired on a
+soprano sax's own swells (1.7 → 2.1 cents); it was raised before this run, and the soprano sax is back at
+1.7.
+
+#### What was fixed
+
+- **Octave choice** (`octaveBelow` in `pitch.ts`): when YIN's dip at two, three or four times its lag is
+  much deeper (by at least 0.013 in its normalised difference, and to under 0.6 of it; three times takes
+  0.039), the lower note is read. A click or other short sound in part of the window can fake that, so each
+  half of the window must show it too, where the halves are long enough (notes above about 47 Hz). The
+  bassoon's A#3 went from 0% to 90% right clean; the low guitar strings, the made-up weak-fundamental tones
+  and the electric bass through the phone-mic stand-in are read at their period.
+- **The click** (`withoutBurst`): energy is measured in blocks of at least one period of what was heard.
+  A burst that rises to twice the level before it and is back near that level within 64 ms is cut out, and
+  the longer piece before or after it is read (nothing if both are under 2048 samples). A burst still
+  sounding at the window's end is read around until the next windows show whether it went on, so a new
+  note reaches the tuner up to 64 ms later than before. With a click running, "other wrong" fell from
+  1.91% to 0.32%.
+- **Range:** the detector reads up to 4500 Hz (was 4200), so a C8 at its true pitch is in range.
+- **The samples:** every organ note and 30 notes more than 10 cents off ([the samples](#what-the-bench-found-in-the-samples-themselves)).
+
+#### Not fixed
+
+1. **Octave slips with a click running, 0.63%.** Mostly bassoon A#3, the low guitar strings E2 and G2 and a
+   few wind notes. The click spoils one half of the window, the half-window check can't confirm the octave,
+   and the reading stays an octave high (or, on a note with faint lower lines, goes low). Reading only the
+   click-free part of every window would cost low notes their reading, so it is left for the next pass,
+   together with a spectral check of the lines halfway between the partials (another session's
+   measurements found that such a check holds under room noise and on looped samples).
+2. **Room noise in octaves 1 and 2** (99.0% right and 0.9% slips in octave 2). The noise fills both
+   dips, so the low guitar strings' weak fundamental loses its margin late in the note.
+3. **The piano's A0 still reads 12.7 cents sharp.** Its fundamental is 40 to 50 dB down, so the spectral
+   refinement finds nothing and YIN's estimate (the stretched partials' spacing) stands. A fit over the
+   partials with a stretch term, as `reference.ts` does, should fix it, and the cello's and strings'
+   wander (medians 5.6 and 5.7 cents, unchanged) too.
+4. **Through the phone-mic stand-in the piano's A0 and C1 still give no reading.** Under 150 Hz is gone,
+   and their upper partials are too weak for the detector's level and clarity limits.
+5. **The piano's C8 gives no reading.** It is now in range at 4186 Hz, but its steady RMS (0.003) is under
+   the detector's minimum level (0.01).
+6. **Made-up weak-fundamental G#7 and C8 read an octave low**, as before (2.3% octave slips on that timbre).
+
 ### Clock
 
 Report run: each tool for 10 minutes in each condition, one after another (about 2 hours, 14:01 to 16:01, on
@@ -266,7 +340,8 @@ not explained; the bench now lists any attack more than 1 ms early and keeps the
 
 ## What misses the targets, worst first
 
-Against the plan's proposed targets. Nothing here was fixed: the plan's later tasks decide what to change.
+Against the plan's proposed targets, as found by the baseline. The tuner items were worked on 11 December:
+see [after the fixes](#tuner-after-the-fixes-11-december-2026) for what is fixed and what is not.
 
 **Click.** Nothing misses: every tool meets the bar in every run, including the 10-minute runs with the
 processor slowed and a hidden minute. What the bench could not test, so is not yet shown to meet it:
@@ -317,17 +392,27 @@ does too, except with a click. Worst first:
 
 ## What the bench found in the samples themselves
 
-- **Every organ sample also sounds an octave lower.** Each organ note carries lines halfway between its
-  partials (a 16-foot or quint rank), so its waveform repeats an octave below the key played, and the tuner
-  names that lower octave on 87% of readings. Whether a tuner should name the key played or the octave it
-  hears is a decision; the tables show the numbers with and without these samples. The piano's top C8 also
-  has such a line (1½ times its pitch, 5 dB under it).
-- **30 files are more than 10 cents off the note in their name.** The piano's ends follow stretch tuning
-  (A0 −24, C1 −23, C7 +23, F#7 +24, A7 +38 and C8 +60 cents); the acoustic bass's D#1 is 23 to 30 cents
-  flat in every layer and its soft A#1 23 flat; the electric bass's E1 is 16 to 17 sharp; the banjo's F#3
-  and A3 16 flat; the bassoon's C#2 19 sharp. A tool that plays these notes as a reference pitch plays them
-  that far off. The full list is in the report.
-- **The piano's top C8 sounds at 4333 Hz**, above the pitch detector's 4200 Hz ceiling, so it is never read.
+Fixed on 11 December by `scripts/retune-samples.ts` (`npx tsx scripts/retune-samples.ts --dry` lists
+anything left). Bryan has not listened to the changed notes yet.
+
+- **Every organ sample also sounded an octave lower: fixed.** Each organ note is a drawbar registration on
+  the key played. Partials 1, 2, 3, 4, 5, 6 and 8 are strong and the 7th is missing, plus lines at ½ and
+  1½ times the key, the 16-foot and 5⅓-foot drawbars, as loud as the partials. Those two lines made the
+  waveform repeat an octave down, so the tuner named that octave on 87% of readings. They are a separate
+  stop, not the note's fundamental, so they were taken out with a comb (the note plus itself one period
+  later, halved) instead of moving every file down an octave in the manifest. The 8-foot series is
+  untouched and each note keeps its loudness, but the low organ sounds lighter (in C2 the two lines carried
+  about 40% of the energy). The tuner now names the key on 99.9% of organ readings. The piano's top C8 had a
+  line at 1½ times its pitch and was combed the same way. So were seven notes whose fainter lines of the same
+  kind (within 27 dB) pulled the tuner down: tuba B1 and D2, trombone E3 and E4, piano F#7, upright bass soft
+  G3, double bass G1. The bench's reference now reports each note's share of such lines (`lowerLine`).
+- **30 files were more than 10 cents off their name: fixed.** They were resampled by the measured cents,
+  keeping their loudness and the time of their attack: the piano's stretch-tuned ends (A0 −24, C1 −23,
+  C7 +23, F#7 +24, A7 +38 and C8 about +100 cents, once its lower line was gone), the acoustic bass's D#1,
+  A#1 and C1, the electric bass's E1 and C2, the banjo's F#3 and A3, the bassoon's A#1 and C#2, and the
+  electric guitar's A#2 and A#5. One stays listed: the upright bass's loud D#1 (`acoustic-bass/loud/27-2`)
+  wanders, and where the bench measures it depends on how long its steady part is (−23 cents over its first
+  second, −27 over the first quarter). It was moved by +23 cents and left there.
 - **197 of the 546 notes have vibrato or a wandering pitch** (wobble over 3 cents): bowed strings,
   winds and the choir. Their true pitch is the centre of the vibrato.
 - **The marimba's top five notes die away within a quarter second**, too short for a steady part.
