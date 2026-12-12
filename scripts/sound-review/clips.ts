@@ -20,7 +20,7 @@ export const CLICK_SOUNDS = [
   "rim",
 ] as const;
 export type ClickSound = (typeof CLICK_SOUNDS)[number];
-const SYNTHS = ["keys", "synth", "bass", "pad"] as const;
+const SYNTHS = ["keys", "synth", "bass"] as const;
 export type Synth = (typeof SYNTHS)[number];
 export type InstrumentName = SampledInstrumentId | Synth;
 
@@ -125,14 +125,12 @@ const PHRASE: Record<InstrumentName, [Shape, number]> = {
   keys: ["chords", 60],
   synth: ["chords", 60],
   bass: ["bass", 36],
-  pad: ["chords", 60],
 };
 
 const SYNTH_NAMES: Record<Synth, string> = {
   keys: "Keys (instant, synthesized)",
   synth: "Synth",
   bass: "Synth bass",
-  pad: "Pad",
 };
 
 /** The phrase in beats at 90 bpm: [start beat, semitones above the root, length in beats]. */

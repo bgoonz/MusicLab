@@ -24,7 +24,7 @@ describe("sound review clips", () => {
       expect(ids).toContain(`style-${style.replace(/[^a-z0-9]+/g, "-")}`);
     for (const { id } of SAMPLED_INSTRUMENTS)
       expect(ids).toContain(`instrument-${id}`);
-    for (const synth of ["keys", "synth", "bass", "pad"])
+    for (const synth of ["keys", "synth", "bass"])
       expect(ids).toContain(`instrument-${synth}`);
   });
 

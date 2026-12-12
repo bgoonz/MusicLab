@@ -1073,24 +1073,6 @@
       "checkThin": false
     },
     {
-      "id": "instrument-pad",
-      "group": "instrument",
-      "name": "Pad",
-      "detail": "Single notes, a chord, a falling line and a wide chord",
-      "file": "instrument-pad.mp3",
-      "hash": "d68792a6920f",
-      "measures": {
-        "seconds": 8.53,
-        "lufs": -34.3,
-        "peak": 0.08,
-        "hot": 0,
-        "flat": 0,
-        "gap": 0
-      },
-      "tone": null,
-      "checkThin": false
-    },
-    {
       "id": "drone-sine",
       "group": "drone",
       "name": "Pure tone (sine)",

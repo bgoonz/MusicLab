@@ -616,7 +616,7 @@ Durations are Tone times (`"8n"`, `"2n"`) or seconds. `time` defaults to now.
 sounding pitch; for a transposing instrument's written notes see `lab.tuning`. Notes are held for up to about four seconds; for longer
 reference tones use `drone`.
 
-**Synthesized instruments**, always instant: `keys`, `synth`, `bass`, `pad`.
+**Synthesized instruments**, always instant: `keys`, `synth`, `bass`. (`pad` was retired; a tool that names it gets `strings`.)
 
 **Drums** (kick, snare, hats, ride, crash and toms have three velocity layers, so `velocity` changes the sound, not just the level): `kick`, `snare`, `rim`, `clap`, `hat`, `pedal-hat`, `openhat`, `tom-low`, `tom-mid`,
 `tom-high`, `crash`, `ride`, `ride-bell`, `tambourine`, `cowbell`, `shaker`, `claves`,
