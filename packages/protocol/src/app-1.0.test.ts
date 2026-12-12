@@ -7,14 +7,14 @@ import {
 } from "./index";
 
 /**
- * The 1.0 phone app can't be changed once it is on phones, but it loads the live sandbox. These checks
- * replay what a 1.0 app sends the sandbox (one message of every kind, every input event, from the
- * schemas as they were on 11 December 2026; not a capture from a phone) and the messages it understands
- * back. A change that fails here breaks every 1.0 app still installed.
+ * The first public phone app, 1.0 (29), can't be changed once it is on phones, and it has no version check:
+ * it never reads app-versions.json, so it can't be told to update. It loads the live sandbox. These checks
+ * replay what it sends the sandbox (one message of every kind and every input event, written from the host
+ * code and schemas it was built from, main eaed28b4; not a capture from a phone) and the messages it
+ * understands back. A change that fails here breaks every 1.0 app still installed.
  *
- * The rule (docs/rules.md#deploying, "Old app versions"): host↔sandbox messages only grow. To change one
- * incompatibly, first raise `minimum` in apps/web/public/app-versions.json above 1.0 with the store update
- * live, and only then change this fixture.
+ * The rule (docs/rules.md#deploying, "Old app versions"): host↔sandbox messages only grow. This fixture
+ * changes only when Bryan decides 1.0 is old enough to drop, judged by how few people still run it.
  */
 const fixture = JSON.parse(
   readFileSync(new URL("./fixtures/app-1.0.json", import.meta.url), "utf8"),
@@ -25,7 +25,7 @@ const fixture = JSON.parse(
 };
 
 const RULE =
-  "a 1.0 phone app sends this and can't be updated (docs/rules.md#deploying, old app versions)";
+  "1.0 (29) sends this and can never be told to update (docs/rules.md#deploying, old app versions)";
 
 /**
  * Sandbox → host messages and request methods added after 1.0. A 1.0 app drops a message type it doesn't

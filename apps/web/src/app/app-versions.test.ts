@@ -267,7 +267,8 @@ describe("the committed app-versions.json", () => {
   );
 
   it("lets the 1.0 apps run (raise it only when an update is live in the store)", () => {
-    // The first public app is 1.0. Raising minimum above it locks out every phone that hasn't updated.
+    // 1.0 (29) never reads this file, but the first app that does may still be a 1.0.x. Raising minimum
+    // above it locks out every phone that hasn't updated.
     for (const platform of ["ios", "android"] as const)
       expect(decideUpdate("1.0", committed, platform).kind).not.toBe("block");
   });

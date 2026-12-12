@@ -288,10 +288,13 @@ which an app can't act on.
     `capacitor://localhost` or `https://localhost`) and no caching. The app has no content security policy
     of its own, so nothing else needed changing.
   - Versions compare as numbers, part by part: "1.0" equals "1.0.0", and "1.0.10" is newer than "1.0.9".
-  - **The file today says 1.0 for both, so nobody sees anything.** Raise `latest` when an update is in the
-    store; raise `minimum` only when an old app would break, after the update is live (the
-    [deploy rule](../rules.md#deploying)). A test refuses a file with `minimum` above `latest`, or one that
-    would block 1.0, and the file changes only with a Hosting deploy and a rollback row.
+  - **1.0 (29), the first public app, has no version check and never reads the file** (Bryan submitted it
+    before this was built). The first app that reads it is the update after it (1.0.1, or whatever version
+    Bryan gives that build). The file says 1.0 for both, so that app sees nothing either.
+  - Raise `latest` when an update is in the store; raise `minimum` only when an old app would break, after
+    the update is live (the [deploy rule](../rules.md#deploying)). A test refuses a file with `minimum` above
+    `latest`, or one that would block 1.0, and the file changes only with a Hosting deploy and a rollback
+    row. Raising `minimum` never reaches 1.0 (29).
 
 - **Why a static file:** it costs nothing, needs no Worker change, and is changed with a Hosting deploy (with
   a rollback row, as usual). Remote-config services aren't needed.
@@ -852,11 +855,15 @@ bundling). If the app gets too large, bundle the samples the templates use and l
 A website deploy reaches everyone at once. An app update reaches people over weeks. With a remote sandbox
 and a shared Worker and Firestore:
 
+- **1.0 (29) can never be told to update.** It was submitted before the version check existed, so it
+  doesn't read `app-versions.json`. Everything below must stay compatible with it until Bryan decides it is
+  old enough to drop, judged by how few people still run it, since the file can't block it.
 - **Protocol.** Host-to-sandbox messages (`packages/protocol/src/messages.ts`) must stay
-  backward-compatible with the oldest app still allowed by `app-versions.json`. New request methods are fine.
+  backward-compatible with 1.0 (29) and with the oldest later app `app-versions.json` still allows. New request methods are fine.
   Changing or removing one, or tightening a schema the old host sends, isn't.
-  `packages/protocol/src/app-1.0.test.ts` replays what a 1.0 app sends (one message of every kind and every
-  input event, written from the schemas on 11 December, not captured from a phone) and checks that the
+  `packages/protocol/src/app-1.0.test.ts` is the main guard for 1.0 (29). It replays what that app sends
+  (one message of every kind and every input event, written from the host code and schemas it was built from,
+  `main` `eaed28b4`; not captured from a phone) and checks that the
   sandbox still sends every message 1.0 waits for. Anything new the sandbox sends must be listed there with
   why a 1.0 app can do without it.
 - **SDK.** A Community tool written against a newer SDK feature runs in whatever sandbox the app loads. With
@@ -864,8 +871,9 @@ and a shared Worker and Firestore:
   and the tool shows the sandbox's normal error ("lab.x is not a function"). Acceptable. Consider bumping
   `sdkVersion` for real breaks, as the manifest intends.
 - **Worker and Firestore rules.** Same rule: additive changes only, or raise `minimum` first.
-- **Working rule** (in [rules.md](../rules.md#deploying) since 11 December): a deploy that breaks an old
-  app version needs the store update live **and** `app-versions.json` raised first.
+- **Working rule** (in [rules.md](../rules.md#deploying) since 11 December): stay compatible with 1.0 (29);
+  for later apps, a deploy that breaks an old version needs the store update live **and**
+  `app-versions.json` raised first.
 
 ## Distribution
 

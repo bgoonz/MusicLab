@@ -1,5 +1,5 @@
 {
-  "$comment": "Frozen 11 December 2026 from what the 1.0 phone app (build 29) sends the live sandbox and what it understands back. Never edit these to make a test pass: an app on a phone can't change. See app-1.0.test.ts and docs/rules.md#deploying.",
+  "$comment": "Frozen 11 December 2026: what the first public phone app, 1.0 (29), built from main eaed28b4, sends the live sandbox and what it understands back. It has no version check, so it can never be told to update. Never edit these to make a test pass: an app on a phone can't change. See app-1.0.test.ts and docs/rules.md#deploying.",
   "hostToSandbox": [
     {
       "type": "init",
