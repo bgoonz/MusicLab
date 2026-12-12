@@ -124,7 +124,9 @@ export function sheet({
         : "";
       this.toggleAttribute("isolated", !!shown);
       this.dataset.staves = String(this.#sheet?.drawnStaves ?? 0);
-      const select = this.#fields.show as unknown as HTMLSelectElement | undefined;
+      const select = this.#fields.show as unknown as
+        | HTMLSelectElement
+        | undefined;
       if (select) select.value = isolationKey(shown);
     }
 
@@ -193,7 +195,7 @@ export function sheet({
     #fullPage(on: boolean) {
       this.toggleAttribute("full-page", on);
       if (this.#fields.full)
-        this.#fields.full.textContent = on ? "Exit full page" : "Full page";
+        this.#fields.full.textContent = on ? "Exit full screen" : "Full screen";
       if (this.#fields.full)
         this.#fields.full.setAttribute("aria-pressed", String(on));
       this.#sheet?.redraw();
@@ -512,7 +514,14 @@ export function sheet({
         .then((entries: LibraryEntry[]) => {
           if (!entries.length || !select.isConnected) return;
           const groups = new Map<string, HTMLOptGroupElement>();
-          const names: Record<string, string> = { voice: "Voice and piano", piano: "Piano", strings: "Strings", violin: "Violin", viola: "Viola", cello: "Cello" };
+          const names: Record<string, string> = {
+            voice: "Voice and piano",
+            piano: "Piano",
+            strings: "Strings",
+            violin: "Violin",
+            viola: "Viola",
+            cello: "Cello",
+          };
           for (const e of entries) {
             const label = names[e.instrument] ?? "Other";
             if (!groups.has(label)) {
@@ -520,7 +529,9 @@ export function sheet({
               group.label = label;
               groups.set(label, group);
             }
-            groups.get(label)!.append(new Option(`${e.title} (${e.composer})`, e.id));
+            groups
+              .get(label)!
+              .append(new Option(`${e.title} (${e.composer})`, e.id));
           }
           select.append(...groups.values());
           select.hidden = false;
@@ -529,7 +540,10 @@ export function sheet({
             select.value = "";
             if (!entry) return;
             try {
-              await this.load(await defaultLibrary().open(entry), entry.file.split("/").pop());
+              await this.load(
+                await defaultLibrary().open(entry),
+                entry.file.split("/").pop(),
+              );
               this.#status.textContent = `${entry.title}, ${entry.composer}. ${entry.credit} (${entry.license}).`;
             } catch {
               // load() has already said what went wrong.
@@ -555,7 +569,7 @@ export function sheet({
         <span class="lab-sheet-group lab-sheet-zoom" data-needs-score hidden><button type="button" data-f="smaller" aria-label="Smaller notes">−</button>
           <span data-f="zoom" class="lab-label">100%</span><button type="button" data-f="larger" aria-label="Larger notes">+</button></span>
         <button type="button" data-f="pages" aria-pressed="false" data-needs-score hidden title="Show the score as printed pages">Pages</button>
-        <button type="button" data-f="full" aria-pressed="false" data-needs-score hidden title="Fill the screen with the score">Full page</button>`
+        <button type="button" data-f="full" aria-pressed="false" data-needs-score hidden title="Fill the screen with the score">Full screen</button>`
             : ""
         }
         </div>
@@ -586,7 +600,8 @@ export function sheet({
         if (file) void this.load(file).catch(() => undefined);
         f.file!.value = "";
       });
-      if (f.library) this.#offerLibrary(f.library as unknown as HTMLSelectElement);
+      if (f.library)
+        this.#offerLibrary(f.library as unknown as HTMLSelectElement);
       if (controls) {
         // Open on wide screens; folded on phones, where it would push the score off the screen.
         (f.more as unknown as HTMLDetailsElement).open =

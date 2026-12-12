@@ -8,15 +8,13 @@ import styles from "./Ratings.module.css";
 
 const c = classes(styles);
 
-/** "★ 8.4 / 10 · 12 ratings", compact for cards. */
+/** "★ 8.4 / 10 · 12 ratings", compact for cards. Nothing until someone has rated. */
 export function RatingBadge({
   summary,
 }: {
   summary: RatingSummary | null | undefined;
 }) {
-  if (!summary) return <span className={c("rating-badge muted")}>…</span>;
-  if (!summary.count)
-    return <span className={c("rating-badge muted")}>No ratings yet</span>;
+  if (!summary?.count) return null;
   return (
     <span
       className={c("rating-badge")}

@@ -22,9 +22,12 @@ const VIDEO_MIN_HEIGHT = 180;
 /**
  * The player page's controls under the video (the Practice playback box, 2 to 5 rows as it wraps)
  * and its margins, measured in the YouTube player page in Chromium (9 December 2026: 132px from 560px
- * wide, 159 at 520, 208 to 211 from 360 to 480, 236 at 320).
+ * wide, 159 at 520, 208 to 211 from 360 to 480, 236 at 320). A compact player (the passage row
+ * collapsed, one play row) is shorter: about 148px from 400px wide, 176 below that
+ * (the play row wraps, and the status line is included).
  */
-export function controlsHeight(playerWidth: number) {
+export function controlsHeight(playerWidth: number, compact = false) {
+  if (compact) return playerWidth >= 400 ? 148 : 176;
   if (playerWidth >= 560) return 136;
   if (playerWidth >= 520) return 164;
   if (playerWidth >= 360) return 214;
@@ -40,6 +43,11 @@ export type VideoLayout = {
   /** The player frame's size. */
   playerWidth: number;
   playerHeight: number;
+  /**
+   * Phone, stacked: the player page collapses Start and end, so the tool's own controls stay
+   * on the first screen. Full page and a player beside the tool stay expanded.
+   */
+  compact: boolean;
 };
 
 /**
@@ -60,46 +68,54 @@ export function videoLayout({
   portrait?: boolean;
   fullPage?: boolean;
 }): VideoLayout {
-  const room = Math.max(0, frame - 2 * PANEL_PADDING);
-  // The slider runs from the smallest player to the whole width; full page always takes the whole width.
-  const wanted = fullPage
-    ? room
-    : Math.min(
-        room,
-        PLAYER_MIN_WIDTH +
-          (Math.max(0, room - PLAYER_MIN_WIDTH) *
-            Math.min(100, Math.max(0, size))) /
-            100,
-      );
-  // Short windows: keep the video and its controls on screen. Full page also keeps its bar above and
-  // the markers row (Add marker, about 40px) below in view, with the gaps between them.
-  const reserved = fullPage
-    ? FULL_PAGE_BAR + 3 * PANEL_PADDING + MARKERS_ROW
-    : 120;
-  const tallest = Math.max(
-    VIDEO_MIN_HEIGHT,
-    viewport - reserved - controlsHeight(wanted),
-  );
-  const shape = portrait ? 16 / 9 : 9 / 16;
-  const videoWidth = Math.min(
-    wanted,
-    tallest / shape,
-    portrait ? PORTRAIT_MAX_WIDTH : Infinity,
-  );
-  // A portrait video's player is no wider than the video, unless the controls need more room.
-  const playerWidth = Math.round(
-    portrait
-      ? Math.min(wanted, Math.max(videoWidth, PLAYER_MIN_WIDTH))
-      : videoWidth,
-  );
-  const playerHeight = Math.round(
-    videoWidth * shape + controlsHeight(playerWidth),
-  );
-  const panelWidth = playerWidth + 2 * PANEL_PADDING;
-  return {
-    side: !fullPage && frame - panelWidth >= TOOL_MIN_WIDTH,
-    panelWidth,
-    playerWidth,
-    playerHeight,
+  const place = (compact: boolean): VideoLayout => {
+    const room = Math.max(0, frame - 2 * PANEL_PADDING);
+    // The slider runs from the smallest player to the whole width; full page always takes the whole width.
+    const wanted = fullPage
+      ? room
+      : Math.min(
+          room,
+          PLAYER_MIN_WIDTH +
+            (Math.max(0, room - PLAYER_MIN_WIDTH) *
+              Math.min(100, Math.max(0, size))) /
+              100,
+        );
+    // Short windows: keep the video and its controls on screen. Full page also keeps its bar above and
+    // the markers row (Add marker, about 40px) below in view, with the gaps between them.
+    const reserved = fullPage
+      ? FULL_PAGE_BAR + 3 * PANEL_PADDING + MARKERS_ROW
+      : 120;
+    const tallest = Math.max(
+      VIDEO_MIN_HEIGHT,
+      viewport - reserved - controlsHeight(wanted, compact),
+    );
+    const shape = portrait ? 16 / 9 : 9 / 16;
+    const videoWidth = Math.min(
+      wanted,
+      tallest / shape,
+      portrait ? PORTRAIT_MAX_WIDTH : Infinity,
+    );
+    // A portrait video's player is no wider than the video, unless the controls need more room.
+    const playerWidth = Math.round(
+      portrait
+        ? Math.min(wanted, Math.max(videoWidth, PLAYER_MIN_WIDTH))
+        : videoWidth,
+    );
+    const playerHeight = Math.round(
+      videoWidth * shape + controlsHeight(playerWidth, compact),
+    );
+    const panelWidth = playerWidth + 2 * PANEL_PADDING;
+    return {
+      side: !fullPage && frame - panelWidth >= TOOL_MIN_WIDTH,
+      panelWidth,
+      playerWidth,
+      playerHeight,
+      compact,
+    };
   };
+  const expanded = place(false);
+  // A phone with the video stacked: collapse the passage row. A wide window keeps it, even when
+  // the slider has stacked the video, and full page always shows every control.
+  const compact = !fullPage && !expanded.side && frame > 0 && frame <= 720;
+  return compact ? place(true) : expanded;
 }

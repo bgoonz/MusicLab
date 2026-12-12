@@ -11,7 +11,9 @@
     <p id="status" role="status">Connecting to TikTok…</p>
     <fieldset id="controls" disabled>
       <legend>Practice playback</legend>
-      <div class="row">
+      <details class="practice-more" open>
+        <summary>Start and end</summary>
+        <div class="row">
         <label
           >Start (s)
           <input id="start" type="number" min="0" max="86400" step="any"
@@ -28,7 +30,8 @@
         /></label>
         <button id="mark-start" type="button">Mark start</button>
         <button id="mark-end" type="button">Mark end</button>
-      </div>
+        </div>
+      </details>
       <div class="row">
         <button id="play" type="button">Play passage</button>
         <label><input id="repeat" type="checkbox" /> Repeat</label>

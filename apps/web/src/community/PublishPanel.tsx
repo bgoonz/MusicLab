@@ -201,7 +201,13 @@ export function PublishPanel({
         <div className={c("row")}>
           <span className={c("small")}>
             <strong>Published</strong> (version {published.version}) as{" "}
-            {published.ownerName} · <RatingBadge summary={summary} />
+            {published.ownerName}
+            {summary?.count ? (
+              <>
+                {" · "}
+                <RatingBadge summary={summary} />
+              </>
+            ) : null}
           </span>
           <ButtonLink
             to={`/community/${published.id}`}
