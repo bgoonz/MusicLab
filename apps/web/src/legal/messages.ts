@@ -44,7 +44,7 @@ export const TERMS: LegalDocument = {
     {
       heading: "About Practice Lab",
       body: [
-        "Practice Lab is a music practice service on the web at practicelabmusic.com. You can build small practice tools (with AI or by hand, on the website), keep lesson notes and practice routines, track your practice on a calendar, and optionally share tools with other people in the Community. By using the app you agree to these terms. If you don't agree, please don't use it.",
+        "Practice Lab is a music practice service: a website and an iPhone and iPad app. You can build small practice tools (with AI or by hand, on the website), keep lesson notes and practice routines, track your practice on a calendar, and optionally share tools with other people in the Community. By using the app you agree to these terms. If you don't agree, please don't use it.",
         "Practice Lab is still being developed. Features may change, and parts of the service may be unavailable from time to time.",
       ],
     },

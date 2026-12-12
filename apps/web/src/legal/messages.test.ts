@@ -29,9 +29,9 @@ function section(doc: LegalDocument, heading: string): string {
 // Bug hunt 10 December, batch 7 (C–F and B's wording): each sentence is checked against what the
 // code does, so a change to the code that makes a sentence untrue fails here.
 describe("legal wording matches the app", () => {
-  it("the terms describe the web service (C; put the app back before App Review, A24)", () => {
+  it("the terms name the website and the app (put back for App Review, A24)", () => {
     expect(text(TERMS)).toContain(
-      "Practice Lab is a music practice service on the web at practicelabmusic.com.",
+      "Practice Lab is a music practice service: a website and an iPhone and iPad app.",
     );
     // The App Store terms stay for the day the app is submitted.
     expect(text(TERMS)).toContain("Apple's App Store");

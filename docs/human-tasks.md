@@ -49,10 +49,10 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 <a id="a24"></a>
 
 - [ ] **A24. Submit the iPhone app for App Review** (~20 min, free; submit by about 17 December, because Apple's review slows from 18 to 25 December).
-  - **Latest upload recorded on 10 December:** 1.0 (28), built from `919b263d`. The listing, screenshots, age rating, App Privacy, free price and review contact were entered on 9 December. Availability and submission remain Bryan’s steps.
-  1. Install the latest available build in TestFlight. Check audio, microphone permissions, calibration, app switching, headphones and overdubbing on the phone. Also check sign-in, universal links, Report and Block, and export. [Audio checks](plans/iphone-mic-audio-checklist.md) · [App Review checks](plans/app-review-risks.md#checks-only-a-real-iphone-can-do) · [Looper changes](features/looper-flow.md)
+  - **Latest upload, 11 December:** 1.0 (29), built from `eaed28b4`: build 28 plus the Terms sentence that names the app. Submit 29, or 1.0 (30) or later if the phone app wave 1 build (version check and keep-the-screen-on) is merged and checked on your phone by 15 December. The listing, screenshots, age rating, App Privacy, free price and review contact were entered on 9 December. Availability and submission remain Bryan’s steps.
+  1. Install the latest available build in TestFlight. Check audio, microphone permissions, calibration, app switching, headphones and overdubbing on the phone. Also check sign-in, universal links, Report and Block, and export. **Done 11 December on 1.0 (28).** Bryan: "I checked the app and it's good." [Audio checks](plans/iphone-mic-audio-checklist.md) · [App Review checks](plans/app-review-risks.md#checks-only-a-real-iphone-can-do) · [Looper changes](features/looper-flow.md)
   2. Confirm the countries under Pricing and Availability, then select the tested build on the version page. The listing plan records the availability decisions and prerequisites. [App Store listing](plans/app-store-listing.md#before-submitting-whats-left)
-  3. Before submitting, ask a session to put back the Terms' first sentence ("a music practice service: a website and an iPhone and iPad app"; it was changed to the website-only wording on 10 December, bug hunt C) and deploy it, so App Review reads terms that name the app.
+  3. ~~Before submitting, ask a session to put back the Terms' first sentence ("a music practice service: a website and an iPhone and iPad app"; it was changed to the website-only wording on 10 December, bug hunt C) and deploy it, so App Review reads terms that name the app.~~ Done 11 December: live on the site (`12343cf6`) and in build 29.
   4. Choose **Add for Review** and **Submit** once those checks pass. Release is manual after approval.
 
 - [ ] **A23. Turn on 2-Step Verification for the Google account that owns Google Ads and Firebase** (~5 min, free; Google Ads 541-016-8637 suggested it, 10 December). Go to https://myaccount.google.com/security › 2-Step Verification › Get started, and pick a passkey or the Google prompt on your phone; save the backup codes somewhere safe. If it's already on, tick this. A session can't do it: it changes your account's security and needs your password and phone.
@@ -254,7 +254,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 <a id="e24"></a>
 
-- [ ] **E24. Professional phone app plan: four decisions.** (10 min.) The first is dated: submit build 28 as it is, or a build 29 that adds the version check and a native keep-the-screen-on first ([A24](#a24) says submit by about 17 December). Then: stop the sound when headphones are pulled out, follow the phone's text size, and a check on every push to GitHub. Each has a recommendation.
+- [x] **E24. Professional phone app plan: four decisions.** Done 11 December, in a form: a build 30 or later with the version check and native keep-the-screen-on if both are merged and checked on your phone by 15 December, otherwise build 29 (build 28 plus the Terms sentence) ([A24](#a24)); headphones pulled out keep the sound playing (not the recommendation); the app follows the phone's text size, with a cap; unit checks on every push to GitHub (the repository is public, so free).
   - Source: [professional-phone-app.md](plans/professional-phone-app.md#decisions-for-bryan).
 
 <a id="e23"></a>
@@ -461,6 +461,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 The original setup instructions and decisions are in [completed owner tasks](history/completed-owner-tasks-2026-12-10.md).
 
+- **Admin click-through after the refactor (11 Dec):** Home, People, Money, Messages, Growth, System and Docs on the live site. Bryan: "Admin clickthrough is done and good."
 - **Intonation Drone instruments heard (11 Dec):** the real cello, double bass and clarinet recordings. Bryan: "This is working properly."
 - <a id="a1"></a>**A1.** Admin alert delivery enabled.
 - <a id="a8"></a>**A8.** OpenRouter balance reporting configured.
