@@ -1,16 +1,18 @@
 # Listening bench
 
-Two benches that let a session check the click and the tuner without ears: tasks 0.2 and 0.3 of the
-[professional tool plan](../plans/professional-tool.md). They only measure; they change nothing in a tool,
+Benches that let a session check the click, the tuner, taps and chords without ears: tasks 0.2, 0.3 and
+0.4 of the [professional tool plan](../plans/professional-tool.md). They only measure; they change nothing in a tool,
 the SDK or the app, and they make no sound. First baseline: 11 December 2026, branch
-`claude/gallant-gates-e31af6`.
+`claude/gallant-gates-e31af6`; taps and chords the same day, branch `claude/affectionate-snyder-06332e`.
 
 ## Commands
 
-| Bench | Short run (goes with the other tests)                                                                                 | Report run                                                                               | Results                                                                   |
-| ----- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Tuner | `npx vitest run tests/bench/tuner.test.ts`, about 40 s; also part of the root `npx vitest run`                        | `npm run listen:tuner`, about 11 minutes                                                 | `.cache/listening-bench/tuner-report.md` (short: `tuner-report-short.md`) |
-| Clock | `npx playwright test tests/e2e/listening-clock.spec.ts`, 12 runs of 12 s, about 3 minutes; also part of the e2e suite | `npm run listen:clock`, 12 runs of 10 minutes, about 2 hours, through `scripts/heavy.sh` | `.cache/listening-bench/clock/600s/report.md` (short: `clock/12s/`)       |
+| Bench  | Short run (goes with the other tests)                                                                                 | Report run                                                                               | Results                                                                     |
+| ------ | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Tuner  | `npx vitest run tests/bench/tuner.test.ts`, about 40 s; also part of the root `npx vitest run`                        | `npm run listen:tuner`, about 11 minutes                                                 | `.cache/listening-bench/tuner-report.md` (short: `tuner-report-short.md`)   |
+| Clock  | `npx playwright test tests/e2e/listening-clock.spec.ts`, 12 runs of 12 s, about 3 minutes; also part of the e2e suite | `npm run listen:clock`, 12 runs of 10 minutes, about 2 hours, through `scripts/heavy.sh` | `.cache/listening-bench/clock/600s/report.md` (short: `clock/12s/`)         |
+| Tap    | `npx vitest run tests/bench/tap.test.ts`, about 2 s; also part of the root `npx vitest run`                           | `npm run listen:tap`, about 10 seconds                                                   | `.cache/listening-bench/tap-report.md` (short: `tap-report-short.md`)       |
+| Chords | `npx vitest run tests/bench/chords.test.ts`, about 20 s; also part of the root `npx vitest run`                       | `npm run listen:chords`, about 15 minutes, through `scripts/heavy.sh`                    | `.cache/listening-bench/chords-report.md` (short: `chords-report-short.md`) |
 
 - Both write to the git-ignored `.cache/listening-bench/`. The reports are Markdown: copy tables from them.
 - The clock bench starts the e2e dev servers. If another session's server holds 5173/5174, use spare
@@ -120,6 +122,42 @@ nearest slot within half the gap to its neighbour.
 system's mixer (the real-device sitting, plan task 1.3, measures a phone). Chrome's background-tab throttling
 (above). The Looper's recorded loop, which plays in the app's own audio context, not the tool's frame: only
 the Looper's click is scored. The timing of drums, bass and chords in Chord Play-Along.
+
+## Tap bench
+
+**What it feeds.** The SDK's `OnsetDetector` (`packages/sdk/src/input/analysis.ts`) in 128-sample blocks at
+48 kHz, as the app's microphone worklet feeds it (through `detectAll` in `input/clap-audio.ts`).
+
+**What it plays** (`tests/bench/tap/signals.ts`). A tap every half second (120 BPM), each up to 60 ms off the
+beat by a known amount, at three levels (peaks of 0.5, 0.2 and 0.06): the SDK's beep and wood clicks, the
+synthetic clap the SDK's tests use, and the kit's recorded clap, claves, rim and high woodblock. Four
+conditions: quiet room (a little pink noise), noisy room (ten times that), the metronome's beep running on the
+beat (percussion only), and the phone-mic stand-in. 144 taps a case in the full run.
+
+**True time.** The first sample that reaches a tenth of the attack's own peak: one rule for made and recorded
+sounds. **Offset** is the time the detector reported minus that. "95th from median" is what a calibration
+can't remove. An onset within 30 ms of a tap counts as that tap; the rest are "extra".
+
+## Chord bench
+
+**What it plays** (`tests/bench/chords/build.ts`). Nine kinds of triad and seventh on all twelve roots, built
+by adding the band's recorded notes: a six-string barre shape strummed 15 ms a string (nylon, steel and
+electric guitar, the loud layer), or a piano voicing struck together (root low, chord above). 1.45 s a clip,
+all at one level. Conditions are the tuner bench's. Sampled notes added together are cleaner than a strummed
+instrument in a room, and every note here is equally loud.
+
+**Two paths, as the app runs them.**
+
+- **Mic** (`lab.mic.start({ chords: true })`, what Chord Change Minute listens with): an 8192-point spectrum
+  every 80 ms through `chordPitches` (`apps/web/src/sandbox/chord-spectrum.ts`), then the tool's vote of two
+  readings in three. "Right" is exactly the chord's pitch classes, which is close to the tool's own rule (it
+  also lets a fifth the shown shape leaves out be missing). Readings are judged from 0.25 s in.
+- **Recording** (Transcribe by Ear's "Find the chords" and "Guess the notes"): Basic Pitch with the worker's
+  settings, run in Node, then `lab.theory.chordTimeline` ("chart", the name over most of the clip) and
+  `lab.theory.chordsIn` ("guess", the name of the fullest group of notes). Clean and phone mic only.
+
+The bench's own tests hold the pieces that copy the app (FFT size, 80 ms, the note settings, the vote) to the
+app's source.
 
 ## Baseline, 11 December 2026
 
@@ -264,6 +302,160 @@ In the first 10-minute run, stopped before the bench kept raw timings, one Stand
 2.6 ms early: exactly 128 samples, one audio block. It did not happen again in the 12 runs above, so it is
 not explained; the bench now lists any attack more than 1 ms early and keeps the audio around it.
 
+### Tap
+
+Full run. ✗ marks a 95th percentile past the bar's 5 ms.
+
+| Attack | Condition     | Taps | Found % | Extra | Median offset ms | SD ms | 95th from median ms | 95th ms | Worst ms |
+| ------ | ------------- | ---: | ------: | ----: | ---------------: | ----: | ------------------: | ------: | -------: |
+| all    | quiet room    | 3024 |   100.0 |   639 |            -0.08 |  6.37 |               18.88 | 18.79 ✗ |    24.56 |
+| all    | noisy room    | 3024 |    75.2 |   500 |             0.02 |  4.61 |                8.94 |  8.96 ✗ |    24.73 |
+| all    | click running | 2160 |    71.8 |   230 |             0.06 |  7.48 |               23.75 | 23.81 ✗ |    24.87 |
+| all    | phone mic     | 3024 |    96.8 |   678 |             0.00 |  5.75 |               18.92 | 18.92 ✗ |    24.65 |
+
+By attack:
+
+| Attack      | Condition     | Taps | Found % | Extra | Median offset ms | SD ms | 95th from median ms | 95th ms | Worst ms |
+| ----------- | ------------- | ---: | ------: | ----: | ---------------: | ----: | ------------------: | ------: | -------: |
+| beep click  | quiet room    |  432 |   100.0 |     0 |            -0.21 |  0.49 |                0.98 |    1.06 |     1.23 |
+| beep click  | noisy room    |  432 |    69.9 |    34 |            -0.21 |  1.33 |                0.92 |    1.02 |    20.46 |
+| beep click  | phone mic     |  432 |   100.0 |     0 |            -0.18 |  0.48 |                0.93 |    0.98 |     1.19 |
+| wood click  | quiet room    |  432 |   100.0 |     0 |            -0.29 |  0.48 |                0.94 |    1.10 |     1.25 |
+| wood click  | noisy room    |  432 |    67.8 |    41 |            -0.21 |  1.74 |                0.85 |    1.02 |    20.46 |
+| wood click  | phone mic     |  432 |   100.0 |     0 |            -0.08 |  0.54 |                1.04 |    1.04 |     1.21 |
+| clap (made) | quiet room    |  432 |   100.0 |     0 |            -0.06 |  0.96 |                2.06 |    2.00 |     5.44 |
+| clap (made) | noisy room    |  432 |    72.0 |    32 |             0.04 |  1.83 |                1.92 |    1.96 |    20.46 |
+| clap (made) | click running |  432 |    71.3 |     0 |             0.05 |  1.14 |                2.32 |    2.37 |     8.23 |
+| clap (made) | phone mic     |  432 |    99.8 |     0 |             0.06 |  1.07 |                2.31 |    2.37 |     5.44 |
+| clap (kit)  | quiet room    |  432 |   100.0 |   225 |             0.54 | 11.09 |               23.79 | 24.33 ✗ |    24.56 |
+| clap (kit)  | noisy room    |  432 |    80.8 |   171 |             8.23 |  8.65 |               16.21 | 24.42 ✗ |    24.73 |
+| clap (kit)  | click running |  432 |    72.0 |    35 |             7.73 | 11.29 |               16.81 | 24.54 ✗ |    24.87 |
+| clap (kit)  | phone mic     |  432 |   100.0 |   217 |             0.76 | 10.84 |               23.66 | 24.42 ✗ |    24.65 |
+| claves      | quiet room    |  432 |   100.0 |     0 |            -0.10 |  0.57 |                1.10 |    1.08 |     1.21 |
+| claves      | noisy room    |  432 |    99.8 |    21 |             0.10 |  1.35 |                2.00 |    2.10 |    20.46 |
+| claves      | click running |  432 |    75.5 |     0 |            -0.06 |  0.59 |                1.13 |    1.10 |     1.69 |
+| claves      | phone mic     |  432 |   100.0 |     0 |            -0.06 |  0.56 |                1.08 |    1.08 |     1.17 |
+| rim         | quiet room    |  432 |   100.0 |     0 |            -0.02 |  8.77 |               18.73 | 18.71 ✗ |    19.00 |
+| rim         | noisy room    |  432 |    67.6 |    15 |             0.07 |  2.17 |                2.51 |    2.58 |    20.46 |
+| rim         | click running |  432 |    69.9 |     0 |             0.04 |  8.26 |               18.56 | 18.60 ✗ |    18.90 |
+| rim         | phone mic     |  432 |    77.8 |    53 |            -0.06 |  6.56 |               18.85 | 18.79 ✗ |    18.96 |
+| woodblock   | quiet room    |  432 |   100.0 |   414 |            -0.04 |  1.55 |                3.35 |    3.31 |     3.54 |
+| woodblock   | noisy room    |  432 |    68.5 |   186 |            -0.19 |  1.52 |                1.00 |    1.10 |    20.46 |
+| woodblock   | click running |  432 |    70.1 |   195 |             0.02 |  1.81 |                4.00 |    4.02 |     4.56 |
+| woodblock   | phone mic     |  432 |   100.0 |   408 |             0.04 |  1.55 |                3.35 |    3.40 |     3.71 |
+
+By level, all attacks:
+
+| Level     | Condition     | Taps | Found % | Extra | Median offset ms | SD ms | 95th from median ms | 95th ms | Worst ms |
+| --------- | ------------- | ---: | ------: | ----: | ---------------: | ----: | ------------------: | ------: | -------: |
+| peak 0.5  | quiet room    | 1008 |   100.0 |   288 |            -0.62 |  0.45 |                0.77 |    1.35 |     2.60 |
+| peak 0.5  | noisy room    | 1008 |   100.0 |   311 |            -0.25 |  0.45 |                0.85 |    1.02 |     1.23 |
+| peak 0.5  | click running |  720 |    94.2 |   127 |            -0.33 |  6.91 |               24.12 | 23.79 ✗ |    24.83 |
+| peak 0.5  | phone mic     | 1008 |   100.0 |   302 |            -0.44 |  0.39 |                0.67 |    1.10 |     1.27 |
+| peak 0.2  | quiet room    | 1008 |   100.0 |   225 |            -0.10 |  1.96 |                7.60 |  7.50 ✗ |     8.67 |
+| peak 0.2  | noisy room    | 1008 |    99.9 |    81 |             0.21 |  3.16 |                8.71 |  8.92 ✗ |    20.46 |
+| peak 0.2  | click running |  720 |    66.7 |   103 |            -0.02 |  2.60 |                7.94 |  7.92 ✗ |     8.87 |
+| peak 0.2  | phone mic     | 1008 |   100.0 |   232 |             0.02 |  2.04 |                7.58 |  7.60 ✗ |     8.69 |
+| peak 0.06 | quiet room    | 1008 |   100.0 |   126 |             1.12 |  9.27 |               22.96 | 24.08 ✗ |    24.56 |
+| peak 0.06 | noisy room    | 1008 |    25.7 |   108 |             1.71 | 10.52 |               22.75 | 24.46 ✗ |    24.73 |
+| peak 0.06 | click running |  720 |    54.4 |     0 |             2.58 |  9.69 |               21.73 | 24.31 ✗ |    24.87 |
+| peak 0.06 | phone mic     | 1008 |    90.4 |   144 |             1.02 |  8.89 |               23.12 | 24.15 ✗ |    24.65 |
+
+What it shows:
+
+- **The detector adds no fixed delay** (median offset within 0.1 ms over all attacks, within 0.6 ms for
+  each sound in a quiet room) and places clicks, claves and a made clap within 5 ms in a quiet room. Loud
+  taps (peak 0.5) are within 1.4 ms except over the running click.
+- **The kit's clap and rim miss by 19 to 24 ms.** Each has a quiet lead-in with the main burst 18 to 26 ms
+  later, so a quiet one is first heard at the burst, and a loud clap is often counted twice (the lead-in, then
+  the burst). Real claps are not these samples; a phone sitting should check real ones.
+- **One hit can count twice:** the woodblock's own second knock, about 54 ms on, gives almost every hit an
+  extra onset (414 extra for 432 taps).
+- **Quiet taps get lost.** At a peak of 0.06 a noisy room hides three in four. Over the running click
+  (its peak 0.15), 28% of all taps go unheard, and 46% of the quietest.
+
+### Chords
+
+Full run: 432 chords, four conditions on the mic path, two on the recording path.
+
+| Instrument      | Condition  | Chords | Mic right % | Mic ever right % | Mic tone missing % | Mic extra tone % | Chart right % | Chart root right % | Chart empty % | Guess right % |
+| --------------- | ---------- | -----: | ----------: | ---------------: | -----------------: | ---------------: | ------------: | -----------------: | ------------: | ------------: |
+| nylon-guitar    | clean      |    108 |        33.1 |             81.5 |               22.8 |             45.2 |          88.0 |               98.1 |           0.0 |          75.0 |
+| nylon-guitar    | room noise |    108 |        33.1 |             83.3 |               22.6 |             46.1 |             – |                  – |             – |             – |
+| nylon-guitar    | click      |    108 |        33.7 |             82.4 |               21.7 |             46.2 |             – |                  – |             – |             – |
+| nylon-guitar    | phone mic  |    108 |        19.0 |             50.9 |               20.2 |             66.9 |          88.0 |               98.1 |           0.0 |          74.1 |
+| steel-guitar    | clean      |    108 |         7.7 |             24.1 |                0.0 |             92.3 |          91.7 |              100.0 |           0.0 |          64.8 |
+| steel-guitar    | room noise |    108 |         7.7 |             24.1 |                0.0 |             92.3 |             – |                  – |             – |             – |
+| steel-guitar    | click      |    108 |         7.8 |             24.1 |                0.0 |             92.2 |             – |                  – |             – |             – |
+| steel-guitar    | phone mic  |    108 |         7.5 |             22.2 |                0.0 |             92.5 |          90.7 |              100.0 |           0.0 |          59.3 |
+| electric-guitar | clean      |    108 |         1.7 |             11.1 |                0.0 |             98.3 |          96.3 |              100.0 |           0.0 |          41.7 |
+| electric-guitar | room noise |    108 |         1.4 |             10.2 |                0.0 |             98.6 |             – |                  – |             – |             – |
+| electric-guitar | click      |    108 |         1.6 |             10.2 |                0.0 |             98.4 |             – |                  – |             – |             – |
+| electric-guitar | phone mic  |    108 |         0.8 |              4.6 |                0.0 |             99.2 |          95.4 |              100.0 |           0.0 |          42.6 |
+| piano           | clean      |    108 |        42.3 |             83.3 |               35.6 |             33.5 |          67.6 |              100.0 |           0.0 |          92.6 |
+| piano           | room noise |    108 |        42.5 |             82.4 |               34.0 |             34.4 |             – |                  – |             – |             – |
+| piano           | click      |    108 |        41.2 |             83.3 |               35.6 |             35.9 |             – |                  – |             – |             – |
+| piano           | phone mic  |    108 |        42.0 |             83.3 |               34.6 |             34.8 |          68.5 |              100.0 |           0.0 |          96.3 |
+| all             | clean      |    432 |        21.2 |             50.0 |               14.6 |             67.3 |          85.9 |               99.5 |           0.0 |          68.5 |
+| all             | room noise |    432 |        21.2 |             50.0 |               14.1 |             67.9 |             – |                  – |             – |             – |
+| all             | click      |    432 |        21.1 |             50.0 |               14.3 |             68.2 |             – |                  – |             – |             – |
+| all             | phone mic  |    432 |        17.3 |             40.3 |               13.7 |             73.3 |          85.6 |               99.5 |           0.0 |          68.1 |
+
+By kind of chord, clean (Right %, guitar: mic, chart, guess; piano: mic, chart, guess.):
+
+| Kind                   | guitar mic | guitar chart | guitar guess | piano mic | piano chart | piano guess |
+| ---------------------- | ---------: | -----------: | -----------: | --------: | ----------: | ----------: |
+| major (no suffix)      |       23.1 |        100.0 |         83.3 |      38.3 |       100.0 |        91.7 |
+| minor (m)              |       23.1 |        100.0 |         69.4 |      38.9 |       100.0 |        91.7 |
+| diminished (dim)       |        5.4 |        100.0 |         44.4 |      45.6 |        91.7 |       100.0 |
+| augmented (aug)        |        4.4 |         97.2 |         58.3 |      45.0 |        66.7 |       100.0 |
+| major 7 (maj7)         |       15.4 |         33.3 |         30.6 |      32.2 |        25.0 |        66.7 |
+| dominant 7 (7)         |       21.1 |        100.0 |         61.1 |      57.8 |        66.7 |       100.0 |
+| minor 7 (m7)           |       23.7 |        100.0 |         55.6 |      40.0 |        33.3 |        91.7 |
+| half-diminished (m7b5) |        4.8 |        100.0 |         75.0 |      41.7 |        66.7 |       100.0 |
+| diminished 7 (dim7)    |        6.5 |         97.2 |         66.7 |      41.7 |        58.3 |        91.7 |
+
+Chord by chord, mic path, clean: readings right %, guitar / piano.
+
+| Root |     maj |       m |    dim |     aug |    maj7 |        7 |      m7 |   m7b5 |    dim7 |
+| ---- | ------: | ------: | -----: | ------: | ------: | -------: | ------: | -----: | ------: |
+| C    | 20 / 53 | 22 / 73 | 4 / 27 |  0 / 27 | 16 / 27 |  20 / 47 | 29 / 87 | 4 / 27 |  2 / 27 |
+| C#   | 27 / 80 | 24 / 60 | 4 / 27 |  0 / 27 | 20 / 33 |  29 / 53 | 27 / 60 | 4 / 27 |  4 / 27 |
+| D    | 24 / 27 | 20 / 27 | 4 / 67 |  0 / 47 | 20 / 27 |  22 / 27 | 27 / 27 | 7 / 40 |  7 / 53 |
+| Eb   | 33 / 27 | 33 / 27 | 4 / 53 |  0 / 47 | 22 / 27 |  22 / 27 | 29 / 27 | 4 / 40 |  4 / 47 |
+| E    |  0 / 13 |  4 / 20 | 7 / 60 | 11 / 40 |  0 / 20 |   0 / 20 |  0 / 20 | 0 / 53 |  4 / 47 |
+| F    |  29 / 0 |  20 / 7 |  2 / 0 |  16 / 0 |   4 / 0 | 22 / 100 |  20 / 7 |  0 / 0 |   0 / 0 |
+| F#   |  27 / 0 |  20 / 7 | 16 / 0 |   9 / 0 |   2 / 0 |  20 / 93 |  20 / 7 | 16 / 0 |  16 / 0 |
+| G    |  29 / 0 |  27 / 7 | 11 / 0 |   9 / 0 |  16 / 0 |  27 / 80 |  27 / 7 | 13 / 0 |  20 / 0 |
+| Ab   | 22 / 73 | 29 / 73 | 7 / 73 |  4 / 73 | 18 / 80 |  22 / 67 | 27 / 73 | 9 / 73 | 18 / 67 |
+| A    | 20 / 80 | 22 / 73 | 2 / 73 |  0 / 80 | 20 / 80 |  22 / 80 | 24 / 80 | 0 / 80 |  0 / 67 |
+| Bb   | 22 / 60 | 27 / 47 | 0 / 80 | 4 / 100 | 22 / 60 |  22 / 60 | 24 / 47 | 0 / 80 |  0 / 80 |
+| B    | 24 / 47 | 29 / 47 | 2 / 87 | 0 / 100 | 24 / 33 |  24 / 40 | 31 / 40 | 0 / 80 |  2 / 87 |
+
+Chord by chord, chart, clean: guitars named right of three; piano ✓, or what it was named.
+
+| Root |     maj |       m |      dim |      aug |     maj7 |        7 |        m7 |        m7b5 |        dim7 |
+| ---- | ------: | ------: | -------: | -------: | -------: | -------: | --------: | ----------: | ----------: |
+| C    | 3/3 · ✓ | 3/3 · ✓ |  3/3 · ✓ |  3/3 · ✓ |  1/3 · C |  3/3 · C |  3/3 · Cm |     3/3 · ✓ |  3/3 · Cdim |
+| C#   | 3/3 · ✓ | 3/3 · ✓ |  3/3 · ✓ |  3/3 · ✓ | 2/3 · Db | 3/3 · Db | 3/3 · Dbm |     3/3 · ✓ | 3/3 · Dbdim |
+| D    | 3/3 · ✓ | 3/3 · ✓ |  3/3 · ✓ |  3/3 · D |  1/3 · D |  3/3 · D |  3/3 · Dm |  3/3 · Ddim |     3/3 · ✓ |
+| Eb   | 3/3 · ✓ | 3/3 · ✓ |  3/3 · ✓ | 2/3 · Eb |  1/3 · ✓ | 3/3 · Eb | 3/3 · Ebm | 3/3 · Ebdim |   2/3 · Ebm |
+| E    | 3/3 · ✓ | 3/3 · ✓ | 3/3 · Em |  3/3 · E |  1/3 · ✓ |  3/3 · ✓ |   3/3 · ✓ |     3/3 · ✓ |    3/3 · Em |
+| F    | 3/3 · ✓ | 3/3 · ✓ |  3/3 · ✓ |  3/3 · F |  1/3 · ✓ |  3/3 · ✓ |   3/3 · ✓ |     3/3 · ✓ |     3/3 · ✓ |
+| F#   | 3/3 · ✓ | 3/3 · ✓ |  3/3 · ✓ |  3/3 · ✓ | 1/3 · F# |  3/3 · ✓ |   3/3 · ✓ |     3/3 · ✓ |     3/3 · ✓ |
+| G    | 3/3 · ✓ | 3/3 · ✓ |  3/3 · ✓ |  3/3 · ✓ |  1/3 · G |  3/3 · ✓ |   3/3 · ✓ |  3/3 · Gdim |     3/3 · ✓ |
+| Ab   | 3/3 · ✓ | 3/3 · ✓ |  3/3 · ✓ |  3/3 · ✓ | 0/3 · Ab |  3/3 · ✓ | 3/3 · Abm |     3/3 · ✓ |     3/3 · ✓ |
+| A    | 3/3 · ✓ | 3/3 · ✓ |  3/3 · ✓ |  3/3 · ✓ |  0/3 · A |  3/3 · ✓ |  3/3 · Am |     3/3 · ✓ |     3/3 · ✓ |
+| Bb   | 3/3 · ✓ | 3/3 · ✓ |  3/3 · ✓ |  3/3 · ✓ | 1/3 · Bb |  3/3 · ✓ | 3/3 · Bbm |     3/3 · ✓ | 3/3 · Bbdim |
+| B    | 3/3 · ✓ | 3/3 · ✓ |  3/3 · ✓ |  3/3 · ✓ |  2/3 · B |  3/3 · ✓ |  3/3 · Bm |  3/3 · Bdim |     3/3 · ✓ |
+
+What the chart says instead, all conditions: Abmaj7 → Ab ×8, Amaj7 → A ×8, Cmaj7 → C ×7, Dmaj7 → D ×6, F#maj7 → F# ×6, Gmaj7 → G ×6, Bbmaj7 → Bb ×5, Ebmaj7 → Eb ×5, C#maj7 → Db ×4, Emaj7 → E ×4, Fmaj7 → F ×4, Bmaj7 → B ×3, Abm7 → Abm ×2, Am7 → Am ×2, Bbdim7 → Bbdim ×2, Bbm7 → Bbm ×2, Bm7 → Bm ×2, Bm7b5 → Bdim ×2, C#7 → Db ×2, C#dim7 → Dbdim ×2, C#m7 → Dbm ×2, C7 → C ×2, Cdim7 → Cdim ×2, Cm7 → Cm ×2, D7 → D ×2
+
+What the mic path hears wrong, clean:
+
+- guitar: tones that don't belong (share of readings) 9 36.7%, 5 34.2%, b9 23.8%, 4 22.3%, 3 21.4%; chord tones not heard 3 4.0%, b3 3.6%, maj7 0.2%, b7 0.2%, 6/bb7 0.0%.
+- piano: tones that don't belong (share of readings) b7 18.8%, 5 16.7%, 3 11.7%, maj7 2.9%, b9 1.5%; chord tones not heard 5 14.9%, b3 7.4%, b5 6.2%, b7 4.8%, 3 2.8%.
+
 ## What misses the targets, worst first
 
 Against the plan's proposed targets. Nothing here was fixed: the plan's later tasks decide what to change.
@@ -314,6 +506,25 @@ does too, except with a click. Worst first:
    Made-up weak-fundamental G#7 and C8 read an octave low, and with a click the piano's F#7 does too.
 8. **In a noisy room plucked notes go blank sooner** (not a target, but felt): readings on the tail drop,
    so heard falls from 78 to 39% on the banjo, 69 to 51% on the piano and 80 to 56% on the acoustic bass.
+
+**Tap.** Over every attack the 95th percentile is 19 ms in a quiet room, so the bar's 5 ms is missed; it
+is met for clicks, claves and the made clap, and for loud taps without a running click. Worst first:
+
+1. **A click running at the same time**: 28% of taps unheard, more the quieter the tap.
+2. **Sounds with two bursts** (the kit's clap and rim, the woodblock): timed up to 25 ms late, or counted twice.
+3. **A noisy room** hides most quiet taps.
+
+**Chords.** No target exists yet. Worst first:
+
+1. **The live mic path rarely names a chord on guitar.** Every chord tone is heard on steel and electric
+   guitar, but over 90% of readings also name a note that isn't in the chord (mostly the 9th, the 5th and the
+   b9, which look like the strings' own overtones), so Chord Change Minute would seldom say "That's C". Nylon:
+   33% of readings right; piano: 42%, where a quiet chord tone is often missed under the bass.
+2. **The recording path calls a major 7th plain major**: a third of guitar maj7s and a quarter of piano ones
+   are named right.
+3. **The recording path on piano** also drops the seventh of most minor sevenths and of some dominant and
+   diminished ones (chart 68% right, the guess 93%). On guitar the chart (88 to 96%, root 98 to 100%) does
+   far better than the guess from the fullest group of notes (42 to 75%).
 
 ## What the bench found in the samples themselves
 

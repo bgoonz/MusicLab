@@ -33,6 +33,8 @@
     "band:render": "node scripts/band-render/render.mjs",
     "bench": "tsx scripts/benchmark.ts",
     "listen:tuner": "LISTEN_FULL=1 vitest run tests/bench/tuner.test.ts",
+    "listen:tap": "LISTEN_FULL=1 vitest run tests/bench/tap.test.ts",
+    "listen:chords": "LISTEN_FULL=1 scripts/heavy.sh npx vitest run tests/bench/chords.test.ts",
     "listen:clock": "LISTEN_SECONDS=600 scripts/heavy.sh npx playwright test tests/e2e/listening-clock.spec.ts --workers=1 --reporter=line",
     "speed:ready": "tsx scripts/measure-ready.ts",
     "speed:home": "node scripts/measure-home-js.mjs",
