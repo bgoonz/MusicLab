@@ -62,7 +62,7 @@ lick are its own; a searched phrase), Staff Paper and Theory Calculator (useful,
 ## Progress
 
 - [x] Task 1: Loop a Passage
-- [ ] Task 2: Tuner and Drone
+- [x] Task 2: Tuner and Drone
 - [ ] Task 3: chord shapes in Chord Play-Along
 - [ ] Task 4: retire Spaced-Repetition Theory Quiz
 - [ ] Task 5: pictures, docs, full checks, handoff
@@ -105,3 +105,50 @@ lick are its own; a searched phrase), Staff Paper and Theory Calculator (useful,
 - **For round 1's Task 11** (the chord chart): its code is now My recording's function in
   `templates/video-loop-practice.html`. Change it there; `loop_a_passage.py` rebuilds only from the files as
   they were before the merge.
+
+### Task 2: Tuner and Drone (done)
+
+- Built by `scripts/merges/tuner_and_drone.py`. Title "Tuner and Drone". Switch **Tuner · Drone**, setting
+  `tool`, default `tuner`. The survivor is `chromatic-tuner`: its page `/practice/chromatic-tuner` (on the
+  home page's Popular tools), its saved data, the tuner popup other tools open (`TunerDialog`) and the
+  iPhone's Tuner home-screen shortcut (`Info.plist`, `native/shortcuts.ts`) all keep the id.
+- **It always opens on the Tuner** unless a routine or link names the Drone. Round 2's merged tools open
+  the last mode used; here that would have opened the popup and the Tuner shortcut on the Drone. A new
+  `remember=False` option of `merge_template.py` does it (round 2's files rebuild unchanged with it).
+- Settings, 19: `tool`; the A4 reference, shared (the same setting in both, 415–466 Hz, default 440); the
+  Tuner's other 5; the Drone's other 12, its long tone as `droneHold` (the Tuner's `hold` is the long-tone
+  switch). Labels start with the mode.
+- `RETIRED_PRESETS`: `intonation-drone` `{ tool: "drone" }`; `intonation-long-tones` (merged into the
+  drone before) `{ tool: "drone", measure: true, root: "Bb", droneHold: 4 }`. `RETIRED_KEYS`: `{ hold:
+  "droneHold" }` for both (plus Long Tones' old `key` and `temperament`). The drone's old addresses open the
+  Drone.
+- Size: 64,500 bytes. Test globals for the Drone: `pitches`, `drones`, `lastStep`.
+- Public page: title "Chromatic Tuner and Tuning Drone", search title "Chromatic Tuner and Drone"; its text
+  carries the drone's (986 characters), and the drone's 6 search words moved.
+- The tuner offer (`sandbox/tuner-offer.ts`) no longer lists `intonation-drone` as tuning practice: the
+  Tuner is a press away in the Drone. The after-deploy check opens both modes.
+- The AI builder: Intonation Drone is a curated example, now a `RETIRED_EXAMPLES` entry; the Chromatic
+  Tuner's one-tool version is kept too, since the lean prompt and the picked arm (`pickedExamplesFor`, which
+  now uses `exampleCandidates` like the others) choose among all templates. The prompt and the lean
+  candidates are the same as on `main` (684,812 characters; 29 candidates, 1,220,911 characters).
+- **One fix came with it.** Stop, or Measure my notes turned off, while the microphone was still opening
+  (on a phone, while it asks) left it on once it opened. The Drone now closes it again (a swap in the spec).
+- **Not fixed, for the orchestrator:** `friction-intonation`'s "one Start runs the microphone and the drone
+  together" fails when another test ran just before it in the same browser (and fails or passes on `main`
+  too). A log of the run: the Drone calls `lab.mic.stop()` while the microphone is on, but the SDK's stop
+  awaits the app's `input.stop` answer, which never comes right after a start, so `active` stays true and
+  the app keeps listening. That is in the app's microphone handling (`sandbox/controller.ts` input
+  requests) or `packages/sdk/src/input/mic.ts`, outside this round. Alone it passes (4 of 4).
+- `scripts/sound-review.test.ts` reads the Drone's sound picker from `chromatic-tuner.html` now.
+  `scripts/sound-review/clips.ts` (the sound fixes session's) still names `intonation-drone.html` in a
+  comment.
+- **Merge specs and later hand fixes:** rebuilding Play It as Written from `play_as_written.py` gives its
+  version 5, without the settings layout fix of 12 December (version 6), which was made in the merged file.
+  Don't re-run a round 2 spec without carrying such fixes into it.
+- Nothing lost: every control of Intonation Drone (Note, Octave, Add, the orb and Start drone, Long tone,
+  the long-tone timer, Measure my notes and its map, the Drone switch, Tuning, Move through the keys, Change
+  note every, Instrument, Note names, sound and volume) is the same markup in the Drone. Tests moved:
+  `friction-intonation`, `competitor-templates`, `ux-decisions`; `mic-audio-session.test.ts` lists Tuner and
+  Drone. New in `merge-round-3.spec.ts`: both one press away, leaving the Drone while it plays stops it,
+  it opens on the Tuner whichever was last, the old address opens the Drone, carried settings, and the
+  tuner popup in Trade Fours opens the Tuner; `phone-fit` checks the Drone.

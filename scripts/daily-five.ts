@@ -32,16 +32,19 @@ export const DAILY_FIVE: readonly DailyPage[] = [
     path: "/practice/online-metronome",
     ready: /^Play$/,
   },
+  // Tuner and Drone, both modes (Chromatic Tuner and Intonation Drone until 12 December 2026). It opens on
+  // the Tuner; the Drone is opened the way its old address now redirects.
   {
     id: "tuner",
-    name: "Chromatic Tuner",
+    name: "Tuner and Drone, tuner",
     path: "/practice/chromatic-tuner",
     ready: /^Start listening$/,
   },
   {
     id: "drone",
-    name: "Intonation Drone",
-    path: "/practice/tuning-drone-intonation",
+    name: "Tuner and Drone, drone",
+    // ?settings= is {"tool":"drone"}, as a shared settings link carries it (tool/settings-link.ts).
+    path: "/practice/chromatic-tuner?settings=eyJ0b29sIjoiZHJvbmUifQ",
     ready: /^Start drone$/,
   },
   {

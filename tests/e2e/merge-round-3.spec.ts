@@ -152,3 +152,114 @@ test.describe("Loop a Passage (Video Loop Practice and Transcribe by Ear until 1
     );
   });
 });
+
+test.describe("Tuner and Drone (Chromatic Tuner and Intonation Drone until 12 December 2026)", () => {
+  const sandbox = (page: Page) =>
+    page.frames().find((f) => f.url().includes("/run"))!;
+
+  test("both are one press away, and switching back and forth leaves no errors", async ({
+    page,
+  }) => {
+    const frame = await open(page, "chromatic-tuner");
+    await expect(modeButton(page, "tuner")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(
+      frame.getByRole("button", { name: "Start listening" }),
+    ).toBeVisible();
+    await choose(page, "drone");
+    await expect(
+      frame.getByRole("button", { name: "Start drone" }),
+    ).toBeVisible();
+    await expect(frame.locator("#listen")).toHaveCount(0);
+    await choose(page, "tuner");
+    await expect(frame.locator("#orb")).toHaveCount(0);
+    await expect(
+      frame.getByRole("button", { name: "Start listening" }),
+    ).toBeVisible();
+    await noErrors(page);
+  });
+
+  test("leaving the Drone while it plays stops it", async ({ page }) => {
+    const frame = await open(page, "chromatic-tuner");
+    await choose(page, "drone");
+    // Count each drone voice's stop (lab.sound is mutable; lab itself is frozen).
+    await sandbox(page).evaluate(`
+      window.__stopped = 0;
+      const real = lab.sound.drone.bind(lab.sound);
+      lab.sound.drone = (...args) => new Proxy(real(...args), {
+        get: (voice, key) =>
+          key === "stop"
+            ? (...more) => (window.__stopped++, voice.stop(...more))
+            : typeof voice[key] === "function" ? voice[key].bind(voice) : voice[key],
+      });`);
+    await frame.getByRole("button", { name: "Start drone" }).press("Enter");
+    await expect.poll(() => sandbox(page).evaluate("drones.length")).toBe(1);
+    await choose(page, "tuner");
+    expect(await sandbox(page).evaluate("window.__stopped")).toBe(1);
+    await choose(page, "drone");
+    expect(await sandbox(page).evaluate("drones.length")).toBe(0);
+    await expect(
+      frame.getByRole("button", { name: "Start drone" }),
+    ).toBeVisible();
+  });
+
+  test("it opens on the Tuner, whichever was used last; a link or routine opens the Drone", async ({
+    page,
+  }) => {
+    await open(page, "chromatic-tuner");
+    await choose(page, "drone");
+    // Opened again with nothing naming a mode (the popup in other tools, the iPhone's Tuner shortcut).
+    await open(page, "chromatic-tuner");
+    await expect(modeButton(page, "tuner")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    // Where /practice/tuning-drone-intonation now redirects (firebase.json), with an old routine's note.
+    await page.goto(
+      `/practice/chromatic-tuner?settings=${settingsParam({ tool: "drone", root: "D" })}`,
+    );
+    await expect(modeButton(page, "drone")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+      { timeout: 20_000 },
+    );
+    await expect(toolFrame(page).locator("#root")).toHaveValue("D");
+  });
+
+  test("Intonation Drone's saved settings come into the Drone; the tuner's stay its own", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.evaluate(() => {
+      localStorage.setItem(
+        "practice-lab:progress:intonation-drone",
+        JSON.stringify({ root: "Eb", octave: "2", hold: 12, wave: "triangle" }),
+      );
+      localStorage.setItem(
+        "practice-lab:progress:chromatic-tuner",
+        JSON.stringify({ instrument: "violin", best: 7.5 }),
+      );
+    });
+    const frame = await open(page, "chromatic-tuner");
+    await expect(frame.getByLabel("Instrument")).toHaveValue("violin");
+    await choose(page, "drone");
+    await expect(frame.locator("#root")).toHaveValue("Eb");
+    await expect(frame.locator("#octave")).toHaveValue("2");
+  });
+
+  test("the tuner popup in another tool opens the Tuner", async ({ page }) => {
+    await open(page, "chromatic-tuner");
+    await choose(page, "drone");
+    // Trade Fours hears the instrument, so its bar offers the tuner (sandbox/tuner-offer.ts).
+    await open(page, "trade-fours");
+    await page.getByTestId("open-tuner").click();
+    const dialog = page.getByTestId("tuner-dialog");
+    await expect(dialog).toBeVisible();
+    const tuner = dialog.frameLocator("iframe").first();
+    await expect(
+      tuner.getByRole("button", { name: "Start listening" }),
+    ).toBeVisible({ timeout: 20_000 });
+  });
+});

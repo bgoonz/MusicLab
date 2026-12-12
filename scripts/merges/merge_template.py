@@ -406,11 +406,9 @@ __SETTINGS_FOR__
     if (button) choose(button.dataset.switchTo);
   });
 
-  // A routine opens the mode it was given; otherwise the last one used.
+  // A routine opens the mode it was given; otherwise __OPENS__.
   loaded.then(() => {
-    const name = realLab.settings.preset
-      ? realLab.settings.values.__ATTR__
-      : (store.__ATTR__ ?? realLab.settings.values.__ATTR__);
+    const name = __OPENING__;
     start(MODES[name] ? name : "__DEFAULT__");
   });
 """
@@ -495,13 +493,15 @@ def build(
     settings_for: str,
     legacy: str,
     extra_css: str = "",
+    remember: bool = True,
 ) -> str:
     """Write templates/<out>.html. Each mode: name, file, label, and optionally tail (JS run at the end of
     its function, e.g. __mode.stop = () => …), bar_in (a selector: the switch goes at the start of that
     row of the mode instead of a row of its own), panel_switch (True: on a phone the switch is in the
     Settings panel, at the start of bar_in, instead of on screen), globals ({ name: assignable } reached by tests as window
     globals), swaps ([(old, new)] applied to its script first, each must match), css_swaps (the same for
-    its CSS) and markup_swaps."""
+    its CSS) and markup_swaps. remember=False: with no routine or link naming a mode, the tool always opens
+    in its default mode, not the last one used (for a tool other pages open by id, such as the tuner)."""
     check_manifest(manifest, settings)
     css_parts, templates, scripts = [], [], []
     carried, expose = {}, {}
@@ -539,6 +539,12 @@ def build(
         "__LEGACY_TITLE__": next(m["file"] for m in modes if m["name"] == legacy),
         "__LEGACY__": legacy,
         "__DEFAULT__": next(s["default"] for s in settings if s["key"] == attr),
+        "__OPENS__": "the last one used" if remember else "the default one (its setting), whatever was used last",
+        "__OPENING__": (
+            "realLab.settings.preset\n      ? realLab.settings.values.__ATTR__\n      : (store.__ATTR__ ?? realLab.settings.values.__ATTR__)"
+            if remember
+            else "realLab.settings.values.__ATTR__"
+        ),
         "__ATTR__": attr,
     }.items():
         harness = harness.replace(key, value)

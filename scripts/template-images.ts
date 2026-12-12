@@ -35,7 +35,6 @@ const previews: Record<string, [headline: string, crop: string]> = {
   ],
   "vocal-warm-ups": ["Warm up in your own range", ".now"],
   "chromatic-tuner": ["Tune any instrument", "#tuner, .controls"],
-  "intonation-drone": ["Tune against a steady drone", "#orb, #phase, #play"],
   "note-reader": [
     "Read notes, intervals, scales and chords",
     ".staff-card, lab-keyboard",
@@ -178,7 +177,6 @@ const prepare: Partial<
     await frame.locator("#title").fill("Theory homework, week 3");
   },
   "spaced-repetition-quiz": click("#start"),
-  "intonation-drone": click("#play button"),
   "trade-fours": async (_, frame) => {
     await frame.locator("#bars").selectOption("1");
     await frame.locator("#play button").press("Enter");

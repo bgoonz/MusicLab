@@ -185,7 +185,13 @@ describe("routines", () => {
           },
         ),
       ),
-    ).toEqual({ measure: true, root: "Eb", tuning: "equal", hold: 6 });
+    ).toEqual({
+      tool: "drone",
+      measure: true,
+      root: "Eb",
+      tuning: "equal",
+      droneHold: 6,
+    });
     expect(
       drillSettings(
         newDrill({ kind: "template", file: "song-chord-map" }, "Chords"),
@@ -386,6 +392,12 @@ describe("routines", () => {
       recordingGap: 0,
     });
     expect(drill("transcribe-helper", null)).toEqual({ source: "recording" });
+    // Tuner and Drone's Drone: Intonation Drone, its long tone renamed.
+    expect(
+      drill("intonation-drone", { root: "D", hold: 12, measure: true }),
+    ).toEqual({ tool: "drone", root: "D", droneHold: 12, measure: true });
+    // The Tuner's own routines (and Tuner & Long Tones') open the Tuner.
+    expect(drill("tuner-long-tones", null)).toEqual({ hold: true });
   });
 });
 

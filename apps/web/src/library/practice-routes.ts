@@ -11,7 +11,6 @@ const slugs = {
   "interval-ear": "interval-ear-training",
   "vocal-warm-ups": "vocal-warm-ups-in-your-range",
   "chromatic-tuner": "chromatic-tuner",
-  "intonation-drone": "tuning-drone-intonation",
   "note-reader": "note-reading-practice",
   "trade-fours": "trade-fours-rhythm-call-and-response",
   "chord-voicing-lab": "chord-voicings-guitar-ukulele-piano",

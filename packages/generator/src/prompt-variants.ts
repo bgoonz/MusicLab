@@ -75,7 +75,10 @@ export interface TemplateSource {
  * packages/generator/examples/, so the AI builder shows them exactly as before the merge: in the curated
  * arms, and among the lean prompt's candidates. They are never in the Library and have no page.
  */
-export const RETIRED_EXAMPLES: readonly string[] = ["transcribe-helper.html"];
+export const RETIRED_EXAMPLES: readonly string[] = [
+  "intonation-drone.html",
+  "transcribe-helper.html",
+];
 
 /**
  * What the AI builder may show as examples: every template, a merged one as its one-tool version from

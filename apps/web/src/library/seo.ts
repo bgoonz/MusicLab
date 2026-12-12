@@ -165,26 +165,15 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
   },
   {
     ...practiceRoute("chromatic-tuner"),
-    title: "Chromatic Tuner for Any Instrument",
+    title: "Chromatic Tuner and Tuning Drone",
+    searchTitle: "Chromatic Tuner and Drone",
     description:
-      "Tune guitar, bass, ukulele, orchestral strings or winds. Reads in cents with a steady needle, with each instrument's notes and concert pitch from 415 to 466 Hz.",
+      "Tune guitar, bass, ukulele, strings or winds in cents with a steady needle, or play long tones against a drone tuned pure. Concert pitch from 415 to 466 Hz.",
     trains:
-      "Landing on the pitch, whether that's an open string or any note. A steady needle shows the last little turn of the peg.",
+      "Landing on the pitch, whether that's an open string or any note: a steady needle shows the last little turn of the peg. The Drone trains playing in tune by listening, not looking: against it you hear the slow beating when you're slightly off, and adjust until it disappears.",
     example:
-      "Choose standard guitar and A4 at 440. Pluck the low E and wait for the needle to settle. If it reads a few cents sharp, ease the peg until it sits on zero.",
+      "Choose standard guitar and A4 at 440. Pluck the low E and wait for the needle to settle. If it reads a few cents sharp, ease the peg until it sits on zero. Then press Drone, set it on D, and play a slow D major scale, stopping on each note until the beating disappears.",
     skills: ["intonation", "pitch", "guitar"],
-  },
-  {
-    ...practiceRoute("intonation-drone"),
-    title: "Tuning Drone for Intonation Practice and Long Tones",
-    searchTitle: "Tuning Drone for Intonation Practice",
-    description:
-      "A steady drone, with a fifth, third or octave if you like, for intonation, long tones and scales. The microphone can map how sharp or flat you hold each note.",
-    trains:
-      "Playing in tune by listening, not looking. Against a drone you can hear the slow beating when you're slightly off and adjust until it disappears.",
-    example:
-      "Set a drone on D, play a slow D major scale and stop on each note until the beating disappears. Then breathe in time with the long-tone ring.",
-    skills: ["intonation", "pitch"],
   },
   {
     ...practiceRoute("note-reader"),

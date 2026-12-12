@@ -75,7 +75,7 @@ export const RETIRED_TEMPLATES: Readonly<Record<string, string>> = {
   "pitch-match": "sing-back",
   "media-speed-trainer": "video-loop-practice",
   // 10 December 2026 (docs/plans/template-dedupe.md)
-  "intonation-long-tones": "intonation-drone",
+  "intonation-long-tones": "chromatic-tuner",
   "song-chord-map": "video-loop-practice",
   // 10 December 2026, Bryan (docs/plans/template-reduction.md)
   "improv-jam-tracks": "chord-play-along",
@@ -93,6 +93,7 @@ export const RETIRED_TEMPLATES: Readonly<Record<string, string>> = {
   "wait-mode-play-along": "sight-reading-listen",
   // 12 December 2026, Bryan (docs/plans/template-reduction-3.md)
   "transcribe-helper": "video-loop-practice",
+  "intonation-drone": "chromatic-tuner",
 };
 
 /**
@@ -122,7 +123,13 @@ export const RETIRED_PRESETS: Readonly<
   "note-reading-race": { mode: "race" },
   "tuner-long-tones": { hold: true },
   "chart-play-along": { drums: "swing", bass: "walking" },
-  "intonation-long-tones": { measure: true, root: "Bb", hold: 4 },
+  // Long Tones was merged into Intonation Drone, which is Tuner and Drone's Drone now.
+  "intonation-long-tones": {
+    tool: "drone",
+    measure: true,
+    root: "Bb",
+    droneHold: 4,
+  },
   // Song Chord Map and the Speed Trainer were merged into Transcribe by Ear, which is My recording now.
   "song-chord-map": { source: "recording", speed: 100 },
   "media-speed-trainer": { source: "recording" },
@@ -147,6 +154,7 @@ export const RETIRED_PRESETS: Readonly<
   "wait-mode-play-along": { play: "wait" },
   // 12 December 2026, Bryan (docs/plans/template-reduction-3.md)
   "transcribe-helper": { source: "recording" },
+  "intonation-drone": { tool: "drone" },
 };
 
 /** Settings a retired template named differently from the one it was merged into: old key to new key. */
@@ -155,7 +163,11 @@ export const RETIRED_KEYS: Readonly<
 > = {
   "chart-play-along": { chart: "progression", groove: "drums" },
   "youtube-practice": { video: "link" },
-  "intonation-long-tones": { key: "root", temperament: "tuning" },
+  "intonation-long-tones": {
+    key: "root",
+    temperament: "tuning",
+    hold: "droneHold",
+  },
   "improv-jam-tracks": { show: "scale" },
   // The two readers' challenge length is the reader's race setting now ("20q" falls back to "20").
   "interval-reader": { challenge: "race" },
@@ -179,6 +191,7 @@ export const RETIRED_KEYS: Readonly<
   // 12 December 2026, Bryan (docs/plans/template-reduction-3.md)
   "transcribe-helper": { gap: "recordingGap" },
   "media-speed-trainer": { gap: "recordingGap" },
+  "intonation-drone": { hold: "droneHold" },
 };
 
 /**

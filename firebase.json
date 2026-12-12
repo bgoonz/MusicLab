@@ -143,17 +143,17 @@
       },
       {
         "source": "/practice/long-tones-intonation-tendencies",
-        "destination": "/practice/tuning-drone-intonation",
+        "destination": "/practice/chromatic-tuner?settings=eyJ0b29sIjoiZHJvbmUifQ",
         "type": 301
       },
       {
         "source": "/templates/intonation-long-tones",
-        "destination": "/practice/tuning-drone-intonation",
+        "destination": "/practice/chromatic-tuner?settings=eyJ0b29sIjoiZHJvbmUifQ",
         "type": 301
       },
       {
         "source": "/templates/intonation-long-tones/edit",
-        "destination": "/templates/intonation-drone/edit",
+        "destination": "/templates/chromatic-tuner/edit",
         "type": 301
       },
       {
@@ -529,6 +529,21 @@
       {
         "source": "/templates/transcribe-helper/edit",
         "destination": "/templates/video-loop-practice/edit",
+        "type": 301
+      },
+      {
+        "source": "/practice/tuning-drone-intonation",
+        "destination": "/practice/chromatic-tuner?settings=eyJ0b29sIjoiZHJvbmUifQ",
+        "type": 301
+      },
+      {
+        "source": "/templates/intonation-drone",
+        "destination": "/templates/chromatic-tuner?settings=eyJ0b29sIjoiZHJvbmUifQ",
+        "type": 301
+      },
+      {
+        "source": "/templates/intonation-drone/edit",
+        "destination": "/templates/chromatic-tuner/edit",
         "type": 301
       }
     ],

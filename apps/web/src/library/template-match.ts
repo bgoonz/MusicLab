@@ -190,8 +190,6 @@ const SYNONYMS: Record<string, string[]> = {
     "long tones",
     "in tune",
     "hold a note",
-  ],
-  "intonation-drone": [
     "drone",
     "reference pitch",
     "intonation",

@@ -18,6 +18,15 @@ async function openTool(page: Page, file: string) {
   return toolFrame(page);
 }
 
+/** Tuner and Drone in its Drone (Intonation Drone until 12 December 2026, template reduction round 3). */
+async function openDrone(page: Page) {
+  const frame = await openTool(page, "chromatic-tuner");
+  const mode = frame.locator('[data-switch="drone"]');
+  await mode.press("Enter");
+  await expect(mode).toHaveAttribute("aria-pressed", "true");
+  return frame;
+}
+
 /** The element sits inside the 1280×800 window without scrolling. */
 async function expectOnFirstScreen(frame: Frame, selector: string) {
   const box = (await frame.locator(selector).boundingBox())!;
@@ -73,7 +82,7 @@ async function sing(page: Page, notes: [number, number, number?, number?][]) {
 test("measuring, the drone's one Start runs the microphone and the drone together, and Stop stops both", async ({
   page,
 }) => {
-  const frame = await openTool(page, "intonation-drone");
+  const frame = await openDrone(page);
   const sandbox = sandboxFrame(page);
   // Off by default: a plain drone, with no tuner, map or Drone switch.
   await expect(frame.locator("#measure-panel")).toBeHidden();
@@ -119,7 +128,7 @@ test("measuring, the drone's one Start runs the microphone and the drone togethe
 test("measuring over the drone maps how sharp or flat each note sits, named for the instrument", async ({
   page,
 }) => {
-  const frame = await openTool(page, "intonation-drone");
+  const frame = await openDrone(page);
   const sandbox = sandboxFrame(page);
   // Only the readings posted below: the fake microphone's own A4 stays out of it.
   await sandbox.evaluate("lab.mic.start = async () => {}");
@@ -153,16 +162,25 @@ test("measuring over the drone maps how sharp or flat each note sits, named for 
   );
 });
 
-test("Long Tones' old address opens Intonation Drone", async ({ page }) => {
+test("Long Tones' old address opens Tuner and Drone, and its redirect the Drone", async ({
+  page,
+}) => {
   const frame = await openTool(page, "intonation-long-tones");
-  await expect(frame.locator("#measure")).toBeVisible();
-  await expect(frame.locator("#orb")).toBeVisible();
+  await expect(frame.locator('[data-switch="drone"]')).toBeVisible();
+  // Where /practice/tuning-drone-intonation (and Long Tones' public pages) redirect (firebase.json).
+  await page.goto(
+    `/practice/chromatic-tuner?settings=${Buffer.from('{"tool":"drone"}').toString("base64url")}`,
+  );
+  await expect(toolFrame(page).locator("#measure")).toBeAttached({
+    timeout: 20_000,
+  });
+  await expect(toolFrame(page).locator("#orb")).toBeVisible();
 });
 
 test("the drone's first screen is Play near the top, with the long-tone timer off and Advanced closed", async ({
   page,
 }) => {
-  const frame = await openTool(page, "intonation-drone");
+  const frame = await openDrone(page);
   const play = frame.locator("#play button");
   await expect(play).toBeVisible();
   await expectOnFirstScreen(frame, "#play button");
@@ -184,7 +202,7 @@ test("the drone's first screen is Play near the top, with the long-tone timer of
 
 // Replaces templates.spec.ts "the drone starts, paces long tones and stops".
 test("the drone starts, paces long tones and stops", async ({ page }) => {
-  const frame = await openTool(page, "intonation-drone");
+  const frame = await openDrone(page);
   const play = frame.locator("lab-play-button button");
   await play.click();
   await expect(frame.locator("#orb")).toHaveClass(/playing/);
@@ -215,7 +233,7 @@ test("the drone plays an instrument's sound, root and fifth alike, without an er
       errors.push(message.text());
   });
   page.on("pageerror", (error) => errors.push(error.message));
-  const frame = await openTool(page, "intonation-drone");
+  const frame = await openDrone(page);
   await openAdvanced(frame);
   const tone = frame.locator("#wave");
   await expect(tone.locator("optgroup")).toHaveCount(2);
@@ -245,8 +263,8 @@ test("the drone fits a 390-pixel phone without sideways scrolling, Advanced open
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const file of ["intonation-drone"]) {
-    const frame = await openTool(page, file);
+  for (const file of ["chromatic-tuner"]) {
+    const frame = await openDrone(page);
     await expect(
       frame.locator("button.lab-primary, lab-play-button button").first(),
     ).toBeVisible();
@@ -267,7 +285,7 @@ test("measuring on a 375-pixel phone: Start, the tuner and the map fit without s
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  const frame = await openTool(page, "intonation-drone");
+  const frame = await openDrone(page);
   // On a phone the drone's settings (Note, Octave, Add, the switches) are in the app's Settings panel.
   await page.getByTestId("tool-panel").click();
   await frame.getByLabel("Measure my notes").check();

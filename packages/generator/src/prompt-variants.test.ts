@@ -47,16 +47,23 @@ describe("curated examples (arm B)", () => {
   it("shows a merged template by the one-tool version kept in packages/generator/examples/", () => {
     const files = new Set(templates.map((t) => t.file));
     for (const example of examples) {
-      // Only for a curated example whose template is still there (merged into, so longer), or one whose
-      // template was merged away (RETIRED_EXAMPLES), kept in the archive too.
-      expect(CURATED_EXAMPLES_V1, example.file).toContain(example.file);
+      // Only for a template that a merge made longer (its one-tool version, for the curated arms and the
+      // lean prompt's candidates), or a curated example whose template was merged away (RETIRED_EXAMPLES),
+      // kept in the archive too.
       if (RETIRED_EXAMPLES.includes(example.file)) {
+        expect(CURATED_EXAMPLES_V1, example.file).toContain(example.file);
         expect(files, example.file).not.toContain(example.file);
         expect(
           existsSync(`${root}docs/archive/retired-templates/${example.file}`),
           example.file,
         ).toBe(true);
-      } else expect(files, example.file).toContain(example.file);
+      } else {
+        expect(files, example.file).toContain(example.file);
+        expect(
+          templates.find((t) => t.file === example.file)!.source.length,
+          example.file,
+        ).toBeGreaterThan(example.source.length);
+      }
       const id = example.file.replace(/\.html$/, "");
       expect(example.source, example.file).toContain(`"id": "${id}"`);
     }
@@ -64,9 +71,10 @@ describe("curated examples (arm B)", () => {
       expect(examples.map((e) => e.file)).toContain(file);
     const shown = examplesFor(templates, "curated-v1", examples);
     for (const example of examples)
-      expect(shown.find((t) => t.file === example.file)?.source).toBe(
-        example.source,
-      );
+      if (CURATED_EXAMPLES_V1.includes(example.file))
+        expect(shown.find((t) => t.file === example.file)?.source).toBe(
+          example.source,
+        );
     // The full arm still shows every template as shipped.
     expect(
       examplesFor(templates, "full", examples).find(
