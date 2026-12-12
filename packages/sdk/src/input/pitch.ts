@@ -25,9 +25,31 @@ export function detectPitch(
     minLevel?: number;
   } = {},
 ): { hz: number; clarity: number } | null {
+  const whole = periodOf(samples, sampleRate, options);
+  // Energy is measured over whole periods of what was heard, so a low note's own ripple isn't a burst.
+  const block = Math.max(
+    BLOCK,
+    whole ? Math.ceil(sampleRate / whole.hz) : BLOCK,
+  );
+  const steady = withoutBurst(samples, sampleRate, block);
+  if (steady === samples) return whole;
+  if (steady === null) return null;
+  return periodOf(steady, sampleRate, options);
+}
+
+function periodOf(
+  samples: Float32Array,
+  sampleRate: number,
+  options: {
+    minHz?: number;
+    maxHz?: number;
+    threshold?: number;
+    minLevel?: number;
+  },
+): { hz: number; clarity: number } | null {
   const {
     minHz = 27,
-    maxHz = 4200,
+    maxHz = 4500,
     threshold = 0.15,
     minLevel = 0.01,
   } = options;
@@ -39,13 +61,7 @@ export function detectPitch(
   if (minLag >= maxLag) return null;
 
   const diff = yinDifference(samples);
-  const cmnd = new Float64Array(diff.length);
-  cmnd[0] = 1;
-  let running = 0;
-  for (let lag = 1; lag < diff.length; lag++) {
-    running += diff[lag]!;
-    cmnd[lag] = running === 0 ? 1 : (diff[lag]! * lag) / running;
-  }
+  const cmnd = normalized(diff);
 
   let best = -1;
   for (let lag = minLag; lag <= maxLag; lag++) {
@@ -61,11 +77,179 @@ export function detectPitch(
     }
   }
   if (best < 1) return null;
+  best = octaveBelow(samples, cmnd, best, maxLag);
   const clarity = Math.max(0, Math.min(1, 1 - cmnd[best]!));
   const lag = parabolicMinimum(diff, best);
   const rough = sampleRate / lag;
   return { hz: refineFundamental(samples, sampleRate, rough), clarity };
 }
+
+const BLOCK = 256;
+/** A burst rises to at least this much the level before it (energy) within 16 ms... */
+const BURST_RISE = 1.4;
+/** ...and, if it is a click and not a note, is back near that level within 64 ms. */
+const BURST_SECONDS = 0.064;
+/** The shortest piece of a window worth reading on its own. */
+const SHORTEST = 2048;
+
+/**
+ * The window without a short loud burst: a metronome click (the SDK's own beep is 40 ms), a tap or
+ * a knock. In a window of 170 ms a click outweighs a fading note, and YIN reads the click's pitch,
+ * or a period the two share (a click whose period fits twice the note's pulls the reading an octave
+ * down). A burst that rose and died inside the window is cut out: the longer piece before or after
+ * it is read instead, or nothing if both are short. A burst still sounding at the window's end can
+ * be a click or a new note's attack: the piece before it is read, and the next windows tell the two
+ * apart (a note goes on, a click dies). So a new note reaches the tuner 64 ms after its attack.
+ * Returns the window itself when there is no burst, and reads it whole when it holds fewer than
+ * eight blocks (notes below about 47 Hz in the app's 8192-sample window).
+ */
+function withoutBurst(
+  samples: Float32Array,
+  sampleRate: number,
+  block: number,
+): Float32Array | null {
+  const blocks = Math.floor(samples.length / block);
+  if (blocks < 8) return samples;
+  const energy = new Float64Array(blocks);
+  let peak = 0;
+  for (let b = 0; b < blocks; b++) {
+    let sum = 0;
+    for (let i = b * block; i < (b + 1) * block; i++)
+      sum += samples[i]! * samples[i]!;
+    energy[b] = sum;
+    if (sum > energy[peak]!) peak = b;
+  }
+  const top = energy[peak]!;
+  const rise = Math.max(1, Math.round((0.016 * sampleRate) / block));
+  const span = Math.max(2, Math.round((BURST_SECONDS * sampleRate) / block));
+  // Where it starts: walk back over the blocks already within 6 dB of the peak.
+  let start = peak;
+  while (start > 0 && peak - start < rise && energy[start - 1]! > top / 4)
+    start--;
+  // One block more: the burst may begin near the end of the block before.
+  if (start > 0) start--;
+  if (start === 0) return samples;
+  const before = energy[start - 1]!;
+  if (top < before * BURST_RISE) return samples;
+  let end = -1;
+  for (let b = peak + 1; b < blocks && b <= peak + span; b++)
+    if (energy[b]! <= Math.max(before * 1.2, top / 100)) {
+      // One block more: the click's tail is still there, and it fools the subharmonic check.
+      end = Math.min(blocks, b + 1);
+      break;
+    }
+  if (end === -1) {
+    if (peak + span < blocks) return samples; // it went on: a note, not a click
+    end = blocks;
+  }
+  const head = start * block;
+  const tail = samples.length - end * block;
+  if (Math.max(head, tail) < SHORTEST) return null;
+  return head >= tail
+    ? samples.subarray(0, head)
+    : samples.subarray(end * block);
+}
+
+/**
+ * The subharmonic check. When the fundamental and the other odd partials are weak (a bassoon's low
+ * notes, a guitar's low strings as the fundamental fades, a bass through a small microphone), the
+ * signal half a period on already looks alike, and YIN's first dip is the second harmonic's period:
+ * the reading is an octave high. The true period then has a much deeper dip at twice the lag. A
+ * steady tone at the found lag doesn't: its dip at twice the lag is about as deep, or shallower as
+ * the note decays or wavers. A short sound in part of the window can fake it (a click whose period
+ * fits twice the note's), so each half of the window must show it too (a looser test, as half
+ * a window measures less precisely), where the halves are long
+ * enough to (notes above about 47 Hz in the app's window).
+ */
+function octaveBelow(
+  samples: Float32Array,
+  cmnd: Float64Array,
+  lag: number,
+  maxLag: number,
+) {
+  const half = Math.floor(samples.length / 2);
+  const halfMax = Math.floor(half / 2) - 2;
+  let parts: Float64Array[] | null = null;
+  for (;;) {
+    let next = -1;
+    // Twice the lag, or three or four times when the lower partials are all gone (a bass's low
+    // string through a phone, or a low guitar string read at its third harmonic).
+    for (let k = 2; k <= 4 && next < 0; k++) {
+      // A third of the pitch takes stronger evidence: some recorded notes carry faint lines there.
+      const margin = k === 3 ? SUBHARMONIC_MARGIN * 3 : SUBHARMONIC_MARGIN;
+      const deeper = deeperDipAt(
+        cmnd,
+        lag,
+        k,
+        maxLag,
+        SUBHARMONIC_RATIO,
+        margin,
+      );
+      if (deeper < 0) continue;
+      if (Math.ceil(lag * k * 1.015) + 1 <= halfMax) {
+        parts ??= [
+          normalized(yinDifference(samples.subarray(0, half))),
+          normalized(yinDifference(samples.subarray(half))),
+        ];
+        if (parts.some((c) => deeperDipAt(c, lag, k, halfMax, 0.6, 0) < 0))
+          continue;
+      }
+      next = deeper;
+    }
+    if (next < 0) return lag;
+    lag = next;
+  }
+}
+
+/** The lag of a much deeper dip near `k` times `lag`, or -1. */
+function deeperDipAt(
+  cmnd: Float64Array,
+  lag: number,
+  k: number,
+  maxLag: number,
+  ratio = SUBHARMONIC_RATIO,
+  margin = SUBHARMONIC_MARGIN,
+) {
+  const at = dipDepth(cmnd, lag);
+  const lo = Math.floor(lag * k * 0.985);
+  const hi = Math.ceil(lag * k * 1.015);
+  if (hi + 1 > maxLag) return -1;
+  let deepest = lo;
+  for (let l = lo + 1; l <= hi; l++) if (cmnd[l]! < cmnd[deepest]!) deepest = l;
+  if (deepest === lo || deepest === hi) return -1;
+  const below = dipDepth(cmnd, deepest);
+  if (below > at * ratio || at - below < margin) return -1;
+  return deepest;
+}
+
+/** YIN's cumulative mean normalized difference. */
+function normalized(diff: Float64Array) {
+  const cmnd = new Float64Array(diff.length);
+  cmnd[0] = 1;
+  let running = 0;
+  for (let lag = 1; lag < diff.length; lag++) {
+    running += diff[lag]!;
+    cmnd[lag] = running === 0 ? 1 : (diff[lag]! * lag) / running;
+  }
+  return cmnd;
+}
+
+/**
+ * The bottom of a dip, between the lags: a high note's period is a few samples, and the nearest
+ * whole lag can sit well up the dip's side.
+ */
+function dipDepth(values: Float64Array, index: number) {
+  const a = values[index - 1]!;
+  const b = values[index]!;
+  const c = values[index + 1]!;
+  const curve = a + c - 2 * b;
+  if (curve <= 0) return b;
+  return Math.max(0, b - ((a - c) * (a - c)) / (8 * curve));
+}
+
+/** How much deeper the dip at twice the lag must be: a ratio and an absolute margin, both. */
+const SUBHARMONIC_RATIO = 0.6;
+const SUBHARMONIC_MARGIN = 0.013;
 
 function level(samples: Float32Array) {
   let sum = 0;
