@@ -1,6 +1,6 @@
 # Templates and tool ideas
 
-> **11 December 2026.** Retired names (Tuner Long Tones, Pitch Match, Media Speed Trainer, YouTube Passage Practice, Chart Play-Along, Silent-Bar Drift, Note Reading Race) were merged into the tools that remain. Vocal warm-ups are live. Echo a Phrase, Accidental Helper and Keyboard Note Finder's "Name the key" are committed. Takes exist, so "record, listen, retry" does not wait on recording. Don't propose those again.
+> **12 December 2026.** Round 3 merged Video Loop Practice and Transcribe by Ear (Loop a Passage), Chromatic Tuner and Intonation Drone (Tuner and Drone), and Chord Voicing Lab into Chord Play-Along (its chord shapes), and retired the Spaced-Repetition Theory Quiz ([plan](../plans/template-reduction-3.md)); don't propose them again as separate tools. **11 December 2026.** Retired names (Tuner Long Tones, Pitch Match, Media Speed Trainer, YouTube Passage Practice, Chart Play-Along, Silent-Bar Drift, Note Reading Race) were merged into the tools that remain. Vocal warm-ups are live. Echo a Phrase, Accidental Helper and Keyboard Note Finder's "Name the key" are committed. Takes exist, so "record, listen, retry" does not wait on recording. Don't propose those again.
 
 
 Ideas for practice tools: new built-in templates, upgrades to existing ones, and community starters.

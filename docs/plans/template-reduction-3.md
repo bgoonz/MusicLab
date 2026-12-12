@@ -203,3 +203,15 @@ lick are its own; a searched phrase), Staff Paper and Theory Calculator (useful,
   `templates.spec`'s FSRS schedule, `friction-reading`'s two flashcard tests (the first screen's "in the
   window" check is dropped: the workshop puts the code above it). `theory-hints` no longer lists it (no
   page to open). `review.test.ts`'s stand-in "other tool" is Staff Writer.
+
+### Task 5: finish
+
+- Pictures: not re-shot. Each picture is its tool's own area with a headline (`scripts/template-images.ts`),
+  and the surviving tools open as before (Loop a Passage on the video, Tuner and Drone on the tuner, Chord
+  Play-Along with the shapes off), so `chromatic-tuner`, `loop-tiktok-instagram-video` and
+  `chord-progression-play-along` still show what a visitor sees. The four retired tools' pictures and
+  thumbnails left with them (`retire.py`).
+- Docs: `templates/README.md` rows, `docs/README.md`, the repository map, the professional tool plan's daily
+  five, the tool ideas' first paragraph, round 1's Task 11 and the chord chart plan point at the new homes.
+  History, the rollback log and Bryan's iPhone checklists for build 34 (which still has the old tools) keep
+  the old names.
