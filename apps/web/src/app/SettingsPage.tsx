@@ -40,6 +40,8 @@ import styles from "./SettingsPage.module.css";
 import { SETTINGS as T } from "./SettingsPage.messages";
 import { Text } from "./RichText";
 import { APP_BUILD, APP_BUILT_AT, IS_NATIVE } from "../platform";
+import { appVersionLabel } from "./app-versions";
+import { useAppVersion } from "./use-app-version";
 import { WEB_ONLY_BETA } from "./features";
 import { MORE_NAV } from "./nav";
 import { FEEDBACK_FORM } from "./ContactForm";
@@ -61,6 +63,8 @@ export function SettingsPage() {
   const services = useServices();
   const { user, auth } = services;
   const { settings, update } = useUserSettings();
+  // The app only: "Practice Lab Music <version> (<build>)" in About.
+  const appVersion = useAppVersion();
   // The app's phone layout has no sidebar, so the beta pages that are on open from here. Not Live lessons,
   // which the app leaves out (it can still be on from the website).
   const betaPages = IS_NATIVE
@@ -943,6 +947,11 @@ export function SettingsPage() {
                     <Link to="/terms">Terms of use</Link>
                     <Link to="/privacy">Privacy policy</Link>
                   </nav>
+                  {appVersion && (
+                    <p className={c("muted small")} data-testid="app-version">
+                      {appVersionLabel(appVersion)}
+                    </p>
+                  )}
                   {APP_BUILD && (
                     <p className={c("muted small")} data-testid="app-build">
                       {T.appBuild(APP_BUILD, APP_BUILT_AT)}

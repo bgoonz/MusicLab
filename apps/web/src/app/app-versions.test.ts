@@ -2,10 +2,12 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import {
   DISMISSED_KEY,
+  appVersionLabel,
   compareVersions,
   decideUpdate,
   dismissNote,
   dismissedNote,
+  feedbackAppLine,
   fetchAppVersions,
   platformVersions,
   storeUrl,
@@ -127,7 +129,7 @@ describe("what the app shows", () => {
 
   it("shows nothing when the app can't say its own version", () => {
     const blocking = file({ minimum: "9.0", latest: "9.0" });
-    for (const running of ["", "1.0 (29)", null, undefined])
+    for (const running of ["", "1.2 (57)", null, undefined])
       expect(decideUpdate(running, blocking, "ios")).toEqual({ kind: "none" });
   });
 
@@ -289,5 +291,38 @@ describe("the committed app-versions.json", () => {
     // A static file wins over rewrites on Hosting, but no rewrite should even claim the address.
     for (const rewrite of hosting.rewrites)
       expect(rewrite.source).not.toMatch(/app-versions|^\*\*$|^\/\*\*$/);
+  });
+});
+
+describe("the version line in Settings and feedback", () => {
+  it("names the app, its version and its build", () => {
+    expect(
+      appVersionLabel({
+        name: "Practice Lab Music",
+        version: "1.0",
+        build: "57",
+      }),
+    ).toBe("Practice Lab Music 1.0 (57)");
+    // No separate build, or no name from the phone: still a useful line.
+    expect(appVersionLabel({ name: "", version: "1.0.1", build: "" })).toBe(
+      "Practice Lab Music 1.0.1",
+    );
+    expect(appVersionLabel({ version: "1.0", build: "1.0" })).toBe(
+      "Practice Lab Music 1.0",
+    );
+  });
+
+  it("adds the platform for a feedback email", () => {
+    expect(
+      feedbackAppLine({
+        name: "Practice Lab Music",
+        version: "1.0.1",
+        build: "31",
+        platform: "ios",
+      }),
+    ).toBe("Practice Lab Music 1.0.1 (31), iOS");
+    expect(
+      feedbackAppLine({ version: "1.0", build: "5", platform: "android" }),
+    ).toBe("Practice Lab Music 1.0 (5), Android");
   });
 });

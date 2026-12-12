@@ -185,3 +185,25 @@ export function dismissNote(
     // Storage blocked: the note is hidden until the app restarts.
   }
 }
+
+/** The installed app as Settings shows it, as "Practice Lab Music <version> (<build>)". */
+export function appVersionLabel(info: {
+  name?: string;
+  version: string;
+  build: string;
+}): string {
+  const name = info.name?.trim() || "Practice Lab Music";
+  return info.build && info.build !== info.version
+    ? `${name} ${info.version} (${info.build})`
+    : `${name} ${info.version}`;
+}
+
+/** The line a feedback email from the app carries, so a report says which build it came from. */
+export function feedbackAppLine(info: {
+  name?: string;
+  version: string;
+  build: string;
+  platform: AppPlatform;
+}): string {
+  return `${appVersionLabel(info)}, ${info.platform === "ios" ? "iOS" : "Android"}`;
+}

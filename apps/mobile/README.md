@@ -44,6 +44,11 @@ website:
   [the plan](../../docs/plans/capacitor-app.md#the-phone-layout-10-december).
 - **Shared links** (live-lesson invites, shared routines) use `https://practicelabmusic.com`, not the app's
   own origin.
+- **Which build:** Settings → About shows the installed version and build ("Practice Lab Music", then the
+  version and the build in brackets, from `App.getInfo()`). A message from Send feedback carries the same
+  line in its email (not in the public GitHub issue).
+- **A version check** (`NativeVersionGate`) reads the live `app-versions.json` and can ask an old app to
+  update. See [the plan](../../docs/plans/capacitor-app.md#the-reload-banner-becomes-a-version-check).
 
 It needs the Firebase web config, like the website build (`apps/web/.env.local`; sessions never open it).
 Then `npx cap sync` copies the bundle into the native projects.
