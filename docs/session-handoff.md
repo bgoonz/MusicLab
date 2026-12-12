@@ -33,6 +33,7 @@ Earlier release notes are in the [dated handoff snapshot](history/handoff-snapsh
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
+- Claude (Opus 5.5), branch `worktree-agent-a78b54239727ab11b`, phone app M13 (home-screen shortcuts): `apps/mobile/ios/App/App` (SceneDelegate, a new HomeShortcutsPlugin, Info.plist, CapacitorView, the Xcode project), `apps/web/src/native/shortcuts.ts` (new), `native/shell.ts`, `services/recent.ts`, `vite.config.ts`, `scripts/website-bundle.mjs`, `tests/app`, `apps/mobile/ios-project.test.ts`, the M13 row and capacitor-app.md.
 
 ## Work in progress
 
