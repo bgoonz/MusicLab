@@ -485,7 +485,7 @@ test.describe("home-screen shortcuts", () => {
     await open(page, "/settings");
     expect(await shortcut(page, "/practice/chromatic-tuner")).toBe(1);
     await expect(page).toHaveURL(/\/practice\/chromatic-tuner$/);
-    await expect(title(page)).toHaveText("Chromatic Tuner");
+    await expect(title(page)).toHaveText("Tuner and Drone");
     expect(await lastTools(page)).toEqual([]);
 
     // Opening another tool makes it the last tool.
