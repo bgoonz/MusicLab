@@ -163,7 +163,8 @@ test("the musician's own file plays in the app's player and speeds up each pass"
   await frame.getByLabel("Speed up to (%)").fill("80");
   await frame.getByLabel("Speed-up per pass (%)").fill("10");
   await frame.getByLabel("Speed-up per pass (%)").dispatchEvent("change");
-  await frame.getByRole("button", { name: "Play" }).click();
+  // By keyboard: Advanced has just opened and the frame is still growing, so a click can land beside Play.
+  await frame.getByRole("button", { name: "Play" }).press("Enter");
   await expect(panel).toContainText("Speed trainer: 60% → 80%, +10% a pass");
   await frame.getByRole("button", { name: "Stop" }).click();
 });

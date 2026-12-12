@@ -356,8 +356,10 @@ test("results are announced politely and answers are marked with more than color
   );
 });
 
+// Tuner and Drone's Drone (Intonation Drone until 12 December 2026).
 test("the drone names its octave and frequency", async ({ page }) => {
-  const frame = await openTemplate(page, "Intonation Drone");
+  const frame = await openTemplate(page, "Tuner and Drone");
+  await frame.locator('[data-switch="drone"]').press("Enter");
   await expect(frame.locator("#pitch")).toHaveText("A3 · 220.0 Hz");
   await frame.locator("#octave").selectOption("4");
   await expect(frame.locator("#pitch")).toHaveText("A4 · 440.0 Hz");
