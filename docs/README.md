@@ -26,6 +26,7 @@ with a line saying how it ended.
 
 | Plan | Where it stands |
 |---|---|
+| [Looper: a loop that comes round perfectly](plans/looper-seamless.md) | Plan written 11 December, nothing built. The pause before the restart is the 10 December trim muting ringing notes (0.35 s on 2 bars at 90 BPM); tasks A1–A5 fix the seam, B1–B4 the feel on a phone. |
 | [Band players](plans/band-players.md) | Live (`c1781ca2`). Only recording our own parts is left, and Bryan parked it. |
 | [Template reduction, round 2](plans/template-reduction-2.md) | Done 11 December, merged and live (see the handoff): saved progress follows a merged tool, Fretboard Finder is in Shapes, Scale Reader is in the Staff Reader (settings limit 24), Staff Reader and Writer open each other, the four ear trainers are one Ear Trainer, the three timing drills one Timing Trainer, and Wait-Mode Play-Along is Play It as Written's Wait for me (the AI builder's curated examples stay the one-tool versions, in `packages/generator/examples/`). Plan: 37 templates to 28 with nothing lost (one Ear Trainer, Fretboard Finder into Shapes, one Timing Trainer, Wait-Mode into Play It as Written, video and recording loops together, Scale Reader into the Reader). Six decisions for Bryan are listed at its end. |
 | [Template reduction](plans/template-reduction.md) | Tasks 1–10 and 12 are live (`85a64405`). The plan is only Task 11, Transcribe by Ear's chord chart. |
