@@ -450,7 +450,9 @@ What it shows:
 
 ### Chords
 
-Full run: 432 chords, four conditions on the mic path, two on the recording path.
+Full run: 432 chords, four conditions on the mic path, two on the recording path, on the samples as fixed on
+11 December (main `c93bce59`: the one electric guitar note these chords use that changed moved the figures by
+under 3 points).
 
 | Instrument      | Condition  | Chords | Mic right % | Mic ever right % | Mic tone missing % | Mic extra tone % | Chart right % | Chart root right % | Chart empty % | Guess right % |
 | --------------- | ---------- | -----: | ----------: | ---------------: | -----------------: | ---------------: | ------------: | -----------------: | ------------: | ------------: |
@@ -462,18 +464,18 @@ Full run: 432 chords, four conditions on the mic path, two on the recording path
 | steel-guitar    | room noise |    108 |         7.7 |             24.1 |                0.0 |             92.3 |             – |                  – |             – |             – |
 | steel-guitar    | click      |    108 |         7.8 |             24.1 |                0.0 |             92.2 |             – |                  – |             – |             – |
 | steel-guitar    | phone mic  |    108 |         7.5 |             22.2 |                0.0 |             92.5 |          90.7 |              100.0 |           0.0 |          59.3 |
-| electric-guitar | clean      |    108 |         1.7 |             11.1 |                0.0 |             98.3 |          96.3 |              100.0 |           0.0 |          41.7 |
+| electric-guitar | clean      |    108 |         1.7 |             11.1 |                0.0 |             98.3 |          96.3 |              100.0 |           0.0 |          44.4 |
 | electric-guitar | room noise |    108 |         1.4 |             10.2 |                0.0 |             98.6 |             – |                  – |             – |             – |
 | electric-guitar | click      |    108 |         1.6 |             10.2 |                0.0 |             98.4 |             – |                  – |             – |             – |
-| electric-guitar | phone mic  |    108 |         0.8 |              4.6 |                0.0 |             99.2 |          95.4 |              100.0 |           0.0 |          42.6 |
+| electric-guitar | phone mic  |    108 |         0.8 |              4.6 |                0.2 |             99.2 |          93.5 |              100.0 |           0.0 |          42.6 |
 | piano           | clean      |    108 |        42.3 |             83.3 |               35.6 |             33.5 |          67.6 |              100.0 |           0.0 |          92.6 |
 | piano           | room noise |    108 |        42.5 |             82.4 |               34.0 |             34.4 |             – |                  – |             – |             – |
 | piano           | click      |    108 |        41.2 |             83.3 |               35.6 |             35.9 |             – |                  – |             – |             – |
 | piano           | phone mic  |    108 |        42.0 |             83.3 |               34.6 |             34.8 |          68.5 |              100.0 |           0.0 |          96.3 |
-| all             | clean      |    432 |        21.2 |             50.0 |               14.6 |             67.3 |          85.9 |               99.5 |           0.0 |          68.5 |
+| all             | clean      |    432 |        21.2 |             50.0 |               14.6 |             67.3 |          85.9 |               99.5 |           0.0 |          69.2 |
 | all             | room noise |    432 |        21.2 |             50.0 |               14.1 |             67.9 |             – |                  – |             – |             – |
 | all             | click      |    432 |        21.1 |             50.0 |               14.3 |             68.2 |             – |                  – |             – |             – |
-| all             | phone mic  |    432 |        17.3 |             40.3 |               13.7 |             73.3 |          85.6 |               99.5 |           0.0 |          68.1 |
+| all             | phone mic  |    432 |        17.3 |             40.3 |               13.8 |             73.3 |          85.2 |               99.5 |           0.0 |          68.1 |
 
 By kind of chord, clean (Right %, guitar: mic, chart, guess; piano: mic, chart, guess.):
 
@@ -481,12 +483,12 @@ By kind of chord, clean (Right %, guitar: mic, chart, guess; piano: mic, chart, 
 | ---------------------- | ---------: | -----------: | -----------: | --------: | ----------: | ----------: |
 | major (no suffix)      |       23.1 |        100.0 |         83.3 |      38.3 |       100.0 |        91.7 |
 | minor (m)              |       23.1 |        100.0 |         69.4 |      38.9 |       100.0 |        91.7 |
-| diminished (dim)       |        5.4 |        100.0 |         44.4 |      45.6 |        91.7 |       100.0 |
+| diminished (dim)       |        5.4 |        100.0 |         47.2 |      45.6 |        91.7 |       100.0 |
 | augmented (aug)        |        4.4 |         97.2 |         58.3 |      45.0 |        66.7 |       100.0 |
-| major 7 (maj7)         |       15.4 |         33.3 |         30.6 |      32.2 |        25.0 |        66.7 |
+| major 7 (maj7)         |       15.4 |         33.3 |         33.3 |      32.2 |        25.0 |        66.7 |
 | dominant 7 (7)         |       21.1 |        100.0 |         61.1 |      57.8 |        66.7 |       100.0 |
 | minor 7 (m7)           |       23.7 |        100.0 |         55.6 |      40.0 |        33.3 |        91.7 |
-| half-diminished (m7b5) |        4.8 |        100.0 |         75.0 |      41.7 |        66.7 |       100.0 |
+| half-diminished (m7b5) |        4.8 |        100.0 |         77.8 |      41.7 |        66.7 |       100.0 |
 | diminished 7 (dim7)    |        6.5 |         97.2 |         66.7 |      41.7 |        58.3 |        91.7 |
 
 Chord by chord, mic path, clean: readings right %, guitar / piano.
@@ -523,11 +525,11 @@ Chord by chord, chart, clean: guitars named right of three; piano ✓, or what i
 | Bb   | 3/3 · ✓ | 3/3 · ✓ |  3/3 · ✓ |  3/3 · ✓ | 1/3 · Bb |  3/3 · ✓ | 3/3 · Bbm |     3/3 · ✓ | 3/3 · Bbdim |
 | B    | 3/3 · ✓ | 3/3 · ✓ |  3/3 · ✓ |  3/3 · ✓ |  2/3 · B |  3/3 · ✓ |  3/3 · Bm |  3/3 · Bdim |     3/3 · ✓ |
 
-What the chart says instead, all conditions: Abmaj7 → Ab ×8, Amaj7 → A ×8, Cmaj7 → C ×7, Dmaj7 → D ×6, F#maj7 → F# ×6, Gmaj7 → G ×6, Bbmaj7 → Bb ×5, Ebmaj7 → Eb ×5, C#maj7 → Db ×4, Emaj7 → E ×4, Fmaj7 → F ×4, Bmaj7 → B ×3, Abm7 → Abm ×2, Am7 → Am ×2, Bbdim7 → Bbdim ×2, Bbm7 → Bbm ×2, Bm7 → Bm ×2, Bm7b5 → Bdim ×2, C#7 → Db ×2, C#dim7 → Dbdim ×2, C#m7 → Dbm ×2, C7 → C ×2, Cdim7 → Cdim ×2, Cm7 → Cm ×2, D7 → D ×2
+What the chart says instead, all conditions: Abmaj7 → Ab ×8, Amaj7 → A ×8, Cmaj7 → C ×7, Bbmaj7 → Bb ×6, Dmaj7 → D ×6, F#maj7 → F# ×6, Gmaj7 → G ×6, Ebmaj7 → Eb ×5, Bmaj7 → B ×4, C#maj7 → Db ×4, Emaj7 → E ×4, Fmaj7 → F ×4, Abm7 → Abm ×2, Am7 → Am ×2, Bbdim7 → Bbdim ×2, Bbm7 → Bbm ×2, Bm7 → Bm ×2, Bm7b5 → Bdim ×2, C#7 → Db ×2, C#dim7 → Dbdim ×2, C#m7 → Dbm ×2, C7 → C ×2, Cdim7 → Cdim ×2, Cm7 → Cm ×2, D7 → D ×2
 
 What the mic path hears wrong, clean:
 
-- guitar: tones that don't belong (share of readings) 9 36.7%, 5 34.2%, b9 23.8%, 4 22.3%, 3 21.4%; chord tones not heard 3 4.0%, b3 3.6%, maj7 0.2%, b7 0.2%, 6/bb7 0.0%.
+- guitar: tones that don't belong (share of readings) 9 36.7%, 5 34.3%, b9 23.7%, 4 22.3%, 3 21.2%; chord tones not heard 3 4.0%, b3 3.6%, maj7 0.2%, b7 0.2%, 6/bb7 0.0%.
 - piano: tones that don't belong (share of readings) b7 18.8%, 5 16.7%, 3 11.7%, maj7 2.9%, b9 1.5%; chord tones not heard 5 14.9%, b3 7.4%, b5 6.2%, b7 4.8%, 3 2.8%.
 
 ## What misses the targets, worst first
@@ -599,7 +601,7 @@ is met for clicks, claves and the made clap, and for loud taps without a running
    are named right.
 3. **The recording path on piano** also drops the seventh of most minor sevenths and of some dominant and
    diminished ones (chart 68% right, the guess 93%). On guitar the chart (88 to 96%, root 98 to 100%) does
-   far better than the guess from the fullest group of notes (42 to 75%).
+   far better than the guess from the fullest group of notes (43 to 75%).
 
 ## What the bench found in the samples themselves
 
