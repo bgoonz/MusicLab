@@ -14,12 +14,15 @@ export interface Run {
   app: string;
   sandbox: string;
   when: string;
+  /** Why not every page was checked, while the run is going or after it was stopped. */
+  unfinished?: string;
   browsers: BrowserRun[];
 }
 
 export function passed(run: Run): boolean {
   const checked = run.browsers.filter((b) => !b.skipped);
   return (
+    !run.unfinished &&
     checked.length > 0 &&
     checked.every((b) => b.results.length > 0 && b.results.every((r) => r.ok))
   );
@@ -54,7 +57,8 @@ export function summary(run: Run): string {
     (failed.length ? ` FAILED: ${list(failed)}.` : "") +
     (retried.length ? ` Only on the second try: ${list(retried)}.` : "") +
     (unchecked.length ? ` Play not checked: ${list(unchecked)}.` : "") +
-    (skipped.length ? ` Not run: ${skipped.join(", ")}.` : "")
+    (skipped.length ? ` Not run: ${skipped.join(", ")}.` : "") +
+    (run.unfinished ? ` NOT FINISHED: ${run.unfinished}.` : "")
   );
 }
 
@@ -66,7 +70,7 @@ export function markdown(run: Run): string {
   );
   return [
     `# Golden path: ${run.site}`,
-    `${run.when}, app ${run.app}, sandbox ${run.sandbox}. ${passed(run) ? "Passed." : "FAILED."}`,
+    `${run.when}, app ${run.app}, sandbox ${run.sandbox}. ${run.unfinished ? "NOT FINISHED." : passed(run) ? "Passed." : "FAILED."}`,
     ...sections,
     summary(run),
     "",

@@ -7,7 +7,11 @@
  *
  * scripts/deploy.mjs runs it after an app or sandbox deploy (--after <part>); a failure is reported and rolls
  * nothing back. It only reads: see golden-path/policy.ts. The microphone is a tone made in the page, so no
- * input is opened. Exits 1 when a page fails, 2 when nothing could be checked.
+ * input is opened. In WebKit, which can't be muted as a whole, the video page is opened but no video is
+ * loaded. Exits 1 when a page fails or the run is stopped, 2 when nothing could be checked. The report in
+ * .cache/golden-path is written after every page, and the run stops itself after 10 minutes.
+ *
+ * `npm run golden-path` waits its turn behind other heavy runs (scripts/heavy.sh).
  *
  * GOLDEN_PATH_SITE and GOLDEN_PATH_SANDBOX point it somewhere else (local builds).
  */
@@ -34,6 +38,9 @@ import {
 } from "./golden-path/report";
 
 const root = join(import.meta.dirname, "..");
+const folder = join(root, ".cache/golden-path");
+/** Under after-deploy.mjs's own limit, so the run ends by its own hand, with a report. */
+const DEADLINE_MS = Number(process.env.GOLDEN_PATH_DEADLINE_MS) || 10 * 60_000;
 const config = JSON.parse(readFileSync(join(root, "deploy.json"), "utf8"));
 const targets = {
   site: String(process.env.GOLDEN_PATH_SITE || config.siteUrl),
@@ -91,6 +98,27 @@ async function liveCommit(part: "app" | "sandbox", after: string | undefined) {
   }
 }
 
+function writeReport(run: Run) {
+  mkdirSync(folder, { recursive: true });
+  const report = markdown(run);
+  writeFileSync(join(folder, "latest.md"), report);
+  writeFileSync(
+    join(folder, `${run.when.replace(/[^0-9]+/g, "-")}.md`),
+    report,
+  );
+}
+
+/**
+ * Past the deadline, or when told to stop: says what was checked and ends. Leaving the process closes any
+ * browser still open (Playwright kills them on exit), so nothing waits on a page that hangs.
+ */
+function stop(run: Run, why: string): never {
+  run.unfinished = why;
+  writeReport(run);
+  console.log(`\n${summary(run)}\nReport: .cache/golden-path/latest.md`);
+  process.exit(run.browsers.some((b) => b.results.length) ? 1 : 2);
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const after = values(args, "--after")[0];
@@ -114,8 +142,16 @@ async function main() {
     app: await liveCommit("app", after),
     sandbox: await liveCommit("sandbox", after),
     when: `${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC`,
+    unfinished: "still running",
     browsers: [],
   };
+  const minutes = Math.round((DEADLINE_MS / 60_000) * 10) / 10;
+  const deadline = setTimeout(
+    () => stop(run, `stopped after ${minutes} minutes`),
+    DEADLINE_MS,
+  );
+  process.on("SIGTERM", () => stop(run, "the run was told to stop"));
+  writeReport(run);
   console.log(
     `\nGolden path on ${run.site} (app ${run.app}, sandbox ${run.sandbox})`,
   );
@@ -141,20 +177,16 @@ async function main() {
         });
         entry.results.push(result);
         console.log(resultLine(result));
+        writeReport(run);
       }
     } finally {
       await browser.close();
     }
   }
 
-  const folder = join(root, ".cache/golden-path");
-  mkdirSync(folder, { recursive: true });
-  const report = markdown(run);
-  writeFileSync(join(folder, "latest.md"), report);
-  writeFileSync(
-    join(folder, `${run.when.replace(/[^0-9]+/g, "-")}.md`),
-    report,
-  );
+  clearTimeout(deadline);
+  delete run.unfinished;
+  writeReport(run);
   console.log(`\n${summary(run)}\nReport: .cache/golden-path/latest.md`);
   if (run.browsers.every((b) => b.skipped)) process.exit(2);
   if (!passed(run)) process.exitCode = 1;

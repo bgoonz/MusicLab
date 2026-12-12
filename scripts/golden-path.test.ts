@@ -10,6 +10,7 @@ import { practiceFile } from "../apps/web/src/library/practice-routes";
 import { DAILY_FIVE } from "./daily-five";
 import { checkAfterDeploy } from "./golden-path/after-deploy.mjs";
 import { toneWav } from "./golden-path/drive";
+import { SILENCE_SCRIPT } from "./golden-path/init";
 import { allowRequest } from "./golden-path/policy";
 import {
   markdown,
@@ -146,6 +147,14 @@ describe("the report", () => {
     );
   });
 
+  it("never passes a run that was stopped", () => {
+    const cut: Run = { ...run, unfinished: "stopped after 10 minutes" };
+    expect(passed(cut)).toBe(false);
+    expect(summary(cut)).toContain("NOT FINISHED: stopped after 10 minutes.");
+    expect(markdown(cut)).toContain("NOT FINISHED.");
+    expect(markdown(cut)).not.toContain("Passed.");
+  });
+
   it("never passes when nothing ran", () => {
     expect(passed({ ...run, browsers: [run.browsers[1]!] })).toBe(false);
     expect(passed({ ...run, browsers: [] })).toBe(false);
@@ -177,7 +186,8 @@ describe("after a deploy", () => {
         checkAfterDeploy(part, { root, run: go, env: {}, log: quietLog() }),
       ).toBe("passed");
     expect(calls[0]).toEqual([
-      "npx",
+      process.execPath,
+      "--import",
       "tsx",
       "scripts/golden-path.ts",
       "--after",
@@ -208,6 +218,49 @@ describe("after a deploy", () => {
         log: quietLog(),
       }),
     ).toBe("skipped");
+  });
+});
+
+describe("WebKit's silence", () => {
+  it("keeps a media element muted whatever its page asks", () => {
+    class Media {
+      #muted = false;
+      #volume = 1;
+      get muted() {
+        return this.#muted;
+      }
+      set muted(value: boolean) {
+        this.#muted = value;
+      }
+      get volume() {
+        return this.#volume;
+      }
+      set volume(value: number) {
+        this.#volume = value;
+      }
+      play() {
+        return "playing";
+      }
+    }
+    const heard: ((event: { target: unknown }) => void)[] = [];
+    const page = {
+      addEventListener: (_: string, listener: (typeof heard)[number]) =>
+        void heard.push(listener),
+    };
+    new Function("window", "document", SILENCE_SCRIPT)(
+      { HTMLMediaElement: Media },
+      page,
+    );
+
+    const played = new Media();
+    expect(played.play()).toBe("playing");
+    const autoplayed = new Media();
+    heard.forEach((listener) => listener({ target: autoplayed }));
+    for (const element of [played, autoplayed]) {
+      element.muted = false;
+      element.volume = 1;
+      expect([element.muted, element.volume]).toEqual([true, 0]);
+    }
   });
 });
 

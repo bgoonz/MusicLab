@@ -6,7 +6,10 @@ import { execFileSync } from "node:child_process";
 /** The parts a musician sees; the Worker and the rules have their own checks. */
 export const CHECKED_PARTS = ["app", "sandbox"];
 
-/** Longest the check may hold up the end of a deploy. */
+/**
+ * Longest the check may hold up the end of a deploy. The check stops itself after 10 minutes and writes its
+ * report; this only catches one too stuck to do that.
+ */
 const LIMIT_MS = 12 * 60_000;
 
 /**
@@ -28,11 +31,18 @@ export function checkAfterDeploy(
   }
   log.log(`\nThe ${part} is live. Checking the daily-five pages…`);
   try {
-    run("npx", ["tsx", "scripts/golden-path.ts", "--after", part], {
-      cwd: root,
-      stdio: "inherit",
-      timeout: LIMIT_MS,
-    });
+    // Node itself, so the time limit ends the check and not just a launcher in front of it; and not
+    // `npm run golden-path`, whose heavy.sh lock a deploy may already hold.
+    run(
+      process.execPath,
+      ["--import", "tsx", "scripts/golden-path.ts", "--after", part],
+      {
+        cwd: root,
+        stdio: "inherit",
+        timeout: LIMIT_MS,
+        killSignal: "SIGKILL",
+      },
+    );
     return "passed";
   } catch {
     log.warn(

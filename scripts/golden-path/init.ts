@@ -5,6 +5,10 @@
  * whatever connects to the speakers also feeds an analyser, which reads the real signal. The speakers stay
  * silent through tests/mute.ts. It also notes media elements that are played, and drops sendBeacon.
  *
+ * SILENCE_SCRIPT is for WebKit, which has no mute switch: every media element is muted at volume 0 as it
+ * plays, and a page's own settings of either do nothing. tests/mute.ts alone sets the volume once, and a
+ * player can set it back.
+ *
  * MIC_SCRIPT stands in for the microphone: a quiet 440 Hz sine made in the page, so no real input is opened,
  * nothing is heard and every browser gets the same note.
  */
@@ -77,6 +81,30 @@ export const LISTEN_SCRIPT = `(() => {
       return { peak, contexts: taps.size, running, media };
     },
   };
+})();`;
+
+export const SILENCE_SCRIPT = `(() => {
+  const Media = window.HTMLMediaElement;
+  if (!Media || Media.prototype.__goldenSilenced) return;
+  const proto = Media.prototype;
+  const muted = Object.getOwnPropertyDescriptor(proto, "muted");
+  const volume = Object.getOwnPropertyDescriptor(proto, "volume");
+  const hush = (element) => {
+    muted.set.call(element, true);
+    volume.set.call(element, 0);
+  };
+  Object.defineProperty(proto, "muted", { ...muted, set() {} });
+  Object.defineProperty(proto, "volume", { ...volume, set() {} });
+  const play = proto.play;
+  proto.play = function () {
+    hush(this);
+    return play.apply(this, arguments);
+  };
+  // An element that starts by itself (autoplay) never calls play() from the page.
+  document.addEventListener("play", (event) => {
+    if (event.target instanceof Media) hush(event.target);
+  }, true);
+  proto.__goldenSilenced = true;
 })();`;
 
 export const MIC_SCRIPT = `(() => {

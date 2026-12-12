@@ -6,7 +6,7 @@ import type { Browser, Frame, Page } from "@playwright/test";
 import { MUTE_SCRIPT } from "../../tests/mute";
 import { readyAt, type DailyPage } from "../daily-five";
 import { drive, firstLine, type Outcome } from "./drive";
-import { LISTEN_SCRIPT, MIC_SCRIPT } from "./init";
+import { LISTEN_SCRIPT, MIC_SCRIPT, SILENCE_SCRIPT } from "./init";
 import { allowRequest, type Targets } from "./policy";
 
 export type BrowserName = "chromium" | "webkit" | "firefox";
@@ -65,7 +65,10 @@ export async function checkPage(
   let readyMs: number | null = null;
   const errors: string[] = [];
   try {
-    const youtube = page.id === "video-loop";
+    // YouTube's player sets its own volume and WebKit can't be muted as a whole, so the video is never
+    // loaded there: a test run must not be able to make a sound.
+    const unplayable = page.id === "video-loop" && browserName === "webkit";
+    const youtube = page.id === "video-loop" && !unplayable;
     await context.route("**/*", (route) =>
       allowRequest(
         { url: route.request().url(), method: route.request().method() },
@@ -76,7 +79,10 @@ export async function checkPage(
         : route.abort("blockedbyclient"),
     );
     // WebKit has no mute switch (tests/mute.ts); the others are muted by how they are launched.
-    if (browserName === "webkit") await context.addInitScript(MUTE_SCRIPT);
+    if (browserName === "webkit") {
+      await context.addInitScript(MUTE_SCRIPT);
+      await context.addInitScript(SILENCE_SCRIPT);
+    }
     await context.addInitScript(LISTEN_SCRIPT);
     await context.addInitScript(MIC_SCRIPT);
     const tab = await context.newPage();
@@ -93,7 +99,12 @@ export async function checkPage(
     readyMs = Math.round(
       ready - (await tab.evaluate(() => performance.timeOrigin)),
     );
-    const outcome: Outcome = await drive(page.id, tab, frame);
+    const outcome: Outcome = unplayable
+      ? {
+          did: "opened the page; the video isn't loaded in WebKit, which can't be muted",
+          unchecked: true,
+        }
+      : await drive(page.id, tab, frame);
     return {
       id: page.id,
       name: page.name,
