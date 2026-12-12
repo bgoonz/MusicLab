@@ -259,6 +259,13 @@ export function ToolFrame({
   const lastSound = useRef<number | null>(null);
   /** When the phone stopped it: a sound reported just before then may still be on its way. */
   const interruptedAt = useRef(-Infinity);
+  // When headphones last went away, and when each player last paused, by itself or because the app
+  // asked: a pause the phone made is played on, on the speaker; one the app or the musician made never is.
+  const routeLostAt = useRef<number | null>(null);
+  const mediaPausedAt = useRef<number | null>(null);
+  const mediaOwnPauseAt = useRef<number | null>(null);
+  const videoPausedAt = useRef<number | null>(null);
+  const videoOwnPauseAt = useRef<number | null>(null);
   // The screen stays on while the tool plays or listens.
   const awake = useRef<ReturnType<typeof createScreenAwake> | null>(null);
   useEffect(() => {
@@ -651,6 +658,8 @@ export function ToolFrame({
           return;
         }
         if (event.kind === "video-control") {
+          if (event.command.action === "pause")
+            videoOwnPauseAt.current = performance.now();
           const id = ++commandId.current;
           setVideoCommands((list) => [
             ...list.slice(-20),
@@ -744,14 +753,12 @@ export function ToolFrame({
   };
 
   // The phone and the sound (phone app plan M7; services/phone-sound.ts, the app only).
-  const mediaPausedAt = useRef<number | null>(null);
-  const videoPausedAt = useRef<number | null>(null);
-  const routeLostAt = useRef<number | null>(null);
   const sendMedia = (command: MediaControl) => {
     const id = ++commandId.current;
     setMediaCommands((list) => [...list.slice(-20), { id, command }]);
   };
   const sendVideo = (command: VideoControl) => {
+    if (command.action === "pause") videoOwnPauseAt.current = performance.now();
     const id = ++commandId.current;
     setVideoCommands((list) => [...list.slice(-20), { id, command }]);
   };
@@ -785,10 +792,22 @@ export function ToolFrame({
           if (!event.lost) return;
           const now = performance.now();
           routeLostAt.current = now;
-          // A player that paused just before the notice came: play on, on the speaker.
-          if (pausedByRouteLoss(mediaPausedAt.current, now))
+          // A player the phone paused just before the notice came: play on, on the speaker.
+          if (
+            pausedByRouteLoss({
+              pausedAt: mediaPausedAt.current,
+              lostAt: now,
+              ownPauseAt: mediaOwnPauseAt.current,
+            })
+          )
             sendMedia({ action: "play" });
-          if (pausedByRouteLoss(videoPausedAt.current, now))
+          if (
+            pausedByRouteLoss({
+              pausedAt: videoPausedAt.current,
+              lostAt: now,
+              ownPauseAt: videoOwnPauseAt.current,
+            })
+          )
             sendVideo({ action: "play" });
           return;
         }
@@ -867,13 +886,22 @@ export function ToolFrame({
           onFile={(file) => {
             mediaFile.current = file;
           }}
+          onOwnPause={() => {
+            mediaOwnPauseAt.current = performance.now();
+          }}
           onState={(state) => {
             const was = mediaState.current?.playing ?? false;
             mediaState.current = state;
             if (was && !state.playing) {
               mediaPausedAt.current = performance.now();
               // Headphones went away just now: iOS paused it, but the sound plays on (decision 2, M7).
-              if (pausedByRouteLoss(mediaPausedAt.current, routeLostAt.current))
+              if (
+                pausedByRouteLoss({
+                  pausedAt: mediaPausedAt.current,
+                  lostAt: routeLostAt.current,
+                  ownPauseAt: mediaOwnPauseAt.current,
+                })
+              )
                 sendMedia({ action: "play" });
             }
             setPlaying("media", state.playing);
@@ -897,7 +925,13 @@ export function ToolFrame({
           onState={(state) => {
             if (playing.current.video && !state.playing) {
               videoPausedAt.current = performance.now();
-              if (pausedByRouteLoss(videoPausedAt.current, routeLostAt.current))
+              if (
+                pausedByRouteLoss({
+                  pausedAt: videoPausedAt.current,
+                  lostAt: routeLostAt.current,
+                  ownPauseAt: videoOwnPauseAt.current,
+                })
+              )
                 sendVideo({ action: "play" });
             }
             setPlaying("video", state.playing);

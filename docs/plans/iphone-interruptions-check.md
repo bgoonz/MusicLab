@@ -50,6 +50,8 @@ Write down anything that doesn't match, with the step number.
 6. **AirPods out while a video plays** (skip without a tool that plays a video or a file). In a tool with
    a video or your own audio file, play it on AirPods, then put them in the case.
    Expected: it keeps playing from the speaker. If it pauses and stays paused, write it down.
+   Then put the AirPods back in, play it, press the player's Pause and take the AirPods out straight after.
+   Expected: it stays paused; nothing starts on the speaker.
 7. **Lock and come back.** In Standard Metronome press Play, press the side button to lock, wait ten
    seconds, unlock and go back to the app.
    Expected: no note. Either the clicks carry on or the button says Play; whichever it is, one press does

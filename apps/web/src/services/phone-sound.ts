@@ -43,21 +43,35 @@ export const INTERRUPTED_NOTE =
   "Stopped because the phone needed the sound (a call, Siri or an alarm). Start again when you're ready.";
 
 /**
- * How far apart a player pausing and headphones going away may be for the pause to count as the phone's
- * doing. WebKit on iOS can pause a playing audio or video element when headphones go away (the app's own
- * media player, a video), as Safari does, and the two notices may arrive in either order.
+ * When a player's pause counts as the phone's doing. WebKit on iOS can pause a playing audio or video
+ * element when headphones go away (the app's own media player, a video), as Safari does. Its pause and
+ * the phone's notice can arrive in either order, but close together: the pause up to this long before
+ * the notice...
  */
-export const ROUTE_PAUSE_WINDOW_MS = 1500;
+export const ROUTE_PAUSE_BEFORE_MS = 250;
+/** ...or up to this long after it. */
+export const ROUTE_PAUSE_AFTER_MS = 1500;
+/**
+ * A pause this close to one the app asked for itself (the musician's Pause, the tool, a take, the phone
+ * stopping the tool, a passage ending) is that one, and never played on.
+ */
+export const OWN_PAUSE_MS = 1500;
 
 /**
- * Whether a player that paused at `pausedAt` was paused by headphones going away at `lostAt` (both
- * `performance.now()` times, null when it hasn't happened), so it should play on.
+ * Whether a player that paused at `pausedAt` was paused by headphones going away at `lostAt`, so it
+ * should play on, on the speaker. `ownPauseAt` is when the app last paused it on purpose. All are
+ * `performance.now()` times, null when it hasn't happened. Wrong one way, the sound stops; wrong the
+ * other, it starts out loud on the speaker, so anything doubtful counts as not.
  */
-export function pausedByRouteLoss(
-  pausedAt: number | null,
-  lostAt: number | null,
-  windowMs = ROUTE_PAUSE_WINDOW_MS,
-): boolean {
+export function pausedByRouteLoss(times: {
+  pausedAt: number | null;
+  lostAt: number | null;
+  ownPauseAt: number | null;
+}): boolean {
+  const { pausedAt, lostAt, ownPauseAt } = times;
   if (pausedAt === null || lostAt === null) return false;
-  return Math.abs(pausedAt - lostAt) <= windowMs;
+  if (ownPauseAt !== null && Math.abs(pausedAt - ownPauseAt) <= OWN_PAUSE_MS)
+    return false;
+  const after = pausedAt - lostAt;
+  return after >= -ROUTE_PAUSE_BEFORE_MS && after <= ROUTE_PAUSE_AFTER_MS;
 }

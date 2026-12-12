@@ -612,8 +612,10 @@ The plugin also sends the page an `interruption` event (`began` or `ended`) and 
   by itself when the sound comes back. iOS doesn't say whether it was a call, Siri or an alarm, so the note
   names all three. The late notice of a trip to the background (`reason` 1, `wasSuspended`) is ignored.
 - **Headphones go away:** the sound plays on from the speaker (Bryan's decision 2). Web Audio does by itself.
-  WebKit may pause the media player or a video, as Safari does; if one pauses within 1.5 s of the
-  notice, the app plays it on.
+  WebKit may pause the media player or a video, as Safari does; if one pauses up to 1.5 s after the
+  notice, or at most 0.25 s before it, the app plays it on. A pause the app made itself (the musician's
+  Pause, the tool, a take, a passage's end, the phone stopping the tool) is never played on, so pausing
+  and then pulling the headphones out stays paused.
 - **Old apps and old sandboxes:** a sandbox from before drops the new input event (its schema doesn't parse
   it), and the phone's own interruption still silences it. 1.0 (29) never sends it.
 - Bryan's check on the phone: [iphone-interruptions-check.md](iphone-interruptions-check.md).

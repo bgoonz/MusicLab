@@ -32,6 +32,7 @@ Earlier release notes are in the [dated handoff snapshot](history/handoff-snapsh
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (Claude Opus 5.5 agent, phone app M7 review fixes) on `worktree-agent-a312b9f049856e83a`: `apps/web/src/services/phone-sound.ts` and the players' play-on in `apps/web/src/sandbox/ToolFrame.tsx`; the update screen's focus (`apps/web/src/app/NativeVersionGate.tsx`) and its app-build test.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
