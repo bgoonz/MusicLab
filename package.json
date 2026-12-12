@@ -24,6 +24,7 @@
     "test:tool-edit": "firebase emulators:exec --config firebase.emulators.json --only firestore,auth --project demo-practice-lab \"vitest run scripts/tool.test.ts\"",
     "test:e2e": "playwright test",
     "test:e2e:live": "playwright test -c playwright.live.config.ts",
+    "test:app": "playwright test -c playwright.app.config.ts",
     "test:acceptance": "playwright test -c playwright.acceptance.config.ts",
     "check": "npm run typecheck && npm run lint && npm test && npm run test:e2e",
     "sounds": "tsx scripts/render-sounds.ts",

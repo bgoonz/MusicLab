@@ -58,6 +58,20 @@ code serves when there's no network: `plsandbox://sandbox` on iOS (`CapacitorVie
 `https://offline-sandbox.practicelabmusic.com` on Android (`OfflineSandboxWebViewClient.java`). See
 [the offline plan](../../docs/plans/mobile-offline.md).
 
+## Testing the app's build in a browser
+
+```bash
+scripts/heavy.sh npm run test:app     # playwright.app.config.ts, tests/app/
+```
+
+This builds the app's web bundle (as above, but into `apps/web/dist-e2e-app` with a stand-in Firebase
+config) and the sandbox, serves them on spare ports (5487 and 5488; `E2E_APP_BUILD_PORT` and
+`E2E_APP_BUILD_SANDBOX_PORT` change them), and opens them in WebKit at iPhone size with touch, muted. A small
+fake of the native side (`tests/app/fake-capacitor.ts`) says it is iOS and answers every plugin call. It
+checks the tab bar, that pages end above it, that there's no way into the AI builder, the version line in
+Settings and the version check. It is not a phone: sound, the audio session, safe areas (zero in a desktop
+browser) and the real plugins are only checked on a phone.
+
 ## Not working yet
 
 - **Android sign-in.** Native Apple and Google sign-in is iOS only (`NativeSignInPlugin.swift`); Android has no
