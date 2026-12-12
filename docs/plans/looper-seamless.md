@@ -102,6 +102,19 @@ starts on a level threshold; iOS halves the output volume while the microphone i
      ends).
 - **Done when:** the three pass and every existing `looper.test.ts` test still passes (some expect exact
   first samples: update those to start after `F`, and say so in the commit).
+- **Found while building (11 December):**
+  - The fade out runs x from 1/F to 1 (the fade in from 0), so a take cut short ends on an exact zero. At
+    48 kHz the two differ by 0.3%.
+  - A signal that is the same at the loop's end and its start (a held, in-phase tone; the loop's own echo
+    in an overdub on the speaker) adds up to 2.5 dB louder for those 12 ms: an equal-power crossfade is
+    right for playing, which differs from one pass to the next. Make-up gain still caps the layer's peak.
+  - The echo clean-up (`cancelBleed`) fits the take as kept, seam included, so in an overdub's first
+    12 ms a little of the loop's echo is left (in the host test: 15 dB under the take, where the rest is
+    60 dB under). Left as it is: undoing the seam for the clean-up would mean keeping raw copies of both
+    ends through the worker, for 12 ms of the loop's own sound, in time with the loop.
+  - The first time a loop comes round, the layer's preview is playing (started before the layer's end, so
+    before the fade out was heard): that one restart has the 12 ms fade in without the end crossfaded
+    onto it. The kept layer takes over about 0.1 s later.
 
 ### A3. A free loop ends where the playing ends
 

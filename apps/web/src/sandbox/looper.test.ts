@@ -25,6 +25,11 @@ const RATE = 1_000;
 /** The microphone hears 50 frames late (output, input and this device's measured latency). */
 const DELAY = 0.05;
 const BASE = 1_000_000;
+/**
+ * The seam (looper.ts SEAM_S): a take's first 12 ms fade in and the 12 ms heard after its end fade
+ * out onto them. 12 frames at this rate; tests of exact samples look after it.
+ */
+const SEAM = 12;
 
 interface FakeSource extends SourceLike {
   started: { when: number; offset: number } | null;
@@ -463,7 +468,7 @@ describe("the app's looper", () => {
     const [layer] = playing(sources);
     expect(playing(sources)).toHaveLength(1);
     expect(layer!.data()).toHaveLength(2_000);
-    for (const i of [0, 1, 999, 1_999])
+    for (const i of [SEAM, SEAM + 1, 999, 1_999])
       expect(layer!.data()[i]).toBeCloseTo(i / 2_000, 6);
     expect(phase(layer!, 5, 2_000)).toBe(0);
     expect(host.state.start).toBe(BASE + 3_000);
@@ -496,9 +501,17 @@ describe("the app's looper", () => {
     const overdub =
       live.find((s) => s.output !== live[0]!.output && s !== live[0]) ??
       live[1]!;
-    // Every position of the overdub was recorded once.
-    expect(Math.min(...overdub.data())).toBeCloseTo(0.6, 6);
-    expect(Math.max(...overdub.data())).toBeCloseTo(0.6, 6);
+    // Every position of the overdub was recorded once. Its ends meet at position 1 s, where the
+    // last 12 ms heard are crossfaded into the first (a steady signal adds up to 3 dB there).
+    const body = [
+      ...overdub.data().subarray(0, 1_000),
+      ...overdub.data().subarray(1_000 + SEAM),
+    ];
+    expect(Math.min(...body)).toBeCloseTo(0.6, 6);
+    expect(Math.max(...body)).toBeCloseTo(0.6, 6);
+    const seam = overdub.data().subarray(1_000, 1_000 + SEAM);
+    expect(Math.min(...seam)).toBeGreaterThan(0.59);
+    expect(Math.max(...seam)).toBeLessThan(0.6 * Math.SQRT2 + 1e-6);
   });
 
   it("closes a free loop on finish, rounded to the beat", async () => {
@@ -759,6 +772,94 @@ describe("the app's looper", () => {
     ).toBeGreaterThan(0.3);
   });
 
+  it("crossfades the end of a take into its start, so the loop comes round with no tick", async () => {
+    // A tone that doesn't fit the loop a whole number of times: looped raw, it jumps at the restart.
+    const tone = (frame: number) => 0.6 * Math.sin((2 * Math.PI * frame) / 37);
+    const { host, advance } = setup({ signal: tone });
+    await host.handle(
+      {
+        action: "record",
+        startAt: BASE + 1_000,
+        bars: 1,
+        bpm: 120,
+        beatsPerBar: 4,
+        trim: false,
+      },
+      true,
+    );
+    advance(3_600);
+    expect(host.state.layers).toHaveLength(1);
+    const loop = host.mix().samples;
+    expect(loop).toHaveLength(2_000);
+    let step = 0;
+    for (let i = 1; i < loop.length; i++)
+      step = Math.max(step, Math.abs(loop[i]! - loop[i - 1]!));
+    expect(Math.abs(loop[0]! - loop[loop.length - 1]!)).toBeLessThanOrEqual(
+      step * 1.5,
+    );
+    // Only the first 12 ms are touched: the rest is the take, sample for sample.
+    for (let i = SEAM; i < loop.length; i++)
+      expect(loop[i]).toBeCloseTo(tone(1_000 + i), 6);
+    // And the start really is the end faded into the start, not just a fade in.
+    expect(Math.abs(loop[0]! - tone(3_000))).toBeLessThan(0.02);
+  });
+
+  it("fades an overdub in and out when a press ends it, and leaves the rest of the layer silent", async () => {
+    const { host, advance } = setup({ signal: () => 0.6 });
+    await host.handle(
+      { action: "record", bars: 1, bpm: 120, beatsPerBar: 4, trim: false },
+      true,
+    );
+    advance(2_600);
+    const top = host.state.start! + 2_000;
+    await host.handle(
+      { action: "record", startAt: top, passes: 1, trim: false },
+      true,
+    );
+    // Half way through the pass, the press.
+    advance(top + 1_000 - (BASE + 2_600));
+    expect(host.state.status).toBe("overdubbing");
+    host.finish();
+    advance(400);
+    expect(host.state.layers).toHaveLength(2);
+    host.setLayer(host.state.layers[0]!.id, { muted: true });
+    const take = host.mix().samples;
+    // The take: from the top to the press (1 000 frames), then 12 ms of fade.
+    expect(Math.abs(take[0]!)).toBeLessThan(0.6 * 0.05);
+    expect(Math.abs(take[1_000 + SEAM - 1]!)).toBeLessThan(0.6 * 0.05);
+    expect(take[SEAM]).toBeCloseTo(0.6, 6);
+    expect(take[999]).toBeCloseTo(0.6, 6);
+    // It dies away after the press: no step down to silence.
+    for (let i = 1_000; i < 1_000 + SEAM; i++)
+      expect(take[i]!).toBeLessThan(take[i - 1]! + 1e-6);
+    expect(Math.max(...take.subarray(1_000 + SEAM).map(Math.abs))).toBe(0);
+  });
+
+  it("keeps the middle of a two-pass overdub exact: the fades touch only its ends", async () => {
+    const { host, advance, sources } = setup({ signal: () => 0.6 });
+    await host.handle(
+      { action: "record", bars: 1, bpm: 120, beatsPerBar: 4, trim: false },
+      true,
+    );
+    advance(2_600);
+    const top = host.state.start! + 2_000;
+    await host.handle(
+      { action: "record", startAt: top, passes: 2, trim: false },
+      true,
+    );
+    advance(top + 4_400 - (BASE + 2_600));
+    expect(host.state.layers).toHaveLength(2);
+    // The kept overdub is the last source started (the mix would scale two passes down).
+    const take = playing(sources).at(-1)!.data();
+    expect(take).toHaveLength(2_000);
+    for (let i = SEAM; i < take.length; i++) expect(take[i]).toBeCloseTo(1.2, 5);
+    // The start holds the second pass whole, plus the first pass fading in and the end fading out.
+    for (let i = 0; i < SEAM; i++) {
+      expect(take[i]!).toBeGreaterThan(1.19);
+      expect(take[i]!).toBeLessThan(0.6 + 0.6 * Math.SQRT2 + 1e-6);
+    }
+  });
+
   it("plays the loop louder while an overdub records (a speaker), then back to its level", async () => {
     const { host, advance, gains } = setup({ signal: () => 0.6 });
     await host.handle(
@@ -790,16 +891,19 @@ describe("the app's looper", () => {
       const x = Math.sin(i * 12.9898) * 43758.5453;
       return (x - Math.floor(x) - 0.5) * 1.2;
     };
+    // The echo is of the loop as it plays (its first 12 ms hold the seam's crossfade), read once
+    // the first layer is kept.
+    let loop: Float32Array | null = null;
     const signal = (frame: number) => {
       if (frame < 1_000) return 0;
-      if (frame < 3_000) return noise(frame - 1_000);
+      if (frame < 3_000 || !loop) return noise(frame - 1_000);
       const at = (frame - 3_000) % 2_000;
       return (
-        0.3 * noise((at - 2 + 2_000) % 2_000) +
-        0.1 * noise((at - 9 + 2_000) % 2_000)
+        0.3 * loop[(at - 2 + 2_000) % 2_000]! +
+        0.1 * loop[(at - 9 + 2_000) % 2_000]!
       );
     };
-    const { host, advance, chosen, files } = setup({ signal });
+    const { host, advance, chosen, files, sources } = setup({ signal });
     await host.handle(
       {
         action: "record",
@@ -813,6 +917,7 @@ describe("the app's looper", () => {
     );
     advance(3_600);
     expect(host.state.start).toBe(BASE + 3_000);
+    loop = host.mix().samples;
     expect(chosen.systemCancel).toBe(false);
     const top = BASE + 5_000;
     await host.handle(
@@ -832,7 +937,11 @@ describe("the app's looper", () => {
     expect(overdub).toBeDefined();
     // All of the take was bleed: about as loud as the take, and taken out.
     expect(overdub!.bleedDb).toBeGreaterThan(-1);
-    expect(overdub!.peak).toBeLessThan(0.01);
+    const cleaned = playing(sources).at(-1)!.data();
+    expect(Math.max(...cleaned.subarray(SEAM).map(Math.abs))).toBeLessThan(0.01);
+    // In the take's first 12 ms the echo of the loop's end is crossfaded onto the echo of its start
+    // (the seam), which the fit doesn't model: a little is left there, well under the echo itself.
+    expect(overdub!.peak).toBeLessThan(0.15);
     // What it did, for checking: found 2 frames late (2 ms at this rate), cancelled.
     expect(overdub!.bleed).toMatchObject({
       outcome: "cancelled",
@@ -1034,14 +1143,18 @@ describe("the app's looper", () => {
 
   it("raises a quiet microphone layer to -6 dBFS, by at most +30 dB, as one gain", async () => {
     const record = async (level: number) => {
-      const { host, advance, sources } = setup({ signal: () => level });
+      // Steady until the loop's end (heard frame 2 040), so nothing is crossfaded onto its start;
+      // the samples are read after the 12 ms fade in.
+      const { host, advance, sources } = setup({
+        signal: (frame) => (frame < 2_040 ? level : 0),
+      });
       await host.handle(
         { action: "record", bars: 1, bpm: 120, beatsPerBar: 4 },
         true,
       );
       advance(2_600);
       expect(host.state.status).toBe("playing");
-      return { data: playing(sources)[0]!.data(), host };
+      return { data: playing(sources)[0]!.data().subarray(SEAM), host };
     };
     // A faint SM57 straight into an interface: about -26 dBFS.
     const quiet = await record(0.05);
@@ -1057,9 +1170,10 @@ describe("the app's looper", () => {
   });
 
   it("brings a boosted layer back down when its last moment was louder, never below what was played", async () => {
-    // Quiet until just after the preview starts (heard frame ~1 690), then loud.
+    // Quiet until just after the preview starts (heard frame ~1 690), then loud to the loop's end
+    // (2 040). Read after the 12 ms fade in.
     const { host, advance, sources } = setup({
-      signal: (frame) => (frame >= 1_900 ? 0.4 : 0.05),
+      signal: (frame) => (frame >= 1_900 && frame < 2_040 ? 0.4 : 0.05),
     });
     await host.handle(
       { action: "record", bars: 1, bpm: 120, beatsPerBar: 4, trim: false },
@@ -1067,7 +1181,7 @@ describe("the app's looper", () => {
     );
     advance(2_600);
     expect(host.state.status).toBe("playing");
-    const data = playing(sources)[0]!.data();
+    const data = playing(sources)[0]!.data().subarray(SEAM);
     expect(Math.max(...data)).toBeLessThanOrEqual(MAKEUP_TARGET + 1e-6);
     expect(Math.min(...data)).toBeGreaterThanOrEqual(0.05);
     // Still one gain for the whole layer: loud and quiet keep their ratio.

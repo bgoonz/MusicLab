@@ -278,6 +278,10 @@ interface Recording {
   drive: number;
   /** The microphone opened with the device's own echo cancelling. */
   systemCancel: boolean;
+  /** The fades at the take's ends, in frames (SEAM_S). */
+  seam: number;
+  /** Fade the take's first frames in: not when it began on the first note (its attack stays whole). */
+  fadeIn: boolean;
 }
 
 /** Minimum time between two recordings starting. */
@@ -287,6 +291,13 @@ const REFUSED_PAUSE_MS = 10_000;
 const PREVIEW_AHEAD = 0.35;
 /** Changes land this far (s) after now, so every source starts together. */
 const LEAD = 0.04;
+/**
+ * The seam: a take fades in over this long, and what is heard for this long after its end is faded
+ * out and added at its place in the loop. For a take that fills the loop that is an equal-power
+ * crossfade of the end into the start (no tick at the restart); for one cut short, a fade in and out.
+ */
+const SEAM_S = 0.012;
+const QUARTER = Math.PI / 2;
 /**
  * Waiting for sound: how loud counts as playing (sample level), the quiet moment after the press, the
  * input kept from before it, and how long to wait. "Playing" is 6 times the quietest moment after
@@ -710,6 +721,8 @@ export class LooperHost {
       cancelBleed: !first && options.cancelBleed === true,
       drive: this.#volume,
       systemCancel: !first && options.systemCancel === true,
+      seam: Math.max(1, Math.round(SEAM_S * rate)),
+      fadeIn: options.startOn !== "sound",
     };
     if (first) {
       this.#stopSources(ctx.currentTime);
@@ -1090,8 +1103,23 @@ export class LooperHost {
       quantize: recording.quantize,
     });
     const n = Math.round(length.seconds * rate);
+    const free = recording.free!;
     const data = new Float32Array(n);
-    data.set(recording.free!.subarray(0, n));
+    data.set(free.subarray(0, n));
+    // The seam (SEAM_S), for what is already in: the start fades in, and what was heard just past
+    // the end fades out onto the start. #capture does the same for the frames still to come.
+    const seam = Math.min(recording.seam, n);
+    if (recording.fadeIn)
+      for (let i = 0; i < seam; i++)
+        data[i] = data[i]! * Math.sin((i / recording.seam) * QUARTER);
+    const captured = Math.min(
+      free.length,
+      recording.heardUpTo - recording.startFrame,
+    );
+    for (let i = n; i < n + recording.seam && i < captured; i++)
+      data[(i - n) % n] =
+        data[(i - n) % n]! +
+        free[i]! * Math.cos(((i - n + 1) / recording.seam) * QUARTER);
     recording.layer.data = data;
     recording.free = null;
     this.#settleBoost(recording);
@@ -1185,13 +1213,22 @@ export class LooperHost {
       const heard = from + i;
       const raw = samples[i]!;
       sum += raw * raw;
-      const sample = raw * boost;
-      if (
-        heard < recording.startFrame ||
-        (recording.endFrame !== null && heard >= recording.endFrame)
-      )
+      let sample = raw * boost;
+      if (heard < recording.startFrame) continue;
+      if (recording.endFrame !== null && heard >= recording.endFrame) {
+        // Just past the end: faded out and added at its place in the loop (the seam).
+        const past = heard - recording.endFrame;
+        const data = recording.layer.data;
+        if (past < recording.seam && data.length) {
+          const index = mod(heard - recording.anchorFrame, data.length);
+          data[index] =
+            data[index]! +
+            sample * Math.cos(((past + 1) / recording.seam) * QUARTER);
+        }
         continue;
+      }
       if (recording.free) {
+        // Kept raw until the loop closes (#closeFree fades what is in by then).
         const index = heard - recording.startFrame;
         if (index < recording.free.length) recording.free[index] = sample;
         const quiet = recording.silence;
@@ -1206,9 +1243,14 @@ export class LooperHost {
             w.filled = 0;
           }
         }
-      } else if (recording.first) {
-        recording.layer.data[heard - recording.startFrame] = sample;
       } else {
+        const into = heard - recording.startFrame;
+        if (recording.fadeIn && into < recording.seam)
+          sample *= Math.sin((into / recording.seam) * QUARTER);
+        if (recording.first) {
+          recording.layer.data[into] = sample;
+          continue;
+        }
         const index = mod(
           heard - recording.anchorFrame,
           recording.layer.data.length,
@@ -1318,8 +1360,9 @@ export class LooperHost {
         );
       }
     }
+    // Kept once the seam's fade-out (the frames just past the end) is in too.
     const timedOut = ctx.currentTime > end + recording.delayFrames / rate + 1.5;
-    if (recording.heardUpTo >= recording.endFrame || timedOut)
+    if (recording.heardUpTo >= recording.endFrame + recording.seam || timedOut)
       this.#keepLayer(recording);
   }
 
