@@ -24,8 +24,7 @@ The COPYING and README files from the original FluidR3GM file are now displayed 
 
 The acknowledgements and copyright notices above must be included in any derivative work.
 
-README
----
+## README
 
 Fluid (R3) SoundFont
 
@@ -61,8 +60,7 @@ I'd like to hear some work done with Fluid so email me, or just email me to
 say hello and tell me what is going on in the computer musician world.
 Who knows, maybe I'll kick start this project again? ;)
 
-COPYING
----
+## COPYING
 
 Mono version: Copyright (c) 2014-16 Michael Cowgill
 Copyright (c) 2000-2002, 2008 Frank Wen <getfrank@gmail.com>
@@ -489,7 +487,7 @@ Creative Commons may be contacted at creativecommons.org.
 
 # Grand piano: Salamander Grand Piano
 
-The piano samples (piano/*.mp3) are from the **Salamander Grand Piano V3** by **Alexander Holm**
+The piano samples (piano/\*.mp3) are from the **Salamander Grand Piano V3** by **Alexander Holm**
 (Yamaha C5), licensed under **Creative Commons Attribution 3.0**
 (https://creativecommons.org/licenses/by/3.0/). Source: the per-minor-third set published with Tone.js
 (https://tonejs.github.io/audio/salamander/); original at https://archive.org/details/SalamanderGrandPianoV3.
@@ -499,7 +497,7 @@ Changes: mixed to mono, shortened to at most 6 s with a fade, normalized, re-enc
 
 # Drum grooves: Groove MIDI Dataset
 
-The drum grooves and fills in grooves/*.json are excerpts (eight bars and a few fills each) of
+The drum grooves and fills in grooves/\*.json are excerpts (eight bars and a few fills each) of
 performances from the **Groove MIDI Dataset** by Jon Gillick, Adam Roberts, Jesse Engel, Douglas Eck
 and David Bamman (Google Magenta, https://magenta.tensorflow.org/datasets/groove; "Learning to Groove
 with Inverse Sequence Transformations", ICML 2019), licensed under **Creative Commons Attribution 4.0
@@ -517,7 +515,6 @@ onto the click, loudness set per drum, crashes removed, stored as JSON. Takes us
 - gospel: drummer1/session2/180_rock_50_beat_4-4.mid
 - disco: drummer1/session3/6_dance-disco_120_beat_4-4.mid
 - samba: drummer1/session1/28_latin-samba_116_beat_4-4.mid
-
 
 ---
 
@@ -547,12 +544,11 @@ Green Guitars** by **Karoryfer Samples**, recorded by Brian Wood
 (public domain; no credit required, given anyway). Changes: two layers of every minor third (two takes
 of the softer one), shortened with a fade, levelled, encoded as mono MP3.
 
-
 ---
 
 # Comping rhythms: GuitarSet
 
-The strumming in comping/*.json (twelve bars a style: when each strum falls, how long it rings, how
+The strumming in comping/\*.json (twelve bars a style: when each strum falls, how long it rings, how
 many strings, down or up) is taken from the note annotations of **GuitarSet** by Qingyang Xi, Rachel
 M. Bittner, Johan Pauwels, Xuzhou Ye and Juan P. Bello ("GuitarSet: A Dataset for Guitar
 Transcription", ISMIR 2018), https://zenodo.org/records/3371780, licensed under the Creative Commons
@@ -565,12 +561,11 @@ take per style, timing centred on the beat, pitches left out (the band plays its
 - comping/jazz.json: jazz
 - comping/funk.json: funk
 
-
 ---
 
 # Walking-bass phrases: JJazzLab
 
-The walking-bass and two-feel phrases in bass-phrases/*.json come from **JJazzLab** by Jerome
+The walking-bass and two-feel phrases in bass-phrases/\*.json come from **JJazzLab** by Jerome
 Lelasseux (https://github.com/jjazzboss/JJazzLab) and are licensed under the GNU Lesser General Public
 License 2.1, not the licences above. See bass-phrases/README.md and bass-phrases/LICENSE-LGPL-2.1.txt.
 
@@ -583,3 +578,19 @@ The cello (cello/), double bass (contrabass/) and clarinet (clarinet/) samples a
 vibrato, solo double bass with vibrato, clarinet; https://github.com/sgossner/VSCO-2-CE), released under
 **CC0 1.0** (public domain; no credit required, given anyway). Changes: one loudness layer, shortened
 to 4.8 s with a fade, levelled, encoded as mono MP3.
+
+---
+
+# Retuned notes (11 December 2026)
+
+Each source's licence and credit above still applies. Further changes, made by `scripts/retune-samples.ts`
+so each note sounds at the pitch its file name says (measured by the listening bench):
+
+- **Retuned** (resampled by the measured amount, so the note is also up to 3.5% shorter or longer):
+  grand piano (Salamander Grand Piano, CC BY 3.0) A0, C1, D#1, F#1, F#6, A6, C7, D#7, F#7, A7 and C8,
+  which followed a piano's stretch tuning (up to 100 cents at the top); upright bass (D. Smolken) D#1, A#1
+  and C1; electric bass (Growlybass) E1 and C2; clean electric guitar (Black And Green Guitars) A#2 and
+  A#5; banjo F#3 and A3 and bassoon A#1 and C#2 (MuseScore_General).
+- **A lower line taken out:** every organ note (MuseScore_General) and the grand piano's C8 carried a
+  line halfway between their partials, so they also sounded an octave lower. It is cancelled by adding
+  each note to itself one period later.
