@@ -1,4 +1,5 @@
 import { INPUT_CHANNELS_MAX } from "@practice-lab/protocol";
+import { countingMicFailures, type MicFailureReport } from "./failures";
 import { mediaDevicesOrThrow, rawAudio, stopTracks } from "./raw-mic";
 
 /**
@@ -93,11 +94,15 @@ export interface OpenInput {
  */
 export async function openRecordInput(
   input: RecordInput,
-  options: { meter?: boolean } = {},
+  options: { meter?: boolean; onMicError?: MicFailureReport } = {},
 ): Promise<OpenInput> {
-  const raw = await mediaDevicesOrThrow().getUserMedia({
-    audio: inputConstraints(input.deviceId || undefined, input.channel),
-  });
+  const raw = await countingMicFailures(
+    async () =>
+      mediaDevicesOrThrow().getUserMedia({
+        audio: inputConstraints(input.deviceId || undefined, input.channel),
+      }),
+    options.onMicError,
+  );
   const track = raw.getAudioTracks()[0];
   const channels = Math.max(1, track?.getSettings().channelCount ?? 1);
   const stopRaw = () => stopTracks(raw);
@@ -169,12 +174,17 @@ export async function openRecordInput(
 /** Audio inputs on this device. `ask` opens the browser's microphone prompt first, so they have names. */
 export async function listRecordInputs(
   ask: boolean,
+  onMicError?: MicFailureReport,
 ): Promise<{ id: string; label: string }[]> {
   if (ask) {
     stopTracks(
-      await mediaDevicesOrThrow().getUserMedia({
-        audio: inputConstraints(undefined, 0),
-      }),
+      await countingMicFailures(
+        async () =>
+          mediaDevicesOrThrow().getUserMedia({
+            audio: inputConstraints(undefined, 0),
+          }),
+        onMicError,
+      ),
     );
   }
   if (!navigator.mediaDevices?.enumerateDevices) return [];

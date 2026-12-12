@@ -25,6 +25,8 @@ import {
 } from "../services/community";
 import { NoProfiles, type ProfileRepository } from "../services/profiles";
 import { afterStartup } from "../services/after-startup";
+import { setFailureSink } from "../services/failures";
+import { IS_NATIVE } from "../platform";
 import type { createAccountStorage } from "../services/firestore";
 import {
   connectFirebase,
@@ -152,8 +154,10 @@ export function createPlatform(): Platform {
     };
   const firebase = connectFirebase(config);
   const { loadDb } = firebase;
+  // The phone app counts nothing (privacy policy); it also runs on localhost.
   const live =
     import.meta.env.PROD &&
+    !IS_NATIVE &&
     !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   // Google Analytics loads its own script; it starts once the page is on screen.
   if (live) afterStartup(() => void startGoogleAnalytics(firebase.app));
@@ -173,6 +177,9 @@ export function createPlatform(): Platform {
       await (await firebase.loadAuth()).testSignIn(email);
     };
   }
+  // Only the built site counts usage; local development and tests don't.
+  const analytics = live ? new FirestoreAnalytics(loadDb) : new NoAnalytics();
+  setFailureSink((failure) => analytics.count(failure));
   let accountStorage: AccountStorage | null = null;
   let loadingAccount: Promise<AccountStorage> | undefined;
   return {
@@ -198,8 +205,7 @@ export function createPlatform(): Platform {
     community: deviceCommunity
       ? new DeviceCommunity()
       : new FirestoreCommunity(loadDb),
-    // Only the built site counts usage; local development and tests don't.
-    analytics: live ? new FirestoreAnalytics(loadDb) : new NoAnalytics(),
+    analytics,
   };
 }
 

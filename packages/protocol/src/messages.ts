@@ -384,8 +384,17 @@ export const PanelMessage = z.object({
   open: z.boolean(),
 });
 
+/**
+ * Sound the tool asked for didn't start (sdk/src/sound-recovery.ts), sent by the SDK. The host only
+ * counts it, at most once per run of a tool.
+ */
+export const SoundFailedMessage = z.object({
+  type: z.literal("sound-failed"),
+});
+
 export const SandboxToHostSchema = z.discriminatedUnion("type", [
   ActivityMessage,
+  SoundFailedMessage,
   PanelMessage,
   SnapshotMessage,
   ResultMessage,

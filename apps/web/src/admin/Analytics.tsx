@@ -72,6 +72,24 @@ export function Analytics({ db }: { db: Firestore }) {
         days && (
           <>
             <TotalsGrid rows={totals} />
+            <p className={c("muted small")}>
+              Coming back: rough rates. This period&apos;s returns are divided
+              by this period&apos;s first practices, so some returns belong to
+              people who started earlier, and recent starters haven&apos;t had
+              time to come back. Safari (and every iPhone browser) deletes a
+              site&apos;s stored dates after 7 days without a visit, so someone
+              back after more than a week can count as a new first practice:
+              days 8 to 28 read low and first practices read high. For the first
+              few weeks after 12 December first practices are high too, as
+              everyone who already practiced starts over.
+            </p>
+            <p className={c("muted small")}>
+              Failures: each kind is counted at most once per run of a tool (or
+              visit to the audio page). Sound didn&apos;t start counts only a
+              start that gave up, not a first Play that stays silent; a tool
+              that doesn&apos;t catch that failure shows a tool error as well. A
+              refused microphone is the musician&apos;s choice, listed apart.
+            </p>
             {days.length > 0 ? (
               <>
                 <h3>By day</h3>

@@ -44,6 +44,10 @@ import {
 } from "../services/raw-mic";
 import { onCaptureChange } from "../services/audio-session";
 import { inputConstraints } from "../services/record-input";
+import {
+  countingMicFailures,
+  type MicFailureReport,
+} from "../services/failures";
 import type { StoredTake, TakeStore } from "../services/tool-takes";
 import {
   SAMPLE_RATE as TRANSCRIBE_RATE,
@@ -2506,7 +2510,10 @@ function cleanInWorker(job: CleanJob): Promise<CleanAnswer | null> {
   });
 }
 
-export function browserLooperEnv(latencyMs: () => number): LooperEnv {
+export function browserLooperEnv(
+  latencyMs: () => number,
+  onMicError?: MicFailureReport,
+): LooperEnv {
   const loaded = new WeakSet<object>();
   const stampOf = (context: AudioContext) => {
     const stamp = context.getOutputTimestamp?.();
@@ -2553,7 +2560,11 @@ export function browserLooperEnv(latencyMs: () => number): LooperEnv {
       if (ask) {
         // Ask immediately: an await first would drop the click, and the browser wouldn't prompt.
         stopTracks(
-          await mediaDevicesOrThrow().getUserMedia({ audio: rawAudio() }),
+          await countingMicFailures(
+            async () =>
+              mediaDevicesOrThrow().getUserMedia({ audio: rawAudio() }),
+            onMicError,
+          ),
         );
       }
       let permission: LooperSources["permission"] = ask ? "granted" : "unknown";
@@ -2594,7 +2605,10 @@ export function browserLooperEnv(latencyMs: () => number): LooperEnv {
       // An overdub on the speaker may ask for the device's own echo cancelling (an iPhone's voice
       // processing); noise suppression and gain control stay off, as they'd pump the instrument.
       if (options?.systemCancel) audio.echoCancellation = true;
-      const stream = await mediaDevicesOrThrow().getUserMedia({ audio });
+      const stream = await countingMicFailures(
+        async () => mediaDevicesOrThrow().getUserMedia({ audio }),
+        onMicError,
+      );
       try {
         if (!loaded.has(raw)) {
           await addWorklet(raw, WORKLET);

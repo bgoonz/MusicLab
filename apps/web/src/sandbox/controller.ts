@@ -90,12 +90,16 @@ export type SandboxEvent =
   | { kind: "input-asking"; source: InputSource; asking: boolean }
   /** The musician (or the phone) refused the microphone for this tool: only the settings turn it back on. */
   | { kind: "input-blocked"; source: InputSource }
+  /** The microphone couldn't be opened for this tool for another reason (none, busy, broken). */
+  | { kind: "input-failed"; source: InputSource }
   /**
    * The tool started or stopped making music: its lab.clock or a lab.sound (reported by the SDK), or
    * the app listening to the microphone or MIDI for it (not while measuring latency). Sounds are only
    * ever active. The routine player starts a drill's timer on these.
    */
   | { kind: "activity"; source: ActivitySource | InputSource; active: boolean }
+  /** Sound the tool asked for didn't start. */
+  | { kind: "sound-failed" }
   /** The tool reported how the session is going (lab.result). */
   | { kind: "result"; result: SessionResult }
   /** The tool offered a video (lab.video or lab.youtube) for the musician to load in the app, or removed it. */
@@ -707,6 +711,9 @@ export class SandboxController {
       case "request":
         void this.#handleRequest(message.id, message.method, message.params);
         break;
+      case "sound-failed":
+        this.#options.onEvent({ kind: "sound-failed" });
+        return;
       case "result":
         this.#emit({ kind: "result", result: message.result });
         break;
@@ -830,6 +837,7 @@ export class SandboxController {
       (source, asking) =>
         this.#options.onEvent({ kind: "input-asking", source, asking }),
       (source) => this.#options.onEvent({ kind: "input-blocked", source }),
+      (source) => this.#options.onEvent({ kind: "input-failed", source }),
     );
     return this.#input;
   }

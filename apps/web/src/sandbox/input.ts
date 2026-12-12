@@ -123,6 +123,7 @@ export class InputBroker {
   #onChange: (source: InputSource, active: boolean) => void;
   #onAsking: (source: InputSource, asking: boolean) => void;
   #onBlocked: (source: InputSource) => void;
+  #onFailed: (source: InputSource) => void;
   #mic: {
     stream: MediaStream;
     context: AudioContext;
@@ -139,12 +140,15 @@ export class InputBroker {
    * `onAsking` is told while the browser is asking the musician for the microphone (and wasn't
    * already allowed), so the app can say why underneath its prompt. `onBlocked` is told when the
    * musician (or the phone) refused the microphone, so the app can say where to turn it back on.
+   * `onFailed` is told when it couldn't be opened for any other reason (none, busy, broken), not when
+   * the musician stopped it first.
    */
   constructor(
     send: (event: InputEvent) => void,
     onChange: (source: InputSource, active: boolean) => void,
     onAsking: (source: InputSource, asking: boolean) => void = () => {},
     onBlocked: (source: InputSource) => void = () => {},
+    onFailed: (source: InputSource) => void = () => {},
   ) {
     this.#send = (event) => {
       send(event);
@@ -153,6 +157,7 @@ export class InputBroker {
     this.#onChange = onChange;
     this.#onAsking = onAsking;
     this.#onBlocked = onBlocked;
+    this.#onFailed = onFailed;
   }
 
   get listening() {
@@ -238,7 +243,13 @@ export class InputBroker {
     if (this.#mic) return;
     const generation = this.#generation.microphone;
     const cancelled = () => this.#generation.microphone !== generation;
-    const devices = mediaDevicesOrThrow();
+    let devices: MediaDevices;
+    try {
+      devices = mediaDevicesOrThrow();
+    } catch (error) {
+      this.#onFailed("microphone");
+      throw error;
+    }
     let stream: MediaStream;
     // Ask at once (no await first); the reason shows only if the browser is really asking.
     let asking = true;
@@ -249,6 +260,7 @@ export class InputBroker {
       stream = await devices.getUserMedia({ audio: rawAudio() });
     } catch (error) {
       if (isMicBlocked(error)) this.#onBlocked("microphone");
+      else if (!cancelled()) this.#onFailed("microphone");
       throw explain(error);
     } finally {
       asking = false;
@@ -266,6 +278,7 @@ export class InputBroker {
     } catch (error) {
       stopTracks(stream);
       void context.close();
+      if (!cancelled()) this.#onFailed("microphone");
       throw error;
     }
     if (cancelled()) {
