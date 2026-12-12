@@ -807,9 +807,11 @@ export function levels(data: Float32Array, rate: number) {
 }
 
 /**
- * Where the playing is in a take: from just before its first note to its last note's ring, judged
- * against the take's own noise floor (12 dB over it, and no quieter than 34 dB under the loudest
- * moment). Null when there is no clear playing (all noise, or all playing).
+ * Where the playing is in a take: from just before its first note to its last note's ring. A 10 ms
+ * window is silence only when it is both within 12 dB of the take's own noise floor and at least
+ * 30 dB under the loudest window: when the musician never stops, the "floor" is music, and a dying
+ * note must not count as silence (11 December: it muted 0.35 s before the loop came round). Null
+ * when there is no clear playing (all noise, or all playing).
  */
 export function playingSpan(
   data: Float32Array,
@@ -820,7 +822,8 @@ export function playingSpan(
   const { size, rms, floor, peak } = levels(data, rate);
   // Nothing stands out from the noise: leave it.
   if (!(peak > 1e-4) || peak < floor * 6) return null;
-  const threshold = Math.max(floor * 4, peak * 0.02, 1e-4);
+  // Playing: over 4x the floor, or over 3% of the loudest window (whichever is lower).
+  const threshold = Math.max(1e-4, Math.min(floor * 4, peak * 0.03));
   let first = -1;
   let last = -1;
   for (let w = 0; w < rms.length; w++)
