@@ -205,7 +205,7 @@ test("on a phone the score fits the width, shows as pages, and goes full page wi
     "true",
   );
 
-  await sheet.getByRole("button", { name: "Full page" }).click();
+  await sheet.getByRole("button", { name: "Full screen" }).click();
   await expect(page.getByTestId("full-page-bar")).toBeVisible();
   await expect(sheet).toHaveAttribute("full-page", "");
   const box = await page.getByTestId("tool-frame").boundingBox();

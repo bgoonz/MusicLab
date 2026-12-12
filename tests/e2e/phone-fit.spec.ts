@@ -105,13 +105,6 @@ const MERGED_MODES: [string, string][] = [
   ["gap-click-ramp", "switch"],
   ["sight-reading-listen", "wait"],
 ];
-/**
- * Modes that don't fit yet, as STILL_TOO_TALL above: each number only goes down. The Reader's Chords (round 1,
- * 10 December) runs 12 to 22px past, depending on the chord: "Hear it" is cut at the bottom.
- */
-const MODES_STILL_TOO_TALL: Record<string, number> = {
-  "note-reader:chords": 24,
-};
 for (const [id, mode] of MERGED_MODES) {
   test(`${id} in ${mode} fits one phone screen`, async ({ page }) => {
     await page.goto(`/templates/${id}`);
@@ -132,11 +125,10 @@ for (const [id, mode] of MERGED_MODES) {
       await innerScroll(page),
       "the tool scrolls inside its frame",
     ).toBeLessThanOrEqual(1);
-    const allowed = MODES_STILL_TOO_TALL[`${id}:${mode}`] ?? 0;
     expect(
       below,
-      `${id} in ${mode} runs ${below}px past the first screen (allowed ${allowed})`,
-    ).toBeLessThanOrEqual(allowed);
+      `${id} in ${mode} runs ${below}px past the first screen`,
+    ).toBeLessThanOrEqual(0);
   });
 }
 

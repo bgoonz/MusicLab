@@ -9,6 +9,20 @@ import {
 import { connectBridge } from "./bridge";
 import "../youtube.css";
 
+declare const __APP_ORIGINS__: string[];
+
+/** The app tells a stacked phone player to fold Start and end (VideoPanel). */
+const compactHosts = new Set(__APP_ORIGINS__);
+window.addEventListener("message", (event) => {
+  if (event.source !== window.parent || !compactHosts.has(event.origin)) return;
+  const data = event.data as { type?: string; compact?: boolean } | null;
+  if (!data || data.type !== "lab-video-compact") return;
+  const compact = data.compact === true;
+  document.documentElement.classList.toggle("compact", compact);
+  const more = document.querySelector<HTMLDetailsElement>(".practice-more");
+  if (more) more.open = !compact;
+});
+
 /** What a site's embedded player lets the practice controls do. */
 export interface Driver {
   play(): void;

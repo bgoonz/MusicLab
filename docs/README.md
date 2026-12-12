@@ -47,18 +47,18 @@ with a line saying how it ended.
 | [Faster loading](plans/performance-next.md) | Items 1–4 live (`4cd2d3f`); item 5 (`zod/mini`, Tone in the sandbox bundle) open. |
 | [Shared code](plans/reuse-next.md) | Items 1–6 live (`4cd2d3f`); item 7 (repeated template pieces) and `publish-check.ts` open. |
 | [Reach and sales conversion](plans/exposure-plan.md#reach-and-sales-priorities--7-december-2026) | Priority plan with AI-first measurement and reliability work, a $0 organic pilot, then conversion and growth tests. [Evidence and interviews](plans/exposure-research.md#reach-and-sales-evidence--7-december-2026), [teacher pilot](plans/tester-outreach.md#first-30-days-assignments-and-testimonials), [credit conversion](plans/competition-and-monetization.md#current-conversion-priorities--7-december-2026), and [Google Ads status](features/google-ads.md). |
+| [Professional tool plan](plans/professional-tool.md) | Decisions answered 11 December. Listening bench, practice time and speed checks are in. The tuner part of task 1.1 is in progress. The privacy wording for return-visit counters is approved ([E23](human-tasks.md#e23)); the counters themselves are not built yet. |
+| [Professional phone app plan](plans/professional-phone-app.md) | Decisions answered 11 December ([E24](human-tasks.md#e24)). Wave 1 (version check, native keep-awake) is in flight. |
+| [Cheaper and faster AI builds](plans/ai-build-cost-and-speed.md) | Steps 1–4 are on (11 December). Watch Build usage for a week, then step 5. |
+| [Refactor plan](plans/refactor-plan.md) | A1–A6 are merged. The looper move waits on the echo-cancel experiment. Group B waits until after the iPhone submission. C0 (source-map report) is unassigned. |
 
 **Not started**
 
 | Plan | What it is |
 |---|---|
-| [Professional tool plan](plans/professional-tool.md) | Plan only (11 December), waiting for Bryan's nine decisions. Why the product reads as a novelty, a measured bar for "professional", and the order of work: a listening bench so sessions can check music without ears, a daily five held to the bar, professional behaviour built into the frame, setups and a practice log, then proof from ten real players. It sets the order of the ranked proposals; ads stay paused until its scoreboard is green. |
-| [Professional phone app plan](plans/professional-phone-app.md) | Plan only (11 December), waiting for Bryan's four decisions ([E24](human-tasks.md#e24)). What the iPhone app lacks beside a native one: a version check and a native keep-awake that belong in the first public build, a test of the app's own build, then tab, text-size, interruption and haptic habits. Tasks are for Opus 5.5. A short list for the website and repository is at its end. |
-| [Cheaper and faster AI builds](plans/ai-build-cost-and-speed.md) | In progress: step 1 and the SDK-name check live; steps 2–4 built and off until three Sonnet test runs and Bryan's blind rating ([status](plans/ai-build-cost-and-speed.md#status-11-december)). |
 | [Routine editor and lesson context](plans/routine-editor-and-lesson-context.md) | A cleaner routine editor, and the lesson's notes beside a routine started from it. |
 | [Song Chord Map, more robust](plans/song-chord-map-robust.md) | Improve beat, key and tempo detection in Transcribe by Ear’s Find the chords mode. The two modes shipped together in the template dedupe. |
 | [Home page simplification](plans/home-page-simplification.md) | A friction pass over the Library without losing anything. |
-| [Refactor plan](plans/refactor-plan.md) | Plan only (11 December), waiting for Bryan's review: Worker script size, lint, page splits, then the Worker's `app.ts` and bundle sizes. Says what waits for which session. |
 | [Splitting the large modules](plans/large-modules.md) | `AdminPage.tsx`, `LiveRoomPage.tsx` and others, one file per commit. |
 | [Dev environment](plans/dev-environment.md) | A second, complete copy of the site to deploy and test against. |
 

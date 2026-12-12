@@ -1966,12 +1966,12 @@ endings play in order. Bars count from 1.
 
 - `picker` adds an Open a score button: the musician chooses the file, nothing is uploaded.
 - `controls` adds Play, Bars from–to, Loop, Speed (25–200%), Count-in, Click, a box per part to mute
-  it (when there are several), zoom, Pages and Full page. Without it, drive it from the tool with `.play()`
+  it (when there are several), zoom, Pages and Full screen. Without it, drive it from the tool with `.play()`
   and `.stop()`. On a phone the bars, loop and speed controls fold under Practice options.
 - It fits the width: notes are drawn smaller on a phone so a line holds a couple of bars. `layout="pages"`
   (or `.layout = "pages"`) shows printed pages (A4) shrunk to the width instead; `layout` fires when the
   Pages button changes it.
-- Full page: the Full page button (or `await .setFullPage(true)` from a click) asks the app to cover the
+- Full page: the Full screen button (or `await .setFullPage(true)` from a click) asks the app to cover the
   window with the tool. The score then fills the screen and scrolls with the cursor; `.fullPage` says
   whether it's on. See `lab.view`.
 - `instrument` is any `lab.sound` instrument; default `"piano"`. All parts use it.
@@ -2015,7 +2015,7 @@ endings play in order. Bars count from 1.
 
 `await lab.view.setFullPage(true)`, called from a click, asks the app to show the tool over the whole
 window: on a phone too, where pages can't make an element full screen. The app keeps its own Exit full
-page bar on top, so the musician can always get back; Escape also leaves. It resolves with whether the
+screen bar on top, so the musician can always get back; Escape also leaves. It resolves with whether the
 tool is now full page (false without a click, or in a tool file run on its own).
 
 - `lab.view.fullPage`: true while it's on.
@@ -2026,7 +2026,7 @@ tool is now full page (false without a click, or in a tool file run on its own).
 
 ```js
 fullButton.addEventListener("click", () => lab.view.setFullPage(!lab.view.fullPage));
-lab.view.onChange((on) => { fullButton.textContent = on ? "Exit full page" : "Full page"; });
+lab.view.onChange((on) => { fullButton.textContent = on ? "Exit full screen" : "Full screen"; });
 ```
 
 ## `lab.openLink(url)`: a video search in a new tab

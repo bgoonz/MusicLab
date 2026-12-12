@@ -33,6 +33,41 @@ export interface OfflineProgressOptions {
 
 const PREFIX = "practice-lab:offline-progress:";
 
+/**
+ * localStorage in the app. Node's built-in localStorage throws when no file is configured
+ * (the rules tests run there), and a private window can refuse it: a memory map then, so a
+ * save still reaches the account.
+ */
+function storageOrMemory(): KeyValueStore {
+  try {
+    const store = globalThis.localStorage;
+    if (!store) return new MemoryStore();
+    void store.getItem("practice-lab:storage-probe");
+    return store;
+  } catch {
+    return new MemoryStore();
+  }
+}
+
+class MemoryStore implements KeyValueStore {
+  readonly #map = new Map<string, string>();
+  get length() {
+    return this.#map.size;
+  }
+  getItem(key: string) {
+    return this.#map.get(key) ?? null;
+  }
+  setItem(key: string, value: string) {
+    this.#map.set(key, value);
+  }
+  removeItem(key: string) {
+    this.#map.delete(key);
+  }
+  key(index: number) {
+    return [...this.#map.keys()][index] ?? null;
+  }
+}
+
 export class OfflineFirstProgressRepository implements ProgressRepository {
   readonly #remote: ProgressRepository;
   readonly #prefix: string;
@@ -49,7 +84,7 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
   ) {
     this.#remote = remote;
     this.#prefix = `${PREFIX}${scope}:`;
-    this.#store = options.store ?? localStorage;
+    this.#store = options.store ?? storageOrMemory();
     this.#loadTimeoutMs = options.loadTimeoutMs ?? 4_000;
     this.#now = options.now ?? Date.now;
   }
