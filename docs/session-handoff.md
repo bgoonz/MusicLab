@@ -32,7 +32,6 @@ Earlier release notes are in the [dated handoff snapshot](history/handoff-snapsh
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
-- Bryan / Mac, desktop app (Claude Opus 5.5 agent, phone app M7) on `worktree-agent-a312b9f049856e83a`: `AudioSessionPlugin.swift`, `apps/web/src/native/audio-session.ts`, how a tool is stopped for an interruption (`apps/web/src/sandbox/`), `tests/app/`, `apps/mobile/ios-project.test.ts`, the M7 row of `docs/plans/professional-phone-app.md`, a phone test script in docs.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
@@ -43,7 +42,7 @@ Checked 10 December with `git branch --no-merged main` and `git worktree list`; 
 | --- | --- |
 | `claude/gifted-pasteur-f1c728` (worktree `gifted-pasteur-f1c728`) | **Handed to the orchestrator for review, 11 December:** the sound review page (plan task 0.5) with its 74 clips, and an SDK fix (`lab.render.wav` lost sounds that end early). Still to run on the final commit: full vitest, `tests/e2e/sandbox.spec.ts`, the live `sound-review` spec, the rules tests. No rules change. Ships as app and sandbox. |
 | `worktree-agent-a68165fcb67c387d8` (worktree `agent-a68165fcb67c387d8`) | Phone app wave 1 (M1, M3, M4): **merged** at `cfe2041b`, live at `69a11010`, in TestFlight 1.0 (31). Worktree can be removed with Bryan's OK. |
-| `worktree-agent-a312b9f049856e83a` (worktree `agent-a312b9f049856e83a`) | Phone app M5 approved, with the orchestrator to merge (`1e3bd221`). M6 (a tool starts behind its title; lazy pages get a placeholder) is **done, waiting for the plan author's review** (`27083774`). The same agent takes later tasks in this worktree. |
+| `worktree-agent-a312b9f049856e83a` (worktree `agent-a312b9f049856e83a`) | Phone app M5 and M6 merged (M6 as `3618b7c6`). M7 (a call, Siri or an alarm stops the running tool and says why; headphones going away don't) is **done, waiting for the plan author's review** (`48d526d4`), with a test-margin fix for the slow-page check (`1c09ec37`). Ships as app and sandbox together, plus a TestFlight build for the Swift; Bryan's phone check is [iphone-interruptions-check.md](plans/iphone-interruptions-check.md). The same agent takes later tasks in this worktree. |
 | `claude/looper-seamless-9011e1` (worktree `.claude/worktrees/looper-seamless-9011e1`) | Looper seamless A1–B4: **all merged** (Part A `9bf6f762`, Part B `73d0fd9f`), live at `2a3f1b14`, in TestFlight 1.0 (32). Worktree clean; the chats are archived once their last background work ends. |
 | `claude/looper-echo-cancel-experiment` | Experiment, off by default. Not for merge or deploy until Bryan decides. |
 | `claude/overdub-test-hardening`, `claude/zen-shannon-e63314` | Unfinished Looper overdub-cancel test work (the second contains the first). Compare with the shipped test before resuming. |
