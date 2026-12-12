@@ -164,6 +164,9 @@ pay for or land on.
   - The inline Buy button, and checkout with App Check. A real purchase also confirms the GA4/Ads `purchase` event.
   - Score Player pinch zoom, the Tab Riff Trainer editor, wake lock, typing a tempo, taps not registering as swipes, full screen, Reset, `.ics` import, and YouTube, TikTok and Facebook links.
   - Sources: [performance-next.md](plans/performance-next.md), [mobile-performance.md](plans/mobile-performance.md), [exposure-plan.md](plans/exposure-plan.md), [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), tasks 8, 10 and 12.
+<a id="c13"></a>
+
+- [ ] **C13. The app at your text size, about 5 minutes** (12 December, phone app task M8; needs the first TestFlight build with M8). Look once at your own text size (nothing should look different) and once at the largest accessibility size. [The check](plans/iphone-text-size-check.md). Nothing here can be checked headless.
 <a id="c12"></a>
 
 - [ ] **C12. Calls, Siri, alarms and headphones in the app, about 10 minutes** (12 December, phone app task M7; needs the first TestFlight build with M7, which the orchestrator uploads). Call the phone mid-tool from another phone, ask Siri, let a timer ring, pull headphones and take AirPods out, lock and come back. [The script](plans/iphone-interruptions-check.md). Nothing here can be checked headless.

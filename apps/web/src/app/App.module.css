@@ -52,7 +52,9 @@
   }
   /* The app's page ends above its tab bar (the body's padding, global.css). */
   :global(html.native-app) .app {
-    min-height: calc(100dvh - 62px - env(safe-area-inset-bottom));
+    min-height: calc(
+      100dvh - var(--tab-bar-height, 62px) - env(safe-area-inset-bottom)
+    );
   }
   :global(html.native-app.keyboard-open) .app {
     min-height: 100dvh;
@@ -98,11 +100,13 @@
   text-underline-offset: 3px;
 }
 
-/* Skip link: off screen until Tab reaches it, then a chip at the top left. */
+/* Skip link: off screen until Tab reaches it, then a chip at the top left. Lifted by its own height, so
+   larger text in the app (global.css) can't leave its bottom showing. */
 .skip-link {
   position: absolute;
   left: 12px;
-  top: -48px;
+  top: 0;
+  transform: translateY(-100%);
   z-index: 1000;
   padding: 8px 14px;
   border-radius: 8px;
@@ -113,6 +117,7 @@
 }
 .skip-link:focus {
   top: 12px;
+  transform: none;
 }
 
 /* Touch screens: the footer's small links get a ring to make them about 44px tall finger targets. */

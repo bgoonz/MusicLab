@@ -59,6 +59,12 @@
   :global(.tool-page) .tool-bar:has(.tool-bar-title-phone) .tool-bar-gap {
     display: none;
   }
+  /* The iPhone app at a large text size (global.css, M8): two lines of the name are taller than the bar's
+     buttons, so room for both is kept from the start, and the tool doesn't jump down when the tool's own
+     Settings button arrives and the name wraps. At the default size two lines fit beside the buttons. */
+  :global(html.native-ios .tool-page) .tool-bar-title-phone {
+    min-height: 2.4em;
+  }
 }
 .tool-bar-full-page .tool-bar-gap {
   flex: 1 0 0;

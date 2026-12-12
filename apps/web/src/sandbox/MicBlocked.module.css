@@ -37,8 +37,10 @@
 }
 
 @media (max-width: 960px), (max-height: 500px) {
-  /* Above the app's tab bar (TabBar.module.css, 62px plus the home bar). */
+  /* Above the app's tab bar (--tab-bar-height in global.css, plus the home bar). */
   :global(html.native-app) .blocked {
-    bottom: calc(62px + var(--space-2) + env(safe-area-inset-bottom));
+    bottom: calc(
+      var(--tab-bar-height, 62px) + var(--space-2) + env(safe-area-inset-bottom)
+    );
   }
 }

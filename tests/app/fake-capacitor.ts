@@ -114,3 +114,27 @@ export const FAKE_CAPACITOR_SCRIPT = `(() => {
     },
   };
 })();`;
+
+/** iOS's body text size at the default setting (Large), what `-apple-system-body` gives the page on an iPhone. */
+export const IPHONE_BODY_TEXT = 17;
+
+/**
+ * The phone's text size: the root's font size that `font: -apple-system-body` (global.css, M8) gives on an
+ * iPhone, `px` being the body size of the chosen setting: 17 at the default, 23 at the largest standard
+ * size, 53 at the largest accessibility size. Headless WebKit on a Mac answers the Mac's 13px, so every
+ * app-build page is opened with one. An inline style beats the style sheet's. The app's page only: a
+ * tool's frame (the sandbox) doesn't follow the phone's text size, and init scripts run in every frame.
+ */
+export function textSizeScript(px: number) {
+  return `(() => {
+  if (window.top !== window) return;
+  const pin = () => document.documentElement.style.setProperty("font-size", "${px}px");
+  if (document.documentElement) pin();
+  else
+    new MutationObserver((_, observer) => {
+      if (!document.documentElement) return;
+      pin();
+      observer.disconnect();
+    }).observe(document, { childList: true });
+})();`;
+}
