@@ -152,6 +152,7 @@ if (which === "all" || which === "app") {
  * builder, every AI feature, billing and Admin (apps/web/src/platform.ts). No pre-rendered pages (the app
  * has one index.html) and no deploy-meta.json (the app checks app-versions.json on the live site
  * instead). Analytics stays off: the app's privacy labels say no usage data is collected.
+ * That includes the website's Cloudflare beacon, which this build clears.
  * `npx cap sync` in apps/mobile copies the result into the iOS and Android projects.
  */
 if (which === "native") {
@@ -167,6 +168,8 @@ if (which === "native") {
     VITE_TARGET: "native",
     WEB_OUT_DIR: "dist-native",
     VITE_FIREBASE_MEASUREMENT_ID: "",
+    // The website token in deploy.json must not reach the app bundle.
+    VITE_CF_ANALYTICS_TOKEN: "",
     // Google sign-in in the app: the project's iOS OAuth client (public; services/native-sign-in.ts).
     VITE_GOOGLE_IOS_CLIENT_ID: config.googleIosClientId ?? "",
     // The sandbox inside the app, used when offline (apps/web/src/sandbox/offline-sandbox.ts).

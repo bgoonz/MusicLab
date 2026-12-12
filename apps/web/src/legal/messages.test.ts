@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PRIVACY, TERMS, type LegalDocument } from "./messages";
+import { legalIntro, PRIVACY, TERMS, type LegalDocument } from "./messages";
 import { defaultPayer } from "../app/ai-payer";
 import { youtubeThumbnailUrl } from "../services/youtube-library";
 import { PLAYERS } from "../../../sandbox/headers.mjs";
@@ -94,6 +94,28 @@ describe("legal wording matches the app", () => {
     expect(stores).toContain(
       "These counts have no account ids, email addresses or text.",
     );
+  });
+
+  it("says the website counts page views with Cloudflare and the app does not", () => {
+    const stores = section(PRIVACY, "What Practice Lab stores");
+    expect(stores).toContain(
+      "the live website also counts page views with Cloudflare Web Analytics",
+    );
+    expect(stores).toContain("It does not use cookies");
+    expect(stores).toContain("The iPhone and iPad app doesn't load it.");
+    expect(section(PRIVACY, "Who else sees it")).toContain(
+      "cookie-free page counts on the website (Cloudflare Web Analytics)",
+    );
+    expect(section(PRIVACY, "Cookies and on-device storage")).toContain(
+      "does not set a cookie",
+    );
+    expect(section(PRIVACY, "Where data is processed")).toContain("Cloudflare");
+    expect(PRIVACY.updated).toBe("12 December 2026");
+    expect(legalIntro(PRIVACY.updated)).toContain(
+      "Last updated 12 December 2026",
+    );
+    expect(TERMS.updated).toBeUndefined();
+    expect(legalIntro()).toContain("Last updated 11 December 2026");
   });
 
   it("says what Settings → Your data exports (B)", () => {

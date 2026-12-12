@@ -1,6 +1,6 @@
 import { shareImage, usePageMeta } from "../app/page-meta";
 import { RichText, Text } from "../app/RichText";
-import { LEGAL_INTRO, PRIVACY, TERMS, type LegalDocument } from "./messages";
+import { legalIntro, PRIVACY, TERMS, type LegalDocument } from "./messages";
 import styles from "./LegalPages.module.css";
 import { PageHeader } from "../ui";
 
@@ -14,7 +14,7 @@ function Legal({ doc }: { doc: LegalDocument }) {
   return (
     <main className={`page narrow legal ${styles.legal}`}>
       <PageHeader title={doc.title}>
-        <p className="muted small">{LEGAL_INTRO}</p>
+        <p className="muted small">{legalIntro(doc.updated)}</p>
       </PageHeader>
       {doc.sections.map((section, i) => (
         <section key={section.heading}>

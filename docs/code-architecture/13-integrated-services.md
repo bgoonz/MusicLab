@@ -220,7 +220,7 @@ differences. `lab.media` needs no player page at all: the musician's own file pl
 | **Salamander Grand Piano** (Alexander Holm) | The grand piano | Tone.js's per-minor-third set, rendered by `npm run sounds:acoustic`. **CC-BY 3.0: credit stays in `ms-basic/LICENSE.md`** |
 | **MuldjordKit** (Lars Muldjord, FreePats) | Acoustic drum kit pieces, three velocity layers | FreePats SF2, rendered by `npm run sounds:acoustic`. **CC-BY 4.0: credit stays in `ms-basic/LICENSE.md`** |
 | **Google Search Console** / Bing Webmaster | Indexing the public pages | Runbook: [search-and-indexing.md](../features/search-and-indexing.md) |
-| **Cloudflare Web Analytics** | Optional cookie-free page analytics | On only when `cloudflareAnalyticsToken` is set (currently empty) |
+| **Cloudflare Web Analytics** | Cookie-free page counts on the website | On when `cloudflareAnalyticsToken` is set. The phone apps leave it out |
 | **Reddit Ads** | The owner's campaign account | Linked from the admin page; the link does not approve spend |
 
 Libraries with an integration cost worth knowing: `tone` (one shared audio context for every

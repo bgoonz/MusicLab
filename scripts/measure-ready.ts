@@ -33,6 +33,7 @@ import {
 import { CHROMIUM_MUTE } from "../tests/mute";
 import { assetHeaders, documentHeaders } from "../apps/sandbox/headers.mjs";
 import { READY_BUDGET_MS, judgeReady } from "./speed-budget.mjs";
+import { DAILY_FIVE, readyAt, type DailyPage } from "./daily-five";
 
 const APP_PORT = Number(process.env.SPEED_APP_PORT ?? 5455);
 const SANDBOX_PORT = Number(process.env.SPEED_SANDBOX_PORT ?? 5456);
@@ -48,49 +49,6 @@ const PHONE_PROFILE = {
   downloadBytesPerSecond: (1.6 * 1024 * 1024) / 8,
   uploadBytesPerSecond: (750 * 1024) / 8,
 } as const;
-
-/**
- * The daily five (professional tool plan, rule 1). `ready` is the name of the tool's first action: the page
- * is ready when that button is on screen and enabled. For the metronome, play-along and Looper it is Play or
- * Record; for the tools that start by choosing something (a recording, a video) it is the button that does.
- */
-const PAGES: { name: string; path: string; ready: RegExp }[] = [
-  {
-    name: "Standard Metronome",
-    path: "/practice/online-metronome",
-    ready: /^Play$/,
-  },
-  {
-    name: "Chromatic Tuner",
-    path: "/practice/chromatic-tuner",
-    ready: /^Start listening$/,
-  },
-  {
-    name: "Intonation Drone",
-    path: "/practice/tuning-drone-intonation",
-    ready: /^Start drone$/,
-  },
-  {
-    name: "Chord Play-Along",
-    path: "/practice/chord-progression-play-along",
-    ready: /^Play$/,
-  },
-  {
-    name: "Video Loop Practice",
-    path: "/practice/loop-tiktok-instagram-video",
-    ready: /^Search YouTube$/,
-  },
-  {
-    name: "Transcribe by Ear",
-    path: "/practice/transcribe-music-by-ear",
-    ready: /^Open a recording$/,
-  },
-  {
-    name: "Looper Pedal",
-    path: "/practice/online-looper-pedal",
-    ready: /^Record$/,
-  },
-];
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -235,7 +193,7 @@ async function toolFrame(page: Page, timeout: number): Promise<Frame> {
 /** One cold load of a page on the slowed phone; milliseconds until the tool's action is enabled, or null. */
 async function oneRun(
   browser: Browser,
-  page: (typeof PAGES)[number],
+  page: DailyPage,
   { inspect = false, throttle = true } = {},
 ): Promise<{
   readyMs: number | null;
@@ -267,28 +225,7 @@ async function oneRun(
     }
     await tab.goto(APP_ORIGIN + page.path, { waitUntil: "commit" });
     const frame = await toolFrame(tab, 30_000);
-    const ready = await frame
-      .waitForFunction(
-        (source) => {
-          const name = new RegExp(source);
-          const shown = [...document.querySelectorAll("button")].filter(
-            (b) =>
-              name.test(
-                (b.getAttribute("aria-label") || b.textContent || "").trim(),
-              ) &&
-              !b.disabled &&
-              b.getBoundingClientRect().width > 0 &&
-              b.getBoundingClientRect().height > 0,
-          );
-          return shown.length > 0
-            ? performance.timeOrigin + performance.now()
-            : false;
-        },
-        page.ready.source,
-        { polling: "raf", timeout: 30_000 },
-      )
-      .then((handle) => handle.jsonValue() as Promise<number>)
-      .catch(() => null);
+    const ready = await readyAt(frame, page.ready, 30_000);
     if (inspect) {
       await tab.waitForTimeout(1500);
       console.log(
@@ -365,7 +302,7 @@ async function main() {
     ],
   });
   try {
-    const pages = PAGES.filter((p) => !only || p.path.includes(only));
+    const pages = DAILY_FIVE.filter((p) => !only || p.path.includes(only));
     const measured: {
       page: string;
       runs: (number | null)[];

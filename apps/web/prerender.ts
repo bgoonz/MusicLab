@@ -28,7 +28,8 @@ export const NATIVE_VIEWPORT =
  * Build step for search engines and link previews. It puts the home page's tags in the app shell and,
  * after the app is built, writes:
  * - sitemap.xml and robots.txt when a site URL is set;
- * - the Cloudflare Web Analytics beacon in every page when a token is set (no cookies).
+ * - the Cloudflare Web Analytics beacon in every website page when a token is set (no cookies).
+ *   The phone app's build never gets one, even if a token is set.
  * The public pages themselves, including each built-in tool's /practice/{slug}, are rendered from the
  * real app by prerender-snapshots.ts, so their HTML always matches the app's (scoped) styles.
  */
@@ -524,7 +525,9 @@ export function publicPages(options: {
       // env(safe-area-inset-*). It doesn't pinch-zoom like a web page either (iOS's own Zoom, in
       // Accessibility settings, still magnifies everything). The website keeps the browser's default.
       if (options.native) out = out.replace(WEB_VIEWPORT, NATIVE_VIEWPORT);
-      if (options.analyticsToken) {
+      // spa: client-side route changes count as page views. The phone app's privacy
+      // labels say it collects no usage data, so a token there is ignored.
+      if (options.analyticsToken && !options.native) {
         const beacon = JSON.stringify({
           token: options.analyticsToken,
           spa: true,
