@@ -560,6 +560,21 @@
         "source": "/templates/chord-voicing-lab/edit",
         "destination": "/templates/chord-play-along/edit",
         "type": 301
+      },
+      {
+        "source": "/practice/music-theory-flashcards",
+        "destination": "/practice/key-signature-identification",
+        "type": 301
+      },
+      {
+        "source": "/templates/spaced-repetition-quiz",
+        "destination": "/templates/key-signature-reader",
+        "type": 301
+      },
+      {
+        "source": "/templates/spaced-repetition-quiz/edit",
+        "destination": "/templates/key-signature-reader/edit",
+        "type": 301
       }
     ],
     "rewrites": [

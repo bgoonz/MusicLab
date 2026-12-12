@@ -78,6 +78,7 @@ export interface TemplateSource {
 export const RETIRED_EXAMPLES: readonly string[] = [
   "chord-voicing-lab.html",
   "intonation-drone.html",
+  "spaced-repetition-quiz.html",
   "transcribe-helper.html",
 ];
 

@@ -16,7 +16,6 @@ const slugs = {
   "polyrhythm-trainer": "polyrhythm-trainer",
   "chord-change-minute": "one-minute-chord-changes",
   "sight-reading-listen": "sight-reading-practice",
-  "spaced-repetition-quiz": "music-theory-flashcards",
   "sing-back": "sing-back-intervals-melodies",
   looper: "online-looper-pedal",
   "tab-riff-trainer": "guitar-tab-riff-trainer",

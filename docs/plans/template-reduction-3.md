@@ -64,7 +64,7 @@ lick are its own; a searched phrase), Staff Paper and Theory Calculator (useful,
 - [x] Task 1: Loop a Passage
 - [x] Task 2: Tuner and Drone
 - [x] Task 3: chord shapes in Chord Play-Along
-- [ ] Task 4: retire Spaced-Repetition Theory Quiz
+- [x] Task 4: retire Spaced-Repetition Theory Quiz
 - [ ] Task 5: pictures, docs, full checks, handoff
 
 ## Notes from the work
@@ -186,3 +186,20 @@ lick are its own; a searched phrase), Staff Paper and Theory Calculator (useful,
   first screen with the shapes on, and on a phone; the shape follows the band). New in
   `merge-round-3.spec.ts`: off by default and on from Advanced, an arrow's shape kept while the band plays,
   the old address, the shapes following the key through the keys; `routines.test.ts`.
+
+### Task 4: Spaced-Repetition Theory Quiz retired (done)
+
+- Retired into Key Signatures (`RETIRED_TEMPLATES`: `spaced-repetition-quiz` → `key-signature-reader`, no
+  preset): a routine drill or link that names the quiz opens Key Signatures, whose deck was the quiz's
+  default. Its page `/practice/music-theory-flashcards` and `/templates/…` addresses redirect there.
+- **Lost, as agreed:** the quiz's four decks as a Library tool, its scale-degree deck (nowhere else), and
+  its day-by-day schedule. Its saved cards stay in storage (`lab.carried` offers them to Key Signatures,
+  which doesn't use them).
+- It stays an AI builder example: a curated one, so it is a `RETIRED_EXAMPLES` entry with its copy in
+  `packages/generator/examples/` (the only example of `lab.spaced`); the archive has it too. The bench's
+  `p-spaced-random` repair starts from that copy (`fixtureBases` in `scripts/bench-plan.ts` finds a
+  retired example's copy).
+- Tests kept, run against the kept copy in the workshop (`runTool`), since the builder still shows it:
+  `templates.spec`'s FSRS schedule, `friction-reading`'s two flashcard tests (the first screen's "in the
+  window" check is dropped: the workshop puts the code above it). `theory-hints` no longer lists it (no
+  page to open). `review.test.ts`'s stand-in "other tool" is Staff Writer.

@@ -53,10 +53,6 @@ const previews: Record<string, [headline: string, crop: string]> = {
     "Play it as written: every note checked",
     ".top, #score, .result-row",
   ],
-  "spaced-repetition-quiz": [
-    "Review the music theory cards due today",
-    "#boxes, .card",
-  ],
   "sing-back": [
     "Sing back an interval and check each note",
     "#notes, #staff, #verdict",
@@ -175,7 +171,6 @@ const prepare: Partial<
     await frame.locator("#paper").selectOption("grand");
     await frame.locator("#title").fill("Theory homework, week 3");
   },
-  "spaced-repetition-quiz": click("#start"),
   "trade-fours": async (_, frame) => {
     await frame.locator("#bars").selectOption("1");
     await frame.locator("#play button").press("Enter");

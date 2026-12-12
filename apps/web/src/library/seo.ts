@@ -247,18 +247,6 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     skills: ["reading", "ear"],
   },
   {
-    ...practiceRoute("spaced-repetition-quiz"),
-    title: "Music Theory Flashcards with Spaced Repetition",
-    searchTitle: "Spaced-Repetition Theory Flashcards",
-    description:
-      "Flashcards for key signatures, intervals, chord spelling and scale degrees. Missed cards come back the same day, known cards wait days or weeks.",
-    trains:
-      "Theory facts you can recall instantly. Spacing the reviews out means you spend time on the cards you don't know yet, not the ones you do.",
-    example:
-      "Do the key signature deck for five minutes a day with five new cards each time. In a couple of weeks most cards sit in box 4 or 5.",
-    skills: ["harmony", "reading"],
-  },
-  {
     ...practiceRoute("sing-back"),
     title: "Sing-Back Ear Training – Intervals and Melodies",
     searchTitle: "Sing-Back Intervals and Melodies",

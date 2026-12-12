@@ -10,6 +10,7 @@ import {
   costPlan,
   coverageRows,
   coverageSummary,
+  fixtureBases,
   fixtureRequest,
   PILOT_SETTINGS,
   unknownCapabilities,
@@ -45,7 +46,7 @@ describe("bench fixtures", () => {
     for (const fixture of BENCH_FIXTURES) {
       const request = fixtureRequest(
         fixture,
-        sources.templates,
+        fixtureBases(sources),
         PILOT_SETTINGS,
       );
       expect(request.mode).toBe(fixture.mode);
@@ -57,7 +58,9 @@ describe("bench fixtures", () => {
   });
 
   it("only name capabilities some template shows", () => {
-    expect(unknownCapabilities(BENCH_FIXTURES, sources.templates)).toEqual([]);
+    expect(unknownCapabilities(BENCH_FIXTURES, fixtureBases(sources))).toEqual(
+      [],
+    );
   });
 });
 

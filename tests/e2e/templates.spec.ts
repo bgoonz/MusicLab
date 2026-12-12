@@ -8,7 +8,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { parseToolFile } from "../../packages/protocol/src/index";
 import type {} from "../../packages/sdk/src/index"; // window.lab typing
 import { SANDBOX_ORIGIN } from "./origins";
-import { consolePanel, openCode, status, toolFrame } from "./helpers";
+import { consolePanel, openCode, runTool, status, toolFrame } from "./helpers";
 
 const TEMPLATE_DIR = join(import.meta.dirname, "..", "..", "templates");
 const TEMPLATES = readdirSync(TEMPLATE_DIR)
@@ -651,17 +651,32 @@ test("the live chord checker distinguishes strummed C and Cm on one open microph
   await expect(page.getByTestId("listening")).toHaveCount(0);
 });
 
+// The quiz left the Library on 12 December 2026 (template reduction round 3) and is an AI builder example:
+// run its kept copy in the workshop.
 test("the spaced-repetition quiz schedules cards with FSRS and saves them", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "Spaced-Repetition Theory Quiz");
+  await runTool(
+    page,
+    readFileSync(
+      join(
+        import.meta.dirname,
+        "..",
+        "..",
+        "packages/generator/examples/spaced-repetition-quiz.html",
+      ),
+      "utf8",
+    ),
+  );
+  const frame = toolFrame(page);
   const sandbox = sandboxFrame(page);
   await frame.locator("#deck").selectOption("intervals");
   await expect(frame.locator("#box-0 strong")).toHaveText("48");
   await expect(frame.locator("#due")).toHaveText(
     "Nothing due: start a session to learn new cards.",
   );
-  await frame.locator("#start").click();
+  // By keyboard: in the workshop the frame is still settling, and a click can land beside it.
+  await frame.locator("#start").press("Enter");
   await expect(frame.locator("#card-box")).toHaveText("New card");
   await expect(frame.locator("#choices button")).toHaveCount(4);
   const answer = (await sandbox.evaluate("card.answer")) as string;
@@ -679,7 +694,7 @@ test("the spaced-repetition quiz schedules cards with FSRS and saves them", asyn
   await expect(frame.locator(`#box-${first.box} strong`)).toHaveText("1");
   await expect(frame.locator("#box-0 strong")).toHaveText("47");
   // A miss goes to box 1 and comes back later in the session.
-  await frame.locator("#start").click();
+  await frame.locator("#start").press("Enter");
   const missed = (await sandbox.evaluate("card.prompt")) as string;
   const right = (await sandbox.evaluate("card.answer")) as string;
   await frame

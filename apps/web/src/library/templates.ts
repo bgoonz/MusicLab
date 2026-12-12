@@ -95,6 +95,7 @@ export const RETIRED_TEMPLATES: Readonly<Record<string, string>> = {
   "transcribe-helper": "video-loop-practice",
   "intonation-drone": "chromatic-tuner",
   "chord-voicing-lab": "chord-play-along",
+  "spaced-repetition-quiz": "key-signature-reader",
 };
 
 /**
