@@ -1,6 +1,6 @@
 # Template reduction, round 3 (12 December 2026)
 
-Status: **in progress** on `claude/template-reduction-3` (worktree `.claude/worktrees/template-reduction-3`),
+Status: **built, for the orchestrator to review, merge and deploy** on `claude/template-reduction-3` (worktree `.claude/worktrees/template-reduction-3`),
 started 12 December at Bryan's request ("Do you think there are any templates we could combine and still
 retain our full functionality and an easy to understand interface? … any … useless and should be
 deleted?", then "implement this plan"). For the orchestrator to review, merge and deploy when done.
@@ -65,7 +65,7 @@ lick are its own; a searched phrase), Staff Paper and Theory Calculator (useful,
 - [x] Task 2: Tuner and Drone
 - [x] Task 3: chord shapes in Chord Play-Along
 - [x] Task 4: retire Spaced-Repetition Theory Quiz
-- [ ] Task 5: pictures, docs, full checks, handoff
+- [x] Task 5: pictures, docs, full checks, handoff
 
 ## Notes from the work
 
@@ -215,3 +215,18 @@ lick are its own; a searched phrase), Staff Paper and Theory Calculator (useful,
   five, the tool ideas' first paragraph, round 1's Task 11 and the chord chart plan point at the new homes.
   History, the rollback log and Bryan's iPhone checklists for build 34 (which still has the old tools) keep
   the old names.
+- Checks (12 December, on `6690ebd6`'s parent, then the fixes): typecheck and lint clean; `npx vitest run
+  --maxWorkers=4` 2,618 passed; the Worker's vitest 286 passed; `npx playwright test --workers=2` 811 passed,
+  5 skipped, 10 failed. Six of the ten were tests still opening the quiz's or the drone's old pages, and one
+  was My recording's speed trainer test pressing Play while Advanced opened (2 of 4 alone; 4 of 4 on `main`);
+  all seven fixed in `6690ebd6`, and those four spec files then passed in full. The other three pass alone:
+  `friction-rhythm` "offers to measure the microphone's timing", `notation` "<lab-tab> wraps bars", and
+  `friction-intonation` "one Start runs the microphone and the drone together" (the SDK/app microphone stop
+  race under Task 2; flaky on `main` too). In the reruns, `templates.spec` "the live chord checker" (Chord-
+  Change Minute, untouched here) failed 1 of 4 alone at a click right after its frame grows; 3 of 3 on
+  `main`. Not changed.
+- AI builder, measured against `main`: the curated prompt is 684,812 characters on both, and the lean prompt
+  chooses from the same 29 files (1,220,911 characters). `npm run bench -- --dry` builds all 24 calls, $0.00.
+- Deploy: the app and the Worker (templates, `packages/generator`, its examples). No change to
+  `packages/sdk`, `packages/protocol`, `apps/sandbox`, `apps/worker` code or `firestore.rules`, so no sandbox
+  or rules deploy. The iPhone app picks the templates up in its next TestFlight build (no Swift change).
