@@ -605,3 +605,12 @@ The nylon-string guitar samples (nylon-guitar/) are from the **Spanish classical
 the **FreePats project** (recorded by Roberto, https://freepats.zenvoid.org/Guitar/acoustic-guitar.html),
 released under **CC0 1.0** (public domain; no credit required, given anyway). Changes: about every third
 note, shortened to 4 s with a fade, levelled, encoded as mono MP3.
+
+---
+
+# Steel-string guitar: Martin HD28, Discord SFZ GM Bank
+
+The steel-string guitar samples (steel-guitar/) are a 2017 **Martin HD28 Vintage Series** sampled by
+**Jeff Learman** for the **Discord SFZ GM Bank** (https://github.com/sfzinstruments/Discord-SFZ-GM-Bank,
+"026-Acoustic Guitar (steel)"), released under **CC0 1.0** (public domain; no credit required, given
+anyway). Changes: shortened to 4 s with a fade, levelled, encoded as mono MP3.
