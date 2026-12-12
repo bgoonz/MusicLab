@@ -120,7 +120,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 
 <a id="a11"></a>
 
-- [ ] **A11. Say when and where the build-reliability check may read D1** (~2 min). It's a read-only look at failed builds since the 7 December deploys.
+- [x] **A11. Say when and where the build-reliability check may read D1** (~2 min). It's a read-only look at failed builds since the 7 December deploys. **Done 12 December:** Bryan said "OK" to a read-only D1 look, now; it also covers A25's three read-only D1 queries.
   - Source: [session-handoff.md](session-handoff.md), Open tasks.
 
 - [ ] **A25. Build-quality numbers and four GA4 dimensions** (~20 min, after the delivered-stage deploy; free). Investigation 03 needs aggregate counts only: the Admin → Growth by-day grid, three GA4 Explore tables, and three read-only D1 queries (the same OK as A11 covers them). The exact list and SQL are in [03-build-quality.md](investigations/03-build-quality.md#3-what-i-need-from-bryan-aggregates-only-nothing-here-has-been-read).
@@ -211,7 +211,7 @@ pay for or land on.
   - The competitor-research templates: pure vs equal drones, subdivisions, and interval and chord ear v4.
   - Group D templates (polyrhythm, functional ear, chord-change minute, sight-reading).
   - Sources: [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), tasks 15 and 17; [template-competitor-research.md](plans/template-competitor-research.md), history/autonomous-tasks.md.
-- [ ] **C10. Sound review, 30–45 minutes, on headphones** ([professional tool plan](plans/professional-tool.md), task 1.2; **the page is live since 11 December**). 21 of the 74 clips carry a machine flag (clipping, loudness or a thin tone); the band styles' loudness spreads from −20.4 to −8.9 LUFS, so some will sound much quieter than others. Admin › System › Sound review: press **Start listening** and say Keep, Fix or Cut for each band style, instrument, drone sound and click, with a note where it helps. Keys K, F and C work too; Keep goes to the next one by itself. Nothing changes in the pickers until a later step, which acts on your ratings. When you're done, press **Copy ratings** and paste it into a chat. [How it works](features/sound-review.md)
+- [x] **C10. Sound review, 30–45 minutes, on headphones** (**done 12 December**: 51 keep, 22 fix, 1 cut; [ratings](features/sound-review-round-1.md)) ([professional tool plan](plans/professional-tool.md), task 1.2; **the page is live since 11 December**). 21 of the 74 clips carry a machine flag (clipping, loudness or a thin tone); the band styles' loudness spreads from −20.4 to −8.9 LUFS, so some will sound much quieter than others. Admin › System › Sound review: press **Start listening** and say Keep, Fix or Cut for each band style, instrument, drone sound and click, with a note where it helps. Keys K, F and C work too; Keep goes to the next one by itself. Nothing changes in the pickers until a later step, which acts on your ratings. When you're done, press **Copy ratings** and paste it into a chat. [How it works](features/sound-review.md)
 - [ ] **C4. Hardware and files sitting, about 45 minutes.**
   - A USB MIDI keyboard in wait mode.
   - Real Guitar Pro files (GP3/4/5/GPX/GP8) and text tabs.
