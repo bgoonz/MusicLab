@@ -23,7 +23,7 @@ export interface RecordedNote {
   instrument: string;
   /** The MIDI note the file is named for (the true pitch is measured, see reference.ts). */
   named: number;
-  /** Path under ms-basic, e.g. "piano/60.mp3" or "electric-bass/soft/28-1.mp3". */
+  /** Path under ms-basic, e.g. "piano/60.mp3" or "electric-bass/soft/26-1.mp3". */
   file: string;
   /** "soft" or "loud" for instruments with velocity layers, else "". */
   layer: string;

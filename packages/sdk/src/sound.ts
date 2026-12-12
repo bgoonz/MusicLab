@@ -571,6 +571,15 @@ export function createSound(
     );
   }
 
+  /**
+   * A dead note's hint of pitch stays as quiet as on a -10 dB synth: the keys went up 10 dB in sound
+   * review round 1, and their 1.1 s release would otherwise ring on after the scratch.
+   */
+  function hintLevel(instrument: Tone.PolySynth | Tone.Sampler) {
+    if (!(instrument instanceof Tone.PolySynth)) return 1;
+    return Math.min(1, 10 ** ((-10 - instrument.volume.value) / 20));
+  }
+
   /** A dead note's scratch: a short burst of band-passed noise. */
   function playScratch(at: number, velocity: number, bus?: string) {
     if (!scratchBuffer) {
@@ -827,7 +836,12 @@ export function createSound(
       if (options.muted) {
         play(at, () => {
           playScratch(at, velocity, options.bus);
-          instrument.triggerAttackRelease(frequency, 0.03, at, velocity * 0.35);
+          instrument.triggerAttackRelease(
+            frequency,
+            0.03,
+            at,
+            velocity * 0.35 * hintLevel(instrument),
+          );
         });
         return;
       }
@@ -863,7 +877,7 @@ export function createSound(
             frequencies,
             0.03,
             at,
-            velocity * 0.3,
+            velocity * 0.3 * hintLevel(instrument),
           );
         });
         return;
