@@ -9,7 +9,9 @@ import { runTool, toolFile, toolFrame } from "./helpers";
 // Bryan, 11 December: "when the loop is recorded, we should trim the relative silence on either side
 // of the recording", so a loop played straight through comes round with no pause before the restart.
 // The fake microphone here strums without ever stopping (each note rings into the next), so every recorded
-// loop should hold sound from end to end. NOT YET RUN (11 December): see docs/plans/looper-seamless.md, A5.
+// loop should hold sound from end to end (docs/plans/looper-seamless.md, A5). First run 11 December: with
+// the old trim rule (A1 reverted) the two-bar loop had 0.044 s of dead silence at its end (one bucket of
+// its waveform) and failed; the free loop, strummed right up to the press, passes either way.
 
 /** Strums that never stop: a note every 0.5 s that dies away 20 dB by the next, 4 s (it repeats seamlessly). */
 function toneFile() {

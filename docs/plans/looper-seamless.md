@@ -164,6 +164,12 @@ starts on a level threshold; iOS halves the output volume while the microphone i
   0.03 s of dead silence at the ends.
 - Then run `looper*.spec.ts`, `clock-start-webkit.spec.ts` and the listening clock bench.
   `looper-overdub.spec.ts:154` ("Play carries on") is a known flake: rerun it alone before calling it broken.
+- **Run, 11 December:** both pass (gap 0 s; the waveform has 120 buckets, 44 ms each on the 2-bar loop).
+  With A1 reverted locally, the 2-bar loop fails (0.044 s of dead silence at its end, one bucket); the free
+  loop passes either way, because the fake strums run right up to the press. Full vitest 2,445 passed,
+  Worker 286, `looper*`, `clock-start-webkit` and the short clock bench 53 of 54: the one failure was
+  `looper-overdub.spec.ts:154`, which fails 2 of 8 alone both on this branch and with the base's Looper
+  files swapped in (a second Play press cancels the clock's start: "The count-in was cancelled.").
 
 ---
 
