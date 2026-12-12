@@ -7,7 +7,7 @@ export default defineConfig({
   // The Worker's docs library imports the tracked file list (apps/worker/repo-files-plugin.ts).
   plugins: [templateManifests(), repoFiles()],
   test: {
-    include: ["packages/**/*.test.ts", "apps/**/*.test.ts", "templates/*.test.ts", "scripts/*.test.ts"],
+    include: ["packages/**/*.test.ts", "apps/**/*.test.ts", "templates/*.test.ts", "scripts/*.test.ts", "tests/bench/*.test.ts"],
     environment: "node",
   },
 });
