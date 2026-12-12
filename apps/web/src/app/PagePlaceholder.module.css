@@ -1,0 +1,35 @@
+/* A page while its code loads (PagePlaceholder.tsx): still shapes a shade off the page's background. */
+.sketch {
+  display: grid;
+  gap: var(--space-3);
+}
+.title,
+.line,
+.card {
+  display: block;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--ink) 6%, var(--bg));
+}
+.title {
+  width: min(60%, 360px);
+  height: 40px;
+}
+.line {
+  width: min(90%, 520px);
+  height: 14px;
+}
+.words {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-4);
+}
+.card {
+  height: 160px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}

@@ -225,6 +225,60 @@
   flex: 1;
   min-height: 0;
 }
+/* While the tool starts (tool-starting.ts): its name and a still sketch of a tool, in the page's colours,
+   over the frame and the same size as it, so there is never a blank or white box and nothing moves when
+   the tool arrives. --surface is the tool's own background (the SDK's --lab-bg) in both themes. It fades
+   out once the tool has loaded; with reduced motion it just goes. */
+.tool-placeholder {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-4);
+  overflow: hidden;
+  color: var(--muted);
+  background: var(--surface);
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.tool-placeholder[data-leaving] {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tool-placeholder {
+    transition: none;
+  }
+}
+.tool-placeholder::before {
+  content: attr(data-title);
+  max-width: 100%;
+  font-family: var(--display);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.tool-placeholder-line,
+.tool-placeholder-block {
+  flex: none;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--ink) 6%, var(--surface));
+}
+.tool-placeholder-line {
+  width: min(100%, 320px);
+  height: 12px;
+}
+.tool-placeholder-line + .tool-placeholder-line {
+  width: min(70%, 220px);
+}
+.tool-placeholder-block {
+  width: min(100%, 420px);
+  height: 120px;
+  margin-top: var(--space-2);
+}
 /* The video panel (VideoPanel.tsx; sizes from video-layout.ts). Before a video loads, and wherever it
    doesn't fit beside the tool, it sits above the tool. */
 .tool-frame-main {
