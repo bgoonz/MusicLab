@@ -50,6 +50,7 @@ export function MediaPanel({
   commands,
   onState,
   onFile,
+  onOwnPause,
   onClose,
 }: {
   offer: MediaOffer;
@@ -60,9 +61,16 @@ export function MediaPanel({
   onState: (state: MediaState) => void;
   /** The file the musician opened (kept in the app, for hearing its notes). */
   onFile?: (file: File) => void;
+  /**
+   * Called just before the panel pauses for a reason of its own: the musician's Pause, a command, a
+   * passage's end. A pause without it may be the phone's (headphones going away; ToolFrame, M7).
+   */
+  onOwnPause?: () => void;
   onClose: () => void;
 }) {
   const media = useRef<HTMLVideoElement>(null);
+  const ownPause = useRef(onOwnPause);
+  ownPause.current = onOwnPause;
   const graph = useRef<MediaGraph | null>(null);
   const [file, setFile] = useState<{
     url: string;
@@ -233,7 +241,8 @@ export function MediaPanel({
   // Speed, with pitch kept.
   useEffect(() => {
     const el = media.current as
-      (HTMLVideoElement & { webkitPreservesPitch?: boolean }) | null;
+      | (HTMLVideoElement & { webkitPreservesPitch?: boolean })
+      | null;
     if (!el) return;
     el.preservesPitch = true;
     el.webkitPreservesPitch = true;
@@ -306,11 +315,13 @@ export function MediaPanel({
       setRate((r) => clampRate(Math.min(l.trainer!.to, r + l.trainer!.step)));
     const start = l.range?.start ?? 0;
     if (!l.loop) {
+      ownPause.current?.();
       el.pause();
       finishing.current = false;
       return;
     }
     if (l.gap > 0) {
+      ownPause.current?.();
       el.pause();
       gapTimer.current = window.setTimeout(() => {
         finishing.current = false;
@@ -374,6 +385,7 @@ export function MediaPanel({
           break;
         case "pause":
           clearTimeout(gapTimer.current);
+          ownPause.current?.();
           el.pause();
           break;
         case "seek":
@@ -554,6 +566,7 @@ export function MediaPanel({
             }}
             onPause={() => setPlaying(false)}
             onEnded={() => {
+              ownPause.current?.();
               setPlaying(false);
               if (
                 !latest.current.range ||
@@ -632,15 +645,16 @@ export function MediaPanel({
             <strong className={c("media-name")}>{file.name}</strong>
             <button
               type="button"
-              onClick={() =>
-                playing
-                  ? media.current?.pause()
-                  : playFrom(
-                      range && (time < range.start || time >= range.end)
-                        ? range.start
-                        : time,
-                    )
-              }
+              onClick={() => {
+                if (!playing)
+                  return playFrom(
+                    range && (time < range.start || time >= range.end)
+                      ? range.start
+                      : time,
+                  );
+                ownPause.current?.();
+                media.current?.pause();
+              }}
             >
               {playing ? "Pause" : "Play"}
             </button>

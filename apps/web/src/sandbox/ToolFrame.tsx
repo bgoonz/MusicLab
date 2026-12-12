@@ -51,6 +51,12 @@ import { createMediaTranscriber } from "./media-transcribe";
 import { monoSamples, transcribeSamples } from "./transcribe";
 import { MicTiming, judgesTiming } from "./MicTiming";
 import { MicBlocked } from "./MicBlocked";
+import { Interrupted } from "./Interrupted";
+import {
+  onPhoneSound,
+  pausedByRouteLoss,
+  stopsTheTool,
+} from "../services/phone-sound";
 import { IS_NATIVE } from "../platform";
 import {
   addToolForHelp,
@@ -148,6 +154,10 @@ const FAILURE_TITLES: Partial<Record<SandboxStatus, string>> = {
 };
 
 const MAX_CONTENT_HEIGHT = 3_000;
+/** A one-off sound this recent (a note, a drone starting) counts as the tool sounding when the phone takes the sound. */
+const RECENT_SOUND_MS = 30_000;
+/** How long after the phone stops a tool a sound it reported before may still arrive (it reports one a second). */
+const LATE_SOUND_MS = 1_500;
 /**
  * Shown while the browser asks for the microphone (Apple report fix 8): why, and what stays private.
  * This note is the whole explanation: there is no separate "Allow microphone" screen before the
@@ -243,6 +253,19 @@ export function ToolFrame({
   } | null>(null);
   latest.current = { theme, onEvent, onActivity, onSnapshot, openTool };
   const playing = useRef<Playing>({ ...NOTHING_PLAYING });
+  // The phone took the sound (a call, Siri, an alarm; the app only): the tool was stopped, and says why.
+  const [interrupted, setInterrupted] = useState(false);
+  /** When the tool last made a one-off sound (a note, a drone), to tell whether it may be sounding. */
+  const lastSound = useRef<number | null>(null);
+  /** When the phone stopped it: a sound reported just before then may still be on its way. */
+  const interruptedAt = useRef(-Infinity);
+  // When headphones last went away, and when each player last paused, by itself or because the app
+  // asked: a pause the phone made is played on, on the speaker; one the app or the musician made never is.
+  const routeLostAt = useRef<number | null>(null);
+  const mediaPausedAt = useRef<number | null>(null);
+  const mediaOwnPauseAt = useRef<number | null>(null);
+  const videoPausedAt = useRef<number | null>(null);
+  const videoOwnPauseAt = useRef<number | null>(null);
   // The screen stays on while the tool plays or listens.
   const awake = useRef<ReturnType<typeof createScreenAwake> | null>(null);
   useEffect(() => {
@@ -259,6 +282,8 @@ export function ToolFrame({
     playing.current = { ...playing.current, [source]: active };
     const now = Object.values(playing.current).some(Boolean);
     if (now !== before) awake.current?.set(now);
+    // Something starts again after the phone stopped it: the note has done its job.
+    if (active) setInterrupted(false);
     if (now && !before) latest.current.onActivity?.("start");
     else if (before && !now) latest.current.onActivity?.("stop");
   }, []);
@@ -369,6 +394,8 @@ export function ToolFrame({
     if (!container.current) return;
     setFailure(null);
     setStarting("yes");
+    setInterrupted(false);
+    lastSound.current = null;
     setListening({ microphone: false, midi: false });
     // The last tool's microphone notices aren't this one's (bug hunt U).
     setMicBlocked(false);
@@ -610,9 +637,18 @@ export function ToolFrame({
           stopPlaying();
         }
         if (event.kind === "activity") {
-          if (event.source === "sound")
+          if (event.source === "sound") {
+            const now = performance.now();
+            lastSound.current = now;
+            if (now - interruptedAt.current > LATE_SOUND_MS)
+              setInterrupted(false);
             latest.current.onActivity?.("start", "sound");
-          else setPlaying(event.source, event.active);
+          } else {
+            // Stopped: its last notes don't count as sounding any more.
+            if (event.source === "clock" && !event.active)
+              lastSound.current = null;
+            setPlaying(event.source, event.active);
+          }
           return;
         }
         if (event.kind === "video") {
@@ -622,6 +658,8 @@ export function ToolFrame({
           return;
         }
         if (event.kind === "video-control") {
+          if (event.command.action === "pause")
+            videoOwnPauseAt.current = performance.now();
           const id = ++commandId.current;
           setVideoCommands((list) => [
             ...list.slice(-20),
@@ -714,6 +752,73 @@ export function ToolFrame({
     setGeneration((value) => value + 1);
   };
 
+  // The phone and the sound (phone app plan M7; services/phone-sound.ts, the app only).
+  const sendMedia = (command: MediaControl) => {
+    const id = ++commandId.current;
+    setMediaCommands((list) => [...list.slice(-20), { id, command }]);
+  };
+  const sendVideo = (command: VideoControl) => {
+    if (command.action === "pause") videoOwnPauseAt.current = performance.now();
+    const id = ++commandId.current;
+    setVideoCommands((list) => [...list.slice(-20), { id, command }]);
+  };
+  /**
+   * A call, Siri or an alarm took the sound: stop everything this tool runs, each through its own Stop
+   * (the tool's, the microphone's, the looper's, the take's, the players'), so nothing plays on by itself
+   * when the phone gives the sound back. True when something was playing or listening.
+   */
+  const stopForPhone = useRef<() => boolean>(() => false);
+  stopForPhone.current = () => {
+    const busy =
+      Object.values(playing.current).some(Boolean) ||
+      listening.microphone ||
+      (lastSound.current !== null &&
+        performance.now() - lastSound.current < RECENT_SOUND_MS) ||
+      !["empty", "stopped"].includes(looperState.status) ||
+      takesState.status !== "idle";
+    controller.current?.interrupt();
+    if (listening.microphone) controller.current?.stopInput("microphone");
+    if (looper && !["empty", "stopped"].includes(looperState.status))
+      looper.stop();
+    if (takeHost && takesState.status !== "idle") void takeHost.stop();
+    if (playing.current.media) sendMedia({ action: "pause" });
+    if (playing.current.video) sendVideo({ action: "pause" });
+    return busy;
+  };
+  useEffect(
+    () =>
+      onPhoneSound((event) => {
+        if (event.kind === "route") {
+          if (!event.lost) return;
+          const now = performance.now();
+          routeLostAt.current = now;
+          // A player the phone paused just before the notice came: play on, on the speaker.
+          if (
+            pausedByRouteLoss({
+              pausedAt: mediaPausedAt.current,
+              lostAt: now,
+              ownPauseAt: mediaOwnPauseAt.current,
+            })
+          )
+            sendMedia({ action: "play" });
+          if (
+            pausedByRouteLoss({
+              pausedAt: videoPausedAt.current,
+              lostAt: now,
+              ownPauseAt: videoOwnPauseAt.current,
+            })
+          )
+            sendVideo({ action: "play" });
+          return;
+        }
+        if (stopsTheTool(event) && stopForPhone.current()) {
+          interruptedAt.current = performance.now();
+          setInterrupted(true);
+        }
+      }),
+    [],
+  );
+
   const showBar = toolbar && !failure;
   // Drawn by the app, outside the sandbox, so a tool can't hide that it's listening or recording.
   const statusPills = !failure && (
@@ -781,8 +886,24 @@ export function ToolFrame({
           onFile={(file) => {
             mediaFile.current = file;
           }}
+          onOwnPause={() => {
+            mediaOwnPauseAt.current = performance.now();
+          }}
           onState={(state) => {
+            const was = mediaState.current?.playing ?? false;
             mediaState.current = state;
+            if (was && !state.playing) {
+              mediaPausedAt.current = performance.now();
+              // Headphones went away just now: iOS paused it, but the sound plays on (decision 2, M7).
+              if (
+                pausedByRouteLoss({
+                  pausedAt: mediaPausedAt.current,
+                  lostAt: routeLostAt.current,
+                  ownPauseAt: mediaOwnPauseAt.current,
+                })
+              )
+                sendMedia({ action: "play" });
+            }
             setPlaying("media", state.playing);
             controller.current?.sendMediaState(state);
           }}
@@ -802,6 +923,17 @@ export function ToolFrame({
           connect={videoLoad}
           commands={videoCommands}
           onState={(state) => {
+            if (playing.current.video && !state.playing) {
+              videoPausedAt.current = performance.now();
+              if (
+                pausedByRouteLoss({
+                  pausedAt: videoPausedAt.current,
+                  lostAt: routeLostAt.current,
+                  ownPauseAt: videoOwnPauseAt.current,
+                })
+              )
+                sendVideo({ action: "play" });
+            }
             setPlaying("video", state.playing);
             controller.current?.sendVideoState(state);
           }}
@@ -944,6 +1076,9 @@ export function ToolFrame({
         )}
         {micBlocked && !askingMic && !failure && (
           <MicBlocked onClose={() => setMicBlocked(false)} />
+        )}
+        {interrupted && !failure && (
+          <Interrupted onClose={() => setInterrupted(false)} />
         )}
         {askingRecord && !failure && (
           <p

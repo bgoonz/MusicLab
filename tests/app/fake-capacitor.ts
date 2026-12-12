@@ -5,7 +5,9 @@
  * native half (PluginHeaders), then answers every call itself and records it in `window.__nativeCalls`.
  *
  * App.getInfo answers with `window.__fakeAppInfo` when a test sets it, so a test can pick the running
- * version. Nothing here touches a real device, the network or the speakers.
+ * version. `window.__nativeEvent(plugin, eventName, data)` sends a plugin event to the page's listeners,
+ * as the native side would (AudioSession's "interruption" and "routeChange"). Nothing here touches a real
+ * device, the network or the speakers.
  */
 export interface NativeCall {
   plugin: string;
@@ -85,6 +87,16 @@ export const FAKE_CAPACITOR_SCRIPT = `(() => {
     "AudioSession.describe": () => ({}),
   };
   let callbackId = 0;
+  const listeners = [];
+  window.__nativeEvent = (plugin, eventName, data) => {
+    let heard = 0;
+    for (const entry of listeners)
+      if (entry.plugin === plugin && entry.eventName === eventName) {
+        entry.callback(data);
+        heard += 1;
+      }
+    return heard;
+  };
   window.CapacitorCustomPlatform = { name: "ios" };
   window.Capacitor = {
     PluginHeaders: ${JSON.stringify(PLUGINS)}.map((name) => ({ name, methods })),
@@ -93,9 +105,12 @@ export const FAKE_CAPACITOR_SCRIPT = `(() => {
       const answer = answers[plugin + "." + method];
       return Promise.resolve(answer ? answer(options) : {});
     },
-    nativeCallback(plugin, method, options) {
+    nativeCallback(plugin, method, options, callback) {
       calls.push({ plugin, method, options: options ?? null });
-      return String(++callbackId);
+      const id = String(++callbackId);
+      if (method === "addListener" && typeof callback === "function")
+        listeners.push({ plugin, eventName: options && options.eventName, callback });
+      return id;
     },
   };
 })();`;

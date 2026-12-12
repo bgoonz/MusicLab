@@ -306,6 +306,15 @@ export class SandboxController {
     return this.#status;
   }
 
+  /**
+   * The phone needed the sound (a call, Siri, an alarm; ToolFrame, phone app plan M7): the tool stops as if
+   * its Stop were pressed (the SDK's interruptions.ts). Sandboxes from before it drop the message.
+   */
+  interrupt() {
+    if (this.#ready && this.#status === "running")
+      this.#post({ type: "input", event: { kind: "interrupted" } });
+  }
+
   /** Tell a tool with "media" (or the older "audio") permission what the app's media player is doing. */
   sendMediaState(state: MediaState) {
     if (!this.#ready || this.#status !== "running") return;

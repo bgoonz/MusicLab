@@ -502,7 +502,10 @@ export function App({ platform }: { platform: Platform }) {
                 )}
                 {NativeVersionGate && (
                   <Suspense fallback={null}>
-                    <NativeVersionGate onBlockedChange={setAppBlocked} />
+                    <NativeVersionGate
+                      onBlockedChange={setAppBlocked}
+                      covering={appBlocked}
+                    />
                   </Suspense>
                 )}
                 {!appBlocked && (

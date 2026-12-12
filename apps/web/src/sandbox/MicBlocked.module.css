@@ -1,4 +1,4 @@
-/* At the bottom of the screen, clear of the home bar (and the app's tab bar), so it never covers the
+/* MicBlocked.tsx and Interrupted.tsx. At the bottom of the screen, clear of the home bar (and the app's tab bar), so it never covers the
    tool's own Start button: after turning the microphone on, the musician just presses it again. */
 .blocked {
   position: fixed;
@@ -21,6 +21,10 @@
   border: 1px solid var(--line-strong);
   border-left: 3px solid var(--rec);
   box-shadow: var(--shadow-pop);
+}
+/* The same note when the phone took the sound (Interrupted.tsx): nothing is wrong, so no red. */
+.blocked.calm {
+  border-left-color: var(--accent);
 }
 .blocked p {
   flex: 1 1 24ch;

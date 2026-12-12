@@ -21,6 +21,11 @@ import UIKit
 /// the session made active. (1.0 (4): after a trip to another app the Looper's Record didn't start;
 /// iOS doesn't always send "interruption ended" for that.) `describe()` reports the session for the
 /// calibration details the musician can screenshot.
+///
+/// The page hears about both (phone app plan M7), as the "interruption" and "routeChange" events
+/// (apps/web/src/native/audio-session.ts): a call, Siri or an alarm starting stops the running tool and
+/// says why; headphones going away leave the sound playing, moved to the phone's speaker. Only the app's
+/// own page gets them: Capacitor's events go to the main frame, never to a tool's frame.
 @objc(AudioSessionPlugin)
 public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "AudioSessionPlugin"
@@ -131,9 +136,24 @@ public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc private func interrupted(_ notification: Notification) {
-        guard let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
-              AVAudioSession.InterruptionType(rawValue: raw) == .ended else { return }
-        queue.async { self.apply() }
+        guard let info = notification.userInfo,
+              let raw = info[AVAudioSessionInterruptionTypeKey] as? UInt,
+              let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+        notifyListeners("interruption", data: Self.interruptionData(type: type, info: info))
+        if type == .ended { queue.async { self.apply() } }
+    }
+
+    /// `{ type: "began" | "ended", reason, wasSuspended }` for the page. iOS doesn't say whether it was a call,
+    /// Siri or an alarm. `reason` is AVAudioSession.InterruptionReason's number (1: the app was suspended, so
+    /// the "interruption" is only the trip to the background, reported late), and `wasSuspended` is the older
+    /// key for the same thing, read by name as its constant is deprecated.
+    static func interruptionData(type: AVAudioSession.InterruptionType, info: [AnyHashable: Any]) -> [String: Any] {
+        var data: [String: Any] = [
+            "type": type == .began ? "began" : "ended",
+            "wasSuspended": (info["AVAudioSessionInterruptionWasSuspendedKey"] as? Bool) ?? false,
+        ]
+        if let reason = info[AVAudioSessionInterruptionReasonKey] as? UInt { data["reason"] = reason }
+        return data
     }
 
     /// Headphones in or out: put the wanted setting back if the change took it away. Not for a category
@@ -142,7 +162,22 @@ public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
         guard let raw = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
               let reason = AVAudioSession.RouteChangeReason(rawValue: raw),
               reason != .categoryChange else { return }
+        // Headphones or Bluetooth gone, or new ones in: the page keeps the sound going (a player WebKit
+        // paused on its own plays on, Bryan's decision of 11 December).
+        if let name = Self.routeReasonName(reason) {
+            let outputs = AVAudioSession.sharedInstance().currentRoute.outputs.map { $0.portType.rawValue }
+            notifyListeners("routeChange", data: ["reason": name, "outputs": outputs.joined(separator: ", ")])
+        }
         queue.async { if !self.isApplied() { self.apply() } }
+    }
+
+    /// The route changes the page hears about; nil for the rest.
+    static func routeReasonName(_ reason: AVAudioSession.RouteChangeReason) -> String? {
+        switch reason {
+        case .oldDeviceUnavailable: return "oldDeviceUnavailable"
+        case .newDeviceAvailable: return "newDeviceAvailable"
+        default: return nil
+        }
     }
 
     @objc private func servicesReset(_ notification: Notification) {

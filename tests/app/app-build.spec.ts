@@ -18,13 +18,26 @@ type Versions = { status: number; body: string } | "fail";
 
 /**
  * Answers the version file as `versions` says, and keeps every other site off the network. The sign-in
- * choice that opens by itself at the first launch is skipped unless `firstLaunch`.
+ * choice that opens by itself at the first launch is skipped unless `firstLaunch`. `timeout`: how long
+ * the app may take to draw (the expect default unless given). `commit`: don't wait for the page's load
+ * event, which waits for the page code main.tsx preloads. `versionsHeld`: the version file is answered
+ * only once it settles.
  */
 async function open(
   page: Page,
   path: string,
   versions: Versions = "fail",
-  { firstLaunch = false } = {},
+  {
+    firstLaunch = false,
+    timeout,
+    commit = false,
+    versionsHeld,
+  }: {
+    firstLaunch?: boolean;
+    timeout?: number;
+    commit?: boolean;
+    versionsHeld?: Promise<void>;
+  } = {},
 ) {
   await page.addInitScript(MUTE_SCRIPT);
   await page.addInitScript(FAKE_CAPACITOR_SCRIPT);
@@ -38,6 +51,7 @@ async function open(
     async (route: Route) => {
       if (route.request().url() === VERSIONS_URL) {
         asked += 1;
+        await versionsHeld;
         if (versions === "fail") return route.abort("internetdisconnected");
         return route.fulfill({
           status: versions.status,
@@ -49,13 +63,13 @@ async function open(
       return route.abort("blockedbyclient");
     },
   );
-  await page.goto(path);
+  await page.goto(path, commit ? { waitUntil: "commit" } : {});
   await expect(
     page
       .getByTestId("tab-bar")
       .or(page.getByTestId("app-update-required"))
       .first(),
-  ).toBeVisible();
+  ).toBeVisible({ timeout });
   return { asked: () => asked };
 }
 
@@ -220,7 +234,11 @@ test.describe("the app's own build", () => {
   }) => {
     // Moving between pages keeps the old page until the new one's code is here (React Router's
     // transitions), so this shows only when the app opens on a page and its code takes longer than
-    // main.tsx's 4 seconds: the app then draws, and the page waits in its placeholder.
+    // main.tsx's 4 seconds: the app then draws, and the page waits in its placeholder. The page's code
+    // is held until the placeholder has been seen, however long a loaded machine takes to get there,
+    // and the test gets room for that. It failed once under load with a 12-second hold: the page's load
+    // event waits for that code, so opening it waited out the hold and raced the placeholder away.
+    test.setTimeout(90_000);
     let release = () => {};
     const held = new Promise<void>((resolve) => (release = resolve));
     await page.route(
@@ -228,17 +246,89 @@ test.describe("the app's own build", () => {
         url.hostname === "localhost" &&
         /^\/assets\/CommunityPage-[^.]+\.js$/.test(url.pathname),
       async (route) => {
-        await Promise.race([held, page.waitForTimeout(12_000)]);
+        await held;
         await route.continue();
       },
     );
-    await open(page, "/community");
+    await open(page, "/community", "fail", { timeout: 30_000, commit: true });
     const placeholder = page.getByTestId("page-placeholder");
-    await expect(placeholder).toBeVisible();
+    await expect(placeholder).toBeVisible({ timeout: 30_000 });
     await expect(placeholder).toContainText("Loading page…");
     release();
     await expect(placeholder).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  });
+
+  test("a call stops the playing tool and says why; headphones going away don't", async ({
+    page,
+  }) => {
+    await open(page, "/templates/standard-metronome");
+    const view = page.frameLocator('iframe[data-testid="tool-iframe"]');
+    const play = view.getByRole("button", { name: "Play" });
+    const stop = view.getByRole("button", { name: "Stop" });
+    const note = page.getByTestId("tool-interrupted");
+    /** The native side's AudioSession event (fake-capacitor.ts); answers how many listeners heard it. */
+    const native = (eventName: string, data: object) =>
+      page.evaluate(
+        ([name, payload]) =>
+          (
+            window as unknown as {
+              __nativeEvent: (p: string, e: string, d: unknown) => number;
+            }
+          ).__nativeEvent("AudioSession", name as string, payload),
+        [eventName, data] as const,
+      );
+    await expect(play).toBeVisible({ timeout: 20_000 });
+    await play.press("Enter");
+    await expect(stop).toBeVisible();
+
+    // Headphones out: the sound plays on (decision 2), with no note.
+    expect(
+      await native("routeChange", {
+        reason: "oldDeviceUnavailable",
+        outputs: "Speaker",
+      }),
+    ).toBe(1);
+    // The late notice of a trip to the background isn't a call either.
+    expect(await native("interruption", { type: "began", reason: 1 })).toBe(1);
+    await page.waitForTimeout(500);
+    await expect(stop).toBeVisible();
+    await expect(note).toHaveCount(0);
+
+    // A call: the tool stops, through its own Stop, and the app says why.
+    await native("interruption", { type: "began", wasSuspended: false });
+    await expect(note).toContainText("a call, Siri or an alarm");
+    await expect(play).toBeVisible();
+    // The call ends: nothing starts by itself.
+    await native("interruption", { type: "ended" });
+    await page.waitForTimeout(1_000);
+    await expect(play).toBeVisible();
+    await expect
+      .poll(() =>
+        page
+          .frames()
+          .find((frame) => frame.url().includes("/run.html"))!
+          .evaluate(
+            () =>
+              (window as unknown as { lab: { clock: { running: boolean } } })
+                .lab.clock.running,
+          ),
+      )
+      .toBe(false);
+    // Play works the first time, and the note goes.
+    await play.press("Enter");
+    await expect(stop).toBeVisible();
+    await expect(note).toHaveCount(0);
+
+    // Closed by hand, and not shown for a tool that had stopped already.
+    await native("interruption", { type: "began" });
+    await expect(note).toBeVisible();
+    await note.getByRole("button", { name: "Close" }).tap();
+    await expect(note).toHaveCount(0);
+    await page.waitForTimeout(2_000);
+    await native("interruption", { type: "began" });
+    await page.waitForTimeout(500);
+    await expect(note).toHaveCount(0);
   });
 
   test("page content ends above the tab bar", async ({ page }) => {
@@ -355,12 +445,18 @@ test.describe("the version check", () => {
   test("covers the app below minimum, the first-launch sign-in choice too", async ({
     page,
   }) => {
+    // The answer waits until the sign-in choice is open: its modal <dialog> makes everything else inert,
+    // so the update screen can only take the focus once the dialog is gone.
+    let answer = () => {};
+    const versionsHeld = new Promise<void>((resolve) => (answer = resolve));
     await open(
       page,
       "/",
       file({ minimum: "1.0.1", latest: "1.0.1", url: STORE }),
-      { firstLaunch: true },
+      { firstLaunch: true, versionsHeld },
     );
+    await expect(page.getByTestId("sign-in-chooser")).toBeVisible();
+    answer();
     const screen = page.getByRole("dialog", { name: "Update Practice Lab" });
     await expect(screen).toBeVisible();
     await expect(page.getByTestId("app-update-required")).toBeVisible();

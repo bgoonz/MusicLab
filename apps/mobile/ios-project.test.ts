@@ -132,6 +132,39 @@ describe("the Xcode project", () => {
     expect(plugin).toContain("reason != .categoryChange");
   });
 
+  // Phone app plan M7: a call, Siri or an alarm stops the tool and says why; headphones going away
+  // leave the sound playing (apps/web/src/native/audio-session.ts reads these events).
+  it("tells the app's page when the phone takes the sound or headphones go away", () => {
+    const plugin = read("./ios/App/App/AudioSessionPlugin.swift");
+    expect(plugin).toContain('notifyListeners("interruption"');
+    expect(plugin).toContain('"type": type == .began ? "began" : "ended"');
+    // The late notice of a trip to the background is marked, by either key.
+    expect(plugin).toContain('"AVAudioSessionInterruptionWasSuspendedKey"');
+    expect(plugin).toContain("AVAudioSessionInterruptionReasonKey");
+    // The session is still put back when the interruption ends.
+    expect(plugin).toMatch(
+      /if type == \.ended \{ queue\.async \{ self\.apply\(\) \} \}/,
+    );
+    expect(plugin).toContain('notifyListeners("routeChange"');
+    expect(plugin).toContain(
+      'case .oldDeviceUnavailable: return "oldDeviceUnavailable"',
+    );
+    expect(plugin).toContain(
+      'case .newDeviceAvailable: return "newDeviceAvailable"',
+    );
+    // The page's names for them (native/audio-session.ts) match.
+    const page = read("../web/src/native/audio-session.ts");
+    for (const name of [
+      '"interruption"',
+      '"routeChange"',
+      '"oldDeviceUnavailable"',
+      '"newDeviceAvailable"',
+      '"began"',
+      '"ended"',
+    ])
+      expect(page).toContain(name);
+  });
+
   // The web wake lock works in a web view only from iOS 18.4; the app supports iOS 16 (M2 of
   // docs/plans/professional-phone-app.md).
   it("keeps the screen on natively, and lets it sleep when the app goes to the background", () => {

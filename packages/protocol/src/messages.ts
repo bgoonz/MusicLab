@@ -157,6 +157,13 @@ export const InputEventSchema = z.discriminatedUnion("kind", [
    * because a tool's frame is narrow on a wide screen, beside a video say), and whether to open the panel.
    */
   z.object({ kind: z.literal("panel"), open: z.boolean(), phone: z.boolean() }),
+  /**
+   * The phone needed the sound (a call, Siri, an alarm; the iPhone app only, phone app plan M7): stop
+   * playing, so nothing starts again by itself when it gives the sound back, and the tool's Play is ready.
+   * The app stops its own parts (microphone, looper, takes, players) and says why. Sandboxes from before
+   * it drop the message; the phone's own interruption still silences them.
+   */
+  z.object({ kind: z.literal("interrupted") }),
 ]);
 export type InputEvent = z.infer<typeof InputEventSchema>;
 

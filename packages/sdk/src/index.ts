@@ -19,6 +19,7 @@ import {
   type ToolManifest,
 } from "@practice-lab/protocol";
 import { createActivityReporter } from "./activity";
+import { connectInterruptions } from "./interruptions";
 import { parseChart } from "./charts";
 import { createClock } from "./clock";
 import { drift } from "./input/drift";
@@ -285,6 +286,7 @@ function createLab(host: LabHost) {
   const toolTuning = createToolTuning();
   const mic = createMic(input, () => toolTuning.current);
   connectAudioSession(session, { onInput: host.onInput, mic });
+  connectInterruptions({ onInput: host.onInput, clock, sound });
   const lab = {
     version: SDK_VERSION,
     /** The running tool's manifest. */
