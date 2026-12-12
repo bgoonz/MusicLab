@@ -32,6 +32,7 @@ Earlier release notes are in the [dated handoff snapshot](history/handoff-snapsh
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (Claude, looper seamless), branch `claude/looper-seamless-9011e1`: executing [the Looper plan](plans/looper-seamless.md): `apps/web/src/sandbox/looper.ts`, `looper-dsp.ts`, their tests, `packages/protocol/src/looper.ts`, `packages/sdk/src/looper.ts`, `REFERENCE.md`, `templates/looper.html`, `tests/e2e/looper-seam.spec.ts`, `apps/web/src/services/output-route.ts`, `docs/features/looper-flow.md`.
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress

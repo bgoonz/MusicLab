@@ -46,7 +46,10 @@ export interface LooperRecordOptions {
    */
   stopOn?: "silence";
   silenceSeconds?: number;
-  /** Silence the quiet before the first note and after the last (default true); the take keeps its length. */
+  /**
+   * Silence the quiet before the first note and after the last (default true); the take keeps its
+   * length, except a free loop with no rounding closed by finish(), which is cut to the playing.
+   */
   trim?: boolean;
   /** Overdubs: take the loop's own sound (from a speaker) back out of the take when sure of it (default false). */
   cancelBleed?: boolean;
