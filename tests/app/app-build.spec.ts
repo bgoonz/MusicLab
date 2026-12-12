@@ -406,6 +406,62 @@ test.describe("the app's own build", () => {
   });
 });
 
+/** Taps you can feel (M9, services/haptics.ts): a switch and a failed action each give one, nothing else. */
+test.describe("taps you can feel", () => {
+  const haptics = async (page: Page) =>
+    (await nativeCalls(page))
+      .filter((call) => call.plugin === "Haptics")
+      .map((call) => {
+        const options = call.options as {
+          type?: string;
+          style?: string;
+        } | null;
+        return [call.method, options?.type ?? options?.style]
+          .filter(Boolean)
+          .join(" ");
+      });
+
+  test("a switch gives one tick, and an action that fails one error tap", async ({
+    page,
+  }) => {
+    await open(page, "/settings");
+    await expect(page.getByTestId("pref-page-tips")).toBeVisible();
+    expect(await haptics(page)).toEqual([]);
+
+    // A switch: one selection tick (iOS's generator is started, ticked and let go).
+    await page.getByTestId("pref-page-tips").tap();
+    await expect
+      .poll(() => haptics(page))
+      .toEqual(["selectionStart", "selectionChanged", "selectionEnd"]);
+
+    // An action that fails: importing a file that isn't an export shows an error, and one error tap.
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Import file" }).tap();
+    await (
+      await chooser
+    ).setFiles({
+      name: "not-an-export.json",
+      mimeType: "application/json",
+      buffer: Buffer.from("{ this is not an export"),
+    });
+    await expect(page.getByTestId("settings-status")).toHaveAttribute(
+      "role",
+      "alert",
+    );
+    await expect
+      .poll(() => haptics(page))
+      .toEqual([
+        "selectionStart",
+        "selectionChanged",
+        "selectionEnd",
+        "notification ERROR",
+      ]);
+    // Nothing more comes on its own.
+    await page.waitForTimeout(500);
+    expect((await haptics(page)).length).toBe(4);
+  });
+});
+
 /**
  * The phone's text size (M8, global.css): the app's text follows it, capped, and nothing breaks at the
  * default, the largest standard size and the largest accessibility size. Sizes are iOS's body text size.

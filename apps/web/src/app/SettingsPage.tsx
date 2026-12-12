@@ -47,6 +47,7 @@ import { MORE_NAV } from "./nav";
 import { FEEDBACK_FORM } from "./ContactForm";
 import { SignInButton } from "./SignInButton";
 import { Button, ButtonLink, Card, Field, Notice, PageHeader } from "../ui";
+import { feel } from "../services/haptics";
 
 const c = classes(styles);
 
@@ -319,7 +320,9 @@ export function SettingsPage() {
                         type="checkbox"
                         checked={settings.betaFeatures.includes(name)}
                         data-testid={`beta-${name}`}
-                        onChange={(event) =>
+                        onChange={(event) => {
+                          // A switch: a tick you can feel in the app (services/haptics.ts).
+                          feel("switch");
                           set("betaFeatures")(
                             event.target.checked
                               ? BETA_FEATURES.filter(
@@ -328,8 +331,8 @@ export function SettingsPage() {
                                     settings.betaFeatures.includes(n),
                                 )
                               : settings.betaFeatures.filter((n) => n !== name),
-                          )
-                        }
+                          );
+                        }}
                       />
                       <span>
                         <strong>{T.beta.features[name].label}</strong>
@@ -559,7 +562,10 @@ export function SettingsPage() {
                       type="checkbox"
                       checked={settings.aiOff}
                       data-testid="pref-ai-off"
-                      onChange={(event) => set("aiOff")(event.target.checked)}
+                      onChange={(event) => {
+                        feel("switch");
+                        set("aiOff")(event.target.checked);
+                      }}
                     />
                     <span>
                       <Text>{T.ai.noAi}</Text>
@@ -709,9 +715,10 @@ export function SettingsPage() {
                       type="checkbox"
                       checked={settings.compactLibrary}
                       data-testid="pref-compact"
-                      onChange={(event) =>
-                        set("compactLibrary")(event.target.checked)
-                      }
+                      onChange={(event) => {
+                        feel("switch");
+                        set("compactLibrary")(event.target.checked);
+                      }}
                     />
                     {T.appearance.compact}
                   </label>
@@ -720,9 +727,10 @@ export function SettingsPage() {
                       type="checkbox"
                       checked={settings.pageTips}
                       data-testid="pref-page-tips"
-                      onChange={(event) =>
-                        set("pageTips")(event.target.checked)
-                      }
+                      onChange={(event) => {
+                        feel("switch");
+                        set("pageTips")(event.target.checked);
+                      }}
                     />
                     <span>
                       {T.appearance.pageTips}

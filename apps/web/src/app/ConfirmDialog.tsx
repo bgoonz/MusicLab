@@ -9,6 +9,7 @@ import { classes } from "./classes";
 import { Modal } from "./Modal";
 import { Button } from "../ui";
 import { ConfirmQueue, type PendingQuestion } from "./confirm-queue";
+import { feel } from "../services/haptics";
 import styles from "./ConfirmDialog.module.css";
 
 const c = classes(styles);
@@ -97,7 +98,10 @@ function ConfirmDialog({
         method="dialog"
         onSubmit={(event) => {
           event.preventDefault();
-          if (ready) onClose(true, note);
+          if (!ready) return;
+          // A destructive action confirmed: a warning tap you can feel in the app (services/haptics.ts).
+          if ((request.tone ?? "danger") === "danger") feel("warning");
+          onClose(true, note);
         }}
       >
         <h2 id="confirm-title">{request.title}</h2>

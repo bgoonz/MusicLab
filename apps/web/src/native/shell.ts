@@ -7,7 +7,8 @@
  * - Links to other sites, and to the website itself, open in an in-app browser sheet instead of
  *   replacing the app. YouTube, TikTok and Instagram links go to those apps (video-link.ts).
  * - The splash screen stays up until the first page has drawn.
- * - The tab bar gives a light tap of haptic feedback.
+ * - Taps you can feel (haptics.ts, services/haptics.ts): the tab bar, switches, a routine step done, a
+ *   destructive action confirmed, and an action that failed. Nothing else.
  * - On iOS the screen stays on while a tool sounds or listens, natively (screen-awake.ts).
  * - On iOS a call, Siri or an alarm stops the running tool and says why; headphones going away leave the
  *   sound playing on the speaker (audio-session.ts, services/phone-sound.ts).
@@ -20,14 +21,15 @@
 import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { Browser } from "@capacitor/browser";
-import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import { Keyboard, KeyboardStyle } from "@capacitor/keyboard";
 import { SplashScreen } from "@capacitor/splash-screen";
 import { isVideoSite } from "@practice-lab/protocol";
 import { openVideoLink } from "./video-link";
+import { feelFailedActions, nativeHaptics } from "./haptics";
 import { listenForPhoneSound, nativeAudioSession } from "./audio-session";
 import { nativeScreenAwake } from "./screen-awake";
 import { setNativeAudioSession } from "../services/audio-session";
+import { feel, setNativeHaptics } from "../services/haptics";
 import { reportPhoneSound } from "../services/phone-sound";
 import { setNativeScreenAwake } from "../sandbox/wake-lock";
 
@@ -47,7 +49,9 @@ export function startNativeShell(): void {
     setNativeScreenAwake(nativeScreenAwake());
   }
   openOtherSitesInBrowser();
+  setNativeHaptics(nativeHaptics());
   tabHaptics();
+  feelFailedActions(feel);
   openSiteLinksInApp();
   if (Capacitor.getPlatform() === "android") backButton();
 }
@@ -137,7 +141,7 @@ function tabHaptics() {
       if (
         (event.target as Element | null)?.closest?.("[data-testid='tab-bar'] a")
       ) {
-        void Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
+        feel("tab");
       }
     },
     { capture: true },

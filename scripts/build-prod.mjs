@@ -10,6 +10,7 @@ import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cloudflareHeadersFile } from "../apps/sandbox/headers.mjs";
 import { copyOfflineSandbox } from "./offline-sandbox.mjs";
+import { appOnlyCodeIn } from "./website-bundle.mjs";
 
 const root = join(import.meta.dirname, "..");
 // DEPLOY_CONFIG points at another settings file, e.g. to try a production build locally.
@@ -112,6 +113,12 @@ function gitCommit() {
 if (which === "all" || which === "app") {
   requireFirebaseConfig();
   run("npm run build -w @practice-lab/web", webEnv());
+  // The website carries none of the app's native code (scripts/website-bundle.mjs).
+  const appOnly = appOnlyCodeIn(join(root, "apps/web/dist"));
+  if (appOnly.length)
+    throw new Error(
+      `The website's build carries app-only code: ${appOnly.map((f) => `${f.plugin} in ${f.file}`).join(", ")}`,
+    );
   // Render the public pages in headless Chromium so search engines get their text without
   // JavaScript, and write the shells firebase.json serves (shell.html, app.html, 404.html).
   run(
