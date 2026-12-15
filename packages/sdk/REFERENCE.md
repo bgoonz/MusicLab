@@ -18,7 +18,7 @@ own: the SDK pieces share one clock, one audio engine and one look, and they wor
 | Staff notation in any clef or on a grand staff, an interactive score, staff and tab the musician writes, random exercises, a rolled progression, rhythm or lick | `lab.notation`, `<lab-staff>`, `<lab-score>`, `<lab-staff-input>`, `<lab-tab>`, `lab.random`, `lab.randomizer` | — |
 | Hearing the player: pitch, note attacks, level, the notes of a chord; MIDI keyboards | `lab.mic`, `lab.midi` | `"microphone"`, `"midi"` |
 | **The notes in a recording** (chords too): a take, the loop, the musician's file, or a few seconds of the microphone; naming the chords | `transcribe` on `lab.takes`, `lab.looper`, `lab.media`; `lab.takes.listen`; `lab.theory.chordsIn`, `lab.theory.chordTimeline` | `"record"` or `"media"` |
-| Scoring timing and pitch; drift while the click is silent | `lab.score` | — |
+| Scoring timing and pitch; drift while the click is silent; allowing for headphones that play late, and how strictly to judge | `lab.score`, `lab.timing`, `<lab-timing>` | — |
 | Did they play what's written (any instrument or voice, a tolerance for pitch, timing and slips); opening MIDI, ABC or MusicXML as a melody | `lab.reading` | `"microphone"` to listen |
 | Free scores and tabs to offer as examples or defaults (MusicXML, Guitar Pro, text tab, MIDI, ABC; public domain or CC BY, with credits) | `lab.library` | — |
 | Reference pitch, temperaments, transposing instruments, solfège, instrument tunings | `lab.tuning` | — |
@@ -492,7 +492,8 @@ slowButton.onclick = () => lab.audio.setRate(0.75);
 ## `lab.clock`: musical time
 
 Sample-accurate scheduling on the audio clock (Tone.js Transport). Always schedule sound with
-the `time` you are given, and do visual updates inside `ui()`.
+the `time` you are given, and do visual updates inside `ui()`: it runs them when the sound is heard,
+allowing for the output's delay (`lab.timing`), so a beat light lands on the click even over Bluetooth.
 
 | API | |
 |---|---|
@@ -509,7 +510,7 @@ the `time` you are given, and do visual updates inside `ui()`.
 | `lab.clock.every(interval, cb)` | Call back every `"8n"`, `"16n"`, `"8t"`, `"1m"` (each bar, in its own meter), … |
 | `lab.clock.on("start" \| "stop" \| "tempo" \| "meter", fn)` | Events. Returns an unsubscribe function. |
 | `lab.clock.position()` / `.now()` | Current position and the scheduler's audio time (runs slightly ahead of what is heard). |
-| `lab.clock.inputTime()` | Audio time of what the listener hears right now. Compare taps or key presses against callback `time` values to score timing. |
+| `lab.clock.inputTime()` | Audio time of what the listener hears right now. Compare taps or key presses against callback `time` values to score timing. It allows for the output's delay: measured for these speakers or headphones (`lab.timing`), else what the browser reports. |
 | `lab.clock.setRange({ from, bars, repeat, tempo })` / `.range` | Play or loop a range of bars instead of from bar 0 (below). `setRange(null)` goes back to the whole piece. |
 
 The callback receives `{ time, bar, beat, step, bpm, writtenBpm, meter, countingIn, isDownbeat, pass, passStart, ui }`
@@ -584,6 +585,35 @@ document.addEventListener("keydown", () => {
   const nearest = expected.reduce((a, b) => (Math.abs(b - now) < Math.abs(a - now) ? b : a));
   console.log(`${Math.round((now - nearest) * 1000)} ms`); // negative = early
 });
+```
+
+## `lab.timing`: how late the sound reaches the musician
+
+Every output plays late: a speaker or wired headphones by a few tens of ms, Bluetooth headphones
+often by 150 to 250 ms, and Safari doesn't say how much. `lab.clock` allows for it in `ui()` and
+`inputTime()`, and `lab.mic` times are corrected too, using the browser's figure until the musician
+measures: 12 clicks, the last 8 tapped along with (about 10 seconds). The app keeps one measurement per
+output and gives every tool the right one. A tool that judges taps or playing against the click needs
+nothing more than `<lab-timing>` in its Advanced settings; `strictness` there adds a "How strict" choice.
+
+| API | |
+|---|---|
+| `lab.timing.offset` | Seconds between the audio clock and the musician hearing it on this output: measured, else the browser's figure. |
+| `lab.timing.measured` / `.kind` | Whether `offset` was measured; what the sound comes out of: `"speaker"`, `"wired"`, `"bluetooth"` or `"unknown"`. |
+| `await lab.timing.measure()` | Open the SDK's measuring dialog. Resolves with the result, or `null` if it was closed. `<lab-timing>` has the button for it. |
+| `lab.timing.begin({ kind, onClick })` / `.measuring` | Only for a tool with its own measuring screen: starts the clicks and returns `{ tap(), cancel(), done, clicks, leadIn }`. Call `tap()` on every press (pointerdown or keydown); `done` gives `{ ok: true, latencyMs }` or `{ ok: false, message }`, already applied. |
+| `lab.timing.onChange(fn)` | The output or its measurement changed. Returns an unsubscribe function. |
+| `lab.timing.forget()` | Back to the browser's figure until the tool is closed. |
+| `lab.timing.scale(strictness)` / `.strictnessLevels` | `"lenient"` 1.5, `"moderate"` 1, `"strict"` 0.6: what to multiply your own timing window by. |
+
+```html
+<button class="lab-pad" id="pad">Tap</button>
+<details class="lab-card" id="advanced"><summary>Advanced</summary><lab-timing strictness></lab-timing></details>
+<script>
+const beats = [], judge = document.querySelector("lab-timing");
+lab.clock.onBeat(({ time }) => { beats.push(time); lab.sound.click(time); });
+pad.addEventListener("pointerdown", () => pad.textContent = lab.score.timing(beats, [lab.clock.inputTime()], 0.08 * judge.scale).hits.length ? "On time" : "Off");
+</script>
 ```
 
 ## `lab.sound`: instruments
@@ -1820,6 +1850,7 @@ are the colour of a lit piano key (keys stay white and black in both themes), ha
 | `<lab-note-highway for="keys" lead="3">` (or `from`/`to` like `<lab-keyboard>`) | Notes fall onto a line and land when they should be played, Synthesia-style. Put it right above a `<lab-keyboard id="keys">`: with `for`, each note falls over its own key (and follows the keyboard's octave window on a phone). Or put it right above a `<lab-fretboard id="neck">` with `for="neck"`: each note falls onto its fret, shows the fret number (and the string number in its corner) and is coloured by string; give `{ string, fret }` (string 0 is the lowest, as `<lab-fretboard>`'s `mark` takes it) or just a pitch, which goes on the highest string that reaches it (notes off the neck are left out). Moves while `lab.clock` runs; screen readers hear the next note ("G2, string 6 fret 3") | `.show([{ time, pitch, duration?, id?, string?, fret? }])` (audio-clock times, as `score.expected()` and clock callbacks give), `.mark(result)` colours by `lab.score.match` id, `.clear()`, `.notes` |
 | `<lab-pitch-trace live seconds="6" targets="A4 C5" tolerance="20" from="G3" to="D5">` | Pitch over time, newest at the right: a line on every semitone, target notes with a shaded band of ± `tolerance` cents, the trace green where it sits on a target. `live` follows `lab.mic` (needs the microphone permission and `lab.mic.start()`); `from`/`to` fix the range (otherwise it fits the targets and what was heard). Screen readers hear the last note and how far off it was | `.add({ time, pitch, clarity? })` (pitch as fractional MIDI, as in `lab.analysis`), `.show(points)`, `.clear()`, `.points` |
 | `<lab-shelf shelf="riffs" empty="Nothing kept yet" current="mem-…" no-rename no-delete>` | One `lab.memory` shelf for the musician, last changed first: each item's name, date and file size (or "file on another device"), with Rename (Enter saves, Escape cancels) and Delete (asks again). The open item (`current`) is highlighted. Updates itself when the tool changes the shelf | `open` → `{ item }`, `delete` → `{ item }`, `change` → `{ items }`; `.items`, `.current` (id), `.refresh()` |
+| `<lab-timing strictness="moderate">` | This output's timing measurement for the Advanced settings: one status line ("sound arrives 180 ms late on Bluetooth headphones") and a Measure button that opens the measuring dialog (`lab.timing`). With `strictness` (`lenient`, `moderate`, `strict`) it adds a "How strict" select | `.strictness`, `.scale` (multiply your timing window by it); `change` → `{ strictness }` |
 | `<lab-accuracy empty="No answers yet">` | How often each item was answered right: one row per item with its name, a bar and a percentage, coloured good (85% and up), fair (60–84%) or weak (below 60%); an item not asked yet shows –. Screen readers hear "minor 3rd: 7 of 10 right". Before any rows it shows the `empty` text | `.show(entries)` with `[{ item, label?, right, total }]`, which `lab.tally`'s `entries(items)` gives (add `label` for a friendlier name), `.entries`, `.clear()` |
 | `<lab-tuner target="A4" tolerance="10" reference="442" temperament="just" key="D" transpose="Bb" names="solfege" history="4" instrument="guitar">` | Needs the microphone permission. Shows the note, whole cents (as hardware tuners do) and an in-tune zone; has its own Start listening button. The needle eases over about a quarter of a second so a held note doesn't flicker, and jumps when the note actually changes. Tuning attributes as in `lab.tuning` (on top of `lab.tuning.set`); `target` is written pitch and wins over `instrument`. `instrument` is an id from `lab.tuning.instruments`: open strings, or written pitch for a wind. `history` adds a small strip of the last 4 seconds of cents (`history="8"`: 2–30 s) with the in-tune zone shaded; the line breaks at silences and note changes, and screen readers hear a summary (time in tune, average sharp or flat, wobble) at most once a second | `pitch` → `{ note, name, written, hz, cents, inTune, string }`; `cents` is whole cents; `string` is the course name, or null. `.clearHistory()` |
 

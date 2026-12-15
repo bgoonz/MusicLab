@@ -34,6 +34,8 @@ export interface CalibrationOptions {
   minShare?: number;
   /** Largest spread (ms) for a trustworthy result (default 12). */
   maxSpreadMs?: number;
+  /** What to tell the musician when it fails (the microphone's wording by default). */
+  messages?: { notHeard: string; inconsistent: string };
 }
 
 /** Gaps between calibration clicks, irregular so a steady outside sound can't line up with them. */
@@ -80,6 +82,7 @@ export function analyzeCalibration(
     latest = 0.4,
     minShare = 0.6,
     maxSpreadMs = 12,
+    messages = { notHeard: NOT_HEARD, inconsistent: INCONSISTENT },
   } = options;
   const sortedOnsets = [...onsets]
     .filter(Number.isFinite)
@@ -100,7 +103,12 @@ export function analyzeCalibration(
   const needed = Math.max(3, Math.ceil(clicks.length * minShare));
   const counts = { heard: delays.length, clicks: clicks.length };
   if (delays.length < needed)
-    return { ok: false, reason: "not-heard", message: NOT_HEARD, ...counts };
+    return {
+      ok: false,
+      reason: "not-heard",
+      message: messages.notHeard,
+      ...counts,
+    };
 
   // Keep delays near the median; the median absolute deviation says how much they agree.
   const middle = median(delays);
@@ -112,7 +120,7 @@ export function analyzeCalibration(
     return {
       ok: false,
       reason: "inconsistent",
-      message: INCONSISTENT,
+      message: messages.inconsistent,
       heard: kept.length,
       clicks: clicks.length,
     };
@@ -134,4 +142,86 @@ export function clampLatencyMs(ms: unknown): number {
   return typeof ms === "number" && Number.isFinite(ms)
     ? Math.round(Math.max(-LATENCY_LIMIT_MS, Math.min(LATENCY_LIMIT_MS, ms)))
     : 0;
+}
+
+// ---------- Output timing: how late this output plays, measured by tapping along ----------
+
+/**
+ * What the sound comes out of. A phone or laptop speaker and wired headphones are within a few tens of
+ * milliseconds; Bluetooth headphones are often 150 to 250 ms late, and each pair differs.
+ */
+export const OUTPUT_KINDS = ["speaker", "wired", "bluetooth", "unknown"] as const;
+export type OutputKind = (typeof OUTPUT_KINDS)[number];
+
+/** Clicks to settle into the beat before the ones that count, the ones that count, and the gap (seconds). */
+export const TAP_LEAD_IN = 4;
+export const TAP_CLICKS = 8;
+export const TAP_INTERVAL = 0.6;
+
+/** The clicks of a tap measurement starting at `start`: every one played, and the ones that count. */
+export function tapSchedule(start: number) {
+  const all = Array.from(
+    { length: TAP_LEAD_IN + TAP_CLICKS },
+    (_, i) => start + i * TAP_INTERVAL,
+  );
+  return { all, scored: all.slice(TAP_LEAD_IN) };
+}
+
+const NO_TAPS =
+  "Not enough taps to measure. Tap once on every click, like clapping along, and try again.";
+const UNSTEADY_TAPS =
+  "The taps were too uneven to measure. Listen to the first four clicks, then tap steadily on each of the rest.";
+
+/** A stored output offset is kept to this range (ms). A steady tapper anticipates, so a little under 0 is real. */
+export const OUTPUT_OFFSET_MIN_MS = -100;
+export const OUTPUT_OFFSET_MAX_MS = 500;
+
+/** An output offset made safe to store and apply, or null when it isn't a number. */
+export function clampOutputOffsetMs(ms: unknown): number | null {
+  return typeof ms === "number" && Number.isFinite(ms)
+    ? Math.round(
+        Math.max(OUTPUT_OFFSET_MIN_MS, Math.min(OUTPUT_OFFSET_MAX_MS, ms)),
+      )
+    : null;
+}
+
+/**
+ * Work out how late this output plays from clicks and the taps made along with them, both in seconds
+ * on the audio context's own clock (`currentTime`: when each click was scheduled, and when each tap's
+ * handler ran). The median tap-minus-click is the offset: the output's whole delay plus the tapper's
+ * own habit, which is what a tap must be corrected by to score as on time. It needs no latency figure
+ * from the browser, so it works where the browser reports none (Safari).
+ */
+export function analyzeTapCalibration(
+  clicks: readonly number[],
+  taps: readonly number[],
+): CalibrationResult {
+  const result = analyzeCalibration(clicks, taps, {
+    // A tap can come before its click (anticipation) and up to most of a beat after (Bluetooth).
+    earliest: -0.15,
+    latest: TAP_INTERVAL - 0.16,
+    minShare: 0.6,
+    maxSpreadMs: 40,
+    messages: { notHeard: NO_TAPS, inconsistent: UNSTEADY_TAPS },
+  });
+  return result.ok
+    ? { ...result, latencyMs: clampOutputOffsetMs(result.latencyMs) ?? 0 }
+    : result;
+}
+
+// ---------- Strictness: how close counts as on time ----------
+
+/** How strictly a tool judges timing. "moderate" is each tool's own window; the others scale it. */
+export const STRICTNESS_LEVELS = ["lenient", "moderate", "strict"] as const;
+export type Strictness = (typeof STRICTNESS_LEVELS)[number];
+
+const STRICTNESS_SCALE: Record<Strictness, number> = {
+  lenient: 1.5,
+  moderate: 1,
+  strict: 0.6,
+};
+
+/** What to multiply a tool's timing window by for a strictness (1 for anything unknown). */
+export function strictnessScale(strictness: unknown): number {
+  return STRICTNESS_SCALE[strictness as Strictness] ?? 1;
 }

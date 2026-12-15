@@ -88,6 +88,30 @@ export const InputRequestSchema = z.object({
   chords: z.boolean().optional(),
 });
 
+/** What the sound comes out of, as far as the app can tell. */
+export const OUTPUT_KINDS = [
+  "speaker",
+  "wired",
+  "bluetooth",
+  "unknown",
+] as const;
+
+/**
+ * The sound output in use and the timing offset measured for it (ms between the audio clock and the
+ * listener hearing it), kept by the app per output device. No offset until one is measured. The
+ * device's name stays in the app: it is often a person's name, and a tool is someone else's code.
+ */
+export const OutputSchema = z.object({
+  kind: z.enum(OUTPUT_KINDS),
+  offsetMs: z.number().int().min(-100).max(500).optional(),
+  /**
+   * The phone's own figure for this route's delay in ms (the iPhone app, from AVAudioSession), used as the
+   * starting guess where the browser reports none. Never used once `offsetMs` is measured.
+   */
+  guessMs: z.number().int().min(0).max(500).optional(),
+});
+export type Output = z.infer<typeof OutputSchema>;
+
 /**
  * Musical input the host forwards to a tool. Tools never get raw audio: the host listens and
  * sends only these events. `at` is wall-clock time in milliseconds (performance.timeOrigin +
@@ -164,6 +188,13 @@ export const InputEventSchema = z.discriminatedUnion("kind", [
    * it drop the message; the phone's own interruption still silences them.
    */
   z.object({ kind: z.literal("interrupted") }),
+  /**
+   * The sound output in use changed, or its stored timing measurement did (lab.timing): the SDK uses the
+   * new offset from now on. Sandboxes from before it drop the message and keep the browser's own figure.
+   */
+  z.object({ kind: z.literal("output"), output: OutputSchema }),
+  /** The app's "Measure" (its notice after the output changed): the tool opens its tap measurement. */
+  z.object({ kind: z.literal("timing-measure") }),
 ]);
 export type InputEvent = z.infer<typeof InputEventSchema>;
 
@@ -186,6 +217,11 @@ export const InitMessage = z.object({
   reviewItems: ReviewScheduleSchema.optional(),
   /** This device's measured microphone latency in ms (the calibration bar above tools that listen), applied to mic times. */
   inputLatencyMs: z.number().int().min(-500).max(500).optional(),
+  /**
+   * The sound output in use and its measured timing offset, for beat visuals and tap times (lab.timing).
+   * Hosts from before it (the 1.0 phone app) leave it out, and the SDK uses the browser's own figure.
+   */
+  output: OutputSchema.optional(),
   /** A passage the musician chose, for tools with "excerpt": true. */
   excerpt: ExcerptSchema.optional(),
   /**
@@ -392,9 +428,24 @@ export const SoundFailedMessage = z.object({
   type: z.literal("sound-failed"),
 });
 
+/**
+ * The musician measured this output's timing in the tool (lab.timing: tapping along to clicks). The host
+ * keeps it for the output device in use, so every tool gets it. `kind` is what they said they were
+ * listening on when the app couldn't tell. A host from before it (the 1.0 phone app) drops the message;
+ * the tool still uses the measurement until it is closed.
+ */
+export const OutputOffsetMessage = z.object({
+  type: z.literal("output-offset"),
+  offsetMs: z.number().int().min(-100).max(500),
+  spreadMs: z.number().min(0).max(1000),
+  taps: z.number().int().min(0).max(64),
+  kind: z.enum(OUTPUT_KINDS),
+});
+
 export const SandboxToHostSchema = z.discriminatedUnion("type", [
   ActivityMessage,
   SoundFailedMessage,
+  OutputOffsetMessage,
   PanelMessage,
   SnapshotMessage,
   ResultMessage,

@@ -162,3 +162,42 @@ describe("lab.mic.stop and lab.midi.stop", () => {
     expect(sent).toEqual([]);
   });
 });
+
+describe("lab.mic times with measured headphones (lab.timing)", () => {
+  function micWithOutput(outputUnreported: () => number) {
+    let send: (event: InputEvent) => void = () => {};
+    const mic = createMic({
+      permissions: ["microphone"],
+      request: async () => undefined,
+      onInput: (listener) => {
+        send = listener;
+      },
+      inputLatencyMs: 10,
+      outputUnreported,
+    });
+    const onsets: number[] = [];
+    mic.onOnset((onset) => onsets.push(onset.time));
+    return { mic, onsets, send: (event: InputEvent) => send(event) };
+  }
+
+  it("takes the unreported output delay off onset and pitch times, on top of the mic's own latency", () => {
+    const { mic, onsets, send } = micWithOutput(() => 0.17);
+    send({ kind: "onset", level: 0.5, at: 2000 });
+    send({ kind: "pitch", hz: 440, clarity: 0.9, at: 3000 });
+    expect(onsets[0]).toBeCloseTo(2 - 0.01 - 0.17);
+    expect(mic.pitch?.time).toBeCloseTo(3 - 0.01 - 0.17);
+  });
+
+  it("keeps working on its own latency when the timing figure throws or isn't a number", () => {
+    const throwing = micWithOutput(() => {
+      throw new Error("no timing");
+    });
+    throwing.send({ kind: "onset", level: 0.5, at: 2000 });
+    throwing.send({ kind: "pitch", hz: 440, clarity: 0.9, at: 3000 });
+    expect(throwing.onsets[0]).toBeCloseTo(1.99);
+    expect(throwing.mic.pitch?.time).toBeCloseTo(2.99);
+    const odd = micWithOutput(() => Number.NaN);
+    odd.send({ kind: "onset", level: 0.5, at: 2000 });
+    expect(odd.onsets[0]).toBeCloseTo(1.99);
+  });
+});

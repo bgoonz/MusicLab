@@ -109,6 +109,8 @@ public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
                 "options": Self.describe(session.categoryOptions),
                 "inputs": route.inputs.map { $0.portType.rawValue }.joined(separator: ", "),
                 "outputs": route.outputs.map { $0.portType.rawValue }.joined(separator: ", "),
+                // The device's name ("AirPods Pro"): the page keeps one timing measurement per output.
+                "outputNames": route.outputs.map { $0.portName }.joined(separator: ", "),
                 "sampleRate": session.sampleRate,
                 "ioBufferMs": (session.ioBufferDuration * 10000).rounded() / 10,
                 "inputLatencyMs": (session.inputLatency * 10000).rounded() / 10,

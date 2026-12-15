@@ -10,6 +10,7 @@ import {
   type InputEvent,
   type RequestMethod,
   type Excerpt,
+  type Output,
   type ReviewItem,
   type SettingValues,
   type Theme,
@@ -284,6 +285,7 @@ function runTool(
   reviewItems?: ReviewItem[],
   panel?: boolean,
   phone?: boolean,
+  output?: Output,
 ) {
   applyTheme(theme);
   document.title = tool.manifest.title;
@@ -296,6 +298,9 @@ function runTool(
     review,
     reviewItems,
     inputLatencyMs,
+    output,
+    saveOutputOffset: (measurement) =>
+      send({ type: "output-offset", ...measurement }),
     excerpt,
     report: (result) => reportResult({ type: "result", result }),
     activity: (source, active) => send({ type: "activity", source, active }),
@@ -386,6 +391,7 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
         message.reviewItems,
         message.panel,
         message.phone,
+        message.output,
       );
       break;
     case "ping":

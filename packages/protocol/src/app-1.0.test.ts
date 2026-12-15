@@ -34,7 +34,12 @@ const RULE =
  */
 const ADDED_AFTER_1_0 = {
   // Only counted by the website; a 1.0 app drops it, and the tool shows its own message as before.
-  sandboxToHostTypes: ["sound-failed"] as string[],
+  sandboxToHostTypes: [
+    "sound-failed",
+    // A measured output offset for the app to keep. A 1.0 app drops it; the tool already uses the
+    // measurement and keeps it until it is closed (sdk/src/timing.ts).
+    "output-offset",
+  ] as string[],
   requestMethods: [] as string[],
 };
 

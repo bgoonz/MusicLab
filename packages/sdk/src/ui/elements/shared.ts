@@ -1,6 +1,7 @@
 /** What the lab-* elements share: the services they use, small helpers and the base class. */
 import { Note } from "tonal";
 import type { Clock } from "../../clock";
+import type { Timing } from "../../timing";
 import type { Mic } from "../../input/mic";
 import type { Midi } from "../../input/midi";
 import { TAB_PADDING, type Notation } from "../../notation";
@@ -14,6 +15,7 @@ import type { Memory } from "../../memory";
 
 export interface Deps {
   clock: Clock;
+  timing: Timing;
   sound: Sound;
   notation: Notation;
   mic: Mic;

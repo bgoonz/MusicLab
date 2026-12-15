@@ -49,7 +49,8 @@ import { VideoPanel } from "./VideoPanel";
 import { MediaPanel } from "./MediaPanel";
 import { createMediaTranscriber } from "./media-transcribe";
 import { monoSamples, transcribeSamples } from "./transcribe";
-import { MicTiming, judgesTiming } from "./MicTiming";
+import { MicTiming, judgesTaps, judgesTiming } from "./MicTiming";
+import { OutputTiming } from "./OutputTiming";
 import { MicBlocked } from "./MicBlocked";
 import { Interrupted } from "./Interrupted";
 import {
@@ -1099,6 +1100,10 @@ export function ToolFrame({
             timing={judgesTiming(tool.html)}
             listening={listening.microphone}
           />
+        )}
+        {/* How late the speakers or headphones play: for any tool that judges timing, mic or not. */}
+        {(judgesTiming(tool.html) || judgesTaps(tool.html)) && !failure && (
+          <OutputTiming controller={getController} />
         )}
         {askingMic && !failure && (
           // Beside the browser's own prompt, which only says "use your microphone": why, and what's kept.

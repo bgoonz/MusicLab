@@ -22,6 +22,7 @@ import { createActivityReporter } from "./activity";
 import { connectInterruptions } from "./interruptions";
 import { parseChart } from "./charts";
 import { createClock } from "./clock";
+import { createTiming, type OutputInfo, type TimingHost } from "./timing";
 import { drift } from "./input/drift";
 import { createTrace, range, stability, vibrato } from "./input/trace";
 import {
@@ -129,7 +130,12 @@ export type {
 export type { GuitarOptions, GuitarShape, KeyboardOptions } from "./voicings";
 export type { Midi, TimedMidiNote } from "./input/midi";
 export type { Onset, PitchReading, TimingResult } from "./input/analysis";
-export type { CalibrationResult } from "./input/calibration";
+export type {
+  CalibrationResult,
+  OutputKind,
+  Strictness,
+} from "./input/calibration";
+export type { OutputInfo, TapMeasurement, Timing } from "./timing";
 export type { LabExcerpt } from "./excerpt";
 export type {
   HeardNote,
@@ -216,6 +222,10 @@ export interface LabHost {
   reviewItems?: readonly ReviewItem[] | null;
   /** This device's measured microphone latency in ms (applied to lab.mic times). */
   inputLatencyMs?: number | null;
+  /** The output in use (speaker, wired, Bluetooth) and its measured timing offset, from the app. */
+  output?: OutputInfo | null;
+  /** Hand the app a newly measured output offset to keep for this output device. */
+  saveOutputOffset?: TimingHost["saveOutputOffset"];
   /** A passage the musician chose, for tools with "excerpt": true in the manifest. */
   excerpt?: Excerpt | null;
   /** Tell the host the tool started or stopped making music (the routine player's drill timer). */
@@ -263,8 +273,22 @@ function createLab(host: LabHost) {
     request: host.request,
     onInput: host.onInput,
     inputLatencyMs: host.inputLatencyMs,
+    // With measured headphones, the output delay the browser didn't report (timing.ts).
+    outputUnreported: () => timing.unreported,
   };
-  const clock = createClock(sound);
+  // Created before the clock, which reads its offset; it stops the clock through this once there is one.
+  let stopClock = () => {};
+  const timing = createTiming(
+    {
+      output: host.output,
+      onInput: host.onInput,
+      saveOutputOffset: host.saveOutputOffset,
+    },
+    sound,
+    () => stopClock(),
+  );
+  const clock = createClock(sound, () => timing.offset);
+  stopClock = () => clock.stop();
   if (host.activity) {
     const activity = createActivityReporter(host.activity);
     clock.on("start", () => activity.clock(true));
@@ -296,6 +320,11 @@ function createLab(host: LabHost) {
     /** The running tool's manifest. */
     tool: Object.freeze({ ...host.manifest }),
     clock,
+    /**
+     * Output timing: how late these speakers or headphones play, measured once by tapping along
+     * (<lab-timing> is the ready-made control). lab.clock uses it for beat visuals and inputTime().
+     */
+    timing,
     sound,
     theory: createTheory(),
     /**

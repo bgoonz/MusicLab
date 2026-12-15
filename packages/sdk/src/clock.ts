@@ -56,7 +56,31 @@ function rethrowLater(error: unknown) {
   });
 }
 
-export function createClock(sound: Sound) {
+/** What the browser reports as the output delay, in seconds: the starting guess, never the truth. */
+export function reportedOutputLatency() {
+  const context = Tone.getContext().rawContext as AudioContext;
+  const reported = context.outputLatency || context.baseLatency || 0;
+  return Number.isFinite(reported) ? reported : 0;
+}
+
+/**
+ * `outputOffset` is how many seconds after the audio clock's time the listener hears it (timing.ts:
+ * measured for the output in use, else the browser's own figure). Beat visuals wait that long and
+ * taps are read back by it, so the light lands on the click and an on-time tap reads as on time.
+ */
+export function createClock(
+  sound: Sound,
+  outputOffset: () => number = reportedOutputLatency,
+) {
+  /** Never throws into the scheduler, and never moves a visual earlier than its sound was scheduled. */
+  const visualDelay = () => {
+    try {
+      const offset = outputOffset();
+      return Number.isFinite(offset) ? Math.max(0, offset) : 0;
+    } catch {
+      return 0;
+    }
+  };
   // Both change when lab.sound moves to a fresh audio context (sound-recovery.ts): see rebind below.
   let transport = Tone.getTransport();
   let draw = Tone.getDraw();
@@ -182,7 +206,7 @@ export function createClock(sound: Sound) {
       bpm: transport.bpm.getValueAtTime(time),
       writtenBpm: transport.bpm.getValueAtTime(time) / speed,
       ui: (update) => {
-        draw.schedule(update, time);
+        draw.schedule(update, time + visualDelay());
       },
     };
   }
@@ -557,14 +581,18 @@ export function createClock(sound: Sound) {
     /**
      * Audio-clock time of what the listener hears right now. Use it to time user input (taps,
      * key presses) against the `time` values from clock callbacks: an on-time tap gives
-     * inputTime() ≈ the beat's `time`.
+     * inputTime() ≈ the beat's `time`. It allows for the output's delay: the measured one for
+     * these speakers or headphones (lab.timing), else what the browser reports.
      */
     inputTime() {
       const context = Tone.getContext().rawContext as AudioContext;
-      return (
-        context.currentTime -
-        (context.outputLatency || context.baseLatency || 0)
-      );
+      let offset: number;
+      try {
+        offset = outputOffset();
+      } catch {
+        offset = reportedOutputLatency();
+      }
+      return context.currentTime - (Number.isFinite(offset) ? offset : 0);
     },
 
     /** Subscribe to "start", "stop", "tempo" or "meter". Returns an unsubscribe function. */

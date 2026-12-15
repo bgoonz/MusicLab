@@ -309,6 +309,21 @@ export const SDK_NAMESPACES: Readonly<Record<string, readonly string[] | "*">> =
       "tonicIntervalsTransposer",
       "transpose",
     ],
+    timing: [
+      "begin",
+      "forget",
+      "kind",
+      "measure",
+      "measured",
+      "measuring",
+      "offset",
+      "onChange",
+      "onMeasureRequest",
+      "scale",
+      "setPresenter",
+      "strictnessLevels",
+      "unreported",
+    ],
     tool: "*",
     tuning: [
       "course",
@@ -376,5 +391,6 @@ export const SDK_ELEMENTS: readonly string[] = [
   "lab-staff-input",
   "lab-tab",
   "lab-tempo",
+  "lab-timing",
   "lab-tuner",
 ];
