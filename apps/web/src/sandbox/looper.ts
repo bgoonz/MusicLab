@@ -42,7 +42,7 @@ import {
   rawAudio,
   stopTracks,
 } from "../services/raw-mic";
-import { onCaptureChange } from "../services/audio-session";
+import { onCaptureChange, preferPlayback } from "../services/audio-session";
 import { inputConstraints } from "../services/record-input";
 import {
   countingMicFailures,
@@ -2166,6 +2166,8 @@ export class LooperHost {
 
   /** The looper's one AudioContext; calls made while it's being created share it. */
   #context(): Promise<LooperContext> {
+    // Out of "auto" (ambient, which the iPhone's silent switch mutes) before the loop sounds.
+    preferPlayback();
     this.#creating ??= (
       this.#ctx ? this.#awake(this.#ctx) : this.#createContext()
     ).finally(() => {

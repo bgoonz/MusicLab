@@ -9,6 +9,34 @@ On TestFlight 1.0 (2), Bryan found two problems:
 
 The audit is in [ios-mic-audio-inventory-2026-12-10.md](../investigations/ios-mic-audio-inventory-2026-12-10.md). This page covers what changed on branch `claude/app-final-review-9f4a59` and what to check on the phone.
 
+## No sound with the silent switch on (15 December)
+
+Bryan (15 December): in the app there is sometimes no sound, and it happens when the ring/silent switch is on. Bluetooth looked involved but isn't the cause. iOS has no public way to read the switch, so the app can't know when to prompt; it plays through the switch instead, everywhere. Branch `claude/dreamy-mendel-2777f7`.
+
+**What was wrong (from the code; not yet seen on a phone):**
+
+1. **The app page stayed at "auto".** Its `navigator.audioSession.type` only changed when a microphone opened ("play-and-record") and closed ("playback"). Before that it was "auto", and WebKit plays Web Audio under "auto" as ambient sound, which the switch mutes. That covered the page's own sound: Looper playback, the musician's own file in Loop a Passage once transposed or focused (`sandbox/mediaGraph.ts`), a take's level boost (`sandbox/takes.ts`), a routine's chime, and a tool sounding before its first tap (the SDK sets "playback" in the tool frame only on a tap).
+2. **The native session didn't come back.** When WebKit set the ambient category itself, `AudioSessionPlugin` ignored it on purpose (it skipped every `.categoryChange`, so the two wouldn't take turns). The app's `.playback` came back only on a headphone or Bluetooth change, a media services reset or the app becoming active: hence "sometimes", and why Bluetooth looked involved.
+
+**What changed:**
+
+- **The page** (`services/audio-session.ts`): `preferPlayback()` sets "playback" unless a microphone is open (then play-and-record stays). `installCaptureTracking` calls it at start-up, before anything plays; the Looper (each time it needs its context), the media graph (when built and on each resume), a take's boost and the routine chime call it just before their sound. /audio needs nothing: its count-in plays while its microphone is open (play-and-record ignores the switch) and its reference is a plain media element, which WebKit already plays through the switch.
+- **Safari too, not only the app.** The SDK already sets "playback" in the tool frame in Safari on every tap, and the page and the frame share one audio session, so leaving the page at "auto" only made the same sound play or not depending on what was tapped first. On a computer `navigator.audioSession` changes nothing audible.
+- **Native** (`AudioSessionPlugin.swift`): on a category change, the wanted setting is put back only if the category is now `.ambient` or `.soloAmbient`, never from `.playAndRecord` or `.playback` (WebKit's choice while it listens or plays, or the plugin's own), and at most 3 times in 10 seconds, so it can't loop with WebKit. Typechecked against Capacitor's API with the archive's modules (handoff gotcha); needs a new TestFlight build.
+- **No prompt and no detection.** There is no public API for the switch, so nothing guesses at it.
+- **Tests:** `services/audio-session.test.ts` (start-up, before the page's sound, never over an open microphone, no `audioSession`, a refusing setter); `apps/mobile/ios-project.test.ts` (only from the ambient categories, rate-limited, the page's start-up call); `tests/e2e/audio-session-phone.spec.ts` (the page asks for playback at start-up before any tap; a transposed own file asks again after something set "ambient"; it fails without the fix).
+
+### Checks on the next TestFlight build, silent switch on (about 5 minutes)
+
+Bryan's item is [C18](../human-tasks.md#c18). With the switch on (orange showing), volume up, and nothing else playing:
+
+1. **Metronome:** open it from Library and press Start without touching anything else first. Expected: clicks.
+2. **Looper:** record a short layer, then Play. Expected: the loop plays back.
+3. **Loop a Passage, My recording:** open one of your own files, press Play, then transpose it by one step. Expected: sound before and after the transpose.
+4. **Tuner drone:** turn on the drone. Expected: the tone.
+5. Repeat 1 to 4 with Bluetooth headphones connected, then disconnect them mid-sound: it keeps playing on the speaker.
+6. If anything is silent: which step, whether Bluetooth was connected, whether a microphone had been used since the app opened, and the iOS version. Then flip the switch off and say whether the sound comes back.
+
 ## 1.0 (5): the Looper records its own click, and the loop bleeds into overdubs
 
 Bryan (10 December): now that the Looper records properly, it records its own metronome, and earlier layers come back into overdubs through the speaker. His plan: "do one and three", with two (cancelling the loop out of the microphone) prepared separately as future work.

@@ -156,12 +156,16 @@ public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
         return data
     }
 
-    /// Headphones in or out: put the wanted setting back if the change took it away. Not for a category
-    /// change (the web view's own, or ours), so the two never take turns setting it.
+    /// Headphones in or out: put the wanted setting back if the change took it away. A category change
+    /// (the web view's own, or ours) is left alone, so the two never take turns setting it, unless the web
+    /// view chose a category the silent switch mutes (below).
     @objc private func routeChanged(_ notification: Notification) {
         guard let raw = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
-              let reason = AVAudioSession.RouteChangeReason(rawValue: raw),
-              reason != .categoryChange else { return }
+              let reason = AVAudioSession.RouteChangeReason(rawValue: raw) else { return }
+        if reason == .categoryChange {
+            queue.async { self.restoreIfSilenced() }
+            return
+        }
         // Headphones or Bluetooth gone, or new ones in: the page keeps the sound going (a player WebKit
         // paused on its own plays on, Bryan's decision of 11 December).
         if let name = Self.routeReasonName(reason) {
@@ -169,6 +173,34 @@ public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
             notifyListeners("routeChange", data: ["reason": name, "outputs": outputs.joined(separator: ", ")])
         }
         queue.async { if !self.isApplied() { self.apply() } }
+    }
+
+    // MARK: Sound with the silent switch on (Bryan, 15 December)
+
+    /// When the web view set an ambient category (a page whose `navigator.audioSession.type` is "auto"
+    /// plays Web Audio as ambient sound), the silent switch muted every sound in the app until the next
+    /// headphone change: "sometimes no sound", always with the switch on. Put the wanted setting back,
+    /// but only from `.ambient` or `.soloAmbient`: never from `.playAndRecord` or `.playback` (the web
+    /// view's choice while it listens or plays, or ours), so this can't take turns with WebKit. And at
+    /// most `Self.restoreLimit` times in `Self.restoreWindow` seconds, in case WebKit keeps choosing
+    /// ambient. The page also leaves "auto" at start-up now (apps/web/src/services/audio-session.ts).
+    static let restoreLimit = 3
+    static let restoreWindow: TimeInterval = 10
+    private var restores: [Date] = []
+
+    /// Whether a category change to `category` is one to undo.
+    static func mutedBySilentSwitch(_ category: AVAudioSession.Category) -> Bool {
+        category == .ambient || category == .soloAmbient
+    }
+
+    /// Called on `queue` only.
+    private func restoreIfSilenced() {
+        guard Self.mutedBySilentSwitch(AVAudioSession.sharedInstance().category) else { return }
+        let now = Date()
+        restores = restores.filter { now.timeIntervalSince($0) < Self.restoreWindow }
+        guard restores.count < Self.restoreLimit else { return }
+        restores.append(now)
+        apply()
     }
 
     /// The route changes the page hears about; nil for the rest.

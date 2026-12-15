@@ -24,7 +24,8 @@ window.addEventListener("vite:preloadError", () => {
 });
 
 // Count every microphone this page opens, so the iPhone's shared audio session can follow it
-// (services/audio-session.ts). Before anything can ask for one.
+// (services/audio-session.ts). Before anything can ask for one. It also takes the page out of "auto",
+// which the iPhone's silent switch mutes, before anything plays.
 installCaptureTracking();
 
 const platform = createPlatform();

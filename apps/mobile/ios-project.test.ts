@@ -135,7 +135,37 @@ describe("the Xcode project", () => {
     expect(plugin).toContain("routeChangeNotification");
     // And made active again when the app comes back from the background (the Looper, 1.0 (4)).
     expect(plugin).toContain("didBecomeActiveNotification");
-    expect(plugin).toContain("reason != .categoryChange");
+    expect(plugin).toMatch(
+      /if reason == \.categoryChange \{\s*queue\.async \{ self\.restoreIfSilenced\(\) \}\s*return\s*\}/,
+    );
+  });
+
+  // Bryan, 15 December: "sometimes no sound", always with the silent switch on. A page left at "auto"
+  // made WebKit set an ambient category, which the switch mutes, and the plugin ignored category changes.
+  it("puts playback back when the web view picks a category the silent switch mutes, and only then", () => {
+    const plugin = read("./ios/App/App/AudioSessionPlugin.swift");
+    // Only from the two ambient categories: never from play-and-record or playback (no tug of war).
+    expect(plugin).toMatch(
+      /func mutedBySilentSwitch\(_ category: AVAudioSession\.Category\) -> Bool \{\s*category == \.ambient \|\| category == \.soloAmbient\s*\}/,
+    );
+    const restore =
+      /private func restoreIfSilenced\(\) \{([\s\S]*?)\n {4}\}/.exec(
+        plugin,
+      )?.[1];
+    expect(restore).toBeTruthy();
+    expect(restore).toContain(
+      "guard Self.mutedBySilentSwitch(AVAudioSession.sharedInstance().category) else { return }",
+    );
+    // A few times in a while at most, in case WebKit keeps choosing ambient.
+    expect(restore).toContain("guard restores.count < Self.restoreLimit");
+    expect(restore!.trim().endsWith("apply()")).toBe(true);
+    expect(plugin).toMatch(/static let restoreLimit = [1-5]\b/);
+    expect(plugin).toMatch(/static let restoreWindow: TimeInterval = \d+/);
+    // The page leaves "auto" at start-up too.
+    const page = read("../web/src/services/audio-session.ts");
+    expect(page).toMatch(
+      /export function installCaptureTracking\([\s\S]*?\): boolean \{\s*\/\/[^\n]*\n\s*preferPlayback\(\);/,
+    );
   });
 
   // Phone app plan M7: a call, Siri or an alarm stops the tool and says why; headphones going away

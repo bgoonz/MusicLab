@@ -6,6 +6,7 @@ import {
   isCapturing,
   isSessionRefusal,
   onCaptureChange,
+  preferPlayback,
   resetAudioSessionForTests,
   setNativeAudioSession,
   trackStream,
@@ -198,6 +199,64 @@ describe("which microphones are open on the page", () => {
       describe: () => Promise.reject(new Error("gone")),
     });
     expect((await describeAudioSession()).native).toMatch(/unavailable/);
+  });
+});
+
+/**
+ * The silent switch (Bryan, 15 December). Under "auto" WebKit plays the page's Web Audio as ambient
+ * sound, which the switch mutes, so the page leaves "auto" at start-up and before its own sound.
+ */
+describe("sound through the silent switch", () => {
+  it("leaves auto for playback at start-up, before any microphone", () => {
+    installCaptureTracking({
+      getUserMedia: vi.fn(),
+    } as unknown as MediaDevices);
+    expect(session.type).toBe("playback");
+  });
+
+  it("leaves auto even where the page can't open a microphone", () => {
+    expect(installCaptureTracking(undefined)).toBe(false);
+    expect(session.type).toBe("playback");
+  });
+
+  it("asks for playback before the page's own sound", () => {
+    preferPlayback();
+    expect(session.type).toBe("playback");
+    // Something (WebKit, another frame) set ambient: the next sound puts playback back.
+    session.type = "ambient";
+    preferPlayback();
+    expect(session.type).toBe("playback");
+  });
+
+  it("never takes play-and-record from an open microphone", () => {
+    const release = holdCapture();
+    preferPlayback();
+    installCaptureTracking({
+      getUserMedia: vi.fn(),
+    } as unknown as MediaDevices);
+    expect(session.type).toBe("play-and-record");
+    release();
+    expect(session.type).toBe("playback");
+  });
+
+  it("does nothing where there is no navigator.audioSession", () => {
+    delete (navigator as unknown as Record<string, unknown>).audioSession;
+    expect(() => preferPlayback()).not.toThrow();
+  });
+
+  it("never throws if WebKit refuses the type", () => {
+    Object.defineProperty(navigator, "audioSession", {
+      configurable: true,
+      get: () => ({
+        get type() {
+          return "auto";
+        },
+        set type(_value: string) {
+          throw new Error("refused");
+        },
+      }),
+    });
+    expect(() => preferPlayback()).not.toThrow();
   });
 });
 
