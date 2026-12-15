@@ -348,7 +348,7 @@ export const WORKSHOP_RETURN =
 
 /** Said when a paid build stopped because the credit it could hold ran out partway. */
 export const CREDITS_SHORT =
-  "You ran out of credits partway through. Add credits, then Continue: it carries on from where it stopped, and nothing was charged for this part.";
+  "You ran out of credits partway through. Add credits, then Continue: it carries on from where it stopped. This part was charged what it cost so far.";
 
 interface RunLimits {
   stopAtUsd: number;

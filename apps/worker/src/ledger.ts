@@ -27,7 +27,11 @@ import type { D1Database } from "./store";
 export const HOLD_TIMEOUT_MS = 15 * 60_000;
 
 export type CreditKind =
-  "grant" | "purchase" | "usage" | "adjustment" | "refund";
+  | "grant"
+  | "purchase"
+  | "usage"
+  | "adjustment"
+  | "refund";
 
 export interface CreditBalance {
   balanceMicro: number;
@@ -50,7 +54,8 @@ export type CreditResult =
   | { ok: true; entry: CreditEntry }
   | { ok: false; reason: "duplicate" | "insufficient" };
 export type HoldResult =
-  { ok: true } | { ok: false; reason: "insufficient" | "busy" };
+  | { ok: true }
+  | { ok: false; reason: "insufficient" | "busy" };
 export type RelayHoldResult =
   | { ok: true }
   | {
@@ -87,6 +92,17 @@ const isUniqueViolation = (error: unknown) =>
   /UNIQUE|constraint/i.test(String((error as Error)?.message ?? error));
 const isCheckViolation = (error: unknown) =>
   /CHECK/i.test(String((error as Error)?.message ?? error));
+
+/**
+ * Whether a settled hold is charged its known cost: a result, or a paid build that paused because the
+ * account's credit ran short (`credits_short`). The pause keeps its draft for the musician to carry on
+ * from, and the paid key paid for it, so it costs what it cost, capped at the credit it held (bug hunt
+ * 15 December, A-2: uncharged pauses let an account holding $1-2 spend the paid key without limit).
+ * Cancelled, failed and refused requests still cost nothing.
+ */
+function chargeable(settle: { ok: boolean; reason?: string }) {
+  return settle.ok || settle.reason === "credits_short";
+}
 
 export class CreditLedger {
   constructor(
@@ -332,7 +348,7 @@ export class CreditLedger {
       .bind(settle.id)
       .first<{ uid: string; amountMicro: number }>();
     if (!hold) return settle.late ? this.settleExpired(settle) : null;
-    const charged = settle.ok
+    const charged = chargeable(settle)
       ? Math.max(0, Math.min(hold.amountMicro, Math.round(settle.costMicro)))
       : 0;
     const outcome = settle.outcome ?? (settle.ok ? "ok" : "failed");
@@ -420,7 +436,7 @@ export class CreditLedger {
       .first<{ uid: string; amountMicro: number }>();
     if (!hold) return null;
     const { availableMicro } = await this.balance(hold.uid);
-    const charged = settle.ok
+    const charged = chargeable(settle)
       ? Math.max(
           0,
           Math.min(

@@ -1643,7 +1643,7 @@ describe("buying and spending credits", () => {
       );
   });
 
-  it("pauses a paid build that runs short of credit partway, keeps its draft, and resumes it charging only the rest", async () => {
+  it("pauses a paid build that runs short of credit partway, charges what it cost, keeps its draft, and resumes it charging only the rest", async () => {
     const ledger = new CreditLedger(d1());
     // $0.60 of credit: the build holds all of it (less than the $2 a build may hold), so it stops at $0.30.
     await ledger.credit({
@@ -1676,8 +1676,8 @@ describe("buying and spending credits", () => {
       resumable: true,
     });
     expect(t.calls).toHaveLength(1);
-    // Nothing charged for the stopped part; the run says it can carry on.
-    expect((await ledger.balance("a")).balanceMicro).toBe(600_000);
+    // The stopped part is charged what it cost (bug hunt A-2); the run says it can carry on.
+    expect((await ledger.balance("a")).balanceMicro).toBe(250_000);
     const status = await (
       await t.request("/free/run/run-short-1", { user: "a" })
     ).json();
@@ -1704,6 +1704,13 @@ describe("buying and spending credits", () => {
     expect(other.events?.at(-1)).toMatchObject({ type: "tool" });
     expect(t.calls.length - callsBefore).toBe(2);
 
+    // A top-up, then the musician carries on from the draft.
+    await ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 600_000,
+      now: 2,
+    });
     const before = t.calls.length;
     const resumed = await t.build("a", {
       ...body,
@@ -1718,7 +1725,7 @@ describe("buying and spending credits", () => {
     expect(JSON.stringify(t.calls.at(-1)?.messages)).toContain(
       "Here it is, without a file.",
     );
-    expect((await ledger.balance("a")).balanceMicro).toBe(250_000);
+    expect((await ledger.balance("a")).balanceMicro).toBe(500_000);
   });
 
   it("says a cost limit, not credits, when the build held all it may", async () => {
