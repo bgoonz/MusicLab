@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  LEFT_SCREEN_NOTE,
+  lockScreenSound,
   onPhoneSound,
   pausedByRouteLoss,
   reportPhoneSound,
+  setLockScreenSound,
   stopsTheTool,
   type PhoneSoundEvent,
 } from "./phone-sound";
@@ -71,5 +74,15 @@ describe("what the phone does to the sound", () => {
         pausedByRouteLoss({ pausedAt: 1_000, lostAt: null, ownPauseAt: null }),
       ).toBe(false);
     });
+  });
+
+  it("plays on in the background only once the iPhone app says so (M12), and says why a listener stopped", () => {
+    expect(lockScreenSound()).toBe(false);
+    setLockScreenSound(true);
+    expect(lockScreenSound()).toBe(true);
+    setLockScreenSound(false);
+    expect(lockScreenSound()).toBe(false);
+    expect(LEFT_SCREEN_NOTE).toMatch(/left the screen/);
+    expect(LEFT_SCREEN_NOTE).toMatch(/doesn't listen in the background/);
   });
 });
