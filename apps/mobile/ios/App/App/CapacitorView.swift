@@ -1,6 +1,7 @@
 import SwiftUI
 import Capacitor
 import WebKit
+import os
 
 public struct CapacitorView: UIViewControllerRepresentable {
     public func makeUIViewController(context: Context) -> CAPBridgeViewController {
@@ -23,8 +24,9 @@ class PracticeLabViewController: CAPBridgeViewController {
         return configuration
     }
 
-    /// Kept here: WebKit holds its UI delegate weakly.
+    /// Kept here: WebKit holds its UI and navigation delegates weakly.
     private var frameGuard: MainFrameGuard?
+    private var restartGuard: WebContentRestartGuard?
 
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
@@ -34,6 +36,10 @@ class PracticeLabViewController: CAPBridgeViewController {
             let guardian = MainFrameGuard(bridge: bridge)
             guardian.install(on: webView)
             frameGuard = guardian
+            // iOS stopping the page's process shows the splash and is counted (pass 3, C3 and M-4).
+            let restarts = WebContentRestartGuard(bridge: bridge)
+            restarts.install(on: webView)
+            restartGuard = restarts
         }
         // Sign in with Apple and Google (NativeSignInPlugin.swift), for the web sign-in.
         bridge?.registerPluginInstance(NativeSignInPlugin())
@@ -128,6 +134,84 @@ final class MainFrameGuard: NSObject, WKScriptMessageHandler, WKUIDelegate {
     }
 
     // Every other UI delegate call (alerts, confirms, prompts, new windows) goes to Capacitor's own delegate.
+    override func responds(to aSelector: Selector!) -> Bool {
+        super.responds(to: aSelector) || (capacitorDelegate?.responds(to: aSelector) ?? false)
+    }
+
+    override func forwardingTarget(for aSelector: Selector!) -> Any? {
+        if super.responds(to: aSelector) { return nil }
+        return capacitorDelegate
+    }
+}
+
+/// When iOS stops the web view's content process (memory pressure, or WebKit itself), Capacitor reloads the
+/// page at once (WebViewDelegationHandler.webViewWebContentProcessDidTerminate) and the musician saw a
+/// blank page until it had drawn again (pass 3, C3; M-4). This puts the splash back up first, so the
+/// reload looks like a launch, and counts it: on this phone only, never sent anywhere (the app counts
+/// nothing, privacy policy). The page gets the count as `<html data-web-restarts>` and the time as
+/// `data-web-restarted-at`, which Safari's Web Inspector shows (pass 3's check 1); the device log has a
+/// "Web content process terminated" line (check 4). The page's own first draw hides the splash again
+/// (native/shell.ts hideSplash), and its showDuration is the backstop. Every other navigation delegate
+/// call goes to Capacitor's handler.
+final class WebContentRestartGuard: NSObject, WKNavigationDelegate {
+    static let countKey = "webContentRestarts"
+    static let lastKey = "webContentRestartedAt"
+    private static let log = Logger(subsystem: "com.practicelabmusic.app", category: "webview")
+
+    private weak var bridge: CapacitorBridge?
+    private weak var capacitorDelegate: WebViewDelegationHandler?
+    private let defaults: UserDefaults
+
+    init(bridge: CapacitorBridge, defaults: UserDefaults = .standard) {
+        self.bridge = bridge
+        self.capacitorDelegate = bridge.webViewDelegationHandler
+        self.defaults = defaults
+        super.init()
+    }
+
+    func install(on webView: WKWebView) {
+        guard capacitorDelegate != nil else { return }
+        webView.navigationDelegate = self
+        tellPage()
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        let count = defaults.integer(forKey: Self.countKey) + 1
+        defaults.set(count, forKey: Self.countKey)
+        defaults.set(Date().timeIntervalSince1970, forKey: Self.lastKey)
+        Self.log.error("Web content process terminated (\(count, privacy: .public) on this phone); showing the splash and reloading")
+        showSplash()
+        tellPage()
+        // Capacitor's own handling: forget the old page's calls and listeners, then reload.
+        capacitorDelegate?.webViewWebContentProcessDidTerminate(webView)
+    }
+
+    /// The splash plugin's own show, as the page would call it, with a backstop if the page never draws.
+    private func showSplash() {
+        guard let splash = bridge?.plugin(withName: "SplashScreen") else { return }
+        let call = CAPPluginCall(
+            callbackId: "web-content-restart",
+            methodName: "show",
+            options: ["autoHide": true, "showDuration": 10_000, "fadeInDuration": 0, "fadeOutDuration": 200],
+            success: { _, _ in },
+            error: { _ in }
+        )
+        let show = NSSelectorFromString("show:")
+        if splash.responds(to: show) { splash.perform(show, with: call) }
+    }
+
+    /// The count and time for the next page load, as attributes on <html> (a script added at document start).
+    private func tellPage() {
+        guard let controller = capacitorDelegate?.contentController else { return }
+        let count = defaults.integer(forKey: Self.countKey)
+        let last = defaults.double(forKey: Self.lastKey)
+        let at = last > 0 ? ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: last)) : ""
+        let source = "document.documentElement.setAttribute('data-web-restarts', '\(count)');"
+            + (at.isEmpty ? "" : "document.documentElement.setAttribute('data-web-restarted-at', '\(at)');")
+        controller.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    }
+
+    // Every other navigation delegate call (policy, loading, errors) goes to Capacitor's own handler.
     override func responds(to aSelector: Selector!) -> Bool {
         super.responds(to: aSelector) || (capacitorDelegate?.responds(to: aSelector) ?? false)
     }
