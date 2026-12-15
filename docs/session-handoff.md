@@ -42,6 +42,7 @@ Checked 10 December with `git branch --no-merged main` and `git worktree list`; 
 
 | Unmerged branch | State and next step |
 | --- | --- |
+| `worktree-agent-a78b54239727ab11b` at `247c153c` | **Phone app M12 (sound with the screen locked): reviewed and ready, HOLD until Apple approves 1.0 (29)** (Bryan, 15 December). It adds `UIBackgroundModes: audio`, so `main` must not carry it if 29 is rejected. On approval: merge, deploy sandbox then app (the protocol change is additive), TestFlight, then Bryan runs C17 (`plans/iphone-lock-screen-check.md`). Not yet checked on a real iPhone; the main risk is the calibration hearing only 2 of 8 clicks (C17 step 11). |
 | `worktree-agent-a68165fcb67c387d8` (worktree `agent-a68165fcb67c387d8`) | Phone app wave 1 (M1, M3, M4): **merged** at `cfe2041b`, live at `69a11010`, in TestFlight 1.0 (31). Worktree can be removed with Bryan's OK. |
 | `claude/looper-seamless-9011e1` (worktree `.claude/worktrees/looper-seamless-9011e1`) | Looper seamless A1–B4: **all merged** (Part A `9bf6f762`, Part B `73d0fd9f`), live at `2a3f1b14`, in TestFlight 1.0 (32). Then, 12 December: **settings layout on a computer** (SDK grid, Looper v7, Sight Reading v6), committed, **waiting for the orchestrator's review**; ships as sandbox, then app, plus the Worker for `REFERENCE.md`. |
 | `worktree-agent-a312b9f049856e83a` (worktree `agent-a312b9f049856e83a`) | Phone app wave 2 done: M5–M10 and the M4 keep-awake check **all merged** (last at `d43b0a4a`). M11 waits for Bryan's artwork. Worktree and branch can be removed with Bryan's OK. |
