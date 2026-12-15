@@ -1,0 +1,57 @@
+import { defineConfig, devices } from "@playwright/test";
+import { CHROMIUM_MUTE } from "./tests/mute";
+
+/**
+ * The layout-shift guard (tests/e2e/layout-shift.spec.ts) on the website as visitors get it: built,
+ * pre-rendered and served like the hosting (scripts/layout-shift-site.mjs). The same spec also runs in
+ * the ordinary e2e suite against the dev server, which has no pre-rendered pages. Run with
+ * `npm run test:layout-shift` (through scripts/heavy.sh: it builds the app and the sandbox).
+ *
+ * Ports: the site on E2E_LAYOUT_PORT (default 5491), the sandbox on E2E_LAYOUT_SANDBOX_PORT (5492).
+ * Docs: docs/plans/layout-shift-e1.md.
+ */
+const PORT = Number(process.env.E2E_LAYOUT_PORT ?? 5491);
+const SANDBOX_PORT = Number(process.env.E2E_LAYOUT_SANDBOX_PORT ?? 5492);
+const SITE_ORIGIN = `http://localhost:${PORT}`;
+const SANDBOX_ORIGIN = `http://127.0.0.1:${SANDBOX_PORT}`;
+
+export default defineConfig({
+  testDir: "tests/e2e",
+  testMatch: "layout-shift.spec.ts",
+  timeout: 30_000,
+  workers: 2,
+  reporter: [["list"]],
+  use: {
+    ...devices["Desktop Chrome"],
+    baseURL: SITE_ORIGIN,
+    trace: "retain-on-failure",
+    launchOptions: {
+      args: [
+        CHROMIUM_MUTE,
+        "--site-per-process",
+        // Never the live database, as in playwright.config.ts.
+        "--host-resolver-rules=MAP firestore.googleapis.com ~NOTFOUND",
+      ],
+    },
+  },
+  webServer: [
+    {
+      command:
+        "npm run build -w @practice-lab/sandbox -- --bypass-lock && npm run serve -w @practice-lab/sandbox",
+      url: `${SANDBOX_ORIGIN}/run.html`,
+      env: {
+        SANDBOX_ORIGIN,
+        APP_ORIGINS: SITE_ORIGIN,
+        SANDBOX_OUT_DIR: `dist-e2e-layout-shift-${SANDBOX_PORT}`,
+      },
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+    {
+      command: `node scripts/layout-shift-site.mjs ${PORT} ${SANDBOX_ORIGIN}`,
+      url: SITE_ORIGIN,
+      reuseExistingServer: false,
+      timeout: 300_000,
+    },
+  ],
+});
