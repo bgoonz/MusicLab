@@ -633,22 +633,42 @@ The plugin also sends the page an `interruption` event (`began` or `ended`) and 
 
 ### Background audio (metronome and backing tracks)
 
-- **iOS suspends a web view's JavaScript in the background.** Web Audio stops when the screen locks.
-  `UIBackgroundModes: audio` keeps the process alive only while native audio plays, and reports say WKWebView
-  audio and capture are still cut or muted ([Apple forum 713084](https://developer.apple.com/forums/thread/713084)).
-  Apple also rejects apps that declare background audio without real background playback.
-- **v1:**
-  - Keep the screen on while a tool, routine or media file plays (keep-awake, [below](#native-features)).
-  - When the app goes to the background, pause the clock and media, and show "Paused while Practice Lab was
-    in the background" on return.
-  - Don't declare background audio.
+**Since phone app task M12 (15 December, built on `worktree-agent-a78b54239727ab11b`, waiting for Apple's
+verdict on 1.0 (29) before it merges): a tool's sound plays on with the screen locked, on iPhone.** It replaces
+v1's "pause in the background, keep the screen on".
 
-  That's honest and predictable, and it's what most web-based metronomes do.
-
-- **Later, if wanted:** a native metronome and backing-track player for lock-screen play, using
-  `@capgo/native-audio` or a custom AVAudioEngine plugin with the lock-screen controls of `MPNowPlayingInfoCenter`.
-  It would only cover the app's own metronome and `lab.media` files, not arbitrary tools. It's a separate
-  project.
+- **What makes it work.** Info.plist declares `UIBackgroundModes` `audio` (only that mode). WebKit lets a
+  frame's Web Audio play in the background only when that frame's `navigator.audioSession.type` is "playback"
+  or "play-and-record" (`AudioContext::shouldOverrideBackgroundPlaybackRestriction`). The SDK already sets it,
+  but WebKit reads and writes a frame's audio session only where the frame's microphone permissions policy
+  allows, so in the app the tool frame gets `allow="autoplay; microphone *"` (`sandbox/controller.ts`). The
+  frame still can't open a microphone: `MainFrameGuard` (CapacitorView.swift) refuses every capture request
+  from a frame. No native audio engine, no silent player.
+- **The lock screen and Control Center are WebKit's.** WebKit's GPU process shows what plays, with the name
+  from the frame's `navigator.mediaSession.metadata` (the SDK sets the tool's title, "Practice Lab" under it,
+  when the host's new `lockScreen` init field says so) and a Pause. Its Pause doesn't call the page's
+  `mediaSession` handlers for Web Audio: WebKit suspends the tool's audio context. The SDK
+  (`packages/sdk/src/lock-screen.ts`) takes a suspend while the page is hidden as the musician's Pause and
+  stops the tool through its Stop (as a call does, M7). Headphones going away also make iOS pause it; the
+  app sends the frame a `route-lost` input, and then the sound plays on from the speaker (Bryan's decision of
+  11 December). A native `MPNowPlayingInfoCenter` was tried first and dropped: WebKit's own player took the
+  lock screen from it (measured in the Simulator).
+- **No listening in the background.** The background mode would let WebKit keep a microphone open behind
+  the lock screen. `AudioSessionPlugin.swift` mutes the web view's microphone
+  (`setMicrophoneCaptureState(.muted)`) when the app goes to the background and unmutes it on return. A tool
+  that listens while it plays, or a take on its way, stops when the app leaves the screen, with the note
+  "Stopped when Practice Lab left the screen: it doesn't listen in the background…" (ToolFrame). A tuner that
+  only listens waits and hears again on return, as before. The Looper stops its own recording (`LEFT_APP`).
+- **Unchanged:** keep-awake (M2) still holds the screen on while a tool sounds or listens; the website and
+  1.0 (29) behave as before (the frame's `allow`, the `lockScreen` field and the `route-lost` input are app-only
+  and old sandboxes ignore them); Android declares nothing new, and its web view goes on as before when the app
+  leaves the screen (no background handling there was added or measured).
+- **Not measured on a phone yet:** whether a real iPhone keeps the web view's process running while it plays
+  (the Simulator doesn't suspend apps), whether Music keeps playing beside a tool, and the lock screen's look.
+  [iphone-lock-screen-check.md](iphone-lock-screen-check.md) ([C17](../human-tasks.md#c17)).
+- **Fallback, if a phone shows WebKit can't:** a native metronome and backing-track player (AVAudioEngine,
+  `MPNowPlayingInfoCenter`). It would only cover the app's own metronome and `lab.media` files, not arbitrary
+  tools. A separate project.
 
 ### Recording, files and formats
 
@@ -1094,7 +1114,7 @@ required spend is $124 in the first year.
 | 6   | **Community in the app**                              | **Browse, run, rate, report, block, add to library; publish on the website only** (the publish check uses AI)                                                                                                                                                                                                                                                                           |
 | 7   | **MIDI on iPhone in v1**                              | **Yes, v1**, if the spike shows the rest is on track: the clearest "Safari can't" feature for 4.2. Otherwise v1.1                                                                                                                                                                                                                                                                       |
 | 8   | **Offline sandbox**                                   | **Bundled fallback in v1** (option 2), because reviewers test offline                                                                                                                                                                                                                                                                                                                   |
-| 9   | **Lock-screen behaviour**                             | **Keep the screen on and pause in the background** in v1; a native metronome later if people ask                                                                                                                                                                                                                                                                                        |
+| 9   | **Lock-screen behaviour**                             | **Keep the screen on and pause in the background** in v1; a native metronome later if people ask. Superseded by phone app task M12 (15 December): tools play on with the screen locked, [Background audio](#background-audio-metronome-and-backing-tracks)                                                                                                                                                                                                                                                                                        |
 | 10  | **Analytics in the app**                              | **None in v1** (simplest privacy labels); add Firebase Analytics (not linked, no tracking) once there's a reason                                                                                                                                                                                                                                                                        |
 | 11  | **App name and bundle ID**                            | "Practice Lab Music", `com.practicelabmusic.app` (permanent)                                                                                                                                                                                                                                                                                                                            |
 | 12  | **Purchases**                                         | **None in v1.** If Pro or AI come to the app: RevenueCat on both stores, plus the US link-out while Apple charges nothing                                                                                                                                                                                                                                                               |

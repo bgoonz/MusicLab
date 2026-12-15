@@ -12,6 +12,9 @@
  * - On iOS the screen stays on while a tool sounds or listens, natively (screen-awake.ts).
  * - On iOS a call, Siri or an alarm stops the running tool and says why; headphones going away leave the
  *   sound playing on the speaker (audio-session.ts, services/phone-sound.ts).
+ * - On iOS a tool's sound plays on with the screen locked or another app in front, and the lock screen names
+ *   the tool with a Pause that stops it (M12: Info.plist's audio background mode, sandbox/controller.ts,
+ *   the SDK's lock-screen.ts). A tool that listens while it plays stops when the app leaves the screen.
  * - The keyboard matches the theme, has no form bar above it (the Keyboard plugin hides it by default)
  *   and shrinks the web view rather than sliding the page under the status bar; the tab bar steps aside
  *   while it is up, as in other iOS apps.
@@ -34,7 +37,7 @@ import { nativeScreenAwake } from "./screen-awake";
 import { nativeLastTool } from "./shortcuts";
 import { setNativeAudioSession } from "../services/audio-session";
 import { feel, setNativeHaptics } from "../services/haptics";
-import { reportPhoneSound } from "../services/phone-sound";
+import { reportPhoneSound, setLockScreenSound } from "../services/phone-sound";
 import { setOpenedListener } from "../services/recent";
 import { setNativeScreenAwake } from "../sandbox/wake-lock";
 
@@ -50,6 +53,8 @@ export function startNativeShell(): void {
     setNativeAudioSession(nativeAudioSession());
     // A call, Siri or an alarm stops the running tool; headphones going away leave it playing (M7).
     listenForPhoneSound(reportPhoneSound);
+    // A tool's sound plays on with the screen locked, named on the lock screen, whose Pause stops it (M12).
+    setLockScreenSound(true);
     // The screen stays on natively while a tool sounds or listens: the web wake lock needs iOS 18.4.
     setNativeScreenAwake(nativeScreenAwake());
     // The home-screen shortcut to the last tool opened (M13); Metronome and Tuner are in Info.plist.

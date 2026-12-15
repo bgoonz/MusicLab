@@ -494,10 +494,46 @@ export function fillShell(
   pageMeta: RegExp,
   head: string,
   root: string,
+  styles: string[] = [],
+  fonts: string[] = [],
 ) {
   return shell
     .replace(pageMeta, () => head)
+    .replace(
+      "</head>",
+      () => `${pageStyles(shell, styles)}${fontPreloads(fonts)}</head>`,
+    )
     .replace('<div id="root"></div>', () => `<div id="root">${root}</div>`);
+}
+
+/**
+ * The font files the page drew with, fetched from the start alongside its CSS, so its text is usually
+ * drawn in them at once instead of moving when they swap in (layout shift on the home page: 0.025 to
+ * 0.057). Only the build's own .woff2 files.
+ */
+export function fontPreloads(hrefs: string[]) {
+  return [...new Set(hrefs)]
+    .filter((href) => /^\/assets\/[\w.-]+\.woff2$/.test(href))
+    .map(
+      (href) =>
+        `<link rel="preload" as="font" type="font/woff2" crossorigin href="${href}">`,
+    )
+    .join("");
+}
+
+/**
+ * The page's own stylesheets for its pre-rendered HTML (layout shift, docs/plans/layout-shift-e1.md):
+ * each page's CSS comes with its lazily loaded code, so without these the pre-rendered page is drawn
+ * with the shared styles only and jumps when the app starts (a tool box 99 px tall became 600 px).
+ * Only the build's own files that the shell doesn't already link, in the order the app loaded them.
+ * Vite's loader finds them already in the head and doesn't add them twice.
+ */
+export function pageStyles(shell: string, hrefs: string[]) {
+  return [...new Set(hrefs)]
+    .filter((href) => /^\/assets\/[\w.-]+\.css$/.test(href))
+    .filter((href) => !shell.includes(`href="${href}"`))
+    .map((href) => `<link rel="stylesheet" crossorigin href="${href}">`)
+    .join("");
 }
 
 export function publicPages(options: {

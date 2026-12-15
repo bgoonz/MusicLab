@@ -17,6 +17,7 @@ import {
   micProblem,
 } from "../services/mic-access";
 import { isNoMicrophone } from "../services/raw-mic";
+import { preferPlayback } from "../services/audio-session";
 import { loadRecordInput, openRecordInput } from "../services/record-input";
 import type { MicFailureReport } from "../services/failures";
 import {
@@ -910,6 +911,8 @@ function boostedAudio(gain: number): AudioLike {
     },
     async play() {
       try {
+        // The boost goes through Web Audio: out of "auto" (ambient, muted by the silent switch).
+        preferPlayback();
         boostContext ??= new AudioContext();
         if (boostContext.state !== "running")
           await Promise.race([

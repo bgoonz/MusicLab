@@ -48,12 +48,15 @@ import {
 import { rememberOpened } from "../services/recent";
 import { FREE_API } from "../services/generation";
 import { feel } from "../services/haptics";
+import { preferPlayback } from "../services/audio-session";
 
 const c = classes(styles);
 
 /** A short, quiet two-note chime from the app itself, when a drill's time is up. */
 function chime() {
   try {
+    // Heard with the silent switch on, like the tools' sound.
+    preferPlayback();
     const context = new AudioContext();
     for (const [i, frequency] of [880, 1318.5].entries()) {
       const osc = context.createOscillator();

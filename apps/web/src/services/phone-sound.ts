@@ -42,6 +42,28 @@ export function stopsTheTool(event: PhoneSoundEvent): boolean {
 export const INTERRUPTED_NOTE =
   "Stopped because the phone needed the sound (a call, Siri or an alarm). Start again when you're ready.";
 
+let lockScreen = false;
+
+/**
+ * The iPhone app plays a tool's sound on with the screen locked or another app in front, and shows it on the
+ * lock screen (phone app plan M12; native/shell.ts turns it on). Never on the website or Android.
+ */
+export function setLockScreenSound(on: boolean) {
+  lockScreen = on;
+}
+
+/** Whether tools play on in the background here (the iPhone app since M12). */
+export function lockScreenSound(): boolean {
+  return lockScreen;
+}
+
+/**
+ * The note a tool that listens while it plays shows after it was stopped because the app left the screen:
+ * the app plays on in the background but never listens there (phone app plan M12).
+ */
+export const LEFT_SCREEN_NOTE =
+  "Stopped when Practice Lab left the screen: it doesn't listen in the background. Start again when you're ready.";
+
 /**
  * When a player's pause counts as the phone's doing. WebKit on iOS can pause a playing audio or video
  * element when headphones go away (the app's own media player, a video), as Safari does. Its pause and

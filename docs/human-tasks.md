@@ -170,9 +170,16 @@ pay for or land on.
   - The inline Buy button, and checkout with App Check. A real purchase also confirms the GA4/Ads `purchase` event.
   - Score Player pinch zoom, the Tab Riff Trainer editor, wake lock, typing a tempo, taps not registering as swipes, full screen, Reset, `.ics` import, and YouTube, TikTok and Facebook links.
   - Sources: [performance-next.md](plans/performance-next.md), [mobile-performance.md](plans/mobile-performance.md), [exposure-plan.md](plans/exposure-plan.md), [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), tasks 8, 10 and 12.
+<a id="c18"></a>
+
+- [ ] **C18. Sound with the silent switch on, in the app, about 5 minutes** (15 December, your "no sound with the switch on"; needs the first TestFlight build with branch `claude/dreamy-mendel-2777f7`, which changes Swift). Switch on: the metronome straight away, Looper playback, Loop a Passage with your own file (and transposed), the tuner drone; then again with Bluetooth headphones, and pull them mid-sound. [The check](plans/iphone-mic-audio-checklist.md#checks-on-the-next-testflight-build-silent-switch-on-about-5-minutes). Nothing here can be checked headless.
 <a id="c16"></a>
 
 - [ ] **C16. The app on an iPad, about 5 minutes, only if you have one** (12 December, phone app task M15; needs the first TestFlight build with M15). Upright, sideways, turning it, Split View and the keyboard. [The check](plans/ipad-check.md). If you have no iPad, say so: whoever makes the next TestFlight build runs it in a silenced Simulator instead.
+
+<a id="c17"></a>
+
+- [ ] **C17. Sound with the screen locked, about 10 minutes** (15 December, phone app task M12; needs the first TestFlight build with M12, which waits for Apple's verdict on 1.0 (29)). Lock the phone while the metronome, a drone and a file play; the lock screen's Pause; Music beside it; headphones out; a call; a tool that listens. [The check](plans/iphone-lock-screen-check.md). Step 1 decides whether a native player is needed.
 <a id="c15"></a>
 
 - [ ] **C15. Home-screen shortcuts in the app, about 2 minutes** (12 December, phone app task M13; needs the first TestFlight build with M13). Hold the app's icon and choose Metronome from a closed app, Tuner from a running one, and the last tool you opened. [The check](plans/iphone-shortcuts-check.md). Only a real phone shows the menu.
