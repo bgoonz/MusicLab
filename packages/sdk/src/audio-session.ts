@@ -57,6 +57,8 @@ export function createAudioSession(options: AudioSessionOptions = {}) {
   /** Sound was started by a tap at least once: only then may it be resumed without one. */
   let started = false;
   let watched: ContextLike | null = null;
+  /** Asked first when the context is suspended: true when it was the musician's own Pause (lock-screen.ts). */
+  let pausedByMusician: (() => boolean) | null = null;
 
   const capturing = () => appCapturing || micActive;
 
@@ -94,6 +96,7 @@ export function createAudioSession(options: AudioSessionOptions = {}) {
     if (watched === context) return;
     watched = context;
     context.addEventListener("statechange", () => {
+      if (context.state === "suspended" && pausedByMusician?.()) return;
       if (context.state === "interrupted" || context.state === "suspended")
         resume();
     });
@@ -133,6 +136,15 @@ export function createAudioSession(options: AudioSessionOptions = {}) {
     },
     /** Set the type again (before a tap starts sound). */
     apply,
+    /** Resume the context now, if sound has started before. */
+    resume,
+    /**
+     * Before resuming a suspended context, ask whether the musician suspended it (the lock screen's Pause,
+     * lock-screen.ts): if so it stays as it is.
+     */
+    onSuspended(check: () => boolean) {
+      pausedByMusician = check;
+    },
   };
 }
 

@@ -164,6 +164,13 @@ export const InputEventSchema = z.discriminatedUnion("kind", [
    * it drop the message; the phone's own interruption still silences them.
    */
   z.object({ kind: z.literal("interrupted") }),
+  /**
+   * Headphones or AirPods went away (the iPhone app only, phone app plan M12). With the screen locked iOS
+   * pauses the tool's sound when they do, as it does for a lock-screen Pause; this tells the two apart, so
+   * the sound plays on from the speaker (Bryan's decision of 11 December) instead of the tool stopping.
+   * Sandboxes from before it drop the message.
+   */
+  z.object({ kind: z.literal("route-lost") }),
 ]);
 export type InputEvent = z.infer<typeof InputEventSchema>;
 
@@ -196,6 +203,12 @@ export const InitMessage = z.object({
   panel: z.boolean().optional(),
   /** With panel: whether the app's window is phone-sized as the tool starts (later changes come as panel input). */
   phone: z.boolean().optional(),
+  /**
+   * The iPhone app plays a tool's sound on with the screen locked and shows it on the lock screen (phone app
+   * plan M12): the SDK names the tool there and takes the lock screen's Pause as the tool's Stop. Hosts from
+   * before it, the website and the Android app leave it out, and nothing changes.
+   */
+  lockScreen: z.boolean().optional(),
 });
 
 export const PingMessage = z.object({

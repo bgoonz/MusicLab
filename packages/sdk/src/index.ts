@@ -20,6 +20,7 @@ import {
 } from "@practice-lab/protocol";
 import { createActivityReporter } from "./activity";
 import { connectInterruptions } from "./interruptions";
+import { connectLockScreen } from "./lock-screen";
 import { parseChart } from "./charts";
 import { createClock } from "./clock";
 import { drift } from "./input/drift";
@@ -222,6 +223,8 @@ export interface LabHost {
   activity?(source: ActivitySource, active: boolean): void;
   /** Sound the tool asked for didn't start; the app counts it. */
   soundFailed?(): void;
+  /** The iPhone app shows the tool on the lock screen, whose Pause stops it (lock-screen.ts). */
+  lockScreen?: boolean | null;
 }
 
 /** What lab.review is: the words to bring back, with their boxes as `items` (box 1 when the host didn't say). */
@@ -291,6 +294,14 @@ function createLab(host: LabHost) {
   const mic = createMic(input, () => toolTuning.current);
   connectAudioSession(session, { onInput: host.onInput, mic });
   connectInterruptions({ onInput: host.onInput, clock, sound });
+  if (host.lockScreen)
+    connectLockScreen({
+      title: host.manifest.title,
+      onInput: host.onInput,
+      session,
+      clock,
+      sound,
+    });
   const lab = {
     version: SDK_VERSION,
     /** The running tool's manifest. */
