@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "groove-pads",
-    "version": 3,
+    "version": 4,
     "sdkVersion": "0",
     "title": "Groove Pads",
     "description": "A 16-step drum machine to practice along with. Start from one of 14 grooves (rock, funk, disco, reggae, samba, Motown and more), edit it, add swing, and let the band drop out for a few bars to check your inner time.",
@@ -72,6 +72,9 @@
     flex-wrap: wrap;
     gap: var(--lab-space-2);
     align-items: center;
+  }
+  #advanced > lab-timing {
+    margin-top: var(--lab-space-3);
   }
   @media (max-width: 640px) {
     .dropout {
@@ -321,6 +324,7 @@
       <button id="save-wav" type="button">Save audio</button>
       <span id="save-status" class="lab-muted" role="status"></span>
     </div>
+    <lab-timing></lab-timing>
   </details>
 </div>
 
