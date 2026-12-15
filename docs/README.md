@@ -59,6 +59,7 @@ with a line saying how it ended.
 | [Professional phone app plan](plans/professional-phone-app.md) | Decisions answered 11 December ([E24](human-tasks.md#e24)). Wave 1 (version check, native keep-awake) is in flight. |
 | [Cheaper and faster AI builds](plans/ai-build-cost-and-speed.md) | Steps 1–4 are on (11 December). Watch Build usage for a week, then step 5. |
 | [Refactor plan](plans/refactor-plan.md) | A1–A6 are merged. The looper move waits on the echo-cancel experiment. Group B waits until after the iPhone submission. C0 (source-map report) is unassigned. |
+| [Code reuse](plans/code-reuse-2026-12-15.md) | Report of 15 December. Five places two copies can disagree, a short list to fold in beside other work, and what to leave alone. Nothing built. |
 
 **Not started**
 
