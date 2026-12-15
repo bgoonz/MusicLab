@@ -110,6 +110,18 @@ export function applyEdits(
     const which = blocks.length > 1 ? `Edit ${index + 1}` : "The edit";
     if (!block.search.trim())
       return { ok: false, problem: `${which} has nothing in its SEARCH part.` };
+    // A block sent twice by mistake: an addition repeats its SEARCH text, so it would match again
+    // and add the same lines twice.
+    const earlier = blocks
+      .slice(0, index)
+      .findIndex(
+        (b) => b.search === block.search && b.replace === block.replace,
+      );
+    if (earlier >= 0)
+      return {
+        ok: false,
+        problem: `${which} repeats Edit ${earlier + 1} word for word.`,
+      };
     const found = count(current, block.search);
     if (found !== 1)
       return {

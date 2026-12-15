@@ -305,6 +305,46 @@ describe("parseMusicXml", () => {
   it("explains files that aren't MusicXML scores", () => {
     expect(() => parseMusicXml("<html></html>")).toThrow(/MusicXML/);
   });
+
+  it("joins a tied chord written bottom note first into one note, and keeps an out-of-range character reference as text (bug hunt 15 December)", () => {
+    const pitch = (step: string, tie: string) =>
+      `<pitch><step>${step}</step><octave>4</octave></pitch><duration>4</duration><voice>1</voice><tie type="${tie}"/>`;
+    const tune = parseMusicXml(`<score-partwise><work><work-title>Odd &#x110000; Title</work-title></work><part id="P1">
+      <measure number="1"><attributes><divisions>1</divisions></attributes>
+        <note>${pitch("C", "start")}</note><note><chord/>${pitch("E", "start")}</note></measure>
+      <measure number="2">
+        <note>${pitch("C", "stop")}</note><note><chord/>${pitch("E", "stop")}</note></measure>
+    </part></score-partwise>`);
+    expect(tune.title).toBe("Odd &#x110000; Title");
+    expect(tune.notes).toEqual([{ start: 0, length: 8, midi: 64 }]);
+  });
+});
+
+describe("very long scores (bug hunt 15 December)", () => {
+  it("refuses a melody that would need more bars than a passage holds, instead of filling memory", () => {
+    const notes = [
+      { start: 0, length: 1, midi: 60 },
+      { start: 4 * 1_000_000, length: 1, midi: 62 }, // a MIDI file with a huge gap between two notes
+    ];
+    expect(() =>
+      melodyPassage({ title: "Gap", meter: { beats: 4, unit: 4 }, key: null, notes }),
+    ).toThrow(/too long/);
+    // A long real piece (500 bars) still opens.
+    const long = Array.from({ length: 500 }, (_, bar) => ({
+      start: bar * 4,
+      length: 4,
+      midi: 60,
+    }));
+    expect(
+      melodyPassage({ title: "Long", meter: { beats: 4, unit: 4 }, key: null, notes: long })
+        .measures,
+    ).toHaveLength(500);
+  });
+
+  it("refuses an ABC multi-bar rest longer than a passage holds", () => {
+    expect(() => parseAbc("X:1\nM:4/4\nL:1/4\nK:C\nC4 | Z1000 | C4 |]")).toThrow(/rest/);
+    expect(parseAbc("X:1\nM:4/4\nL:1/4\nK:C\nC4 | Z3 | C4 |]").notes[1]!.start).toBe(16);
+  });
 });
 
 describe("reading files", () => {
