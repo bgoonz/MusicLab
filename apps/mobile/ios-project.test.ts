@@ -42,8 +42,35 @@ describe("iOS permissions (a missing usage string crashes the app when the featu
     expect(text!, key).not.toMatch(/TODO|lorem|\$\(/i);
   });
 
-  it("declares no background audio (the app pauses in the background; 2.5.4)", () => {
-    expect(plist).not.toMatch(/UIBackgroundModes/);
+  // Phone app plan M12: a tool's sound plays on with the screen locked. Guideline 2.5.4: only the audio
+  // mode, which the app uses for real (audible sound from the tools), and nothing else.
+  it("declares the audio background mode, and only that one", () => {
+    const modes = plist.match(
+      /<key>UIBackgroundModes<\/key>\s*<array>([\s\S]*?)<\/array>/,
+    );
+    expect(modes).not.toBeNull();
+    expect(
+      [...modes![1]!.matchAll(/<string>([^<]*)<\/string>/g)].map((m) => m[1]),
+    ).toEqual(["audio"]);
+    expect(plist.match(/UIBackgroundModes/g)).toHaveLength(1);
+  });
+
+  it("mutes the web view's microphone in the background, and listens again on return (M12)", () => {
+    const plugin = read("./ios/App/App/AudioSessionPlugin.swift");
+    expect(plugin).toContain("didEnterBackgroundNotification");
+    expect(plugin).toContain("willEnterForegroundNotification");
+    expect(plugin).toContain("setMicrophoneCaptureState(.muted");
+    expect(plugin).toContain("setMicrophoneCaptureState(.active");
+    // The lock screen is WebKit's own (named by the SDK): nothing native competes for it.
+    expect(plugin).not.toContain("MPNowPlayingInfoCenter");
+    expect(plugin).not.toContain("MPRemoteCommandCenter");
+  });
+
+  it("still refuses the microphone to a tool's frame, which the app allows the microphone policy (M12)", () => {
+    const view = read("./ios/App/App/CapacitorView.swift");
+    expect(view).toMatch(
+      /requestMediaCapturePermissionFor[\s\S]*?decisionHandler\(isAppPage\(frame\) \? \.grant : \.deny\)/,
+    );
   });
 
   it("is marked as using no non-exempt encryption", () => {
