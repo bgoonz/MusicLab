@@ -47,6 +47,7 @@ with a line saying how it ended.
 | [Sight-reading by ear](plans/sight-reading-listen.md) | Play It as Written is live. Remaining checks cover real instruments, speakers and headphones. |
 | [Score Player](plans/score-player.md) | The template and bundled repertoire are live. The proposed personal score library, dedicated host page, recording sync and sharing are separate phases. |
 | [Tab Riff Trainer](plans/tab-riff-trainer.md) | Remaining checks and follow-ups for the public template. |
+| [Bug hunt, 15 December](plans/bug-hunt-2026-12-15.md) | About 85 findings from twelve reviewers; 46 fixed on `claude/bug-hunt-parallel-subagents-ec8025`. Twelve decisions open ([E25](human-tasks.md#e25)), and a list of smaller unassigned fixes. |
 | [Bug hunt follow-ups](plans/bug-hunt-2026-12-06.md) | Five decisions still open ([E1](human-tasks.md#e1)). The fixes are [archived](archive/archive-bug-hunt-2026-12-06.md). |
 | [Mobile performance](plans/mobile-performance.md) | The performance changes shipped. Real-phone sign-in and PageSpeed checks remain. |
 | [Page help](plans/page-help-chat.md) | The "?" chat is built and deployed behind the `help` flag, off until Bryan approves the privacy sentence. |
