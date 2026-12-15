@@ -35,6 +35,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 - Bryan / Mac, desktop app (Claude Fable 5.2 reviewing, Opus 5.5 building; phone app **M12 sound with the screen locked**), branch `worktree-agent-a78b54239727ab11b` (worktree `agent-a78b54239727ab11b`): `apps/mobile/ios/App/App/` (Info.plist background audio, `AudioSessionPlugin.swift`, lock-screen controls), `apps/web/src/native/`, `apps/web/src/sandbox/ToolFrame.tsx` and `wake-lock.ts`, the SDK's background handling (`packages/sdk/src/sound-recovery.ts`, `index.ts`), `apps/mobile/ios-project.test.ts`, the app-build test. **Not to be merged until Apple approves 1.0 (29)** (Bryan, 15 December).
 - Bryan / Mac, desktop app (Claude Fable 5.2, **bug hunt, 15 December**), branch `claude/bug-hunt-parallel-subagents-ec8025` (worktree `bug-hunt-parallel-subagents-ec8025`): a read-only review of the whole codebase (bugs first, also security, speed and usability) by cheaper subagents, then small certain fixes with tests on that branch. It stays out of every file another line here claims; findings go to `docs/plans/bug-hunt-2026-12-15.md` (new).
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
+- Bryan / Mac, T3 (Claude Opus 5.5, **worktree cleanup**, Bryan asked 15 December): removing the worktrees the docs call finished (merged, clean, nothing left; branches kept). Edits only this file's Work in progress and Log.
 
 
 ## Work in progress
