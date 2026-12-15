@@ -41,7 +41,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 
 <a id="a27"></a>
 
-- [x] **A27. Sign Xcode back in to App Store Connect** (~2 min, free; added 12 December). The TestFlight upload of build 1.0 (34) failed: "App Store Connect access for “9DN5X6UGGU” is required. Ensure that your Apple Account usernames and passwords are correct in Accounts settings." Build 34 (all of phone app wave 2, M6–M10, and the settings layout fix) is archived and ready. **Done 12 December:** Bryan signed in; build 34 uploaded ~15:33 UTC.
+- [x] **A27. Sign Xcode back in to App Store Connect** (~2 min, free; added 12 December). The TestFlight upload of build 1.0 (34) failed: "App Store Connect access for “9DN5X6UGGU” is required. Ensure that your Apple Account usernames and passwords are correct in Accounts settings." Build 34 (all of phone app wave 2, M6–M10, and the settings layout fix) is archived and ready. **Done 12 December:** Bryan signed in; build 34 uploaded ~15:33 UTC. **Again 15 December:** the sign-in had expired and build 35's uploads failed with the same message; Bryan signed in again and 1.0 (35) uploaded. If an upload fails with this message, it's this step again.
   1. Xcode › Settings › Accounts: select your Apple Account; if it says to sign in again, do so.
   2. Tell the orchestrator chat it's done; it uploads build 34 (no rebuild needed).
 
