@@ -46,6 +46,7 @@ import {
   Field,
   Notice,
   PageHeader,
+  SketchCards,
 } from "../ui";
 
 const c = classes(styles);
@@ -368,7 +369,19 @@ export function CommunityPage() {
         </p>
       )}
       {tools === null && !error ? (
-        <LoadingStatus>Loading…</LoadingStatus>
+        // The list's shape until it arrives, so the page doesn't jump (docs/plans/layout-shift-e1.md).
+        // "Loading…" exactly: the pre-render waits for it to go (prerender-snapshots.ts).
+        <div className={c("results")} data-testid="community-loading">
+          <p className={c("count")} role="status">
+            Loading…
+          </p>
+          <SketchCards
+            count={6}
+            minHeight={320}
+            className={c("grid")}
+            cardClassName={c("tool")}
+          />
+        </div>
       ) : tools?.length === 0 ? (
         <EmptyState>
           {/* The app can't publish (that stays on the website), so it doesn't ask people to. */}

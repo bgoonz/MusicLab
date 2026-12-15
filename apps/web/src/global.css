@@ -1578,6 +1578,29 @@ a.button svg {
   color: var(--ink);
 }
 
+/* Still being loaded: the shapes of what is coming (ui/Sketch.tsx), a shade off the card, the same size as
+   the real thing so nothing moves when it arrives (layout shift, docs/plans/layout-shift-e1.md). No
+   shimmer: nothing moves for anyone. */
+.ui-sketch-line {
+  display: block;
+  height: 14px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--ink) 7%, var(--surface));
+}
+.ui-sketch-line:where(.wide) {
+  width: 90%;
+}
+.ui-sketch-line:where(.mid) {
+  width: 65%;
+}
+.ui-sketch-line:where(.short) {
+  width: 35%;
+}
+.ui-sketch-line:where(.heading) {
+  width: 55%;
+  height: 24px;
+}
+
 /* Nothing here yet: a dashed box with a line or two and maybe a button. */
 .empty-state {
   display: grid;
