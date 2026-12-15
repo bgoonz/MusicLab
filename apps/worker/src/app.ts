@@ -631,7 +631,8 @@ export function createFreeApp(deps: FreeAppDeps) {
   });
 
   // A Community tool was just reported (the app filed it in Firestore): email Bryan now, within limits.
-  app.post("/free/report-alert", async (c) => {
+  // The body is an id and a reason of at most 500 characters: anything bigger is refused unread.
+  app.post("/free/report-alert", bodyLimit({ maxSize: 4 * 1024 }), async (c) => {
     if (!deps.reportAlert) return c.json({ status: "skipped" });
     const body: unknown = await c.req.json().catch(() => null);
     const status = await reportAlert(
@@ -3024,6 +3025,26 @@ export function createFreeApp(deps: FreeAppDeps) {
             Math.min(backCents, paidCents),
           ) - (await ledger.refundedFor(pi));
         if (owed <= 0) return await done();
+        // A refund request already took this credit off the balance to be refunded by hand
+        // (ledger.requestRefund), under a ref refundedFor() doesn't count. This is that refund
+        // arriving: put the set-aside credit back first, so it is what gets taken below, under the
+        // payment's ref. Without this the credit was taken a second time, from granted credit or
+        // another purchase, or written up as a shortfall. Paid credit both ways (a positive refund).
+        if (!dispute) {
+          const setAside = Math.min(
+            owed,
+            await ledger.setAsideMicro(purchase.uid),
+          );
+          if (setAside > 0)
+            await ledger.credit({
+              uid: purchase.uid,
+              kind: "refund",
+              amountMicro: setAside,
+              ref: `refund-request:matched:${pi}:${backCents}`,
+              note: "Set-aside credit matched to its card refund",
+              now: at,
+            });
+        }
         const { availableMicro } = await ledger.balance(purchase.uid);
         const take = Math.min(owed, availableMicro);
         const ref = dispute ? `${pi}:dispute` : `${pi}:${backCents}`;

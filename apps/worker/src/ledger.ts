@@ -699,6 +699,21 @@ export class CreditLedger {
   }
 
   /**
+   * Credit a refund request took off the balance (`refund-request:<id>`) that no card refund has
+   * accounted for yet: the request's adjustments, less what `charge.refunded` has since put back to
+   * take under the payment's own ref (`refund-request:matched:…`). Never below zero.
+   */
+  async setAsideMicro(uid: string): Promise<number> {
+    const row = await this.db
+      .prepare(
+        "SELECT COALESCE(SUM(-amount_micro), 0) AS total FROM credit_entries WHERE uid = ?1 AND ref LIKE 'refund-request:%'",
+      )
+      .bind(uid)
+      .first<{ total: number }>();
+    return Math.max(0, row?.total ?? 0);
+  }
+
+  /**
    * Credit already taken back for a payment: refund entries whose ref starts with "<payment>:", net
    * of the positive ones that put credit back (`…:undo`, `…:dispute-won`). A won dispute recorded
    * before 7 December was an adjustment, so that one is counted too.
