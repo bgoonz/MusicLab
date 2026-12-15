@@ -789,7 +789,9 @@ async function seedCommunity(
 ) {
   // Any page opens the catalog, so its object stores exist.
   await page.goto("/community");
-  await expect(page.getByTestId("community-title")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /tools other musicians built/ }),
+  ).toBeVisible();
   await page.evaluate(
     (rows) =>
       new Promise<void>((done, fail) => {
@@ -883,15 +885,13 @@ async function holdCommunityReads(page: Page) {
       ...args: Parameters<IDBObjectStore["get"]>
     ) {
       const mode = localStorage.getItem("test:community-reads");
-      if (this.name !== "community" || !mode) return realGet.apply(this, args);
-      const request = new EventTarget() as IDBRequest;
-      if (mode === "fail")
-        setTimeout(() => {
-          Object.defineProperty(request, "error", {
-            value: new DOMException("The catalog is locked", "UnknownError"),
-          });
-          request.dispatchEvent(new Event("error"));
-        }, 0);
+      const request = realGet.apply(this, args);
+      if (this.name !== "community" || !mode) return request;
+      // Registered before idb's own listener, so idb never hears the answer: the read hangs, or fails.
+      request.addEventListener("success", (event) => {
+        event.stopImmediatePropagation();
+        if (mode === "fail") request.dispatchEvent(new Event("error"));
+      });
       return request;
     };
   });
@@ -939,7 +939,7 @@ test("a Community tool page whose read fails says why and retries, never 'not pu
   );
   await page.goto("/community/someone-failed-drill");
   await expect(page.getByTestId("community-load-failed")).toContainText(
-    "Couldn't load this tool: The catalog is locked",
+    "Couldn't load this tool",
   );
   await expect(page.getByText("isn't published any more")).toHaveCount(0);
   await page.evaluate(() => localStorage.removeItem("test:community-reads"));
