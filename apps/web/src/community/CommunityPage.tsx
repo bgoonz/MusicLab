@@ -236,24 +236,29 @@ export function CommunityPage() {
   const rateIds = (sort === "top" ? (tools ?? []) : visible)
     .map((tool) => tool.id)
     .join("\n");
+  // Counts already asked for still land when the cards on screen change (a search typed meanwhile).
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   useEffect(() => {
     const ids = rateIds
       .split("\n")
       .filter((id) => id && !asked.current.ratings.has(id));
-    let live = true;
     for (const id of ids) {
       asked.current.ratings.add(id);
       void community
         .summary(communityKey(id))
         .then(
           (summary) =>
-            live && setRatings((current) => ({ ...current, [id]: summary })),
+            mounted.current &&
+            setRatings((current) => ({ ...current, [id]: summary })),
         )
         .catch(() => asked.current.ratings.delete(id));
     }
-    return () => {
-      live = false;
-    };
   }, [community, rateIds]);
   // Pictures of cards that come on screen later (a filter, or Show more).
   const pictureIds = visible.map((tool) => tool.id).join("\n");
