@@ -24,6 +24,7 @@ import { useUserSettings } from "../app/settings";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -35,6 +36,7 @@ import {
   chooseSandboxOrigin,
 } from "./offline-sandbox";
 import { PLACEHOLDER_FADE_MS, stillStarting } from "./tool-starting";
+import { rememberHeight, rememberedHeight } from "./frame-height";
 import type { ProgressRepository } from "../services/progress";
 import { memoryBackend } from "../services/memory";
 import { useOptionalServices } from "../app/services";
@@ -90,6 +92,63 @@ const loadRecordKit = () => import("./record-kit");
 type RecordKit = Awaited<ReturnType<typeof loadRecordKit>>;
 
 const c = classes(styles);
+
+/**
+ * The frame as it first looks (its bar, and the placeholder at the frame's height) for a page that must
+ * read something before it can start the tool, such as a saved passage. In place of a one-line
+ * "Loading the tool…", so the page doesn't jump when the frame takes its place (layout shift,
+ * docs/plans/layout-shift-e1.md). Nothing in it works yet; it is gone within a moment.
+ */
+export function ToolFrameWaiting({
+  title,
+  toolId,
+}: {
+  title: string;
+  /** The tool's manifest id: its remembered height (frame-height.ts). */
+  toolId: string;
+}) {
+  const host = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (host.current)
+      setHeight(rememberedHeight(toolId, host.current.clientWidth));
+  }, [toolId]);
+  const nothing = () => {};
+  return (
+    <div
+      className={c("tool-frame")}
+      data-testid="tool-frame-waiting"
+      style={
+        height
+          ? ({ "--content-height": `${height}px` } as CSSProperties)
+          : undefined
+      }
+    >
+      <p className="sr-only" role="status">
+        Loading the tool…
+      </p>
+      <div className={c("tool-frame-main")}>
+        <ToolBar
+          fullPage={false}
+          title={title}
+          onFullScreen={nothing}
+          onReset={nothing}
+        />
+        <div ref={host} className={c("tool-frame-host")}>
+          <div
+            className={c("tool-placeholder")}
+            data-title={title}
+            aria-hidden="true"
+          >
+            <span className={c("tool-placeholder-line")} />
+            <span className={c("tool-placeholder-line")} />
+            <span className={c("tool-placeholder-block")} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 interface ToolFrameProps {
   tool: Tool;
@@ -164,6 +223,8 @@ const FAILURE_TITLES: Partial<Record<SandboxStatus, string>> = {
 };
 
 const MAX_CONTENT_HEIGHT = 3_000;
+/** How long a tool's reported height must hold before its frame shrinks to it (growing is at once). */
+const SHRINK_SETTLE_MS = 400;
 /** A one-off sound this recent (a note, a drone starting) counts as the tool sounding when the phone takes the sound. */
 const RECENT_SOUND_MS = 30_000;
 /** How long after the phone stops a tool a sound it reported before may still arrive (it reports one a second). */
@@ -331,8 +392,20 @@ export function ToolFrame({
   const [askingMic, setAskingMic] = useState(false);
   // The microphone was refused: say where to turn it back on (MicBlocked.tsx).
   const [micBlocked, setMicBlocked] = useState(false);
-  // Full tool stages use the reported height so scrolling stays on the page.
+  // Full tool stages use the reported height so scrolling stays on the page. Until the tool reports,
+  // the height it last reported at this width (frame-height.ts), so the page doesn't jump.
   const [contentHeight, setContentHeight] = useState<number | null>(null);
+  const lastHeight = useCallback(
+    () =>
+      container.current
+        ? rememberedHeight(tool.manifest.id, container.current.clientWidth)
+        : null,
+    [tool.manifest.id],
+  );
+  // Before the first paint, so the frame is drawn at that height from the start.
+  useLayoutEffect(() => {
+    setContentHeight(lastHeight());
+  }, [lastHeight]);
   // lab.video / lab.youtube: the video the tool offered, and its commands in order.
   const [video, setVideo] = useState<Video | null>(null);
   // The tool asked to load the player now (a link the musician just pasted or typed): no Load button.
@@ -417,7 +490,7 @@ export function ToolFrame({
     // The last tool's microphone notices aren't this one's (bug hunt U).
     setMicBlocked(false);
     setAskingMic(false);
-    setContentHeight(null);
+    setContentHeight(lastHeight());
     setVideo(null);
     setVideoCommands([]);
     setMediaOffer(null);
@@ -456,6 +529,7 @@ export function ToolFrame({
     let takes: TakeHost | null = null;
     let loop: LooperHost | null = null;
     let disposed = false;
+    let shrinkTimer: number | undefined;
     const createRecorders = (kit: RecordKit) => {
       takes = new kit.TakeHost({
         owner: storageKey ?? tool.manifest.id,
@@ -732,7 +806,21 @@ export function ToolFrame({
         }
         if (event.kind === "size") {
           // Capped so a tool can't make the page endlessly tall.
-          setContentHeight(Math.min(MAX_CONTENT_HEIGHT, event.height));
+          const height = Math.min(MAX_CONTENT_HEIGHT, event.height);
+          const apply = () => {
+            setContentHeight(height);
+            // Remembered for the next visit; not a full-page height, which is the screen's.
+            const host = container.current;
+            if (host && !host.closest("[data-full-page]"))
+              rememberHeight(tool.manifest.id, host.clientWidth, height);
+          };
+          // A tool reports a short height for a moment while it builds its page, then its real one:
+          // grow at once, but shrink only once its reports settle, so the page doesn't jump twice.
+          window.clearTimeout(shrinkTimer);
+          const shown = container.current?.clientHeight ?? 0;
+          if (height < shown)
+            shrinkTimer = window.setTimeout(apply, SHRINK_SETTLE_MS);
+          else apply();
           return;
         }
         latest.current.onEvent?.(event);
@@ -741,6 +829,7 @@ export function ToolFrame({
     controller.current = instance;
     return () => {
       disposed = true;
+      window.clearTimeout(shrinkTimer);
       takes?.dispose();
       loop?.dispose();
       instance.dispose();
