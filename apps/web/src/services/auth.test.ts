@@ -155,3 +155,24 @@ describe("loading Firebase Auth only when needed", () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("with storage blocked (some privacy settings make localStorage throw)", () => {
+  beforeEach(() => {
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      get() {
+        throw new DOMException("The operation is insecure.", "SecurityError");
+      },
+    });
+  });
+  afterEach(() => {
+    delete (globalThis as { localStorage?: unknown }).localStorage;
+  });
+
+  it("still starts: one guest for the whole page, and Auth loads at startup", () => {
+    const guest = guestUser();
+    expect(guest.isGuest).toBe(true);
+    expect(guestUser().id).toBe(guest.id);
+    expect(startsSignedIn()).toBe(true);
+  });
+});

@@ -332,6 +332,28 @@ describe("the app's take recorder", () => {
     });
   });
 
+  it("starts one recorder when two requests arrive in the same moment", async () => {
+    const { host, recorders, tracks } = setup();
+    const both = await Promise.allSettled([
+      host.handle({ action: "record" }, true),
+      host.handle({ action: "record" }, true),
+    ]);
+    expect(both.map((result) => result.status).sort()).toEqual([
+      "fulfilled",
+      "rejected",
+    ]);
+    const refused = both.find((result) => result.status === "rejected");
+    expect(String((refused as PromiseRejectedResult).reason)).toMatch(
+      /Already recording/,
+    );
+    // One recorder and one open microphone, and closing the tool lets go of it.
+    expect(recorders).toHaveLength(1);
+    expect(tracks).toHaveLength(1);
+    host.dispose();
+    await flush();
+    expect(tracks.every((track) => track.stopped)).toBe(true);
+  });
+
   it("refuses a second recording, starts too close together, and pauses after the microphone is refused", async () => {
     const { host, advance } = setup();
     await host.handle({ action: "record" }, true);

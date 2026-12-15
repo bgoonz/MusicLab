@@ -261,6 +261,19 @@ describe("moving the rest of a guest's progress and scores", () => {
     ]);
   });
 
+  it("never deletes a public page's score when the account already has progress for that tool", async () => {
+    const device = new MemoryProgress();
+    const account = new MemoryProgress();
+    await device.save("gap-click-ramp", { best: 96 });
+    await account.save("gap-click-ramp", { best: 80 });
+    expect(await moveDeviceProgress(device, account, ["gap-click-ramp"])).toBe(
+      0,
+    );
+    expect(await account.load("gap-click-ramp")).toEqual({ best: 80 });
+    // Still on the device, not thrown away.
+    expect(await device.load("gap-click-ramp")).toEqual({ best: 96 });
+  });
+
   it("re-owns a guest's lesson scores so they show on the moved lessons", async () => {
     const name = `move-scores-${++n}`;
     const guest = new IndexedDbRecords<ScoreRecord>("guest-s", "scores", name);
