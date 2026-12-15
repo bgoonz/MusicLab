@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "rhythm-reading",
-    "version": 4,
+    "version": 5,
     "sdkVersion": "0",
     "title": "Rhythm Reading",
     "description": "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.",
@@ -913,10 +913,11 @@
     const worst = result.bars
       .filter((b) => b.notes)
       .sort((a, b) => a.score - b.score)[0];
+    // One take (and an excerpt) counts its bars from 0; practice from 1, after the warm-up bar 0.
     $("phase").textContent =
       missed === 0 && avg !== null
         ? `Clean run: ${avg} ms average, ${tendency}. Score ${result.score}.`
-        : `${result.matched} hits, ${missed} missed or extra. ${avg !== null ? `${avg} ms average, ${tendency}. ` : ""}${worst && worst.score < 100 ? `Bar ${worst.bar} was hardest.` : ""}`;
+        : `${result.matched} hits, ${missed} missed or extra. ${avg !== null ? `${avg} ms average, ${tendency}. ` : ""}${worst && worst.score < 100 ? `Bar ${oneTake() ? worst.bar + 1 : worst.bar} was hardest.` : ""}`;
     lab.announce($("phase").textContent);
     $("root").classList.add("summed");
     if (missed === 0 && avg !== null && (best === null || avg < best)) {
@@ -1207,6 +1208,7 @@
     }, 400);
   });
   $("level").addEventListener("change", () => {
+    persist();
     if (lab.clock.running && !oneTake()) {
       levelWaiting = true;
       return;

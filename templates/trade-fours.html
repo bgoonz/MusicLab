@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "trade-fours",
-    "version": 5,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Trade Fours",
     "description": "Trade phrases with a virtual bandmate over a backing band: echo its rhythm back exactly, or answer with your own, and see how each trade lines up with the beat. Or play its melody back on your instrument, always from the same starting note.",
@@ -451,7 +451,9 @@
   let phrase = null; // the bandmate's current phrase (a pattern)
   let expected = []; // echo: notes of each answer; answer: the 16th grid
   let played = [];
-  let trades = []; // { trade, score, ms, notes }
+  let trades = []; // { trade, score, ms, notes }: every trade scored since the tool opened
+  // Trade numbers start again at 0 on every Start, so "already scored" is kept per run.
+  let scored = new Set();
   let current = -1;
   // Playing the notes: each trade's melody and where its notes should land, and the notes heard.
   let melodies = {}; // trade → [{ note, midi, time }]
@@ -672,7 +674,7 @@
   /** Playing the notes: how close the trade came, in words; the phrase's notes, ticked where they were heard. */
   function scoreMelody(trade) {
     const phrase = melodies[trade];
-    if (!phrase?.length || trades.some((t) => t.trade === trade)) return;
+    if (!phrase?.length || scored.has(trade)) return;
     const beat = 60 / (lab.clock.bpm * lab.clock.speed);
     const slack = beat + beat / 4 + 0.12;
     const from = phrase[0].time - slack;
@@ -689,6 +691,7 @@
         : result.score >= 0.5
           ? "Close"
           : "Have another go";
+    scored.add(trade);
     trades.push({ trade, score, ms: null, text: words });
     const item = document.createElement("li");
     const names = document.createElement("span");
@@ -750,6 +753,7 @@
           : "nothing played",
       };
     }
+    scored.add(trade);
     trades.push(entry);
     const item = document.createElement("li");
     item.innerHTML = `<span class="lab-muted">Trade ${trade + 1}</span><span class="bar-score">${entry.score}</span><span>${entry.ms !== null ? `${entry.ms} ms off · ` : ""}${entry.text}</span>`;
@@ -838,6 +842,7 @@
     melodies = {};
     heardNotes = [];
     current = -1;
+    scored = new Set();
   });
   lab.clock.on("stop", () => {
     // A trade whose answer finished before stopping still counts.
@@ -850,13 +855,14 @@
     else if (
       !notesMode() &&
       current >= 0 &&
-      !trades.some((t) => t.trade === current)
+      !scored.has(current)
     ) {
       const mine = expected.filter((e) => e.pass === current);
       if (mine.length && mine.at(-1).time < lab.clock.inputTime())
         scoreTrade(current);
     }
     if (settingsWaiting) takeSettings();
+    restMic();
     setTurn(
       "Ready",
       "Press Start",
@@ -914,9 +920,17 @@
     if (lab.clock.running) {
       settingsWaiting = true;
       if (wantNotes()) startListening();
-    } else takeSettings();
+    } else {
+      takeSettings();
+      restMic();
+    }
     showKind();
     persist();
+  }
+  // Back on tapping with the pad or the keys, nothing listens: let the microphone go. While it
+  // plays, the trade in progress may still be heard, so this waits for Stop.
+  function restMic() {
+    if (!wantNotes() && $("input").value !== "mic") lab.mic.stop();
   }
   for (const id of ["mode", "bars", "startNote"])
     $(id).addEventListener("change", settingsChanged);

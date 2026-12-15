@@ -40,3 +40,24 @@ describe("Play It as Written tunes", () => {
       expect(passage.clef).toBe(clef);
     });
 });
+
+// A routine or link can give Tunes a speed or pass mark between the page's choices (the manifest allows
+// any multiple of 5): the nearest choice is taken, not an empty one (speed 0, pass mark 0).
+const optionBlock = /\/\* option-math:start \*\/([\s\S]*?)\/\* option-math:end \*\//.exec(source)?.[1];
+describe("Play It as Written: settings between the choices", () => {
+  it("takes the nearest choice", () => {
+    expect(optionBlock).toBeDefined();
+    const nearestOption = new Function(`${optionBlock}; return nearestOption;`)() as (
+      values: string[],
+      wanted: unknown,
+    ) => string;
+    const speeds = ["50", "70", "85", "100", "120"];
+    expect(nearestOption(speeds, 75)).toBe("70");
+    expect(nearestOption(speeds, "40")).toBe("50");
+    expect(nearestOption(speeds, 150)).toBe("120");
+    expect(nearestOption(["70", "80", "85", "90", "100"], 95)).toBe("90");
+    // Not a number: the first choice, which is the default for the page's other lists.
+    expect(nearestOption(["beat", "free"], "sometimes")).toBe("beat");
+    expect(nearestOption(speeds, undefined)).toBe("50");
+  });
+});
