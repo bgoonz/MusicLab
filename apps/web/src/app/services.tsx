@@ -204,7 +204,13 @@ export function createPlatform(): Platform {
     },
     community: deviceCommunity
       ? new DeviceCommunity()
-      : new FirestoreCommunity(loadDb),
+      : new FirestoreCommunity(
+          loadDb,
+          // The list reads cards and pictures by Firestore's REST API (services/community.ts).
+          config.projectId
+            ? { projectId: config.projectId, emulatorHost: emulatorHost() }
+            : null,
+        ),
     analytics,
   };
 }

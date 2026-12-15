@@ -317,6 +317,9 @@ async function snapshot(
       const observer = new MutationObserver(() => { last = Date.now(); });
       observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
       (function check() {
+        // The Community list shows 24 cards at a time: open them all, so every tool's page is pre-rendered.
+        const more = document.querySelector('[data-testid="community-more"]');
+        if (more && Date.now() - started < 15000) { more.click(); last = Date.now(); }
         const loading = [...document.querySelectorAll("#root main p")].some((p) => p.textContent.trim() === "Loading…");
         if ((!loading && Date.now() - last > 1000) || Date.now() - started > 15000) {
           observer.disconnect();

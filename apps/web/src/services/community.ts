@@ -9,6 +9,7 @@ import type { Firestore } from "firebase/firestore";
 import { openDB, type IDBPDatabase } from "idb";
 import type { AppUser } from "./auth";
 import { z } from "zod";
+import { afterStartup } from "./after-startup";
 import {
   showableImage,
   type ToolRecord,
@@ -113,6 +114,179 @@ export function validPublished(
   now = Date.now(),
 ): PublishedTool[] {
   return entries.flatMap(({ id, data }) => parsePublished(id, data, now) ?? []);
+}
+
+/**
+ * What the Community list shows of an entry: everything but the tool itself and its picture. A whole
+ * entry carries the tool's HTML (often 20 to 40 KB) and a picture (up to 400 KB); the list reads only
+ * these fields, and the pictures of the cards on screen (pass 3, C2 and S-4).
+ */
+export type CommunityCard = Omit<PublishedTool, "tool" | "image">;
+
+/** The fields a card is read with (Firestore field paths). */
+export const CARD_FIELDS = [
+  "id",
+  "ownerId",
+  "ownerName",
+  "toolId",
+  "version",
+  "title",
+  "description",
+  "category",
+  "instrument",
+  "level",
+  "publishedAt",
+  "updatedAt",
+] as const satisfies readonly (keyof CommunityCard)[];
+
+const CardSchema = PublishedToolSchema.omit({ tool: true, image: true });
+
+/** A card, checked as parsePublished checks a whole entry; null when it isn't a valid one. */
+export function parseCard(
+  id: string,
+  data: unknown,
+  now = Date.now(),
+): CommunityCard | null {
+  const parsed = CardSchema.safeParse(data);
+  if (
+    !parsed.success ||
+    parsed.data.id !== id ||
+    parsed.data.updatedAt > now + FUTURE_SLACK_MS
+  )
+    return null;
+  return parsed.data;
+}
+
+/** An entry as a card: without its tool and picture. */
+export function asCard({
+  tool: _tool,
+  image: _image,
+  ...card
+}: PublishedTool): CommunityCard {
+  return card;
+}
+
+/** The most entries the list reads (newest first). */
+export const LIST_LIMIT = 200;
+
+/** A value from Firestore's REST API (https://firebase.google.com/docs/firestore/reference/rest/v1/Value) as plain data. */
+export function fromRestValue(value: unknown): unknown {
+  if (!value || typeof value !== "object") return undefined;
+  const v = value as Record<string, unknown>;
+  if ("stringValue" in v) return v.stringValue;
+  if ("integerValue" in v) return Number(v.integerValue);
+  if ("doubleValue" in v) return Number(v.doubleValue);
+  if ("booleanValue" in v) return v.booleanValue;
+  if ("nullValue" in v) return null;
+  if ("timestampValue" in v) return v.timestampValue;
+  if ("arrayValue" in v) {
+    const values = (v.arrayValue as { values?: unknown[] } | undefined)?.values;
+    return (values ?? []).map(fromRestValue);
+  }
+  if ("mapValue" in v)
+    return fromRestFields(
+      (v.mapValue as { fields?: Record<string, unknown> } | undefined)?.fields,
+    );
+  return undefined;
+}
+
+export function fromRestFields(
+  fields: Record<string, unknown> | undefined,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(fields ?? {})) {
+    const plain = fromRestValue(value);
+    if (plain !== undefined) out[key] = plain;
+  }
+  return out;
+}
+
+/** The document id at the end of a REST document name (".../documents/community/{id}"). */
+const restDocId = (name: unknown) =>
+  typeof name === "string" ? (name.split("/").pop() ?? "") : "";
+
+/**
+ * Where Firestore's REST API is, for reading public community data without the Firestore client (no
+ * cache, no queue shared with the rest of the app). The Worker reads pictures the same way
+ * (apps/worker/src/community-image.ts). `emulatorHost` is the live-lesson tests' emulators.
+ */
+export interface CommunityRest {
+  projectId: string;
+  emulatorHost?: string | null;
+  fetch?: typeof fetch;
+}
+
+function restBase({ projectId, emulatorHost }: CommunityRest) {
+  const origin = emulatorHost
+    ? `http://${emulatorHost}:8080`
+    : "https://firestore.googleapis.com";
+  return `${origin}/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents`;
+}
+
+/** The newest entries' cards, by the REST API with a field mask: card fields only. */
+export async function fetchCards(
+  rest: CommunityRest,
+  now = Date.now(),
+): Promise<CommunityCard[]> {
+  const send = rest.fetch ?? fetch;
+  const answer = await send(`${restBase(rest)}:runQuery`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: "community" }],
+        select: { fields: CARD_FIELDS.map((fieldPath) => ({ fieldPath })) },
+        orderBy: [
+          { field: { fieldPath: "updatedAt" }, direction: "DESCENDING" },
+        ],
+        limit: LIST_LIMIT,
+      },
+    }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!answer.ok)
+    throw new Error(`The community list answered ${answer.status}.`);
+  const rows = (await answer.json()) as {
+    document?: { name?: string; fields?: Record<string, unknown> };
+  }[];
+  return rows.flatMap(({ document }) => {
+    if (!document) return [];
+    const id = restDocId(document.name);
+    if (!isPublishedToolAvailable(id)) return [];
+    return parseCard(id, fromRestFields(document.fields), now) ?? [];
+  });
+}
+
+/** The pictures of these entries, by the REST API with a field mask; entries with none are left out. */
+export async function fetchImages(
+  rest: CommunityRest,
+  ids: readonly string[],
+): Promise<Record<string, string>> {
+  if (!ids.length) return {};
+  const send = rest.fetch ?? fetch;
+  const base = restBase(rest);
+  const prefix = base.replace(/^https?:\/\/[^/]+\/v1\//, "");
+  const answer = await send(`${base}:batchGet`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      documents: ids.map((id) => `${prefix}/community/${id}`),
+      mask: { fieldPaths: ["image"] },
+    }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!answer.ok) throw new Error(`The pictures answered ${answer.status}.`);
+  const rows = (await answer.json()) as {
+    found?: { name?: string; fields?: Record<string, unknown> };
+  }[];
+  const images: Record<string, string> = {};
+  for (const { found } of rows) {
+    if (!found) continue;
+    const image = fromRestFields(found.fields).image;
+    if (typeof image === "string" && showableImage(image))
+      images[restDocId(found.name)] = image;
+  }
+  return images;
 }
 
 /**
@@ -252,6 +426,10 @@ export interface CommunityRepository {
   /** Whether this user can publish and review (accounts need to be signed in). */
   canWrite(user: AppUser): boolean;
   list(): Promise<PublishedTool[]>;
+  /** The Community list: the newest entries' cards (no tool, no picture), newest first. */
+  cards(): Promise<CommunityCard[]>;
+  /** The pictures of these entries (JPEG data: URLs); entries with none are left out. */
+  images(ids: readonly string[]): Promise<Record<string, string>>;
   /** Every entry one person published (for the clean-up of entries whose tool is gone). */
   listBy(uid: string): Promise<PublishedTool[]>;
   get(id: string): Promise<PublishedTool | null>;
@@ -316,11 +494,46 @@ function keepImage<T extends { version: number; image?: string }>(
     : entry;
 }
 
+/** The showable pictures of these entries, by id. */
+function picturesOf(entries: (PublishedTool | null)[]): Record<string, string> {
+  const images: Record<string, string> = {};
+  for (const entry of entries)
+    if (entry && showableImage(entry.image)) images[entry.id] = entry.image!;
+  return images;
+}
+
 // ---------- Firestore: shared with everyone ----------
 
 export class FirestoreCommunity implements CommunityRepository {
   readonly scope = "everyone" as const;
-  constructor(private readonly loadDb: () => Promise<Firestore>) {}
+  constructor(
+    private readonly loadDb: () => Promise<Firestore>,
+    /** Where the list reads cards and pictures without the Firestore client; without it, whole entries. */
+    private readonly rest: CommunityRest | null = null,
+  ) {}
+
+  async cards() {
+    if (this.rest) {
+      try {
+        return await fetchCards(this.rest);
+      } catch {
+        // The REST API refused or timed out: read whole entries through the client, as before.
+      }
+    }
+    return (await this.list()).map(asCard);
+  }
+
+  async images(ids: readonly string[]) {
+    if (this.rest) {
+      try {
+        return await fetchImages(this.rest, ids);
+      } catch {
+        // As above.
+      }
+    }
+    const entries = await Promise.all(ids.map((id) => this.get(id)));
+    return picturesOf(entries);
+  }
 
   canWrite(user: AppUser) {
     return !user.isGuest;
@@ -333,7 +546,7 @@ export class FirestoreCommunity implements CommunityRepository {
       query(
         collection(db, "community"),
         orderBy("updatedAt", "desc"),
-        limit(200),
+        limit(LIST_LIMIT),
       ),
     );
     return validPublished(
@@ -531,6 +744,14 @@ export class DeviceCommunity implements CommunityRepository {
         .filter(({ id }) => isPublishedToolAvailable(id))
         .map((data) => ({ id: data.id, data })),
     ).sort((a, b) => b.updatedAt - a.updatedAt);
+  }
+
+  async cards() {
+    return (await this.list()).map(asCard);
+  }
+
+  async images(ids: readonly string[]) {
+    return picturesOf(await Promise.all(ids.map((id) => this.get(id))));
   }
 
   async listBy(uid: string) {
@@ -780,68 +1001,139 @@ export function orphanedEntries(
   );
 }
 
+/** What the orphan clean-up needs from a library: one tool by id, deleted ones included. */
+export type ToolLookup = Pick<ToolRepository, "get" | "getFromServer">;
+
+/**
+ * Whether the tool behind one of your entries is gone: deleted for good, or waiting in Recently
+ * deleted. A synced library is asked on the server (`getFromServer`, which rejects when it can't be
+ * reached): Firestore answers from its cache offline, and a cache that hasn't got a new tool yet would
+ * unpublish it (bug hunt P). A shared community is never cleaned up from a library kept on this device.
+ * Null means "can't tell": leave the entry alone.
+ */
+async function toolIsGone(
+  community: CommunityRepository,
+  tools: ToolLookup,
+  toolId: string,
+): Promise<boolean | null> {
+  let record: ToolRecord | null;
+  if (tools.getFromServer) record = await tools.getFromServer(toolId);
+  else if (community.scope === "device")
+    record = await tools.get(toolId, { includeDeleted: true });
+  else return null;
+  return !record || record.deletedAt !== undefined;
+}
+
 /**
  * Take the signed-in owner's community entries whose tool is gone out of the community, without
  * asking: a tool you deleted must not stay public (Bryan, 8 December). Tools deleted before deleting
  * unpublished (before app 2200850d) left such entries behind. Returns the ids taken off.
  *
- * It only acts on a library it can trust: both lists (yours and Recently deleted) must load, from the
- * server where the library is synced, the device must be online, and an account with published
- * tools but nothing at all in its library is left alone, since that looks like a load that failed
- * rather than a library emptied by hand. Any error leaves everything as it was.
+ * It reads only your own entries (most people have none, and then it stops there) and, for each, that
+ * one tool. It used to read the whole library from the server, every tool with its picture of up to
+ * 400 KB, on the way into Community: on a phone that held Firestore up for half a minute (pass 3, C2;
+ * docs/plans/community-a1.md). Offline, or when the server can't be reached, it does nothing; an error
+ * stops it with the rest left as they were.
  */
 export async function unpublishOrphans(
   community: CommunityRepository,
   user: AppUser,
-  tools: Pick<ToolRepository, "list" | "listDeleted" | "listAllFromServer">,
+  tools: ToolLookup,
 ): Promise<string[]> {
   if (!community.canWrite(user)) return [];
   if (typeof navigator !== "undefined" && navigator.onLine === false) return [];
-  // A synced library is read from the server: Firestore answers from its cache when it can't reach
-  // the server, and a cache that hasn't got a new tool yet would unpublish it (bug hunt P).
-  const library = async () => {
-    if (!tools.listAllFromServer)
-      return Promise.all([tools.list(), tools.listDeleted()]);
-    const all = await tools.listAllFromServer();
-    return [
-      all.filter((t) => t.deletedAt === undefined),
-      all.filter((t) => t.deletedAt !== undefined),
-    ] as const;
-  };
-  const [mine, [live, deleted]] = await Promise.all([
-    community.listBy(user.id),
-    library(),
-  ]);
-  if (!mine.length || (!live.length && !deleted.length)) return [];
+  const mine = (await community.listBy(user.id)).filter(
+    (entry) => entry.ownerId === user.id,
+  );
   const removed: string[] = [];
-  for (const entry of orphanedEntries(
-    mine,
-    user.id,
-    live.map((t) => t.id),
-  )) {
+  for (const entry of mine) {
+    if ((await toolIsGone(community, tools, entry.toolId)) !== true) continue;
     await community.unpublish(entry.id);
     removed.push(entry.id);
   }
   return removed;
 }
 
+/**
+ * Your own entry, on its page, when its original isn't in your library: checked on the server and
+ * taken out of the community if the tool is really gone. True when it was taken out.
+ */
+export async function unpublishIfGone(
+  community: CommunityRepository,
+  user: AppUser,
+  tools: ToolLookup,
+  entry: Pick<PublishedTool, "id" | "ownerId" | "toolId">,
+): Promise<boolean> {
+  if (!community.canWrite(user) || entry.ownerId !== user.id) return false;
+  if (typeof navigator !== "undefined" && navigator.onLine === false)
+    return false;
+  if ((await toolIsGone(community, tools, entry.toolId)) !== true) return false;
+  await community.unpublish(entry.id);
+  return true;
+}
+
+/** The clean-up runs at most once a day per person on a device: it only catches entries left behind. */
+export const SWEEP_EVERY_MS = 24 * 60 * 60 * 1000;
+const sweptKey = (key: string) => `practice-lab:orphan-sweep:${key}`;
+
+type SweepStorage = Pick<Storage, "getItem" | "setItem">;
+
+function localStore(): SweepStorage | null {
+  try {
+    return typeof localStorage === "undefined" ? null : localStorage;
+  } catch {
+    return null;
+  }
+}
+
 const sweeps = new Map<string, Promise<string[]>>();
 
-/** unpublishOrphans once per person per app load (Community, the library and Your tools all ask); a failed sweep is tried again next time. */
+/**
+ * unpublishOrphans at most once a day per person (Community, the library and Your tools all ask),
+ * started only once the page is on screen and the browser is idle, so it never holds up a page. A
+ * failed sweep is tried again on the next page that asks.
+ */
 export function sweepOrphansOnce(
   community: CommunityRepository,
   user: AppUser,
-  tools: Pick<ToolRepository, "list" | "listDeleted" | "listAllFromServer">,
+  tools: ToolLookup,
+  {
+    storage = localStore(),
+    now = Date.now,
+    later = afterStartup,
+  }: {
+    storage?: SweepStorage | null;
+    now?: () => number;
+    later?: (task: () => void) => unknown;
+  } = {},
 ): Promise<string[]> {
+  if (!community.canWrite(user)) return Promise.resolve([]);
   const key = `${community.scope}:${user.id}`;
   let sweep = sweeps.get(key);
-  if (!sweep) {
-    sweep = unpublishOrphans(community, user, tools).catch((error: unknown) => {
-      sweeps.delete(key);
-      throw error;
-    });
-    sweeps.set(key, sweep);
+  if (sweep) return sweep;
+  let last = 0;
+  try {
+    last = Number(storage?.getItem(sweptKey(key)) ?? 0) || 0;
+  } catch {
+    // No storage: sweep once per app load, as before.
   }
+  if (now() - last < SWEEP_EVERY_MS) return Promise.resolve([]);
+  sweep = new Promise<string[]>((resolve, reject) => {
+    later(() => {
+      unpublishOrphans(community, user, tools).then((removed) => {
+        try {
+          storage?.setItem(sweptKey(key), String(now()));
+        } catch {
+          // Best effort.
+        }
+        resolve(removed);
+      }, reject);
+    });
+  }).catch((error: unknown) => {
+    sweeps.delete(key);
+    throw error;
+  });
+  sweeps.set(key, sweep);
   return sweep;
 }
 

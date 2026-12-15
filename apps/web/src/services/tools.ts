@@ -137,10 +137,16 @@ export interface ToolRepository {
   /** The deleted tools waiting in Recently deleted, most recently deleted first. */
   listDeleted(): Promise<ToolRecord[]>;
   /**
-   * Every tool, deleted ones too, read from the server and never from a cache; rejects when the
-   * server can't be reached. Only synced libraries have it (the orphan sweep, bug hunt P).
+   * One tool, deleted or not, read from the server and never from a cache; null when it doesn't exist,
+   * and rejects when the server can't be reached. Only synced libraries have it (the orphan clean-up,
+   * bug hunt P).
    */
-  listAllFromServer?(): Promise<ToolRecord[]>;
+  getFromServer?(id: string): Promise<ToolRecord | null>;
+  /**
+   * Your copies of a community tool (`basedOn` its published id), deleted ones left out. A synced
+   * library asks for just those; without it, callers filter list().
+   */
+  listBasedOn?(publishedId: string): Promise<ToolRecord[]>;
   /** A tool, or null; a deleted tool only with `includeDeleted` (to check an id is free, or to restore it). */
   get(
     id: string,

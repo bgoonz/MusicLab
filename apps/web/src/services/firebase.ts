@@ -13,6 +13,32 @@ import { setAppCheckApp } from "./app-check";
 import type { Firestore } from "firebase/firestore";
 import { connectFunnel } from "./funnel";
 import { createGapClickMeasurement } from "./gap-click-measurement";
+import { IS_NATIVE } from "../platform";
+
+type FirestoreSdk = typeof import("firebase/firestore");
+
+/**
+ * Firestore's offline cache. The website keeps offline reads and shares writes between its tabs (the
+ * multi-tab manager elects a leader tab through IndexedDB and a lease it renews every few seconds). The
+ * app is one web view with one page, so it takes the single-tab cache instead (pass 3, C2): no leader
+ * election or lease writes on WebKit's slow IndexedDB, and forceOwnership so a page reloaded after iOS
+ * stopped the web view takes the cache over at once rather than finding it held by the page that died.
+ */
+export function localCacheFor(
+  sdk: Pick<
+    FirestoreSdk,
+    | "persistentLocalCache"
+    | "persistentMultipleTabManager"
+    | "persistentSingleTabManager"
+  >,
+  native: boolean,
+) {
+  return sdk.persistentLocalCache({
+    tabManager: native
+      ? sdk.persistentSingleTabManager({ forceOwnership: true })
+      : sdk.persistentMultipleTabManager(),
+  });
+}
 
 /**
  * Firebase is used only when its web config is present (apps/web/.env.local). Without it the
@@ -78,10 +104,7 @@ export function connectFirebase(config: FirebaseOptions): FirebaseHandles {
     (db ??= import("firebase/firestore")
       .then((sdk) => {
         const firestore = sdk.initializeFirestore(app, {
-          // Preserve offline reads and shared writes across tabs.
-          localCache: sdk.persistentLocalCache({
-            tabManager: sdk.persistentMultipleTabManager(),
-          }),
+          localCache: localCacheFor(sdk, IS_NATIVE),
           ignoreUndefinedProperties: true,
         });
         if (emulators) sdk.connectFirestoreEmulator(firestore, emulators, 8080);
