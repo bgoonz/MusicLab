@@ -33,6 +33,7 @@ Earlier release notes are in the [dated handoff snapshot](history/handoff-snapsh
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
+- Bryan / Mac, desktop app (Claude Fable 5.2, latency and accuracy, pass 3 package D2), branch `claude/rhythm-timing-headphones-aa8f33` (worktree `gifted-pasteur-f1c728`): `packages/sdk/src/clock.ts`, `packages/sdk/src/input/calibration.ts`, new `packages/sdk/src/timing.ts` and `<lab-timing>`, `packages/protocol/src/messages.ts` (new optional fields and messages only), `apps/web/src/sandbox/{calibration.ts,MicTiming.tsx,controller.ts}`, `apps/web/src/services/latency.ts`, `apps/sandbox/src/run.ts`, the Advanced settings of `templates/{gap-click-ramp,trade-fours,rhythm-reading,polyrhythm-trainer,groove-pads}.html`, `tests/bench/clock*`, a new public `/accuracy` page, `docs/plans/latency-and-accuracy.md`. For the orchestrator to review.
 - Bryan / Mac, desktop app (Claude Opus 5.5, health-check skill), branch `claude/health-check-agent-skill-f24de3` (worktree `affectionate-snyder-06332e`): `.claude/skills/health-check/` (new), `docs/features/health-check.md` (new) and its row in `docs/README.md`. Read only: opens dashboards in Bryan's Chrome for him to sign in, changes no settings. For the orchestrator to review.
 
 ## Work in progress
