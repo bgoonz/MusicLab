@@ -33,7 +33,6 @@ Earlier release notes are in the [dated handoff snapshot](history/handoff-snapsh
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
-- Bryan / Mac, desktop app (Claude Opus 5.5, health-check skill), branch `claude/health-check-agent-skill-f24de3` (worktree `affectionate-snyder-06332e`): `.claude/skills/health-check/` (new), `docs/features/health-check.md` (new) and its row in `docs/README.md`. Read only: opens dashboards in Bryan's Chrome for him to sign in, changes no settings. For the orchestrator to review.
 
 ## Work in progress
 
@@ -41,6 +40,7 @@ Checked 10 December with `git branch --no-merged main` and `git worktree list`; 
 
 | Unmerged branch | State and next step |
 | --- | --- |
+| `claude/health-check-agent-skill-f24de3` (worktree `affectionate-snyder-06332e`) | **Sent to the orchestrator for review, 15 December** (`c1747ab4`): the on-demand `/health-check` skill (`.claude/skills/health-check/`), [docs/features/health-check.md](features/health-check.md) (inventory and thresholds) and its row in the docs index. Docs and a read-only script; no app code, nothing to deploy. The dry run with Bryan was cut short: the script ran clean, the dashboard tabs opened, but Search Console said this Google account has no access and Stripe and App Store Connect needed a sign-in; the signed-in readings weren't checked against the thresholds yet. |
 | `worktree-agent-a68165fcb67c387d8` (worktree `agent-a68165fcb67c387d8`) | Phone app wave 1 (M1, M3, M4): **merged** at `cfe2041b`, live at `69a11010`, in TestFlight 1.0 (31). Worktree can be removed with Bryan's OK. |
 | `claude/looper-seamless-9011e1` (worktree `.claude/worktrees/looper-seamless-9011e1`) | Looper seamless A1–B4: **all merged** (Part A `9bf6f762`, Part B `73d0fd9f`), live at `2a3f1b14`, in TestFlight 1.0 (32). Then, 12 December: **settings layout on a computer** (SDK grid, Looper v7, Sight Reading v6), committed, **waiting for the orchestrator's review**; ships as sandbox, then app, plus the Worker for `REFERENCE.md`. |
 | `worktree-agent-a312b9f049856e83a` (worktree `agent-a312b9f049856e83a`) | Phone app wave 2 done: M5–M10 and the M4 keep-awake check **all merged** (last at `d43b0a4a`). M11 waits for Bryan's artwork. Worktree and branch can be removed with Bryan's OK. |
