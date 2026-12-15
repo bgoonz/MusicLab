@@ -1,4 +1,3 @@
-import { LoadingStatus } from "../ui/LoadingStatus";
 import { Suspense, useEffect, useState } from "react";
 import { lazyChunk } from "../app/chunk-recovery";
 import { IS_NATIVE } from "../platform";
@@ -6,7 +5,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { useTheme } from "../app/theme";
 import { usePageMeta } from "../app/page-meta";
-import { ToolFrame } from "../sandbox/ToolFrame";
+import { ToolFrame, ToolFrameWaiting } from "../sandbox/ToolFrame";
 import type { Excerpt } from "@practice-lab/protocol";
 import { usePassageSlot } from "../excerpts/passage-slot";
 import { useKeepScore } from "../tool/KeepScore";
@@ -541,7 +540,10 @@ export function CommunityToolPage() {
             }}
           />
         ) : (
-          <LoadingStatus>Loading the tool…</LoadingStatus>
+          <ToolFrameWaiting
+            title={entry.tool.manifest.title}
+            toolId={entry.tool.manifest.id}
+          />
         )}
       </div>
       {keepScore.prompt}
