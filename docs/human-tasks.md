@@ -176,6 +176,10 @@ pay for or land on.
 <a id="c16"></a>
 
 - [ ] **C16. The app on an iPad, about 5 minutes, only if you have one** (12 December, phone app task M15; needs the first TestFlight build with M15). Upright, sideways, turning it, Split View and the keyboard. [The check](plans/ipad-check.md). If you have no iPad, say so: whoever makes the next TestFlight build runs it in a silenced Simulator instead.
+
+<a id="c17"></a>
+
+- [ ] **C17. Sound with the screen locked, about 10 minutes** (15 December, phone app task M12; needs the first TestFlight build with M12, which waits for Apple's verdict on 1.0 (29)). Lock the phone while the metronome, a drone and a file play; the lock screen's Pause; Music beside it; headphones out; a call; a tool that listens. [The check](plans/iphone-lock-screen-check.md). Step 1 decides whether a native player is needed.
 <a id="c15"></a>
 
 - [ ] **C15. Home-screen shortcuts in the app, about 2 minutes** (12 December, phone app task M13; needs the first TestFlight build with M13). Hold the app's icon and choose Metronome from a closed app, Tuner from a running one, and the last tool you opened. [The check](plans/iphone-shortcuts-check.md). Only a real phone shows the menu.

@@ -127,6 +127,32 @@ describe("the tool's audio session", () => {
     expect(context.state).toBe("running");
   });
 
+  it("leaves a suspend the musician asked for (the lock screen's Pause) as it is", () => {
+    const { audio, context } = fakePage();
+    audio.unlocked();
+    context.set("running");
+    let paused = true;
+    audio.onSuspended(() => paused);
+    context.set("suspended");
+    expect(context.state).toBe("suspended");
+    expect(context.resumes).toBe(0);
+    paused = false;
+    context.set("suspended");
+    expect(context.state).toBe("running");
+    audio.onSuspended(() => true);
+    context.set("interrupted");
+    expect(context.state).toBe("running");
+  });
+
+  it("resumes on request once sound has started", () => {
+    const { audio, context } = fakePage();
+    audio.resume();
+    expect(context.resumes).toBe(0);
+    audio.unlocked();
+    audio.resume();
+    expect(context.state).toBe("running");
+  });
+
   it("leaves a closed context alone", () => {
     const { audio, context, flush } = fakePage();
     audio.unlocked();

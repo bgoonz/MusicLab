@@ -2,6 +2,7 @@ import AVFoundation
 import Capacitor
 import Foundation
 import UIKit
+import WebKit
 
 /// The app's AVAudioSession (apps/web/src/native/audio-session.ts, driven by
 /// apps/web/src/services/audio-session.ts, which counts the microphones open on the page).
@@ -26,6 +27,20 @@ import UIKit
 /// (apps/web/src/native/audio-session.ts): a call, Siri or an alarm starting stops the running tool and
 /// says why; headphones going away leave the sound playing, moved to the phone's speaker. Only the app's
 /// own page gets them: Capacitor's events go to the main frame, never to a tool's frame.
+///
+/// Sound with the screen locked (phone app plan M12). Info.plist declares the `audio` background mode, so
+/// a tool that plays keeps playing when the screen locks or another app comes to the front: WebKit lets the
+/// tool frame's Web Audio play on because the SDK sets its `navigator.audioSession.type` to "playback"
+/// (the frame may, in the app, by its `allow="microphone *"`; sandbox/controller.ts). The lock screen and
+/// Control Center are WebKit's own: it shows what plays with the name the tool frame gives
+/// (`navigator.mediaSession`), and its Pause suspends the tool's audio, which the SDK takes as the tool's
+/// Stop (packages/sdk/src/lock-screen.ts). Nothing here draws them: measured in the Simulator, WebKit's
+/// player took the lock screen from one set here (docs/plans/iphone-lock-screen-check.md).
+///
+/// No listening in the background: the background mode would also let WebKit keep a microphone open
+/// behind the lock screen. When the app goes to the background the web view's microphone is muted, as
+/// iOS did before by suspending the app, and unmuted when it comes back. The page also stops a tool that
+/// plays while it listens (ToolFrame), so it never grades or records a muted microphone.
 @objc(AudioSessionPlugin)
 public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "AudioSessionPlugin"
@@ -39,6 +54,8 @@ public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
     private let queue = DispatchQueue(label: "com.practicelabmusic.audio-session")
     private var capturing = false
     private var lastError: String?
+    /// The app muted the web view's microphone when it went to the background (on the main thread).
+    private var mutedMicrophone = false
 
     static let playbackOptions: AVAudioSession.CategoryOptions = [.mixWithOthers]
     static let captureOptions: AVAudioSession.CategoryOptions = [
@@ -56,6 +73,10 @@ public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
                            name: AVAudioSession.mediaServicesWereResetNotification, object: session)
         center.addObserver(self, selector: #selector(becameActive(_:)),
                            name: UIApplication.didBecomeActiveNotification, object: nil)
+        center.addObserver(self, selector: #selector(enteredBackground(_:)),
+                           name: UIApplication.didEnterBackgroundNotification, object: nil)
+        center.addObserver(self, selector: #selector(willEnterForeground(_:)),
+                           name: UIApplication.willEnterForegroundNotification, object: nil)
         queue.async { self.apply() }
     }
 
@@ -218,5 +239,24 @@ public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc private func becameActive(_ notification: Notification) {
         queue.async { self.apply() }
+    }
+
+    // MARK: No listening in the background (phone app plan M12)
+
+    /// The background mode would let the web view keep listening behind the lock screen: mute its
+    /// microphone, as suspending the app used to.
+    @objc private func enteredBackground(_ notification: Notification) {
+        guard let webView = bridge?.webView, webView.microphoneCaptureState == .active else { return }
+        mutedMicrophone = true
+        webView.setMicrophoneCaptureState(.muted, completionHandler: nil)
+    }
+
+    /// Back in front: the microphone the app muted listens again (the page's own recovery, sandbox/input.ts,
+    /// resumes its audio).
+    @objc private func willEnterForeground(_ notification: Notification) {
+        guard mutedMicrophone else { return }
+        mutedMicrophone = false
+        guard let webView = bridge?.webView, webView.microphoneCaptureState == .muted else { return }
+        webView.setMicrophoneCaptureState(.active, completionHandler: nil)
     }
 }

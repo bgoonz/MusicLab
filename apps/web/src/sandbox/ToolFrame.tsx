@@ -55,6 +55,9 @@ import { MicTiming, judgesTiming } from "./MicTiming";
 import { MicBlocked } from "./MicBlocked";
 import { Interrupted } from "./Interrupted";
 import {
+  INTERRUPTED_NOTE,
+  LEFT_SCREEN_NOTE,
+  lockScreenSound,
   onPhoneSound,
   pausedByRouteLoss,
   stopsTheTool,
@@ -327,8 +330,9 @@ export function ToolFrame({
   } | null>(null);
   latest.current = { theme, onEvent, onActivity, onSnapshot, openTool };
   const playing = useRef<Playing>({ ...NOTHING_PLAYING });
-  // The phone took the sound (a call, Siri, an alarm; the app only): the tool was stopped, and says why.
-  const [interrupted, setInterrupted] = useState(false);
+  // The phone took the sound (a call, Siri, an alarm; the app only), or the app left the screen while the
+  // tool listened and played (M12): the tool was stopped, and the note says why.
+  const [interrupted, setInterrupted] = useState<string | null>(null);
   /** When the tool last made a one-off sound (a note, a drone), to tell whether it may be sounding. */
   const lastSound = useRef<number | null>(null);
   /** When the phone stopped it: a sound reported just before then may still be on its way. */
@@ -357,7 +361,7 @@ export function ToolFrame({
     const now = Object.values(playing.current).some(Boolean);
     if (now !== before) awake.current?.set(now);
     // Something starts again after the phone stopped it: the note has done its job.
-    if (active) setInterrupted(false);
+    if (active) setInterrupted(null);
     if (now && !before) latest.current.onActivity?.("start");
     else if (before && !now) latest.current.onActivity?.("stop");
   }, []);
@@ -484,7 +488,7 @@ export function ToolFrame({
     countRun.current = count;
     setFailure(null);
     setStarting("yes");
-    setInterrupted(false);
+    setInterrupted(null);
     lastSound.current = null;
     setListening({ microphone: false, midi: false });
     // The last tool's microphone notices aren't this one's (bug hunt U).
@@ -751,7 +755,7 @@ export function ToolFrame({
             const now = performance.now();
             lastSound.current = now;
             if (now - interruptedAt.current > LATE_SOUND_MS)
-              setInterrupted(false);
+              setInterrupted(null);
             latest.current.onActivity?.("start", "sound");
           } else {
             // Stopped: its last notes don't count as sounding any more.
@@ -917,6 +921,8 @@ export function ToolFrame({
           if (!event.lost) return;
           const now = performance.now();
           routeLostAt.current = now;
+          // With the screen locked the tool's sound plays on from the speaker too (the SDK's lock-screen.ts).
+          controller.current?.routeLost();
           // A player the phone paused just before the notice came: play on, on the speaker.
           if (
             pausedByRouteLoss({
@@ -938,11 +944,40 @@ export function ToolFrame({
         }
         if (stopsTheTool(event) && stopForPhone.current()) {
           interruptedAt.current = performance.now();
-          setInterrupted(true);
+          setInterrupted(INTERRUPTED_NOTE);
         }
       }),
     [],
   );
+  /**
+   * The app left the screen (locked, or another app in front; the iPhone app since M12, where tools play on
+   * in the background): a tool that listens while it plays, or a take on its way, would go on with a
+   * microphone iOS has muted (AudioSessionPlugin.swift), so it stops as for a call, with its own note.
+   * A tool that only plays plays on; one that only listens (a tuner) waits, as before, and hears again
+   * when the app comes back. The looper stops its own recording (looper.ts). True when it stopped.
+   */
+  const stopOnLeaving = useRef<() => boolean>(() => false);
+  stopOnLeaving.current = () => {
+    const sounding =
+      playing.current.clock ||
+      (lastSound.current !== null &&
+        performance.now() - lastSound.current < RECENT_SOUND_MS);
+    const taking =
+      takesState.status === "waiting" || takesState.status === "recording";
+    if (!(listening.microphone && sounding) && !taking) return false;
+    return stopForPhone.current();
+  };
+  useEffect(() => {
+    if (!IS_NATIVE || !lockScreenSound()) return;
+    const changed = () => {
+      if (document.visibilityState !== "hidden") return;
+      if (!stopOnLeaving.current()) return;
+      interruptedAt.current = performance.now();
+      setInterrupted(LEFT_SCREEN_NOTE);
+    };
+    document.addEventListener("visibilitychange", changed);
+    return () => document.removeEventListener("visibilitychange", changed);
+  }, []);
 
   const showBar = toolbar && !failure;
   // Drawn by the app, outside the sandbox, so a tool can't hide that it's listening or recording.
@@ -1203,7 +1238,10 @@ export function ToolFrame({
           <MicBlocked onClose={() => setMicBlocked(false)} />
         )}
         {interrupted && !failure && (
-          <Interrupted onClose={() => setInterrupted(false)} />
+          <Interrupted
+            note={interrupted}
+            onClose={() => setInterrupted(null)}
+          />
         )}
         {askingRecord && !failure && (
           <p

@@ -284,6 +284,7 @@ function runTool(
   reviewItems?: ReviewItem[],
   panel?: boolean,
   phone?: boolean,
+  lockScreen?: boolean,
 ) {
   applyTheme(theme);
   document.title = tool.manifest.title;
@@ -300,6 +301,7 @@ function runTool(
     report: (result) => reportResult({ type: "result", result }),
     activity: (source, active) => send({ type: "activity", source, active }),
     soundFailed: () => send({ type: "sound-failed" }),
+    lockScreen,
   });
 
   const parsed = new DOMParser().parseFromString(tool.html, "text/html");
@@ -386,6 +388,7 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
         message.reviewItems,
         message.panel,
         message.phone,
+        message.lockScreen,
       );
       break;
     case "ping":

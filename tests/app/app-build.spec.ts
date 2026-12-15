@@ -338,6 +338,121 @@ test.describe("the app's own build", () => {
     await expect(note).toHaveCount(0);
   });
 
+  // Phone app plan M12. The lock screen can't be reached here: leaving the screen is the page's
+  // visibilitychange, and the lock screen's Pause is WebKit suspending the tool's audio context.
+  test("a tool plays on in the background, and the lock screen's Pause stops it", async ({
+    page,
+  }) => {
+    // Every context that plays, so the test can suspend them as WebKit does (all frames).
+    await page.addInitScript(() => {
+      const contexts = new Set<BaseAudioContext>();
+      (window as unknown as { __contexts: typeof contexts }).__contexts =
+        contexts;
+      const connect = AudioNode.prototype.connect as (
+        ...args: unknown[]
+      ) => unknown;
+      AudioNode.prototype.connect = function (
+        this: AudioNode,
+        ...args: unknown[]
+      ) {
+        if (args[0] instanceof AudioDestinationNode)
+          contexts.add(args[0].context);
+        return connect.apply(this, args);
+      } as typeof AudioNode.prototype.connect;
+    });
+    await open(page, "/templates/standard-metronome");
+    const iframe = page.locator('iframe[data-testid="tool-iframe"]');
+    const view = page.frameLocator('iframe[data-testid="tool-iframe"]');
+    const play = view.getByRole("button", { name: "Play" });
+    const stop = view.getByRole("button", { name: "Stop" });
+    const note = page.getByTestId("tool-interrupted");
+    await expect(play).toBeVisible({ timeout: 20_000 });
+    // The frame may set its audio session (WebKit reads it only where the microphone policy allows).
+    expect(await iframe.getAttribute("allow")).toContain("microphone");
+    const frame = () =>
+      page.frames().find((one) => one.url().includes("/run.html"))!;
+    // The lock screen names the tool.
+    expect(
+      await frame().evaluate(() => navigator.mediaSession?.metadata?.title),
+    ).toBe("Standard Metronome");
+    /** The app leaves the screen (hidden) or comes back, in the app page and the tool's frame. */
+    const screen = async (state: "hidden" | "visible") => {
+      const script = (value: string) => {
+        Object.defineProperty(document, "visibilityState", {
+          configurable: true,
+          get: () => value,
+        });
+        Object.defineProperty(document, "hidden", {
+          configurable: true,
+          get: () => value === "hidden",
+        });
+        document.dispatchEvent(new Event("visibilitychange"));
+      };
+      await page.evaluate(script, state);
+      await frame().evaluate(script, state);
+    };
+    /** WebKit suspends the tool's sound, as the lock screen's Pause or headphones going away do. */
+    const suspend = () =>
+      frame().evaluate(async () => {
+        const contexts = (
+          window as unknown as { __contexts: Set<AudioContext> }
+        ).__contexts;
+        for (const context of contexts)
+          if (context.state === "running") await context.suspend();
+        return contexts.size;
+      });
+    const running = () =>
+      frame().evaluate(
+        () =>
+          (window as unknown as { lab: { clock: { running: boolean } } }).lab
+            .clock.running,
+      );
+
+    await play.press("Enter");
+    await expect(stop).toBeVisible();
+    // Screen on: a suspend is resumed, as before.
+    expect(await suspend()).toBeGreaterThan(0);
+    await page.waitForTimeout(1_000);
+    await expect(stop).toBeVisible();
+    expect(await running()).toBe(true);
+
+    // Locked: it plays on, with no note.
+    await screen("hidden");
+    await page.waitForTimeout(1_000);
+    expect(await running()).toBe(true);
+    await expect(note).toHaveCount(0);
+    // Headphones go away while locked: iOS pauses the sound, and it plays on from the speaker.
+    await page.evaluate(() =>
+      (
+        window as unknown as {
+          __nativeEvent: (p: string, e: string, d: unknown) => number;
+        }
+      ).__nativeEvent("AudioSession", "routeChange", {
+        reason: "oldDeviceUnavailable",
+        outputs: "Speaker",
+      }),
+    );
+    await suspend();
+    await page.waitForTimeout(1_500);
+    expect(await running()).toBe(true);
+    // The lock screen's Pause: the tool stops, through its own Stop.
+    await page.waitForTimeout(1_500);
+    await suspend();
+    await expect.poll(running).toBe(false);
+    await expect(play).toBeVisible();
+    await expect(note).toHaveCount(0);
+
+    // Back: nothing plays by itself, and Play works the first time, once.
+    await screen("visible");
+    await page.waitForTimeout(1_000);
+    expect(await running()).toBe(false);
+    await play.press("Enter");
+    await expect(stop).toBeVisible();
+    expect(await running()).toBe(true);
+    await stop.press("Enter");
+    await expect(play).toBeVisible();
+  });
+
   test("page content ends above the tab bar", async ({ page }) => {
     for (const path of ["/settings", "/templates", "/"]) {
       await open(page, path);

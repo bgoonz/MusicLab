@@ -54,6 +54,7 @@ import {
 import type { ProgressRepository } from "../services/progress";
 import { loadLatency, onLatencyChange } from "../services/latency";
 import { isCapturing, onCaptureChange } from "../services/audio-session";
+import { lockScreenSound } from "../services/phone-sound";
 import { measureLatency } from "./calibration";
 import { InputBroker } from "./input";
 import { IS_NATIVE } from "../platform";
@@ -281,7 +282,14 @@ export class SandboxController {
     iframe.setAttribute("sandbox", "allow-scripts");
     // No microphone or MIDI delegation: browsers refuse capture in opaque-origin frames anyway.
     // The app listens on the tool's behalf (see InputBroker) and sends only musical events.
-    iframe.setAttribute("allow", "autoplay");
+    // In the iPhone app (M12) the frame is allowed the microphone policy for one reason: WebKit reads the
+    // frame's navigator.audioSession (the SDK sets "playback") only where that policy allows, and only
+    // a "playback" session plays on with the screen locked. It still can't open a microphone:
+    // CapacitorView.swift's MainFrameGuard refuses every capture request from a frame.
+    iframe.setAttribute(
+      "allow",
+      IS_NATIVE && lockScreenSound() ? "autoplay; microphone *" : "autoplay",
+    );
     iframe.referrerPolicy = "no-referrer";
     iframe.title = tool.manifest.title;
     iframe.className = styles["tool-iframe"] ?? "tool-iframe";
@@ -317,6 +325,16 @@ export class SandboxController {
   interrupt() {
     if (this.#ready && this.#status === "running")
       this.#post({ type: "input", event: { kind: "interrupted" } });
+  }
+
+  /**
+   * Headphones or AirPods went away (ToolFrame, phone app plan M12): with the screen locked the SDK then
+   * plays on from the speaker rather than taking iOS's pause for the lock screen's Pause (lock-screen.ts).
+   * Sandboxes from before it drop the message.
+   */
+  routeLost() {
+    if (IS_NATIVE && this.#ready && this.#status === "running")
+      this.#post({ type: "input", event: { kind: "route-lost" } });
   }
 
   /** Tell a tool with "media" (or the older "audio") permission what the app's media player is doing. */
@@ -683,6 +701,8 @@ export class SandboxController {
                   matchMedia(PANEL_PHONE).matches,
               }
             : {}),
+          // The lock screen names the tool, and its Pause stops it (the iPhone app, M12).
+          ...(IS_NATIVE && lockScreenSound() ? { lockScreen: true } : {}),
         });
         // A microphone already open on the page (another tool's, the tuner popup): play-and-record.
         if (isCapturing())
