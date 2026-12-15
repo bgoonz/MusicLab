@@ -35,6 +35,8 @@ _Who is changing what right now. One line per session; remove yours when you've 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, desktop app (Claude Opus 5.5, health-check skill), branch `claude/health-check-agent-skill-f24de3` (worktree `affectionate-snyder-06332e`): `.claude/skills/health-check/` (new), `docs/features/health-check.md` (new) and its row in `docs/README.md`. Read only: opens dashboards in Bryan's Chrome for him to sign in, changes no settings. For the orchestrator to review.
 
+- Bryan / Mac, desktop app (Claude Opus 5.5, professionalization E1 layout shift), branch `claude/layout-shift-e1-64ec39` (worktree `looper-seamless-9011e1`): `apps/web/src/sandbox/ToolFrame.tsx`, page loading sketches (Community, Pricing, Guides, practice pages), font loading in `apps/web/index.html`/CSS, a new layout-shift e2e spec, `docs/plans/layout-shift-e1.md` (new). For the orchestrator to review.
+
 ## Work in progress
 
 Checked 10 December with `git branch --no-merged main` and `git worktree list`; rerun them on your machine. Nothing is deleted without Bryan's OK. Backups and earlier removals are in the [dated snapshot](history/handoff-snapshot-2026-12-10.md#work-in-progress).
