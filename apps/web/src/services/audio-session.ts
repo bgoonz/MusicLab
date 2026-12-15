@@ -17,6 +17,17 @@
  *   refuses the microphone outright. 1.0 (3) didn't, so the second microphone a page opened (the
  *   Looper's Record after its permission check) failed with "AudioSession category is not
  *   compatible with audio capture".
+ *
+ * The silent switch (Bryan, 15 December: "sometimes no sound", always with the switch on). Until a
+ * microphone had opened and closed, this page's type stayed "auto", and WebKit plays Web Audio under
+ * "auto" as ambient sound, which the silent switch mutes: the Looper's playback, a musician's own
+ * file in Loop a Passage, a routine's chime and /audio's count-in, and a tool sounding before its
+ * first tap. WebKit's ambient choice also took the app's native `.playback` away until the next
+ * headphone change (AudioSessionPlugin.swift now puts it back). So `preferPlayback()` sets
+ * "playback" at start-up (installCaptureTracking) and again just before the page's own sound
+ * starts, whenever no microphone is open. In Safari too, not only the app: the tool frame's SDK
+ * already sets "playback" in Safari on every tap, and the two frames share one session, so "auto"
+ * here only made the same sound play or not depending on what was tapped first.
  */
 
 type SessionLike = { type: string };
@@ -62,6 +73,14 @@ function changed(capturing: boolean) {
       /* one listener can't stop the others */
     }
   }
+}
+
+/**
+ * Ask for "playback" (sound through the silent switch) unless a microphone is open, when it stays
+ * play-and-record. Call at start-up and just before this page starts its own sound. Never throws.
+ */
+export function preferPlayback() {
+  if (open === 0) applyType(false);
 }
 
 /** Whether any microphone is open on this page. */
@@ -141,6 +160,8 @@ const WRAPPED = Symbol.for("practice-lab.capture-tracking");
 export function installCaptureTracking(
   devices: MediaDevices | undefined = globalThis.navigator?.mediaDevices,
 ): boolean {
+  // Out of "auto" (ambient, muted by the silent switch) before anything plays.
+  preferPlayback();
   if (!devices?.getUserMedia) return false;
   const own = Object.prototype.hasOwnProperty.call(devices, "getUserMedia");
   const target = (own ? devices : Object.getPrototypeOf(devices)) as Record<
