@@ -17,6 +17,7 @@ import { legacySettings } from "../services/user-settings";
 import { useServices } from "./services";
 import { IS_NATIVE } from "../platform";
 import { WEB_ONLY_BETA } from "./features";
+import { LanguageProvider } from "./language";
 
 interface SettingsContextValue {
   settings: UserSettings;
@@ -96,9 +97,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     };
   }, [flush]);
 
+  // Settings › Language decides the words of everything below it (language.tsx).
   return (
     <SettingsContext.Provider value={{ settings, loaded, update }}>
-      {children}
+      <LanguageProvider>{children}</LanguageProvider>
     </SettingsContext.Provider>
   );
 }

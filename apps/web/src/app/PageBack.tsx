@@ -5,6 +5,7 @@ import { IconButton } from "../ui";
 import { IS_NATIVE } from "../platform";
 import { TAB_PATHS } from "./TabBar";
 import styles from "./PageBack.module.css";
+import { t } from "../i18n";
 
 const c = classes(styles);
 
@@ -21,8 +22,8 @@ export function PageBack() {
   if (IS_NATIVE && TAB_PATHS.includes(location.pathname)) return null;
   return (
     <IconButton
-      label="Back"
-      title="Back to the previous page"
+      label={t("Back")}
+      title={t("Back to the previous page")}
       size="sm"
       className={c("page-back")}
       data-testid="page-back"

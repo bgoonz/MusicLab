@@ -1,8 +1,10 @@
 import {
   BETA_FEATURES,
   EFFORTS,
+  LANGUAGES,
   PREFERRED_SOUNDS,
   THEME_MODES,
+  type LanguageChoice,
   type UserSettings,
 } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
@@ -49,6 +51,7 @@ import { FEEDBACK_FORM } from "./ContactForm";
 import { SignInButton } from "./SignInButton";
 import { Button, ButtonLink, Card, Field, Notice, PageHeader } from "../ui";
 import { feel } from "../services/haptics";
+import { browserLanguage, LANGUAGE_NAMES, LANGUAGE_TAGS } from "../i18n";
 
 const c = classes(styles);
 
@@ -697,6 +700,30 @@ export function SettingsPage() {
                   {T.appearance.applies}
                 </p>
                 <div className={c("settings-grid")}>
+                  <Field label={T.appearance.language}>
+                    <select
+                      value={settings.language}
+                      data-testid="pref-language"
+                      onChange={(event) =>
+                        set("language")(event.target.value as LanguageChoice)
+                      }
+                    >
+                      <option value="auto">
+                        {T.appearance.languageAuto(
+                          LANGUAGE_NAMES[browserLanguage()],
+                        )}
+                      </option>
+                      {LANGUAGES.map((language) => (
+                        <option
+                          key={language}
+                          value={language}
+                          lang={LANGUAGE_TAGS[language]}
+                        >
+                          {LANGUAGE_NAMES[language]}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
                   <fieldset className={c("choice-group")}>
                     <legend>{T.appearance.theme}</legend>
                     {THEME_MODES.map((mode) => (

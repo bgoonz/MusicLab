@@ -1,7 +1,8 @@
 import type { BetaFeature } from "@practice-lab/protocol";
 import type { IconName } from "./icons";
+import { msg } from "../i18n";
 
-/** `beta`: listed only when the musician turns that beta feature on in Settings. */
+/** `beta`: listed only when the musician turns that beta feature on in Settings. `label` is English: show it with t(). */
 export type NavItem = {
   to: string;
   label: string;
@@ -16,22 +17,32 @@ export type NavItem = {
  * (checked by tour.test.ts), so what the help says matches what people see.
  */
 export const MAIN_NAV: readonly NavItem[] = [
-  { to: "/", label: "Library", icon: "library", end: true },
-  { to: "/community", label: "Community", icon: "community" },
-  { to: "/templates", label: "Templates", icon: "templates" },
+  { to: "/", label: msg("Library"), icon: "library", end: true },
+  { to: "/community", label: msg("Community"), icon: "community" },
+  { to: "/templates", label: msg("Templates"), icon: "templates" },
 ];
 
 /** The pages under More. Beta pages are listed once turned on in Settings; More links there while any are off. */
 export const MORE_NAV: readonly NavItem[] = [
-  { to: "/calendar", label: "Calendar", icon: "calendar", beta: "calendar" },
-  { to: "/lessons", label: "Lessons", icon: "lessons", beta: "lessons" },
-  { to: "/videos", label: "YouTube library", icon: "video", beta: "videos" },
-  { to: "/live", label: "Live lessons", icon: "live", beta: "live" },
-  { to: "/audio", label: "Your audio", icon: "audio" },
-  { to: "/discover", label: "Discover", icon: "discover" },
+  {
+    to: "/calendar",
+    label: msg("Calendar"),
+    icon: "calendar",
+    beta: "calendar",
+  },
+  { to: "/lessons", label: msg("Lessons"), icon: "lessons", beta: "lessons" },
+  {
+    to: "/videos",
+    label: msg("YouTube library"),
+    icon: "video",
+    beta: "videos",
+  },
+  { to: "/live", label: msg("Live lessons"), icon: "live", beta: "live" },
+  { to: "/audio", label: msg("Your audio"), icon: "audio" },
+  { to: "/discover", label: msg("Discover"), icon: "discover" },
 ];
 
 /** Pages linked at the foot of the sidebar. */
 export const FOOT_NAV: readonly { to: string; label: string }[] = [
-  { to: "/settings", label: "Settings" },
+  { to: "/settings", label: msg("Settings") },
 ];

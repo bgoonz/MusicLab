@@ -59,6 +59,8 @@ import { PageTip } from "./PageTip";
 import { PageShare } from "./PageShare";
 import { useHelp } from "../help/store";
 import { IS_NATIVE } from "../platform";
+import { t } from "../i18n";
+import { Text } from "./RichText";
 
 const c = classes(styles);
 
@@ -68,17 +70,17 @@ const c = classes(styles);
  * (docs/plans/capacitor-app.md, "What the app ships").
  */
 function WebOnlyPage() {
-  usePageMeta("On the website | Practice Lab", "", { index: false });
+  usePageMeta(t("On the website | Practice Lab"), "", { index: false });
   return (
     <main className={c("page narrow")}>
       <PageHeader
-        title="On the website"
+        title={t("On the website")}
         lede={
-          <>
-            Building and editing tools isn't part of the app. Your tools and the
-            templates are all here to practise with.{" "}
-            <Link to="/">Back to the library</Link>.
-          </>
+          <Text>
+            {t(
+              "Building and editing tools isn't part of the app. Your tools and the templates are all here to practise with. [Back to the library](/).",
+            )}
+          </Text>
         }
       />
     </main>
@@ -138,16 +140,17 @@ const LessonPage = lazyRoute(
 );
 /** Live lessons (a video call with chat) are left out of the apps (Bryan, 10 December 2026). */
 function LiveOnWebsitePage() {
-  usePageMeta("On the website | Practice Lab", "", { index: false });
+  usePageMeta(t("On the website | Practice Lab"), "", { index: false });
   return (
     <main className={c("page narrow")}>
       <PageHeader
-        title="On the website"
+        title={t("On the website")}
         lede={
-          <>
-            Live lessons are on the website, practicelabmusic.com.{" "}
-            <Link to="/">Back to the library</Link>.
-          </>
+          <Text>
+            {t(
+              "Live lessons are on the website, practicelabmusic.com. [Back to the library](/).",
+            )}
+          </Text>
         }
       />
     </main>
@@ -355,13 +358,13 @@ function Footer() {
   return (
     <footer className={c("app-footer")} data-testid="app-footer">
       <span>Practice Lab</span>
-      <Link to="/about">About</Link>
-      <Link to="/guides">Guides</Link>
-      <Link to="/terms">Terms of use</Link>
-      <Link to="/privacy">Privacy policy</Link>
+      <Link to="/about">{t("About")}</Link>
+      <Link to="/guides">{t("Guides")}</Link>
+      <Link to="/terms">{t("Terms of use")}</Link>
+      <Link to="/privacy">{t("Privacy policy")}</Link>
       {FEEDBACK_FORM && (
         <Link to="/feedback" state={{ from: location.pathname }}>
-          Send feedback
+          {t("Send feedback")}
         </Link>
       )}
     </footer>
@@ -437,15 +440,13 @@ function Unfinished({
 }
 
 function NotFound() {
-  usePageMeta("Not found | Practice Lab", "", { index: false });
+  usePageMeta(t("Not found | Practice Lab"), "", { index: false });
   return (
     <main className={c("page narrow")}>
       <PageHeader
-        title="Not found"
+        title={t("Not found")}
         lede={
-          <>
-            That page doesn't exist. <Link to="/">Back to the library</Link>.
-          </>
+          <Text>{t("That page doesn't exist. [Back to the library](/).")}</Text>
         }
       />
     </main>
@@ -457,7 +458,7 @@ function NotFound() {
  * one) or to the page's content. Hidden until it has keyboard focus.
  */
 function SkipLink() {
-  const [label, setLabel] = useState("Skip to content");
+  const [label, setLabel] = useState(() => t("Skip to content"));
   const target = () =>
     document.querySelector<HTMLElement>('iframe[data-testid="tool-iframe"]') ??
     document.querySelector<HTMLElement>("main");
@@ -469,8 +470,8 @@ function SkipLink() {
       onFocus={() =>
         setLabel(
           document.querySelector('iframe[data-testid="tool-iframe"]')
-            ? "Skip to the tool"
-            : "Skip to content",
+            ? t("Skip to the tool")
+            : t("Skip to content"),
         )
       }
       onClick={(event) => {

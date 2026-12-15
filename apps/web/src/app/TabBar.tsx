@@ -4,12 +4,13 @@ import { Icon } from "./icons";
 import { MAIN_NAV, type NavItem } from "./nav";
 import { IS_NATIVE } from "../platform";
 import styles from "./TabBar.module.css";
+import { msg, t } from "../i18n";
 
 const c = classes(styles);
 
 const TABS: readonly NavItem[] = [
   ...MAIN_NAV,
-  { to: "/settings", label: "Settings", icon: "settings" },
+  { to: "/settings", label: msg("Settings"), icon: "settings" },
 ];
 /** The tabs' own pages, which show no back button in the app (PageBack.tsx). */
 export const TAB_PATHS: readonly string[] = TABS.map((tab) => tab.to);
@@ -77,7 +78,7 @@ export function TabBar() {
   const { pathname } = useLocation();
   const current = tabFor(pathname);
   return (
-    <nav className={c("tab-bar")} aria-label="Tabs" data-testid="tab-bar">
+    <nav className={c("tab-bar")} aria-label={t("Tabs")} data-testid="tab-bar">
       {TABS.map((tab) => (
         <Link
           key={tab.to}
@@ -100,7 +101,7 @@ export function TabBar() {
           data-testid={`tab-${tab.label.toLowerCase()}`}
         >
           <Icon name={tab.icon} size={24} />
-          <span>{tab.label}</span>
+          <span>{t(tab.label)}</span>
         </Link>
       ))}
     </nav>

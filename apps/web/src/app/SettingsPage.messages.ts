@@ -141,6 +141,9 @@ export const SETTINGS = {
   appearance: {
     title: "Appearance",
     applies: "Applies right away.",
+    language: "Language",
+    /** "Automatic": the first of the browser's or phone's languages the app has, named in itself. */
+    languageAuto: (language: string) => `Same as my device (${language})`,
     theme: "Theme",
     themes: {
       light: "Light",

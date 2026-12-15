@@ -11,6 +11,7 @@ import { useUserSettings } from "./settings";
 import { useTheme } from "./theme";
 import { IS_NATIVE } from "../platform";
 import styles from "./Sidebar.module.css";
+import { msg, t } from "../i18n";
 
 const c = classes(styles);
 
@@ -90,7 +91,7 @@ export function Sidebar() {
       data-testid={item.testId}
     >
       <Icon name={item.icon} />
-      <span>{item.label}</span>
+      <span>{t(item.label)}</span>
     </NavLink>
   );
 
@@ -131,7 +132,7 @@ export function Sidebar() {
           className={c("menu-button")}
           aria-expanded={menuOpen}
           aria-controls="main-menu"
-          aria-label={menuOpen ? "Close menu" : "Open menu"}
+          aria-label={menuOpen ? t("Close menu") : t("Open menu")}
           data-testid="menu-button"
           onClick={() => setMenuOpen(!menuOpen)}
         >
@@ -139,7 +140,7 @@ export function Sidebar() {
         </button>
       </div>
       <div className={c("menu")} id="main-menu">
-        <nav className={c("nav")} aria-label="Main">
+        <nav className={c("nav")} aria-label={t("Main")}>
           {MAIN_NAV.map(link)}
           {(more.length > 0 || betaOff) && (
             <>
@@ -152,7 +153,7 @@ export function Sidebar() {
                 onClick={toggleMore}
               >
                 <Icon name="more" />
-                <span>More</span>
+                <span>{t("More")}</span>
               </button>
               <div
                 id="more-pages"
@@ -170,8 +171,8 @@ export function Sidebar() {
                     <Icon name="settings" />
                     <span>
                       {more.some((item) => item.beta)
-                        ? "More beta features"
-                        : "Turn on Calendar, Lessons and more"}
+                        ? t("More beta features")
+                        : t("Turn on Calendar, Lessons and more")}
                     </span>
                   </Link>
                 )}
@@ -188,29 +189,32 @@ export function Sidebar() {
               data-testid="sidebar-feedback"
             >
               <Icon name="feedback" />
-              <span>Feedback</span>
+              <span>{t("Feedback")}</span>
             </NavLink>
           )}
           <button
             type="button"
             className={c("nav-link")}
             onClick={cycle}
-            title="Switch between light, dark and your system's setting"
+            title={t("Switch between light, dark and your system's setting")}
           >
             <Icon name="theme" />
             <span>
-              Theme:{" "}
-              {mode === "system" ? "Auto" : mode === "dark" ? "Dark" : "Light"}
+              {mode === "system"
+                ? t("Theme: Auto")
+                : mode === "dark"
+                  ? t("Theme: Dark")
+                  : t("Theme: Light")}
             </span>
           </button>
           <NavLink to="/settings" className={c("nav-link")}>
             <Icon name="settings" />
-            <span>Settings</span>
+            <span>{t("Settings")}</span>
           </NavLink>
           {isAdmin &&
             link({
               to: "/admin",
-              label: "Admin",
+              label: msg("Admin"),
               icon: "admin",
               testId: "nav-admin",
             })}
@@ -223,7 +227,7 @@ export function Sidebar() {
         <button
           type="button"
           className={c("scrim")}
-          aria-label="Close menu"
+          aria-label={t("Close menu")}
           tabIndex={-1}
           onClick={() => setMenuOpen(false)}
         />

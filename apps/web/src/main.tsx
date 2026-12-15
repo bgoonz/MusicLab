@@ -13,6 +13,7 @@ import { createPlatform } from "./app/services";
 import { IS_NATIVE } from "./platform";
 import { recoverFromStaleChunk } from "./app/chunk-recovery";
 import { installCaptureTracking } from "./services/audio-session";
+import { setLanguage, startingLanguage } from "./i18n";
 
 /** The longest the pre-rendered page waits for the app before the app draws anyway. */
 const START_WAIT_MS = 4000;
@@ -57,7 +58,8 @@ if (handoffCode)
 
 // The page on screen is the pre-rendered one (index.html). React replaces it on the first render, so
 // render once React can draw the same page: when Firebase knows who's signed in (read from this
-// device) and this address's page code is here. Until then the pre-rendered page stays visible.
+// device), this address's page code is here and so are the words of this device's language (the
+// hosting sent the page pre-rendered in it; docs/plans/i18n.md). Until then the pre-rendered page stays.
 const accountReady = platform.auth.ready.then(() => {
   if (!platform.auth.currentUser().isGuest)
     return platform.account?.load().catch(() => {});
@@ -65,6 +67,7 @@ const accountReady = platform.auth.ready.then(() => {
 const ready = Promise.all([
   accountReady,
   preloadPage(location.pathname).catch(() => {}),
+  setLanguage(startingLanguage()),
 ]);
 const waited = new Promise((resolve) => setTimeout(resolve, START_WAIT_MS));
 void Promise.race([ready, waited]).then(() => {

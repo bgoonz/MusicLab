@@ -11,6 +11,16 @@ import { EFFORTS, ModelIdSchema } from "./generate";
 export const THEME_MODES = ["light", "dark", "system"] as const;
 export type ThemeMode = (typeof THEME_MODES)[number];
 
+/**
+ * The languages the app is written in (docs/plans/i18n.md). English is the source text; the others are
+ * translations kept in apps/web/src/i18n/locales. Brazilian Portuguese is "pt".
+ */
+export const LANGUAGES = ["en", "es", "pt", "fr", "de", "ja"] as const;
+export type Language = (typeof LANGUAGES)[number];
+/** The language setting: "auto" follows the browser's or phone's languages, else one of LANGUAGES. */
+export const LANGUAGE_CHOICES = ["auto", ...LANGUAGES] as const;
+export type LanguageChoice = (typeof LANGUAGE_CHOICES)[number];
+
 /** Sounds a musician can prefer; a tool uses it only where it offers that sound. */
 export const PREFERRED_SOUNDS = [
   "piano",
@@ -68,6 +78,8 @@ export const UserSettingsSchema = z.object({
 
   // Appearance
   theme: z.enum(THEME_MODES).catch("system"),
+  /** The app's language; "auto" picks the first of the browser's or phone's languages the app has. */
+  language: z.enum(LANGUAGE_CHOICES).catch("auto"),
   compactLibrary: z.boolean().catch(false),
 
   // Community
