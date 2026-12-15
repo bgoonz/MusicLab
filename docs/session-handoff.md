@@ -32,6 +32,7 @@ Earlier release notes are in the [dated handoff snapshot](history/handoff-snapsh
 
 _Who is changing what right now. One line per session; remove yours when you've committed._
 
+- Bryan / Mac, desktop app (Claude Fable 5.2 reviewing, Opus 5.5 building; phone app **M12 sound with the screen locked**), branch `worktree-agent-a78b54239727ab11b` (worktree `agent-a78b54239727ab11b`): `apps/mobile/ios/App/App/` (Info.plist background audio, `AudioSessionPlugin.swift`, lock-screen controls), `apps/web/src/native/`, `apps/web/src/sandbox/ToolFrame.tsx` and `wake-lock.ts`, the SDK's background handling (`packages/sdk/src/sound-recovery.ts`, `index.ts`), `apps/mobile/ios-project.test.ts`, the app-build test. **Not to be merged until Apple approves 1.0 (29)** (Bryan, 15 December).
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 
 ## Work in progress
