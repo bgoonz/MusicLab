@@ -910,7 +910,7 @@ test("a Community tool page that can't load shows the tool layout, then Retry af
   );
   await page.goto("/community/someone-held-drill");
   // Never an empty page: the way back, a sketch and a loading line, and no Retry yet.
-  const loading = page.getByTestId("community-loading");
+  const loading = page.getByTestId("community-tool-loading");
   await expect(loading).toBeVisible();
   await expect(
     loading.getByRole("link", { name: "Back to the community" }),

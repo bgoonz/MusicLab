@@ -1,4 +1,5 @@
 import type { MediaFocus } from "@practice-lab/protocol";
+import { preferPlayback } from "../services/audio-session";
 
 /**
  * The sound path for lab.media: the file's element → an optional filter (hear one part) → an
@@ -92,6 +93,9 @@ function pitchShifter(
 }
 
 export function createMediaGraph(element: HTMLMediaElement): MediaGraph {
+  // Through Web Audio the file is no longer a plain media element, which WebKit plays through the
+  // silent switch: out of "auto" (ambient) so a transposed file still sounds with the switch on.
+  preferPlayback();
   const context = new AudioContext();
   const source = context.createMediaElementSource(element);
   let teardown: (() => void) | null = null;
@@ -126,7 +130,10 @@ export function createMediaGraph(element: HTMLMediaElement): MediaGraph {
 
   return {
     set,
-    resume: () => context.resume(),
+    resume: () => {
+      preferPlayback();
+      return context.resume();
+    },
     get suspended() {
       return context.state === "suspended";
     },

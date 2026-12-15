@@ -63,6 +63,38 @@ describe("Cloudflare Web Analytics beacon", () => {
 });
 
 describe("fillShell", () => {
+  it("links the page's own stylesheets in the head, once each, leaving out the shell's and other origins'", () => {
+    const shell = `<head><link rel="stylesheet" crossorigin href="/assets/index-A1.css"><!-- page-meta --><!-- /page-meta --></head><body><div id="root"></div></body>`;
+    const meta = /<!-- page-meta -->[\s\S]*?<!-- \/page-meta -->/;
+    const out = fillShell(shell, meta, "<title>t</title>", "<main></main>", [
+      "/assets/index-A1.css",
+      "/assets/PracticePage-B2.css",
+      "/assets/PracticePage-B2.css",
+      "https://example.com/x.css",
+      "/assets/ToolFrame-C3.css",
+    ]);
+    expect(out).toBe(
+      `<head><link rel="stylesheet" crossorigin href="/assets/index-A1.css"><title>t</title>` +
+        `<link rel="stylesheet" crossorigin href="/assets/PracticePage-B2.css">` +
+        `<link rel="stylesheet" crossorigin href="/assets/ToolFrame-C3.css"></head>` +
+        `<body><div id="root"><main></main></div></body>`,
+    );
+  });
+
+  it("preloads the build's font files the page used", () => {
+    const shell = `<head><!-- page-meta --><!-- /page-meta --></head><body><div id="root"></div></body>`;
+    const meta = /<!-- page-meta -->[\s\S]*?<!-- \/page-meta -->/;
+    const out = fillShell(shell, meta, "", "", [], [
+      "/assets/inter-latin-wght-normal-X1.woff2",
+      "/assets/inter-latin-wght-normal-X1.woff2",
+      "/assets/notes.woff",
+    ]);
+    expect(out).toBe(
+      `<head><link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/inter-latin-wght-normal-X1.woff2"></head>` +
+        `<body><div id="root"></div></body>`,
+    );
+  });
+
   it("puts community text in the page literally, even with $& $` $' patterns (bug hunt)", () => {
     const shell = `<head><!-- page-meta --><title>x</title><!-- /page-meta --></head><body><div id="root"></div></body>`;
     const meta = /<!-- page-meta -->[\s\S]*?<!-- \/page-meta -->/;
