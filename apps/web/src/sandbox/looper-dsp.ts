@@ -785,6 +785,13 @@ export interface GateOptions {
    * the usual case.
    */
   byPeak?: boolean;
+  /**
+   * Never count as playing a window this far under the loudest (a fraction of its RMS; 0.01 is 40 dB).
+   * Off for muting in place. On for cutting a free loop's end: in a very quiet room the floor-based
+   * threshold sat so low that a faint knock in the wait before the press kept the whole wait
+   * (TestFlight 1.0.1 (37)). 40 dB under the loudest moment is far below a note's audible ring.
+   */
+  minOfPeak?: number;
 }
 
 export const GATE_DEFAULTS = {
@@ -835,6 +842,7 @@ export function playingSpan(
   // Playing: over 4x the floor, or over 3% of the loudest window (whichever is lower).
   const threshold = Math.max(
     1e-4,
+    peak * (o.minOfPeak ?? 0),
     clearFloor ? Math.min(floor * 4, peak * 0.03) : peak * 0.03,
   );
   let first = -1;

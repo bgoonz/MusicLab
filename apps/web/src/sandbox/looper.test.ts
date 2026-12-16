@@ -934,6 +934,44 @@ describe("the app's looper", () => {
     expect(untrimmed.host.state.length).toBeCloseTo(2.4, 2);
   });
 
+  it("ends a free loop at the playing when the phone's mic hears the tap on the pedal (1.0.1 (37))", async () => {
+    // Playing for 1.5 s, quiet, then the finger landing on the screen just before the press: a thump.
+    const signal = (frame: number) =>
+      frame < 2_500
+        ? loud(frame)
+        : frame >= 3_330 && frame < 3_370
+          ? (frame % 2 ? 0.5 : -0.5)
+          : room(frame);
+    const { host, states } = await freeLoop(signal);
+    expect(host.state.length).toBeGreaterThan(1.62);
+    expect(host.state.length).toBeLessThan(1.68);
+    expect(states.find((state) => state.finished)!.finished!.trimmed).toBe(
+      true,
+    );
+  });
+
+  it("ends a free loop at the playing in a very quiet room with faint noises in the quiet (1.0.1 (37))", async () => {
+    // A near-silent room (-66 dBFS), and every 300 ms a faint knock 42 dB under the playing.
+    const still = (frame: number) => (frame % 2 ? 0.0005 : -0.0005);
+    const signal = (frame: number) =>
+      frame < 2_500
+        ? loud(frame)
+        : frame % 300 < 20
+          ? (frame % 2 ? 0.0025 : -0.0025)
+          : still(frame);
+    const { host } = await freeLoop(signal);
+    expect(host.state.length).toBeGreaterThan(1.62);
+    expect(host.state.length).toBeLessThan(1.68);
+  });
+
+  it("keeps a note begun after a rest that rings into the press", async () => {
+    // Playing, a 0.4 s rest, then a last note held up to the press: nothing cut.
+    const signal = (frame: number) =>
+      frame < 2_500 || frame >= 2_900 ? loud(frame) : room(frame);
+    const { host } = await freeLoop(signal);
+    expect(host.state.length).toBeCloseTo(2.4, 2);
+  });
+
   it("ends a free loop where the finger landed (finish `at`), within the last half second", async () => {
     const kit = await freeLoop(loud, { trim: false, pressAt: 3_400 - 1 });
     expect(kit.host.state.length).toBeCloseTo(2.4, 2);
