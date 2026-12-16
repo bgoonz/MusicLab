@@ -60,6 +60,7 @@ const overview: AdminOverview = {
     feedbackIssues: true,
     staff: true,
     welcomeEmail: true,
+    signInLinks: false,
   },
   reports: {
     refunds: { open: 1, openMicro: 3_200_000 },

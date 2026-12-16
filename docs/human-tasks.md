@@ -39,6 +39,15 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 
 ## A. Quick and high impact (15 minutes or less each): do these first
 
+<a id="a29"></a>
+
+- [ ] **A29. Turn on sign-in links from the app to the website** (~10 min, free; added 16 December; **wait until a session says the sign-in links code is live**). Someone signed in inside the iPhone app (Apple or Google) who taps "Build your own on the website" then arrives signed in. The Worker needs a key that can sign people in; only you can make it. [The plan](plans/app-to-web-sign-in.md#what-bryan-does).
+  1. Google Cloud console › IAM & Admin › Service accounts, project `practice-lab-dev-9d0aa3` › Create service account, named `practice-lab-sign-in-links`. **Give it no roles**: skip both optional steps.
+  2. Open it › Keys › Add key › Create new key › JSON. A file downloads (only once).
+  3. In your terminal, in `apps/worker`: `npx wrangler secret put SIGN_IN_HANDOFF_KEY`, and paste the whole file's contents. Then delete the file, or keep it offline. Never paste it into a chat.
+  4. Tell a session "turn sign-in links on": it sets `SIGN_IN_HANDOFF = "true"` and deploys the Worker.
+  5. On TestFlight 38 or later, signed in with Apple: Library › Build your own on the website. The sheet opens signed in. Then, in the sheet, sign in as another Google account and tap the link again: it asks before switching.
+
 <a id="a28"></a>
 
 - [ ] **A28. Give Apple your EU trader status** (~10 min, free; added 16 December). App Store Connect shows a banner: without a trader status, the app is removed from the App Store in the EU and updates can't be submitted there (Digital Services Act). A trader's address, phone and email are shown on the EU product page, so decide first whether you count as a trader (you sell credits on the website; the app itself is free and sells nothing).

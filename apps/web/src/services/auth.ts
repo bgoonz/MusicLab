@@ -48,7 +48,19 @@ export interface AuthService {
   deleteAccount(): Promise<void>;
   /** A short-lived token proving who's signed in (for the free-builds API), or null when signed out. */
   idToken(): Promise<string | null>;
+  /**
+   * Sign in with a custom token from a sign-in link from the app (services/sign-in-handoff.ts): at once
+   * when signed out, nothing when already that account, and only if `ask` says yes when signed in as
+   * someone else. Absent where there are no accounts.
+   */
+  signInWithHandoff?(
+    customToken: string,
+    ask: (current: AppUser) => boolean | Promise<boolean>,
+  ): Promise<HandoffResult>;
 }
+
+/** What a sign-in link did: signed in, was already that account, or the person chose to stay. */
+export type HandoffResult = "signed_in" | "already" | "stayed";
 
 const GUEST_KEY = "practice-lab:guest-id";
 /** The guest's id when storage is blocked: the same for the whole page, so everything agrees on it. */
@@ -280,5 +292,14 @@ export class DeferredAuthService implements AuthService {
 
   async idToken() {
     return (await this.#auth()).idToken();
+  }
+
+  async signInWithHandoff(
+    customToken: string,
+    ask: (current: AppUser) => boolean | Promise<boolean>,
+  ): Promise<HandoffResult> {
+    const auth = await this.#auth();
+    if (!auth.signInWithHandoff) throw new Error("Sign-in links aren't set up.");
+    return auth.signInWithHandoff(customToken, ask);
   }
 }

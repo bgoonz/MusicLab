@@ -15,6 +15,7 @@ import {
   reauthenticateWithPopup,
   revokeAccessToken,
   signInWithCredential,
+  signInWithCustomToken,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -29,8 +30,10 @@ import {
   guestUser,
   opensPopupsOnlyOnClick,
   type AppUser,
+  type HandoffResult,
   type LoadedAuth,
 } from "./auth";
+import { customTokenUid } from "./sign-in-handoff";
 import { reportFunnel } from "./funnel";
 import {
   chooseSignInMethod,
@@ -266,6 +269,25 @@ export class FirebaseAuthService implements LoadedAuth {
     reportFunnel(isNewUser ? "sign_up" : "login", { method });
     // A new account: ask the Worker for the welcome email (sent once, never blocks sign-in).
     if (isNewUser) void requestWelcomeEmail(() => result.user.getIdToken());
+  }
+
+  /**
+   * A sign-in link from the app (services/sign-in-handoff.ts, docs/plans/app-to-web-sign-in.md). The
+   * account already here is never replaced without a yes from `ask`.
+   */
+  async signInWithHandoff(
+    customToken: string,
+    ask: (current: AppUser) => boolean | Promise<boolean>,
+  ): Promise<HandoffResult> {
+    await this.ready;
+    const current = this.auth.currentUser;
+    if (current) {
+      if (current.uid === customTokenUid(customToken)) return "already";
+      if (!(await ask(this.#user))) return "stayed";
+    }
+    this.#appleCode = undefined;
+    await signInWithCustomToken(this.auth, customToken);
+    return "signed_in";
   }
 
   async signOut() {

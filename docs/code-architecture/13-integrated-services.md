@@ -89,6 +89,7 @@ one database, and is the only place the app's own money is spent.
 | `/free/welcome` · `report-alert` · `reward-feedback` · `admin/*` | Welcome and alert emails, feedback rewards, staff pages | Resend, Email Routing, D1 |
 | `/free/practice/{start,finish,verify}` | Signed completion codes | — (HMAC only) |
 | `/feedback` | A message becomes a GitHub issue | GitHub, D1 |
+| `/handoff/create` · `redeem` | Sign-in links from the app to the website: a one-time code, then a Firebase custom token ([plan](../plans/app-to-web-sign-in.md)); off until `SIGN_IN_HANDOFF` and its key | D1, a service-account key (no roles) |
 
 `index.ts` builds the dependency object and **leaves a capability out entirely when its secret is
 missing** — no Stripe secrets ⇒ no `stripe`, so `purchasesAreOpen()` is false and checkout answers
