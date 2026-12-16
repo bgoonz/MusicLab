@@ -26,6 +26,7 @@ const {
   LAST_LINK_KEY,
   leavesApp,
   rememberLinkFollowed,
+  urlToOpen,
 } = await import("./shell");
 
 describe("links in the app", () => {
@@ -198,5 +199,30 @@ describe("keyboard-open never sticks (pass 3, C1)", () => {
     expect(k.open()).toBe(false);
     k.show();
     expect(k.open()).toBe(true);
+  });
+});
+
+describe("urlToOpen", () => {
+  const token = async () => "id-token";
+  const addCode = vi.fn(async (url: string) => `${url}#handoff=code`);
+
+  it("adds a sign-in code only to links to the website", async () => {
+    expect(
+      await urlToOpen("https://practicelabmusic.com/?from=app", token, addCode),
+    ).toBe("https://practicelabmusic.com/?from=app#handoff=code");
+    addCode.mockClear();
+    expect(await urlToOpen("https://example.com/", token, addCode)).toBe(
+      "https://example.com/",
+    );
+    expect(
+      await urlToOpen("http://practicelabmusic.com/", token, addCode),
+    ).toBe("http://practicelabmusic.com/");
+    expect(addCode).not.toHaveBeenCalled();
+  });
+
+  it("opens the plain link when the shell has no account to ask about", async () => {
+    expect(
+      await urlToOpen("https://practicelabmusic.com/", undefined, addCode),
+    ).toBe("https://practicelabmusic.com/");
   });
 });

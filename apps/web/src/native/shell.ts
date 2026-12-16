@@ -40,8 +40,14 @@ import { feel, setNativeHaptics } from "../services/haptics";
 import { reportPhoneSound, setLockScreenSound } from "../services/phone-sound";
 import { setOpenedListener } from "../services/recent";
 import { setNativeScreenAwake } from "../sandbox/wake-lock";
+import { withHandoff } from "../services/sign-in-handoff";
 
-export function startNativeShell(): void {
+export interface NativeShellOptions {
+  /** The signed-in account's ID token, or null when signed out: links to the website then sign in. */
+  idToken?: () => Promise<string | null>;
+}
+
+export function startNativeShell(options: NativeShellOptions = {}): void {
   document.documentElement.classList.add(
     "native-app",
     `native-${Capacitor.getPlatform()}`,
@@ -60,7 +66,7 @@ export function startNativeShell(): void {
     // The home-screen shortcut to the last tool opened (M13); Metronome and Tuner are in Info.plist.
     setOpenedListener(nativeLastTool());
   }
-  openOtherSitesInBrowser();
+  openOtherSitesInBrowser(options.idToken);
   setNativeHaptics(nativeHaptics());
   tabHaptics();
   feelFailedActions(feel);
@@ -181,15 +187,33 @@ export function leavesApp(href: string, appOrigin: string): boolean {
   return url.origin !== appOrigin;
 }
 
-function openOtherSitesInBrowser() {
+/**
+ * The address to open for a link that leaves the app. A link to the website, while someone is signed
+ * in, gets a one-time sign-in code in its fragment so the sheet opens signed in to the same account
+ * (docs/plans/app-to-web-sign-in.md). Any failure opens the plain link. Other sites never get one.
+ */
+export async function urlToOpen(
+  href: string,
+  idToken: (() => Promise<string | null>) | undefined,
+  addCode: typeof withHandoff = withHandoff,
+): Promise<string> {
+  if (!idToken || !appPathFor(href)) return href;
+  return addCode(href, idToken);
+}
+
+function openOtherSitesInBrowser(idToken?: () => Promise<string | null>) {
   document.addEventListener("click", (event) => {
     if (event.defaultPrevented || event.button !== 0) return;
     const anchor = (event.target as Element | null)?.closest?.("a[href]");
     if (!(anchor instanceof HTMLAnchorElement)) return;
     if (!leavesApp(anchor.href, location.origin)) return;
     event.preventDefault();
-    if (isVideoSite(anchor.href)) void openVideoLink(anchor.href);
-    else void Browser.open({ url: anchor.href, presentationStyle: "popover" });
+    const href = anchor.href;
+    if (isVideoSite(href)) void openVideoLink(href);
+    else
+      void urlToOpen(href, idToken).then((url) =>
+        Browser.open({ url, presentationStyle: "popover" }),
+      );
   });
 }
 

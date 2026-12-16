@@ -1,3 +1,5 @@
+// Before anything else runs: a sign-in code from the app leaves the address at once (handoff-fragment.ts).
+import { claimHandoffCode } from "./handoff-fragment";
 // First, so component modules (imported by App) come after it and can override it.
 import "@fontsource-variable/inter/wght.css";
 import "@fontsource/space-grotesk/latin-500.css";
@@ -33,10 +35,25 @@ const platform = createPlatform();
 // The iOS and Android app only (a build-time constant, so the website's bundle has none of this).
 const native = IS_NATIVE
   ? import("./native/shell").then((shell) => {
-      shell.startNativeShell();
+      // Links to the website carry a one-time sign-in code for the account (services/sign-in-handoff.ts).
+      shell.startNativeShell({
+        idToken: async () =>
+          platform.auth.currentUser().isGuest ? null : platform.auth.idToken(),
+      });
       return shell;
     })
   : undefined;
+
+// The website opened from the app with a sign-in code: sign in to the app's account, asking first if
+// another account is signed in here (docs/plans/app-to-web-sign-in.md).
+const handoffCode = IS_NATIVE ? null : claimHandoffCode();
+if (handoffCode)
+  void import("./services/sign-in-handoff").then(
+    ({ completeHandoff, switchQuestion }) =>
+      completeHandoff(handoffCode, platform.auth, (current) =>
+        window.confirm(switchQuestion(current)),
+      ),
+  );
 
 // The page on screen is the pre-rendered one (index.html). React replaces it on the first render, so
 // render once React can draw the same page: when Firebase knows who's signed in (read from this

@@ -84,7 +84,8 @@ export type SetupKey =
   | "completionCodes"
   | "feedbackIssues"
   | "staff"
-  | "welcomeEmail";
+  | "welcomeEmail"
+  | "signInLinks";
 
 /** The Worker's yes/no setup flags, in the words the Setup list uses, and what each one unlocks. */
 export const SETUP_ITEMS: { key: SetupKey; label: string; why: string }[] = [
@@ -132,6 +133,11 @@ export const SETUP_ITEMS: { key: SetupKey; label: string; why: string }[] = [
     key: "welcomeEmail",
     label: "Welcome email (RESEND_API_KEY, WELCOME_REPLY_TO)",
     why: "New accounts get a welcome email",
+  },
+  {
+    key: "signInLinks",
+    label: "Sign-in links from the app (SIGN_IN_HANDOFF_KEY, SIGN_IN_HANDOFF)",
+    why: "The app's links open the website signed in",
   },
 ];
 

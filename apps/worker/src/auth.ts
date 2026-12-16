@@ -15,6 +15,8 @@ export interface VerifiedUser {
   name?: string;
   /** When the person signed in (the token's auth_time), in ms. */
   authTimeMs?: number;
+  /** How this session signed in (firebase.sign_in_provider): "apple.com", "google.com", "custom"… */
+  signInProvider?: string;
 }
 
 export type VerifyToken = (token: string) => Promise<VerifiedUser | null>;
@@ -48,6 +50,9 @@ export function firebaseVerifier(projectId: string): VerifyToken {
         ...(typeof payload.name === "string" ? { name: payload.name } : {}),
         ...(typeof payload.auth_time === "number"
           ? { authTimeMs: payload.auth_time * 1000 }
+          : {}),
+        ...(typeof firebase?.sign_in_provider === "string"
+          ? { signInProvider: firebase.sign_in_provider }
           : {}),
       };
     } catch {

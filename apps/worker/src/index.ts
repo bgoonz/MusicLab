@@ -20,6 +20,7 @@ import { docsLibrary } from "./docs-library";
 import { deployMeta } from "./deploy-meta";
 import { runDailyAlert, sendAlert, type SendEmail } from "./alerts";
 import { WelcomeEmailStore, welcomeConfig } from "./welcome-email";
+import { HandoffStore, createHandoffApp, signerFrom } from "./handoff";
 
 /** The admin chat's docs bundle, built once per Worker instance from the docs bundled at build time. */
 let adminContext: AdminContext | undefined;
@@ -45,6 +46,8 @@ interface Env {
   /** Resend API key and the reply-to address for the welcome email (docs/features/welcome-email.md). */
   RESEND_API_KEY?: string;
   WELCOME_REPLY_TO?: string;
+  /** A service-account JSON key, for sign-in links from the app (handoff.ts). Used only with SIGN_IN_HANDOFF "true". */
+  SIGN_IN_HANDOFF_KEY?: string;
   [name: string]: unknown;
 }
 
@@ -87,6 +90,20 @@ export default {
         db: env.DB,
       }).fetch(request);
     }
+    // Sign-in links from the app to the website (handoff.ts): off unless SIGN_IN_HANDOFF and its key are set.
+    if (pathname.startsWith("/handoff/")) {
+      const projectId = String(env.FIREBASE_PROJECT_ID ?? "");
+      return createHandoffApp({
+        enabled: env.SIGN_IN_HANDOFF === "true" && Boolean(projectId),
+        signer: () => signerFrom(env.SIGN_IN_HANDOFF_KEY),
+        store: new HandoffStore(env.DB),
+        verify: firebaseVerifier(projectId),
+        origins: String(env.APP_ORIGINS ?? "")
+          .split(",")
+          .map((o) => o.trim())
+          .filter(Boolean),
+      }).fetch(request);
+    }
     if (!env.OPENROUTER_API_KEY)
       return Response.json(
         { error: "Free builds aren't set up (no OPENROUTER_API_KEY secret)." },
@@ -114,6 +131,9 @@ export default {
         feedbackIssues: Boolean(env.GITHUB_TOKEN),
         staff: Boolean(String(env.STAFF_UIDS ?? "").trim()),
         welcomeEmail: Boolean(env.RESEND_API_KEY && env.WELCOME_REPLY_TO),
+        signInLinks: Boolean(
+          env.SIGN_IN_HANDOFF === "true" && env.SIGN_IN_HANDOFF_KEY,
+        ),
       },
       reportAlert: {
         db: env.DB,
