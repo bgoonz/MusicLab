@@ -336,6 +336,11 @@ pay for or land on.
 
 Quick yes/no calls a session can act on straight away. Sessions can bring these to you as a form.
 
+<a id="e26"></a>
+
+- [ ] **E26. Path claims at edit time: two yeses and one choice.** (5 min.) Today, Cursor and Codex sessions, and Claude sessions too until you say yes, only meet another session's claim when they commit, after both may have edited the same file. (1) Say yes to adding the Claude hook entries from [setup](setup.md#path-claim-hook) to `.claude/settings.json`. (2) Say yes to a session building the same check for Cursor and Codex. (3) Say whether you want a phone alert when an edit is refused or a session needs you, and through which channel (ntfy's public server lets anyone who knows the topic name read it).
+  - Source: [agent-coordination.md](plans/agent-coordination.md), from the [16 December research](investigations/08-agent-coordination.md).
+
 <a id="e25"></a>
 
 - [ ] **E25. Bug hunt of 15 December: twelve decisions.** (20 min; a session can bring them as a form.) The two that matter most: **paid builds that pause for credits cost the paid key and are never charged or counted** (A-2, no cap), and **the public-profile rules need checks before profiles are switched on** (B-2, B-3). Then: whose score wins after "Sign in to keep your score" (C-1); the Tuner's "A4 reference is shared" sentence (I-2); Ear Trainer review items clashing across modes (I-4); transposing parts in MusicXML (G-4); guards on routine drill time (C-5); account data left in the browser after sign-out (F-5); post delete leaving comments (F-4); saved data from retired tools (I-9, J-7); old practice links in the iPhone app (K-2); a paid build lost when its save fails (E-2).

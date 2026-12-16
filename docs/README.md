@@ -69,6 +69,7 @@ with a line saying how it ended.
 - [Cheaper and faster AI builds](plans/ai-build-cost-and-speed.md)
 - [Refactor plan](plans/refactor-plan.md)
 - [Code reuse](plans/code-reuse-2026-12-15.md)
+- [Agent coordination: what is left](plans/agent-coordination.md)
 
 **Not started**
 

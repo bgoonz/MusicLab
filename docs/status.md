@@ -62,6 +62,8 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
 - **Auto's cost and speed figures** for Sonnet and Haiku are estimates (`pick-model.ts`); replace when `npm run bench` measures them.
 - **Refactor plan:** [plan](plans/refactor-plan.md). The looper move waits on the echo-cancel experiment; B after the iPhone submission; C0 unassigned.
 - **Code reuse:** [report](plans/code-reuse-2026-12-15.md), worth a session when someone is free.
+- **Agent coordination:** [plan](plans/agent-coordination.md). Edit-time claim hooks for Claude, then Cursor and Codex,
+  and an optional phone alert; waits for Bryan's OK ([E26](human-tasks.md#e26)).
 - **Bug hunts:** twelve decisions in [E25](human-tasks.md#e25) and the [unassigned list](plans/bug-hunt-2026-12-15.md);
   five older ones in [E1](human-tasks.md#e1).
 - **For other owners** (template quality, 16 Dec): 320 px overflow in Practice Randomizer and Theory Calculator (33 px),
