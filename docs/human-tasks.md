@@ -176,6 +176,10 @@ pay for or land on.
   - The inline Buy button, and checkout with App Check. A real purchase also confirms the GA4/Ads `purchase` event.
   - Score Player pinch zoom, the Tab Riff Trainer editor, wake lock, typing a tempo, taps not registering as swipes, full screen, Reset, `.ics` import, and YouTube, TikTok and Facebook links.
   - Sources: [performance-next.md](plans/performance-next.md), [mobile-performance.md](plans/mobile-performance.md), [exposure-plan.md](plans/exposure-plan.md), [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), tasks 8, 10 and 12.
+<a id="c20"></a>
+
+- [ ] **C20. Try TestFlight 1.0.1 (37) on your iPhone, then say "submit 1.0.1"** (16 December; uploaded 14:42 UTC). Bryan's decision, 16 December: submit it for App Store review **after he has tested it**. Check sound on the first tap, Community signed in, a Looper take and Pause then Play, and Timing Trainer's Measure (C19 can be done in the same sitting). When it's good, tell any session "submit 1.0.1 for review"; a session then does it in App Store Connect with his OK.
+
 <a id="c19"></a>
 
 - [ ] **C19. Timing with AirPods on your iPhone, about 5 minutes** (16 December, pass 3 package D2; needs the sandbox and app deploy of `claude/rhythm-timing-headphones-aa8f33`, in Safari or any TestFlight build). Silent switch off is not needed; AirPods in.
