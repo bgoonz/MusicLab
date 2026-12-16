@@ -245,6 +245,18 @@ pay for or land on.
 
 Quick yes/no calls a session can act on straight away. Sessions can bring these to you as a form.
 
+<a id="e27"></a>
+
+- [ ] **E27. Song Studio stems: pick a route** (10 min; added 16 December). Song Studio does everything else
+  without stems. Separating a song into vocals, drums, bass and other needs a model, and every good open one
+  (Demucs, BS-RoFormer) was trained on MUSDB18, a non-commercial data set: whether that limits the weights is
+  **unresolved** (no ruling from the authors). Choose one: **(1) Server, about $5.50 per 1,000 songs** (Demucs on a
+  pay-per-second T4, about 30 s a song; needs a host account you make, a key you add, and your OK on spend; the
+  song is uploaded, then deleted). **(2) In the browser, free to run** (a 126–172 MB download once, fast on a
+  desktop GPU, slow or failing on phones; nothing uploaded). **(3) A hosted stem service, about $200 per 1,000
+  songs** (Fadr), which carries the model licence itself. **(4) Not yet**: ask a lawyer about MUSDB-trained weights
+  first. Figures and sources: [the plan's findings](plans/song-studio.md#findings-stems-16-december-2026).
+
 <a id="e26"></a>
 
 - [ ] **E26. Path claims at edit time: two yeses and one choice.** (5 min.) Today, Cursor and Codex sessions, and Claude sessions too until you say yes, only meet another session's claim when they commit, after both may have edited the same file. (1) Say yes to adding the Claude hook entries from [setup](setup.md#path-claim-hook) to `.claude/settings.json`. (2) Say yes to a session building the same check for Cursor and Codex. (3) Say whether you want a phone alert when an edit is refused or a session needs you, and through which channel (ntfy's public server lets anyone who knows the topic name read it).

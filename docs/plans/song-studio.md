@@ -1,7 +1,10 @@
 # Song Studio: a template that matches or beats Moises
 
-Queued 16 December 2026 at Bryan's request. **Not started; for a Fable session (`claude-fable-5-2`) when Bryan says to
-take it up.** Don't start it from a check-in or another session's suggestion.
+Queued 16 December 2026 at Bryan's request. **In progress since 16 December** (Bryan took it up himself; resume file
+[song-studio](../resume/song-studio.md)). Bryan's words: "a fully featured very accurate transcription tool": import
+many ways, isolate tracks, the chord progression, the tempo, and a score. **The "no new template until the daily five
+pass their bar" conflict is settled by his request**; don't ask again. Order: import and player, analysis, score,
+then stems once he picks a route ([E27](../human-tasks.md#e27)).
 
 Bryan: "build a template that replicates the functionality of this product [moises.ai]. It should match it or exceed
 it." The tool copies **functions**, not Moises's name, look, wording, icons or sounds: our own design system and
@@ -93,3 +96,33 @@ every other feature still works on the full mix.
 When Bryan says go: start a session with `model: "fable"` in its own worktree, brief "Read docs/plans/song-studio.md
 and do phase 0; raise the 'no new template' conflict first", claim `templates/song-studio.html`, and keep a
 [resume file](../resume/README.md).
+
+## Findings: stems, 16 December 2026
+
+Research only (a subagent's web search, checked against the sources it cites; nothing bought or downloaded).
+
+- **Licences.** Demucs code is MIT; its weights have no separate licence, and a question on Hugging Face asking whether
+  the MIT tag on the weights is meant is unanswered ([thread](https://huggingface.co/adefossez/HTDemucs/discussions/1)).
+  MUSDB18 is for "educational purposes" only ([Zenodo](https://zenodo.org/record/1117372)), and every strong open model
+  (htdemucs, htdemucs_6s, BS-RoFormer) trained on it. **Verdict: unclear for all of them**, not "MIT". Open-Unmix
+  UMX-L weights are CC BY-NC-SA: **can't ship**. No open model trained only on commercially licensed data was found.
+- **Quality (SDR on MUSDB-HQ, published):** htdemucs about 9.0 dB overall (9.2 in the paper,
+  [arXiv 2211.08553](https://arxiv.org/abs/2211.08553)); BS-RoFormer about 9.7 ([arXiv 2309.02612](https://arxiv.org/abs/2309.02612));
+  htdemucs_6s informal: drums 9.5, bass 9.0, vocals 8.5, other 5.5, guitar and piano unpublished and weak.
+- **Browser (route A):** htdemucs as mixed fp16 ONNX is 126 MB (fp32 173 MB,
+  [monteslu/htdemucs-web-onnx](https://huggingface.co/monteslu/htdemucs-web-onnx)); 8–22× real time on one desktop
+  GPU with WebGPU, about real time or slower on wasm; some nodes must stay on the CPU or WebGPU gives NaN.
+  [demucs-web](https://github.com/timcsy/demucs-web) (MIT, 172 MB) has a wasm fallback. **No phone or Safari figures.**
+- **Server (route B):** [Modal](https://modal.com/pricing) T4 $0.000150/s; htdemucs about 30 s per 4-minute song on a
+  T4 ([Replicate's page](https://replicate.com/cjwbw/demucs), about $0.0064 a run) → **about $5.50 per 1,000 songs**
+  (htdemucs_ft about 4× that). CPU only is about 6 minutes a song, about 50× dearer. Cold start not measured.
+- **Hosted services:** [Fadr](https://fadr.com/docs/api-billing) $0.05/min (about $200 per 1,000 songs, chords and
+  key included); [Music.ai](https://music.ai/pricing/) $0.07/min for vocals alone, files kept 48 h; LALAL.AI and
+  AudioShake publish no API price. Their commercial and retention terms are still to read.
+- **iPhone (route C):** Core ML conversions of htdemucs exist (about 400 MB fp32; fp16 reported to ruin the output);
+  the Neural Engine rejects its inverse STFT and falls back to the CPU. No iPhone speed or memory figure anywhere.
+- **Recommendation:** the server route (B, htdemucs on a T4) is cheapest per quality and works on every phone, but
+  uploads the song and shares the licence question; the browser route (A) is free and private but desktop-only in
+  practice. Either way the licence question goes to Bryan first. Decision: [E27](../human-tasks.md#e27).
+  Until then Song Studio offers the player's existing low / mid / high band focus, and the score bench measures
+  how much clean stems would help (transcribing each fixture's stems against the full mix).
