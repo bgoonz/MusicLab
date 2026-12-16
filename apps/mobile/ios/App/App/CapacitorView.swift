@@ -227,6 +227,8 @@ final class WebContentRestartGuard: NSObject, WKNavigationDelegate {
 /// (docs/plans/mobile-offline.md). It is an origin of its own, never the app's, and sends the live
 /// sandbox's own headers (headers-ios.json, from apps/sandbox/headers.mjs): the tool frame's CSP and the
 /// CORS headers its opaque origin needs. The scheme and host must match deploy.json offlineSandboxOrigins.
+/// Files are read off the main thread, and a `Range` request (audio and video ask for one) gets just
+/// those bytes as a 206, as a web server would (M-6 of professionalization pass 3).
 final class OfflineSandboxSchemeHandler: NSObject, WKURLSchemeHandler {
     static let scheme = "plsandbox"
     static let host = "sandbox"
@@ -244,26 +246,123 @@ final class OfflineSandboxSchemeHandler: NSObject, WKURLSchemeHandler {
         return headerRules.first { $0.key.hasSuffix("/") && path.hasPrefix($0.key) }?.value
     }
 
+    /// Requests WebKit has asked for and not stopped, not yet answered. Answering a stopped one raises an
+    /// exception, so each is answered only if it's still here. Main thread only.
+    private var active = Set<ObjectIdentifier>()
+    /// Files are read here, never on the main thread: a sample pack is megabytes (M-6 of
+    /// professionalization pass 3).
+    private let reader = DispatchQueue(label: "com.practicelabmusic.offline-sandbox", qos: .userInitiated, attributes: .concurrent)
+
     func webView(_ webView: WKWebView, start urlSchemeTask: WKURLSchemeTask) {
         guard let url = urlSchemeTask.request.url else { return }
         let path = url.path
-        guard url.host == Self.host, let root, !path.contains(".."), var headers = headers(for: path),
-              let data = try? Data(contentsOf: root.appendingPathComponent(String(path.dropFirst()))) else {
+        guard url.host == Self.host, let root, !path.contains(".."), var headers = headers(for: path) else {
             respond(urlSchemeTask, url: url, status: 404, headers: ["Access-Control-Allow-Origin": "*"], data: Data())
             return
         }
         headers["Content-Type"] = Self.contentType(path)
-        headers["Content-Length"] = String(data.count)
-        respond(urlSchemeTask, url: url, status: 200, headers: headers, data: data)
+        headers["Accept-Ranges"] = "bytes"
+        let file = root.appendingPathComponent(String(path.dropFirst()))
+        let rangeHeader = urlSchemeTask.request.value(forHTTPHeaderField: "Range")
+        let id = ObjectIdentifier(urlSchemeTask)
+        active.insert(id)
+        reader.async {
+            let answer = Self.read(file, range: rangeHeader)
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.active.remove(id) != nil else { return }
+                switch answer {
+                case .missing:
+                    self.respond(urlSchemeTask, url: url, status: 404, headers: ["Access-Control-Allow-Origin": "*"], data: Data())
+                case .whole(let data):
+                    headers["Content-Length"] = String(data.count)
+                    self.respond(urlSchemeTask, url: url, status: 200, headers: headers, data: data)
+                case .part(let data, let range, let size):
+                    headers["Content-Length"] = String(data.count)
+                    headers["Content-Range"] = "bytes \(range.lowerBound)-\(range.upperBound)/\(size)"
+                    self.respond(urlSchemeTask, url: url, status: 206, headers: headers, data: data)
+                case .unsatisfiable(let size):
+                    headers["Content-Length"] = "0"
+                    headers["Content-Range"] = "bytes */\(size)"
+                    self.respond(urlSchemeTask, url: url, status: 416, headers: headers, data: Data())
+                }
+            }
+        }
     }
 
-    func webView(_ webView: WKWebView, stop urlSchemeTask: WKURLSchemeTask) {}
+    func webView(_ webView: WKWebView, stop urlSchemeTask: WKURLSchemeTask) {
+        active.remove(ObjectIdentifier(urlSchemeTask))
+    }
 
     private func respond(_ task: WKURLSchemeTask, url: URL, status: Int, headers: [String: String], data: Data) {
         guard let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: headers) else { return }
         task.didReceive(response)
         task.didReceive(data)
         task.didFinish()
+    }
+
+    /// What a request gets from a bundled file.
+    enum Answer {
+        case missing
+        case whole(Data)
+        /// The bytes of `range` of a file of `size` bytes (206).
+        case part(Data, ClosedRange<Int>, Int)
+        /// A range past the file's end (416).
+        case unsatisfiable(Int)
+    }
+
+    /// Which bytes a `Range` header asks for.
+    enum Bytes: Equatable {
+        case whole
+        case part(ClosedRange<Int>)
+        case unsatisfiable
+    }
+
+    /// One range of `bytes=start-end`, `bytes=start-` or `bytes=-suffix` (RFC 9110 §14.1.2) for a file of
+    /// `size` bytes. Anything else (no header, another unit, several ranges, a malformed one) is the whole
+    /// file, which the RFC allows a server to send instead.
+    static func byteRange(_ header: String?, size: Int) -> Bytes {
+        guard let header = header?.trimmingCharacters(in: .whitespaces), header.lowercased().hasPrefix("bytes=") else { return .whole }
+        let spec = header.dropFirst("bytes=".count).trimmingCharacters(in: .whitespaces)
+        guard !spec.contains(","), let dash = spec.firstIndex(of: "-") else { return .whole }
+        let first = spec[..<dash].trimmingCharacters(in: .whitespaces)
+        let last = spec[spec.index(after: dash)...].trimmingCharacters(in: .whitespaces)
+        if first.isEmpty {
+            // The last `suffix` bytes.
+            guard let suffix = Int(last), suffix >= 0 else { return .whole }
+            guard suffix > 0, size > 0 else { return .unsatisfiable }
+            return .part(max(0, size - suffix)...(size - 1))
+        }
+        guard let start = Int(first), start >= 0 else { return .whole }
+        var end = size - 1
+        if !last.isEmpty {
+            guard let asked = Int(last), asked >= start else { return .whole }
+            end = min(asked, size - 1)
+        }
+        guard start < size else { return .unsatisfiable }
+        return .part(start...end)
+    }
+
+    /// Reads `file`, or the part of it `range` asks for. Off the main thread: a range reads only its bytes.
+    static func read(_ file: URL, range: String?) -> Answer {
+        guard let values = try? file.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
+              values.isRegularFile == true, let size = values.fileSize else { return .missing }
+        switch byteRange(range, size: size) {
+        case .whole:
+            guard let data = try? Data(contentsOf: file, options: .mappedIfSafe) else { return .missing }
+            return .whole(data)
+        case .unsatisfiable:
+            return .unsatisfiable(size)
+        case .part(let bytes):
+            guard let handle = try? FileHandle(forReadingFrom: file) else { return .missing }
+            defer { try? handle.close() }
+            do {
+                try handle.seek(toOffset: UInt64(bytes.lowerBound))
+                let data = try handle.read(upToCount: bytes.count) ?? Data()
+                return .part(data, bytes, size)
+            } catch {
+                return .missing
+            }
+        }
     }
 
     static func contentType(_ path: String) -> String {

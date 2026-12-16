@@ -232,4 +232,19 @@ test("online but unable to reach the live sandbox, a tool moves to the app's cop
   expect(await iframeSrc(page)).toBe(`${OFFLINE}/run.html`);
   // No failure was shown on the way.
   await expect(page.getByText("The sandbox isn't available")).toHaveCount(0);
+
+  // M-7: the next tool goes straight to the copy, without asking the live sandbox or waiting again.
+  await leaveToLibrary(page);
+  const askedLive: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().startsWith(SANDBOX_ORIGIN)) askedLive.push(request.url());
+  });
+  await page.goBack();
+  const started = Date.now();
+  await expect(
+    toolFrame(page).getByRole("group", { name: "Metronome settings" }),
+  ).toBeEnabled();
+  expect(Date.now() - started).toBeLessThan(6_000);
+  expect(await iframeSrc(page)).toBe(`${OFFLINE}/run.html`);
+  expect(askedLive).toEqual([]);
 });

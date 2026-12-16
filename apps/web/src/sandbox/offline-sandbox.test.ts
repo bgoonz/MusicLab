@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   chooseSandboxOrigin,
   currentPlatform,
+  forgetLiveSandboxFailure,
+  forgetLiveSandboxFailureWhenOnline,
+  liveSandboxFailedThisSession,
   offlineSandboxOrigin,
+  rememberLiveSandboxFailed,
 } from "./offline-sandbox";
 
 const ORIGINS = JSON.stringify({
@@ -60,5 +64,34 @@ describe("the sandbox inside the apps", () => {
         liveFailed: true,
       }),
     ).toBe("https://live.example");
+  });
+});
+
+// M-7 of professionalization pass 3: each tool waited 8 s for the live sandbox, every visit.
+describe("a live sandbox that didn't start", () => {
+  it("is remembered for the session, so the next tool goes straight to the copy", () => {
+    forgetLiveSandboxFailure();
+    expect(liveSandboxFailedThisSession()).toBe(false);
+    rememberLiveSandboxFailed();
+    expect(liveSandboxFailedThisSession()).toBe(true);
+    expect(
+      chooseSandboxOrigin({
+        live: "https://live.example",
+        offline: "plsandbox://sandbox",
+        online: true,
+        liveFailed: liveSandboxFailedThisSession(),
+      }),
+    ).toBe("plsandbox://sandbox");
+    forgetLiveSandboxFailure();
+  });
+
+  it("is forgotten when the device comes back online", () => {
+    const target = new EventTarget();
+    forgetLiveSandboxFailureWhenOnline(target);
+    rememberLiveSandboxFailed();
+    target.dispatchEvent(new Event("offline"));
+    expect(liveSandboxFailedThisSession()).toBe(true);
+    target.dispatchEvent(new Event("online"));
+    expect(liveSandboxFailedThisSession()).toBe(false);
   });
 });

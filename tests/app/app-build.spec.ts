@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { MUTE_SCRIPT } from "../mute";
 import {
@@ -505,6 +507,58 @@ test.describe("the app's own build", () => {
       page.getByRole("heading", { name: "On the website" }),
     ).toBeVisible();
     await expect(page.locator("textarea")).toHaveCount(0);
+  });
+
+  // M-1 of professionalization pass 3 (App Review 3.1.1): the app sells and promotes no credits.
+  test("no offer of credits: the promotion and the reward forms aren't in the app", async ({
+    page,
+  }) => {
+    // The reward form's link (from a promotion, or an announcement pointing at it) opens the plain form.
+    await open(page, "/feedback?reward");
+    await expect(
+      page.getByRole("heading", { name: "Send feedback" }),
+    ).toBeVisible();
+    await expect(page.getByText(/credits/i)).toHaveCount(0);
+    // The promotion banner and both reward forms are left out of the app's build altogether.
+    const assets = join(
+      import.meta.dirname,
+      "../../apps/web/dist-e2e-app/assets",
+    );
+    const code = readdirSync(assets)
+      .filter((name) => name.endsWith(".js"))
+      .map((name) => readFileSync(join(assets, name), "utf8"))
+      .join("\n");
+    expect(code).toContain("Send feedback");
+    for (const text of [
+      '"promotion-link"',
+      "Brutal, actionable feedback",
+      "for paid AI",
+      "add your $5 of credits",
+    ])
+      expect(code, text).not.toContain(text);
+  });
+
+  // M-6: a file goes to the share sheet in pieces, never as one message.
+  test("Export my data sends the file to the share sheet in pieces", async ({
+    page,
+  }) => {
+    await open(page, "/settings");
+    await page.getByTestId("export-all").click();
+    await expect
+      .poll(async () =>
+        (await nativeCalls(page))
+          .filter((call) => call.plugin === "SaveFile")
+          .map((call) => call.method),
+      )
+      .toEqual(["begin", "append", "finish"]);
+    const calls = (await nativeCalls(page)).filter(
+      (call) => call.plugin === "SaveFile",
+    );
+    expect(calls[0]!.options).toMatchObject({
+      name: expect.stringMatching(/\.json$/),
+    });
+    expect(calls[1]!.options).toMatchObject({ id: "e2e-file" });
+    expect(calls[2]!.options).toEqual({ id: "e2e-file" });
   });
 
   test("Settings shows the installed version and build", async ({ page }) => {
