@@ -15,6 +15,7 @@ import {
   buildRow,
   insertRow,
   parseRowArgs,
+  subjectPart,
   whenCell,
 } from "./rollback-row.mjs";
 import { parseWorktrees } from "./status.mjs";
@@ -134,6 +135,15 @@ describe("the rollback row", () => {
     expect(() =>
       insertRow(readFileSync(join(root, "docs/rollback.md"), "utf8"), "| x |"),
     ).not.toThrow();
+  });
+
+  it("keeps the commit subject short and whole", () => {
+    expect(subjectPart("Admin chat follows the split (a58bbe70): more")).toBe(
+      "Admin chat follows the split",
+    );
+    const long = subjectPart("word ".repeat(30));
+    expect(long.length).toBeLessThanOrEqual(61);
+    expect(long.endsWith("word…")).toBe(true);
   });
 
   it("parses its arguments", () => {

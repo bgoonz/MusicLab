@@ -51,6 +51,17 @@ export function insertRow(markdown, row) {
 }
 
 /**
+ * The commit subject's short form of "what": its first clause, cut at a word under 60 characters.
+ * @param {string} what
+ */
+export function subjectPart(what) {
+  const first = what.split(/[:;(]/)[0]?.trim() || what.trim();
+  if (first.length <= 60) return first;
+  const cut = first.slice(0, 60);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), 20)).trim()}…`;
+}
+
+/**
  * Parses `<parts> "<what>" [--notes "<…>"]`.
  * @param {string[]} argv
  * @returns {{ parts: string[], what: string, notes?: string } | { error: string }}
@@ -125,7 +136,7 @@ export async function writeRollbackRow(argv, root, config) {
       "commit",
       "--only",
       "-m",
-      `Rollback row: ${parsed.what.slice(0, 60)} (${parsed.parts.join(", ")})`,
+      `Rollback row: ${subjectPart(parsed.what)} (${parsed.parts.join(", ")})`,
       "--",
       file,
     ],

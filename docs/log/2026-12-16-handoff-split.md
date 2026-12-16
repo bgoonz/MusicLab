@@ -31,4 +31,9 @@ sessions work: "delegate this task and pause other sessions if necessary to get 
 - `.claude/launch.json` (main checkout, not tracked): removed `apple-ux` and `mtn-gaps`, whose worktrees are gone.
 - Human task [D10](../human-tasks.md#d10): moving the repository out of iCloud, for Bryan to do with no sessions running.
 
-**Not checked:** the hooks and deny rules on Codex and Cursor themselves (the hooks are plain git, so they apply).
+**Checks and deploy:** `npm run checks` passed on `988c9a2e` (typecheck, lint, unit 3,051, Worker 302) and was
+reused on the merge `a58bbe70` (same tree); `admin-panel.spec.ts`'s change-log test passed. Rollback row written by
+the new `deploy.mjs row` (`3c248cf3`); **Worker deployed at `3c248cf3`** (version `4e7aaa8f`), `GET /deploy-meta`
+confirmed. The change-log rule ships with the next app deploy.
+
+**Not checked:** the admin chat answering live (staff sign-in); the hooks and deny rules on Codex and Cursor themselves (the hooks are plain git, so they apply).

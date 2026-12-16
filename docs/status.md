@@ -8,7 +8,8 @@ Who is changing what: `node scripts/claim.mjs`. How to work: [rules.md](rules.md
 
 ## Current state
 
-- **Live** (16 Dec): sandbox and app `45f226ce` (sandbox rollout safety), Worker `bb250fd6`. Each deploy and
+- **Live** (16 Dec): sandbox and app `45f226ce` (sandbox rollout safety), Worker `3c248cf3` (admin chat reads
+  this file). Each deploy and
   what it replaced: [rollback.md](rollback.md#deploys). `npm run status` reads the live markers.
 - **iOS.** 1.0 (29) is released on the App Store (16 Dec, 174 countries). TestFlight 1.0.1 (37) from `1f393480`
   is processed and in the internal group; not submitted for review until Bryan has tested it and says so.
