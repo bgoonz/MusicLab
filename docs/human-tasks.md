@@ -238,7 +238,7 @@ pay for or land on.
   - Source: [investigation 05, measurement plan](investigations/05-practice-discovery.md#measurement-plan).
 
 
-- [ ] **D11. Trash the old iCloud copy of the repository** (~1 min; added 16 December). The repository moved to `~/Developer/Music Tool` ([D10](#d10)). Once you're happy everything works, move `~/Documents/Music Tool (old, iCloud)` to the Trash. It deletes a folder, so only you do it.
+- [x] **D11. Trash the old iCloud copy of the repository** (added 16 December). **Done 16 December:** at Bryan's OK the orchestrator deleted `~/Documents/Music Tool (old, iCloud)` (Finder couldn't trash it: parts were cloud-only).
 
 ## E. Decisions: one sitting each (5–30 minutes), product and risk
 
