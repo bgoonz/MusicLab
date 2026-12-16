@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "looper",
-    "version": 8,
+    "version": 9,
     "sdkVersion": "0",
     "title": "Looper Pedal",
     "description": "A looper like a pedal on the floor: loop to a click, or just start playing and it starts with you. Record a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.",
@@ -2109,6 +2109,21 @@
     }
     pedal();
   });
+  // The browser's default loop playback skips our click and pause position.
+  // Play is one-way here, so a second media Play cannot pause a running loop.
+  // Older offline sandboxes have neither the remote nor the shortcut list.
+  lab.remote?.handle({
+    play: () => press(play),
+    pause: () => press(stop),
+  });
+  lab.keys?.add("Space", "Press the pedal to record or overdub");
+  lab.keys?.add("Enter", "Play or pause the loop");
+  lab.keys?.add("Z", "Undo");
+  lab.keys?.add("Shift+Z", "Redo");
+  lab.keys?.add("T", "Tap the tempo before recording");
+  lab.keys?.add("C", "Toggle the click");
+  lab.keys?.add(["1", "2", "3", "4", "5", "6", "7", "8"], "Mute or unmute a layer");
+
   $("play").addEventListener("click", () => press(playOrPause));
   $("stop").addEventListener("click", () => press(stop));
   $("tap").addEventListener("click", tap);

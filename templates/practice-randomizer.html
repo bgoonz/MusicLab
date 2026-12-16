@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "practice-randomizer",
-    "version": 5,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Random Chord Progression and Rhythm",
     "description": "Roll a chord progression that moves like a song, a one-bar rhythm to play it with, and a short lick in the key. Lock any chord and roll the rest.",
@@ -596,7 +596,7 @@
   }
 
   function persist() {
-    lab.save({ ...options, passage, locks });
+    lab.save({ ...options, passage, locks, mute: $("mute").checked });
   }
 
   function roll(kind) {
@@ -737,7 +737,10 @@
     if (event.key === "r" || event.key === "R") {
       event.preventDefault();
       bump("all");
-    } else if (event.key === " " && !event.target.closest("button, a")) {
+    } else if (
+      event.key === " " &&
+      !event.target.closest("button, a, summary")
+    ) {
       event.preventDefault();
       togglePlay();
     }
@@ -774,6 +777,7 @@
     $("density").value = options.density;
     $("bpm").value = String(options.bpm);
     $("passage").value = String(passage);
+    $("mute").checked = start.mute === true;
     roll("all");
   }
 

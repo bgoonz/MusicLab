@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "staff-paper",
-    "version": 2,
+    "version": 3,
     "sdkVersion": "0",
     "title": "Print Blank Staff Paper",
     "description": "Make printable manuscript paper and save it as a PDF: plain staves or staves with a clef, piano grand staves, guitar staff with tab, tab alone, or drum and percussion staves, in the page size, staff size and spacing you want.",
@@ -684,7 +684,15 @@
       changed({ restaff: true });
     });
   }
-  new ResizeObserver(() => render()).observe($("sheet"));
+  // The drawing follows the preview's width. It's redrawn in the next frame, not in the observer itself:
+  // a redraw there changes the preview's height, which browsers report as a ResizeObserver loop error.
+  let drawnWidth = 0;
+  new ResizeObserver(() => {
+    const width = $("sheet").clientWidth;
+    if (width === drawnWidth) return;
+    drawnWidth = width;
+    requestAnimationFrame(render);
+  }).observe($("sheet"));
 
   // ---- Saving -------------------------------------------------------------------------------
   let savedFiles = 0,

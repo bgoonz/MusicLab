@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "tab-riff-trainer",
-    "version": 7,
+    "version": 8,
     "sdkVersion": "0",
     "title": "Tab Riff Trainer",
     "description": "Learn a guitar or bass riff from tab: write it, import it, or pick one, loop the bars you need, and let the speed trainer raise the tempo as it gets clean.",
@@ -103,7 +103,7 @@
     display: grid;
     gap: var(--lab-space-2);
     padding: var(--lab-space-2) var(--lab-space-3);
-    box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
+    box-shadow: var(--lab-shadow-pop);
   }
   .palette-head {
     display: flex;
@@ -1248,8 +1248,10 @@
   });
   tab.addEventListener("keydown", (event) => {
     if (event.key === " ") {
+      // Held down, Space doesn't start and stop over and over.
       event.preventDefault();
-      lab.clock.running ? lab.clock.stop() : $("start").click();
+      if (!event.repeat)
+        lab.clock.running ? lab.clock.stop() : $("start").click();
       return;
     }
     if (mode !== "edit" || !current().editable) return;
