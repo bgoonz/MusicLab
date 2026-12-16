@@ -26,6 +26,7 @@ with a line saying how it ended.
 
 | Plan | Where it stands |
 |---|---|
+| [Latency and accuracy](plans/latency-and-accuracy.md) | Built 16 December on `claude/rhythm-timing-headphones-aa8f33`, for the orchestrator to review, merge and deploy: one measured timing offset per speaker or headphones (pass 3 package D2, T-12), the latency bench and the public `/accuracy` page. Bryan's AirPods check is [C17](human-tasks.md#c17). |
 | [Looper: a loop that comes round perfectly](plans/looper-seamless.md) | Plan written 11 December, nothing built. The pause before the restart is the 10 December trim muting ringing notes (0.35 s on 2 bars at 90 BPM); tasks A1–A5 fix the seam, B1–B4 the feel on a phone. |
 | [Band players](plans/band-players.md) | Live (`c1781ca2`). Only recording our own parts is left, and Bryan parked it. |
 | [Template reduction, round 3](plans/template-reduction-3.md) | Built 12 December on `claude/template-reduction-3`, for the orchestrator to review, merge and deploy: 29 templates to 25. Loop a Passage (Video Loop Practice and Transcribe by Ear), Tuner and Drone (Chromatic Tuner and Intonation Drone), Chord Play-Along shows the chord shapes (Chord Voicing Lab), the Spaced-Repetition Theory Quiz retired (still an AI example). |
