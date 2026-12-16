@@ -176,6 +176,13 @@ pay for or land on.
   - The inline Buy button, and checkout with App Check. A real purchase also confirms the GA4/Ads `purchase` event.
   - Score Player pinch zoom, the Tab Riff Trainer editor, wake lock, typing a tempo, taps not registering as swipes, full screen, Reset, `.ics` import, and YouTube, TikTok and Facebook links.
   - Sources: [performance-next.md](plans/performance-next.md), [mobile-performance.md](plans/mobile-performance.md), [exposure-plan.md](plans/exposure-plan.md), [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), tasks 8, 10 and 12.
+<a id="c20"></a>
+
+- [ ] **C20. Headset and lock-screen Play and Stop, about 5 minutes** (16 December, pass 3 package H2; needs the sandbox and app deploy of its branch). On the website, not the app (the app has its own lock-screen controls).
+  1. **iPhone Safari, AirPods or wired earbuds in:** open the Metronome, press Play. Squeeze the AirPods stem (or press the earbuds' button): **does it stop?** Again: **does it start?** Lock the phone: **does the lock screen show "Standard Metronome" with a working Pause?** Does the metronome keep clicking while locked (it may or may not; say which)?
+  2. Same on the iPhone with the **Tuner and Drone** set to Drone, and with the tuner listening (the button should stop listening). Note anything odd with the microphone or the sound coming from the earpiece.
+  3. **Mac, Chrome and Safari:** press the keyboard's ⏯ key while the Metronome plays, and again. Then press **?** on the page: a list of the tool's keys should open.
+  Tell a session yes or no for each. If iPhone Safari misbehaves (sound from the earpiece, the click stopping when it shouldn't), say so: the silent loop that makes this work can be switched off for Safari only.
 <a id="c19"></a>
 
 - [ ] **C19. Timing with AirPods on your iPhone, about 5 minutes** (16 December, pass 3 package D2; needs the sandbox and app deploy of `claude/rhythm-timing-headphones-aa8f33`, in Safari or any TestFlight build). Silent switch off is not needed; AirPods in.
