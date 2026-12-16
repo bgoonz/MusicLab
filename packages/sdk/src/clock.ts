@@ -56,10 +56,23 @@ function rethrowLater(error: unknown) {
   });
 }
 
+/**
+ * The browser's own `outputLatency` in seconds, or 0 where it reports none (Safari). Tone's context is
+ * standardized-audio-context's wrapper, which has no `outputLatency`; the browser's own context behind
+ * it does.
+ */
+export function browserOutputLatency() {
+  const raw = Tone.getContext().rawContext as AudioContext & {
+    _nativeContext?: AudioContext;
+  };
+  const reported = raw._nativeContext?.outputLatency || raw.outputLatency || 0;
+  return Number.isFinite(reported) && reported > 0 ? reported : 0;
+}
+
 /** What the browser reports as the output delay, in seconds: the starting guess, never the truth. */
 export function reportedOutputLatency() {
   const context = Tone.getContext().rawContext as AudioContext;
-  const reported = context.outputLatency || context.baseLatency || 0;
+  const reported = browserOutputLatency() || context.baseLatency || 0;
   return Number.isFinite(reported) ? reported : 0;
 }
 

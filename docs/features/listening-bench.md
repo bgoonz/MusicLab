@@ -7,20 +7,25 @@ the SDK or the app, and they make no sound. First baseline: 11 December 2026, br
 
 ## Commands
 
-| Bench  | Short run (goes with the other tests)                                                                                 | Report run                                                                               | Results                                                                     |
-| ------ | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Tuner  | `npx vitest run tests/bench/tuner.test.ts`, about 40 s; also part of the root `npx vitest run`                        | `npm run listen:tuner`, about 11 minutes                                                 | `.cache/listening-bench/tuner-report.md` (short: `tuner-report-short.md`)   |
-| Clock  | `npx playwright test tests/e2e/listening-clock.spec.ts`, 12 runs of 12 s, about 3 minutes; also part of the e2e suite | `npm run listen:clock`, 12 runs of 10 minutes, about 2 hours, through `scripts/heavy.sh` | `.cache/listening-bench/clock/600s/report.md` (short: `clock/12s/`)         |
-| Tap    | `npx vitest run tests/bench/tap.test.ts`, about 2 s; also part of the root `npx vitest run`                           | `npm run listen:tap`, about 10 seconds                                                   | `.cache/listening-bench/tap-report.md` (short: `tap-report-short.md`)       |
-| Chords | `npx vitest run tests/bench/chords.test.ts`, about 20 s; also part of the root `npx vitest run`                       | `npm run listen:chords`, about 15 minutes, through `scripts/heavy.sh`                    | `.cache/listening-bench/chords-report.md` (short: `chords-report-short.md`) |
+| Bench   | Short run (goes with the other tests)                                                                                     | Report run                                                                               | Results                                                                     |
+| ------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Tuner   | `npx vitest run tests/bench/tuner.test.ts`, about 40 s; also part of the root `npx vitest run`                            | `npm run listen:tuner`, about 11 minutes                                                 | `.cache/listening-bench/tuner-report.md` (short: `tuner-report-short.md`)   |
+| Clock   | `npx playwright test tests/e2e/listening-clock.spec.ts`, 12 runs of 12 s, about 3 minutes; also part of the e2e suite     | `npm run listen:clock`, 12 runs of 10 minutes, about 2 hours, through `scripts/heavy.sh` | `.cache/listening-bench/clock/600s/report.md` (short: `clock/12s/`)         |
+| Tap     | `npx vitest run tests/bench/tap.test.ts`, about 2 s; also part of the root `npx vitest run`                               | `npm run listen:tap`, about 10 seconds                                                   | `.cache/listening-bench/tap-report.md` (short: `tap-report-short.md`)       |
+| Chords  | `npx vitest run tests/bench/chords.test.ts`, about 20 s; also part of the root `npx vitest run`                           | `npm run listen:chords`, about 15 minutes, through `scripts/heavy.sh`                    | `.cache/listening-bench/chords-report.md` (short: `chords-report-short.md`) |
+| Latency | `npx playwright test tests/e2e/listening-latency.spec.ts`, 5 outputs, 1 minute (4.5 one at a time); also in the e2e suite | `npm run listen:latency`, 60 s phases, about 13 minutes, through `scripts/heavy.sh`      | `.cache/listening-bench/latency/60s/report.md` (short: `latency/12s/`)      |
 
 - Both write to the git-ignored `.cache/listening-bench/`. The reports are Markdown: copy tables from them.
 - The clock bench starts the e2e dev servers. If another session's server holds 5173/5174, use spare
   ports, e.g. `E2E_APP_PORT=5447 E2E_SANDBOX_PORT=5448 npm run listen:clock`.
 - Clock settings: `LISTEN_SECONDS` (run length, default 12), `LISTEN_CPU` (how much slower the slowed
   runs are, default 4), `LISTEN_TOOLS` and `LISTEN_CONDITIONS` (comma lists, to run fewer).
+- Latency settings: `LISTEN_SECONDS` (each play phase after the count-in, default 12) and `LISTEN_OUTPUTS`
+  (comma list, to run fewer). `npm run accuracy:data` turns the 60 s run and the tuner's full run into
+  `apps/web/src/accuracy/accuracy-data.json`, the public accuracy page's numbers (below).
 - The benches fail only when they are broken themselves (the tuner's reference isn't exact, a condition gave
-  no readings, no click was asked for or heard). Misses against the targets are marked in the reports.
+  no readings, no click was asked for or heard). Misses against the targets are marked in the reports. The
+  latency bench is the exception: it asserts the timing feature's own stated tolerance (below).
 
 ## Tuner bench
 
@@ -158,6 +163,61 @@ instrument in a room, and every note here is equally loud.
 
 The bench's own tests hold the pieces that copy the app (FFT size, 80 ms, the note settings, the vote) to the
 app's source.
+
+## Latency bench
+
+**What it checks.** The output timing feature (`lab.timing`, `packages/sdk/src/timing.ts`): every speaker
+or pair of headphones plays some time L late, which the browser may not report. The musician taps along
+with 12 clicks once (4 to settle in, 8 that count, 0.6 s apart); the median tap minus click becomes that
+output's offset; from then on beat lights wait for it (`info.ui()` runs at beat time + offset) and taps are
+read back by it (`lab.clock.inputTime()` = audio clock − offset), and the app keeps one offset per output.
+
+**What it runs** (`tests/e2e/listening-latency.spec.ts`). The Timing Trainer (`gap-click-ramp`) on its
+practice page in muted headless Chromium (`--mute-audio`, `--disable-audio-output`), Silent bars, tap
+input, 80 BPM, one bar of clicks and one silent (so the tool scores a cycle even in a short run). Five
+simulated outputs, each in a fresh page with empty storage: speaker 30 ms, wired 12 ms, Bluetooth 150,
+200 and 250 ms (typical figures, not measured devices). For each:
+
+1. before measuring: Play for `LISTEN_SECONDS`, tapping every beat (silent ones too) when it is heard;
+2. measure twice with the tool's own Measure button in Advanced (the dialog asks what you're listening on,
+   since headless Chromium's output name says nothing; the bench picks the simulated kind): first with a
+   steady person's taps (±15 ms uniform, seeded), then with exact taps, so the exact one is kept;
+3. after measuring: Play again, exact taps;
+4. reload the page: the app must hand the kept measurement back.
+
+**How it "hears".** It doesn't. The outputs are simulated: nothing delays the audio, and the bench has no
+speakers. A listener on an output L late is assumed to hear each click at its scheduled audio time + L.
+`tests/bench/clock/tapper.ts`, injected into the tool's frame, polls the audio clock (the playing
+context's `currentTime`) on a 1 ms interval and on a MessageChannel loop from 20 ms before each target,
+and when the clock reaches beat + L dispatches what a musician does: `pointerdown` on the tool's pad, or
+on the dialog's Tap button for the eight clicks that count. Taps timed from Playwright would carry tens of
+milliseconds of jitter between processes; in the frame, a tap goes out within one step of the audio clock
+(128 samples, 2.7 ms) of its target, and the bench reports its own dispatch lateness. It also records, in
+the frame: what the tool computed for each tap (`lab.clock.inputTime` is wrapped), every beat's light (a
+`ui()` callback registered with `lab.clock.onBeat`, stamped with the audio clock when it ran), the tool's
+own per-beat offsets (`lab.score.drift` is wrapped) and each measurement's result.
+
+**How it scores** (`tests/bench/clock/latency.ts`, unit-tested in `tests/bench/latency-analysis.test.ts`).
+Each beat takes the nearest tap within half a beat; the tap error is the tool's computed time minus the
+beat. Each light's error is when it ran minus (beat + L). Drift is the least-squares slope of the light
+error over time. The tolerance it asserts, the feature's own claim:
+
+| Check                        | Limit                                      | Why                                                                                        |
+| ---------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Measured offset, exact taps  | within 10 ms of L                          | leaves most of a tool's ±30–50 ms "good" window to the player                              |
+| Measured offset, ±15 ms taps | within 20 ms of L                          | the median of 8 scattered taps moves by a few ms                                           |
+| After: tap error             | median \|error\| 10 ms, 95th 20 ms         | the offset is the only correction                                                          |
+| After: beat lights           | median \|error\| 20 ms, 95th 35 ms         | a light changes on a 60 Hz frame (16.7 ms) and Tone.Draw fires up to 8 ms early            |
+| After: light drift           | 2 ms/min plus 3 standard errors of the fit | a short run's slope is uncertain; the allowance shrinks toward 2 ms/min as runs get longer |
+| Reload                       | measured, same offset                      | the app keeps one offset per output                                                        |
+| Before, L = 200 ms           | tap error at least 100 ms                  | proves the bench sees the fault the feature fixes                                          |
+
+**What it can't see.** Real outputs: what a speaker, wired or Bluetooth output really adds, and Bluetooth
+delay that changes during a session. Real people: their scatter (often more than ±15 ms) and their habit
+of tapping early (the measurement includes it by design). The screen: a light is "shown" when its
+callback runs, not when the display lights it. Other browsers and phones: Safari reports no output delay
+at all, which is the case the feature exists for, and is not run here. The app's notice when the output
+changes. The microphone path (`lab.timing.unreported`).
 
 ## Baseline, 11 December 2026
 
@@ -531,6 +591,61 @@ What the mic path hears wrong, clean:
 
 - guitar: tones that don't belong (share of readings) 9 36.7%, 5 34.3%, b9 23.7%, 4 22.3%, 3 21.2%; chord tones not heard 3 4.0%, b3 3.6%, maj7 0.2%, b7 0.2%, 6/bb7 0.0%.
 - piano: tones that don't belong (share of readings) b7 18.8%, 5 16.7%, 3 11.7%, maj7 2.9%, b9 1.5%; chord tones not heard 5 14.9%, b3 7.4%, b5 6.2%, b7 4.8%, 3 2.8%.
+
+## Latency, 15 December 2026
+
+Report run (`npm run listen:latency`): 60 s play phases, one output at a time, 12.5 minutes, branch
+`claude/rhythm-timing-headphones-aa8f33` at `17b106c0`, Chromium 159 muted headless on macOS. **The outputs
+are simulated** (see [the bench](#latency-bench)). Errors are signed (positive = late) unless marked |…|.
+Every check passed.
+
+| Output        | L ms | Browser reports, output / base ms | SDK used before ms | Before: tap, visual ms | Measured, exact taps ms | Measured, ±15 ms taps ms (spread) | After: tap \|median\| / 95th ms | After: visual \|median\| / 95th ms | Light drift ms/min (± SE) | Kept after reload | Bench dispatch median / 95th ms |
+| ------------- | ---: | --------------------------------: | -----------------: | ---------------------: | ----------------------: | --------------------------------: | ------------------------------: | ---------------------------------: | ------------------------: | ----------------- | ------------------------------: |
+| speaker       |   30 |                        16.0 / 5.3 |                5.3 |           +27.3, −26.0 |                 32 (+2) |                     41 (+11, 2.7) |                       1.3 / 2.7 |                         4.7 / 12.7 |            −5.39 (± 2.06) | yes, 32 ms        |                     0.77 / 2.00 |
+| wired         |   12 |                        16.0 / 5.3 |                5.3 |             +9.3, −8.7 |                 15 (+3) |                      15 (+3, 9.3) |                       1.7 / 3.0 |                         4.0 / 15.3 |            −2.49 (± 2.51) | yes, 15 ms        |                     1.33 / 2.67 |
+| bluetooth-150 |  150 |                        16.0 / 5.3 |                5.3 |         +146.7, −139.3 |                152 (+2) |                    161 (+11, 5.3) |                       1.3 / 2.7 |                         8.0 / 11.3 |            +3.70 (± 1.64) | yes, 152 ms       |                     0.67 / 2.00 |
+| bluetooth-200 |  200 |                        16.0 / 5.3 |                5.3 |         +197.3, −196.7 |                203 (+3) |                     201 (+1, 4.0) |                       1.7 / 3.0 |                         8.7 / 11.3 |            +1.72 (± 1.26) | yes, 203 ms       |                     1.33 / 2.00 |
+| bluetooth-250 |  250 |                        16.0 / 5.3 |                5.3 |         +247.3, −250.0 |                253 (+3) |                     251 (+1, 6.7) |                       1.0 / 3.0 |                         9.3 / 14.0 |            +3.19 (± 2.57) | yes, 253 ms       |                     1.33 / 2.67 |
+
+81 beats tapped per play phase, 85 lights, 180 bench taps per output. The tool's own score
+(`lab.score.drift`) agrees with the bench's to a millisecond: after measuring, median |offset| 1 to 2 ms and
+95th 3 ms on every output. Before measuring, the tool paired none of the 90 beats on the 250 ms output (its
+window is 200 ms): unmeasured, that player is told they missed every beat.
+
+What it shows:
+
+- **Measuring works as claimed on every simulated output.** Exact taps land 2 to 3 ms over L, which is the
+  bench's own lateness (each tap goes out on the first audio-clock step at or after its target, 0 to
+  5.3 ms late, and the tool reads the same clock), not the feature's. A steady person's ±15 ms scatter
+  moves the median of 8 taps by 1 to 11 ms (the same seeds every run). After measuring, an on-time tap reads
+  within 3 ms; a light lands within 16 ms of the heard click, with no fixed lead or lag (signed medians
+  −1.3 to +9.3 ms, inside the −8 to +17 ms a 60 Hz frame and Tone.Draw's 8 ms anticipation allow).
+- **Light drift is the screen's phase, not the SDK.** Each light's error is a slowly sliding pattern
+  bounded by one frame: the screen's refresh and the audio clock run tens of parts per million apart, so
+  over 60 s the fitted slope reads up to 5.4 ms/min either way and wraps back within the frame. Nothing in
+  the SDK accumulates (each light is `draw.schedule(update, time + offset)`), so the drift check allows
+  2 ms/min plus 3 standard errors; a run long enough to wrap (5 minutes or more) is needed to test 2 ms/min
+  itself.
+- **Before measuring, the SDK ignores the output delay the browser reports.** Chromium's fake output
+  reports `outputLatency` 16 ms and `baseLatency` 5.3 ms; `lab.timing.offset` was 5.3 ms. Tone's
+  `rawContext` is standardized-audio-context's wrapper, which has no `outputLatency` (nor
+  `getOutputTimestamp`), so `reportedOutputLatency()` (`clock.ts`) and timing.ts's guess fall through to
+  `baseLatency`. On a real Chrome with a reported output delay, unmeasured lights and taps are off by that
+  delay less the base. Not fixed here (the bench only measures).
+- **The kind the musician picks is kept but not handed back on a named output.** Headless Chromium names its
+  output "Fake Default Audio Output", a name that says nothing about the kind, so the app treats it as
+  identified with kind "unknown". The dialog asks, the musician picks Bluetooth, the app stores
+  `kind: "bluetooth"` with the offset, but tools are told `kind: "unknown"` (`outputForTool` sends the
+  device's kind, not the stored one): `lab.timing.kind` stays "unknown" after measuring and after a reload,
+  the dialog asks again next time, and `lab.timing.unreported` (the microphone correction for headphones) stays 0.
+  Any real output whose name the app can't read a kind from behaves the same.
+- **Three Measure presses of ten were lost** in the report run (two of ten in a 12 s run one output at a
+  time, none with parallel workers): no click event reached the frame and no dialog opened; a second press
+  opened it. It happens right after the tool's content changes height (Advanced just opened, or the
+  timing line rewritten after a measurement). The app's page had only the tool's iframe at the button's
+  centre, so nothing covered it. The likely cause: the app resizes the iframe to the tool's reported height a
+  moment later, so the press and release land on different spots and no click fires. A person pressing within
+  that moment would see the same; the bench presses again and records it.
 
 ## What misses the targets, worst first
 

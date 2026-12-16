@@ -13,7 +13,7 @@ import {
   type CalibrationResult,
   type OutputKind,
 } from "./input/calibration";
-import { reportedOutputLatency } from "./clock";
+import { browserOutputLatency, reportedOutputLatency } from "./clock";
 import { wallClockToAudioTime } from "./input/time";
 import type { Sound } from "./sound";
 
@@ -109,9 +109,8 @@ export function createTiming(
    * figure for the route (the iPhone app), else the browser's `baseLatency` or 0, as before.
    */
   const guess = () => {
-    const context = Tone.getContext().rawContext as AudioContext;
-    if (context.outputLatency > 0 && Number.isFinite(context.outputLatency))
-      return context.outputLatency;
+    const browser = browserOutputLatency();
+    if (browser > 0) return browser;
     if (output.guessMs !== undefined) return output.guessMs / 1000;
     return reportedOutputLatency();
   };

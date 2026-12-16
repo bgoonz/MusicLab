@@ -265,6 +265,16 @@ export function outputForTool(): Output {
   };
 }
 
+/**
+ * A named output whose name doesn't say what it is ("USB Audio Device"): once measured, it is the kind
+ * the musician said it was.
+ */
+function withStoredKind(device: OutputDevice): OutputDevice {
+  if (device.kind !== "unknown") return device;
+  const kind = loadOutputOffset(device.key)?.kind;
+  return kind && kind !== "unknown" ? { ...device, kind } : device;
+}
+
 async function detect(): Promise<OutputDevice> {
   try {
     const route = outputFromRoute(await describeAudioSession());
@@ -288,7 +298,7 @@ async function detect(): Promise<OutputDevice> {
  */
 export async function refreshOutput(hint = false): Promise<OutputDevice> {
   const before = current;
-  const found = await detect();
+  const found = withStoredKind(await detect());
   current = found;
   if (found.key !== before.key) tell("device");
   else if (hint && !found.identified) tell("maybe-device");
@@ -322,6 +332,8 @@ export function saveOutputOffset(measurement: {
         identified: false,
       };
   }
+  if (current.kind === "unknown" && isKind(measurement.kind))
+    current = { ...current, kind: measurement.kind };
   const stored: OutputOffset = {
     offsetMs,
     spreadMs: Math.max(0, Math.round(measurement.spreadMs * 10) / 10),
