@@ -34,7 +34,8 @@ const RULE =
  */
 const ADDED_AFTER_1_0 = {
   // Only counted by the website; a 1.0 app drops it, and the tool shows its own message as before.
-  sandboxToHostTypes: ["sound-failed"] as string[],
+  // B2 (E-12): only shown by newer apps; a 1.0 app drops it, and the synth stand-in plays as before.
+  sandboxToHostTypes: ["sound-failed", "samples-failed"] as string[],
   // Chord charts (Task 11): a host that answers it says so in init (`mediaAnalyze`), so the SDK never
   // asks a 1.0 app, and Loop a Passage falls back to media.transcribe there.
   requestMethods: ["media.analyze"] as string[],

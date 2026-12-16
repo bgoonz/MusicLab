@@ -90,6 +90,35 @@ function trimLeadingSilence(buffer: Tone.ToneAudioBuffer) {
 const manifests = new Map<string, Promise<Manifest | null>>();
 const buffers = new Map<string, Promise<Tone.ToneAudioBuffer>>();
 
+/** Who is told that samples couldn't be loaded (the host, which says so to the musician), and whether it was. */
+let onFailure: (() => void) | null = null;
+let failureTold = false;
+
+/**
+ * Call `listener` the first time an instrument's or the drums' samples can't be fetched on this page
+ * (a synth then stands in for them), once only: a musician needs to hear why it sounds different, not
+ * be told again on every retry. Velocity layers that fail aren't counted (the plain samples still play).
+ */
+export function onSampleFailure(listener: (() => void) | null) {
+  onFailure = listener;
+}
+
+function sampleFailed() {
+  if (failureTold || !onFailure) return;
+  failureTold = true;
+  try {
+    onFailure();
+  } catch {
+    /* the host's notice is a courtesy: never let it break sound */
+  }
+}
+
+/** For tests: forget that the failure was told. */
+export function resetSampleFailure() {
+  failureTold = false;
+  onFailure = null;
+}
+
 /** A velocity layer, decoded: one set of buffers per take. */
 export interface LoadedLayer {
   velocity: number;
@@ -390,7 +419,10 @@ export function createSampleLibrary(
     midis: readonly number[] | undefined,
     withLayers: boolean,
   ): Promise<boolean> {
-    const entry = (await getManifest())?.instruments[id];
+    const manifest = await getManifest();
+    // No manifest is a failed fetch (offline, say), not an instrument the library lacks.
+    if (!manifest) throw new Error("The sound library couldn't be fetched.");
+    const entry = manifest.instruments[id];
     if (!entry) return false;
     manifestNotes.set(id, entry.notes);
     const wanted = [
@@ -510,7 +542,8 @@ export function createSampleLibrary(
     withLayers: boolean,
   ) {
     const manifest = await getManifest();
-    const kit = manifest?.drums ?? {};
+    if (!manifest) throw new Error("The sound library couldn't be fetched.");
+    const kit = manifest.drums ?? {};
     const wanted = (names ?? Object.keys(kit)).filter((name) => kit[name]);
     if (!Object.keys(kit).length) return false;
     await Promise.all(
@@ -533,13 +566,13 @@ export function createSampleLibrary(
     const layers = Promise.all(
       wanted
         .filter(
-          (name) => manifest?.drumLayers?.[name] && !drumLayersAsked.has(name),
+          (name) => manifest.drumLayers?.[name] && !drumLayersAsked.has(name),
         )
         .map(async (name) => {
           drumLayersAsked.add(name);
           try {
             const loaded = await Promise.all(
-              manifest!.drumLayers![name]!.map(async (layer) => ({
+              manifest.drumLayers![name]!.map(async (layer) => ({
                 velocity: layer.velocity,
                 buffer: await fetchBuffer(layer.path),
               })),
@@ -573,6 +606,7 @@ export function createSampleLibrary(
           `Couldn't load the ${name} samples; using a synth instead.`,
           error,
         );
+        sampleFailed();
         return false;
       })
       .then((ok) => {

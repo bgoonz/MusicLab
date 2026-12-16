@@ -82,6 +82,7 @@ import {
   voiceLead,
 } from "./voicings";
 import { createRecoverableSound } from "./sound-recovery";
+import { onSampleFailure } from "./samples";
 import {
   connectAudioSession,
   createAudioSession,
@@ -225,6 +226,8 @@ export interface LabHost {
   activity?(source: ActivitySource, active: boolean): void;
   /** Sound the tool asked for didn't start; the app counts it. */
   soundFailed?(): void;
+  /** Some instrument samples couldn't be loaded and a synth stands in; the app says so once. */
+  samplesFailed?(): void;
   /** The iPhone app shows the tool on the lock screen, whose Pause stops it (lock-screen.ts). */
   lockScreen?: boolean | null;
   /** The app answers lab.media.analyze (hosts from before it don't, and are never asked). */
@@ -267,6 +270,8 @@ function createLab(host: LabHost) {
     startOnFirstPress: true,
   });
   const sound = recovery.sound;
+  // Told once per page, whichever sound engine (a renewed one too) hit it.
+  if (host.samplesFailed) onSampleFailure(() => host.samplesFailed?.());
   const input = {
     permissions: host.manifest.permissions,
     request: host.request,

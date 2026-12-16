@@ -231,7 +231,7 @@ test("online but unable to reach the live sandbox, a tool moves to the app's cop
   ).toBeEnabled({ timeout: 20_000 });
   expect(await iframeSrc(page)).toBe(`${OFFLINE}/run.html`);
   // No failure was shown on the way.
-  await expect(page.getByText("The sandbox isn't available")).toHaveCount(0);
+  await expect(page.getByText("This tool couldn't start")).toHaveCount(0);
 
   // M-7: the next tool goes straight to the copy, without asking the live sandbox or waiting again.
   await leaveToLibrary(page);
