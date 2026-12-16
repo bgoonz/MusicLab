@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "looper",
-    "version": 7,
+    "version": 8,
     "sdkVersion": "0",
     "title": "Looper Pedal",
     "description": "A looper like a pedal on the floor: loop to a click, or just start playing and it starts with you. Record a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.",
@@ -9,7 +9,7 @@
     "permissions": ["record", "microphone"],
     "instructions": "Press Record, play after the count-in, and the loop closes by itself and stops: press Play to hear it. Press Overdub to add a layer: it counts you in with the click alone, then plays the loop from the top while you record one pass, and carries on playing every layer. Or choose Free to loop from your first note (it stops by itself after 5 seconds of quiet, or press again), or By sound to start when you play and stop when you stop. Wear headphones so overdubs don't record the loop again, and say so under Advanced to keep the click on while you record. An audio interface, MIDI keyboard or audio file goes under Input.",
     "settings": [
-      { "key": "bpm", "label": "Tempo", "type": "number", "default": 90, "min": 40, "max": 240, "unit": "BPM" },
+      { "key": "bpm", "label": "Tempo", "type": "number", "default": 70, "min": 40, "max": 240, "unit": "BPM" },
       { "key": "bars", "label": "Loop length", "type": "select", "default": "2",
         "options": [{ "value": "1", "label": "1 bar" }, { "value": "2", "label": "2 bars" }, { "value": "4", "label": "4 bars" }, { "value": "8", "label": "8 bars" }, { "value": "free", "label": "Free (starts when I play, stops after 5 s of quiet)" }, { "value": "sound", "label": "By sound (starts and stops when I do)" }] },
       { "key": "beats", "label": "Beats in a bar", "type": "number", "default": 4, "min": 2, "max": 7 },
@@ -1071,7 +1071,7 @@
   const values = {
     mode: "click",
     length: "2",
-    bpm: 90,
+    bpm: 70,
     beats: 4,
     passes: "1",
     countIn: true,
@@ -1173,7 +1173,7 @@
     snap: Boolean(values.snap),
     trim: values.trim !== false,
     bars: Number(values.length) || 2,
-    bpm: number(values.bpm, 40, 240, 90),
+    bpm: number(values.bpm, 40, 240, 70),
     beats: number(values.beats, 2, 7, 4),
     passes: number(values.passes, 1, 8, 1),
     countIn: Boolean(values.countIn),
@@ -1274,7 +1274,7 @@
     changed();
   });
   $("bpm").addEventListener("change", () => {
-    values.bpm = number($("bpm").value, 40, 240, 90);
+    values.bpm = number($("bpm").value, 40, 240, 70);
     $("bpm").value = values.bpm;
     changed();
   });

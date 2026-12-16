@@ -464,7 +464,7 @@ export function SettingsPage() {
                         onChange={(event) =>
                           set("defaultTempo")(
                             event.target.value
-                              ? (settings.defaultTempo ?? 80)
+                              ? (settings.defaultTempo ?? 70)
                               : null,
                           )
                         }

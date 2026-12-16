@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "interval-ear",
-    "version": 7,
+    "version": 9,
     "sdkVersion": "0",
     "title": "Ear Trainer",
     "description": "Train your ear four ways: name an interval, a chord's quality, a scale or mode, or a chord progression a band loops. Each keeps your accuracy and asks the ones you miss more often.",
@@ -22,7 +22,7 @@
         {"key": "start", "label": "Progressions: where the loop starts", "type": "select", "default": "home", "options": [{"value": "home", "label": "On its usual first chord"}, {"value": "any", "label": "Any starting chord"}]},
         {"key": "swaps", "label": "Progressions: substitutions", "type": "select", "default": "off", "options": [{"value": "off", "label": "Off"}, {"value": "on", "label": "Common substitutions"}]},
         {"key": "style", "label": "Progressions: band", "type": "select", "default": "pop", "options": [{"value": "pop", "label": "Pop"}, {"value": "rock", "label": "Rock"}, {"value": "ballad", "label": "Ballad"}, {"value": "motown", "label": "Motown"}, {"value": "medium swing", "label": "Swing"}, {"value": "shuffle", "label": "Shuffle"}, {"value": "bossa", "label": "Bossa"}, {"value": "country", "label": "Country"}, {"value": "funk", "label": "Funk"}, {"value": "reggae", "label": "Reggae"}, {"value": "gospel", "label": "Gospel"}]},
-        {"key": "bpm", "label": "Progressions: tempo", "type": "number", "default": 96, "min": 60, "max": 160, "unit": "BPM"}
+        {"key": "bpm", "label": "Progressions: tempo", "type": "number", "default": 70, "min": 60, "max": 160, "unit": "BPM"}
     ]
   }
 </script>
@@ -2422,7 +2422,7 @@
     start: "home",
     swaps: "off",
     style: "pop",
-    bpm: 96,
+    bpm: 70,
   };
   /** The settings one mode understands, from the shared ones. */
   function settingsFor(name) {

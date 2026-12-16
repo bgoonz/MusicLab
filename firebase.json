@@ -548,12 +548,12 @@
       },
       {
         "source": "/practice/chord-voicings-guitar-ukulele-piano",
-        "destination": "/practice/chord-progression-play-along?settings=eyJzaGFwZXMiOiJndWl0YXIiLCJwcm9ncmVzc2lvbiI6IkRtNyBHNyBDbWFqNyBBNyIsImJwbSI6ODB9",
+        "destination": "/practice/chord-progression-play-along?settings=eyJzaGFwZXMiOiJndWl0YXIiLCJwcm9ncmVzc2lvbiI6IkRtNyBHNyBDbWFqNyBBNyIsImJwbSI6NzB9",
         "type": 301
       },
       {
         "source": "/templates/chord-voicing-lab",
-        "destination": "/templates/chord-play-along?settings=eyJzaGFwZXMiOiJndWl0YXIiLCJwcm9ncmVzc2lvbiI6IkRtNyBHNyBDbWFqNyBBNyIsImJwbSI6ODB9",
+        "destination": "/templates/chord-play-along?settings=eyJzaGFwZXMiOiJndWl0YXIiLCJwcm9ncmVzc2lvbiI6IkRtNyBHNyBDbWFqNyBBNyIsImJwbSI6NzB9",
         "type": 301
       },
       {

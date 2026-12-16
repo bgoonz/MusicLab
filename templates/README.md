@@ -40,6 +40,10 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
 - One focused job per tool, with a title and description a musician understands.
   `instructions` says how to practice with it, not how the code works.
 - Start sound only from a user action (a play button, Start, a key press).
+- A tool with a tempo starts at 70 BPM or less (Bryan, 16 December 2026): the setting's default,
+  `<lab-tempo value>` and any fallback; a ramp or preset starts there and keeps its shape. A score's,
+  chart's or recording's own written tempo stays as written, and a musician's saved tempo is never
+  changed. `default-tempo.test.ts` checks the manifests and `<lab-tempo>` values.
 - Schedule sound with the `time` from clock callbacks; update the screen in `ui(() => …)`.
 - Save what a returning user wants back: settings and bests, not every click. Restore it in
   `lab.load().then(…)`.

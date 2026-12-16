@@ -515,7 +515,7 @@
       .map(({ note, index }, i) => ({ pitch: note.pitches.at(-1), start: note.start - offset, id: i, index }));
     const meter = passage.meter;
     lab.clock.setMeter(meter.beats, meter.unit);
-    lab.clock.bpm = passage.tempo ?? 90;
+    lab.clock.bpm = passage.tempo ?? 70;
     const tune = TUNES.find((t) => t.id === $("tune").value);
     const fromLibrary = library.find((e) => `lib:${e.id}` === $("tune").value);
     $("about").textContent = tune

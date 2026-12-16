@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "vocal-warm-ups",
-    "version": 2,
+    "version": 3,
     "sdkVersion": "0",
     "title": "Vocal Warm-Ups in Your Range",
     "description": "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.",
@@ -16,7 +16,7 @@
           { "value": "trill", "label": "Lip trill 1-3-5-3-1" },
           { "value": "trill-fifth", "label": "Lip trill slide 1-5-1" }
         ] },
-      { "key": "bpm", "label": "Tempo", "type": "number", "default": 96, "min": 60, "max": 160, "unit": "BPM" },
+      { "key": "bpm", "label": "Tempo", "type": "number", "default": 70, "min": 60, "max": 160, "unit": "BPM" },
       { "key": "mode", "label": "How you sing it", "type": "select", "default": "listen",
         "options": [{ "value": "listen", "label": "Hear it, then sing" }, { "value": "together", "label": "Sing with the piano" }] },
       { "key": "voice", "label": "Range", "type": "select", "default": "mine",
@@ -268,7 +268,7 @@
       label="Tempo"
       min="60"
       max="160"
-      value="96"
+      value="70"
       unit="BPM"
     ></lab-slider>
   </section>
@@ -852,7 +852,7 @@
     $("exercise").value =
       start.exercise in EXERCISES ? start.exercise : "trill";
     $("mode").value = start.mode === "together" ? "together" : "listen";
-    $("bpm").value = Math.min(160, Math.max(60, Number(start.bpm) || 96));
+    $("bpm").value = Math.min(160, Math.max(60, Number(start.bpm) || 70));
     const voice = start.voice in VOICES ? start.voice : "mine";
     $("voice").value = voice;
     const low = Number(saved?.low),

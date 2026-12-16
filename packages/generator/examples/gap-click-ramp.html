@@ -9,7 +9,7 @@
     "permissions": ["microphone"],
     "instructions": "Press Play, then tap the beat (or press Space) through the clicks and the silent bars. After each cycle you see whether you rushed or dragged and how far off you were when the click came back. Tap a beat dot to make it an accent, silent, or normal again; Beats in a bar and Subdivide are under Advanced.",
     "settings": [
-      { "key": "bpm", "label": "Starting tempo", "type": "number", "default": 80, "min": 40, "max": 220, "unit": "BPM" },
+      { "key": "bpm", "label": "Starting tempo", "type": "number", "default": 70, "min": 40, "max": 220, "unit": "BPM" },
       { "key": "on", "label": "Bars with clicks", "type": "number", "default": 2, "min": 1, "max": 8, "unit": "bars" },
       { "key": "off", "label": "Silent bars", "type": "number", "default": 2, "min": 0, "max": 8, "unit": "bars" },
       { "key": "step", "label": "Speed up each cycle by", "type": "number", "default": 0, "min": 0, "max": 10, "unit": "BPM" },
@@ -173,7 +173,7 @@
       Press play. You get one bar of count-in.
     </div>
     <lab-play-button clock count-in="1"></lab-play-button>
-    <lab-tempo clock min="40" max="220" value="80"></lab-tempo>
+    <lab-tempo clock min="40" max="220" value="70"></lab-tempo>
   </div>
 
   <button type="button" class="pad lab-pad" id="pad" disabled>

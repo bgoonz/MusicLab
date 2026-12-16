@@ -9,7 +9,7 @@
     "instructions": "Press Play and change on the downbeat as the next chord comes up. Type your own chords (C G Am F) or a chart with bars (| Dm7 | G7 | Cmaj7 |), or pick one from Examples. Click the first and last bar of a hard spot to loop it; Advanced has the groove, practice speed, through the keys and turning off the part you play. To improvise, pick a vamp from Examples, show the scale on a keyboard or fretboard under Advanced, and take it through all twelve keys or a random key each time.",
     "settings": [
       { "key": "progression", "label": "Chords or chart", "type": "text", "default": "C G Am F", "maxLength": 200, "help": "Chord symbols separated by spaces, or a chart: bars between |, [A] sections, |: repeats :|, 3/4" },
-      { "key": "bpm", "label": "Tempo", "type": "number", "default": 90, "min": 40, "max": 280, "unit": "BPM" },
+      { "key": "bpm", "label": "Tempo", "type": "number", "default": 70, "min": 40, "max": 280, "unit": "BPM" },
       { "key": "barsPerChord", "label": "Bars per chord", "type": "number", "default": 1, "min": 1, "max": 4, "help": "For chords typed without bars" },
       { "key": "drums", "label": "Groove", "type": "select", "default": "pop",
         "options": [{ "value": "off", "label": "No drums" }, { "value": "rock", "label": "Rock" }, { "value": "pop", "label": "Pop" }, { "value": "ballad", "label": "Ballad" }, { "value": "swing", "label": "Swing" }, { "value": "bossa", "label": "Bossa nova" }, { "value": "shuffle", "label": "Shuffle" }, { "value": "funk", "label": "Funk" }, { "value": "waltz", "label": "Jazz waltz (3/4)" }] },
@@ -21,7 +21,7 @@
       { "key": "loopRepeat", "label": "Times through", "type": "select", "default": "4",
         "options": [{ "value": "2", "label": "2" }, { "value": "4", "label": "4" }, { "value": "8", "label": "8" }, { "value": "0", "label": "Until stopped" }] },
       { "key": "rampStep", "label": "Tempo increase per pass", "type": "number", "default": 0, "min": 0, "max": 20, "unit": "BPM", "help": "0 keeps the tempo steady" },
-      { "key": "rampTo", "label": "Performance tempo", "type": "number", "default": 120, "min": 40, "max": 280, "unit": "BPM" },
+      { "key": "rampTo", "label": "Performance tempo", "type": "number", "default": 95, "min": 40, "max": 280, "unit": "BPM" },
       { "key": "speed", "label": "Practice speed", "type": "select", "default": "100", "help": "Plays everything slower without changing the written tempo",
         "options": [{ "value": "50", "label": "50%" }, { "value": "60", "label": "60%" }, { "value": "70", "label": "70%" }, { "value": "80", "label": "80%" }, { "value": "85", "label": "85%" }, { "value": "90", "label": "90%" }, { "value": "100", "label": "100%" }] },
       { "key": "keys", "label": "Through the keys", "type": "select", "default": "off",
@@ -328,7 +328,7 @@
     <div class="transport">
       <lab-play-button clock count-in="1"></lab-play-button>
       <div class="lab-stack tempo-stack">
-        <lab-tempo clock min="40" max="280" value="90"></lab-tempo>
+        <lab-tempo clock min="40" max="280" value="70"></lab-tempo>
         <span class="lab-muted" id="speed-info"></span>
       </div>
     </div>
@@ -511,7 +511,7 @@ C G Am F</textarea>
           </label>
           <label
             ><span class="lab-label">Up to</span
-            ><input type="number" id="rampTo" min="40" max="280" value="120"
+            ><input type="number" id="rampTo" min="40" max="280" value="95"
           /></label>
         </div>
         <div class="lab-muted lab-num" id="loop-info">
@@ -1052,7 +1052,7 @@ C G Am F</textarea>
     const step = Number($("rampStep").value);
     const target = Math.max(
       40,
-      Math.min(280, Number($("rampTo").value) || 120),
+      Math.min(280, Number($("rampTo").value) || 95),
     );
     // Bars count from 0 in the SDK; people count from 1.
     setRange({

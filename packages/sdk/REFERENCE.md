@@ -103,7 +103,7 @@ below give each call in full):
   "permissions": [],                // optional: "microphone", "midi", "video", "media", "export", "record"
   "excerpt": true,                  // optional: the tool can use a passage of real music (lab.excerpt)
   "settings": [                     // optional: what a routine can preset (see lab.settings)
-    { "key": "bpm", "label": "Tempo", "type": "number", "default": 80, "min": 40, "max": 200, "unit": "BPM" }
+    { "key": "bpm", "label": "Tempo", "type": "number", "default": 70, "min": 40, "max": 200, "unit": "BPM" }
   ]
 }
 </script>
