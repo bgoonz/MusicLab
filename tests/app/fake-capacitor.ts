@@ -63,6 +63,10 @@ const PROMISE_METHODS = [
   "openUrl",
   "canOpenUrl",
   "share",
+  "begin",
+  "append",
+  "finish",
+  "cancel",
   "setAwake",
   "setLastTool",
   "clearLastTool",
@@ -90,6 +94,8 @@ export const FAKE_CAPACITOR_SCRIPT = `(() => {
     "AppLauncher.canOpenUrl": () => ({ value: true }),
     "OpenLink.open": () => ({ opened: "app" }),
     "AudioSession.describe": () => ({}),
+    "SaveFile.begin": () => ({ id: "e2e-file" }),
+    "SaveFile.finish": () => ({ completed: true, activityType: "" }),
   };
   let callbackId = 0;
   const listeners = [];
