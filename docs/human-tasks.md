@@ -26,7 +26,6 @@ the work, using the next free id in the right section. Put only that id in the t
 | By                            | What                                                                                                  | Item      |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------- | --------- |
 | **paused 10 Dec** | Google Ads: paused by Bryan until the product is better; recheck when he turns it back on                     | [A5](#a5) |
-| **soon**                      | EU trader status in App Store Connect, or the app leaves the EU store (1.0 released 16 Dec)             | [A28](#a28) |
 | **before 21 Dec**             | Search Console: which page brand searches land on (two weeks after the domain move)                   | [D3](#d3) |
 | **31 Dec 2026**               | Free AI launch period ends; the cap becomes $15/month automatically (no action expected, just glance) | [G9](#g9) |
 | **1 Jan 2027**                | Download the NJ Business Registration and Sales Tax Certificate (not mailed)                          | [A3](#a3) |
