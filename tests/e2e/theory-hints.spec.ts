@@ -86,7 +86,8 @@ const ALL = [
   "interval-ear:chords",
   "interval-ear:scales",
   "interval-ear:progressions",
-  "spaced-repetition-quiz",
+  // spaced-repetition-quiz left the Library on 12 December 2026 (round 3), so it has no page to open here;
+  // its kept copy (an AI example) is tested in the workshop by friction-reading and templates.spec.
   // Fretboard Shapes' Find notes (Fretboard Finder until 11 December 2026).
   "fretboard-shapes:finder",
   "note-reader",

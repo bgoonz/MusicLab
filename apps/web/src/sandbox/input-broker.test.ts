@@ -207,6 +207,59 @@ describe("a refused microphone", () => {
   });
 });
 
+describe("telling the app a microphone couldn't open (the day's counts)", () => {
+  function reporting() {
+    const failed: string[] = [];
+    const blocked: string[] = [];
+    const instance = new InputBroker(
+      () => {},
+      () => {},
+      () => {},
+      (source) => blocked.push(source),
+      (source) => failed.push(source),
+    );
+    return { instance, failed, blocked };
+  }
+
+  it("a busy microphone is a failure; a refused one is only a refusal", async () => {
+    stubBrowser(async () => {
+      throw domError("NotReadableError");
+    });
+    const busy = reporting();
+    await expect(busy.instance.start("microphone")).rejects.toThrow();
+    expect([busy.failed, busy.blocked]).toEqual([["microphone"], []]);
+
+    stubBrowser(async () => {
+      throw domError("NotAllowedError");
+    });
+    const refused = reporting();
+    await expect(refused.instance.start("microphone")).rejects.toThrow();
+    expect([refused.failed, refused.blocked]).toEqual([[], ["microphone"]]);
+  });
+
+  it("a browser with no microphone to ask for is a failure", async () => {
+    stubBrowser(async () => new FakeStream());
+    vi.stubGlobal("navigator", {});
+    const { instance, failed } = reporting();
+    await expect(instance.start("microphone")).rejects.toThrow();
+    expect(failed).toEqual(["microphone"]);
+  });
+
+  it("nothing when it opens, or when the musician had already moved on", async () => {
+    stubBrowser(async () => new FakeStream());
+    const opened = reporting();
+    await opened.instance.start("microphone");
+    let refuse!: (error: unknown) => void;
+    stubBrowser(() => new Promise((_resolve, reject) => (refuse = reject)));
+    const gone = reporting();
+    const starting = gone.instance.start("microphone");
+    gone.instance.dispose();
+    refuse(domError("NotReadableError"));
+    await expect(starting).rejects.toThrow();
+    expect([...opened.failed, ...gone.failed]).toEqual([]);
+  });
+});
+
 describe("the microphone going away mid-session", () => {
   it("stops listening and says why when the track ends (unplugged, or permission revoked)", async () => {
     const stream = new FakeStream();
@@ -325,6 +378,14 @@ describe("the error a tool sees", () => {
     expect(explain(domError("NotAllowedError"), false).message).toMatch(
       /site settings/,
     );
+  });
+
+  it("marks a refused microphone, which the app already explains, so the tool can say less (T-16)", () => {
+    vi.stubGlobal("navigator", { mediaDevices: { getUserMedia: () => {} } });
+    expect(explain(domError("NotAllowedError"), false).code).toBe(
+      "mic-blocked",
+    );
+    expect(explain(domError("NotFoundError"), false).code).toBeUndefined();
   });
 
   it("says the device can't record when there's no getUserMedia at all", () => {

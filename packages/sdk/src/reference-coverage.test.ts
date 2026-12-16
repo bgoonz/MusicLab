@@ -53,6 +53,9 @@ const UNDOCUMENTED: Record<string, string> = {
   "lab.sound.effectsReady": "as lab.sound.effects; part.effectsReady() is documented",
   "lab.voicings.STANDARD_TUNING": "a constant guitar() uses by default; tunings are documented as strings",
   "lab.music.arrangeBar": "one bar of lab.music.arrange, for the engine's own streaming",
+  "lab.timing.setPresenter": "internal: the SDK wires its own measuring dialog to lab.timing.measure()",
+  "lab.timing.onMeasureRequest": "the SDK answers the app's Measure button itself by opening the dialog",
+  "lab.timing.unreported": "internal: lab.mic takes it off microphone times itself",
   "part.bus": "internal: which effects bus a part plays through",
   "part.stateAt": "internal: the mute/solo state lab.parts schedules on the downbeat",
 };

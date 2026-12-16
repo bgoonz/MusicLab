@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createScreenAwake } from "./wake-lock";
+import { createScreenAwake, setNativeScreenAwake } from "./wake-lock";
 
 /** A page that can be hidden and shown, and a wake-lock API that hands out releasable locks. */
 function setup() {
@@ -75,5 +75,106 @@ describe("keeping the screen awake", () => {
     await settle();
     none.dispose();
     refused.dispose();
+  });
+});
+
+/** The app's native switch (native/screen-awake.ts), recording what it was told. */
+function nativeSwitch() {
+  const calls: boolean[] = [];
+  const hook = {
+    set: vi.fn(async (on: boolean) => {
+      calls.push(on);
+    }),
+  };
+  return { calls, hook };
+}
+
+describe("keeping the screen awake in the iPhone app", () => {
+  beforeEach(() => vi.unstubAllGlobals());
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("lets go of what a page before this one held as soon as the shell starts", async () => {
+    setup();
+    const { calls, hook } = nativeSwitch();
+    const takeBack = setNativeScreenAwake(hook);
+    await settle();
+    expect(calls).toEqual([false]);
+    takeBack();
+  });
+
+  it("is on while anything on the page wants it and the page is visible, and never asks the browser", async () => {
+    const { api, show } = setup();
+    const { calls, hook } = nativeSwitch();
+    const takeBack = setNativeScreenAwake(hook);
+    const tool = createScreenAwake(api);
+    const room = createScreenAwake(api);
+    tool.set(true);
+    room.set(true);
+    await settle();
+    expect(calls).toEqual([false, true]);
+    // One stops; the other still sounds, so the screen stays on.
+    tool.set(false);
+    await settle();
+    expect(calls).toEqual([false, true]);
+    // Hidden (the app went to the background): off. Shown again while still wanted: on.
+    show("hidden");
+    show("visible");
+    await settle();
+    expect(calls).toEqual([false, true, false, true]);
+    // The last one leaves the page.
+    room.dispose();
+    await settle();
+    expect(calls).toEqual([false, true, false, true, false]);
+    // Coming back with nothing sounding asks for nothing.
+    show("hidden");
+    show("visible");
+    await settle();
+    expect(calls).toEqual([false, true, false, true, false]);
+    expect(api.request).not.toHaveBeenCalled();
+    tool.dispose();
+    takeBack();
+  });
+
+  it("takes over from a browser lock a tool already holds", async () => {
+    const { api, locks } = setup();
+    const tool = createScreenAwake(api);
+    tool.set(true);
+    await settle();
+    expect(api.request).toHaveBeenCalledTimes(1);
+    const { calls, hook } = nativeSwitch();
+    const takeBack = setNativeScreenAwake(hook);
+    await settle();
+    expect(locks[0]!.released).toBe(true);
+    expect(calls).toEqual([true]);
+    tool.dispose();
+    await settle();
+    expect(calls).toEqual([true, false]);
+    takeBack();
+  });
+
+  it("survives the switch failing, and asks again on the next change", async () => {
+    setup();
+    const calls: boolean[] = [];
+    const hook = {
+      set: vi.fn(async (on: boolean) => {
+        calls.push(on);
+        if (calls.length === 2) throw new Error("bridge gone");
+      }),
+    };
+    const takeBack = setNativeScreenAwake(hook);
+    const tool = createScreenAwake(undefined);
+    const looper = createScreenAwake(undefined);
+    tool.set(true);
+    await settle();
+    expect(calls).toEqual([false, true]);
+    // The "on" failed, so a second tool wanting the screen asks again.
+    looper.set(true);
+    await settle();
+    expect(calls).toEqual([false, true, true]);
+    tool.dispose();
+    looper.dispose();
+    await settle();
+    expect(calls).toEqual([false, true, true, false]);
+    takeBack();
   });
 });

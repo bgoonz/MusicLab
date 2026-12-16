@@ -65,27 +65,15 @@ export interface PracticePage {
 const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
   {
     ...practiceRoute("video-loop-practice"),
-    title: "Loop a Video Lick – YouTube, TikTok, Facebook",
-    searchTitle: "Loop YouTube, TikTok and Facebook Clips",
+    title: "Loop a Video Lick or Transcribe by Ear",
+    searchTitle: "Loop a Video or Transcribe by Ear",
     description:
-      "Paste a YouTube, TikTok or Facebook video link, loop the lick you want to learn with a pause between repeats, and count clean reps.",
+      "Play it, get the chords: record yourself or open a song for a chord chart with key and tempo. Or loop a lick from a YouTube, TikTok or Facebook video.",
     trains:
-      "Learning a lick or groove you found online. Repeating one short passage until it's clean builds accuracy faster than playing the whole clip.",
+      "Learning a lick or groove you found online. Repeating one short passage until it's clean builds accuracy faster than playing the whole clip. With your own recording it's ear training with real music: transcribing builds your ear, vocabulary and feel faster than drills alone.",
     example:
       "Paste a TikTok guitar lesson, set the four seconds of the lick, add a one-second pause between repeats and play along until you have ten clean reps.",
     skills: ["focus", "timing"],
-  },
-  {
-    ...practiceRoute("transcribe-helper"),
-    title: "Transcribe Music by Ear – Loop, Slow Down, Mark",
-    searchTitle: "Transcribe Music by Ear",
-    description:
-      "Work out songs and solos from your recordings: mark phrases, loop them slowed down, hear just the bass, find the notes on a keyboard and the chords.",
-    trains:
-      "Ear training with real music. Transcribing builds your ear, vocabulary and feel faster than drills alone.",
-    example:
-      "Open a recording, drop a marker at each phrase, loop the first one at 70% with Bass selected, and find the bass notes on the keyboard.",
-    skills: ["ear", "pitch"],
   },
   {
     ...practiceRoute("standard-metronome"),
@@ -120,11 +108,11 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     title: "Chord Progression Play-Along with Bass and Drums",
     searchTitle: "Chord Progression Play-Along",
     description:
-      "Type any chord progression and play along with a band, or improvise over jam tracks in all 12 keys with the scale shown on a keyboard or fretboard.",
+      "Type any chord progression and play along with a band, see each chord's shape on guitar, ukulele or keyboard, or improvise over jam tracks in all 12 keys.",
     trains:
-      "Clean chord changes in time, and improvising in every key. Seeing the next chord ahead and hearing a band keeps you changing on the downbeat; the scale for each chord shows which notes to solo with.",
+      "Clean chord changes in time, and improvising in every key. Seeing the next chord ahead and hearing a band keeps you changing on the downbeat; the chord shapes, chosen so your fingers move as little as possible, show a playable voicing for each chord, and the scale for each chord shows which notes to solo with.",
     example:
-      "Enter Am F C G, choose the pop groove at 70 BPM and strum along. To improvise, pick the ii–V–I vamp, show the scale on a keyboard, and take it up a 4th each time through all 12 keys.",
+      "Enter Am F C G, choose the pop groove at 70 BPM and strum along. For a ii–V–I like Dm7 G7 Cmaj7, show the chord shapes on guitar and compare the smooth ones with the easiest. To improvise, pick the ii–V–I vamp, show the scale on a keyboard, and take it up a 4th each time.",
     skills: ["harmony", "timing", "guitar", "piano"],
   },
   {
@@ -177,26 +165,15 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
   },
   {
     ...practiceRoute("chromatic-tuner"),
-    title: "Chromatic Tuner for Any Instrument",
+    title: "Chromatic Tuner and Tuning Drone",
+    searchTitle: "Chromatic Tuner and Drone",
     description:
-      "Tune guitar, bass, ukulele, orchestral strings or winds. Reads in cents with a steady needle, with each instrument's notes and concert pitch from 415 to 466 Hz.",
+      "Tune guitar, bass, ukulele, strings or winds in cents with a steady needle, or play long tones against a drone tuned pure. Concert pitch from 415 to 466 Hz.",
     trains:
-      "Landing on the pitch, whether that's an open string or any note. A steady needle shows the last little turn of the peg.",
+      "Landing on the pitch, whether that's an open string or any note: a steady needle shows the last little turn of the peg. The Drone trains playing in tune by listening, not looking: against it you hear the slow beating when you're slightly off, and adjust until it disappears.",
     example:
-      "Choose standard guitar and A4 at 440. Pluck the low E and wait for the needle to settle. If it reads a few cents sharp, ease the peg until it sits on zero.",
+      "Choose standard guitar and A4 at 440. Pluck the low E and wait for the needle to settle. If it reads a few cents sharp, ease the peg until it sits on zero. Then press Drone, set it on D, and play a slow D major scale, stopping on each note until the beating disappears.",
     skills: ["intonation", "pitch", "guitar"],
-  },
-  {
-    ...practiceRoute("intonation-drone"),
-    title: "Tuning Drone for Intonation Practice and Long Tones",
-    searchTitle: "Tuning Drone for Intonation Practice",
-    description:
-      "A steady drone, with a fifth, third or octave if you like, for intonation, long tones and scales. The microphone can map how sharp or flat you hold each note.",
-    trains:
-      "Playing in tune by listening, not looking. Against a drone you can hear the slow beating when you're slightly off and adjust until it disappears.",
-    example:
-      "Set a drone on D, play a slow D major scale and stop on each note until the beating disappears. Then breathe in time with the long-tone ring.",
-    skills: ["intonation", "pitch"],
   },
   {
     ...practiceRoute("note-reader"),
@@ -234,18 +211,6 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     skills: ["rhythm", "timing", "ear"],
   },
   {
-    ...practiceRoute("chord-voicing-lab"),
-    title: "Chord Voicing Lab – Shapes for Guitar, Ukulele and Piano",
-    searchTitle: "Guitar, Ukulele & Piano Chord Voicings",
-    description:
-      "See and hear any chord progression voiced on guitar, ukulele or keyboard, with shapes chosen so your fingers move as little as possible.",
-    trains:
-      "Finding playable chord shapes and inversions, and voice leading: moving between chords with small steps instead of jumping around the neck or keyboard.",
-    example:
-      "Enter a ii–V–I like Dm7 G7 Cmaj7, compare the smooth shapes with the easiest ones, then play along at 70 BPM.",
-    skills: ["harmony", "guitar", "piano"],
-  },
-  {
     ...practiceRoute("polyrhythm-trainer"),
     title: "Polyrhythm Trainer – 3 Against 2, 4 Against 3",
     searchTitle: "Polyrhythm Trainer: 3:2, 4:3, 5:4",
@@ -280,18 +245,6 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     example:
       "Pick Lightly Row, read it through, and play it with the count-in. Below 85% it plays the tune for you; listen, then try again until it's green.",
     skills: ["reading", "ear"],
-  },
-  {
-    ...practiceRoute("spaced-repetition-quiz"),
-    title: "Music Theory Flashcards with Spaced Repetition",
-    searchTitle: "Spaced-Repetition Theory Flashcards",
-    description:
-      "Flashcards for key signatures, intervals, chord spelling and scale degrees. Missed cards come back the same day, known cards wait days or weeks.",
-    trains:
-      "Theory facts you can recall instantly. Spacing the reviews out means you spend time on the cards you don't know yet, not the ones you do.",
-    example:
-      "Do the key signature deck for five minutes a day with five new cards each time. In a couple of weeks most cards sit in box 4 or 5.",
-    skills: ["harmony", "reading"],
   },
   {
     ...practiceRoute("sing-back"),

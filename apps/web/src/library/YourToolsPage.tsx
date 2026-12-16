@@ -125,64 +125,66 @@ export function YourToolsPage() {
         }
       />
 
-      {/* One toolbar: search and count on the left, the file actions on the right. */}
-      <div className={c("toolbar")} role="group" aria-label="Your tools">
-        <div className={c("toolbar-find")}>
-          <SearchField
-            id="tools-search"
-            label="Search your tools"
-            hideLabel
-            className={c("search")}
-            data-testid="tools-search"
-            value={query}
-            onChange={setQuery}
-            placeholder="Search your tools"
-          />
-          {count && (
-            <span
-              className={c("count")}
-              aria-live="polite"
-              data-testid="tools-count"
-            >
-              {count}
-            </span>
-          )}
-        </div>
-        <div className={c("toolbar-actions")}>
-          {!IS_NATIVE && (
-            <>
+      {/* Search and import wait until there is a tool. An empty library is one line and one way in. */}
+      {mine !== null && mine.length === 0 ? null : (
+        <div className={c("toolbar")} role="group" aria-label="Your tools">
+          <div className={c("toolbar-find")}>
+            <SearchField
+              id="tools-search"
+              label="Search your tools"
+              hideLabel
+              className={c("search")}
+              data-testid="tools-search"
+              value={query}
+              onChange={setQuery}
+              placeholder="Search your tools"
+            />
+            {count && (
+              <span
+                className={c("count")}
+                aria-live="polite"
+                data-testid="tools-count"
+              >
+                {count}
+              </span>
+            )}
+          </div>
+          <div className={c("toolbar-actions")}>
+            {!IS_NATIVE && (
+              <>
+                <Button
+                  size="sm"
+                  icon={<Icon name="download" size={16} />}
+                  title="Open a tool file (.html) someone shared, or one you exported"
+                  onClick={() => fileInput.current?.click()}
+                >
+                  Import tool file
+                </Button>
+                <input
+                  ref={fileInput}
+                  type="file"
+                  accept=".html,text/html"
+                  hidden
+                  data-testid="import-file"
+                  onChange={(event) => void onImport(event.target.files?.[0])}
+                />
+              </>
+            )}
+            {mine !== null && mine.length > 0 && (
               <Button
                 size="sm"
-                icon={<Icon name="download" size={16} />}
-                title="Open a tool file (.html) someone shared, or one you exported"
-                onClick={() => fileInput.current?.click()}
+                data-testid="export-all-tools"
+                disabled={exporting}
+                aria-busy={exporting}
+                title={`One zip of every tool. Each file opens on its own${IS_NATIVE ? " in a browser" : ", and you can import it again"}.`}
+                onClick={() => void exportAll()}
               >
-                Import tool file
+                {exporting ? "Exporting…" : "Export all"}
               </Button>
-              <input
-                ref={fileInput}
-                type="file"
-                accept=".html,text/html"
-                hidden
-                data-testid="import-file"
-                onChange={(event) => void onImport(event.target.files?.[0])}
-              />
-            </>
-          )}
-          {mine !== null && mine.length > 0 && (
-            <Button
-              size="sm"
-              data-testid="export-all-tools"
-              disabled={exporting}
-              aria-busy={exporting}
-              title={`One zip of every tool. Each file opens on its own${IS_NATIVE ? " in a browser" : ", and you can import it again"}.`}
-              onClick={() => void exportAll()}
-            >
-              {exporting ? "Exporting…" : "Export all"}
-            </Button>
-          )}
+            )}
+          </div>
         </div>
-      </div>
+      )}
       {(importError || exportError) && (
         <p className={c("error toolbar-error")} role="alert">
           {importError || exportError}
@@ -196,26 +198,14 @@ export function YourToolsPage() {
           className={c("empty")}
           title="No tools yet"
           action={
-            <div className={c("empty-actions")}>
-              {!IS_NATIVE && (
-                <Link to="/" className="button primary">
-                  Build a tool
-                </Link>
-              )}
-              <Link to="/templates" className="button">
-                Browse templates
-              </Link>
-              {!IS_NATIVE && (
-                <Button onClick={() => fileInput.current?.click()}>
-                  Import a tool file
-                </Button>
-              )}
-            </div>
+            <Link to="/templates" className="button primary">
+              Open a template
+            </Link>
           }
         >
           {IS_NATIVE
             ? "Tools you save are kept here."
-            : "Tools you build, customize or import are kept here. Start from a template, describe one, or open a tool file."}
+            : "Tools you build, customize or import are kept here."}
         </EmptyState>
       ) : shown.length === 0 ? (
         <EmptyState title="No matches">

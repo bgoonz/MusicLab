@@ -167,3 +167,122 @@ describe("lab.band: styles written in the chart", () => {
     ]);
   });
 });
+
+describe("lab.band: a style's own chord instrument", () => {
+  it("plays reggae, country and blues on guitar when the tool names no instrument", () => {
+    const { band } = rig();
+    expect(band({ style: "reggae" }).styleAt(0).instrument).toBe(
+      "electric-guitar",
+    );
+    expect(band({ style: "country" }).styleAt(0).instrument).toBe(
+      "steel-guitar",
+    );
+    expect(band({ style: "blues" }).styleAt(0).instrument).toBe(
+      "electric-guitar",
+    );
+    expect(band({ style: "pop" }).styleAt(0).instrument).toBe("piano");
+  });
+
+  it("goes back to the piano for a style without one", () => {
+    const { band } = rig();
+    const handle = band({ style: "reggae" });
+    handle.set({ style: "pop" });
+    expect(handle.styleAt(0).instrument).toBe("piano");
+  });
+
+  it("never overrides an instrument the tool chose, now or later", () => {
+    const { band } = rig();
+    expect(
+      band({ style: "reggae", instrument: "organ" }).styleAt(0).instrument,
+    ).toBe("organ");
+    const handle = band({ instrument: "electric-piano" });
+    handle.set({ style: "blues" });
+    expect(handle.styleAt(0).instrument).toBe("electric-piano");
+    const charted = band({
+      chart: "[A] | C | [B: reggae] | C |",
+      instrument: "organ",
+    });
+    expect(charted.styleAt(1).instrument).toBe("organ");
+  });
+
+  it("applies in a chart section when the tool named none", () => {
+    const { band } = rig();
+    const handle = band({ chart: "[A] | C | [B: reggae] | C |" });
+    expect(handle.styleAt(0).instrument).toBe("piano");
+    expect(handle.styleAt(1).instrument).toBe("electric-guitar");
+  });
+});
+
+describe("lab.band: rock's overdriven guitar", () => {
+  /** A band whose chords part records the bus of every note, on a sound that has effects. */
+  function driven(options: Parameters<ReturnType<typeof createBand>>[0]) {
+    let handle: ((info: BeatInfo) => void) | null = null;
+    const clock = {
+      meter: { beats: 4, unit: 4 },
+      onBeat: (fn: (info: BeatInfo) => void) => ((handle = fn), () => {}),
+    } as unknown as Clock;
+    const buses: (string | undefined)[] = [];
+    const set: Record<string, unknown>[] = [];
+    const off = { eq: null, reverb: 0, delay: null, drive: 0 };
+    const part = (name: string) => ({
+      note: (_n: unknown, _d: unknown, _t: unknown, o: { bus?: string }) =>
+        name === "chords" && buses.push(o.bus),
+      notes: (_n: unknown, _d: unknown, _t: unknown, o: { bus?: string }) =>
+        name === "chords" && buses.push(o.bus),
+      drum: () => {},
+      click: () => {},
+      effects: () => off,
+    });
+    const sound = {
+      load: async () => {},
+      effects: (bus: string, settings?: Record<string, unknown>) => {
+        if (settings) set.push({ bus, ...settings });
+        return off;
+      },
+    } as unknown as Sound;
+    const band = createBand(clock, { create: part } as unknown as Parts, sound);
+    band({ chords: ["A", "D"], ...options });
+    for (let bar = 0; bar < 4; bar++)
+      handle!({
+        time: bar * 4,
+        bar,
+        beat: 0,
+        step: 0,
+        tick: 0,
+        bpm: 120,
+        writtenBpm: 120,
+        countingIn: false,
+        isDownbeat: true,
+        pass: 0,
+        passStart: false,
+        done: false,
+        meter: { beats: 4, unit: 4 },
+        onBeat: true,
+        ui: () => {},
+      } as BeatInfo);
+    return { buses, set };
+  }
+
+  it("plays an electric guitar in rock through the drive bus", () => {
+    const { buses, set } = driven({
+      style: "rock",
+      instrument: "electric-guitar",
+    });
+    expect(buses.length).toBeGreaterThan(0);
+    expect(buses.every((bus) => bus === "band-drive")).toBe(true);
+    expect(set.find((s) => s.bus === "band-drive")?.drive).toBeGreaterThan(0);
+  });
+
+  it("leaves other instruments and styles clean", () => {
+    expect(
+      driven({ style: "rock", instrument: "piano" }).buses.includes(
+        "band-drive",
+      ),
+    ).toBe(false);
+    expect(
+      driven({ style: "pop", instrument: "electric-guitar" }).buses.includes(
+        "band-drive",
+      ),
+    ).toBe(false);
+  });
+});

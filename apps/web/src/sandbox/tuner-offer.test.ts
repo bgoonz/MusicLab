@@ -24,7 +24,6 @@ describe("offersTuner", () => {
     expect(offersTuner(manifest("wait-mode-play-along", ["midi"]))).toBe(false);
     // Trade Fours hears the notes played back since 10 December 2026.
     expect(offersTuner(manifest("trade-fours", ["microphone"]))).toBe(true);
-    expect(offersTuner(manifest("intonation-drone", []))).toBe(true);
     expect(offersTuner(manifest("looper", ["record"]))).toBe(true);
     expect(offersTuner(manifest("sing-back", ["microphone", "midi"]))).toBe(
       true,
@@ -33,6 +32,8 @@ describe("offersTuner", () => {
       false,
     );
     expect(offersTuner(manifest("gap-click-ramp", ["microphone"]))).toBe(false);
-    expect(offersTuner(manifest("transcribe-helper", ["media"]))).toBe(false);
+    expect(
+      offersTuner(manifest("video-loop-practice", ["video", "media"])),
+    ).toBe(false);
   });
 });

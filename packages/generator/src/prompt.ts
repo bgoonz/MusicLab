@@ -8,6 +8,7 @@ import type { ChatMessage, TextPart } from "./openrouter";
 import {
   CURATED_EXAMPLES_V1,
   DEFAULT_PROMPT_VARIANT,
+  exampleCandidates,
   examplesFor,
   type PromptVariant,
 } from "./prompt-variants";
@@ -25,9 +26,10 @@ export interface GeneratorSources {
   /** Every template tool file. */
   templates: { file: string; source: string }[];
   /**
-   * packages/generator/examples/: the one-tool version of a curated example that a template merge made
-   * several tools long, by the merged template's file name. The curated arms show it instead, so a merge
-   * doesn't grow the prompt (template reduction round 2, Task 2). Not shipped and never in the Library.
+   * packages/generator/examples/: the one-tool version of a template that a merge made several tools long,
+   * by the merged template's file name, and of a curated example whose template was merged away
+   * (RETIRED_EXAMPLES). The curated arms and the lean prompt's candidates show them instead, so a merge
+   * doesn't change the prompt (template reduction rounds 2 and 3). Not shipped and never in the Library.
    */
   examples?: { file: string; source: string }[];
 }
@@ -73,7 +75,7 @@ How to build a good tool:
 - It must fit one phone screen (about 390×520 px for the tool) with no scrolling to use it, before and after Start. Put settings in a .lab-settings grid, the Advanced details, or on elements marked data-lab-settings (a bare select gets an aria-label): on a phone the SDK moves them into the Settings panel the app opens, with the instructions as How to use, so nothing is lost. On screen keep the main button, what is asked, the answers three or four to a row, scores in one short row and room kept for feedback. Use the SDK classes and components, which shrink themselves on phones, not your own sizes; any other phone layout goes in @media (max-width: 520px), and the desktop layout stays as it is.
 - New tools start easy:
   - The tool is playable from the first button press. No setup screen.
-  - The default is a slow tempo, the click on when the exercise has a beat, and only the notes the exercise is about.
+  - The default tempo is 70 BPM or less (the setting's default, the <lab-tempo> value and any fallback; a ramp or preset starts there too; a score's or recording's own written tempo stays as written), the click on when the exercise has a beat, and only the notes the exercise is about.
   - One setting moves from a guided version (fewer choices, hints on) to a free one.
 - Anything rhythmic is scheduled with the \`time\` from clock callbacks, and screen updates go in \`ui()\`. Never use setInterval or setTimeout for musical timing.
 - Where it helps, make progress visible and keep it with lab.save / lab.load (bests, streaks, settings).
@@ -202,9 +204,10 @@ export function pickedExamplesFor(
   if (variant === "lean-v1")
     return leanSelection(sources, request, hints).examples;
   if (variant !== "curated-v1-picked" || request.mode !== "create") return [];
+  // A merged template as its one-tool version, as the curated examples and the lean prompt show it.
   return pickExamples(
     `${request.prompt}\n${request.lesson ?? ""}`,
-    sources.templates,
+    exampleCandidates(sources.templates, sources.examples),
     CURATED_EXAMPLES_V1,
   );
 }

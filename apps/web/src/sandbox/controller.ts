@@ -20,6 +20,8 @@ import {
   handleMemoryRequest,
   type MemoryBackend,
   TranscribeRangeSchema,
+  AnalyzeRequestSchema,
+  type ChordAnalysis,
   audioStateOf,
   type Transcription,
   type LooperRequest,
@@ -51,11 +53,22 @@ import {
   type Theme,
   type Tool,
 } from "@practice-lab/protocol";
-import type { ProgressRepository } from "../services/progress";
+import { keepDataOnDevice, tellSaveFailed } from "../services/keep-data";
+import {
+  isProgressStoreError,
+  type ProgressRepository,
+} from "../services/progress";
 import { loadLatency, onLatencyChange } from "../services/latency";
+import {
+  onOutputChange,
+  outputForTool,
+  saveOutputOffset,
+} from "../services/output-device";
 import { isCapturing, onCaptureChange } from "../services/audio-session";
+import { lockScreenSound } from "../services/phone-sound";
 import { measureLatency } from "./calibration";
 import { InputBroker } from "./input";
+import { sandboxPage } from "./offline-sandbox";
 import { IS_NATIVE } from "../platform";
 import styles from "./controller.module.css";
 
@@ -90,12 +103,23 @@ export type SandboxEvent =
   | { kind: "input-asking"; source: InputSource; asking: boolean }
   /** The musician (or the phone) refused the microphone for this tool: only the settings turn it back on. */
   | { kind: "input-blocked"; source: InputSource }
+  /** The microphone couldn't be opened for this tool for another reason (none, busy, broken). */
+  | { kind: "input-failed"; source: InputSource }
   /**
    * The tool started or stopped making music: its lab.clock or a lab.sound (reported by the SDK), or
    * the app listening to the microphone or MIDI for it (not while measuring latency). Sounds are only
    * ever active. The routine player starts a drill's timer on these.
    */
   | { kind: "activity"; source: ActivitySource | InputSource; active: boolean }
+  /** Sound the tool asked for didn't start. */
+  | { kind: "sound-failed" }
+  /**
+   * The tool threw while it was starting (before it loaded, or in its first seconds), so it may be
+   * half drawn. Once per run; the error itself also comes as an "error" event.
+   */
+  | { kind: "start-error"; message: string }
+  /** Some instrument samples couldn't be loaded, so a synth stands in for them. Once per run. */
+  | { kind: "samples-failed" }
   /** The tool reported how the session is going (lab.result). */
   | { kind: "result"; result: SessionResult }
   /** The tool offered a video (lab.video or lab.youtube) for the musician to load in the app, or removed it. */
@@ -199,6 +223,17 @@ export interface SandboxOptions {
     from?: number;
     to?: number;
   }) => Promise<Transcription>;
+  /**
+   * The beat analysis of the file open in the media player (lab.media.analyze): the loop when neither
+   * end is given, with progress; `cancel` stops it. Without it, tools are told this app can't.
+   */
+  analyzeMedia?: {
+    analyze(
+      range: { from?: number; to?: number },
+      onProgress: (fraction: number) => void,
+    ): Promise<ChordAnalysis>;
+    cancel(): void;
+  };
   /** How often to ping the tool and how long it may stay silent before it is killed. */
   watchdog?: { intervalMs: number; timeoutMs: number };
   /** How long the sandbox may take to boot. */
@@ -206,6 +241,22 @@ export interface SandboxOptions {
 }
 
 const MAX_EVENTS = 1_000;
+/** An error this soon after the tool loaded counts as one while starting: it may have left the tool half drawn. */
+export const START_ERROR_WINDOW_MS = 2_000;
+
+/**
+ * What a musician reads when the sandbox didn't start: no server names or commands. A development
+ * build adds what the developer needs.
+ */
+export function didNotStartReason(
+  sandboxOrigin: string,
+  dev: boolean = import.meta.env.DEV,
+): string {
+  const plain = "Check your internet connection, then press Restart tool.";
+  return dev
+    ? `${plain} (Development: the sandbox at ${sandboxOrigin} did not start. Is it running (npm run dev)?)`
+    : plain;
+}
 /** A phone-sized window: only there do tools put their settings in the Settings panel (the SDK's ui/panel.ts). */
 const PANEL_PHONE = "(max-width: 520px)";
 const MAX_REQUESTS_PER_SECOND = 10;
@@ -226,6 +277,12 @@ export class SandboxController {
   #status: SandboxStatus = "booting";
   #ready = false;
   #loads = 0;
+  /** When the tool said it had loaded (performance.now()), or null before. */
+  #loadedAt: number | null = null;
+  #startErrorSent = false;
+  #samplesFailedSent = false;
+  /** The frame's window, kept after the frame leaves the page (#keepLastSave). */
+  #frameWindow: Window | null = null;
   #pingId = 0;
   #lastPong = 0;
   #events = 0;
@@ -255,6 +312,12 @@ export class SandboxController {
   });
 
   /**
+   * The speakers or headphones in use changed, or a tool measured their timing: every running tool's
+   * clock uses the new offset at once (lab.timing).
+   */
+  #stopOutputWatch = onOutputChange(() => this.#sendOutput());
+
+  /**
    * Whether any microphone is open on the app page reaches the tool, whose SDK sets the iPhone's
    * shared audio session to match and resumes its sound (services/audio-session.ts).
    */
@@ -277,7 +340,14 @@ export class SandboxController {
     iframe.setAttribute("sandbox", "allow-scripts");
     // No microphone or MIDI delegation: browsers refuse capture in opaque-origin frames anyway.
     // The app listens on the tool's behalf (see InputBroker) and sends only musical events.
-    iframe.setAttribute("allow", "autoplay");
+    // In the iPhone app (M12) the frame is allowed the microphone policy for one reason: WebKit reads the
+    // frame's navigator.audioSession (the SDK sets "playback") only where that policy allows, and only
+    // a "playback" session plays on with the screen locked. It still can't open a microphone:
+    // CapacitorView.swift's MainFrameGuard refuses every capture request from a frame.
+    iframe.setAttribute(
+      "allow",
+      IS_NATIVE && lockScreenSound() ? "autoplay; microphone *" : "autoplay",
+    );
     iframe.referrerPolicy = "no-referrer";
     iframe.title = tool.manifest.title;
     iframe.className = styles["tool-iframe"] ?? "tool-iframe";
@@ -287,16 +357,15 @@ export class SandboxController {
     window.addEventListener("message", this.#onMessage);
     // Listeners go on before src is set, so the first load event is always the sandbox page.
     iframe.addEventListener("load", this.#onLoad);
-    iframe.src = new URL("/run.html", sandboxOrigin).href;
+    iframe.src = new URL(sandboxPage(sandboxOrigin), sandboxOrigin).href;
     container.appendChild(iframe);
+    // The same window for the frame's whole life, also once the page has taken the frame out.
+    this.#frameWindow = iframe.contentWindow;
 
     this.#timers.push(
       window.setTimeout(() => {
         if (!this.#ready && this.#status === "booting") {
-          this.#halt(
-            "unavailable",
-            `The sandbox at ${sandboxOrigin} did not start. Is it running (npm run dev)?`,
-          );
+          this.#halt("unavailable", didNotStartReason(sandboxOrigin));
         }
       }, this.#options.bootTimeoutMs),
     );
@@ -304,6 +373,25 @@ export class SandboxController {
 
   get status() {
     return this.#status;
+  }
+
+  /**
+   * The phone needed the sound (a call, Siri, an alarm; ToolFrame, phone app plan M7): the tool stops as if
+   * its Stop were pressed (the SDK's interruptions.ts). Sandboxes from before it drop the message.
+   */
+  interrupt() {
+    if (this.#ready && this.#status === "running")
+      this.#post({ type: "input", event: { kind: "interrupted" } });
+  }
+
+  /**
+   * Headphones or AirPods went away (ToolFrame, phone app plan M12): with the screen locked the SDK then
+   * plays on from the speaker rather than taking iOS's pause for the lock screen's Pause (lock-screen.ts).
+   * Sandboxes from before it drop the message.
+   */
+  routeLost() {
+    if (IS_NATIVE && this.#ready && this.#status === "running")
+      this.#post({ type: "input", event: { kind: "route-lost" } });
   }
 
   /** Tell a tool with "media" (or the older "audio") permission what the app's media player is doing. */
@@ -455,6 +543,7 @@ export class SandboxController {
     // Closing a tool always stops listening for it.
     this.#calibrating?.abort();
     this.#stopLatencyWatch();
+    this.#stopOutputWatch();
     this.#stopCaptureWatch();
     this.#input?.dispose();
     this.#input = null;
@@ -468,8 +557,47 @@ export class SandboxController {
       window.clearInterval(timer);
     }
     this.#timers = [];
+    this.#acceptLastSave();
     // Removing the iframe destroys its browsing context, including a frozen or navigated page.
     this.#iframe.remove();
+  }
+
+  /**
+   * lab.save waits up to a moment to merge quick saves, and sends what's waiting as the tool's page is
+   * hidden (C1, T-4). Closing the tool hides it, so that last save comes after the frame left the
+   * page: it still lands, for a second after. Only a save; nothing is answered.
+   */
+  #keepLastSave(event: MessageEvent<unknown>) {
+    if (!this.#ready || event.origin !== "null") return;
+    const parsed = SandboxToHostSchema.safeParse(event.data);
+    if (
+      !parsed.success ||
+      parsed.data.type !== "request" ||
+      parsed.data.method !== "storage.save" ||
+      jsonByteLength(parsed.data.params) > LIMITS.stateBytes
+    )
+      return;
+    const storageKey =
+      this.#options.storageKey ?? this.#options.tool.manifest.id;
+    void this.#options.progress
+      .save(storageKey, parsed.data.params ?? null)
+      .catch((error: unknown) => {
+        if (isProgressStoreError(error)) tellSaveFailed();
+      });
+  }
+
+  /** After teardown: the frame's last save (see #keepLastSave). */
+  #acceptLastSave() {
+    const source = this.#frameWindow;
+    if (!source || !this.#ready) return;
+    const onLast = (event: MessageEvent<unknown>) => {
+      if (event.source === source) this.#keepLastSave(event);
+    };
+    window.addEventListener("message", onLast);
+    window.setTimeout(
+      () => window.removeEventListener("message", onLast),
+      1_000,
+    );
   }
 
   /**
@@ -502,6 +630,20 @@ export class SandboxController {
           active: this.#input?.listening.microphone ?? false,
         });
     }
+  }
+
+  #sendOutput() {
+    if (this.#ready && this.#status === "running")
+      this.#post({
+        type: "input",
+        event: { kind: "output", output: outputForTool() },
+      });
+  }
+
+  /** Ask the tool to open its tap measurement (the app's notice after the output changed). */
+  measureOutput() {
+    if (this.#ready && this.#status === "running")
+      this.#post({ type: "input", event: { kind: "timing-measure" } });
   }
 
   /** Stop a measurement in progress. */
@@ -614,8 +756,16 @@ export class SandboxController {
     if (
       event.source !== this.#iframe.contentWindow ||
       this.#status === "stopped"
-    )
+    ) {
+      // The page took the frame out before closing the tool (a route change): its last save lands.
+      if (
+        event.source !== null &&
+        event.source === this.#frameWindow &&
+        !this.#iframe.contentWindow
+      )
+        this.#keepLastSave(event);
       return;
+    }
     // The tool's lifecycle signals always get through (each is cheap to handle), so a flood of other
     // messages can't make a working tool look hung.
     const type = (event.data as { type?: unknown } | null)?.type;
@@ -629,7 +779,9 @@ export class SandboxController {
     if (event.origin !== "null") {
       this.#halt(
         "unavailable",
-        `The sandbox is not isolated (origin ${event.origin}). Check the iframe sandbox attribute.`,
+        import.meta.env.DEV
+          ? `The sandbox is not isolated (origin ${event.origin}). Check the iframe sandbox attribute.`
+          : "Check your internet connection, then press Restart tool.",
       );
       return;
     }
@@ -659,6 +811,7 @@ export class SandboxController {
           ...this.#defaultSettings(),
           ...this.#review(),
           ...this.#inputLatency(),
+          output: outputForTool(),
           ...(this.#options.tool.manifest.excerpt && this.#options.excerpt
             ? { excerpt: this.#options.excerpt }
             : {}),
@@ -670,6 +823,11 @@ export class SandboxController {
                   matchMedia(PANEL_PHONE).matches,
               }
             : {}),
+          // The lock screen names the tool, and its Pause stops it (the iPhone app, M12).
+          ...(IS_NATIVE && lockScreenSound() ? { lockScreen: true } : {}),
+          ...(this.#options.analyzeMedia ? { mediaAnalyze: true } : {}),
+          // Headset and lock-screen Play and Stop through the browser (pass 3 H2); the phone app has its own.
+          ...(IS_NATIVE ? {} : { mediaSession: true }),
         });
         // A microphone already open on the page (another tool's, the tuner popup): play-and-record.
         if (isCapturing())
@@ -677,6 +835,7 @@ export class SandboxController {
         this.#startWatchdog();
         break;
       case "loaded":
+        this.#loadedAt ??= performance.now();
         if (this.#status === "booting") this.#setStatus("running");
         this.#watchPhone();
         break;
@@ -693,13 +852,44 @@ export class SandboxController {
       case "error": {
         const { type: _type, ...rest } = message;
         this.#emit({ kind: "error", ...rest });
+        // A throw while starting can leave the tool half drawn: the app offers Restart tool (E-11).
+        // A rejected promise is left out: tools often start work that may fail without harm.
+        if (
+          !this.#startErrorSent &&
+          message.source !== "promise" &&
+          (this.#loadedAt === null ||
+            performance.now() - this.#loadedAt <= START_ERROR_WINDOW_MS)
+        ) {
+          this.#startErrorSent = true;
+          this.#options.onEvent({
+            kind: "start-error",
+            message: message.message,
+          });
+        }
         break;
       }
       case "request":
         void this.#handleRequest(message.id, message.method, message.params);
         break;
+      case "sound-failed":
+        this.#options.onEvent({ kind: "sound-failed" });
+        return;
+      case "output-offset": {
+        // The musician tapped along in the tool: keep it for this output, for every tool. Saving tells
+        // the output watchers, this one included, so the tool hears the stored value back.
+        const { type: _type, ...measurement } = message;
+        saveOutputOffset(measurement);
+        return;
+      }
+      case "samples-failed":
+        if (this.#samplesFailedSent) return;
+        this.#samplesFailedSent = true;
+        this.#options.onEvent({ kind: "samples-failed" });
+        return;
       case "result":
-        this.#emit({ kind: "result", result: message.result });
+        // Not counted against the output limit: a long session's last tally is what gets saved, and
+        // the message budget already limits how often it can come.
+        this.#options.onEvent({ kind: "result", result: message.result });
         break;
       case "snapshot": {
         // Only an answer to a picture we asked for counts.
@@ -821,14 +1011,27 @@ export class SandboxController {
       (source, asking) =>
         this.#options.onEvent({ kind: "input-asking", source, asking }),
       (source) => this.#options.onEvent({ kind: "input-blocked", source }),
+      (source) => this.#options.onEvent({ kind: "input-failed", source }),
     );
     return this.#input;
   }
 
   async #handleRequest(id: number, method: RequestMethod, params: unknown) {
-    const respond = (ok: boolean, result?: unknown, error?: string) => {
+    const respond = (
+      ok: boolean,
+      result?: unknown,
+      error?: string,
+      code?: string,
+    ) => {
       if (this.#ready && this.#status !== "stopped")
-        this.#post({ type: "response", id, ok, result, error });
+        this.#post({
+          type: "response",
+          id,
+          ok,
+          result,
+          error,
+          ...(code ? { code } : {}),
+        });
     };
     if (!this.#allowRequest()) {
       respond(false, undefined, "Too many requests. Try again in a moment.");
@@ -961,6 +1164,41 @@ export class SandboxController {
             "Hearing the notes isn't available here.",
           );
         return respond(true, await this.#options.transcribeMedia(parsed.data));
+      }
+      if (method === "media.analyze") {
+        if (!this.#options.tool.manifest.permissions.includes("media")) {
+          return respond(
+            false,
+            undefined,
+            'This tool needs "media" in its manifest permissions.',
+          );
+        }
+        const parsed = AnalyzeRequestSchema.safeParse(params ?? {});
+        if (!parsed.success)
+          return respond(
+            false,
+            undefined,
+            "Invalid lab.media.analyze request.",
+          );
+        const analyzer = this.#options.analyzeMedia;
+        if (!analyzer)
+          return respond(
+            false,
+            undefined,
+            "Finding the chords isn't available here.",
+          );
+        if (parsed.data.cancel) {
+          analyzer.cancel();
+          return respond(true, true);
+        }
+        const { from, to } = parsed.data;
+        const analysis = await analyzer.analyze({ from, to }, (fraction) =>
+          this.#post({
+            type: "input",
+            event: { kind: "analysis", fraction },
+          }),
+        );
+        return respond(true, analysis);
       }
       if (method === "file.export") {
         // Needs "export" in the manifest, and the app asks the musician about every file in its own dialog.
@@ -1164,14 +1402,26 @@ export class SandboxController {
           );
           return;
         }
-        await this.#options.progress.save(storageKey, params ?? null);
+        try {
+          await this.#options.progress.save(storageKey, params ?? null);
+        } catch (error) {
+          // Full or blocked storage: said once, in plain words, whether or not the tool catches it (D-6).
+          if (isProgressStoreError(error)) tellSaveFailed();
+          throw error;
+        }
         respond(true);
+        // Ask the browser to keep what's saved here (D-5); says so once if it won't.
+        void keepDataOnDevice();
       }
     } catch (error) {
       respond(
         false,
         undefined,
         error instanceof Error ? error.message : "Storage failed.",
+        // The microphone was refused: the app shows how to turn it back on, so the tool can say less.
+        (error as { code?: unknown } | null)?.code === "mic-blocked"
+          ? "mic-blocked"
+          : undefined,
       );
     }
   }

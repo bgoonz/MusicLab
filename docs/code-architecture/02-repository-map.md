@@ -289,12 +289,12 @@ says what each one shows, and `templates.spec.ts` loads every one in a real brow
 | Category | Templates |
 |---|---|
 | Metronome | `gap-click-ramp`, `standard-metronome` |
-| Play-along | `chord-play-along`, `groove-pads`, `looper`, `score-player`, `video-loop-practice` |
+| Play-along | `chord-play-along`, `groove-pads`, `looper`, `score-player`, `video-loop-practice` (Loop a Passage) |
 | Rhythm | `polyrhythm-trainer`, `rhythm-reading`, `trade-fours` |
-| Ear training | `interval-ear`, `sing-back`, `transcribe-helper` |
-| Technique | `chord-change-minute`, `chromatic-tuner`, `intonation-drone`, `tab-riff-trainer`, `vocal-warm-ups` |
+| Ear training | `interval-ear`, `sing-back` |
+| Technique | `chord-change-minute`, `chromatic-tuner` (Tuner and Drone), `tab-riff-trainer`, `vocal-warm-ups` |
 | Sight-reading | `note-reader`, `sight-reading-listen` |
-| Theory | `chord-voicing-lab`, `fretboard-shapes`, `key-signature-reader`, `keyboard-shapes`, `practice-randomizer`, `spaced-repetition-quiz`, `staff-paper`, `staff-writer`, `theory-calculator` |
+| Theory | `fretboard-shapes`, `key-signature-reader`, `keyboard-shapes`, `practice-randomizer`, `staff-paper`, `staff-writer`, `theory-calculator` |
 
 ## `scripts/`
 

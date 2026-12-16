@@ -1,3 +1,4 @@
+import { keepDataOnDevice } from "../services/keep-data";
 import {
   TAKES_IDLE,
   TAKES_LIMITS,
@@ -17,7 +18,9 @@ import {
   micProblem,
 } from "../services/mic-access";
 import { isNoMicrophone } from "../services/raw-mic";
+import { preferPlayback } from "../services/audio-session";
 import { loadRecordInput, openRecordInput } from "../services/record-input";
+import type { MicFailureReport } from "../services/failures";
 import {
   summarizeTake,
   type StoredTake,
@@ -111,6 +114,15 @@ const REFUSED_PAUSE_MS = 10_000;
 /** A Cancel on "Save …?" or "Delete …?" stops a tool asking again for this long (doubling, up to a minute). */
 const ASK_COOLDOWN_MS = 2_000;
 
+interface RecordOptions {
+  startAt?: number;
+  name?: string;
+  startBar?: number;
+  bpm?: number;
+  maxSeconds?: number;
+  withReference?: boolean;
+}
+
 interface Recording {
   id: string;
   name: string;
@@ -158,6 +170,8 @@ export class TakeHost {
   #listening: Listening | null = null;
   #ticker: number | null = null;
   #count = 0;
+  /** A record request is between its checks and its recorder (see record). */
+  #starting = false;
   #lastStart = -Infinity;
   #refusedAt = -Infinity;
   #asking = false;
@@ -256,14 +270,21 @@ export class TakeHost {
 
   // ---------- recording ----------
 
-  async record(options: {
-    startAt?: number;
-    name?: string;
-    startBar?: number;
-    bpm?: number;
-    maxSeconds?: number;
-    withReference?: boolean;
-  }) {
+  async record(options: RecordOptions) {
+    // Claimed before the first await: two requests in the same moment (a double press, or a tool
+    // asking twice) would otherwise both pass the checks below, and the first recorder and its
+    // microphone could never be stopped, even after the tool closed.
+    if (this.#starting)
+      throw new Error("Already recording a take. Stop it first.");
+    this.#starting = true;
+    try {
+      return await this.#record(options);
+    } finally {
+      this.#starting = false;
+    }
+  }
+
+  async #record(options: RecordOptions) {
     const { env } = this.#o;
     if (this.#recording)
       throw new Error("Already recording a take. Stop it first.");
@@ -354,7 +375,7 @@ export class TakeHost {
    */
   async listen(seconds: number): Promise<Transcription> {
     const { env } = this.#o;
-    if (this.#recording)
+    if (this.#recording || this.#starting)
       throw new Error("Already recording a take. Stop it first.");
     if (this.#listening) throw new Error("Already listening.");
     const now = env.now();
@@ -513,6 +534,8 @@ export class TakeHost {
       });
       return;
     }
+    // Ask the browser to keep takes (D-5): Safari clears them after seven days without a visit.
+    void keepDataOnDevice();
     await this.#refreshCount();
     const summary = summarizeTake(take, this.#o.owner);
     recording.finish(summary);
@@ -808,10 +831,11 @@ export function trimPeaks(
 export function browserTakeEnv(
   latencyMs: () => number,
   waveform: (channels: Float32Array[], buckets: number) => number[],
+  onMicError?: MicFailureReport,
 ): TakeEnv {
   return {
     now: () => performance.timeOrigin + performance.now(),
-    openInput: () => openRecordInput(loadRecordInput()),
+    openInput: () => openRecordInput(loadRecordInput(), { onMicError }),
     createRecorder(stream) {
       const types = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"];
       const mimeType = types.find(
@@ -890,6 +914,8 @@ function boostedAudio(gain: number): AudioLike {
     },
     async play() {
       try {
+        // The boost goes through Web Audio: out of "auto" (ambient, muted by the silent switch).
+        preferPlayback();
         boostContext ??= new AudioContext();
         if (boostContext.state !== "running")
           await Promise.race([

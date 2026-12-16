@@ -7,23 +7,39 @@
  * - Links to other sites, and to the website itself, open in an in-app browser sheet instead of
  *   replacing the app. YouTube, TikTok and Instagram links go to those apps (video-link.ts).
  * - The splash screen stays up until the first page has drawn.
- * - The tab bar gives a light tap of haptic feedback.
+ * - Taps you can feel (haptics.ts, services/haptics.ts): the tab bar, switches, a routine step done, a
+ *   destructive action confirmed, and an action that failed. Nothing else.
+ * - On iOS the screen stays on while a tool sounds or listens, natively (screen-awake.ts).
+ * - On iOS a call, Siri or an alarm stops the running tool and says why; headphones going away leave the
+ *   sound playing on the speaker (audio-session.ts, services/phone-sound.ts).
+ * - On iOS a tool's sound plays on with the screen locked or another app in front, and the lock screen names
+ *   the tool with a Pause that stops it (M12: Info.plist's audio background mode, sandbox/controller.ts,
+ *   the SDK's lock-screen.ts). A tool that listens while it plays stops when the app leaves the screen.
  * - The keyboard matches the theme, has no form bar above it (the Keyboard plugin hides it by default)
  *   and shrinks the web view rather than sliding the page under the status bar; the tab bar steps aside
  *   while it is up, as in other iOS apps.
  * - A link to the website (a universal link, once the app has the Associated Domains entitlement)
- *   opens that page in the app. The path goes to React Router; the web view never loads the URL.
+ *   opens that page in the app. The path goes to React Router; the web view never loads the URL. A
+ *   reload of the page doesn't follow the link that opened the app a second time.
+ * - On iOS a long press on the app's icon offers Metronome, Tuner and the last tool opened
+ *   (shortcuts.ts). A shortcut arrives as a link to the website, by the same path as the one above.
  */
 import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { Browser } from "@capacitor/browser";
-import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import { Keyboard, KeyboardStyle } from "@capacitor/keyboard";
 import { SplashScreen } from "@capacitor/splash-screen";
 import { isVideoSite } from "@practice-lab/protocol";
 import { openVideoLink } from "./video-link";
-import { nativeAudioSession } from "./audio-session";
+import { feelFailedActions, nativeHaptics } from "./haptics";
+import { listenForPhoneSound, nativeAudioSession } from "./audio-session";
+import { nativeScreenAwake } from "./screen-awake";
+import { nativeLastTool } from "./shortcuts";
 import { setNativeAudioSession } from "../services/audio-session";
+import { feel, setNativeHaptics } from "../services/haptics";
+import { reportPhoneSound, setLockScreenSound } from "../services/phone-sound";
+import { setOpenedListener } from "../services/recent";
+import { setNativeScreenAwake } from "../sandbox/wake-lock";
 
 export function startNativeShell(): void {
   document.documentElement.classList.add(
@@ -32,11 +48,22 @@ export function startNativeShell(): void {
   );
   followTheme();
   followKeyboard();
-  // The AVAudioSession follows the page's open microphones (services/audio-session.ts).
-  if (Capacitor.getPlatform() === "ios")
+  if (Capacitor.getPlatform() === "ios") {
+    // The AVAudioSession follows the page's open microphones (services/audio-session.ts).
     setNativeAudioSession(nativeAudioSession());
+    // A call, Siri or an alarm stops the running tool; headphones going away leave it playing (M7).
+    listenForPhoneSound(reportPhoneSound);
+    // A tool's sound plays on with the screen locked, named on the lock screen, whose Pause stops it (M12).
+    setLockScreenSound(true);
+    // The screen stays on natively while a tool sounds or listens: the web wake lock needs iOS 18.4.
+    setNativeScreenAwake(nativeScreenAwake());
+    // The home-screen shortcut to the last tool opened (M13); Metronome and Tuner are in Info.plist.
+    setOpenedListener(nativeLastTool());
+  }
   openOtherSitesInBrowser();
+  setNativeHaptics(nativeHaptics());
   tabHaptics();
+  feelFailedActions(feel);
   openSiteLinksInApp();
   if (Capacitor.getPlatform() === "android") backButton();
 }
@@ -67,14 +94,61 @@ function followTheme() {
 /** The class `html.keyboard-open` while the on-screen keyboard is up (global.css hides the tab bar). */
 export const KEYBOARD_OPEN = "keyboard-open";
 
-function followKeyboard() {
-  const root = document.documentElement;
-  void Keyboard.addListener("keyboardWillShow", () =>
-    root.classList.add(KEYBOARD_OPEN),
-  ).catch(() => {});
-  void Keyboard.addListener("keyboardWillHide", () =>
-    root.classList.remove(KEYBOARD_OPEN),
-  ).catch(() => {});
+/**
+ * Whether the keyboard takes space at the bottom of the web view. An iPad's floating keyboard, or a hardware
+ * keyboard with only its shortcut bar showing, reports 0 (Capacitor's Keyboard plugin treats a bar under a
+ * fifth of the screen as no keyboard): the web view keeps its size, so the tab bar stays (phone app M15).
+ */
+export function keyboardTakesSpace(keyboardHeight: unknown): boolean {
+  return typeof keyboardHeight !== "number" || keyboardHeight > 0;
+}
+
+/** Where followKeyboard listens; the app's own plugins and window by default, fakes in tests. */
+export interface KeyboardSignals {
+  onKeyboard(
+    event: "keyboardWillShow" | "keyboardWillHide" | "keyboardDidHide",
+    listener: (info: { keyboardHeight?: unknown }) => void,
+  ): void;
+  /** The app came back to the front. */
+  onResume(listener: () => void): void;
+  /** The phone turned (portrait to landscape or back). */
+  onRotate(listener: () => void): void;
+}
+
+const appSignals: KeyboardSignals = {
+  onKeyboard: (event, listener) =>
+    // One event name at a time: the plugin's overloads don't take the union.
+    void Keyboard.addListener(event as "keyboardWillShow", listener).catch(
+      () => {},
+    ),
+  onResume: (listener) =>
+    void App.addListener("resume", listener).catch(() => {}),
+  onRotate: (listener) => {
+    if (typeof screen !== "undefined" && screen.orientation)
+      screen.orientation.addEventListener("change", listener);
+    else window.addEventListener("orientationchange", listener);
+  },
+};
+
+/**
+ * `keyboard-open` while the keyboard is up. It used to clear only on keyboardWillHide, which iOS doesn't
+ * always send (a show that cancels a pending hide, a keyboard raised by a Community tool's script, the app
+ * sent to the background with the keyboard up), and then the tab bar stayed hidden until a restart
+ * (pass 3, C1). Now it also clears on keyboardDidHide, when the app comes back to the front and when
+ * the phone turns; a keyboard still up after turning sends keyboardWillShow again and sets it back.
+ */
+export function followKeyboard(
+  root: Pick<HTMLElement, "classList"> = document.documentElement,
+  signals: KeyboardSignals = appSignals,
+) {
+  const clear = () => root.classList.remove(KEYBOARD_OPEN);
+  signals.onKeyboard("keyboardWillShow", ({ keyboardHeight }) =>
+    root.classList.toggle(KEYBOARD_OPEN, keyboardTakesSpace(keyboardHeight)),
+  );
+  signals.onKeyboard("keyboardWillHide", clear);
+  signals.onKeyboard("keyboardDidHide", clear);
+  signals.onResume(clear);
+  signals.onRotate(clear);
 }
 
 function backButton() {
@@ -126,7 +200,7 @@ function tabHaptics() {
       if (
         (event.target as Element | null)?.closest?.("[data-testid='tab-bar'] a")
       ) {
-        void Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
+        feel("tab");
       }
     },
     { capture: true },
@@ -152,10 +226,52 @@ export function appPathFor(href: string): string | null {
   return `${url.pathname}${url.search}${url.hash}` || "/";
 }
 
+/** sessionStorage: the last link the app opened a page for. It survives a reload of the page, not a relaunch. */
+export const LAST_LINK_KEY = "practice-lab:last-link";
+
+type LinkStorage = Pick<Storage, "getItem" | "setItem">;
+
+/**
+ * The launch link to follow at start, or null. Capacitor keeps the link that opened the app (a universal
+ * link or a home-screen shortcut) as the launch URL for as long as the app runs, so after a reload of the
+ * page (the update banner's Reload, the version gate) getLaunchUrl() gives it again. A link already
+ * followed in this run of the app is not followed again: the musician stays on the page they were on.
+ */
+export function launchLinkToFollow(
+  url: string | undefined,
+  storage: LinkStorage | null,
+): string | null {
+  if (!url) return null;
+  try {
+    if (storage?.getItem(LAST_LINK_KEY) === url) return null;
+  } catch {
+    // No storage: follow it, as before.
+  }
+  return url;
+}
+
+/** Notes a link the app has followed (at start or from appUrlOpen). */
+export function rememberLinkFollowed(url: string, storage: LinkStorage | null) {
+  try {
+    storage?.setItem(LAST_LINK_KEY, url);
+  } catch {
+    // No storage: a reload may follow the launch link again.
+  }
+}
+
+function sessionStore(): LinkStorage | null {
+  try {
+    return sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
 function openSiteLinksInApp() {
   const go = (href: string | undefined) => {
     const path = href ? appPathFor(href) : null;
-    if (!path) return;
+    if (!href || !path) return;
+    rememberLinkFollowed(href, sessionStore());
     if (path === `${location.pathname}${location.search}${location.hash}`)
       return;
     // BrowserRouter follows popstate, so this is a client-side navigation, never a page load.
@@ -163,7 +279,10 @@ function openSiteLinksInApp() {
     window.dispatchEvent(new PopStateEvent("popstate"));
   };
   void App.getLaunchUrl()
-    .then((launch) => go(launch?.url))
+    .then((launch) =>
+      go(launchLinkToFollow(launch?.url, sessionStore()) ?? undefined),
+    )
     .catch(() => {});
+  // A new link while the app runs always opens its page, the same one again included.
   void App.addListener("appUrlOpen", ({ url }) => go(url));
 }

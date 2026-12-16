@@ -128,6 +128,10 @@ On a phone the app looks and moves like a phone app, not the website in a frame:
   has no menu button (`Sidebar.module.css`, `html.native-app`); what the website's drawer alone held is on the
   Settings tab: theme, account, feedback, and an **Open** button for each beta page that is turned on.
   Tablets keep the sidebar.
+- **The lit tab does something** (12 December, [phone app M5](professional-phone-app.md#wave-2-the-habits-of-an-iphone-app-101)).
+  On a page under it, it goes back to the tab's first page; on that first page, it scrolls to the top
+  (smoothly, at once with reduced motion). `tabTap` in `app/TabBar.tsx`. A tab does not remember the page it
+  was on: the app has one history, which the back swipe and the ← button follow.
 - **A tool is one screen.** A tool's page (`/templates/…`, `/t/…`, `/practice/…`) is the tool and one row,
   **About this tool** (`tool/ToolAbout.tsx`), which opens a sheet with everything the website puts around
   the tool: description, what it uses, Customize on the website, Link with settings, Export, Delete, How to
@@ -257,20 +261,44 @@ is needed; see [offline](#offline-and-caching).
 would never show. Fetching the live site's file instead would say "new version" after every web deploy,
 which an app can't act on.
 
-- **Native: no `UpdateBanner`.** In its place, `NativeVersionGate` fetches
-  `https://practicelabmusic.com/app-versions.json` (a static file on Hosting) at start and when the app
-  returns to the foreground:
+- **Native: no `UpdateBanner`.** In its place, `NativeVersionGate` (built 11 December,
+  `apps/web/src/app/NativeVersionGate.tsx`, rules in `app-versions.ts`) fetches
+  `https://practicelabmusic.com/app-versions.json` (`apps/web/public/app-versions.json`, a static file on
+  Hosting) once the first page is up, and again when the app comes back to the front, at most every 10
+  minutes after a good answer:
 
   ```json
   {
-    "ios": { "minimum": "1.0.0", "latest": "1.0.2" },
-    "android": { "minimum": "1.0.0", "latest": "1.0.2" }
+    "ios": {
+      "minimum": "1.0",
+      "latest": "1.0.2",
+      "url": "https://apps.apple.com/app/id…"
+    },
+    "android": { "minimum": "1.0", "latest": "1.0.2" }
   }
   ```
 
-  - **Below `minimum`:** a blocking "Update Practice Lab" screen, linking to the store listing.
-  - **Below `latest`:** a dismissible note.
-  - **Offline:** nothing, so practice is never blocked by a missing network.
+  - **Below `minimum`:** "Update Practice Lab" covers the whole app, with an Open the App Store (or Google
+    Play) button when `url` is that store's https listing, and plain words to update from the store when
+    there's no `url`. The app behind it stops drawing, so a tool that was sounding stops too. That can only
+    happen at start or on a return to the front, when iOS has already paused the sound.
+  - **Below `latest`:** a note under the banners, with Update and Dismiss. Dismissed, it stays away until
+    the file names a newer `latest`.
+  - **Anything else shows nothing:** no network, a slow answer (5 seconds), an answer other than 200, HTML
+    instead of JSON, a missing platform, `minimum` above `latest`, or a version that isn't plain numbers.
+    A failed check never takes away an answer already shown. Practice is never blocked by a missing network.
+  - The app asks the live address with `cache: "no-store"`, never the copy inside its own bundle.
+    `firebase.json` serves the file with `Access-Control-Allow-Origin: *` (the app's page is
+    `capacitor://localhost` or `https://localhost`) and no caching. The app has no content security policy
+    of its own, so nothing else needed changing.
+  - Versions compare as numbers, part by part: "1.0" equals "1.0.0", and "1.0.10" is newer than "1.0.9".
+  - **1.0 (29), the first public app, has no version check and never reads the file** (Bryan submitted it
+    before this was built). The first app that reads it is the update after it (1.0.1, or whatever version
+    Bryan gives that build). The file says 1.0 for both, so that app sees nothing either.
+  - Raise `latest` when an update is in the store; raise `minimum` only when an old app would break, after
+    the update is live ([old app versions](#old-app-versions-in-the-wild)). A test refuses a file with `minimum` above
+    `latest`, or one that would block 1.0, and the file changes only with a Hosting deploy and a rollback
+    row. Raising `minimum` never reaches 1.0 (29).
 
 - **Why a static file:** it costs nothing, needs no Worker change, and is changed with a Hosting deploy (with
   a rollback row, as usual). Remote-config services aren't needed.
@@ -574,6 +602,24 @@ is off looks broken, so this is the top audio item. Two ways, both tried in the 
    WebKit may reset the category when the page starts or stops capture, so the plugin listens for route and
    interruption changes and re-applies it.
 
+**Calls, Siri, alarms and headphones** (12 December, [phone app M7](professional-phone-app.md#wave-2-the-habits-of-an-iphone-app-101)).
+The plugin also sends the page an `interruption` event (`began` or `ended`) and a `routeChange` event
+(headphones gone or come). The page (`native/audio-session.ts` → `services/phone-sound.ts` → `ToolFrame`):
+
+- **The phone takes the sound:** every part of the tool stops through its own Stop. The tool gets the
+  `interrupted` input event, so the SDK stops `lab.clock` and every sound (`interruptions.ts`). The app stops
+  the microphone, the Looper, a take, the media player and a video. A note says why. Nothing starts again
+  by itself when the sound comes back. iOS doesn't say whether it was a call, Siri or an alarm, so the note
+  names all three. The late notice of a trip to the background (`reason` 1, `wasSuspended`) is ignored.
+- **Headphones go away:** the sound plays on from the speaker (Bryan's decision 2). Web Audio does by itself.
+  WebKit may pause the media player or a video, as Safari does; if one pauses up to 1.5 s after the
+  notice, or at most 0.25 s before it, the app plays it on. A pause the app made itself (the musician's
+  Pause, the tool, a take, a passage's end, the phone stopping the tool) is never played on, so pausing
+  and then pulling the headphones out stays paused.
+- **Old apps and old sandboxes:** a sandbox from before drops the new input event (its schema doesn't parse
+  it), and the phone's own interruption still silences it. 1.0 (29) never sends it.
+- Bryan's check on the phone: [iphone-interruptions-check.md](iphone-interruptions-check.md).
+
 **What to watch:**
 
 - **Route.** When the mic starts, iOS may switch output to the _earpiece_, which makes the click almost
@@ -587,22 +633,42 @@ is off looks broken, so this is the top audio item. Two ways, both tried in the 
 
 ### Background audio (metronome and backing tracks)
 
-- **iOS suspends a web view's JavaScript in the background.** Web Audio stops when the screen locks.
-  `UIBackgroundModes: audio` keeps the process alive only while native audio plays, and reports say WKWebView
-  audio and capture are still cut or muted ([Apple forum 713084](https://developer.apple.com/forums/thread/713084)).
-  Apple also rejects apps that declare background audio without real background playback.
-- **v1:**
-  - Keep the screen on while a tool, routine or media file plays (keep-awake, [below](#native-features)).
-  - When the app goes to the background, pause the clock and media, and show "Paused while Practice Lab was
-    in the background" on return.
-  - Don't declare background audio.
+**Since phone app task M12 (15 December, built on `worktree-agent-a78b54239727ab11b`, waiting for Apple's
+verdict on 1.0 (29) before it merges): a tool's sound plays on with the screen locked, on iPhone.** It replaces
+v1's "pause in the background, keep the screen on".
 
-  That's honest and predictable, and it's what most web-based metronomes do.
-
-- **Later, if wanted:** a native metronome and backing-track player for lock-screen play, using
-  `@capgo/native-audio` or a custom AVAudioEngine plugin with the lock-screen controls of `MPNowPlayingInfoCenter`.
-  It would only cover the app's own metronome and `lab.media` files, not arbitrary tools. It's a separate
-  project.
+- **What makes it work.** Info.plist declares `UIBackgroundModes` `audio` (only that mode). WebKit lets a
+  frame's Web Audio play in the background only when that frame's `navigator.audioSession.type` is "playback"
+  or "play-and-record" (`AudioContext::shouldOverrideBackgroundPlaybackRestriction`). The SDK already sets it,
+  but WebKit reads and writes a frame's audio session only where the frame's microphone permissions policy
+  allows, so in the app the tool frame gets `allow="autoplay; microphone *"` (`sandbox/controller.ts`). The
+  frame still can't open a microphone: `MainFrameGuard` (CapacitorView.swift) refuses every capture request
+  from a frame. No native audio engine, no silent player.
+- **The lock screen and Control Center are WebKit's.** WebKit's GPU process shows what plays, with the name
+  from the frame's `navigator.mediaSession.metadata` (the SDK sets the tool's title, "Practice Lab" under it,
+  when the host's new `lockScreen` init field says so) and a Pause. Its Pause doesn't call the page's
+  `mediaSession` handlers for Web Audio: WebKit suspends the tool's audio context. The SDK
+  (`packages/sdk/src/lock-screen.ts`) takes a suspend while the page is hidden as the musician's Pause and
+  stops the tool through its Stop (as a call does, M7). Headphones going away also make iOS pause it; the
+  app sends the frame a `route-lost` input, and then the sound plays on from the speaker (Bryan's decision of
+  11 December). A native `MPNowPlayingInfoCenter` was tried first and dropped: WebKit's own player took the
+  lock screen from it (measured in the Simulator).
+- **No listening in the background.** The background mode would let WebKit keep a microphone open behind
+  the lock screen. `AudioSessionPlugin.swift` mutes the web view's microphone
+  (`setMicrophoneCaptureState(.muted)`) when the app goes to the background and unmutes it on return. A tool
+  that listens while it plays, or a take on its way, stops when the app leaves the screen, with the note
+  "Stopped when Practice Lab left the screen: it doesn't listen in the background…" (ToolFrame). A tuner that
+  only listens waits and hears again on return, as before. The Looper stops its own recording (`LEFT_APP`).
+- **Unchanged:** keep-awake (M2) still holds the screen on while a tool sounds or listens; the website and
+  1.0 (29) behave as before (the frame's `allow`, the `lockScreen` field and the `route-lost` input are app-only
+  and old sandboxes ignore them); Android declares nothing new, and its web view goes on as before when the app
+  leaves the screen (no background handling there was added or measured).
+- **Not measured on a phone yet:** whether a real iPhone keeps the web view's process running while it plays
+  (the Simulator doesn't suspend apps), whether Music keeps playing beside a tool, and the lock screen's look.
+  [iphone-lock-screen-check.md](iphone-lock-screen-check.md) ([C17](../human-tasks.md#c17)).
+- **Fallback, if a phone shows WebKit can't:** a native metronome and backing-track player (AVAudioEngine,
+  `MPNowPlayingInfoCenter`). It would only cover the app's own metronome and `lab.media` files, not arbitrary
+  tools. A separate project.
 
 ### Recording, files and formats
 
@@ -717,14 +783,15 @@ a build-time choice made before resubmitting, never a remote switch.
 | Feature                                                     | Plugin / code                                                                                                                                                          | Notes                                                                                                                                                                                                           |
 | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Keep the screen on** while a tool, routine or media plays | `@capacitor-community/keep-awake` 8.x (_verify_ Capacitor 9) or Capawesome's equivalent; or the web Screen Wake Lock API if the spike finds it works in both web views | The app already knows when music plays: `activity` messages from the sandbox (`LabHost.activity`)                                                                                                               |
-| **Haptics**                                                 | `@capacitor/haptics`                                                                                                                                                   | App UI only in v1 (Record, Start, routine step done). A haptic beat for tools would mean a new protocol request mediated by the host; design it against 4.7.2 later                                             |
+| **Haptics**                                                 | `@capacitor/haptics`                                                                                                                                                   | App UI only: the tab bar, switches, a routine step done, a destructive confirm, a failed action (`services/haptics.ts`, [M9](professional-phone-app.md#wave-2-the-habits-of-an-iphone-app-101)). A haptic beat for tools would mean a new protocol request mediated by the host; design it against 4.7.2 later                                             |
 | **Share sheet**                                             | `@capacitor/share`                                                                                                                                                     | `app/PageShare.tsx:15,69` already uses `navigator.share`; on native, call the plugin with the `siteUrl()` link. Share a take or recording as a file (below)                                                     |
 | **Files in and out**                                        | `@capawesome/capacitor-file-picker`, `@capacitor/filesystem`, `@capacitor/share`                                                                                       | [Below](#files-in-and-out)                                                                                                                                                                                      |
 | **Open in Practice Lab** (Files, AirDrop, Mail)             | iOS `CFBundleDocumentTypes` + `UTImportedTypeDeclarations`; Android intent filters for `ACTION_VIEW`/`ACTION_SEND`                                                     | MusicXML (`.musicxml`, `.mxl`), audio (`.mp3`, `.m4a`, `.wav`, `.aiff`), later Guitar Pro (`.gp`, `.gp5`, `.gpx`)                                                                                               |
 | **Deep and universal links**                                | `@capacitor/app` `appUrlOpen`                                                                                                                                          | [Below](#deep-links-and-universal-links)                                                                                                                                                                        |
+| **Home-screen shortcuts** (iOS)                             | `Info.plist` `UIApplicationShortcutItems`; `HomeShortcutsPlugin.swift`; `SceneDelegate.swift`; `native/shortcuts.ts` | Built 12 December ([M13](professional-phone-app.md#wave-3-what-only-an-app-can-do)). A long press on the icon offers Metronome, Tuner and the last tool opened. A shortcut opens as a universal link would ([below](#deep-links-and-universal-links)) |
 | **Practice reminder**                                       | `@capacitor/local-notifications`                                                                                                                                       | v1: one optional daily reminder at a chosen time (Settings). With Calendar on (beta): each planned session. Local, no server, works offline                                                                     |
 | **Push notifications** (optional)                           | `@capacitor/push-notifications` + FCM/APNs                                                                                                                             | Not in v1: nothing needs a server push. Adds an APNs key, a Worker sender and a privacy-label line                                                                                                              |
-| **Orientation**                                             | `Info.plist` `UISupportedInterfaceOrientations`; `@capacitor/screen-orientation`                                                                                       | Allow all on iPad and portrait plus landscape on iPhone; tools are responsive. Lock to landscape only in full-page tool mode if the tool asks (later)                                                           |
+| **Orientation**                                             | `Info.plist` `UISupportedInterfaceOrientations`; `@capacitor/screen-orientation`                                                                                       | Allow all on iPad and portrait plus landscape on iPhone; tools are responsive. Lock to landscape only in full-page tool mode if the tool asks (later). iPad layout ([M15](professional-phone-app.md#wave-3-what-only-an-app-can-do), 12 December): up to 960px wide the tab bar, wider the sidebar, by CSS alone; with the sidebar the page starts below the status bar                                                           |
 | **Status bar, splash, safe areas**                          | `@capacitor/status-bar`, `@capacitor/splash-screen`, CSS `env(safe-area-inset-*)`                                                                                      | `viewport-fit=cover` in `index.html`; check the sidebar and tool toolbar on notched phones                                                                                                                      |
 | **External links**                                          | `@capacitor/browser` (SFSafariViewController / Custom Tabs)                                                                                                            | About 16 `target="_blank"` links (`RichText.tsx:19`, `PageShare.tsx:65`, `ProfilePages.tsx:71`…). A small click handler routes off-site links to the Browser plugin, so the app's web view never navigates away |
 | **MIDI**                                                    | Custom CoreMIDI plugin                                                                                                                                                 | [Above](#midi-iphone-and-ipad)                                                                                                                                                                                  |
@@ -781,6 +848,23 @@ Android's `assetlinks.json` waits for the Play signing key.
 - **In the app:** `App.addListener("appUrlOpen", ({ url }) => navigate(new URL(url).pathname + search + hash))`,
   plus `App.getLaunchUrl()` on cold start. Never load the URL into the web view
   ([routing](#routing)).
+- **Home-screen shortcuts use the same path** (M13, 12 December). Metronome (`/practice/online-metronome`)
+  and Tuner (`/practice/chromatic-tuner`) are fixed in `Info.plist`, each with its page in the item's
+  `UIApplicationShortcutItemUserInfo` → `path`. The last tool opened is the one dynamic item:
+  `rememberOpened` (`services/recent.ts`) tells `native/shortcuts.ts`, which calls the `HomeShortcuts`
+  plugin's `setLastTool({ path, title })`; Metronome and Tuner never take its place. `SceneDelegate.swift`
+  gets the chosen item, from the scene's connection options on a cold start and from
+  `windowScene(_:performActionFor:)` while the app runs, and `HomeShortcuts.open` hands
+  `https://practicelabmusic.com<path>` to `SceneDelegateProxy.shared.handle(userActivity:)`. Capacitor keeps
+  it as the launch URL and sends `appUrlOpen` once the page is there, so `getLaunchUrl()` and `appUrlOpen`
+  both arrive on a cold start; the second finds the page already open and does nothing. Capacitor keeps the
+  launch URL set while the app runs, so after a reload of the page (the update banner's Reload, the version
+  gate) `getLaunchUrl()` gives it again. `native/shell.ts` notes each link it follows in `sessionStorage`
+  (kept across a reload, not a relaunch) and doesn't follow the same launch link twice; a new `appUrlOpen`
+  still opens its page. Signing out or deleting the account clears the last-tool item
+  (`clearLastTool`, called from `services/firebase-auth.ts`), so a private tool's name doesn't stay behind.
+  Paths are checked on both sides: only a tool's own page is sent, and Swift takes only an in-app path on
+  the website's host.
 - **Website to app:**
   - Safari's Smart App Banner (`<meta name="apple-itunes-app">`) on public pages, _not_ in the native
     `index.html`;
@@ -831,17 +915,26 @@ bundling). If the app gets too large, bundle the samples the templates use and l
 A website deploy reaches everyone at once. An app update reaches people over weeks. With a remote sandbox
 and a shared Worker and Firestore:
 
+- **1.0 (29) can never be told to update.** It was submitted before the version check existed, so it
+  doesn't read `app-versions.json`. Everything below must stay compatible with it until Bryan decides it is
+  old enough to drop, judged by how few people still run it, since the file can't block it.
 - **Protocol.** Host-to-sandbox messages (`packages/protocol/src/messages.ts`) must stay
-  backward-compatible with the oldest app still allowed by `app-versions.json`. New request methods are fine.
-  Changing or removing one, or tightening a schema the old host sends, isn't. Add a protocol test that
-  replays fixed messages from each released app version.
+  backward-compatible with 1.0 (29) and with the oldest later app `app-versions.json` still allows. New request methods are fine.
+  Changing or removing one, or tightening a schema the old host sends, isn't.
+  `packages/protocol/src/app-1.0.test.ts` is the main guard for 1.0 (29). It replays what that app sends
+  (one message of every kind and every input event, written from the host code and schemas it was built from,
+  `main` `eaed28b4`; not captured from a phone) and checks that the
+  sandbox still sends every message 1.0 waits for. Anything new the sandbox sends must be listed there with
+  why a 1.0 app can do without it.
 - **SDK.** A Community tool written against a newer SDK feature runs in whatever sandbox the app loads. With
   the remote-first sandbox (option 2) that's the newest one online. Offline, the bundled one may be older,
   and the tool shows the sandbox's normal error ("lab.x is not a function"). Acceptable. Consider bumping
   `sdkVersion` for real breaks, as the manifest intends.
 - **Worker and Firestore rules.** Same rule: additive changes only, or raise `minimum` first.
-- **Handoff rule:** a deploy that breaks an old app version needs `app-versions.json` raised **and** the
-  store update live first. Add this to the handoff's working rules when the first app ships.
+- **Before a deploy:** stay compatible with 1.0 (29) until Bryan decides it is old enough to drop. For
+  later apps, a deploy that breaks an old version needs the store update live **and** `minimum` raised in
+  `app-versions.json` first, in that order. (Proposed on 11 December as a working rule for
+  [rules.md](../rules.md#deploying); Bryan hasn't decided yet, so for now it is guidance here.)
 
 ## Distribution
 
@@ -1021,14 +1114,13 @@ required spend is $124 in the first year.
 | 6   | **Community in the app**                              | **Browse, run, rate, report, block, add to library; publish on the website only** (the publish check uses AI)                                                                                                                                                                                                                                                                           |
 | 7   | **MIDI on iPhone in v1**                              | **Yes, v1**, if the spike shows the rest is on track: the clearest "Safari can't" feature for 4.2. Otherwise v1.1                                                                                                                                                                                                                                                                       |
 | 8   | **Offline sandbox**                                   | **Bundled fallback in v1** (option 2), because reviewers test offline                                                                                                                                                                                                                                                                                                                   |
-| 9   | **Lock-screen behaviour**                             | **Keep the screen on and pause in the background** in v1; a native metronome later if people ask                                                                                                                                                                                                                                                                                        |
+| 9   | **Lock-screen behaviour**                             | **Keep the screen on and pause in the background** in v1; a native metronome later if people ask. Superseded by phone app task M12 (15 December): tools play on with the screen locked, [Background audio](#background-audio-metronome-and-backing-tracks)                                                                                                                                                                                                                                                                                        |
 | 10  | **Analytics in the app**                              | **None in v1** (simplest privacy labels); add Firebase Analytics (not linked, no tracking) once there's a reason                                                                                                                                                                                                                                                                        |
 | 11  | **App name and bundle ID**                            | "Practice Lab Music", `com.practicelabmusic.app` (permanent)                                                                                                                                                                                                                                                                                                                            |
 | 12  | **Purchases**                                         | **None in v1.** If Pro or AI come to the app: RevenueCat on both stores, plus the US link-out while Apple charges nothing                                                                                                                                                                                                                                                               |
 | 13  | **Reminder**                                          | A daily practice reminder in v1 (Settings, off by default, asked after the first finished routine)                                                                                                                                                                                                                                                                                      |
 
 **Decided and done since this table was written:** Capacitor, individual accounts, iOS project, native sign-in, TestFlight. The Apple key in Firebase is still [A17](../human-tasks.md#a17). Submitting the iPhone app is [A24](../human-tasks.md#a24). Android is not released.
-
 
 ## Sources
 

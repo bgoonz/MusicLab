@@ -18,6 +18,7 @@ import {
   type PracticePage,
 } from "./src/library/seo.ts";
 import { HOME_DETAIL } from "./src/library/search-details.ts";
+import { appStoreUrl, keyFacts, questionLines } from "./llms.ts";
 
 /** The website's viewport, and the app's (prerender's `native` option). */
 export const WEB_VIEWPORT = 'content="width=device-width, initial-scale=1"';
@@ -28,7 +29,8 @@ export const NATIVE_VIEWPORT =
  * Build step for search engines and link previews. It puts the home page's tags in the app shell and,
  * after the app is built, writes:
  * - sitemap.xml and robots.txt when a site URL is set;
- * - the Cloudflare Web Analytics beacon in every page when a token is set (no cookies).
+ * - the Cloudflare Web Analytics beacon in every website page when a token is set (no cookies).
+ *   The phone app's build never gets one, even if a token is set.
  * The public pages themselves, including each built-in tool's /practice/{slug}, are rendered from the
  * real app by prerender-snapshots.ts, so their HTML always matches the app's (scoped) styles.
  */
@@ -111,6 +113,25 @@ const ownPageEntry = (site: string, path: string, lastmod?: string) => {
   return sitemapEntry(site, path, lastmod, image ? [image] : []);
 };
 
+/**
+ * The App Store id of the iPhone app, from its listing (`ios.url` in public/app-versions.json), for Safari's
+ * Smart App Banner (phone app plan M16). Only the website is pre-rendered, so the app's own pages never carry it.
+ */
+const IOS_APP_ID = /\/id(\d+)/.exec(appStoreUrl() ?? "")?.[1];
+
+/**
+ * Safari's Smart App Banner on an indexable page: "Open" in the app when it's installed (the page's own
+ * address, which the app opens as a universal link), else "Get" from the App Store. Safari alone shows it.
+ */
+export function appBannerTag(
+  url: string | undefined,
+  appId: string | null | undefined = IOS_APP_ID,
+) {
+  if (!appId) return "";
+  const argument = url ? `, app-argument=${url}` : "";
+  return `<meta name="apple-itunes-app" content="${escape(`app-id=${appId}${argument}`)}" />`;
+}
+
 /** The page's title, description, canonical link, share-preview tags and structured data. */
 export function headTags(meta: {
   title: string;
@@ -131,6 +152,7 @@ export function headTags(meta: {
     `<meta name="description" content="${escape(meta.description)}" />`,
     `<meta name="robots" content="${robotsContent(!meta.noindex)}" />`,
     meta.url ? `<link rel="canonical" href="${escape(meta.url)}" />` : "",
+    meta.noindex ? "" : appBannerTag(meta.url),
     `<meta property="og:type" content="website" />`,
     `<meta property="og:site_name" content="${escape(SITE_NAME)}" />`,
     `<meta property="og:locale" content="en_US" />`,
@@ -206,6 +228,8 @@ export function homeJsonLd(site?: string) {
         alternateName,
         url,
         logo: `${url}icon-512.png`,
+        // The iPhone app's listing, once public/app-versions.json has it (docs/plans/ai-search-discoverability.md).
+        ...(appStoreUrl() ? { sameAs: [appStoreUrl()] } : {}),
       },
       {
         "@type": "WebPage",
@@ -261,6 +285,7 @@ export function practiceJsonLd(page: PracticePage, site: string) {
         "@id": `${url}#webpage`,
         url,
         name: page.title,
+        isPartOf: { "@id": `${site}/#website` },
         primaryImageOfPage: primaryImage(image, page.title),
         mainEntity: { "@id": `${url}#app` },
       },
@@ -282,6 +307,13 @@ export function practiceJsonLd(page: PracticePage, site: string) {
         operatingSystem: "Any (web browser)",
         isAccessibleForFree: true,
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        // Which site makes it, so a tool page alone says it is part of Practice Lab Music.
+        publisher: {
+          "@type": "Organization",
+          "@id": `${site}/#organization`,
+          name: SITE_NAME,
+          url: `${site}/`,
+        },
       },
       {
         "@type": "BreadcrumbList",
@@ -439,6 +471,16 @@ export function llmsTxt(
     "",
     `${SITE_NAME} is a free, browser-based practice lab for musicians. The built-in tools below open with no account and keep progress in the browser. Musicians can also build their own tools from a sentence with AI, and share them with the community. Every tool runs in a sandbox and, when it uses the microphone, receives pitch and timing from the app, never the raw audio.`,
     "",
+    // Quotable facts (a detail list, before the first section, as llmstxt.org allows) and a
+    // question-to-page map for assistants (llms.ts).
+    "Key facts:",
+    "",
+    ...keyFacts(options.practice.length).map((fact) => `- ${fact}`),
+    "",
+    "## Looking for…",
+    "",
+    ...questionLines(options.practice, line),
+    "",
     "## Site",
     "",
     line("Home", "/", HOME_DESCRIPTION),
@@ -453,7 +495,21 @@ export function llmsTxt(
       "/community",
       "Practice tools other musicians built and shared, rated out of 10.",
     ),
-    line("Pricing", "/pricing"),
+    line(
+      "How accurate Practice Lab is",
+      "/accuracy",
+      "Measured accuracy of the tuner and the timing tools, how it was measured, and what the numbers leave out.",
+    ),
+    line(
+      "Pricing",
+      "/pricing",
+      "Practicing is free. An account adds free AI tool builds, and optional credit packs pay for more.",
+    ),
+    line(
+      "Full descriptions of every tool",
+      "/llms-full.txt",
+      "The same site in more detail, for AI assistants.",
+    ),
     "",
     "## Free practice tools",
     "",
@@ -493,10 +549,46 @@ export function fillShell(
   pageMeta: RegExp,
   head: string,
   root: string,
+  styles: string[] = [],
+  fonts: string[] = [],
 ) {
   return shell
     .replace(pageMeta, () => head)
+    .replace(
+      "</head>",
+      () => `${pageStyles(shell, styles)}${fontPreloads(fonts)}</head>`,
+    )
     .replace('<div id="root"></div>', () => `<div id="root">${root}</div>`);
+}
+
+/**
+ * The font files the page drew with, fetched from the start alongside its CSS, so its text is usually
+ * drawn in them at once instead of moving when they swap in (layout shift on the home page: 0.025 to
+ * 0.057). Only the build's own .woff2 files.
+ */
+export function fontPreloads(hrefs: string[]) {
+  return [...new Set(hrefs)]
+    .filter((href) => /^\/assets\/[\w.-]+\.woff2$/.test(href))
+    .map(
+      (href) =>
+        `<link rel="preload" as="font" type="font/woff2" crossorigin href="${href}">`,
+    )
+    .join("");
+}
+
+/**
+ * The page's own stylesheets for its pre-rendered HTML (layout shift, docs/plans/layout-shift-e1.md):
+ * each page's CSS comes with its lazily loaded code, so without these the pre-rendered page is drawn
+ * with the shared styles only and jumps when the app starts (a tool box 99 px tall became 600 px).
+ * Only the build's own files that the shell doesn't already link, in the order the app loaded them.
+ * Vite's loader finds them already in the head and doesn't add them twice.
+ */
+export function pageStyles(shell: string, hrefs: string[]) {
+  return [...new Set(hrefs)]
+    .filter((href) => /^\/assets\/[\w.-]+\.css$/.test(href))
+    .filter((href) => !shell.includes(`href="${href}"`))
+    .map((href) => `<link rel="stylesheet" crossorigin href="${href}">`)
+    .join("");
 }
 
 export function publicPages(options: {
@@ -524,7 +616,9 @@ export function publicPages(options: {
       // env(safe-area-inset-*). It doesn't pinch-zoom like a web page either (iOS's own Zoom, in
       // Accessibility settings, still magnifies everything). The website keeps the browser's default.
       if (options.native) out = out.replace(WEB_VIEWPORT, NATIVE_VIEWPORT);
-      if (options.analyticsToken) {
+      // spa: client-side route changes count as page views. The phone app's privacy
+      // labels say it collects no usage data, so a token there is ignored.
+      if (options.analyticsToken && !options.native) {
         const beacon = JSON.stringify({
           token: options.analyticsToken,
           spa: true,
@@ -544,9 +638,14 @@ export function publicPages(options: {
         // template and copy, the rest by the app's source.
         const appChanged = lastChanged(["apps/web/src"]);
         const entries = [
-          ...["/", "/about", "/pricing", "/community", "/templates"].map(
-            (path) => ownPageEntry(site, path, appChanged),
-          ),
+          ...[
+            "/",
+            "/about",
+            "/accuracy",
+            "/pricing",
+            "/community",
+            "/templates",
+          ].map((path) => ownPageEntry(site, path, appChanged)),
           ...PRACTICE_PAGES.map((page) =>
             ownPageEntry(
               site,

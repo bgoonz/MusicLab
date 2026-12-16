@@ -17,7 +17,7 @@ import {
   isFormerMember,
   formatRating,
   rankScore,
-  type PublishedTool,
+  type CommunityCard as CardData,
   type RatingSummary,
 } from "../services/community";
 import {
@@ -46,14 +46,18 @@ import {
   Field,
   Notice,
   PageHeader,
+  SketchCards,
 } from "../ui";
 
 const c = classes(styles);
 
 type Sort = "new" | "top";
 
+/** Cards shown at a time; "Show more" adds the next ones (pass 3, C2). */
+export const PAGE_SIZE = 24;
+
 /** "Guitar · beginner": who a tool is for, when its publisher said. */
-const fitOf = (tool: PublishedTool) =>
+const fitOf = (tool: CardData) =>
   [tool.instrument, tool.level]
     .filter(Boolean)
     .map((s, i) => (i === 0 ? s!.charAt(0).toUpperCase() + s!.slice(1) : s))
@@ -68,26 +72,47 @@ export function CommunityPage() {
   const { isBlocked } = useBlocking();
   const [removing, setRemoving] = useState<string | null>(null);
   const [unpublishError, setUnpublishError] = useState("");
-  const [tools, setTools] = useState<PublishedTool[] | null>(null);
+  // The list reads cards (no tool, no picture), and the pictures and ratings of the cards on screen.
+  const [tools, setTools] = useState<CardData[] | null>(null);
   const [error, setError] = useState("");
   const [ratings, setRatings] = useState<Record<string, RatingSummary>>({});
+  const [images, setImages] = useState<Record<string, string>>({});
+  const asked = useRef({
+    ratings: new Set<string>(),
+    images: new Set<string>(),
+  });
+  const [pageCount, setPageCount] = useState(1);
   const [reload, setReload] = useState(0);
+  const [retry, setRetry] = useState(0);
   // Ids of the tools in your library, so a card of yours can offer Delete when its original is there.
   const [libraryIds, setLibraryIds] = useState<Set<string>>(new Set());
   const { deleteTool, dialog: deleteDialog } = useDeleteTool();
+  // Only your own cards need it: each of their tools is looked up by id, never the whole library.
+  const mineKey = (tools ?? [])
+    .filter((tool) => tool.ownerId === user.id)
+    .map((tool) => tool.toolId)
+    .join("\n");
   useEffect(() => {
+    if (!mineKey) return;
     let live = true;
-    void myTools
-      .list()
-      .then((list) => live && setLibraryIds(new Set(list.map((t) => t.id))))
-      .catch(() => {});
+    void Promise.all(
+      mineKey.split("\n").map((id) =>
+        myTools.get(id).then(
+          (record) => (record ? id : null),
+          () => null,
+        ),
+      ),
+    ).then(
+      (found) =>
+        live && setLibraryIds(new Set(found.filter((id) => id !== null))),
+    );
     return () => {
       live = false;
     };
-  }, [myTools, reload]);
+  }, [myTools, mineKey]);
 
   /** Delete one of your tools (it goes to Recently deleted), which also takes it out of the community. */
-  async function deleteOriginal(tool: PublishedTool) {
+  async function deleteOriginal(tool: CardData) {
     if (!(await deleteTool({ id: tool.toolId, title: tool.title }))) return;
     setTools((list) => list?.filter((t) => t.id !== tool.id) ?? null);
     setLibraryIds(
@@ -143,28 +168,26 @@ export function CommunityPage() {
   useEffect(() => {
     let live = true;
     if (reload === 0) setTools(null);
+    setError("");
     community
-      .list()
-      .then((all) => {
+      .cards()
+      .then(async (all) => {
         const list = all.filter((tool) => !swept.current.has(tool.id));
+        // The first page's pictures come with it, so the cards don't jump as they arrive.
+        const first = list.slice(0, PAGE_SIZE).map((tool) => tool.id);
+        for (const id of first) asked.current.images.add(id);
+        const pictures = await community
+          .images(first)
+          .catch(() => ({}) as Record<string, string>);
         if (!live) return;
+        setImages((current) => ({ ...current, ...pictures }));
         setTools(list);
-        for (const tool of list) {
-          void community
-            .summary(communityKey(tool.id))
-            .then(
-              (summary) =>
-                live &&
-                setRatings((current) => ({ ...current, [tool.id]: summary })),
-            )
-            .catch(() => {});
-        }
       })
       .catch((e: unknown) => live && setError((e as Error).message));
     return () => {
       live = false;
     };
-  }, [community, reload]);
+  }, [community, reload, retry]);
 
   const shown = useMemo(() => {
     const words = search.toLowerCase().split(/\s+/).filter(Boolean);
@@ -206,8 +229,70 @@ export function CommunityPage() {
     return matches;
   }, [tools, search, category, instrument, level, sort, ratings, isBlocked]);
 
+  // A new search or filter starts again at the first page.
+  const filterKey = `${search}\n${category}\n${instrument}\n${level}\n${sort}`;
+  useEffect(() => setPageCount(1), [filterKey]);
+  const visible = shown.slice(0, pageCount * PAGE_SIZE);
+  // Ratings: of the cards on screen, or of every card when sorting by them.
+  const rateIds = (sort === "top" ? (tools ?? []) : visible)
+    .map((tool) => tool.id)
+    .join("\n");
+  // Counts already asked for still land when the cards on screen change (a search typed meanwhile).
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    const ids = rateIds
+      .split("\n")
+      .filter((id) => id && !asked.current.ratings.has(id));
+    for (const id of ids) {
+      asked.current.ratings.add(id);
+      void community
+        .summary(communityKey(id))
+        .then(
+          (summary) =>
+            mounted.current &&
+            setRatings((current) => ({ ...current, [id]: summary })),
+        )
+        .catch(() => asked.current.ratings.delete(id));
+    }
+  }, [community, rateIds]);
+  // Pictures of cards that come on screen later (a filter, or Show more).
+  const pictureIds = visible.map((tool) => tool.id).join("\n");
+  useEffect(() => {
+    const ids = pictureIds
+      .split("\n")
+      .filter((id) => id && !asked.current.images.has(id));
+    if (!ids.length) return;
+    for (const id of ids) asked.current.images.add(id);
+    void community
+      .images(ids)
+      .then((pictures) => setImages((current) => ({ ...current, ...pictures })))
+      .catch(() => {
+        for (const id of ids) asked.current.images.delete(id);
+      });
+  }, [community, pictureIds]);
+
+  /** The next page of cards, with its pictures, so the page doesn't jump as they arrive. */
+  async function showMore() {
+    const next = shown
+      .slice(pageCount * PAGE_SIZE, (pageCount + 1) * PAGE_SIZE)
+      .map((tool) => tool.id)
+      .filter((id) => !asked.current.images.has(id));
+    for (const id of next) asked.current.images.add(id);
+    const pictures = await community
+      .images(next)
+      .catch(() => ({}) as Record<string, string>);
+    setImages((current) => ({ ...current, ...pictures }));
+    setPageCount((n) => n + 1);
+  }
+
   /** Take one of your own tools out of the community. */
-  async function unpublish(tool: PublishedTool) {
+  async function unpublish(tool: CardData) {
     if (
       !(await confirm({
         title: `Take "${tool.title}" out of the community?`,
@@ -230,8 +315,13 @@ export function CommunityPage() {
     }
   }
 
-  /** A copy of someone else's tool, to change as you like. */
-  async function addToLibrary(entry: PublishedTool) {
+  /** A copy of someone else's tool, to change as you like. The card has no tool: the whole entry is read now. */
+  async function addToLibrary(card: CardData) {
+    const entry = await community.get(card.id);
+    if (!entry) {
+      setUnpublishError(`"${card.title}" isn't published any more.`);
+      return;
+    }
     const { record } = await myTools.addVersion({
       tool: asNewTool(entry.tool),
       label: addedFromCommunityLabel(entry),
@@ -359,7 +449,14 @@ export function CommunityPage() {
 
       {error && (
         <p className={c("error")} role="alert">
-          Couldn't load the community: {error}
+          Couldn't load the community: {error}{" "}
+          <Button
+            variant="link"
+            data-testid="community-retry"
+            onClick={() => setRetry((n) => n + 1)}
+          >
+            Try again
+          </Button>
         </p>
       )}
       {unpublishError && (
@@ -368,7 +465,19 @@ export function CommunityPage() {
         </p>
       )}
       {tools === null && !error ? (
-        <LoadingStatus>Loading…</LoadingStatus>
+        // The list's shape until it arrives, so the page doesn't jump (docs/plans/layout-shift-e1.md).
+        // "Loading…" exactly: the pre-render waits for it to go (prerender-snapshots.ts).
+        <div className={c("results")} data-testid="community-loading">
+          <p className={c("count")} role="status">
+            Loading…
+          </p>
+          <SketchCards
+            count={6}
+            minHeight={320}
+            className={c("grid")}
+            cardClassName={c("tool")}
+          />
+        </div>
       ) : tools?.length === 0 ? (
         <EmptyState>
           {/* The app can't publish (that stays on the website), so it doesn't ask people to. */}
@@ -392,10 +501,11 @@ export function CommunityPage() {
             {sort === "top" ? "top rated first" : "newest first"}
           </p>
           <ul className={c("grid")} data-testid="community-list">
-            {shown.map((tool) => (
+            {visible.map((tool) => (
               <CommunityCard
                 key={tool.id}
                 tool={tool}
+                image={images[tool.id]}
                 summary={ratings[tool.id]}
                 mine={tool.ownerId === user.id}
                 removing={removing === tool.id}
@@ -409,6 +519,16 @@ export function CommunityPage() {
               />
             ))}
           </ul>
+          {shown.length > visible.length && (
+            <p className={c("more")}>
+              <Button
+                data-testid="community-more"
+                onClick={() => void showMore()}
+              >
+                Show more ({shown.length - visible.length} more)
+              </Button>
+            </p>
+          )}
         </div>
       )}
 
@@ -427,6 +547,7 @@ export function CommunityPage() {
 
 function CommunityCard({
   tool,
+  image,
   summary,
   mine,
   removing,
@@ -434,7 +555,9 @@ function CommunityCard({
   onUnpublish,
   onDelete,
 }: {
-  tool: PublishedTool;
+  tool: CardData;
+  /** Its picture, once read (the list reads pictures for the cards on screen only). */
+  image: string | undefined;
   summary: RatingSummary | undefined;
   mine: boolean;
   removing: boolean;
@@ -450,7 +573,7 @@ function CommunityCard({
       className={c("tool", mine && "mine")}
       data-testid="community-card"
     >
-      {showableImage(tool.image) && (
+      {showableImage(image) && (
         <Link
           to={`/community/${tool.id}`}
           className={c("picture")}
@@ -458,7 +581,7 @@ function CommunityCard({
           aria-hidden="true"
         >
           <img
-            src={tool.image}
+            src={image}
             alt=""
             width={800}
             height={420}
@@ -569,10 +692,10 @@ function YourPublished({
   onUnpublish,
   onPublished,
 }: {
-  mine: PublishedTool[];
+  mine: CardData[];
   ratings: Record<string, RatingSummary>;
   removing: string | null;
-  onUnpublish: (tool: PublishedTool) => void;
+  onUnpublish: (tool: CardData) => void;
   onPublished: () => void;
 }) {
   const { community, user, auth, tools, progress } = useServices();
@@ -611,7 +734,7 @@ function YourPublished({
     };
   }, [tools, picked]);
 
-  async function copyLink(tool: PublishedTool) {
+  async function copyLink(tool: CardData) {
     try {
       await navigator.clipboard.writeText(siteUrl(`/community/${tool.id}`));
       setCopied(tool.id);
@@ -665,8 +788,13 @@ function YourPublished({
                       <div>
                         <strong>{tool.title}</strong>
                         <span className={c("byline")}>
-                          Version {tool.version} ·{" "}
-                          <RatingBadge summary={ratings[tool.id]} />
+                          Version {tool.version}
+                          {ratings[tool.id]?.count ? (
+                            <>
+                              {" · "}
+                              <RatingBadge summary={ratings[tool.id]} />
+                            </>
+                          ) : null}
                         </span>
                       </div>
                       <Badge tone="good">Published</Badge>

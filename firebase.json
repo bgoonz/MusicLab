@@ -143,47 +143,47 @@
       },
       {
         "source": "/practice/long-tones-intonation-tendencies",
-        "destination": "/practice/tuning-drone-intonation",
+        "destination": "/practice/chromatic-tuner?settings=eyJ0b29sIjoiZHJvbmUifQ",
         "type": 301
       },
       {
         "source": "/templates/intonation-long-tones",
-        "destination": "/practice/tuning-drone-intonation",
+        "destination": "/practice/chromatic-tuner?settings=eyJ0b29sIjoiZHJvbmUifQ",
         "type": 301
       },
       {
         "source": "/templates/intonation-long-tones/edit",
-        "destination": "/templates/intonation-drone/edit",
+        "destination": "/templates/chromatic-tuner/edit",
         "type": 301
       },
       {
         "source": "/practice/song-chord-map",
-        "destination": "/practice/transcribe-music-by-ear",
+        "destination": "/practice/loop-tiktok-instagram-video?settings=eyJzb3VyY2UiOiJyZWNvcmRpbmcifQ",
         "type": 301
       },
       {
         "source": "/templates/song-chord-map",
-        "destination": "/practice/transcribe-music-by-ear",
+        "destination": "/practice/loop-tiktok-instagram-video?settings=eyJzb3VyY2UiOiJyZWNvcmRpbmcifQ",
         "type": 301
       },
       {
         "source": "/templates/song-chord-map/edit",
-        "destination": "/templates/transcribe-helper/edit",
+        "destination": "/templates/video-loop-practice/edit",
         "type": 301
       },
       {
         "source": "/practice/slow-down-music-speed-trainer",
-        "destination": "/practice/transcribe-music-by-ear",
+        "destination": "/practice/loop-tiktok-instagram-video?settings=eyJzb3VyY2UiOiJyZWNvcmRpbmcifQ",
         "type": 301
       },
       {
         "source": "/templates/media-speed-trainer",
-        "destination": "/practice/transcribe-music-by-ear",
+        "destination": "/practice/loop-tiktok-instagram-video?settings=eyJzb3VyY2UiOiJyZWNvcmRpbmcifQ",
         "type": 301
       },
       {
         "source": "/templates/media-speed-trainer/edit",
-        "destination": "/templates/transcribe-helper/edit",
+        "destination": "/templates/video-loop-practice/edit",
         "type": 301
       },
       {
@@ -515,6 +515,66 @@
         "source": "/templates/wait-mode-play-along/edit",
         "destination": "/templates/sight-reading-listen/edit",
         "type": 301
+      },
+      {
+        "source": "/practice/transcribe-music-by-ear",
+        "destination": "/practice/loop-tiktok-instagram-video?settings=eyJzb3VyY2UiOiJyZWNvcmRpbmcifQ",
+        "type": 301
+      },
+      {
+        "source": "/templates/transcribe-helper",
+        "destination": "/templates/video-loop-practice?settings=eyJzb3VyY2UiOiJyZWNvcmRpbmcifQ",
+        "type": 301
+      },
+      {
+        "source": "/templates/transcribe-helper/edit",
+        "destination": "/templates/video-loop-practice/edit",
+        "type": 301
+      },
+      {
+        "source": "/practice/tuning-drone-intonation",
+        "destination": "/practice/chromatic-tuner?settings=eyJ0b29sIjoiZHJvbmUifQ",
+        "type": 301
+      },
+      {
+        "source": "/templates/intonation-drone",
+        "destination": "/templates/chromatic-tuner?settings=eyJ0b29sIjoiZHJvbmUifQ",
+        "type": 301
+      },
+      {
+        "source": "/templates/intonation-drone/edit",
+        "destination": "/templates/chromatic-tuner/edit",
+        "type": 301
+      },
+      {
+        "source": "/practice/chord-voicings-guitar-ukulele-piano",
+        "destination": "/practice/chord-progression-play-along?settings=eyJzaGFwZXMiOiJndWl0YXIiLCJwcm9ncmVzc2lvbiI6IkRtNyBHNyBDbWFqNyBBNyIsImJwbSI6NzB9",
+        "type": 301
+      },
+      {
+        "source": "/templates/chord-voicing-lab",
+        "destination": "/templates/chord-play-along?settings=eyJzaGFwZXMiOiJndWl0YXIiLCJwcm9ncmVzc2lvbiI6IkRtNyBHNyBDbWFqNyBBNyIsImJwbSI6NzB9",
+        "type": 301
+      },
+      {
+        "source": "/templates/chord-voicing-lab/edit",
+        "destination": "/templates/chord-play-along/edit",
+        "type": 301
+      },
+      {
+        "source": "/practice/music-theory-flashcards",
+        "destination": "/practice/key-signature-identification",
+        "type": 301
+      },
+      {
+        "source": "/templates/spaced-repetition-quiz",
+        "destination": "/templates/key-signature-reader",
+        "type": 301
+      },
+      {
+        "source": "/templates/spaced-repetition-quiz/edit",
+        "destination": "/templates/key-signature-reader/edit",
+        "type": 301
       }
     ],
     "rewrites": [
@@ -734,6 +794,19 @@
           {
             "key": "Cache-Control",
             "value": "public, max-age=31536000, immutable"
+          }
+        ]
+      },
+      {
+        "source": "/app-versions.json",
+        "headers": [
+          {
+            "key": "Access-Control-Allow-Origin",
+            "value": "*"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, max-age=0"
           }
         ]
       },

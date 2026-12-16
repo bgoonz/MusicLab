@@ -81,6 +81,8 @@
   --title-page: clamp(34px, 4vw, 48px);
   --title-tool: clamp(30px, 3.6vw, 42px);
   --title-section: 24px;
+  /* A page's title on a phone. */
+  --title-phone: clamp(28px, 7.4vw, 34px);
   /* Shadows: a lifted card, a pop-up (menu, popover), a dialog. */
   --shadow-sm: 0 1px 2px rgb(22 24 29 / 0.06);
   --shadow-pop:
@@ -185,8 +187,103 @@ body {
 html.native-app {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
+  /* The tab bar's label (TabBar.module.css) and so its height: 62px with an 11px label, plus the home bar.
+     The page keeps this much free below it. Both grow with the phone's text size on iOS (below). */
+  --tab-label: 11px;
+  --tab-bar-height: calc(62px + (var(--tab-label) - 11px) * 1.55);
+  /* The screen's sides that are not safe (the Dynamic Island's side in landscape). Bars run edge to edge
+     under them and keep their content clear (Sidebar.module.css, TabBar.module.css); the page is inset. */
+  --safe-left: env(safe-area-inset-left);
+  --safe-right: env(safe-area-inset-right);
+  /* The status bar's and the home indicator's strips (an iPad's, with the sidebar: phone app M15). */
+  --safe-top: env(safe-area-inset-top);
+  --safe-bottom: env(safe-area-inset-bottom);
+}
+/* The iPhone app's text follows the phone's text size (Settings → Accessibility → Display & Text Size →
+   Larger Text; phone app plan M8, Bryan's decision 3). The root takes iOS's body text size, so 1rem is 17px
+   at the default setting, and the type scale is re-based on it: --text-pt is one point of the default
+   setting, so at the default every size is the same as on the website. The website and Android keep the
+   fixed scale (Android's web view has its own text zoom). Tools in the sandbox don't follow yet.
+   Caps: page text grows to at most twice its size (reached at about the second accessibility size;
+   the three largest stop there), so a line still holds a few words on a phone. The top bar (with its Share
+   and ? buttons), the tab bar and the tool's bar grow at most 1.35 times, the largest standard size, as
+   iOS's own bars barely grow: they must keep their buttons on one row. Titles are capped as the bars, being
+   large already. */
+@supports (font: -apple-system-body) {
+  html.native-ios {
+    font: -apple-system-body;
+    font-family:
+      "Inter Variable",
+      "Inter",
+      ui-sans-serif,
+      system-ui,
+      -apple-system,
+      "Segoe UI",
+      Roboto,
+      sans-serif;
+    line-height: 1.55;
+    --type-cap: 2;
+    --title-cap: 1.35;
+    --tab-label: min(calc(var(--text-pt) * 11), calc(11px * 1.35));
+  }
+  html.native-ios body {
+    font-size: var(--text-base);
+  }
+  html.native-ios
+    :is(
+      [data-testid="app-header"],
+      [data-testid="tab-bar"],
+      [data-testid="tool-bar"],
+      [data-testid="full-page-bar"],
+      .page-share-toggle,
+      .page-tip-mark
+    ) {
+    --type-cap: 1.35;
+  }
+  /* Worked out on the root and again on each bar, so a bar's own cap applies inside it. */
+  html.native-ios,
+  html.native-ios
+    :is(
+      [data-testid="app-header"],
+      [data-testid="tab-bar"],
+      [data-testid="tool-bar"],
+      [data-testid="full-page-bar"],
+      .page-share-toggle,
+      .page-tip-mark
+    ) {
+    --text-pt: calc(1rem / 17);
+    --text-xs: min(calc(var(--text-pt) * 12), calc(12px * var(--type-cap)));
+    --text-sm: min(calc(var(--text-pt) * 13), calc(13px * var(--type-cap)));
+    --text-md: min(calc(var(--text-pt) * 14), calc(14px * var(--type-cap)));
+    --text-base: min(calc(var(--text-pt) * 15), calc(15px * var(--type-cap)));
+    --text-lg: min(calc(var(--text-pt) * 16), calc(16px * var(--type-cap)));
+    --text-xl: min(calc(var(--text-pt) * 18), calc(18px * var(--type-cap)));
+    --text-2xl: min(calc(var(--text-pt) * 22), calc(22px * var(--type-cap)));
+    --text-3xl: min(calc(var(--text-pt) * 28), calc(28px * var(--title-cap)));
+    --title-page: clamp(
+      min(calc(var(--text-pt) * 34), calc(34px * var(--title-cap))),
+      4vw,
+      48px
+    );
+    --title-tool: clamp(
+      min(calc(var(--text-pt) * 30), calc(30px * var(--title-cap))),
+      3.6vw,
+      42px
+    );
+    --title-section: min(
+      calc(var(--text-pt) * 24),
+      calc(24px * var(--title-cap))
+    );
+    --title-phone: clamp(
+      min(calc(var(--text-pt) * 28), calc(28px * var(--title-cap))),
+      7.4vw,
+      min(calc(var(--text-pt) * 34), calc(34px * var(--title-cap)))
+    );
+  }
 }
 html.native-app body {
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -196,6 +293,30 @@ html.native-app
   -webkit-user-select: text;
   user-select: text;
 }
+/* The iPad app with the sidebar (phone app M15): no top bar covers the status bar, so a strip of the page's
+   colour keeps the page from scrolling under the clock and battery, and the page starts below it
+   (App.module.css). The sidebar keeps its own colour up there (its padding, Sidebar.module.css). Long lines
+   stop at a readable measure, as a page column would. The website and phones are unchanged. */
+@media (min-width: 961px) and (min-height: 501px) {
+  html.native-app body::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: calc(236px + var(--safe-left));
+    right: 0;
+    height: var(--safe-top);
+    background: var(--bg);
+    z-index: 16;
+    pointer-events: none;
+  }
+  html.native-app main p {
+    max-width: 75ch;
+  }
+  /* The page area already starts below the status bar. */
+  html.native-app .page-actions {
+    top: 12px;
+  }
+}
 @media (max-width: 960px), (max-height: 500px) {
   /* The top bar stays put while the page scrolls, and the page leaves room for the tab bar (TabBar.module.css). */
   html.native-app [data-testid="app-header"] {
@@ -203,7 +324,7 @@ html.native-app
     top: 0;
   }
   html.native-app body {
-    padding-bottom: calc(62px + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom));
   }
   /* While the keyboard is up (native/shell.ts) the web view ends at the keyboard, so the tab bar would ride on
      top of it: it steps aside, as tab bars do in iOS apps. */
@@ -306,7 +427,7 @@ a.button.primary.disabled {
 .eyebrow {
   margin: 0;
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -363,7 +484,7 @@ button.danger:hover {
   border-color: var(--bad);
 }
 .small {
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 .error {
   color: var(--bad);
@@ -390,10 +511,10 @@ button.danger:hover {
   padding-top: 64px;
 }
 .page h1 {
-  font-size: clamp(34px, 4vw, 48px);
+  font-size: var(--title-page);
 }
 .crumbs {
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--muted);
   margin-bottom: 2px;
 }
@@ -418,7 +539,7 @@ button.danger:hover {
   max-width: 760px;
 }
 .chip {
-  font-size: 14px;
+  font-size: var(--text-md);
   color: var(--ink);
   background: var(--surface);
   border-radius: 999px;
@@ -435,7 +556,7 @@ button.danger:hover {
   gap: 12px;
 }
 .shelf-head h2 {
-  font-size: 24px;
+  font-size: var(--title-section);
 }
 .empty-shelf {
   padding: 24px;
@@ -472,13 +593,13 @@ a.card:hover {
 }
 .card strong {
   font-family: var(--display);
-  font-size: 17px;
+  font-size: calc(var(--text-base) * 17 / 15);
   font-weight: 700;
   letter-spacing: -0.01em;
 }
 .card-category {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -486,7 +607,7 @@ a.card:hover {
 }
 .card-description {
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--text-md);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -494,7 +615,7 @@ a.card:hover {
 }
 .card-meta {
   margin-top: auto;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--muted);
 }
 .card-art {
@@ -531,13 +652,13 @@ a.card:hover {
   flex-wrap: wrap;
 }
 .tool-head h1 {
-  font-size: clamp(30px, 3.6vw, 42px);
+  font-size: var(--title-tool);
 }
 .instructions {
   padding: 14px 18px;
   border-radius: 14px;
   background: var(--surface-2);
-  font-size: 14px;
+  font-size: var(--text-md);
 }
 /* The stage is as tall as the tool (ToolFrame sizes it), so the whole tool shows with no scrollbar inside it. */
 .tool-stage {
@@ -708,7 +829,7 @@ textarea {
 }
 .tag {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--text-xs);
   padding: 2px 10px;
   border-radius: 999px;
   background: var(--surface-2);
@@ -724,7 +845,7 @@ textarea {
 .lesson-fields label {
   display: grid;
   gap: 4px;
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 500;
 }
 .lesson-fields input {
@@ -732,7 +853,7 @@ textarea {
   border-radius: 10px;
   border: 1px solid var(--line);
   background: var(--surface);
-  font-size: 15px;
+  font-size: var(--text-base);
   font-weight: 400;
 }
 a.button.disabled {
@@ -743,7 +864,7 @@ a.button.disabled {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 500;
 }
 .page > *,
@@ -778,7 +899,7 @@ a.button.disabled {
     grid-template-columns: 1fr;
   }
   .tool-head h1 {
-    font-size: 22px;
+    font-size: var(--text-2xl);
   }
   .tool-head .row {
     width: 100%;
@@ -845,7 +966,7 @@ a.button.disabled {
     margin: 0;
   }
   .page:not(.tool-page) h1 {
-    font-size: clamp(28px, 7.4vw, 34px);
+    font-size: var(--title-phone);
   }
 }
 /* The app's tool screen (ToolPage.tsx, PracticePage.tsx in the app's build): the tool, then one row that opens
@@ -980,7 +1101,7 @@ select {
   gap: 8px;
   align-items: center;
   font-weight: 400;
-  font-size: 14px;
+  font-size: var(--text-md);
 }
 .choice-group {
   border: 0;
@@ -990,7 +1111,7 @@ select {
   gap: 6px;
 }
 .choice-group legend {
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 500;
   margin-bottom: 4px;
 }
@@ -1006,7 +1127,7 @@ select {
   border-radius: 12px;
 }
 .cards.compact .card strong {
-  font-size: 15px;
+  font-size: var(--text-base);
   white-space: nowrap;
 }
 .cards.compact .card-description {
@@ -1027,11 +1148,11 @@ select {
   scroll-margin-top: 80px;
 }
 .admin-section h2 {
-  font-size: 18px;
+  font-size: var(--text-xl);
 }
 .admin-section h3 {
   margin: 4px 0 0;
-  font-size: 15px;
+  font-size: var(--text-base);
 }
 .admin-section input[type="email"] {
   padding: 6px 10px;
@@ -1044,7 +1165,7 @@ select {
   color: var(--good);
 }
 .small-button {
-  font-size: 13px;
+  font-size: var(--text-sm);
   padding: 4px 12px;
 }
 .warn {
@@ -1316,7 +1437,7 @@ a.button svg {
   }
   .page-header h1,
   .page-header.size-tool h1 {
-    font-size: clamp(28px, 7.4vw, 34px);
+    font-size: var(--title-phone);
   }
   .page-header.size-small h1 {
     font-size: var(--text-2xl);
@@ -1455,6 +1576,29 @@ a.button svg {
 }
 .notice.tone-bad > .notice-body {
   color: var(--ink);
+}
+
+/* Still being loaded: the shapes of what is coming (ui/Sketch.tsx), a shade off the card, the same size as
+   the real thing so nothing moves when it arrives (layout shift, docs/plans/layout-shift-e1.md). No
+   shimmer: nothing moves for anyone. */
+.ui-sketch-line {
+  display: block;
+  height: 14px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--ink) 7%, var(--surface));
+}
+.ui-sketch-line:where(.wide) {
+  width: 90%;
+}
+.ui-sketch-line:where(.mid) {
+  width: 65%;
+}
+.ui-sketch-line:where(.short) {
+  width: 35%;
+}
+.ui-sketch-line:where(.heading) {
+  width: 55%;
+  height: 24px;
 }
 
 /* Nothing here yet: a dashed box with a line or two and maybe a button. */
@@ -1601,11 +1745,12 @@ dialog:modal::backdrop {
   align-items: flex-start;
   gap: 6px;
   position: absolute;
-  /* Below the status bar in the iPad app, whose web view runs under it (0 on the website). */
+  /* Below the status bar in the iPad app, whose web view runs under it (0 on the website; the app's page
+     area starts below it with the sidebar, App.module.css). */
   top: calc(12px + env(safe-area-inset-top));
   right: calc(var(--gutter) + env(safe-area-inset-right));
   z-index: 15;
-  font-size: 14px;
+  font-size: var(--text-md);
 }
 .page-tip {
   position: relative;
@@ -1620,7 +1765,7 @@ dialog:modal::backdrop {
   background: var(--surface);
   border: 1px solid var(--line);
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 .page-share-panel {
   position: absolute;
@@ -1843,7 +1988,7 @@ progress {
 .page-tip button.link {
   text-decoration: none;
   padding: 4px 2px;
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 .page-tip button.link:hover {
   text-decoration: underline;

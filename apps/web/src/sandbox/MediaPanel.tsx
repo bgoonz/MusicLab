@@ -18,6 +18,12 @@ import { clampLoop, formatTime, waveformPeaks } from "../services/takes";
 import { decodeAudio } from "../services/decode-audio";
 import { classes } from "../app/classes";
 import { createMediaGraph, type MediaGraph } from "./mediaGraph";
+import {
+  RECORD_MAX_SECONDS,
+  recordError,
+  startRecording,
+  type Recording,
+} from "./media-recorder";
 import { MarkerList, MarkerTicks } from "./MarkerList";
 import { loadMarkers, mediaMarkerKey, saveMarkers } from "./markerStore";
 import styles from "./ToolFrame.module.css";
@@ -50,6 +56,7 @@ export function MediaPanel({
   commands,
   onState,
   onFile,
+  onOwnPause,
   onClose,
 }: {
   offer: MediaOffer;
@@ -60,16 +67,29 @@ export function MediaPanel({
   onState: (state: MediaState) => void;
   /** The file the musician opened (kept in the app, for hearing its notes). */
   onFile?: (file: File) => void;
+  /**
+   * Called just before the panel pauses for a reason of its own: the musician's Pause, a command, a
+   * passage's end. A pause without it may be the phone's (headphones going away; ToolFrame, M7).
+   */
+  onOwnPause?: () => void;
   onClose: () => void;
 }) {
   const media = useRef<HTMLVideoElement>(null);
+  const ownPause = useRef(onOwnPause);
+  ownPause.current = onOwnPause;
   const graph = useRef<MediaGraph | null>(null);
   const [file, setFile] = useState<{
     url: string;
     name: string;
     size: number;
     kind: "audio" | "video";
+    /** Recorded here (Record yourself), not opened from the device. */
+    recorded?: boolean;
   } | null>(null);
+  /** Record yourself (offer `record`): the recording running now and when it started. */
+  const recorder = useRef<Recording | null>(null);
+  const [recordingSince, setRecordingSince] = useState<number | null>(null);
+  const [recordedSeconds, setRecordedSeconds] = useState(0);
   const [peaks, setPeaks] = useState<number[]>([]);
   const [duration, setDuration] = useState(0);
   const [time, setTime] = useState(0);
@@ -151,6 +171,7 @@ export function MediaPanel({
       mirror: l.mirror,
       passes: l.passes,
       markers: [...l.markers],
+      ...(l.file?.recorded ? { recorded: true } : {}),
     };
     if (!sentPeaks.current && l.peaks.length) {
       sentPeaks.current = true;
@@ -170,8 +191,48 @@ export function MediaPanel({
     [url],
   );
   useEffect(() => () => clearTimeout(gapTimer.current), []);
+  // A recording still running when the panel closes is thrown away, and the microphone let go.
+  useEffect(() => () => recorder.current?.cancel(), []);
+  useEffect(() => {
+    if (recordingSince === null) return;
+    const timer = setInterval(() => {
+      const seconds = (Date.now() - recordingSince) / 1000;
+      setRecordedSeconds(seconds);
+      if (seconds >= RECORD_MAX_SECONDS) void stopRecording();
+    }, 250);
+    return () => clearInterval(timer);
+    // stopRecording reads refs only. -- why: the timer restarts only with a new recording
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recordingSince]);
 
-  async function open(chosen: File | undefined) {
+  async function record() {
+    if (recorder.current) return;
+    setError("");
+    setHint("");
+    try {
+      recorder.current = await startRecording();
+      setRecordedSeconds(0);
+      setRecordingSince(Date.now());
+    } catch (error) {
+      recorder.current = null;
+      setError(recordError(error));
+    }
+  }
+
+  async function stopRecording() {
+    const running = recorder.current;
+    if (!running) return;
+    recorder.current = null;
+    setRecordingSince(null);
+    const recorded = await running.stop();
+    if (!recorded.size) {
+      setError("Nothing was recorded. Check the microphone and try again.");
+      return;
+    }
+    await open(recorded, true);
+  }
+
+  async function open(chosen: File | undefined, recorded = false) {
     if (!chosen) return;
     setError("");
     setHint("");
@@ -188,6 +249,7 @@ export function MediaPanel({
       name: chosen.name.slice(0, 200),
       size: chosen.size,
       kind: isVideo ? "video" : "audio",
+      ...(recorded ? { recorded: true } : {}),
     });
     markerKey.current = null;
     setMarkers([]);
@@ -233,7 +295,8 @@ export function MediaPanel({
   // Speed, with pitch kept.
   useEffect(() => {
     const el = media.current as
-      (HTMLVideoElement & { webkitPreservesPitch?: boolean }) | null;
+      | (HTMLVideoElement & { webkitPreservesPitch?: boolean })
+      | null;
     if (!el) return;
     el.preservesPitch = true;
     el.webkitPreservesPitch = true;
@@ -306,11 +369,13 @@ export function MediaPanel({
       setRate((r) => clampRate(Math.min(l.trainer!.to, r + l.trainer!.step)));
     const start = l.range?.start ?? 0;
     if (!l.loop) {
+      ownPause.current?.();
       el.pause();
       finishing.current = false;
       return;
     }
     if (l.gap > 0) {
+      ownPause.current?.();
       el.pause();
       gapTimer.current = window.setTimeout(() => {
         finishing.current = false;
@@ -374,6 +439,7 @@ export function MediaPanel({
           break;
         case "pause":
           clearTimeout(gapTimer.current);
+          ownPause.current?.();
           el.pause();
           break;
         case "seek":
@@ -519,6 +585,23 @@ export function MediaPanel({
           onChange={(event) => void open(event.target.files?.[0])}
         />
       </label>
+      {offer.record && mode === "media" && (
+        <button
+          type="button"
+          className={c("button small-button media-open")}
+          data-testid="media-panel-record"
+          aria-pressed={recordingSince !== null}
+          onClick={() =>
+            void (recordingSince === null ? record() : stopRecording())
+          }
+        >
+          {recordingSince === null
+            ? file?.recorded
+              ? "Record again"
+              : "Record yourself"
+            : `Stop recording ${formatTime(recordedSeconds)}`}
+        </button>
+      )}
       {!file && (
         <span className={c("muted small")}>
           or drop a file here. MP3, M4A, WAV, OGG, FLAC
@@ -554,6 +637,7 @@ export function MediaPanel({
             }}
             onPause={() => setPlaying(false)}
             onEnded={() => {
+              ownPause.current?.();
               setPlaying(false);
               if (
                 !latest.current.range ||
@@ -632,15 +716,16 @@ export function MediaPanel({
             <strong className={c("media-name")}>{file.name}</strong>
             <button
               type="button"
-              onClick={() =>
-                playing
-                  ? media.current?.pause()
-                  : playFrom(
-                      range && (time < range.start || time >= range.end)
-                        ? range.start
-                        : time,
-                    )
-              }
+              onClick={() => {
+                if (!playing)
+                  return playFrom(
+                    range && (time < range.start || time >= range.end)
+                      ? range.start
+                      : time,
+                  );
+                ownPause.current?.();
+                media.current?.pause();
+              }}
             >
               {playing ? "Pause" : "Play"}
             </button>

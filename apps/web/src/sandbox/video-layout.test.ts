@@ -20,10 +20,27 @@ describe("videoLayout", () => {
     );
   });
 
-  it("always stacks on a phone, across its width", () => {
+  it("always stacks on a phone, across its width, with the passage row collapsed", () => {
     const layout = videoLayout({ frame: 359, viewport: 812, size: 35 });
     expect(layout.side).toBe(false);
+    expect(layout.compact).toBe(true);
     expect(layout.playerWidth).toBeGreaterThanOrEqual(320);
+    expect(layout.playerHeight).toBeLessThan(520);
+    const wide = videoLayout({ frame: 1200, viewport: 1000, size: 35 });
+    expect(wide.compact).toBe(false);
+    const full = videoLayout({
+      frame: 375,
+      viewport: 812,
+      size: 0,
+      fullPage: true,
+    });
+    expect(full.compact).toBe(false);
+  });
+
+  it("keeps Start and end open for a narrow tool on a computer (a dialog, a narrow frame)", () => {
+    const desk = { frame: 600, viewport: 900, size: 35 };
+    expect(videoLayout({ ...desk, window: 1280 }).compact).toBe(false);
+    expect(videoLayout({ ...desk, window: 700 }).compact).toBe(true);
   });
 
   it("keeps a 16:9 video plus its controls, within the window's height", () => {

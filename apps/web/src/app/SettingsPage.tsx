@@ -24,6 +24,7 @@ import { useAi, useFreeOffer, useModels } from "./ai";
 import { AiUsage } from "./free-ai";
 import { BillingPanel, requestCreditRefund } from "./Credits";
 import { KeySettings } from "./KeySettings";
+import { OutputTimings } from "./OutputTimings";
 import { ToolMemoryPanel } from "./ToolMemory";
 import { deviceFiles } from "../services/device-files";
 import { zipBlobs } from "../library/zip";
@@ -40,11 +41,14 @@ import styles from "./SettingsPage.module.css";
 import { SETTINGS as T } from "./SettingsPage.messages";
 import { Text } from "./RichText";
 import { APP_BUILD, APP_BUILT_AT, IS_NATIVE } from "../platform";
+import { appVersionLabel } from "./app-versions";
+import { useAppVersion } from "./use-app-version";
 import { WEB_ONLY_BETA } from "./features";
 import { MORE_NAV } from "./nav";
 import { FEEDBACK_FORM } from "./ContactForm";
 import { SignInButton } from "./SignInButton";
 import { Button, ButtonLink, Card, Field, Notice, PageHeader } from "../ui";
+import { feel } from "../services/haptics";
 
 const c = classes(styles);
 
@@ -61,6 +65,8 @@ export function SettingsPage() {
   const services = useServices();
   const { user, auth } = services;
   const { settings, update } = useUserSettings();
+  // The app only: "Practice Lab Music <version> (<build>)" in About.
+  const appVersion = useAppVersion();
   // The app's phone layout has no sidebar, so the beta pages that are on open from here. Not Live lessons,
   // which the app leaves out (it can still be on from the website).
   const betaPages = IS_NATIVE
@@ -315,7 +321,9 @@ export function SettingsPage() {
                         type="checkbox"
                         checked={settings.betaFeatures.includes(name)}
                         data-testid={`beta-${name}`}
-                        onChange={(event) =>
+                        onChange={(event) => {
+                          // A switch: a tick you can feel in the app (services/haptics.ts).
+                          feel("switch");
                           set("betaFeatures")(
                             event.target.checked
                               ? BETA_FEATURES.filter(
@@ -324,8 +332,8 @@ export function SettingsPage() {
                                     settings.betaFeatures.includes(n),
                                 )
                               : settings.betaFeatures.filter((n) => n !== name),
-                          )
-                        }
+                          );
+                        }}
                       />
                       <span>
                         <strong>{T.beta.features[name].label}</strong>
@@ -456,7 +464,7 @@ export function SettingsPage() {
                         onChange={(event) =>
                           set("defaultTempo")(
                             event.target.value
-                              ? (settings.defaultTempo ?? 80)
+                              ? (settings.defaultTempo ?? 70)
                               : null,
                           )
                         }
@@ -555,7 +563,10 @@ export function SettingsPage() {
                       type="checkbox"
                       checked={settings.aiOff}
                       data-testid="pref-ai-off"
-                      onChange={(event) => set("aiOff")(event.target.checked)}
+                      onChange={(event) => {
+                        feel("switch");
+                        set("aiOff")(event.target.checked);
+                      }}
                     />
                     <span>
                       <Text>{T.ai.noAi}</Text>
@@ -705,9 +716,10 @@ export function SettingsPage() {
                       type="checkbox"
                       checked={settings.compactLibrary}
                       data-testid="pref-compact"
-                      onChange={(event) =>
-                        set("compactLibrary")(event.target.checked)
-                      }
+                      onChange={(event) => {
+                        feel("switch");
+                        set("compactLibrary")(event.target.checked);
+                      }}
                     />
                     {T.appearance.compact}
                   </label>
@@ -716,9 +728,10 @@ export function SettingsPage() {
                       type="checkbox"
                       checked={settings.pageTips}
                       data-testid="pref-page-tips"
-                      onChange={(event) =>
-                        set("pageTips")(event.target.checked)
-                      }
+                      onChange={(event) => {
+                        feel("switch");
+                        set("pageTips")(event.target.checked);
+                      }}
                     />
                     <span>
                       {T.appearance.pageTips}
@@ -742,6 +755,17 @@ export function SettingsPage() {
                     <Text>{T.appearance.guides}</Text>
                   </p>
                 </div>
+              </Card>
+
+              <Card
+                as="section"
+                id="timing"
+                className={c("settings-section")}
+                aria-labelledby="timing-title"
+                data-testid="settings-timing"
+              >
+                <h2 id="timing-title">{T.timing.title}</h2>
+                <OutputTimings />
               </Card>
 
               <Card
@@ -943,6 +967,11 @@ export function SettingsPage() {
                     <Link to="/terms">Terms of use</Link>
                     <Link to="/privacy">Privacy policy</Link>
                   </nav>
+                  {appVersion && (
+                    <p className={c("muted small")} data-testid="app-version">
+                      {appVersionLabel(appVersion)}
+                    </p>
+                  )}
                   {APP_BUILD && (
                     <p className={c("muted small")} data-testid="app-build">
                       {T.appBuild(APP_BUILD, APP_BUILT_AT)}

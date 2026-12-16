@@ -1,0 +1,41 @@
+/* NativeVersionGate.tsx: "Update Practice Lab" covers the whole app, clear of the notch and the home bar. */
+.update-required {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: calc(var(--space-6) + env(safe-area-inset-top))
+    calc(var(--gutter) + env(safe-area-inset-right))
+    calc(var(--space-6) + env(safe-area-inset-bottom))
+    calc(var(--gutter) + env(safe-area-inset-left));
+  background: var(--bg);
+  color: var(--ink);
+}
+.card {
+  width: 100%;
+  max-width: 420px;
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  text-align: center;
+}
+.card h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: var(--text-xl);
+}
+.card h1:focus {
+  outline: none;
+}
+.card p {
+  margin: 0;
+  line-height: 1.5;
+}
+.how {
+  font-weight: 600;
+}

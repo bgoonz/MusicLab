@@ -48,10 +48,6 @@ export const BILLING = {
     opening: "Opening checkout…",
     closedTitle: "Credit packs",
     closed: "Buying credits isn't open yet.",
-    membershipTitle: "Membership",
-    membership:
-      "A monthly plan with more included. Coming later; cancel any time.",
-    soon: "Coming soon",
     taxIncluded: "Includes applicable tax",
     plusTax: "Plus applicable tax",
     checkout:
@@ -90,7 +86,6 @@ export const BILLING = {
     title: "Refunds and cancellations",
     policy: [
       "**Credits:** refund the credits you haven't used whenever you like. It happens straight away, with nothing to approve: the money (including the sales tax you paid on it) goes back to the card you paid with, and banks usually show it within 5–10 business days. Credits you've used, and credits Practice Lab added for you, aren't refundable.",
-      "**Memberships** (coming later): cancel any time and you won't be charged again. The month you've already paid for isn't refunded; your membership keeps working until that month ends.",
       "**Deleting your account** refunds your unused credits automatically.",
     ],
     unused: (credits: string) => `${credits} unused credits`,

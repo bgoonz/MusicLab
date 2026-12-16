@@ -8,6 +8,7 @@ import {
   isPromptVariant,
   leanSelection,
   promptVersion,
+  RETIRED_EXAMPLES,
   selectionCoverage,
   templateCapabilities,
   type ChatModel,
@@ -252,6 +253,19 @@ export const PILOT_SETTINGS: PilotSettings = {
   typicalCorrectionRate: 0.25,
 };
 
+/**
+ * What a fixture's base can be: a template, or an example whose template was merged away (RETIRED_EXAMPLES,
+ * kept in packages/generator/examples/), as the AI builder still shows it.
+ */
+export const fixtureBases = (sources: GeneratorSources) => [
+  ...sources.templates,
+  ...(sources.examples ?? []).filter(
+    (e) =>
+      RETIRED_EXAMPLES.includes(e.file) &&
+      !sources.templates.some((t) => t.file === e.file),
+  ),
+];
+
 /** A fixture as the request generateTool gets (base tool loaded, repair breakage applied). */
 export function fixtureRequest(
   fixture: BenchFixture,
@@ -429,7 +443,7 @@ export function costPlan(
 ): CostPlan {
   const rows: MatrixRow[] = [];
   for (const fixture of fixtures) {
-    const request = fixtureRequest(fixture, sources.templates, settings);
+    const request = fixtureRequest(fixture, fixtureBases(sources), settings);
     for (const size of sizes) {
       const suffix = suffixChars(request, sources, size.base);
       const briefed =
@@ -515,7 +529,7 @@ export function coverageRows(
         arm.variant === "lean-v1"
           ? leanSelection(
               sources,
-              fixtureRequest(fixture, sources.templates, {
+              fixtureRequest(fixture, fixtureBases(sources), {
                 model: "x/y",
                 effort: "medium",
               }),
@@ -527,7 +541,7 @@ export function coverageRows(
         sources.examples,
       );
       const base = fixture.base
-        ? sources.templates.filter((t) => t.file === fixture.base)
+        ? fixtureBases(sources).filter((t) => t.file === fixture.base)
         : [];
       return {
         fixture: fixture.id,

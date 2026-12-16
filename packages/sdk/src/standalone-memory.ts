@@ -27,10 +27,13 @@ export function createStandaloneMemory(): MemoryBackend {
         );
       };
       request.onsuccess = () => resolve(request.result);
-      request.onerror = () =>
+      request.onerror = () => {
+        // Forget the failure, so the next call tries again instead of failing for the whole visit.
+        opened = null;
         reject(
           request.error ?? new Error("Couldn't open this browser's storage."),
         );
+      };
     }));
   const run = async <T>(
     store: "items" | "files",
@@ -43,6 +46,8 @@ export function createStandaloneMemory(): MemoryBackend {
       const request = work(tx.objectStore(store));
       tx.oncomplete = () => resolve(request.result);
       tx.onerror = () => reject(tx.error ?? new Error("Storage failed."));
+      // A full disk aborts the transaction with no error event: without this the call never settles.
+      tx.onabort = () => reject(tx.error ?? new Error("Storage failed."));
     });
   };
   type FileRow = { id: string; tool: string; bytes: Uint8Array };

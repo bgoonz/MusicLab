@@ -216,7 +216,8 @@ test("trade fours: Start in words, three settings in view, and one trade counted
   await expect(frame.getByLabel("Bandmate plays")).toBeVisible();
 
   await frame.locator("lab-tempo input[type=range]").fill("160");
-  await play.click();
+  // By keyboard: Advanced has just opened and the frame is growing, so a click can land beside Start.
+  await play.press("Enter");
   await expect(play).toHaveAccessibleName("Stop");
   expect(await shown()).toBe('"Stop"');
   await expect(frame.locator("#what")).toHaveText("Echo it", {
@@ -227,7 +228,7 @@ test("trade fours: Start in words, three settings in view, and one trade counted
   );
   await expect(frame.locator("#trades li")).toHaveCount(1, { timeout: 6_000 });
   await expect(frame.locator(".trades")).toBeVisible();
-  await play.click();
+  await play.press("Enter");
   await expect(frame.locator("#detail")).toHaveText("1 trade so far");
   await expect(play).toHaveAccessibleName("Start");
 });
@@ -252,7 +253,9 @@ test("trade fours: Play the notes starts every phrase on the same note and score
   await expect(notes).toBeVisible();
   await expect(rhythm).toHaveAttribute("aria-pressed", "true");
   // The app's microphone itself stays off in this test.
-  await sandboxFrame(page).evaluate("lab.mic.start = async () => {}");
+  await sandboxFrame(page).evaluate(
+    "lab.mic.start = async () => {}; window.micStops = 0; lab.mic.stop = () => { window.micStops += 1; }",
+  );
   await notes.press("Enter");
   await expect(notes).toHaveAttribute("aria-pressed", "true");
   await expect(frame.locator("#startsOn")).toHaveText("Starts on C");
@@ -275,10 +278,26 @@ test("trade fours: Play the notes starts every phrase on the same note and score
     timeout: 8_000,
   });
   await play.press("Enter");
+  await expect(play).toHaveAccessibleName("Start");
+  // A second run numbers its trades from 1 again; its first trade is scored too (bug hunt, 15 December).
+  await play.press("Enter");
+  await expect(frame.locator("#what")).toHaveText("Play it back", {
+    timeout: 10_000,
+  });
+  await sandboxFrame(page).evaluate(
+    "for (const n of melodies[0]) heardNotes.push({ midi: n.midi, time: n.time + 0.03 })",
+  );
+  await expect(
+    frame.locator("#trades li").filter({ hasText: "Got it" }),
+  ).toHaveCount(2, { timeout: 8_000 });
+  await play.press("Enter");
   // Back to tapping: the pad returns and Echo is still the mode.
+  await sandboxFrame(page).evaluate("window.micStops = 0");
   await rhythm.press("Enter");
   await expect(frame.locator("#pad")).toBeVisible();
   await expect(frame.locator("#mode")).toHaveValue("echo");
+  // Nothing listens while tapping the pad, so the microphone is let go.
+  expect(await sandboxFrame(page).evaluate("window.micStops")).toBe(1);
   expect(errors).toEqual([]);
 });
 
@@ -337,7 +356,9 @@ test("trade fours: the rhythms' level changes from the next call, playing on (ba
   await frame.locator("#advanced summary").press("Enter");
   await frame.locator("#level").selectOption("1");
   await frame.locator("lab-tempo input[type=range]").fill("200");
-  await play.click();
+  // A key, not a click: Advanced has just opened and the frame is growing (handoff, testing).
+  await expect(play).toBeEnabled();
+  await play.press("Enter");
   await expect(frame.locator("#what")).toHaveText("Echo it", {
     timeout: 10_000,
   });

@@ -51,13 +51,21 @@ export interface AuthService {
 }
 
 const GUEST_KEY = "practice-lab:guest-id";
+/** The guest's id when storage is blocked: the same for the whole page, so everything agrees on it. */
+let pageGuestId: string | null = null;
 
 /** The device's guest identity, created on first use. */
 export function guestUser(): AppUser {
-  let id = localStorage.getItem(GUEST_KEY);
-  if (!id) {
-    id = `guest-${crypto.randomUUID()}`;
-    localStorage.setItem(GUEST_KEY, id);
+  let id: string | null;
+  try {
+    id = localStorage.getItem(GUEST_KEY);
+    if (!id) {
+      id = `guest-${crypto.randomUUID()}`;
+      localStorage.setItem(GUEST_KEY, id);
+    }
+  } catch {
+    // Storage blocked (a privacy setting): the app still starts, as a guest for this page only.
+    id = pageGuestId ??= `guest-${crypto.randomUUID()}`;
   }
   return { id, name: "Guest", isGuest: true };
 }
@@ -118,9 +126,11 @@ const SIGNED_IN_KEY = "practice-lab:signed-in";
  * has no guest id yet, so it can't be signed in: it is marked signed out and skips Auth at startup.
  */
 export function startsSignedIn(
-  storage: Pick<Storage, "getItem" | "setItem"> = localStorage,
+  storage?: Pick<Storage, "getItem" | "setItem">,
 ): boolean {
   try {
+    // Read inside the try: with storage blocked, even reaching localStorage throws.
+    storage ??= localStorage;
     const known = storage.getItem(SIGNED_IN_KEY);
     if (known) return known === "1";
     if (storage.getItem(GUEST_KEY) !== null) return true;

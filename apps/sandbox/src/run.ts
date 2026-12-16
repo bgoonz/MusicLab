@@ -10,6 +10,7 @@ import {
   type InputEvent,
   type RequestMethod,
   type Excerpt,
+  type Output,
   type ReviewItem,
   type SettingValues,
   type Theme,
@@ -17,6 +18,7 @@ import {
 } from "@practice-lab/protocol";
 import { installLab, installPanel } from "@practice-lab/sdk";
 import "./fonts.css";
+import { postToParent } from "./parent-origin";
 import { requestTimeout } from "./request-timeouts";
 
 declare const __APP_ORIGINS__: string[];
@@ -67,19 +69,11 @@ function send(message: SandboxToHost) {
     window.parent.postMessage(message, hostOrigin);
     return;
   }
-  // Before the host has spoken we only know which origins may embed us. postMessage drops the
-  // message unless the target origin matches, so this reaches only an allowed host.
-  for (const origin of allowedOrigins) postTo(message, origin);
-}
-
-/** Safari (WebKit) throws a SyntaxError for a target origin it can't parse, such as the iOS app's
- *  capacitor://localhost; skip that one instead of stopping, so the origins after it still get the message. */
-function postTo(message: unknown, origin: string) {
-  try {
-    window.parent.postMessage(message, origin);
-  } catch {
-    // Not a host this browser can be embedded by.
-  }
+  // Before the host has spoken: to the parent's own origin when the browser says which it is, else to
+  // each origin that may embed us (postMessage drops it unless the origin matches, so only an allowed
+  // host gets it). Safari throws for an origin it can't parse, such as the iOS app's
+  // capacitor://localhost; that one is skipped and the others still get the message (parent-origin.ts).
+  postToParent(message, allowedOrigins);
 }
 
 function clip(value: string) {
@@ -284,6 +278,10 @@ function runTool(
   reviewItems?: ReviewItem[],
   panel?: boolean,
   phone?: boolean,
+  output?: Output,
+  lockScreen?: boolean,
+  mediaAnalyze?: boolean,
+  mediaSession?: boolean,
 ) {
   applyTheme(theme);
   document.title = tool.manifest.title;
@@ -296,9 +294,17 @@ function runTool(
     review,
     reviewItems,
     inputLatencyMs,
+    output,
+    saveOutputOffset: (measurement) =>
+      send({ type: "output-offset", ...measurement }),
     excerpt,
     report: (result) => reportResult({ type: "result", result }),
     activity: (source, active) => send({ type: "activity", source, active }),
+    soundFailed: () => send({ type: "sound-failed" }),
+    samplesFailed: () => send({ type: "samples-failed" }),
+    lockScreen,
+    mediaAnalyze,
+    mediaSession,
   });
 
   const parsed = new DOMParser().parseFromString(tool.html, "text/html");
@@ -385,6 +391,10 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
         message.reviewItems,
         message.panel,
         message.phone,
+        message.output,
+        message.lockScreen,
+        message.mediaAnalyze,
+        message.mediaSession,
       );
       break;
     case "ping":
@@ -421,7 +431,9 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
           ? "Space"
           : /\d/.test(message.key)
             ? `Digit${message.key}`
-            : "KeyK";
+            : message.key === "?"
+              ? "Slash"
+              : "KeyK";
       (document.activeElement ?? document.body).dispatchEvent(
         new KeyboardEvent("keydown", {
           key: message.key,
@@ -459,7 +471,14 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
       if (!entry) return;
       pending.delete(message.id);
       if (message.ok) entry.resolve(message.result);
-      else entry.reject(new Error(message.error ?? "Request failed"));
+      else
+        entry.reject(
+          // A reason the tool can act on ("mic-blocked"), from apps that send one.
+          Object.assign(
+            new Error(message.error ?? "Request failed"),
+            message.code ? { code: message.code } : {},
+          ),
+        );
       break;
     }
   }

@@ -1643,7 +1643,7 @@ describe("buying and spending credits", () => {
       );
   });
 
-  it("pauses a paid build that runs short of credit partway, keeps its draft, and resumes it charging only the rest", async () => {
+  it("pauses a paid build that runs short of credit partway, charges what it cost, keeps its draft, and resumes it charging only the rest", async () => {
     const ledger = new CreditLedger(d1());
     // $0.60 of credit: the build holds all of it (less than the $2 a build may hold), so it stops at $0.30.
     await ledger.credit({
@@ -1676,8 +1676,8 @@ describe("buying and spending credits", () => {
       resumable: true,
     });
     expect(t.calls).toHaveLength(1);
-    // Nothing charged for the stopped part; the run says it can carry on.
-    expect((await ledger.balance("a")).balanceMicro).toBe(600_000);
+    // The stopped part is charged what it cost (bug hunt A-2); the run says it can carry on.
+    expect((await ledger.balance("a")).balanceMicro).toBe(250_000);
     const status = await (
       await t.request("/free/run/run-short-1", { user: "a" })
     ).json();
@@ -1704,6 +1704,13 @@ describe("buying and spending credits", () => {
     expect(other.events?.at(-1)).toMatchObject({ type: "tool" });
     expect(t.calls.length - callsBefore).toBe(2);
 
+    // A top-up, then the musician carries on from the draft.
+    await ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 600_000,
+      now: 2,
+    });
     const before = t.calls.length;
     const resumed = await t.build("a", {
       ...body,
@@ -1718,7 +1725,7 @@ describe("buying and spending credits", () => {
     expect(JSON.stringify(t.calls.at(-1)?.messages)).toContain(
       "Here it is, without a file.",
     );
-    expect((await ledger.balance("a")).balanceMicro).toBe(250_000);
+    expect((await ledger.balance("a")).balanceMicro).toBe(500_000);
   });
 
   it("says a cost limit, not credits, when the build held all it may", async () => {
@@ -2131,6 +2138,48 @@ describe("buying and spending credits", () => {
     });
     expect(await ledger.refundedFor("pi_1")).toBe(0);
     expect((await ledger.balance("a")).balanceMicro).toBe(0);
+  });
+
+  it("takes the credit once when a refund set aside by hand is then refunded in Stripe", async () => {
+    const { ledger, payments } = books();
+    const t = live(ledger, stripeWithRefunds(true).fetcher, payments);
+    // Credit Practice Lab gave: not money, so never part of a refund.
+    await ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 1_000_000,
+      ref: "gift",
+      now: 1,
+    });
+    await t.request("/free/checkout", { user: "a", body: { pack: "small" } });
+    await webhook(t.app, paid());
+    // Stripe refuses the automatic refund, so the paid credit is set aside to refund by hand.
+    await t.request("/free/credits/refund", {
+      user: "a",
+      body: { reason: "requested" },
+    });
+    expect(await ledger.setAsideMicro("a")).toBe(2_500_000);
+    expect((await ledger.balance("a")).balanceMicro).toBe(1_000_000);
+    // The owner refunds the payment in Stripe, as the steps in docs/features/credits.md say.
+    const refund = {
+      id: "evt_hand",
+      type: "charge.refunded",
+      data: {
+        object: { payment_intent: "pi_1", amount: 500, amount_refunded: 500 },
+      },
+    };
+    expect((await webhook(t.app, refund)).status).toBe(200);
+    // The gift is untouched, nothing is owed, and the payment's credit is accounted for once.
+    expect((await ledger.balance("a")).balanceMicro).toBe(1_000_000);
+    expect(await payments.openShortfalls()).toEqual([]);
+    expect(await ledger.refundedFor("pi_1")).toBe(2_500_000);
+    expect(await ledger.setAsideMicro("a")).toBe(0);
+    expect(await ledger.refundableMicro("a")).toBe(0);
+    // Stripe sending the same refund again (another event id) changes nothing.
+    expect((await webhook(t.app, { ...refund, id: "evt_hand2" })).status).toBe(
+      200,
+    );
+    expect((await ledger.balance("a")).balanceMicro).toBe(1_000_000);
   });
 
   it("takes credit back for a dispute, records what was already spent, and restores it if won", async () => {

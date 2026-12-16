@@ -262,7 +262,11 @@ test("tools deleted 30 days ago are purged when the library loads", async ({
   // 30 days later: the library purges it.
   await page.clock.setSystemTime(start + 30 * DAY + 60_000);
   await page.goto("/");
-  await expect(page.getByTestId("show-more-tools")).toBeVisible();
+  // No tools left: the library shows its empty state, not "Go to the rest of your tools".
+  await expect(
+    page.getByRole("link", { name: "Open a template" }),
+  ).toBeVisible();
+  await expect(page.getByTestId("show-more-tools")).toHaveCount(0);
   await expect(page.getByTestId("recently-deleted-link")).toHaveCount(0);
   await page.goto("/tools");
   await expect(page.getByTestId("recently-deleted")).toHaveCount(0);

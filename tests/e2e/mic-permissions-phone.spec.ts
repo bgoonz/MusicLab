@@ -71,6 +71,10 @@ test("a refused microphone says where to turn it back on, and never fails silent
   await expect(page.getByTestId("mic-open-settings")).toHaveCount(0);
   await expect(page.getByTestId("listening")).toHaveCount(0);
   expect(await micLive(page)).toBe(false);
+  // Said once (T-16): the tool doesn't repeat the app's sentence, nor add "· 0.0 s in tune" to it.
+  const status = toolFrame(page).locator(".status");
+  await expect(status).toHaveText("Microphone off.", { useInnerText: true });
+  await expect(toolFrame(page).getByText("site settings")).toHaveCount(0);
 
   // It fits the phone's screen, and leaves the tool's Start button free to press again.
   const box = (await notice.boundingBox())!;
@@ -95,6 +99,10 @@ test("a microphone that's busy (a call) is not reported as refused", async ({
   await page.waitForTimeout(500);
   await expect(page.getByTestId("mic-blocked")).toHaveCount(0);
   await expect(page.getByTestId("listening")).toHaveCount(0);
+  // The app shows nothing for this one, so the tool says it, without the time in tune (T-16).
+  const status = toolFrame(page).locator(".status");
+  await expect(status).toContainText("in use");
+  await expect(status).not.toContainText("s in tune", { useInnerText: true });
 });
 
 test("a microphone revoked or unplugged mid-session stops listening and takes the sign away", async ({
@@ -174,4 +182,9 @@ test("allowing the microphone after a refusal works without reloading", async ({
   await again.click();
   await expect(page.getByTestId("listening")).toBeVisible();
   await expect(page.getByTestId("mic-blocked")).toHaveCount(0);
+  // The tuner's own line is back: what it's set to, and the time in tune.
+  await expect(toolFrame(page).locator(".status")).toHaveText(
+    /^Chromatic: the nearest note\s+·\s+\d+\.\d s in tune$/,
+    { useInnerText: true },
+  );
 });

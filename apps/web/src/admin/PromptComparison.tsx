@@ -751,6 +751,7 @@ function ToolSide({
               <div className={c("bench-stage side-stage")}>
                 <ToolFrame
                   tool={result.tool}
+                  countFailures={false}
                   theme={theme}
                   progress={progress}
                   onEvent={(event) => {

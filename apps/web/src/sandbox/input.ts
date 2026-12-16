@@ -13,6 +13,7 @@ import {
   stopTracks,
 } from "../services/raw-mic";
 import { isMicBlocked, micProblem } from "../services/mic-access";
+import { midiUnsupportedText } from "./midi-support";
 import { IS_NATIVE } from "../platform";
 
 /**
@@ -60,12 +61,23 @@ class LabInput extends AudioWorkletProcessor {
 registerProcessor("lab-input", LabInput);`;
 }
 
-/** The error a tool sees when the microphone can't be opened: what happened and what to do. */
-export function explain(error: unknown, native = IS_NATIVE): Error {
+/**
+ * The error a tool sees when the microphone can't be opened: what happened and what to do. A refused
+ * microphone carries `code: "mic-blocked"`, which reaches the tool: the app already shows how to turn
+ * it back on (MicBlocked.tsx), so the tool needn't say it again.
+ */
+export function explain(
+  error: unknown,
+  native = IS_NATIVE,
+): Error & { code?: "mic-blocked" } {
   // No getUserMedia at all (an in-app browser, an old phone): its message is a bare "Not supported".
   if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia)
     return new Error(micProblem({ name: "NotSupportedError" }, native).text);
-  return new Error(micProblem(error, native).text);
+  const problem = micProblem(error, native);
+  const explained = new Error(problem.text);
+  return problem.kind === "blocked"
+    ? Object.assign(explained, { code: "mic-blocked" as const })
+    : explained;
 }
 
 /**
@@ -123,6 +135,7 @@ export class InputBroker {
   #onChange: (source: InputSource, active: boolean) => void;
   #onAsking: (source: InputSource, asking: boolean) => void;
   #onBlocked: (source: InputSource) => void;
+  #onFailed: (source: InputSource) => void;
   #mic: {
     stream: MediaStream;
     context: AudioContext;
@@ -139,12 +152,15 @@ export class InputBroker {
    * `onAsking` is told while the browser is asking the musician for the microphone (and wasn't
    * already allowed), so the app can say why underneath its prompt. `onBlocked` is told when the
    * musician (or the phone) refused the microphone, so the app can say where to turn it back on.
+   * `onFailed` is told when it couldn't be opened for any other reason (none, busy, broken), not when
+   * the musician stopped it first.
    */
   constructor(
     send: (event: InputEvent) => void,
     onChange: (source: InputSource, active: boolean) => void,
     onAsking: (source: InputSource, asking: boolean) => void = () => {},
     onBlocked: (source: InputSource) => void = () => {},
+    onFailed: (source: InputSource) => void = () => {},
   ) {
     this.#send = (event) => {
       send(event);
@@ -153,6 +169,7 @@ export class InputBroker {
     this.#onChange = onChange;
     this.#onAsking = onAsking;
     this.#onBlocked = onBlocked;
+    this.#onFailed = onFailed;
   }
 
   get listening() {
@@ -238,7 +255,13 @@ export class InputBroker {
     if (this.#mic) return;
     const generation = this.#generation.microphone;
     const cancelled = () => this.#generation.microphone !== generation;
-    const devices = mediaDevicesOrThrow();
+    let devices: MediaDevices;
+    try {
+      devices = mediaDevicesOrThrow();
+    } catch (error) {
+      this.#onFailed("microphone");
+      throw error;
+    }
     let stream: MediaStream;
     // Ask at once (no await first); the reason shows only if the browser is really asking.
     let asking = true;
@@ -249,6 +272,7 @@ export class InputBroker {
       stream = await devices.getUserMedia({ audio: rawAudio() });
     } catch (error) {
       if (isMicBlocked(error)) this.#onBlocked("microphone");
+      else if (!cancelled()) this.#onFailed("microphone");
       throw explain(error);
     } finally {
       asking = false;
@@ -266,6 +290,7 @@ export class InputBroker {
     } catch (error) {
       stopTracks(stream);
       void context.close();
+      if (!cancelled()) this.#onFailed("microphone");
       throw error;
     }
     if (cancelled()) {
@@ -364,12 +389,7 @@ export class InputBroker {
   async #startMidi() {
     if (this.#midi) return;
     const generation = this.#generation.midi;
-    if (!navigator.requestMIDIAccess)
-      throw new Error(
-        IS_NATIVE
-          ? "MIDI keyboards don't work in the app yet. They work on practicelabmusic.com in Chrome or Edge."
-          : "This browser doesn't support MIDI keyboards. Try Chrome or Edge.",
-      );
+    if (!navigator.requestMIDIAccess) throw new Error(midiUnsupportedText());
     let access: MIDIAccess;
     try {
       access = await navigator.requestMIDIAccess();

@@ -145,6 +145,12 @@ describe("lab.looper", () => {
     expect(requests.at(-1)![1]).toEqual({ action: "undo" });
     emit({ status: "recording", length: 0 });
     expect(await looper.pedal()).toBe("finished");
+    expect(requests.at(-1)![1]).toEqual({ action: "finish" });
+    // A press's own time (audio clock) goes with it, as wall-clock ms.
+    expect(await looper.pedal({ at: 9.88 })).toBe("finished");
+    expect(requests.at(-1)![1]).toEqual({ action: "finish", at: 1_009_880 });
+    await looper.finish({ at: 9.9 });
+    expect(requests.at(-1)![1]).toEqual({ action: "finish", at: 1_009_900 });
     emit({ status: "stopped", length: 4 });
     expect(await looper.pedal({ passes: 2, bars: 8 })).toBe("overdubbed");
     expect(requests.slice(-2).map(([, p]) => p)).toEqual([

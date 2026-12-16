@@ -41,6 +41,7 @@ import {
   sitemapUrl,
   type CommunityFacts,
 } from "./prerender.ts";
+import { llmsFullTxt } from "./llms.ts";
 import { ABOUT_FAQ, GUIDES_FAQ } from "./src/app/public-faq.ts";
 import {
   HOME_DESCRIPTION,
@@ -171,6 +172,16 @@ const PAGE_LIST: {
     }),
   })),
   {
+    path: "/accuracy",
+    jsonLd: ({ title, description, url }: PageMeta) => ({
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      name: title,
+      description,
+      url,
+    }),
+  },
+  {
     path: "/pricing",
     jsonLd: ({ title, description, url }: PageMeta) => ({
       "@context": "https://schema.org",
@@ -299,6 +310,10 @@ interface Snapshot {
   links: string[];
   /** A community tool page's data-* attributes (see CommunityToolPage), else null. */
   entry: Record<string, string> | null;
+  /** Every stylesheet the page had loaded, its lazily loaded page code's included (pageStyles). */
+  styles: string[];
+  /** The font files it loaded (fontPreloads). */
+  fonts: string[];
 }
 
 async function snapshot(
@@ -317,6 +332,9 @@ async function snapshot(
       const observer = new MutationObserver(() => { last = Date.now(); });
       observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
       (function check() {
+        // The Community list shows 24 cards at a time: open them all, so every tool's page is pre-rendered.
+        const more = document.querySelector('[data-testid="community-more"]');
+        if (more && Date.now() - started < 15000) { more.click(); last = Date.now(); }
         const loading = [...document.querySelectorAll("#root main p")].some((p) => p.textContent.trim() === "Loading…");
         if ((!loading && Date.now() - last > 1000) || Date.now() - started > 15000) {
           observer.disconnect();
@@ -336,6 +354,15 @@ async function snapshot(
         image: document.querySelector('meta[property="og:image"]')?.getAttribute("content") ?? "",
         html: root.innerHTML,
         links: [...document.querySelectorAll("#root a[href]")].map((a) => a.getAttribute("href")),
+        // As site paths: Vite adds the lazily loaded ones with this server's address in front.
+        styles: [...document.querySelectorAll('link[rel="stylesheet"]')]
+          .map((link) => new URL(link.href, location.href))
+          .filter((url) => url.origin === location.origin)
+          .map((url) => url.pathname),
+        fonts: performance.getEntriesByType("resource")
+          .map((entry) => new URL(entry.name))
+          .filter((url) => url.origin === location.origin && url.pathname.endsWith(".woff2"))
+          .map((url) => url.pathname),
         entry: (() => {
           const article = document.querySelector('[data-testid="community-entry"]');
           return article ? { ...article.dataset } : null;
@@ -367,6 +394,8 @@ const page = (
     PAGE_META,
     headTags({ ...meta, image, jsonLd: jsonLd?.(meta), noindex }),
     snap.html,
+    snap.styles,
+    snap.fonts,
   );
 };
 
@@ -489,8 +518,12 @@ try {
     join(dist, "llms.txt"),
     llmsTxt(site, { practice: listedPractice, guides, community: published }),
   );
+  writeFileSync(
+    join(dist, "llms-full.txt"),
+    llmsFullTxt(site, { practice: listedPractice, guides }),
+  );
   console.log(
-    `Sitemap and llms.txt: ${listed.length} of ${published.length} community tools added.`,
+    `Sitemap, llms.txt and llms-full.txt: ${listed.length} of ${published.length} community tools added.`,
   );
 } finally {
   await browser.close();

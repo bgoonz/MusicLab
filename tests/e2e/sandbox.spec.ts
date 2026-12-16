@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import {
   consolePanel,
   openCode,
@@ -181,6 +181,48 @@ test("lab.sound glides a note's pitch (sampled and synth) and plays a dead note 
   expect(dead).toBe("dead:true,true");
   await openCode(page);
   await expect(consolePanel(page).locator("li.error")).toHaveCount(0);
+});
+
+test("lab.render.wav keeps sounds that end early: a cut open hi-hat and finished slides; live playback still frees them", async ({
+  page,
+}) => {
+  await runTool(
+    page,
+    toolFile(
+      "render-cut",
+      `
+    <output id="result">rendering</output>
+    <script>
+      // The left channel's loudest sample between two times of a 16-bit stereo WAV (44-byte header).
+      const peak = (wav, from, to) => { const view = new DataView(wav.buffer, wav.byteOffset); let most = 0; for (let i = Math.round(from * 44100); i < to * 44100; i++) most = Math.max(most, Math.abs(view.getInt16(44 + i * 4, true)) / 32768); return most; };
+      // Count the sample players let go of, for the live part.
+      let freed = 0;
+      const disconnect = AudioNode.prototype.disconnect;
+      AudioNode.prototype.disconnect = function (...args) { if (this instanceof AudioBufferSourceNode) freed++; return disconnect.apply(this, args); };
+      (async () => {
+        await lab.sound.load("piano", "drums");
+        // Everything ends well before the file does, which is when the sounds used to be lost.
+        const wav = await lab.render.wav({ seconds: 6, instruments: ["piano", "drums"] }, (sound) => {
+          sound.drum("openhat", 0);
+          sound.drum("hat", 0.6);
+          sound.note("C4", "8n", 1.5, { instrument: "piano", glide: { to: "C5" } });
+          sound.note("C4", "8n", 3.5, { instrument: "keys", glide: { to: "C5" } });
+        });
+        const heard = [["openhat", 0.05, 0.5], ["piano", 1.55, 1.75], ["keys", 3.55, 3.75]].map(([name, from, to]) => name + ":" + (peak(wav, from, to) > 0.005));
+        const before = freed;
+        lab.sound.drum("openhat");
+        lab.sound.drum("hat", "+0.2");
+        lab.sound.note("C4", "8n", undefined, { instrument: "piano", glide: { to: "C5" } });
+        for (let i = 0; i < 50 && freed - before < 2; i++) await new Promise((r) => setTimeout(r, 100));
+        document.getElementById("result").textContent = heard.join(" ") + " live-freed:" + (freed - before >= 2);
+      })().catch((e) => { document.getElementById("result").textContent = "failed: " + e.message; });
+    </script>`,
+    ),
+  );
+  await expect(toolFrame(page).locator("#result")).toHaveText(
+    "openhat:true piano:true keys:true live-freed:true",
+    { timeout: 20_000 },
+  );
 });
 
 test("kills a tool that navigates its own frame", async ({ page }) => {
@@ -426,3 +468,76 @@ test("the SDK's charts, walking band, tuning, pitch analysis and drift work insi
   await openCode(page);
   await expect(consolePanel(page).locator("li.error")).toHaveCount(0);
 });
+
+/** The share of a box's pixels on screen that are near white (each channel 240 or more), read from a screenshot. */
+async function whiteShare(
+  page: Page,
+  box: { x: number; y: number; width: number; height: number },
+) {
+  const png = (await page.screenshot({ clip: box })).toString("base64");
+  return page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext("2d")!;
+    context.drawImage(image, 0, 0);
+    const { data: pixels } = context.getImageData(
+      0,
+      0,
+      image.width,
+      image.height,
+    );
+    let white = 0;
+    for (let i = 0; i < pixels.length; i += 4)
+      if (pixels[i]! >= 240 && pixels[i + 1]! >= 240 && pixels[i + 2]! >= 240)
+        white += 1;
+    return white / (pixels.length / 4);
+  }, png);
+}
+
+for (const scheme of ["light", "dark"] as const)
+  test(`a slow sandbox shows the tool's title, never a blank or white box (${scheme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    // A slow network: the sandbox's page arrives (empty, with no colour scheme of its own) but its code is held
+    // back until the checks below are done (8 seconds at most). That is when a frame shows white or blank.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(`${SANDBOX_ORIGIN}/assets/**`, async (route) => {
+      await Promise.race([held, page.waitForTimeout(8_000)]);
+      await route.continue();
+    });
+    await page.goto("/templates/standard-metronome");
+    const iframe = page.getByTestId("tool-iframe");
+    const placeholder = page.getByTestId("tool-placeholder");
+    await expect(placeholder).toBeVisible();
+    const title = (await iframe.getAttribute("title"))!;
+    await expect(placeholder).toHaveAttribute("data-title", title);
+    // The name is drawn by CSS, from data-title.
+    expect(
+      await placeholder.evaluate(
+        (element) => getComputedStyle(element, "::before").content,
+      ),
+    ).toBe(JSON.stringify(title));
+    // The placeholder covers the whole frame, in the page's colours.
+    const box = (await iframe.boundingBox())!;
+    expect(await placeholder.boundingBox()).toEqual(box);
+    const surface = await page.evaluate(() =>
+      getComputedStyle(document.documentElement)
+        .getPropertyValue("--surface")
+        .trim(),
+    );
+    expect(surface).toBe(scheme === "dark" ? "#1a1d23" : "#ffffff");
+    if (scheme === "dark") expect(await whiteShare(page, box)).toBe(0);
+    release();
+    // Once the tool has loaded, the placeholder goes and the tool is there, in the same box.
+    await expect(placeholder).toHaveCount(0, { timeout: 15_000 });
+    // Where the tool starts doesn't move (its height then follows the tool, as before).
+    const after = (await iframe.boundingBox())!;
+    expect([after.x, after.y, after.width]).toEqual([box.x, box.y, box.width]);
+    await expect(toolFrame(page).getByRole("button").first()).toBeVisible();
+  });

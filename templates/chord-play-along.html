@@ -1,12 +1,12 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-play-along",
-    "version": 4,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Chord Play-Along",
-    "description": "Type a chord progression or a full chord chart with sections, repeats and endings, and a band plays it with you: loop the hard bars, take it through the keys, or drop out the bass or chords to play that part yourself. Show the scale to improvise over, through all twelve keys.",
+    "description": "Type a chord progression or a full chord chart with sections, repeats and endings, and a band plays it with you: loop the hard bars, take it through the keys, or drop out a part to play it yourself. Show the chord shapes on guitar, ukulele or keyboard, or the scale to improvise over.",
     "category": "Play-along",
-    "instructions": "Press Play and change on the downbeat as the next chord comes up. Type your own chords (C G Am F) or a chart with bars (| Dm7 | G7 | Cmaj7 |), or pick one from Examples. Click the first and last bar of a hard spot to loop it; Advanced has the groove, practice speed, through the keys and turning off the part you play. To improvise, pick a vamp from Examples, show the scale on a keyboard or fretboard under Advanced, and take it through all twelve keys or a random key each time.",
+    "instructions": "Press Play and change on the downbeat as the next chord comes up. Type your own chords (C G Am F) or a chart with bars (| Dm7 | G7 | Cmaj7 |), or pick one from Examples. Click the first and last bar of a hard spot to loop it; Advanced has the groove, practice speed, through the keys and turning off the part you play. To improvise, pick a vamp from Examples, show the scale on a keyboard or fretboard under Advanced, and take it through all twelve keys or a random key each time. To learn the chords, show their shapes on guitar, ukulele or keyboard under Advanced: smooth voice leading picks shapes that move least, the arrows try others, and the shape follows the band.",
     "settings": [
       { "key": "progression", "label": "Chords or chart", "type": "text", "default": "C G Am F", "maxLength": 200, "help": "Chord symbols separated by spaces, or a chart: bars between |, [A] sections, |: repeats :|, 3/4" },
       { "key": "bpm", "label": "Tempo", "type": "number", "default": 90, "min": 40, "max": 280, "unit": "BPM" },
@@ -30,7 +30,10 @@
         "options": [{ "value": "roots", "label": "Roots" }, { "value": "walking", "label": "Walking" }, { "value": "off", "label": "No bass (I'm the bassist)" }] },
       { "key": "chords", "label": "Band plays the chords", "type": "boolean", "default": true, "help": "Turn off to comp the chords yourself" },
       { "key": "scale", "label": "Show the scale on", "type": "select", "default": "none",
-        "options": [{ "value": "none", "label": "Nothing" }, { "value": "keyboard", "label": "Keyboard" }, { "value": "fretboard", "label": "Guitar fretboard" }] }
+        "options": [{ "value": "none", "label": "Nothing" }, { "value": "keyboard", "label": "Keyboard" }, { "value": "fretboard", "label": "Guitar fretboard" }] },
+      { "key": "shapes", "label": "Show the chord shapes on", "type": "select", "default": "none",
+        "options": [{ "value": "none", "label": "Nothing" }, { "value": "guitar", "label": "Guitar" }, { "value": "ukulele", "label": "Ukulele" }, { "value": "keyboard", "label": "Keyboard" }] },
+      { "key": "smooth", "label": "Chord shapes: smooth voice leading", "type": "boolean", "default": true, "help": "Shapes chosen so the notes move as little as possible" }
     ]
   }
 </script>
@@ -313,6 +316,157 @@
       align-content: end;
     }
   }
+  /* The chord shapes (Chord Voicing Lab until 12 December 2026): the shape of the chord sounding, the arrows
+     to try others, and one card per chord, the picked one outlined and the one sounding tinted. */
+  #shape-card {
+    display: grid;
+    gap: var(--lab-space-3);
+  }
+  #shape-card[hidden] {
+    display: none;
+  }
+  #shape-card > * {
+    min-width: 0;
+  }
+  .shape-head {
+    display: flex;
+    gap: var(--lab-space-3);
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .shape-chips {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr));
+    gap: var(--lab-space-2);
+  }
+  .shape-chip {
+    display: grid;
+    gap: var(--lab-space-1h);
+    padding: var(--lab-space-3);
+    border-radius: var(--lab-radius);
+    background: var(--lab-surface-2);
+    border: 2px solid transparent;
+    cursor: pointer;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    min-width: 0;
+  }
+  .shape-chip.selected {
+    border-color: var(--lab-accent);
+  }
+  .shape-chip.playing {
+    background: var(--lab-accent-soft);
+  }
+  .shape-chip strong {
+    font: 700 var(--lab-text-2xl)/1.1 var(--lab-display);
+  }
+  .shape-chip .shape {
+    font-family: var(--lab-mono);
+    font-size: var(--lab-text-lg);
+    letter-spacing: 0.08em;
+    overflow-wrap: anywhere;
+  }
+  .shape-chip .notes {
+    font-size: var(--lab-text-xs);
+    color: var(--lab-muted);
+  }
+  .shape-spelled {
+    margin: 0;
+    line-height: 1.5;
+  }
+  #shape-missing:empty {
+    display: none;
+  }
+  /* Touch screens: the one-symbol buttons are circles, not wide pills. */
+  @media (pointer: coarse) {
+    #shape-prev,
+    #shape-next {
+      padding: 0;
+    }
+  }
+  /* Phones: the shape and its arrows in little height. The chords sit four to a row, the neck shows all
+     twelve frets in the card's width, and the spelled-out shape is kept for screen readers only. */
+  @media (max-width: 520px) {
+    #shape-card {
+      gap: 6px;
+    }
+    .shape-chips {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .shape-chip {
+      padding: 6px 8px;
+      gap: 0;
+      min-height: 44px;
+    }
+    .shape-chip strong {
+      font-size: var(--lab-text-lg);
+      overflow-wrap: anywhere;
+    }
+    .shape-chip .shape {
+      font-size: var(--lab-text-sm);
+      letter-spacing: 0;
+    }
+    .shape-chip .notes {
+      display: none;
+    }
+    .shape-head {
+      flex-wrap: nowrap;
+      gap: 8px;
+    }
+    .shape-head > :first-child {
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .shape-head .lab-label,
+    #shape-info {
+      display: none;
+    }
+    .shape-head .lab-row {
+      flex-wrap: nowrap;
+      gap: 6px;
+    }
+    #shape-hear {
+      padding-inline: 12px;
+    }
+    #shape-view lab-fretboard .lab-frets,
+    #shape-view lab-fretboard .lab-inlays {
+      min-width: 0;
+    }
+    #shape-view lab-fretboard .lab-fret {
+      height: 20px;
+    }
+    #shape-view lab-fretboard .lab-fret span {
+      min-width: 18px;
+      height: 18px;
+    }
+    /* The SDK places inlays for 30px rows; between the middle strings here. */
+    #shape-view lab-fretboard .lab-inlay {
+      width: 8px;
+      height: 8px;
+      margin: -4px 0 0 -4px;
+      top: 50% !important;
+    }
+    #shape-view lab-keyboard .lab-keys {
+      height: 100px;
+    }
+    .shape-spelled {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+    #shape-movement {
+      font-size: var(--lab-text-sm);
+    }
+  }
 </style>
 
 <div class="along">
@@ -472,6 +626,33 @@ C G Am F</textarea>
     <span class="lab-muted lab-num" id="loop-line"></span>
     <button type="button" id="loop-off">Stop looping</button>
   </div>
+  <!-- The chord shapes (Chord Voicing Lab until 12 December 2026), shown when chosen under Advanced, under the bars so Play stays on the first screen. -->
+  <div class="lab-card" id="shape-card" hidden>
+    <div class="shape-head">
+      <div>
+        <span class="lab-label">Shape</span> <strong id="shape-name">–</strong>
+        <span class="lab-muted" id="shape-info"></span>
+      </div>
+      <div class="lab-row">
+        <button type="button" id="shape-prev" aria-label="Previous shape">
+          ◀
+        </button>
+        <span class="lab-muted" id="shape-which"></span>
+        <button type="button" id="shape-next" aria-label="Next shape">▶</button>
+        <button type="button" id="shape-hear">Hear it</button>
+      </div>
+    </div>
+    <div id="shape-view"></div>
+    <p class="shape-spelled" id="shape-spelled"></p>
+    <div
+      class="shape-chips"
+      id="shape-chips"
+      role="group"
+      aria-label="The chords and their shapes"
+    ></div>
+    <div class="lab-muted" id="shape-movement"></div>
+    <div class="lab-bad" id="shape-missing" role="status"></div>
+  </div>
 
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
@@ -557,6 +738,27 @@ C G Am F</textarea>
           >Bars per chord is for chords typed without bars; in a chart each |
           starts a bar.</span
         >
+      </div>
+
+      <div class="group">
+        <h3>Chord shapes</h3>
+        <div class="options lab-settings">
+          <label
+            ><span class="lab-label">Show the chord shapes on</span>
+            <select id="shapes">
+              <option value="none">Nothing</option>
+              <option value="guitar">Guitar</option>
+              <option value="ukulele">Ukulele</option>
+              <option value="keyboard">Keyboard</option>
+            </select>
+          </label>
+        </div>
+        <div class="toggles">
+          <label
+            ><input type="checkbox" id="smooth" checked /> Smooth voice
+            leading</label
+          >
+        </div>
       </div>
 
       <div class="group">
@@ -873,6 +1075,7 @@ C G Am F</textarea>
   const SHOW = (name) => name.replace(/b/g, "♭").replace(/#/g, "♯");
   /** Show the scale that fits `symbol` (the chord being played, or the first one). */
   function showScale(symbol) {
+    followShape(symbol);
     if ($("scale").value === "none") return;
     const scale = symbol ? scaleFor(symbol) : null;
     const id = scale ? `${scale.root} ${scale.name}` : "";
@@ -900,6 +1103,316 @@ C G Am F</textarea>
   const restingScale = () => {
     if (chart) showScale(firstChord(chartFor(shift)));
   };
+
+  // ---------- The chord shapes (Chord Voicing Lab until 12 December 2026) ----------
+  // Each chord of the chart, in the key being played, voiced on guitar, ukulele or keyboard. Smooth voice
+  // leading picks the shapes that move least from change to change; the arrows try others, and a shape
+  // chosen with them is kept for that chord until the instrument or the voice leading changes. While the
+  // band plays, the shape shown is the chord sounding.
+  const SHAPE_TUNINGS = {
+    guitar: ["E2", "A2", "D3", "G3", "B3", "E4"],
+    ukulele: ["G4", "C4", "E4", "A4"],
+  };
+  const SHAPE_SOUNDS = {
+    guitar: "nylon-guitar",
+    ukulele: "nylon-guitar",
+    keyboard: "piano",
+  };
+  let shapeChords = []; // each chord once, in the order it first comes
+  let shapeChanges = []; // the chords a change at a time, for the voice leading and the movement
+  let shapeOptions = []; // per chord: the shapes or voicings to choose from
+  let shapeChosen = []; // per chord: index into shapeOptions
+  let shapeSelected = 0;
+  let shapeShown = null; // the chart the shapes were made from
+  const shapePicked = new Map(); // chord symbol → the shape chosen with the arrows
+
+  const shapeKind = () => $("shapes").value;
+  const shapeNotes = (voicing) =>
+    Array.isArray(voicing) ? voicing : voicing.notes;
+  // Fret numbers run together (x32010) unless one has two digits or it isn't a guitar.
+  const shapeText = (voicing) =>
+    Array.isArray(voicing)
+      ? voicing.join(" ")
+      : voicing.frets
+          .map((f) => (f === null ? "x" : f))
+          .join(
+            shapeKind() === "guitar" &&
+              voicing.frets.every((f) => f === null || f < 10)
+              ? ""
+              : " ",
+          );
+  const shapeOf = (i) => shapeOptions[i]?.[shapeChosen[i]];
+
+  function voicingsFor(symbol, kind) {
+    try {
+      return kind === "keyboard"
+        ? lab.voicings.keyboardVoicings(symbol, { range: ["C3", "C5"] })
+        : lab.voicings.guitar(symbol, {
+            tuning: SHAPE_TUNINGS[kind],
+            rootInBass: kind === "guitar",
+            limit: 10,
+          });
+    } catch {
+      return [];
+    }
+  }
+
+  function buildShapes(shown) {
+    shapeShown = shown;
+    const kind = shapeKind();
+    $("shape-card").hidden = kind === "none";
+    if (kind === "none" || !shown) {
+      shapeChords = [];
+      return;
+    }
+    const previous = shapeChords[shapeSelected];
+    shapeChanges = [];
+    for (const bar of shown.bars)
+      for (const chord of bar.chords)
+        if (chord.symbol && chord.symbol !== shapeChanges.at(-1))
+          shapeChanges.push(chord.symbol);
+    shapeChords = [...new Set(shapeChanges)];
+    shapeOptions = shapeChords.map((symbol) => voicingsFor(symbol, kind));
+    shapeChosen = shapeOptions.map(() => 0);
+    const usable = shapeChanges.filter(
+      (symbol) => shapeOptions[shapeChords.indexOf(symbol)].length,
+    );
+    // Smooth: the voicings with the least movement over the progression (each chord as it first comes).
+    if ($("smooth").checked && usable.length > 1) {
+      let lead = [];
+      try {
+        lead =
+          kind === "keyboard"
+            ? lab.voicings.voiceLead(usable, { range: ["C3", "C5"] })
+            : lab.voicings.voiceLead(usable, {
+                instrument: "guitar",
+                tuning: SHAPE_TUNINGS[kind],
+                rootInBass: kind === "guitar",
+                limit: 10,
+              });
+      } catch {}
+      const seen = new Set();
+      usable.forEach((symbol, k) => {
+        if (seen.has(symbol) || !lead[k]) return;
+        seen.add(symbol);
+        const i = shapeChords.indexOf(symbol);
+        shapeChosen[i] = Math.max(
+          0,
+          shapeOptions[i].findIndex((o) => shapeText(o) === shapeText(lead[k])),
+        );
+      });
+    }
+    shapeChords.forEach((symbol, i) => {
+      const picked = shapePicked.get(symbol);
+      if (picked !== undefined && picked < shapeOptions[i].length)
+        shapeChosen[i] = picked;
+    });
+    const missing = shapeChords.filter((_, i) => !shapeOptions[i].length);
+    $("shape-missing").textContent = missing.length
+      ? `No ${kind} shape found for ${missing.join(", ")}`
+      : "";
+    shapeSelected = Math.max(0, shapeChords.indexOf(previous));
+    renderShapes();
+  }
+
+  function renderShapes() {
+    $("shape-chips").replaceChildren(
+      ...shapeChords.map((symbol, i) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = `shape-chip${i === shapeSelected ? " selected" : ""}`;
+        card.dataset.index = i;
+        const voicing = shapeOf(i);
+        card.innerHTML = `<strong></strong><span class="shape"></span><span class="notes"></span>`;
+        card.querySelector("strong").textContent = symbol;
+        card.querySelector(".shape").textContent = voicing
+          ? shapeText(voicing)
+          : "–";
+        card.querySelector(".notes").textContent = voicing
+          ? shapeNotes(voicing).join(" ")
+          : "";
+        card.addEventListener("click", () => {
+          shapeSelected = i;
+          renderShapes();
+          hearShape(i);
+        });
+        return card;
+      }),
+    );
+    showShapeDetail();
+    const moves = shapeChanges.slice(1).map((symbol, k) => {
+      const a = shapeOf(shapeChords.indexOf(shapeChanges[k]));
+      const b = shapeOf(shapeChords.indexOf(symbol));
+      return a && b ? lab.voicings.movement(shapeNotes(a), shapeNotes(b)) : 0;
+    });
+    const total = moves.reduce((x, y) => x + y, 0);
+    $("shape-movement").textContent = moves.length
+      ? `The voices move ${total} semitones in total${moves.length <= 12 ? ` (${moves.join(" + ")})` : ` over ${moves.length} changes`}.`
+      : "";
+  }
+
+  const SHAPE_DEGREES = {
+    "1P": "root",
+    "2m": "♭9",
+    "2M": "9",
+    "2A": "♯9",
+    "3m": "minor 3rd",
+    "3M": "major 3rd",
+    "4P": "4th",
+    "4A": "♯11",
+    "5d": "♭5",
+    "5P": "5th",
+    "5A": "♯5",
+    "6m": "♭6",
+    "6M": "6th",
+    "7d": "diminished 7th",
+    "7m": "minor 7th",
+    "7M": "major 7th",
+    "9m": "♭9",
+    "9M": "9th",
+    "9A": "♯9",
+    "11P": "11th",
+    "11A": "♯11",
+    "13m": "♭13",
+    "13M": "13th",
+  };
+  const prettyNote = (note) =>
+    note.replace(/#/g, "♯").replace(/(?<=[A-G])b/g, "♭");
+
+  // The chord tones and the shape in words, so they can be read as well as seen.
+  function spellShape(symbol, voicing) {
+    const chord = lab.theory.Chord.get(symbol.split("/")[0]);
+    const tones = chord.notes
+      .map(
+        (note, i) =>
+          `${prettyNote(note)} (${SHAPE_DEGREES[chord.intervals[i]] ?? chord.intervals[i]})`,
+      )
+      .join(", ");
+    let shape = "";
+    if (Array.isArray(voicing))
+      shape = `Keys, low to high: ${voicing.map(prettyNote).join(", ")}.`;
+    else if (voicing) {
+      const tuning = SHAPE_TUNINGS[shapeKind()];
+      shape = `Strings, low to high: ${voicing.frets
+        .map((fret, s) => {
+          const string = `${tuning.length - s}`;
+          if (fret === null) return `${string} muted`;
+          const midi = lab.theory.Note.midi(tuning[s]) + fret;
+          // Named as the chord spells it (G♯ in E major, not A♭); the shape's notes carry that spelling.
+          const note = lab.theory.Note.pitchClass(
+            voicing.notes?.find((n) => lab.theory.Note.midi(n) === midi) ??
+              lab.theory.Note.fromMidi(midi),
+          );
+          return `${string} ${fret === 0 ? "open" : `fret ${fret}`} ${prettyNote(note)}`;
+        })
+        .join(", ")}.`;
+    }
+    return `${symbol}: ${tones}. ${shape}`;
+  }
+
+  function showShapeDetail() {
+    const voicing = shapeOf(shapeSelected);
+    const symbol = shapeChords[shapeSelected];
+    $("shape-spelled").textContent = symbol ? spellShape(symbol, voicing) : "";
+    $("shape-name").textContent = symbol ?? "–";
+    $("shape-which").textContent = shapeOptions[shapeSelected]?.length
+      ? `${shapeChosen[shapeSelected] + 1} of ${shapeOptions[shapeSelected].length}`
+      : "";
+    $("shape-info").textContent =
+      voicing && !Array.isArray(voicing)
+        ? voicing.position
+          ? `around fret ${voicing.position}`
+          : "open position"
+        : "";
+    const view = $("shape-view");
+    if (shapeKind() === "keyboard") {
+      let keys = view.querySelector("lab-keyboard");
+      if (!keys) {
+        view.replaceChildren();
+        keys = document.createElement("lab-keyboard");
+        keys.setAttribute("from", "C3");
+        keys.setAttribute("to", "B5");
+        keys.setAttribute("labels", "c");
+        keys.setAttribute("sound", "");
+        keys.setAttribute("computer-keys", "off");
+        view.append(keys);
+      }
+      keys.clear();
+      if (voicing) keys.highlight(voicing, "active");
+    } else {
+      const tuning = SHAPE_TUNINGS[shapeKind()].join(" ");
+      let neck = view.querySelector("lab-fretboard");
+      if (!neck || neck.getAttribute("tuning") !== tuning) {
+        view.replaceChildren();
+        neck = document.createElement("lab-fretboard");
+        neck.setAttribute("tuning", tuning);
+        neck.setAttribute("frets", "12");
+        neck.setAttribute("sound", "");
+        view.append(neck);
+      }
+      neck.clear();
+      if (voicing)
+        neck.mark(
+          voicing.frets.flatMap((fret, string) =>
+            fret === null ? [] : [{ string, fret }],
+          ),
+          "active",
+        );
+    }
+  }
+
+  function hearShape(i) {
+    const voicing = shapeOf(i);
+    if (!voicing) return;
+    const notes = shapeNotes(voicing);
+    if (shapeKind() === "keyboard")
+      lab.sound.notes(notes, "2n", undefined, {
+        instrument: SHAPE_SOUNDS.keyboard,
+      });
+    else
+      lab.sound.sequence(notes, {
+        gap: 0.03,
+        duration: "2n",
+        instrument: SHAPE_SOUNDS[shapeKind()],
+      });
+  }
+
+  /** The band moved to `symbol`: its shape is the one shown, its card tinted. Stopped, nothing sounds. */
+  function followShape(symbol) {
+    if (shapeKind() === "none") return;
+    const i = lab.clock.running ? shapeChords.indexOf(symbol) : -1;
+    if (i >= 0 && i !== shapeSelected) {
+      shapeSelected = i;
+      showShapeDetail();
+    }
+    for (const card of $("shape-chips").children) {
+      card.classList.toggle("playing", Number(card.dataset.index) === i);
+      card.classList.toggle(
+        "selected",
+        Number(card.dataset.index) === shapeSelected,
+      );
+    }
+  }
+
+  function pickShape(step) {
+    const count = shapeOptions[shapeSelected]?.length;
+    if (!count) return;
+    shapeChosen[shapeSelected] =
+      (shapeChosen[shapeSelected] + step + count) % count;
+    shapePicked.set(shapeChords[shapeSelected], shapeChosen[shapeSelected]);
+    renderShapes();
+    hearShape(shapeSelected);
+  }
+  $("shape-prev").addEventListener("click", () => pickShape(-1));
+  $("shape-next").addEventListener("click", () => pickShape(1));
+  $("shape-hear").addEventListener("click", () => hearShape(shapeSelected));
+  for (const id of ["shapes", "smooth"])
+    $(id).addEventListener("change", () => {
+      shapePicked.clear();
+      if (shapeKind() !== "none") lab.sound.load(SHAPE_SOUNDS[shapeKind()]);
+      buildShapes(shapeShown);
+      persist();
+    });
 
   /** Phones: a long chart scrolls inside its box; keep the bar being played in it (not the page). */
   function keepInView(cell) {
@@ -946,6 +1459,7 @@ C G Am F</textarea>
       }),
     );
     markLoop();
+    buildShapes(shown);
   }
 
   /** The band's parts: the player can take the bass or the chords, or drop the drums. */
@@ -1285,6 +1799,8 @@ C G Am F</textarea>
       keys: $("keys").value,
       scale: $("scale").value,
       pentatonic: $("pentatonic").checked,
+      shapes: $("shapes").value,
+      smooth: $("smooth").checked,
     });
   }
 
@@ -1415,6 +1931,13 @@ C G Am F</textarea>
       ? start.scale
       : "none";
     $("pentatonic").checked = Boolean(saved?.pentatonic);
+    $("shapes").value = ["none", "guitar", "ukulele", "keyboard"].includes(
+      start.shapes,
+    )
+      ? start.shapes
+      : "none";
+    $("smooth").checked = start.smooth !== false;
+    if (shapeKind() !== "none") lab.sound.load(SHAPE_SOUNDS[shapeKind()]);
     drawScaleView();
     lab.clock.speed = Number($("speed").value) / 100;
     showSpeed();

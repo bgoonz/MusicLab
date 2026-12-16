@@ -14,6 +14,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  increment,
   initializeFirestore,
   query,
   setDoc,
@@ -24,6 +25,8 @@ import {
 } from "firebase/firestore";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
+import { COUNTERS } from "./analytics";
+import { loadRatings, saveRating } from "../admin/sound-review-store";
 import type { AppUser } from "./auth";
 import {
   FirestoreCommunity,
@@ -496,6 +499,64 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
     });
   });
 
+  describe("analytics/{day}, the anonymous daily counters", () => {
+    const day = (db: Firestore) => doc(db, "analytics", "2026-12-12");
+    const add = (db: Firestore, changes: Record<string, number>) =>
+      setDoc(
+        day(db),
+        Object.fromEntries(
+          Object.entries(changes).map(([k, v]) => [k, increment(v)]),
+        ),
+        { merge: true },
+      );
+
+    const all = Object.keys(COUNTERS) as (keyof typeof COUNTERS)[];
+    const steps = (names: typeof all) =>
+      Object.fromEntries(names.map((name) => [name, 1]));
+    /** A day that already holds every counter, built up a few at a time as browsers do. */
+    const fullDay = async () => {
+      for (let i = 0; i < all.length; i += 4)
+        await add(guest, steps(all.slice(i, i + 4)));
+    };
+
+    it("takes every counter the app writes, up to its cap", async () => {
+      for (const name of all) await add(guest, { [name]: COUNTERS[name] });
+      const admin = await listedAdmin();
+      expect((await getDoc(day(admin))).data()).toEqual({ ...COUNTERS });
+    });
+
+    it("still takes a large batch on a day that holds every counter", async () => {
+      // The rules work out each changed counter, and Firestore stops at 1,000 expressions a request:
+      // one browser's write holds far fewer than 20 counters.
+      await fullDay();
+      for (let from = 0; from < all.length; from += 6)
+        await add(guest, steps([...all, ...all].slice(from, from + 20)));
+    });
+
+    it("refuses one step over a counter's cap, a negative step and an unknown counter", async () => {
+      for (const counter of [
+        "practice_first",
+        "practice_return_d2_7",
+        "practice_return_w2_4",
+        "tool_error",
+        "sound_not_started",
+        "mic_failed",
+        "mic_denied",
+      ] as const) {
+        await denied(add(guest, { [counter]: COUNTERS[counter] + 1 }));
+        await denied(add(guest, { [counter]: -1 }));
+      }
+      await denied(add(guest, { practice_return_d99: 1 }));
+      await denied(setDoc(day(guest), { tool_error: "words" }, { merge: true }));
+    });
+
+    it("only an admin reads them", async () => {
+      await add(guest, { mic_failed: 1 });
+      await denied(getDoc(day(guest)));
+      await denied(getDoc(day(alice)));
+    });
+  });
+
   describe("the rules around it still behave", () => {
     it("tools and progress stay owner-only", async () => {
       const tool = { id: "t1", ownerId: OWNER, title: "Mine", versionCount: 1 };
@@ -579,6 +640,23 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
       await denied(getDocs(collection(alice, "bench", "run-1", "results")));
       await denied(setDoc(result(alice, "r3"), { fixtureId: "n-3" }));
       await deleteDoc(result(admin, "r2"));
+    });
+
+    it("sound review ratings: admins save one clip and keep the rest; others can't", async () => {
+      const admin = await listedAdmin();
+      const rock = { hash: "a", at: 1, verdict: "fix" as const, note: "bass" };
+      const pop = { hash: "b", at: 2, verdict: "keep" as const };
+      await saveRating(admin, "style-rock", rock);
+      await saveRating(admin, "style-pop", pop);
+      // Saving a clip again replaces its rating whole, so a cleared note goes.
+      const again = { hash: "a", at: 3, verdict: "keep" as const };
+      await saveRating(admin, "style-rock", again);
+      expect(await loadRatings(admin)).toEqual({
+        "style-rock": again,
+        "style-pop": pop,
+      });
+      await denied(loadRatings(alice));
+      await denied(saveRating(alice, "style-rock", pop));
     });
 
     it("Community is readable by everyone; a guest can't publish", async () => {

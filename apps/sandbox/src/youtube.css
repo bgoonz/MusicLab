@@ -176,3 +176,41 @@ button:disabled {
   justify-content: center;
   overflow: auto;
 }
+/* The passage row stays in the box on a computer and in full page. On a phone, with the video
+   stacked, the app adds class "compact" and that row folds under Start and end. */
+#controls .practice-more > summary {
+  display: none;
+}
+#controls .practice-more > .row {
+  display: flex;
+}
+#controls .practice-more + .row {
+  margin-top: 10px;
+}
+html.compact #controls {
+  margin: 4px 0;
+  padding: 6px 8px 8px;
+}
+html.compact #controls .practice-more > summary {
+  display: list-item;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 8px 0;
+  color: var(--ink);
+}
+html.compact #controls .practice-more:not([open]) > .row {
+  display: none;
+}
+html.compact #controls > .row {
+  gap: 6px 8px;
+}
+html.compact #play {
+  min-height: 44px;
+}
+html.compact #controls .practice-more + .row {
+  margin-top: 6px;
+}
+/* The iframe stays the collapsed height, so opening Start and end scrolls inside the player. */
+html.compact body {
+  overflow: auto;
+}

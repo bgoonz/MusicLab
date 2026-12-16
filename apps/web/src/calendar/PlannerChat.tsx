@@ -251,7 +251,14 @@ export function PlannerChat({
       at: Date.now(),
     };
     const history = [...chat, asked];
-    await saveChat(() => history);
+    try {
+      await saveChat(() => history);
+    } catch (e) {
+      // Not sent: give the question back so it isn't lost.
+      setText(message);
+      setError(`Couldn't send: ${(e as Error).message}`);
+      return;
+    }
     await ask(history);
   }
 
@@ -294,18 +301,23 @@ export function PlannerChat({
         outcomes.set(index, { status: "failed", detail: (e as Error).message });
       }
     }
-    await saveChat((current) =>
-      current.map((m) =>
-        m.at !== messageAt || !m.actions
-          ? m
-          : {
-              ...m,
-              actions: m.actions.map((a, i) =>
-                outcomes.has(i) ? { ...a, ...outcomes.get(i)! } : a,
-              ),
-            },
-      ),
-    );
+    try {
+      await saveChat((current) =>
+        current.map((m) =>
+          m.at !== messageAt || !m.actions
+            ? m
+            : {
+                ...m,
+                actions: m.actions.map((a, i) =>
+                  outcomes.has(i) ? { ...a, ...outcomes.get(i)! } : a,
+                ),
+              },
+        ),
+      );
+    } catch (e) {
+      // The changes themselves were made; only marking them in the conversation failed.
+      setError(`Couldn't save the conversation: ${(e as Error).message}`);
+    }
     setBusy(null);
     if (accept) onDataChange();
     if (goTo) navigate(goTo.path, { state: goTo.state });

@@ -15,6 +15,11 @@ export interface SampledInstrument {
   sustain: boolean;
   /** Default release time in seconds when a note is let go. */
   release: number;
+  /**
+   * Level trim in dB for samples recorded hotter or softer than the rest (default 0), so instruments
+   * sit level with each other without changing how they sound.
+   */
+  gain?: number;
 }
 
 export const SAMPLE_STEP = 3;
@@ -37,6 +42,8 @@ export const SAMPLED_INSTRUMENTS = [
     high: 91,
     sustain: false,
     release: 0.8,
+    // About 5 LU louder than the other instruments (sound review round 1), and so every style on it.
+    gain: -4,
   },
   {
     id: "organ",
@@ -90,7 +97,7 @@ export const SAMPLED_INSTRUMENTS = [
     low: 40,
     high: 86,
     sustain: false,
-    release: 0.5,
+    release: 1.1,
   },
   {
     id: "acoustic-bass",

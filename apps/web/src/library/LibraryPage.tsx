@@ -366,7 +366,7 @@ export function LibraryPage() {
         >
           <div className={c("shelf-card-head")}>
             <h2 id="mine-title">Your tools</h2>
-            {mine !== null && (
+            {mine !== null && mine.length > 0 && (
               <span className={c("count")}>
                 {mine.length} {mine.length === 1 ? "tool" : "tools"}
               </span>
@@ -375,7 +375,9 @@ export function LibraryPage() {
           {mine === null ? (
             <LoadingStatus>Loading your tools…</LoadingStatus>
           ) : mine.length === 0 ? (
-            <EmptyState>
+            <EmptyState
+              action={<ButtonLink to="/templates">Open a template</ButtonLink>}
+            >
               {IS_NATIVE
                 ? "Tools you save are kept here."
                 : "Tools you build, customize or import are saved here."}
@@ -398,13 +400,15 @@ export function LibraryPage() {
               ))}
             </ToolList>
           )}
-          <ButtonLink
-            to="/tools"
-            className={c("show-more")}
-            data-testid="show-more-tools"
-          >
-            Go to the rest of your tools <Icon name="arrow" size={16} />
-          </ButtonLink>
+          {mine !== null && mine.length > 0 && (
+            <ButtonLink
+              to="/tools"
+              className={c("show-more")}
+              data-testid="show-more-tools"
+            >
+              Go to the rest of your tools <Icon name="arrow" size={16} />
+            </ButtonLink>
+          )}
           {deletedCount > 0 && (
             <Link
               to="/tools#recently-deleted"

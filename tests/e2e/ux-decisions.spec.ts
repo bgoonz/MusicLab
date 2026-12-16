@@ -72,11 +72,12 @@ test("on a phone, the listening sign sits in the tool bar, never over the tool: 
 test("a practice page names the tool by its short name; the search title stays in <title>", async ({
   page,
 }) => {
-  await page.goto("/practice/tuning-drone-intonation");
+  // Tuner and Drone (Intonation Drone joined the Chromatic Tuner on 12 December 2026).
+  await page.goto("/practice/chromatic-tuner");
   await expect(page.getByTestId("practice-title")).toHaveText(
-    "Intonation Drone",
+    "Tuner and Drone",
   );
-  await expect(page).toHaveTitle(/^Tuning Drone for Intonation Practice · /);
+  await expect(page).toHaveTitle(/^Chromatic Tuner and Drone · /);
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     "content",
     /.+/,

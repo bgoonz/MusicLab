@@ -44,6 +44,11 @@ website:
   [the plan](../../docs/plans/capacitor-app.md#the-phone-layout-10-december).
 - **Shared links** (live-lesson invites, shared routines) use `https://practicelabmusic.com`, not the app's
   own origin.
+- **Which build:** Settings → About shows the installed version and build ("Practice Lab Music", then the
+  version and the build in brackets, from `App.getInfo()`). A message from Send feedback carries the same
+  line in its email (not in the public GitHub issue).
+- **A version check** (`NativeVersionGate`) reads the live `app-versions.json` and can ask an old app to
+  update. See [the plan](../../docs/plans/capacitor-app.md#the-reload-banner-becomes-a-version-check).
 
 It needs the Firebase web config, like the website build (`apps/web/.env.local`; sessions never open it).
 Then `npx cap sync` copies the bundle into the native projects.
@@ -52,6 +57,20 @@ The bundle includes `offline-sandbox/`, a copy of the sandbox and its samples (a
 code serves when there's no network: `plsandbox://sandbox` on iOS (`CapacitorView.swift`), and
 `https://offline-sandbox.practicelabmusic.com` on Android (`OfflineSandboxWebViewClient.java`). See
 [the offline plan](../../docs/plans/mobile-offline.md).
+
+## Testing the app's build in a browser
+
+```bash
+scripts/heavy.sh npm run test:app     # playwright.app.config.ts, tests/app/
+```
+
+This builds the app's web bundle (as above, but into `apps/web/dist-e2e-app` with a stand-in Firebase
+config) and the sandbox, serves them on spare ports (5487 and 5488; `E2E_APP_BUILD_PORT` and
+`E2E_APP_BUILD_SANDBOX_PORT` change them), and opens them in WebKit at iPhone size with touch, muted. A small
+fake of the native side (`tests/app/fake-capacitor.ts`) says it is iOS and answers every plugin call. It
+checks the tab bar, that pages end above it, that there's no way into the AI builder, the version line in
+Settings and the version check. It is not a phone: sound, the audio session, safe areas (zero in a desktop
+browser) and the real plugins are only checked on a phone.
 
 ## Not working yet
 

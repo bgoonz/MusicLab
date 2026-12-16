@@ -154,6 +154,7 @@ and flushes on `pagehide` so a half-typed value is never lost.
 | `/admin` | `AdminPage` | no | Gated by `useIsAdmin()` |
 | `/dev/models` | `DevModelsPage` | — | **Dev builds only** — lazily imported, excluded from production |
 | `/about` · `/terms` · `/privacy` | static pages | **yes** | |
+| `/accuracy` | `AccuracyPage` | **yes** | Reads only `src/accuracy/accuracy-data.json` (`npm run accuracy:data`); tool pages link to it (`AccuracyLink`, list in `accuracy-tools.ts`) |
 | `*` | `NotFound` | no | |
 
 Public pages set their own metadata via `usePageMeta(title, description)`; private ones pass
@@ -342,4 +343,6 @@ Two more sections, at the top:
   `window.confirm`.
 - **Unfinished features** stay hidden behind flags (`app/features.ts`: `profiles`, `audio`, `help`).
 - **`UpdateBanner`** polls `/deploy-meta.json` on tab focus and every 5 minutes, and offers a
-  reload when the deployed commit differs from the one this tab loaded.
+  reload when the deployed commit differs from the one this tab loaded. The phone apps have none: their
+  `NativeVersionGate` reads the live `app-versions.json` instead and can ask for a store update
+  ([capacitor-app.md](../plans/capacitor-app.md#the-reload-banner-becomes-a-version-check)).

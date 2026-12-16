@@ -140,13 +140,36 @@ label:has(> :is(input, select, textarea):disabled) { color: var(--lab-muted); cu
 .lab-num { font-variant-numeric: tabular-nums; }
 .lab-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
-/* Settings: labelled controls in a grid, the label's text above its control; checkboxes sit inline. */
+/* Settings: labelled controls in a grid, the label's text above its control. Cells line up at the bottom, so
+   the controls in a row are level. */
 .lab-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--lab-settings-min, 170px)), 1fr)); gap: var(--lab-space-3); align-items: end; }
 .lab-settings > * { min-width: 0; }
 .lab-settings > label { display: grid; gap: var(--lab-space-1h); }
-.lab-settings > label:has(> input[type="checkbox"], > input[type="radio"]) { display: flex; align-items: center; gap: var(--lab-space-2); align-self: center; }
+/* A checkbox or radio: the box, then its words beside it (they wrap beside the box, never under it). */
+.lab-settings > label:has(> input[type="checkbox"], > input[type="radio"]) { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--lab-space-2); align-self: center; }
+.lab-settings > label > :is(input[type="checkbox"], input[type="radio"]) { flex: none; }
+/* With a hint (.lab-muted or small after the box), the words and the hint are one text, with the box floated into
+   the padding: the hint goes on its own line under the words. As flex items they stood side by side, columns of a
+   word or two a line (Bryan, 12 December 2026). */
+.lab-settings > label:has(> input[type="checkbox"], > input[type="radio"]):has(> :is(input, select, textarea) ~ :is(.lab-muted, small)) {
+  display: block; padding-inline-start: calc(18px + var(--lab-space-2));
+}
+.lab-settings > label:has(> :is(input, select, textarea) ~ :is(.lab-muted, small)) > :is(input[type="checkbox"], input[type="radio"]) {
+  float: left; float: inline-start; margin-inline: calc(-18px - var(--lab-space-2)) var(--lab-space-2);
+  margin-block: calc(0.775em - 9px) 0; margin-block-start: calc((1lh - 18px) / 2);
+}
+.lab-settings > label:has(> input[type="checkbox"], > input[type="radio"]) > :is(.lab-muted, small) { display: block; }
+/* Wider than a phone: a checkbox's line is as tall as a field and sits at the cell's foot, level with the fields beside it. */
+@media (min-width: 521px) {
+  .lab-settings > label:has(> input[type="checkbox"], > input[type="radio"]) { align-self: end; min-height: calc(2.35em + 2px); min-height: calc(1lh + 0.8em + 2px); }
+}
 .lab-settings :is(select, input[type="text"], input[type="number"]) { width: 100%; min-width: 0; }
-.lab-settings > .lab-wide { grid-column: 1 / -1; }
+/* A field with a hint after its control, and a paragraph, take a row of their own: the hint has room to read, and
+   a tall cell doesn't push the fields beside it down. The control keeps a column's width, not the row's. */
+.lab-settings > :is(.lab-wide, p, label:has(> :is(input, select, textarea) ~ :is(.lab-muted, small))) { grid-column: 1 / -1; }
+.lab-settings > label:has(> :is(input, select, textarea) ~ :is(.lab-muted, small)):not(:has(> input[type="checkbox"], > input[type="radio"])) { justify-items: start; }
+.lab-settings > label:has(> :is(input, select, textarea) ~ :is(.lab-muted, small)) > :is(select, input[type="text"], input[type="number"]) { width: auto; min-width: min(100%, var(--lab-settings-min, 170px)); max-width: 100%; }
+.lab-settings > label > :is(.lab-muted, small) { max-width: 70ch; }
 
 /* A folded card (Advanced): the summary is its title row. */
 :where(details.lab-card, details#advanced) > summary { cursor: pointer; font-weight: 600; }
@@ -239,6 +262,9 @@ lab-play-button .lab-play { border-radius: 50%;
   box-shadow: 0 6px 18px color-mix(in srgb, var(--lab-accent) 35%, transparent);
 }
 lab-play-button .lab-play svg { width: 26px; height: 26px; fill: currentColor; }
+lab-play-button .lab-play-loading { display: block; width: 24px; height: 24px; border-radius: 50%; border: 3px solid currentColor; border-right-color: transparent; animation: lab-play-turn 0.8s linear infinite; }
+@keyframes lab-play-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { lab-play-button .lab-play-loading { animation: none; border-right-color: currentColor; border-style: dotted; } }
 
 /* lab-tempo */
 lab-tempo { display: block; min-width: 240px; }
@@ -293,10 +319,46 @@ lab-shelf .lab-shelf-error { margin: var(--lab-space-1) 0 0; color: var(--lab-ba
   lab-shelf .lab-shelf-small { min-height: 44px; }
 }
 
+/* lab-timing: this output's timing measurement, in a tool's Advanced settings. */
+lab-timing { display: grid; gap: var(--lab-space-2); min-width: 0; }
+lab-timing > p { margin: 0; overflow-wrap: anywhere; }
+lab-timing .lab-timing-status { font-size: var(--lab-text-md); }
+lab-timing .lab-timing-hint { font-size: var(--lab-text-sm); color: var(--lab-muted); }
+lab-timing .lab-timing-row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--lab-space-2) var(--lab-space-3); }
+lab-timing .lab-timing-measure { flex: none; }
+lab-timing .lab-timing-strictness { display: grid; gap: var(--lab-space-1h); flex: 1 1 9em; min-width: 0; }
+lab-timing .lab-timing-strictness select { width: 100%; }
+/* Its dialog: twelve clicks, the last eight tapped along with. */
+dialog.lab-timing-dialog {
+  width: min(26rem, calc(100vw - 2 * var(--lab-space-4))); max-width: none; padding: 0;
+  border: 1px solid var(--lab-line); border-radius: var(--lab-radius-lg); background: var(--lab-surface); color: var(--lab-ink);
+  box-shadow: var(--lab-shadow-pop);
+}
+dialog.lab-timing-dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+.lab-timing-dialog-body { display: grid; gap: var(--lab-space-3); padding: var(--lab-space-5); }
+.lab-timing-dialog-body > * { margin: 0; }
+.lab-timing-dialog-body h2 { font-size: var(--lab-text-xl); }
+.lab-timing-kinds { display: grid; gap: var(--lab-space-1h); border: 0; padding: 0; margin: 0; min-width: 0; }
+.lab-timing-kinds > legend { padding: 0; margin-bottom: var(--lab-space-1h); font-weight: 600; }
+.lab-timing-kinds > label { display: flex; align-items: center; gap: var(--lab-space-2); min-height: 32px; }
+.lab-timing-progress { font-weight: 600; font-variant-numeric: tabular-nums; text-align: center; }
+.lab-timing-tap {
+  width: 100%; min-height: 112px; font: 700 var(--lab-text-xl)/1 var(--lab-display);
+  background: var(--lab-surface-2); border-radius: var(--lab-radius-lg); touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.lab-timing-tap.hit { animation: lab-timing-hit 0.15s ease-out; }
+@keyframes lab-timing-hit { from { background: var(--lab-accent); color: var(--lab-accent-ink); } }
+.lab-timing-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--lab-space-2); }
+@media (pointer: coarse) {
+  lab-timing :is(button, select), .lab-timing-dialog-body button { min-height: 44px; }
+  .lab-timing-kinds > label { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .lab-timing-tap.hit { animation: none; background: var(--lab-accent-soft); } }
+
 /* lab-slider */
 lab-slider { display: block; min-width: 160px; }
 lab-slider .lab-slider-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-lab-slider output { font-weight: 600; font-variant-numeric: tabular-nums; }
+lab-slider output { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* lab-beats */
 lab-beats { display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; }
@@ -589,6 +651,12 @@ select {
   .lab-label { font-size: 0.8125rem; }
   input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; vertical-align: middle; }
   label:has(> input[type="checkbox"]), label:has(> input[type="radio"]) { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+  /* In a settings grid: a 44px target on any screen, and room for the bigger box beside a hinted checkbox's words. */
+  .lab-settings > label:has(> input[type="checkbox"], > input[type="radio"]) { min-height: 44px; }
+  .lab-settings > label:has(> input[type="checkbox"], > input[type="radio"]):has(> :is(input, select, textarea) ~ :is(.lab-muted, small)) { padding-inline-start: 30px; }
+  .lab-settings > label:has(> :is(input, select, textarea) ~ :is(.lab-muted, small)) > :is(input[type="checkbox"], input[type="radio"]) {
+    margin-inline: -30px var(--lab-space-2); margin-block-start: calc(0.775em - 11px); margin-block-start: calc((1lh - 22px) / 2);
+  }
   input[type="range"] { height: 32px; }
   input[type="text"], input[type="search"], input[type="url"], input[type="number"], select { min-height: 44px; }
   /* 16px or more: iPhone Safari zooms the page in when a smaller field gets focus. */

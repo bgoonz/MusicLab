@@ -35,6 +35,11 @@ export { isolationFromKey, isolationKey } from "./sheet-staves";
 /** What makes the sound. Times are in the audio clock's seconds (`now()`). */
 export interface SheetVoice {
   now(): number;
+  /**
+   * The audio-clock time of what the listener hears right now (behind `now()` by the scheduler's
+   * look-ahead and the output's delay). The cursor follows it; without it, the cursor follows `now()`.
+   */
+  heard?(): number;
   /** Prepare a part per instrument in the score, before the first note. */
   parts?(names: string[]): void | Promise<void>;
   note(midi: number, time: number, seconds: number, part: number): void;
@@ -526,7 +531,8 @@ export function createSheet(
 
   function follow() {
     if (!playing || !range) return;
-    const now = voice.now();
+    // The cursor shows what is being heard, which is behind the clock notes are scheduled on.
+    const now = voice.heard?.() ?? voice.now();
     while (segments.length > 1 && segments[1]!.ctx <= now) segments.shift();
     const segment = segments[0]!;
     const p =

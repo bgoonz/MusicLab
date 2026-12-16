@@ -72,7 +72,9 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
 
 ## Running out part-way, and what a build cost (10 December)
 
-- A paid build that stops for lack of credit (`credits_short`) is not charged; the Worker keeps its draft in
+- A paid build that stops for lack of credit (`credits_short`) is charged what it cost so far, capped at its hold
+  (bug hunt 15 December, A-2: before, an account holding $1-2 could spend the paid key without limit on pauses).
+  The resumed build charges only the rest. The Worker keeps its draft in
   `run_results`. After adding credits, a request with `resume: <runId>` carries on from it. The app holds the
   paused build for a day (`services/paused-build.ts`), and `POST /free/checkout` takes a Workshop `returnTo`.
 - A finished hosted build reports its cost in the AI bar (`RunCost`, `workshop/run-cost.ts`): credits charged and
@@ -168,7 +170,8 @@ No redeploy is needed for a secret; the next check (cached a minute) reads the a
 
 A **promotion banner** (Firestore `announcements/promotion`: `text`, `linkText`, `active`, `updatedAt`;
 admins write it from Admin → Feedback rewards) sits under the announcement on every page and links to
-`/feedback?reward`. That form needs sign-in and sends `POST /free/reward-feedback { topic, message, page }`
+`/feedback?reward`. Since 16 December it is **off by default** (Bryan: the "brutal feedback" banner looked
+unprofessional); an admin can show a new one from the same editor, and `/feedback?reward` still works. That form needs sign-in and sends `POST /free/reward-feedback { topic, message, page }`
 to the Worker, which keeps it in D1 `reward_feedback` (migration `0013`; 5 per account per day; never a
 public issue). A Formspree email tells the owner it came in. The sender sees their messages and whether
 each was used under the form.

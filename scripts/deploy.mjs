@@ -4,6 +4,10 @@
 //   node scripts/deploy.mjs sandbox   the sandbox and sounds on Cloudflare Pages (needs `npx wrangler login`)
 //   node scripts/deploy.mjs worker    the free-builds API on Cloudflare Workers (needs `npx wrangler login`)
 //   node scripts/deploy.mjs rules     the Firestore security rules and indexes (needs `firebase login`)
+// After a sandbox deploy it first waits until the live sandbox serves the new deployment's files
+// (scripts/warm-sandbox.mjs). After an app or sandbox deploy the golden-path check opens the daily-five pages on the live site in
+// headless, muted browsers (scripts/golden-path.ts). It only reports: a failure changes nothing. It adds a
+// few minutes; GOLDEN_PATH=0 skips it.
 // The app and rules deploys first compile the security rules (a dry run that releases nothing) and stop
 // if they don't compile, since a broken rules file once went unnoticed for a whole merge.
 //
@@ -38,6 +42,8 @@ import {
   readLock,
   releaseLock,
 } from "./deploy-guard.mjs";
+import { checkAfterDeploy } from "./golden-path/after-deploy.mjs";
+import { warmSandbox } from "./warm-sandbox.mjs";
 
 const root = join(import.meta.dirname, "..");
 const config = JSON.parse(readFileSync(join(root, "deploy.json"), "utf8"));
@@ -239,3 +245,21 @@ try {
   );
   process.exit(1);
 }
+// Deployed: free the lock before the check, which takes minutes, so the next deploy needn't wait on it.
+releaseLock(path, process.pid);
+// A new sandbox deployment takes a while to reach every edge machine (scripts/warm-sandbox.mjs): wait for
+// it, so the golden path checks the tools rather than the rollout. Only reports; it never fails the deploy.
+if (which === "sandbox") {
+  try {
+    await warmSandbox({
+      origin: config.sandboxOrigin,
+      dist: join(root, "apps/sandbox/dist-prod"),
+      commit: head,
+    });
+  } catch (error) {
+    console.warn(
+      `Sandbox warm-up skipped: ${error instanceof Error ? error.message : error}`,
+    );
+  }
+}
+checkAfterDeploy(which, { root });

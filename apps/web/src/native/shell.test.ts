@@ -10,10 +10,23 @@ vi.mock("@capacitor/core", () => ({
 vi.mock("@capacitor/app", () => ({ App: {} }));
 vi.mock("@capacitor/browser", () => ({ Browser: {} }));
 vi.mock("@capacitor/app-launcher", () => ({ AppLauncher: {} }));
-vi.mock("@capacitor/haptics", () => ({ Haptics: {}, ImpactStyle: {} }));
+vi.mock("@capacitor/haptics", () => ({
+  Haptics: {},
+  ImpactStyle: {},
+  NotificationType: {},
+}));
 vi.mock("@capacitor/keyboard", () => ({ Keyboard: {}, KeyboardStyle: {} }));
 vi.mock("@capacitor/splash-screen", () => ({ SplashScreen: {} }));
-const { appPathFor, leavesApp } = await import("./shell");
+const {
+  appPathFor,
+  followKeyboard,
+  KEYBOARD_OPEN,
+  keyboardTakesSpace,
+  launchLinkToFollow,
+  LAST_LINK_KEY,
+  leavesApp,
+  rememberLinkFollowed,
+} = await import("./shell");
 
 describe("links in the app", () => {
   it("keeps the app's own pages in the app", () => {
@@ -58,5 +71,132 @@ describe("links that open the app", () => {
     expect(appPathFor("http://practicelabmusic.com/community/abc")).toBeNull();
     expect(appPathFor("file:///private/var/song.mid")).toBeNull();
     expect(appPathFor("not a url")).toBeNull();
+  });
+});
+
+describe("the link that opened the app, after a reload (M13)", () => {
+  const store = () => {
+    const items = new Map<string, string>();
+    return {
+      getItem: (key: string) => items.get(key) ?? null,
+      setItem: (key: string, value: string) => void items.set(key, value),
+    };
+  };
+  const METRONOME = "https://practicelabmusic.com/practice/online-metronome";
+  const TUNER = "https://practicelabmusic.com/practice/chromatic-tuner";
+
+  it("follows a launch link the first time", () => {
+    expect(launchLinkToFollow(METRONOME, store())).toBe(METRONOME);
+    expect(launchLinkToFollow(undefined, store())).toBeNull();
+  });
+
+  it("doesn't follow it again once it has been followed in this run", () => {
+    const session = store();
+    rememberLinkFollowed(METRONOME, session);
+    expect(session.getItem(LAST_LINK_KEY)).toBe(METRONOME);
+    expect(launchLinkToFollow(METRONOME, session)).toBeNull();
+  });
+
+  it("follows a newer launch link (a shortcut chosen while the app ran, then a reload, then another)", () => {
+    const session = store();
+    rememberLinkFollowed(METRONOME, session);
+    expect(launchLinkToFollow(TUNER, session)).toBe(TUNER);
+    // A link that came as appUrlOpen is noted too, so it isn't followed again after a reload.
+    rememberLinkFollowed(TUNER, session);
+    expect(launchLinkToFollow(TUNER, session)).toBeNull();
+  });
+
+  it("follows it as before when storage is missing or throws", () => {
+    expect(launchLinkToFollow(METRONOME, null)).toBe(METRONOME);
+    const broken = {
+      getItem: () => {
+        throw new Error("blocked");
+      },
+      setItem: () => {
+        throw new Error("blocked");
+      },
+    };
+    expect(launchLinkToFollow(METRONOME, broken)).toBe(METRONOME);
+    expect(() => rememberLinkFollowed(METRONOME, broken)).not.toThrow();
+  });
+});
+
+describe("the keyboard and the tab bar (M15)", () => {
+  it("steps the tab bar aside only for a keyboard that takes space", () => {
+    expect(keyboardTakesSpace(336)).toBe(true);
+    // An iPad's hardware keyboard shortcut bar, or a floating keyboard: Capacitor reports 0.
+    expect(keyboardTakesSpace(0)).toBe(false);
+    // No height given: as before, the keyboard is taken to be up.
+    expect(keyboardTakesSpace(undefined)).toBe(true);
+  });
+});
+
+describe("keyboard-open never sticks (pass 3, C1)", () => {
+  function setUp() {
+    // The tests run in Node: a stand-in for <html>'s class list.
+    const classes = new Set<string>();
+    const root = {
+      classList: {
+        contains: (name: string) => classes.has(name),
+        remove: (name: string) => void classes.delete(name),
+        toggle: (name: string, on: boolean) => {
+          if (on) classes.add(name);
+          else classes.delete(name);
+          return on;
+        },
+      } as unknown as DOMTokenList,
+    };
+    const keyboard = new Map<
+      string,
+      (info: { keyboardHeight?: unknown }) => void
+    >();
+    let resume = () => {};
+    let rotate = () => {};
+    followKeyboard(root, {
+      onKeyboard: (event, listener) => void keyboard.set(event, listener),
+      onResume: (listener) => void (resume = listener),
+      onRotate: (listener) => void (rotate = listener),
+    });
+    const show = () =>
+      keyboard.get("keyboardWillShow")!({ keyboardHeight: 336 });
+    const open = () => root.classList.contains(KEYBOARD_OPEN);
+    return {
+      keyboard,
+      show,
+      open,
+      resume: () => resume(),
+      rotate: () => rotate(),
+    };
+  }
+
+  it("sets it on show and clears it on will-hide", () => {
+    const k = setUp();
+    k.show();
+    expect(k.open()).toBe(true);
+    k.keyboard.get("keyboardWillHide")!({});
+    expect(k.open()).toBe(false);
+  });
+
+  it("clears it on did-hide when will-hide never came", () => {
+    const k = setUp();
+    k.show();
+    k.keyboard.get("keyboardDidHide")!({});
+    expect(k.open()).toBe(false);
+  });
+
+  it("clears it when the app comes back to the front", () => {
+    const k = setUp();
+    k.show();
+    k.resume();
+    expect(k.open()).toBe(false);
+  });
+
+  it("clears it when the phone turns, and a keyboard still up sets it again", () => {
+    const k = setUp();
+    k.show();
+    k.rotate();
+    expect(k.open()).toBe(false);
+    k.show();
+    expect(k.open()).toBe(true);
   });
 });

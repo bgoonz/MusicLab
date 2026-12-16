@@ -13,8 +13,8 @@ const press = (key: string, more: Partial<PageKey> = {}): PageKey => ({
 const inView = { top: 100, bottom: 700 };
 
 describe("shortcutFor", () => {
-  it("passes Space and 1–9 to a tool in view when nothing on the page has focus", () => {
-    for (const key of [" ", "1", "9"])
+  it("passes Space, 1–9 and ? to a tool in view when nothing on the page has focus", () => {
+    for (const key of [" ", "1", "9", "?"])
       expect(shortcutFor(press(key), inView, 800)).toBe(key);
   });
   it("leaves other keys, held keys, shortcuts with modifiers and handled keys alone", () => {

@@ -62,7 +62,33 @@ test.describe("desktop", () => {
     expect((await looper(page)).status).toBe("stopped");
   });
 
-  // H: "Until I press again" recorded 8 passes and stopped by itself.
+  // Looper plan B1 (11 December): a press counts from the finger landing, not lifting.
+  test("B1: pointerdown on the pedal while recording closes the loop before the finger lifts", async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const frame = await open(page, 40); // one bar = 6 s, a bar of count-in first
+    await frame.locator("#pedal").press("Enter");
+    await expect(frame.locator("#status")).toHaveText("Recording the loop", {
+      timeout: 10_000,
+    });
+    await page.waitForTimeout(1_000);
+    const box = (await frame.locator("#pedal").boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await expect
+      .poll(async () => (await looper(page)).status, { timeout: 1_500 })
+      .toBe("stopped");
+    // The finger is still down, 5 s before the bar would end: the layer is kept (a bar loop keeps
+    // its length; the rest of the bar is silent).
+    expect((await looper(page)).layers).toBe(1);
+    await page.mouse.up();
+    // The click that follows is the same press: it doesn't arm an overdub.
+    await page.waitForTimeout(800);
+    await expect(frame.locator("#pedal")).toHaveAccessibleName("Overdub");
+    expect((await looper(page)).status).toBe("stopped");
+  });
+
   test("H: an overdub set to 'Until I press again' goes on past 8 passes until pressed", async ({
     page,
   }) => {
@@ -107,10 +133,7 @@ test.describe("desktop", () => {
     await expect(mute).toHaveAttribute("aria-pressed", "false");
     const clickBefore = await clickSwitch.getAttribute("aria-pressed");
     await page.keyboard.press("c");
-    await expect(clickSwitch).not.toHaveAttribute(
-      "aria-pressed",
-      clickBefore!,
-    );
+    await expect(clickSwitch).not.toHaveAttribute("aria-pressed", clickBefore!);
 
     // A mouse click on the Click switch, then Space: the pedal arms an overdub and the switch stays put.
     await clickSwitch.click();
@@ -145,7 +168,10 @@ test.describe("desktop", () => {
     const focused = await toolRealm(page).evaluate(
       () => document.activeElement?.id,
     );
-    test.skip(focused !== "redo" && focused !== "click", `focus went to ${focused}`);
+    test.skip(
+      focused !== "redo" && focused !== "click",
+      `focus went to ${focused}`,
+    );
     if (focused !== "click") await page.keyboard.press("Tab");
     await expect(clickSwitch).toBeFocused();
     const before = await clickSwitch.getAttribute("aria-pressed");
@@ -184,7 +210,9 @@ test.describe("phone", () => {
       const stop = (await frame.locator("#stop").boundingBox())!;
       const deck = (await frame.locator(".deck > .transport").boundingBox())!;
       expect(play.x + play.width).toBeLessThanOrEqual(stop.x + 0.5);
-      expect(stop.x + stop.width).toBeLessThanOrEqual(deck.x + deck.width + 0.5);
+      expect(stop.x + stop.width).toBeLessThanOrEqual(
+        deck.x + deck.width + 0.5,
+      );
     };
     await frame.locator("#pedal").tap();
     await expect(frame.locator("#play")).toBeVisible({ timeout: 10_000 });
@@ -193,5 +221,38 @@ test.describe("phone", () => {
       timeout: 15_000,
     });
     await apart();
+  });
+});
+
+// Looper plan B3 (11 December): the device's overdub timing, where it can be seen and measured.
+test.describe("desktop, timing", () => {
+  test.use({ viewport: { width: 1280, height: 2000 } });
+
+  test("B3: Advanced shows the overdub timing, and Measure changes it", async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const frame = await open(page);
+    await frame.locator("#more-options summary").click();
+    const line = frame.locator("#timing");
+    await expect(line).toHaveText(
+      /^Overdub timing: (measured, \d+ ms|not measured on this device)$/,
+    );
+    const measure = frame.locator("#measure");
+    await expect(measure).toBeEnabled();
+    await measure.click();
+    await expect(line).toHaveText("Overdub timing: measuring…");
+    await expect(measure).toBeDisabled();
+    // The fake microphone may not hear the clicks: either answer passes, and the pedal says which.
+    await expect(line).not.toHaveText("Overdub timing: measuring…", {
+      timeout: 20_000,
+    });
+    await expect(frame.locator("#message")).toHaveText(
+      /Overdub timing measured: \d+ ms\.|\S/,
+    );
+    await expect(frame.locator("#message")).not.toContainText(
+      "listening for 8",
+    );
+    await expect(measure).toBeEnabled();
   });
 });

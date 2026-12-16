@@ -23,6 +23,15 @@ const SITE_URL: string = String(import.meta.env.VITE_SITE_URL ?? "").replace(
 );
 
 /**
+ * The phone apps' version file on the live site (apps/web/public/app-versions.json, app/app-versions.ts).
+ * Always the live address, never the copy inside the app's own bundle, which never changes. Empty where
+ * there's no live site (local development), and the app then skips the check.
+ */
+export const APP_VERSIONS_URL: string = SITE_URL.startsWith("https://")
+  ? `${SITE_URL}/app-versions.json`
+  : "";
+
+/**
  * An absolute link to a page of the website, for people to share or copy. On the website it's this
  * page's own origin, as before. In the app the page's origin is `capacitor://localhost` or
  * `https://localhost`, which opens nowhere else, so links use the live site's address instead (and

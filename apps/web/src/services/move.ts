@@ -100,7 +100,8 @@ export async function moveDeviceTools(
  * (`community:<id>`) and anything else not moved with a guest tool. An entry the account already has
  * is kept as the account has it. Each entry leaves the device once handled. Returns how many were copied.
  * Run after moveDeviceTools, which moves (and renames) the guest's own tools' progress. With `only`,
- * just those entries move (a public page's score after "Sign in to keep your score").
+ * just those entries move (a public page's score after "Sign in to keep your score"); one the account
+ * already has stays on the device instead of being thrown away, for the Library's move offer.
  */
 export async function moveDeviceProgress(
   from: ProgressRepository,
@@ -113,7 +114,7 @@ export async function moveDeviceProgress(
     if (data !== null && (await to.load(toolId)) === null) {
       await to.save(toolId, data);
       copied += 1;
-    }
+    } else if (only && data !== null) continue; // The score they asked to keep: never delete it.
     await from.clear(toolId);
   }
   return copied;

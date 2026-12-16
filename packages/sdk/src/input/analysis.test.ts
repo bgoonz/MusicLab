@@ -57,6 +57,71 @@ describe("pitch", () => {
     expect(describePitch(result!.hz).note).toBe("A2");
   });
 
+  it("reads a bassoon-like low note at its period, not its loud second harmonic", () => {
+    // A#3 with the fundamental 25 dB under the second harmonic and the third 20 dB under (as the
+    // band's bassoon sample, measured by the listening bench): YIN's first dip is half the period.
+    const hz = 233.08;
+    const result = detectPitch(
+      tone(hz, 8192 / RATE, [0.056, 1, 0.1, 0.18, 0.025, 0.02]),
+      RATE,
+    );
+    expect(describePitch(result!.hz).note).toBe("A#3");
+    expect(Math.abs(centsFrom(result!.hz, 58))).toBeLessThan(1);
+  });
+
+  it("reads a low string through a small microphone two octaves down, at its period", () => {
+    // F#1 with the first three partials gone (a phone's microphone takes away a bass's bottom).
+    const result = detectPitch(
+      tone(46.25, 8192 / RATE, [0, 0, 0, 1, 0.5, 0.7, 0.3, 0.4]),
+      RATE,
+    );
+    expect(describePitch(result!.hz).note).toBe("F#1");
+  });
+
+  it("doesn't call a steady tone an octave lower", () => {
+    for (const hz of [41.2, 98, 440, 1760, 3520]) {
+      const result = detectPitch(
+        tone(hz, 8192 / RATE, [1, 0.5, 0.3, 0.2]),
+        RATE,
+      );
+      expect(describePitch(result!.hz).midi, `${hz} Hz`).toBe(
+        describePitch(hz).midi,
+      );
+    }
+  });
+
+  it("reads a top C8 (above the old 4200 Hz ceiling)", () => {
+    const result = detectPitch(tone(4186, 8192 / RATE), RATE);
+    expect(describePitch(result!.hz).note).toBe("C8");
+  });
+
+  it("isn't thrown by a metronome click over a fading note", () => {
+    // The SDK's beep (1760 Hz, 1 ms attack, 8 ms decay) 20 dB over a G5 that has faded: the window
+    // without the click is read, at any place the click falls in the window.
+    const hz = 783.99;
+    for (const at of [500, 2500, 4000, 6000, 7600]) {
+      const samples = tone(hz, 8192 / RATE, [1, 0.4, 0.2]);
+      for (let i = 0; i < samples.length; i++) samples[i] = samples[i]! * 0.1;
+      for (let i = at; i < Math.min(samples.length, at + 0.08 * RATE); i++) {
+        const t = (i - at) / RATE;
+        const envelope = t < 0.001 ? t / 0.001 : Math.exp(-(t - 0.001) / 0.008);
+        samples[i] =
+          samples[i]! + 0.6 * envelope * Math.sin(2 * Math.PI * 1760 * t);
+      }
+      const result = detectPitch(samples, RATE);
+      if (result)
+        expect(describePitch(result.hz).note, `click at ${at}`).toBe("G5");
+    }
+  });
+
+  it("reads a new note's attack within 64 ms, and a note that goes on", () => {
+    // Silence, then a note: until the attack is 64 ms old it may be a click, so nothing is read.
+    const samples = new Float32Array(8192);
+    const note = tone(440, 1, [1, 0.5]);
+    samples.set(note.subarray(0, 4096), 4096);
+    expect(describePitch(detectPitch(samples, RATE)!.hz).note).toBe("A4");
+  });
+
   it("reads a steady tone to a fraction of a cent, including bass and high notes", () => {
     // The microphone hands the tuner a window this long. Harmonics included, as on a real string.
     const seconds = 8192 / RATE;

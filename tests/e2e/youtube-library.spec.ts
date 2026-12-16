@@ -261,6 +261,19 @@ test("lessons and routines share a live playlist and play it in the practice pla
   const frame = page
     .frames()
     .find((entry) => entry.url().includes("/youtube.html"))!;
+  // A phone folds Start and end under the player (video-layout.ts). Open it once the dialog has
+  // finished appearing: a click while it fades in can land beside the moving frame.
+  await page
+    .getByRole("dialog", { name: "Run the scale" })
+    .evaluate((dialog) =>
+      Promise.all(
+        dialog.getAnimations({ subtree: true }).map((a) => a.finished),
+      ),
+    );
+  const fold = practice.locator("details.practice-more");
+  await expect(fold).not.toHaveAttribute("open");
+  await practice.getByText("Start and end").click();
+  await expect(fold).toHaveAttribute("open");
   await practice.getByRole("spinbutton", { name: "Start (s)" }).fill("12.5");
   await practice.getByRole("spinbutton", { name: "End (s)" }).fill("18");
   await practice.getByLabel("Repeat").press("Space");

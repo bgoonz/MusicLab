@@ -21,6 +21,8 @@ export interface HelpState {
   messages: HelpMessage[];
   /** A question waiting to be sent (set by the "?" box, sent by the panel). */
   pending: string | null;
+  /** Whose conversation it is (a user id), so it never reaches the next person signed in. */
+  owner?: string;
 }
 
 const KEY = "practice-lab:help";
@@ -31,11 +33,13 @@ function load(): HelpState {
   try {
     const saved = JSON.parse(sessionStorage.getItem(KEY) ?? "null") as {
       messages?: HelpMessage[];
+      owner?: string;
     } | null;
     return {
       open: false,
       messages: Array.isArray(saved?.messages) ? saved.messages.slice(-60) : [],
       pending: null,
+      ...(typeof saved?.owner === "string" ? { owner: saved.owner } : {}),
     };
   } catch {
     return { open: false, messages: [], pending: null };
@@ -49,6 +53,7 @@ function set(change: Partial<HelpState>) {
       KEY,
       JSON.stringify({
         messages: state.messages.filter((m) => m.role !== "card").slice(-60),
+        owner: state.owner,
       }),
     );
   } catch {
@@ -90,4 +95,17 @@ export function addMessage(message: HelpMessage) {
 
 export function clearHelp() {
   set({ messages: [] });
+}
+
+/**
+ * Called with the signed-in user's id (or the guest's): when someone else is now signed in on this
+ * tab, the earlier conversation is dropped, so it is neither shown to them nor sent with their questions.
+ */
+export function helpForUser(id: string) {
+  if (state.owner === id) return;
+  // The same person carries on: nobody owned it yet, or a guest has just signed in.
+  const samePerson =
+    state.owner === undefined ||
+    (state.owner.startsWith("guest-") && !id.startsWith("guest-"));
+  set(samePerson ? { owner: id } : { owner: id, messages: [] });
 }

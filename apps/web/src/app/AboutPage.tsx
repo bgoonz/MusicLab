@@ -83,6 +83,13 @@ export function AboutPage() {
         sub={`Each tool opens straight away, free and without signing in. Your progress is saved ${IS_NATIVE ? "on this device" : "in this browser"}.`}
       >
         <PopularTools testId="about-popular" />
+        <p className={c("muted small")}>
+          Wondering how far to trust the tuner and the timing tools? See{" "}
+          <Link to="/accuracy" data-testid="about-accuracy">
+            how accurate Practice Lab is
+          </Link>
+          , with the measured figures and what they leave out.
+        </p>
       </Section>
 
       {demo && (
@@ -309,11 +316,11 @@ export function AboutPage() {
           <li>
             Electric bass:{" "}
             <a
-              href="https://github.com/sfzinstruments/karoryfer.growlybass"
+              href="https://github.com/sfzinstruments/karoryfer.fashionbass"
               target="_blank"
               rel="noreferrer"
             >
-              Growlybass
+              Fashionbass
             </a>{" "}
             by Karoryfer Samples. Upright bass: the{" "}
             <a
@@ -339,7 +346,25 @@ export function AboutPage() {
             >
               Versilian Community Sample Library
             </a>{" "}
-            by Versilian Studios. All are public domain (
+            by Versilian Studios. Trumpet: the same library. Nylon-string
+            guitar:{" "}
+            <a
+              href="https://freepats.zenvoid.org/Guitar/acoustic-guitar.html"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Spanish classical guitar
+            </a>{" "}
+            from FreePats. Steel-string guitar: a Martin HD28 sampled by Jeff
+            Learman for the{" "}
+            <a
+              href="https://github.com/sfzinstruments/Discord-SFZ-GM-Bank"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Discord SFZ GM Bank
+            </a>
+            . All are public domain (
             <a
               href="https://creativecommons.org/publicdomain/zero/1.0/"
               target="_blank"

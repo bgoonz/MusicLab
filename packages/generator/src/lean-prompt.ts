@@ -1,6 +1,10 @@
 import type { GenerateRequest } from "@practice-lab/protocol";
 import { pickScore, words } from "./example-picker";
-import { templateCapabilities, type TemplateSource } from "./prompt-variants";
+import {
+  exampleCandidates,
+  templateCapabilities,
+  type TemplateSource,
+} from "./prompt-variants";
 
 /**
  * The smaller prompt, "lean-v1" (step 2 of docs/plans/ai-build-cost-and-speed.md; built 11 December,
@@ -526,10 +530,9 @@ export function leanSelection(
           text,
           caps,
           // A template a merge made several tools long is shown as its one-tool version
-          // (packages/generator/examples/), as the curated prompt does.
-          sources.templates.map(
-            (t) => sources.examples?.find((e) => e.file === t.file) ?? t,
-          ),
+          // (packages/generator/examples/), and one merged away is still a candidate, as the
+          // curated prompt does.
+          exampleCandidates(sources.templates, sources.examples),
           brief?.examples,
         )
       : [];

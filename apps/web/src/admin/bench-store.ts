@@ -30,6 +30,7 @@ import {
  *
  * Prompt comparison runs (Investigation 07) share the collection, marked `suite: "prompt"`, with
  * results at bench/{runId}/results/{fixtureId__arm__rep} and pair ratings on the run document.
+ * The sound review's ratings are one document, bench/sound-review (sound-review-store.ts).
  */
 
 export type RunSummary = Omit<BenchRun, "results"> & {
@@ -44,12 +45,15 @@ export async function listRuns(db: Firestore): Promise<RunSummary[]> {
   const snapshot = await getDocs(
     query(runs(db), orderBy("startedAt", "desc"), limit(50)),
   );
-  return snapshot.docs
-    .filter((d) => d.get("suite") !== "prompt")
-    .map((d) => ({
-      ...(d.data() as Omit<BenchRun, "results">),
-      where: "account" as const,
-    }));
+  return (
+    snapshot.docs
+      // Other suites (prompt comparison, sound review) keep their documents here too.
+      .filter((d) => !d.get("suite"))
+      .map((d) => ({
+        ...(d.data() as Omit<BenchRun, "results">),
+        where: "account" as const,
+      }))
+  );
 }
 
 export async function loadRun(

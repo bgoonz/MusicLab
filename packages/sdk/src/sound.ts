@@ -14,7 +14,7 @@ import {
   type FxFactory,
 } from "./effects";
 import { loopPlan, sampleFor } from "./drone-loop";
-import { createSampleLibrary } from "./samples";
+import { createSampleLibrary, type SampleCarry } from "./samples";
 import {
   DRUM_KIT,
   SAMPLED_INSTRUMENTS,
@@ -26,8 +26,18 @@ import {
 export type Pitch = string | number;
 
 /** Synthesized instruments: always available instantly, and used while samples load. */
-export const SYNTH_INSTRUMENTS = ["keys", "synth", "bass", "pad"] as const;
+export const SYNTH_INSTRUMENTS = ["keys", "synth", "bass"] as const;
 export type SynthInstrument = (typeof SYNTH_INSTRUMENTS)[number];
+/** Synths the SDK plays itself: the public ones, plus "pad", the stand-in for held instruments. */
+type SynthVoice = SynthInstrument | "pad";
+
+/**
+ * Instruments taken out of the pickers that a tool or saved setting may still name, and what plays
+ * instead. "pad" was cut in the sound review (December 2026; kept in docs/archive/retired-sounds).
+ */
+export const RETIRED_INSTRUMENTS: Readonly<Record<string, Instrument>> = {
+  pad: "strings",
+};
 
 /** Every instrument name: sampled ones first (the default is "piano"), then the synths. */
 export const INSTRUMENTS = [
@@ -39,8 +49,38 @@ export type Instrument = SampledInstrumentId | SynthInstrument;
 export const DRUMS = Object.keys(DRUM_KIT) as SampledDrum[];
 export type Drum = SampledDrum;
 
+/**
+ * The SDK's own hooks on lab.sound (lab.band uses them), kept off the tools' API: `track` makes
+ * lab.clock.start wait for a load (see whenLoaded), `prefetch` loads notes quietly, waited for by nothing.
+ */
+export const SOUND_INTERNAL = Symbol("lab.sound internal");
+export interface SoundInternal {
+  track(work: Promise<unknown>): void;
+  prefetch(instrument: Instrument, midis: number[]): void;
+  prefetchDrums(names: Drum[]): void;
+  /** What the sample library has loaded or asked for, so a renewed sound can ask again (sound-recovery.ts). */
+  snapshot(): SampleCarry;
+  restore(carry: SampleCarry): void;
+}
+
+/**
+ * Loads a tool or the band asked for so play can start right (loadNotes, loadDrums), until each
+ * settles. lab.clock.start waits for them (whenLoaded) behind the play button's loading cue. Shared by
+ * every sound on the page: a renewed sound (sound-recovery.ts) still waits for what the old one asked.
+ */
+const essentials = new Set<Promise<unknown>>();
+function essential<T>(work: Promise<T>): Promise<T> {
+  essentials.add(work);
+  const done = () => essentials.delete(work);
+  work.then(done, done);
+  return work;
+}
+
+/** How long after the first press the default piano's middle is warmed, unless the tool asked for sounds. */
+export const WARM_PIANO_AFTER_MS = 1000;
+
 /** What plays a sampled instrument until its samples have loaded. */
-const STAND_IN: Record<SampledInstrumentId, SynthInstrument> = {
+const STAND_IN: Record<SampledInstrumentId, SynthVoice> = {
   piano: "keys",
   "electric-piano": "keys",
   vibraphone: "keys",
@@ -106,6 +146,9 @@ const isSynthInstrument = (name: string): name is SynthInstrument =>
   (SYNTH_INSTRUMENTS as readonly string[]).includes(name);
 const isSampledInstrument = (name: string): name is SampledInstrumentId =>
   SAMPLED_INSTRUMENTS.some((i) => i.id === name);
+/** The instrument that plays for `name`: itself, or what replaced it if it was retired. */
+const current = (name: string): string =>
+  Object.hasOwn(RETIRED_INSTRUMENTS, name) ? RETIRED_INSTRUMENTS[name]! : name;
 
 export interface NoteOptions {
   instrument?: Instrument;
@@ -235,6 +278,18 @@ export function softClip(x: number): number {
   );
 }
 
+/**
+ * Free a node that has finished playing, but not in an offline render (lab.render.wav). Tone runs its
+ * timers there before any audio is made, so disposing would cut off a sound that hasn't been rendered
+ * yet. The node's own context says which it is: by then the current one is the live one again.
+ */
+export function disposeLive(node: {
+  readonly context: { readonly isOffline: boolean };
+  dispose(): unknown;
+}) {
+  if (!node.context.isOffline) node.dispose();
+}
+
 /** A WaveShaper only shapes -1..1, so the input is scaled down first and the curve covers ±8. No delay. */
 function softClipper(): [Tone.Gain, Tone.WaveShaper] {
   return [
@@ -288,11 +343,13 @@ export function createSound(
   let silencedUntil = 0;
   // lab.render.wav builds an engine inside Tone's offline context, whose timers never fire while it
   // renders: there, every sound is handed over straight away (nothing can press Stop mid-render).
-  const context = Tone.getContext();
+  // The context is read when first needed, not when lab.sound is made (S-6 of professionalization pass 3).
+  let ownContext: Tone.BaseContext | null = null;
+  const context = () => (ownContext ??= Tone.getContext());
   const queued = createCancelable({
-    now: () => (context.isOffline ? Infinity : context.now()),
-    setTimeout: (callback, seconds) => context.setTimeout(callback, seconds),
-    clearTimeout: (id) => void context.clearTimeout(id),
+    now: () => (context().isOffline ? Infinity : context().now()),
+    setTimeout: (callback, seconds) => context().setTimeout(callback, seconds),
+    clearTimeout: (id) => void context().clearTimeout(id),
   });
 
   /** Play a sound at `at`, through the queue Stop can cancel, opening the music bus after a Stop. */
@@ -334,7 +391,7 @@ export function createSound(
     silencedUntil = now + 2.5;
   }
 
-  const instruments = new Map<SynthInstrument, Tone.PolySynth>();
+  const instruments = new Map<SynthVoice, Tone.PolySynth>();
   const drones = new Set<Drone>();
   const library = createSampleLibrary(out);
   const drumBus = () => (drumOutput ??= new Tone.Volume(-3).connect(out()));
@@ -411,9 +468,10 @@ export function createSound(
 
   /** Whatever can play `name` right now: its samples once loaded, a synth stand-in until then. */
   function voice(
-    name: string = "piano",
+    asked: string = "piano",
     bus?: string,
   ): Tone.PolySynth | Tone.Sampler {
+    const name = current(asked);
     if (isSynthInstrument(name)) return synthVoice(name, bus);
     if (!isSampledInstrument(name))
       throw new RangeError(
@@ -426,11 +484,12 @@ export function createSound(
           | Tone.Sampler
           | undefined) ?? sampler
       );
-    void library.load(name);
+    // Some of its notes may be on their way already (loadNotes); otherwise fetch the whole instrument.
+    if (!library.asked(name)) void library.load(name);
     return synthVoice(STAND_IN[name], bus);
   }
 
-  function synthVoice(name: SynthInstrument, bus?: string): Tone.PolySynth {
+  function synthVoice(name: SynthVoice, bus?: string): Tone.PolySynth {
     return (
       (busVoice(bus, name, (input) => makeSynth(name).connect(input)) as
         | Tone.PolySynth
@@ -462,7 +521,7 @@ export function createSound(
       fadeOut: SAMPLE_STOP_FADE,
       onended: () => {
         openHats.delete(source);
-        source.dispose();
+        disposeLive(source);
       },
     }).connect(into);
     if (name === "openhat") openHats.add(source);
@@ -512,7 +571,7 @@ export function createSound(
       source.playbackRate.exponentialRampToValueAtTime(target / base, until);
       source.onended = () => {
         gliding.delete(source);
-        source.dispose();
+        disposeLive(source);
       };
       gliding.add(source);
       source.start(
@@ -539,10 +598,19 @@ export function createSound(
     Tone.getContext().setTimeout(
       () => {
         gliding.delete(note);
-        voice.dispose();
+        disposeLive(voice);
       },
       Math.max(0, at - Tone.immediate()) + seconds + release + 0.2,
     );
+  }
+
+  /**
+   * A dead note's hint of pitch stays as quiet as on a -10 dB synth: the keys went up 10 dB in sound
+   * review round 1, and their 1.1 s release would otherwise ring on after the scratch.
+   */
+  function hintLevel(instrument: Tone.PolySynth | Tone.Sampler) {
+    if (!(instrument instanceof Tone.PolySynth)) return 1;
+    return Math.min(1, 10 ** ((-10 - instrument.volume.value) / 20));
   }
 
   /** A dead note's scratch: a short burst of band-passed noise. */
@@ -563,12 +631,12 @@ export function createSound(
       }).connect(out()));
     const source = new Tone.ToneBufferSource({
       url: scratchBuffer,
-      onended: () => source.dispose(),
+      onended: () => disposeLive(source),
     }).connect(into);
     source.start(at, 0, undefined, Math.min(2, velocity * 1.6));
   }
 
-  function synthInstrument(name: SynthInstrument): Tone.PolySynth {
+  function synthInstrument(name: SynthVoice): Tone.PolySynth {
     let synth = instruments.get(name);
     if (synth) return synth;
     synth = makeSynth(name);
@@ -577,7 +645,7 @@ export function createSound(
     return synth;
   }
 
-  function makeSynth(name: SynthInstrument): Tone.PolySynth {
+  function makeSynth(name: SynthVoice): Tone.PolySynth {
     let synth: Tone.PolySynth;
     switch (name) {
       case "keys":
@@ -593,7 +661,8 @@ export function createSound(
             sustain: 0.1,
             release: 0.6,
           },
-          volume: -10,
+          // 10 dB up from -10 (sound review round 1: "Too quiet"), level with the grand piano it stands in for.
+          volume: 0,
         });
         break;
       case "synth":
@@ -712,16 +781,41 @@ export function createSound(
     2,
   );
 
+  /** The piano's middle two octaves, warmed after the first press for tools that play it unasked. */
+  const WARM_PIANO = Array.from({ length: 25 }, (_, i) => 48 + i);
+  let warmed = false;
+  function warmPiano() {
+    if (warmed || library.asked()) return;
+    warmed = true;
+    globalThis.setTimeout(() => {
+      if (!library.asked()) void library.loadNotes("piano", WARM_PIANO);
+    }, WARM_PIANO_AFTER_MS);
+  }
+
+  /**
+   * A sampler that's playing only some of its notes so far: ask for the samples these pitches play
+   * from, so the next time they play right (this time the nearest loaded sample is stretched).
+   */
+  function wantNotes(asked: string | undefined, frequencies: number[]) {
+    const name = current(asked ?? "piano");
+    if (!isSampledInstrument(name) || !library.sampler(name)) return;
+    const missing = frequencies
+      .map((frequency) => Tone.Frequency(frequency).toMidi())
+      .filter((midi) => !library.hasNote(name, midi));
+    if (missing.length) void library.loadNotes(name, missing);
+  }
+
   const sound = {
     /**
-     * Resume audio. The SDK calls this on the first click or key press, which is also when the
-     * default piano starts loading (tools that never make a sound don't download it).
+     * Resume audio. The SDK calls this on the first click or key press. A second later, if the tool
+     * hasn't asked for any sampled sound by then, the default piano's middle starts loading (tools
+     * that never make a sound, or play only other sounds, don't download it).
      */
     async unlock() {
       // iPhone: play through the silent switch, like a music app, but never while a microphone is
       // open on the page: "playback" would turn it off (audio-session.ts).
       session.apply();
-      void library.load("piano");
+      warmPiano();
       await Tone.start();
       session.unlocked();
     },
@@ -758,7 +852,11 @@ export function createSound(
         if (kind === "woodblock" || kind === "claves" || kind === "rim") {
           // These are quiet in a drum mix; lift them so they work as a click.
           if (playSample(sampled[kind], at, velocity, 3)) return;
-          void library.load("drums");
+          void library.loadDrums(
+            kind === "woodblock"
+              ? ["woodblock-high", "woodblock-low"]
+              : [sampled[kind]],
+          );
           wood().triggerAttackRelease(
             options.accent ? 1250 : 900,
             0.03,
@@ -795,12 +893,18 @@ export function createSound(
     ) {
       const instrument = voice(options.instrument, options.bus);
       const frequency = toFrequency(pitch);
+      wantNotes(options.instrument, [frequency]);
       const at = time ?? Tone.now();
       const velocity = clamp01(options.velocity, 0.8);
       if (options.muted) {
         play(at, () => {
           playScratch(at, velocity, options.bus);
-          instrument.triggerAttackRelease(frequency, 0.03, at, velocity * 0.35);
+          instrument.triggerAttackRelease(
+            frequency,
+            0.03,
+            at,
+            velocity * 0.35 * hintLevel(instrument),
+          );
         });
         return;
       }
@@ -827,6 +931,7 @@ export function createSound(
       if (pitches.length === 0) return;
       const instrument = voice(options.instrument, options.bus);
       const frequencies = pitches.map(toFrequency);
+      wantNotes(options.instrument, frequencies);
       const at = time ?? Tone.now();
       const velocity = clamp01(options.velocity, 0.7);
       if (options.muted) {
@@ -836,7 +941,7 @@ export function createSound(
             frequencies,
             0.03,
             at,
-            velocity * 0.3,
+            velocity * 0.3 * hintLevel(instrument),
           );
         });
         return;
@@ -856,6 +961,7 @@ export function createSound(
     ): () => void {
       const instrument = voice(options.instrument, options.bus);
       const frequency = toFrequency(pitch);
+      wantNotes(options.instrument, [frequency]);
       const velocity = clamp01(options.velocity, 0.8);
       const at = Tone.now();
       play(at, () => instrument.triggerAttack(frequency, at, velocity));
@@ -884,15 +990,81 @@ export function createSound(
     async load(...names: (Instrument | "drums")[]) {
       await Promise.all(
         names
+          .map((name) => (name === "drums" ? name : current(name)))
           .filter((name) => name === "drums" || isSampledInstrument(name))
           .map((name) => library.load(name as SampledInstrumentId | "drums")),
       );
     },
 
+    /**
+     * Load only the samples these pitches play from (each sampled note covers the notes around it),
+     * so they play right without fetching the whole instrument: a band's chart, a tuner's reference.
+     * Other notes still play (stretched from the nearest loaded sample) and load as they're asked
+     * for. Resolves when they're ready; lab.clock.start waits for it (see whenLoaded).
+     */
+    async loadNotes(instrument: Instrument, pitches: Pitch[]) {
+      const name = current(instrument);
+      if (!isSampledInstrument(name)) return;
+      const midis = pitches.map((pitch) =>
+        Tone.Frequency(toFrequency(pitch)).toMidi(),
+      );
+      await essential(library.loadNotes(name, midis));
+    },
+
+    /** Load only these drums from the kit (see loadNotes). */
+    async loadDrums(names: Drum[]) {
+      await essential(
+        library.loadDrums(names.filter((name) => name in DRUM_KIT)),
+      );
+    },
+
+    /** Whether samples asked for with loadNotes or loadDrums are still on their way. */
+    get loading() {
+      return essentials.size > 0;
+    },
+
+    /**
+     * Resolves once nothing asked for with loadNotes or loadDrums is still loading: true, or false
+     * after `timeoutMs` (then the synth stands in for what hasn't arrived).
+     */
+    async whenLoaded(timeoutMs = 10_000): Promise<boolean> {
+      const deadline = Date.now() + timeoutMs;
+      while (essentials.size > 0) {
+        const left = deadline - Date.now();
+        if (left <= 0) return false;
+        await Promise.race([
+          Promise.allSettled([...essentials]),
+          new Promise((done) => globalThis.setTimeout(done, left)),
+        ]);
+      }
+      return true;
+    },
+
+    [SOUND_INTERNAL]: {
+      track(work: Promise<unknown>) {
+        essential(work.catch(() => undefined));
+      },
+      prefetch(instrument: Instrument, midis: number[]) {
+        const name = current(instrument);
+        if (isSampledInstrument(name)) void library.loadNotes(name, midis);
+      },
+      prefetchDrums(names: Drum[]) {
+        void library.loadDrums(names.filter((name) => name in DRUM_KIT));
+      },
+      snapshot: () => library.snapshot(),
+      restore(carry: SampleCarry) {
+        void essential(library.restore(carry));
+      },
+    } satisfies SoundInternal,
+
     /** Whether a sampled instrument (or "drums") has finished loading. Synths are always ready. */
     isLoaded(name: Instrument | "drums") {
       if (name === "drums") return library.drumsLoaded();
-      return isSynthInstrument(name) || library.sampler(name) !== undefined;
+      const playing = current(name);
+      return (
+        isSynthInstrument(playing) ||
+        (isSampledInstrument(playing) && library.sampler(playing) !== undefined)
+      );
     },
 
     /** Play a chord from a symbol ("Cmaj7", "F#m7b5") or from a list of notes. */
@@ -944,7 +1116,8 @@ export function createSound(
       const velocity = clamp01(options.velocity, 0.9);
       play(at, () => {
         if (playSample(name, at, velocity, 1, options.bus)) return;
-        void library.load("drums");
+        // Only the drums a tool plays are fetched; sound.load("drums") fetches the whole kit.
+        void library.loadDrums([name]);
         // The synth stand-ins play dry until the kit arrives.
         switch (DRUM_STAND_IN[name]) {
           case "kick":
@@ -1022,7 +1195,7 @@ export function createSound(
             }).connect(gain);
             source.onended = () => {
               playing.delete(source);
-              source.dispose();
+              disposeLive(source);
             };
             playing.set(source, { base: frequency / rate, at: next });
             source.start(next, plan.from, plan.length / rate);
@@ -1063,9 +1236,9 @@ export function createSound(
             source.stop(Math.max(end, at + 0.01));
           window.setTimeout(
             () => {
-              oscillator.dispose();
-              toneGain.dispose();
-              gain.dispose();
+              disposeLive(oscillator);
+              disposeLive(toneGain);
+              disposeLive(gain);
             },
             (fadeOut + 0.2) * 1000,
           );

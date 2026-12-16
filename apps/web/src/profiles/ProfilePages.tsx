@@ -63,15 +63,24 @@ export function ProfilePage() {
       return;
     }
     let live = true;
+    // Another profile opened in the same page: never show the last one's shelf and posts under it.
+    setProfile(undefined);
+    setShelf([]);
+    setPosts([]);
     void getProfileByUsername(db, username)
       .then(async (found) => {
         if (!live) return;
         setProfile(found);
         if (found) {
-          setShelf(await publishedBy(db, found.uid));
-          setPosts(
-            await postsBy(db, found.uid, found.uid === user.id).catch(() => []),
-          );
+          const shelf = await publishedBy(db, found.uid);
+          if (!live) return;
+          setShelf(shelf);
+          const posts = await postsBy(
+            db,
+            found.uid,
+            found.uid === user.id,
+          ).catch(() => []);
+          if (live) setPosts(posts);
         }
       })
       .catch(() => live && setProfile(null));

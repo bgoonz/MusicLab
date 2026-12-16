@@ -6,12 +6,23 @@
  * decides when: services/audio-session.ts counts the open microphones and calls setCapturing.
  * Where the plugin is missing (Android for now) every call quietly does nothing.
  */
-import { registerPlugin } from "@capacitor/core";
+import { registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 import type { NativeAudioSession } from "../services/audio-session";
+import type { PhoneSoundEvent } from "../services/phone-sound";
 
 export interface AudioSessionPlugin {
   setCapturing(options: { capturing: boolean }): Promise<void>;
   describe(): Promise<Record<string, unknown>>;
+  /** A call, Siri or an alarm took the sound, or gave it back (builds from M7 on; older ones never send it). */
+  addListener(
+    eventName: "interruption",
+    listener: (data: Record<string, unknown>) => void,
+  ): Promise<PluginListenerHandle>;
+  /** Headphones or Bluetooth went away or came. */
+  addListener(
+    eventName: "routeChange",
+    listener: (data: Record<string, unknown>) => void,
+  ): Promise<PluginListenerHandle>;
 }
 
 const AudioSession = registerPlugin<AudioSessionPlugin>("AudioSession");
@@ -21,7 +32,7 @@ const missing = (error: unknown) =>
 
 /** The services/audio-session.ts hook, on top of the plugin (or a stand-in, for tests). */
 export function nativeAudioSession(
-  plugin: AudioSessionPlugin = AudioSession,
+  plugin: Pick<AudioSessionPlugin, "setCapturing" | "describe"> = AudioSession,
 ): NativeAudioSession {
   return {
     async setCapturing(on) {
@@ -40,4 +51,48 @@ export function nativeAudioSession(
       }
     },
   };
+}
+
+/** AVAudioSession.InterruptionReason.appWasSuspended: the notice is only a late word of a trip to the background. */
+const APP_WAS_SUSPENDED = 1;
+
+/** The plugin's "interruption" event for the page, or null when it makes no sense. */
+export function interruptionEvent(
+  data: Record<string, unknown> | null | undefined,
+): PhoneSoundEvent | null {
+  const type = data?.type;
+  if (type !== "began" && type !== "ended") return null;
+  return {
+    kind: "interruption",
+    began: type === "began",
+    suspended:
+      data?.wasSuspended === true || data?.reason === APP_WAS_SUSPENDED,
+  };
+}
+
+/** The plugin's "routeChange" event for the page, or null for a change the page doesn't care about. */
+export function routeEvent(
+  data: Record<string, unknown> | null | undefined,
+): PhoneSoundEvent | null {
+  if (data?.reason === "oldDeviceUnavailable")
+    return { kind: "route", lost: true };
+  if (data?.reason === "newDeviceAvailable")
+    return { kind: "route", lost: false };
+  return null;
+}
+
+/** Pass what the phone does to the sound to the page (services/phone-sound.ts). */
+export function listenForPhoneSound(
+  report: (event: PhoneSoundEvent) => void,
+  plugin: Pick<AudioSessionPlugin, "addListener"> = AudioSession,
+) {
+  const pass =
+    (read: typeof interruptionEvent) => (data: Record<string, unknown>) => {
+      const event = read(data);
+      if (event) report(event);
+    };
+  void plugin
+    .addListener("interruption", pass(interruptionEvent))
+    .catch(() => {});
+  void plugin.addListener("routeChange", pass(routeEvent)).catch(() => {});
 }

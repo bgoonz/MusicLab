@@ -45,6 +45,34 @@ describe("analytics rows", () => {
     expect(new Set(rows.map((r) => r.id)).size).toBe(rows.length);
   });
 
+  it("shows the failures and how many first practices came back", () => {
+    const rows = analyticsTotals(
+      sumDays(
+        [
+          {
+            day: "2026-12-12",
+            practice_first: 8,
+            practice_return_d2_7: 2,
+            practice_return_w2_4: 1,
+            tool_error: 3,
+            sound_not_started: 1,
+            mic_failed: 4,
+            mic_denied: 2,
+          },
+        ],
+        ALL,
+      ),
+    );
+    const find = (measure: string) => rows.find((r) => r.measure === measure)!;
+    expect(find("First practice").count).toBe(8);
+    expect(find("Practiced again on days 2 to 7").share).toBe("25%");
+    expect(find("Practiced again on days 8 to 28").share).toBe("13%");
+    expect(find("Tool errors").count).toBe(3);
+    expect(find("Sound didn't start").count).toBe(1);
+    expect(find("Microphone couldn't open").count).toBe(4);
+    expect(find("Microphone refused (not a failure)").count).toBe(2);
+  });
+
   it("lists every day newest first, with missing counters as 0", () => {
     const rows = dayRows(days, ALL);
     expect(rows.map((r) => r.day)).toEqual([

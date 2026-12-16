@@ -113,7 +113,7 @@ describe("prompt", () => {
       "The tool is playable from the first button press. No setup screen.",
     );
     expect(guidance).toContain(
-      "The default is a slow tempo, the click on when the exercise has a beat, and only the notes the exercise is about.",
+      "The default tempo is 70 BPM or less (the setting's default, the <lab-tempo> value and any fallback; a ramp or preset starts there too; a score's or recording's own written tempo stays as written), the click on when the exercise has a beat, and only the notes the exercise is about.",
     );
     expect(guidance).toContain(
       "One setting moves from a guided version (fewer choices, hints on) to a free one.",

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { MicFailureReport } from "../services/failures";
 import { micProblem, micProblemKind } from "../services/mic-access";
 import { isNoMicrophone } from "../services/raw-mic";
 import { classes } from "../app/classes";
@@ -29,7 +30,14 @@ const CHANNELS = [1, 2, 3, 4, 5, 6, 7, 8];
  * an audio interface for a guitar), with a level check to set the gain. The choice is kept on this
  * device. Collapsed to one line until opened.
  */
-export function RecordInputPicker({ busy }: { busy: boolean }) {
+export function RecordInputPicker({
+  busy,
+  onMicError,
+}: {
+  busy: boolean;
+  /** A microphone that couldn't be opened here, for the tool run's failure count. */
+  onMicError?: MicFailureReport;
+}) {
   const [input, setInput] = useState<RecordInput>(loadRecordInput);
   const [devices, setDevices] = useState<
     { id: string; label: string }[] | null
@@ -98,7 +106,7 @@ export function RecordInputPicker({ busy }: { busy: boolean }) {
   const showInputs = async () => {
     setError("");
     try {
-      setDevices(await listRecordInputs(true));
+      setDevices(await listRecordInputs(true, onMicError));
     } catch (e) {
       problem(e);
     }
@@ -110,7 +118,7 @@ export function RecordInputPicker({ busy }: { busy: boolean }) {
     setOpening(true);
     try {
       const opened = await open.current.start(() =>
-        openRecordInput(input, { meter: true }),
+        openRecordInput(input, { meter: true, onMicError }),
       );
       // Stopped, or the panel closed, while the browser asked: nothing is left open.
       if (!opened) return;

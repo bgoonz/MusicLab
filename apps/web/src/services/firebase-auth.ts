@@ -38,6 +38,7 @@ import {
   type SignInMethod,
 } from "./sign-in-method";
 import { requestWelcomeEmail } from "./welcome-email";
+import { forgetLastOpened } from "./recent";
 
 /** The app's sign-in (native-sign-in.ts). The website build never loads it (its chunk is emitted but nothing imports it). */
 const nativeSignIn = () => import("./native-sign-in");
@@ -270,6 +271,8 @@ export class FirebaseAuthService implements LoadedAuth {
   async signOut() {
     this.#appleCode = undefined;
     await signOut(this.auth);
+    // The app's home-screen shortcut to the last tool goes with the account (M13).
+    forgetLastOpened();
   }
 
   async idToken() {
@@ -317,5 +320,7 @@ export class FirebaseAuthService implements LoadedAuth {
     if (appleCode)
       await revokeAccessToken(this.auth, appleCode).catch(() => {});
     await deleteUser(user);
+    // Nothing of the account stays on the phone's home screen (M13, App Review 5.1.1(v)).
+    forgetLastOpened();
   }
 }

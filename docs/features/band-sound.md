@@ -11,10 +11,13 @@ the basses and guitar are ordinary sampled instruments.
 | Drum grooves and fills for `rock`, `pop`, `ballad`, `funk`, `fusion`, `hip-hop`, `shuffle`, `12/8 blues`, `gospel`, `disco`, `samba` | [Groove MIDI Dataset](https://magenta.tensorflow.org/datasets/groove) (Google Magenta): real drummers playing to a click                                             | CC BY 4.0 | Yes: on /about and in `LICENSE.md` |
 | Drum kit                                                                                                                             | MuldjordKit, FreePats version (three velocity layers)                                                                                                                | CC BY 4.0 | Yes (already there)                |
 | Grand piano                                                                                                                          | Salamander Grand Piano                                                                                                                                               | CC BY 3.0 | Yes (already there)                |
-| Electric bass                                                                                                                        | [Growlybass](https://github.com/sfzinstruments/karoryfer.growlybass), Karoryfer Samples (Squier Jazz Bass)                                                           | CC0       | No; given anyway                   |
+| Electric bass                                                                                                                        | [Fashionbass](https://github.com/sfzinstruments/karoryfer.fashionbass), Karoryfer Samples (Jazz-style bass, direct; since 12 December 2026)                          | CC0       | No; given anyway                   |
 | Cello, bowed double bass, clarinet (also the drone's)                                                                                | [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE), Versilian Studios (cello section, solo double bass, clarinet; held notes); `scripts/render-orchestra-samples.ts` | CC0       | No; given anyway                   |
 | Upright bass                                                                                                                         | [D. Smolken's Rubner double bass](https://github.com/sfzinstruments/dsmolken.double-bass), pizzicato                                                                 | CC0       | No; given anyway                   |
 | Clean electric guitar                                                                                                                | [Black And Green Guitars](https://github.com/sfzinstruments/karoryfer.black-and-green-guitars), Karoryfer Samples (the green Gretsch)                                | CC0       | No; given anyway                   |
+| Nylon-string guitar                                                                                                                  | [Spanish classical guitar](https://freepats.zenvoid.org/Guitar/acoustic-guitar.html), FreePats; `scripts/render-new-samples.ts`                                      | CC0       | No; given anyway                   |
+| Steel-string guitar                                                                                                                  | Martin HD28 by Jeff Learman, [Discord SFZ GM Bank](https://github.com/sfzinstruments/Discord-SFZ-GM-Bank); `scripts/render-new-samples.ts`                           | CC0       | No; given anyway                   |
+| Trumpet                                                                                                                              | [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE), Versilian Studios (trumpet, sustained, loud); `scripts/render-new-samples.ts`                                    | CC0       | No; given anyway                   |
 | Everything else (electric piano, organ, winds, strings…)                                                                             | MuseScore's MS Basic SoundFont (FluidR3)                                                                                                                             | MIT       | Notice in `LICENSE.md`             |
 
 Credits are shown under **Sound credits** on /about (`apps/web/src/app/AboutPage.tsx`) and in
@@ -89,8 +92,13 @@ Sources are not committed. Put them under `~/.cache/practice-lab-band-sound/`:
 - `gmd/groove/`: the dataset's
   [MIDI-only zip](https://storage.googleapis.com/magentadata/datasets/groove/groove-v1.0.0-midionly.zip)
   (3 MB), unpacked.
-- `src/growlybass/`, `src/doublebass/`, `src/gretsch/`: the WAV files the three repositories above
-  name in `scripts/render-band-samples.ts` (`sustain/`, `pizz/`, `Samples/green/ord/`), about 110 MB.
+- `src/fashionbass/`, `src/doublebass/`, `src/gretsch/`: the WAV files the three repositories above
+  name in `scripts/render-band-samples.ts` (Fashionbass's finger samples, `pizz/`, `Samples/green/ord/`),
+  about 120 MB. `--only electric-bass` rebuilds one instrument.
+- `src/nylon/` (FreePats' SFZ+FLAC 7z, unpacked, 10 MB), `src/martin/` (the Discord bank's
+  "026-Acoustic Guitar (steel)" WAVs, 3 MB), `src/trumpet/` (VSCO 2 CE `Brass/Trumpet/sus` loud takes,
+  13 MB): then `npx tsx scripts/render-new-samples.ts [--only trumpet]`. FreePats' steel-string guitar
+  was not used: it is GPL, which does not fit the App Store.
 
 - `jjazzlab/db/`: the three MIDI files from JJazzLab's
   `plugins/JJSwing/src/main/resources/org/jjazz/jjswing/bass/db/` (84 KB), and `jjazzlab/LICENSE`;
@@ -98,7 +106,10 @@ Sources are not committed. Put them under `~/.cache/practice-lab-band-sound/`:
 - `guitarset/jams/`: GuitarSet's [annotation.zip](https://zenodo.org/records/3371780) (39 MB), unpacked.
 
 Then `npm run sounds:band`. Order matters when rendering everything: `render-sounds.ts` rewrites the
-manifest and folders, so run it first, then `npm run sounds:acoustic`, then `npm run sounds:band`.
+manifest and folders, so run it first, then `npm run sounds:acoustic`, then `npm run sounds:band`, then
+`render-new-samples.ts`, then `npx tsx scripts/shape-samples.ts` (alto sax starts, baritone sax
+fundamental, clean guitar sustain; it records what it wrote in `scripts/shape-samples.json`, so a second
+run changes nothing) and last `scripts/retune-samples.ts`.
 
 `scripts/build-grooves.ts` holds the take chosen for each groove (`PICKS`) and picks the bars itself:
 the eight plain bars in a row that best match the written groove and keep the steadiest time. Its

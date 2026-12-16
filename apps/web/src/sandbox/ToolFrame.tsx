@@ -24,6 +24,7 @@ import { useUserSettings } from "../app/settings";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -33,7 +34,11 @@ import {
   LIVE_SANDBOX_TIMEOUT_MS,
   OFFLINE_SANDBOX_ORIGIN,
   chooseSandboxOrigin,
+  liveSandboxFailedThisSession,
+  rememberLiveSandboxFailed,
 } from "./offline-sandbox";
+import { PLACEHOLDER_FADE_MS, stillStarting } from "./tool-starting";
+import { rememberHeight, rememberedHeight } from "./frame-height";
 import type { ProgressRepository } from "../services/progress";
 import { memoryBackend } from "../services/memory";
 import { useOptionalServices } from "../app/services";
@@ -46,10 +51,26 @@ import { classes } from "../app/classes";
 import styles from "./ToolFrame.module.css";
 import { VideoPanel } from "./VideoPanel";
 import { MediaPanel } from "./MediaPanel";
-import { createMediaTranscriber } from "./media-transcribe";
+import { cancelChordAnalysis, analyseSamples } from "./chord-analysis";
+import {
+  createMediaAnalyser,
+  createMediaTranscriber,
+  decodeOnce,
+} from "./media-transcribe";
 import { monoSamples, transcribeSamples } from "./transcribe";
-import { MicTiming, judgesTiming } from "./MicTiming";
+import { MicTiming, judgesTaps, judgesTiming } from "./MicTiming";
+import { OutputTiming } from "./OutputTiming";
 import { MicBlocked } from "./MicBlocked";
+import { SamplesFailed, StartError, StorageNotice } from "./ToolTrouble";
+import { Interrupted } from "./Interrupted";
+import {
+  INTERRUPTED_NOTE,
+  LEFT_SCREEN_NOTE,
+  lockScreenSound,
+  onPhoneSound,
+  pausedByRouteLoss,
+  stopsTheTool,
+} from "../services/phone-sound";
 import { IS_NATIVE } from "../platform";
 import {
   addToolForHelp,
@@ -57,6 +78,11 @@ import {
   removeToolForHelp,
   updateToolForHelp,
 } from "../help/context";
+import {
+  failuresOfOneRun,
+  micFailure,
+  type Failure,
+} from "../services/failures";
 import { useConfirm } from "../app/ConfirmDialog";
 import { downloadBlob } from "../services/download";
 import { createExportGate, downloadFile, exportPrompt } from "./save-file";
@@ -78,6 +104,63 @@ const loadRecordKit = () => import("./record-kit");
 type RecordKit = Awaited<ReturnType<typeof loadRecordKit>>;
 
 const c = classes(styles);
+
+/**
+ * The frame as it first looks (its bar, and the placeholder at the frame's height) for a page that must
+ * read something before it can start the tool, such as a saved passage. In place of a one-line
+ * "Loading the tool…", so the page doesn't jump when the frame takes its place (layout shift,
+ * docs/plans/layout-shift-e1.md). Nothing in it works yet; it is gone within a moment.
+ */
+export function ToolFrameWaiting({
+  title,
+  toolId,
+}: {
+  title: string;
+  /** The tool's manifest id: its remembered height (frame-height.ts). */
+  toolId: string;
+}) {
+  const host = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (host.current)
+      setHeight(rememberedHeight(toolId, host.current.clientWidth));
+  }, [toolId]);
+  const nothing = () => {};
+  return (
+    <div
+      className={c("tool-frame")}
+      data-testid="tool-frame-waiting"
+      style={
+        height
+          ? ({ "--content-height": `${height}px` } as CSSProperties)
+          : undefined
+      }
+    >
+      <p className="sr-only" role="status">
+        Loading the tool…
+      </p>
+      <div className={c("tool-frame-main")}>
+        <ToolBar
+          fullPage={false}
+          title={title}
+          onFullScreen={nothing}
+          onReset={nothing}
+        />
+        <div ref={host} className={c("tool-frame-host")}>
+          <div
+            className={c("tool-placeholder")}
+            data-title={title}
+            aria-hidden="true"
+          >
+            <span className={c("tool-placeholder-line")} />
+            <span className={c("tool-placeholder-line")} />
+            <span className={c("tool-placeholder-block")} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 interface ToolFrameProps {
   tool: Tool;
@@ -105,6 +188,11 @@ interface ToolFrameProps {
    */
   onSnapshot?: (image: string) => void;
   className?: string;
+  /**
+   * Count this run's failures in the day's totals (services/failures.ts). Off where the tool is being
+   * made or tested (Workshop, the admin's labs), as "tool opened" is.
+   */
+  countFailures?: boolean;
   /** The app's Reset and Full screen bar above the tool (default on; off inside the tuner popup). */
   toolbar?: boolean;
   /**
@@ -143,10 +231,16 @@ const NOTHING_PLAYING: Playing = {
 const FAILURE_TITLES: Partial<Record<SandboxStatus, string>> = {
   unresponsive: "This tool stopped responding",
   navigated: "This tool tried to leave the sandbox",
-  unavailable: "The sandbox isn't available",
+  unavailable: "This tool couldn't start",
 };
 
 const MAX_CONTENT_HEIGHT = 3_000;
+/** How long a tool's reported height must hold before its frame shrinks to it (growing is at once). */
+const SHRINK_SETTLE_MS = 400;
+/** A one-off sound this recent (a note, a drone starting) counts as the tool sounding when the phone takes the sound. */
+const RECENT_SOUND_MS = 30_000;
+/** How long after the phone stops a tool a sound it reported before may still arrive (it reports one a second). */
+const LATE_SOUND_MS = 1_500;
 /**
  * Shown while the browser asks for the microphone (Apple report fix 8): why, and what stays private.
  * This note is the whole explanation: there is no separate "Allow microphone" screen before the
@@ -210,6 +304,7 @@ export function ToolFrame({
   toolbar = true,
   onFullPageSlot,
   openTool,
+  countFailures = true,
 }: ToolFrameProps) {
   const settingsKey = settings ? JSON.stringify(settings) : "";
   const reviewKey = review?.length ? JSON.stringify(review) : "";
@@ -229,6 +324,8 @@ export function ToolFrame({
   // The browser's Back leaves full page (and full screen) before it leaves the page.
   useBackLeavesFullPage(fullPage.on, fullPage.leave);
   const getController = useCallback(() => controller.current, []);
+  /** The current run's failure count (set as each run starts), for the panels outside it. */
+  const countRun = useRef<(failure: Failure) => void>(() => {});
   const subscribeLevel = useCallback(
     (listener: (level: number) => void) =>
       controller.current?.onLevel(listener),
@@ -242,6 +339,20 @@ export function ToolFrame({
   } | null>(null);
   latest.current = { theme, onEvent, onActivity, onSnapshot, openTool };
   const playing = useRef<Playing>({ ...NOTHING_PLAYING });
+  // The phone took the sound (a call, Siri, an alarm; the app only), or the app left the screen while the
+  // tool listened and played (M12): the tool was stopped, and the note says why.
+  const [interrupted, setInterrupted] = useState<string | null>(null);
+  /** When the tool last made a one-off sound (a note, a drone), to tell whether it may be sounding. */
+  const lastSound = useRef<number | null>(null);
+  /** When the phone stopped it: a sound reported just before then may still be on its way. */
+  const interruptedAt = useRef(-Infinity);
+  // When headphones last went away, and when each player last paused, by itself or because the app
+  // asked: a pause the phone made is played on, on the speaker; one the app or the musician made never is.
+  const routeLostAt = useRef<number | null>(null);
+  const mediaPausedAt = useRef<number | null>(null);
+  const mediaOwnPauseAt = useRef<number | null>(null);
+  const videoPausedAt = useRef<number | null>(null);
+  const videoOwnPauseAt = useRef<number | null>(null);
   // The screen stays on while the tool plays or listens.
   const awake = useRef<ReturnType<typeof createScreenAwake> | null>(null);
   useEffect(() => {
@@ -258,6 +369,8 @@ export function ToolFrame({
     playing.current = { ...playing.current, [source]: active };
     const now = Object.values(playing.current).some(Boolean);
     if (now !== before) awake.current?.set(now);
+    // Something starts again after the phone stopped it: the note has done its job.
+    if (active) setInterrupted(null);
     if (now && !before) latest.current.onActivity?.("start");
     else if (before && !now) latest.current.onActivity?.("stop");
   }, []);
@@ -269,12 +382,25 @@ export function ToolFrame({
   }, []);
   const [generation, setGeneration] = useState(0);
   // The apps only: the live sandbox didn't start, so tools run on the app's own copy (offline-sandbox.ts).
-  const [liveSandboxFailed, setLiveSandboxFailed] = useState(false);
+  // Remembered for the session, so the next tool doesn't wait for the live sandbox again (M-7).
+  const [liveSandboxFailed, setLiveSandboxFailed] = useState(
+    liveSandboxFailedThisSession,
+  );
   const [tunerOpen, setTunerOpen] = useState(false);
   const [failure, setFailure] = useState<{
     status: SandboxStatus;
     reason?: string;
   } | null>(null);
+  // The placeholder over the frame while the tool starts (tool-starting.ts); "leaving" while it fades.
+  const [starting, setStarting] = useState<"yes" | "leaving" | "no">("yes");
+  useEffect(() => {
+    if (starting !== "leaving") return;
+    const timer = window.setTimeout(
+      () => setStarting("no"),
+      PLACEHOLDER_FADE_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [starting]);
   const [listening, setListening] = useState<Record<InputSource, boolean>>({
     microphone: false,
     midi: false,
@@ -282,8 +408,23 @@ export function ToolFrame({
   const [askingMic, setAskingMic] = useState(false);
   // The microphone was refused: say where to turn it back on (MicBlocked.tsx).
   const [micBlocked, setMicBlocked] = useState(false);
-  // Full tool stages use the reported height so scrolling stays on the page.
+  // The tool threw while starting and may be half drawn (E-11); samples didn't load (E-12). Each once a run.
+  const [startError, setStartError] = useState(false);
+  const [samplesFailed, setSamplesFailed] = useState(false);
+  // Full tool stages use the reported height so scrolling stays on the page. Until the tool reports,
+  // the height it last reported at this width (frame-height.ts), so the page doesn't jump.
   const [contentHeight, setContentHeight] = useState<number | null>(null);
+  const lastHeight = useCallback(
+    () =>
+      container.current
+        ? rememberedHeight(tool.manifest.id, container.current.clientWidth)
+        : null,
+    [tool.manifest.id],
+  );
+  // Before the first paint, so the frame is drawn at that height from the start.
+  useLayoutEffect(() => {
+    setContentHeight(lastHeight());
+  }, [lastHeight]);
   // lab.video / lab.youtube: the video the tool offered, and its commands in order.
   const [video, setVideo] = useState<Video | null>(null);
   // The tool asked to load the player now (a link the musician just pasted or typed): no Load button.
@@ -356,12 +497,21 @@ export function ToolFrame({
 
   useEffect(() => {
     if (!container.current) return;
+    // This run's failures, each kind counted once (services/failures.ts).
+    const count = failuresOfOneRun(countFailures);
+    const micError = (error: unknown) => count(micFailure(error));
+    countRun.current = count;
     setFailure(null);
+    setStarting("yes");
+    setInterrupted(null);
+    lastSound.current = null;
     setListening({ microphone: false, midi: false });
     // The last tool's microphone notices aren't this one's (bug hunt U).
     setMicBlocked(false);
     setAskingMic(false);
-    setContentHeight(null);
+    setStartError(false);
+    setSamplesFailed(false);
+    setContentHeight(lastHeight());
     setVideo(null);
     setVideoCommands([]);
     setMediaOffer(null);
@@ -400,6 +550,7 @@ export function ToolFrame({
     let takes: TakeHost | null = null;
     let loop: LooperHost | null = null;
     let disposed = false;
+    let shrinkTimer: number | undefined;
     const createRecorders = (kit: RecordKit) => {
       takes = new kit.TakeHost({
         owner: storageKey ?? tool.manifest.id,
@@ -408,6 +559,7 @@ export function ToolFrame({
         env: kit.browserTakeEnv(
           () => loadLatency()?.latencyMs ?? 0,
           kit.waveformPeaks,
+          micError,
         ),
         confirm: (prompt) => confirm(prompt),
         download: (name, blob) => downloadBlob(name, blob),
@@ -422,9 +574,12 @@ export function ToolFrame({
       loop = new kit.LooperHost({
         owner: storageKey ?? tool.manifest.id,
         toolTitle: tool.manifest.title,
-        env: kit.browserLooperEnv(() => loadLatency()?.latencyMs ?? 0),
+        env: kit.browserLooperEnv(
+          () => loadLatency()?.latencyMs ?? 0,
+          micError,
+        ),
         onAsking: (asking) => setAskingRecord(asking),
-        outputRoute: kit.currentOutputRoute,
+        outputRoute: kit.currentOutput,
         takes: kit.deviceTakeStore,
         saveFile: createExportGate({
           confirm: (file) =>
@@ -491,17 +646,32 @@ export function ToolFrame({
         alive: () => controller.current === instance,
       }),
       ...(tool.manifest.permissions.includes("media")
-        ? {
-            transcribeMedia: createMediaTranscriber(
-              () => mediaFile.current,
-              () => mediaState.current,
-              {
-                decode: async (file) => monoSamples(await file.arrayBuffer()),
-                transcribe: (samples, range) =>
-                  transcribeSamples(samples, range),
-              },
-            ),
-          }
+        ? (() => {
+            // One decoded copy of the open file for both: the notes and the chord analysis.
+            const decode = decodeOnce(async (file) =>
+              monoSamples(await file.arrayBuffer()),
+            );
+            return {
+              transcribeMedia: createMediaTranscriber(
+                () => mediaFile.current,
+                () => mediaState.current,
+                {
+                  decode,
+                  transcribe: (samples, range) =>
+                    transcribeSamples(samples, range),
+                },
+              ),
+              analyzeMedia: createMediaAnalyser(
+                () => mediaFile.current,
+                () => mediaState.current,
+                {
+                  decode,
+                  analyse: analyseSamples,
+                  cancel: cancelChordAnalysis,
+                },
+              ),
+            };
+          })()
         : {}),
       ...(recorders
         ? {
@@ -530,6 +700,14 @@ export function ToolFrame({
         : {}),
       panel: toolbar,
       onEvent: (event) => {
+        if (event.kind === "status")
+          setStarting((now) =>
+            stillStarting(event.status, canFallBack)
+              ? "yes"
+              : event.status === "running" && now !== "no"
+                ? "leaving"
+                : "no",
+          );
         if (
           helpId.current &&
           (event.kind === "error" ||
@@ -541,8 +719,26 @@ export function ToolFrame({
           event.kind === "status" &&
           event.status === "unavailable"
         ) {
-          // No failure shown: the tool starts again on the app's own copy.
+          // No failure shown: the tool starts again on the app's own copy, and so does the next one.
+          rememberLiveSandboxFailed();
           setLiveSandboxFailed(true);
+          return;
+        }
+        if (
+          event.kind === "error" ||
+          (event.kind === "status" && FAILURE_TITLES[event.status])
+        )
+          count("tool_error");
+        if (event.kind === "sound-failed") {
+          count("sound_not_started");
+          return;
+        }
+        if (event.kind === "start-error") {
+          setStartError(true);
+          return;
+        }
+        if (event.kind === "samples-failed") {
+          setSamplesFailed(true);
           return;
         }
         if (event.kind === "status" && FAILURE_TITLES[event.status])
@@ -573,8 +769,14 @@ export function ToolFrame({
           }));
         if (event.kind === "input-asking" && event.source === "microphone")
           setAskingMic(event.asking);
-        if (event.kind === "input-blocked" && event.source === "microphone")
+        if (event.kind === "input-blocked" && event.source === "microphone") {
+          count("mic_denied");
           setMicBlocked(true);
+        }
+        if (event.kind === "input-failed") {
+          if (event.source === "microphone") count("mic_failed");
+          return;
+        }
         if (
           event.kind === "input" &&
           event.source === "microphone" &&
@@ -590,9 +792,18 @@ export function ToolFrame({
           stopPlaying();
         }
         if (event.kind === "activity") {
-          if (event.source === "sound")
+          if (event.source === "sound") {
+            const now = performance.now();
+            lastSound.current = now;
+            if (now - interruptedAt.current > LATE_SOUND_MS)
+              setInterrupted(null);
             latest.current.onActivity?.("start", "sound");
-          else setPlaying(event.source, event.active);
+          } else {
+            // Stopped: its last notes don't count as sounding any more.
+            if (event.source === "clock" && !event.active)
+              lastSound.current = null;
+            setPlaying(event.source, event.active);
+          }
           return;
         }
         if (event.kind === "video") {
@@ -602,6 +813,8 @@ export function ToolFrame({
           return;
         }
         if (event.kind === "video-control") {
+          if (event.command.action === "pause")
+            videoOwnPauseAt.current = performance.now();
           const id = ++commandId.current;
           setVideoCommands((list) => [
             ...list.slice(-20),
@@ -638,7 +851,21 @@ export function ToolFrame({
         }
         if (event.kind === "size") {
           // Capped so a tool can't make the page endlessly tall.
-          setContentHeight(Math.min(MAX_CONTENT_HEIGHT, event.height));
+          const height = Math.min(MAX_CONTENT_HEIGHT, event.height);
+          const apply = () => {
+            setContentHeight(height);
+            // Remembered for the next visit; not a full-page height, which is the screen's.
+            const host = container.current;
+            if (host && !host.closest("[data-full-page]"))
+              rememberHeight(tool.manifest.id, host.clientWidth, height);
+          };
+          // A tool reports a short height for a moment while it builds its page, then its real one:
+          // grow at once, but shrink only once its reports settle, so the page doesn't jump twice.
+          window.clearTimeout(shrinkTimer);
+          const shown = container.current?.clientHeight ?? 0;
+          if (height < shown)
+            shrinkTimer = window.setTimeout(apply, SHRINK_SETTLE_MS);
+          else apply();
           return;
         }
         latest.current.onEvent?.(event);
@@ -647,6 +874,7 @@ export function ToolFrame({
     controller.current = instance;
     return () => {
       disposed = true;
+      window.clearTimeout(shrinkTimer);
       takes?.dispose();
       loop?.dispose();
       instance.dispose();
@@ -693,6 +921,104 @@ export function ToolFrame({
       for (const id of retiredInto(tool.manifest.id)) await progress.clear(id);
     setGeneration((value) => value + 1);
   };
+
+  // The phone and the sound (phone app plan M7; services/phone-sound.ts, the app only).
+  const sendMedia = (command: MediaControl) => {
+    const id = ++commandId.current;
+    setMediaCommands((list) => [...list.slice(-20), { id, command }]);
+  };
+  const sendVideo = (command: VideoControl) => {
+    if (command.action === "pause") videoOwnPauseAt.current = performance.now();
+    const id = ++commandId.current;
+    setVideoCommands((list) => [...list.slice(-20), { id, command }]);
+  };
+  /**
+   * A call, Siri or an alarm took the sound: stop everything this tool runs, each through its own Stop
+   * (the tool's, the microphone's, the looper's, the take's, the players'), so nothing plays on by itself
+   * when the phone gives the sound back. True when something was playing or listening.
+   */
+  const stopForPhone = useRef<() => boolean>(() => false);
+  stopForPhone.current = () => {
+    const busy =
+      Object.values(playing.current).some(Boolean) ||
+      listening.microphone ||
+      (lastSound.current !== null &&
+        performance.now() - lastSound.current < RECENT_SOUND_MS) ||
+      !["empty", "stopped"].includes(looperState.status) ||
+      takesState.status !== "idle";
+    controller.current?.interrupt();
+    if (listening.microphone) controller.current?.stopInput("microphone");
+    if (looper && !["empty", "stopped"].includes(looperState.status))
+      looper.stop();
+    if (takeHost && takesState.status !== "idle") void takeHost.stop();
+    if (playing.current.media) sendMedia({ action: "pause" });
+    if (playing.current.video) sendVideo({ action: "pause" });
+    return busy;
+  };
+  useEffect(
+    () =>
+      onPhoneSound((event) => {
+        if (event.kind === "route") {
+          if (!event.lost) return;
+          const now = performance.now();
+          routeLostAt.current = now;
+          // With the screen locked the tool's sound plays on from the speaker too (the SDK's lock-screen.ts).
+          controller.current?.routeLost();
+          // A player the phone paused just before the notice came: play on, on the speaker.
+          if (
+            pausedByRouteLoss({
+              pausedAt: mediaPausedAt.current,
+              lostAt: now,
+              ownPauseAt: mediaOwnPauseAt.current,
+            })
+          )
+            sendMedia({ action: "play" });
+          if (
+            pausedByRouteLoss({
+              pausedAt: videoPausedAt.current,
+              lostAt: now,
+              ownPauseAt: videoOwnPauseAt.current,
+            })
+          )
+            sendVideo({ action: "play" });
+          return;
+        }
+        if (stopsTheTool(event) && stopForPhone.current()) {
+          interruptedAt.current = performance.now();
+          setInterrupted(INTERRUPTED_NOTE);
+        }
+      }),
+    [],
+  );
+  /**
+   * The app left the screen (locked, or another app in front; the iPhone app since M12, where tools play on
+   * in the background): a tool that listens while it plays, or a take on its way, would go on with a
+   * microphone iOS has muted (AudioSessionPlugin.swift), so it stops as for a call, with its own note.
+   * A tool that only plays plays on; one that only listens (a tuner) waits, as before, and hears again
+   * when the app comes back. The looper stops its own recording (looper.ts). True when it stopped.
+   */
+  const stopOnLeaving = useRef<() => boolean>(() => false);
+  stopOnLeaving.current = () => {
+    const sounding =
+      playing.current.clock ||
+      (lastSound.current !== null &&
+        performance.now() - lastSound.current < RECENT_SOUND_MS);
+    const taking =
+      takesState.status === "waiting" || takesState.status === "recording";
+    if (!(listening.microphone && sounding) && !taking) return false;
+    return stopForPhone.current();
+  };
+  useEffect(() => {
+    if (!IS_NATIVE || !lockScreenSound()) return;
+    const changed = () => {
+      if (document.visibilityState !== "hidden") return;
+      if (!stopOnLeaving.current()) return;
+      interruptedAt.current = performance.now();
+      setInterrupted(LEFT_SCREEN_NOTE);
+    };
+    document.addEventListener("visibilitychange", changed);
+    return () => document.removeEventListener("visibilitychange", changed);
+  }, []);
 
   const showBar = toolbar && !failure;
   // Drawn by the app, outside the sandbox, so a tool can't hide that it's listening or recording.
@@ -761,8 +1087,24 @@ export function ToolFrame({
           onFile={(file) => {
             mediaFile.current = file;
           }}
+          onOwnPause={() => {
+            mediaOwnPauseAt.current = performance.now();
+          }}
           onState={(state) => {
+            const was = mediaState.current?.playing ?? false;
             mediaState.current = state;
+            if (was && !state.playing) {
+              mediaPausedAt.current = performance.now();
+              // Headphones went away just now: iOS paused it, but the sound plays on (decision 2, M7).
+              if (
+                pausedByRouteLoss({
+                  pausedAt: mediaPausedAt.current,
+                  lostAt: routeLostAt.current,
+                  ownPauseAt: mediaOwnPauseAt.current,
+                })
+              )
+                sendMedia({ action: "play" });
+            }
             setPlaying("media", state.playing);
             controller.current?.sendMediaState(state);
           }}
@@ -782,6 +1124,17 @@ export function ToolFrame({
           connect={videoLoad}
           commands={videoCommands}
           onState={(state) => {
+            if (playing.current.video && !state.playing) {
+              videoPausedAt.current = performance.now();
+              if (
+                pausedByRouteLoss({
+                  pausedAt: videoPausedAt.current,
+                  lostAt: routeLostAt.current,
+                  ownPauseAt: videoOwnPauseAt.current,
+                })
+              )
+                sendVideo({ action: "play" });
+            }
             setPlaying("video", state.playing);
             controller.current?.sendVideoState(state);
           }}
@@ -879,7 +1232,30 @@ export function ToolFrame({
             data-testid="full-page-passage"
           />
         )}
-        <div ref={container} className={c("tool-frame-host")} />
+        <div ref={container} className={c("tool-frame-host")}>
+          {/* Over the frame, the same size, until the tool has loaded: never a blank or white box. The
+              controller adds the iframe to this same box. The tool's name is drawn from data-title. */}
+          {startError && !failure && (
+            <StartError
+              onRestart={() => setGeneration((value) => value + 1)}
+              onClose={() => setStartError(false)}
+            />
+          )}
+          {starting !== "no" && !failure && (
+            <div
+              className={c("tool-placeholder")}
+              data-testid="tool-placeholder"
+              data-leaving={starting === "leaving" || undefined}
+              // Drawn by CSS (::before), so the page's text and a screen reader don't get the name twice.
+              data-title={tool.manifest.title}
+              aria-hidden="true"
+            >
+              <span className={c("tool-placeholder-line")} />
+              <span className={c("tool-placeholder-line")} />
+              <span className={c("tool-placeholder-block")} />
+            </div>
+          )}
+        </div>
         {tunerOpen && (
           <TunerDialog
             theme={theme}
@@ -895,6 +1271,10 @@ export function ToolFrame({
             listening={listening.microphone}
           />
         )}
+        {/* How late the speakers or headphones play: for any tool that judges timing, mic or not. */}
+        {(judgesTiming(tool.html) || judgesTaps(tool.html)) && !failure && (
+          <OutputTiming controller={getController} />
+        )}
         {askingMic && !failure && (
           // Beside the browser's own prompt, which only says "use your microphone": why, and what's kept.
           <p
@@ -907,6 +1287,19 @@ export function ToolFrame({
         )}
         {micBlocked && !askingMic && !failure && (
           <MicBlocked onClose={() => setMicBlocked(false)} />
+        )}
+        {!failure && !micBlocked && <StorageNotice />}
+        {samplesFailed && !failure && !micBlocked && !interrupted && (
+          <SamplesFailed
+            onRestart={() => setGeneration((value) => value + 1)}
+            onClose={() => setSamplesFailed(false)}
+          />
+        )}
+        {interrupted && !failure && (
+          <Interrupted
+            note={interrupted}
+            onClose={() => setInterrupted(null)}
+          />
         )}
         {askingRecord && !failure && (
           <p
@@ -941,6 +1334,7 @@ export function ToolFrame({
           !failure &&
           recordKit.recordsTakes(tool.html) && (
             <recordKit.RecordInputPicker
+              onMicError={(error) => countRun.current(micFailure(error))}
               busy={
                 takesState.status === "recording" ||
                 takesState.status === "waiting"

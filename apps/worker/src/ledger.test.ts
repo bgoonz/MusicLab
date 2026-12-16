@@ -713,14 +713,34 @@ describe("uncharged paid builds per UTC day (E17, audit finding 2)", () => {
     await run("charged", noon + 20, true);
     // A success that happened to cost nothing still delivered a tool.
     await run("free-success", noon + 30, true, 0);
-    await l.hold({ id: "expired", uid: "u", amountMicro: 500_000, now: noon + 40 });
+    await l.hold({
+      id: "expired",
+      uid: "u",
+      amountMicro: 500_000,
+      now: noon + 40,
+    });
     await l.expireStale(noon + 40 + HOLD_TIMEOUT_MS + 1);
     // Still running: not counted yet.
-    await l.hold({ id: "open", uid: "u", amountMicro: 500_000, now: noon + 50 });
+    await l.hold({
+      id: "open",
+      uid: "u",
+      amountMicro: 500_000,
+      now: noon + 50,
+    });
     // Page help and relay holds have their own limits.
     await run("help:x", noon + 60, false);
-    await l.credit({ uid: "other", kind: "grant", amountMicro: 9_000_000, now: 1 });
-    await l.hold({ id: "theirs", uid: "other", amountMicro: 500_000, now: noon });
+    await l.credit({
+      uid: "other",
+      kind: "grant",
+      amountMicro: 9_000_000,
+      now: 1,
+    });
+    await l.hold({
+      id: "theirs",
+      uid: "other",
+      amountMicro: 500_000,
+      now: noon,
+    });
     await l.settle({ id: "theirs", costMicro: 0, ok: false, now: noon + 1 });
 
     expect(await l.unchargedToday("u", utcDay(noon).start)).toBe(3);
@@ -747,6 +767,45 @@ describe("uncharged paid builds per UTC day (E17, audit finding 2)", () => {
     await fail("plain");
     await fail("refused", "content_refused: status 403; flagged");
     expect(await l.unchargedToday("u", utcDay(noon).start)).toBe(2);
+  });
+
+  it("charges a build that paused for credits what it cost, capped at its hold (A-2)", async () => {
+    const l = ledger();
+    await l.credit({ uid: "u", kind: "grant", amountMicro: 2_000_000, now: 1 });
+    await l.hold({ id: "paused", uid: "u", amountMicro: 500_000, now: noon });
+    const paused = await l.settle({
+      id: "paused",
+      costMicro: 420_000,
+      ok: false,
+      now: noon + 1,
+      reason: "credits_short",
+    });
+    expect(paused).toEqual({ chargedMicro: 420_000 });
+    await l.hold({ id: "over", uid: "u", amountMicro: 300_000, now: noon + 2 });
+    const over = await l.settle({
+      id: "over",
+      costMicro: 900_000,
+      ok: false,
+      now: noon + 3,
+      reason: "credits_short",
+    });
+    expect(over).toEqual({ chargedMicro: 300_000 });
+    // A plain failure still costs nothing.
+    await l.hold({
+      id: "failed",
+      uid: "u",
+      amountMicro: 300_000,
+      now: noon + 4,
+    });
+    expect(
+      await l.settle({
+        id: "failed",
+        costMicro: 200_000,
+        ok: false,
+        now: noon + 5,
+      }),
+    ).toEqual({ chargedMicro: 0 });
+    expect((await l.balance("u")).availableMicro).toBe(2_000_000 - 720_000);
   });
 
   it("starts again at midnight UTC", async () => {

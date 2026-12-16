@@ -7,6 +7,7 @@ import {
   SITEMAP_OPEN,
   communityJsonLd,
   fillShell,
+  appBannerTag,
   headTags,
   homeJsonLd,
   llmsTxt,
@@ -25,7 +26,83 @@ import {
   robotsContent,
 } from "./src/library/seo.ts";
 
+const SHELL = `<html><head><title>Practice Lab</title></head><body><div id="root"></div></body></html>`;
+
+/** The built page shell, as the production plugin rewrites it. */
+function builtShell(options: { analyticsToken?: string; native?: boolean }) {
+  const plugin = publicPages({
+    templatesDir: "templates",
+    siteUrl: "https://practicelabmusic.com",
+    ...options,
+  });
+  const transform = plugin.transformIndexHtml;
+  if (typeof transform !== "function")
+    throw new Error("transformIndexHtml should be a function");
+  // The hook's second argument is Vite's transform context. This beacon doesn't use it.
+  const html = (transform as (html: string) => string).call(plugin, SHELL);
+  if (typeof html !== "string") throw new Error("expected a page string");
+  return html;
+}
+
+describe("Cloudflare Web Analytics beacon", () => {
+  it("adds the beacon, and counts in-app navigation, when a token is set", () => {
+    const html = builtShell({ analyticsToken: "abc" });
+    expect(html).toContain(
+      "https://static.cloudflareinsights.com/beacon.min.js",
+    );
+    expect(html).toContain(
+      "data-cf-beacon='{&quot;token&quot;:&quot;abc&quot;,&quot;spa&quot;:true}'",
+    );
+  });
+
+  it("leaves the beacon out of the phone app, and out when no token is set", () => {
+    expect(builtShell({ analyticsToken: "abc", native: true })).not.toContain(
+      "cloudflareinsights",
+    );
+    expect(builtShell({})).not.toContain("cloudflareinsights");
+  });
+});
+
 describe("fillShell", () => {
+  it("links the page's own stylesheets in the head, once each, leaving out the shell's and other origins'", () => {
+    const shell = `<head><link rel="stylesheet" crossorigin href="/assets/index-A1.css"><!-- page-meta --><!-- /page-meta --></head><body><div id="root"></div></body>`;
+    const meta = /<!-- page-meta -->[\s\S]*?<!-- \/page-meta -->/;
+    const out = fillShell(shell, meta, "<title>t</title>", "<main></main>", [
+      "/assets/index-A1.css",
+      "/assets/PracticePage-B2.css",
+      "/assets/PracticePage-B2.css",
+      "https://example.com/x.css",
+      "/assets/ToolFrame-C3.css",
+    ]);
+    expect(out).toBe(
+      `<head><link rel="stylesheet" crossorigin href="/assets/index-A1.css"><title>t</title>` +
+        `<link rel="stylesheet" crossorigin href="/assets/PracticePage-B2.css">` +
+        `<link rel="stylesheet" crossorigin href="/assets/ToolFrame-C3.css"></head>` +
+        `<body><div id="root"><main></main></div></body>`,
+    );
+  });
+
+  it("preloads the build's font files the page used", () => {
+    const shell = `<head><!-- page-meta --><!-- /page-meta --></head><body><div id="root"></div></body>`;
+    const meta = /<!-- page-meta -->[\s\S]*?<!-- \/page-meta -->/;
+    const out = fillShell(
+      shell,
+      meta,
+      "",
+      "",
+      [],
+      [
+        "/assets/inter-latin-wght-normal-X1.woff2",
+        "/assets/inter-latin-wght-normal-X1.woff2",
+        "/assets/notes.woff",
+      ],
+    );
+    expect(out).toBe(
+      `<head><link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/inter-latin-wght-normal-X1.woff2"></head>` +
+        `<body><div id="root"></div></body>`,
+    );
+  });
+
   it("puts community text in the page literally, even with $& $` $' patterns (bug hunt)", () => {
     const shell = `<head><!-- page-meta --><title>x</title><!-- /page-meta --></head><body><div id="root"></div></body>`;
     const meta = /<!-- page-meta -->[\s\S]*?<!-- \/page-meta -->/;
@@ -229,6 +306,7 @@ describe("sitemap images", () => {
         practiceImageSrc(page),
       );
     for (const path of [
+      "/accuracy",
       "/pricing",
       "/terms",
       "/privacy",
@@ -330,5 +408,20 @@ describe("primaryImageOfPage (the page's preferred thumbnail in structured data)
       mainEntity: { "@id": `${SITE}/community/sam-drill-1#app` },
     });
     expect(webPage(communityJsonLd(tool(), SITE))).toBeUndefined();
+  });
+});
+
+describe("Smart App Banner (phone app plan M16)", () => {
+  it("names the app and opens the same page in it", () => {
+    expect(appBannerTag("https://practicelabmusic.com/about", "123")).toBe(
+      '<meta name="apple-itunes-app" content="app-id=123, app-argument=https://practicelabmusic.com/about" />',
+    );
+  });
+
+  it("is left out with no App Store listing, and on pages kept out of search", () => {
+    expect(appBannerTag("https://practicelabmusic.com/", null)).toBe("");
+    expect(
+      headTags({ title: "T", description: "D", noindex: true }),
+    ).not.toContain("apple-itunes-app");
   });
 });

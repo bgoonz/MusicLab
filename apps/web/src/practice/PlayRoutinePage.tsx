@@ -47,12 +47,16 @@ import {
 } from "../services/completion-codes";
 import { rememberOpened } from "../services/recent";
 import { FREE_API } from "../services/generation";
+import { feel } from "../services/haptics";
+import { preferPlayback } from "../services/audio-session";
 
 const c = classes(styles);
 
 /** A short, quiet two-note chime from the app itself, when a drill's time is up. */
 function chime() {
   try {
+    // Heard with the silent switch on, like the tools' sound.
+    preferPlayback();
     const context = new AudioContext();
     for (const [i, frequency] of [880, 1318.5].entries()) {
       const osc = context.createOscillator();
@@ -230,6 +234,8 @@ export function PlayRoutinePage() {
 
   function advance(skip: boolean) {
     if (!routine || !drill) return;
+    // A step done (not skipped): a success tap you can feel in the app (services/haptics.ts).
+    if (!skip) feel("done");
     const nextSkipped = skip ? new Set(skipped).add(drill.id) : skipped;
     if (skip) setSkipped(nextSkipped);
     setTimer(READY_TIMER);
@@ -283,6 +289,8 @@ export function PlayRoutinePage() {
         }).catch(() => {});
       }
       analytics.count("session_completed");
+      if (session.drills.reduce((sum, o) => sum + o.seconds, 0) >= 60)
+        analytics.practiced();
       void profiles.practiced(user).catch(() => {});
       navigate("/calendar");
     } finally {

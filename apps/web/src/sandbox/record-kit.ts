@@ -11,4 +11,4 @@ export { RecordInputPicker, recordsTakes } from "./RecordInputPicker";
 export { LooperPanel, LooperRecordingIndicator } from "./LooperPanel";
 export { deviceTakeStore } from "../services/tool-takes";
 export { waveformPeaks } from "../services/takes";
-export { currentOutputRoute } from "../services/output-route";
+export { currentOutput, currentOutputRoute } from "../services/output-route";

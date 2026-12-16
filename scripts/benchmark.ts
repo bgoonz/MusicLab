@@ -70,6 +70,7 @@ import {
   costPlan,
   coverageRows,
   coverageSummary,
+  fixtureBases,
   fixtureRequest,
   keyInfoFrom,
   knownPrice,
@@ -458,7 +459,7 @@ async function promptSuite(dry: boolean) {
       const { fixture, arm, rep } = jobs[next++]!;
       const attempts: AttemptRecord[] = [];
       const started = performance.now();
-      const request = fixtureRequest(fixture, sources.templates, settings);
+      const request = fixtureRequest(fixture, fixtureBases(sources), settings);
       try {
         const result = await generateTool(request, {
           chat: guarded.model,

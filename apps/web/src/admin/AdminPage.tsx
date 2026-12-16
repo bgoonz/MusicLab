@@ -8,6 +8,7 @@ import { usePageMeta } from "../app/page-meta";
 import { useIsAdmin } from "./access";
 import { ModelLab } from "./ModelLab";
 import { PromptComparison } from "./PromptComparison";
+import { SoundReview } from "./SoundReview";
 import { AdminChat } from "./AdminChat";
 import { Advertising } from "./AdvertisingPanel";
 import { FeedbackRewards } from "./FeedbackRewards";
@@ -59,6 +60,7 @@ const SECTION_GROUP: Record<string, GroupId> = {
   health: "system",
   services: "system",
   models: "system",
+  sounds: "system",
   chat: "system",
   log: "system",
 };
@@ -143,6 +145,7 @@ export function AdminPage() {
           <Services />
           <ModelLab db={db} />
           <PromptComparison db={db} />
+          <SoundReview db={db} />
           <BuildUsage />
           <AdminChat />
         </>

@@ -20,6 +20,9 @@ shadows. A module keeps only layout (grid, order, widths) and what is truly uniq
 | Motion           | `--ease-out` · `--dur-1` 120ms (press) · `--dur-2` 200ms (hover, fades) · `--dur-3` 280ms (dialogs). Reduced motion turns all of it off in `global.css`.                                                                                                                                     |
 | Fonts            | body Inter · `--display` Space Grotesk (headings, card titles) · `--mono` JetBrains Mono (eyebrows, badges, numbers that tick)                                                                                                                                                               |
 
+Use the type tokens, never raw px, for text: in the iPhone app they follow the phone's text size, with caps
+(`global.css`, phone app task M8). `--title-phone` is a page's title on a phone.
+
 ## The look: paper, ink and one strip of tape
 
 Warm paper, near-black ink as the accent, and the logo's marigold (`--highlight`) as the **only** colour. Marigold

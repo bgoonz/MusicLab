@@ -48,16 +48,17 @@ export interface Promotion {
 
 export const PROMOTION_LIMITS = { text: 300, linkText: 40 } as const;
 
+/**
+ * Off by default (Bryan, 16 December: the feedback-for-credits banner made the site look
+ * unprofessional). The text only fills the admin editor, ready for an admin to show a new one.
+ */
 export const DEFAULT_PROMOTION: Omit<Promotion, "updatedAt"> = {
-  text: "I'm looking for brutal but actionable feedback. If I use yours, I'll add $5 of free credits (500) to your account.",
+  text: "Tell us what would make Practice Lab better. If we use your idea, we'll add 500 free credits to your account.",
   linkText: "Give feedback",
-  active: true,
+  active: false,
 };
 
-/**
- * The promotion to show: the admins' saved one, or, until an admin saves or hides one, the default,
- * which is on (Bryan, 6 December: everyone, signed in or not, should see it).
- */
+/** The promotion to show: the admins' saved one or, until an admin saves one, the default (off). */
 export function effectivePromotion(saved: Promotion | null): Promotion {
   return saved ?? { ...DEFAULT_PROMOTION, updatedAt: 0 };
 }

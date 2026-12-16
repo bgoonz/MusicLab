@@ -126,8 +126,28 @@ const startsWith = (data: Uint8Array, signature: readonly number[], at = 0) =>
   signature.every((byte, index) => data[at + index] === byte);
 const ascii = (text: string) => [...text].map((char) => char.charCodeAt(0));
 
-/** Scripts and event handlers an SVG could run if someone opened the saved file in a browser. */
-const SVG_ACTIVE = /<script|<foreignObject|\son[a-z]+\s*=|javascript:/i;
+/**
+ * Scripts and event handlers an SVG could run if someone opened the saved file in a browser: also
+ * with a namespace prefix (<s:script>), and entities, which could spell out a link's scheme.
+ */
+const SVG_ACTIVE =
+  /<(?:[\w.-]+:)?(?:script|foreignObject)\b|\son[a-z]+\s*=|javascript:|<!ENTITY/i;
+
+/** Whether an SVG could run code, read with its character references decoded ("&#106;avascript:"). */
+function svgActive(text: string): boolean {
+  const decoded = text.replace(
+    /&#(?:x([0-9a-f]+)|([0-9]+));?/gi,
+    (_, hex: string | undefined, decimal: string | undefined) => {
+      const point = hex ? parseInt(hex, 16) : Number(decimal);
+      return point <= 0x10ffff ? String.fromCodePoint(point) : "";
+    },
+  );
+  // Browsers drop tabs and line breaks inside a link, so "java\tscript:" is still one.
+  return (
+    SVG_ACTIVE.test(decoded) ||
+    /javascript:/i.test(decoded.replace(/[\t\n\r]/g, ""))
+  );
+}
 
 /**
  * PDF names that make a file do something when it's opened or clicked: run scripts, launch programs,
@@ -257,7 +277,7 @@ export function prepareExport(
     } catch {
       return { ok: false, error: `A ${spec.label} must be UTF-8 text.` };
     }
-    if (type === "svg" && SVG_ACTIVE.test(text))
+    if (type === "svg" && svgActive(text))
       return {
         ok: false,
         error:

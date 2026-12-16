@@ -7,7 +7,9 @@ earlier are in [history/plans](../history/README.md#finished-plans).
 | Archived                                               | What it covers                                                  | Still open in                                                 |
 | ------------------------------------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------- |
 | [Retired templates](retired-templates/README.md) | Every template taken out of the catalog, last version, importable. New retirements add theirs here. | [rules.md](../rules.md#retiring-a-template) |
+| [Retired sounds](retired-sounds/README.md) | Sounds cut after a sound review (Pad, round 1), with what plays instead. | [plans/sound-fixes-round-1.md](../plans/sound-fixes-round-1.md) |
 | [AI build test tools](ai-build-tests-2026-12-11/README.md) | All 61 tools from the 11 December test runs 1 and 2, as importable tool files, with Bryan's ratings. | [plans/ai-build-cost-and-speed.md](../plans/ai-build-cost-and-speed.md) |
+| [Professionalization pass 3, working notes](professionalization-pass-3-evidence/README.md) | The five subagent notes behind the 12 December report: three code audits, the live-site sweep, competitor research. | [plans/professionalization-pass-3.md](../plans/professionalization-pass-3.md) |
 | [AI build failures](archive-build-reliability.md)      | Diagnosis and the guards shipped 7 December (merge `5489268`).  | [plans/build-reliability.md](../plans/build-reliability.md)   |
 | [Friction review](archive-friction-review.md)          | The fixes done for Library, Community, Templates and the tools. | [plans/friction-review.md](../plans/friction-review.md)       |
 | [iPhone review](archive-iphone-review.md)              | The 6 December iPhone Safari review and its fixes.              | [plans/iphone-review.md](../plans/iphone-review.md)           |
@@ -26,3 +28,14 @@ earlier are in [history/plans](../history/README.md#finished-plans).
 | [Template competitor research](archive-template-competitor-research.md) | The research and the SDK and template changes. | [plans/template-competitor-research.md](../plans/template-competitor-research.md) |
 | [Capacitor build phases](archive-capacitor-phases.md) | The spike and phases 0–4. | [plans/capacitor-app.md](../plans/capacitor-app.md) |
 | [UX decisions, 7 December](ux-decisions-2026-12-07.md) | Bryan's six answers, built and live 7 December.                 | Finished                                                      |
+
+## Archived branches
+
+A finished branch whose useful work is on `main` is archived as a tag, `archive/<branch>`, then the branch
+and its worktree are removed, so it stops showing in `git branch` and in the handoff (Bryan, 16 December).
+Nothing is lost: `git branch <branch> archive/<branch>` brings it back. List them with `git tag -l 'archive/*'`.
+
+| Tag | Archived | Why |
+| --- | --- | --- |
+| `archive/claude/professionalization-review-ac47b8` | 16 Dec | Wrote the phone app plan and pass 3 report (on `main`). Its last two commits, a plan status line and Prettier spacing, were captured in `ec185ffc`. |
+| 143 fully merged branches | 16 Dec | All local branches merged into `main` (chats archived or helpers finished). The list with each tip: [archived-branches-2026-12-16.md](archived-branches-2026-12-16.md). Skipped: `codex/template-first-use` (Codex's uncommitted work), the running C1 helper, and a locked helper worktree. |

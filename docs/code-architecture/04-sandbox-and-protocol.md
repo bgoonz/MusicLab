@@ -278,3 +278,10 @@ reports the frame's height instead of endlessly growing it. The host caps the re
 and `ToolFrame` applies it as the `--content-height` CSS variable. Inside a `.tool-stage` (tool,
 practice, routine, community and running Workshop pages) the frame takes that height, so the page
 scrolls rather than the frame.
+
+Until the tool has loaded (status `running`, from the sandbox's `loaded` message), `ToolFrame` covers
+the frame with a placeholder of the same size: the tool's title and a still sketch on `--surface`, the
+tool's own background in both themes (`tool-starting.ts`). Before `run.html` applies the theme its
+document has no `color-scheme`, so in the dark theme a browser may paint the frame white; the placeholder
+hides that. It fades out over 0.2 s (at once with reduced motion). A failure screen replaces it, except
+while the app moves the tool from the live sandbox to its own copy.

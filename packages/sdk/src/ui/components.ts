@@ -16,6 +16,8 @@ import { lanes } from "./elements/lanes";
 import { sheet } from "./elements/sheet";
 import { accuracy } from "./elements/accuracy";
 import { shelf } from "./elements/shelf";
+import { timingElement } from "./elements/timing";
+import { openTimingDialog } from "./timing-dialog";
 import type { Deps } from "./elements/shared";
 
 export type { Mark } from "./elements/shared";
@@ -41,8 +43,25 @@ export function defineComponents(deps: Deps) {
     ["lab-sheet", sheet(deps)],
     ["lab-accuracy", accuracy()],
     ["lab-shelf", shelf(deps)],
+    ["lab-timing", timingElement(deps)],
   ];
   for (const [name, constructor] of definitions) {
     if (!customElements.get(name)) customElements.define(name, constructor);
   }
+  wireTimingDialog(deps.timing);
+}
+
+const wired = new WeakSet<object>();
+
+/**
+ * lab.timing.measure() opens the SDK's dialog, and the app's "Measure" (its notice after the output
+ * changed) opens it too. Once per lab.
+ */
+function wireTimingDialog(timing: Deps["timing"]) {
+  if (wired.has(timing)) return;
+  wired.add(timing);
+  timing.setPresenter(() => openTimingDialog(timing));
+  timing.onMeasureRequest(() => {
+    void timing.measure().catch(() => undefined);
+  });
 }

@@ -6,7 +6,8 @@ const sdk = vi.hoisted(() => ({
   initializeAuth: vi.fn(() => ({})),
   initializeFirestore: vi.fn((): object => ({})),
   persistentLocalCache: vi.fn(() => ({})),
-  persistentMultipleTabManager: vi.fn(() => ({})),
+  persistentMultipleTabManager: vi.fn(() => ({ tabs: "multiple" })),
+  persistentSingleTabManager: vi.fn(() => ({ tabs: "single" })),
 }));
 
 vi.mock("firebase/app", () => ({ initializeApp: sdk.initializeApp }));
@@ -24,6 +25,7 @@ vi.mock("firebase/firestore", () => {
     initializeFirestore: sdk.initializeFirestore,
     persistentLocalCache: sdk.persistentLocalCache,
     persistentMultipleTabManager: sdk.persistentMultipleTabManager,
+    persistentSingleTabManager: sdk.persistentSingleTabManager,
   };
 });
 
@@ -93,5 +95,28 @@ describe("Firebase startup", () => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
     expect(emulatorHost()).toBeNull();
+  });
+});
+
+describe("Firestore's offline cache (pass 3, C2)", () => {
+  it("shares the cache between tabs on the website", async () => {
+    const { localCacheFor } = await import("./firebase");
+    sdk.persistentLocalCache.mockClear();
+    localCacheFor(sdk as never, false);
+    expect(sdk.persistentLocalCache).toHaveBeenCalledWith({
+      tabManager: { tabs: "multiple" },
+    });
+  });
+
+  it("uses the single-tab cache in the app, taking it over after a reload", async () => {
+    const { localCacheFor } = await import("./firebase");
+    sdk.persistentLocalCache.mockClear();
+    localCacheFor(sdk as never, true);
+    expect(sdk.persistentSingleTabManager).toHaveBeenCalledWith({
+      forceOwnership: true,
+    });
+    expect(sdk.persistentLocalCache).toHaveBeenCalledWith({
+      tabManager: { tabs: "single" },
+    });
   });
 });

@@ -22,6 +22,7 @@ async function openTemplate(page: Page, entry: string) {
   }
   return frame;
 }
+
 const sandboxFrame = (page: Page) =>
   page.frames().find((f) => f.url().includes("/run"))!;
 
@@ -219,7 +220,7 @@ test("fretboard finder: Find it by tapping or playing, strings to practise, bass
 test("intonation drone: pure added notes, a reference pitch, and stepping through the keys", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "intonation-drone");
+  const frame = await openTemplate(page, "chromatic-tuner:drone");
   const sandbox = sandboxFrame(page);
   await frame.locator("#add").selectOption("major");
   await expect(frame.locator("#extra")).toHaveText("+ pure major chord");
@@ -229,7 +230,9 @@ test("intonation drone: pure added notes, a reference pitch, and stepping throug
       "parseFloat(pitches()[1]) / parseFloat(pitches()[0])",
     ) as Promise<number>;
   expect(await ratio()).toBeCloseTo(1.25, 5);
-  await frame.locator("details#advanced > summary").click();
+  // By keyboard: the drone's mode has just changed the frame's height, and a click on Advanced can miss.
+  await frame.locator("details#advanced > summary").press("Enter");
+  await expect(frame.locator("details#advanced")).toHaveAttribute("open", "");
   await frame.locator("#tuning").selectOption("equal");
   expect(await ratio()).toBeCloseTo(2 ** (4 / 12), 5);
   await expect(frame.locator("#extra")).toHaveText("+ major chord");
@@ -243,11 +246,13 @@ test("intonation drone: pure added notes, a reference pitch, and stepping throug
   await expect(frame.locator("#pitch")).toHaveText("A3 · 221.0 Hz");
 
   await frame.locator("#step").selectOption("fifths");
-  await frame.getByRole("button", { name: "Start drone" }).click();
+  await frame.getByRole("button", { name: "Start drone" }).press("Enter");
+  // Sounding first: starting sets the time of the last step, which would undo the pretence below.
+  await expect.poll(() => sandbox.evaluate("drones.length")).toBeGreaterThan(0);
   // Pretend the 30 seconds have passed: the next frame moves up a fifth.
   await sandbox.evaluate("lastStep = -1e9");
   await expect(frame.locator("#name")).toHaveText("E");
-  await frame.getByRole("button", { name: "Stop drone" }).click();
+  await frame.getByRole("button", { name: "Stop drone" }).press("Enter");
 });
 
 test("gap click ramp: tap a beat to accent or silence it, beats in a bar and subdivisions", async ({

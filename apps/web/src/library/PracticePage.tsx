@@ -1,4 +1,3 @@
-import { LoadingStatus } from "../ui/LoadingStatus";
 import { useEffect, useState } from "react";
 import type { Excerpt } from "@practice-lab/protocol";
 import { usePassageSlot } from "../excerpts/passage-slot";
@@ -16,7 +15,7 @@ import { useServices } from "../app/services";
 import { Ratings } from "../community/Ratings";
 import { templateKey } from "../services/community";
 import { useTheme } from "../app/theme";
-import { ToolFrame } from "../sandbox/ToolFrame";
+import { ToolFrame, ToolFrameWaiting } from "../sandbox/ToolFrame";
 import type { SandboxEvent } from "../sandbox/controller";
 import { ToolIntro } from "../tool/ToolIntro";
 import { PermissionBadges } from "../tool/PermissionBadges";
@@ -38,6 +37,7 @@ import { useTemplateTool } from "./useTemplate";
 import { useListedTemplates } from "./useTemplateStatus";
 import { classes } from "../app/classes";
 import { ToolAbout } from "../tool/ToolAbout";
+import { AccuracyLink } from "../accuracy/AccuracyLink";
 import { ButtonLink, PageHeader } from "../ui";
 import styles from "./PracticePage.module.css";
 
@@ -150,7 +150,7 @@ export function PracticePage() {
           }}
         />
       ) : (
-        <LoadingStatus>Loading the tool…</LoadingStatus>
+        <ToolFrameWaiting title={manifest.title} toolId={manifest.id} />
       )}
     </div>
   );
@@ -208,6 +208,7 @@ export function PracticePage() {
           summary={page.skills.map((s) => SKILL_NAMES[s]).join(" · ")}
         >
           <p className={c("muted")}>{page.description}</p>
+          <AccuracyLink file={page.file} />
           <PermissionBadges permissions={manifest.permissions} />
           <div className={c("row")}>{settingsLink.button}</div>
           {settingsLink.panel}
@@ -233,6 +234,7 @@ export function PracticePage() {
           {/* The tool's own short name, as in its bar and full screen; the longer search phrase stays in <title>. */}
           <h1 data-testid="practice-title">{manifest.title}</h1>
           <p className={c("muted")}>{page.description}</p>
+          <AccuracyLink file={page.file} />
           <PermissionBadges permissions={manifest.permissions} />
         </div>
         <div className={c("row")}>

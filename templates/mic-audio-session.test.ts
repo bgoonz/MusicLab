@@ -30,12 +30,12 @@ const AT_RISK = [
   ["polyrhythm-trainer", "Polyrhythm Trainer"],
   ["trade-fours", "Trade Fours"],
   ["sight-reading-listen", "Play It as Written"],
-  ["intonation-drone", "Intonation Drone"],
   ["vocal-warm-ups", "Vocal Warm-Ups"],
   ["sing-back", "Sing-Back"],
   ["looper", "Looper Pedal"],
   ["chord-change-minute", "Chord-Change Minute"],
-  ["chromatic-tuner", "Chromatic Tuner"],
+  // Tuner and Drone: the Drone is Intonation Drone until 12 December 2026.
+  ["chromatic-tuner", "Tuner and Drone"],
   // Find notes (Fretboard Finder until 11 December 2026).
   ["fretboard-shapes", "Fretboard Shapes"],
   ["note-reader", "Staff Reader"],

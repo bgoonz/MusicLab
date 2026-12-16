@@ -197,7 +197,7 @@ test("deleting a published tool takes it off Community, its page says it's gone,
 
 /** Publish a tool, then delete it the way the app did before deleting unpublished: tool gone, entry kept. Returns the entry's URL. */
 async function publishThenLoseOriginal(page: Page, id: string, title: string) {
-  // Another tool stays, so the library isn't empty (an empty library is never trusted for clean-up).
+  // Another tool stays in the library beside it.
   await runTool(
     page,
     toolFile("kept-drill-dd4444", `<p>kept</p>`, {
@@ -248,11 +248,15 @@ test("a published tool whose original is gone leaves Community when its owner op
   await page.goto("/community");
   await expect(page.getByTestId("community-list")).toContainText("Stale Drill");
 
-  // The owner opens Community: the entry is taken off without asking.
-  await page.evaluate(
-    (id) => localStorage.setItem("practice-lab:guest-id", id!),
-    owner,
-  );
+  // The owner opens Community: the entry is taken off without asking. The clean-up runs at most once a
+  // day per person (pass 3, docs/plans/community-a1.md), and the owner's ran when their library opened:
+  // as if a day had passed.
+  await page.evaluate((id) => {
+    localStorage.setItem("practice-lab:guest-id", id!);
+    for (const key of Object.keys(localStorage))
+      if (key.startsWith("practice-lab:orphan-sweep:"))
+        localStorage.removeItem(key);
+  }, owner);
   await page.goto("/community");
   await expect(page.getByText("Nobody has published a tool yet")).toBeVisible();
   await switchPerson(page);
@@ -776,4 +780,169 @@ test("Unpublish and Delete sit on their own row at opposite edges, on the card a
         .locator("main")
         .screenshot({ path: `${process.env.SHOT_DIR}/page-${width}.png` });
   }
+});
+
+/** Entries put straight into this device's community catalog (DeviceCommunity), as if published. */
+async function seedCommunity(
+  page: Page,
+  entries: { id: string; title: string; image?: string }[],
+) {
+  // Any page opens the catalog, so its object stores exist.
+  await page.goto("/community");
+  await expect(
+    page.getByRole("heading", { name: /tools other musicians built/ }),
+  ).toBeVisible();
+  await page.evaluate(
+    (rows) =>
+      new Promise<void>((done, fail) => {
+        const open = indexedDB.open("practice-lab-community", 1);
+        open.onerror = () => fail(open.error);
+        open.onsuccess = () => {
+          const tx = open.result.transaction(["community"], "readwrite");
+          const store = tx.objectStore("community");
+          rows.forEach((row, i) => {
+            const toolId = row.id.split("-").slice(1).join("-");
+            store.put({
+              id: row.id,
+              ownerId: "someone",
+              ownerName: "Sam",
+              toolId,
+              version: 1,
+              title: row.title,
+              description: `${row.title}, for practice.`,
+              category: "Rhythm",
+              tool: {
+                manifest: {
+                  id: toolId,
+                  version: 1,
+                  sdkVersion: "0",
+                  title: row.title,
+                  description: `${row.title}, for practice.`,
+                  category: "Rhythm",
+                  permissions: [],
+                },
+                html: `<p id="ok">${row.title}</p>`,
+              },
+              ...(row.image ? { image: row.image } : {}),
+              publishedAt: 1_700_000_000_000 + i,
+              // Newest first: the first row is the newest.
+              updatedAt: 1_700_000_000_000 + rows.length - i,
+            });
+          });
+          tx.oncomplete = () => {
+            open.result.close();
+            done();
+          };
+          tx.onerror = () => fail(tx.error);
+        };
+      }),
+    entries,
+  );
+}
+
+// A JPEG data: URL as the app stores card pictures (the bytes needn't draw).
+const PICTURE = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2Q==";
+
+test("the Community list shows 24 cards at a time, with the pictures of those on screen (pass 3, C2)", async ({
+  page,
+}) => {
+  await seedCommunity(
+    page,
+    Array.from({ length: 30 }, (_, i) => ({
+      id: `someone-paged-drill-${String(i).padStart(2, "0")}`,
+      title: `Paged Drill ${String(i).padStart(2, "0")}`,
+      ...(i === 0 || i === 27 ? { image: PICTURE } : {}),
+    })),
+  );
+  await page.goto("/community");
+  const cards = page.getByTestId("community-card");
+  await expect(cards).toHaveCount(24);
+  await expect(page.getByText("30 tools · newest first")).toBeVisible();
+  await expect(cards.first()).toContainText("Paged Drill 00");
+  // The first page's picture came with it; the one on the second page isn't read yet.
+  await expect(page.getByTestId("community-picture")).toHaveCount(1);
+  await page.getByTestId("community-more").click();
+  await expect(cards).toHaveCount(30);
+  await expect(page.getByTestId("community-more")).toHaveCount(0);
+  await expect(page.getByTestId("community-picture")).toHaveCount(2);
+  // A search looks through every card, not only those on screen, and starts again at the first page.
+  await page.getByTestId("community-search").fill("Drill 29");
+  await expect(cards).toHaveCount(1);
+  // A card has no tool: adding one to your library reads the whole entry then.
+  await cards.first().getByTestId("card-add").click();
+  await expect(page.getByTestId("tool-title")).toHaveText("Paged Drill 29");
+});
+
+/**
+ * Community entries read from this device's catalog never answer (`hang`) or fail (`fail`) while the
+ * flag is set: a stand-in for a Firestore read stuck behind other work on a phone.
+ */
+async function holdCommunityReads(page: Page) {
+  await page.addInitScript(() => {
+    const realGet = IDBObjectStore.prototype.get;
+    IDBObjectStore.prototype.get = function (
+      this: IDBObjectStore,
+      ...args: Parameters<IDBObjectStore["get"]>
+    ) {
+      const mode = localStorage.getItem("test:community-reads");
+      const request = realGet.apply(this, args);
+      if (this.name !== "community" || !mode) return request;
+      // Registered before idb's own listener, so idb never hears the answer: the read hangs, or fails.
+      request.addEventListener("success", (event) => {
+        event.stopImmediatePropagation();
+        if (mode === "fail") request.dispatchEvent(new Event("error"));
+      });
+      return request;
+    };
+  });
+}
+
+test("a Community tool page that can't load shows the tool layout, then Retry after 10 seconds (pass 3, C5)", async ({
+  page,
+}) => {
+  await holdCommunityReads(page);
+  await page.clock.install();
+  await seedCommunity(page, [
+    { id: "someone-held-drill", title: "Held Drill" },
+  ]);
+  await page.evaluate(() =>
+    localStorage.setItem("test:community-reads", "hang"),
+  );
+  await page.goto("/community/someone-held-drill");
+  // Never an empty page: the way back, a sketch and a loading line, and no Retry yet.
+  const loading = page.getByTestId("community-tool-loading");
+  await expect(loading).toBeVisible();
+  await expect(
+    loading.getByRole("link", { name: "Back to the community" }),
+  ).toBeVisible();
+  await expect(loading.getByText("Loading the tool…")).toBeVisible();
+  await expect(page.getByTestId("community-load-failed")).toHaveCount(0);
+  // Ten seconds on, it says so and offers Retry.
+  await page.clock.fastForward(10_000);
+  await expect(page.getByTestId("community-load-failed")).toContainText(
+    "taking a long time",
+  );
+  await page.evaluate(() => localStorage.removeItem("test:community-reads"));
+  await page.getByTestId("community-load-retry").click();
+  await expect(page.getByTestId("community-title")).toHaveText("Held Drill");
+});
+
+test("a Community tool page whose read fails says why and retries, never 'not published' (pass 3, C5)", async ({
+  page,
+}) => {
+  await holdCommunityReads(page);
+  await seedCommunity(page, [
+    { id: "someone-failed-drill", title: "Failed Drill" },
+  ]);
+  await page.evaluate(() =>
+    localStorage.setItem("test:community-reads", "fail"),
+  );
+  await page.goto("/community/someone-failed-drill");
+  await expect(page.getByTestId("community-load-failed")).toContainText(
+    "Couldn't load this tool",
+  );
+  await expect(page.getByText("isn't published any more")).toHaveCount(0);
+  await page.evaluate(() => localStorage.removeItem("test:community-reads"));
+  await page.getByTestId("community-load-retry").click();
+  await expect(page.getByTestId("community-title")).toHaveText("Failed Drill");
 });

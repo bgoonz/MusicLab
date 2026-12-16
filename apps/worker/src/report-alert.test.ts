@@ -182,6 +182,22 @@ describe("report alert: Worker route", () => {
     expect(sent).toHaveLength(1);
   });
 
+  it("refuses an oversized body before reading it", async () => {
+    const { post, sent } = worker();
+    const big = await post(
+      { publishedId: "t1", reason: "Spam", padding: "x".repeat(8 * 1024) },
+      "good-u1",
+    );
+    expect(big.status).toBe(413);
+    expect(sent).toHaveLength(0);
+    // The longest reason the app sends still goes through.
+    const longest = await post(
+      { publishedId: "t1", reason: "é".repeat(500) },
+      "good-u1",
+    );
+    expect(longest.status).toBe(200);
+  });
+
   it("answers 429 past the reporter's daily limit, and skips when not set up", async () => {
     const { post } = worker();
     for (let i = 0; i < REPORT_ALERT_LIMITS.perReporterPerDay; i++)

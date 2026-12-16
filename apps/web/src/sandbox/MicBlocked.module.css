@@ -1,4 +1,4 @@
-/* At the bottom of the screen, clear of the home bar (and the app's tab bar), so it never covers the
+/* MicBlocked.tsx and Interrupted.tsx. At the bottom of the screen, clear of the home bar (and the app's tab bar), so it never covers the
    tool's own Start button: after turning the microphone on, the musician just presses it again. */
 .blocked {
   position: fixed;
@@ -22,6 +22,16 @@
   border-left: 3px solid var(--rec);
   box-shadow: var(--shadow-pop);
 }
+/* The same note when the phone took the sound (Interrupted.tsx): nothing is wrong, so no red. */
+/* A notice that waits in the page, below the tool, instead of over it. */
+.blocked.inline {
+  position: static;
+  margin: var(--space-2) auto 0;
+}
+
+.blocked.calm {
+  border-left-color: var(--accent);
+}
 .blocked p {
   flex: 1 1 24ch;
   margin: 0;
@@ -33,8 +43,10 @@
 }
 
 @media (max-width: 960px), (max-height: 500px) {
-  /* Above the app's tab bar (TabBar.module.css, 62px plus the home bar). */
+  /* Above the app's tab bar (--tab-bar-height in global.css, plus the home bar). */
   :global(html.native-app) .blocked {
-    bottom: calc(62px + var(--space-2) + env(safe-area-inset-bottom));
+    bottom: calc(
+      var(--tab-bar-height, 62px) + var(--space-2) + env(safe-area-inset-bottom)
+    );
   }
 }

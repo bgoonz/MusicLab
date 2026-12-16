@@ -59,6 +59,9 @@ export function PostPage() {
       return;
     }
     let live = true;
+    // Another post opened in the same page: never show the last one's comments and tools under it.
+    setComments([]);
+    setTools([]);
     void getPost(db, postId)
       .then(async (found) => {
         if (!live) return;

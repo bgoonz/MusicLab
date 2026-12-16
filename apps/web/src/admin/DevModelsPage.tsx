@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { useServices } from "../app/services";
 import { ModelLab } from "./ModelLab";
 import { PromptComparison } from "./PromptComparison";
+import { SoundReview } from "./SoundReview";
 import { PageHeader } from "../ui";
 
 /**
@@ -31,6 +32,7 @@ export default function DevModelsPage() {
       )}
       <PromptComparison db={db ?? null} />
       <ModelLab db={db ?? null} />
+      <SoundReview db={db ?? null} />
     </main>
   );
 }

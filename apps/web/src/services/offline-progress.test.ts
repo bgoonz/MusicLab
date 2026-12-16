@@ -194,6 +194,30 @@ describe("practice progress offline", () => {
     expect(await repo.list()).toEqual([{ toolId: "x", data: { n: 1 } }]);
   });
 
+  it("still saves when this runtime's localStorage throws", async () => {
+    const original = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "localStorage",
+    );
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      get() {
+        throw new TypeError("no localStorage file");
+      },
+    });
+    try {
+      const account = new FakeAccount();
+      const repo = new OfflineFirstProgressRepository(account, "uid-throw");
+      await repo.save("drill", { best: 1 });
+      await settle();
+      expect(account.data.get("drill")).toEqual({ best: 1 });
+      expect(await repo.load("drill")).toEqual({ best: 1 });
+    } finally {
+      if (original) Object.defineProperty(globalThis, "localStorage", original);
+      else Reflect.deleteProperty(globalThis, "localStorage");
+    }
+  });
+
   it("keeps each account's progress apart", async () => {
     const { account, store } = setup();
     const one = new OfflineFirstProgressRepository(account, "one", { store });
