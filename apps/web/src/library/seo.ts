@@ -55,6 +55,8 @@ export interface PracticePage {
   detail: string;
   /** What it trains and why it helps. */
   trains: string;
+  /** A starting action visible even when the instructions are folded. */
+  firstStep: string;
   /** A short example session. */
   example: string;
   /** A guide that walks through using this tool. */
@@ -71,8 +73,9 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "Loop a lick from a YouTube, TikTok or Facebook video and count clean reps, or transcribe a song from your recording: slow it down, mark phrases, find chords.",
     trains:
       "Learning a lick or groove you found online. Repeating one short passage until it's clean builds accuracy faster than playing the whole clip. With your own recording it's ear training with real music: transcribing builds your ear, vocabulary and feel faster than drills alone.",
+    firstStep: "Paste a video link or choose My recording to open a file.",
     example:
-      "Paste a TikTok guitar lesson, set the four seconds of the lick, add a one-second pause between repeats and play along until you have ten clean reps.",
+      "Pick a short YouTube phrase. Use Mark start just before the first note and Mark end just after the last. Play along, counting a clean rep only when you get both the notes and the timing right.",
     skills: ["focus", "timing"],
   },
   {
@@ -83,8 +86,9 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "A free online metronome with tap tempo, 1/4 to 12/8, 5/8 and 7/8 groupings, subdivisions, accents, groove patterns and a speed trainer. No account needed.",
     trains:
       "Steady time at any tempo and in any meter. Hear the beat you count, with the subdivisions between, and accent or silence beats to practise feeling the bar rather than hearing every click.",
+    firstStep: "Press Play and count one beat per click.",
     example:
-      "Set 7/8 grouped 2+2+3 at 200 eighth notes per minute with eighths on. Play a scale in the groups for two minutes, then silence the second group's beat and keep it steady.",
+      "Set 4/4 at 80 BPM. Count “one, two, three, four” and clap on two and four. Once that feels steady, keep clapping and say the numbers silently.",
     skills: ["timing", "rhythm"],
   },
   {
@@ -95,8 +99,10 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "Keep time through two bars of silence and see where you land when the click comes back. Offbeat and three-tempo drills too. Free, no account needed.",
     trains:
       "Steady internal time. When the click drops out, keep playing and listen for whether you arrive early, late or in time when it returns. An optional tempo ramp helps you work up to a target speed. Two more drills: hold the beat while the click moves to the offbeats, and play one phrase at three shuffled tempos.",
+    firstStep:
+      "In Silent bars, press Play and keep tapping when the clicks stop.",
     example:
-      "Start at 80 BPM with two bars of clicks and two silent bars. Tap quarter notes through the silence and listen for where you land when the click returns. Once you land with it three times, add a silent bar or try a 2 BPM speed increase.",
+      "Try two bars with the click and two without at 80 BPM. Tap the pad on every beat after the count-in. If you come back early, give each beat a little more space on the next pass.",
     guide: {
       slug: "practice-with-a-gap-click",
       label: "How to practice with a metronome that drops out",
@@ -111,8 +117,9 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "Type any chord progression and play along with a band, see each chord's shape on guitar, ukulele or keyboard, or improvise over jam tracks in all 12 keys.",
     trains:
       "Clean chord changes in time, and improvising in every key. Seeing the next chord ahead and hearing a band keeps you changing on the downbeat; the chord shapes, chosen so your fingers move as little as possible, show a playable voicing for each chord, and the scale for each chord shows which notes to solo with.",
+    firstStep: "Press Play and change chords as each new bar lights up.",
     example:
-      "Enter Am F C G, choose the pop groove at 70 BPM and strum along. For a ii–V–I like Dm7 G7 Cmaj7, show the chord shapes on guitar and compare the smooth ones with the easiest. To improvise, pick the ii–V–I vamp, show the scale on a keyboard, and take it up a 4th each time.",
+      "In Examples, choose Pop I–V–vi–IV in C. Play C, G, Am and F once each, counting four beats per chord. Tap the G bar and then the Am bar to loop just that change.",
     skills: ["harmony", "timing", "guitar", "piano"],
   },
   {
@@ -123,8 +130,9 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "A free 16-step drum machine to practice along with. Start from a preset groove, edit the steps, add swing and accents.",
     trains:
       "Playing in the pocket with a groove instead of a bare click, and hearing how kick, snare and hi-hat patterns shape a feel.",
+    firstStep: "Press Play, then tap a square to change the beat.",
     example:
-      "Load a preset, add swing, and loop it while you practice a riff or bass line. Have the band drop out for a few bars to test whether your time holds.",
+      "Start with the rock groove. Listen for the snare on beats two and four. Add a kick just before beat three and listen for how it changes the feel. Tap the same step again to accent it or turn it off.",
     skills: ["rhythm", "timing"],
   },
   {
@@ -135,8 +143,10 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "Read a one-bar rhythm, hear it once, then tap, clap or play it with the click. Every note is scored in milliseconds, early or late.",
     trains:
       "Reading rhythms and placing every note accurately. The millisecond feedback shows whether you rush or drag, and on which notes.",
+    firstStep:
+      "For one bar, press Play and tap along. For a passage, press Start the take.",
     example:
-      "At 70 BPM, read the bar, tap along through the warm-up, then tap it four times on the space bar. Aim for an average under 30 ms before raising the tempo.",
+      "Choose Eighths from Music. Count “one and two and three and four and” and tap only on the written notes. In bar two, tap twice on beat two. Choose Hear your timing to compare your taps with the score.",
     skills: ["rhythm", "reading", "timing"],
   },
   {
@@ -147,8 +157,10 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "Free ear training: name intervals, chord qualities, scales and modes, or a chord progression a band loops. Each tracks your accuracy.",
     trains:
       "Hearing intervals, chord qualities, scales and progressions, the foundation for playing by ear, transcribing and singing in tune.",
+    firstStep:
+      "In Intervals, press Start and name the distance between the notes.",
     example:
-      "Start with perfect fourths and fifths, ascending. When you can name ten in a row, try Chords with major and minor, then Scales and Progressions.",
+      "Sing the two notes back before answering. For a rising perfect fourth, imagine the first jump in “Here Comes the Bride.” Use Replay to compare that jump with a fifth or an octave.",
     skills: ["ear", "pitch", "harmony"],
   },
   {
@@ -159,8 +171,9 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "Sirens, five-note scales and lip trills played in your comfortable range, a half step higher each time up to the top and back down. Find your range by singing.",
     trains:
       "A voice that's warm and free before you sing: smooth register changes, an easy top, and patterns that stay where your voice is comfortable.",
+    firstStep: "Set a comfortable range, choose an exercise and press Start.",
     example:
-      "Sing a low and a high note to set your range, then do lip trills 1-3-5-3-1 up to the top and back down. Finish with a few sirens.",
+      "Try the lip trill. Listen to the five notes, then follow the piano up and back down with a steady stream of air. Stop or lower the top note if it feels strained.",
     skills: ["pitch", "intonation"],
   },
   {
@@ -171,8 +184,9 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "Tune guitar, bass, ukulele, strings or winds in cents with a steady needle, or play long tones against a drone tuned pure. Concert pitch from 415 to 466 Hz.",
     trains:
       "Landing on the pitch, whether that's an open string or any note: a steady needle shows the last little turn of the peg. The Drone trains playing in tune by listening, not looking: against it you hear the slow beating when you're slightly off, and adjust until it disappears.",
+    firstStep: "Press Start listening and play one steady note.",
     example:
-      "Choose standard guitar and A4 at 440. Pluck the low E and wait for the needle to settle. If it reads a few cents sharp, ease the peg until it sits on zero. Then press Drone, set it on D, and play a slow D major scale, stopping on each note until the beating disappears.",
+      "Pluck one string and let the needle settle. Left of center means flat, right means sharp. Adjust a little, pluck again and aim for zero. Mute the other strings if the note name jumps.",
     skills: ["intonation", "pitch", "guitar"],
   },
   {
@@ -183,8 +197,10 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "Read the staff four ways: find a note on the keyboard, name an interval, name a written scale, or name a chord and its inversion. Any clef.",
     trains:
       "Reading notes, intervals, scales and chords on the staff quickly, the base of sight-reading and of harmony on the page.",
+    firstStep:
+      "In Notes, tap the piano key that matches the note on the staff.",
     example:
-      "Start with Notes in treble clef and watch your average time. When it's steady, try Intervals, then Scales, then Chords with inversions.",
+      "In treble clef, the spaces from bottom to top spell F, A, C, E. Use the nearest space to work out a line note. For example, the line between F and A is G.",
     skills: ["reading", "piano", "harmony"],
   },
   {
@@ -194,8 +210,9 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "Learn a riff from tab: each note falls onto its string and fret while it loops with a click. Raise the tempo as it gets clean.",
     trains:
       "Reading tab and getting a riff under your fingers. Seeing the next note land on the neck, at a tempo you can play cleanly, builds accuracy before speed.",
+    firstStep: "Press Start and play each fret on the string shown.",
     example:
-      "Take the pentatonic box at 70 BPM. When three loops in a row feel even, go up 5 BPM; stop for the day when it starts to feel rushed.",
+      "Choose Low E from Music and listen to the first loop. The bottom line is the thickest string. Play it open for 0, then use your index and ring fingers for frets 3 and 5. Aim for three even loops.",
     skills: ["guitar", "timing"],
   },
   {
@@ -206,8 +223,9 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "Trade phrases with a virtual bandmate over a backing band. Echo its rhythm back or answer with your own, and see how each trade lines up with the beat.",
     trains:
       "Hearing a rhythm and playing it straight back, and keeping your own ideas on the grid while the band keeps going, as in a jam or jazz solo trades.",
+    firstStep: "Press Start, listen to the bandmate, then tap the rhythm back.",
     example:
-      "Start with 1-bar echoes at 90 BPM until most trades score 90 or more, then move to 2 bars, then real fours.",
+      "Choose one bar each and Echo the phrase. Count four beats while you listen, then keep counting as you tap. Leave the same gaps you heard. Move to two bars when you can echo three phrases cleanly.",
     skills: ["rhythm", "timing", "ear"],
   },
   {
@@ -218,8 +236,9 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "Hear two voices play 3 against 2, 4 against 3 or 5 against 4, then play one voice or both hands yourself. Every note is scored early or late.",
     trains:
       "Feeling two pulses at once and keeping each hand independent. Seeing where both voices land on the shared grid makes the pattern easy to learn, and the scoring shows which voice drifts.",
+    firstStep: "Press Play, listen for one cycle, then tap the low part.",
     example:
-      "Listen to 3 against 2 at 60 BPM, then play the high voice on the pad while the low one keeps going. Once a few cycles score 90, play both: F for the three, J for the two.",
+      "For 3 against 2, count six equal pulses. Tap the low part on 1 and 4 while the high part plays on 1, 3 and 5. Listen for both parts landing together on 1.",
     skills: ["rhythm", "timing"],
   },
   {
@@ -230,8 +249,10 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "Count how many clean changes you make between two chords in a minute, with the shapes shown for guitar, ukulele or keyboard. Your best for each pair is kept.",
     trains:
       "Fast, clean chord changes. A daily minute on the pairs that slow you down builds the finger memory that keeps songs flowing.",
+    firstStep:
+      "Hold the first chord during the count-in. Tap after each clean switch.",
     example:
-      "Pick C and G on guitar, hold C through the count-down, then change and tap Space each time G rings clean. Beat yesterday's count tomorrow.",
+      "Start with C and G. When G appears, switch and strum. If every string you need rings clearly, tap the pad once. Do the same on the way back to C. Count changes in both directions.",
     skills: ["guitar", "harmony", "focus"],
   },
   {
@@ -242,8 +263,10 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "Play a tune from the music on any instrument or your voice. It listens, marks each note right or wrong, and plays the passage for you after a miss.",
     trains:
       "Turning written notes into the right sounds on your own instrument, with feedback on every note and the music played back when you slip. Wait for me holds each note until you find it, one hand or both, before you play it in time.",
+    firstStep:
+      "In Tunes, choose Hear it to listen or Start to play after the count-in.",
     example:
-      "Pick Lightly Row, read it through, and play it with the count-in. Below 85% it plays the tune for you; listen, then try again until it's green.",
+      "Choose C steps from Music. Read the first bar as C, D, E, G. Play the four bars through without stopping, holding the final C for the whole bar. Try again at a slower speed if you miss the same note twice.",
     skills: ["reading", "ear"],
   },
   {
@@ -254,8 +277,10 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "Hear one note, an interval or a short melody and sing or play it back. The microphone checks every note in cents, and the level moves up or down with you.",
     trains:
       "Hearing a melody in your head and singing it in tune: the link between ear and voice behind sight-singing, harmony singing and playing by ear.",
+    firstStep:
+      "Press Start, listen, then sing the note back in a comfortable octave.",
     example:
-      "Start by matching single notes, then sing back intervals at 25 cents for five minutes; once you reach level 3, switch to short melodies. Tighten to 15 cents when most notes land.",
+      "Try One note with headphones. Hum the pitch and hold it steady for half a second. If the result is sharp, sing a little lower. If it’s flat, sing a little higher.",
     skills: ["ear", "pitch"],
   },
   {
@@ -266,8 +291,10 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "A looper pedal in the browser: record from a microphone or audio interface, a MIDI keyboard, or an audio file. Stack overdubs, undo layers, and save a WAV.",
     trains:
       "Keeping time with yourself: a loop never drifts, so every rushed or dragged bar is heard on the next pass, and building parts over it trains steady rhythm and listening.",
+    firstStep:
+      "Press Record, play after the count-in, then press Play to hear the loop.",
     example:
-      "Record a two-bar chord vamp at 80 BPM, overdub a bass line, then improvise over both. Mute the chords and keep the groove with only the bass.",
+      "Choose With a click and two bars. Clap on beats two and four of each bar. When recording stops, press Play and listen across the join. Put on headphones and use Overdub to add a low note on each downbeat.",
     skills: ["timing", "rhythm"],
   },
   {
@@ -278,8 +305,10 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico. It plays with a cursor: loop bars, slow down, mute a part, or wait for your notes.",
     trains:
       "Learning a real piece from its score: hearing it, looping the hard bars slowly, and playing your part while the others sound.",
+    firstStep:
+      "Choose Try a sample score, then press Play to follow the cursor.",
     example:
-      "Export your piece as MusicXML, loop the hardest two bars at 60%, and turn on Speed up each pass until it holds at full speed.",
+      "In the sample, loop bars 1 and 2 under Practice options. Slow the music to 75% and play the melody along with it. Then mute the melody part and play it with just the accompaniment.",
     skills: ["reading", "piano"],
   },
   {
@@ -289,8 +318,10 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "Roll a chord progression that moves like a song, a rhythm to play it with, and a short lick in the key. Lock a chord and roll the rest.",
     trains:
       "Playing changes you didn't choose. The numerals show each chord's job, and the rhythm gives you a specific pattern to strum, clap or comp instead of the same four chords.",
+    firstStep:
+      "Press Play, then strum on the filled squares and hold through the pale ones.",
     example:
-      "Set three-chord songs in G at 80 BPM and roll until one sits well under your fingers. Lock the IV, roll the other chords again, then play it four times. Move on to every chord in the key once the changes are clean.",
+      "Clap the rhythm for one pass, then play it on a single note. Keep that rhythm and choose New chords. Lock a chord you like before changing the others again.",
     skills: ["harmony", "rhythm", "guitar", "piano"],
   },
   {
@@ -301,8 +332,9 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "Name the key a signature stands for, or write the signature for a key: sharps and flats in order, in treble, bass, alto, tenor or the grand staff.",
     trains:
       "Knowing every key signature both ways: which major key and relative minor it means, and which sharps or flats to write, in what order.",
+    firstStep: "Count the sharps or flats, then choose the key.",
     example:
-      "Name the major key for sharp keys up to four sharps, then write them. Then add flats, then name both the major key and its relative minor.",
+      "For major keys, no sharps or flats means C. One sharp means G and one flat means F. For two or more flats, read the second-to-last flat to find the key.",
     skills: ["reading", "harmony"],
   },
   {
@@ -313,8 +345,9 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "Name the interval, chord or scale lit on the piano keys, or build a named one on the keys or a MIDI keyboard. Spelled correctly from the root.",
     trains:
       "Seeing intervals, chords and scales as shapes on the keys, and naming them with the right spelling, so the shapes under your hands have names.",
+    firstStep: "In Name it, choose the chord’s root, then its type.",
     example:
-      "Name major and minor triads in root position for five minutes. Add inversions, then switch to building chords on the keys from their names.",
+      "Try root-position triads. Count the half steps from the lowest lit key to the middle one, including black keys. C to E is four, a major third. C to E♭ is three, a minor third.",
     skills: ["piano", "harmony"],
   },
   {
@@ -325,8 +358,10 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "Name the note, interval or chord marked on a guitar, bass, ukulele or banjo neck, or find a named note string by string. Misses come back.",
     trains:
       "Knowing the notes on every string and fret, and turning the shapes under your fingers into intervals and chords you can name.",
+    firstStep:
+      "In Shapes, press Play to hear the marked notes before answering.",
     example:
-      "In Find notes, learn frets 0–5 on two strings, then add strings. In Shapes, name interval shapes on neighbouring strings, then chord shapes.",
+      "Choose intervals along one string. Count the frets between the two positions, starting at zero on the lower note. Three steps make a minor third and four make a major third.",
     skills: ["guitar", "harmony", "reading"],
   },
   {
@@ -337,8 +372,9 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "Make blank manuscript paper to print: treble, bass or grand staves, guitar staff with tab, tab alone, or drum staves. Choose staff size, spacing and page.",
     trains:
       "Writing music out by hand: dictation, transcription, theory homework and composing, on paper laid out for your instrument.",
+    firstStep: "Choose a paper style, check the preview and press Save PDF.",
     example:
-      "Print two pages of grand staff at a large staff size for theory homework, or guitar staff with tab for writing out a riff you transcribed.",
+      "For a short melody, choose treble clef and set Bar lines to 4 bars a line. Two lines now hold an eight-bar phrase. Print at 100% to keep the staff size you chose.",
     skills: ["reading"],
   },
   {
@@ -349,8 +385,9 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "Write the asked-for note, interval, scale or chord on the staff, in any clef or the grand staff. Checked note by note, spelling included.",
     trains:
       "Building intervals, scales and chords by letter name first, so D sharp and E flat stop being interchangeable and the spelling comes out right.",
+    firstStep: "Tap the requested note onto the staff, then press Check.",
     example:
-      "Write major and minor thirds and sixths above a note in treble clef. Then move to triads, then major and minor scales in your own clef.",
+      "Try Note in treble clef. Use the second line from the bottom as G4 and count up or down by letter. If you get stuck, choose Show me and compare the position with yours.",
     skills: ["reading", "harmony"],
   },
   {
@@ -361,8 +398,9 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "Enter notes on the staff, the keys or by typing and see the interval, chord and inversion, scale, and Roman numeral in your key. Or build any of them.",
     trains:
       "Checking your theory work and spelling: what a set of notes is called, how a chord is spelled in a key, and which numeral it is.",
+    firstStep: "Type C E G to see a C major chord, then press Play together.",
     example:
-      "Type the four notes from a homework question, check the chord name and figured bass, then build the V7 of the key to compare the spelling.",
+      "Replace C E G with C Eb G. Listen again and notice how lowering just the middle note turns the major chord into C minor. On a phone, open Piano keys, or type them to find the text box.",
     skills: ["harmony", "reading"],
   },
 ];

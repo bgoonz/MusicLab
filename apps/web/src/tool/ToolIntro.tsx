@@ -1,4 +1,5 @@
 import type { Permission } from "@practice-lab/protocol";
+import { Icon } from "../app/icons";
 import { classes } from "../app/classes";
 import styles from "./PermissionBadges.module.css";
 
@@ -30,16 +31,22 @@ export const PERMISSION_NOTES: Record<Permission, string> = {
 export function ToolIntro({
   permissions,
   instructions,
+  firstStep,
 }: {
   permissions: readonly Permission[];
   instructions?: string;
+  firstStep?: string | undefined;
 }) {
   if (permissions.length === 0 && !instructions) return null;
   return (
-    <div className={c("tool-intro")}>
+    <div className={c("tool-intro", firstStep && "tool-quick-start")}>
       <details className={c("how-to")} data-testid="how-to">
         <summary>
-          {instructions ? "How to practice" : "What this tool uses"}
+          <span>
+            {instructions ? "How to practice" : "What this tool uses"}
+          </span>
+          {firstStep && <span className={c("first-step")}>{firstStep}</span>}
+          <Icon name="more" size={18} />
         </summary>
         {instructions && <p>{instructions}</p>}
         {permissions.length > 0 && (

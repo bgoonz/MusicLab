@@ -392,12 +392,12 @@ test("choose a part from a multi-part score, read .mxl, change bars, and delete"
   await page.getByTestId("confirm-ok").click();
   await expect(page.getByTestId("excerpt-select")).toHaveValue("");
   await inTool(page, "lab.excerpt").toBeNull();
-  // Both saved passages from before are still there to choose.
+  // The other saved passage is still there. Examples never become saved passages.
   await expect(
     page
       .getByTestId("excerpt-select")
-      .locator("option:not([value='__library'])"),
-  ).toHaveCount(2);
+      .locator('optgroup[label="Your passages"] option'),
+  ).toHaveText(["Trio, bars 1–2"]);
 });
 
 test("only tools that declare it get an excerpt, and a bad file is explained", async ({

@@ -178,6 +178,17 @@ first. While the musician types, `template-match.ts` offers a
 template that already does what's asked (a local keyword match, no AI). Every template is on
 `/templates`, each linking to its public `/practice/:slug` page where one exists.
 
+### Opening a practice template
+
+Both `PracticePage` and the built-in branch of `ToolPage` show the first action from
+`library/seo.ts` in `ToolIntro`. The complete instructions still come from the tool manifest.
+On a phone the hint follows the exercise. The native app keeps it in About this tool.
+
+The three passage tools offer short practice examples in the Music menu. These are ordinary
+`Excerpt` values from `excerpts/practice-examples.ts`. The picker remembers the selected ID on
+the device. Examples have no saved record, so they cannot be edited or deleted as imports.
+Choosing Built-in sends a null excerpt and returns control to the tool.
+
 ### `WorkshopPage`, the most complex page
 
 Holds a `Subject` union — `loading` | `missing` | `new` | `template` | `saved` — because the same

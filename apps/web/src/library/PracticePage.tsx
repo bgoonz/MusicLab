@@ -212,6 +212,7 @@ export function PracticePage() {
           {settingsLink.panel}
           <ToolIntro
             permissions={manifest.permissions}
+            firstStep={page.firstStep}
             instructions={manifest.instructions}
           />
           {copy}
@@ -246,6 +247,7 @@ export function PracticePage() {
       {settingsLink.panel}
       <ToolIntro
         permissions={manifest.permissions}
+        firstStep={page.firstStep}
         instructions={manifest.instructions}
       />
       {passage.home}

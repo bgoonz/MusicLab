@@ -8,6 +8,7 @@ import {
   toExcerpt,
   type ExcerptRecord,
 } from "../services/excerpts";
+import { practiceExamples } from "./practice-examples";
 import type { ParsedPart, ParsedScore } from "./musicxml";
 import { readPastedTab, readScoreFile } from "./read-score";
 import {
@@ -114,11 +115,20 @@ export function ExcerptPicker({
 
   // Tell the page what the tool should get whenever the choice (or the record) changes.
   const current = records?.find((r) => r.id === selected) ?? null;
-  const currentKey = current ? `${current.id}:${current.updatedAt}` : "";
+  const examples = practiceExamples.get(toolKey);
+  const sample =
+    examples && Object.hasOwn(examples, selected)
+      ? examples[selected]
+      : undefined;
+  const currentKey = current
+    ? `${current.id}:${current.updatedAt}`
+    : sample
+      ? selected
+      : "";
   useEffect(() => {
     if (records === null) return;
     if (!current) {
-      latest.current(null);
+      latest.current(sample ?? null);
       return;
     }
     try {
@@ -297,7 +307,7 @@ export function ExcerptPicker({
         <label className={c("excerpt-choice")}>
           <span className="field-label">Music</span>
           <select
-            value={current ? selected : ""}
+            value={current || sample ? selected : ""}
             data-testid="excerpt-select"
             onChange={(event) => {
               // The last choice opens the score library (on phones its button is hidden to keep one row).
@@ -305,16 +315,31 @@ export function ExcerptPicker({
                 if (!browsing) openLibrary();
                 return;
               }
+              setBrowsing(false);
+              setError(null);
               choose(event.target.value);
             }}
             disabled={records === null}
           >
-            <option value="">The tool's own</option>
-            {records?.map((record) => (
-              <option key={record.id} value={record.id}>
-                {record.title}
-              </option>
-            ))}
+            <option value="">Built-in</option>
+            {examples && (
+              <optgroup label="Practice examples">
+                {Object.entries(examples).map(([id, example]) => (
+                  <option key={id} value={id}>
+                    {example.title}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            {records && records.length > 0 && (
+              <optgroup label="Your passages">
+                {records.map((record) => (
+                  <option key={record.id} value={record.id}>
+                    {record.title}
+                  </option>
+                ))}
+              </optgroup>
+            )}
             <option value={LIBRARY_OPTION}>Free scores and tabs…</option>
           </select>
         </label>
@@ -476,6 +501,11 @@ export function ExcerptPicker({
             >
               Read tab
             </Button>
+            {!pasted && (
+              <Button onClick={() => setPasted(PASTE_EXAMPLE)}>
+                Use example tab
+              </Button>
+            )}
             <Button
               onClick={() => {
                 setPasting(false);
@@ -599,10 +629,16 @@ export function ExcerptPicker({
       )}
       {!current && !editing && !pasting && (
         <p className={c("muted small")} data-testid="excerpt-hint">
-          This tool can work with a passage of real music. Import MusicXML
-          (.musicxml or .mxl) exported from MuseScore, Sibelius, Finale or
-          Dorico, a Guitar Pro file (.gp, .gp5, .gpx…) or a text tab (.txt), or
-          paste tab copied from a tab site.
+          {sample ? (
+            `${sample.part} · ${sample.measures.length} bars · ${sample.tempo} BPM. Choose Built-in to go back.`
+          ) : (
+            <>
+              {examples &&
+                "Choose a practice example from Music or use your own. "}
+              Import MusicXML, Guitar Pro or a text tab file, or paste tab
+              directly.
+            </>
+          )}
         </p>
       )}
     </Card>
