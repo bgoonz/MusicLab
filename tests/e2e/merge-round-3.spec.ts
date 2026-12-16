@@ -307,7 +307,7 @@ test.describe("Chord Play-Along's chord shapes (Chord Voicing Lab until 12 Decem
   }) => {
     // Where /practice/chord-voicings-guitar-ukulele-piano now redirects (firebase.json).
     await page.goto(
-      `/practice/chord-progression-play-along?settings=${settingsParam({ shapes: "guitar", progression: "Dm7 G7 Cmaj7 A7", bpm: 80 })}`,
+      `/practice/chord-progression-play-along?settings=${settingsParam({ shapes: "guitar", progression: "Dm7 G7 Cmaj7 A7", bpm: 70 })}`,
     );
     const frame = toolFrame(page);
     await expect(frame.locator("#shape-card")).toBeVisible({ timeout: 20_000 });

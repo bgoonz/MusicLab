@@ -1,0 +1,34 @@
+{
+  "$comment": "Practice Lab guards for every Claude session (docs/rules.md). Only deny rules live here; never loosen them. Secrets files are Bryan's; git add -A, stash and push, and raw deploys are refused because they have hurt other sessions or the live site. Deploy with node scripts/deploy.mjs; Bryan pushes, or asks a session and runs the push himself.",
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./apps/web/.env.local)",
+      "Read(./apps/web/.env*)",
+      "Read(./apps/worker/.dev.vars)",
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.dev.vars)",
+      "Edit(./.env)",
+      "Edit(./apps/web/.env.local)",
+      "Edit(./apps/worker/.dev.vars)",
+      "Bash(cat .env*)",
+      "Bash(cat apps/web/.env*)",
+      "Bash(cat apps/worker/.dev.vars*)",
+      "Bash(git add -A*)",
+      "Bash(git add --all*)",
+      "Bash(git add .)",
+      "Bash(git commit -a*)",
+      "Bash(git commit --all*)",
+      "Bash(git stash*)",
+      "Bash(git push*)",
+      "Bash(wrangler deploy*)",
+      "Bash(npx wrangler deploy*)",
+      "Bash(wrangler pages deploy*)",
+      "Bash(npx wrangler pages deploy*)",
+      "Bash(firebase deploy*)",
+      "Bash(npx firebase deploy*)"
+    ]
+  }
+}

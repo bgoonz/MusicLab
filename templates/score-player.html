@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "score-player",
-    "version": 6,
+    "version": 9,
     "sdkVersion": "0",
     "title": "Score Player",
     "description": "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: a cursor follows the notes, and you can loop bars, slow it down, count in and mute parts, or show one stave on its own while every part plays.",
@@ -43,7 +43,7 @@
      (the cursor's line is kept in view, see "move" below). Full page still gives it the whole screen. */
   @media (max-width: 520px) {
     .player {
-      gap: 8px;
+      gap: var(--lab-space-2);
     }
     #sheet:not([full-page]) .lab-sheet-view {
       max-height: 230px;
@@ -219,7 +219,7 @@
       const [, step, octave, length] = token.match(/^([A-G])(\d):(\d)$/);
       return `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>${length}</duration><voice>1</voice><type>${types[length]}</type>${length === "3" ? "<dot/>" : ""}</note>`;
     };
-    const tempo = `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>96</per-minute></metronome></direction-type><sound tempo="96"/></direction>`;
+    const tempo = `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>70</per-minute></metronome></direction-type><sound tempo="70"/></direction>`;
     const part = (id, clef, music) =>
       `<part id="${id}">${music
         .split("|")
@@ -356,14 +356,19 @@
     });
   }
 
+  // Space plays and stops, once however long it's held; on a focused control (Practice options too) it
+  // presses that control.
   document.addEventListener("keydown", (event) => {
     if (
       event.key !== " " ||
-      event.target.closest("input, button, select") ||
+      event.target.closest(
+        "input, select, textarea, button, summary, a[href], [tabindex]:not([tabindex='-1'])",
+      ) ||
       !sheet.info
     )
       return;
     event.preventDefault();
+    if (event.repeat) return;
     if (sheet.playing) sheet.stop();
     else sheet.play();
   });

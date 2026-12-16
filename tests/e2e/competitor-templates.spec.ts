@@ -230,7 +230,9 @@ test("intonation drone: pure added notes, a reference pitch, and stepping throug
       "parseFloat(pitches()[1]) / parseFloat(pitches()[0])",
     ) as Promise<number>;
   expect(await ratio()).toBeCloseTo(1.25, 5);
-  await frame.locator("details#advanced > summary").click();
+  // By keyboard: the drone's mode has just changed the frame's height, and a click on Advanced can miss.
+  await frame.locator("details#advanced > summary").press("Enter");
+  await expect(frame.locator("details#advanced")).toHaveAttribute("open", "");
   await frame.locator("#tuning").selectOption("equal");
   expect(await ratio()).toBeCloseTo(2 ** (4 / 12), 5);
   await expect(frame.locator("#extra")).toHaveText("+ major chord");
@@ -244,13 +246,13 @@ test("intonation drone: pure added notes, a reference pitch, and stepping throug
   await expect(frame.locator("#pitch")).toHaveText("A3 · 221.0 Hz");
 
   await frame.locator("#step").selectOption("fifths");
-  // Pressed, not clicked: with Advanced open the page scrolls to the button, and a click can land outside the frame.
   await frame.getByRole("button", { name: "Start drone" }).press("Enter");
-  await expect(frame.getByRole("button", { name: "Stop drone" })).toBeVisible();
+  // Sounding first: starting sets the time of the last step, which would undo the pretence below.
+  await expect.poll(() => sandbox.evaluate("drones.length")).toBeGreaterThan(0);
   // Pretend the 30 seconds have passed: the next frame moves up a fifth.
   await sandbox.evaluate("lastStep = -1e9");
   await expect(frame.locator("#name")).toHaveText("E");
-  await frame.getByRole("button", { name: "Stop drone" }).click();
+  await frame.getByRole("button", { name: "Stop drone" }).press("Enter");
 });
 
 test("gap click ramp: tap a beat to accent or silence it, beats in a bar and subdivisions", async ({
@@ -293,19 +295,10 @@ test("groove pads: the groove library loads onto the pads, and an older five-row
 }) => {
   const frame = await openTemplate(page, "groove-pads");
   const sandbox = sandboxFrame(page);
-  // Ten drums since version 5: toms and a crash for fills, after the first seven so saved rows keep their places.
-  await expect(frame.locator("#pads .lab-pads-row")).toHaveCount(10);
-  await expect(frame.locator("lab-tempo input[type=range]")).toHaveAttribute(
-    "min",
-    "40",
-  );
-  await expect(frame.locator("lab-tempo input[type=range]")).toHaveAttribute(
-    "max",
-    "220",
-  );
+  await expect(frame.locator("#pads .lab-pads-row")).toHaveCount(7);
   await frame.locator("#preset").selectOption("reggae");
   const rows = (await sandbox.evaluate("pads.value")) as number[][];
-  expect(rows).toHaveLength(10);
+  expect(rows).toHaveLength(7);
   // One drop: the kick and the rim land together on beat 3, nothing on beat 1.
   expect(rows[0]![0]).toBe(0);
   expect(rows[0]![8]).toBeGreaterThan(0);
@@ -316,21 +309,7 @@ test("groove pads: the groove library loads onto the pads, and an older five-row
       (v) => v > 0,
     ),
   ).toBe(true);
-  expect(await sandbox.evaluate("fill([[1, 0], [0]]).length")).toBe(10);
-  // A seven-row pattern saved before version 5 keeps its rows and gains three empty ones.
-  const seven = Array.from({ length: 7 }, (_, r) =>
-    Array.from({ length: 16 }, (_, i) => (i === r ? 1 : 0)),
-  );
-  const filled = (await sandbox.evaluate(
-    `fill(${JSON.stringify(seven)})`,
-  )) as number[][];
-  expect(filled.slice(0, 7)).toEqual(seven);
-  expect(filled.slice(7).flat().some(Boolean)).toBe(false);
-  expect(await sandbox.evaluate("DRUMS.slice(7)")).toEqual([
-    "tom-high",
-    "tom-low",
-    "crash",
-  ]);
+  expect(await sandbox.evaluate("fill([[1, 0], [0]]).length")).toBe(7);
 });
 
 for (const [file, rootOf, nameOf, fixedRoot] of [

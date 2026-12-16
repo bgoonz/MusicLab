@@ -238,11 +238,23 @@ export interface SandboxOptions {
   watchdog?: { intervalMs: number; timeoutMs: number };
   /** How long the sandbox may take to boot. */
   bootTimeoutMs?: number;
+  /**
+   * Load the sandbox page once more when it loaded but never said ready (default true). ToolFrame turns
+   * it off where it moves to the app's own copy of the sandbox instead.
+   */
+  retryStart?: boolean;
 }
 
 const MAX_EVENTS = 1_000;
 /** An error this soon after the tool loaded counts as one while starting: it may have left the tool half drawn. */
 export const START_ERROR_WINDOW_MS = 2_000;
+/**
+ * How long after the sandbox page loaded its "ready" may take. The page says ready as its scripts finish,
+ * and its load event waits for them, so silence past this means a script didn't load: just after a sandbox
+ * deploy, Cloudflare can answer the page from one deployment and a script from the other (a 404 for a
+ * moment; scripts/carry-sandbox-assets.mjs). The page is then loaded once more, with a full start limit.
+ */
+export const READY_AFTER_LOAD_MS = 3_000;
 
 /**
  * What a musician reads when the sandbox didn't start: no server names or commands. A development
@@ -277,6 +289,11 @@ export class SandboxController {
   #status: SandboxStatus = "booting";
   #ready = false;
   #loads = 0;
+  /** The sandbox page's address, for loading it once more (#retryStart). */
+  #src = "";
+  /** Whether the page was loaded again after it loaded without saying ready. */
+  #retried = false;
+  #bootTimer = 0;
   /** When the tool said it had loaded (performance.now()), or null before. */
   #loadedAt: number | null = null;
   #startErrorSent = false;
@@ -357,18 +374,38 @@ export class SandboxController {
     window.addEventListener("message", this.#onMessage);
     // Listeners go on before src is set, so the first load event is always the sandbox page.
     iframe.addEventListener("load", this.#onLoad);
-    iframe.src = new URL(sandboxPage(sandboxOrigin), sandboxOrigin).href;
+    this.#src = new URL(sandboxPage(sandboxOrigin), sandboxOrigin).href;
+    iframe.src = this.#src;
     container.appendChild(iframe);
     // The same window for the frame's whole life, also once the page has taken the frame out.
     this.#frameWindow = iframe.contentWindow;
 
-    this.#timers.push(
-      window.setTimeout(() => {
-        if (!this.#ready && this.#status === "booting") {
-          this.#halt("unavailable", didNotStartReason(sandboxOrigin));
-        }
-      }, this.#options.bootTimeoutMs),
-    );
+    this.#startBootTimer();
+  }
+
+  #startBootTimer() {
+    window.clearTimeout(this.#bootTimer);
+    this.#bootTimer = window.setTimeout(() => {
+      if (!this.#ready && this.#status === "booting") {
+        this.#halt(
+          "unavailable",
+          didNotStartReason(this.#options.sandboxOrigin),
+        );
+      }
+    }, this.#options.bootTimeoutMs);
+    this.#timers.push(this.#bootTimer);
+  }
+
+  /**
+   * The sandbox page loaded but never said ready (READY_AFTER_LOAD_MS): load it once more. No tool code has
+   * run yet (it comes with "init", after ready), so this is the same as a first start.
+   */
+  #retryStart() {
+    if (this.#ready || this.#status !== "booting" || this.#retried) return;
+    this.#retried = true;
+    this.#loads = 0;
+    this.#startBootTimer();
+    this.#iframe.src = this.#src;
   }
 
   get status() {
@@ -690,10 +727,16 @@ export class SandboxController {
 
   #onLoad = () => {
     this.#loads += 1;
-    if (this.#loads > 1)
+    if (this.#loads > 1) {
       this.#halt(
         "navigated",
         "The tool tried to navigate away from the sandbox and was stopped.",
+      );
+      return;
+    }
+    if (this.#options.retryStart !== false && !this.#retried && !this.#ready)
+      this.#timers.push(
+        window.setTimeout(() => this.#retryStart(), READY_AFTER_LOAD_MS),
       );
   };
 
@@ -826,6 +869,8 @@ export class SandboxController {
           // The lock screen names the tool, and its Pause stops it (the iPhone app, M12).
           ...(IS_NATIVE && lockScreenSound() ? { lockScreen: true } : {}),
           ...(this.#options.analyzeMedia ? { mediaAnalyze: true } : {}),
+          // Headset and lock-screen Play and Stop through the browser (pass 3 H2); the phone app has its own.
+          ...(IS_NATIVE ? {} : { mediaSession: true }),
         });
         // A microphone already open on the page (another tool's, the tuner popup): play-and-record.
         if (isCapturing())

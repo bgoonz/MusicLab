@@ -257,6 +257,12 @@ export const InitMessage = z.object({
    * Hosts from before it leave it out; the SDK then never asks, so a request isn't left unanswered.
    */
   mediaAnalyze: z.boolean().optional(),
+  /**
+   * A browser (the website): the SDK takes Play and Stop from headset, remote and lock-screen buttons through
+   * `navigator.mediaSession` (sdk/src/remote.ts, pass 3 H2). The phone apps leave it out: they have their own
+   * lock-screen controls (lockScreen above), and the 1.0 app knows nothing of it.
+   */
+  mediaSession: z.boolean().optional(),
 });
 
 export const PingMessage = z.object({
@@ -300,12 +306,27 @@ export const SnapshotRequestMessage = z.object({
 });
 
 /**
- * A shortcut key pressed on the app's page while nothing there had focus (Space, K, 1–9), passed to the
- * tool so it works as if pressed inside it, instead of scrolling the page.
+ * A shortcut key pressed on the app's page while nothing there had focus (Space, K, 1–9, and "?" for the
+ * list of the tool's keys, added after the 1.0 app), passed to the tool so it works as if pressed inside it,
+ * instead of scrolling the page.
  */
 export const KeyMessage = z.object({
   type: z.literal("key"),
-  key: z.enum([" ", "k", "K", "1", "2", "3", "4", "5", "6", "7", "8", "9"]),
+  key: z.enum([
+    " ",
+    "k",
+    "K",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "?",
+  ]),
 });
 export type ShortcutKey = z.infer<typeof KeyMessage>["key"];
 

@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "looper",
-    "version": 7,
+    "version": 9,
     "sdkVersion": "0",
     "title": "Looper Pedal",
     "description": "A looper like a pedal on the floor: loop to a click, or just start playing and it starts with you. Record a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.",
@@ -9,7 +9,7 @@
     "permissions": ["record", "microphone"],
     "instructions": "Press Record, play after the count-in, and the loop closes by itself and stops: press Play to hear it. Press Overdub to add a layer: it counts you in with the click alone, then plays the loop from the top while you record one pass, and carries on playing every layer. Or choose Free to loop from your first note (it stops by itself after 5 seconds of quiet, or press again), or By sound to start when you play and stop when you stop. Wear headphones so overdubs don't record the loop again, and say so under Advanced to keep the click on while you record. An audio interface, MIDI keyboard or audio file goes under Input.",
     "settings": [
-      { "key": "bpm", "label": "Tempo", "type": "number", "default": 90, "min": 40, "max": 240, "unit": "BPM" },
+      { "key": "bpm", "label": "Tempo", "type": "number", "default": 70, "min": 40, "max": 240, "unit": "BPM" },
       { "key": "bars", "label": "Loop length", "type": "select", "default": "2",
         "options": [{ "value": "1", "label": "1 bar" }, { "value": "2", "label": "2 bars" }, { "value": "4", "label": "4 bars" }, { "value": "8", "label": "8 bars" }, { "value": "free", "label": "Free (starts when I play, stops after 5 s of quiet)" }, { "value": "sound", "label": "By sound (starts and stops when I do)" }] },
       { "key": "beats", "label": "Beats in a bar", "type": "number", "default": 4, "min": 2, "max": 7 },
@@ -1055,6 +1055,13 @@
   // "on": click every beat; "countIn": only the count-in bar; "off".
   let clickMode = "off";
   let busy = false;
+  /**
+   * Play is waiting for the click's first beat, and the app's answer, before the loop starts. Meanwhile
+   * the loop still reads "stopped" with the clock running, which a redraw took for a click left on and
+   * stopped, cancelling the Play ("The count-in was cancelled."): on a busy computer the update from the
+   * Pause just before came that late.
+   */
+  let startingPlay = false;
   /** Where Pause left the loop (seconds into it); null: Play starts from the top. */
   let pausedAt = null;
 
@@ -1064,7 +1071,7 @@
   const values = {
     mode: "click",
     length: "2",
-    bpm: 90,
+    bpm: 70,
     beats: 4,
     passes: "1",
     countIn: true,
@@ -1166,7 +1173,7 @@
     snap: Boolean(values.snap),
     trim: values.trim !== false,
     bars: Number(values.length) || 2,
-    bpm: number(values.bpm, 40, 240, 90),
+    bpm: number(values.bpm, 40, 240, 70),
     beats: number(values.beats, 2, 7, 4),
     passes: number(values.passes, 1, 8, 1),
     countIn: Boolean(values.countIn),
@@ -1267,7 +1274,7 @@
     changed();
   });
   $("bpm").addEventListener("change", () => {
-    values.bpm = number($("bpm").value, 40, 240, 90);
+    values.bpm = number($("bpm").value, 40, 240, 70);
     $("bpm").value = values.bpm;
     changed();
   });
@@ -1995,7 +2002,12 @@
     if (values.click && tempo && straight) {
       clickMode = "on";
       drawBeats(state.beatsPerBar || 4);
-      await lab.looper.play({ at: await startClock(false), from });
+      startingPlay = true;
+      try {
+        await lab.looper.play({ at: await startClock(false), from });
+      } finally {
+        startingPlay = false;
+      }
     } else {
       await lab.looper.play({ from });
     }
@@ -2097,6 +2109,21 @@
     }
     pedal();
   });
+  // The browser's default loop playback skips our click and pause position.
+  // Play is one-way here, so a second media Play cannot pause a running loop.
+  // Older offline sandboxes have neither the remote nor the shortcut list.
+  lab.remote?.handle({
+    play: () => press(play),
+    pause: () => press(stop),
+  });
+  lab.keys?.add("Space", "Press the pedal to record or overdub");
+  lab.keys?.add("Enter", "Play or pause the loop");
+  lab.keys?.add("Z", "Undo");
+  lab.keys?.add("Shift+Z", "Redo");
+  lab.keys?.add("T", "Tap the tempo before recording");
+  lab.keys?.add("C", "Toggle the click");
+  lab.keys?.add(["1", "2", "3", "4", "5", "6", "7", "8"], "Mute or unmute a layer");
+
   $("play").addEventListener("click", () => press(playOrPause));
   $("stop").addEventListener("click", () => press(stop));
   $("tap").addEventListener("click", tap);
@@ -2598,7 +2625,8 @@
     if (
       (state.status === "stopped" || state.status === "empty") &&
       lab.clock.running &&
-      !busy
+      !busy &&
+      !startingPlay
     )
       stopClock();
   }

@@ -133,12 +133,12 @@ export function evaluate(f) {
         );
       else
         errors.push(
-          `Can't read the live ${f.part} commit (${why}), so this can't check that nothing live is dropped. If this is the first ${f.part} deploy since the live marker was added, or you checked docs/rollback.md and the handoff, pass --allow-unknown-live.`,
+          `Can't read the live ${f.part} commit (${why}), so this can't check that nothing live is dropped. If this is the first ${f.part} deploy since the live marker was added, or you checked docs/rollback.md and the log (docs/log), pass --allow-unknown-live.`,
         );
     } else if (!f.rollback) {
       if (!f.liveKnown) {
         errors.push(
-          `The live ${f.part} commit ${live.commit} isn't in this repository, even after git fetch. It was deployed from a commit that was never pushed or merged. Find the session that deployed it (docs/session-handoff.md, docs/rollback.md), get it merged into main, then deploy from main.`,
+          `The live ${f.part} commit ${live.commit} isn't in this repository, even after git fetch. It was deployed from a commit that was never pushed or merged. Find the session that deployed it (docs/rollback.md, docs/log), get it merged into main, then deploy from main.`,
         );
       } else if (!f.liveIsAncestor) {
         const lost = f.lost ?? [];

@@ -109,15 +109,28 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
           else this.#action(button.dataset.action ?? "");
         },
       );
+    }
+
+    protected subscribe() {
+      const staff = this.#staff();
+      // Replacing the SVG can change the observed height. Drawing inside the
+      // observer makes WebKit report a resize loop on the first phone layout.
+      let pending: number | undefined;
+      const needsDraw = () =>
+        staff.clientWidth > 0 &&
+        Math.abs(staff.clientWidth - this.#lastWidth) > 24;
       const observer = new ResizeObserver(() => {
-        if (
-          staff.clientWidth > 0 &&
-          Math.abs(staff.clientWidth - this.#lastWidth) > 24
-        )
-          void this.#render();
+        if (pending !== undefined || !needsDraw()) return;
+        pending = requestAnimationFrame(() => {
+          pending = undefined;
+          if (needsDraw()) void this.#render();
+        });
       });
       observer.observe(staff);
-      this.cleanups.push(() => observer.disconnect());
+      this.cleanups.push(() => {
+        observer.disconnect();
+        if (pending !== undefined) cancelAnimationFrame(pending);
+      });
     }
 
     attributeChangedCallback(name: string) {

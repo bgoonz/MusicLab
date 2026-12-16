@@ -42,14 +42,14 @@ describe("appStoreUrl", () => {
 
 describe("keyFacts", () => {
   it("names the iPhone app only when its listing is known", () => {
-    expect(keyFacts(25, undefined).join(" ")).not.toContain("App Store");
+    expect(keyFacts(25, null).join(" ")).not.toContain("App Store");
     expect(keyFacts(25, "https://apps.apple.com/app/id1").join(" ")).toContain(
       "on the App Store: https://apps.apple.com/app/id1",
     );
   });
 
   it("says the tools are free with no sign-up and gives the tool count", () => {
-    const text = keyFacts(25, undefined).join(" ");
+    const text = keyFacts(25, null).join(" ");
     expect(text).toContain("25 built-in practice tools");
     expect(text).toContain("no account and no sign-up");
   });

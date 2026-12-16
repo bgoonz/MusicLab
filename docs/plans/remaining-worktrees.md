@@ -1,8 +1,8 @@
 # Remaining worktrees (15 December 2026)
 
-Status: **open.** The 11 worktrees left after the [15 December cleanup](../session-handoff.md#log), each with
+Status: **open.** The 11 worktrees left after the [15 December cleanup](../log/archive-to-2026-12-16.md), each with
 what it holds, what is left, and when it can go. The handoff's
-[Work in progress](../session-handoff.md#work-in-progress) stays the short list; this file is the detail for
+[Work in progress](../status.md#work-in-progress) stays the short list; this file is the detail for
 whoever picks one up. When a worktree here is removed, move its section to **Removed** with the date. When none
 is left, move this file to [history/plans](../history/README.md#finished-plans) with a line saying how it ended.
 
@@ -149,7 +149,7 @@ is left, move this file to [history/plans](../history/README.md#finished-plans) 
 ### ux-decisions-893fcf (detached: the iPhone release checkout)
 
 - **What:** where the orchestrator archives and uploads TestFlight builds (steps in the handoff's
-  [Decisions and gotchas](../session-handoff.md#decisions-and-gotchas), "Uploading a TestFlight build"). The
+  [Decisions and gotchas](../gotchas/README.md), "Uploading a TestFlight build"). The
   name is left over from an old UX branch.
 - **State:** detached at `12ee7504`, which made build 35 (uploaded 15 December). One local change,
   `apps/mobile/ios/App/CapApp-SPM/Package.swift`, which `cap sync` writes: **never commit it.**
@@ -181,6 +181,6 @@ is left, move this file to [history/plans](../history/README.md#finished-plans) 
 ## Removed
 
 - **15 December** (Bryan asked; branches kept, list and checks in the handoff's
-  [Work in progress](../session-handoff.md#work-in-progress)): `agent-a312b9f049856e83a`,
+  [Work in progress](../status.md#work-in-progress)): `agent-a312b9f049856e83a`,
   `agent-a68165fcb67c387d8`, `ci-unit-checks`, `docs-archive`, `phone-app`, `phone-app-m1`, `sound-fixes-r1`,
   `template-reduction-3`, `small-safe-fixes`, and Codex's `docs-refresh-dec10` and `sitemap-refresh`.

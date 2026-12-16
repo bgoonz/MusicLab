@@ -3898,7 +3898,7 @@ describe("admin docs (staff only)", () => {
         expect(paths, file).toContain(`docs/${file}`);
     }
     expect(list.find((d) => d.path === "docs/rules.md")?.kind).toBe("markdown");
-    expect(docsLibrary.text("docs/rules.md")).toContain("In flight");
+    expect(docsLibrary.text("docs/rules.md")).toContain("Starting and finishing");
     expect(list.some((d) => d.kind === "pdf")).toBe(true);
     expect(titleOf("docs/x.md", "intro\n# Title here ##\n")).toBe("Title here");
     expect(titleOf("docs/x.md", "no heading")).toBe("x.md");

@@ -40,6 +40,10 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
 - One focused job per tool, with a title and description a musician understands.
   `instructions` says how to practice with it, not how the code works.
 - Start sound only from a user action (a play button, Start, a key press).
+- A tool with a tempo starts at 70 BPM or less (Bryan, 16 December 2026): the setting's default,
+  `<lab-tempo value>` and any fallback; a ramp or preset starts there and keeps its shape. A score's,
+  chart's or recording's own written tempo stays as written, and a musician's saved tempo is never
+  changed. `default-tempo.test.ts` checks the manifests and `<lab-tempo>` values.
 - Schedule sound with the `time` from clock callbacks; update the screen in `ui(() => …)`.
 - Save what a returning user wants back: settings and bests, not every click. Restore it in
   `lab.load().then(…)`.
@@ -77,7 +81,8 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
   any other element marked `data-lab-settings` (a bare `select` needs an `aria-label`, which becomes its
   name): on a phone the SDK moves them, the same elements, into the Settings panel that the app's Settings
   button opens, with the manifest's `instructions` as "How to use", and moves them back on a wider screen.
-  Mark a `.lab-settings` that must stay on screen `data-lab-inline`. A setting's hint goes after its control
+  Mark a `.lab-settings` that must stay on screen `data-lab-inline`. A field's name goes before its control
+  as `<span class="lab-label">` (a checkbox's words after the box). A setting's hint goes after its control
   as `<span class="lab-muted">`: the SDK puts it under the field (under a checkbox's words) and gives that
   field a row of its own, so don't lay hints out yourself. The SDK's parts shrink themselves on
   phones, so use them rather than your own sizes. Scores sit in one short `.lab-stats` row and answers three
@@ -86,8 +91,8 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
   targets stay at least 44px. `tests/e2e/phone-fit.spec.ts` measures every template, and checks that every
   control on a desktop can still be reached on a phone. A long `<lab-score>` passage goes on two or three
   lines on a phone by itself (9 December: eight bars on one line were too small to read): leave room for
-  them, or use `layout="line"` where there's room for one line only (Sight-Reading Placement with the keys
-  on screen).
+  them, or use `layout="line"` where there's room for one line only (a score above an on-screen
+  keyboard).
   What stays on screen (Bryan, 8 December): what you play along to (a chords box, a vamp), a switch you
   flip mid-session (the tuner's Hold), and room held for results so the page doesn't jump. A row of buttons
   stays one row (a button's name may take two short lines). Uncommon settings fit too, not only the

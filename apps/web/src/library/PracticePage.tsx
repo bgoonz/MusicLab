@@ -26,6 +26,7 @@ import { useSettingsLink } from "../tool/SettingsLink";
 import { templateOpener } from "../tool/open-template";
 import { shareImage, usePageMeta } from "../app/page-meta";
 import {
+  firstPracticeStep,
   SKILL_NAMES,
   pageBySlug,
   practiceImageSrc,
@@ -123,6 +124,7 @@ export function PracticePage() {
     );
   }
 
+  const firstStep = firstPracticeStep(page, Boolean(excerpt));
   const isGapClick = page.file === "gap-click-ramp";
 
   const stage = (
@@ -214,6 +216,7 @@ export function PracticePage() {
           {settingsLink.panel}
           <ToolIntro
             permissions={manifest.permissions}
+            firstStep={firstStep}
             instructions={manifest.instructions}
           />
           {copy}
@@ -249,6 +252,7 @@ export function PracticePage() {
       {settingsLink.panel}
       <ToolIntro
         permissions={manifest.permissions}
+        firstStep={firstStep}
         instructions={manifest.instructions}
       />
       {passage.home}

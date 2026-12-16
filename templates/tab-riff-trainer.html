@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "tab-riff-trainer",
-    "version": 7,
+    "version": 8,
     "sdkVersion": "0",
     "title": "Tab Riff Trainer",
     "description": "Learn a guitar or bass riff from tab: write it, import it, or pick one, loop the bars you need, and let the speed trainer raise the tempo as it gets clean.",
@@ -30,6 +30,11 @@
   #riff {
     min-width: 0;
     flex: 1 1 12rem;
+  }
+  #use-passage {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   .bar-row > label:first-child:has(#riff) {
     flex: 1 1 14rem;
@@ -103,7 +108,7 @@
     display: grid;
     gap: var(--lab-space-2);
     padding: var(--lab-space-2) var(--lab-space-3);
-    box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
+    box-shadow: var(--lab-shadow-pop);
   }
   .palette-head {
     display: flex;
@@ -316,6 +321,8 @@
       <button id="mode-edit" aria-pressed="false">Edit</button>
     </div>
   </div>
+
+  <button id="use-passage" hidden></button>
 
   <div class="bar-row tempo-row">
     <lab-tempo id="tempo" value="70" min="40" max="240"></lab-tempo>
@@ -776,6 +783,8 @@
     barStarts = [0];
   function load({ keepCursor = false } = {}) {
     const riff = current();
+    $("use-passage").hidden =
+      !fromScore || !lab.settings.preset || $("riff").value === "score";
     const tuning = tuningOf(riff);
     const editable = Boolean(riff.editable);
     tab.setAttribute("tuning", tuning);
@@ -1248,8 +1257,10 @@
   });
   tab.addEventListener("keydown", (event) => {
     if (event.key === " ") {
+      // Held down, Space doesn't start and stop over and over.
       event.preventDefault();
-      lab.clock.running ? lab.clock.stop() : $("start").click();
+      if (!event.repeat)
+        lab.clock.running ? lab.clock.stop() : $("start").click();
       return;
     }
     if (mode !== "edit" || !current().editable) return;
@@ -1664,6 +1675,14 @@
     { duringCountIn: true },
   );
 
+  // Keep the linked riff on opening, but make the passage picked above the tool easy to find.
+  if (fromScore && lab.settings.preset) {
+    $("use-passage").textContent = `Use ${lab.excerpt.title}`;
+    $("use-passage").addEventListener("click", () => {
+      $("riff").value = "score";
+      $("riff").dispatchEvent(new Event("change"));
+    });
+  }
   $("riff").addEventListener("change", () => {
     showShare();
     lab.clock.stop();

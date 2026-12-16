@@ -1,23 +1,26 @@
 # Setting up a machine
 
-How to get a copy of Practice Lab running, and how to publish. What is deployed, who is editing what, and the open tasks are in [session-handoff.md](session-handoff.md). Build scripts, env vars, and the deploy order are in [chapter 9](code-architecture/09-build-deploy-and-config.md).
+How to get a copy of Practice Lab running, and how to publish. What is deployed and the open tasks are in [status.md](status.md) and `npm run status`; who is editing what, in `node scripts/claim.mjs`. Build scripts, env vars, and the deploy order are in [chapter 9](code-architecture/09-build-deploy-and-config.md).
 
 Follow the [working rules](rules.md): don't open env files or handle sign-ins, commit only your own files by name, and use a branch worktree for larger changes. Reviewed work ships from `main` after the required checks. Pushing to GitHub needs Bryan’s approval each time.
 
 ## Setting up
 
-1. `git clone https://github.com/bgoonz/MusicLab.git`. In an existing shared checkout, fetch and compare the handoff with `git status -sb` and `git log --oneline -15` before starting.
+1. `git clone https://github.com/bgoonz/MusicLab.git`. In an existing shared checkout, fetch and compare [status.md](status.md) with `git status -sb` and `git log --oneline -15` before starting.
 2. Node 26 (`.nvmrc`; at least 22.12). Run `npm ci` in a fresh checkout or worktree.
 3. Copy the files git leaves out, from the old machine, by hand (never commit them):
    - `.env`: the server's OpenRouter key and settings, for `npm run dev`'s `/api` server and `npm run bench`.
    - `apps/web/.env.local`: the Firebase web config. A production build without it ships with accounts off.
    - Optional: `bench/results/*.json` (benchmark runs, readable on the dev server at `/dev/models`) and `.claude/launch.json` (dev server entries for Claude's browser preview).
-4. `npm run dev` starts the app on http://localhost:5173, plus the API server and the sandbox.
+4. Turn on the shared git hooks once per clone: `git config core.hooksPath .githooks`. They refuse a commit
+   that stages a `.env`, `.dev.vars` or key file or conflict markers, and warn when the main checkout leaves
+   `main` ([guards](rules.md#guards)). It's set in the clone's own config, so every worktree of it has them.
+5. `npm run dev` starts the app on http://localhost:5173, plus the API server and the sandbox.
 
 ## Checks
 
-- Run `npm run typecheck`, `scripts/heavy.sh npm test`, the Worker suite (`cd apps/worker && ../../scripts/heavy.sh npx vitest run`) and the affected Playwright specs. For the full browser suite use `scripts/heavy.sh npx playwright test --workers=2`. The dev servers start themselves for Playwright.
-- Formatting: `npm run format` (Prettier 3.7.4, default settings; `npm run format:check` only reports). It skips the files in `.prettierignore`: the SDK reference, the deploy log, the handoff and the table-heavy docs the admin chat bundles stay compact. After formatting, run the Playwright suite: a few tests read text the formatter can split across lines.
+- `npm run checks` runs typecheck, lint, the unit tests and the Worker suite, and records which passed on the commit so they aren't rerun ([rules](rules.md#committing)). Then the affected Playwright specs. For the full browser suite use `scripts/heavy.sh npx playwright test --workers=2`. The dev servers start themselves for Playwright.
+- Formatting: `npm run format` (Prettier 3.7.4, default settings; `npm run format:check` only reports). It skips the files in `.prettierignore`: the SDK reference, the deploy log, the status, log and gotchas files and the table-heavy docs the admin chat bundles stay compact. After formatting, run the Playwright suite: a few tests read text the formatter can split across lines.
 - Drag tests use real mouse moves. Playwright's `dragTo` sometimes doesn't start an HTML drag. See [testing](code-architecture/10-testing.md).
 
 ## Publishing

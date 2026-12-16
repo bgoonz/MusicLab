@@ -113,6 +113,25 @@ const ownPageEntry = (site: string, path: string, lastmod?: string) => {
   return sitemapEntry(site, path, lastmod, image ? [image] : []);
 };
 
+/**
+ * The App Store id of the iPhone app, from its listing (`ios.url` in public/app-versions.json), for Safari's
+ * Smart App Banner (phone app plan M16). Only the website is pre-rendered, so the app's own pages never carry it.
+ */
+const IOS_APP_ID = /\/id(\d+)/.exec(appStoreUrl() ?? "")?.[1];
+
+/**
+ * Safari's Smart App Banner on an indexable page: "Open" in the app when it's installed (the page's own
+ * address, which the app opens as a universal link), else "Get" from the App Store. Safari alone shows it.
+ */
+export function appBannerTag(
+  url: string | undefined,
+  appId: string | null | undefined = IOS_APP_ID,
+) {
+  if (!appId) return "";
+  const argument = url ? `, app-argument=${url}` : "";
+  return `<meta name="apple-itunes-app" content="${escape(`app-id=${appId}${argument}`)}" />`;
+}
+
 /** The page's title, description, canonical link, share-preview tags and structured data. */
 export function headTags(meta: {
   title: string;
@@ -133,6 +152,7 @@ export function headTags(meta: {
     `<meta name="description" content="${escape(meta.description)}" />`,
     `<meta name="robots" content="${robotsContent(!meta.noindex)}" />`,
     meta.url ? `<link rel="canonical" href="${escape(meta.url)}" />` : "",
+    meta.noindex ? "" : appBannerTag(meta.url),
     `<meta property="og:type" content="website" />`,
     `<meta property="og:site_name" content="${escape(SITE_NAME)}" />`,
     `<meta property="og:locale" content="en_US" />`,

@@ -21,7 +21,7 @@ Four different things, kept apart:
 
 - **Implemented:** committed (the hashes below).
 - **Merged:** an ancestor of local `main`.
-- **Deployed:** the first release in the [handoff log](../session-handoff.md#log) whose commit contains it
+- **Deployed:** the first release in the [handoff log](../log/archive-to-2026-12-16.md) whose commit contains it
   (checked with `git merge-base --is-ancestor`). A task can be deployed without anyone having tried it.
 - **Unverified:** what nobody has checked yet, as far as the log records.
 

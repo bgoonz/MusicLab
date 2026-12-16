@@ -666,7 +666,9 @@ test("the live chord checker distinguishes strummed C and Cm on one open microph
       opens: () => opens,
     };
   }, samples);
-  await frame.getByRole("button", { name: "Check my C chord" }).click();
+  // The frame grows while the chord diagrams load. Use a real key press so a scroll
+  // between pointer down and up cannot miss the button and skip the microphone check.
+  await frame.getByRole("button", { name: "Check my C chord" }).press("Enter");
   await expect(page.getByTestId("listening")).toBeVisible();
   await guitar.evaluate((guitar) => guitar.strum([48, 52, 55, 60, 64]));
   await expect(frame.locator("#heard")).toContainText("That's C.");
@@ -968,8 +970,13 @@ test("the tab riff trainer drops each riff note onto its fret and lights the tab
   await expect(
     frame.locator("lab-fretboard .lab-fret[data-string='5']"),
   ).toHaveCount(13);
-  await frame.locator("#sound").uncheck();
-  await frame.getByRole("button", { name: "Start" }).click();
+  // The tab grows as the fretboard draws. Use the focused controls so the
+  // pointer can't land beside them during that resize.
+  const sound = frame.locator("#sound");
+  await expect(sound).toBeChecked();
+  await sound.press("Space");
+  await expect(sound).not.toBeChecked();
+  await frame.getByRole("button", { name: "Start" }).press("Enter");
   await expect(frame.locator("#status")).toContainText("Loop 1 at 70 BPM", {
     timeout: 6_000,
   });

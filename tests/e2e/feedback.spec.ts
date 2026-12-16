@@ -85,14 +85,14 @@ test("the promotion's feedback form asks a signed-out visitor to sign in first",
 }) => {
   await page.goto("/feedback?reward");
   await expect(
-    page.getByRole("heading", { name: "Brutal, actionable feedback" }),
+    page.getByRole("heading", { name: "Share your feedback" }),
   ).toBeVisible();
   const signIn = page.getByTestId("reward-sign-in");
   test.skip(
     !(await signIn.isVisible().catch(() => false)),
     "No Worker address configured for this build",
   );
-  await expect(page.getByText("$5 of free credits (500)")).toBeVisible();
+  await expect(page.getByText("500 free credits")).toBeVisible();
   await expect(page.getByTestId("reward-message")).toHaveCount(0);
   // The plain feedback form is unchanged.
   await page.goto("/feedback");
@@ -110,7 +110,7 @@ test("signed-out visitors never see the promotion banner, even when it's live", 
     localStorage.setItem(
       "practice-lab:banner:promotion",
       JSON.stringify({
-        text: "Brutal feedback wanted.",
+        text: "Feedback wanted.",
         linkText: "Give feedback",
         active: true,
         updatedAt: 7,
@@ -145,7 +145,7 @@ test("an announcement can carry a button to the feedback form", async ({
   await page.getByTestId("announcement-link").click();
   await expect(page).toHaveURL(/\/feedback\?reward$/);
   await expect(
-    page.getByRole("heading", { name: "Brutal, actionable feedback" }),
+    page.getByRole("heading", { name: "Share your feedback" }),
   ).toBeVisible();
   // On the page it opens, the banner stays but the button doesn't repeat it.
   await expect(page.getByTestId("announcement")).toBeVisible();

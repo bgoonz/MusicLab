@@ -72,7 +72,8 @@ describe("the admin chat's docs bundle", () => {
     expect(context.chars).toBeLessThanOrEqual(ADMIN_CONTEXT_BUDGET_CHARS);
     expect(context.included).toEqual(
       expect.arrayContaining([
-        "docs/session-handoff.md",
+        "docs/status.md",
+        "docs/rules.md",
         "docs/code-architecture/README.md",
         "docs/code-architecture/03-runtime-architecture.md",
         "docs/features/credits.md",
@@ -85,7 +86,8 @@ describe("the admin chat's docs bundle", () => {
       context.skipped.filter(
         (path) =>
           path.startsWith("docs/code-architecture") ||
-          path.startsWith("docs/session-handoff"),
+          path === "docs/status.md" ||
+          path === "docs/rules.md",
       ),
     ).toEqual([]);
     expect(context.text).not.toMatch(
@@ -94,9 +96,10 @@ describe("the admin chat's docs bundle", () => {
     expect(context.text).not.toMatch(
       /sk-or-v1-|sk_live_|whsec_[A-Za-z0-9]|ghp_[A-Za-z0-9]|-----BEGIN/,
     );
-    // Only the current parts of the session notebook, not its long log.
+    // The short status file, not the per-session log or the gotchas.
     expect(context.text).toContain("## Current state");
-    expect(context.text).not.toContain("## Log");
+    expect(context.text).not.toContain('<doc path="docs/log/');
+    expect(context.text).not.toContain('<doc path="docs/gotchas/');
   });
 });
 

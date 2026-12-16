@@ -1,4 +1,4 @@
-/** The after-deploy check's words: what passed, what failed, and one line for the handoff. */
+/** The after-deploy check's words: what passed, what failed, and one line for the session's log file. */
 import type { BrowserName, PageResult } from "./check";
 
 export interface BrowserRun {

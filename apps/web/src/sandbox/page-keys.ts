@@ -5,8 +5,8 @@ import {
 } from "@practice-lab/protocol";
 
 /**
- * Space and 1–9 pressed on the page around a tool, while nothing on the page has focus, belong to
- * the tool (start/stop, answer): without this, Space scrolls the tool out of view. K and the other
+ * Space, 1–9 and ? pressed on the page around a tool, while nothing on the page has focus, belong to
+ * the tool (start/stop, answer, its list of keys): without this, Space scrolls the tool out of view. K and the other
  * computer-keyboard piano keys go as piano keys, down and up (pianoKeyFor).
  */
 const KEYS = new Set<string>([
@@ -20,6 +20,7 @@ const KEYS = new Set<string>([
   "7",
   "8",
   "9",
+  "?",
 ]);
 
 export interface PageKey {

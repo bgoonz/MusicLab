@@ -15,6 +15,7 @@ import type { ToolRecord, ToolVersionRecord } from "../services/tools";
 import { PublishPanel } from "../community/PublishPanel";
 import { Ratings } from "../community/Ratings";
 import { templateKey } from "../services/community";
+import { firstPracticeStep, PRACTICE_PAGES } from "../library/seo";
 import { ToolIntro } from "./ToolIntro";
 import { PermissionBadges } from "./PermissionBadges";
 import { useCountOpened } from "./useCountOpened";
@@ -241,6 +242,12 @@ export function ToolPage() {
       )}
     </div>
   );
+  const practicePage =
+    loaded.kind === "template"
+      ? PRACTICE_PAGES.find((page) => page.file === loaded.file)
+      : undefined;
+  const firstStep =
+    practicePage && firstPracticeStep(practicePage, Boolean(excerpt));
   const kind =
     loaded.kind === "template"
       ? `${tool.manifest.category} · Template`
@@ -296,6 +303,7 @@ export function ToolPage() {
           {settingsLink.panel}
           <ToolIntro
             permissions={tool.manifest.permissions}
+            firstStep={firstStep}
             instructions={tool.manifest.instructions}
           />
           {loaded.kind === "template" && (
@@ -362,6 +370,7 @@ export function ToolPage() {
       )}
       <ToolIntro
         permissions={tool.manifest.permissions}
+        firstStep={firstStep}
         instructions={tool.manifest.instructions}
       />
       {passage.home}

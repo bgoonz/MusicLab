@@ -65,7 +65,7 @@ export function useSharedMetronome(
   // `role` is still null when the room page first renders, so the host's "synced" is worked out below.
   const [state, setState] = useState<MetronomeState>({
     running: false,
-    bpm: 80,
+    bpm: 70,
     beatsPerBar: 4,
     offsetMs: 0,
     synced: false,

@@ -83,9 +83,12 @@ test("the interval ear trainer starts on fourths, fifths and the octave, and sho
   await expect(frame.locator("#focus")).toHaveValue("perfect");
   await expect(frame.locator("#choices button:not([hidden])")).toHaveCount(3);
   await expect(frame.locator("#replay")).toBeHidden();
-  await frame.locator("#start").click();
+  // By keyboard: Start shows Replay and the question, the frame grows, and a click can land beside the answer.
+  await frame.locator("#start").press("Enter");
   await expect(frame.locator("#replay")).toBeVisible();
-  await frame.locator("#choices button:not([hidden])").first().click();
+  const answer = frame.locator("#choices button:not([hidden])").first();
+  await expect(answer).toBeEnabled();
+  await answer.press("Enter");
   await expect(frame.locator("#feedback")).toHaveText(/^(Correct|That was)/);
 });
 
@@ -195,7 +198,7 @@ test("the chord progression ear trainer names a progression from several genres"
     "({ name: current.schema.name, numerals: current.numerals, chords: current.chords })",
   )) as { name: string; numerals: string[]; chords: string[] };
   expect(item.chords).toHaveLength(item.numerals.length);
-  // The bars redraw every bar, so press the buttons rather than aim a click (see the handoff notes).
+  // The bars redraw every bar, so press the buttons rather than aim a click (see docs/gotchas/testing.md).
   await frame
     .locator(`#choices button[data-name="${item.name}"]`)
     .press("Enter");

@@ -423,7 +423,7 @@ describe("routines", () => {
     expect(drill("chord-voicing-lab", null)).toEqual({
       shapes: "guitar",
       progression: "Dm7 G7 Cmaj7 A7",
-      bpm: 80,
+      bpm: 70,
     });
   });
 });
