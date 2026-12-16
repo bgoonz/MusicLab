@@ -77,7 +77,7 @@ the work, using the next free id in the right section. Put only that id in the t
   3. ~~Before submitting, ask a session to put back the Terms' first sentence ("a music practice service: a website and an iPhone and iPad app"; it was changed to the website-only wording on 10 December, bug hunt C) and deploy it, so App Review reads terms that name the app.~~ Done 11 December: live on the site (`12343cf6`) and in build 29.
   4. Choose **Add for Review** and **Submit** once those checks pass. Release is manual after approval.
 
-- [ ] **A23. Turn on 2-Step Verification for the Google account that owns Google Ads and Firebase** (~5 min, free; Google Ads 541-016-8637 suggested it, 10 December). Go to https://myaccount.google.com/security › 2-Step Verification › Get started, and pick a passkey or the Google prompt on your phone; save the backup codes somewhere safe. If it's already on, tick this. A session can't do it: it changes your account's security and needs your password and phone.
+- [x] **A23. Turn on 2-Step Verification for the Google account that owns Google Ads and Firebase** (**already on, checked 16 December:** Bryan's screenshot of the Security page shows "On since Nov 16, 2021"; worth the same glance on his second Google account, which holds GA4) (~5 min, free; Google Ads 541-016-8637 suggested it, 10 December). Go to https://myaccount.google.com/security › 2-Step Verification › Get started, and pick a passkey or the Google prompt on your phone; save the backup codes somewhere safe. If it's already on, tick this. A session can't do it: it changes your account's security and needs your password and phone.
 
 - [ ] **A19. Delete the Hugging Face Read token** (~2 min, optional). AI-generated jam tracks are parked ("Band for now", 9 December), so the token made for testing isn't needed: huggingface.co/settings/tokens › delete it. The research and options (an own Space needs HF PRO, about $9/month) are in `docs/proposals/music-gen-plan.md` on the unmerged branch `claude/music-gen-c13cb4`.
 
@@ -123,7 +123,7 @@ the work, using the next free id in the right section. Put only that id in the t
   - Why: the "?" help chat is built and deployed, but stays off until you approve this sentence.
   - Source: [page-help-chat.md](plans/page-help-chat.md).
 
-- [ ] **A9. `PRACTICE_CODE_SECRET`** (~5 min): run `wrangler secret put PRACTICE_CODE_SECRET` with any long random string (it isn't set today).
+- [x] **A9. `PRACTICE_CODE_SECRET`** (**done 16 December:** Bryan ran the command; Wrangler printed "Success! Uploaded secret PRACTICE_CODE_SECRET" for the Worker `practice-lab-free`) (~5 min): run `wrangler secret put PRACTICE_CODE_SECRET` with any long random string (it isn't set today).
   - Why: teachers' completion codes can't be verified on the live site without it.
   - Source: [teaching-and-lessons.md](proposals/teaching-and-lessons.md).
 
@@ -150,7 +150,7 @@ the work, using the next free id in the right section. Put only that id in the t
   - Note its expiry date here, so it gets renewed before feedback quietly stops becoming issues.
   - Sources: [security/remaining.md](security/remaining.md), [13-integrated-services.md](code-architecture/13-integrated-services.md).
 
-- [ ] **A14. Close GitHub issue #12** (~5 min). The "$5 pack charged $5.33" report is the tax-inclusive price, which is now live. Reply and close.
+- [x] **A14. Close GitHub issue #12** (**done 16 December:** replied and closed as completed, at Bryan's "Yes, post and close") (~5 min). The "$5 pack charged $5.33" report is the tax-inclusive price, which is now live. Reply and close.
 
 ## B. Money and legal with fixed dates (short, but can't slip)
 
