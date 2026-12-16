@@ -398,7 +398,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - session-only OpenRouter keys;
   - when to **enforce the CSP** (someone watches the live console first).
   - Sources: [security/remaining.md](security/remaining.md), history/roadmap.md.
-- [ ] **E3. Free AI budget.** Stay at $15/month, or spend $75–250/month as acquisition cost.
+- [x] **E3. Free AI budget.** Stay at $15/month, or spend $75–250/month as acquisition cost. **Decided 16 December:** Bryan: "Raise it to 30 a month". Not applied yet: a session raises the Worker's cap, and the free OpenRouter key's $20 monthly limit has to go above $30 first (Bryan, or a session with his OK).
   - Source: [competition-and-monetization.md](plans/competition-and-monetization.md).
 - [ ] **E4. More ad spend.** The $150 Google Search pilot (plus a $150 reserve) is unfunded, and Reddit Ads is linked but has no approved spend. The current budget is about $50 to 5 January.
   - The pilot's gate: the real-phone sitting C1 and GA4 attribution pass first.
@@ -407,18 +407,18 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - Source: [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), task 5.
 - [ ] **E6. One paid build with Worker logs** (about $1), to find out why OpenRouter reports no cost for some paid calls. Those calls are now charged nothing.
   - Source: [build-reliability.md](plans/build-reliability.md).
-- [ ] **E7. Feature flags.**
+- [ ] **E7. Feature flags.** **Page help, decided 16 December:** a staff-only trial first, once the approved sentence (A7) is in the privacy policy; then Bryan says whether to open it to everyone. `profiles` and `audio` are still open.
   - Turn page help on once A7 is done and a staff trial has been run.
   - Turn `profiles` on once the author-name fix and an end-to-end trial are done.
   - Decide whether to keep `audio` hidden.
   - Sources: [page-help-chat.md](plans/page-help-chat.md), [community-and-social.md](proposals/community-and-social.md).
 - [x] **E8. Feedback rewards:** keep or remove the current announcement, and republish it if the button isn't showing. **Answered 16 December:** the feedback banner was removed at Bryan's request (merged; goes live with the next deploy).
   - Source: handoff Open tasks.
-- [ ] **E9. Score Player:** is cloud storage for scores worth the cost (Pro or Teacher only)? Should phases 1–5 be free, or recording sync behind Pro?
+- [x] **E9. Score Player:** (**decided 16 December:** not now; scores stay on the device, revisit with paid plans) is cloud storage for scores worth the cost (Pro or Teacher only)? Should phases 1–5 be free, or recording sync behind Pro?
   - Source: [score-player.md](plans/score-player.md).
-- [ ] **E10. Find the chords (was Song Chord Map):** is a paid server-side model worth it? Check Essentia.js's AGPL licence before using it.
+- [x] **E10. Find the chords (was Song Chord Map):** (**decided 16 December:** research the cost first; a session prices the options and checks the Essentia.js licence, no spend yet) is a paid server-side model worth it? Check Essentia.js's AGPL licence before using it.
   - Source: [song-chord-map-robust.md](plans/song-chord-map-robust.md).
-- [ ] **E11. "Name it" twice in Fretboard Shapes.** Round 2 put Fretboard Finder in Fretboard Shapes as its Find notes mode, whole. So naming a note on the neck is in Find notes (Name it) and in Shapes (Notes). Once you've tried both, keep both or say which goes.
+- [x] **E11. "Name it" twice in Fretboard Shapes.** (**16 December:** Bryan: "Whatever you recommend". The session's recommendation, in line with "fewer, better": keep Find notes' Name it and take Notes out of Shapes, if a session first confirms Notes offers nothing Name it lacks; otherwise keep both. Anything removed goes to the archive.) Round 2 put Fretboard Finder in Fretboard Shapes as its Find notes mode, whole. So naming a note on the neck is in Find notes (Name it) and in Shapes (Notes). Once you've tried both, keep both or say which goes.
   - Source: [template-reduction-2.md](plans/template-reduction-2.md), Task 4.
 - [ ] **E12. iPhone review proposals not built yet:**
   - a Templates "Recently opened" strip;
@@ -432,16 +432,16 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - the faint disabled buttons.
   - Also the Apple report's "six larger bets".
   - Sources: [iphone-review.md](plans/iphone-review.md), [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), task 11.
-- [ ] **E13. zod to zod/mini** (about a week of session work for speed): approve or defer.
+- [x] **E13. zod to zod/mini** (**decided 16 December:** defer) (about a week of session work for speed): approve or defer.
   - Source: [performance-next.md](plans/performance-next.md).
 - [ ] **E14. Admin panel leftovers:**
   - ranked ideas 7 and 9–14;
   - whether the panel may ever start a refund itself (the default is no);
   - a GA4 Data API credential (deferred).
   - Source: [admin-panel.md](proposals/admin-panel.md).
-- [ ] **E15. Hosting rules:** a `/social/**` cache header (a 1-day stale picture or no-cache), and leftover root files (`app/`, `dist/`, `firebase-debug 2.log`) that can be deleted.
+- [x] **E15. Hosting rules:** (**decided 16 December:** a 1-day cache for `/social/**`; a session checks the leftover root files are unused, then removes them) a `/social/**` cache header (a 1-day stale picture or no-cache), and leftover root files (`app/`, `dist/`, `firebase-debug 2.log`) that can be deleted.
   - Sources: [performance-next.md](plans/performance-next.md), [02-repository-map.md](code-architecture/02-repository-map.md).
-- [ ] **E16. Open Music Theory proposal (Cursor):** the [doc](proposals/open-music-theory.md) is committed, but the handoff still has a Cursor In flight line for it. Say whether that session is finished.
+- [x] **E16. Open Music Theory proposal (Cursor):** (**answered 16 December:** Bryan: "Yes, it's finished"; its claim can be cleared) the [doc](proposals/open-music-theory.md) is committed, but the handoff still has a Cursor In flight line for it. Say whether that session is finished.
 
 
 - [ ] **E18. Take your email out of the code** (security audit, 9 December). Your Google address is written into
