@@ -639,7 +639,9 @@ test("the live chord checker distinguishes strummed C and Cm on one open microph
       opens: () => opens,
     };
   }, samples);
-  await frame.getByRole("button", { name: "Check my C chord" }).click();
+  // The frame grows while the chord diagrams load. Use a real key press so a scroll
+  // between pointer down and up cannot miss the button and skip the microphone check.
+  await frame.getByRole("button", { name: "Check my C chord" }).press("Enter");
   await expect(page.getByTestId("listening")).toBeVisible();
   await guitar.evaluate((guitar) => guitar.strum([48, 52, 55, 60, 64]));
   await expect(frame.locator("#heard")).toContainText("That's C.");

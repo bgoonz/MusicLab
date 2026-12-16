@@ -85,7 +85,8 @@ test("the interval ear trainer starts on fourths, fifths and the octave, and sho
   await expect(frame.locator("#replay")).toBeHidden();
   await frame.locator("#start").click();
   await expect(frame.locator("#replay")).toBeVisible();
-  await frame.locator("#choices button:not([hidden])").first().click();
+  // Showing Replay can move the answers as the frame resizes.
+  await frame.locator("#choices button:not([hidden])").first().press("Enter");
   await expect(frame.locator("#feedback")).toHaveText(/^(Correct|That was)/);
 });
 
