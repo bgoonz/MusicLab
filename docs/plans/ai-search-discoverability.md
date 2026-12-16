@@ -169,6 +169,18 @@ it wrong), `firebase.json`, the template files, and `seo.ts` / `PracticePage.tsx
 
 ## Decisions for Bryan
 
+**Decided 16 December** (Bryan: "make your own common sense decisions"; the orchestrator):
+
+1. **Training crawlers stay allowed.** A free tool that wants to be known gains from models knowing it; nothing in robots.txt changes.
+2. **Cloudflare: no change now.** The apex is DNS-only to Firebase, and `www` only 301-redirects to it (checked 16 December), so Cloudflare's AI bot settings can't block a crawler from any page. Worth a glance only if the apex is ever proxied; the paths below stay for that day.
+3. **Search Console's generative AI setting: Bryan, next time he is signed in** (the setting needs his account). Low effort, one switch. Added to the [health check](../features/health-check.md) round when that runs.
+4. **Bing and IndexNow: the deploy's automatic ping is enough**; the manual button (C5) stays optional.
+5. **Off-site mentions wait for the adoption pause** (ads and outreach wait "a few weeks after the app is greatly improved", 11 December). Nothing is posted by a session, ever.
+
+Also done: the App Store listing is live (1.0, 16 December), so `ios.url` in `apps/web/public/app-versions.json` is set; llms.txt's key facts and the Organization `sameAs` now name the iPhone app.
+
+The original questions, for reference:
+
 1. **Training crawlers** (`GPTBot`, `ClaudeBot`, `Google-Extended`, `Applebot-Extended`, also
    `CCBot`, `Bytespider`, `meta-externalagent`). Today all are allowed (your choice, 7 December).
    Blocking them doesn't remove Practice Lab from ChatGPT search, Claude, Gemini-in-Search, AI

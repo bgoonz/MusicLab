@@ -36,7 +36,10 @@ export function appStoreUrl(
 }
 
 /** Short, quotable facts, each true of the live site. Keep them in step with the Pricing and About pages. */
-export function keyFacts(toolCount: number, store = appStoreUrl()) {
+export function keyFacts(
+  toolCount: number,
+  store: string | null | undefined = appStoreUrl(),
+) {
   return [
     `${SITE_NAME} (practicelabmusic.com) is a free music practice web app: ${toolCount} built-in practice tools, including a metronome, a chromatic tuner and drone, a chord progression play-along, Loop a Passage (loop and slow down a lick from a video or your own recording), a looper pedal, ear training, rhythm reading and sight-reading.`,
     "The built-in tools are free and open with no account and no sign-up. They run in a web browser on a computer, tablet or phone; nothing to install.",
