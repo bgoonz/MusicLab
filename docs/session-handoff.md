@@ -252,6 +252,9 @@ They are in [rules.md](rules.md).
 
 ## Log
 
+- 16 Dec (Cursor, Grok, research): notes on watching live agent coordination written to `research_notes/Live agent chatroom design/watching.md`. No app code. Not committed.
+
+- 16 Dec (Claude Opus 5.5, workflow review): **rule change, Bryan: no limit on subagents running at once.** Removed "at most one subagent at a time" from [rules.md](rules.md#the-shared-checkout-and-worktrees) and the refactor plan; heavy local commands still queue through `scripts/heavy.sh`. Docs only, nothing deployed (the admin chat's copy of rules.md follows the next Worker deploy).
 - 16 Dec (Codex, template polish). Merged `claude/template-polish` at `62d008ce` (`c0c5872f`, `cd682b90`, `5bef7f2c`). Staff Writer no longer triggers WebKit's resize warning. The Looper's remote Play now starts the click and its shortcuts appear under ?. The 70 BPM defaults remain. Branch checks passed typecheck, lint, unit 2,983 and Worker 289. Browser 96/97, then Tab Riff's checkbox test passed 5/5 after switching to Space. See `.claude/worktrees/template-polish/.cache/tp/dec16/merged/` for merged checks. Release pending.
 
 - 16 Dec (Codex, **template first use and playable examples**). Merged `codex/template-first-use` (`9b644447`, `f0bdee8b`) into main at `9b9b02f9`. [Findings and pickup](plans/template-first-use.md). First steps and exercises on all 25 pages, six optional examples, editable example tab and tighter desktop layout. Typecheck, lint and the 25-page Chromium sweep passed before merge. Earlier unit, Worker and browser results are in the report. Stopped queued reruns at Bryan's request. Merged checks and release remain open. No deploy or push.

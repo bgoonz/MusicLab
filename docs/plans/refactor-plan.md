@@ -76,7 +76,7 @@ Free today: `AdminPage.tsx`, `CalendarPage.tsx`, `LiveRoomPage.tsx`, the Worker'
   Review it with `git diff --color-moved=dimmed-zebra main...`: only imports and exports should show as new.
 - Tests stay as they are while code moves. If a test has to change, the commit is not a pure move; stop.
 - Measure before and after any change made for size, with the same command, and write both numbers down.
-- Heavy runs go through `scripts/heavy.sh`. Tests are silent. One subagent at a time.
+- Heavy runs go through `scripts/heavy.sh`. Tests are silent.
 
 ## The work
 

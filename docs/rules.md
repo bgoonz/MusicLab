@@ -38,9 +38,10 @@ Change a rule only when Bryan decides one, and say so in the handoff log.
   `scripts/heavy.sh npx vitest run --maxWorkers=4`. A second caller waits for the first. Single spec files
   and typecheck don't need it.
 - **Tests make no sound.** Bryan uses the site while tests run. Every browser test launches muted through `tests/mute.ts` (Chromium `--mute-audio`, Firefox `media.volume_scale` 0, WebKit `MUTE_SCRIPT`). Any new `chromium.launch()`, script or config must use it too. Never play audio through the speakers from a test or script.
-- **Keep the load small.** Run at most one subagent at a time (not four in parallel), stop the dev
-  servers, watchers and background runs you started once you're done with them, and don't leave
-  `vite build --watch` running in a worktree you've finished with.
+- **Keep the load small.** Stop the dev servers, watchers and background runs you started once you're
+  done with them, and don't leave `vite build --watch` running in a worktree you've finished with.
+  There is no limit on subagents running at once (Bryan, 16 December); their heavy commands still go
+  through `scripts/heavy.sh`.
 - **Many sessions share the main checkout** (`/Users/bryan/Documents/Music Tool`, on `main`). Never switch
   its branch, reset it, or stash there (the stash stack is shared by every worktree). Never restore or
   discard files you didn't change.
