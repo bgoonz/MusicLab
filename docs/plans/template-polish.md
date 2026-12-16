@@ -1,9 +1,7 @@
 # Template polish, 15 December 2026
 
-Status: **built on `claude/template-polish` (worktree `.claude/worktrees/template-polish`), for the
-orchestrator to review, merge and deploy.** Ships as the **app and the Worker** (templates are bundled in
-both; the Worker's AI builder also reads `templates/README.md`). No SDK, protocol or data change, so no
-sandbox deploy and nothing for 1.0 (29) to keep up with.
+The eight template changes ship in the app and Worker. The Staff Writer resize fix also needs the
+sandbox because it changes the shared staff input in the SDK. No stored data or protocol changes.
 
 Bryan asked for every template to be looked at on a computer and a phone, its code and behaviour read, and
 improved where the change is certainly better. The bug hunt of the same day
@@ -81,12 +79,14 @@ Not certainly better, or not a template's to change:
 - **Staff Paper's preview is dark in dark mode** (theme colours, as the conventions ask), though it prints
   black on white.
 
-## Outside the templates (not changed)
+## Outside the templates
 
 - On a phone, the app's passage bar above a tool that takes your own music (Tab Riff Trainer, Rhythm
   Reading, Play It as Written) cuts its select to "The tool's ow…".
-- In one WebKit phone run the app's own page (not the tool's frame) on Staff Writer reported a
-  ResizeObserver loop error; it didn't come back in a second run. Not investigated.
+- Staff Writer also triggered a resize loop in WebKit. The SDK staff input replaced its drawing during
+  resize notification, changing the height again. It now schedules the drawing for the next frame and
+  cancels pending work on disconnect. The phone regression test in `staff-input-webkit.spec.ts` failed
+  three times before this fix and passed five times afterward.
 
 ## Notes for whoever runs the next sweep
 
