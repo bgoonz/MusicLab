@@ -216,7 +216,8 @@ test("trade fours: Start in words, three settings in view, and one trade counted
   await expect(frame.getByLabel("Bandmate plays")).toBeVisible();
 
   await frame.locator("lab-tempo input[type=range]").fill("160");
-  await play.click();
+  // By keyboard: Advanced has just opened and the frame is growing, so a click can land beside Start.
+  await play.press("Enter");
   await expect(play).toHaveAccessibleName("Stop");
   expect(await shown()).toBe('"Stop"');
   await expect(frame.locator("#what")).toHaveText("Echo it", {
@@ -227,7 +228,7 @@ test("trade fours: Start in words, three settings in view, and one trade counted
   );
   await expect(frame.locator("#trades li")).toHaveCount(1, { timeout: 6_000 });
   await expect(frame.locator(".trades")).toBeVisible();
-  await play.click();
+  await play.press("Enter");
   await expect(frame.locator("#detail")).toHaveText("1 trade so far");
   await expect(play).toHaveAccessibleName("Start");
 });

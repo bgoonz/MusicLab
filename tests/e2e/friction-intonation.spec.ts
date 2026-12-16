@@ -34,6 +34,17 @@ async function expectOnFirstScreen(frame: Frame, selector: string) {
   expect(box.y + box.height).toBeLessThanOrEqual(800);
 }
 
+/**
+ * Ticks or clears a box by keyboard. Choosing the drone (and turning measuring on or off) changes the frame's
+ * height, and a click can land where the box was a moment ago ("Clicking the checkbox did not change its
+ * state").
+ */
+async function setBox(box: ReturnType<Frame["locator"]>, on: boolean) {
+  if ((await box.isChecked()) !== on) await box.press("Space");
+  if (on) await expect(box).toBeChecked();
+  else await expect(box).not.toBeChecked();
+}
+
 async function openAdvanced(frame: Frame) {
   const details = frame.locator("#advanced");
   await expect(async () => {
@@ -87,7 +98,7 @@ test("measuring, the drone's one Start runs the microphone and the drone togethe
   // Off by default: a plain drone, with no tuner, map or Drone switch.
   await expect(frame.locator("#measure-panel")).toBeHidden();
   await expect(frame.locator("#drone-toggle")).toBeHidden();
-  await frame.getByLabel("Measure my notes").check();
+  await setBox(frame.getByLabel("Measure my notes"), true);
   await expect(frame.locator("#measure-panel")).toBeVisible();
   // One Start: the tuner's own Start listening stays out of the way.
   await expect(frame.locator("lab-tuner .lab-tuner-start")).toBeHidden();
@@ -107,14 +118,14 @@ test("measuring, the drone's one Start runs the microphone and the drone togethe
   await expect(play).toHaveAttribute("aria-label", "Start");
   expect(await sandbox.evaluate("drones.length")).toBe(0);
   // Without the drone, Start only listens; turning it on while listening starts it.
-  await frame.getByLabel("Drone", { exact: true }).uncheck();
+  await setBox(frame.getByLabel("Drone", { exact: true }), false);
   await play.press("Enter");
   await expect(page.getByTestId("listening")).toBeVisible();
   expect(await sandbox.evaluate("drones.length")).toBe(0);
-  await frame.getByLabel("Drone", { exact: true }).check();
+  await setBox(frame.getByLabel("Drone", { exact: true }), true);
   await expect.poll(() => sandbox.evaluate("drones.length")).toBe(1);
   // Measuring off while it plays: the microphone stops and the drone keeps going.
-  await frame.getByLabel("Measure my notes").uncheck();
+  await setBox(frame.getByLabel("Measure my notes"), false);
   await expect(page.getByTestId("listening")).toBeHidden();
   expect(await sandbox.evaluate("drones.length")).toBe(1);
   await expect(play).toHaveAttribute("aria-label", "Stop drone");
@@ -133,7 +144,7 @@ test("measuring over the drone maps how sharp or flat each note sits, named for 
   // Only the readings posted below: the fake microphone's own A4 stays out of it.
   await sandbox.evaluate("lab.mic.start = async () => {}");
   await frame.locator("#root").selectOption("Bb");
-  await frame.getByLabel("Measure my notes").check();
+  await setBox(frame.getByLabel("Measure my notes"), true);
   await frame.locator("#play button").press("Enter");
   await expect(frame.locator("#play button")).toHaveAttribute(
     "aria-label",
