@@ -39,11 +39,12 @@ export function assetRefs(text) {
 
 /**
  * Downloads the live app's hashed files missing from `assetsDir`. Returns a one-line report.
- * `fetchImpl` is injectable for tests.
+ * `pages` are the entry pages to follow (the sandbox passes its own); `fetchImpl` is injectable for tests.
  */
 export async function carryLiveAssets({
   site,
   assetsDir,
+  pages: seedPages = SEED_PAGES,
   fetchImpl = fetch,
   timeoutMs = 120_000,
 }) {
@@ -68,7 +69,7 @@ export async function carryLiveAssets({
       }
   };
   let pages = 0;
-  for (const page of SEED_PAGES) {
+  for (const page of seedPages) {
     try {
       add(assetRefs(await (await get(page)).text()));
       pages += 1;

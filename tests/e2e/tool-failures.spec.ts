@@ -105,6 +105,25 @@ test("a tool that can't start says what to do, not how to run a server (E-10)", 
   ).toBeVisible();
 });
 
+test("a run page whose script 404s once, as in a sandbox rollout, is loaded again and the tool starts", async ({
+  page,
+}) => {
+  // Just after a sandbox deploy, Cloudflare can answer the run page from one deployment and its script
+  // from the other: a 404 for a few seconds. The app loads the page once more (READY_AFTER_LOAD_MS).
+  let failed = 0;
+  await page
+    .context()
+    .route(`${SANDBOX_ORIGIN}/assets/run-*.js`, (route) =>
+      failed++ === 0
+        ? route.fulfill({ status: 404, body: "" })
+        : route.continue(),
+    );
+  await runTool(page, toolFile("rollout", `<p id="hello">Hello</p>`));
+  await expect(toolFrame(page).locator("#hello")).toHaveText("Hello");
+  expect(failed).toBe(2);
+  await expect(page.getByText("This tool couldn't start")).toHaveCount(0);
+});
+
 test.describe("MIDI on an iPhone or iPad (E-13)", () => {
   test.use({
     userAgent:
