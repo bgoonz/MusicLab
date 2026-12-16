@@ -106,3 +106,25 @@ test("Ear Trainer: progressions print flat numerals with ♭", async ({
     frame.locator("#choices small", { hasText: /b[IV]/ }),
   ).toHaveCount(0);
 });
+
+test("a shared riff stays selected until the musician switches to the chosen example", async ({
+  page,
+}) => {
+  const settings = Buffer.from(JSON.stringify({ riff: "chromatic" })).toString(
+    "base64url",
+  );
+  const frame = await openPage(page, `tab-riff-trainer?settings=${settings}`);
+  const riff = frame.locator("#riff");
+  await expect(riff).toHaveValue("chromatic");
+  await page.getByTestId("excerpt-select").selectOption({ label: "Low E" });
+  const useExample = frame.getByRole("button", { name: "Use Low E" });
+  await expect(useExample).toBeVisible();
+  await expect(riff).toHaveValue("chromatic");
+  await useExample.click();
+  await expect(riff.locator("option:checked")).toContainText("Low E");
+  await expect(useExample).toBeHidden();
+  await expect(page.getByTestId("shared-settings-notice")).toBeVisible();
+  await page.getByTestId("use-own-settings").click();
+  await expect(page.getByTestId("shared-settings-notice")).toBeHidden();
+  await expect(riff.locator("option:checked")).toContainText("Low E");
+});
