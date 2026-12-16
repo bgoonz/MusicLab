@@ -1,6 +1,6 @@
 # Practice Lab — code architecture
 
-Start here to trace a request through the web app, sandbox, generator and Worker. The original survey was checked at `3b9bde8` on 4 December. The 10 December refresh updates the builder prompt and allowances, saved-tool changes, release procedure and testing guidance. For what is deployed, see the [session handoff](../session-handoff.md). For unfinished work, use the [plans index](../README.md#plans) and [proposals](../proposals/README.md).
+Start here to trace a request through the web app, sandbox, generator and Worker. The original survey was checked at `3b9bde8` on 4 December. The 10 December refresh updates the builder prompt and allowances, saved-tool changes, release procedure and testing guidance. For what is deployed, see [status.md](../status.md) and `npm run status`. For unfinished work, use the [plans index](../README.md#plans) and [proposals](../proposals/README.md).
 
 ## Read in this order
 

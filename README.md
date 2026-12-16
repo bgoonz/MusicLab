@@ -30,7 +30,7 @@ The hosted builder offers signed-in accounts a free allowance and supports paid 
 
 | Task | Start here |
 | --- | --- |
-| Join another session or check release status | [Session handoff](docs/session-handoff.md) and [working rules](docs/rules.md) |
+| Join another session or check release status | [Status](docs/status.md), `npm run status` and [working rules](docs/rules.md) |
 | Find a package, service or feature | [Repository map](docs/code-architecture/02-repository-map.md) and [documentation index](docs/README.md) |
 | Write a practice tool | [Practice SDK reference](packages/sdk/REFERENCE.md) and [template conventions](templates/README.md) |
 | Work on the mobile apps | [Native app setup](apps/mobile/README.md) |

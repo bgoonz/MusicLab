@@ -9,8 +9,9 @@ Anything with a deadline is in the dates table first. Testing that needs a real 
 is grouped into sittings, so one session clears many items. Tick items off here (`[x]`), or tell a session and
 it will.
 
-**Sessions:** when you finish something, say so in chat and the orchestrator will update this file, the
-handoff and memory. Sessions add new human-only items here, not only in the handoff.
+**Sessions:** add a human-only item here as soon as you know Bryan has to do it, in the same commit as
+the work, using the next free id in the right section. Put only that id in the task's
+[resume file](resume/README.md). Leave the steps out of `status.md`. When he finishes one, tick it here.
 
 ---
 
@@ -52,7 +53,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 
 - [ ] **A28. Give Apple your EU trader status** (~10 min, free; added 16 December). App Store Connect shows a banner: without a trader status, the app is removed from the App Store in the EU and updates can't be submitted there (Digital Services Act). A trader's address, phone and email are shown on the EU product page, so decide first whether you count as a trader (you sell credits on the website; the app itself is free and sells nothing).
   1. App Store Connect › Business (or the banner's Learn More) › Digital Services Act: answer trader or non-trader.
-  2. Tell a session it's done, so the handoff's iOS line drops this item.
+  2. Tell a session it's done, so `status.md`'s iOS line drops this item.
 
 <a id="a27"></a>
 
@@ -136,7 +137,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 <a id="a11"></a>
 
 - [x] **A11. Say when and where the build-reliability check may read D1** (~2 min). It's a read-only look at failed builds since the 7 December deploys. **Done 12 December:** Bryan said "OK" to a read-only D1 look, now; it also covers A25's three read-only D1 queries.
-  - Source: [session-handoff.md](session-handoff.md), Open tasks.
+  - Source: [status.md](status.md), Open tasks.
 
 - [ ] **A25. Build-quality numbers and four GA4 dimensions** (~20 min, after the delivered-stage deploy; free). Investigation 03 needs aggregate counts only: the Admin → Growth by-day grid, three GA4 Explore tables, and three read-only D1 queries (the same OK as A11 covers them). The exact list and SQL are in [03-build-quality.md](investigations/03-build-quality.md#3-what-i-need-from-bryan-aggregates-only-nothing-here-has-been-read).
   - In GA4 (property 566350845) › Admin › Custom definitions, add event-scoped dimensions `path`, `step`, `stage`, `next`, so the new `build_delivered` / `build_delivery_failed` events can be broken down. A session can't: it's a GA change.
@@ -326,6 +327,29 @@ pay for or land on.
   - **GA4**, same 28 days: sessions by landing page, date, source/medium and device, plus `practice_start` / `practice_activated` counts.
   - **After the investigation 01/05 branch is deployed:** register `exercise`, `entry` and `template_version` as event-scoped custom dimensions, and check one `practice_begin` / `practice_qualified` arrives in DebugView or Realtime (a tagged study or QA visit). Don't mark them key events yet.
   - Source: [investigation 05, measurement plan](investigations/05-practice-discovery.md#measurement-plan).
+
+<a id="d10"></a>
+
+- [ ] **D10. Move the repository out of iCloud** (~30 min, free; added 16 December). `~/Documents` syncs to
+  iCloud, which renames and evicts files under running sessions (on 16 December `docs/session-handoff.md`
+  vanished from the main checkout and came back as `session-handoff 3.md`). Do it **while no session runs**.
+  1. Stop every Claude, Codex and Cursor session and dev server. `npm run status` should show no claims and
+     no deploy or heavy-run lock. In Finder, right-click `Documents/Music Tool` › **Keep Downloaded** (or
+     Download Now) and wait until no file shows the cloud icon.
+  2. Move it: `mkdir -p ~/Developer && mv "$HOME/Documents/Music Tool" "$HOME/Developer/Music Tool"`.
+  3. Reconnect the worktrees: `cd "$HOME/Developer/Music Tool"`, then
+     `for d in .claude/worktrees/*/; do git worktree repair "$d"; done`, then `git worktree repair` with the path
+     of each worktree outside the folder that `git worktree list` still shows (the `/private/tmp/...` ones).
+     `git worktree list` should show no "prunable" line.
+  4. Leave a link at the old path, so old commands and notes still work:
+     `ln -s "$HOME/Developer/Music Tool" "$HOME/Documents/Music Tool"`.
+  5. Copy Claude's memory, which is kept by folder path:
+     `mkdir -p ~/.claude/projects/-Users-bryan-Developer-Music-Tool && cp -R ~/.claude/projects/-Users-bryan-Documents-Music-Tool/memory ~/.claude/projects/-Users-bryan-Developer-Music-Tool/`.
+     Keep the old folder until a new session has read its memory.
+  6. Open the new folder in the Claude app, Codex and Cursor. Then ask a session to change the old path in the
+     five tracked files that name it (`docs/rules.md`, `docs/code-architecture/02-repository-map.md`,
+     `docs/code-architecture/10-testing.md`, this file, `scripts/add-paid-key.sh`) and in `.claude/launch.json`
+     (not tracked; it is in the main checkout only), and to run `npm run status` and `npm run checks`.
 
 ## E. Decisions: one sitting each (5–30 minutes), product and risk
 

@@ -136,4 +136,4 @@ Accurate as of commit `a5b015a`:
 - **`firebase-debug 2.log`** at the root is a stray log file. (`firebase.json`'s `ignore` list
   already excludes `** [0-9]*` patterns from deploys, so it is not published.)
 - **Signed-in Firestore paths are not covered by the e2e suite.** It runs as a guest.
-- Open work is tracked in the [session handoff](../session-handoff.md) and the ranked [proposals](../proposals/README.md).
+- Open work is tracked in [status.md](../status.md) and the ranked [proposals](../proposals/README.md).

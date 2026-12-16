@@ -1,0 +1,32 @@
+# Gotchas: Worker, data and deploys
+
+The Worker, D1, Firestore rules, Stripe, Wrangler, the CSP and deploys.
+
+_Read this file only when you touch its area. Add a gotcha as one dated bullet in the closest file. When a test
+starts enforcing one with a clear failure message, delete its bullet. All areas: [README](README.md)._
+
+- **A refund set aside by hand is matched when Stripe refunds it** (15 December, bug hunt A-1, once merged): `requestRefund`'s fallback takes the credit under `refund-request:<id>`, which `refundedFor(pi)` can't see. The `charge.refunded` webhook now puts that back first (`refund-request:matched:<pi>:<cents>`, via `ledger.setAsideMicro`) and then takes what is owed. Keep the two refs in step if either changes.
+- **A broken stream doesn't mean a failed build** (9 December). Requests carry a `runId`; with one, the Worker doesn't abort on disconnect and records the outcome in `run_results`. Wrap any new AI stream in `withRecovery` (`apps/web/src/services/run-recovery.ts`) and show errors through `friendlyError`, never the raw message. Without a `runId` a disconnect still aborts, as before.
+- **Long Worker streams must be in `waitUntil` from the start (7 Dec):** Cloudflare cancels a request's unfinished promises when the browser disconnects. Settling only in `finally` stranded runs (slot or hold kept for 15 minutes, then a "busy" refusal). See [build-reliability.md](../plans/build-reliability.md).
+- **`analytics/{day}` and Firestore's 1,000-expression limit** (12 December, 0.8): a rule that checked every counter on each write refused writes that changed more than two counters once a day's document held all 20 (measured in the emulator). The rule now works out only the keys a write changes (`diff().affectedKeys()`). The rules test writes a 20-counter batch to a full day: keep it passing when you add counters.
+- **A new daily counter needs `firestore.rules` deployed before the app** (10 December, Investigation 03). The `analytics/{day}` rule lists the allowed keys with `hasOnly`, so a browser that adds a key the live rules don't know has its whole counter write for that flush refused. Deploy order rules → app already does this; don't ship the app alone.
+- **App Check is on demand:** every Worker request it guards must spread `await appCheckHeaders()`;
+  `services/protected-requests.test.ts` lists them, so add a new one there.
+- **The TURN relay reads the lesson room as the caller (4 December):** `POST /free/turn` needs `{ roomId }`,
+  and the Worker reads `liveLessons/{roomId}` through Firestore's REST API with the caller's own ID token
+  (`apps/worker/src/lesson-room.ts`), so Firestore's rules decide. It works because Firestore does **not**
+  enforce App Check; turning that enforcement on would stop anyone buying the relay.
+- **Stripe API version:** the account is on **2020-08-27**. Don't use fields that only exist in newer API
+  versions (e.g. a payment intent's `latest_charge`); read charges with `GET /v1/charges?payment_intent=…`.
+- **Workers and `fetch`:** call an injected `fetch` on its own (`const send = options.fetch; send(…)`), never
+  as `options.fetch(…)`; Workers throw "Illegal invocation". Tests use a strict fake that catches this.
+- **Cloudflare can't send the welcome email for free (9 December).** Email Routing's `send_email` binding and Cloudflare Email Sending on the Workers Free plan only reach verified destination addresses (`E_RECIPIENT_PLAN_RESTRICTED`); any recipient needs Workers Paid ($5/month). Fine for the admin alert, not for users. Mail to users goes through Resend's free plan (100/day, hard stop, no overage); see [welcome-email.md](../features/welcome-email.md).
+- **The sandbox may fetch `/scores/` as well as `/sounds/`** (10 December, branch `claude/score-library-31dcf2`): `connect-src` in `apps/sandbox/headers.mjs`, a `_headers` rule and the offline copy. Still nothing outside the sandbox origin.
+- **Vite plugins that run git must use the repository root** (9 December): `git ls-files` run from `apps/worker` lists only that folder. `repo-files-plugin.ts` uses `--full-name :/`.
+- **Wrangler is pinned** (4.170.0, a dev dependency of `apps/worker`): run `npx wrangler …`, not
+  `npx --yes wrangler@4`. Root `overrides` hold `@grpc/grpc-js`, `tar` and `ws` above their advisories; if
+  `npm install` leaves a package where it was, use `npm update <name>` rather than editing the lockfile.
+- **Wrangler outside `apps/worker`** needs `--name practice-lab-free`, or it can't find the Worker.
+- **The app has a report-only CSP** (`firebase.json`). After a deploy, violations show in the browser console
+  as "[Report Only]"; a new outside origin (script, frame, fetch) needs adding there and in
+  `apps/web/hosting-csp.test.ts` before the CSP is enforced.

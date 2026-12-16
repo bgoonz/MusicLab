@@ -8,6 +8,7 @@ import {
 } from "../services/keep-data";
 import { ProgressStoreError, STORE_FULL_TEXT } from "../services/progress";
 import {
+  READY_AFTER_LOAD_MS,
   START_ERROR_WINDOW_MS,
   SandboxController,
   didNotStartReason,
@@ -250,5 +251,105 @@ describe("saving (pass 3, C1)", () => {
     send({ type: "request", id: 4, method: "storage.load" });
     await settle();
     expect(saved).toEqual([{ a4: 446 }]);
+  });
+});
+
+describe("a sandbox page that loaded but never said ready (mixed sandbox rollout, 16 Dec)", () => {
+  afterEach(cleanUp);
+
+  /** A controller whose frame's load event and timers are run by hand. */
+  function startingController(extra: Record<string, unknown> = {}) {
+    vi.spyOn(performance, "now").mockImplementation(() => 0);
+    const messages: Record<string, (event: unknown) => void> = {};
+    let onLoad: () => void = () => {};
+    const timers = new Map<number, { fn: () => void; ms: number }>();
+    let nextTimer = 1;
+    const srcs: string[] = [];
+    const contentWindow = { postMessage: () => {} };
+    const iframe = {
+      setAttribute: () => {},
+      addEventListener: (type: string, fn: () => void) => {
+        if (type === "load") onLoad = fn;
+      },
+      removeEventListener: () => {},
+      remove: () => {},
+      dataset: {} as Record<string, string>,
+      contentWindow,
+      set src(value: string) {
+        srcs.push(value);
+      },
+    };
+    vi.stubGlobal("document", { createElement: () => iframe });
+    vi.stubGlobal("window", {
+      addEventListener: (type: string, fn: (event: unknown) => void) => {
+        messages[type] = fn;
+      },
+      removeEventListener: () => {},
+      setTimeout: (fn: () => void, ms: number) => {
+        timers.set(nextTimer, { fn, ms });
+        return nextTimer++;
+      },
+      clearTimeout: (id: number) => timers.delete(id),
+      setInterval: () => 0,
+      clearInterval: () => {},
+    });
+    const events: SandboxEvent[] = [];
+    new SandboxController({
+      container: { appendChild: () => {} } as unknown as HTMLElement,
+      sandboxOrigin: "https://sandbox.example",
+      tool: {
+        manifest: { id: "t", title: "T", permissions: [] },
+      } as unknown as Tool,
+      onEvent: (event: SandboxEvent) => events.push(event),
+      ...extra,
+    } as unknown as ConstructorParameters<typeof SandboxController>[0]);
+    /** Runs every pending timer of exactly this length. */
+    const elapse = (ms: number) => {
+      for (const [id, timer] of [...timers])
+        if (timer.ms === ms) {
+          timers.delete(id);
+          timer.fn();
+        }
+    };
+    const statuses = () =>
+      events.flatMap((e) => (e.kind === "status" ? [e.status] : []));
+    const send = (data: unknown) =>
+      messages.message!({ source: contentWindow, origin: "null", data });
+    return { onLoad: () => onLoad(), elapse, srcs, statuses, send };
+  }
+
+  it("loads the page once more, with a full start limit, before saying the tool couldn't start", () => {
+    const frame = startingController();
+    expect(frame.srcs).toHaveLength(1);
+    frame.onLoad();
+    frame.elapse(READY_AFTER_LOAD_MS);
+    expect(frame.srcs).toEqual([frame.srcs[0], frame.srcs[0]]);
+    expect(frame.statuses()).not.toContain("unavailable");
+    // The second load isn't taken for the tool navigating away, and isn't retried again.
+    frame.onLoad();
+    frame.elapse(READY_AFTER_LOAD_MS);
+    expect(frame.srcs).toHaveLength(2);
+    expect(frame.statuses()).toEqual([]);
+    frame.elapse(15_000);
+    expect(frame.statuses()).toEqual(["unavailable"]);
+  });
+
+  it("leaves a page that said ready alone, and still stops one that navigates", () => {
+    const frame = startingController();
+    frame.onLoad();
+    frame.send({ type: "ready", sdkVersion: "1" });
+    frame.elapse(READY_AFTER_LOAD_MS);
+    expect(frame.srcs).toHaveLength(1);
+    frame.onLoad();
+    expect(frame.statuses()).toEqual(["navigated"]);
+  });
+
+  it("doesn't load it again where the app falls back to its own copy instead", () => {
+    const frame = startingController({ retryStart: false });
+    frame.onLoad();
+    frame.elapse(READY_AFTER_LOAD_MS);
+    expect(frame.srcs).toHaveLength(1);
+    frame.elapse(15_000);
+    expect(frame.statuses()).toEqual(["unavailable"]);
   });
 });

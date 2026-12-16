@@ -201,7 +201,7 @@ Then, in that folder:
 The app build writes `dist/deploy-meta.json` (`{ deployedAt, commit }`, from `git rev-parse` in
 that folder); the sandbox and Worker have their own markers (see [the deploy guard](#the-deploy-guard)).
 Check `https://practicelabmusic.com/deploy-meta.json` afterwards, and note the sandbox and Worker
-deployment ids in the [session handoff](../session-handoff.md).
+deployment ids in [rollback.md](../rollback.md) and the [session log](../log/README.md).
 
 Wrangler is a pinned dev dependency of `apps/worker` (`npx wrangler …`); outside that folder it needs
 `--name practice-lab-free`. The `www` redirect Worker deploys separately

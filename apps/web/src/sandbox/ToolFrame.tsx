@@ -622,7 +622,10 @@ export function ToolFrame({
     const instance = new SandboxController({
       container: container.current,
       sandboxOrigin,
-      ...(canFallBack ? { bootTimeoutMs: LIVE_SANDBOX_TIMEOUT_MS } : {}),
+      // Where it can fall back, a page that doesn't start moves to the app's copy rather than loading again.
+      ...(canFallBack
+        ? { bootTimeoutMs: LIVE_SANDBOX_TIMEOUT_MS, retryStart: false }
+        : {}),
       tool,
       theme: latest.current.theme,
       progress,

@@ -70,6 +70,13 @@ the CSP and other headers; `server.mjs` applies them locally and `scripts/build-
 them into a Cloudflare `_headers` file. Never hand-write those. Details in
 [chapter 4](04-sandbox-and-protocol.md).
 
+A new deployment reaches Cloudflare's edge machines over several seconds, and meanwhile a run page from
+one deployment can be answered a script from the other. So `deploy.mjs sandbox` keeps the hashed
+`assets/` of the last two deployments in each upload (`scripts/carry-sandbox-assets.mjs`, listed in the
+published `deploy-assets.json`), and the app loads a run page once more when it loaded but never said
+ready (`READY_AFTER_LOAD_MS` in `apps/web/src/sandbox/controller.ts`). Run pages are `no-store` and hashed
+assets immutable; a 404 is `no-store`, so a retry finds the file once the rollout is done.
+
 ## Cloudflare Workers — the API
 
 Worker `practice-lab-free`, entry `apps/worker/src/index.ts`. It fronts five outside systems and
@@ -267,4 +274,4 @@ Secret, never committed:
    and a `ping` if it has a public health address. `services.test.ts` checks the shape.
 5. If it spends money, follow the Worker's pattern: a conditional write for the limit, a hold, a
    settle, and an entry in `services/protected-requests.test.ts`.
-6. Add it here and to the handoff's **Current state** if it needs watching.
+6. Add it here and to [status.md](../status.md)'s **Current state** if it needs watching.

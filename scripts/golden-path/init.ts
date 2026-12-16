@@ -60,7 +60,8 @@ export const LISTEN_SCRIPT = `(() => {
   if (window.HTMLMediaElement) {
     const play = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function () {
-      elements.add(this);
+      // Not the SDK's silent loop for headset buttons (sdk/src/remote.ts): only real players count.
+      if (!this.hasAttribute("data-lab-remote")) elements.add(this);
       return play.apply(this, arguments);
     };
   }

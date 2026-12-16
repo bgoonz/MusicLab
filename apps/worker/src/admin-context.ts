@@ -34,7 +34,7 @@ export interface AdminContext {
  * because the bundle is sent as one cached prefix (a cache read costs a fraction of the input).
  * Raised from 240k on 4 December 2026, when the architecture docs gained the authentication and
  * integrated-services chapters and `apps/web/src/admin/services.ts` started falling off the end.
- * Raised from 320k on 8 December 2026, when the session handoff's current sections and the
+ * Raised from 320k on 8 December 2026, when the session handoff's current sections (now docs/status.md) and the
  * architecture docs grew and `apps/worker/wrangler.toml` fell off the end.
  * If the docs grow much further, outline the long ones rather than raising this again.
  */

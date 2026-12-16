@@ -1,0 +1,9 @@
+# Gotchas: sessions and worktrees
+
+Working beside other sessions: agent worktrees and plans other sessions may be building.
+
+_Read this file only when you touch its area. Add a gotcha as one dated bullet in the closest file. When a test
+starts enforcing one with a clear failure message, delete its bullet. All areas: [README](README.md)._
+
+- **Look for `agent-*` worktrees before starting a plan's task** (11 December): `git worktree list` and their branches' latest commits, and run `node scripts/resume-status.mjs` (it reads every worktree's `docs/resume` file, including ones never claimed on `main`). A session's subagent can work from a plan branch and never put an In flight line on `main`; that night two sessions built the phone app's M1 at once.
+- **Agent worktrees (7 Dec):** `isolation: worktree` agents start at an old commit (`44ec3f6` here), not `main`'s tip: tell them to reset to `main` first. Symlinking the main checkout's `node_modules` makes `@practice-lab/*` (SDK, protocol) resolve to the main checkout, so an agent changing the SDK sees main's copy in its sandbox build, and `packages/protocol/src/secrets.test.ts` fails there (passes in the main checkout).

@@ -1,0 +1,16 @@
+#!/bin/sh
+# Practice Lab: the main checkout stays on main (docs/rules.md); many sessions share it. Warn loudly when a
+# checkout there leaves main. Worktrees (their git dir differs from the common dir) are free to switch.
+# $3 is 1 for a branch checkout, 0 for a file checkout.
+[ "$3" = "1" ] || exit 0
+git_dir=$(git rev-parse --absolute-git-dir 2>/dev/null)
+common=$(cd "$(git rev-parse --git-common-dir 2>/dev/null)" 2>/dev/null && pwd -P)
+[ -n "$git_dir" ] && [ "$(cd "$git_dir" && pwd -P)" = "$common" ] || exit 0
+branch=$(git symbolic-ref --short -q HEAD)
+if [ "$branch" != "main" ]; then
+  echo "" >&2
+  echo "post-checkout: WARNING: the main checkout is now on ${branch:-a detached HEAD}, not main." >&2
+  echo "Other sessions share this folder. Switch back now: git switch main" >&2
+  echo "Work on another branch in a worktree instead (docs/rules.md)." >&2
+fi
+exit 0
