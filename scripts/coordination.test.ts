@@ -19,6 +19,7 @@ import {
   take,
 } from "./claim.mjs";
 import { shellWords, writtenFiles } from "./claim-hook.mjs";
+import { boardClaims, feedTail } from "./board.mjs";
 import { describeResults, readResults, recordResult } from "./checks.mjs";
 import { planStatus } from "./plans.mjs";
 import {
@@ -115,6 +116,21 @@ describe("claims", () => {
     ]);
     expect(liveClaims(db).map((c) => c.holder)).toEqual(["d"]);
     expect(describeClaims([])).toEqual(["(no claims)"]);
+    db.close();
+  });
+
+  it("feeds the board: cleared stale claims are logged, and the board reads without changing", () => {
+    const dir = temp();
+    const db = openStore(dir);
+    take(db, who("old", "/no/such/worktree"), ["a.ts"], 1000);
+    take(db, who("new"), ["b.ts"], 2000);
+    // Taking b.ts pruned the claim whose worktree is gone, and said so.
+    expect(boardClaims(dir, 2000).map((c) => [c.path, c.stale])).toEqual([
+      ["b.ts", false],
+    ]);
+    expect(feedTail(dir)).toEqual([
+      expect.stringMatching(/cleared {2}a\.ts \(old\): its worktree is gone$/),
+    ]);
     db.close();
   });
 

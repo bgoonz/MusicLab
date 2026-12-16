@@ -20,7 +20,7 @@ Change a rule only when Bryan decides one, and say so in a [log](log/README.md) 
    --intent "<slug: why>"` (label e.g. "Bryan / Mac, desktop app (Claude, tuner)"). Claims are rows in one
    SQLite file in the shared git folder that every worktree on this computer sees at once; no commit, no
    conflict. Taking one is a single transaction, so two sessions can't both get a file. `node scripts/claim.mjs`
-   lists them; `node scripts/claim.mjs feed` follows grants and refusals live. **One worktree per agent:** a
+   lists them; `npm run board` shows them and the live feed on http://127.0.0.1:5799. **One worktree per agent:** a
    claim belongs to its worktree (in the shared main checkout, to the session). Don't touch files another
    claim or resume file names; when an edit is refused, ask the holder or Bryan, or release a claim whose
    session is plainly done or gone (`node scripts/claim.mjs release <path>`), and say so. Create `docs/resume/<slug>.md` from
@@ -76,7 +76,7 @@ file in [docs/resume](resume/README.md) after this chat stops or runs out of cre
   done with them, and don't leave `vite build --watch` running in a worktree you've finished with.
   There is no limit on subagents running at once (Bryan, 16 December); their heavy commands still go
   through `scripts/heavy.sh`.
-- **Many sessions share the main checkout** (`/Users/bryan/Documents/Music Tool`, on `main`). Never switch
+- **Many sessions share the main checkout** (`/Users/bryan/Developer/Music Tool`, on `main`). Never switch
   its branch (its post-checkout hook warns), reset it, or stash anywhere (the stash stack is shared by every
   worktree). Never restore or discard files you didn't change.
 - **Merged worktrees are tidied (Bryan's standing OK, 16 December 2026):** a worktree whose branch is merged
@@ -96,8 +96,8 @@ file in [docs/resume](resume/README.md) after this chat stops or runs out of cre
 - **A clean worktree has no `.env` or `apps/web/.env.local`: copy them in yourself, unread (Bryan, 10
   December).** Bryan can't see worktrees in his editor, so don't ask him to. Copy with `cp` from the main
   checkout and never open, print, grep or `cat` them:
-  `cp "/Users/bryan/Documents/Music Tool/.env" "<worktree>/.env"` and
-  `cp "/Users/bryan/Documents/Music Tool/apps/web/.env.local" "<worktree>/apps/web/"`. Both are
+  `cp "/Users/bryan/Developer/Music Tool/.env" "<worktree>/.env"` and
+  `cp "/Users/bryan/Developer/Music Tool/apps/web/.env.local" "<worktree>/apps/web/"`. Both are
   git-ignored; check with `git check-ignore`. Without `.env.local`, `models.spec.ts` and `public.spec.ts`
   "posting asks you to sign in" fail. The local `.env`'s `OPENROUTER_API_KEY` is the **free** key, so a
   paid `npm run bench` needs `OPENROUTER_PAID_KEY` in `.env`, and only Bryan can add it: start

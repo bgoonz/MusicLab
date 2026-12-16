@@ -65,7 +65,7 @@ the work, using the next free id in the right section. Put only that id in the t
 
 - [x] **A26. Get the AI build tests ready to run** (done 11 December: the key check matched and run 1 started) (~5 min, about $20 of test money, which you approved on 11 December; [plan](plans/ai-build-cost-and-speed.md#status-11-december)).
   1. OpenRouter › Keys: raise the **10 December test key's** total limit so about $20 is left on it.
-  2. In your Terminal: `scripts/add-paid-key.sh "/Users/bryan/Documents/Music Tool/.claude/worktrees/ai-build-cost"` and paste that test key (the prompt says "MusicLabPaidAutoTopUp"; paste the test key instead). It checks the key before anything is spent, and no session sees it.
+  2. In your Terminal: `scripts/add-paid-key.sh "/Users/bryan/Developer/Music Tool/.claude/worktrees/ai-build-cost"` and paste that test key (the prompt says "MusicLabPaidAutoTopUp"; paste the test key instead). It checks the key before anything is spent, and no session sees it.
   3. Tell a session it's done. Each of the three runs still asks you first, with its cap.
 
 <a id="a24"></a>

@@ -48,6 +48,12 @@ A worktree on an older branch has no `scripts/claim-hook.mjs`; node then exits w
 as "go ahead". Cursor and Codex have pre-edit hooks too; wiring them to the same script is a follow-up (until
 then the pre-commit check covers them). Watch grants and refusals with `node scripts/claim.mjs feed`.
 
+**The claims board.** `npm run board` (from any checkout) serves a read-only page at http://127.0.0.1:5799
+(`npm run board -- --port <n>` for another port) and prints new feed lines in the terminal. The page shows the
+current claims (stale ones struck through) and the feed of grants, refusals, releases, cleared stale claims and
+hook errors, refreshing every 2 seconds. It listens on 127.0.0.1 only, answers GET only and never changes a
+claim. Ctrl-C stops it. The feed itself is `<git common dir>/practice-lab/claims-feed.log`, so `tail -f` works too.
+
 ## Publishing
 
 Sign in to Firebase and Wrangler yourself, once, in your own terminal (`npx firebase login`, `npx wrangler login`). Then use the deploy script, which compiles Firestore rules before an app deploy and applies D1 migrations before a Worker deploy:

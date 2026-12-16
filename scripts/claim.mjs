@@ -67,6 +67,9 @@ export const isExempt = (path) => {
   return EXEMPT.some((e) => p === e || (e.endsWith("/") && p.startsWith(e)));
 };
 
+/** Each open store's folder, so pruning can say in the feed what it cleared. */
+const storeDirs = new WeakMap();
+
 /** Opens (and creates) the store. @param {string} dir */
 export function openStore(dir) {
   const db = new DatabaseSync(join(dir, "claims.db"), { timeout: 1500 });
@@ -74,6 +77,7 @@ export function openStore(dir) {
     path TEXT NOT NULL, holder TEXT NOT NULL, label TEXT NOT NULL, worktree TEXT NOT NULL,
     branch TEXT NOT NULL, intent TEXT NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL,
     PRIMARY KEY (path, holder))`);
+  storeDirs.set(db, dir);
   return db;
 }
 
@@ -96,6 +100,14 @@ export function prune(db, now = Date.now()) {
   ).filter((c) => c.expires <= now || !existsSync(c.worktree));
   const del = db.prepare("DELETE FROM claims WHERE path = ? AND holder = ?");
   for (const c of dead) del.run(c.path, c.holder);
+  const dir = storeDirs.get(db);
+  if (dir)
+    for (const c of dead)
+      feed(
+        dir,
+        `cleared  ${c.path} (${c.label}): ${c.expires <= now ? "expired" : "its worktree is gone"}`,
+        now,
+      );
   return dead;
 }
 
