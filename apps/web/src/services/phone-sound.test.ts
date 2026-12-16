@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   LEFT_SCREEN_NOTE,
+  OWN_CHANGE_MS,
   lockScreenSound,
   onPhoneSound,
   pausedByRouteLoss,
@@ -35,6 +36,26 @@ describe("what the phone does to the sound", () => {
       stopsTheTool({ kind: "interruption", began: false, suspended: false }),
     ).toBe(false);
     expect(stopsTheTool({ kind: "route", lost: true })).toBe(false);
+  });
+
+  it("doesn't stop a tool for iOS answering the page's own microphone (Overdub, 1.0.1 (37))", () => {
+    const began: PhoneSoundEvent = {
+      kind: "interruption",
+      began: true,
+      suspended: false,
+    };
+    // The Looper's Overdub opened the microphone at 10 s: iOS's "began" a moment later is its own.
+    expect(stopsTheTool(began, 10_000, 10_000)).toBe(false);
+    expect(stopsTheTool(began, 10_000, 10_300)).toBe(false);
+    expect(stopsTheTool(began, 10_000, 10_000 + OWN_CHANGE_MS)).toBe(false);
+    // A call later on still stops it.
+    expect(stopsTheTool(began, 10_000, 10_001 + OWN_CHANGE_MS)).toBe(true);
+    // Never a change of the page's own: a call stops it.
+    expect(stopsTheTool(began, null, 10_000)).toBe(true);
+    // A trip to the background never does, near a change or not.
+    expect(
+      stopsTheTool({ ...began, suspended: true } as PhoneSoundEvent, null, 0),
+    ).toBe(false);
   });
 
   describe("a player's pause counts as the headphones' doing", () => {

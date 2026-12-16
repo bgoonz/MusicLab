@@ -40,6 +40,25 @@ export interface NativeAudioSession {
 
 let open = 0;
 let native: NativeAudioSession | null = null;
+/** When this page last changed the audio session itself (performance.now() ms), or null. */
+let ownChangeAt: number | null = null;
+
+const clock = () => globalThis.performance?.now?.() ?? Date.now();
+
+/** Note that the page itself is changing the audio session now (a microphone asked for, opened or closed). */
+function stampOwnChange() {
+  ownChangeAt = clock();
+}
+
+/**
+ * When this page last changed the iPhone's audio session itself: asked for a microphone, or opened or
+ * closed the last one (performance.now() ms), or null. iOS answers the switch to play-and-record and back
+ * with an "interruption began" of its own (TestFlight 1.0.1 (37): Overdub stopped "because the phone
+ * needed the sound"), which services/phone-sound.ts then doesn't count as a call.
+ */
+export function ownSessionChangeAt(): number | null {
+  return ownChangeAt;
+}
 const listeners = new Set<(capturing: boolean) => void>();
 
 const pageSession = () =>
@@ -60,6 +79,7 @@ function applyType(capturing: boolean) {
 }
 
 function changed(capturing: boolean) {
+  stampOwnChange();
   applyType(capturing);
   try {
     void Promise.resolve(native?.setCapturing(capturing)).catch(() => {});
@@ -181,6 +201,7 @@ export function installCaptureTracking(
     // Before WebKit looks: a page whose audioSession is "playback" can't open a microphone at all
     // ("AudioSession category is not compatible with audio capture"). Synchronous, so a tap that
     // asked for the microphone still counts as one.
+    stampOwnChange();
     applyType(true);
     try {
       return trackStream(await original.call(self, constraints));
@@ -242,6 +263,7 @@ export async function describeAudioSession(): Promise<Record<string, unknown>> {
 /** Tests only. */
 export function resetAudioSessionForTests() {
   open = 0;
+  ownChangeAt = null;
   native = null;
   listeners.clear();
 }

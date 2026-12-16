@@ -342,6 +342,16 @@ const SILENCE_TAIL_S = 0.15;
 /** A free loop closed by a press: the quiet kept before its first note, and how long after the last note's ring a press must come for the loop to end at the ring instead. */
 const FREE_PREROLL_S = 0.03;
 const FREE_END_SLACK_S = 0.1;
+/**
+ * A free loop closed by a press: a sound only in this last stretch (s) before the press, after a
+ * quiet of at least FREE_TAP_QUIET_S, is the finger landing on the phone (its mic hears the tap;
+ * TestFlight 1.0.1 (37): "it trims the silence off if I wait for 5 seconds, but it should do that even
+ * if I stop the recording after 3 seconds"), not a note, and doesn't keep the quiet before it.
+ */
+const FREE_TAP_S = 0.25;
+const FREE_TAP_QUIET_S = 0.3;
+/** The quietest a free loop's last note counts as playing, against its loudest moment (40 dB under). */
+const FREE_END_MIN_OF_PEAK = 0.01;
 /** A press's own time (finish `at`) counts when it is at most this old (ms); older, the press ends now. */
 const PRESS_WINDOW_MS = 500;
 /** A microphone this late (s) past a take's set start is reported (state.finished.lateSeconds). */
@@ -1165,17 +1175,30 @@ export class LooperHost {
     );
     const least = Math.ceil(LOOPER_LIMITS.minSeconds * rate);
     if (!(captured > least)) return frames;
-    const span = playingSpan(free.subarray(0, captured), rate, {
+    const gate = {
       preroll: FREE_PREROLL_S,
       tail: SILENCE_TAIL_S,
       byPeak: true,
-    });
+      minOfPeak: FREE_END_MIN_OF_PEAK,
+    };
+    const span = playingSpan(free.subarray(0, captured), rate, gate);
     if (!span) return frames;
     let end = frames;
     // The end: only when the ring was heard out (the span stops short of what has arrived) and the
     // press came more than a tenth of a second after it.
     if (span.end < captured && frames - span.end > FREE_END_SLACK_S * rate)
       end = span.end;
+    else {
+      // The tap on the pedal heard just before the press: judge the end without its last moment, and
+      // cut only when a clear quiet came before it (a note begun after a rest and held to the press
+      // stays).
+      const before = Math.min(captured, frames - Math.round(FREE_TAP_S * rate));
+      const quiet = Math.round(FREE_TAP_QUIET_S * rate);
+      const ring = Math.round(SILENCE_TAIL_S * rate);
+      const early =
+        before > least ? playingSpan(free.subarray(0, before), rate, gate) : null;
+      if (early && early.end - ring + quiet <= before) end = early.end;
+    }
     // The start: not for a layer begun on its first note, which already starts there.
     const start = recording.fadeIn ? span.start : 0;
     if (end - start < least || (start === 0 && end === frames)) return frames;
