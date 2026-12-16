@@ -19,6 +19,8 @@ vi.mock("@capacitor/keyboard", () => ({ Keyboard: {}, KeyboardStyle: {} }));
 vi.mock("@capacitor/splash-screen", () => ({ SplashScreen: {} }));
 const {
   appPathFor,
+  followKeyboard,
+  KEYBOARD_OPEN,
   keyboardTakesSpace,
   launchLinkToFollow,
   LAST_LINK_KEY,
@@ -126,5 +128,75 @@ describe("the keyboard and the tab bar (M15)", () => {
     expect(keyboardTakesSpace(0)).toBe(false);
     // No height given: as before, the keyboard is taken to be up.
     expect(keyboardTakesSpace(undefined)).toBe(true);
+  });
+});
+
+describe("keyboard-open never sticks (pass 3, C1)", () => {
+  function setUp() {
+    // The tests run in Node: a stand-in for <html>'s class list.
+    const classes = new Set<string>();
+    const root = {
+      classList: {
+        contains: (name: string) => classes.has(name),
+        remove: (name: string) => void classes.delete(name),
+        toggle: (name: string, on: boolean) => {
+          if (on) classes.add(name);
+          else classes.delete(name);
+          return on;
+        },
+      } as unknown as DOMTokenList,
+    };
+    const keyboard = new Map<
+      string,
+      (info: { keyboardHeight?: unknown }) => void
+    >();
+    let resume = () => {};
+    let rotate = () => {};
+    followKeyboard(root, {
+      onKeyboard: (event, listener) => void keyboard.set(event, listener),
+      onResume: (listener) => void (resume = listener),
+      onRotate: (listener) => void (rotate = listener),
+    });
+    const show = () =>
+      keyboard.get("keyboardWillShow")!({ keyboardHeight: 336 });
+    const open = () => root.classList.contains(KEYBOARD_OPEN);
+    return {
+      keyboard,
+      show,
+      open,
+      resume: () => resume(),
+      rotate: () => rotate(),
+    };
+  }
+
+  it("sets it on show and clears it on will-hide", () => {
+    const k = setUp();
+    k.show();
+    expect(k.open()).toBe(true);
+    k.keyboard.get("keyboardWillHide")!({});
+    expect(k.open()).toBe(false);
+  });
+
+  it("clears it on did-hide when will-hide never came", () => {
+    const k = setUp();
+    k.show();
+    k.keyboard.get("keyboardDidHide")!({});
+    expect(k.open()).toBe(false);
+  });
+
+  it("clears it when the app comes back to the front", () => {
+    const k = setUp();
+    k.show();
+    k.resume();
+    expect(k.open()).toBe(false);
+  });
+
+  it("clears it when the phone turns, and a keyboard still up sets it again", () => {
+    const k = setUp();
+    k.show();
+    k.rotate();
+    expect(k.open()).toBe(false);
+    k.show();
+    expect(k.open()).toBe(true);
   });
 });

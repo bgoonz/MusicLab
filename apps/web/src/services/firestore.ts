@@ -7,7 +7,7 @@ import {
   doc,
   getDoc,
   getDocs,
-  getDocsFromServer,
+  getDocFromServer,
   orderBy,
   query,
   runTransaction,
@@ -78,11 +78,19 @@ export class FirestoreToolRepository implements ToolRepository {
     return (await this.#all()).filter((t) => t.deletedAt === undefined);
   }
 
-  async listAllFromServer() {
-    const snapshot = await getDocsFromServer(
-      query(this.#tools(), orderBy("updatedAt", "desc")),
+  async getFromServer(id: string) {
+    const snapshot = await getDocFromServer(this.#tool(id));
+    return snapshot.exists() ? (snapshot.data() as ToolRecord) : null;
+  }
+
+  async listBasedOn(publishedId: string) {
+    const snapshot = await getDocs(
+      query(this.#tools(), where("basedOn", "==", publishedId)),
     );
-    return snapshot.docs.map((d) => d.data() as ToolRecord);
+    return snapshot.docs
+      .map((d) => d.data() as ToolRecord)
+      .filter((t) => t.deletedAt === undefined)
+      .sort((a, b) => b.updatedAt - a.updatedAt);
   }
 
   async listDeleted() {
