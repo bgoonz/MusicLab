@@ -17,7 +17,7 @@ own: the SDK pieces share one clock, one audio engine and one look, and they wor
 | Scales, chords, intervals, keys; Roman numeral analysis (figures, secondary chords, N6, augmented sixths); note names in any system (solfège, German, scale degrees…); twelve-tone rows; guitar and keyboard voicings | `lab.theory`, `lab.voicings` | — |
 | Staff notation in any clef or on a grand staff, an interactive score, staff and tab the musician writes, random exercises, a rolled progression, rhythm or lick | `lab.notation`, `<lab-staff>`, `<lab-score>`, `<lab-staff-input>`, `<lab-tab>`, `lab.random`, `lab.randomizer` | — |
 | Hearing the player: pitch, note attacks, level, the notes of a chord; MIDI keyboards | `lab.mic`, `lab.midi` | `"microphone"`, `"midi"` |
-| **The notes in a recording** (chords too): a take, the loop, the musician's file, or a few seconds of the microphone; naming the chords | `transcribe` on `lab.takes`, `lab.looper`, `lab.media`; `lab.takes.listen`; `lab.theory.chordsIn`, `lab.theory.chordTimeline` | `"record"` or `"media"` |
+| **The notes in a recording** (chords too): a take, the loop, the musician's file, or a few seconds of the microphone; naming the chords | `transcribe` on `lab.takes`, `lab.looper`, `lab.media`; `lab.takes.listen`; `lab.theory.chordsIn`, `lab.theory.chordTimeline`; a song's chord chart: `lab.media.analyze`, `lab.theory.chordChart` | `"record"` or `"media"` |
 | Scoring timing and pitch; drift while the click is silent | `lab.score` | — |
 | Did they play what's written (any instrument or voice, a tolerance for pitch, timing and slips); opening MIDI, ABC or MusicXML as a melody | `lab.reading` | `"microphone"` to listen |
 | Free scores and tabs to offer as examples or defaults (MusicXML, Guitar Pro, text tab, MIDI, ABC; public domain or CC BY, with credits) | `lab.library` | — |
@@ -77,7 +77,8 @@ below give each call in full):
   `lab.takes.listen({ seconds: 4 })` → `lab.theory.chordsIn(notes)` against `lab.theory.chordNotes(target)`.
 - **Learn from a recording:** `lab.media` or `lab.video` with markers and `loopBetween`, `setRate` or
   `setTrainer` to speed up each pass; `lab.media.transcribe({ from, to })` →
-  `lab.theory.chordTimeline(notes)` → `<lab-lanes source="media">`; `lab.takes.record({ withReference:
+  `lab.theory.chordTimeline(notes)` → `<lab-lanes source="media">`; a whole song's chord chart:
+  `if (lab.media.canAnalyze) lab.theory.chordChart(await lab.media.analyze({ onProgress }))`; `lab.takes.record({ withReference:
   true })` and `play(take, { withReference: true })` to hear yourself over it.
 - **Take it home or keep it:** `lab.notation.toMidi`, `lab.render.wav` (reuse the playback scheduling
   code) or `lab.pdf` with `doc.svg(staff svg)`, each through `lab.export` from a click; things the
@@ -821,6 +822,7 @@ All of [tonal](https://github.com/tonaljs/tonal) (`Note`, `Chord`, `Scale`, `Int
 - `intervalName(7)` gives `"perfect 5th"`
 - `noteName(61, { flats: true, octave: false })` gives `"Db"`
 - `chordTimeline(notes)` estimates the chords in Basic Pitch transcriptions: triads, 7, maj7, m7, m7b5, dim, dim7, aug, sus2, sus4, 7sus4, 6, m6 and add9, with the bass for slash chords (`C/E`, `C/B`), smoothed over time so a chord holds through a passing note. Returns `[{ time, end, text, root, quality, bass }]` (`root` and `bass` are pitch classes, `bass` is null when it's the root), ready for a media lane; respell `root`/`bass` to transpose. Rests and uncertain harmony leave gaps.
+- `chordTimeline(analysis)` with `lab.media.analyze()`'s result instead (the dependable way for a song): one chord a beat, changes on beats, each item also has `beat`, `beats`, `confidence` (0–1) and `alternative` (the runner-up's symbol when it was close, else null). `chordChart(analysis, { transpose })` → `{ key, tempo, beatsPerBar, bars: [{ time, chords: [{ text, alternative }] }], text }`: bars of four from the bar line, one chord a bar or two on the half bar, `text` four bars a line (`| C | G | Am | F G |`). `chordKey(analysis)` → `{ tonic, mode, name: "G major", confidence }` or null. `lab.media.analyze({ from, to, onProgress })` covers up to 6 minutes (the loop, or the whole file), rejects with a sentence to show (too short, too quiet, unreadable, out of memory, too long, cancelled), and `lab.media.cancelAnalysis()` stops it. Check `lab.media.canAnalyze` first: apps from before it can't, so use `transcribe` there. `lab.media.offer({ record: true })` adds "Record yourself" to the player (the app records; the state then has `recorded: true`).
 - `chordsIn(notes, { window = 0.12, minVelocity = 0.25 })` groups transcribed notes that start together
   and names them: `[{ time, midi: [60, 64, 67], names: ["CM", …] }]` (`names` is `[]` for a single
   note). Quiet notes, usually overtones, are left out.

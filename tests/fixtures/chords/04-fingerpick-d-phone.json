@@ -1,0 +1,97 @@
+{
+ "file": "04-fingerpick-d-phone.mp3",
+ "title": "Nylon guitar fingerpicked in D, phone",
+ "instrument": "nylon-guitar",
+ "part": "fingerpick",
+ "phone": true,
+ "tuningCents": 0,
+ "bpm": 92,
+ "beatsPerBar": 4,
+ "seconds": 44.339,
+ "bars": 16,
+ "chart": "D | A | Bm | G | D | A | G | A",
+ "repeat": 2,
+ "codecDelay": 0.026,
+ "chords": [
+  {
+   "time": 0.626,
+   "end": 3.235,
+   "chord": "D"
+  },
+  {
+   "time": 3.235,
+   "end": 5.844,
+   "chord": "A"
+  },
+  {
+   "time": 5.844,
+   "end": 8.452,
+   "chord": "Bm"
+  },
+  {
+   "time": 8.452,
+   "end": 11.061,
+   "chord": "G"
+  },
+  {
+   "time": 11.061,
+   "end": 13.67,
+   "chord": "D"
+  },
+  {
+   "time": 13.67,
+   "end": 16.278,
+   "chord": "A"
+  },
+  {
+   "time": 16.278,
+   "end": 18.887,
+   "chord": "G"
+  },
+  {
+   "time": 18.887,
+   "end": 21.496,
+   "chord": "A"
+  },
+  {
+   "time": 21.496,
+   "end": 24.104,
+   "chord": "D"
+  },
+  {
+   "time": 24.104,
+   "end": 26.713,
+   "chord": "A"
+  },
+  {
+   "time": 26.713,
+   "end": 29.322,
+   "chord": "Bm"
+  },
+  {
+   "time": 29.322,
+   "end": 31.93,
+   "chord": "G"
+  },
+  {
+   "time": 31.93,
+   "end": 34.539,
+   "chord": "D"
+  },
+  {
+   "time": 34.539,
+   "end": 37.148,
+   "chord": "A"
+  },
+  {
+   "time": 37.148,
+   "end": 39.757,
+   "chord": "G"
+  },
+  {
+   "time": 39.757,
+   "end": 42.365,
+   "chord": "A"
+  }
+ ]
+}

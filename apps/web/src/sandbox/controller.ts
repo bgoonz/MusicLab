@@ -20,6 +20,8 @@ import {
   handleMemoryRequest,
   type MemoryBackend,
   TranscribeRangeSchema,
+  AnalyzeRequestSchema,
+  type ChordAnalysis,
   audioStateOf,
   type Transcription,
   type LooperRequest,
@@ -204,6 +206,17 @@ export interface SandboxOptions {
     from?: number;
     to?: number;
   }) => Promise<Transcription>;
+  /**
+   * The beat analysis of the file open in the media player (lab.media.analyze): the loop when neither
+   * end is given, with progress; `cancel` stops it. Without it, tools are told this app can't.
+   */
+  analyzeMedia?: {
+    analyze(
+      range: { from?: number; to?: number },
+      onProgress: (fraction: number) => void,
+    ): Promise<ChordAnalysis>;
+    cancel(): void;
+  };
   /** How often to ping the tool and how long it may stay silent before it is killed. */
   watchdog?: { intervalMs: number; timeoutMs: number };
   /** How long the sandbox may take to boot. */
@@ -703,6 +716,7 @@ export class SandboxController {
             : {}),
           // The lock screen names the tool, and its Pause stops it (the iPhone app, M12).
           ...(IS_NATIVE && lockScreenSound() ? { lockScreen: true } : {}),
+          ...(this.#options.analyzeMedia ? { mediaAnalyze: true } : {}),
         });
         // A microphone already open on the page (another tool's, the tuner popup): play-and-record.
         if (isCapturing())
@@ -1000,6 +1014,41 @@ export class SandboxController {
             "Hearing the notes isn't available here.",
           );
         return respond(true, await this.#options.transcribeMedia(parsed.data));
+      }
+      if (method === "media.analyze") {
+        if (!this.#options.tool.manifest.permissions.includes("media")) {
+          return respond(
+            false,
+            undefined,
+            'This tool needs "media" in its manifest permissions.',
+          );
+        }
+        const parsed = AnalyzeRequestSchema.safeParse(params ?? {});
+        if (!parsed.success)
+          return respond(
+            false,
+            undefined,
+            "Invalid lab.media.analyze request.",
+          );
+        const analyzer = this.#options.analyzeMedia;
+        if (!analyzer)
+          return respond(
+            false,
+            undefined,
+            "Finding the chords isn't available here.",
+          );
+        if (parsed.data.cancel) {
+          analyzer.cancel();
+          return respond(true, true);
+        }
+        const { from, to } = parsed.data;
+        const analysis = await analyzer.analyze({ from, to }, (fraction) =>
+          this.#post({
+            type: "input",
+            event: { kind: "analysis", fraction },
+          }),
+        );
+        return respond(true, analysis);
       }
       if (method === "file.export") {
         // Needs "export" in the manifest, and the app asks the musician about every file in its own dialog.

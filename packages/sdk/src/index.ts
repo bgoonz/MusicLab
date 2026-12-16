@@ -225,6 +225,8 @@ export interface LabHost {
   soundFailed?(): void;
   /** The iPhone app shows the tool on the lock screen, whose Pause stops it (lock-screen.ts). */
   lockScreen?: boolean | null;
+  /** The app answers lab.media.analyze (hosts from before it don't, and are never asked). */
+  mediaAnalyze?: boolean | null;
 }
 
 /** What lab.review is: the words to bring back, with their boxes as `items` (box 1 when the host didn't say). */
@@ -448,6 +450,7 @@ function createLab(host: LabHost) {
       host.manifest.permissions.includes("media"),
       host.request,
       host.onInput,
+      !!host.mediaAnalyze,
     ),
     /**
      * Takes: the app records the musician and plays takes back, lined up with the clock or the

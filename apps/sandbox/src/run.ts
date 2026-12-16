@@ -285,6 +285,7 @@ function runTool(
   panel?: boolean,
   phone?: boolean,
   lockScreen?: boolean,
+  mediaAnalyze?: boolean,
 ) {
   applyTheme(theme);
   document.title = tool.manifest.title;
@@ -302,6 +303,7 @@ function runTool(
     activity: (source, active) => send({ type: "activity", source, active }),
     soundFailed: () => send({ type: "sound-failed" }),
     lockScreen,
+    mediaAnalyze,
   });
 
   const parsed = new DOMParser().parseFromString(tool.html, "text/html");
@@ -389,6 +391,7 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
         message.panel,
         message.phone,
         message.lockScreen,
+        message.mediaAnalyze,
       );
       break;
     case "ping":

@@ -1,0 +1,152 @@
+{
+ "file": "11-piano-voice-half-bars.mp3",
+ "title": "Piano and voice, two chords a bar, C minor",
+ "instrument": "piano",
+ "part": "piano+voice",
+ "phone": false,
+ "tuningCents": 0,
+ "bpm": 84,
+ "beatsPerBar": 4,
+ "seconds": 48.314,
+ "bars": 16,
+ "chart": "Cm Ab | Eb Bb | Fm G7 | Cm Cm | Ab Bb | Eb Cm | Fm G | Cm",
+ "repeat": 2,
+ "codecDelay": 0.026,
+ "chords": [
+  {
+   "time": 0.626,
+   "end": 2.055,
+   "chord": "Cm"
+  },
+  {
+   "time": 2.055,
+   "end": 3.483,
+   "chord": "Ab"
+  },
+  {
+   "time": 3.483,
+   "end": 4.912,
+   "chord": "Eb"
+  },
+  {
+   "time": 4.912,
+   "end": 6.34,
+   "chord": "Bb"
+  },
+  {
+   "time": 6.34,
+   "end": 7.769,
+   "chord": "Fm"
+  },
+  {
+   "time": 7.769,
+   "end": 9.198,
+   "chord": "G7"
+  },
+  {
+   "time": 9.198,
+   "end": 12.055,
+   "chord": "Cm"
+  },
+  {
+   "time": 12.055,
+   "end": 13.483,
+   "chord": "Ab"
+  },
+  {
+   "time": 13.483,
+   "end": 14.912,
+   "chord": "Bb"
+  },
+  {
+   "time": 14.912,
+   "end": 16.34,
+   "chord": "Eb"
+  },
+  {
+   "time": 16.34,
+   "end": 17.769,
+   "chord": "Cm"
+  },
+  {
+   "time": 17.769,
+   "end": 19.198,
+   "chord": "Fm"
+  },
+  {
+   "time": 19.198,
+   "end": 20.626,
+   "chord": "G"
+  },
+  {
+   "time": 20.626,
+   "end": 24.912,
+   "chord": "Cm"
+  },
+  {
+   "time": 24.912,
+   "end": 26.34,
+   "chord": "Ab"
+  },
+  {
+   "time": 26.34,
+   "end": 27.769,
+   "chord": "Eb"
+  },
+  {
+   "time": 27.769,
+   "end": 29.198,
+   "chord": "Bb"
+  },
+  {
+   "time": 29.198,
+   "end": 30.626,
+   "chord": "Fm"
+  },
+  {
+   "time": 30.626,
+   "end": 32.055,
+   "chord": "G7"
+  },
+  {
+   "time": 32.055,
+   "end": 34.912,
+   "chord": "Cm"
+  },
+  {
+   "time": 34.912,
+   "end": 36.34,
+   "chord": "Ab"
+  },
+  {
+   "time": 36.34,
+   "end": 37.769,
+   "chord": "Bb"
+  },
+  {
+   "time": 37.769,
+   "end": 39.198,
+   "chord": "Eb"
+  },
+  {
+   "time": 39.198,
+   "end": 40.626,
+   "chord": "Cm"
+  },
+  {
+   "time": 40.626,
+   "end": 42.055,
+   "chord": "Fm"
+  },
+  {
+   "time": 42.055,
+   "end": 43.483,
+   "chord": "G"
+  },
+  {
+   "time": 43.483,
+   "end": 46.34,
+   "chord": "Cm"
+  }
+ ]
+}
