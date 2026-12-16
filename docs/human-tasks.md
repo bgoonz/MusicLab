@@ -119,7 +119,7 @@ the work, using the next free id in the right section. Put only that id in the t
   - Why: the privacy policy already promises 30-day deletion, but nothing enforces it yet.
   - Sources: [security/remaining.md](security/remaining.md), [live-lessons.md](features/live-lessons.md).
 
-- [ ] **A7. Approve the page-help privacy sentence** (~10 min). It's `PAGE_HELP_PRIVACY_DRAFT` in `apps/web/src/legal/messages.ts`.
+- [x] **A7. Approve the page-help privacy sentence** (**approved 16 December:** Bryan: "Approve as written". A session adds it to the privacy policy; switching page help on is E7, after a staff trial) (~10 min). It's `PAGE_HELP_PRIVACY_DRAFT` in `apps/web/src/legal/messages.ts`.
   - Why: the "?" help chat is built and deployed, but stays off until you approve this sentence.
   - Source: [page-help-chat.md](plans/page-help-chat.md).
 
