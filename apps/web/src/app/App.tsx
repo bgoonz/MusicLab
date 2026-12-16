@@ -53,6 +53,7 @@ import { UpdateBanner } from "./UpdateBanner";
 import { PaidLimitNotice } from "./PaidLimitNotice";
 import { AnnouncementBanner } from "./AnnouncementBanner";
 import { PromotionBanner } from "./PromotionBanner";
+import { GetAppBanner } from "./GetAppBanner";
 import { OfflineNote, OnlineOnlyGate } from "./OfflineNote";
 import { PageTip } from "./PageTip";
 import { PageShare } from "./PageShare";
@@ -527,6 +528,8 @@ export function App({ platform }: { platform: Platform }) {
                       <AnnouncementBanner />
                       {/* The phone apps have no AI builder, so they never offer credits (App Review 3.1.1; M-1). */}
                       {!IS_NATIVE && <PromotionBanner />}
+                      {/* iPhone and iPad browsers other than Safari (which shows Apple's own banner). */}
+                      {!IS_NATIVE && <GetAppBanner />}
                       <OfflineNote />
                       <BuildNotice />
                       {/* Share and ? sit on the page, below any banner, so they never cover a banner's text. */}

@@ -64,29 +64,28 @@ export function FeedbackPage() {
   if (!IS_NATIVE && search.has("reward")) {
     return (
       <main className="page narrow feedback">
-        <PageHeader size="small" title="Brutal, actionable feedback" />
+        <PageHeader size="small" title="Share your feedback" />
         <RewardFeedbackForm
           topic="promotion"
           page={from}
           intro={
             <>
               <p>
-                Tell me what's confusing, broken, slow or missing, and what
-                you'd change. Be specific: which page, what you tried, what you
-                expected.
+                Tell us what's confusing, broken, slow or missing, and what
+                you'd change. Specifics help most: which page, what you tried,
+                what you expected.
               </p>
               <p className="muted">
-                If I use your feedback, I'll add{" "}
-                <strong>$5 of free credits (500)</strong> to your account for
-                paid AI.
+                If we use your feedback, we'll add{" "}
+                <strong>500 free credits</strong> to your account for paid AI.
               </p>
             </>
           }
           sent={
             <>
               <p data-testid="feedback-sent">
-                Thanks! I read every one. If I use it, the credits will show up
-                in your account. Got more? Write it below.
+                Thanks! We read every message. If we use yours, the credits will
+                show up in your account. Got more? Write it below.
               </p>
               <p>
                 <Link to={from || "/"}>Back to practicing</Link>

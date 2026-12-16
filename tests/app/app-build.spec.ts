@@ -531,7 +531,7 @@ test.describe("the app's own build", () => {
     expect(code).toContain("Send feedback");
     for (const text of [
       '"promotion-link"',
-      "Brutal, actionable feedback",
+      "Share your feedback",
       "for paid AI",
       "add your $5 of credits",
     ])
