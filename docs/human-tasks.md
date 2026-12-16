@@ -188,7 +188,7 @@ pay for or land on.
 <a id="c20"></a>
 
 - [ ] **C20. Try TestFlight 1.0.1 (37) on your iPhone, then say "submit 1.0.1"** (16 December; uploaded 14:42 UTC). Bryan's decision, 16 December: submit it for App Store review **after he has tested it**. Check sound on the first tap, Community signed in, a Looper take and Pause then Play, and Timing Trainer's Measure (C19 can be done in the same sitting). When it's good, tell any session "submit 1.0.1 for review"; a session then does it in App Store Connect with his OK.
-  - **Sitting of 16 December on 1.0.1 (37): submission on hold for 1.0.2.** Passed: sound on the first tap in the app ("Yes it does"); Community and a Community tool signed in ("the pages do not go blank"); a Looper take with Pause then Play ("It does"). Still to check: Timing Trainer's Measure, and the first tap in Safari.
+  - **Sitting of 16 December on 1.0.1 (37): submission on hold for 1.0.2.** Passed: sound on the first tap in the app ("Yes it does"); Community and a Community tool signed in ("the pages do not go blank"); a Looper take with Pause then Play ("It does"). Timing Trainer's Measure also passed, with AirPods ([C19](#c19)). Still to check: the first tap in Safari.
   - **Looper overdub is broken, every time, even after force quitting** (blocks submitting). Bryan: "When I click overdub it gets ready to record and then says stopped because phone needed sound even though no event took place that would require it." and "the overdub is still not working even after force quitting the app." Output device not yet known.
   - **Looper silence at the end of a take.** Bryan: "it doesn't trim silence off the end of the recording which was a requested feature", then "it trims the silence off if I wait for 5 seconds... but it should do that even if I stop the recording after 3 seconds".
   - **Beat flash.** Bryan: "I don't want the screen to flash for each beat." Standard Metronome v8 defaults Flash to Off (website with the next release; the app from the build after 1.0.1). In 37: the Metronome's Settings › Flash › Off.
@@ -202,7 +202,7 @@ pay for or land on.
   Tell a session yes or no for each. If iPhone Safari misbehaves (sound from the earpiece, the click stopping when it shouldn't), say so: the silent loop that makes this work can be switched off for Safari only.
 <a id="c19"></a>
 
-- [ ] **C19. Timing with AirPods on your iPhone, about 5 minutes** (16 December, pass 3 package D2; needs the sandbox and app deploy of `claude/rhythm-timing-headphones-aa8f33`, in Safari or any TestFlight build). Silent switch off is not needed; AirPods in.
+- [x] **C19. Timing with AirPods on your iPhone, about 5 minutes** (**done 16 December on TestFlight 1.0.1 (37):** on the phone speaker Measure said "no delay to allow for on this device"; with AirPods, Bryan: "It worked with the airpods", and for the light, the taps and the output-change notice, "Yea it worked." The measured number was not noted.) (16 December, pass 3 package D2; needs the sandbox and app deploy of `claude/rhythm-timing-headphones-aa8f33`, in Safari or any TestFlight build). Silent switch off is not needed; AirPods in.
   1. Open **Timing Trainer**, press Play and watch the beat light for a few bars. Before measuring it will probably lead the click: that is the fault being fixed. Stop.
   2. Open **Advanced**, press **Measure** (in Safari pick "Bluetooth headphones"; the app may already know), press Start, listen to four clicks, then tap the big button on the next eight.
   3. Note the number it reports (AirPods are usually 150 to 250 ms).
