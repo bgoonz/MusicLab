@@ -22,6 +22,7 @@ const PAGES = [
   "/settings",
   "/feedback",
   "/about",
+  "/accuracy",
   "/guides",
   "/guides/build-a-tool",
   "/terms",

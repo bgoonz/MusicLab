@@ -59,6 +59,11 @@ import {
   type ProgressRepository,
 } from "../services/progress";
 import { loadLatency, onLatencyChange } from "../services/latency";
+import {
+  onOutputChange,
+  outputForTool,
+  saveOutputOffset,
+} from "../services/output-device";
 import { isCapturing, onCaptureChange } from "../services/audio-session";
 import { lockScreenSound } from "../services/phone-sound";
 import { measureLatency } from "./calibration";
@@ -307,6 +312,12 @@ export class SandboxController {
   });
 
   /**
+   * The speakers or headphones in use changed, or a tool measured their timing: every running tool's
+   * clock uses the new offset at once (lab.timing).
+   */
+  #stopOutputWatch = onOutputChange(() => this.#sendOutput());
+
+  /**
    * Whether any microphone is open on the app page reaches the tool, whose SDK sets the iPhone's
    * shared audio session to match and resumes its sound (services/audio-session.ts).
    */
@@ -532,6 +543,7 @@ export class SandboxController {
     // Closing a tool always stops listening for it.
     this.#calibrating?.abort();
     this.#stopLatencyWatch();
+    this.#stopOutputWatch();
     this.#stopCaptureWatch();
     this.#input?.dispose();
     this.#input = null;
@@ -618,6 +630,20 @@ export class SandboxController {
           active: this.#input?.listening.microphone ?? false,
         });
     }
+  }
+
+  #sendOutput() {
+    if (this.#ready && this.#status === "running")
+      this.#post({
+        type: "input",
+        event: { kind: "output", output: outputForTool() },
+      });
+  }
+
+  /** Ask the tool to open its tap measurement (the app's notice after the output changed). */
+  measureOutput() {
+    if (this.#ready && this.#status === "running")
+      this.#post({ type: "input", event: { kind: "timing-measure" } });
   }
 
   /** Stop a measurement in progress. */
@@ -785,6 +811,7 @@ export class SandboxController {
           ...this.#defaultSettings(),
           ...this.#review(),
           ...this.#inputLatency(),
+          output: outputForTool(),
           ...(this.#options.tool.manifest.excerpt && this.#options.excerpt
             ? { excerpt: this.#options.excerpt }
             : {}),
@@ -845,6 +872,13 @@ export class SandboxController {
       case "sound-failed":
         this.#options.onEvent({ kind: "sound-failed" });
         return;
+      case "output-offset": {
+        // The musician tapped along in the tool: keep it for this output, for every tool. Saving tells
+        // the output watchers, this one included, so the tool hears the stored value back.
+        const { type: _type, ...measurement } = message;
+        saveOutputOffset(measurement);
+        return;
+      }
       case "samples-failed":
         if (this.#samplesFailedSent) return;
         this.#samplesFailedSent = true;

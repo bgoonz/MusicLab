@@ -30,19 +30,38 @@ vi.mock("tone", () => {
     getTicksAtTime: (t: number) => t,
   };
   const ticks: Record<string, number> = { "4n": 192, "8n": 96, "16n": 48 };
+  // Visual updates are kept with the time they were scheduled for.
+  const scheduled: [() => void, number][] = [];
+  const draw = {
+    scheduled,
+    schedule: (update: () => void, time: number) =>
+      scheduled.push([update, time]),
+    cancel: () => {},
+  };
+  const context = { currentTime: 0, outputLatency: 0, baseLatency: 0 };
   return {
     Time: (n: string) => ({ toTicks: () => ticks[n] ?? 0 }),
     getTransport: () => transport,
-    getDraw: () => ({ schedule: () => {}, cancel: () => {} }),
+    getDraw: () => draw,
+    getContext: () => ({ rawContext: context }),
     now: () => 0,
   };
 });
 
-const { createClock } = await import("./clock");
+const { createClock, browserOutputLatency, reportedOutputLatency } =
+  await import("./clock");
 const Tone = await import("tone");
 const transport = Tone.getTransport() as unknown as {
   repeats: ((time: number) => void)[];
   swing: number;
+};
+const draw = Tone.getDraw() as unknown as {
+  scheduled: [() => void, number][];
+};
+const context = Tone.getContext().rawContext as unknown as {
+  currentTime: number;
+  outputLatency: number;
+  baseLatency: number;
 };
 
 /** When Tone plays a tick with swing on: the off-beat of each pair of subdivisions comes late (Transport.js). */
@@ -104,5 +123,93 @@ describe("swing", () => {
     const run = transport.repeats.at(-1)!;
     for (let tick = 0; tick < 192 * 2; tick += 96) run(swungTime(tick, 1));
     expect(ticks).toEqual([0, 96, 192, 288]);
+  });
+});
+
+describe("the output's delay (lab.timing)", () => {
+  /** The time the first beat's ui() update was scheduled for, with the clock reading `offset`. */
+  function uiTime(offset?: () => number) {
+    const c = createClock({ cancelScheduled: () => {} } as never, offset);
+    c.setMeter(4, 4);
+    transport.swing = 0;
+    transport.repeats.length = 0;
+    draw.scheduled.length = 0;
+    c.onBeat(({ ui }) => ui(() => {}));
+    transport.repeats.at(-1)!(384);
+    return draw.scheduled.at(-1)![1];
+  }
+
+  it("runs ui() updates when the sound is heard: time + offset", () => {
+    expect(uiTime(() => 0.18)).toBeCloseTo(384.18);
+    expect(uiTime(() => 0)).toBe(384);
+  });
+
+  it("never runs a ui() update before its time, whatever the offset says", () => {
+    expect(uiTime(() => -0.05)).toBe(384);
+    expect(uiTime(() => Number.NaN)).toBe(384);
+    expect(
+      uiTime(() => {
+        throw new Error("no offset");
+      }),
+    ).toBe(384);
+  });
+
+  it("reads taps back by the offset: inputTime() = currentTime - offset", () => {
+    context.currentTime = 50;
+    const c = createClock({ cancelScheduled: () => {} } as never, () => 0.2);
+    expect(c.inputTime()).toBeCloseTo(49.8);
+    const early = createClock(
+      { cancelScheduled: () => {} } as never,
+      () => -0.03,
+    );
+    expect(early.inputTime()).toBeCloseTo(50.03);
+  });
+
+  it("uses the browser's own figure by default, as before", () => {
+    context.currentTime = 50;
+    context.outputLatency = 0;
+    context.baseLatency = 0.01;
+    expect(clock().inputTime()).toBeCloseTo(49.99);
+    expect(uiTime()).toBeCloseTo(384.01);
+    context.outputLatency = 0.04;
+    expect(clock().inputTime()).toBeCloseTo(49.96);
+    expect(uiTime()).toBeCloseTo(384.04);
+    context.outputLatency = 0;
+    context.baseLatency = 0;
+  });
+});
+
+describe("the browser's output latency", () => {
+  // Tone's context is a wrapper without outputLatency; the browser's own context is behind it.
+  const wrapped = context as unknown as {
+    _nativeContext?: { outputLatency?: number };
+  };
+  const reset = () => {
+    delete wrapped._nativeContext;
+    context.outputLatency = 0;
+    context.baseLatency = 0;
+  };
+
+  it("reads outputLatency from the native context behind Tone's wrapper", () => {
+    reset();
+    context.baseLatency = 0.005;
+    wrapped._nativeContext = { outputLatency: 0.016 };
+    expect(browserOutputLatency()).toBe(0.016);
+    expect(reportedOutputLatency()).toBe(0.016);
+    reset();
+  });
+
+  it("falls back to the base latency where the native context reports none", () => {
+    reset();
+    context.baseLatency = 0.005;
+    wrapped._nativeContext = { outputLatency: 0 };
+    expect(browserOutputLatency()).toBe(0);
+    expect(reportedOutputLatency()).toBe(0.005);
+    wrapped._nativeContext = {};
+    expect(browserOutputLatency()).toBe(0);
+    expect(reportedOutputLatency()).toBe(0.005);
+    wrapped._nativeContext = { outputLatency: Number.NaN };
+    expect(browserOutputLatency()).toBe(0);
+    reset();
   });
 });

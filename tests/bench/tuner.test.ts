@@ -4,7 +4,7 @@
  *
  * It measures; it doesn't judge. The tests fail only when the bench itself is broken (its reference
  * isn't exact, or a condition produced no readings at all). Numbers that miss the plan's targets are
- * marked in the report, `.cache/listening-bench/tuner-report.md`.
+ * marked in the report, `.cache/listening-bench/tuner-report.md` (and its numbers in `tuner-report.json`).
  *
  * Short by default, so it runs with the other tests (one note per instrument, 1 s, every seventh
  * semitone of the made-up tones). The full run is one command: `npm run listen:tuner`
@@ -27,7 +27,13 @@ import {
   REFERENCE_VERSION,
   type Reference,
 } from "./tuner/reference";
-import { markdown, score, summarize, type Case } from "./tuner/report";
+import {
+  markdown,
+  score,
+  summarize,
+  tunerJson,
+  type Case,
+} from "./tuner/report";
 import {
   CACHE,
   canDecode,
@@ -96,6 +102,19 @@ describe("tuner bench", () => {
     writeFileSync(
       join(CACHE, `tuner-report${FULL ? "" : "-short"}.md`),
       report,
+    );
+    // The same numbers as data, for scripts/accuracy-data.ts.
+    writeFileSync(
+      join(CACHE, `tuner-report${FULL ? "" : "-short"}.json`),
+      JSON.stringify(
+        tunerJson(cases, {
+          mode: FULL ? "full" : "short",
+          seconds: SECONDS,
+          when: new Date().toISOString().slice(0, 16).replace("T", " "),
+        }),
+        null,
+        1,
+      ),
     );
     if (FULL)
       console.log(`Tuner bench report: ${join(CACHE, "tuner-report.md")}`);

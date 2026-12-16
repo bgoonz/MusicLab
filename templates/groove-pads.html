@@ -73,6 +73,9 @@
     gap: var(--lab-space-2);
     align-items: center;
   }
+  #advanced > lab-timing {
+    margin-top: var(--lab-space-3);
+  }
   @media (max-width: 640px) {
     .dropout {
       grid-template-columns: 1fr;
@@ -321,6 +324,7 @@
       <button id="save-wav" type="button">Save audio</button>
       <span id="save-status" class="lab-muted" role="status"></span>
     </div>
+    <lab-timing></lab-timing>
   </details>
 </div>
 

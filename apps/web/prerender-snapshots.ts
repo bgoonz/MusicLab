@@ -172,6 +172,16 @@ const PAGE_LIST: {
     }),
   })),
   {
+    path: "/accuracy",
+    jsonLd: ({ title, description, url }: PageMeta) => ({
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      name: title,
+      description,
+      url,
+    }),
+  },
+  {
     path: "/pricing",
     jsonLd: ({ title, description, url }: PageMeta) => ({
       "@context": "https://schema.org",

@@ -7,6 +7,7 @@ import {
 import { describeAudioSession } from "../services/audio-session";
 import type { SandboxController } from "./controller";
 import { loadLatency, onLatencyChange } from "../services/latency";
+import { currentOutput, onOutputChange } from "../services/output-device";
 import { classes } from "../app/classes";
 import { Button } from "../ui";
 import styles from "./MicTiming.module.css";
@@ -17,6 +18,19 @@ const LATER = "practice-lab:mic-timing-later";
 /** Tools whose results depend on when a sound was heard (onsets, timing matches, calibration). */
 export const judgesTiming = (html: string) =>
   /\b(onOnset|score\.match|mic\.calibrate|mic\.latency)\b/.test(html);
+
+/**
+ * Tools that judge taps against the click (lab.clock.inputTime, lab.timing, <lab-timing>): how late
+ * the speakers or headphones play matters to them (OutputTiming.tsx), microphone or not.
+ */
+export const judgesTaps = (html: string) =>
+  /\b(inputTime|lab-timing|lab\.timing)\b/.test(html);
+
+/** Whether the sound is going to headphones, where the microphone can't hear the clicks. */
+const onHeadphones = () => {
+  const kind = currentOutput().kind;
+  return kind === "wired" || kind === "bluetooth";
+};
 
 type State =
   | { kind: "idle" }
@@ -90,6 +104,8 @@ export function MicTiming({
     if (listening) setHeard(true);
   }, [listening]);
   useEffect(() => onLatencyChange(setLatency), []);
+  const [headphones, setHeadphones] = useState(onHeadphones);
+  useEffect(() => onOutputChange(() => setHeadphones(onHeadphones())), []);
   useEffect(() => () => controller()?.stopCalibrating(), [controller]);
 
   async function measure() {
@@ -141,8 +157,9 @@ export function MicTiming({
       >
         <span>
           <strong>Measuring microphone timing.</strong> Speakers on, no
-          headphones, stay quiet: click{" "}
-          {Math.min(state.played + 1, CALIBRATION_CLICKS)} of{" "}
+          headphones
+          {headphones ? " (the microphone has to hear the clicks)" : ""}, stay
+          quiet: click {Math.min(state.played + 1, CALIBRATION_CLICKS)} of{" "}
           {CALIBRATION_CLICKS}…
         </span>
         <Button size="sm" onClick={() => controller()?.stopCalibrating()}>
@@ -205,6 +222,22 @@ export function MicTiming({
     );
   }
   if (later) return null;
+  // With headphones on the microphone can't hear the clicks: point to the tool's own measurement.
+  if (headphones)
+    return (
+      <div className={c("mic-timing prompt")} data-testid="mic-timing">
+        <span>
+          <strong>Clicks feel late?</strong> With headphones on, use Measure in
+          the tool's Advanced settings. (Calibrating the microphone needs
+          speakers.)
+        </span>
+        <span className={c("actions")}>
+          <Button size="sm" data-testid="mic-later" onClick={notNow}>
+            Not now
+          </Button>
+        </span>
+      </div>
+    );
   return (
     <div className={c("mic-timing prompt")} data-testid="mic-timing">
       <span>

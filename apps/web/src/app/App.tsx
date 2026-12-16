@@ -183,6 +183,10 @@ const AboutPage = lazyRoute(
   () => import("./AboutPage"),
   (m) => m.AboutPage,
 );
+const AccuracyPage = lazyRoute(
+  () => import("../accuracy/AccuracyPage"),
+  (m) => m.AccuracyPage,
+);
 const PricingPage = IS_NATIVE
   ? WEB_ONLY
   : lazyRoute(
@@ -264,6 +268,7 @@ const LAZY_PAGES: [string, LazyRoute][] = [
   ["/t/:id/edit", WorkshopPage],
   ["/feedback", FeedbackPage],
   ["/about", AboutPage],
+  ["/accuracy", AccuracyPage],
   ["/pricing", PricingPage],
   ["/guides", GuidesPage],
   ["/guides/:slug", GuidePage],
@@ -628,6 +633,10 @@ export function App({ platform }: { platform: Platform }) {
                                   element={<FeedbackPage />}
                                 />
                                 <Route path="/about" element={<AboutPage />} />
+                                <Route
+                                  path="/accuracy"
+                                  element={<AccuracyPage />}
+                                />
                                 <Route
                                   path="/pricing"
                                   element={<PricingPage />}

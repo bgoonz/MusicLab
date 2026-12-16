@@ -119,6 +119,9 @@
   :root[data-drill="gaps"] .settings {
     --lab-settings-min: 180px;
   }
+  :root[data-drill="gaps"] #advanced > lab-timing {
+    margin-top: var(--lab-space-3);
+  }
   @media (max-width: 520px) {
     :root[data-drill="gaps"] .ramp {
       gap: 10px;
@@ -450,6 +453,7 @@
           >
         </label>
       </div>
+      <lab-timing></lab-timing>
     </details>
   </div>
 </template>

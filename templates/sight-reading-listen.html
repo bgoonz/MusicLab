@@ -221,6 +221,9 @@
   :root[data-play="wait"] .options {
     --lab-settings-min: 160px;
   }
+  #advanced > lab-timing {
+    margin-top: var(--lab-space-3);
+  }
   /* A heading inside Settings (Your own scores, Where the tunes come from) has room above it, not flush with the
      field before it. Wider screens only: the phone's Settings panel spaces its own. */
   @media (min-width: 521px) {
@@ -708,6 +711,7 @@
         <span class="lab-muted" id="bars-info"></span>
         <span class="lab-muted" id="locked" hidden>Stop to change these.</span>
       </div>
+      <lab-timing></lab-timing>
       <h2 class="lab-label">Your own scores</h2>
       <p class="lab-muted">
         Open a MusicXML (.musicxml, .mxl), MIDI (.mid) or ABC (.abc) file. The
@@ -824,6 +828,7 @@
           ><input type="checkbox" id="midiSound" /> Sound for MIDI keys</label
         >
       </div>
+      <lab-timing></lab-timing>
     </details>
   </div>
 </template>

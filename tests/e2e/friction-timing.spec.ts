@@ -355,7 +355,9 @@ test("trade fours: the rhythms' level changes from the next call, playing on (ba
   await frame.locator("#advanced summary").press("Enter");
   await frame.locator("#level").selectOption("1");
   await frame.locator("lab-tempo input[type=range]").fill("200");
-  await play.click();
+  // A key, not a click: Advanced has just opened and the frame is growing (handoff, testing).
+  await expect(play).toBeEnabled();
+  await play.press("Enter");
   await expect(frame.locator("#what")).toHaveText("Echo it", {
     timeout: 10_000,
   });

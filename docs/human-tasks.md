@@ -176,6 +176,16 @@ pay for or land on.
   - The inline Buy button, and checkout with App Check. A real purchase also confirms the GA4/Ads `purchase` event.
   - Score Player pinch zoom, the Tab Riff Trainer editor, wake lock, typing a tempo, taps not registering as swipes, full screen, Reset, `.ics` import, and YouTube, TikTok and Facebook links.
   - Sources: [performance-next.md](plans/performance-next.md), [mobile-performance.md](plans/mobile-performance.md), [exposure-plan.md](plans/exposure-plan.md), [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), tasks 8, 10 and 12.
+<a id="c19"></a>
+
+- [ ] **C19. Timing with AirPods on your iPhone, about 5 minutes** (16 December, pass 3 package D2; needs the sandbox and app deploy of `claude/rhythm-timing-headphones-aa8f33`, in Safari or any TestFlight build). Silent switch off is not needed; AirPods in.
+  1. Open **Timing Trainer**, press Play and watch the beat light for a few bars. Before measuring it will probably lead the click: that is the fault being fixed. Stop.
+  2. Open **Advanced**, press **Measure** (in Safari pick "Bluetooth headphones"; the app may already know), press Start, listen to four clicks, then tap the big button on the next eight.
+  3. Note the number it reports (AirPods are usually 150 to 250 ms).
+  4. Press Play again. **Does the light now land on the click?**
+  5. Tap the pad steadily on the beat through a clicked bar and a silent bar. **Does it say you are on time (within about 20 ms), not late?**
+  6. Take the AirPods out. A notice under the tool should say the sound output changed (in Safari it asks what you are listening on). Play: the light should land on the phone speaker's click too.
+  Tell a session the number from step 3 and yes or no for steps 4, 5 and 6. If the light is still early or late, say roughly by how much. Method and limits: [latency and accuracy](plans/latency-and-accuracy.md).
 <a id="c18"></a>
 
 - [ ] **C18. Sound with the silent switch on, in the app, about 5 minutes** (15 December, your "no sound with the switch on"; needs the first TestFlight build with branch `claude/dreamy-mendel-2777f7`, which changes Swift). Switch on: the metronome straight away, Looper playback, Loop a Passage with your own file (and transposed), the tuner drone; then again with Bluetooth headphones, and pull them mid-sound. [The check](plans/iphone-mic-audio-checklist.md#checks-on-the-next-testflight-build-silent-switch-on-about-5-minutes). Nothing here can be checked headless.

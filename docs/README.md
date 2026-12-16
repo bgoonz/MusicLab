@@ -27,6 +27,7 @@ with a line saying how it ended.
 | Plan | Where it stands |
 |---|---|
 | [AI search discoverability](plans/ai-search-discoverability.md) | Research done 16 December (what each AI engine's crawler is for, llms.txt, structured data, Cloudflare), with sources. llms.txt key facts, llms-full.txt and publisher data built for review. Five decisions for Bryan at its end. |
+| [Latency and accuracy](plans/latency-and-accuracy.md) | Built 16 December on `claude/rhythm-timing-headphones-aa8f33`, for the orchestrator to review, merge and deploy: one measured timing offset per speaker or headphones (pass 3 package D2, T-12), the latency bench and the public `/accuracy` page. Bryan's AirPods check is [C19](human-tasks.md#c19). |
 | [Looper: a loop that comes round perfectly](plans/looper-seamless.md) | Plan written 11 December, nothing built. The pause before the restart is the 10 December trim muting ringing notes (0.35 s on 2 bars at 90 BPM); tasks A1–A5 fix the seam, B1–B4 the feel on a phone. |
 | [Remaining worktrees](plans/remaining-worktrees.md) | The 11 worktrees left after the 15 December cleanup: what each holds, what is left, and when it can go. Five active, M12 held, three merged with one step left, three kept or for Bryan to decide. |
 | [Band players](plans/band-players.md) | Live (`c1781ca2`). Only recording our own parts is left, and Bryan parked it. |

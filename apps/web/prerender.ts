@@ -476,6 +476,11 @@ export function llmsTxt(
       "Practice tools other musicians built and shared, rated out of 10.",
     ),
     line(
+      "How accurate Practice Lab is",
+      "/accuracy",
+      "Measured accuracy of the tuner and the timing tools, how it was measured, and what the numbers leave out.",
+    ),
+    line(
       "Pricing",
       "/pricing",
       "Practicing is free. An account adds free AI tool builds, and optional credit packs pay for more.",
@@ -613,9 +618,14 @@ export function publicPages(options: {
         // template and copy, the rest by the app's source.
         const appChanged = lastChanged(["apps/web/src"]);
         const entries = [
-          ...["/", "/about", "/pricing", "/community", "/templates"].map(
-            (path) => ownPageEntry(site, path, appChanged),
-          ),
+          ...[
+            "/",
+            "/about",
+            "/accuracy",
+            "/pricing",
+            "/community",
+            "/templates",
+          ].map((path) => ownPageEntry(site, path, appChanged)),
           ...PRACTICE_PAGES.map((page) =>
             ownPageEntry(
               site,

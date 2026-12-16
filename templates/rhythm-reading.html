@@ -18,7 +18,9 @@
       { "key": "mode", "label": "Mode", "type": "select", "default": "practice",
         "options": [{ "value": "practice", "label": "Practice one bar" }, { "value": "one-take", "label": "One-take sight-reading" }] },
       { "key": "passage", "label": "Passage number", "type": "number", "default": 1, "min": 1, "max": 9999, "help": "The same number always gives the same passage" },
-      { "key": "scan", "label": "Reading time", "type": "number", "default": 8, "min": 0, "max": 30, "unit": "s" }
+      { "key": "scan", "label": "Reading time", "type": "number", "default": 8, "min": 0, "max": 30, "unit": "s" },
+      { "key": "strictness", "label": "How strict", "type": "select", "default": "moderate", "help": "How close a note must be to count as good or ok",
+        "options": [{ "value": "lenient", "label": "Lenient" }, { "value": "moderate", "label": "Moderate" }, { "value": "strict", "label": "Strict" }] }
     ]
   }
 </script>
@@ -76,12 +78,16 @@
     font-family: var(--lab-mono);
     min-height: 1.4em;
   }
+  /* Under Advanced: the output's timing, then the microphone's (shown while it's the input). */
+  #advanced > lab-timing {
+    margin-top: var(--lab-space-3);
+  }
   .mic-timing {
     display: none;
-    justify-content: center;
     align-items: center;
     gap: var(--lab-space-2);
     flex-wrap: wrap;
+    margin-top: var(--lab-space-3);
     font-size: var(--lab-text-md);
   }
   .mic-timing.on {
@@ -501,10 +507,6 @@
   </div>
   <button class="pad lab-pad" id="pad">Tap the rhythm (Space)</button>
   <div class="last" id="last"></div>
-  <div class="mic-timing lab-muted" id="mic-timing">
-    <span id="latency"></span>
-    <button id="calibrate">Measure mic timing</button>
-  </div>
   <div class="lab-row replay-row">
     <button id="replay" disabled>Hear your timing</button
     ><span class="lab-muted" id="replay-note"></span>
@@ -512,8 +514,8 @@
   <div class="lab-card lab-stack practice-only">
     <div class="timeline" id="timeline"></div>
     <div class="legend" id="legend">
-      <span><i class="good"></i>within 30 ms</span>
-      <span><i class="ok"></i>within 60 ms</span>
+      <span><i class="good"></i>within <span id="good-ms">30</span> ms</span>
+      <span><i class="ok"></i>within <span id="ok-ms">60</span> ms</span>
       <span><i class="off"></i>further off</span>
       <span><i class="missed"></i>missed</span>
       <span><i class="extra"></i>extra</span>
@@ -567,6 +569,12 @@
           <option value="100" selected>100% (written tempo)</option>
         </select>
       </label>
+    </div>
+    <!-- Two measurements: the speakers or headphones (by tapping), then the microphone (speakers on). -->
+    <lab-timing id="timing" strictness></lab-timing>
+    <div class="mic-timing lab-muted" id="mic-timing">
+      <span id="latency"></span>
+      <button id="calibrate">Measure mic timing (speakers on)</button>
     </div>
   </details>
 </div>
@@ -639,13 +647,23 @@
   // This session's runs, for the practice recap.
   const session = { runs: 0, clean: 0, notes: 0, hits: 0, offsets: [] };
 
-  /** Timing windows (ms): good and ok, and the most a note can be off and still count. */
+  /** Timing windows (ms): good and ok (widened or narrowed by How strict), and the most a note can be off
+   * and still count. That one is never scaled: it decides what was played, not how well. lab.score.match
+   * pairs within the larger of okMs and missMs, so it stays as at Moderate and the others stay inside it. */
   function windows() {
+    const scale = $("timing").scale;
+    const pair = Math.max(60, Math.min(150, secondsPerBeat * 1000 * 0.2));
     return {
-      goodMs: 30,
-      okMs: 60,
-      missMs: Math.min(150, secondsPerBeat * 1000 * 0.2),
+      goodMs: Math.min(pair, Math.round(30 * scale)),
+      okMs: Math.min(pair, Math.round(60 * scale)),
+      missMs: pair,
     };
+  }
+  /** The legend says the windows in use. */
+  function showWindows() {
+    const { goodMs, okMs } = windows();
+    $("good-ms").textContent = goodMs;
+    $("ok-ms").textContent = okMs;
   }
 
   /** Match everything played so far against the written notes. With `live`, notes still to come aren't missed yet. */
@@ -970,7 +988,9 @@
     $("latency").textContent = ms
       ? `Mic timing corrected by ${ms} ms.`
       : "Mic timing not measured on this device.";
-    $("calibrate").textContent = ms ? "Measure again" : "Measure mic timing";
+    $("calibrate").textContent = ms
+      ? "Measure mic again (speakers on)"
+      : "Measure mic timing (speakers on)";
   }
   $("calibrate").addEventListener("click", async () => {
     lab.clock.stop();
@@ -1197,8 +1217,13 @@
       mode: $("mode").value,
       passage: Number($("passage").value),
       scan: Number($("scan").value),
+      strictness: $("timing").strictness,
     });
   }
+  $("timing").addEventListener("change", () => {
+    showWindows();
+    persist();
+  });
   // A tempo change is saved as it happens (once the − / + hold settles), so a reload keeps it.
   let tempoSave = 0;
   document.querySelector("lab-tempo").addEventListener("change", () => {
@@ -1228,6 +1253,8 @@
     $("passage").value = Number(start.passage ?? 1);
     $("scan").value = Number(start.scan ?? 8);
     $("mode").value = String(start.mode ?? "practice");
+    $("timing").strictness = start.strictness ?? "moderate";
+    showWindows();
     // With a passage of real music, read it in one take at its own tempo (when it has one).
     if (lab.excerpt) {
       $("mode").value = "one-take";

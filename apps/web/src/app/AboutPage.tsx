@@ -83,6 +83,13 @@ export function AboutPage() {
         sub={`Each tool opens straight away, free and without signing in. Your progress is saved ${IS_NATIVE ? "on this device" : "in this browser"}.`}
       >
         <PopularTools testId="about-popular" />
+        <p className={c("muted small")}>
+          Wondering how far to trust the tuner and the timing tools? See{" "}
+          <Link to="/accuracy" data-testid="about-accuracy">
+            how accurate Practice Lab is
+          </Link>
+          , with the measured figures and what they leave out.
+        </p>
       </Section>
 
       {demo && (
