@@ -25,7 +25,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 | By                            | What                                                                                                  | Item      |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------- | --------- |
 | **paused 10 Dec** | Google Ads: paused by Bryan until the product is better; recheck when he turns it back on                     | [A5](#a5) |
-| **by ~17 Dec**                | Submit the iPhone app for App Review (Apple's review slows 18–25 Dec)                                  | [A24](#a24) |
+| **soon**                      | EU trader status in App Store Connect, or the app leaves the EU store (1.0 released 16 Dec)             | [A28](#a28) |
 | **before 21 Dec**             | Search Console: which page brand searches land on (two weeks after the domain move)                   | [D3](#d3) |
 | **31 Dec 2026**               | Free AI launch period ends; the cap becomes $15/month automatically (no action expected, just glance) | [G9](#g9) |
 | **1 Jan 2027**                | Download the NJ Business Registration and Sales Tax Certificate (not mailed)                          | [A3](#a3) |
@@ -38,6 +38,12 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 ---
 
 ## A. Quick and high impact (15 minutes or less each): do these first
+
+<a id="a28"></a>
+
+- [ ] **A28. Give Apple your EU trader status** (~10 min, free; added 16 December). App Store Connect shows a banner: without a trader status, the app is removed from the App Store in the EU and updates can't be submitted there (Digital Services Act). A trader's address, phone and email are shown on the EU product page, so decide first whether you count as a trader (you sell credits on the website; the app itself is free and sells nothing).
+  1. App Store Connect › Business (or the banner's Learn More) › Digital Services Act: answer trader or non-trader.
+  2. Tell a session it's done, so the handoff's iOS line drops this item.
 
 <a id="a27"></a>
 
