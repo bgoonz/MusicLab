@@ -38,8 +38,30 @@ describe("lab.save, coalesced (C1, T-4)", () => {
       await vi.advanceTimersByTimeAsync(10);
     }
     await vi.advanceTimersByTimeAsync(1_000);
-    const perSecond = sent.filter((at) => at - sent[0]! < 1_000).length;
-    expect(perSecond).toBeLessThanOrEqual(6);
+    // A burst of three, then one every 200 ms: at most 8 in any second, under the app's ten.
+    for (const start of sent) {
+      const inSecond = sent.filter(
+        (at) => at >= start && at - start < 1_000,
+      ).length;
+      expect(inSecond).toBeLessThanOrEqual(8);
+    }
+  });
+
+  it("sends separate saves at once, so a reload right after one keeps it", async () => {
+    const sent: unknown[] = [];
+    const saver = createSaver(async (data) => {
+      sent.push(data);
+    });
+    await saver.save({ score: "Trio" });
+    await saver.save({ speed: 60 });
+    void saver.save({ score: "Little Tune" });
+    // Only microtasks (the previous send settling), no timer wait: all three are sent.
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    expect(sent).toEqual([
+      { score: "Trio" },
+      { speed: 60 },
+      { score: "Little Tune" },
+    ]);
   });
 
   it("saves the last value even when the app says it's busy", async () => {

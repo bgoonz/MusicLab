@@ -4,8 +4,9 @@
  * Tools save on every slider step or tempo tap. The app answers at most ten requests a second, so a
  * held + button used to hit "Too many requests", uncaught, and the last value could be lost. Here:
  *
- * - the first save goes at once; saves made while one is waiting or under way are merged, and only the
- *   newest data is sent, at most one send per `gapMs`;
+ * - a save goes at once while there is budget: a burst of up to `burst` sends, refilled one per `gapMs`
+ *   (so separate saves, like opening a score, never wait, and a reload right after one keeps it); saves
+ *   made while one is under way or the budget is spent are merged, and only the newest data is sent;
  * - a save the app turns away as busy waits a moment and goes again;
  * - every caller's promise settles when the save carrying its data (or newer data) lands;
  * - a failed save never rejects unseen: the promise is marked handled, so a tool that doesn't catch it
@@ -14,8 +15,10 @@
  */
 
 export interface SaverOptions {
-  /** Least time between two sends, in ms. */
+  /** One more send is allowed every `gapMs` ms once the burst is spent. */
   gapMs?: number;
+  /** Sends allowed at once before `gapMs` applies (the app answers ten requests a second in all). */
+  burst?: number;
   /** Waits before each retry of a save turned away as busy. */
   waits?: readonly number[];
   /** A save failed for good (called with each failure; the caller decides how often to tell). */
@@ -41,13 +44,20 @@ export function createSaver(
   options: SaverOptions = {},
 ): Saver {
   const gapMs = options.gapMs ?? 200;
+  const burst = options.burst ?? 3;
   const waits = options.waits ?? [250, 500, 1_000, 2_000];
   const now = options.now ?? (() => Date.now());
 
   let pending: { data: unknown; waiters: Waiter[] } | null = null;
   let inFlight: Promise<void> | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
-  let lastSentAt = -Infinity;
+  let tokens = burst;
+  let refilledAt = now();
+  function refill() {
+    const at = now();
+    tokens = Math.min(burst, tokens + (at - refilledAt) / gapMs);
+    refilledAt = at;
+  }
   /** How many sends have started; a retry gives way when a newer send has started or is waiting. */
   let started = 0;
 
@@ -72,7 +82,8 @@ export function createSaver(
     const batch = pending;
     if (!batch) return;
     pending = null;
-    lastSentAt = now();
+    refill();
+    tokens = Math.max(0, tokens - 1);
     const mine = ++started;
     const sending = sendWithRetry(batch.data, mine).then(
       (outcome) => {
@@ -102,9 +113,9 @@ export function createSaver(
 
   function schedule() {
     if (!pending || inFlight || timer !== null) return;
-    const delay = lastSentAt + gapMs - now();
-    if (delay <= 0) run();
-    else timer = setTimeout(run, delay);
+    refill();
+    if (tokens >= 1) run();
+    else timer = setTimeout(run, Math.ceil((1 - tokens) * gapMs));
   }
 
   return {
