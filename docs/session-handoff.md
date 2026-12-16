@@ -246,6 +246,7 @@ They are in [rules.md](rules.md).
 
 ## Log
 
+- 16 Dec (Claude Opus 5.5, branch `claude/busy-bassi-69912e`, not merged or deployed): **the "brutal feedback" banner is off** (Bryan: it looked unprofessional). It was never data: Firestore `announcements/promotion` doesn't exist, so the code default (`DEFAULT_PROMOTION`, was `active: true`) showed it; the default is now off with calm text that only fills Admin › Feedback rewards. The banner mechanism and `/feedback?reward` stay; that page is now "Share your feedback" with "500 free credits" (no dollar value). The phone app never showed it. Tests: typecheck, lint, Worker vitest, `announcement.test.ts`, `feedback.spec.ts` (2 passed, 3 skip without a Worker address), `app-build.spec.ts` 38/38. Overlaps i18n's uncommitted `FeedbackPage.tsx`.
 - 16 Dec (Claude Opus 5.5, orchestrator): **Bryan: submit 1.0.1 (37) for App Store review "after I test"** ([C20](human-tasks.md#c20)). Nothing is submitted until he says the TestFlight build is good.
 - 16 Dec (Claude Opus 5.5, orchestrator): **phone app M16, Smart App Banner, live** (app `347167d`, golden path 21/21): Safari on an iPhone shows Open (the same page, by universal link) or Get on every indexable page; not in the app's own pages (only the website is pre-rendered). "Get the app" after a finished routine waits for i18n's `PlayRoutinePage.tsx`.
 - 16 Dec (Claude Opus 5.5, orchestrator; background helper's branch `worktree-agent-a2762b0277c96aa4b`, merged): **cold sandbox and flaky tests.** Live at app `5c1b522` (golden path 21/21).
