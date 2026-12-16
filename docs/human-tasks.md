@@ -328,29 +328,6 @@ pay for or land on.
   - **After the investigation 01/05 branch is deployed:** register `exercise`, `entry` and `template_version` as event-scoped custom dimensions, and check one `practice_begin` / `practice_qualified` arrives in DebugView or Realtime (a tagged study or QA visit). Don't mark them key events yet.
   - Source: [investigation 05, measurement plan](investigations/05-practice-discovery.md#measurement-plan).
 
-<a id="d10"></a>
-
-- [ ] **D10. Move the repository out of iCloud** (~30 min, free; added 16 December). `~/Documents` syncs to
-  iCloud, which renames and evicts files under running sessions (on 16 December `docs/session-handoff.md`
-  vanished from the main checkout and came back as `session-handoff 3.md`). Do it **while no session runs**.
-  1. Stop every Claude, Codex and Cursor session and dev server. `npm run status` should show no claims and
-     no deploy or heavy-run lock. In Finder, right-click `Documents/Music Tool` › **Keep Downloaded** (or
-     Download Now) and wait until no file shows the cloud icon.
-  2. Move it: `mkdir -p ~/Developer && mv "$HOME/Documents/Music Tool" "$HOME/Developer/Music Tool"`.
-  3. Reconnect the worktrees: `cd "$HOME/Developer/Music Tool"`, then
-     `for d in .claude/worktrees/*/; do git worktree repair "$d"; done`, then `git worktree repair` with the path
-     of each worktree outside the folder that `git worktree list` still shows (the `/private/tmp/...` ones).
-     `git worktree list` should show no "prunable" line.
-  4. Leave a link at the old path, so old commands and notes still work:
-     `ln -s "$HOME/Developer/Music Tool" "$HOME/Documents/Music Tool"`.
-  5. Copy Claude's memory, which is kept by folder path:
-     `mkdir -p ~/.claude/projects/-Users-bryan-Developer-Music-Tool && cp -R ~/.claude/projects/-Users-bryan-Documents-Music-Tool/memory ~/.claude/projects/-Users-bryan-Developer-Music-Tool/`.
-     Keep the old folder until a new session has read its memory.
-  6. Open the new folder in the Claude app, Codex and Cursor. Then ask a session to change the old path in the
-     five tracked files that name it (`docs/rules.md`, `docs/code-architecture/02-repository-map.md`,
-     `docs/code-architecture/10-testing.md`, this file, `scripts/add-paid-key.sh`) and in `.claude/launch.json`
-     (not tracked; it is in the main checkout only), and to run `npm run status` and `npm run checks`.
-
 ## E. Decisions: one sitting each (5–30 minutes), product and risk
 
 Quick yes/no calls a session can act on straight away. Sessions can bring these to you as a form.
