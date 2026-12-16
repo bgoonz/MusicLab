@@ -323,7 +323,7 @@ test("groove pads saves four bars as MIDI and as audio, only after the musician 
   await openAdvanced(frame);
   await frame.locator("#save-midi").click();
   await expect(dialog.getByRole("heading")).toHaveText(
-    "Save Groove at 92 BPM.mid?",
+    "Save Groove at 70 BPM.mid?",
   );
   await expect(dialog).toContainText("“Groove Pads” wants to save a MIDI file");
   await page.getByTestId("confirm-cancel").click();
@@ -334,16 +334,16 @@ test("groove pads saves four bars as MIDI and as audio, only after the musician 
   let download = page.waitForEvent("download");
   await page.getByTestId("confirm-ok").click();
   const midi = await download;
-  expect(midi.suggestedFilename()).toBe("Groove at 92 BPM.mid");
+  expect(midi.suggestedFilename()).toBe("Groove at 70 BPM.mid");
   const midiBytes = readFileSync(await midi.path());
   expect(midiBytes.subarray(0, 4).toString("latin1")).toBe("MThd");
   await expect(frame.locator("#save-status")).toHaveText(
-    "Saved Groove at 92 BPM.mid.",
+    "Saved Groove at 70 BPM.mid.",
   );
 
   await frame.locator("#save-wav").click();
   await expect(dialog.getByRole("heading")).toHaveText(
-    "Save Groove at 92 BPM.wav?",
+    "Save Groove at 70 BPM.wav?",
     { timeout: 20_000 },
   );
   download = page.waitForEvent("download");
@@ -351,11 +351,11 @@ test("groove pads saves four bars as MIDI and as audio, only after the musician 
   const wav = readFileSync(await (await download).path());
   expect(wav.subarray(0, 4).toString("latin1")).toBe("RIFF");
   expect(wav.subarray(8, 12).toString("latin1")).toBe("WAVE");
-  // The whole groove is in it, not only its first moment: the fourth bar (from 8 s at 92 BPM) has sound.
+  // The whole groove is in it, not only its first moment: the fourth bar (from 10.3 s at 70 BPM) has sound.
   const byteRate = wav.readUInt32LE(28);
   expect(
     wav
-      .subarray(44 + byteRate * 8, 44 + byteRate * 10)
+      .subarray(44 + byteRate * 11, 44 + byteRate * 13)
       .some((byte) => byte !== 0),
   ).toBe(true);
 });
