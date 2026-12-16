@@ -51,6 +51,7 @@ import { MORE_NAV } from "./nav";
 import { FEEDBACK_FORM } from "./ContactForm";
 import { SignInButton } from "./SignInButton";
 import { Button, ButtonLink, Card, Field, Notice, PageHeader } from "../ui";
+import { BoundedNumber } from "../ui/BoundedNumber";
 import { feel } from "../services/haptics";
 import {
   localize,
@@ -482,25 +483,13 @@ export function SettingsPage() {
                         <option value="custom">{T.practice.tempoCustom}</option>
                       </select>
                       {settings.defaultTempo !== null && (
-                        <input
-                          type="number"
+                        <BoundedNumber
                           min={40}
                           max={300}
                           value={settings.defaultTempo}
                           aria-label={T.practice.tempoBpm}
                           data-testid="pref-tempo"
-                          onChange={(event) =>
-                            event.target.value &&
-                            set("defaultTempo")(
-                              Math.min(
-                                300,
-                                Math.max(
-                                  40,
-                                  Math.round(Number(event.target.value)),
-                                ),
-                              ),
-                            )
-                          }
+                          onCommit={(tempo) => set("defaultTempo")(tempo)}
                         />
                       )}
                     </div>
