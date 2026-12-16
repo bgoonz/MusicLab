@@ -108,19 +108,36 @@ export async function mediaStops(page: Page, timeout = STEP_MS): Promise<void> {
  * frame and never reach the tool's page (seen on the local build, on a busy machine even after a pause). A
  * person is slower than that. So the check waits a moment, then makes sure the press arrived and presses
  * again only if it did not: a tool that gets a press and ignores it still fails.
+ *
+ * The same happens after a scroll (16 December, Loop a Passage's Play, about 1 run in 25 on a busy machine,
+ * before and after pass 3 H2): Playwright scrolled the app's page to the button and clicked at once, and
+ * Chromium delivered the click to the `<iframe>` element on the app's page instead of the tool inside it,
+ * sometimes for every retry. A person never clicks in the same moment the page scrolls. So the button is
+ * scrolled into view first and both pages draw a couple of frames before the click, and again after a miss.
  */
 const SETTLE_MS = 300;
 const PRESSES = 3;
 type Pressed = Window & { __goldenPressed?: boolean };
 
+/** Resolves after the page has drawn two more frames (or after a second, where it draws none). */
+const painted = () =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, 1000);
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  });
+
 /** A press, with the step named when it can't be made. */
 async function press(target: Locator, what: string) {
   const attempt = async () => {
     await target.waitFor({ state: "visible", timeout: STEP_MS });
+    await target.scrollIntoViewIfNeeded({ timeout: STEP_MS });
     await target.page().waitForTimeout(SETTLE_MS);
     // Read through the frame: the button itself may be renamed or gone once pressed.
     const handle = await target.elementHandle({ timeout: STEP_MS });
     const frame = (await handle!.ownerFrame())!;
+    // Both pages draw the scrolled position, so the click is routed into the tool's frame.
+    await target.page().evaluate(painted);
+    await frame.evaluate(painted);
     await frame.evaluate(() => {
       const w = window as Pressed;
       w.__goldenPressed = false;
