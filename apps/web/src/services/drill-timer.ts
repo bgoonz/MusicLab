@@ -65,6 +65,13 @@ export function timerStatus(state: DrillTimer): string | null {
 export const DRILL_MAX_SECONDS = FREE_PLAY_SITTING_MAX_SECONDS;
 
 /**
+ * The longest drill a routine can plan, in minutes: the routine editor's minutes box and the planner's
+ * schema (protocol `PlannerDrillSchema`). It stays under {@link DRILL_MAX_SECONDS}, so a drill can run
+ * over its plan and the cap never cuts a planned drill short.
+ */
+export const DRILL_PLANNED_MAX_MINUTES = 120;
+
+/**
  * C-5 (Bryan, 16 December 2026): a running drill's time has free play's guards (services/free-play.ts),
  * since it feeds the session, the analytics and the recap a student sends a teacher.
  * - A hidden page counts {@link FREE_PLAY_HIDDEN_LIMIT_SECONDS} at a time, then holds until it shows again.

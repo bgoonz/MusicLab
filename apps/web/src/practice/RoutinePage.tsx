@@ -20,6 +20,7 @@ import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
 import { Button, Card, Field, PageHeader } from "../ui";
 import { BoundedNumber } from "../ui/BoundedNumber";
+import { DRILL_PLANNED_MAX_MINUTES } from "../services/drill-timer";
 import styles from "./RoutinePage.module.css";
 import { SharePanel } from "./SharePanel";
 import { unshareRoutine } from "../services/shared-routines";
@@ -279,7 +280,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
                 <label className={c("drill-minutes")}>
                   <BoundedNumber
                     min={1}
-                    max={120}
+                    max={DRILL_PLANNED_MAX_MINUTES}
                     value={drill.minutes}
                     aria-label={`Minutes for ${drill.title}`}
                     commitWhenRemoved
