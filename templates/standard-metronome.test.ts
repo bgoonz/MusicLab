@@ -38,7 +38,7 @@ interface Preset {
   grouping?: string;
 }
 const math = new Function(
-  `${block}; return { SIGNATURES, meterPlan, perBeat, subdivisionsFor, fitSubdivision, barSteps, canSwing, standardLevels, dotLevels, parsePattern, formatPattern, PRESETS, nextStepLevel, trainerTempo };`,
+  `${block}; return { SIGNATURES, meterPlan, perBeat, subdivisionsFor, fitSubdivision, barSteps, canSwing, standardLevels, dotLevels, parsePattern, formatPattern, PRESETS, nextStepLevel, trainerTempo, tempoName, clockFace, silentBeat };`,
 )() as {
   SIGNATURES: Record<
     string,
@@ -65,6 +65,9 @@ const math = new Function(
     bpm: number,
     o: { step: number; every: number; top: number },
   ) => number | null;
+  tempoName: (bpm: number) => string;
+  clockFace: (seconds: number) => string;
+  silentBeat: (beat: number, share: number, random?: () => number) => boolean;
 };
 const manifest = parseToolFile(source).manifest;
 const setting = (key: string) => {
@@ -81,6 +84,8 @@ describe("Standard Metronome meters", () => {
       "4/4",
       "5/4",
       "6/4",
+      "7/4",
+      "2/2",
       "3/8",
       "5/8",
       "6/8",
@@ -97,7 +102,7 @@ describe("Standard Metronome meters", () => {
   });
 
   it("counts x/4 in quarter notes, one dot a beat", () => {
-    for (let beats = 1; beats <= 6; beats += 1) {
+    for (let beats = 1; beats <= 7; beats += 1) {
       const plan = math.meterPlan(`${beats}/4`);
       expect(plan).toMatchObject({
         kind: "simple",
@@ -107,6 +112,32 @@ describe("Standard Metronome meters", () => {
       });
       expect(plan.pulses).toEqual(Array(beats).fill(1));
     }
+  });
+
+  it("counts 2/2 in half notes: two dots, and its subdivisions named for a half-note beat", () => {
+    const plan = math.meterPlan("2/2");
+    expect(plan).toMatchObject({
+      kind: "simple",
+      clockBeats: 2,
+      counts: "half notes",
+      grouping: null,
+    });
+    expect(plan.pulses).toEqual([1, 1]);
+    expect(math.subdivisionsFor(plan)).toEqual([
+      ["1", "Half notes"],
+      ["2", "Quarter notes"],
+      ["3", "Triplets"],
+      ["4", "Eighths"],
+    ]);
+    // Quarters: four steps, a dot on each half note, accent on the first.
+    const quarters = math.barSteps(plan, "2");
+    expect(quarters.map((s) => s.at)).toEqual([0, 0.5, 1, 1.5]);
+    expect(math.standardLevels(quarters, null)).toEqual([3, 1, 2, 1]);
+    expect(math.dotLevels(quarters, [3, 1, 2, 1])).toEqual([2, 1]);
+    expect(math.subdivisionsFor(math.meterPlan("4/4"))[0]).toEqual([
+      "1",
+      "Quarter notes",
+    ]);
   });
 
   it("counts 6/8, 9/8 and 12/8 in dotted quarters, each beat three eighths", () => {
@@ -319,5 +350,53 @@ describe("Standard Metronome speed trainer", () => {
     expect(math.trainerTempo(4, 80, plan)).toBe(84);
     expect(math.trainerTempo(8, 98, plan)).toBe(100);
     expect(math.trainerTempo(12, 100, plan)).toBeNull();
+  });
+});
+
+describe("Standard Metronome tempo name, timer and silent beats", () => {
+  it("names the tempo by the usual Italian ranges", () => {
+    expect(
+      [
+        20, 39, 40, 59, 60, 66, 75, 76, 100, 108, 119, 120, 155, 156, 168, 199,
+        200, 400,
+      ].map(math.tempoName),
+    ).toEqual([
+      "Grave",
+      "Grave",
+      "Largo",
+      "Largo",
+      "Larghetto",
+      "Adagio",
+      "Adagio",
+      "Andante",
+      "Andante",
+      "Moderato",
+      "Moderato",
+      "Allegro",
+      "Allegro",
+      "Vivace",
+      "Presto",
+      "Presto",
+      "Prestissimo",
+      "Prestissimo",
+    ]);
+  });
+
+  it("shows the time left as m:ss, rounded up", () => {
+    expect(math.clockFace(600)).toBe("10:00");
+    expect(math.clockFace(59.2)).toBe("1:00");
+    expect(math.clockFace(61)).toBe("1:01");
+    expect(math.clockFace(0.4)).toBe("0:01");
+    expect(math.clockFace(0)).toBe("0:00");
+    expect(math.clockFace(-3)).toBe("0:00");
+  });
+
+  it("silences a share of beats at random, never beat 1, none when off", () => {
+    const always = () => 0;
+    expect(math.silentBeat(0, 0.5, always)).toBe(false);
+    expect(math.silentBeat(1, 0.5, always)).toBe(true);
+    expect(math.silentBeat(3, 0, always)).toBe(false);
+    expect(math.silentBeat(2, 0.25, () => 0.3)).toBe(false);
+    expect(math.silentBeat(2, 0.25, () => 0.2)).toBe(true);
   });
 });

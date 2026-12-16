@@ -353,3 +353,156 @@ test("the speed trainer speeds up on the downbeat and puts the tempo back after"
   );
   expect(await frame.evaluate(() => window.lab.clock.bpm)).toBe(240);
 });
+
+test("each run's result counts its own bars, from the tempo it was played at (pass 3 D3)", async ({
+  page,
+}) => {
+  // Every result the tool reports, as the host page receives it.
+  await page.addInitScript(() => {
+    const results: unknown[] = [];
+    Object.assign(window, { metronomeResults: results });
+    window.addEventListener("message", ({ data }) => {
+      if (data?.type === "result") results.push(data.result);
+    });
+  });
+  const { view, setTempo, playUntil } = await openMetronome(page);
+  const last = () =>
+    page.evaluate(
+      () =>
+        (
+          window as unknown as {
+            metronomeResults: { summary: string; reps: number }[];
+          }
+        ).metronomeResults.at(-1)!,
+    );
+  await setTempo(400);
+  await playUntil("Bar 4");
+  await expect.poll(async () => (await last()).reps).toBeGreaterThanOrEqual(3);
+  await setTempo(300);
+  await playUntil("Bar 2");
+  await expect
+    .poll(async () => (await last()).summary)
+    .toMatch(/^[12] bars? of 4\/4 at 300 BPM$/);
+  // A tempo changed while it plays starts the count again from there.
+  await view.getByRole("button", { name: "Play" }).press("Enter");
+  await expect(view.locator("#status")).toContainText("Bar 3", {
+    timeout: 10_000,
+  });
+  await view.getByRole("button", { name: "Faster" }).click();
+  await expect(view.locator("#status")).toContainText("Bar 5", {
+    timeout: 10_000,
+  });
+  await view.getByRole("button", { name: "Stop" }).press("Enter");
+  await expect
+    .poll(async () => (await last()).summary)
+    .toMatch(/^[123] bars? of 4\/4 at 301 BPM$/);
+});
+
+test("the count-in clicks with the chosen sound, 2/2 and 7/4 read right, and the tempo name follows the BPM without moving anything (pass 3 D3)", async ({
+  page,
+}) => {
+  const { view, frame, setTempo } = await openMetronome(page);
+  await openSettings(page);
+  await view.getByLabel("Click sound").selectOption("wood");
+  expect(await frame.evaluate(() => window.lab.clock.countInClick.sound)).toBe(
+    "wood",
+  );
+  await view.locator("#signature").selectOption("2/2");
+  await expect(view.locator("#feel")).toHaveText("BPM counts half notes");
+  await expect(view.locator("#subdivision option")).toHaveText([
+    "Half notes",
+    "Quarter notes",
+    "Triplets",
+    "Eighths",
+  ]);
+  await expect(view.locator("#beats")).toHaveAttribute("beats", "2");
+  await view.locator("#signature").selectOption("7/4");
+  await expect(view.locator("#beats")).toHaveAttribute("beats", "7");
+  const name = () =>
+    frame.evaluate(
+      () =>
+        getComputedStyle(
+          document.querySelector("lab-tempo .lab-tempo-value .lab-label")!,
+          "::after",
+        ).content,
+    );
+  const height = () =>
+    frame.evaluate(
+      () => document.querySelector("lab-tempo")!.getBoundingClientRect().height,
+    );
+  await setTempo(30);
+  expect(await name()).toBe('"Grave"');
+  const before = await height();
+  await setTempo(100);
+  expect(await name()).toBe('"Andante"');
+  await setTempo(300);
+  expect(await name()).toBe('"Prestissimo"');
+  expect(await height()).toBe(before);
+});
+
+test("Stop after counts down while it plays and keeps the time left across Stop (pass 3 D3)", async ({
+  page,
+}) => {
+  const { view, setTempo } = await openMetronome(page);
+  await expect(view.locator("#timeLeft")).toHaveText("");
+  await openSettings(page);
+  await view.getByLabel("Stop after").selectOption("1");
+  await expect(view.locator("#timeLeft")).toHaveText("1:00 left");
+  await setTempo(240);
+  await view.getByRole("button", { name: "Play" }).press("Enter");
+  await expect(view.locator("#timeLeft")).toHaveText(/^0:5\d left$/, {
+    timeout: 5000,
+  });
+  await view.getByRole("button", { name: "Stop" }).press("Enter");
+  const kept = await view.locator("#timeLeft").textContent();
+  expect(kept).toMatch(/^0:5\d left$/);
+  await page.waitForTimeout(1500);
+  await expect(view.locator("#timeLeft")).toHaveText(kept!);
+});
+
+test("random silent beats drop some beats but never the first of a bar (pass 3 D3)", async ({
+  page,
+}) => {
+  const { view, clicks, setTempo, playUntil } = await openMetronome(page);
+  await openSettings(page);
+  await view.getByLabel("Random silent beats").selectOption("0.5");
+  await setTempo(400);
+  await playUntil("Bar 7");
+  const heard = await clicks();
+  const downbeats = heard.filter((c) => c.accent);
+  expect(downbeats.length).toBeGreaterThanOrEqual(6);
+  // Every bar keeps its downbeat, a bar apart (4 beats at 400 BPM = 0.6 s).
+  for (const gap of gaps(downbeats)) expect(gap).toBeCloseTo(0.6, 3);
+  // Six bars in full would be 24 clicks; about half of the 18 others go silent.
+  expect(heard.length).toBeLessThan(downbeats.length * 4 - 2);
+});
+
+test("Arrow keys change the tempo (Shift by 5), not while in a field; Space plays; no flash with reduced motion (pass 3 D3)", async ({
+  page,
+}) => {
+  const { view, frame, setTempo } = await openMetronome(page);
+  await setTempo(100);
+  await view.locator("#feel").click();
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Shift+ArrowUp");
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(() => frame.evaluate(() => window.lab.clock.bpm)).toBe(105);
+  await view.locator("#signature").focus();
+  await page.keyboard.press("ArrowDown");
+  expect(await frame.evaluate(() => window.lab.clock.bpm)).toBe(105);
+  await view.locator("#feel").click();
+  await page.keyboard.press("Space");
+  await expect(view.getByRole("button", { name: "Stop" })).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(view.getByRole("button", { name: "Play" })).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(
+    await frame.evaluate(() => {
+      const metro = document.getElementById("metro")!;
+      metro.classList.add("flash", "strong");
+      const background = getComputedStyle(metro).backgroundColor;
+      metro.classList.remove("flash", "strong");
+      return background;
+    }),
+  ).toBe("rgba(0, 0, 0, 0)");
+});
