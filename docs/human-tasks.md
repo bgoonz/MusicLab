@@ -407,7 +407,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - Source: [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), task 5.
 - [ ] **E6. One paid build with Worker logs** (about $1), to find out why OpenRouter reports no cost for some paid calls. Those calls are now charged nothing.
   - Source: [build-reliability.md](plans/build-reliability.md).
-- [ ] **E7. Feature flags.** **Page help, decided 16 December:** a staff-only trial first, once the approved sentence ([A7](#a7)) is in the privacy policy; then Bryan says whether to open it to everyone. `profiles` and `audio` are still open.
+- [ ] **E7. Feature flags.** **Page help, decided 16 December:** a staff-only trial first, once the approved sentence (A7) is in the privacy policy; then Bryan says whether to open it to everyone. `profiles` and `audio` are still open.
   - Turn page help on once A7 is done and a staff trial has been run.
   - Turn `profiles` on once the author-name fix and an end-to-end trial are done.
   - Decide whether to keep `audio` hidden.
