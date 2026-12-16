@@ -247,15 +247,12 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 <a id="e27"></a>
 
-- [ ] **E27. Song Studio stems: pick a route** (10 min; added 16 December). Song Studio does everything else
-  without stems. Separating a song into vocals, drums, bass and other needs a model, and every good open one
-  (Demucs, BS-RoFormer) was trained on MUSDB18, a non-commercial data set: whether that limits the weights is
-  **unresolved** (no ruling from the authors). Choose one: **(1) Server, about $5.50 per 1,000 songs** (Demucs on a
-  pay-per-second T4, about 30 s a song; needs a host account you make, a key you add, and your OK on spend; the
-  song is uploaded, then deleted). **(2) In the browser, free to run** (a 126–172 MB download once, fast on a
-  desktop GPU, slow or failing on phones; nothing uploaded). **(3) A hosted stem service, about $200 per 1,000
-  songs** (Fadr), which carries the model licence itself. **(4) Not yet**: ask a lawyer about MUSDB-trained weights
-  first. Figures and sources: [the plan's findings](plans/song-studio.md#findings-stems-16-december-2026).
+- [ ] **E27. Song Studio stems: make the GPU host account and add its key** (about 15 min; chosen 16 December).
+  You chose the server route: Demucs on a pay-per-second GPU, about $5.50 per 1,000 songs, the song uploaded then
+  deleted. Open point you accepted as a risk: the weights were trained on MUSDB18 (non-commercial data) and their
+  authors haven't said whether that limits them. A session will name the host and the exact steps once the
+  separation service is written; only you can sign up, set a spending limit and paste the key.
+  [Findings](plans/song-studio.md#findings-stems-16-december-2026).
 
 <a id="e26"></a>
 

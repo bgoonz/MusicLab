@@ -126,3 +126,26 @@ Research only (a subagent's web search, checked against the sources it cites; no
   practice. Either way the licence question goes to Bryan first. Decision: [E27](../human-tasks.md#e27).
   Until then Song Studio offers the player's existing low / mid / high band focus, and the score bench measures
   how much clean stems would help (transcribing each fixture's stems against the full mix).
+
+## Findings: analysis on the song bench, 16 December 2026
+
+Eight synthetic songs with known answers (`tests/bench/song/`: drums, bass, keys and a melody from the band's samples,
+72–150 BPM, major and minor keys, two detuned), analysed as the app does it (`chord-features.ts`, then
+`lab.theory.songMap`). Run `npx tsx tests/bench/song/report.ts`; add `--notes` for the score figures.
+
+| | First run | After this round |
+| --- | --- | --- |
+| Tempo within ±1 BPM | 7/8 (150 read as 75) | **8/8**, each exact when rounded |
+| Key | 8/8 | 8/8 |
+| Beats F (±70 ms) | 94.8 % | 98.8 % |
+| Bar lines F | 96.1 % | 100 % |
+| Chord root, share of time | 95.9 % | **98.7 %** |
+| Chord root and major/minor | 95.4 % | 98.2 % |
+| Section boundaries F (±2 s) | 75.1 % | 96.9 % |
+| Section names, share of bars | 30.4 % | 85.6 % |
+
+What changed: the tempo prior moved from 100 to 120 BPM (150 was halved), the tempo figure is a line fitted through
+all the beats (the median gap rounded 150 to 152), sections also start where the loudness changes, and a short
+quieter opening on the verse's chords is the intro. The older chord set (`scripts/chord-accuracy.ts`, 12 recordings)
+is unchanged at 97.2 % major/minor, 95.1 % sevenths. Still wrong: two songs whose verse and chorus share most chords
+(names swapped or merged). **Bryan chose the server route for stems (Demucs on a pay-per-second GPU), 16 December.**

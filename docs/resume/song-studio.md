@@ -1,7 +1,7 @@
 ---
 status: active
-updated: 2026-12-16T23:55:00Z
-session: Bryan / Mac, desktop app (Claude Opus 5.5, Song Studio)
+updated: 2026-12-17T00:40:00Z
+session: Bryan / Mac, desktop app (Claude Fable 5.2, Song Studio)
 branch: claude/dazzling-lumiere-f06a38
 worktree: .claude/worktrees/nice-chaum-292510
 ---
@@ -16,12 +16,15 @@ Phases ship one at a time: player and import, analysis, score, then stems once B
 
 ## Next
 
-Build the synthetic song bench (`tests/bench/song/`): multi-track songs at known tempo, key and chords, scored
-for tempo, key, chords and notes.
+Run `scripts/heavy.sh npx tsx tests/bench/song/report.ts --notes` to get the first melody and bass note figures
+(mix against stem), then add drum-rhythm transcription and write `templates/song-studio.html`.
 
 ## Done
 
-- Read the plan, the existing analysis (`chord-features.ts`, `chord-beats.ts`, `chord-timeline.ts`) and APIs.
+- Stem routes researched; Bryan chose server Demucs (E27 is his sign-up and key).
+- Song bench: 8 synthetic songs, `tests/bench/song/` (`report.ts` prints the table).
+- `lab.theory.songMap` (sections, loops, numerals) and `lab.notation.songScore` / `toMusicXML` / `toMidiTracks`.
+- Tempo 8/8, key 8/8, chord root 98.7 %, section bounds 96.9 % (plan, "Findings: analysis").
 
 ## Tried
 
@@ -38,8 +41,8 @@ for tempo, key, chords and notes.
 
 ## Needs a person
 
-- none
+- E27. Stems: GPU host account and key
 
 ## Verify
 
-- none
+- `npx vitest run packages/sdk/src/song tests/bench/song.test.ts`; `npx tsx tests/bench/song/report.ts`
