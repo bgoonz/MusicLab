@@ -150,7 +150,7 @@ the work, using the next free id in the right section. Put only that id in the t
   - Note its expiry date here, so it gets renewed before feedback quietly stops becoming issues.
   - Sources: [security/remaining.md](security/remaining.md), [13-integrated-services.md](code-architecture/13-integrated-services.md).
 
-- [ ] **A14. Close GitHub issue #12** (~5 min). The "$5 pack charged $5.33" report is the tax-inclusive price, which is now live. Reply and close.
+- [x] **A14. Close GitHub issue #12** (**done 16 December:** replied and closed as completed, at Bryan's "Yes, post and close") (~5 min). The "$5 pack charged $5.33" report is the tax-inclusive price, which is now live. Reply and close.
 
 ## B. Money and legal with fixed dates (short, but can't slip)
 
