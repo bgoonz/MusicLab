@@ -95,13 +95,97 @@ export async function moveDeviceTools(
   return done;
 }
 
+type Plain = Record<string, unknown>;
+const isPlain = (value: unknown): value is Plain =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+const isNumber = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value);
+
+/**
+ * How two saved records of the same thing compare, field by field in this order: more right answers,
+ * then fewer seconds per note, then fewer seconds, then more stars, then a higher best or score (the
+ * shapes the templates save: `{ right, seconds }`, `{ perNote, stars }`, `{ best, last }`).
+ */
+const RECORD_ORDER: readonly [string, 1 | -1][] = [
+  ["right", 1],
+  ["perNote", -1],
+  ["seconds", -1],
+  ["stars", 1],
+  ["best", 1],
+  ["score", 1],
+];
+
+/** The better of two saved records (a number, or an object compared by RECORD_ORDER); `b` on a tie. */
+function betterRecord(a: unknown, b: unknown): unknown {
+  if (a === undefined || a === null) return b;
+  if (b === undefined || b === null) return a;
+  if (isNumber(a) && isNumber(b)) return Math.max(a, b);
+  if (isPlain(a) && isPlain(b))
+    for (const [field, sign] of RECORD_ORDER) {
+      const x = a[field];
+      const y = b[field];
+      if (isNumber(x) && isNumber(y) && x !== y)
+        return (x - y) * sign > 0 ? a : b;
+    }
+  return b;
+}
+
+/** `{ item: "1101…" }` (lab.tally): both histories, the account's first, each item kept to 100 answers. */
+function mergeTally(account: Plain, device: Plain): Plain {
+  const out: Plain = { ...account };
+  for (const [item, answers] of Object.entries(device)) {
+    const before = out[item];
+    out[item] =
+      typeof before === "string" &&
+      typeof answers === "string" &&
+      /^[01]*$/.test(before) &&
+      /^[01]*$/.test(answers)
+        ? (before + answers).slice(-100)
+        : answers;
+  }
+  return out;
+}
+
+/**
+ * C-1 (Bryan, 16 December 2026): after "Sign in to keep your score", when the account already has
+ * progress for that tool, keep the best of both. What a tool saves is its own JSON, so this goes by
+ * the names the templates use: a `best…` number keeps the higher (`best`, `bestBpm`, a held tone's
+ * seconds), and a `best…` map (`bests`) the better record per key; a `tally` keeps both histories. Everything else
+ * (settings, the last pair or level chosen) is the device's, since that is what was just played, and
+ * per-mode slots (`{ slots: { tuner: … } }`) are merged the same way, one level at a time.
+ */
+export function bestOfBoth(account: unknown, device: unknown): unknown {
+  if (account === null || account === undefined) return device;
+  if (device === null || device === undefined) return account;
+  if (isNumber(account) && isNumber(device)) return Math.max(account, device);
+  if (!isPlain(account) || !isPlain(device)) return device;
+  const out: Plain = { ...account, ...device };
+  for (const key of Object.keys(out)) {
+    const a = account[key];
+    const d = device[key];
+    if (!(key in account) || !(key in device)) continue;
+    if (/^best/.test(key) && isPlain(a) && isPlain(d)) {
+      const merged: Plain = { ...a, ...d };
+      for (const entry of Object.keys(merged))
+        merged[entry] = betterRecord(a[entry], d[entry]);
+      out[key] = merged;
+    } else if (key === "tally" && isPlain(a) && isPlain(d))
+      out[key] = mergeTally(a, d);
+    else if (/^best/.test(key) && isNumber(a) && isNumber(d))
+      out[key] = Math.max(a, d);
+    else if (isPlain(a) && isPlain(d)) out[key] = bestOfBoth(a, d);
+  }
+  return out;
+}
+
 /**
  * Move the rest of what tools saved on this device: templates (`gap-click-ramp`…), community tools
  * (`community:<id>`) and anything else not moved with a guest tool. An entry the account already has
  * is kept as the account has it. Each entry leaves the device once handled. Returns how many were copied.
  * Run after moveDeviceTools, which moves (and renames) the guest's own tools' progress. With `only`,
- * just those entries move (a public page's score after "Sign in to keep your score"); one the account
- * already has stays on the device instead of being thrown away, for the Library's move offer.
+ * just those entries move (a public page's score after "Sign in to keep your score"): one the account
+ * already has is merged with it, keeping the best of both (bestOfBoth, C-1), and leaves the device
+ * only once the merge is saved.
  */
 export async function moveDeviceProgress(
   from: ProgressRepository,
@@ -111,10 +195,15 @@ export async function moveDeviceProgress(
   let copied = 0;
   for (const { toolId, data } of await from.list()) {
     if (only && !only.includes(toolId)) continue;
-    if (data !== null && (await to.load(toolId)) === null) {
+    const existing = data === null ? null : await to.load(toolId);
+    if (data !== null && existing === null) {
       await to.save(toolId, data);
       copied += 1;
-    } else if (only && data !== null) continue; // The score they asked to keep: never delete it.
+    } else if (only && data !== null) {
+      // The score they asked to keep: merged with the account's, never thrown away.
+      await to.save(toolId, bestOfBoth(existing, data));
+      copied += 1;
+    }
     await from.clear(toolId);
   }
   return copied;
