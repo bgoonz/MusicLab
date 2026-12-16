@@ -120,11 +120,7 @@ export function ExcerptPicker({
     examples && Object.hasOwn(examples, selected)
       ? examples[selected]
       : undefined;
-  const currentKey = current
-    ? `${current.id}:${current.updatedAt}`
-    : sample
-      ? selected
-      : "";
+  const currentKey = current ? `${current.id}:${current.updatedAt}` : "";
   useEffect(() => {
     if (records === null) return;
     if (!current) {
@@ -139,7 +135,7 @@ export function ExcerptPicker({
       latest.current(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on id and update time: records are new objects on every reload
-  }, [currentKey, records === null]);
+  }, [currentKey, sample, records === null]);
 
   function choose(id: string) {
     setSelected(id);
@@ -321,7 +317,9 @@ export function ExcerptPicker({
             }}
             disabled={records === null}
           >
-            <option value="">Built-in</option>
+            <option value="">
+              {examples && !sample && !current ? "Examples…" : "Built-in"}
+            </option>
             {examples && (
               <optgroup label="Practice examples">
                 {Object.entries(examples).map(([id, example]) => (
@@ -633,10 +631,8 @@ export function ExcerptPicker({
             `${sample.part} · ${sample.measures.length} bars · ${sample.tempo} BPM. Choose Built-in to go back.`
           ) : (
             <>
-              {examples &&
-                "Choose a practice example from Music or use your own. "}
-              Import MusicXML, Guitar Pro or a text tab file, or paste tab
-              directly.
+              {examples && "Start with the music below or choose an example. "}
+              You can also import MusicXML, Guitar Pro or text tab.
             </>
           )}
         </p>

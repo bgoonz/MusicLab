@@ -12,7 +12,7 @@ test("the starting action is visible with the full instructions folded", async (
   await expect(help.locator("p")).toBeHidden();
   await help.locator("summary").press("Enter");
   await expect(help.locator("p")).toContainText("Tap tempo");
-  await expect(page.getByText(/Set 4\/4 at 80 BPM/)).toBeVisible();
+  await expect(page.getByText(/Set 4\/4 at 70 BPM/)).toBeVisible();
 });
 
 test("guitar and bass examples switch instruments and leave imported music intact", async ({
@@ -84,6 +84,9 @@ test("phone users can start a four-bar example and return to generated rhythms",
   await menu.selectOption({ label: "Eighths" });
   await expect(frame.locator("#excerpt-name")).toHaveText(
     "Eighths (Rhythm, 4 bars)",
+  );
+  await expect(page.getByTestId("how-to").locator("summary")).toContainText(
+    "Start the take",
   );
   await frame.locator("#take").click();
   await expect(frame.locator("#phase")).toContainText("Read it:");

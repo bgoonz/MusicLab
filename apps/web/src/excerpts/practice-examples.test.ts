@@ -7,6 +7,7 @@ describe("practice examples", () => {
     for (const sample of Object.values(examples)) {
       it(`${tool} / ${sample.title} fills every bar and plays the written pitches`, () => {
         ExcerptSchema.parse(sample);
+        expect(sample.tempo).toBeLessThanOrEqual(70);
         let beat = 0;
         for (const note of sample.notes) {
           expect(note.start).toBe(beat);

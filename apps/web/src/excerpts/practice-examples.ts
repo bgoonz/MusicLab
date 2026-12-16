@@ -72,7 +72,7 @@ export const practiceExamples = new Map<string, Record<string, Excerpt>>([
       "sample-bass": phrase(
         "Bass walk",
         "Bass",
-        76,
+        70,
         [
           [
             [28, 1],
@@ -95,7 +95,7 @@ export const practiceExamples = new Map<string, Record<string, Excerpt>>([
   [
     "template:sight-reading-listen",
     {
-      "sample-c": phrase("C steps", "Melody", 72, [
+      "sample-c": phrase("C steps", "Melody", 64, [
         [
           [60, 1],
           [62, 1],
@@ -115,7 +115,7 @@ export const practiceExamples = new Map<string, Record<string, Excerpt>>([
         ],
         [[60, 4]],
       ]),
-      "sample-skips": phrase("Thirds", "Melody", 76, [
+      "sample-skips": phrase("Thirds", "Melody", 70, [
         [
           [60, 1],
           [64, 1],
@@ -143,13 +143,13 @@ export const practiceExamples = new Map<string, Record<string, Excerpt>>([
   [
     "template:rhythm-reading",
     {
-      "sample-pairs": phrase("Eighths", "Rhythm", 72, [
+      "sample-pairs": phrase("Eighths", "Rhythm", 64, [
         rhythm([1, 1, 1, 1]),
         rhythm([1, 0.5, 0.5, 1, 1]),
         rhythm([1, 0.5, 0.5, 1, 0.5, 0.5]),
         rhythm([1, 1, 2]),
       ]),
-      "sample-offbeat": phrase("Offbeats", "Rhythm", 76, [
+      "sample-offbeat": phrase("Offbeats", "Rhythm", 70, [
         rhythm([1, 0.5, 1, 0.5, 1]),
         rhythm([1, 0.5, 1, 0.5, 1]),
         rhythm([0.5, 1, 0.5, 0.5, 1, 0.5]),

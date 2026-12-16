@@ -911,6 +911,17 @@ a.button.disabled {
     flex: 1 1 100%;
   }
 }
+/* Give the exercise more room on laptops. Let the title and description wrap
+   beside the actions, then let the actions move below on narrower screens. */
+@media (min-width: 721px) {
+  .page.tool-page:has(> .tool-quick-start) {
+    padding-top: var(--space-5);
+    gap: var(--space-3);
+  }
+  .tool-page:has(> .tool-quick-start) .tool-head > :first-child {
+    flex: 1 1 24rem;
+  }
+}
 /* Phones: the exercise comes first; the tool's actions (Customize, Change, Export) follow it. */
 @media (max-width: 720px) {
   .tool-page .tool-head {

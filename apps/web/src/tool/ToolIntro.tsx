@@ -35,7 +35,7 @@ export function ToolIntro({
 }: {
   permissions: readonly Permission[];
   instructions?: string;
-  firstStep?: string | undefined;
+  firstStep?: string;
 }) {
   if (permissions.length === 0 && !instructions) return null;
   return (
