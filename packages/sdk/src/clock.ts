@@ -31,7 +31,11 @@ export interface BeatInfo extends Position {
 }
 
 export type BeatCallback = (info: BeatInfo) => void;
-export type ClockEvent = "start" | "stop" | "tempo" | "meter";
+/** "loading": start() is waiting for samples the tool or band asked for (lab.sound.whenLoaded). */
+export type ClockEvent = "start" | "stop" | "tempo" | "meter" | "loading";
+
+/** The longest start() waits for samples before playing with the synth standing in. */
+export const START_LOAD_WAIT_MS = 8000;
 
 export interface EveryOptions {
   /** Also call back during the count-in (default false). */
@@ -413,6 +417,16 @@ export function createClock(
         throw error;
       }
       if (!running) return; // stopped while audio was starting
+      // Samples asked for with lab.sound.loadNotes / loadDrums (lab.band's) still on their way: wait,
+      // behind the play button's loading cue, so the first notes aren't synth stand-ins.
+      const loading = sound as Partial<
+        Pick<Sound, "loading" | "whenLoaded">
+      > | null;
+      if (loading?.loading && typeof loading.whenLoaded === "function") {
+        emit("loading");
+        await loading.whenLoaded(START_LOAD_WAIT_MS);
+        if (!running) return; // stopped while waiting
+      }
       if (transport.state === "stopped") {
         lastStart = options;
         countInBars = Math.max(

@@ -6,6 +6,11 @@ import type { AppUser } from "./auth";
 import type { ToolRecord } from "./tools";
 import {
   DeviceCommunity,
+  type CommunityRepository,
+  CARD_FIELDS,
+  fetchCards,
+  fetchImages,
+  fromRestValue,
   FORMER_OWNER_ID,
   FORMER_OWNER_NAME,
   communityKey,
@@ -16,6 +21,9 @@ import {
   searchIndexable,
   templateKey,
   unpublishOrphans,
+  unpublishIfGone,
+  sweepOrphansOnce,
+  SWEEP_EVERY_MS,
   addedFromCommunityLabel,
   unpublishTool,
   validPublished,
@@ -141,12 +149,41 @@ describe("community", () => {
       category: "Rhythm" as const,
       tool,
     });
-    const library = (live: string[], deleted: string[] = []) => ({
-      list: async () => live.map((id) => ({ id }) as ToolRecord),
-      listDeleted: async () => deleted.map((id) => ({ id }) as ToolRecord),
+    /** A library on this device: get() with includeDeleted, counting what was read. */
+    const library = (live: string[], deleted: string[] = []) => {
+      const reads: string[] = [];
+      return {
+        reads,
+        get: async (id: string, options?: { includeDeleted?: boolean }) => {
+          reads.push(id);
+          if (live.includes(id)) return { id } as ToolRecord;
+          if (deleted.includes(id) && options?.includeDeleted)
+            return { id, deletedAt: 1 } as ToolRecord;
+          return null;
+        },
+      };
+    };
+    /** A community's methods bound to it, to fake a shared one over a device catalog. */
+    const pick = (c: DeviceCommunity): CommunityRepository => ({
+      scope: c.scope,
+      canWrite: () => true,
+      list: () => c.list(),
+      cards: () => c.cards(),
+      images: (ids) => c.images(ids),
+      listBy: (uid) => c.listBy(uid),
+      get: (id) => c.get(id),
+      publish: (e) => c.publish(e),
+      unpublish: (id) => c.unpublish(id),
+      summary: (k) => c.summary(k),
+      reviews: (k, l) => c.reviews(k, l),
+      saveReview: (r) => c.saveReview(r),
+      removeReview: (k, u) => c.removeReview(k, u),
+      report: (r) => c.report(r),
+      underReview: (id) => c.underReview(id),
+      removeAllBy: (uid) => c.removeAllBy(uid),
     });
-    async function seeded() {
-      const community = new DeviceCommunity(`community-${++n}`);
+    async function seeded(name = `community-${++n}`) {
+      const community = new DeviceCommunity(name);
       for (const e of [
         entry("me", "kept-one"),
         entry("me", "gone-one"),
@@ -173,31 +210,78 @@ describe("community", () => {
       ]);
     });
 
-    it("leaves everything when the library fails to load or comes back completely empty", async () => {
+    it("reads only the published tools, never the whole library (pass 3, C2)", async () => {
+      const community = await seeded();
+      const tools = library(["kept-one", "a", "b", "c"], ["binned-one"]);
+      await unpublishOrphans(community, me, tools);
+      expect(tools.reads.sort()).toEqual([
+        "binned-one",
+        "gone-one",
+        "kept-one",
+      ]);
+      // Someone who never published reads nothing from their library at all.
+      const empty = new DeviceCommunity(`community-${++n}`);
+      const theirs = library(["a", "b"]);
+      expect(await unpublishOrphans(empty, me, theirs)).toEqual([]);
+      expect(theirs.reads).toEqual([]);
+    });
+
+    it("a signed-in owner with a large library: the clean-up reads two tools, not 90 MB (pass 3, C2)", async () => {
+      // 300 tools, each record with a card picture near the 400 KB limit, as Firestore keeps them.
+      const community = new DeviceCommunity(`community-${++n}`);
+      await community.publish(entry("me", "tool-7"));
+      await community.publish(entry("me", "tool-gone"));
+      const picture = "x".repeat(300_000);
+      const library = new Map(
+        Array.from({ length: 300 }, (_, i) => [
+          `tool-${i}`,
+          { id: `tool-${i}`, thumbnail: { image: picture } } as ToolRecord,
+        ]),
+      );
+      let bytes = 0;
+      const tools = {
+        get: async () => null,
+        getFromServer: async (id: string) => {
+          const record = library.get(id) ?? null;
+          bytes += record ? JSON.stringify(record).length : 0;
+          return record;
+        },
+      };
+      const shared: CommunityRepository = {
+        ...pick(community),
+        scope: "everyone",
+      };
+      expect(await unpublishOrphans(shared, me, tools)).toEqual([
+        publishedId("me", "tool-gone"),
+      ]);
+      // One picture's worth (the tool that exists), against 300 × 300 KB for the whole library.
+      expect(bytes).toBeLessThan(400_000);
+      expect(300 * picture.length).toBeGreaterThan(89_000_000);
+    });
+
+    it("leaves everything when a read fails", async () => {
       const community = await seeded();
       await expect(
         unpublishOrphans(community, me, {
-          list: async () => {
+          get: async () => {
             throw new Error("offline");
           },
-          listDeleted: async () => [],
         }),
       ).rejects.toThrow("offline");
-      expect(await unpublishOrphans(community, me, library([], []))).toEqual(
-        [],
-      );
       expect(await community.list()).toHaveLength(4);
     });
 
-    it("trusts only the server's list where there is one, not a cache missing a new tool (bug hunt P)", async () => {
+    it("trusts only the server where there is one, not a cache missing a new tool (bug hunt P)", async () => {
       const community = await seeded();
       const cacheMissesNewTool = {
         // The cache doesn't have "gone-one" yet; the server does.
         ...library(["kept-one"], ["binned-one"]),
-        listAllFromServer: async () =>
-          ["kept-one", "gone-one"]
-            .map((id) => ({ id }) as ToolRecord)
-            .concat([{ id: "binned-one", deletedAt: 1 } as ToolRecord]),
+        getFromServer: async (id: string) =>
+          id === "binned-one"
+            ? ({ id, deletedAt: 1 } as ToolRecord)
+            : ["kept-one", "gone-one"].includes(id)
+              ? ({ id } as ToolRecord)
+              : null,
       };
       expect(await unpublishOrphans(community, me, cacheMissesNewTool)).toEqual(
         [publishedId("me", "binned-one")],
@@ -205,7 +289,7 @@ describe("community", () => {
       await expect(
         unpublishOrphans(community, me, {
           ...library(["kept-one"]),
-          listAllFromServer: async () => {
+          getFromServer: async () => {
             throw new Error("unreachable");
           },
         }),
@@ -215,6 +299,84 @@ describe("community", () => {
         "gone-two",
         "kept-one",
       ]);
+    });
+
+    it("never cleans a shared community up from a library kept on this device", async () => {
+      const device = await seeded();
+      const shared: CommunityRepository = {
+        ...pick(device),
+        scope: "everyone",
+      };
+      expect(await unpublishOrphans(shared, me, library([]))).toEqual([]);
+      expect(await device.list()).toHaveLength(4);
+    });
+
+    it("takes one entry out on its own page only when its tool is really gone", async () => {
+      const community = await seeded();
+      const tools = library(["kept-one"], ["binned-one"]);
+      expect(
+        await unpublishIfGone(community, me, tools, entry("me", "kept-one")),
+      ).toBe(false);
+      expect(
+        await unpublishIfGone(community, me, tools, entry("other", "gone-two")),
+      ).toBe(false);
+      expect(
+        await unpublishIfGone(community, me, tools, entry("me", "gone-one")),
+      ).toBe(true);
+      expect(tools.reads).toEqual(["kept-one", "gone-one"]);
+      expect((await community.list()).map((e) => e.toolId).sort()).toEqual([
+        "binned-one",
+        "gone-two",
+        "kept-one",
+      ]);
+    });
+
+    it("sweeps at most once a day, after the page has started", async () => {
+      const community = await seeded();
+      const stored = new Map<string, string>();
+      const storage = {
+        getItem: (key: string) => stored.get(key) ?? null,
+        setItem: (key: string, value: string) => void stored.set(key, value),
+      };
+      let clock = 1_800_000_000_000;
+      const waiting: (() => void)[] = [];
+      const options = {
+        storage,
+        now: () => clock,
+        later: (task: () => void) => void waiting.push(task),
+      };
+      const user = { ...me, id: `me-${n}` } as AppUser;
+      const tools = library([]);
+      const first = sweepOrphansOnce(community, user, tools, options);
+      // Nothing is read until the page has started.
+      expect(tools.reads).toEqual([]);
+      waiting.shift()!();
+      await first;
+      // The same app load: the same answer.
+      expect(sweepOrphansOnce(community, user, tools, options)).toBe(first);
+      expect(waiting).toHaveLength(0);
+      expect([...stored.values()]).toEqual([String(clock)]);
+    });
+
+    it("skips the sweep on a later load the same day, and runs it again a day on", async () => {
+      const community = await seeded();
+      const key = `practice-lab:orphan-sweep:device:me-later`;
+      const stored = new Map([[key, "1000"]]);
+      const storage = {
+        getItem: (k: string) => stored.get(k) ?? null,
+        setItem: (k: string, v: string) => void stored.set(k, v),
+      };
+      const user = { ...me, id: "me-later" } as AppUser;
+      const tools = library(["kept-one"]);
+      const run = (task: () => void) => task();
+      expect(
+        await sweepOrphansOnce(community, user, tools, {
+          storage,
+          now: () => 1000 + SWEEP_EVERY_MS - 1,
+          later: run,
+        }),
+      ).toEqual([]);
+      expect(tools.reads).toEqual([]);
     });
   });
 
@@ -454,5 +616,183 @@ describe("searchIndexable", () => {
         ),
       ),
     ).toBe(false);
+  });
+});
+
+describe("the Community list reads cards, not whole entries (pass 3, C2)", () => {
+  const rest = (fields: Record<string, unknown>, id = "abc-drill") => ({
+    document: {
+      name: `projects/p/databases/(default)/documents/community/${id}`,
+      fields,
+    },
+  });
+  const card = {
+    id: { stringValue: "abc-drill" },
+    ownerId: { stringValue: "abc" },
+    ownerName: { stringValue: "Sam" },
+    toolId: { stringValue: "drill" },
+    version: { integerValue: "3" },
+    title: { stringValue: "Drill" },
+    description: { stringValue: "A drill." },
+    category: { stringValue: "Rhythm" },
+    instrument: { stringValue: "guitar" },
+    publishedAt: { integerValue: "1797036940786" },
+    updatedAt: { integerValue: "1797036940786" },
+  };
+
+  it("asks Firestore's REST API for the card fields only, newest first, and checks each card", async () => {
+    const sent: { url: string; body: unknown }[] = [];
+    const fetch = (async (url: string, init: RequestInit) => {
+      sent.push({ url, body: JSON.parse(String(init.body)) });
+      return new Response(
+        JSON.stringify([
+          rest(card),
+          // A card with the wrong shape is left out, as parsePublished leaves out a bad entry.
+          rest(
+            {
+              ...card,
+              id: { stringValue: "x-bad" },
+              version: { stringValue: "7" },
+            },
+            "x-bad",
+          ),
+          { readTime: "2026-12-15T00:00:00Z" },
+        ]),
+      );
+    }) as typeof globalThis.fetch;
+    const cards = await fetchCards({ projectId: "p", fetch }, 1797036940786);
+    expect(cards).toEqual([
+      {
+        id: "abc-drill",
+        ownerId: "abc",
+        ownerName: "Sam",
+        toolId: "drill",
+        version: 3,
+        title: "Drill",
+        description: "A drill.",
+        category: "Rhythm",
+        instrument: "guitar",
+        publishedAt: 1797036940786,
+        updatedAt: 1797036940786,
+      },
+    ]);
+    expect(sent[0]!.url).toBe(
+      "https://firestore.googleapis.com/v1/projects/p/databases/(default)/documents:runQuery",
+    );
+    const query = (
+      sent[0]!.body as { structuredQuery: Record<string, unknown> }
+    ).structuredQuery;
+    const fields = (
+      query.select as { fields: { fieldPath: string }[] }
+    ).fields.map((f) => f.fieldPath);
+    expect(fields).toEqual([...CARD_FIELDS]);
+    expect(fields).not.toContain("tool");
+    expect(fields).not.toContain("image");
+    expect(query.limit).toBe(200);
+  });
+
+  it("reads the pictures of the cards asked for, and leaves out those with none", async () => {
+    const jpeg = "data:image/jpeg;base64,/9j/AAAA";
+    let body: { documents: string[]; mask: unknown } | null = null;
+    const fetch = (async (_url: string, init: RequestInit) => {
+      body = JSON.parse(String(init.body));
+      return new Response(
+        JSON.stringify([
+          {
+            found: {
+              name: "projects/p/databases/(default)/documents/community/a-one",
+              fields: { image: { stringValue: jpeg } },
+            },
+          },
+          {
+            found: {
+              name: "projects/p/databases/(default)/documents/community/b-two",
+              fields: {},
+            },
+          },
+          {
+            missing:
+              "projects/p/databases/(default)/documents/community/c-three",
+          },
+        ]),
+      );
+    }) as typeof globalThis.fetch;
+    expect(
+      await fetchImages({ projectId: "p", fetch }, [
+        "a-one",
+        "b-two",
+        "c-three",
+      ]),
+    ).toEqual({ "a-one": jpeg });
+    expect(body!.documents).toEqual([
+      "projects/p/databases/(default)/documents/community/a-one",
+      "projects/p/databases/(default)/documents/community/b-two",
+      "projects/p/databases/(default)/documents/community/c-three",
+    ]);
+    expect(body!.mask).toEqual({ fieldPaths: ["image"] });
+    expect(await fetchImages({ projectId: "p", fetch }, [])).toEqual({});
+  });
+
+  it("goes to the emulators in the live-lesson tests", async () => {
+    let url = "";
+    const fetch = (async (u: string) => {
+      url = u;
+      return new Response("[]");
+    }) as typeof globalThis.fetch;
+    await fetchCards({ projectId: "p", emulatorHost: "127.0.0.1", fetch });
+    expect(url).toBe(
+      "http://127.0.0.1:8080/v1/projects/p/databases/(default)/documents:runQuery",
+    );
+  });
+
+  it("rejects when the REST API refuses, so the caller can read whole entries instead", async () => {
+    const fetch = (async () =>
+      new Response("no", {
+        status: 403,
+      })) as unknown as typeof globalThis.fetch;
+    await expect(fetchCards({ projectId: "p", fetch })).rejects.toThrow("403");
+  });
+
+  it("turns REST values into plain data", () => {
+    expect(
+      fromRestValue({
+        mapValue: {
+          fields: {
+            a: {
+              arrayValue: {
+                values: [{ stringValue: "x" }, { doubleValue: 1.5 }],
+              },
+            },
+            b: { booleanValue: true },
+            c: { nullValue: null },
+            d: { arrayValue: {} },
+          },
+        },
+      }),
+    ).toEqual({ a: ["x", 1.5], b: true, c: null, d: [] });
+  });
+
+  it("gives the same cards and pictures from a catalog on this device", async () => {
+    const community = new DeviceCommunity(`community-${++n}`);
+    const jpeg = "data:image/jpeg;base64,/9j/AAAA";
+    await community.publish({
+      id: "me-drill-abc",
+      ownerId: "me",
+      ownerName: "Sam",
+      toolId: "drill-abc",
+      version: 1,
+      title: "Drill",
+      description: "",
+      category: "Rhythm",
+      tool,
+      image: jpeg,
+    });
+    const [only] = await community.cards();
+    expect(only).not.toHaveProperty("tool");
+    expect(only).not.toHaveProperty("image");
+    expect(only!.title).toBe("Drill");
+    expect(await community.images(["me-drill-abc", "nope"])).toEqual({
+      "me-drill-abc": jpeg,
+    });
   });
 });

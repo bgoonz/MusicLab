@@ -673,7 +673,8 @@
     const preferences = () => ({
       best,
       clickSound: clickSound.value,
-      bpm: lab.clock.bpm,
+      // While playing, the ramp has moved the tempo: keep the one play started at.
+      bpm: lab.clock.running ? startBpm : lab.clock.bpm,
       on: on.value,
       off: off.value,
       step: step.value,

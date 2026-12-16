@@ -72,7 +72,9 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
 
 ## Running out part-way, and what a build cost (10 December)
 
-- A paid build that stops for lack of credit (`credits_short`) is not charged; the Worker keeps its draft in
+- A paid build that stops for lack of credit (`credits_short`) is charged what it cost so far, capped at its hold
+  (bug hunt 15 December, A-2: before, an account holding $1-2 could spend the paid key without limit on pauses).
+  The resumed build charges only the rest. The Worker keeps its draft in
   `run_results`. After adding credits, a request with `resume: <runId>` carries on from it. The app holds the
   paused build for a day (`services/paused-build.ts`), and `POST /free/checkout` takes a Workshop `returnTo`.
 - A finished hosted build reports its cost in the AI bar (`RunCost`, `workshop/run-cost.ts`): credits charged and

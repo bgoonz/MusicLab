@@ -92,7 +92,9 @@ export function tabLineOf(text: string, line = 0): TabLine | null {
     (separator?.length ?? 0) -
     (keepsBar ? 1 : 0);
   // Stop at text after the tab ("  x2", "  (repeat)").
-  body = body.replace(/\s+(?![-|\s])[\s\S]*$/, "").replace(/\s+$/, "");
+  // (Found with a one-space search and trimEnd: /\s+…$/ backtracks quadratically on a long run of spaces.)
+  const after = body.search(/\s(?![-|\s])/);
+  body = (after === -1 ? body : body.slice(0, after)).trimEnd();
   if (!/^[-|0-9hpbrsxX/\\~()<>[\]^.*:=vt+ ]*$/.test(body)) return null;
   const dashes = body.match(/-/g)?.length ?? 0;
   // Unlabeled lines must look more like tab: mostly dashes.

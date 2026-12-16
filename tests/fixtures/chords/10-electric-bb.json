@@ -1,0 +1,97 @@
+{
+ "file": "10-electric-bb.mp3",
+ "title": "Clean electric guitar strummed in Bb",
+ "instrument": "electric-guitar",
+ "part": "strum",
+ "phone": false,
+ "tuningCents": 0,
+ "bpm": 120,
+ "beatsPerBar": 4,
+ "seconds": 34.6,
+ "bars": 16,
+ "chart": "Bb | Gm | Eb | F",
+ "repeat": 4,
+ "codecDelay": 0.026,
+ "chords": [
+  {
+   "time": 0.626,
+   "end": 2.626,
+   "chord": "Bb"
+  },
+  {
+   "time": 2.626,
+   "end": 4.626,
+   "chord": "Gm"
+  },
+  {
+   "time": 4.626,
+   "end": 6.626,
+   "chord": "Eb"
+  },
+  {
+   "time": 6.626,
+   "end": 8.626,
+   "chord": "F"
+  },
+  {
+   "time": 8.626,
+   "end": 10.626,
+   "chord": "Bb"
+  },
+  {
+   "time": 10.626,
+   "end": 12.626,
+   "chord": "Gm"
+  },
+  {
+   "time": 12.626,
+   "end": 14.626,
+   "chord": "Eb"
+  },
+  {
+   "time": 14.626,
+   "end": 16.626,
+   "chord": "F"
+  },
+  {
+   "time": 16.626,
+   "end": 18.626,
+   "chord": "Bb"
+  },
+  {
+   "time": 18.626,
+   "end": 20.626,
+   "chord": "Gm"
+  },
+  {
+   "time": 20.626,
+   "end": 22.626,
+   "chord": "Eb"
+  },
+  {
+   "time": 22.626,
+   "end": 24.626,
+   "chord": "F"
+  },
+  {
+   "time": 24.626,
+   "end": 26.626,
+   "chord": "Bb"
+  },
+  {
+   "time": 26.626,
+   "end": 28.626,
+   "chord": "Gm"
+  },
+  {
+   "time": 28.626,
+   "end": 30.626,
+   "chord": "Eb"
+  },
+  {
+   "time": 30.626,
+   "end": 32.626,
+   "chord": "F"
+  }
+ ]
+}

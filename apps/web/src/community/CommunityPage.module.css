@@ -42,6 +42,11 @@
   font-size: var(--text-sm);
   color: var(--subtle);
 }
+/* "Show more": the next page of cards. */
+.more {
+  margin: 0;
+  text-align: center;
+}
 .grid {
   list-style: none;
   margin: 0;

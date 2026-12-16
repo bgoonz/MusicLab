@@ -42,8 +42,35 @@ describe("iOS permissions (a missing usage string crashes the app when the featu
     expect(text!, key).not.toMatch(/TODO|lorem|\$\(/i);
   });
 
-  it("declares no background audio (the app pauses in the background; 2.5.4)", () => {
-    expect(plist).not.toMatch(/UIBackgroundModes/);
+  // Phone app plan M12: a tool's sound plays on with the screen locked. Guideline 2.5.4: only the audio
+  // mode, which the app uses for real (audible sound from the tools), and nothing else.
+  it("declares the audio background mode, and only that one", () => {
+    const modes = plist.match(
+      /<key>UIBackgroundModes<\/key>\s*<array>([\s\S]*?)<\/array>/,
+    );
+    expect(modes).not.toBeNull();
+    expect(
+      [...modes![1]!.matchAll(/<string>([^<]*)<\/string>/g)].map((m) => m[1]),
+    ).toEqual(["audio"]);
+    expect(plist.match(/UIBackgroundModes/g)).toHaveLength(1);
+  });
+
+  it("mutes the web view's microphone in the background, and listens again on return (M12)", () => {
+    const plugin = read("./ios/App/App/AudioSessionPlugin.swift");
+    expect(plugin).toContain("didEnterBackgroundNotification");
+    expect(plugin).toContain("willEnterForegroundNotification");
+    expect(plugin).toContain("setMicrophoneCaptureState(.muted");
+    expect(plugin).toContain("setMicrophoneCaptureState(.active");
+    // The lock screen is WebKit's own (named by the SDK): nothing native competes for it.
+    expect(plugin).not.toContain("MPNowPlayingInfoCenter");
+    expect(plugin).not.toContain("MPRemoteCommandCenter");
+  });
+
+  it("still refuses the microphone to a tool's frame, which the app allows the microphone policy (M12)", () => {
+    const view = read("./ios/App/App/CapacitorView.swift");
+    expect(view).toMatch(
+      /requestMediaCapturePermissionFor[\s\S]*?decisionHandler\(isAppPage\(frame\) \? \.grant : \.deny\)/,
+    );
   });
 
   it("is marked as using no non-exempt encryption", () => {
@@ -135,7 +162,37 @@ describe("the Xcode project", () => {
     expect(plugin).toContain("routeChangeNotification");
     // And made active again when the app comes back from the background (the Looper, 1.0 (4)).
     expect(plugin).toContain("didBecomeActiveNotification");
-    expect(plugin).toContain("reason != .categoryChange");
+    expect(plugin).toMatch(
+      /if reason == \.categoryChange \{\s*queue\.async \{ self\.restoreIfSilenced\(\) \}\s*return\s*\}/,
+    );
+  });
+
+  // Bryan, 15 December: "sometimes no sound", always with the silent switch on. A page left at "auto"
+  // made WebKit set an ambient category, which the switch mutes, and the plugin ignored category changes.
+  it("puts playback back when the web view picks a category the silent switch mutes, and only then", () => {
+    const plugin = read("./ios/App/App/AudioSessionPlugin.swift");
+    // Only from the two ambient categories: never from play-and-record or playback (no tug of war).
+    expect(plugin).toMatch(
+      /func mutedBySilentSwitch\(_ category: AVAudioSession\.Category\) -> Bool \{\s*category == \.ambient \|\| category == \.soloAmbient\s*\}/,
+    );
+    const restore =
+      /private func restoreIfSilenced\(\) \{([\s\S]*?)\n {4}\}/.exec(
+        plugin,
+      )?.[1];
+    expect(restore).toBeTruthy();
+    expect(restore).toContain(
+      "guard Self.mutedBySilentSwitch(AVAudioSession.sharedInstance().category) else { return }",
+    );
+    // A few times in a while at most, in case WebKit keeps choosing ambient.
+    expect(restore).toContain("guard restores.count < Self.restoreLimit");
+    expect(restore!.trim().endsWith("apply()")).toBe(true);
+    expect(plugin).toMatch(/static let restoreLimit = [1-5]\b/);
+    expect(plugin).toMatch(/static let restoreWindow: TimeInterval = \d+/);
+    // The page leaves "auto" at start-up too.
+    const page = read("../web/src/services/audio-session.ts");
+    expect(page).toMatch(
+      /export function installCaptureTracking\([\s\S]*?\): boolean \{\s*\/\/[^\n]*\n\s*preferPlayback\(\);/,
+    );
   });
 
   // Phone app plan M7: a call, Siri or an alarm stops the tool and says why; headphones going away
@@ -325,6 +382,53 @@ describe("the Xcode project", () => {
     expect(read("./ios/App/App/CapacitorView.swift")).not.toMatch(
       /bounces\s*=\s*true/,
     );
+  });
+
+  // Pass 3, C3 and M-4: iOS stopping the page's process reloaded it with no splash, and nobody knew.
+  it("shows the splash again and counts it when iOS stops the web view's process", () => {
+    const view = read("./ios/App/App/CapacitorView.swift");
+    const guardian = view.slice(
+      view.indexOf("final class WebContentRestartGuard"),
+      view.indexOf("final class OfflineSandboxSchemeHandler"),
+    );
+    // Installed as the web view's navigation delegate once Capacitor has loaded, and kept.
+    expect(view).toContain(
+      "let restarts = WebContentRestartGuard(bridge: bridge)",
+    );
+    expect(view).toContain("restartGuard = restarts");
+    expect(guardian).toContain("webView.navigationDelegate = self");
+    // The kill: counted on the phone, logged, splash up, then Capacitor's own reset and reload.
+    const kill = guardian.slice(
+      guardian.indexOf("func webViewWebContentProcessDidTerminate"),
+    );
+    const order = [
+      "defaults.set(count, forKey: Self.countKey)",
+      "Self.log.error(",
+      "showSplash()",
+      "tellPage()",
+      "capacitorDelegate?.webViewWebContentProcessDidTerminate(webView)",
+    ].map((step) => kill.indexOf(step));
+    expect(order.every((at) => at >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    // The splash plugin's own show, with a backstop; the page's first draw hides it (shell.ts hideSplash).
+    expect(guardian).toContain('bridge?.plugin(withName: "SplashScreen")');
+    expect(guardian).toContain('"showDuration": 10_000');
+    // The page sees the count (Web Inspector), and every other delegate call still reaches Capacitor.
+    expect(guardian).toContain("data-web-restarts");
+    expect(guardian).toContain("return capacitorDelegate");
+    // Capacitor still names that method so: a Capacitor update that renamed it would bypass the guard.
+    const capacitor = readFileSync(
+      join(
+        dirname(require.resolve("@capacitor/ios/package.json")),
+        "Sources/Capacitor/WebViewDelegationHandler.swift",
+      ),
+      "utf8",
+    );
+    expect(capacitor).toContain(
+      "open func webViewWebContentProcessDidTerminate(_ webView: WKWebView)",
+    );
+    // It sends nothing: the app counts nothing (privacy policy).
+    expect(guardian).not.toMatch(/URLSession|URLRequest|fetch\(/);
   });
 
   it("points Swift packages at node_modules, not at a machine's cap sync symlinks", () => {

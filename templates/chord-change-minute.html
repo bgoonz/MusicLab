@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-change-minute",
-    "version": 7,
+    "version": 8,
     "sdkVersion": "0",
     "title": "Chord-Change Minute",
     "permissions": ["microphone"],
@@ -680,9 +680,11 @@
     change();
   });
   document.addEventListener("keydown", (event) => {
+    // While stopped, Space keeps its usual job (Start, or pressing the focused button).
     if (
       event.code !== "Space" ||
       event.repeat ||
+      !busy ||
       event.target instanceof HTMLInputElement ||
       event.target instanceof HTMLSelectElement
     )
@@ -713,6 +715,8 @@
     const isBest = count > record.best;
     record.best = Math.max(record.best, count);
     record.last = [...record.last, count].slice(-14);
+    // Re-added so the pair moves to the end: the order is oldest practised first.
+    delete records[key];
     records[key] = record;
     // Keep saved data small: the 40 most recently practiced pairs.
     const keys = Object.keys(records);

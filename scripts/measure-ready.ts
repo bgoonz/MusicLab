@@ -18,177 +18,18 @@
  * apps/web/dist-e2e-speed, the sandbox into apps/sandbox/dist-e2e-speed), so it never replaces the
  * apps/web/dist that deploys and other checks use. Ports: SPEED_APP_PORT (5455) and SPEED_SANDBOX_PORT (5456).
  */
-import { execFileSync } from "node:child_process";
-import { createServer, type Server } from "node:http";
-import { readFile, stat } from "node:fs/promises";
-import { extname, join, normalize, resolve, sep } from "node:path";
-import { brotliCompressSync, constants } from "node:zlib";
-import {
-  chromium,
-  devices,
-  type Browser,
-  type Frame,
-  type Page,
-} from "@playwright/test";
+import { chromium, devices, type Browser } from "@playwright/test";
 import { CHROMIUM_MUTE } from "../tests/mute";
-import { assetHeaders, documentHeaders } from "../apps/sandbox/headers.mjs";
 import { READY_BUDGET_MS, judgeReady } from "./speed-budget.mjs";
 import { DAILY_FIVE, readyAt, type DailyPage } from "./daily-five";
-
-const APP_PORT = Number(process.env.SPEED_APP_PORT ?? 5455);
-const SANDBOX_PORT = Number(process.env.SPEED_SANDBOX_PORT ?? 5456);
-const APP_ORIGIN = `http://localhost:${APP_PORT}`;
-const SANDBOX_ORIGIN = `http://127.0.0.1:${SANDBOX_PORT}`;
-const APP_DIST = resolve("apps/web/dist-e2e-speed");
-const SANDBOX_DIST = resolve("apps/sandbox/dist-e2e-speed");
-
-/** Lighthouse's mobile "Slow 4G" and its 4x CPU slowdown. */
-const PHONE_PROFILE = {
-  cpuRate: 4,
-  latencyMs: 150,
-  downloadBytesPerSecond: (1.6 * 1024 * 1024) / 8,
-  uploadBytesPerSecond: (750 * 1024) / 8,
-} as const;
-
-const TYPES: Record<string, string> = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".webp": "image/webp",
-  ".woff2": "font/woff2",
-  ".mp3": "audio/mpeg",
-  ".ogg": "audio/ogg",
-  ".wav": "audio/wav",
-  ".mid": "audio/midi",
-  ".txt": "text/plain; charset=utf-8",
-  ".ico": "image/x-icon",
-  ".webmanifest": "application/manifest+json",
-};
-/** What the host compresses (it doesn't touch audio and images). */
-const COMPRESSED = new Set([".html", ".js", ".css", ".json", ".svg", ".txt"]);
-const brotliCache = new Map<string, Uint8Array>();
-
-/** A static server for a build folder: Brotli like the host, optional single-page fallback, extra headers. */
-function serve(
-  root: string,
-  port: number,
-  options: {
-    fallback?: string;
-    headers: (path: string) => Record<string, string>;
-  },
-): Promise<Server> {
-  const server = createServer(async (request, response) => {
-    const pathname = decodeURIComponent(
-      new URL(request.url ?? "/", "http://x").pathname,
-    );
-    let file = normalize(
-      join(root, pathname === "/" ? "/index.html" : pathname),
-    );
-    if (!file.startsWith(root + sep)) return void response.writeHead(404).end();
-    const found = await stat(file).catch(() => null);
-    if (!found?.isFile()) {
-      if (!options.fallback || extname(file)) {
-        return void response.writeHead(404).end();
-      }
-      file = join(root, options.fallback);
-    }
-    const extension = extname(file);
-    const type = TYPES[extension] ?? "application/octet-stream";
-    let body: Uint8Array = await readFile(file);
-    const headers: Record<string, string | number> = {
-      "Content-Type": type,
-      ...options.headers(pathname),
-    };
-    if (
-      COMPRESSED.has(extension) &&
-      String(request.headers["accept-encoding"] ?? "").includes("br")
-    ) {
-      let packed = brotliCache.get(file);
-      if (!packed) {
-        packed = brotliCompressSync(body, {
-          params: { [constants.BROTLI_PARAM_QUALITY]: 6 },
-        });
-        brotliCache.set(file, packed);
-      }
-      body = packed;
-      headers["Content-Encoding"] = "br";
-    }
-    headers["Content-Length"] = body.length;
-    response
-      .writeHead(200, headers)
-      .end(request.method === "HEAD" ? undefined : body);
-  });
-  return new Promise((done, fail) => {
-    server.once("error", fail);
-    server.listen(port, hostFor(port), () => done(server));
-  });
-}
-const hostFor = (port: number) =>
-  port === SANDBOX_PORT ? "127.0.0.1" : "localhost";
-
-function build() {
-  const run = (
-    label: string,
-    env: Record<string, string>,
-    ...command: string[]
-  ) => {
-    console.log(`building ${label}…`);
-    execFileSync(command[0]!, command.slice(1), {
-      env: { ...process.env, ...env },
-      stdio: ["ignore", "ignore", "inherit"],
-    });
-  };
-  run(
-    "the sandbox",
-    {
-      SANDBOX_ORIGIN,
-      APP_ORIGINS: APP_ORIGIN,
-      SANDBOX_OUT_DIR: "dist-e2e-speed",
-    },
-    "npm",
-    "run",
-    "build",
-    "-w",
-    "@practice-lab/sandbox",
-    "--",
-    "--bypass-lock",
-  );
-  run(
-    "the app",
-    {
-      WEB_OUT_DIR: "dist-e2e-speed",
-      VITE_SANDBOX_ORIGIN: SANDBOX_ORIGIN,
-      VITE_FIREBASE_API_KEY: "x",
-      VITE_FIREBASE_PROJECT_ID: "x",
-      VITE_FIREBASE_APP_ID: "x",
-      VITE_SITE_URL: APP_ORIGIN,
-    },
-    "npm",
-    "run",
-    "build",
-    "-w",
-    "@practice-lab/web",
-  );
-}
-
-/** The sandbox frame once the app has put it on the page. */
-async function toolFrame(page: Page, timeout: number): Promise<Frame> {
-  const deadline = Date.now() + timeout;
-  for (;;) {
-    const frame = page
-      .frames()
-      .find(
-        (f) => f !== page.mainFrame() && f.url().startsWith(SANDBOX_ORIGIN),
-      );
-    if (frame) return frame;
-    if (Date.now() > deadline) throw new Error("the tool frame never appeared");
-    await page.waitForTimeout(25);
-  }
-}
+import {
+  APP_ORIGIN,
+  PHONE_PROFILE,
+  build,
+  checkBuilt,
+  startServers,
+  toolFrame,
+} from "./speed-serve";
 
 /** One cold load of a page on the slowed phone; milliseconds until the tool's action is enabled, or null. */
 async function oneRun(
@@ -267,30 +108,8 @@ async function main() {
   // For comparison only: the same load with no slowdown (the verdict is then meaningless).
   const throttle = !args.includes("--no-throttle");
   if (!args.includes("--no-build")) build();
-  for (const [dist, page] of [
-    [APP_DIST, "index.html"],
-    [SANDBOX_DIST, "run.html"],
-  ] as const)
-    if (!(await stat(join(dist, page)).catch(() => null))) {
-      console.error(`No build in ${dist}. Run without --no-build.`);
-      process.exit(2);
-    }
-
-  const servers = [
-    await serve(APP_DIST, APP_PORT, {
-      fallback: "/index.html",
-      headers: () => ({ "Cache-Control": "no-cache" }),
-    }),
-    await serve(SANDBOX_DIST, SANDBOX_PORT, {
-      headers: (path) =>
-        path === "/run.html"
-          ? documentHeaders({
-              sandboxOrigin: SANDBOX_ORIGIN,
-              appOrigins: [APP_ORIGIN],
-            })
-          : assetHeaders(),
-    }),
-  ];
+  await checkBuilt();
+  const servers = await startServers();
   const browser = await chromium.launch({
     args: [
       CHROMIUM_MUTE,

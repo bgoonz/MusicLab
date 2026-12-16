@@ -14,10 +14,7 @@
           { "/": "/community/*" },
           { "/": "/t/*" },
           { "/": "/shared/*" },
-          { "/": "/routines/*" },
-          { "/": "/live/*" },
-          { "/": "/lessons/*" },
-          { "/": "/calendar" }
+          { "/": "/routines/*" }
         ]
       }
     ]

@@ -1,4 +1,3 @@
-import { LoadingStatus } from "../ui/LoadingStatus";
 import { useEffect, useState } from "react";
 import type { Excerpt } from "@practice-lab/protocol";
 import { usePassageSlot } from "../excerpts/passage-slot";
@@ -16,7 +15,7 @@ import { useServices } from "../app/services";
 import { Ratings } from "../community/Ratings";
 import { templateKey } from "../services/community";
 import { useTheme } from "../app/theme";
-import { ToolFrame } from "../sandbox/ToolFrame";
+import { ToolFrame, ToolFrameWaiting } from "../sandbox/ToolFrame";
 import type { SandboxEvent } from "../sandbox/controller";
 import { ToolIntro } from "../tool/ToolIntro";
 import { PermissionBadges } from "../tool/PermissionBadges";
@@ -151,7 +150,7 @@ export function PracticePage() {
           }}
         />
       ) : (
-        <LoadingStatus>Loading the tool…</LoadingStatus>
+        <ToolFrameWaiting title={manifest.title} toolId={manifest.id} />
       )}
     </div>
   );

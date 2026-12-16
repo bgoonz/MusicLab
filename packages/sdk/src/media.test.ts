@@ -255,7 +255,11 @@ describe("lab.video", () => {
     );
     const link = "https://youtube.com/shorts/dQw4w9WgXcQ?si=AbCdEfGhIjKlMnOp";
     const info = await api.show(link, { start: 3, loop: true, load: true });
-    expect(info).toMatchObject({ ok: true, provider: "youtube", loading: true });
+    expect(info).toMatchObject({
+      ok: true,
+      provider: "youtube",
+      loading: true,
+    });
     expect(requests[0]).toEqual([
       "video.player",
       {
@@ -278,7 +282,10 @@ describe("lab.video", () => {
     // Without load: true, nothing asks to load.
     expect(requests[2]).toEqual([
       "video.player",
-      { action: "show", video: { source: { provider: "youtube", id: "dQw4w9WgXcQ" } } },
+      {
+        action: "show",
+        video: { source: { provider: "youtube", id: "dQw4w9WgXcQ" } },
+      },
     ]);
   });
 
@@ -348,5 +355,56 @@ describe("lab.video", () => {
   it("refuses without the permission", async () => {
     const { api } = setup<ReturnType<typeof createVideo>>(createVideo, false);
     await expect(api.show("M7lc1UVf-VE")).rejects.toThrow(/"video"/);
+  });
+});
+
+describe("lab.media.analyze", () => {
+  it("asks only a host that answers it, passes progress on, and cancels", async () => {
+    const requests: [string, unknown][] = [];
+    let listener: (event: InputEvent) => void = () => {};
+    let finish: (value: unknown) => void = () => {};
+    const media = createMedia(
+      true,
+      (method, params) => {
+        requests.push([method, params]);
+        if (
+          method === "media.analyze" &&
+          !(params as { cancel?: boolean }).cancel
+        )
+          return new Promise((resolve) => (finish = resolve));
+        return Promise.resolve(true);
+      },
+      (l) => {
+        listener = l;
+      },
+      true,
+    );
+    expect(media.canAnalyze).toBe(true);
+    const progress: number[] = [];
+    const running = media.analyze({
+      from: 2,
+      to: 30,
+      onProgress: (f) => progress.push(f),
+    });
+    listener({ kind: "analysis", fraction: 0.4 });
+    await media.cancelAnalysis();
+    finish({ beats: [] });
+    await expect(running).resolves.toEqual({ beats: [] });
+    // Progress after the answer goes nowhere.
+    listener({ kind: "analysis", fraction: 0.9 });
+    expect(progress).toEqual([0.4]);
+    expect(requests).toEqual([
+      ["media.analyze", { from: 2, to: 30 }],
+      ["media.analyze", { cancel: true }],
+    ]);
+
+    // A host from before it (the 1.0 phone app) is never asked: it wouldn't answer.
+    const old = createMedia(
+      true,
+      async () => true,
+      () => {},
+    );
+    expect(old.canAnalyze).toBe(false);
+    await expect(old.analyze()).rejects.toThrow(/can't find chords/);
   });
 });

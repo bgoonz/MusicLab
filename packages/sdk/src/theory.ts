@@ -1,4 +1,5 @@
 import * as Tonal from "tonal";
+import { chordChart, estimateKey } from "./chord-beats";
 import { chordTimeline } from "./chord-timeline";
 import { hint } from "./hints";
 import { NAMING_SYSTEMS, noteLabel, octaveName } from "./note-names";
@@ -28,6 +29,13 @@ export function createTheory() {
   return {
     ...Tonal,
     chordTimeline,
+    /**
+     * A chord chart from lab.media.analyze: `{ key, tempo, beatsPerBar, bars: [{ time, chords: [{ text,
+     * alternative }] }], text }`, a chord a bar or two (on the half bar), four bars a line in `text`.
+     */
+    chordChart,
+    /** The likely key of lab.media.analyze's result: `{ tonic, mode, name: "G major", confidence }`, or null. */
+    chordKey: estimateKey,
 
     /** A note in any naming system: noteLabel("Bb3", { names: "german" }) → "B3", noteLabel(61, { names: "chromatic-do", key: "A" }) → "Mi". */
     noteLabel,

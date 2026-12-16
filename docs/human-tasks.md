@@ -41,7 +41,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 
 <a id="a27"></a>
 
-- [x] **A27. Sign Xcode back in to App Store Connect** (~2 min, free; added 12 December). The TestFlight upload of build 1.0 (34) failed: "App Store Connect access for “9DN5X6UGGU” is required. Ensure that your Apple Account usernames and passwords are correct in Accounts settings." Build 34 (all of phone app wave 2, M6–M10, and the settings layout fix) is archived and ready. **Done 12 December:** Bryan signed in; build 34 uploaded ~15:33 UTC.
+- [x] **A27. Sign Xcode back in to App Store Connect** (~2 min, free; added 12 December). The TestFlight upload of build 1.0 (34) failed: "App Store Connect access for “9DN5X6UGGU” is required. Ensure that your Apple Account usernames and passwords are correct in Accounts settings." Build 34 (all of phone app wave 2, M6–M10, and the settings layout fix) is archived and ready. **Done 12 December:** Bryan signed in; build 34 uploaded ~15:33 UTC. **Again 15 December:** the sign-in had expired and build 35's uploads failed with the same message; Bryan signed in again and 1.0 (35) uploaded. If an upload fails with this message, it's this step again.
   1. Xcode › Settings › Accounts: select your Apple Account; if it says to sign in again, do so.
   2. Tell the orchestrator chat it's done; it uploads build 34 (no rebuild needed).
 
@@ -170,9 +170,9 @@ pay for or land on.
   - The inline Buy button, and checkout with App Check. A real purchase also confirms the GA4/Ads `purchase` event.
   - Score Player pinch zoom, the Tab Riff Trainer editor, wake lock, typing a tempo, taps not registering as swipes, full screen, Reset, `.ics` import, and YouTube, TikTok and Facebook links.
   - Sources: [performance-next.md](plans/performance-next.md), [mobile-performance.md](plans/mobile-performance.md), [exposure-plan.md](plans/exposure-plan.md), [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), tasks 8, 10 and 12.
-<a id="c17"></a>
+<a id="c19"></a>
 
-- [ ] **C17. Timing with AirPods on your iPhone, about 5 minutes** (16 December, pass 3 package D2; needs the sandbox and app deploy of `claude/rhythm-timing-headphones-aa8f33`, in Safari or any TestFlight build). Silent switch off is not needed; AirPods in.
+- [ ] **C19. Timing with AirPods on your iPhone, about 5 minutes** (16 December, pass 3 package D2; needs the sandbox and app deploy of `claude/rhythm-timing-headphones-aa8f33`, in Safari or any TestFlight build). Silent switch off is not needed; AirPods in.
   1. Open **Timing Trainer**, press Play and watch the beat light for a few bars. Before measuring it will probably lead the click: that is the fault being fixed. Stop.
   2. Open **Advanced**, press **Measure** (in Safari pick "Bluetooth headphones"; the app may already know), press Start, listen to four clicks, then tap the big button on the next eight.
   3. Note the number it reports (AirPods are usually 150 to 250 ms).
@@ -180,9 +180,16 @@ pay for or land on.
   5. Tap the pad steadily on the beat through a clicked bar and a silent bar. **Does it say you are on time (within about 20 ms), not late?**
   6. Take the AirPods out. A notice under the tool should say the sound output changed (in Safari it asks what you are listening on). Play: the light should land on the phone speaker's click too.
   Tell a session the number from step 3 and yes or no for steps 4, 5 and 6. If the light is still early or late, say roughly by how much. Method and limits: [latency and accuracy](plans/latency-and-accuracy.md).
+<a id="c18"></a>
+
+- [ ] **C18. Sound with the silent switch on, in the app, about 5 minutes** (15 December, your "no sound with the switch on"; needs the first TestFlight build with branch `claude/dreamy-mendel-2777f7`, which changes Swift). Switch on: the metronome straight away, Looper playback, Loop a Passage with your own file (and transposed), the tuner drone; then again with Bluetooth headphones, and pull them mid-sound. [The check](plans/iphone-mic-audio-checklist.md#checks-on-the-next-testflight-build-silent-switch-on-about-5-minutes). Nothing here can be checked headless.
 <a id="c16"></a>
 
 - [ ] **C16. The app on an iPad, about 5 minutes, only if you have one** (12 December, phone app task M15; needs the first TestFlight build with M15). Upright, sideways, turning it, Split View and the keyboard. [The check](plans/ipad-check.md). If you have no iPad, say so: whoever makes the next TestFlight build runs it in a silenced Simulator instead.
+
+<a id="c17"></a>
+
+- [ ] **C17. Sound with the screen locked, about 10 minutes** (15 December, phone app task M12; needs the first TestFlight build with M12, which waits for Apple's verdict on 1.0 (29)). Lock the phone while the metronome, a drone and a file play; the lock screen's Pause; Music beside it; headphones out; a call; a tool that listens. [The check](plans/iphone-lock-screen-check.md). Step 1 decides whether a native player is needed.
 <a id="c15"></a>
 
 - [ ] **C15. Home-screen shortcuts in the app, about 2 minutes** (12 December, phone app task M13; needs the first TestFlight build with M13). Hold the app's icon and choose Metronome from a closed app, Tuner from a running one, and the last tool you opened. [The check](plans/iphone-shortcuts-check.md). Only a real phone shows the menu.
@@ -297,6 +304,11 @@ pay for or land on.
 ## E. Decisions: one sitting each (5–30 minutes), product and risk
 
 Quick yes/no calls a session can act on straight away. Sessions can bring these to you as a form.
+
+<a id="e25"></a>
+
+- [ ] **E25. Bug hunt of 15 December: twelve decisions.** (20 min; a session can bring them as a form.) The two that matter most: **paid builds that pause for credits cost the paid key and are never charged or counted** (A-2, no cap), and **the public-profile rules need checks before profiles are switched on** (B-2, B-3). Then: whose score wins after "Sign in to keep your score" (C-1); the Tuner's "A4 reference is shared" sentence (I-2); Ear Trainer review items clashing across modes (I-4); transposing parts in MusicXML (G-4); guards on routine drill time (C-5); account data left in the browser after sign-out (F-5); post delete leaving comments (F-4); saved data from retired tools (I-9, J-7); old practice links in the iPhone app (K-2); a paid build lost when its save fails (E-2).
+  - Source: [bug-hunt-2026-12-15.md](plans/bug-hunt-2026-12-15.md#not-fixed-bryan-decides).
 
 <a id="e24"></a>
 

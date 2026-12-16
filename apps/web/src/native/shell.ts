@@ -12,6 +12,9 @@
  * - On iOS the screen stays on while a tool sounds or listens, natively (screen-awake.ts).
  * - On iOS a call, Siri or an alarm stops the running tool and says why; headphones going away leave the
  *   sound playing on the speaker (audio-session.ts, services/phone-sound.ts).
+ * - On iOS a tool's sound plays on with the screen locked or another app in front, and the lock screen names
+ *   the tool with a Pause that stops it (M12: Info.plist's audio background mode, sandbox/controller.ts,
+ *   the SDK's lock-screen.ts). A tool that listens while it plays stops when the app leaves the screen.
  * - The keyboard matches the theme, has no form bar above it (the Keyboard plugin hides it by default)
  *   and shrinks the web view rather than sliding the page under the status bar; the tab bar steps aside
  *   while it is up, as in other iOS apps.
@@ -34,7 +37,7 @@ import { nativeScreenAwake } from "./screen-awake";
 import { nativeLastTool } from "./shortcuts";
 import { setNativeAudioSession } from "../services/audio-session";
 import { feel, setNativeHaptics } from "../services/haptics";
-import { reportPhoneSound } from "../services/phone-sound";
+import { reportPhoneSound, setLockScreenSound } from "../services/phone-sound";
 import { setOpenedListener } from "../services/recent";
 import { setNativeScreenAwake } from "../sandbox/wake-lock";
 
@@ -50,6 +53,8 @@ export function startNativeShell(): void {
     setNativeAudioSession(nativeAudioSession());
     // A call, Siri or an alarm stops the running tool; headphones going away leave it playing (M7).
     listenForPhoneSound(reportPhoneSound);
+    // A tool's sound plays on with the screen locked, named on the lock screen, whose Pause stops it (M12).
+    setLockScreenSound(true);
     // The screen stays on natively while a tool sounds or listens: the web wake lock needs iOS 18.4.
     setNativeScreenAwake(nativeScreenAwake());
     // The home-screen shortcut to the last tool opened (M13); Metronome and Tuner are in Info.plist.
@@ -98,14 +103,52 @@ export function keyboardTakesSpace(keyboardHeight: unknown): boolean {
   return typeof keyboardHeight !== "number" || keyboardHeight > 0;
 }
 
-function followKeyboard() {
-  const root = document.documentElement;
-  void Keyboard.addListener("keyboardWillShow", ({ keyboardHeight }) =>
+/** Where followKeyboard listens; the app's own plugins and window by default, fakes in tests. */
+export interface KeyboardSignals {
+  onKeyboard(
+    event: "keyboardWillShow" | "keyboardWillHide" | "keyboardDidHide",
+    listener: (info: { keyboardHeight?: unknown }) => void,
+  ): void;
+  /** The app came back to the front. */
+  onResume(listener: () => void): void;
+  /** The phone turned (portrait to landscape or back). */
+  onRotate(listener: () => void): void;
+}
+
+const appSignals: KeyboardSignals = {
+  onKeyboard: (event, listener) =>
+    // One event name at a time: the plugin's overloads don't take the union.
+    void Keyboard.addListener(event as "keyboardWillShow", listener).catch(
+      () => {},
+    ),
+  onResume: (listener) =>
+    void App.addListener("resume", listener).catch(() => {}),
+  onRotate: (listener) => {
+    if (typeof screen !== "undefined" && screen.orientation)
+      screen.orientation.addEventListener("change", listener);
+    else window.addEventListener("orientationchange", listener);
+  },
+};
+
+/**
+ * `keyboard-open` while the keyboard is up. It used to clear only on keyboardWillHide, which iOS doesn't
+ * always send (a show that cancels a pending hide, a keyboard raised by a Community tool's script, the app
+ * sent to the background with the keyboard up), and then the tab bar stayed hidden until a restart
+ * (pass 3, C1). Now it also clears on keyboardDidHide, when the app comes back to the front and when
+ * the phone turns; a keyboard still up after turning sends keyboardWillShow again and sets it back.
+ */
+export function followKeyboard(
+  root: Pick<HTMLElement, "classList"> = document.documentElement,
+  signals: KeyboardSignals = appSignals,
+) {
+  const clear = () => root.classList.remove(KEYBOARD_OPEN);
+  signals.onKeyboard("keyboardWillShow", ({ keyboardHeight }) =>
     root.classList.toggle(KEYBOARD_OPEN, keyboardTakesSpace(keyboardHeight)),
-  ).catch(() => {});
-  void Keyboard.addListener("keyboardWillHide", () =>
-    root.classList.remove(KEYBOARD_OPEN),
-  ).catch(() => {});
+  );
+  signals.onKeyboard("keyboardWillHide", clear);
+  signals.onKeyboard("keyboardDidHide", clear);
+  signals.onResume(clear);
+  signals.onRotate(clear);
 }
 
 function backButton() {

@@ -846,7 +846,12 @@
     if (keyedVoice && mine.includes(keyedVoice)) {
       event.preventDefault();
       tap(undefined, keyedVoice);
-    } else if (mine.length === 1 && event.code === "Space") {
+    } else if (
+      mine.length === 1 &&
+      event.code === "Space" &&
+      // While stopped, Space keeps its usual job (Start, or pressing the focused button).
+      lab.clock.running
+    ) {
       event.preventDefault();
       tap();
     }

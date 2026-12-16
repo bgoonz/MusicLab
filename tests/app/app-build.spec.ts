@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { MUTE_SCRIPT } from "../mute";
 import {
@@ -338,6 +340,121 @@ test.describe("the app's own build", () => {
     await expect(note).toHaveCount(0);
   });
 
+  // Phone app plan M12. The lock screen can't be reached here: leaving the screen is the page's
+  // visibilitychange, and the lock screen's Pause is WebKit suspending the tool's audio context.
+  test("a tool plays on in the background, and the lock screen's Pause stops it", async ({
+    page,
+  }) => {
+    // Every context that plays, so the test can suspend them as WebKit does (all frames).
+    await page.addInitScript(() => {
+      const contexts = new Set<BaseAudioContext>();
+      (window as unknown as { __contexts: typeof contexts }).__contexts =
+        contexts;
+      const connect = AudioNode.prototype.connect as (
+        ...args: unknown[]
+      ) => unknown;
+      AudioNode.prototype.connect = function (
+        this: AudioNode,
+        ...args: unknown[]
+      ) {
+        if (args[0] instanceof AudioDestinationNode)
+          contexts.add(args[0].context);
+        return connect.apply(this, args);
+      } as typeof AudioNode.prototype.connect;
+    });
+    await open(page, "/templates/standard-metronome");
+    const iframe = page.locator('iframe[data-testid="tool-iframe"]');
+    const view = page.frameLocator('iframe[data-testid="tool-iframe"]');
+    const play = view.getByRole("button", { name: "Play" });
+    const stop = view.getByRole("button", { name: "Stop" });
+    const note = page.getByTestId("tool-interrupted");
+    await expect(play).toBeVisible({ timeout: 20_000 });
+    // The frame may set its audio session (WebKit reads it only where the microphone policy allows).
+    expect(await iframe.getAttribute("allow")).toContain("microphone");
+    const frame = () =>
+      page.frames().find((one) => one.url().includes("/run.html"))!;
+    // The lock screen names the tool.
+    expect(
+      await frame().evaluate(() => navigator.mediaSession?.metadata?.title),
+    ).toBe("Standard Metronome");
+    /** The app leaves the screen (hidden) or comes back, in the app page and the tool's frame. */
+    const screen = async (state: "hidden" | "visible") => {
+      const script = (value: string) => {
+        Object.defineProperty(document, "visibilityState", {
+          configurable: true,
+          get: () => value,
+        });
+        Object.defineProperty(document, "hidden", {
+          configurable: true,
+          get: () => value === "hidden",
+        });
+        document.dispatchEvent(new Event("visibilitychange"));
+      };
+      await page.evaluate(script, state);
+      await frame().evaluate(script, state);
+    };
+    /** WebKit suspends the tool's sound, as the lock screen's Pause or headphones going away do. */
+    const suspend = () =>
+      frame().evaluate(async () => {
+        const contexts = (
+          window as unknown as { __contexts: Set<AudioContext> }
+        ).__contexts;
+        for (const context of contexts)
+          if (context.state === "running") await context.suspend();
+        return contexts.size;
+      });
+    const running = () =>
+      frame().evaluate(
+        () =>
+          (window as unknown as { lab: { clock: { running: boolean } } }).lab
+            .clock.running,
+      );
+
+    await play.press("Enter");
+    await expect(stop).toBeVisible();
+    // Screen on: a suspend is resumed, as before.
+    expect(await suspend()).toBeGreaterThan(0);
+    await page.waitForTimeout(1_000);
+    await expect(stop).toBeVisible();
+    expect(await running()).toBe(true);
+
+    // Locked: it plays on, with no note.
+    await screen("hidden");
+    await page.waitForTimeout(1_000);
+    expect(await running()).toBe(true);
+    await expect(note).toHaveCount(0);
+    // Headphones go away while locked: iOS pauses the sound, and it plays on from the speaker.
+    await page.evaluate(() =>
+      (
+        window as unknown as {
+          __nativeEvent: (p: string, e: string, d: unknown) => number;
+        }
+      ).__nativeEvent("AudioSession", "routeChange", {
+        reason: "oldDeviceUnavailable",
+        outputs: "Speaker",
+      }),
+    );
+    await suspend();
+    await page.waitForTimeout(1_500);
+    expect(await running()).toBe(true);
+    // The lock screen's Pause: the tool stops, through its own Stop.
+    await page.waitForTimeout(1_500);
+    await suspend();
+    await expect.poll(running).toBe(false);
+    await expect(play).toBeVisible();
+    await expect(note).toHaveCount(0);
+
+    // Back: nothing plays by itself, and Play works the first time, once.
+    await screen("visible");
+    await page.waitForTimeout(1_000);
+    expect(await running()).toBe(false);
+    await play.press("Enter");
+    await expect(stop).toBeVisible();
+    expect(await running()).toBe(true);
+    await stop.press("Enter");
+    await expect(play).toBeVisible();
+  });
+
   test("page content ends above the tab bar", async ({ page }) => {
     for (const path of ["/settings", "/templates", "/"]) {
       await open(page, path);
@@ -390,6 +507,58 @@ test.describe("the app's own build", () => {
       page.getByRole("heading", { name: "On the website" }),
     ).toBeVisible();
     await expect(page.locator("textarea")).toHaveCount(0);
+  });
+
+  // M-1 of professionalization pass 3 (App Review 3.1.1): the app sells and promotes no credits.
+  test("no offer of credits: the promotion and the reward forms aren't in the app", async ({
+    page,
+  }) => {
+    // The reward form's link (from a promotion, or an announcement pointing at it) opens the plain form.
+    await open(page, "/feedback?reward");
+    await expect(
+      page.getByRole("heading", { name: "Send feedback" }),
+    ).toBeVisible();
+    await expect(page.getByText(/credits/i)).toHaveCount(0);
+    // The promotion banner and both reward forms are left out of the app's build altogether.
+    const assets = join(
+      import.meta.dirname,
+      "../../apps/web/dist-e2e-app/assets",
+    );
+    const code = readdirSync(assets)
+      .filter((name) => name.endsWith(".js"))
+      .map((name) => readFileSync(join(assets, name), "utf8"))
+      .join("\n");
+    expect(code).toContain("Send feedback");
+    for (const text of [
+      '"promotion-link"',
+      "Brutal, actionable feedback",
+      "for paid AI",
+      "add your $5 of credits",
+    ])
+      expect(code, text).not.toContain(text);
+  });
+
+  // M-6: a file goes to the share sheet in pieces, never as one message.
+  test("Export my data sends the file to the share sheet in pieces", async ({
+    page,
+  }) => {
+    await open(page, "/settings");
+    await page.getByTestId("export-all").click();
+    await expect
+      .poll(async () =>
+        (await nativeCalls(page))
+          .filter((call) => call.plugin === "SaveFile")
+          .map((call) => call.method),
+      )
+      .toEqual(["begin", "append", "finish"]);
+    const calls = (await nativeCalls(page)).filter(
+      (call) => call.plugin === "SaveFile",
+    );
+    expect(calls[0]!.options).toMatchObject({
+      name: expect.stringMatching(/\.json$/),
+    });
+    expect(calls[1]!.options).toMatchObject({ id: "e2e-file" });
+    expect(calls[2]!.options).toEqual({ id: "e2e-file" });
   });
 
   test("Settings shows the installed version and build", async ({ page }) => {

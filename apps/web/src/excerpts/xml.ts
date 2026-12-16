@@ -27,7 +27,10 @@ function decode(value: string) {
           entity[1] === "x" || entity[1] === "X"
             ? parseInt(entity.slice(2), 16)
             : parseInt(entity.slice(1), 10);
-        return Number.isFinite(code) ? String.fromCodePoint(code) : whole;
+        // Past U+10FFFF isn't a character (fromCodePoint would throw): keep the text as written.
+        return Number.isFinite(code) && code <= 0x10ffff
+          ? String.fromCodePoint(code)
+          : whole;
       }
       return ENTITIES[entity.toLowerCase()] ?? whole;
     },
@@ -75,6 +78,9 @@ export function parseXml(source: string): XmlElement {
       i = j + 1;
     } else if (source[lt + 1] === "/") {
       const end = source.indexOf(">", lt);
+      // Without its ">", end would be -1 and the reader would start over from the beginning forever.
+      if (end === -1)
+        throw new Error("This isn't valid XML: a tag never ends.");
       const name = source.slice(lt + 2, end).trim();
       const open = stack.pop();
       if (!open || open.name !== name)

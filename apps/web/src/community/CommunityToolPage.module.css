@@ -69,3 +69,34 @@
     font-size: var(--text-3xl);
   }
 }
+
+/* While the entry loads (CommunityToolLoading): still shapes a shade off the page, as PagePlaceholder. */
+.sketch {
+  display: grid;
+  gap: var(--space-3);
+}
+.sketch-pills,
+.sketch-title,
+.sketch-line,
+.sketch-tool {
+  display: block;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--ink) 6%, var(--bg));
+}
+.sketch-pills {
+  width: 120px;
+  height: 22px;
+}
+.sketch-title {
+  width: min(60%, 360px);
+  height: 36px;
+}
+.sketch-line {
+  width: min(90%, 520px);
+  height: 14px;
+}
+.sketch-tool {
+  height: 320px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}

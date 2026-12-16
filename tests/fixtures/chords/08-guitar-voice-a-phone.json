@@ -1,0 +1,97 @@
+{
+ "file": "08-guitar-voice-a-phone.mp3",
+ "title": "Guitar and voice in A, phone",
+ "instrument": "steel-guitar",
+ "part": "strum+voice",
+ "phone": true,
+ "tuningCents": 0,
+ "bpm": 104,
+ "beatsPerBar": 4,
+ "seconds": 39.523,
+ "bars": 16,
+ "chart": "A | E | F#m | D | A | E | D | E",
+ "repeat": 2,
+ "codecDelay": 0.026,
+ "chords": [
+  {
+   "time": 0.626,
+   "end": 2.934,
+   "chord": "A"
+  },
+  {
+   "time": 2.934,
+   "end": 5.242,
+   "chord": "E"
+  },
+  {
+   "time": 5.242,
+   "end": 7.549,
+   "chord": "F#m"
+  },
+  {
+   "time": 7.549,
+   "end": 9.857,
+   "chord": "D"
+  },
+  {
+   "time": 9.857,
+   "end": 12.165,
+   "chord": "A"
+  },
+  {
+   "time": 12.165,
+   "end": 14.472,
+   "chord": "E"
+  },
+  {
+   "time": 14.472,
+   "end": 16.78,
+   "chord": "D"
+  },
+  {
+   "time": 16.78,
+   "end": 19.088,
+   "chord": "E"
+  },
+  {
+   "time": 19.088,
+   "end": 21.395,
+   "chord": "A"
+  },
+  {
+   "time": 21.395,
+   "end": 23.703,
+   "chord": "E"
+  },
+  {
+   "time": 23.703,
+   "end": 26.011,
+   "chord": "F#m"
+  },
+  {
+   "time": 26.011,
+   "end": 28.318,
+   "chord": "D"
+  },
+  {
+   "time": 28.318,
+   "end": 30.626,
+   "chord": "A"
+  },
+  {
+   "time": 30.626,
+   "end": 32.934,
+   "chord": "E"
+  },
+  {
+   "time": 32.934,
+   "end": 35.242,
+   "chord": "D"
+  },
+  {
+   "time": 35.242,
+   "end": 37.549,
+   "chord": "E"
+  }
+ ]
+}

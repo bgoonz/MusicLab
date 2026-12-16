@@ -59,6 +59,8 @@ export const REQUEST_METHODS = [
   "view",
   "link.open",
   "tool.open",
+  /** After 1.0: only asked of a host whose init says `mediaAnalyze` (transcribe.ts). */
+  "media.analyze",
 ] as const;
 export type RequestMethod = (typeof REQUEST_METHODS)[number];
 
@@ -195,6 +197,18 @@ export const InputEventSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("output"), output: OutputSchema }),
   /** The app's "Measure" (its notice after the output changed): the tool opens its tap measurement. */
   z.object({ kind: z.literal("timing-measure") }),
+  /**
+   * Headphones or AirPods went away (the iPhone app only, phone app plan M12). With the screen locked iOS
+   * pauses the tool's sound when they do, as it does for a lock-screen Pause; this tells the two apart, so
+   * the sound plays on from the speaker (Bryan's decision of 11 December) instead of the tool stopping.
+   * Sandboxes from before it drop the message.
+   */
+  z.object({ kind: z.literal("route-lost") }),
+  /**
+   * How far lab.media.analyze has got, 0–1 (tools with "media" permission only), a few times a second
+   * while it works. Hosts from before it never send it.
+   */
+  z.object({ kind: z.literal("analysis"), fraction: z.number().min(0).max(1) }),
 ]);
 export type InputEvent = z.infer<typeof InputEventSchema>;
 
@@ -232,6 +246,17 @@ export const InitMessage = z.object({
   panel: z.boolean().optional(),
   /** With panel: whether the app's window is phone-sized as the tool starts (later changes come as panel input). */
   phone: z.boolean().optional(),
+  /**
+   * The iPhone app plays a tool's sound on with the screen locked and shows it on the lock screen (phone app
+   * plan M12): the SDK names the tool there and takes the lock screen's Pause as the tool's Stop. Hosts from
+   * before it, the website and the Android app leave it out, and nothing changes.
+   */
+  lockScreen: z.boolean().optional(),
+  /**
+   * The app answers lab.media.analyze (the chord chart's beat analysis, added after the 1.0 phone app).
+   * Hosts from before it leave it out; the SDK then never asks, so a request isn't left unanswered.
+   */
+  mediaAnalyze: z.boolean().optional(),
 });
 
 export const PingMessage = z.object({
@@ -245,6 +270,11 @@ export const ResponseMessage = z.object({
   ok: z.boolean(),
   result: z.unknown().optional(),
   error: z.string().optional(),
+  /**
+   * Why it failed, when a tool may want to word it differently: "mic-blocked" means the microphone was
+   * refused and the app already shows how to turn it back on (added after the 1.0 app, which never sends it).
+   */
+  code: z.string().max(40).optional(),
 });
 
 export const ThemeMessage = z.object({
@@ -442,10 +472,19 @@ export const OutputOffsetMessage = z.object({
   kind: z.enum(OUTPUT_KINDS),
 });
 
+/**
+ * Some instrument samples couldn't be fetched, so a synth plays in their place (sdk/src/samples.ts).
+ * Sent once per page; the app says so to the musician once.
+ */
+export const SamplesFailedMessage = z.object({
+  type: z.literal("samples-failed"),
+});
+
 export const SandboxToHostSchema = z.discriminatedUnion("type", [
   ActivityMessage,
   SoundFailedMessage,
   OutputOffsetMessage,
+  SamplesFailedMessage,
   PanelMessage,
   SnapshotMessage,
   ResultMessage,

@@ -1,0 +1,472 @@
+{
+ "file": "12-long-song.mp3",
+ "title": "A four-minute song: verse and chorus, steel guitar",
+ "instrument": "steel-guitar",
+ "part": "strum",
+ "phone": false,
+ "tuningCents": 0,
+ "bpm": 100,
+ "beatsPerBar": 4,
+ "seconds": 233,
+ "bars": 96,
+ "chart": "C | Am | F | G | C | Am | F G | C | F | G | Em | Am | F | G | C | C",
+ "repeat": 6,
+ "codecDelay": 0.026,
+ "chords": [
+  {
+   "time": 0.626,
+   "end": 3.026,
+   "chord": "C"
+  },
+  {
+   "time": 3.026,
+   "end": 5.426,
+   "chord": "Am"
+  },
+  {
+   "time": 5.426,
+   "end": 7.826,
+   "chord": "F"
+  },
+  {
+   "time": 7.826,
+   "end": 10.226,
+   "chord": "G"
+  },
+  {
+   "time": 10.226,
+   "end": 12.626,
+   "chord": "C"
+  },
+  {
+   "time": 12.626,
+   "end": 15.026,
+   "chord": "Am"
+  },
+  {
+   "time": 15.026,
+   "end": 16.226,
+   "chord": "F"
+  },
+  {
+   "time": 16.226,
+   "end": 17.426,
+   "chord": "G"
+  },
+  {
+   "time": 17.426,
+   "end": 19.826,
+   "chord": "C"
+  },
+  {
+   "time": 19.826,
+   "end": 22.226,
+   "chord": "F"
+  },
+  {
+   "time": 22.226,
+   "end": 24.626,
+   "chord": "G"
+  },
+  {
+   "time": 24.626,
+   "end": 27.026,
+   "chord": "Em"
+  },
+  {
+   "time": 27.026,
+   "end": 29.426,
+   "chord": "Am"
+  },
+  {
+   "time": 29.426,
+   "end": 31.826,
+   "chord": "F"
+  },
+  {
+   "time": 31.826,
+   "end": 34.226,
+   "chord": "G"
+  },
+  {
+   "time": 34.226,
+   "end": 41.426,
+   "chord": "C"
+  },
+  {
+   "time": 41.426,
+   "end": 43.826,
+   "chord": "Am"
+  },
+  {
+   "time": 43.826,
+   "end": 46.226,
+   "chord": "F"
+  },
+  {
+   "time": 46.226,
+   "end": 48.626,
+   "chord": "G"
+  },
+  {
+   "time": 48.626,
+   "end": 51.026,
+   "chord": "C"
+  },
+  {
+   "time": 51.026,
+   "end": 53.426,
+   "chord": "Am"
+  },
+  {
+   "time": 53.426,
+   "end": 54.626,
+   "chord": "F"
+  },
+  {
+   "time": 54.626,
+   "end": 55.826,
+   "chord": "G"
+  },
+  {
+   "time": 55.826,
+   "end": 58.226,
+   "chord": "C"
+  },
+  {
+   "time": 58.226,
+   "end": 60.626,
+   "chord": "F"
+  },
+  {
+   "time": 60.626,
+   "end": 63.026,
+   "chord": "G"
+  },
+  {
+   "time": 63.026,
+   "end": 65.426,
+   "chord": "Em"
+  },
+  {
+   "time": 65.426,
+   "end": 67.826,
+   "chord": "Am"
+  },
+  {
+   "time": 67.826,
+   "end": 70.226,
+   "chord": "F"
+  },
+  {
+   "time": 70.226,
+   "end": 72.626,
+   "chord": "G"
+  },
+  {
+   "time": 72.626,
+   "end": 79.826,
+   "chord": "C"
+  },
+  {
+   "time": 79.826,
+   "end": 82.226,
+   "chord": "Am"
+  },
+  {
+   "time": 82.226,
+   "end": 84.626,
+   "chord": "F"
+  },
+  {
+   "time": 84.626,
+   "end": 87.026,
+   "chord": "G"
+  },
+  {
+   "time": 87.026,
+   "end": 89.426,
+   "chord": "C"
+  },
+  {
+   "time": 89.426,
+   "end": 91.826,
+   "chord": "Am"
+  },
+  {
+   "time": 91.826,
+   "end": 93.026,
+   "chord": "F"
+  },
+  {
+   "time": 93.026,
+   "end": 94.226,
+   "chord": "G"
+  },
+  {
+   "time": 94.226,
+   "end": 96.626,
+   "chord": "C"
+  },
+  {
+   "time": 96.626,
+   "end": 99.026,
+   "chord": "F"
+  },
+  {
+   "time": 99.026,
+   "end": 101.426,
+   "chord": "G"
+  },
+  {
+   "time": 101.426,
+   "end": 103.826,
+   "chord": "Em"
+  },
+  {
+   "time": 103.826,
+   "end": 106.226,
+   "chord": "Am"
+  },
+  {
+   "time": 106.226,
+   "end": 108.626,
+   "chord": "F"
+  },
+  {
+   "time": 108.626,
+   "end": 111.026,
+   "chord": "G"
+  },
+  {
+   "time": 111.026,
+   "end": 118.226,
+   "chord": "C"
+  },
+  {
+   "time": 118.226,
+   "end": 120.626,
+   "chord": "Am"
+  },
+  {
+   "time": 120.626,
+   "end": 123.026,
+   "chord": "F"
+  },
+  {
+   "time": 123.026,
+   "end": 125.426,
+   "chord": "G"
+  },
+  {
+   "time": 125.426,
+   "end": 127.826,
+   "chord": "C"
+  },
+  {
+   "time": 127.826,
+   "end": 130.226,
+   "chord": "Am"
+  },
+  {
+   "time": 130.226,
+   "end": 131.426,
+   "chord": "F"
+  },
+  {
+   "time": 131.426,
+   "end": 132.626,
+   "chord": "G"
+  },
+  {
+   "time": 132.626,
+   "end": 135.026,
+   "chord": "C"
+  },
+  {
+   "time": 135.026,
+   "end": 137.426,
+   "chord": "F"
+  },
+  {
+   "time": 137.426,
+   "end": 139.826,
+   "chord": "G"
+  },
+  {
+   "time": 139.826,
+   "end": 142.226,
+   "chord": "Em"
+  },
+  {
+   "time": 142.226,
+   "end": 144.626,
+   "chord": "Am"
+  },
+  {
+   "time": 144.626,
+   "end": 147.026,
+   "chord": "F"
+  },
+  {
+   "time": 147.026,
+   "end": 149.426,
+   "chord": "G"
+  },
+  {
+   "time": 149.426,
+   "end": 156.626,
+   "chord": "C"
+  },
+  {
+   "time": 156.626,
+   "end": 159.026,
+   "chord": "Am"
+  },
+  {
+   "time": 159.026,
+   "end": 161.426,
+   "chord": "F"
+  },
+  {
+   "time": 161.426,
+   "end": 163.826,
+   "chord": "G"
+  },
+  {
+   "time": 163.826,
+   "end": 166.226,
+   "chord": "C"
+  },
+  {
+   "time": 166.226,
+   "end": 168.626,
+   "chord": "Am"
+  },
+  {
+   "time": 168.626,
+   "end": 169.826,
+   "chord": "F"
+  },
+  {
+   "time": 169.826,
+   "end": 171.026,
+   "chord": "G"
+  },
+  {
+   "time": 171.026,
+   "end": 173.426,
+   "chord": "C"
+  },
+  {
+   "time": 173.426,
+   "end": 175.826,
+   "chord": "F"
+  },
+  {
+   "time": 175.826,
+   "end": 178.226,
+   "chord": "G"
+  },
+  {
+   "time": 178.226,
+   "end": 180.626,
+   "chord": "Em"
+  },
+  {
+   "time": 180.626,
+   "end": 183.026,
+   "chord": "Am"
+  },
+  {
+   "time": 183.026,
+   "end": 185.426,
+   "chord": "F"
+  },
+  {
+   "time": 185.426,
+   "end": 187.826,
+   "chord": "G"
+  },
+  {
+   "time": 187.826,
+   "end": 195.026,
+   "chord": "C"
+  },
+  {
+   "time": 195.026,
+   "end": 197.426,
+   "chord": "Am"
+  },
+  {
+   "time": 197.426,
+   "end": 199.826,
+   "chord": "F"
+  },
+  {
+   "time": 199.826,
+   "end": 202.226,
+   "chord": "G"
+  },
+  {
+   "time": 202.226,
+   "end": 204.626,
+   "chord": "C"
+  },
+  {
+   "time": 204.626,
+   "end": 207.026,
+   "chord": "Am"
+  },
+  {
+   "time": 207.026,
+   "end": 208.226,
+   "chord": "F"
+  },
+  {
+   "time": 208.226,
+   "end": 209.426,
+   "chord": "G"
+  },
+  {
+   "time": 209.426,
+   "end": 211.826,
+   "chord": "C"
+  },
+  {
+   "time": 211.826,
+   "end": 214.226,
+   "chord": "F"
+  },
+  {
+   "time": 214.226,
+   "end": 216.626,
+   "chord": "G"
+  },
+  {
+   "time": 216.626,
+   "end": 219.026,
+   "chord": "Em"
+  },
+  {
+   "time": 219.026,
+   "end": 221.426,
+   "chord": "Am"
+  },
+  {
+   "time": 221.426,
+   "end": 223.826,
+   "chord": "F"
+  },
+  {
+   "time": 223.826,
+   "end": 226.226,
+   "chord": "G"
+  },
+  {
+   "time": 226.226,
+   "end": 231.026,
+   "chord": "C"
+  }
+ ]
+}

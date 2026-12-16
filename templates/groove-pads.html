@@ -584,9 +584,11 @@
     tap();
   });
   document.addEventListener("keydown", (event) => {
+    // While stopped, Space keeps its usual job (Start, or pressing the focused button).
     if (
       event.code !== "Space" ||
       event.repeat ||
+      !lab.clock.running ||
       event.target instanceof HTMLSelectElement
     )
       return;

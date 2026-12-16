@@ -26,6 +26,7 @@ import {
   addMessage,
   clearHelp,
   closeHelp,
+  helpForUser,
   helpState,
   takePending,
   useHelp,
@@ -61,6 +62,10 @@ export function HelpPanel() {
   const refs = useRef<Map<number, Element>>(new Map());
   const list = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  // Before anything is sent: another account signed in on this tab starts a fresh conversation.
+  useEffect(() => {
+    helpForUser(user.id);
+  }, [user.id]);
 
   const refreshCredits = useCallback(async () => {
     if (user.isGuest || !helpAvailable()) return setCredits(null);

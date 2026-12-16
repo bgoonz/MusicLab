@@ -29,6 +29,7 @@ import {
   type CleanJob,
 } from "./looper-dsp";
 import { bucketPeaks } from "../services/peaks";
+import { midiUnsupportedText } from "./midi-support";
 import {
   applyGain,
   MAKEUP_TARGET,
@@ -42,7 +43,7 @@ import {
   rawAudio,
   stopTracks,
 } from "../services/raw-mic";
-import { onCaptureChange } from "../services/audio-session";
+import { onCaptureChange, preferPlayback } from "../services/audio-session";
 import { inputConstraints } from "../services/record-input";
 import {
   countingMicFailures,
@@ -1420,7 +1421,8 @@ export class LooperHost {
       return;
     }
     const late = (from - recording.startFrame) / this.#rate();
-    if (late > LATE_S) recording.layer.lateSeconds = Math.round(late * 100) / 100;
+    if (late > LATE_S)
+      recording.layer.lateSeconds = Math.round(late * 100) / 100;
   }
 
   /** Called on every tick while recording: preview the layer before it ends, keep it once every sample is in. */
@@ -2166,6 +2168,8 @@ export class LooperHost {
 
   /** The looper's one AudioContext; calls made while it's being created share it. */
   #context(): Promise<LooperContext> {
+    // Out of "auto" (ambient, which the iPhone's silent switch mutes) before the loop sounds.
+    preferPlayback();
     this.#creating ??= (
       this.#ctx ? this.#awake(this.#ctx) : this.#createContext()
     ).finally(() => {
@@ -2665,7 +2669,7 @@ export function browserLooperEnv(
     async openMidi(context, onSamples) {
       if (!navigator.requestMIDIAccess)
         throw new Error(
-          "This browser doesn't support MIDI keyboards. Try Chrome or Edge, or use the microphone or an audio file.",
+          `${midiUnsupportedText()} Or use the microphone or an audio file.`,
         );
       let access: MIDIAccess;
       try {

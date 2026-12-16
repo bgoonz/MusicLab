@@ -26,8 +26,9 @@ with a line saying how it ended.
 
 | Plan | Where it stands |
 |---|---|
-| [Latency and accuracy](plans/latency-and-accuracy.md) | Built 16 December on `claude/rhythm-timing-headphones-aa8f33`, for the orchestrator to review, merge and deploy: one measured timing offset per speaker or headphones (pass 3 package D2, T-12), the latency bench and the public `/accuracy` page. Bryan's AirPods check is [C17](human-tasks.md#c17). |
+| [Latency and accuracy](plans/latency-and-accuracy.md) | Built 16 December on `claude/rhythm-timing-headphones-aa8f33`, for the orchestrator to review, merge and deploy: one measured timing offset per speaker or headphones (pass 3 package D2, T-12), the latency bench and the public `/accuracy` page. Bryan's AirPods check is [C19](human-tasks.md#c19). |
 | [Looper: a loop that comes round perfectly](plans/looper-seamless.md) | Plan written 11 December, nothing built. The pause before the restart is the 10 December trim muting ringing notes (0.35 s on 2 bars at 90 BPM); tasks A1–A5 fix the seam, B1–B4 the feel on a phone. |
+| [Remaining worktrees](plans/remaining-worktrees.md) | The 11 worktrees left after the 15 December cleanup: what each holds, what is left, and when it can go. Five active, M12 held, three merged with one step left, three kept or for Bryan to decide. |
 | [Band players](plans/band-players.md) | Live (`c1781ca2`). Only recording our own parts is left, and Bryan parked it. |
 | [Template reduction, round 3](plans/template-reduction-3.md) | Built 12 December on `claude/template-reduction-3`, for the orchestrator to review, merge and deploy: 29 templates to 25. Loop a Passage (Video Loop Practice and Transcribe by Ear), Tuner and Drone (Chromatic Tuner and Intonation Drone), Chord Play-Along shows the chord shapes (Chord Voicing Lab), the Spaced-Repetition Theory Quiz retired (still an AI example). |
 | [Template reduction, round 2](plans/template-reduction-2.md) | Done 11 December, merged and live (see the handoff): saved progress follows a merged tool, Fretboard Finder is in Shapes, Scale Reader is in the Staff Reader (settings limit 24), Staff Reader and Writer open each other, the four ear trainers are one Ear Trainer, the three timing drills one Timing Trainer, and Wait-Mode Play-Along is Play It as Written's Wait for me (the AI builder's curated examples stay the one-tool versions, in `packages/generator/examples/`). Plan: 37 templates to 28 with nothing lost (one Ear Trainer, Fretboard Finder into Shapes, one Timing Trainer, Wait-Mode into Play It as Written, video and recording loops together, Scale Reader into the Reader). Six decisions for Bryan are listed at its end. |
@@ -47,6 +48,7 @@ with a line saying how it ended.
 | [Sight-reading by ear](plans/sight-reading-listen.md) | Play It as Written is live. Remaining checks cover real instruments, speakers and headphones. |
 | [Score Player](plans/score-player.md) | The template and bundled repertoire are live. The proposed personal score library, dedicated host page, recording sync and sharing are separate phases. |
 | [Tab Riff Trainer](plans/tab-riff-trainer.md) | Remaining checks and follow-ups for the public template. |
+| [Bug hunt, 15 December](plans/bug-hunt-2026-12-15.md) | About 85 findings from twelve reviewers; 46 fixed on `claude/bug-hunt-parallel-subagents-ec8025`. Twelve decisions open ([E25](human-tasks.md#e25)), and a list of smaller unassigned fixes. |
 | [Bug hunt follow-ups](plans/bug-hunt-2026-12-06.md) | Five decisions still open ([E1](human-tasks.md#e1)). The fixes are [archived](archive/archive-bug-hunt-2026-12-06.md). |
 | [Mobile performance](plans/mobile-performance.md) | The performance changes shipped. Real-phone sign-in and PageSpeed checks remain. |
 | [Page help](plans/page-help-chat.md) | The "?" chat is built and deployed behind the `help` flag, off until Bryan approves the privacy sentence. |
@@ -54,10 +56,12 @@ with a line saying how it ended.
 | [Shared code](plans/reuse-next.md) | Items 1–6 live (`4cd2d3f`); item 7 (repeated template pieces) and `publish-check.ts` open. |
 | [Reach and sales conversion](plans/exposure-plan.md#reach-and-sales-priorities--7-december-2026) | Priority plan with AI-first measurement and reliability work, a $0 organic pilot, then conversion and growth tests. [Evidence and interviews](plans/exposure-research.md#reach-and-sales-evidence--7-december-2026), [teacher pilot](plans/tester-outreach.md#first-30-days-assignments-and-testimonials), [credit conversion](plans/competition-and-monetization.md#current-conversion-priorities--7-december-2026), and [Google Ads status](features/google-ads.md). |
 | [Professional tool plan](plans/professional-tool.md) | Decisions answered 11 December. Listening bench, practice time and speed checks are in. The tuner part of task 1.1 is in progress. The privacy wording for return-visit counters is approved ([E23](human-tasks.md#e23)); the counters themselves are not built yet. |
+| [Layout shift under 0.1 (E1)](plans/layout-shift-e1.md) | Built 15 December on `claude/layout-shift-e1-64ec39`, for the orchestrator: every swept page under 0.1 in Chromium (Community 0.80 to 0.001, Tab Riff 0.62 to 0.0001); `npm run test:layout-shift` checks the built, pre-rendered site. |
 | [Professionalization, pass 3](plans/professionalization-pass-3.md) | Report of 12 December: about 170 findings across the website, the phone app and the tools, ranked causes for the blank Community page, what rivals do, seven ways to stand out, and 17 work packages for the orchestrator to hand out. Nothing built. Eight decisions for Bryan at its end. |
 | [Professional phone app plan](plans/professional-phone-app.md) | Decisions answered 11 December ([E24](human-tasks.md#e24)). Wave 1 (version check, native keep-awake) is in flight. |
 | [Cheaper and faster AI builds](plans/ai-build-cost-and-speed.md) | Steps 1–4 are on (11 December). Watch Build usage for a week, then step 5. |
 | [Refactor plan](plans/refactor-plan.md) | A1–A6 are merged. The looper move waits on the echo-cancel experiment. Group B waits until after the iPhone submission. C0 (source-map report) is unassigned. |
+| [Code reuse](plans/code-reuse-2026-12-15.md) | Report of 15 December. Five places two copies can disagree, a short list to fold in beside other work, and what to leave alone. Nothing built. |
 
 **Not started**
 
@@ -84,6 +88,7 @@ with a line saying how it ended.
 | [Live lessons](features/live-lessons.md) | The video lesson room: calls, transcripts, recording, relay, and who can start and pay. |
 | [Looper flow](features/looper-flow.md) | Layer recording, count-in, playback, overdub and the speaker echo checks. |
 | [Search and indexing](features/search-and-indexing.md) | Public pages, Search Console, Bing, sitemaps, and checking a deploy. |
+| [Daily health check](features/health-check.md) | `/health-check`, on demand only: what each Admin › System dashboard and deploy marker tells us, and the OK / Look / Problem thresholds (their one home). |
 | [Admin alerts](features/admin-alerts.md) | The daily email when something needs Bryan: what it checks and the one-time Email Routing setup. |
 | [Welcome email](features/welcome-email.md) | The one welcome email to new accounts (Resend): when it sends, the once-only guard, the admin switch, why Resend, and Bryan's setup. |
 | [Band sound](features/band-sound.md) | The band's recorded drummers and sampled basses and guitar: sources, licences, how it falls back, how to rebuild and render it. |

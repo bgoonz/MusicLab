@@ -1,5 +1,6 @@
 import { expect, test, type Frame, type Page } from "@playwright/test";
-import { toolFrame } from "./helpers";
+import { songChordDemo } from "../../scripts/song-chord-demo";
+import { status, toolFrame } from "./helpers";
 
 /**
  * The iPhone's shared audio session, with `navigator.audioSession` mocked in the app page and in the
@@ -97,4 +98,53 @@ test("a tap with nothing listening asks for playback, so the metronome plays thr
   await frame.locator("body").click({ position: { x: 5, y: 5 } });
   await expect.poll(() => sessionType(sandbox(page))).toBe("playback");
   expect(await sessionLog(page)).not.toContain("play-and-record");
+});
+
+// Bryan, 15 December: "sometimes no sound", always with the silent switch on. Under "auto" WebKit plays
+// the app page's Web Audio as ambient sound, which the switch mutes, so the page leaves "auto" at once
+// and asks for playback again before its own sound (services/audio-session.ts).
+test("the app page asks for playback at start-up, before any tap or microphone", async ({
+  page,
+}) => {
+  await mockAudioSession(page);
+  await page.goto(TUNER);
+  await expect(
+    toolFrame(page).getByRole("button", { name: "Start listening" }),
+  ).toBeVisible({ timeout: 15_000 });
+  expect(await sessionType(page)).toBe("playback");
+  expect((await sessionLog(page))[0]).toBe("playback");
+  expect(await sessionLog(page)).not.toContain("play-and-record");
+});
+
+test("a musician's own file asks for playback again when it goes through Web Audio (Loop a Passage)", async ({
+  page,
+}) => {
+  await mockAudioSession(page);
+  await page.goto("/templates/video-loop-practice/edit");
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  const mode = frame.locator('[data-switch="recording"]');
+  await mode.press("Enter");
+  await expect(mode).toHaveAttribute("aria-pressed", "true");
+  await frame.getByRole("button", { name: "Open a recording" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles({
+    name: "chorus.wav",
+    mimeType: "audio/wav",
+    buffer: songChordDemo(),
+  });
+  await expect(
+    frame.getByRole("button", { name: "Find the chords" }),
+  ).toBeEnabled();
+  // As WebKit or another frame might: a category the silent switch mutes.
+  await page.evaluate(() => {
+    (
+      navigator as unknown as { audioSession: { type: string } }
+    ).audioSession.type = "ambient";
+  });
+  // Transposing builds the Web Audio graph (sandbox/mediaGraph.ts).
+  await page
+    .frames()
+    .find((f) => f.url().includes("/run.html"))!
+    .evaluate("lab.media.setTranspose(2)");
+  await expect.poll(() => sessionType(page)).toBe("playback");
 });

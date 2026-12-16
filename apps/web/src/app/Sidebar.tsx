@@ -58,9 +58,14 @@ export function Sidebar() {
       location.pathname === item.to ||
       location.pathname.startsWith(`${item.to}/`),
   );
-  const [moreOpen, setMoreOpen] = useState(
-    () => onMorePage || localStorage.getItem(MORE_KEY) === "open",
-  );
+  const [moreOpen, setMoreOpen] = useState(() => {
+    if (onMorePage) return true;
+    try {
+      return localStorage.getItem(MORE_KEY) === "open";
+    } catch {
+      return false; // Storage blocked: More starts closed.
+    }
+  });
   // Arriving on one of More's pages opens it; the button can still close it there.
   useEffect(() => {
     if (onMorePage) setMoreOpen(true);

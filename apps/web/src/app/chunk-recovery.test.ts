@@ -123,6 +123,19 @@ describe("recoverFromStaleChunk", () => {
     stop();
   });
 
+  it("doesn't reload during a live lesson, and offers Reload instead", () => {
+    const tab = fakeTab();
+    let inCall = true;
+    setRecoveryEnv({ ...tab.env, inCall: () => inCall });
+    expect(recoverFromStaleChunk()).toBe(false);
+    expect(tab.reloads).toBe(0);
+    expect(isStuck()).toBe(true);
+    // The lesson ended: the next missing chunk reloads as usual (no reload was used up).
+    inCall = false;
+    expect(recoverFromStaleChunk()).toBe(true);
+    expect(tab.reloads).toBe(1);
+  });
+
   it("recovers again after the next deploy, even within seconds (the 18:16 and 18:22 deploys)", () => {
     const tab = fakeTab("https://x/assets/index-AAA.js");
     recoverFromStaleChunk();

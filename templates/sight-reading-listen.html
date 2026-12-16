@@ -1152,6 +1152,24 @@
       metronome: $("metronome").checked,
     });
 
+    /* option-math:start */
+    // A routine or link can give a speed or pass mark between the choices here (the manifest allows any
+    // multiple of 5): take the nearest, not an empty choice (speed 0, pass mark 0). Not a number: the
+    // first choice, which is the default in the other lists.
+    function nearestOption(values, wanted) {
+      const n = Number(wanted);
+      const numbers = values.map(Number);
+      if (wanted == null || wanted === "" || !Number.isFinite(n))
+        return values[0];
+      if (numbers.some((v) => !Number.isFinite(v))) return values[0];
+      let best = 0;
+      numbers.forEach((v, i) => {
+        if (Math.abs(v - n) < Math.abs(numbers[best] - n)) best = i;
+      });
+      return values[best];
+    }
+    /* option-math:end */
+
     lab.load().then((saved) => {
       const start = lab.settings.preset
         ? lab.settings.values
@@ -1159,6 +1177,11 @@
       for (const [key, el] of Object.entries(setting)) {
         el.value = String(start[key]);
         if (!el.value) el.value = String(lab.settings.values[key]);
+        if (!el.value)
+          el.value = nearestOption(
+            [...el.options].map((o) => o.value),
+            start[key],
+          );
       }
       $("octaves").checked = Boolean(start.octaves);
       // On unless turned off (the old "click" setting, off by default, no longer applies).
@@ -1196,6 +1219,7 @@
 
     function choose() {
       stopListening();
+      stopReplay();
       const id = $("tune").value;
       $("dropped").textContent = "";
       if (id === "excerpt" && lab.excerpt) passage = lab.excerpt;
@@ -1304,6 +1328,7 @@
     // ---- Playing it for you ------------------------------------------------------------------
 
     let replayTimers = [];
+    let replaySoon = 0; // the replay due after a missed take, cancelled by Try again or another tune
     function hear() {
       stopListening();
       stopReplay();
@@ -1360,6 +1385,7 @@
       $("hear").textContent = "Stop";
     }
     function stopReplay() {
+      clearTimeout(replaySoon);
       if (!replayTimers.length) return false;
       replayTimers.forEach(clearTimeout);
       replayTimers = [];
@@ -1605,7 +1631,7 @@
       $("start").textContent = "Try again";
       $("start").focus();
       // Wrong: play the passage for them, then let them try again.
-      if (!result.passed && notes.length) setTimeout(hear, 700);
+      if (!result.passed && notes.length) replaySoon = setTimeout(hear, 700);
       report(result);
     }
 

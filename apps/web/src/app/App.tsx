@@ -525,7 +525,8 @@ export function App({ platform }: { platform: Platform }) {
                         </Suspense>
                       )}
                       <AnnouncementBanner />
-                      <PromotionBanner />
+                      {/* The phone apps have no AI builder, so they never offer credits (App Review 3.1.1; M-1). */}
+                      {!IS_NATIVE && <PromotionBanner />}
                       <OfflineNote />
                       <BuildNotice />
                       {/* Share and ? sit on the page, below any banner, so they never cover a banner's text. */}

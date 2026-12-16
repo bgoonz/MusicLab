@@ -255,6 +255,11 @@ describe("MusicXML", () => {
     expect(() => parseXml("<a>")).toThrow(/never closed/);
   });
 
+  it("refuses a closing tag with no > instead of reading forever, and keeps an out-of-range character reference as written (bug hunt 15 December)", () => {
+    expect(() => parseXml("<a></a \n")).toThrow(/never ends/);
+    expect(parseXml("<a>&#x110000;&#65;</a>").text).toBe("&#x110000;A");
+  });
+
   it("reads MusicXML saved as UTF-16 (little- or big-endian, with a byte order mark)", async () => {
     const xml = fixture("melody.musicxml")
       .toString("utf8")

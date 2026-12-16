@@ -31,7 +31,7 @@ const tool = {
   html: `<p id="ok">Tap Trainer works</p>`,
 };
 const SHORT =
-  "You ran out of credits partway through. Add credits, then Continue: it carries on from where it stopped, and nothing was charged for this part.";
+  "You ran out of credits partway through. Add credits, then Continue: it carries on from where it stopped. This part was charged what it cost so far.";
 
 async function mockServer(page: Page, delayMs = 0) {
   const bodies: Record<string, unknown>[] = [];

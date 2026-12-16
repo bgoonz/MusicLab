@@ -1,7 +1,7 @@
 # Latency and accuracy
 
 **Status, 16 December 2026:** built on `claude/rhythm-timing-headphones-aa8f33`, waiting for the orchestrator's
-review, merge and deploy. Then Bryan's five-minute AirPods check ([C17](../human-tasks.md#c17)).
+review, merge and deploy. Then Bryan's five-minute AirPods check ([C19](../human-tasks.md#c19)).
 
 This is package D2 and "special" item 2 of [professionalization pass 3](professionalization-pass-3.md), fixing
 its finding T-12.
@@ -115,7 +115,7 @@ shown at `/accuracy`. `accuracy-data.test.ts` fails if the published file contra
 ## Limits, stated plainly
 
 - The outputs are simulated. No real speaker, headphones, Safari or phone was measured; that is
-  [C17](../human-tasks.md#c17).
+  [C19](../human-tasks.md#c19).
 - Real Bluetooth delay differs between devices and can change during a session. One measurement can't follow that.
 - One number serves the beat lights and the taps. It includes the tapper's habit of tapping early, so lights can
   sit a few tens of ms off the true delay. Under about 40 ms most people can't see that.
@@ -143,5 +143,5 @@ Sandbox and Worker (the SDK and `REFERENCE.md`), then the app. The Swift line ne
 ## Left for later
 
 - Strictness in Play It as Written's Wait for me.
-- A real-device row on the accuracy page once C17 and a few more phones are measured.
+- A real-device row on the accuracy page once C19 and a few more phones are measured.
 - Remembering a measurement in exported tools.

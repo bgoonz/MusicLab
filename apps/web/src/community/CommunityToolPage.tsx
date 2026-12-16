@@ -6,7 +6,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { useTheme } from "../app/theme";
 import { usePageMeta } from "../app/page-meta";
-import { ToolFrame } from "../sandbox/ToolFrame";
+import { ToolFrame, ToolFrameWaiting } from "../sandbox/ToolFrame";
 import type { Excerpt } from "@practice-lab/protocol";
 import { usePassageSlot } from "../excerpts/passage-slot";
 import { useKeepScore } from "../tool/KeepScore";
@@ -18,7 +18,7 @@ import {
   addedFromCommunityLabel,
   isFormerMember,
   searchIndexable,
-  unpublishOrphans,
+  unpublishIfGone,
   type PublishedTool,
   type RatingSummary,
 } from "../services/community";
@@ -48,6 +48,9 @@ const RelatedPractice = lazyChunk(
 /** A day as YYYY-MM-DD (UTC), for <time> and the sitemap's lastmod. */
 const isoDay = (time: number) => new Date(time).toISOString().slice(0, 10);
 
+/** How long the page waits for the entry before it offers Retry (pass 3, C5). */
+export const LOAD_LIMIT_MS = 10_000;
+
 const COPY_NOTE =
   "A copy is yours to change. The published original stays as its creator made it.";
 
@@ -60,6 +63,10 @@ export function CommunityToolPage() {
   const [entry, setEntry] = useState<PublishedTool | null | undefined>(
     undefined,
   );
+  // Reading the entry: why it failed, whether it is taking too long, and Retry's count.
+  const [loadError, setLoadError] = useState("");
+  const [slow, setSlow] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [message, setMessage] = useState("");
   const [reporting, setReporting] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -109,6 +116,11 @@ export function CommunityToolPage() {
 
   useEffect(() => {
     let live = true;
+    setEntry(undefined);
+    setLoadError("");
+    setSlow(false);
+    // Never a blank page: after LOAD_LIMIT_MS the sketch offers Retry, and the entry still shows if it comes.
+    const limit = window.setTimeout(() => live && setSlow(true), LOAD_LIMIT_MS);
     // Both before the page shows, so the pre-render reads the review state with the entry.
     void Promise.all([
       community.get(publishedId),
@@ -120,20 +132,29 @@ export function CommunityToolPage() {
           setEntry(found);
         }
       })
-      .catch(() => live && setEntry(null));
+      // A failed read isn't "not published any more": say so and offer Retry.
+      .catch(
+        (e: unknown) =>
+          live && setLoadError((e as Error)?.message || "No answer."),
+      )
+      .finally(() => window.clearTimeout(limit));
     return () => {
       live = false;
+      window.clearTimeout(limit);
     };
-  }, [community, publishedId]);
+  }, [community, publishedId, attempt]);
 
+  // Your copy, if you added one: only copies of this tool are read, never the whole library.
   useEffect(() => {
     let live = true;
-    void tools
-      .list()
-      .then(
-        (list) =>
-          live && setCopy(list.find((t) => t.basedOn === publishedId) ?? null),
-      )
+    void (
+      tools.listBasedOn
+        ? tools.listBasedOn(publishedId)
+        : tools
+            .list()
+            .then((list) => list.filter((t) => t.basedOn === publishedId))
+    )
+      .then((copies) => live && setCopy(copies[0] ?? null))
       .catch(() => {});
     return () => {
       live = false;
@@ -142,7 +163,7 @@ export function CommunityToolPage() {
 
   // Your own published tool: its original in your library (undefined while looking; null when it's
   // gone, deleted or in Recently deleted). Edit and Open show only once it's found, so they never
-  // lead to "Tool not found"; a gone original takes the entry out of the community (unpublishOrphans).
+  // lead to "Tool not found"; a gone original takes the entry out of the community (unpublishIfGone).
   const [original, setOriginal] = useState<ToolRecord | null | undefined>(
     undefined,
   );
@@ -163,10 +184,14 @@ export function CommunityToolPage() {
         if (!live) return;
         setOriginal(record);
         if (!record) {
-          void unpublishOrphans(community, user, tools).then(
-            (ids) => {
-              if (live && ids.includes(publishedId ?? "")) setEntry(null);
-            },
+          // Checked on the server, this one tool only, before it comes out of the community.
+          const mine = {
+            id: publishedId,
+            ownerId: user.id,
+            toolId: ownerToolId,
+          };
+          void unpublishIfGone(community, user, tools, mine).then(
+            (removed) => live && removed && setEntry(null),
             () => {},
           );
         }
@@ -212,7 +237,14 @@ export function CommunityToolPage() {
     }
   }
 
-  if (entry === undefined) return <main className="page" />;
+  if (entry === undefined)
+    return (
+      <CommunityToolLoading
+        error={loadError}
+        slow={slow}
+        onRetry={() => setAttempt((n) => n + 1)}
+      />
+    );
   if (entry === null) {
     return (
       <main className="page narrow">
@@ -541,7 +573,10 @@ export function CommunityToolPage() {
             }}
           />
         ) : (
-          <LoadingStatus>Loading the tool…</LoadingStatus>
+          <ToolFrameWaiting
+            title={entry.tool.manifest.title}
+            toolId={entry.tool.manifest.id}
+          />
         )}
       </div>
       {keepScore.prompt}
@@ -558,6 +593,55 @@ export function CommunityToolPage() {
           />
         </Suspense>
       )}
+    </main>
+  );
+}
+
+/**
+ * The Community tool page while its entry loads: the tool page's own layout (the way back, a sketch of
+ * the heading card and of the tool), never an empty page (pass 3, C5). A failed read, or one still
+ * waiting after LOAD_LIMIT_MS, says so and offers Retry.
+ */
+export function CommunityToolLoading({
+  error,
+  slow,
+  onRetry,
+}: {
+  error: string;
+  slow: boolean;
+  onRetry: () => void;
+}) {
+  return (
+    <main className="page tool-page" data-testid="community-tool-loading">
+      <p className={c("crumbs back")}>
+        <Link to="/community">
+          <Icon name="arrow" size={16} /> Back to the community
+        </Link>
+      </p>
+      <Card pad="lg" className={c("head sketch")} aria-hidden="true">
+        <span className={c("sketch-pills")} />
+        <span className={c("sketch-title")} />
+        <span className={c("sketch-line")} />
+      </Card>
+      {error || slow ? (
+        <Notice
+          role="alert"
+          data-testid="community-load-failed"
+          action={
+            <Button data-testid="community-load-retry" onClick={onRetry}>
+              Retry
+            </Button>
+          }
+        >
+          {error
+            ? `Couldn't load this tool: ${error}`
+            : "This tool is taking a long time to load. Check your connection, then retry."}
+        </Notice>
+      ) : null}
+      <div className="tool-stage">
+        <div className={c("sketch-tool")} aria-hidden="true" />
+        {!error && <LoadingStatus>Loading the tool…</LoadingStatus>}
+      </div>
     </main>
   );
 }

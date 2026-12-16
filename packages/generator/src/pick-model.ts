@@ -130,7 +130,7 @@ const KIND_LABEL: Record<AutoTask["kind"], string> = {
   build:
     "Build a new music-practice tool (one HTML file with JavaScript) from this request",
   change:
-    "Change an existing music-practice tool (the whole HTML file is rewritten) as asked",
+    "Change an existing music-practice tool (usually short edits to its HTML file, sometimes the whole file) as asked",
   fix: "Fix errors in an existing music-practice tool",
   lesson:
     "Clean up a lesson transcript into notes and a practice plan (JSON, no code)",

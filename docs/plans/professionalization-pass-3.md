@@ -258,6 +258,43 @@ budget, and time to ready on a slowed phone is 5.5 s against 2.5 s. New from thi
 
 The tool's main button is ready 0.5 to 0.9 s after the page opens on a fast connection, which is good.
 
+### E2 results (16 December, branch `worktree-agent-a175f6bc8dd065261`, not yet deployed)
+
+Measured with `scripts/measure-sound-load.ts`: production builds served locally with Brotli, headless muted
+Chromium, a cold browser per run, two runs each. "Phone" is a Pixel 7 size on Lighthouse's Slow 4G with a 4x
+slower processor. "Ready to play right" means the piano, bass and drums the first pass of the chart plays are
+all sampled (`lab.sound.isLoaded`), counting the requests finished by then. Totals include the page itself,
+about 860 KiB of script and styles, so "under 1 MB" is met by the sound bytes, not the page total.
+
+| Measure                                                         | Before                                                 | After                                                                |
+| --------------------------------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------- |
+| Chord Play-Along, computer, ready to play right                 | 178 requests, 4452 KiB (sounds 123 requests, 3498 KiB) | 100 to 104 requests, 1.9 MB (sounds 49 to 51, 932 to 992 KiB)        |
+| Chord Play-Along, phone, time from the press to ready           | about 11.7 s                                           | 4.4 to 6.5 s                                                         |
+| Chord Play-Along, phone, ready to play right                    | 129 to 131 requests, 3190 KiB (sounds 66, 2236 KiB)    | 94 to 114 requests, 1.6 to 2.0 MB (sounds 33 to 53, 625 to 1037 KiB) |
+| Chord Play-Along, everything settled                            | 182 to 190 requests, 4452 KiB (sounds 123, 3498 KiB)   | 144 to 150 requests, 2.8 to 3.1 MB (sounds 79 to 91, 1.9 to 2.1 MB)  |
+| Tuner, opened, no press                                         | 80 requests, 1889 KiB (sounds 22, 949 KiB)             | 58 requests, 943 KiB (sounds 0)                                      |
+| Tuner, after Play A4                                            | 112 requests, 3580 KiB (sounds 52, 2639 KiB)           | 60 to 62 requests, 991 KiB (sounds 2, 48 KiB)                        |
+| Browser warnings before any press: Metronome, Play-Along, Tuner | 0, 2 to 10, 2                                          | 0, 0, 0                                                              |
+
+What changed:
+
+- **S-1.** The band works out, from the chart, which notes its first pass plays (a dry run of its arranger)
+  and loads those sample notes and drums first. The rest of the registers, the fills' drums and the velocity
+  layers follow in the background. Play waits for those first sounds, up to 8 s, with a spinning "Loading
+  sounds…" on the play button. Nothing plays on synth stand-ins any more. Not packing: loading by priority
+  met the target without new build steps. Packing could still cut the background requests.
+- **S-2.** The tuner loads only the two string samples its reference note needs, on the first press of Play
+  A4 (version 6).
+- **S-5.** Sound addresses carry a version per folder (`?v=<hash of the folder>`) and are cached for a year.
+  The old addresses still work.
+- **S-6.** No audio context until the first press. The SDK starts Tone on a silent offline stand-in and makes
+  the real context in the press.
+- **S-7.** The sandbox posts to its parent's own origin (from `location.ancestorOrigins`); before the first
+  host message, it falls back to the allowed list only where that origin is unknown.
+- **S-8.** The app links to `/run`. The offline sandboxes and local tests keep `run.html`.
+- **S-9.** Your tools reads which tools you published with one query instead of one read per card. Moderation
+  reuses the 200 entries it has just read. Community was left to A1.
+
 ## Security and upkeep
 
 - **No enforced content security policy on the website**, only report-only (phone plan W3). New: turning it on
