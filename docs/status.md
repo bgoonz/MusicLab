@@ -8,8 +8,8 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
 
 ## Current state
 
-- **Live** (16 Dec): sandbox `de9c6dbb` (one audio-time conversion), app `bb008d10` (Looper fixes), Worker `beed63d6` (the website in five more languages; Metronome flash off). Each deploy and
-  what it replaced: [rollback.md](rollback.md#deploys). `npm run status` reads the live markers.
+- **Live** (16 Dec): sandbox and app `dcf75849`, Worker `fd73e897` (languages, Looper fixes, Groove Pads undo, bug-hunt
+  batch 1, sign-in links on). Each deploy and what it replaced: [rollback.md](rollback.md#deploys). `npm run status` reads the live markers.
 - **iOS.** 1.0 (29) is released on the App Store (16 Dec, 174 countries). **TestFlight 1.0.2 (38)** from `9cb26480`
   (uploaded 16 Dec 16:47 local, processed by 17:05, in the internal group "Me"; **not submitted for review**
   until Bryan has tested it and says "submit"). It carries the Looper Overdub and Free trim fixes, Metronome
