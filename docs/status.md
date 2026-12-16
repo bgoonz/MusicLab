@@ -8,8 +8,7 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
 
 ## Current state
 
-- **Live** (16 Dec): sandbox and app `45f226ce` (sandbox rollout safety), Worker `3c248cf3` (admin chat reads
-  this file). Each deploy and
+- **Live** (16 Dec): sandbox, Worker and app `bfd14b52` (template quality: the SDK and eleven tools). Each deploy and
   what it replaced: [rollback.md](rollback.md#deploys). `npm run status` reads the live markers.
 - **iOS.** 1.0 (29) is released on the App Store (16 Dec, 174 countries). TestFlight 1.0.1 (37) from `1f393480`
   is processed and in the internal group; not submitted for review until Bryan has tested it and says so.
@@ -31,7 +30,6 @@ delete a branch or worktree outside the [tidy rule](rules.md#the-shared-checkout
 
 | Branch | State and next step |
 | --- | --- |
-| `claude/template-quality-improvements-35cb93` | **Template quality, done on its branch** (tip `04d953c1`, 75 commits behind `main`). Plan: `docs/plans/template-quality.md` on the branch. Next: review and merge **together with `claude/sad-visvesvaraya-026e1a`** (its `default-tempo.test.ts` checks this branch's 70 BPM starts), then ship sandbox, Worker and app. |
 | `claude/i18n` (worktree `i18n`) | **Website localization**, with Claude since 16 Dec. Foundation and batch 1 on the branch. Next: `docs/resume/website-localization.md` on the branch; Codex's draft is in the worktree's `.cache/i18n-codex-draft/`. |
 | `claude/laughing-jackson-34bb04` (worktree `gifted-pasteur-f1c728`) | **App-to-web sign-in**, merged and live behind `SIGN_IN_HANDOFF = "false"`. [Plan](plans/app-to-web-sign-in.md). Left: the app's JavaScript part in TestFlight 38, then Bryan's [A29](human-tasks.md#a29) turns it on. |
 | `claude/human-tasks-814129` | Human tasks session, active. |
@@ -49,7 +47,6 @@ restore with `git branch <branch> archive/<branch>`. What each remaining worktre
 Claim one (`node scripts/claim.mjs add …`, and a [resume file](resume/README.md) for anything longer than a
 sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-tasks.md).
 
-- **Merge and ship template quality** with the default-tempo branch (Work in progress above).
 - **Professionalization pass 3:** [17 work packages](plans/professionalization-pass-3.md) for the orchestrator to hand
   out. G1, H1 and F2 wait for Bryan's decisions at the report's end (D2, D5, D6 and H1's plan).
 - **Professional phone app:** [plan](plans/professional-phone-app.md). 1.0 (29) can never be told to update, so
@@ -68,5 +65,6 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
 - **Bug hunts:** twelve decisions in [E25](human-tasks.md#e25) and the [unassigned list](plans/bug-hunt-2026-12-15.md);
   five older ones in [E1](human-tasks.md#e1).
 - **For other owners** (template quality, 16 Dec): 320 px overflow in Practice Randomizer and Theory Calculator (33 px),
-  Tab Riff (14 px), Looper (1 px); Staff Paper and Staff Writer log a ResizeObserver error in WebKit.
+  Tab Riff (14 px), Looper (1 px); Staff Paper and Staff Writer log a ResizeObserver error in WebKit. Template quality's
+  real-phone and real-instrument checks: [plan](plans/template-quality.md#left-for-later).
 - Everything else: the [plans](README.md#plans) (each plan's status is its first line; `npm run plans` lists them).

@@ -1,6 +1,6 @@
 # Template quality: taking the tools up a level
 
-Status: **built 16 December 2026 and merged**; real phones, real instruments and sound are still unchecked (see Left for later).
+Status: **live 16 December 2026** (`bfd14b52`, sandbox, Worker and app); real phones, real instruments and sound are still unchecked (see Left for later).
 
 Started 16 December 2026 on `claude/template-quality-improvements-35cb93` (Bryan: "make the templates
 exceptional", on a computer and a phone). The templates are what musicians open daily and what the AI builder
