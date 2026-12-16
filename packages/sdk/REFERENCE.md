@@ -1417,7 +1417,10 @@ meter while the notes keep their real timing.
 
 Persist JSON (≤ 100 KB) per tool and per user. `save` replaces what was there, and `load`
 resolves to the saved value or `null`. Save at meaningful moments (a new best score, a
-changed setting), not on every frame. More than 10 calls per second are rejected.
+changed setting), not on every frame. Saves close together (every step of a slider) are merged:
+the newest data is sent, at most a few times a second, and anything waiting is sent when the page
+is hidden. A failed save never shows as an uncaught error; `await` it to know it landed or to catch
+the failure. The app tells the musician once when the device can't keep it.
 
 ## `lab.memory`: things kept between visits
 

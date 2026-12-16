@@ -60,7 +60,7 @@ import {
 import { monoSamples, transcribeSamples } from "./transcribe";
 import { MicTiming, judgesTiming } from "./MicTiming";
 import { MicBlocked } from "./MicBlocked";
-import { SamplesFailed, StartError } from "./ToolTrouble";
+import { SamplesFailed, StartError, StorageNotice } from "./ToolTrouble";
 import { Interrupted } from "./Interrupted";
 import {
   INTERRUPTED_NOTE,
@@ -1283,6 +1283,7 @@ export function ToolFrame({
         {micBlocked && !askingMic && !failure && (
           <MicBlocked onClose={() => setMicBlocked(false)} />
         )}
+        {!failure && !micBlocked && <StorageNotice />}
         {samplesFailed && !failure && !micBlocked && !interrupted && (
           <SamplesFailed
             onRestart={() => setGeneration((value) => value + 1)}
