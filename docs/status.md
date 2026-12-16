@@ -61,6 +61,8 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
   Bryan's OK on the D1 read ([A11](human-tasks.md#a11)).
 - **Auto's cost and speed figures** for Sonnet and Haiku are estimates (`pick-model.ts`); replace when `npm run bench` measures them.
 - **Refactor plan:** [plan](plans/refactor-plan.md). The looper move waits on the echo-cancel experiment; B after the iPhone submission; C0 unassigned.
+- **Song Studio (queued, 16 Dec):** a template matching or beating Moises (stems, chords, key, tempo, practice). For a
+  Fable session only when Bryan says go: [plan](plans/song-studio.md).
 - **Code reuse:** [report](plans/code-reuse-2026-12-15.md), worth a session when someone is free.
 - **Agent coordination:** [plan](plans/agent-coordination.md). Edit-time claim hooks for Claude, then Cursor and Codex,
   and an optional phone alert; waits for Bryan's OK ([E26](human-tasks.md#e26)).
