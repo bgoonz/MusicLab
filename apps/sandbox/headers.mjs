@@ -126,7 +126,7 @@ export function assetHeaders() {
 /**
  * The same headers as a Cloudflare Pages `_headers` file, for hosting the built sandbox there.
  * Pages serves run.html at /run (it strips .html), so both paths get the document headers.
- * Hashed bundles never change; the sample library changes rarely.
+ * Hashed bundles never change; sounds are asked for with their version on (sound-versions.mjs).
  * @param {{ sandboxOrigin: string, appOrigins: string[] }} origins
  */
 export function cloudflareHeadersFile(origins) {
@@ -152,7 +152,12 @@ export function cloudflareHeadersFile(origins) {
       ...assets,
       "Cache-Control": "public, max-age=31536000, immutable",
     }),
-    rule("/sounds/*", { ...assets, "Cache-Control": "public, max-age=604800" }),
+    // The SDK asks for every sound with its folder's version on it (sound-versions.mjs): a changed
+    // sound is a new address, so browsers may keep them for a year without asking again.
+    rule("/sounds/*", {
+      ...assets,
+      "Cache-Control": "public, max-age=31536000, immutable",
+    }),
     rule("/scores/*", { ...assets, "Cache-Control": "public, max-age=86400" }),
     "",
   ].join("\n\n");

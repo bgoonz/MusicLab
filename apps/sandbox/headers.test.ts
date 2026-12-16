@@ -57,6 +57,10 @@ describe("sandbox headers", () => {
       expect(block(path)).toContain("  Cache-Control: no-store");
     }
     expect(block("/sounds/*")).toContain("  Access-Control-Allow-Origin: *");
+    // Sounds are asked for with their version on (S-5), so they are kept for a year.
+    expect(block("/sounds/*")).toContain(
+      "  Cache-Control: public, max-age=31536000, immutable",
+    );
     expect(block("/scores/*")).toContain("  Access-Control-Allow-Origin: *");
     expect(block("/assets/*")).toContain("immutable");
     const player = youtubeHeaders({
@@ -150,5 +154,16 @@ describe("the sandbox inside the apps", () => {
     expect(headers["/sounds/"]["Access-Control-Allow-Origin"]).toBe("*");
     expect(headers["/scores/"]["Access-Control-Allow-Origin"]).toBe("*");
     expect(headers["/assets/"]).toEqual(assetHeaders());
+  });
+});
+
+describe("sound versions (S-5)", () => {
+  it("gives every folder of the library and its top files a short version", async () => {
+    const { soundVersions } = await import("./sound-versions.mjs");
+    const versions = soundVersions();
+    expect(versions[""]).toMatch(/^[0-9a-f]{10}$/);
+    for (const folder of ["piano", "drums", "electric-bass", "grooves"])
+      expect(versions[folder]).toMatch(/^[0-9a-f]{10}$/);
+    expect(soundVersions()).toEqual(versions);
   });
 });
