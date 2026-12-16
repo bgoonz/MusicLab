@@ -38,3 +38,4 @@ Nothing is lost: `git branch <branch> archive/<branch>` brings it back. List the
 | Tag | Archived | Why |
 | --- | --- | --- |
 | `archive/claude/professionalization-review-ac47b8` | 16 Dec | Wrote the phone app plan and pass 3 report (on `main`). Its last two commits, a plan status line and Prettier spacing, were captured in `ec185ffc`. |
+| 143 fully merged branches | 16 Dec | All local branches merged into `main` (chats archived or helpers finished). The list with each tip: [archived-branches-2026-12-16.md](archived-branches-2026-12-16.md). Skipped: `codex/template-first-use` (Codex's uncommitted work), the running C1 helper, and a locked helper worktree. |
