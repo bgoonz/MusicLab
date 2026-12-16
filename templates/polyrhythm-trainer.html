@@ -333,6 +333,15 @@
       display: none;
     }
   }
+  /* The narrowest phones: − 60 + and Tap tempo fill the row, so the slider (a few pixels wide there) goes. */
+  @media (max-width: 359px) {
+    .top lab-tempo input[type="range"] {
+      display: none;
+    }
+    .top lab-tempo .lab-tempo-bottom {
+      justify-content: flex-end;
+    }
+  }
 </style>
 
 <div class="poly" id="poly">
