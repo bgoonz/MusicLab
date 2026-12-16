@@ -592,3 +592,41 @@ test("rhythm reading scores claps from the microphone", async ({ page }) => {
 test("rhythm reading has no horizontal overflow at 390px", async ({ page }) => {
   await noOverflowAt390(page, "rhythm-reading", "Rhythm Reading");
 });
+
+test("polyrhythm: the count under the grid, and Speed up when clean raises the tempo after 4 clean cycles (pass 3 D3)", async ({
+  page,
+}) => {
+  const frame = await openTemplate(
+    page,
+    "polyrhythm-trainer",
+    "Polyrhythm Trainer",
+  );
+  const sandbox = sandboxFrame(page);
+  await frame.locator("#ratio").selectOption("3:2");
+  await expect(frame.locator("#counting")).toHaveText(
+    "Count “1, 2-and, 3”: high plays each number, low plays 1 and 2-and.",
+  );
+  await frame.locator("#ratio").selectOption("4:3");
+  await expect(frame.locator("#grid .cell")).toHaveCount(12);
+  await expect(frame.locator("#counting")).toContainText("“1-a, 2-and, 3-e”");
+  await frame.locator("#ratio").selectOption("3:2");
+  await openAdvanced(frame);
+  await frame.locator("#listen-first").uncheck();
+  await frame.locator("#speed-up").check();
+  await frame.locator("lab-tempo input[type=range]").fill("120");
+  // Every low-voice note played dead on, as soon as it is scheduled.
+  await sandbox.evaluate(`setInterval(() => {
+    for (const e of expected.b) if (!e.tapped) { e.tapped = true; tap(e.time, "b"); }
+  }, 20)`);
+  await frame.locator("lab-play-button button").click();
+  await expect(frame.locator("#cycle")).toContainText(
+    "Clean 4 in a row: 124 BPM next.",
+    { timeout: 15_000 },
+  );
+  await expect
+    .poll(() => sandbox.evaluate("Math.round(lab.clock.bpm)"), {
+      timeout: 5_000,
+    })
+    .toBe(124);
+  await frame.locator("lab-play-button button").click();
+});
