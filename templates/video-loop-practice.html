@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "video-loop-practice",
-    "version": 8,
+    "version": 9,
     "sdkVersion": "0",
     "title": "Loop a Passage",
     "description": "Play it, get the chords: record yourself or open a song and get a chord chart with the key and tempo. Or loop a passage of a YouTube, TikTok or Facebook video or your own recording, count clean reps, speed up each pass and mark the phrases.",
@@ -2419,6 +2419,41 @@
   const MODES = { video: videoMode, recording: recordingMode };
   // A mode with no saved data of its own starts from what its old tool saved before the merge.
   const CARRIED = { recording: "transcribe-helper" };
+  // J-7 (16 December 2026): three more old tools, each saved in a shape of its own, turned into the mode's.
+  // The first one found fills a mode that has nothing of its own (after CARRIED).
+  const number = (value) =>
+    value !== "" && value !== null && Number.isFinite(Number(value))
+      ? Number(value)
+      : undefined;
+  /** The numbers among `keys` that `old` saved, or null when it saved none of them (or `need`). */
+  const numbers = (old, keys, need = keys[0]) => {
+    if (number(old?.[need]) === undefined) return null;
+    const out = {};
+    for (const key of keys)
+      if (number(old[key]) !== undefined) out[key] = number(old[key]);
+    return out;
+  };
+  const CARRIED_AS = [
+    [
+      "video",
+      "youtube-practice",
+      (old) =>
+        typeof old?.video === "string" && /^[\w-]{11}$/.test(old.video)
+          ? {
+              link: `https://www.youtube.com/watch?v=${old.video}`,
+              start: number(old.start) ?? 0,
+              end: number(old.end) || "",
+            }
+          : null,
+    ],
+    // Speed Trainer climbed from one speed to another: My recording's speed trainer, from "from".
+    [
+      "recording",
+      "media-speed-trainer",
+      (old) => numbers(old, ["from", "to", "step", "gap", "transpose"]),
+    ],
+    ["recording", "song-chord-map", (old) => numbers(old, ["speed", "transpose"])],
+  ];
   const stage = document.getElementById("stage");
   const switchButtons = [...document.querySelectorAll("#source-switch button")];
   const bar = document.querySelector(".source-bar");
@@ -2449,6 +2484,13 @@
           store.slots[name] = carried[from];
           changed = true;
         }
+      for (const [name, from, convert] of CARRIED_AS) {
+        const data = store.slots[name] === undefined && convert(carried[from]);
+        if (data) {
+          store.slots[name] = data;
+          changed = true;
+        }
+      }
       if (changed) writeStore();
     } catch {}
   });

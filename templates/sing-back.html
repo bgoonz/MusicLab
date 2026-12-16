@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "sing-back",
-    "version": 2,
+    "version": 3,
     "sdkVersion": "0",
     "title": "Sing-Back Intervals and Melodies",
     "description": "Hear one note, an interval or a short melody, then sing or play it back. The microphone checks every note within the tolerance you choose, shows how many cents off each one was, and the level moves up or down with you.",
@@ -496,7 +496,13 @@
   });
 
   lab.sound.load("piano");
-  lab.load().then((saved) => {
+  lab.load().then(async (saved) => {
+    // I-9 (16 December 2026): nothing saved here yet: start from what Pitch Match saved, if anything.
+    if (saved == null)
+      saved = await lab
+        .carried()
+        .then((carried) => carried["pitch-match"] ?? null)
+        .catch(() => null);
     bests = { ...bests, ...saved?.bests };
     // Pitch Match saved { best, range }: its best streak becomes the one-note best.
     if (saved?.best && !saved?.bests) bests.note = saved.best;
