@@ -10,6 +10,7 @@
 // rollout took and which files were late. It only reads, and it never fails the deploy.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { MANIFEST } from "./carry-sandbox-assets.mjs";
 
 /** Longest the warm-up waits for the new deployment before handing over to the golden path anyway. */
 export const WARM_LIMIT_MS = 120_000;
@@ -22,12 +23,21 @@ const RETRY_MS = 2_000;
  * @returns {{ path: string, file: string }[]}
  */
 export function sandboxFiles(dist) {
+  // Files carried from earlier deployments (scripts/carry-sandbox-assets.mjs) are in the old one too, so
+  // only this build's own are worth waiting for: the newest entry of the list the deploy wrote.
+  let own = null;
+  try {
+    const { deploys } = JSON.parse(readFileSync(join(dist, MANIFEST), "utf8"));
+    own = new Set(deploys[0].files);
+  } catch {
+    // No list: every file is this build's.
+  }
   const pages = readdirSync(dist)
     .filter((name) => name.endsWith(".html"))
     .sort((a, b) => (a === "run.html" ? -1 : b === "run.html" ? 1 : 0))
     .map((name) => ({ path: `/${name.replace(/\.html$/, "")}`, file: name }));
   const assets = readdirSync(join(dist, "assets"))
-    .filter((name) => /\.(m?js|css)$/.test(name))
+    .filter((name) => /\.(m?js|css)$/.test(name) && (!own || own.has(name)))
     .sort()
     .map((name) => ({ path: `/assets/${name}`, file: `assets/${name}` }));
   return [...pages, ...assets];

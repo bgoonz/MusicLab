@@ -4,6 +4,7 @@
 //   node scripts/deploy.mjs sandbox   the sandbox and sounds on Cloudflare Pages (needs `npx wrangler login`)
 //   node scripts/deploy.mjs worker    the free-builds API on Cloudflare Workers (needs `npx wrangler login`)
 //   node scripts/deploy.mjs rules     the Firestore security rules and indexes (needs `firebase login`)
+// Before a sandbox upload it keeps the last two deployments' hashed files (scripts/carry-sandbox-assets.mjs).
 // After a sandbox deploy it first waits until the live sandbox serves the new deployment's files
 // (scripts/warm-sandbox.mjs). After an app or sandbox deploy the golden-path check opens the daily-five pages on the live site in
 // headless, muted browsers (scripts/golden-path.ts). It only reports: a failure changes nothing. It adds a
@@ -23,6 +24,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { carryLiveAssets, liveAssetsDir } from "./carry-live-assets.mjs";
+import { carrySandboxAssets } from "./carry-sandbox-assets.mjs";
 import {
   changedUrls,
   fetchSitemap,
@@ -215,11 +217,28 @@ try {
     );
   } else if (which === "sandbox") {
     run("node scripts/build-prod.mjs sandbox");
+    const deployedAt = new Date().toISOString();
     // The live marker the next deploy's preflight reads (the app writes its own in build-prod.mjs).
     writeFileSync(
       join(root, "apps/sandbox/dist-prod/deploy-meta.json"),
-      JSON.stringify({ deployedAt: new Date().toISOString(), commit: head }),
+      JSON.stringify({ deployedAt, commit: head }),
     );
+    // The last two deployments' scripts stay served, so a run page from either side of Cloudflare's
+    // rollout finds its files (scripts/carry-sandbox-assets.mjs). It never fails the deploy.
+    try {
+      console.log(
+        await carrySandboxAssets({
+          origin: config.sandboxOrigin,
+          dist: join(root, "apps/sandbox/dist-prod"),
+          commit: head,
+          deployedAt,
+        }),
+      );
+    } catch (error) {
+      console.warn(
+        `Previous sandbox files not kept: ${error instanceof Error ? error.message : error}`,
+      );
+    }
     // Wrangler refuses to run from a workspace root, so it runs in the sandbox app's folder.
     // --commit-dirty: wrangler counts untracked files (a linked node_modules, the copied .env.local);
     // the preflight has already refused uncommitted changes to tracked files.
