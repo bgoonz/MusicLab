@@ -123,5 +123,11 @@ export const ExcerptSchema = z.object({
   tuning: z.array(z.number().int().min(0).max(127)).min(1).max(12).optional(),
   /** For tab parts: the capo's fret. */
   capo: z.number().int().min(0).max(24).optional(),
+  /**
+   * A transposing part (G-4, 16 December 2026): semitones from the written pitches in `notes` to the
+   * pitch that sounds, from the file's <transpose> (−2 for a B♭ clarinet, −9 for an E♭ alto sax, −12
+   * for a guitar). Left out at concert pitch, and by hosts from before it (the 1.0 phone app).
+   */
+  transpose: z.number().int().min(-48).max(48).optional(),
 });
 export type Excerpt = z.infer<typeof ExcerptSchema>;

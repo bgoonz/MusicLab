@@ -1415,6 +1415,7 @@ the start of the passage. Ties are already joined; notes that start together are
 | `expected({ start, bpm, from, to, pass })` | Expected notes for `lab.score.match` (`id` = index in `notes`, `bar` = measure index, `pitch` = top note) |
 | `tempoMap()` | The marked tempos, and any time-signature changes, for `lab.clock.setTempoMap(...)` |
 | `hasTab`, `tuning`, `capo` | `true` when the file says which string and fret to play. `tuning`: open strings as MIDI numbers, lowest first (string 1, the highest, is last); `capo`: its fret. Both left out when the file doesn't say |
+| `transpose` | A transposing part (MusicXML `<transpose>`): semitones from the written `pitches` to the sound, e.g. `-2` for a B♭ clarinet, `-9` for an E♭ alto sax, `-12` for a guitar. `pitches` stay as written, what the player reads: play `pitch + transpose` for the sound. Left out at concert pitch |
 | `toTab({ from, to })` | The passage as `<lab-tab>` text with the file's strings, frets and techniques: `{ notes, tuning, capo, indexes }` (`tuning` as `<lab-tab tuning>` takes it; `indexes[i]` is excerpt note `i`'s index in `<lab-tab>`'s `.notes`, which counts rests). `null` when there's no tab data |
 
 **Tab data** comes from MusicXML `<technical>` marks (tab staves exported from Guitar Pro,
