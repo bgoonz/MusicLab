@@ -110,8 +110,12 @@ export class OnsetDetector {
   lastPeak = 0;
   lastPeakHigh = 0;
   /** An attack being measured: its peak over the first 5 ms is its level. */
-  pending: { time: number; peak: number; peakHigh: number; hops: number } | null =
-    null;
+  pending: {
+    time: number;
+    peak: number;
+    peakHigh: number;
+    hops: number;
+  } | null = null;
   /** When the first block arrived: the averages need about 100 ms of the room before they mean anything. */
   began: number | null = null;
 
@@ -266,6 +270,77 @@ export function parseMidiMessage(
     note: describePitch(440 * 2 ** ((midi - 69) / 12)).note,
     velocity: velocity / 127,
     channel,
+  };
+}
+
+/**
+ * MIDI messages in, note events out, the way a keyboard player hears them: with the sustain pedal
+ * (controller 64) down, a released key keeps sounding until the pedal comes up; "all notes off" and
+ * "all sound off" (controllers 123 and 120) end every held note, so none sticks. Keep one per input.
+ */
+export function createMidiNoteStream() {
+  /** Per channel: keys down, keys released under the pedal, and whether the pedal is down. */
+  const channels = new Map<
+    number,
+    { down: Set<number>; sustained: Set<number>; pedal: boolean }
+  >();
+  const state = (channel: number) => {
+    let found = channels.get(channel);
+    if (!found)
+      channels.set(
+        channel,
+        (found = { down: new Set(), sustained: new Set(), pedal: false }),
+      );
+    return found;
+  };
+  const off = (midi: number, channel: number): MidiNoteEvent => ({
+    type: "note-off",
+    midi,
+    note: describePitch(440 * 2 ** ((midi - 69) / 12)).note,
+    velocity: 0,
+    channel,
+  });
+  return {
+    /** The note events one raw message becomes (often none or one). */
+    read(data: ArrayLike<number>): MidiNoteEvent[] {
+      if (data.length < 3) return [];
+      const status = data[0]! & 0xf0;
+      const channel = (data[0]! & 0x0f) + 1;
+      const ch = state(channel);
+      if (status === 0xb0) {
+        const controller = data[1]! & 0x7f;
+        const value = data[2]! & 0x7f;
+        if (controller === 64) {
+          ch.pedal = value >= 64;
+          if (ch.pedal) return [];
+          const released = [...ch.sustained];
+          ch.sustained.clear();
+          return released.map((midi) => off(midi, channel));
+        }
+        if (controller === 120 || controller === 123) {
+          const ended = [...new Set([...ch.down, ...ch.sustained])];
+          ch.down.clear();
+          ch.sustained.clear();
+          return ended.map((midi) => off(midi, channel));
+        }
+        return [];
+      }
+      const note = parseMidiMessage(data);
+      if (!note) return [];
+      if (note.type === "note-on") {
+        // A key struck again under the pedal: end the ringing note first, so on and off still pair up.
+        const again = ch.sustained.delete(note.midi);
+        ch.down.add(note.midi);
+        return again ? [off(note.midi, channel), note] : [note];
+      }
+      if (!ch.down.delete(note.midi))
+        return ch.sustained.has(note.midi) ? [] : [note];
+      if (ch.pedal) {
+        ch.sustained.add(note.midi);
+        return [];
+      }
+      return [note];
+    },
   };
 }
 

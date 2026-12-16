@@ -71,6 +71,35 @@ describe("tuning", () => {
   });
 });
 
+describe("tuning: sharps or flats (pass 3 T-1)", () => {
+  const pcs = (options: Parameters<typeof noteName>[1]) =>
+    [61, 63, 66, 68, 70].map((m) => noteName(m, options)).join(" ");
+  it("uses real signs and the common names when no key is given", () => {
+    expect(pcs({ accidentals: "key" })).toBe("C♯4 E♭4 F♯4 A♭4 B♭4");
+    expect(pcs({ accidentals: "sharp" })).toBe("C♯4 D♯4 F♯4 G♯4 A♯4");
+    expect(pcs({ accidentals: "flat" })).toBe("D♭4 E♭4 G♭4 A♭4 B♭4");
+    expect(noteName(60, { accidentals: "key" })).toBe("C4");
+  });
+  it("follows the written key", () => {
+    expect(pcs({ accidentals: "key", key: "F" })).toBe("D♭4 E♭4 G♭4 A♭4 B♭4");
+    expect(pcs({ accidentals: "key", key: "E" })).toBe("C♯4 D♯4 F♯4 G♯4 A♯4");
+    // Concert E♭ on a B♭ trumpet is written F: flats.
+    expect(
+      noteName(68, { accidentals: "key", key: "Eb", transpose: "Bb" }),
+    ).toBe("B♭4");
+  });
+  it("a B♭ instrument reads B♭, not A♯, with no key set", () => {
+    expect(noteName(68, { accidentals: "key", transpose: "Bb" })).toBe("B♭4");
+  });
+  it("spells fixed do the same way", () => {
+    expect(noteName(70, { names: "solfege", accidentals: "key" })).toBe("Si♭4");
+  });
+  it("leaves the plain-text names alone unless asked", () => {
+    expect(noteName(70)).toBe("A#4");
+    expect(() => noteName(60, { accidentals: "both" as "key" })).toThrow();
+  });
+});
+
 describe("tuning: every naming system", () => {
   it("keeps letter, solfege and movable-do exactly as before", () => {
     for (let midi = 48; midi < 84; midi++) {

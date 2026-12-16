@@ -213,3 +213,40 @@ describe("the browser's output latency", () => {
     reset();
   });
 });
+
+describe("the count-in's click (pass 3 T-2)", () => {
+  const counted = async (
+    start: Parameters<ReturnType<typeof clock>["start"]>[0],
+    set?: object,
+  ) => {
+    const clicks: object[] = [];
+    const c = createClock({
+      cancelScheduled: () => {},
+      unlock: async () => {},
+      click: (_time: number, options: object) => clicks.push(options),
+    } as never);
+    if (set) c.countInClick = set;
+    const before = transport.repeats.length;
+    await c.start(start);
+    // The count-in's own repeat is the last one scheduled; tick 0 is its first beat.
+    transport.repeats.slice(before).at(-1)!(0);
+    c.stop();
+    return clicks;
+  };
+  it("is the plain accented click by default", async () => {
+    expect(await counted({ countIn: 1 })).toEqual([{ accent: true }]);
+  });
+  it("uses the tool's click when it is set once", async () => {
+    expect(
+      await counted({ countIn: 1 }, { sound: "wood", volume: 0.4 }),
+    ).toEqual([{ sound: "wood", volume: 0.4, accent: true }]);
+  });
+  it("or when start() names it", async () => {
+    expect(
+      await counted(
+        { countIn: 1, click: { sound: "claves" } },
+        { sound: "wood" },
+      ),
+    ).toEqual([{ sound: "claves", accent: true }]);
+  });
+});

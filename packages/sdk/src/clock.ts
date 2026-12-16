@@ -45,6 +45,18 @@ export interface EveryOptions {
 export interface StartOptions {
   /** Bars of clicks before bar 0 (default 0). */
   countIn?: number;
+  /**
+   * The count-in's click, when the tool's own click isn't the default beep: the same `sound` and
+   * `volume` the tool passes to lab.sound.click, so the count-in and the beat sound alike. Or set
+   * lab.clock.countInClick once.
+   */
+  click?: CountInClick;
+}
+
+export interface CountInClick {
+  sound?: "beep" | "wood" | "woodblock" | "claves" | "rim";
+  /** 0–1 (default 1). */
+  volume?: number;
 }
 
 const MIN_BPM = 20;
@@ -104,6 +116,7 @@ export function createClock(
   const listeners = new Map<ClockEvent, Set<() => void>>();
   let meter: Meter = { beats: 4, unit: 4 };
   let countInBars = 0;
+  let countInClick: CountInClick = {};
   let countInId: number | null = null;
   // Where to play (lab.clock.setRange), and what the clock scheduled for it on this run.
   let rangeOptions: RangeOptions | null = null;
@@ -404,6 +417,14 @@ export function createClock(
       return running;
     },
 
+    /** The click every count-in uses ({ sound, volume }), so it matches the tool's own click. */
+    get countInClick() {
+      return countInClick;
+    },
+    set countInClick(click: CountInClick) {
+      countInClick = { ...click };
+    },
+
     /** Start (or resume) the clock. Call it from a click or key handler so audio can start. */
     async start(options: StartOptions = {}) {
       if (running) return;
@@ -445,7 +466,10 @@ export function createClock(
                 scheduledTick(time, perBeat),
               );
               if (info.countingIn)
-                sound.click(time, { accent: info.beat === 0 });
+                sound.click(time, {
+                  ...(options.click ?? countInClick),
+                  accent: info.beat === 0,
+                });
             },
             `${perBeat}i`,
             0,

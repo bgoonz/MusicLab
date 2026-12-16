@@ -5,6 +5,7 @@ import {
   describePitch,
   detectPitch,
   parseMidiMessage,
+  createMidiNoteStream,
   scoreTiming,
 } from "./analysis";
 
@@ -284,5 +285,83 @@ describe("timing score", () => {
       missed: [1, 2],
       meanAbsError: null,
     });
+  });
+});
+
+describe("createMidiNoteStream (pass 3 T-13)", () => {
+  const run = (messages: number[][]) => {
+    const stream = createMidiNoteStream();
+    return messages
+      .flatMap((m) => stream.read(m))
+      .map((n) => `${n.type === "note-on" ? "on" : "off"}${n.midi}`);
+  };
+  it("passes notes through with no pedal", () => {
+    expect(
+      run([
+        [0x90, 60, 100],
+        [0x80, 60, 0],
+      ]),
+    ).toEqual(["on60", "off60"]);
+  });
+  it("holds released notes until the sustain pedal comes up", () => {
+    expect(
+      run([
+        [0xb0, 64, 127],
+        [0x90, 60, 100],
+        [0x80, 60, 0],
+        [0x90, 64, 100],
+        [0x90, 64, 0],
+        [0xb0, 64, 0],
+      ]),
+    ).toEqual(["on60", "on64", "off60", "off64"]);
+  });
+  it("keeps a key that is still down when the pedal comes up", () => {
+    expect(
+      run([
+        [0xb0, 64, 127],
+        [0x90, 60, 100],
+        [0xb0, 64, 0],
+        [0x80, 60, 0],
+      ]),
+    ).toEqual(["on60", "off60"]);
+  });
+  it("pairs on and off when a sustained key is struck again", () => {
+    expect(
+      run([
+        [0xb0, 64, 127],
+        [0x90, 60, 100],
+        [0x80, 60, 0],
+        [0x90, 60, 90],
+        [0x80, 60, 0],
+        [0xb0, 64, 0],
+      ]),
+    ).toEqual(["on60", "off60", "on60", "off60"]);
+  });
+  it("ends every held note on all notes off or all sound off", () => {
+    expect(
+      run([
+        [0x90, 60, 100],
+        [0x90, 67, 100],
+        [0xb0, 123, 0],
+      ]),
+    ).toEqual(["on60", "on67", "off60", "off67"]);
+    expect(
+      run([
+        [0xb0, 64, 127],
+        [0x90, 60, 100],
+        [0x80, 60, 0],
+        [0xb0, 120, 0],
+      ]),
+    ).toEqual(["on60", "off60"]);
+  });
+  it("keeps channels apart and ignores other controllers", () => {
+    expect(
+      run([
+        [0xb1, 64, 127],
+        [0x90, 60, 100],
+        [0x80, 60, 0],
+        [0xb0, 1, 90],
+      ]),
+    ).toEqual(["on60", "off60"]);
   });
 });

@@ -1,4 +1,5 @@
 import { LabElement, numberAttr, emit, type Deps } from "./shared";
+import { tapTempo } from "../tap-tempo";
 
 /** The <lab-tempo> element, given the SDK services it uses. */
 export function tempo({ clock }: Pick<Deps, "clock">) {
@@ -141,15 +142,9 @@ export function tempo({ clock }: Pick<Deps, "clock">) {
       this.cleanups.push(stop);
     }
     #tap() {
-      const now = performance.now();
-      // Up to 8 taps, forgotten after a 2.5 s pause; a tempo shows from the third tap.
-      this.#taps = this.#taps
-        .filter((t) => now - t < 2500)
-        .concat(now)
-        .slice(-8);
-      if (this.#taps.length < 3) return;
-      const gaps = this.#taps.slice(1).map((t, i) => t - this.#taps[i]!);
-      this.#set(60_000 / (gaps.reduce((a, b) => a + b, 0) / gaps.length), true);
+      const tapped = tapTempo(this.#taps, performance.now());
+      this.#taps = tapped.taps;
+      if (tapped.bpm !== null) this.#set(tapped.bpm, true);
     }
   }
   return Tempo;

@@ -28,6 +28,10 @@ import { LabElement, numberAttr, emit, type Deps } from "./shared";
 const STRIP_WIDTH = 300;
 const STRIP_HEIGHT = 60;
 
+/** A note name as a screen reader should say it: "B♭3" → "B flat 3". */
+const spokenNote = (note: string) =>
+  note.replace("♯", " sharp ").replace("♭", " flat ").replace("#", " sharp ");
+
 /** The <lab-tuner> element, given the SDK services it uses. */
 export function tuner({
   mic,
@@ -43,6 +47,7 @@ export function tuner({
       "key",
       "transpose",
       "names",
+      "accidentals",
       "history",
       "instrument",
     ];
@@ -54,6 +59,9 @@ export function tuner({
     #history: CentsPoint[] = [];
     #frame = 0;
     #lastSummary = 0;
+    /** What a screen reader last heard, and when: the reading is spoken when it changes, not every frame. */
+    #spoken = "";
+    #spokenAt = 0;
     protected build() {
       this.innerHTML = `
         <span class="lab-tuner-string" hidden></span>
@@ -219,6 +227,10 @@ export function tuner({
       const names = this.getAttribute("names");
       if (names && NAMING_SYSTEMS.some((system) => system.id === names))
         options.names = names as NamingSystem;
+      // On screen a musician reads the name, so it has real ♯ and ♭ signs; accidentals="sharp" or "flat" picks.
+      const accidentals = this.getAttribute("accidentals");
+      options.accidentals =
+        accidentals === "sharp" || accidentals === "flat" ? accidentals : "key";
       // An instrument attribute names the wind's written pitch, unless transpose is set too.
       if (!this.hasAttribute("transpose") && this.instrument)
         options.transpose = this.instrument.transpose ?? 0;
@@ -331,6 +343,19 @@ export function tuner({
         String(Math.max(-50, Math.min(50, cents))),
       );
       this.style.setProperty("--zone", String(this.tolerance));
+      // For a screen reader: the note and which way it is off, when either changes, at most every 2 s.
+      const side = inTune ? "in tune" : cents > 0 ? "sharp" : "flat";
+      const said = `${note}, ${side}`;
+      const now = performance.now();
+      if (said !== this.#spoken && now - this.#spokenAt > 2000) {
+        this.#spoken = said;
+        this.#spokenAt = now;
+        announce(
+          inTune
+            ? `${spokenNote(note)}, in tune`
+            : `${spokenNote(note)}, ${Math.abs(Math.round(cents))} cents ${side}`,
+        );
+      }
       this.classList.add("heard");
       this.classList.toggle("in-tune", inTune);
     }
