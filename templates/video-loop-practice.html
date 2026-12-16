@@ -1690,16 +1690,16 @@
       if ($("trainer").checked) {
         // One request for the loop and the trainer: tools may make about ten requests a second.
         const ladder = trainer();
-        await lab.media.set({ loop: true, trainer: ladder });
+        await send(() => lab.media.set({ loop: true, trainer: ladder }));
         $("status").textContent =
           ladder.from >= ladder.to
             ? `Already at ${pct(ladder.to)}: slow down in the player above, or raise Speed up to in Advanced.`
             : `Speeding up from ${pct(ladder.from)} to ${pct(ladder.to)}, ${pct(ladder.step)} a pass.`;
       } else {
-        await lab.media.setLoop(true);
+        await send(() => lab.media.setLoop(true));
         $("status").textContent = `Looping at ${pct(state.rate)}.`;
       }
-      await lab.media.play();
+      await send(() => lab.media.play());
       showPlaying();
     }
 

@@ -37,7 +37,7 @@ test("Chromatic Tuner: the last reference pitch is kept when the tool is closed 
   page,
 }) => {
   const frame = await open(page, "chromatic-tuner");
-  await frame.locator("#advanced summary").first().click();
+  await frame.locator("#advanced summary").first().press("Enter");
   const slider = frame.locator(
     "#advanced lab-slider#reference input[type=range]",
   );
@@ -56,7 +56,7 @@ test("Chromatic Tuner: the last reference pitch is kept when the tool is closed 
   await page.goBack();
   await expect(status(page)).toHaveText("running");
   const again = toolFrame(page);
-  await again.locator("#advanced summary").first().click();
+  await again.locator("#advanced summary").first().press("Enter");
   await expect(
     again.locator("#advanced lab-slider#reference input[type=range]"),
   ).toHaveValue("460");
