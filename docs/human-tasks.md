@@ -142,7 +142,7 @@ the work, using the next free id in the right section. Put only that id in the t
   - In GA4 (property 566350845) › Admin › Custom definitions, add event-scoped dimensions `path`, `step`, `stage`, `next`, so the new `build_delivered` / `build_delivery_failed` events can be broken down. A session can't: it's a GA change.
   - Source: Investigation 03 wave 1, 10 December.
 
-- [ ] **A12. Give four tools their picture** (~5 min). (Its first part, a question in "Make the UI impeccable", went away with that chat; the UI polish is live.)
+- [x] **A12. Give four tools their picture** (**done 16 December:** a session opened them in Bryan's signed-in Chrome at his request; all 15 tools on Your tools now show a picture. `unkink-log-a18947` no longer exists: "Tool not found", and it isn't in Recently deleted) (~5 min). (Its first part, a question in "Make the UI impeccable", went away with that chat; the UI polish is live.)
   - Sign in as yourself and open the four tools that still have no picture: the "From Community" Fretboard Intervals copies `04b3fa` and `3f1a62`, `chord-play-along-0ee3f3`, and `unkink-log-a18947`. Opening them gives them a picture.
 
 - [ ] **A13. Narrow the GitHub feedback token** (~10 min).
