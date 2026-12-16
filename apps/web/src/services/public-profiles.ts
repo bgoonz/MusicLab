@@ -1,7 +1,6 @@
 import { isPublishedToolAvailable } from "../../../../templates/feature-flags";
 import {
   collection,
-  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -11,6 +10,8 @@ import {
   runTransaction,
   setDoc,
   where,
+  writeBatch,
+  type DocumentReference,
   type Firestore,
 } from "firebase/firestore";
 import { youtubeVideoId } from "@practice-lab/protocol";
@@ -22,6 +23,8 @@ import { validPublished, type PublishedTool } from "./community";
  * - publicProfiles/{uid}: what the musician chose to show.
  * - usernames/{username}: { uid }, so a username belongs to one account. Claiming a new name and
  *   releasing the old one happen in one transaction.
+ * - usernameStamps/{uid}: { at, free }, when the account last took a name; it stays when the profile is
+ *   deleted, so making the profile again waits like a rename (B-3). The rules check all three agree.
  *
  * Practice statistics are never part of a profile.
  */
@@ -53,6 +56,14 @@ export interface PublicProfile {
 export const USERNAME_COOLDOWN_DAYS = 30;
 const DAY = 24 * 60 * 60 * 1000;
 
+/** When a name taken at `at` may change again, as a date ("January 15, 2027"). */
+function cooldownEnd(at: number): string {
+  return new Date(at + USERNAME_COOLDOWN_DAYS * DAY).toLocaleDateString(
+    undefined,
+    { month: "long", day: "numeric", year: "numeric" },
+  );
+}
+
 /** Why the username can't change from `previous` yet, or null when it can (or isn't changing). */
 export function renameProblem(
   previous: Pick<PublicProfile, "username" | "usernameChangedAt"> | null,
@@ -65,14 +76,32 @@ export function renameProblem(
     !previous.usernameChangedAt
   )
     return null;
-  const allowed = previous.usernameChangedAt + USERNAME_COOLDOWN_DAYS * DAY;
-  if (now >= allowed) return null;
-  const date = new Date(allowed).toLocaleDateString(undefined, {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
-  return `You changed your username recently. You can change it again on ${date}.`;
+  if (now >= previous.usernameChangedAt + USERNAME_COOLDOWN_DAYS * DAY)
+    return null;
+  return `You changed your username recently. You can change it again on ${cooldownEnd(previous.usernameChangedAt)}.`;
+}
+
+/**
+ * B-3 (16 December 2026): usernameStamps/{uid}, when the account last took a username (`at`) and
+ * whether its one free change is unused (`free`, true only for a first profile). It outlives the
+ * profile, so deleting a profile and making it again doesn't skip the 30-day wait.
+ */
+export interface UsernameStamp {
+  at: number;
+  free: boolean;
+}
+
+/** Why the account can't take a new name yet by its stamp (`making`: a profile made again), or null. */
+export function stampProblem(
+  stamp: UsernameStamp | null,
+  making: boolean,
+  now = Date.now(),
+): string | null {
+  if (!stamp || stamp.free || now >= stamp.at + USERNAME_COOLDOWN_DAYS * DAY)
+    return null;
+  return making
+    ? `You changed your username recently. You can make your profile again on ${cooldownEnd(stamp.at)}.`
+    : `You changed your username recently. You can change it again on ${cooldownEnd(stamp.at)}.`;
 }
 
 export const PROFILE_LIMITS = {
@@ -186,9 +215,11 @@ export async function saveProfile(
   return runTransaction(db, async (tx) => {
     const profileRef = doc(db, "publicProfiles", clean.uid);
     const nameRef = doc(db, "usernames", clean.username);
-    const [current, claimed] = await Promise.all([
+    const stampRef = doc(db, "usernameStamps", clean.uid);
+    const [current, claimed, stamped] = await Promise.all([
       tx.get(profileRef),
       tx.get(nameRef),
+      tx.get(stampRef),
     ]);
     if (
       claimed.exists() &&
@@ -198,11 +229,16 @@ export async function saveProfile(
     const previous = current.exists()
       ? (current.data() as PublicProfile)
       : null;
+    const stamp = stamped.exists() ? (stamped.data() as UsernameStamp) : null;
     const now = Date.now();
     const renamed = Boolean(previous && previous.username !== clean.username);
-    const wait = renameProblem(previous, clean.username, now);
+    // A new name: a rename, or a profile made again after one was deleted (B-3).
+    const remade = !previous && stamp !== null;
+    const wait =
+      renameProblem(previous, clean.username, now) ??
+      (renamed || remade ? stampProblem(stamp, remade, now) : null);
     if (wait) throw new Error(wait);
-    const changedAt = renamed ? now : previous?.usernameChangedAt;
+    const changedAt = renamed || remade ? now : previous?.usernameChangedAt;
     const profile: PublicProfile = {
       ...clean,
       ...(changedAt ? { usernameChangedAt: changedAt } : {}),
@@ -212,6 +248,8 @@ export async function saveProfile(
     if (previous && previous.username !== clean.username)
       tx.delete(doc(db, "usernames", previous.username));
     if (!claimed.exists()) tx.set(nameRef, { uid: clean.uid });
+    if (!previous || renamed)
+      tx.set(stampRef, { at: now, free: !previous && !stamp });
     tx.set(profileRef, profile);
     return profile;
   });
@@ -345,8 +383,35 @@ export async function getPost(db: Firestore, id: string): Promise<Post | null> {
   return snapshot.exists() ? (snapshot.data() as Post) : null;
 }
 
+/**
+ * Delete `refs`, then `last`, a batch at a time (a batch holds 500 writes); `last` goes in the final
+ * batch, after the others, since the rules for comments and likes read the post they belong to.
+ */
+async function deleteInBatches(
+  db: Firestore,
+  refs: DocumentReference[],
+  last: DocumentReference,
+) {
+  const all = [...refs, last];
+  for (let i = 0; i < all.length; i += 450) {
+    const batch = writeBatch(db);
+    for (const ref of all.slice(i, i + 450)) batch.delete(ref);
+    await batch.commit();
+  }
+}
+
+/** Delete a post with its comments and likes (F-4, 16 December 2026: they used to stay). */
 export async function deletePost(db: Firestore, id: string) {
-  await deleteDoc(doc(postsCol(db), id));
+  const post = doc(postsCol(db), id);
+  const [comments, likes] = await Promise.all([
+    getDocs(collection(post, "comments")),
+    getDocs(collection(post, "likes")),
+  ]);
+  await deleteInBatches(
+    db,
+    [...comments.docs, ...likes.docs].map((d) => d.ref),
+    post,
+  );
 }
 
 /** A musician's posts: published ones for everyone, drafts too for their owner. */
@@ -403,19 +468,33 @@ export async function addComment(
   return full;
 }
 
+/** Delete a comment with the replies to it (F-4: they used to come back as comments of their own). */
 export async function deleteComment(
   db: Firestore,
   postId: string,
   commentId: string,
 ) {
-  await deleteDoc(doc(db, "posts", postId, "comments", commentId));
+  const comments = collection(db, "posts", postId, "comments");
+  const replies = await getDocs(
+    query(comments, where("parentId", "==", commentId)),
+  );
+  await deleteInBatches(
+    db,
+    replies.docs.map((d) => d.ref),
+    doc(comments, commentId),
+  );
 }
 
-/** Remove the public profile, its username and posts (when the account is deleted). */
+/**
+ * Remove the public profile, its username and posts (when the account is deleted). The name goes back
+ * in the same write as the profile (B-2); the account's usernameStamps entry stays (B-3).
+ */
 export async function deletePublicProfile(db: Firestore, uid: string) {
   const profile = await getProfileByUid(db, uid);
   for (const post of await postsBy(db, uid, true))
     await deletePost(db, post.id);
-  if (profile) await deleteDoc(doc(db, "usernames", profile.username));
-  await deleteDoc(doc(db, "publicProfiles", uid));
+  const batch = writeBatch(db);
+  if (profile) batch.delete(doc(db, "usernames", profile.username));
+  batch.delete(doc(db, "publicProfiles", uid));
+  await batch.commit();
 }

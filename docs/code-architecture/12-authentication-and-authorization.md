@@ -170,7 +170,8 @@ admin can, so a successful read *is* the answer. There is no client-side list of
 | `bench/{runId}/results/{id}` | admin | admin | a result's tool HTML ≤ 256 KB |
 | `liveLessons/{roomId}` (+ `signals`, `transcript`) | the two people in it; others only while a seat is free | by role (below) | SDP ≤ 20,000 chars; `expiresAt` ≤ 31 days out |
 | `sharedRoutines/{shareId}` (+ `recaps`) | `get` is public (the link *is* the capability); `list` is owner-only | teacher; students write their own recap | ≤ 30 drills; recap id must start `{uid}_` |
-| `publicProfiles/{uid}` · `usernames/{name}` · `posts/**` | anyone | owner | behind the `profiles` flag in the app |
+| `publicProfiles/{uid}` · `usernames/{name}` · `posts/**` | anyone | owner (a post's author may also delete its comments and likes; a comment's author its replies) | behind the `profiles` flag in the app; fields type-checked, no times in the future |
+| `usernameStamps/{uid}` | owner | owner, only while taking a new username; admin deletes | `{ at, free }`; outlives the profile |
 
 ### Four patterns worth copying
 
@@ -231,9 +232,16 @@ request.resource.data.from == (liveRoom(roomId).hostId == request.auth.uid ? 'ho
 `getAfter(usernames/{username}).data.uid == uid`, and `usernames/{name}` is valid only if
 `getAfter(publicProfiles/{uid}).data.username == name`. Each write must leave **both** documents
 agreeing, so a username can never belong to two accounts. `usernames` entries are
-create-or-delete only (`allow update: if false`). Renames are limited to once every 30 days by
-`usernameChangeAllowed()`, with the new `usernameChangedAt` required to be within five minutes of
-`request.time`.
+create-or-delete only (`allow update: if false`), and an entry may be deleted only when the
+profile no longer holds that name after the write, so a rename gives the old name back in the same
+batch. The app's reserved names (`admin`, `settings`, `community` …) are refused here too.
+
+Renames are limited to once every 30 days. `usernameStamps/{uid}` records when the account last took
+a name (`at`, within five minutes of `request.time`) and whether its one free change is unused
+(`free`, true only for a first profile). Every new name writes the stamp in the same batch, and the
+stamp outlives the profile, so deleting a profile and making it again waits out the 30 days too
+(B-3, 16 December 2026). A rename must still pass `usernameChangeAllowed()` as well, so a profile
+made before the stamps existed keeps its wait.
 
 ### Indexes that authorization depends on
 
