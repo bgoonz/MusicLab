@@ -144,6 +144,45 @@ test.describe("headset and lock-screen Play and Stop (Media Session)", () => {
       .toMatchObject({ state: "paused", playing: false });
   });
 
+  test("Looper media controls keep the click with the loop and list the pedal keys", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 2000 });
+    await page.goto("/templates/looper/edit");
+    const view = toolFrame(page);
+    await expect(view.locator("#hint")).not.toBeEmpty();
+    await view
+      .locator('input[name="length"][value="1"]')
+      .check({ force: true });
+    await view.locator("#bpm").fill("240");
+    await view.locator("#bpm").press("Tab");
+    await view.locator("#pedal").press("Enter");
+    await expect(view.locator("#status")).toHaveText("Stopped", {
+      timeout: 10000,
+    });
+    const frame = sandboxOf(page);
+    const transport = () =>
+      frame.evaluate(() => ({
+        loop: window.lab.looper.state.status,
+        click: window.lab.clock.running,
+      }));
+    await press(frame, "play");
+    await expect.poll(transport).toEqual({ loop: "playing", click: true });
+    await press(frame, "pause");
+    await expect.poll(transport).toEqual({ loop: "stopped", click: false });
+    await press(frame, "play");
+    await expect.poll(transport).toEqual({ loop: "playing", click: true });
+    await press(frame, "stop");
+    await expect.poll(transport).toEqual({ loop: "stopped", click: false });
+    const lines = await frame.evaluate(() => window.lab.keys.list());
+    expect(lines.find((l) => l.keys.includes("Space"))?.label).toMatch(
+      /pedal/i,
+    );
+    expect(lines.flatMap((l) => l.keys)).toEqual(
+      expect.arrayContaining(["Enter", "Z", "Shift+Z", "T", "C", "1", "8"]),
+    );
+  });
+
   test("a tool's own Play and Pause replace the built-in ones", async ({
     page,
   }) => {

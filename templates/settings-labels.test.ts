@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 
 /** Templates still naming fields with bare words, and how many. Each number only goes down; delete the line once it's 0. */
 const STILL_BARE: Record<string, number> = {
-  // Its Advanced settings. The bug hunt of 15 December has this file on its branch: fix them once that's merged.
+  // Remove this exception when Loop a Passage's Advanced settings use .lab-label.
   "video-loop-practice.html": 10,
 };
 
