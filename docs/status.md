@@ -8,7 +8,7 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
 
 ## Current state
 
-- **Live** (16 Dec): sandbox, Worker and app `bfd14b52` (template quality: the SDK and eleven tools). Each deploy and
+- **Live** (16 Dec): sandbox, Worker and app `beed63d6` (the website in five more languages; Metronome flash off). Each deploy and
   what it replaced: [rollback.md](rollback.md#deploys). `npm run status` reads the live markers.
 - **iOS.** 1.0 (29) is released on the App Store (16 Dec, 174 countries). TestFlight 1.0.1 (37) from `1f393480`
   is processed and in the internal group; not submitted for review until Bryan has tested it and says so.
