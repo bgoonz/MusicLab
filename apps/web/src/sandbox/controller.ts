@@ -59,6 +59,7 @@ import { isCapturing, onCaptureChange } from "../services/audio-session";
 import { lockScreenSound } from "../services/phone-sound";
 import { measureLatency } from "./calibration";
 import { InputBroker } from "./input";
+import { sandboxPage } from "./offline-sandbox";
 import { IS_NATIVE } from "../platform";
 import styles from "./controller.module.css";
 
@@ -312,7 +313,7 @@ export class SandboxController {
     window.addEventListener("message", this.#onMessage);
     // Listeners go on before src is set, so the first load event is always the sandbox page.
     iframe.addEventListener("load", this.#onLoad);
-    iframe.src = new URL("/run.html", sandboxOrigin).href;
+    iframe.src = new URL(sandboxPage(sandboxOrigin), sandboxOrigin).href;
     container.appendChild(iframe);
 
     this.#timers.push(
