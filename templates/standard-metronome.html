@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "standard-metronome",
-    "version": 7,
+    "version": 8,
     "sdkVersion": "0",
     "title": "Standard Metronome",
     "description": "A plain, everyday metronome. Pick a tempo and a time signature from 1/4 to 12/8 (with 2/2, and 5/8 and 7/8 groupings), add eighths, triplets or sixteenths, tap a beat to accent or silence it, and load a groove pattern or save your own.",
@@ -33,7 +33,7 @@
         ] },
       { "key": "sound", "label": "Click sound", "type": "select", "default": "beep",
         "options": [{ "value": "beep", "label": "Beep" }, { "value": "wood", "label": "Wood" }, { "value": "woodblock", "label": "Woodblock" }, { "value": "claves", "label": "Claves" }, { "value": "rim", "label": "Rim click" }] },
-      { "key": "flash", "label": "Flash", "type": "select", "default": "beat",
+      { "key": "flash", "label": "Flash", "type": "select", "default": "off",
         "options": [{ "value": "off", "label": "Off" }, { "value": "bar", "label": "First beat only" }, { "value": "beat", "label": "Every beat" }] },
       { "key": "countIn", "label": "Count-in", "type": "number", "default": 0, "min": 0, "max": 2, "unit": "bars" },
       { "key": "trainer", "label": "Speed trainer", "type": "boolean", "default": false },
@@ -842,7 +842,7 @@
       : "beep";
     flash.value = ["off", "bar", "beat"].includes(start.flash)
       ? start.flash
-      : "beat";
+      : "off";
     countIn.value = String(
       Math.min(2, Math.max(0, Math.round(Number(start.countIn) || 0))),
     );
