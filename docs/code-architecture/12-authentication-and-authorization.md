@@ -232,9 +232,9 @@ request.resource.data.from == (liveRoom(roomId).hostId == request.auth.uid ? 'ho
 `getAfter(usernames/{username}).data.uid == uid`, and `usernames/{name}` is valid only if
 `getAfter(publicProfiles/{uid}).data.username == name`. Each write must leave **both** documents
 agreeing, so a username can never belong to two accounts. `usernames` entries are
-create-or-delete only (`allow update: if false`), and an entry may be deleted only when the
-profile no longer holds that name after the write, so a rename gives the old name back in the same
-batch. The app's reserved names (`admin`, `settings`, `community` …) are refused here too.
+create-or-delete only (`allow update: if false`). A rename must give the old name back in the same
+batch, and a profile can be deleted only with its name (the profile's rules check both); the owner may
+still delete a name on its own, because iOS 1.0 (29) and 1.0.1 (37) delete the name before the profile. The app's reserved names (`admin`, `settings`, `community` …) are refused here too.
 
 Renames are limited to once every 30 days. `usernameStamps/{uid}` records when the account last took
 a name (`at`, within five minutes of `request.time`) and whether its one free change is unused

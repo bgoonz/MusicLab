@@ -515,10 +515,9 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['uid'])
         && request.resource.data.uid == request.auth.uid
         && getAfter(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.username == name;
-      // B-2: a name is given back only when the profile no longer holds it after the write.
-      allow delete: if request.auth != null && resource.data.uid == request.auth.uid
-        && (!existsAfter(/databases/$(database)/documents/publicProfiles/$(request.auth.uid))
-          || getAfter(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.username != name);
+      // Its owner may give it back. iOS 1.0 (29) and 1.0.1 (37) delete the name before the profile, as two
+      // writes, so this stays open; a rename has to give the old name back (the profile's rules).
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
       allow update: if false;
     }
 

@@ -915,8 +915,6 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
         expect((await getDoc(stampRef(alice))).data()).toMatchObject({
           free: true,
         });
-        // A name can't be given back while the profile still holds it.
-        await denied(deleteDoc(doc(alice, "usernames", "alice-plays")));
         await saveProfile(alice, input("alice-bows"));
         expect(
           (await getDoc(doc(guest, "usernames", "alice-plays"))).exists(),
@@ -950,6 +948,18 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
         };
         await denied(rename(false));
         await rename(true);
+      });
+
+      it("the iPhone builds' account deletion still removes the name and profile, as two writes", async () => {
+        // iOS 1.0 (29) and 1.0.1 (37) delete the name first, then the profile (each its own write).
+        await saveProfile(alice, input("alice-plays"));
+        await deleteDoc(doc(alice, "usernames", "alice-plays"));
+        await deleteDoc(profileRef(alice));
+        expect((await getDoc(profileRef(alice))).exists()).toBe(false);
+        // The profile alone can't go while its name is still claimed: that would keep the name.
+        await seedValues(`usernameStamps/${OWNER}`, { at: 1, free: false });
+        await saveProfile(alice, input("alice-bows"));
+        await denied(deleteDoc(profileRef(alice)));
       });
 
       it("deleting the profile and making it again waits like a rename; the stamp stays (B-3)", async () => {
