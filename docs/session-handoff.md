@@ -38,7 +38,7 @@ _Who is changing what right now. One line per session; remove yours when you've 
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, T3 (Codex, **template polish merged**, 16 Dec), checking merged main `62d008ce` on ports 5833/5834 for the combined sandbox, Worker and app release. Checking for any orchestrator release before deploying. The 14 template files are free.
-- Bryan / Mac, T3 (Codex, **website localization**, resumed 16 Dec), branch `claude/i18n` (worktree `i18n`). Five languages, musician-facing web copy, Settings, legal notices, catalogs, pre-render and Firebase. Community A1 and bug fixes integrated. Waiting for template first-use to land before wrapping its pages. Admin, template files and SDK excluded.
+- Bryan / Mac, T3 (Claude Opus 5.5, **website localization**, back from Codex on 16 Dec at Bryan's word), branch `claude/i18n` (worktree `i18n`): five languages, the musician-facing web copy, Settings, the legal notes, catalogs, pre-render per language and Firebase. Admin, the 25 templates and the SDK stay out. Template first-use's files (`tool/ToolIntro.tsx`, `tool/ToolPage.tsx`, `library/PracticePage.tsx`, `library/seo.ts`, `excerpts/ExcerptPicker*`) wait until it lands.
 
 
 ## Work in progress
