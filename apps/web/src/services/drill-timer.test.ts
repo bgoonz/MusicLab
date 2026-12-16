@@ -1,3 +1,4 @@
+import { PlannerDrillSchema } from "@practice-lab/protocol";
 import { describe, expect, it } from "vitest";
 import {
   DRILL_MAX_SECONDS,
@@ -11,6 +12,7 @@ import {
   timerStatus,
   type DrillTimer,
   type DrillTimerEvent,
+  DRILL_PLANNED_MAX_MINUTES,
 } from "./drill-timer";
 
 const run = (...events: DrillTimerEvent[]): DrillTimer =>
@@ -96,5 +98,17 @@ describe("drill time guards (C-5)", () => {
     expect(addDrillSeconds(10_600, 500)).toBe(10_800);
     expect(addDrillSeconds(10_800, 0.25)).toBe(10_800);
     expect(addDrillSeconds(60, 0.25)).toBe(60.25);
+  });
+});
+
+describe("a drill's planned minutes and its counted time agree", () => {
+  it("plans at most 120 minutes, the planner's limit too, and counts up to three hours", () => {
+    expect(PlannerDrillSchema.shape.minutes.maxValue).toBe(
+      DRILL_PLANNED_MAX_MINUTES,
+    );
+    // A drill may run over its plan; the three-hour cap never cuts a planned drill short.
+    expect(DRILL_MAX_SECONDS).toBeGreaterThanOrEqual(
+      DRILL_PLANNED_MAX_MINUTES * 60,
+    );
   });
 });

@@ -2,6 +2,21 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { runTool, toolFile } from "./helpers";
 
+test("a default tempo can be typed a digit at a time", async ({ page }) => {
+  await page.goto("/settings");
+  await page.getByTestId("pref-tempo-mode").selectOption("custom");
+  const tempo = page.getByTestId("pref-tempo");
+  await tempo.focus();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.type("120");
+  await expect(tempo).toHaveValue("120");
+  await tempo.blur();
+  await expect(tempo).toHaveValue("120");
+  await page.waitForTimeout(500);
+  await page.reload();
+  await expect(page.getByTestId("pref-tempo")).toHaveValue("120");
+});
+
 test("practice preferences become tools' starting values, but a tool's own settings win", async ({
   page,
 }) => {

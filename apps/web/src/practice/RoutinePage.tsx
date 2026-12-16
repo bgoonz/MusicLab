@@ -19,6 +19,8 @@ import { SettingsForm } from "./SettingsForm";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
 import { Button, Card, Field, PageHeader } from "../ui";
+import { BoundedNumber } from "../ui/BoundedNumber";
+import { DRILL_PLANNED_MAX_MINUTES } from "../services/drill-timer";
 import styles from "./RoutinePage.module.css";
 import { SharePanel } from "./SharePanel";
 import { unshareRoutine } from "../services/shared-routines";
@@ -276,23 +278,13 @@ function RoutineDetail({ routineId }: { routineId: string }) {
                   <span className={c("error small")}>Tool not found</span>
                 )}
                 <label className={c("drill-minutes")}>
-                  <input
-                    type="number"
+                  <BoundedNumber
                     min={1}
-                    max={120}
+                    max={DRILL_PLANNED_MAX_MINUTES}
                     value={drill.minutes}
                     aria-label={`Minutes for ${drill.title}`}
-                    onChange={(event) =>
-                      updateDrill(drill.id, {
-                        minutes: Math.min(
-                          120,
-                          Math.max(
-                            1,
-                            Math.round(Number(event.target.value) || 1),
-                          ),
-                        ),
-                      })
-                    }
+                    commitWhenRemoved
+                    onCommit={(minutes) => updateDrill(drill.id, { minutes })}
                   />
                   <span>min</span>
                 </label>

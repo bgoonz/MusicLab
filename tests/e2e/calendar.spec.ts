@@ -25,6 +25,26 @@ async function withStarterRoutine(page: Page) {
   await page.goto("/calendar");
 }
 
+test("a drill's minutes can be typed past the maximum, then clamp", async ({
+  page,
+}) => {
+  await page.goto("/calendar");
+  await page.getByTestId("starter-routine").click();
+  await expect(page).toHaveURL(/\/routines\/([^/]+)\/play$/);
+  const id = new URL(page.url()).pathname.split("/")[2];
+  await page.goto(`/routines/${id}`);
+  const minutes = page
+    .getByRole("spinbutton", { name: /^Minutes for / })
+    .first();
+  await expect(minutes).toBeVisible();
+  await minutes.focus();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.type("200");
+  await expect(minutes).toHaveValue("200");
+  await minutes.blur();
+  await expect(minutes).toHaveValue("120");
+});
+
 test("the Today page now lives in the calendar", async ({ page }) => {
   await page.goto("/today");
   await expect(page).toHaveURL(/\/calendar$/);
