@@ -20,6 +20,11 @@ export interface InputHost {
   onInput(listener: (event: InputEvent) => void): void;
   /** This device's measured microphone latency in ms, from the app. */
   inputLatencyMs?: number | null;
+  /**
+   * Seconds of output delay the browser didn't report, once headphones are measured (lab.timing).
+   * The microphone's own measurement needs speakers, so it can't hold this part.
+   */
+  outputUnreported?: () => number;
 }
 
 function isCalibrationResult(value: unknown): value is CalibrationResult {
@@ -49,6 +54,16 @@ export function createMic(
   let level = 0;
   let latest: TimedPitch | null = null;
   let latency = clampLatencyMs(host.inputLatencyMs ?? 0) / 1000;
+  /** What to take off a microphone time: its own latency, and with headphones the unreported output delay. */
+  const correction = () => {
+    let extra = 0;
+    try {
+      extra = host.outputUnreported?.() ?? 0;
+    } catch {
+      /* the microphone keeps working on its own measurement */
+    }
+    return latency + (Number.isFinite(extra) ? extra : 0);
+  };
   const pitchListeners = new Set<(reading: TimedPitch) => void>();
   const onsetListeners = new Set<(onset: Onset) => void>();
   const stateListeners = new Set<(active: boolean) => void>();
@@ -76,7 +91,7 @@ export function createMic(
           : describePitch(event.hz, event.clarity);
         latest = {
           ...described,
-          time: wallClockToAudioTime(event.at) - latency,
+          time: wallClockToAudioTime(event.at) - correction(),
         };
         for (const listener of pitchListeners) listener(latest);
         break;
@@ -86,7 +101,7 @@ export function createMic(
         break;
       case "onset": {
         const onset: Onset = {
-          time: wallClockToAudioTime(event.at) - latency,
+          time: wallClockToAudioTime(event.at) - correction(),
           level: event.level,
         };
         // From an app older than 10 December 2026 there's no brightness.

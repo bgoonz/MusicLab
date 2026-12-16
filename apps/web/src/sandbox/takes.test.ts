@@ -1,4 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { keepDataOnDevice } from "../services/keep-data";
+
+vi.mock("../services/keep-data", () => ({
+  keepDataOnDevice: vi.fn(async () => true),
+}));
 import { MAKEUP_TARGET } from "../services/makeup-gain";
 import { TAKES_LIMITS, type TakesState } from "@practice-lab/protocol";
 import { memoryTakeStore, type StoredTake } from "../services/tool-takes";
@@ -242,6 +247,8 @@ describe("the app's take recorder", () => {
       count: 1,
       finished: { id },
     });
+    // Asks the browser to keep the take (D-5: Safari clears it after seven days otherwise).
+    expect(vi.mocked(keepDataOnDevice)).toHaveBeenCalled();
   });
 
   it("plays a quiet take louder, as one gain to -6 dBFS, and keeps its file as recorded", async () => {
@@ -330,6 +337,28 @@ describe("the app's take recorder", () => {
       status: "idle",
       stopped: expect.stringContaining("too large"),
     });
+  });
+
+  it("starts one recorder when two requests arrive in the same moment", async () => {
+    const { host, recorders, tracks } = setup();
+    const both = await Promise.allSettled([
+      host.handle({ action: "record" }, true),
+      host.handle({ action: "record" }, true),
+    ]);
+    expect(both.map((result) => result.status).sort()).toEqual([
+      "fulfilled",
+      "rejected",
+    ]);
+    const refused = both.find((result) => result.status === "rejected");
+    expect(String((refused as PromiseRejectedResult).reason)).toMatch(
+      /Already recording/,
+    );
+    // One recorder and one open microphone, and closing the tool lets go of it.
+    expect(recorders).toHaveLength(1);
+    expect(tracks).toHaveLength(1);
+    host.dispose();
+    await flush();
+    expect(tracks.every((track) => track.stopped)).toBe(true);
   });
 
   it("refuses a second recording, starts too close together, and pauses after the microphone is refused", async () => {

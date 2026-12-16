@@ -71,9 +71,13 @@ export function tuner({
         </div>
         <button type="button" class="lab-primary lab-tuner-start">Start listening</button>`;
       this.querySelector(".lab-tuner-start")!.addEventListener("click", () => {
-        mic.start().catch((error: Error) => {
-          this.querySelector(".lab-tuner-status")!.textContent = error.message;
-          announce(error.message);
+        mic.start().catch((error: Error & { code?: string }) => {
+          // A refused microphone is already explained by the app, with where to turn it on: say it once.
+          const blocked = error.code === "mic-blocked";
+          this.querySelector(".lab-tuner-status")!.textContent = blocked
+            ? "Microphone off."
+            : error.message;
+          if (!blocked) announce(error.message);
         });
       });
       this.#showActive(mic.active);

@@ -70,7 +70,7 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     title: "Loop a Video Lick or Transcribe by Ear",
     searchTitle: "Loop a Video or Transcribe by Ear",
     description:
-      "Loop a lick from a YouTube, TikTok or Facebook video and count clean reps, or transcribe a song from your recording: slow it down, mark phrases, find chords.",
+      "Play it, get the chords: record yourself or open a song for a chord chart with key and tempo. Or loop a lick from a YouTube, TikTok or Facebook video.",
     trains:
       "Learning a lick or groove you found online. Repeating one short passage until it's clean builds accuracy faster than playing the whole clip. With your own recording it's ear training with real music: transcribing builds your ear, vocabulary and feel faster than drills alone.",
     firstStep: "Paste a video link or choose My recording to open a file.",

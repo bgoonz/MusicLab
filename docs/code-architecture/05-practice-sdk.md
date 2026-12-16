@@ -55,6 +55,8 @@ unit-tested in plain Node.
 | `lab.announce(...)` | A polite screen-reader status line |
 | `lab.save` / `lab.load` | Per-tool JSON storage, ≤ 100 KB |
 | `lab.pdf(...)` | Build a PDF (lines, shapes, text, SVG) to hand over with `lab.export({ type: "pdf" })` |
+| `lab.keys` | The "?" list of every key the tool offers (`ui/keys-overlay.ts`); `add(keys, label)` names a tool's own key |
+| `lab.remote` | Headset, remote and lock-screen Play/Stop in a browser (`remote.ts`, Media Session); `handle({ play, pause })` for a tool's own |
 
 ## Design decisions worth knowing
 
@@ -71,6 +73,15 @@ host still reports pitch in Hz.
 When the host asks (`LabHost.activity`), `installLab` reports the clock starting and stopping and
 wraps the sounding `lab.sound` methods (`activity.ts`). Tools do nothing for it; see
 [tool activity](03-runtime-architecture.md#flow-1-running-a-tool).
+
+### Headset and lock-screen buttons: Media Session in browsers, the app's own in the app
+
+`remote.ts` (pass 3 H2) runs only when the host's init says `mediaSession` (the website and a downloaded
+tool file; never the phone apps, whose lock screen is `lock-screen.ts`'s, and never the 1.0 app, which
+doesn't send it). Browsers route media keys only to a page that plays a media element, so while the tool
+plays (the clock, a drone, a recent note, the Looper or `lab.media`) a looping 10-second `<audio>` of
+silence plays in the tool's frame. Play presses the K key's Start/Stop button; Pause never starts
+anything. Tools do nothing for it.
 
 ### One audio engine, never two
 

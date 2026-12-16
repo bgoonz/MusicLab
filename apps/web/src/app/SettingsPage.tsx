@@ -24,6 +24,7 @@ import { useAi, useFreeOffer, useModels } from "./ai";
 import { AiUsage } from "./free-ai";
 import { BillingPanel, requestCreditRefund } from "./Credits";
 import { KeySettings } from "./KeySettings";
+import { OutputTimings } from "./OutputTimings";
 import { ToolMemoryPanel } from "./ToolMemory";
 import { deviceFiles } from "../services/device-files";
 import { zipBlobs } from "../library/zip";
@@ -463,7 +464,7 @@ export function SettingsPage() {
                         onChange={(event) =>
                           set("defaultTempo")(
                             event.target.value
-                              ? (settings.defaultTempo ?? 80)
+                              ? (settings.defaultTempo ?? 70)
                               : null,
                           )
                         }
@@ -754,6 +755,17 @@ export function SettingsPage() {
                     <Text>{T.appearance.guides}</Text>
                   </p>
                 </div>
+              </Card>
+
+              <Card
+                as="section"
+                id="timing"
+                className={c("settings-section")}
+                aria-labelledby="timing-title"
+                data-testid="settings-timing"
+              >
+                <h2 id="timing-title">{T.timing.title}</h2>
+                <OutputTimings />
               </Card>
 
               <Card

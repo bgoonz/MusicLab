@@ -1,0 +1,92 @@
+{
+ "file": "03-fingerpick-am.mp3",
+ "title": "Nylon guitar fingerpicked, A minor with E7, clean",
+ "instrument": "nylon-guitar",
+ "part": "fingerpick",
+ "phone": false,
+ "tuningCents": 0,
+ "bpm": 84,
+ "beatsPerBar": 4,
+ "seconds": 48.314,
+ "bars": 16,
+ "chart": "Am | Dm | G | C | F | Dm | E7 | Am",
+ "repeat": 2,
+ "codecDelay": 0.026,
+ "chords": [
+  {
+   "time": 0.626,
+   "end": 3.483,
+   "chord": "Am"
+  },
+  {
+   "time": 3.483,
+   "end": 6.34,
+   "chord": "Dm"
+  },
+  {
+   "time": 6.34,
+   "end": 9.198,
+   "chord": "G"
+  },
+  {
+   "time": 9.198,
+   "end": 12.055,
+   "chord": "C"
+  },
+  {
+   "time": 12.055,
+   "end": 14.912,
+   "chord": "F"
+  },
+  {
+   "time": 14.912,
+   "end": 17.769,
+   "chord": "Dm"
+  },
+  {
+   "time": 17.769,
+   "end": 20.626,
+   "chord": "E7"
+  },
+  {
+   "time": 20.626,
+   "end": 26.34,
+   "chord": "Am"
+  },
+  {
+   "time": 26.34,
+   "end": 29.198,
+   "chord": "Dm"
+  },
+  {
+   "time": 29.198,
+   "end": 32.055,
+   "chord": "G"
+  },
+  {
+   "time": 32.055,
+   "end": 34.912,
+   "chord": "C"
+  },
+  {
+   "time": 34.912,
+   "end": 37.769,
+   "chord": "F"
+  },
+  {
+   "time": 37.769,
+   "end": 40.626,
+   "chord": "Dm"
+  },
+  {
+   "time": 40.626,
+   "end": 43.483,
+   "chord": "E7"
+  },
+  {
+   "time": 43.483,
+   "end": 46.34,
+   "chord": "Am"
+  }
+ ]
+}

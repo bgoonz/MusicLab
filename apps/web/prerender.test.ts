@@ -7,6 +7,7 @@ import {
   SITEMAP_OPEN,
   communityJsonLd,
   fillShell,
+  appBannerTag,
   headTags,
   homeJsonLd,
   llmsTxt,
@@ -84,11 +85,18 @@ describe("fillShell", () => {
   it("preloads the build's font files the page used", () => {
     const shell = `<head><!-- page-meta --><!-- /page-meta --></head><body><div id="root"></div></body>`;
     const meta = /<!-- page-meta -->[\s\S]*?<!-- \/page-meta -->/;
-    const out = fillShell(shell, meta, "", "", [], [
-      "/assets/inter-latin-wght-normal-X1.woff2",
-      "/assets/inter-latin-wght-normal-X1.woff2",
-      "/assets/notes.woff",
-    ]);
+    const out = fillShell(
+      shell,
+      meta,
+      "",
+      "",
+      [],
+      [
+        "/assets/inter-latin-wght-normal-X1.woff2",
+        "/assets/inter-latin-wght-normal-X1.woff2",
+        "/assets/notes.woff",
+      ],
+    );
     expect(out).toBe(
       `<head><link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/inter-latin-wght-normal-X1.woff2"></head>` +
         `<body><div id="root"></div></body>`,
@@ -298,6 +306,7 @@ describe("sitemap images", () => {
         practiceImageSrc(page),
       );
     for (const path of [
+      "/accuracy",
       "/pricing",
       "/terms",
       "/privacy",
@@ -399,5 +408,20 @@ describe("primaryImageOfPage (the page's preferred thumbnail in structured data)
       mainEntity: { "@id": `${SITE}/community/sam-drill-1#app` },
     });
     expect(webPage(communityJsonLd(tool(), SITE))).toBeUndefined();
+  });
+});
+
+describe("Smart App Banner (phone app plan M16)", () => {
+  it("names the app and opens the same page in it", () => {
+    expect(appBannerTag("https://practicelabmusic.com/about", "123")).toBe(
+      '<meta name="apple-itunes-app" content="app-id=123, app-argument=https://practicelabmusic.com/about" />',
+    );
+  });
+
+  it("is left out with no App Store listing, and on pages kept out of search", () => {
+    expect(appBannerTag("https://practicelabmusic.com/", null)).toBe("");
+    expect(
+      headTags({ title: "T", description: "D", noindex: true }),
+    ).not.toContain("apple-itunes-app");
   });
 });

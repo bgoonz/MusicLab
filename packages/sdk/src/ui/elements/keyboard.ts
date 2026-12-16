@@ -246,11 +246,16 @@ export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
         if (!key || !this.contains(key)) return;
         const midi = Number(key.dataset.midi);
         this.#press(midi);
-        const release = () => {
+        // Only this finger's lift (or its cancelled touch) lets go of this key, not another finger's.
+        const release = (up: PointerEvent) => {
+          if (up.pointerId !== event.pointerId) return;
+          window.removeEventListener("pointerup", release);
+          window.removeEventListener("pointercancel", release);
           this.#lift(midi);
           emit(this, "note-off", this.#detail(midi, "pointer"));
         };
-        window.addEventListener("pointerup", release, { once: true });
+        window.addEventListener("pointerup", release);
+        window.addEventListener("pointercancel", release);
         play(key);
       });
       // Arrow keys step a semitone (Up/Down an octave), bringing the octave window along.

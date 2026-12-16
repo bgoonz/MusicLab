@@ -103,14 +103,52 @@ export function keyboardTakesSpace(keyboardHeight: unknown): boolean {
   return typeof keyboardHeight !== "number" || keyboardHeight > 0;
 }
 
-function followKeyboard() {
-  const root = document.documentElement;
-  void Keyboard.addListener("keyboardWillShow", ({ keyboardHeight }) =>
+/** Where followKeyboard listens; the app's own plugins and window by default, fakes in tests. */
+export interface KeyboardSignals {
+  onKeyboard(
+    event: "keyboardWillShow" | "keyboardWillHide" | "keyboardDidHide",
+    listener: (info: { keyboardHeight?: unknown }) => void,
+  ): void;
+  /** The app came back to the front. */
+  onResume(listener: () => void): void;
+  /** The phone turned (portrait to landscape or back). */
+  onRotate(listener: () => void): void;
+}
+
+const appSignals: KeyboardSignals = {
+  onKeyboard: (event, listener) =>
+    // One event name at a time: the plugin's overloads don't take the union.
+    void Keyboard.addListener(event as "keyboardWillShow", listener).catch(
+      () => {},
+    ),
+  onResume: (listener) =>
+    void App.addListener("resume", listener).catch(() => {}),
+  onRotate: (listener) => {
+    if (typeof screen !== "undefined" && screen.orientation)
+      screen.orientation.addEventListener("change", listener);
+    else window.addEventListener("orientationchange", listener);
+  },
+};
+
+/**
+ * `keyboard-open` while the keyboard is up. It used to clear only on keyboardWillHide, which iOS doesn't
+ * always send (a show that cancels a pending hide, a keyboard raised by a Community tool's script, the app
+ * sent to the background with the keyboard up), and then the tab bar stayed hidden until a restart
+ * (pass 3, C1). Now it also clears on keyboardDidHide, when the app comes back to the front and when
+ * the phone turns; a keyboard still up after turning sends keyboardWillShow again and sets it back.
+ */
+export function followKeyboard(
+  root: Pick<HTMLElement, "classList"> = document.documentElement,
+  signals: KeyboardSignals = appSignals,
+) {
+  const clear = () => root.classList.remove(KEYBOARD_OPEN);
+  signals.onKeyboard("keyboardWillShow", ({ keyboardHeight }) =>
     root.classList.toggle(KEYBOARD_OPEN, keyboardTakesSpace(keyboardHeight)),
-  ).catch(() => {});
-  void Keyboard.addListener("keyboardWillHide", () =>
-    root.classList.remove(KEYBOARD_OPEN),
-  ).catch(() => {});
+  );
+  signals.onKeyboard("keyboardWillHide", clear);
+  signals.onKeyboard("keyboardDidHide", clear);
+  signals.onResume(clear);
+  signals.onRotate(clear);
 }
 
 function backButton() {

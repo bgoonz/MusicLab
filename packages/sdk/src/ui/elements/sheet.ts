@@ -229,6 +229,7 @@ export function sheet({
         ...(paper ? { paper } : {}),
         voice: {
           now: () => clock.now(),
+          heard: () => clock.inputTime(),
           parts: async () => {
             await sound.unlock();
             await sound.load(this.#instrument()).catch(() => undefined);

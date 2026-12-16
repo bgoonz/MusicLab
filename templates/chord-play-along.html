@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-play-along",
-    "version": 5,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Chord Play-Along",
     "description": "Type a chord progression or a full chord chart with sections, repeats and endings, and a band plays it with you: loop the hard bars, take it through the keys, or drop out a part to play it yourself. Show the chord shapes on guitar, ukulele or keyboard, or the scale to improvise over.",
@@ -1297,8 +1297,11 @@ C G Am F</textarea>
         .map((fret, s) => {
           const string = `${tuning.length - s}`;
           if (fret === null) return `${string} muted`;
+          const midi = lab.theory.Note.midi(tuning[s]) + fret;
+          // Named as the chord spells it (G♯ in E major, not A♭); the shape's notes carry that spelling.
           const note = lab.theory.Note.pitchClass(
-            lab.theory.Note.fromMidi(lab.theory.Note.midi(tuning[s]) + fret),
+            voicing.notes?.find((n) => lab.theory.Note.midi(n) === midi) ??
+              lab.theory.Note.fromMidi(midi),
           );
           return `${string} ${fret === 0 ? "open" : `fret ${fret}`} ${prettyNote(note)}`;
         })

@@ -26,6 +26,8 @@ with a line saying how it ended.
 
 | Plan | Where it stands |
 |---|---|
+| [AI search discoverability](plans/ai-search-discoverability.md) | Research done 16 December (what each AI engine's crawler is for, llms.txt, structured data, Cloudflare), with sources. llms.txt key facts, llms-full.txt and publisher data built for review. Five decisions for Bryan at its end. |
+| [Latency and accuracy](plans/latency-and-accuracy.md) | Built 16 December on `claude/rhythm-timing-headphones-aa8f33`, for the orchestrator to review, merge and deploy: one measured timing offset per speaker or headphones (pass 3 package D2, T-12), the latency bench and the public `/accuracy` page. Bryan's AirPods check is [C19](human-tasks.md#c19). |
 | [Looper: a loop that comes round perfectly](plans/looper-seamless.md) | Plan written 11 December, nothing built. The pause before the restart is the 10 December trim muting ringing notes (0.35 s on 2 bars at 90 BPM); tasks A1–A5 fix the seam, B1–B4 the feel on a phone. |
 | [Remaining worktrees](plans/remaining-worktrees.md) | The 11 worktrees left after the 15 December cleanup: what each holds, what is left, and when it can go. Five active, M12 held, three merged with one step left, three kept or for Bryan to decide. |
 | [Band players](plans/band-players.md) | Live (`c1781ca2`). Only recording our own parts is left, and Bryan parked it. |
@@ -47,6 +49,7 @@ with a line saying how it ended.
 | [Sight-reading by ear](plans/sight-reading-listen.md) | Play It as Written is live. Remaining checks cover real instruments, speakers and headphones. |
 | [Score Player](plans/score-player.md) | The template and bundled repertoire are live. The proposed personal score library, dedicated host page, recording sync and sharing are separate phases. |
 | [Tab Riff Trainer](plans/tab-riff-trainer.md) | Remaining checks and follow-ups for the public template. |
+| [Bug hunt, 15 December](plans/bug-hunt-2026-12-15.md) | About 85 findings from twelve reviewers; 46 fixed on `claude/bug-hunt-parallel-subagents-ec8025`. Twelve decisions open ([E25](human-tasks.md#e25)), and a list of smaller unassigned fixes. |
 | [Bug hunt follow-ups](plans/bug-hunt-2026-12-06.md) | Five decisions still open ([E1](human-tasks.md#e1)). The fixes are [archived](archive/archive-bug-hunt-2026-12-06.md). |
 | [Mobile performance](plans/mobile-performance.md) | The performance changes shipped. Real-phone sign-in and PageSpeed checks remain. |
 | [Page help](plans/page-help-chat.md) | The "?" chat is built and deployed behind the `help` flag, off until Bryan approves the privacy sentence. |

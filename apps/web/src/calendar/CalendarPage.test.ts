@@ -1,0 +1,61 @@
+import "fake-indexeddb/auto";
+import { describe, expect, it } from "vitest";
+import { IndexedDbRecords } from "../services/records";
+import {
+  addSlot,
+  emptyWeek,
+  withDay,
+  type CalendarWeek,
+} from "../services/calendar";
+import { saveWeekChange, withShownWeek } from "./CalendarPage";
+
+let n = 0;
+
+describe("saveWeekChange", () => {
+  it("applies a change on top of what another tab or device saved since the week loaded", async () => {
+    const calendar = new IndexedDbRecords<CalendarWeek>(
+      "a",
+      "calendar",
+      `calendar-page-${++n}`,
+    );
+    const loaded = await calendar.save(emptyWeek("2026-W48", "a"));
+    // Another tab plans Tuesday.
+    await calendar.save(
+      withDay(loaded, "2026-11-24", (day) => addSlot(day, "scales")),
+    );
+    // This tab, still showing the week as loaded, plans Wednesday.
+    const change = (w: CalendarWeek) =>
+      withDay(w, "2026-11-25", (day) => addSlot(day, "etude"));
+    const saved = await saveWeekChange(calendar, change(loaded), change);
+    expect(saved.days.tue.slots).toHaveLength(1);
+    expect(saved.days.wed.slots).toHaveLength(1);
+    expect((await calendar.get("2026-W48"))?.days.tue.slots).toHaveLength(1);
+  });
+
+  it("saves a week that was never stored", async () => {
+    const calendar = new IndexedDbRecords<CalendarWeek>(
+      "a",
+      "calendar",
+      `calendar-page-${++n}`,
+    );
+    const change = (w: CalendarWeek) =>
+      withDay(w, "2026-11-25", (day) => addSlot(day, "etude"));
+    const saved = await saveWeekChange(
+      calendar,
+      change(emptyWeek("2026-W48", "a")),
+      change,
+    );
+    expect(saved.days.wed.slots).toHaveLength(1);
+  });
+});
+
+describe("withShownWeek", () => {
+  it("puts the week on screen in place of the month's older copy", () => {
+    const old = emptyWeek("2026-W48", "a");
+    const shown = withDay(old, "2026-11-25", (day) => addSlot(day, "etude"));
+    const other = emptyWeek("2026-W49", "a");
+    const weeks = withShownWeek([old, other], shown);
+    expect(weeks.find((w) => w.id === "2026-W48")).toBe(shown);
+    expect(weeks).toHaveLength(2);
+  });
+});

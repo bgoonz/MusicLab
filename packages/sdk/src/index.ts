@@ -1,3 +1,5 @@
+// First, before anything loads Tone: no audio context until the first press (tone-stand-in.ts).
+import "./tone-stand-in";
 import * as Tone from "tone";
 import {
   LIMITS,
@@ -21,8 +23,11 @@ import {
 import { createActivityReporter } from "./activity";
 import { connectInterruptions } from "./interruptions";
 import { connectLockScreen } from "./lock-screen";
+import { connectRemote, type Remote, type RemoteHandlers } from "./remote";
+import type { Drone, Sound } from "./sound";
 import { parseChart } from "./charts";
 import { createClock } from "./clock";
+import { createTiming, type OutputInfo, type TimingHost } from "./timing";
 import { drift } from "./input/drift";
 import { createTrace, range, stability, vibrato } from "./input/trace";
 import {
@@ -80,6 +85,7 @@ import {
   voiceLead,
 } from "./voicings";
 import { createRecoverableSound } from "./sound-recovery";
+import { onSampleFailure } from "./samples";
 import {
   connectAudioSession,
   createAudioSession,
@@ -97,9 +103,11 @@ import { createLooper } from "./looper";
 import { createView } from "./view";
 import { audioTimeToWallClock, wallClockToAudioTime } from "./input/time";
 import { announce } from "./ui/announce";
+import { createSaver } from "./save";
 import { defineComponents } from "./ui/components";
 import { installStyles } from "./ui/styles";
-import { installShortcuts } from "./ui/keys";
+import { installShortcuts, startStopTarget } from "./ui/keys";
+import { addKey, hideKeys, listKeys, showKeys } from "./ui/keys-overlay";
 
 export type { BeatInfo, BeatCallback, Clock } from "./clock";
 export type { Meter, Position, RangeOptions, TempoPlan } from "./position";
@@ -130,7 +138,12 @@ export type {
 export type { GuitarOptions, GuitarShape, KeyboardOptions } from "./voicings";
 export type { Midi, TimedMidiNote } from "./input/midi";
 export type { Onset, PitchReading, TimingResult } from "./input/analysis";
-export type { CalibrationResult } from "./input/calibration";
+export type {
+  CalibrationResult,
+  OutputKind,
+  Strictness,
+} from "./input/calibration";
+export type { OutputInfo, TapMeasurement, Timing } from "./timing";
 export type { LabExcerpt } from "./excerpt";
 export type {
   HeardNote,
@@ -217,14 +230,28 @@ export interface LabHost {
   reviewItems?: readonly ReviewItem[] | null;
   /** This device's measured microphone latency in ms (applied to lab.mic times). */
   inputLatencyMs?: number | null;
+  /** The output in use (speaker, wired, Bluetooth) and its measured timing offset, from the app. */
+  output?: OutputInfo | null;
+  /** Hand the app a newly measured output offset to keep for this output device. */
+  saveOutputOffset?: TimingHost["saveOutputOffset"];
   /** A passage the musician chose, for tools with "excerpt": true in the manifest. */
   excerpt?: Excerpt | null;
   /** Tell the host the tool started or stopped making music (the routine player's drill timer). */
   activity?(source: ActivitySource, active: boolean): void;
   /** Sound the tool asked for didn't start; the app counts it. */
   soundFailed?(): void;
+  /** Some instrument samples couldn't be loaded and a synth stands in; the app says so once. */
+  samplesFailed?(): void;
   /** The iPhone app shows the tool on the lock screen, whose Pause stops it (lock-screen.ts). */
   lockScreen?: boolean | null;
+  /** The app answers lab.media.analyze (hosts from before it don't, and are never asked). */
+  mediaAnalyze?: boolean | null;
+  /**
+   * A browser: headset, remote and lock-screen Play and Stop come through `navigator.mediaSession`
+   * (remote.ts). The website and downloaded tool files say so; the phone app, which has its own lock
+   * screen controls, doesn't.
+   */
+  mediaSession?: boolean | null;
 }
 
 /** What lab.review is: the words to bring back, with their boxes as `items` (box 1 when the host didn't say). */
@@ -259,15 +286,33 @@ function createLab(host: LabHost) {
   // The same lab.sound throughout, even when the phone's paused context is replaced (sound-recovery.ts).
   const recovery = createRecoverableSound(session, {
     onFail: () => host.soundFailed?.(),
+    // No audio context until the first press, so a tool page shows no autoplay warnings (S-6).
+    startOnFirstPress: true,
   });
   const sound = recovery.sound;
+  // Told once per page, whichever sound engine (a renewed one too) hit it.
+  if (host.samplesFailed) onSampleFailure(() => host.samplesFailed?.());
   const input = {
     permissions: host.manifest.permissions,
     request: host.request,
     onInput: host.onInput,
     inputLatencyMs: host.inputLatencyMs,
+    // With measured headphones, the output delay the browser didn't report (timing.ts).
+    outputUnreported: () => timing.unreported,
   };
-  const clock = createClock(sound);
+  // Created before the clock, which reads its offset; it stops the clock through this once there is one.
+  let stopClock = () => {};
+  const timing = createTiming(
+    {
+      output: host.output,
+      onInput: host.onInput,
+      saveOutputOffset: host.saveOutputOffset,
+    },
+    sound,
+    () => stopClock(),
+  );
+  const clock = createClock(sound, () => timing.offset);
+  stopClock = () => clock.stop();
   if (host.activity) {
     const activity = createActivityReporter(host.activity);
     clock.on("start", () => activity.clock(true));
@@ -285,6 +330,11 @@ function createLab(host: LabHost) {
       };
     }
   }
+  // Headset, remote and lock-screen buttons in a browser (remote.ts); connected once lab.looper and
+  // lab.media exist, below. Not in the phone app, whose lock screen is lock-screen.ts's.
+  let remote: Remote | null = null;
+  const wantsRemote = Boolean(host.mediaSession) && !host.lockScreen;
+  if (wantsRemote) watchSounds(sound, () => remote);
   const parts = createParts(sound, clock);
   const fields = host.manifest.settings ?? [];
   const values = Object.freeze(
@@ -302,11 +352,28 @@ function createLab(host: LabHost) {
       clock,
       sound,
     });
+  // lab.save, coalesced: never more sends than the app answers, the newest data always sent (save.ts).
+  let toldSaveFailed = false;
+  const saver = createSaver((data) => host.request("storage.save", data), {
+    onFail: (error) => {
+      // The app shows its own notice when its store is full; this tells the tool's author and screen readers, once.
+      if (toldSaveFailed) return;
+      toldSaveFailed = true;
+      const why = error instanceof Error ? error.message : String(error);
+      console.warn(`lab.save: this wasn't saved. ${why}`);
+      announce("Your progress couldn't be saved on this device.");
+    },
+  });
   const lab = {
     version: SDK_VERSION,
     /** The running tool's manifest. */
     tool: Object.freeze({ ...host.manifest }),
     clock,
+    /**
+     * Output timing: how late these speakers or headphones play, measured once by tapping along
+     * (<lab-timing> is the ready-made control). lab.clock uses it for beat visuals and inputTime().
+     */
+    timing,
     sound,
     theory: createTheory(),
     /**
@@ -448,6 +515,7 @@ function createLab(host: LabHost) {
       host.manifest.permissions.includes("media"),
       host.request,
       host.onInput,
+      !!host.mediaAnalyze,
     ),
     /**
      * Takes: the app records the musician and plays takes back, lined up with the clock or the
@@ -624,16 +692,26 @@ function createLab(host: LabHost) {
      */
     announce,
 
-    /** Save JSON-serializable progress or settings for this tool (≤ 100 KB). Replaces what was saved. */
-    async save(data: unknown): Promise<void> {
+    /**
+     * Save JSON-serializable progress or settings for this tool (≤ 100 KB). Replaces what was saved.
+     * Call it as often as you like (every slider step): calls close together are merged and only the
+     * newest data is sent. It never throws an uncaught error: await it to know it landed or to catch
+     * a failure; the app tells the musician once when this device can't keep it.
+     */
+    save(data: unknown): Promise<void> {
       const size = jsonByteLength(data);
       if (size === Infinity)
-        throw new TypeError("lab.save: data must be JSON-serializable");
-      if (size > LIMITS.stateBytes)
-        throw new RangeError(
-          `lab.save: data is ${size} bytes; the limit is ${LIMITS.stateBytes}`,
+        return Promise.reject(
+          new TypeError("lab.save: data must be JSON-serializable"),
         );
-      await host.request("storage.save", data);
+      if (size > LIMITS.stateBytes)
+        return Promise.reject(
+          new RangeError(
+            `lab.save: data is ${size} bytes; the limit is ${LIMITS.stateBytes}`,
+          ),
+        );
+      // A copy as it is now: the tool may change its object before the merged save is sent.
+      return saver.save(JSON.parse(JSON.stringify(data)) as unknown);
     },
 
     /**
@@ -675,6 +753,8 @@ function createLab(host: LabHost) {
 
     /** Load what this tool last saved, or null. */
     async load<T = unknown>(): Promise<T | null> {
+      // A save still waiting is sent first, so a load reads what the tool last saved.
+      await saver.flush().catch(() => undefined);
       return ((await host.request("storage.load")) ?? null) as T | null;
     },
 
@@ -689,6 +769,34 @@ function createLab(host: LabHost) {
         ? (found as Record<string, unknown>)
         : {};
     },
+
+    /**
+     * Keyboard keys: "?" lists every key the tool offers. add(keys, label) names a key the tool handles
+     * itself (returns a remover); show(), hide() and list() open, close and read that list. See REFERENCE.md.
+     */
+    keys: Object.freeze({
+      add: (keys: string | readonly string[], label: string) =>
+        addKey(keys, label),
+      show: () => showKeys(),
+      hide: () => hideKeys(),
+      list: () => listKeys(),
+    }),
+    /**
+     * Headset, Bluetooth remote and lock-screen Play and Stop in a browser (Media Session). Built in:
+     * they press the tool's Start/Stop. handle({ play, pause }) gives the tool's own (returns a remover).
+     */
+    remote: Object.freeze({
+      handle: (handlers: RemoteHandlers) =>
+        remote ? remote.handle(handlers) : () => {},
+      /** Whether headset and lock-screen buttons reach this tool here (a browser, not the phone app). */
+      get active() {
+        return Boolean(remote?.active);
+      },
+      /** Whether the SDK counts the tool as playing (what the lock screen shows). */
+      get playing() {
+        return Boolean(remote?.playing);
+      },
+    }),
 
     /**
      * Whether this page can open the built-in template `file` (lab.openTool). False in the workshop, a
@@ -714,14 +822,71 @@ function createLab(host: LabHost) {
       );
     },
   };
+  if (wantsRemote)
+    try {
+      remote = connectRemote({
+        title: host.manifest.title,
+        clock,
+        sound,
+        looper: lab.looper,
+        media: lab.media,
+        startStop: () => startStopTarget(),
+      });
+    } catch {
+      remote = null;
+    }
   pageShownFor.set(lab, recovery.pageShown);
+  saverFor.set(lab, saver);
   return lab;
+}
+
+/**
+ * Tell the remote when the tool plays: a note (playing for a few seconds), a drone (until it stops),
+ * or stopAll. Wraps lab.sound's methods, as the activity reporter does.
+ */
+function watchSounds(sound: Sound, remote: () => Remote | null) {
+  const methods = sound as unknown as Record<
+    string,
+    (...args: unknown[]) => unknown
+  >;
+  for (const name of SOUNDING) {
+    const play = methods[name];
+    if (typeof play !== "function") continue;
+    methods[name] =
+      name === "drone"
+        ? (...args: unknown[]) => {
+            const drone = play.apply(sound, args) as Drone;
+            const ended = remote()?.droneStarted();
+            if (!ended) return drone;
+            return {
+              ...drone,
+              setPitch: drone.setPitch.bind(drone),
+              setVolume: drone.setVolume.bind(drone),
+              stop(fade?: number) {
+                ended();
+                return drone.stop(fade);
+              },
+            } satisfies Drone;
+          }
+        : (...args: unknown[]) => {
+            remote()?.sounded();
+            return play.apply(sound, args);
+          };
+  }
+  const stopAll = methods.stopAll;
+  if (typeof stopAll === "function")
+    methods.stopAll = (...args: unknown[]) => {
+      remote()?.stoppedAll();
+      return stopAll.apply(sound, args);
+    };
 }
 
 export type Lab = ReturnType<typeof createLab>;
 
 /** Each lab's "the page is back" handler (sound-recovery.ts), for installLab's listeners. */
 const pageShownFor = new WeakMap<object, () => void>();
+/** Each lab's lab.save queue, sent at once when the page is hidden or closed. */
+const saverFor = new WeakMap<object, { flush(): Promise<void> }>();
 
 declare global {
   interface Window {
@@ -763,5 +928,16 @@ export function installLab(host: LabHost): Lab {
   };
   document.addEventListener("visibilitychange", pageShown);
   window.addEventListener("pageshow", pageShown);
+  // Leaving, switching app or locking the phone: send the waiting save now, not after the gap.
+  const flushSave = () => {
+    void saverFor
+      .get(lab)
+      ?.flush()
+      .catch(() => undefined);
+  };
+  window.addEventListener("pagehide", flushSave);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flushSave();
+  });
   return lab;
 }

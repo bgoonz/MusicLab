@@ -167,10 +167,27 @@ describe("prepareExport", () => {
       '<svg onload="alert(1)"></svg>',
       '<svg><a href="javascript:alert(1)">x</a></svg>',
       "<svg><foreignObject><iframe/></foreignObject></svg>",
+      // A namespace prefix, character references, a tab in the scheme, a DTD entity.
+      '<svg xmlns:s="http://www.w3.org/2000/svg"><s:script>alert(1)</s:script></svg>',
+      "<svg:svg><svg:foreignObject><iframe/></svg:foreignObject></svg:svg>",
+      '<svg><a href="&#106;avascript:alert(1)">x</a></svg>',
+      '<svg><a href="javascript&#x3A;alert(1)">x</a></svg>',
+      '<svg><a href="java\tscript:alert(1)">x</a></svg>',
+      '<!DOCTYPE svg [<!ENTITY j "javascript:">]><svg><a href="&j;alert(1)">x</a></svg>',
     ])
       expect(prepareExport({ name: "x", type: "svg", data: svg }).ok, svg).toBe(
         false,
       );
+  });
+
+  it("still saves an ordinary SVG with character references", () => {
+    expect(
+      prepareExport({
+        name: "x",
+        type: "svg",
+        data: '<svg><text x="1" y="2">&#169; Scale &#x266F; &amp; script notes</text></svg>',
+      }).ok,
+    ).toBe(true);
   });
 
   it("checks a PDF's header and ending", () => {

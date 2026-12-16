@@ -134,7 +134,8 @@ export const RETIRED_PRESETS: Readonly<
   },
   // Song Chord Map and the Speed Trainer were merged into Transcribe by Ear, which is My recording now.
   "song-chord-map": { source: "recording", speed: 100 },
-  "media-speed-trainer": { source: "recording" },
+  // The Speed Trainer always sped up, from 60% unless its routine said otherwise.
+  "media-speed-trainer": { source: "recording", trainer: true, from: 60 },
   "improv-jam-tracks": {
     progression: "Dm7 G7 Cmaj7 Cmaj7",
     drums: "swing",
@@ -160,7 +161,7 @@ export const RETIRED_PRESETS: Readonly<
   "chord-voicing-lab": {
     shapes: "guitar",
     progression: "Dm7 G7 Cmaj7 A7",
-    bpm: 80,
+    bpm: 70,
   },
 };
 

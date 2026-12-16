@@ -25,6 +25,7 @@ const SECTIONS: readonly (readonly [prefix: string, tab: string])[] = [
   ["/practice/", "/templates"],
   ["/settings", "/settings"],
   ["/about", "/settings"],
+  ["/accuracy", "/settings"],
   ["/guides", "/settings"],
   ["/start", "/settings"],
   ["/terms", "/settings"],

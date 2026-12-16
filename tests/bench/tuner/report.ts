@@ -432,3 +432,76 @@ export function markdown(
   }
   return out.join("\n");
 }
+
+/** A summary with its numbers rounded, NaN as null: for the JSON beside the report. */
+function summaryJson(s: Summary) {
+  const r = (v: number, digits: number) =>
+    Number.isFinite(v) ? Number(v.toFixed(digits)) : null;
+  return {
+    notes: s.notes,
+    readings: s.readings,
+    heardPct: r(s.heardPct, 1),
+    rightPct: r(s.rightPct, 2),
+    octaveSlipsPct: r(s.octavePct, 2),
+    otherWrongPct: r(s.otherPct, 2),
+    medianCents: r(s.median, 2),
+    p95Cents: r(s.p95, 1),
+    worstCents: r(s.worst, 1),
+    medianCentsAll: r(s.medianAll, 2),
+    shownRightPct: r(s.shownRightPct, 2),
+    shownMedianCents: r(s.shownMedian, 2),
+  };
+}
+
+/**
+ * The report's main tables as data (no new measurements): recorded notes by condition, by condition and
+ * octave, and by condition and instrument; made-up tones by timbre and by octave. Written beside the
+ * Markdown report for scripts/accuracy-data.ts.
+ */
+export function tunerJson(
+  cases: Case[],
+  meta: { mode: string; seconds: number; when: string },
+) {
+  const recorded = cases.filter((c) => c.source === "recorded");
+  const synthetic = cases.filter((c) => c.source === "synthetic");
+  const rows = <K extends object>(group: Case[], keyOf: (c: Case) => K) => {
+    const groups = new Map<string, { key: K; cases: Case[] }>();
+    for (const c of group) {
+      const key = keyOf(c);
+      const id = JSON.stringify(key);
+      const entry = groups.get(id) ?? { key, cases: [] };
+      entry.cases.push(c);
+      groups.set(id, entry);
+    }
+    return [...groups.values()].map(({ key, cases: list }) => ({
+      ...key,
+      ...summaryJson(summarize(list)),
+    }));
+  };
+  const byOctave = (a: { octave: number }, b: { octave: number }) =>
+    a.octave - b.octave;
+  return {
+    mode: meta.mode,
+    secondsPerNote: meta.seconds,
+    when: meta.when,
+    target: TARGET,
+    steadyWobbleCents: STEADY_WOBBLE,
+    recorded: {
+      byCondition: rows(recorded, (c) => ({ condition: c.condition })),
+      byConditionAndOctave: rows(recorded, (c) => ({
+        condition: c.condition,
+        octave: octaveOf(c.trueMidi),
+      })).sort(byOctave),
+      byConditionAndInstrument: rows(recorded, (c) => ({
+        condition: c.condition,
+        instrument: c.instrument,
+      })),
+    },
+    synthetic: {
+      byTimbre: rows(synthetic, (c) => ({ timbre: c.instrument })),
+      byOctave: rows(synthetic, (c) => ({ octave: octaveOf(c.trueMidi) })).sort(
+        byOctave,
+      ),
+    },
+  };
+}

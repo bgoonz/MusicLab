@@ -71,6 +71,7 @@ export function createRender(live: Sound) {
           "lab.render.wav: one render at a time; wait for the last one to finish",
         );
       busy = true;
+      let original: ReturnType<typeof Tone.getContext> | undefined;
       try {
         // Load the samples on the live engine first: decoded samples are shared, so the offline engine
         // gets them without waiting on the network while Tone's offline context is the current one.
@@ -84,6 +85,10 @@ export function createRender(live: Sound) {
           ...new Set([...(options.instruments ?? []), ...loaded]),
         ];
         await live.load(...wanted);
+        // Tone.Offline makes its offline context the current one and only puts the live one back
+        // when the callback returns. A callback that throws (an unknown note, say) would leave every
+        // later lab.sound and lab.clock call on a finished offline context: silence until a reload.
+        original = Tone.getContext();
         const rendered = await Tone.Offline(
           async () => {
             const sound = createSound();
@@ -138,6 +143,8 @@ export function createRender(live: Sound) {
           );
         return encodeWav(buffer);
       } finally {
+        if (original && Tone.getContext() !== original)
+          Tone.setContext(original);
         busy = false;
       }
     },

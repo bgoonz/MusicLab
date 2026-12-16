@@ -154,6 +154,16 @@ export const SETTINGS = {
     guides: "[How Practice Lab fits together](/guides)",
   },
 
+  timing: {
+    title: "Timing measurements",
+    intro:
+      "How late each of your speakers and headphones plays, measured by tapping along. Kept on this device only.",
+    empty:
+      "Nothing measured yet. Rhythm tools have a Measure button in their Advanced settings.",
+    forget: "Forget",
+    forgetLabel: (name: string) => `Forget the timing for ${name}`,
+  },
+
   data: {
     title: "Your data",
     exportTitle: "Export everything",

@@ -2,8 +2,8 @@ import type { CreditLedger } from "./ledger";
 import type { D1Database } from "./store";
 
 /**
- * Feedback that can earn credits (migration 0013): the promotion banner's "brutal but actionable
- * feedback" and the paid-limit report. Signed-in accounts send it; staff read it on the admin page
+ * Feedback that can earn credits (migration 0013): the promotion banner's feedback form
+ * (/feedback?reward) and the paid-limit report. Signed-in accounts send it; staff read it on the admin page
  * and award credits from the ones they use. Awarded credit is a ledger `grant`, so it is spent on
  * paid AI, which runs on OPENROUTER_PAID_KEY.
  */

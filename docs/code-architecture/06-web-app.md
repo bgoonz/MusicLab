@@ -154,6 +154,7 @@ and flushes on `pagehide` so a half-typed value is never lost.
 | `/admin` | `AdminPage` | no | Gated by `useIsAdmin()` |
 | `/dev/models` | `DevModelsPage` | — | **Dev builds only** — lazily imported, excluded from production |
 | `/about` · `/terms` · `/privacy` | static pages | **yes** | |
+| `/accuracy` | `AccuracyPage` | **yes** | Reads only `src/accuracy/accuracy-data.json` (`npm run accuracy:data`); tool pages link to it (`AccuracyLink`, list in `accuracy-tools.ts`) |
 | `*` | `NotFound` | no | |
 
 Public pages set their own metadata via `usePageMeta(title, description)`; private ones pass

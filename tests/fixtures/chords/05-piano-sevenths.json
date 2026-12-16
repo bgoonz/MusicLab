@@ -1,0 +1,102 @@
+{
+ "file": "05-piano-sevenths.mp3",
+ "title": "Piano chords, sevenths (ii–V–I), clean",
+ "instrument": "piano",
+ "part": "piano-block",
+ "phone": false,
+ "tuningCents": 0,
+ "bpm": 88,
+ "beatsPerBar": 4,
+ "seconds": 46.236,
+ "bars": 16,
+ "chart": "Cmaj7 | Am7 | Dm7 | G7 | Em7 | A7 | Dm7 G7 | Cmaj7",
+ "repeat": 2,
+ "codecDelay": 0.026,
+ "chords": [
+  {
+   "time": 0.626,
+   "end": 3.353,
+   "chord": "Cmaj7"
+  },
+  {
+   "time": 3.353,
+   "end": 6.081,
+   "chord": "Am7"
+  },
+  {
+   "time": 6.081,
+   "end": 8.808,
+   "chord": "Dm7"
+  },
+  {
+   "time": 8.808,
+   "end": 11.535,
+   "chord": "G7"
+  },
+  {
+   "time": 11.535,
+   "end": 14.262,
+   "chord": "Em7"
+  },
+  {
+   "time": 14.262,
+   "end": 16.99,
+   "chord": "A7"
+  },
+  {
+   "time": 16.99,
+   "end": 18.353,
+   "chord": "Dm7"
+  },
+  {
+   "time": 18.353,
+   "end": 19.717,
+   "chord": "G7"
+  },
+  {
+   "time": 19.717,
+   "end": 25.172,
+   "chord": "Cmaj7"
+  },
+  {
+   "time": 25.172,
+   "end": 27.899,
+   "chord": "Am7"
+  },
+  {
+   "time": 27.899,
+   "end": 30.626,
+   "chord": "Dm7"
+  },
+  {
+   "time": 30.626,
+   "end": 33.353,
+   "chord": "G7"
+  },
+  {
+   "time": 33.353,
+   "end": 36.081,
+   "chord": "Em7"
+  },
+  {
+   "time": 36.081,
+   "end": 38.808,
+   "chord": "A7"
+  },
+  {
+   "time": 38.808,
+   "end": 40.172,
+   "chord": "Dm7"
+  },
+  {
+   "time": 40.172,
+   "end": 41.535,
+   "chord": "G7"
+  },
+  {
+   "time": 41.535,
+   "end": 44.262,
+   "chord": "Cmaj7"
+  }
+ ]
+}

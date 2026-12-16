@@ -13,6 +13,7 @@ import {
   stopTracks,
 } from "../services/raw-mic";
 import { isMicBlocked, micProblem } from "../services/mic-access";
+import { midiUnsupportedText } from "./midi-support";
 import { IS_NATIVE } from "../platform";
 
 /**
@@ -60,12 +61,23 @@ class LabInput extends AudioWorkletProcessor {
 registerProcessor("lab-input", LabInput);`;
 }
 
-/** The error a tool sees when the microphone can't be opened: what happened and what to do. */
-export function explain(error: unknown, native = IS_NATIVE): Error {
+/**
+ * The error a tool sees when the microphone can't be opened: what happened and what to do. A refused
+ * microphone carries `code: "mic-blocked"`, which reaches the tool: the app already shows how to turn
+ * it back on (MicBlocked.tsx), so the tool needn't say it again.
+ */
+export function explain(
+  error: unknown,
+  native = IS_NATIVE,
+): Error & { code?: "mic-blocked" } {
   // No getUserMedia at all (an in-app browser, an old phone): its message is a bare "Not supported".
   if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia)
     return new Error(micProblem({ name: "NotSupportedError" }, native).text);
-  return new Error(micProblem(error, native).text);
+  const problem = micProblem(error, native);
+  const explained = new Error(problem.text);
+  return problem.kind === "blocked"
+    ? Object.assign(explained, { code: "mic-blocked" as const })
+    : explained;
 }
 
 /**
@@ -377,12 +389,7 @@ export class InputBroker {
   async #startMidi() {
     if (this.#midi) return;
     const generation = this.#generation.midi;
-    if (!navigator.requestMIDIAccess)
-      throw new Error(
-        IS_NATIVE
-          ? "MIDI keyboards don't work in the app yet. They work on practicelabmusic.com in Chrome or Edge."
-          : "This browser doesn't support MIDI keyboards. Try Chrome or Edge.",
-      );
+    if (!navigator.requestMIDIAccess) throw new Error(midiUnsupportedText());
     let access: MIDIAccess;
     try {
       access = await navigator.requestMIDIAccess();

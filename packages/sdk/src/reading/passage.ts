@@ -1,6 +1,9 @@
 import type { Excerpt } from "@practice-lab/protocol";
 import { createExcerpt } from "../excerpt";
 
+/** The most bars a melody without bar lines (a MIDI file) is laid out in. */
+const MAX_BARS = 10_000;
+
 /**
  * A melody read from a file (ABC, MIDI, MusicXML) or written into a tool, in the same shape as
  * `lab.excerpt`, so a tool handles a built-in tune, an uploaded file and a passage the musician
@@ -73,6 +76,12 @@ export function melodyExcerpt(input: MelodyInput): Excerpt {
     let at = input.pickup && input.pickup > EPS ? input.pickup : bar;
     const end = input.length ?? lastEnd;
     while (at < end - EPS) {
+      // A huge gap between notes (a damaged MIDI file) would otherwise make bars until memory runs out.
+      // Far above any real piece, so a long one still opens.
+      if (starts.length >= MAX_BARS)
+        throw new Error(
+          `This score is too long: at most ${MAX_BARS.toLocaleString("en")} bars can be read.`,
+        );
       starts.push(round(at));
       at += bar;
     }

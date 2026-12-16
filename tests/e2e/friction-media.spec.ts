@@ -579,13 +579,16 @@ test("Video Loop Practice fits a phone: the search row and the count card don't 
 
 // ---------- Find the chords (Song Chord Map, merged into Transcribe by Ear on 10 December 2026) ----------
 
-test("Transcribe by Ear: Open a recording comes first, then Find the chords once a file is open", async ({
+test("Transcribe by Ear: Record yourself and Open a recording come first, then Find the chords once a file is open", async ({
   page,
 }) => {
   const frame = await openRecording(page);
   const open = frame.getByRole("button", { name: "Open a recording" });
   await aboveTheFold(open);
-  await expect(open).toHaveClass(/lab-primary/);
+  // Play it, get the chords (Task 11): recording yourself leads, opening a file sits beside it.
+  const record = frame.getByRole("button", { name: "Record yourself" });
+  await aboveTheFold(record);
+  await expect(record).toHaveClass(/lab-primary/);
   await expect(
     frame.getByRole("button", { name: "Find the chords" }),
   ).toBeHidden();
@@ -603,4 +606,5 @@ test("Transcribe by Ear: Open a recording comes first, then Find the chords once
   // Nothing found yet: no empty chart, lane or status line.
   await expect(frame.locator("#timeline")).toBeHidden();
   await expect(frame.locator("#changes")).toBeHidden();
+  await expect(frame.locator("#chart")).toBeHidden();
 });

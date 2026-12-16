@@ -98,6 +98,14 @@ export function useGeneration(deps: GenerationDeps) {
     runId: string;
     cancel?: (runId: string) => Promise<void>;
   } | null>(null);
+  // Whether the Workshop is still open: a build can finish after the musician has left it.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const last = useRef<{
     request: GenerateRequest;
     label: string;
@@ -255,8 +263,11 @@ export function useGeneration(deps: GenerationDeps) {
         source: funnel.source,
         path,
         step,
+        startedOn,
       });
     } catch (error) {
+      // Replaced by a newer request (a fix, or one the musician started): that one owns the bar now.
+      const replaced = abort.current !== controller;
       if (!controller.signal.aborted) {
         analytics.count("gen_failed");
         reportFunnel("build_failed", {
@@ -285,22 +296,24 @@ export function useGeneration(deps: GenerationDeps) {
             )
           : null;
       if (stopped) savePausedBuild(owner, stopped);
-      setState({
-        busy: false,
-        error: controller.signal.aborted ? "Cancelled." : message,
-        replaceable:
-          !controller.signal.aborted &&
-          error instanceof ServerError &&
-          error.replaceable,
-        ...(stopped ? { paused: true } : {}),
-        ...(pick ? { pick } : {}),
-      });
+      if (!replaced)
+        setState({
+          busy: false,
+          error: controller.signal.aborted ? "Cancelled." : message,
+          replaceable:
+            !controller.signal.aborted &&
+            error instanceof ServerError &&
+            error.replaceable,
+          ...(stopped ? { paused: true } : {}),
+          ...(pick ? { pick } : {}),
+        });
     } finally {
       if (abort.current === controller) abort.current = null;
       if (running.current?.runId === runId) running.current = null;
       releaseRun();
-      // Kept only while the run might still be collected after a reload (when this never runs).
-      if (runId) forgetRunningBuild(owner);
+      // Kept only while the run might still be collected after a reload (when this never runs). Not
+      // a newer request's, which replaced this one.
+      if (runId && runningBuild(owner, runId)) forgetRunningBuild(owner);
       if (generator.kind === "free") ai.refreshFree();
     }
   }
@@ -321,6 +334,8 @@ export function useGeneration(deps: GenerationDeps) {
       source: string;
       path: DeliveryPath;
       step: DeliveryStep;
+      /** The page the build was started on, when known. */
+      startedOn?: string;
     },
   ) {
     const owner = user.id;
@@ -348,7 +363,10 @@ export function useGeneration(deps: GenerationDeps) {
     }
     const linked =
       run.mode === "create" && (await deps.linkCreated(saved.manifest.id));
-    clearPausedBuild(owner);
+    // A paused build on the page this one was started from is replaced by it; one paused on another
+    // page is still that page's to carry on.
+    if (run.startedOn !== undefined && loadPausedBuild(owner, run.startedOn))
+      clearPausedBuild(owner);
     setState({
       busy: false,
       summary: `${result.summary || "Your tool is ready."}${linked ? " It's linked to your lesson plan." : ""}`,
@@ -361,6 +379,9 @@ export function useGeneration(deps: GenerationDeps) {
       toolId: saved.manifest.id,
       title: saved.manifest.title,
     });
+    // Left the Workshop meanwhile: the build is saved, but there is no preview here to run it, and
+    // watching would time out and count as a failed delivery.
+    if (!mounted.current) return;
     deps.show(saved);
     deps.watch((outcome) => {
       report.settle(outcome, run.attempt, MAX_REPAIRS);
@@ -396,6 +417,8 @@ export function useGeneration(deps: GenerationDeps) {
       busy: true,
       ...startProgress(entry.startedAt, RECONNECTING),
     });
+    // The page it was started on, from its remembered request.
+    const started = runningBuild(user.id, entry.run.id);
     try {
       const result = await waitForRun({
         runId: entry.run.id,
@@ -410,6 +433,7 @@ export function useGeneration(deps: GenerationDeps) {
         ...(entry.prompt ? { prompt: entry.prompt } : {}),
         source: generator.kind === "free" ? ai.payer : generator.kind,
         path: "reconnect",
+        ...(started ? { startedOn: started.path } : {}),
         // Entries saved before the step was recorded: a fix is counted as automatic.
         step: entry.run.step ?? stepFor(entry.mode, true),
       });
@@ -430,16 +454,18 @@ export function useGeneration(deps: GenerationDeps) {
           ? runningBuild(user.id, entry.run.id)
           : null;
       if (kept) savePausedBuild(user.id, { ...kept, pausedAt: Date.now() });
-      setState({
-        busy: false,
-        error: controller.signal.aborted ? "Cancelled." : message,
-        ...(kept ? { paused: true } : {}),
-      });
+      // Not when a newer request replaced it: that one owns the bar now.
+      if (abort.current === controller)
+        setState({
+          busy: false,
+          error: controller.signal.aborted ? "Cancelled." : message,
+          ...(kept ? { paused: true } : {}),
+        });
     } finally {
       if (abort.current === controller) abort.current = null;
       if (running.current?.runId === entry.run.id) running.current = null;
       releaseRun();
-      forgetRunningBuild(user.id);
+      if (runningBuild(user.id, entry.run.id)) forgetRunningBuild(user.id);
     }
   }
 
@@ -539,6 +565,8 @@ export function useGeneration(deps: GenerationDeps) {
     attempt: number,
     tool: Tool,
   ) {
+    // The musician started another request since this run: leave it be.
+    if (abort.current) return;
     if (attempt >= MAX_REPAIRS) {
       // Each request "finished", but the tool still doesn't run: count it, or the admin numbers
       // would call it a success (docs/plans/build-reliability.md).

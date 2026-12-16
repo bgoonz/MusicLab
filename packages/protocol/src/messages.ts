@@ -59,6 +59,8 @@ export const REQUEST_METHODS = [
   "view",
   "link.open",
   "tool.open",
+  /** After 1.0: only asked of a host whose init says `mediaAnalyze` (transcribe.ts). */
+  "media.analyze",
 ] as const;
 export type RequestMethod = (typeof REQUEST_METHODS)[number];
 
@@ -87,6 +89,30 @@ export const InputRequestSchema = z.object({
   source: z.enum(INPUT_SOURCES),
   chords: z.boolean().optional(),
 });
+
+/** What the sound comes out of, as far as the app can tell. */
+export const OUTPUT_KINDS = [
+  "speaker",
+  "wired",
+  "bluetooth",
+  "unknown",
+] as const;
+
+/**
+ * The sound output in use and the timing offset measured for it (ms between the audio clock and the
+ * listener hearing it), kept by the app per output device. No offset until one is measured. The
+ * device's name stays in the app: it is often a person's name, and a tool is someone else's code.
+ */
+export const OutputSchema = z.object({
+  kind: z.enum(OUTPUT_KINDS),
+  offsetMs: z.number().int().min(-100).max(500).optional(),
+  /**
+   * The phone's own figure for this route's delay in ms (the iPhone app, from AVAudioSession), used as the
+   * starting guess where the browser reports none. Never used once `offsetMs` is measured.
+   */
+  guessMs: z.number().int().min(0).max(500).optional(),
+});
+export type Output = z.infer<typeof OutputSchema>;
 
 /**
  * Musical input the host forwards to a tool. Tools never get raw audio: the host listens and
@@ -165,12 +191,24 @@ export const InputEventSchema = z.discriminatedUnion("kind", [
    */
   z.object({ kind: z.literal("interrupted") }),
   /**
+   * The sound output in use changed, or its stored timing measurement did (lab.timing): the SDK uses the
+   * new offset from now on. Sandboxes from before it drop the message and keep the browser's own figure.
+   */
+  z.object({ kind: z.literal("output"), output: OutputSchema }),
+  /** The app's "Measure" (its notice after the output changed): the tool opens its tap measurement. */
+  z.object({ kind: z.literal("timing-measure") }),
+  /**
    * Headphones or AirPods went away (the iPhone app only, phone app plan M12). With the screen locked iOS
    * pauses the tool's sound when they do, as it does for a lock-screen Pause; this tells the two apart, so
    * the sound plays on from the speaker (Bryan's decision of 11 December) instead of the tool stopping.
    * Sandboxes from before it drop the message.
    */
   z.object({ kind: z.literal("route-lost") }),
+  /**
+   * How far lab.media.analyze has got, 0–1 (tools with "media" permission only), a few times a second
+   * while it works. Hosts from before it never send it.
+   */
+  z.object({ kind: z.literal("analysis"), fraction: z.number().min(0).max(1) }),
 ]);
 export type InputEvent = z.infer<typeof InputEventSchema>;
 
@@ -193,6 +231,11 @@ export const InitMessage = z.object({
   reviewItems: ReviewScheduleSchema.optional(),
   /** This device's measured microphone latency in ms (the calibration bar above tools that listen), applied to mic times. */
   inputLatencyMs: z.number().int().min(-500).max(500).optional(),
+  /**
+   * The sound output in use and its measured timing offset, for beat visuals and tap times (lab.timing).
+   * Hosts from before it (the 1.0 phone app) leave it out, and the SDK uses the browser's own figure.
+   */
+  output: OutputSchema.optional(),
   /** A passage the musician chose, for tools with "excerpt": true. */
   excerpt: ExcerptSchema.optional(),
   /**
@@ -209,6 +252,17 @@ export const InitMessage = z.object({
    * before it, the website and the Android app leave it out, and nothing changes.
    */
   lockScreen: z.boolean().optional(),
+  /**
+   * The app answers lab.media.analyze (the chord chart's beat analysis, added after the 1.0 phone app).
+   * Hosts from before it leave it out; the SDK then never asks, so a request isn't left unanswered.
+   */
+  mediaAnalyze: z.boolean().optional(),
+  /**
+   * A browser (the website): the SDK takes Play and Stop from headset, remote and lock-screen buttons through
+   * `navigator.mediaSession` (sdk/src/remote.ts, pass 3 H2). The phone apps leave it out: they have their own
+   * lock-screen controls (lockScreen above), and the 1.0 app knows nothing of it.
+   */
+  mediaSession: z.boolean().optional(),
 });
 
 export const PingMessage = z.object({
@@ -222,6 +276,11 @@ export const ResponseMessage = z.object({
   ok: z.boolean(),
   result: z.unknown().optional(),
   error: z.string().optional(),
+  /**
+   * Why it failed, when a tool may want to word it differently: "mic-blocked" means the microphone was
+   * refused and the app already shows how to turn it back on (added after the 1.0 app, which never sends it).
+   */
+  code: z.string().max(40).optional(),
 });
 
 export const ThemeMessage = z.object({
@@ -247,12 +306,27 @@ export const SnapshotRequestMessage = z.object({
 });
 
 /**
- * A shortcut key pressed on the app's page while nothing there had focus (Space, K, 1–9), passed to the
- * tool so it works as if pressed inside it, instead of scrolling the page.
+ * A shortcut key pressed on the app's page while nothing there had focus (Space, K, 1–9, and "?" for the
+ * list of the tool's keys, added after the 1.0 app), passed to the tool so it works as if pressed inside it,
+ * instead of scrolling the page.
  */
 export const KeyMessage = z.object({
   type: z.literal("key"),
-  key: z.enum([" ", "k", "K", "1", "2", "3", "4", "5", "6", "7", "8", "9"]),
+  key: z.enum([
+    " ",
+    "k",
+    "K",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "?",
+  ]),
 });
 export type ShortcutKey = z.infer<typeof KeyMessage>["key"];
 
@@ -405,9 +479,33 @@ export const SoundFailedMessage = z.object({
   type: z.literal("sound-failed"),
 });
 
+/**
+ * The musician measured this output's timing in the tool (lab.timing: tapping along to clicks). The host
+ * keeps it for the output device in use, so every tool gets it. `kind` is what they said they were
+ * listening on when the app couldn't tell. A host from before it (the 1.0 phone app) drops the message;
+ * the tool still uses the measurement until it is closed.
+ */
+export const OutputOffsetMessage = z.object({
+  type: z.literal("output-offset"),
+  offsetMs: z.number().int().min(-100).max(500),
+  spreadMs: z.number().min(0).max(1000),
+  taps: z.number().int().min(0).max(64),
+  kind: z.enum(OUTPUT_KINDS),
+});
+
+/**
+ * Some instrument samples couldn't be fetched, so a synth plays in their place (sdk/src/samples.ts).
+ * Sent once per page; the app says so to the musician once.
+ */
+export const SamplesFailedMessage = z.object({
+  type: z.literal("samples-failed"),
+});
+
 export const SandboxToHostSchema = z.discriminatedUnion("type", [
   ActivityMessage,
   SoundFailedMessage,
+  OutputOffsetMessage,
+  SamplesFailedMessage,
   PanelMessage,
   SnapshotMessage,
   ResultMessage,

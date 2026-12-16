@@ -202,7 +202,7 @@ export function starterRoutine(ownerId: string): RoutineRecord {
       "Rhythm Reading",
       3,
       {
-        bpm: 72,
+        bpm: 70,
         speed: "100",
         level: "1",
         mode: "practice",
@@ -217,7 +217,7 @@ export function starterRoutine(ownerId: string): RoutineRecord {
       5,
       {
         progression: "C G Am F",
-        bpm: 80,
+        bpm: 70,
         barsPerChord: 1,
         drums: "pop",
         style: "sustain",
@@ -226,7 +226,7 @@ export function starterRoutine(ownerId: string): RoutineRecord {
         loopTo: 2,
         loopRepeat: "4",
         rampStep: 0,
-        rampTo: 120,
+        rampTo: 95,
         speed: "100",
         keys: "off",
         bass: "roots",

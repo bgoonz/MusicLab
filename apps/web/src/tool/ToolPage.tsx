@@ -28,6 +28,7 @@ import { useSettingsLink } from "./SettingsLink";
 import { templateOpener } from "./open-template";
 import { TemplateUpdateBar } from "./TemplateUpdateBar";
 import { ToolAbout } from "./ToolAbout";
+import { AccuracyLink } from "../accuracy/AccuracyLink";
 
 type Loaded =
   | { kind: "loading" }
@@ -271,6 +272,7 @@ export function ToolPage() {
         {stage}
         <ToolAbout title={tool.manifest.title} summary={kind}>
           <p className="muted">{tool.manifest.description}</p>
+          {loaded.kind === "template" && <AccuracyLink file={loaded.file} />}
           <p className="muted small">
             {kind} <PermissionBadges permissions={tool.manifest.permissions} />
           </p>
@@ -325,6 +327,7 @@ export function ToolPage() {
           </p>
           <h1 data-testid="tool-title">{tool.manifest.title}</h1>
           <p className="muted">{tool.manifest.description}</p>
+          {loaded.kind === "template" && <AccuracyLink file={loaded.file} />}
           <p className="muted small">
             {kind} <PermissionBadges permissions={tool.manifest.permissions} />
           </p>

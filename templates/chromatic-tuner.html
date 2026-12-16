@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chromatic-tuner",
-    "version": 4,
+    "version": 7,
     "sdkVersion": "0",
     "title": "Tuner and Drone",
     "description": "Tune any instrument, from guitar to horn in F, and read each note in cents, or play long tones against a steady drone with a fifth, third or chord tuned pure. Time a long tone in tune, or map how sharp or flat and how steady you hold each note.",
@@ -405,9 +405,11 @@
       instrument="chromatic"
     ></lab-tuner>
     <p class="lab-muted status">
-      <span id="tuning">Chromatic: the nearest note, for any instrument.</span>
-      ·
-      <span id="session">0.0 s in tune</span>
+      <span id="tuning">Chromatic: the nearest note, for any instrument.</span
+      ><span id="session-part">
+        ·
+        <span id="session">0.0 s in tune</span></span
+      >
     </p>
 
     <!-- Long tones: an optional hold timer, off until the musician turns on Hold a note. -->
@@ -730,6 +732,14 @@
       return { label: "Play A4", notes: [69], long: true };
     }
 
+    // What the tuner is set to, under the meter, with the time in tune after it.
+    function showTuning() {
+      $("tuning").textContent = target()
+        ? "Hold " + target().replace("#", "♯") + " in tune"
+        : describe(chosen());
+      $("session-part").hidden = false;
+    }
+
     function apply() {
       const tuning = options();
       lab.tuning.set(tuning);
@@ -742,9 +752,7 @@
       if (target()) tuner.setAttribute("target", target());
       else tuner.removeAttribute("target");
       $("hold-card").hidden = !holding();
-      $("tuning").textContent = target()
-        ? "Hold " + target().replace("#", "♯") + " in tune"
-        : describe(chosen());
+      showTuning();
       $("play").textContent = reference().label;
     }
 
@@ -801,12 +809,20 @@
       try {
         await lab.mic.start();
       } catch (error) {
+        // In place of the time in tune, which means nothing without a microphone. A refused microphone
+        // ("mic-blocked") is already explained by the app, with where to turn it on: say it only once.
+        $("session-part").hidden = true;
+        if (error.code === "mic-blocked") {
+          $("tuning").textContent = "Microphone off.";
+          return;
+        }
         $("tuning").textContent = error.message;
         lab.announce(error.message);
       }
     });
     lab.mic.onChange((active) => {
       $("listen").textContent = active ? "Stop listening" : "Start listening";
+      if (active) showTuning();
       if (!active) {
         if (holdStart !== null) finishHold();
         lastAt = 0;
@@ -881,18 +897,39 @@
     }
 
     // ---------- Play reference: always plays something, and its label says what ----------
-    $("play").addEventListener("click", () => {
+    // The strings load on the first press, only the notes this reference plays (most people never
+    // press it), with "Loading…" on the button meanwhile rather than a synth standing in.
+    let referenceLoading = false;
+    $("play").addEventListener("click", async () => {
+      if (referenceLoading) return;
       const tuning = options();
       lab.tuning.set(tuning);
-      const start = lab.clock.now();
       const { notes, long } = reference();
-      notes.forEach((midi, i) => {
-        lab.sound.note(
-          lab.tuning.frequency(midi, tuning) + "Hz",
-          long ? 1.6 : 0.4,
-          start + i * 0.36,
-          { instrument: "strings" },
-        );
+      const pitches = notes.map(
+        (midi) => lab.tuning.frequency(midi, tuning) + "Hz",
+      );
+      const button = $("play");
+      referenceLoading = true;
+      const cue = setTimeout(() => {
+        button.textContent = "Loading…";
+        button.setAttribute("aria-busy", "true");
+      }, 150);
+      try {
+        await Promise.race([
+          lab.sound.loadNotes("strings", pitches),
+          new Promise((done) => setTimeout(done, 6000)),
+        ]);
+      } finally {
+        clearTimeout(cue);
+        referenceLoading = false;
+        button.removeAttribute("aria-busy");
+        button.textContent = reference().label;
+      }
+      const start = lab.clock.now();
+      pitches.forEach((pitch, i) => {
+        lab.sound.note(pitch, long ? 1.6 : 0.4, start + i * 0.36, {
+          instrument: "strings",
+        });
       });
     });
 
@@ -913,7 +950,6 @@
     for (const id of ["reference", "tolerance", "grace"])
       $(id).addEventListener("input", changed);
 
-    lab.sound.load("strings");
     // A routine opens the tuner with its own settings; otherwise use the player's last choices.
     lab.load().then((saved) => {
       if (saved && saved.best) {
@@ -1123,6 +1159,11 @@
         if (!playing || !measuring()) lab.mic.stop();
         return true;
       } catch (error) {
+        // A refused microphone is already explained by the app: say it only once (T-16).
+        if (error.code === "mic-blocked") {
+          $("last").textContent = "Microphone off.";
+          return false;
+        }
         $("last").textContent = error.message;
         lab.announce(error.message);
         return false;
@@ -1274,8 +1315,10 @@
         .filter((p) => p.time >= ended.start + 0.3 && p.time <= ended.last);
       const held = lab.analysis.stability(points);
       if (!held) return;
-      // The trace is in A440 equal-tempered MIDI; measure the average against this tuning instead.
-      const hz = 440 * 2 ** ((held.mean - 69) / 12);
+      // The trace is equal-tempered MIDI at the tool's reference (A440, or whatever the Tuner last set);
+      // measure the average against the drone's tuning instead.
+      const hz =
+        (lab.tuning.current?.reference ?? 440) * 2 ** ((held.mean - 69) / 12);
       const offset = Math.round(lab.score.cents(hz, ended.midi, tuning()));
       const entry = {
         midi: ended.midi,
@@ -1492,7 +1535,11 @@
     });
     label();
     applyTuning();
-    __mode.stop = () => stop();
+    // The pitch trace listens to the microphone beyond this mode's own listeners: end it with the mode.
+    __mode.stop = () => {
+      stop();
+      trace.stop();
+    };
     __mode.expose = {
       pitches: () => pitches,
       drones: () => drones,
