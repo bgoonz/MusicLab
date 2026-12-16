@@ -1,7 +1,8 @@
 # Rollback plan
 
 Started 5 December 2026 at the owner's request: from here on, every deploy records what was live
-before it and how to put that back. Newest first. Any session that deploys adds a row.
+before it and how to put that back. Newest first. Any session that deploys adds a row:
+`node scripts/deploy.mjs row <part[,part...]> "<what goes out>"` writes and commits it on `main`.
 
 Since 6 December 2026 `scripts/deploy.mjs` refuses a deploy whose commit isn't on `main` or doesn't
 contain the part's live commit, so an ordinary deploy can't drop live work. A real rollback through
@@ -35,7 +36,7 @@ Run `npm ci` in that checkout and provide the ignored web configuration as descr
 **Firestore rules.** Consult the row for the previous rules revision and the clients that depend on it. Rules have no deploy marker.
 
 **Code.** A rollback of the site doesn't change `main`. If the change itself is wrong, `git revert`
-its commit (named below) so the next deploy doesn't bring it back, and note it in the handoff.
+its commit (named below) so the next deploy doesn't bring it back, and note it in a [log](log/README.md) file.
 
 **Saved data.** None of the entries below change stored data formats unless the entry says so, so
 a rollback never needs a data migration. Template versions only go up: a saved copy a musician

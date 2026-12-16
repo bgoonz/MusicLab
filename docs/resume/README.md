@@ -8,7 +8,7 @@ Each task in progress has one file in this folder. Rewrite the file as the work 
 node scripts/resume-status.mjs
 ```
 
-Read the one file for the task you are taking. Then read [the handoff](../session-handoff.md) through **Open tasks** and stop. Search the rest of the handoff when you need a gotcha. The steps for committing, deploying and secrets stay in [rules.md](../rules.md).
+Read the one file for the task you are taking. Before editing, read [status.md](../status.md); gotchas are in [docs/gotchas](../gotchas/README.md), by area. The steps for committing, deploying and secrets stay in [rules.md](../rules.md).
 
 `node scripts/resume-status.mjs --check` exits with an error when a file is missing a required part. The template is [_template.md](_template.md). Copy it; the leading underscore keeps the blank copy out of the list.
 
@@ -17,12 +17,12 @@ Read the one file for the task you are taking. Then read [the handoff](../sessio
 - `active` means that session is in the task now. Leave it alone.
 - `paused` means the next session can take it. The **Next** section is the start.
 - `blocked` means **Next** is waiting on a person or on another task.
-- A file with no update for 36 hours while still `active` is marked STALE. Treat it as paused unless that session is still named under **In flight**.
-- An **In flight** line with no file yet is still a claim. Older tasks are listed that way until the session next touches them.
+- A file with no update for 36 hours while still `active` is marked STALE. Treat it as paused unless that session still has a claim (`node scripts/claim.mjs`).
+- A claim (`node scripts/claim.mjs`) with no file yet is still a claim.
 - Two copies of the same slug: trust the newer `updated` time, and say so if you take it over.
 - `docs/resume/done/` is history. The command skips it.
 
-On this Mac the command reads every worktree, so a crashed chat is visible here even when the last edit was not committed. Another computer sees a file once that branch has been fetched. Pushing still needs Bryan's OK. If the branch is only on this Mac, say `local only` in the **In flight** line.
+On this Mac the command reads every worktree, so a crashed chat is visible here even when the last edit was not committed. Another computer sees a file once that branch has been fetched. Pushing still needs Bryan's OK. If the branch is only on this Mac, say `local only` in its status.md Work in progress row.
 
 ## Claim a task
 
@@ -30,9 +30,9 @@ Do this before the first edit:
 
 1. Run the status command. If the task already has an `active` file, it is taken.
 2. Copy `_template.md` to `docs/resume/<slug>.md` in your worktree. The slug is short, lowercase, with hyphens: `template-first-use`.
-3. Set `status` to `active` and `updated` to now in UTC (`2026-12-16T15:35:00Z`). `session` is the same label you put on the **In flight** line. `branch` and `worktree` are where the work actually is (`.` for the main checkout).
+3. Set `status` to `active` and `updated` to now in UTC (`2026-12-16T15:35:00Z`). `session` is the same label you gave `scripts/claim.mjs`. `branch` and `worktree` are where the work actually is (`.` for the main checkout).
 4. Replace every "Replace this sentence." **Next** is one step a stranger can start with no chat: a command, a file, or a decision.
-5. Add one **In flight** line: session, slug, branch, worktree. The detail stays in the resume file. If another session is active, commit that line on its own (`Handoff: claim <slug>`) so the shared checkout shows it.
+5. Claim it: `node scripts/claim.mjs add "<session>" "<slug: files or area>"` (it records the branch and worktree; no commit needed). The detail stays in the resume file.
 
 ## Keep it current
 
@@ -59,7 +59,7 @@ His list is [human-tasks.md](../human-tasks.md), and it stays the list. Add the 
 - A29. Turn on sign-in links once the Worker is live
 ```
 
-Do not copy those steps into the handoff. When he finishes one, tick it in `human-tasks.md`. The resume file does not get a second copy.
+Do not copy those steps into status.md. When he finishes one, tick it in `human-tasks.md`. The resume file does not get a second copy.
 
 Filing the item is part of the work. A session that is low on context writes the line and moves on, rather than dropping the discovery or trying to do his step itself.
 
@@ -69,19 +69,19 @@ One doc follows the behavior, in the same commit as the change:
 
 - a feature a person uses: that feature's doc under `docs/features/`
 - a plan you are carrying out: that plan's status line
-- a gotcha another session would hit: one bullet in the handoff, under the closest heading, after a search
+- a gotcha another session would hit: one bullet in that area's file in `docs/gotchas/`, after a search
 
 If nothing a person uses changed, do not open a doc to describe the session. The resume file is the note until you stop.
 
 ## Stop, pause, or finish
 
-When you stop with work left: `status: paused`, **Next** still the real next step, `updated` set to now. Leave the file in this folder. Remove your **In flight** line. Add a short entry at the top of the handoff **Log**. If the branch is not merged, keep its row under **Work in progress**.
+When you stop with work left: `status: paused`, **Next** still the real next step, `updated` set to now. Leave the file in this folder. Run `node scripts/claim.mjs clear`. Write a new `docs/log/YYYY-MM-DD-<topic>.md`. If the branch is not merged, keep its row under status.md's **Work in progress**.
 
 When you are blocked: `status: blocked`, and the reason in **Blocked** or **Needs a person**.
 
-When the task is finished: move the file to `docs/resume/done/<slug>.md`, set `status: done`, and cut it down to the frontmatter, **Goal**, **Done** (commits and what shipped), **Verify**, and any ids under **Needs a person**. Remove the **In flight** line. Update **Current state** and **Open tasks** if they changed.
+When the task is finished: move the file to `docs/resume/done/<slug>.md`, set `status: done`, and cut it down to the frontmatter, **Goal**, **Done** (commits and what shipped), **Verify**, and any ids under **Needs a person**. Clear your claim. Update status.md's **Current state** and **Open tasks** if they changed.
 
-Commit the handoff with your last commit. Unfinished work is either merged into `main` or named in **Work in progress** and in a resume file.
+Commit your log file and status lines with your last commit. Unfinished work is either merged into `main` or named in status.md's **Work in progress** and in a resume file.
 
 ## What stays out
 
@@ -95,7 +95,7 @@ The frontmatter is one line per field:
 | --- | --- |
 | `status` | `active`, `paused`, `blocked`, or `done` |
 | `updated` | UTC, to the second, with `Z` |
-| `session` | Who has it, in the same words as the **In flight** line |
+| `session` | Who has it, in the same words as the claim |
 | `branch` | The git branch the edits are on |
 | `worktree` | Path from the main checkout, or `.` |
 
@@ -126,4 +126,4 @@ Beads also fits the moment a session is almost out of room: the agent drops prob
 
 Beads itself is not installed. It is a separate database and a `bd` command, and every model on this project already reads Markdown. A status command over plain files sees uncommitted work in every worktree, which is the case a credit limit usually leaves behind.
 
-One shared `HANDOFF.md` is the wrong fit. Several sessions write at once, and one shared file is how the session handoff grew past what a new chat can read. Task state stays in these files. The handoff keeps what is live, who is in, and the short log.
+One shared `HANDOFF.md` is the wrong fit. Several sessions write at once, and one shared file is how the session handoff grew past what a new chat can read. Task state stays in these files. Since 16 December `docs/status.md` keeps what is live and what is open, claims say who is in, and `docs/log/` has one file per session.

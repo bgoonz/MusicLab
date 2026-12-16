@@ -1,0 +1,25 @@
+#!/bin/sh
+# Practice Lab: refuse a commit that stages a secrets file or a leftover conflict marker. Turned on once per
+# clone with `git config core.hooksPath .githooks` (docs/setup.md); it covers Claude, Codex, Cursor and
+# Bryan's own commits alike. A real need to bypass it is Bryan's call (`git commit --no-verify`).
+fail=0
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+for f in $staged; do
+  case "$(basename "$f")" in
+    .env.example|.env.sample) ;;
+    .env|.env.*|.dev.vars|*.pem|*.p12|*.p8)
+      echo "pre-commit: refusing $f: secrets files are never committed (docs/rules.md, Secrets)." >&2
+      fail=1 ;;
+  esac
+done
+# Conflict markers in staged text (whole-line <<<<<<< / >>>>>>>, with the space git writes after them).
+markers=$(git diff --cached --diff-filter=ACMR -U0 --no-color -- . | grep -nE '^\+(<<<<<<< |>>>>>>> |=======$)' | head -5)
+if [ -n "$markers" ]; then
+  # ======= alone can be a Markdown heading underline; only refuse when a real marker pair is present.
+  if echo "$markers" | grep -qE '^[0-9]+:\+(<<<<<<< |>>>>>>> )'; then
+    echo "pre-commit: refusing: staged changes contain conflict markers:" >&2
+    git diff --cached --diff-filter=ACMR --no-color -G '^(<<<<<<< |>>>>>>> )' --name-only >&2
+    fail=1
+  fi
+fi
+exit $fail

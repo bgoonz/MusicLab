@@ -2,44 +2,46 @@
 
 The one place for how sessions work on Practice Lab. Claude, Codex, Cursor and other sessions run at the
 same time, on different accounts and computers, and can't see each other's conversations. These rules keep
-them from undoing each other's work or the live site. Where things stand is in the [session handoff](session-handoff.md) (through Open tasks) and the
-task's [resume file](resume/README.md). This file only says how to work.
+them from undoing each other's work or the live site. Where things stand is in [status.md](status.md),
+`npm run status` and the task's [resume file](resume/README.md). This file only says how to work. The "never"
+rules a tool can enforce are enforced too (see [Guards](#guards)).
 
-Change a rule only when Bryan decides one, and say so in the handoff log.
+Change a rule only when Bryan decides one, and say so in a [log](log/README.md) file.
 
 ## Starting and finishing
 
-1. **Read the [session handoff](session-handoff.md) through Open tasks, then stop.** Search
-   **Decisions and gotchas** when your area needs one. Reading that section straight through spends the
-   context the work needs. Run `node scripts/resume-status.mjs`, then `git fetch`, `git status -sb` and
-   `git log --oneline -15`, and compare them with **Current state**. Newer commits are someone else's
-   work you haven't been told about.
-2. **Claim the task before you edit.** Add one In flight line: your session's label (e.g. "Bryan / Mac,
-   desktop app (Claude, tuner)"), the task slug, the branch and the worktree. Create
-   `docs/resume/<slug>.md` from [the template](resume/_template.md). The steps are in
-   [resume/README.md](resume/README.md). If another session is active, commit that line on its own so it
-   sees it. Don't touch files another line or resume file claims. Rewrite the resume file's **Next**
-   before a long or risky step, and again before you stop.
-3. **Write gotchas down as you find them**, one bullet in the handoff's **Decisions and gotchas**, under
-   the closest heading. Search first so you don't add one that is already there.
+1. **Before editing, read [status.md](status.md)** and run `npm run status` (live commits, worktrees, claims,
+   locks) and `node scripts/resume-status.mjs`. Questions, research and subagents skip all three. Then
+   `git fetch`, `git status -sb` and `git log --oneline -15`: newer commits are someone else's work you
+   haven't been told about.
+2. **Claim the task before you edit:** `node scripts/claim.mjs add "<session label>" "<slug: files or area>"`
+   (label e.g. "Bryan / Mac, desktop app (Claude, tuner)"). The claim is a file in the shared git folder that
+   every worktree on this computer sees at once; no commit, no conflict. `node scripts/claim.mjs` lists them.
+   Don't touch files another claim or resume file names. Create `docs/resume/<slug>.md` from
+   [the template](resume/_template.md) ([steps](resume/README.md)) and rewrite its **Next** before a long or
+   risky step, and again before you stop.
+3. **Gotchas go in [docs/gotchas/](gotchas/README.md)**, one dated bullet in that area's file, as you find
+   them; search first. Read an area's file only when you touch that area. When a test enforces a gotcha with
+   a clear failure message, delete the bullet.
 4. **When you stop:** set the resume file to `paused`, or move a finished one to `docs/resume/done/`
-   (`status: done`, cut down to Goal, Done, Verify and any human-task ids). Remove your In flight line,
-   update **Current state** and **Open tasks** if they changed, and add a short dated entry at the top of
-   the **Log**: what changed, the commits, what's deployed, what's left. Commit the handoff with your
-   last commit.
-   **Unfinished work is never left loose:** before you finish, it is either merged into `main` or listed in
-   the handoff's **Work in progress** and in a resume file, with its branch (or worktree or stash) and
-   the next step.
-5. **Keep the shared notes short.** Replace stale handoff lines instead of adding to them. Current state
-   says what is live now. The Log keeps about the last two days: move older entries, as they are, to a
-   `history/session-log-<dates>.md` file and list it in [history](history/README.md). A resume file is
-   rewritten the same way: **Next**, **Done** and **Tried** stay short. Never write secrets, keys,
-   account emails or personal data in any doc.
-6. **The orchestrator session** ("Main chat task orchestrator") collects status and runs combined deploys.
-   Other sessions report to it when they finish or get blocked.
-7. **Delegation (T3):** the coordinator assigns the work. Codex takes research, browser or app control and
-   small, simple coding; Claude takes complex coding. The brief names the resume file. The child
-   rewrites that file's **Next** the same way; it does not invent a second ledger.
+   (`status: done`, cut down to Goal, Done, Verify and any human-task ids). Run
+   `node scripts/claim.mjs clear`. Write one new log file, `docs/log/YYYY-MM-DD-<topic>.md`: what changed,
+   the commits, what's deployed, what's left. Replace the [status.md](status.md) lines your work changed.
+   Commit them with your last commit.
+   **Unfinished work is never left loose:** it is either merged into `main` or has a Work in progress row in
+   status.md and a resume file, with its branch (or worktree) and the next step.
+5. **Keep the shared notes short.** status.md stays under 10 KB (a test fails past that): replace stale
+   lines, and don't copy in what `npm run status` reads (live commits, worktrees). A plan's status lives only
+   in the first paragraph under its title; the [docs index](README.md#plans) lists plans without status
+   (`npm run plans` shows them all). A resume file is rewritten the same way: **Next**, **Done** and
+   **Tried** stay short. Never write secrets, keys, account emails or personal data in any doc.
+6. **Who ships:** the session that built the work reviews, merges and deploys it ([Deploying](#deploying)).
+   The orchestrator session ("Main chat task orchestrator") runs only combined releases Bryan asks for, and
+   hands out work when he asks it to. Report to it when you finish or get blocked.
+7. **Roles (Bryan, 16 December):** Bryan assigns the work, himself or through the orchestrator. Codex takes
+   research, browser or app control and small, contained coding; Claude takes complex coding and reviews
+   work a cheaper model wrote before it ships. Whoever builds a piece ships it. A brief names the resume file;
+   the child rewrites that file's **Next** the same way and does not invent a second ledger.
 
 ## Resume files
 
@@ -69,15 +71,19 @@ file in [docs/resume](resume/README.md) after this chat stops or runs out of cre
   There is no limit on subagents running at once (Bryan, 16 December); their heavy commands still go
   through `scripts/heavy.sh`.
 - **Many sessions share the main checkout** (`/Users/bryan/Documents/Music Tool`, on `main`). Never switch
-  its branch, reset it, or stash there (the stash stack is shared by every worktree). Never restore or
-  discard files you didn't change.
-- **Never delete a branch, worktree or stash without Bryan's OK**, even one that looks merged or stale.
-  List it in the handoff's Work in progress instead.
+  its branch (its post-checkout hook warns), reset it, or stash anywhere (the stash stack is shared by every
+  worktree). Never restore or discard files you didn't change.
+- **Merged worktrees are tidied (Bryan's standing OK, 16 December 2026):** a worktree whose branch is merged
+  into `main`, with no uncommitted or untracked files, not locked, not claimed and quiet for 12 hours is
+  archived: tag `archive/<branch>`, remove the worktree, delete the merged branch. `npm run status -- --tidy`
+  lists them and `--tidy --yes` does it. Restore with `git branch <branch> archive/<branch>`.
+- **Anything else needs Bryan's OK to delete:** an unmerged branch, a dirty or locked worktree, a stash, even
+  one that looks stale. Give it a Work in progress row in [status.md](status.md) instead.
 - **Never archive a plan, proposal or note whose work isn't finished.** If in doubt, keep it in `plans/`
   marked in progress.
 - **Stage and commit only your own files, by name.** Never `git add -A`, `git add .` or `git commit -a`.
 - **Bigger work goes in a worktree on its own branch.** Merge it into `main` in the main checkout when it's
-  done, resolving handoff conflicts in favour of other sessions' newer entries.
+  done. status.md conflicts resolve in favour of other sessions' newer lines; log files never conflict.
 - **Run `npm ci` in a new worktree.** Without its own `node_modules`, `@practice-lab/*` imports resolve to
   the main checkout's packages (uncommitted edits included), so tests, typecheck and builds quietly use the
   wrong code.
@@ -108,15 +114,20 @@ file in [docs/resume](resume/README.md) after this chat stops or runs out of cre
 - **Payments, refunds and purchases** on the live site happen only when Bryan clearly says so.
 - **Spending needs Bryan's OK each time:** ads, `npm run bench` (real OpenRouter money), anything paid.
 - **Key reminders.** Paid AI runs on its own OpenRouter key: **$300 total, expires 31 May 2027**. Free AI is
-  capped at **$15 a month**. Remind Bryan before either runs out, and at the start of any payments or
-  Worker work. See [credits](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
+  capped at **$15 a month**. `/health-check` tracks both; remind Bryan only when one is close to its limit
+  (spend near the cap, or the paid key within two months of expiry). See [credits](features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 - **No dollar values for credits in the UI** (Bryan's rule): no "$X of AI", no markup percentages.
 
 ## Committing
 
-- **Check before committing:** `npm run typecheck`, `npm run lint` (the two React hooks rules only; a
-  suppression needs `-- why` on its line), `npx vitest run`, the Worker tests
-  (`cd apps/worker && npx vitest run`) and the `npx playwright test` files your change touches.
+- **Check before committing:** `npm run checks` runs typecheck, lint (the two React hooks rules only; a
+  suppression needs `-- why` on its line), the unit tests (through `heavy.sh`) and the Worker tests, and
+  records each result on the commit's tree in the shared git folder. A check that already passed on the
+  same tree is skipped, so a reviewer or a merge that changes nothing doesn't rerun it; results count only
+  from a clean worktree. `node scripts/checks.mjs list <rev>` shows what passed;
+  `node scripts/checks.mjs run <name> -- <command>` records any other check (e.g.
+  `run e2e -- scripts/heavy.sh npx playwright test --workers=2`). Also run the `npx playwright test` files
+  your change touches.
 - **GitHub runs the same unit-level checks on every push** (`.github/workflows/checks.yml`, Bryan's choice of
   11 December): typecheck, lint, the unit tests and the Worker tests, on Linux, with no browser tests. It runs
   only when Bryan pushes, so it never replaces the checks above. Linux tells file names apart by case and runs
@@ -125,23 +136,27 @@ file in [docs/resume](resume/README.md) after this chat stops or runs out of cre
 - **Link the page.** The admin change log links a commit to the one page it changes. When a change is about
   one place but touches shared code, add a body line `Link: /path` (e.g. `Link: /settings#beta`); the log
   uses it and hides it.
-- **Notes-only commits start with `Handoff:`.** The admin change log and the reload banner hide those
-  (`isHandoffNote` in `apps/web/src/admin/change-log.ts`), so they never announce a "new version".
-- **Don't push to GitHub unless Bryan asks.**
+- **Notes are told apart by their files** (since 16 December; no subject prefix needed). A commit that
+  changes only `docs/`, root Markdown, `.claude/` or `.githooks/` is a note: the admin change log and the
+  reload banner hide it (`isNoteFile` in `apps/web/src/admin/change-log.ts`). A commit that mixes notes and
+  code counts as a code change and shows.
+- **Don't push to GitHub unless Bryan asks.** `git push` is denied to Claude sessions: Bryan runs the push
+  himself, or approves that one command.
 
 ## Deploying
 
 - **Ready work ships as soon as it is checked (Bryan, 9 December 2026).** Bryan's standing OK: when a
-  branch is finished, it is reviewed and deployed without waiting to ask him. The orchestrator session does
-  this; a session working alone does it for its own branch. Steps, in order:
+  branch is finished, it is reviewed and deployed without waiting to ask him. **The session that built it
+  does this** (Bryan, 16 December); `deploy.mjs`'s per-part lock and live-commit check stop one deploy from
+  overwriting another. The orchestrator handles only combined releases Bryan asks for. Steps, in order:
   1. **Review the committed code yourself** (`git diff main...<branch>`), not just the session's report:
      correctness, security (rules, auth, staff-only routes, what is public), anything that could hide or
      break content for everyone if it fails, secrets, and that docs and tests came with it.
-  2. **Merge into `main`** and run the checks on the merged result: `tsc -b`, the full vitest, the rules
-     suite when `firestore.rules` changed, and the full Playwright suite (or every spec the change can
+  2. **Merge into `main`** and run the checks on the merged result: `npm run checks` (it skips what
+     already passed on the same tree), the rules suite when `firestore.rules` changed, and the full Playwright suite (or every spec the change can
      reach). Rerun a failure alone; a test that passes alone repeatedly is a flake, anything else is an issue.
   3. **No issues found: deploy** (rollback row, then rules → sandbox → Worker → app, only the parts that
-     changed), verify live, update the handoff log and tell the session and Bryan what went out.
+     changed), verify live, write your log file and status lines, and tell Bryan what went out.
   4. **Issues found: don't deploy.** Fix it yourself if it is small and clearly within the branch's intent;
      otherwise send it back to the session that wrote it, and tell Bryan what is held and why.
 - **Still Bryan's own OK each time, standing OK or not:** changing live data (a D1 `UPDATE`/`DELETE`,
@@ -151,13 +166,15 @@ file in [docs/resume](resume/README.md) after this chat stops or runs out of cre
 - **Merge first, then deploy `main`'s commit.** Sessions in worktrees merge into `main` before deploying (a
   hotfix too). One deploy from `main` ships everything merged so far, so say in the rollback row what else
   goes out with yours.
-- **Add a [rollback](rollback.md) row before every deploy:** what was live, what goes live, how to roll it
-  back. Commit it on `main`; the deploy then carries it.
+- **Add a [rollback](rollback.md) row before every deploy:** in the main checkout run
+  `node scripts/deploy.mjs row <part[,part...]> "<what goes out>" [--notes "<data or coupling notes>"]`. It
+  reads each part's live commit from its marker, puts the row at the top of the table and commits only
+  `docs/rollback.md` on `main`; the deploy then carries it. Edit the row by hand only to add detail.
 - **Re-check what's live right before you deploy.** Run `git fetch && git log --oneline -5 origin/main main`,
   read the top of [rollback.md](rollback.md) and the live `/deploy-meta.json`. If something newer went out,
   rebuild from current `main`.
 - **Use the script:** `node scripts/deploy.mjs <app|sandbox|worker|rules>` from a clean worktree of
-  `main`'s commit, never `wrangler` or `firebase` directly. It refuses uncommitted changes, a commit that
+  `main`'s commit, never `wrangler … deploy` or `firebase deploy` directly (denied to Claude sessions). It refuses uncommitted changes, a commit that
   isn't on `main`, and one that doesn't contain the part's live commit (it lists what would be lost), and
   runs one deploy of a part at a time. `--check` runs only the checks. The Worker deploy applies D1
   migrations first; the app deploy compiles Firestore rules first.
@@ -169,14 +186,14 @@ file in [docs/resume](resume/README.md) after this chat stops or runs out of cre
 - **A host↔sandbox message change ships the sandbox and the app together.** A change to
   `packages/protocol` or what the app and the tool frame send each other must go out in both parts, or tools
   break until the other side catches up.
-- **After a deploy,** check the live `/deploy-meta.json` (app), the Worker's `GET /deploy-meta` or the
-  sandbox's `deploy-meta.json`, and record the commits and versions in the handoff's Current state and log.
+- **After a deploy,** check the live markers (`npm run status` reads all three) and record the commits in
+  your log file and status.md's Current state.
 - **The golden-path check runs itself after an app or sandbox deploy** (`scripts/golden-path.ts`): each
   daily-five page on the live site in muted headless Chromium, WebKit and Firefox is opened signed out,
   timed until Play is ready, played, heard and stopped. It only reads, and a test tone made in the page
   stands in for the microphone. A failure changes nothing: read its line, run `npm run golden-path` again
   (`--page`, `--browser` narrow it), and roll back only if a page is really broken. Put its summary line in
-  the handoff log. It adds a few minutes; `GOLDEN_PATH=0` skips it.
+  your log file. It adds a few minutes; `GOLDEN_PATH=0` skips it.
 
 ## Retiring a template
 
@@ -188,8 +205,21 @@ other discarded tool worth a second look, such as AI test builds: put it in its 
 [docs/archive](archive/README.md) as an importable tool file (**Your tools › Import tool file**). Never
 delete those folders without Bryan's OK.
 
+## Guards
+
+The "never" rules a tool can enforce are enforced, so a slip is refused rather than remembered:
+
+- **Claude sessions** (`.claude/settings.json`, deny rules only; never loosen them): reading or editing
+  `.env`, `apps/web/.env.local` and `apps/worker/.dev.vars`; `git add -A`, `--all` or `.`; `git commit -a`;
+  `git stash`; `git push`; raw `wrangler … deploy` and `firebase deploy`.
+- **Every tool, Codex and Cursor included** (git hooks in `.githooks/`, on through `core.hooksPath`; see
+  [setup](setup.md)): a commit that stages a `.env`, `.dev.vars` or key file, or conflict markers, is
+  refused; a checkout that moves the main checkout off `main` warns.
+- **Deploys:** `scripts/deploy.mjs` refuses a dirty folder, a commit not on `main`, one that would drop live
+  work, and a second deploy of the same part at once.
+- **Docs:** `scripts/coordination.test.ts` fails when status.md passes 10 KB or the old handoff grows back.
+
 ## Code habits that bit someone
 
-Technical gotchas (Stripe's API version, Workers and `fetch`, `hidden` and `display`, lazy pages, App Check
-headers, the report-only CSP) are in the handoff's **Decisions and gotchas** and in
+Technical gotchas are in [docs/gotchas/](gotchas/README.md), by area; the invariants are in
 [conventions and invariants](code-architecture/11-conventions-and-invariants.md).

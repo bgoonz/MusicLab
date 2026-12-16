@@ -1,6 +1,6 @@
 # App Store listing and submission answers
 
-The first iOS listing for Practice Lab Music (`com.practicelabmusic.app`) was entered in App Store Connect on 9 December. Builds are on TestFlight (the latest is in the [handoff](../session-handoff.md#current-state)). Bryan still needs to check the build on his iPhone, confirm availability and submit. The copy and review answers below are the submission record. [Submission checklist](../human-tasks.md#a24) · [Published Terms and Privacy changes](../history/plans/app-store-legal-draft.md)
+The first iOS listing for Practice Lab Music (`com.practicelabmusic.app`) was entered in App Store Connect on 9 December. Builds are on TestFlight (the latest is in the [handoff](../status.md#current-state)). Bryan still needs to check the build on his iPhone, confirm availability and submit. The copy and review answers below are the submission record. [Submission checklist](../human-tasks.md#a24) · [Published Terms and Privacy changes](../history/plans/app-store-legal-draft.md)
 
 ## Contents
 

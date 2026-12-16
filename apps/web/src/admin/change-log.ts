@@ -14,6 +14,8 @@ export interface ChangeEntry {
   body: string;
   /** The one page this change is about, when there is one (see `linkFor`). */
   link?: string;
+  /** Every changed file is a note between sessions (see `isNoteFile`), so the site didn't change. */
+  notesOnly?: boolean;
 }
 
 const FIELD = "\u001f";
@@ -85,6 +87,15 @@ export function linkFor(
   return page ?? undefined;
 }
 
+/**
+ * Files that are notes between sessions, never part of the site: everything under docs/ (status, log,
+ * gotchas, plans, the rollback table), the root Markdown files (README, CLAUDE.md, AGENTS.md) and the
+ * sessions' own settings and git hooks.
+ */
+const NOTE_FILES = [/^docs\//, /^[^/]+\.md$/, /^\.claude\//, /^\.githooks\//];
+export const isNoteFile = (file: string) =>
+  NOTE_FILES.some((pattern) => pattern.test(file));
+
 const TRAILER =
   /^(?:Co-Authored-By|Signed-off-by|Reviewed-by|Generated-by):.*$/gim;
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
@@ -102,6 +113,7 @@ export function parseGitLog(output: string): ChangeEntry[] {
         .map((file) => file.trim())
         .filter(Boolean);
       const link = linkFor(body, files);
+      const notesOnly = files.length > 0 && files.every(isNoteFile);
       return {
         hash: hash.trim(),
         date: date.trim(),
@@ -114,19 +126,17 @@ export function parseGitLog(output: string): ChangeEntry[] {
           .trim()
           .slice(0, 600),
         ...(link ? { link } : {}),
+        ...(notesOnly ? { notesOnly } : {}),
       };
     });
 }
 
 /**
- * Notes between sessions, not changes to the site: "Handoff: …", "session handoff", the
- * "Record the … deploy." commits that only update the notes, and "Rollback row: …" commits that
- * only add a row to docs/rollback.md before a deploy (Bryan asked to keep those out, 7 December).
+ * Notes between sessions, not changes to the site: a commit that changed only note files (`isNoteFile`),
+ * such as a status or log update or a rollback row (Bryan asked to keep those out, 7 December). Decided
+ * from the changed files since 16 December, so no subject prefix is needed.
  */
-export const isHandoffNote = (entry: ChangeEntry) =>
-  /^(handoff\b|session handoff\b|record the\b|rollback rows?\b)/i.test(
-    entry.subject,
-  );
+export const isHandoffNote = (entry: ChangeEntry) => entry.notesOnly === true;
 
 /**
  * The newest commit the admin change log shows by default: handoff notes stay hidden there,

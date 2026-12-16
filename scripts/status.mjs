@@ -1,0 +1,261 @@
+// What is live and who is in, read from the sources instead of a hand-kept list (`npm run status`):
+// the three deploy markers (app, sandbox, Worker) and whether main has them, every worktree (merged or not,
+// uncommitted changes or not, locked, last git activity), the claims (scripts/claim.mjs), deploy and heavy-run
+// locks, and the checks recorded on main (scripts/checks.mjs).
+//   npm run status                  read only
+//   npm run status -- --offline     skip the live markers
+//   npm run status -- --tidy        list worktrees that can go: merged into main, clean, unlocked, unclaimed,
+//                                   not this one, no git activity for 12 hours
+//   npm run status -- --tidy --yes  for each: tag `archive/<branch>`, remove the worktree, delete the merged
+//                                   branch (Bryan's standing OK, 16 December; docs/rules.md)
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { describeClaims, readClaims } from "./claim.mjs";
+import { describeResults, readResults } from "./checks.mjs";
+import {
+  PARTS,
+  describeLock,
+  fetchLive,
+  lockPath,
+  markerUrl,
+  readLock,
+} from "./deploy-guard.mjs";
+import { commonDir, git, sharedDir, topLevel } from "./shared-dir.mjs";
+
+/** @typedef {{ path: string, head: string, branch: string | null, locked: boolean, prunable: boolean }} Worktree */
+
+/** Parses `git worktree list --porcelain`. @param {string} text @returns {Worktree[]} */
+export function parseWorktrees(text) {
+  return text
+    .split(/\n\n+/)
+    .filter((block) => block.startsWith("worktree "))
+    .map((block) => {
+      const lines = block.split("\n");
+      const value = (key) =>
+        lines
+          .find((l) => l === key || l.startsWith(`${key} `))
+          ?.slice(key.length + 1);
+      const branch = value("branch");
+      return {
+        path: value("worktree") ?? "",
+        head: value("HEAD") ?? "",
+        branch: branch ? branch.replace(/^refs\/heads\//, "") : null,
+        locked: lines.some((l) => l === "locked" || l.startsWith("locked ")),
+        prunable: lines.some((l) => l.startsWith("prunable")),
+      };
+    });
+}
+
+/** @param {string} cwd @param {string[]} args */
+const gitOk = (cwd, args) =>
+  spawnSync("git", args, { cwd, stdio: "ignore" }).status === 0;
+
+/**
+ * Facts about one worktree.
+ * @param {string} root the checkout status runs in
+ * @param {Worktree} w
+ * @param {string} common
+ */
+export function inspectWorktree(root, w, common) {
+  const exists = existsSync(w.path);
+  const merged = gitOk(root, ["merge-base", "--is-ancestor", w.head, "main"]);
+  let changes = /** @type {number | null} */ (null);
+  if (exists) {
+    try {
+      changes = execFileSync("git", ["status", "--porcelain"], {
+        cwd: w.path,
+        encoding: "utf8",
+        timeout: 20000,
+      })
+        .split("\n")
+        .filter(Boolean).length;
+    } catch {
+      changes = null;
+    }
+  }
+  // Last git activity: the worktree's HEAD reflog changes on every commit, checkout, merge or reset. (Not
+  // the index: `git status`, this script included, rewrites it.)
+  let lastActivity = 0;
+  try {
+    const gitFile = join(w.path, ".git");
+    const gitDir = statSync(gitFile).isDirectory()
+      ? gitFile
+      : readFileSync(gitFile, "utf8")
+          .replace(/^gitdir:\s*/, "")
+          .trim();
+    const reflog = join(gitDir, "logs", "HEAD");
+    lastActivity = statSync(
+      existsSync(reflog) ? reflog : join(gitDir, "HEAD"),
+    ).mtimeMs;
+  } catch {
+    // missing worktree or index
+  }
+  const isMain = exists && w.path === join(common, "..");
+  return { ...w, exists, merged, changes, lastActivity, isMain };
+}
+
+/** @param {number} ms */
+const ago = (ms) => {
+  if (!ms) return "?";
+  const hours = (Date.now() - ms) / 3_600_000;
+  return hours < 1
+    ? `${Math.round(hours * 60)}m ago`
+    : hours < 48
+      ? `${Math.round(hours)}h ago`
+      : `${Math.round(hours / 24)}d ago`;
+};
+
+/** @param {string} root */
+function heavyLockHeld() {
+  // heavy.sh holds a lockf lock on this file while a heavy run goes; `lockf -t 0` fails if it's held.
+  if (!existsSync("/tmp/practice-lab-heavy.lock")) return false;
+  return (
+    spawnSync(
+      "lockf",
+      ["-s", "-t", "0", "/tmp/practice-lab-heavy.lock", "true"],
+      {
+        stdio: "ignore",
+      },
+    ).status !== 0
+  );
+}
+
+/** @param {string[]} argv @param {string} cwd */
+async function main(argv, cwd) {
+  const root = topLevel(cwd);
+  const common = commonDir(cwd);
+  const here = root;
+  const config = JSON.parse(readFileSync(join(root, "deploy.json"), "utf8"));
+
+  const mainHead = git(root, ["rev-parse", "--short", "main"]);
+  let origin = "";
+  try {
+    origin = git(root, ["rev-parse", "--short", "origin/main"]);
+  } catch {
+    // no remote ref
+  }
+  console.log(
+    `main ${mainHead}${origin ? `, origin/main ${origin} (as of the last fetch)` : ""}`,
+  );
+
+  if (!argv.includes("--offline")) {
+    console.log("\nLive (deploy markers):");
+    for (const part of ["app", "sandbox", "worker"]) {
+      const url = markerUrl(part, config);
+      const live = url
+        ? await fetchLive(url)
+        : { commit: null, error: "no URL" };
+      if (!live.commit) {
+        console.log(`  ${part.padEnd(8)} unknown: ${live.error}`);
+        continue;
+      }
+      const onMain = gitOk(root, [
+        "merge-base",
+        "--is-ancestor",
+        live.commit,
+        "main",
+      ]);
+      const behind = onMain
+        ? git(root, ["rev-list", "--count", `${live.commit}..main`])
+        : null;
+      console.log(
+        `  ${part.padEnd(8)} ${live.commit.slice(0, 8)}${live.deployedAt ? `, deployed ${live.deployedAt}` : ""}, ${onMain ? `main is ${behind} commits ahead` : "NOT on local main (git fetch?)"}`,
+      );
+    }
+  }
+
+  const worktrees = parseWorktrees(
+    git(root, ["worktree", "list", "--porcelain"]),
+  ).map((w) => inspectWorktree(root, w, common));
+  const claims = readClaims(sharedDir(cwd, "claims"));
+  console.log(`\nWorktrees (${worktrees.length}):`);
+  for (const w of worktrees) {
+    const flags = [
+      w.isMain ? "main checkout" : null,
+      w.merged ? "merged" : "NOT merged",
+      !w.exists
+        ? "MISSING"
+        : w.changes === null
+          ? "status unreadable"
+          : w.changes
+            ? `${w.changes} uncommitted`
+            : "clean",
+      w.locked ? "locked" : null,
+      claims.some((c) => c.worktree === w.path) ? "claimed" : null,
+      w.path === here ? "this one" : null,
+      `git ${ago(w.lastActivity)}`,
+    ].filter(Boolean);
+    console.log(
+      `  ${w.branch ?? `(detached ${w.head.slice(0, 8)})`}  ${w.path}\n      ${flags.join(", ")}`,
+    );
+  }
+
+  console.log("\nClaims (scripts/claim.mjs):");
+  for (const line of describeClaims(claims)) console.log(`  ${line}`);
+
+  console.log("\nLocks:");
+  for (const part of PARTS) {
+    const lock = readLock(lockPath(common, part));
+    if (lock.state !== "free")
+      console.log(
+        `  deploy ${part}: ${lock.state}${lock.info ? `, ${describeLock(lock.info)}` : ""}`,
+      );
+  }
+  console.log(
+    `  heavy.sh: ${heavyLockHeld() ? "a heavy run is going" : "free"}`,
+  );
+
+  const tree = git(root, ["rev-parse", "main^{tree}"]);
+  console.log(`\nChecks recorded on main (${mainHead}):`);
+  for (const line of describeResults(
+    readResults(sharedDir(cwd, "checks"), tree),
+  ))
+    console.log(`  ${line}`);
+
+  if (argv.includes("--tidy")) {
+    const cutoff = Date.now() - 12 * 3_600_000;
+    const candidates = worktrees.filter(
+      (w) =>
+        w.exists &&
+        !w.isMain &&
+        w.path !== here &&
+        w.branch &&
+        w.branch !== "main" &&
+        w.merged &&
+        w.changes === 0 &&
+        !w.locked &&
+        !claims.some((c) => c.worktree === w.path) &&
+        w.lastActivity > 0 &&
+        w.lastActivity < cutoff,
+    );
+    console.log(
+      `\nCan go (merged, clean, unlocked, unclaimed, quiet 12 h): ${candidates.length}`,
+    );
+    for (const w of candidates) {
+      console.log(`  ${w.branch}  ${w.path}`);
+      if (!argv.includes("--yes")) continue;
+      const tag = `archive/${w.branch}`;
+      if (
+        gitOk(root, ["rev-parse", "--verify", "--quiet", `refs/tags/${tag}`])
+      ) {
+        if (git(root, ["rev-parse", `${tag}^{commit}`]) !== w.head) {
+          console.log(`    skipped: tag ${tag} exists at another commit`);
+          continue;
+        }
+      } else git(root, ["tag", tag, w.head]);
+      git(root, ["worktree", "remove", w.path]);
+      git(root, ["branch", "-d", /** @type {string} */ (w.branch)]);
+      console.log(
+        `    tagged ${tag}, worktree removed, branch deleted (restore: git branch ${w.branch} ${tag})`,
+      );
+    }
+    if (candidates.length && !argv.includes("--yes"))
+      console.log("  Add --yes to tag and remove them.");
+  }
+  return 0;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  process.exit(await main(process.argv.slice(2), process.cwd()));

@@ -213,6 +213,6 @@ describe("resume files", () => {
 
   it("says when there is nothing to resume", () => {
     expect(formatReport([])).toContain("No resume files.");
-    expect(formatReport([])).toContain("In flight");
+    expect(formatReport([])).toContain("scripts/claim.mjs");
   });
 });
