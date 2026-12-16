@@ -28,3 +28,13 @@ earlier are in [history/plans](../history/README.md#finished-plans).
 | [Template competitor research](archive-template-competitor-research.md) | The research and the SDK and template changes. | [plans/template-competitor-research.md](../plans/template-competitor-research.md) |
 | [Capacitor build phases](archive-capacitor-phases.md) | The spike and phases 0–4. | [plans/capacitor-app.md](../plans/capacitor-app.md) |
 | [UX decisions, 7 December](ux-decisions-2026-12-07.md) | Bryan's six answers, built and live 7 December.                 | Finished                                                      |
+
+## Archived branches
+
+A finished branch whose useful work is on `main` is archived as a tag, `archive/<branch>`, then the branch
+and its worktree are removed, so it stops showing in `git branch` and in the handoff (Bryan, 16 December).
+Nothing is lost: `git branch <branch> archive/<branch>` brings it back. List them with `git tag -l 'archive/*'`.
+
+| Tag | Archived | Why |
+| --- | --- | --- |
+| `archive/claude/professionalization-review-ac47b8` | 16 Dec | Wrote the phone app plan and pass 3 report (on `main`). Its last two commits, a plan status line and Prettier spacing, were captured in `ec185ffc`. |
