@@ -18,6 +18,12 @@ import { clampLoop, formatTime, waveformPeaks } from "../services/takes";
 import { decodeAudio } from "../services/decode-audio";
 import { classes } from "../app/classes";
 import { createMediaGraph, type MediaGraph } from "./mediaGraph";
+import {
+  RECORD_MAX_SECONDS,
+  recordError,
+  startRecording,
+  type Recording,
+} from "./media-recorder";
 import { MarkerList, MarkerTicks } from "./MarkerList";
 import { loadMarkers, mediaMarkerKey, saveMarkers } from "./markerStore";
 import styles from "./ToolFrame.module.css";
@@ -77,7 +83,13 @@ export function MediaPanel({
     name: string;
     size: number;
     kind: "audio" | "video";
+    /** Recorded here (Record yourself), not opened from the device. */
+    recorded?: boolean;
   } | null>(null);
+  /** Record yourself (offer `record`): the recording running now and when it started. */
+  const recorder = useRef<Recording | null>(null);
+  const [recordingSince, setRecordingSince] = useState<number | null>(null);
+  const [recordedSeconds, setRecordedSeconds] = useState(0);
   const [peaks, setPeaks] = useState<number[]>([]);
   const [duration, setDuration] = useState(0);
   const [time, setTime] = useState(0);
@@ -159,6 +171,7 @@ export function MediaPanel({
       mirror: l.mirror,
       passes: l.passes,
       markers: [...l.markers],
+      ...(l.file?.recorded ? { recorded: true } : {}),
     };
     if (!sentPeaks.current && l.peaks.length) {
       sentPeaks.current = true;
@@ -178,8 +191,48 @@ export function MediaPanel({
     [url],
   );
   useEffect(() => () => clearTimeout(gapTimer.current), []);
+  // A recording still running when the panel closes is thrown away, and the microphone let go.
+  useEffect(() => () => recorder.current?.cancel(), []);
+  useEffect(() => {
+    if (recordingSince === null) return;
+    const timer = setInterval(() => {
+      const seconds = (Date.now() - recordingSince) / 1000;
+      setRecordedSeconds(seconds);
+      if (seconds >= RECORD_MAX_SECONDS) void stopRecording();
+    }, 250);
+    return () => clearInterval(timer);
+    // stopRecording reads refs only. -- why: the timer restarts only with a new recording
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recordingSince]);
 
-  async function open(chosen: File | undefined) {
+  async function record() {
+    if (recorder.current) return;
+    setError("");
+    setHint("");
+    try {
+      recorder.current = await startRecording();
+      setRecordedSeconds(0);
+      setRecordingSince(Date.now());
+    } catch (error) {
+      recorder.current = null;
+      setError(recordError(error));
+    }
+  }
+
+  async function stopRecording() {
+    const running = recorder.current;
+    if (!running) return;
+    recorder.current = null;
+    setRecordingSince(null);
+    const recorded = await running.stop();
+    if (!recorded.size) {
+      setError("Nothing was recorded. Check the microphone and try again.");
+      return;
+    }
+    await open(recorded, true);
+  }
+
+  async function open(chosen: File | undefined, recorded = false) {
     if (!chosen) return;
     setError("");
     setHint("");
@@ -196,6 +249,7 @@ export function MediaPanel({
       name: chosen.name.slice(0, 200),
       size: chosen.size,
       kind: isVideo ? "video" : "audio",
+      ...(recorded ? { recorded: true } : {}),
     });
     markerKey.current = null;
     setMarkers([]);
@@ -531,6 +585,23 @@ export function MediaPanel({
           onChange={(event) => void open(event.target.files?.[0])}
         />
       </label>
+      {offer.record && mode === "media" && (
+        <button
+          type="button"
+          className={c("button small-button media-open")}
+          data-testid="media-panel-record"
+          aria-pressed={recordingSince !== null}
+          onClick={() =>
+            void (recordingSince === null ? record() : stopRecording())
+          }
+        >
+          {recordingSince === null
+            ? file?.recorded
+              ? "Record again"
+              : "Record yourself"
+            : `Stop recording ${formatTime(recordedSeconds)}`}
+        </button>
+      )}
       {!file && (
         <span className={c("muted small")}>
           or drop a file here. MP3, M4A, WAV, OGG, FLAC

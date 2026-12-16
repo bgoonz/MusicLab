@@ -7,6 +7,8 @@ import { rawSettingsParam, withSettingsParam } from "./settings-link";
 const PARTNERS: Readonly<Record<string, readonly string[]>> = {
   "note-reader": ["staff-writer"],
   "staff-writer": ["note-reader"],
+  // Loop a Passage's chord chart opens in Chord Play-Along as its progression (Task 11).
+  "video-loop-practice": ["chord-play-along"],
 };
 
 /**

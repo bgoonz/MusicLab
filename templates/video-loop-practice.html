@@ -1,16 +1,16 @@
 <script type="application/lab-manifest">
   {
     "id": "video-loop-practice",
-    "version": 6,
+    "version": 7,
     "sdkVersion": "0",
     "title": "Loop a Passage",
-    "description": "Loop a passage of a YouTube, TikTok or Facebook video, or of your own recording. Count clean reps, climb a speed ladder or speed up a little each pass, mark the phrases, and find the notes on a keyboard and the chords in a chart that follows the music.",
+    "description": "Play it, get the chords: record yourself or open a song and get a chord chart with the key and tempo. Or loop a passage of a YouTube, TikTok or Facebook video or your own recording, count clean reps, speed up each pass and mark the phrases.",
     "category": "Play-along",
     "permissions": [
       "video",
       "media"
     ],
-    "instructions": "Pick Online video or My recording at the top. Online video: paste a YouTube, TikTok or Facebook link and it loads above. No link yet? Type a song or artist and press Search YouTube, then paste a video's link here. Set the passage with Mark start and Mark end under the video and press Clean rep (or Space) each time you get it right; on YouTube the speed ladder under Advanced moves you up after a few clean reps. My recording: open a song, solo or lesson from your device, drag across the passage (or add a marker at each phrase) and press Play to loop it slowed down; Speed up each pass gets a little faster every time. Find the notes on the keyboard, or Find the chords for a chart that follows the music. Each keeps its own settings.",
+    "instructions": "Pick Online video or My recording at the top. My recording: press Record yourself and play, or open a song, solo or lesson from your device. When you stop recording the chords come by themselves; for a file press Find the chords. You get a chart, four bars a row, with the key and tempo; where it's unsure it says \"C or Am?\" and a tap picks the one you hear. Copy chart, or open it in Chord Play-Along. Drag across the waveform for a passage, add a marker at each phrase, and press Play to loop it slowed down; Speed up each pass gets a little faster every time. Online video: paste a YouTube, TikTok or Facebook link and it loads above, or type a song and press Search YouTube. Set the passage with Mark start and Mark end and press Clean rep (or Space) each time you get it right. Each keeps its own settings.",
     "settings": [
         {"key": "source", "label": "Loop", "type": "select", "default": "video", "options": [{"value": "video", "label": "Online video"}, {"value": "recording", "label": "My recording"}]},
         {"key": "link", "label": "Online video: link", "type": "text", "default": "", "maxLength": 200},
@@ -224,6 +224,48 @@
   :root[data-source="recording"] .chords lab-lanes {
     min-width: 0;
   }
+  :root[data-source="recording"] #chord-status:empty,
+  :root[data-source="recording"] #chart-head:empty {
+    display: none;
+  }
+  :root[data-source="recording"] .chart-head {
+    margin: 0;
+    font-weight: 600;
+  }
+  :root[data-source="recording"] .bars {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-left: 2px solid var(--lab-line);
+  }
+  :root[data-source="recording"] .bars li {
+    display: flex;
+    gap: var(--lab-space-1);
+    align-items: center;
+    min-height: 44px;
+    padding: var(--lab-space-1);
+    border-right: 2px solid var(--lab-line);
+    border-bottom: 1px solid var(--lab-line);
+    min-width: 0;
+  }
+  :root[data-source="recording"] .bars li[aria-current="true"] {
+    background: var(--lab-accent-soft);
+  }
+  :root[data-source="recording"] .bars button {
+    min-width: 0;
+    padding: var(--lab-space-0) var(--lab-space-1);
+    border: 0;
+    background: none;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+  :root[data-source="recording"] .bars button.unsure {
+    font-weight: 400;
+    border: 1px dashed var(--lab-muted);
+  }
   :root[data-source="recording"] #changes {
     display: flex;
     gap: var(--lab-space-1h);
@@ -274,15 +316,19 @@
     --lab-settings-min: 150px;
   }
   @media (max-width: 520px) {
-    :root[data-source="recording"] #open {
-      width: 100%;
+    :root[data-source="recording"] #open,
+    :root[data-source="recording"] #record {
+      flex: 1 1 0;
+    }
+    :root[data-source="recording"] .bars li {
+      padding: 4px;
     }
   }
   @media (max-width: 520px) {
     :root[data-source="recording"] .layout {
       gap: 8px;
       grid-template-columns: minmax(0, 1fr) auto;
-      grid-template-areas: "work work" "flabel guess" "keys keys" "guessed guessed" "chords chords" "adv adv" "notes notes";
+      grid-template-areas: "work work" "chords chords" "flabel guess" "keys keys" "guessed guessed" "adv adv" "notes notes";
     }
     :root[data-source="recording"] #start,
     :root[data-source="recording"] #work {
@@ -556,12 +602,15 @@
   <div class="layout">
     <!-- Before a file is open: one action. -->
     <div class="lab-card lab-stack" id="start">
-      <div>
+      <div class="lab-row">
+        <button id="record" class="lab-primary" type="button" hidden>
+          Record yourself
+        </button>
         <button id="open" class="lab-primary" type="button">
           Open a recording
         </button>
       </div>
-      <p class="lab-muted">
+      <p class="lab-muted" id="start-help">
         A song, solo or lesson from your device, audio or video. It stays on
         this device.
       </p>
@@ -606,6 +655,34 @@
       <p id="status" role="status"></p>
     </div>
 
+    <!-- The chord chart (Task 11, 16 December 2026): play it, get the chords. -->
+    <div class="lab-card lab-stack chords" id="chords" hidden>
+      <div class="lab-row">
+        <button id="find-chords" type="button">Find the chords</button>
+        <button id="cancel-chords" type="button" hidden>Cancel</button>
+      </div>
+      <div class="lab-progress" id="chord-progress" hidden aria-hidden="true">
+        <div></div>
+      </div>
+      <p class="lab-muted" id="chord-status" role="status"></p>
+      <div class="chart lab-stack" id="chart" hidden>
+        <p class="chart-head" id="chart-head"></p>
+        <ol
+          class="bars"
+          id="bars"
+          aria-label="Chord chart, four bars a row"
+        ></ol>
+        <div class="lab-row">
+          <button id="copy-chart" type="button">Copy chart</button>
+          <button id="play-along" type="button" hidden>
+            Open in Chord Play-Along
+          </button>
+        </div>
+      </div>
+      <lab-lanes source="media" id="timeline" hidden></lab-lanes>
+      <div id="changes" role="group" aria-label="Chord changes"></div>
+    </div>
+
     <div class="lab-card lab-stack" id="find" hidden>
       <span class="lab-label">Find the notes</span>
       <lab-keyboard id="keys" from="C3" to="B5" sound labels="c"></lab-keyboard>
@@ -616,14 +693,6 @@
       <div class="guess lab-stack" id="guessed" hidden aria-live="polite">
         <p id="guess-main"></p>
         <p class="lab-muted" id="guess-detail"></p>
-      </div>
-      <div class="chords lab-stack" id="chords">
-        <div class="lab-row">
-          <button id="find-chords" type="button">Find the chords</button>
-        </div>
-        <p class="lab-muted" id="chord-status" role="status"></p>
-        <lab-lanes source="media" id="timeline" hidden></lab-lanes>
-        <div id="changes" role="group" aria-label="Chord changes"></div>
       </div>
       <label class="lab-stack"
         >Notes on this recording
@@ -1291,8 +1360,11 @@
     let guessing = false;
     let guessText = ""; // the last guess, for Add to my notes
     let chart = []; // the passage's chord changes: { time, end, root, quality, bass } from lab.theory.chordTimeline
+    let analysis = null; // lab.media.analyze's beats and pitch classes for the chart, or null (older apps: notes only)
+    let picks = {}; // chart spots where the musician picked the runner-up: { "bar.half": true }
     let finding = 0; // the chord request running (a newer passage makes an older answer stale), or 0
     let playingChord = -1; // the change sounding now, highlighted
+    let playingBar = -1; // the chart's bar sounding now, highlighted
 
     const time = (seconds) =>
       `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, "0")}`;
@@ -1545,7 +1617,7 @@
       state = next;
       chordsChanged(before, next);
       $("start").hidden = next.loaded;
-      for (const id of ["work", "find", "advanced"])
+      for (const id of ["work", "chords", "find", "advanced"])
         $(id).hidden = !next.loaded;
       $("guess").disabled = !next.loaded || guessing;
       if (!next.loaded) return;
@@ -1557,6 +1629,9 @@
         best = entry()?.best ?? 0;
         $("notes").value = entry()?.notes ?? "";
         moveOldMarkers();
+        // Just recorded: find the chords without another press.
+        if (next.recorded && lab.media.canAnalyze)
+          setTimeout(() => void findChords(), 0);
       }
       // The speed set in the player (not by speeding up) is where the next Play starts.
       if (!next.trainer && next.rate !== before.rate) {
@@ -1629,6 +1704,27 @@
       });
     }
     $("open").addEventListener("click", offer);
+    // Record yourself, then the chords come by themselves: apps that can find a song's chords can also record.
+    if (lab.media.canAnalyze) {
+      $("record").hidden = false;
+      $("open").classList.remove("lab-primary");
+      $("start-help").textContent =
+        "Play your guitar or piano and get the chord chart back, or open a song, solo or lesson from your device. It stays on this device.";
+    }
+    $("record").addEventListener("click", () =>
+      lab.media
+        .offer({
+          prompt: "Record yourself, then press Stop",
+          kind: "any",
+          loop: true,
+          rate: 1,
+          focus: start.focus,
+          gap: start.gap,
+          transpose: start.transpose,
+          record: true,
+        })
+        .catch(showError),
+    );
     $("open-again").addEventListener("click", offer);
     $("play").addEventListener("click", () =>
       (running ? stop() : play()).catch(showError),
@@ -1701,10 +1797,106 @@
           return button;
         }),
       );
+      drawChart();
       followChords();
+    }
+    /** The chart: bars in rows of four, a chord a bar or two, the key and tempo; unsure spots read "C or Am7?". */
+    let sheet = null; // lab.theory.chordChart's result in the player's key
+    function drawChart() {
+      playingBar = -1;
+      sheet = analysis
+        ? lab.theory.chordChart(analysis, { transpose: state.transpose || 0 })
+        : null;
+      $("chart").hidden = !sheet || !sheet.bars.length;
+      if (!sheet || !sheet.bars.length) {
+        $("bars").replaceChildren();
+        $("chart-head").textContent = "";
+        return;
+      }
+      const key = sheet.key
+        ? `Key: ${sheet.key.name}${sheet.key.confidence < 0.5 ? ", likely" : ""}`
+        : "";
+      $("chart-head").textContent = [
+        key,
+        sheet.tempo ? `${sheet.tempo} BPM` : "",
+        `${sheet.bars.length} bars`,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      $("bars").replaceChildren(
+        ...sheet.bars.map((bar, b) => {
+          const li = document.createElement("li");
+          li.setAttribute("aria-label", `Bar ${b + 1}`);
+          bar.chords.forEach((chord, h) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            const spot = `${b}.${h}`;
+            if (chord.alternative && !(spot in picks)) {
+              // Unsure: both guesses; a tap keeps the one you hear.
+              button.className = "unsure";
+              button.textContent = `${chord.text} or ${chord.alternative}?`;
+              button.title =
+                "Tap to pick: first tap keeps the first, second the other";
+              button.addEventListener("click", () => {
+                picks[spot] = false;
+                drawChart();
+              });
+            } else {
+              button.textContent =
+                chord.alternative && picks[spot]
+                  ? chord.alternative
+                  : chord.text;
+              button.addEventListener("click", () => {
+                if (chord.alternative) {
+                  picks[spot] = !picks[spot];
+                  drawChart();
+                }
+                lab.media.seek(bar.time).catch(showError);
+              });
+            }
+            li.append(button);
+          });
+          return li;
+        }),
+      );
+    }
+    /** The chart's chords as they read now (the musician's picks applied). */
+    function chartBars() {
+      if (!sheet) return [];
+      return sheet.bars.map((bar, b) =>
+        bar.chords.map((chord, h) =>
+          chord.alternative && picks[`${b}.${h}`]
+            ? chord.alternative
+            : chord.text,
+        ),
+      );
+    }
+    function chartText() {
+      const bars = chartBars();
+      const lines = [];
+      for (let i = 0; i < bars.length; i += 4)
+        lines.push(
+          `| ${bars
+            .slice(i, i + 4)
+            .map((bar) => bar.join(" "))
+            .join(" | ")} |`,
+        );
+      const head = $("chart-head").textContent;
+      return `${current ?? "My recording"}\n${head}\n\n${lines.join("\n")}\n`;
     }
     /** Highlight the change sounding now; on a phone, bring it into the sideways row (the row only, not the page). */
     function followChords() {
+      if (sheet) {
+        let bar = -1;
+        sheet.bars.forEach((b, i) => {
+          if (b.time <= state.time) bar = i;
+        });
+        if (bar !== playingBar) {
+          $("bars").children[playingBar]?.removeAttribute("aria-current");
+          $("bars").children[bar]?.setAttribute("aria-current", "true");
+          playingBar = bar;
+        }
+      }
       const index = chart.findIndex(
         (item) => item.time <= state.time && state.time < item.end,
       );
@@ -1723,6 +1915,12 @@
           row.scrollTo({ left: Math.max(0, left - 8), behavior: "smooth" });
       }
     }
+    function showFinding(on) {
+      $("find-chords").disabled = on || !state.loaded;
+      $("cancel-chords").hidden = !on || !lab.media.canAnalyze;
+      $("chord-progress").hidden = !on || !lab.media.canAnalyze;
+      $("chord-progress").style.setProperty("--lab-progress", "0%");
+    }
     /** A new recording or passage clears the chart; a new key renames it; otherwise it follows the playhead. */
     function chordsChanged(before, next) {
       const moved =
@@ -1731,10 +1929,15 @@
         next.duration !== before.duration ||
         next.start !== before.start ||
         next.end !== before.end;
-      if (moved && (chart.length || finding)) {
+      if (moved && (chart.length || analysis || finding)) {
+        if (finding && lab.media.canAnalyze)
+          lab.media.cancelAnalysis().catch(() => {});
         chart = [];
+        analysis = null;
+        picks = {};
         finding = 0;
         $("chord-status").textContent = "";
+        showFinding(false);
         drawChords();
       } else if (next.transpose !== before.transpose && chart.length)
         drawChords();
@@ -1742,40 +1945,140 @@
       $("find-chords").disabled = !next.loaded || finding > 0;
     }
     let chordRequests = 0;
-    $("find-chords").addEventListener("click", async () => {
+    /** The whole recording (up to 6 minutes) or the chosen passage, with a progress bar and Cancel. */
+    async function findChords() {
       if (finding || !state.loaded) return;
-      if (state.end - state.start > 90) {
-        $("chord-status").textContent =
-          "Choose a passage of 90 seconds or less: drag across the waveform, or pick a phrase.";
+      const whole = state.start <= 0 && state.end >= state.duration;
+      const limit = lab.media.canAnalyze ? 360 : 90;
+      if (state.end - state.start > limit) {
+        $("chord-status").textContent = whole
+          ? `This recording is longer than ${limit / 60 >= 1 ? `${limit / 60} minutes` : `${limit} seconds`}: drag across the part you want on the waveform, or pick a phrase.`
+          : `Choose a passage of ${limit >= 120 ? `${limit / 60} minutes` : `${limit} seconds`} or less: drag across the waveform, or pick a phrase.`;
         return;
       }
       const request = (finding = ++chordRequests);
-      $("find-chords").disabled = true;
-      $("chord-status").textContent =
-        "Finding the chords in the passage… the first time takes a few seconds.";
+      showFinding(true);
+      $("chord-status").textContent = lab.media.canAnalyze
+        ? `Finding the chords in ${whole ? "the recording" : "the passage"}…`
+        : "Finding the chords in the passage… the first time takes a few seconds.";
       try {
-        const result = await lab.media.transcribe({
-          from: state.start,
-          to: state.end,
-        });
-        if (request !== finding) return;
-        chart = lab.theory.chordTimeline(result.notes);
+        if (lab.media.canAnalyze) {
+          const result = await lab.media.analyze({
+            from: state.start,
+            to: state.end,
+            onProgress: (fraction) => {
+              if (request !== finding) return;
+              $("chord-progress").style.setProperty(
+                "--lab-progress",
+                `${Math.round(fraction * 100)}%`,
+              );
+              $("chord-status").textContent =
+                `Finding the chords… ${Math.round(fraction * 100)}%`;
+            },
+          });
+          if (request !== finding) return;
+          analysis = result;
+          picks = {};
+          chart = lab.theory.chordTimeline(result);
+        } else {
+          // Apps from before lab.media.analyze (the first iPhone app): Basic Pitch's notes, 90 s at most.
+          const result = await lab.media.transcribe({
+            from: state.start,
+            to: state.end,
+          });
+          if (request !== finding) return;
+          analysis = null;
+          chart = lab.theory.chordTimeline(result.notes);
+        }
         drawChords();
         $("chord-status").textContent = chart.length
-          ? "Chord estimates: play to follow them, or tap a change to jump there. Check them by ear."
-          : "No clear chords here. Try a passage with sustained guitar or keys.";
+          ? analysis
+            ? "Chord estimates: play to follow them, tap a bar to jump there, and tap “C or Am?” to pick what you hear."
+            : "Chord estimates: play to follow them, or tap a change to jump there. Check them by ear."
+          : "No clear chords here: it may be a single melody line, or too much noise. Try a passage with strummed or held chords.";
         if (chart.length) {
-          lab.announce(`Found ${chart.length} chord changes.`);
+          lab.announce(
+            sheet
+              ? `Chord chart ready: ${sheet.bars.length} bars${sheet.key ? `, ${sheet.key.name}` : ""}.`
+              : `Found ${chart.length} chord changes.`,
+          );
           report();
         }
       } catch (error) {
-        if (request === finding) $("chord-status").textContent = error.message;
+        if (request === finding)
+          $("chord-status").textContent = /^Stopped/.test(error.message)
+            ? "Stopped. Press Find the chords to start again."
+            : `${error.message} The player still works.`;
       } finally {
         if (request === finding) {
           finding = 0;
-          $("find-chords").disabled = !state.loaded;
+          showFinding(false);
         }
       }
+    }
+    $("find-chords").addEventListener("click", () => void findChords());
+    $("cancel-chords").addEventListener("click", () => {
+      if (!finding) return;
+      lab.media.cancelAnalysis().catch(() => {});
+    });
+    $("copy-chart").addEventListener("click", async () => {
+      const text = chartText();
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      } catch {
+        const field = document.createElement("textarea");
+        field.value = text;
+        field.setAttribute("readonly", "");
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.append(field);
+        field.select();
+        try {
+          copied = document.execCommand("copy");
+        } catch {
+          copied = false;
+        }
+        field.remove();
+      }
+      $("chord-status").textContent = copied
+        ? "Chart copied."
+        : "This browser wouldn't copy it: select the chords above and copy them yourself.";
+    });
+    // Chord Play-Along takes the chart as its progression (200 characters at most), at the song's tempo.
+    lab
+      .canOpenTool("chord-play-along")
+      .then((can) => {
+        $("play-along").hidden = !can;
+      })
+      .catch(() => {});
+    $("play-along").addEventListener("click", async () => {
+      const bars = chartBars().map((bar) =>
+        bar
+          .map((c) => (c === "N.C." ? "" : c))
+          .filter(Boolean)
+          .join(" "),
+      );
+      let progression = "";
+      for (const bar of bars) {
+        if (!bar) continue;
+        const next = progression ? `${progression} | ${bar}` : bar;
+        if (next.length > 200) break;
+        progression = next;
+      }
+      if (!progression) return;
+      const opened = await lab
+        .openTool("chord-play-along", {
+          progression,
+          ...(sheet?.tempo >= 40 && sheet.tempo <= 280
+            ? { bpm: sheet.tempo }
+            : {}),
+        })
+        .catch(() => false);
+      if (!opened)
+        $("chord-status").textContent =
+          "Chord Play-Along can't open from here. Copy the chart and paste it there.";
     });
 
     // ---------- the app's guess (Basic Pitch hears the loop; the tool gets only notes) ----------
@@ -1867,6 +2170,8 @@
       report();
     })();
     __mode.stop = () => {
+      if (finding && lab.media.canAnalyze)
+        lab.media.cancelAnalysis().catch(() => {});
       lab.media.hide().catch(() => {});
     };
   }

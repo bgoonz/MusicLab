@@ -388,6 +388,18 @@ function named(
 
 // ---------- the chart ----------
 
+/** The analysis as if played `semitones` higher (the player's Transpose): every pitch class moves. */
+function transposed(analysis: ChordAnalysis, semitones: number): ChordAnalysis {
+  const shift = ((Math.round(semitones) % 12) + 12) % 12;
+  if (!shift) return analysis;
+  const turn = (v: number[]) => v.map((_, p) => v[(p - shift + 12) % 12]!);
+  return {
+    ...analysis,
+    chroma: analysis.chroma.map(turn),
+    bass: analysis.bass.map(turn),
+  };
+}
+
 export interface ChartBar {
   /** When the bar starts, seconds in the file. */
   time: number;
@@ -408,8 +420,13 @@ export interface ChordChart {
 /**
  * A chord chart from a beat analysis: bars of four beats from the first bar line, a chord a bar or two
  * a bar (on the half bar), the key and tempo, and the text for Copy chart or another tool.
+ * `transpose` names it all that many semitones higher (as the media player's Transpose sounds).
  */
-export function chordChart(analysis: ChordAnalysis): ChordChart {
+export function chordChart(
+  input: ChordAnalysis,
+  options: { transpose?: number } = {},
+): ChordChart {
+  const analysis = transposed(input, options.transpose ?? 0);
   const { chords, key, phase } = decodeBeats(analysis);
   const n = analysis.beats.length;
   const atBeat: (BeatChord | null)[] = new Array(n).fill(null);

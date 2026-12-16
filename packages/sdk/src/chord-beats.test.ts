@@ -43,6 +43,9 @@ describe("chords from a beat analysis", () => {
     expect(chart.bars).toHaveLength(4);
     expect(chart.text).toBe("| C | G | Am | F |");
     expect(chart.tempo).toBe(120);
+    const up = chordChart(a, { transpose: 2 });
+    expect(up.text).toBe("| D | A | Bm | G |");
+    expect(up.key?.name).toBe("D major");
   });
 
   it("splits a bar that changes on the half bar, and holds through one odd beat", () => {
