@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-change-minute",
-    "version": 8,
+    "version": 9,
     "sdkVersion": "0",
     "title": "Chord-Change Minute",
     "permissions": ["microphone"],
@@ -60,6 +60,26 @@
   }
   .verdict:empty {
     display: none;
+  }
+  /* The pad and Undo (−1) beside it. Undo's place is kept while it is hidden, so the pad never moves. */
+  .tap-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--lab-space-2);
+    align-items: stretch;
+  }
+  .undo:not(.shown) {
+    visibility: hidden;
+  }
+  @media (pointer: coarse) {
+    .undo {
+      min-width: 44px;
+      min-height: 44px;
+    }
+  }
+  /* Fret numbers under the small diagrams: readable, never under 12px. */
+  .shape lab-fretboard .lab-inlays i {
+    font-size: 12px;
   }
   /* Each chord's card: its name (typed), its shape, and a check. */
   .shapes {
@@ -169,24 +189,46 @@
     .run-head {
       gap: 10px;
     }
+    /* Two lines kept for the prompt, so the shorter one while running doesn't pull the pad up. */
     .now .lab-label {
       letter-spacing: 0.03em;
       line-height: 1.3;
+      min-height: 2.6em;
     }
     .lab-stats {
       flex-wrap: nowrap;
       column-gap: 12px;
     }
-    .lab-stats .lab-label {
+    .run .lab-stats .lab-label {
+      font-size: 12px;
       letter-spacing: 0.02em;
       white-space: nowrap;
+    }
+    .run .lab-stats > :last-child .lab-label {
+      white-space: normal;
+    }
+    /* The count and the time left: big while the minute runs, readable at arm's length on a music stand.
+       Their boxes are that size from the start, so nothing moves when the minute begins. */
+    .run .lab-stats strong {
+      height: 40px;
+      line-height: 40px;
+    }
+    #count {
+      min-width: 64px;
+    }
+    #left {
+      min-width: 88px;
+    }
+    .run.running #count,
+    .run.running #left {
+      font-size: 34px;
     }
     .run .pad.lab-pad {
       min-height: 60px;
       padding: 8px;
     }
     /* After a minute the verdict takes the idle pad's place, so nothing below moves. */
-    .run:has(.verdict:not(:empty)) .pad:disabled {
+    .run:has(.verdict:not(:empty)) .tap-row:has(.pad:disabled) {
       display: none;
     }
     .verdict {
@@ -285,11 +327,25 @@
         ><strong id="best">–</strong>
       </div>
     </div>
-    <button class="pad lab-pad" id="pad" disabled>
-      <span
-        >Tap after each clean change<span class="key-hint"> (Space)</span></span
+    <div class="tap-row">
+      <button class="pad lab-pad" id="pad" disabled>
+        <span
+          >Tap after each clean change<span class="key-hint">
+            (Space)</span
+          ></span
+        >
+      </button>
+      <button
+        type="button"
+        class="undo"
+        id="undo"
+        aria-label="Undo the last change"
+        aria-keyshortcuts="Backspace Z"
+        title="Undo the last change (Backspace or Z)"
       >
-    </button>
+        −1
+      </button>
+    </div>
     <p class="verdict lab-feedback" id="verdict" role="status"></p>
   </div>
 
@@ -388,6 +444,7 @@
         ><input type="checkbox" id="click" /> Pace click</label
       >
       <lab-tempo clock min="30" max="200" value="60"></lab-tempo>
+      <button type="button" id="weakest" class="lab-wide" hidden></button>
     </div>
   </details>
 </div>
@@ -450,6 +507,38 @@
     $("click").checked = Boolean(start.click);
     lab.clock.bpm = start.bpm;
     showShapes();
+  });
+
+  /**
+   * Practice my weakest pair: the saved pair with the lowest best, as { chords, seconds, best }. Only
+   * once at least two pairs have a best, so there is something to compare.
+   */
+  function weakestPair(records) {
+    const pairs = Object.entries(records).filter(([, record]) =>
+      Number.isFinite(record?.best),
+    );
+    if (pairs.length < 2) return null;
+    const [key, record] = pairs.reduce((low, pair) =>
+      pair[1].best < low[1].best ? pair : low,
+    );
+    const [, a, b, seconds] = /^(.+) ↔ (.+) · (\d+) s$/.exec(key) ?? [];
+    return a ? { chords: [a, b], seconds, best: record.best } : null;
+  }
+  function showWeakest() {
+    const weakest = weakestPair(records);
+    $("weakest").hidden = !weakest;
+    if (weakest)
+      $("weakest").textContent =
+        `Practice my weakest pair: ${weakest.chords.join(" ↔ ")} (best ${weakest.best})`;
+  }
+  $("weakest").addEventListener("click", () => {
+    const weakest = weakestPair(records);
+    if (!weakest || busy) return;
+    [inputs.chordA.value, inputs.chordB.value] = weakest.chords;
+    if ([...select.seconds.options].some((o) => o.value === weakest.seconds))
+      select.seconds.value = weakest.seconds;
+    showShapes();
+    lab.save(preferences());
   });
 
   /** Draw one chord's shape: a fretboard for guitar and ukulele, a keyboard otherwise. Returns false for a bad symbol. */
@@ -556,6 +645,7 @@
     showCheckButtons();
     const record = records[pairKey()];
     $("best").textContent = record ? record.best : "–";
+    showWeakest();
     $("left").textContent = format(Number(select.seconds.value));
     $("history").replaceChildren(
       ...(record?.last ?? []).map((n) => {
@@ -622,11 +712,13 @@
     ...Object.values(select),
     $("swap"),
     $("pairs"),
+    $("weakest"),
   ];
 
   /** Start ↔ Stop: the one button names what it will do next. */
   function showBusy(on) {
     busy = on;
+    document.querySelector(".run").classList.toggle("running", on);
     $("start").textContent = on ? "Stop" : "Start";
     $("start").setAttribute("aria-pressed", String(on));
     for (const element of settingControls()) element.disabled = on;
@@ -652,6 +744,7 @@
     cue();
     $("prompt").textContent = "Change, then tap";
     $("pad").disabled = false;
+    showUndo();
     endsAt = performance.now() + Number(select.seconds.value) * 1000;
     timer = setInterval(tick, 200);
     if ($("click").checked) lab.clock.start();
@@ -663,13 +756,19 @@
     if (left <= 0) finish();
   }
 
-  /** One clean change: count it and cue the other chord. */
-  function change() {
-    if (!running) return;
-    count += 1;
+  /** Undo (−1): shown once there is a change to take back, while the minute runs. */
+  const showUndo = () =>
+    $("undo").classList.toggle("shown", running && count > 0);
+
+  /** One clean change (or, with -1, a mistaken tap taken back): count it and cue the other chord. */
+  function change(step = 1) {
+    if (!running || count + step < 0) return;
+    count += step;
     $("count").textContent = count;
     next = next === "a" ? "b" : "a";
     cue();
+    showUndo();
+    if (step < 0) return;
     $("pad").animate(
       [{ transform: "scale(0.97)" }, { transform: "none" }],
       120,
@@ -679,7 +778,22 @@
     event.preventDefault();
     change();
   });
+  $("undo").addEventListener("click", () => change(-1));
   document.addEventListener("keydown", (event) => {
+    // Backspace or Z takes back a mistaken tap while the minute runs (not while typing a chord).
+    if (
+      ["Backspace", "z", "Z"].includes(event.key) &&
+      running &&
+      !event.repeat &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      !event.target.closest?.("input, select, textarea, [contenteditable]")
+    ) {
+      event.preventDefault();
+      change(-1);
+      return;
+    }
     // While stopped, Space keeps its usual job (Start, or pressing the focused button).
     if (
       event.code !== "Space" ||
@@ -693,8 +807,11 @@
     change();
   });
 
+  // The pace click; any count-in on the clock clicks the same way.
+  const CLICK = { sound: "wood", volume: 0.4 };
+  lab.clock.countInClick = CLICK;
   lab.clock.onBeat(({ time, beat }) =>
-    lab.sound.click(time, { accent: beat === 0, volume: 0.4, sound: "wood" }),
+    lab.sound.click(time, { ...CLICK, accent: beat === 0 }),
   );
 
   function finish() {
@@ -704,6 +821,7 @@
     clearInterval(timer);
     lab.clock.stop();
     $("pad").disabled = true;
+    showUndo();
     $("left").textContent = "0:00";
     $("shape-a").classList.remove("next");
     $("shape-b").classList.remove("next");
@@ -754,6 +872,7 @@
     clearInterval(timer);
     lab.clock.stop();
     $("pad").disabled = true;
+    showUndo();
     $("shape-a").classList.remove("next");
     $("shape-b").classList.remove("next");
     $("prompt").textContent = "Press Start, then change and tap";

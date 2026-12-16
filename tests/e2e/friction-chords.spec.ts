@@ -369,3 +369,103 @@ test("the tab riff trainer's Speed up and its settings change from the next loop
   await start.click();
   await expect(start).toHaveText("Start");
 });
+
+test("the chord-change minute takes back a mistaken tap, offers the weakest pair, and its numbers grow without moving anything (pass 3)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const frame = await openTool(
+    page,
+    "chord-change-minute",
+    "Chord-Change Minute",
+  );
+  const sandbox = sandboxFrame(page);
+  // The count-in, if any, clicks like the pace click.
+  expect(await sandbox.evaluate("lab.clock.countInClick")).toEqual({
+    sound: "wood",
+    volume: 0.4,
+  });
+  // With the tool's top on screen, Start is in view.
+  await frame
+    .locator(".minute")
+    .evaluate((el) => el.scrollIntoView({ block: "start" }));
+  await expect(frame.locator("#start")).toBeInViewport({ ratio: 1 });
+  expect(await overflow(page)).toBe(0);
+  const fontSize = (selector: string) =>
+    frame
+      .locator(selector)
+      .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  for (const label of await frame.locator(".lab-stats .lab-label").all())
+    expect(
+      await label.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
+    ).toBeGreaterThanOrEqual(12);
+  const undo = frame.locator("#undo");
+  await expect(undo).toBeHidden();
+  // Layout boxes (not on-screen ones: the pad shrinks for a moment on each tap, and the page may scroll).
+  const box = (selector: string) =>
+    frame
+      .locator(selector)
+      .evaluate((el: HTMLElement) => [
+        el.offsetTop,
+        el.offsetLeft,
+        el.offsetWidth,
+        el.offsetHeight,
+      ]);
+  const padBox = await box("#pad");
+  const shapesBox = await box(".shapes");
+  const idleSize = await fontSize("#count");
+  await frame.locator("#start").press("Enter");
+  await expect(frame.locator("#prompt")).toHaveText("Change, then tap", {
+    timeout: 4_000,
+  });
+  expect(await fontSize("#count")).toBeGreaterThan(idleSize * 1.5);
+  expect(await fontSize("#left")).toBeGreaterThan(idleSize * 1.5);
+  await frame.locator("#pad").dispatchEvent("pointerdown");
+  await frame.locator("#pad").dispatchEvent("pointerdown");
+  await expect(undo).toBeVisible();
+  // Nothing moved when the minute began or Undo appeared.
+  expect(await box("#pad")).toEqual(padBox);
+  expect(await box(".shapes")).toEqual(shapesBox);
+  await expect(frame.locator("#count")).toHaveText("2");
+  await expect(frame.locator("#now")).toHaveText("G");
+  await undo.press("Enter");
+  await expect(frame.locator("#count")).toHaveText("1");
+  await expect(frame.locator("#now")).toHaveText("C");
+  await frame.locator("#pad").press("z");
+  await expect(frame.locator("#count")).toHaveText("0");
+  await expect(undo).toBeHidden();
+  await frame.locator("#start").press("Enter");
+  await expect(frame.locator("#start")).toHaveText("Start");
+});
+
+test("the chord-change minute offers the weakest saved pair under Advanced (pass 3)", async ({
+  page,
+}) => {
+  const frame = await openTool(
+    page,
+    "chord-change-minute",
+    "Chord-Change Minute",
+  );
+  const sandbox = sandboxFrame(page);
+  await expect(frame.locator("#weakest")).toBeHidden();
+  // Two saved pairs: the weakest is one press away under Advanced.
+  await sandbox.evaluate(`records = {
+    "C ↔ G · 60 s": { best: 21, last: [21] },
+    "Am ↔ E · 30 s": { best: 8, last: [8] },
+  }; showShapes();`);
+  await openAdvanced(frame);
+  await expect(frame.locator("#weakest")).toHaveText(
+    "Practice my weakest pair: Am ↔ E (best 8)",
+  );
+  await frame.locator("#weakest").press("Enter");
+  await expect(frame.locator("#chordA")).toHaveValue("Am");
+  await expect(frame.locator("#chordB")).toHaveValue("E");
+  await expect(frame.locator("#seconds")).toHaveValue("30");
+  await expect(frame.locator("#best")).toHaveText("8");
+});
+
+test("the chord-change minute fits a 320 px phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openTool(page, "chord-change-minute", "Chord-Change Minute");
+  expect(await overflow(page)).toBe(0);
+});
