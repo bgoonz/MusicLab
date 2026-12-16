@@ -203,6 +203,7 @@ Moved unchanged from [Bryan's task list](../human-tasks.md) on 16 December 2026,
 
 - [x] **E11. "Name it" twice in Fretboard Shapes.** (**16 December:** Bryan: "Whatever you recommend". The session's recommendation, in line with "fewer, better": keep Find notes' Name it and take Notes out of Shapes, if a session first confirms Notes offers nothing Name it lacks; otherwise keep both. Anything removed goes to the archive.) Round 2 put Fretboard Finder in Fretboard Shapes as its Find notes mode, whole. So naming a note on the neck is in Find notes (Name it) and in Shapes (Notes). Once you've tried both, keep both or say which goes.
   - Source: [template-reduction-2.md](../plans/template-reduction-2.md), Task 4.
+  - **Result (16 December, orchestrator):** both kept. Shapes' Notes (in `templates/fretboard-shapes.html`) has what Name it lacks: banjo, German/fixed-do/Ut/number note names, both spellings, natural/all/own note sets with per-note accuracy, the 60-second challenge with best scores, misses asked again, frets to 15, hearing the answer, and screen-reader announcements. No code changed.
 
 <a id="e13"></a>
 
