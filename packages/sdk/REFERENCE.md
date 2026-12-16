@@ -576,6 +576,8 @@ await lab.clock.start({ countIn: 1 });  // the count-in plays once, before the f
   changed the tempo puts back the tempo play was pressed at.
 - Set the range before starting. Calling `setRange` while running restarts from the count-in,
   so only call it when the range really changes. It throws a readable error for a bad range.
+- To jump while playing (a bar clicked mid-song), pass `setRange(range, { countIn: 0 })`: play
+  moves there at once with no count-in (or that many bars of one), and no `stop`/`start` event fires.
 
 Scoring a tap against the beat:
 
