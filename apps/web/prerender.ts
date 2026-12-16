@@ -18,6 +18,7 @@ import {
   type PracticePage,
 } from "./src/library/seo.ts";
 import { HOME_DETAIL } from "./src/library/search-details.ts";
+import { appStoreUrl, keyFacts, questionLines } from "./llms.ts";
 
 /** The website's viewport, and the app's (prerender's `native` option). */
 export const WEB_VIEWPORT = 'content="width=device-width, initial-scale=1"';
@@ -207,6 +208,8 @@ export function homeJsonLd(site?: string) {
         alternateName,
         url,
         logo: `${url}icon-512.png`,
+        // The iPhone app's listing, once public/app-versions.json has it (docs/plans/ai-search-discoverability.md).
+        ...(appStoreUrl() ? { sameAs: [appStoreUrl()] } : {}),
       },
       {
         "@type": "WebPage",
@@ -262,6 +265,7 @@ export function practiceJsonLd(page: PracticePage, site: string) {
         "@id": `${url}#webpage`,
         url,
         name: page.title,
+        isPartOf: { "@id": `${site}/#website` },
         primaryImageOfPage: primaryImage(image, page.title),
         mainEntity: { "@id": `${url}#app` },
       },
@@ -283,6 +287,13 @@ export function practiceJsonLd(page: PracticePage, site: string) {
         operatingSystem: "Any (web browser)",
         isAccessibleForFree: true,
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        // Which site makes it, so a tool page alone says it is part of Practice Lab Music.
+        publisher: {
+          "@type": "Organization",
+          "@id": `${site}/#organization`,
+          name: SITE_NAME,
+          url: `${site}/`,
+        },
       },
       {
         "@type": "BreadcrumbList",
@@ -440,6 +451,16 @@ export function llmsTxt(
     "",
     `${SITE_NAME} is a free, browser-based practice lab for musicians. The built-in tools below open with no account and keep progress in the browser. Musicians can also build their own tools from a sentence with AI, and share them with the community. Every tool runs in a sandbox and, when it uses the microphone, receives pitch and timing from the app, never the raw audio.`,
     "",
+    // Quotable facts (a detail list, before the first section, as llmstxt.org allows) and a
+    // question-to-page map for assistants (llms.ts).
+    "Key facts:",
+    "",
+    ...keyFacts(options.practice.length).map((fact) => `- ${fact}`),
+    "",
+    "## Looking for…",
+    "",
+    ...questionLines(options.practice, line),
+    "",
     "## Site",
     "",
     line("Home", "/", HOME_DESCRIPTION),
@@ -454,7 +475,16 @@ export function llmsTxt(
       "/community",
       "Practice tools other musicians built and shared, rated out of 10.",
     ),
-    line("Pricing", "/pricing"),
+    line(
+      "Pricing",
+      "/pricing",
+      "Practicing is free. An account adds free AI tool builds, and optional credit packs pay for more.",
+    ),
+    line(
+      "Full descriptions of every tool",
+      "/llms-full.txt",
+      "The same site in more detail, for AI assistants.",
+    ),
     "",
     "## Free practice tools",
     "",

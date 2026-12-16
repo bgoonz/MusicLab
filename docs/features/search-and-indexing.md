@@ -132,6 +132,9 @@ Everything else is kept out of results:
   practice ("Free tools for the same practice", `apps/web/src/library/RelatedPractice.tsx`), pre-rendered.
 - **`/llms.txt`** ([llmstxt.org](https://llmstxt.org)): written by the pre-render. Site summary, every
   practice page and guide, and the indexable community tools, each with its description.
+  Since 16 December it also has key facts and a question-to-page map, and `/llms-full.txt` carries every
+  built-in tool's full description and the public FAQ (`apps/web/llms.ts`; research and what engines
+  actually read: [AI search discoverability](../plans/ai-search-discoverability.md)).
 - **IndexNow after each app deploy.** `scripts/deploy.mjs` reads the live sitemap before building and,
   after `firebase deploy`, sends only the pages that were added, removed or re-dated
   (`scripts/indexnow-changes.mjs`). It never fails a deploy; with an unreadable live sitemap it sends
