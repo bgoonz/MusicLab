@@ -83,7 +83,7 @@ the work, using the next free id in the right section. Put only that id in the t
 
 <a id="a2"></a>
 
-- [x] **A2. Check the paid OpenRouter key's headroom** (~5 min). **Checked 16 December:** $54.00 of $300 used (18%), expiry 31 May 2027, balance $55.29; the free key used about $10.90 of its $20 month. Auto top-up is on and its threshold was raised from $10 to **$25** (adds $50), so it now sits above `UPSTREAM_LOW_USD` ($20), at Bryan's "Yes, set $25". The monthly recheck is [G5](#g5). (9 December: $49.69 used, balance $86.95.)
+- [x] **A2. Check the paid OpenRouter key's headroom** (~5 min). **Checked 16 December:** $54.00 of $300 used (18%), expiry 31 May 2027, balance $55.29; the free key used about $10.90 of its $20 month. Auto top-up is on and its threshold was raised from $10 to **$25** (adds $50), so it now sits above `UPSTREAM_LOW_USD` ($20), at Bryan's "Yes, set $25". The monthly recheck is G5. (9 December: $49.69 used, balance $86.95.)
   - Check usage: OpenRouter › Keys › "MusicLabPaidAutoTopUp". Use the key’s current usage and remaining limit for this check.
   - Make sure auto top-up is on, with its threshold above `UPSTREAM_LOW_USD`.
   - Why: when the limit runs out (31 May 2027 at the latest), paid AI stops for paying customers.
