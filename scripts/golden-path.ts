@@ -87,7 +87,8 @@ async function liveCommit(part: "app" | "sandbox", after: string | undefined) {
   const deadline = Date.now() + 60_000;
   for (;;) {
     const { commit } = await fetchLive(url);
-    if (!head || commit === head) return commit?.slice(0, 7) ?? "unknown";
+    // A marker may hold a short id (the app's does), so a prefix match counts.
+    if (!head || (commit && head.startsWith(commit))) return commit?.slice(0, 7) ?? "unknown";
     if (Date.now() > deadline) {
       console.warn(
         `The live ${part} still names ${commit?.slice(0, 7) ?? "no commit"}, not ${head.slice(0, 7)}; checking what is there.`,
