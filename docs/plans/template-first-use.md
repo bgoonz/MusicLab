@@ -1,5 +1,7 @@
 # First use of the 25 practice templates
 
+**Status, 16 December 2026:** live. Merged at `9b9b02f9` and shipped with the combined release. The live app (`bfd14b52`) contains it.
+
 16 December 2026 · Codex · `codex/template-first-use`
 
 Bryan asked for clearer first actions and more useful examples. This pass covers the app around the tools. The separate template polish and template quality sessions own the individual HTML files and SDK.

@@ -1,7 +1,7 @@
 ---
-status: paused
-updated: 2026-12-16T15:44:33Z
-session: Codex, handed off 16 Dec to save credits
+status: done
+updated: 2026-12-16T18:50:00Z
+session: Bryan / Mac, T3 (Grok 4.7, combined release close-out)
 branch: main
 worktree: .
 ---
@@ -10,30 +10,29 @@ worktree: .
 
 ## Goal
 
-Ship the first-use hints and six playable examples that are already merged (`9b9b02f9`) once their checks have run on the merged tree.
+Ship the first-use hints and six playable examples merged at `9b9b02f9`.
 
 ## Next
 
-Read **In flight** in the handoff. If a release of `main` is already running and its commit contains `9b9b02f9`, let that release cover this and do not start a second heavy run. Otherwise run the specs in [the plan's pickup list](../plans/template-first-use.md#pickup-before-deployment) through `scripts/heavy.sh` on spare ports, then ship the app together with whatever else is already on `main`.
+none
 
 ## Done
 
-- Merged to `main` at `9b9b02f9` on 16 Dec. That session did not deploy.
-- Before the merge: typecheck, lint, unit tests, Worker tests, and a 25-page Chromium sweep. Queued reruns were stopped on purpose.
+- Merged at `9b9b02f9` and shipped with the combined release. The live app `bfd14b52` contains it.
+- The finished write-up is [done/template-first-use.md](done/template-first-use.md). This copy stays here so an older paused copy in the i18n worktree is not the one to open.
 
 ## Tried
 
-- Don't repeat the pre-merge browser sweep as if this were still an unmerged branch. The merge is inside `62d008ce` and later commits on `main`.
+- none
 
 ## Files
 
-- The behavior is already on `main`. The write-up is [docs/plans/template-first-use.md](../plans/template-first-use.md).
-- Screenshots from that session: `.claude/worktrees/template-first-use/.cache/first/`.
+- [docs/resume/done/template-first-use.md](done/template-first-use.md)
+- [docs/plans/template-first-use.md](../plans/template-first-use.md)
 
 ## Leave alone
 
-- Template HTML and the SDK. Template quality owns those files.
-- Localization's files. It is waiting to wrap these pages after this ships.
+- The i18n worktree. It still has the older paused copy of this file, and that session owns those pages.
 
 ## Needs a person
 
@@ -41,9 +40,4 @@ Read **In flight** in the handoff. If a release of `main` is already running and
 
 ## Verify
 
-- The spec names in the plan's pickup section, plus layout shift and the revised menu in WebKit.
-- After a deploy, live `/deploy-meta.json` for the app is `9b9b02f9` or a later commit that contains it.
-
-## Blocked
-
-The combined release of `main` is in flight (Claude, 16 Dec): checks, then sandbox, Worker (migration 0020) and the app. This change is already on `main`, so it ships with that release. Start the pickup checks only if that **In flight** line is gone and the live app still does not contain `9b9b02f9`.
+- The live app commit contains `9b9b02f9` (`npm run status`).

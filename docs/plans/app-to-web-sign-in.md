@@ -1,7 +1,6 @@
 # Arriving signed in: from the iPhone app to the website
 
-**Status, 16 December 2026:** planned and built behind a switch on `claude/laughing-jackson-34bb04`, off until
-Bryan adds one secret ([what Bryan does](#what-bryan-does)). Nothing merged or deployed.
+**Status, 16 December 2026:** live on main, switch off (`SIGN_IN_HANDOFF = "false"`). `POST /handoff/create` and `POST /handoff/redeem` answer `{"status":"off"}`. D1 migration 0020 added the empty `sign_in_handoffs` table. Bryan's [A29](../human-tasks.md#a29) turns it on; the app's JavaScript part waits for TestFlight 38.
 
 Bryan (16 December): "When a user creates an account on the app... with apple. And then they click the link
 to go to the website... is there any way we can transfer them as signed into that account?"
