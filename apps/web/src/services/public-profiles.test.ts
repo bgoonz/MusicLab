@@ -4,6 +4,7 @@ import {
   matchesProfile,
   publicLinkHost,
   renameProblem,
+  stampProblem,
   threadComments,
   usernameProblem,
   youtubeId,
@@ -109,6 +110,25 @@ describe("posts", () => {
       ["b", []],
       ["orphan", []],
     ]);
+  });
+});
+
+describe("stampProblem (B-3)", () => {
+  const day = 24 * 60 * 60 * 1000;
+  const now = Date.UTC(2026, 11, 16);
+  it("lets a first name, an unused free change, and a name taken 30 days ago through", () => {
+    expect(stampProblem(null, true, now)).toBeNull();
+    expect(stampProblem({ at: now - day, free: true }, false, now)).toBeNull();
+    expect(
+      stampProblem({ at: now - 30 * day, free: false }, true, now),
+    ).toBeNull();
+  });
+  it("makes a deleted profile, made again, wait out the 30 days like a rename", () => {
+    const stamp = { at: now - 29 * day, free: false };
+    expect(stampProblem(stamp, true, now)).toMatch(
+      /make your profile again on/,
+    );
+    expect(stampProblem(stamp, false, now)).toMatch(/change it again on/);
   });
 });
 

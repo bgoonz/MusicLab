@@ -336,8 +336,33 @@ service cloud.firestore {
 
     // Public musician profiles (phase 15). A username belongs to one account: the usernames entry
     // and the profile are written together, and each must agree with the other after the write.
+    // The app's reserved names are refused here too (B-2, 16 December 2026).
     function validUsername(name) {
-      return name is string && name.size() <= 24 && name.matches('^[a-z0-9]([a-z0-9]|[-_][a-z0-9]){2,23}$');
+      return name is string && name.size() <= 24 && name.matches('^[a-z0-9]([a-z0-9]|[-_][a-z0-9]){2,23}$')
+        && !(name in ['admin', 'settings', 'community', 'discover', 'practice', 'templates', 'lessons',
+          'calendar', 'about', 'support', 'help', 'practicelab', 'practice-lab', 'me', 'new']);
+    }
+
+    // B-3 (16 December 2026): profiles, posts and comments are shown to everyone, so what Discover,
+    // Recent posts and a post page show and sort by has to be the type they expect. A time is an int
+    // and not in the future (five minutes for clock drift), so nothing can pin itself to the top.
+    function notFuture(at) {
+      return at is int && at < request.time.toMillis() + 5 * 60 * 1000;
+    }
+    // Up to six strings of up to `length` characters (instruments, a post's tool ids).
+    function shortStrings(list, length) {
+      return list is list && list.size() <= 6
+        && (list.size() < 1 || (list[0] is string && list[0].size() <= length))
+        && (list.size() < 2 || (list[1] is string && list[1].size() <= length))
+        && (list.size() < 3 || (list[2] is string && list[2].size() <= length))
+        && (list.size() < 4 || (list[3] is string && list[3].size() <= length))
+        && (list.size() < 5 || (list[4] is string && list[4].size() <= length))
+        && (list.size() < 6 || (list[5] is string && list[5].size() <= length));
+    }
+    // createdAt stays as it was once written.
+    function createdKept() {
+      return resource == null
+        || request.resource.data.createdAt == resource.data.get('createdAt', request.resource.data.createdAt);
     }
 
     match /publicProfiles/{uid} {
@@ -357,19 +382,69 @@ service cloud.firestore {
                 && after.usernameChangedAt < now + 5 * 60 * 1000);
       }
 
+      // B-3 (16 December 2026): usernameStamps/{uid} remembers when this account last took a name, and
+      // stays when the profile is deleted. A new name (a rename, or a profile made again) waits 30 days
+      // after the last, except the one free change a first profile has.
+      function stamp() {
+        return /databases/$(database)/documents/usernameStamps/$(uid);
+      }
+      function newNameAllowed() {
+        return !exists(stamp()) || get(stamp()).data.free == true
+          || get(stamp()).data.at <= request.time.toMillis() - 30 * 24 * 60 * 60 * 1000;
+      }
+      function stampedNow(free) {
+        return existsAfter(stamp()) && getAfter(stamp()).data.at > request.time.toMillis() - 5 * 60 * 1000
+          && getAfter(stamp()).data.at < request.time.toMillis() + 5 * 60 * 1000
+          && getAfter(stamp()).data.free == free;
+      }
+      function nameClaimAllowed() {
+        let after = request.resource.data;
+        return resource == null
+          ? (exists(stamp())
+              ? newNameAllowed() && stampedNow(false) && after.get('usernameChangedAt', 0) == getAfter(stamp()).data.at
+              : stampedNow(true) && !('usernameChangedAt' in after))
+          : (after.username == resource.data.username
+              || (newNameAllowed() && stampedNow(false)
+                // B-2: a rename gives the old name back in the same write.
+                && !existsAfter(/databases/$(database)/documents/usernames/$(resource.data.username))));
+      }
+
       allow read: if true;
-      allow delete: if isOwner(uid);
+      // Deleting the profile gives its name back in the same write (a profile that isn't there can
+      // always be "deleted": account deletion tries it either way).
+      allow delete: if isOwner(uid)
+        && (resource == null || !existsAfter(/databases/$(database)/documents/usernames/$(resource.data.username)));
       allow create, update: if isOwner(uid)
         && request.resource.data.keys().hasOnly(['uid', 'username', 'displayName', 'bio', 'instruments', 'level', 'city', 'links', 'usernameChangedAt', 'createdAt', 'updatedAt'])
         && request.resource.data.uid == uid
-        && usernameChangeAllowed()
+        && (resource == null ? true : usernameChangeAllowed())
+        && nameClaimAllowed()
         && validUsername(request.resource.data.username)
         && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == uid
         && request.resource.data.displayName is string && request.resource.data.displayName.size() <= 60
         && request.resource.data.bio is string && request.resource.data.bio.size() <= 600
-        && request.resource.data.instruments is list && request.resource.data.instruments.size() <= 6
+        && shortStrings(request.resource.data.instruments, 30)
+        && request.resource.data.get('level', null) in [null, 'beginner', 'intermediate', 'advanced', 'professional']
         && request.resource.data.city is string && request.resource.data.city.size() <= 60
-        && httpsLinkList(request.resource.data.links);
+        && httpsLinkList(request.resource.data.links)
+        && notFuture(request.resource.data.createdAt) && createdKept()
+        && notFuture(request.resource.data.updatedAt);
+    }
+
+    // B-3: when the account last took a username, and whether its free change is unused. Written only
+    // with a profile that takes a name (the profile's rules check the values). It holds no name, so
+    // nothing personal stays after the account is deleted; only an admin removes it.
+    match /usernameStamps/{uid} {
+      function profile() {
+        return /databases/$(database)/documents/publicProfiles/$(uid);
+      }
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['at', 'free'])
+        && request.resource.data.at is int && request.resource.data.free is bool
+        && existsAfter(profile())
+        && (!exists(profile()) || get(profile()).data.username != getAfter(profile()).data.username);
+      allow delete: if isAdmin();
     }
 
     // Posts on profiles: drafts only for their author; likes one per person; comments one level
@@ -382,9 +457,15 @@ service cloud.firestore {
         && (resource == null || resource.data.uid == request.auth.uid)
         && request.resource.data.id == postId
         && request.resource.data.status in ['draft', 'published']
+        && request.resource.data.keys().hasOnly(['id', 'uid', 'username', 'displayName', 'title', 'body', 'toolIds', 'youtube', 'status', 'createdAt', 'updatedAt'])
         && request.resource.data.title is string && request.resource.data.title.size() <= 120
         && request.resource.data.body is string && request.resource.data.body.size() <= 10000
-        && request.resource.data.toolIds is list && request.resource.data.toolIds.size() <= 6
+        && shortStrings(request.resource.data.toolIds, 100)
+        && request.resource.data.username is string && request.resource.data.username.size() <= 24
+        && request.resource.data.displayName is string && request.resource.data.displayName.size() <= 60
+        && request.resource.data.youtube is string && request.resource.data.youtube.size() <= 500
+        && notFuture(request.resource.data.createdAt) && createdKept()
+        && notFuture(request.resource.data.updatedAt)
         && exists(/databases/$(database)/documents/publicProfiles/$(request.auth.uid));
 
       function postAuthor() {
@@ -400,8 +481,11 @@ service cloud.firestore {
 
       match /likes/{uid} {
         allow read: if postVisible();
-        allow create: if isOwner(uid) && postPublic();
-        allow delete: if isOwner(uid);
+        allow create: if isOwner(uid) && postPublic()
+          && request.resource.data.keys().hasOnly(['createdAt'])
+          && (!('createdAt' in request.resource.data) || notFuture(request.resource.data.createdAt));
+        // F-4 (16 December 2026): the post's author and an admin too, so deleting a post takes them.
+        allow delete: if isOwner(uid) || (request.auth != null && postAuthor() == request.auth.uid) || isAdmin();
       }
 
       match /comments/{commentId} {
@@ -415,8 +499,12 @@ service cloud.firestore {
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.id == commentId
           && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
-          && request.resource.data.name is string && request.resource.data.name.size() <= 40;
-        allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || postAuthor() == request.auth.uid || isAdmin());
+          && request.resource.data.name is string && request.resource.data.name.size() <= 40
+          && notFuture(request.resource.data.createdAt);
+        // F-4: a comment's author may also delete the replies to it, so they go with it.
+        allow delete: if request.auth != null && (resource.data.uid == request.auth.uid || postAuthor() == request.auth.uid || isAdmin()
+          || (resource.data.get('parentId', null) is string
+            && get(/databases/$(database)/documents/posts/$(postId)/comments/$(resource.data.parentId)).data.uid == request.auth.uid));
       }
     }
 
@@ -427,6 +515,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['uid'])
         && request.resource.data.uid == request.auth.uid
         && getAfter(/databases/$(database)/documents/publicProfiles/$(request.auth.uid)).data.username == name;
+      // Its owner may give it back. iOS 1.0 (29) and 1.0.1 (37) delete the name before the profile, as two
+      // writes, so this stays open; a rename has to give the old name back (the profile's rules).
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
       allow update: if false;
     }
