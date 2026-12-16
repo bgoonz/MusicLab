@@ -41,6 +41,8 @@ const LEFT_TO_THE_REFERENCE = [
   // Built-in templates only (Staff Reader and Writer open each other); not in the reference either.
   "lab.canOpenTool",
   "lab.openTool",
+  // A retired built-in tool's saved data, for the template that replaced it (I-9, J-7).
+  "lab.carried",
 ];
 
 describe("curated examples (arm B)", () => {
