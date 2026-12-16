@@ -41,6 +41,7 @@ import {
   sitemapUrl,
   type CommunityFacts,
 } from "./prerender.ts";
+import { llmsFullTxt } from "./llms.ts";
 import { ABOUT_FAQ, GUIDES_FAQ } from "./src/app/public-faq.ts";
 import {
   HOME_DESCRIPTION,
@@ -507,8 +508,12 @@ try {
     join(dist, "llms.txt"),
     llmsTxt(site, { practice: listedPractice, guides, community: published }),
   );
+  writeFileSync(
+    join(dist, "llms-full.txt"),
+    llmsFullTxt(site, { practice: listedPractice, guides }),
+  );
   console.log(
-    `Sitemap and llms.txt: ${listed.length} of ${published.length} community tools added.`,
+    `Sitemap, llms.txt and llms-full.txt: ${listed.length} of ${published.length} community tools added.`,
   );
 } finally {
   await browser.close();
