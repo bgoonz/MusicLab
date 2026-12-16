@@ -1,6 +1,6 @@
 ---
-status: paused
-updated: 2026-12-16T21:20:00Z
+status: done
+updated: 2026-12-16T23:15:00Z
 session: Bryan / Mac, T3 (Grok 4.7, keystroke numbers)
 branch: cursor/keystroke-numbers
 worktree: keystroke-numbers
@@ -14,7 +14,7 @@ Settings' default tempo and a routine drill's minutes keep each digit as it is t
 
 ## Next
 
-Rebase onto current `main` (this branch is `42c45b76`), review `git diff`, and commit only this worktree's files by name. Do not deploy.
+- Nothing for this task: live at `8b8d470d`. The rest of pass 3 package C2 stays open.
 
 ## Done
 
