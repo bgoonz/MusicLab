@@ -1,22 +1,30 @@
 # Practice Lab
 
-Several sessions (Claude, Codex, Cursor), on different accounts and computers, work on this project at once.
-Before doing anything:
+Several sessions (Claude, Codex, Cursor and others), on different accounts and computers, work at once
+and cannot see each other's chats. The files in this repo are the shared memory.
 
-1. Read [docs/session-handoff.md](docs/session-handoff.md): what's live, who is changing what, open tasks.
-2. Follow [docs/rules.md](docs/rules.md), the working rules. The short version: add an **In flight** line
-   before editing; never switch the main checkout's branch; stage and commit only your own files, by name;
-   don't push unless Bryan asks; a retired template or discarded tool is kept in
-   [docs/archive](docs/archive/README.md), never just deleted; deploy only `main`'s commit with `node scripts/deploy.mjs`, after adding a row to
-   [docs/rollback.md](docs/rollback.md). **Finished work ships as soon as it is checked:** review the committed
-   code, merge, run the tests, and deploy if no issues are found (Bryan's standing OK, 9 December; steps in
-   [rules.md](docs/rules.md#deploying)). Live data changes, secrets, spending and pushing still need his OK each time.
+Before editing:
 
-Bryan's own to-do list (only he can do these, ranked): [docs/human-tasks.md](docs/human-tasks.md). When he finishes one, tick it; add new human-only items there.
+1. Run `node scripts/resume-status.mjs`. The steps are in [docs/resume/README.md](docs/resume/README.md).
+2. Read [docs/session-handoff.md](docs/session-handoff.md) through **Open tasks**, then stop. Search
+   **Decisions and gotchas** for your area.
+3. Claim the task in `docs/resume/<slug>.md` and add one **In flight** line. Leave another session's files alone.
+4. Follow [docs/rules.md](docs/rules.md). Short version: never switch the main checkout's branch; commit
+   only your own files, by name; don't push unless Bryan asks; a retired template or discarded tool is kept
+   in [docs/archive](docs/archive/README.md); deploy only `main`'s commit with `node scripts/deploy.mjs`,
+   after a row in [docs/rollback.md](docs/rollback.md).
 
-Which doc to open for what: [docs/README.md](docs/README.md). Setting up a computer:
-[docs/setup.md](docs/setup.md). How the code fits together: [docs/code-architecture](docs/code-architecture/README.md).
+Rewrite that file's **Next** before a long or risky step, and again before you stop or run out of room.
+The next session continues from the file. Something only Bryan can do goes in
+[docs/human-tasks.md](docs/human-tasks.md) in the same commit; the resume file stores the id.
 
-**⚠️ Paid AI key.** Paid AI runs on its own OpenRouter key ($300 total limit, expires 31 May 2027); free AI is
-capped at $15/month. Remind the person before either runs out, at the start of any payments or Worker work. See
+**Finished work ships as soon as it is checked:** review, merge into `main`, run the checks, and deploy
+if nothing is wrong (Bryan's standing OK, 9 December; steps in [rules.md](docs/rules.md#deploying)).
+Live data, secrets, spending and pushing still need his OK each time.
+
+Which doc to open: [docs/README.md](docs/README.md). Setup: [docs/setup.md](docs/setup.md). Code map:
+[docs/code-architecture](docs/code-architecture/README.md).
+
+**Paid AI key.** Paid AI uses its own OpenRouter key ($300 total, expires 31 May 2027). Free AI is capped
+at $15/month. Remind Bryan before either runs out, at the start of payments or Worker work. See
 [credits.md](docs/features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
