@@ -1,18 +1,18 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, test, type TestInfo } from "@playwright/test";
 import { toolFrame } from "./helpers";
 
+/**
+ * A run file's name of its own for each test (and each repeat and retry): workers run these tests at once,
+ * one worker's cleanup removed the file another was reading, and the prompt test rates into its file.
+ */
+const runId = (kind: string, info: TestInfo) =>
+  `2000-01-01-00-00-00-${kind}-${info.testId}-${info.repeatEachIndex}-${info.retry}`;
+
 // A small run file like `npm run bench` writes, shown on the dev-only /dev/models page.
-const ID = "2000-01-01-00-00-00-e2e";
-const FILE = join(
-  import.meta.dirname,
-  "..",
-  "..",
-  "bench",
-  "results",
-  `${ID}.json`,
-);
+let ID = "";
+let FILE = "";
 const tool = (title: string) => ({
   manifest: {
     id: "e2e-tool",
@@ -26,7 +26,16 @@ const tool = (title: string) => ({
   html: `<p id="ok">${title} plays</p>`,
 });
 
-test.beforeAll(() => {
+test.beforeEach(({}, info) => {
+  ID = runId("e2e", info);
+  FILE = join(
+    import.meta.dirname,
+    "..",
+    "..",
+    "bench",
+    "results",
+    `${ID}.json`,
+  );
   mkdirSync(join(FILE, ".."), { recursive: true });
   writeFileSync(
     FILE,
@@ -73,7 +82,7 @@ test.beforeAll(() => {
     }),
   );
 });
-test.afterAll(() => rmSync(FILE, { force: true }));
+test.afterEach(() => rmSync(FILE, { force: true }));
 
 test("the model comparison shows a run's results, totals, and plays a tool", async ({
   page,
@@ -107,16 +116,8 @@ test("the model comparison shows a run's results, totals, and plays a tool", asy
 });
 
 // A prompt comparison run (Investigation 07) like `npm run bench` writes to bench/results/prompt/.
-const PROMPT_ID = "2000-01-01-00-00-00-prompt-e2e";
-const PROMPT_FILE = join(
-  import.meta.dirname,
-  "..",
-  "..",
-  "bench",
-  "results",
-  "prompt",
-  `${PROMPT_ID}.json`,
-);
+let PROMPT_ID = "";
+let PROMPT_FILE = "";
 const attempt = (cost: number, cacheWriteTokens: number) => ({
   seq: 1,
   role: "create",
@@ -141,7 +142,17 @@ const attempt = (cost: number, cacheWriteTokens: number) => ({
 });
 
 test.describe("prompt comparison", () => {
-  test.beforeAll(() => {
+  test.beforeEach(({}, info) => {
+    PROMPT_ID = runId("prompt-e2e", info);
+    PROMPT_FILE = join(
+      import.meta.dirname,
+      "..",
+      "..",
+      "bench",
+      "results",
+      "prompt",
+      `${PROMPT_ID}.json`,
+    );
     mkdirSync(join(PROMPT_FILE, ".."), { recursive: true });
     writeFileSync(
       PROMPT_FILE,
@@ -190,7 +201,7 @@ test.describe("prompt comparison", () => {
       }),
     );
   });
-  test.afterAll(() => rmSync(PROMPT_FILE, { force: true }));
+  test.afterEach(() => rmSync(PROMPT_FILE, { force: true }));
 
   test("blind pairs hide the prompt and cost, and both tools play side by side", async ({
     page,
@@ -223,7 +234,10 @@ test.describe("prompt comparison", () => {
         return frame.locator("#ok").textContent();
       }),
     );
-    expect([...texts].sort()).toEqual(["Curated Tool plays", "Full Tool plays"]);
+    expect([...texts].sort()).toEqual([
+      "Curated Tool plays",
+      "Full Tool plays",
+    ]);
 
     // On the dev server a local run is rated straight into its file: score Tool A, pick it, reveal.
     const firstArm = texts[0]!.startsWith("Full") ? "full" : "curated-v1";

@@ -1055,6 +1055,13 @@
   // "on": click every beat; "countIn": only the count-in bar; "off".
   let clickMode = "off";
   let busy = false;
+  /**
+   * Play is waiting for the click's first beat, and the app's answer, before the loop starts. Meanwhile
+   * the loop still reads "stopped" with the clock running, which a redraw took for a click left on and
+   * stopped, cancelling the Play ("The count-in was cancelled."): on a busy computer the update from the
+   * Pause just before came that late.
+   */
+  let startingPlay = false;
   /** Where Pause left the loop (seconds into it); null: Play starts from the top. */
   let pausedAt = null;
 
@@ -1995,7 +2002,12 @@
     if (values.click && tempo && straight) {
       clickMode = "on";
       drawBeats(state.beatsPerBar || 4);
-      await lab.looper.play({ at: await startClock(false), from });
+      startingPlay = true;
+      try {
+        await lab.looper.play({ at: await startClock(false), from });
+      } finally {
+        startingPlay = false;
+      }
     } else {
       await lab.looper.play({ from });
     }
@@ -2598,7 +2610,8 @@
     if (
       (state.status === "stopped" || state.status === "empty") &&
       lab.clock.running &&
-      !busy
+      !busy &&
+      !startingPlay
     )
       stopClock();
   }
