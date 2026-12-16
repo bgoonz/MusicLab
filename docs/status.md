@@ -8,8 +8,8 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
 
 ## Current state
 
-- **Live** (16 Dec): sandbox and app `3647c85d`, Worker `fd73e897` (languages, Looper fixes, Groove Pads undo, bug-hunt
-  batch 1, sign-in links on, three tools fit 320 px phones). Each deploy and what it replaced: [rollback.md](rollback.md#deploys). `npm run status` reads the live markers.
+- **Live** (16 Dec): sandbox, app and Worker `c42597d4` (bug-hunt E25 batch 3, and batch 2's rules and app; languages, Looper fixes,
+  Groove Pads undo, sign-in links on, three tools fit 320 px phones). Each deploy and what it replaced: [rollback.md](rollback.md#deploys). `npm run status` reads the live markers.
 - **iOS.** 1.0 (29) is released on the App Store (16 Dec, 174 countries). **TestFlight 1.0.2 (38)** from `9cb26480`
   (uploaded 16 Dec 16:47 local, processed by 17:05, in the internal group "Me"; **not submitted for review**
   until Bryan has tested it and says "submit"). It carries the Looper Overdub and Free trim fixes, Metronome
@@ -73,7 +73,7 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
   and an optional phone alert; waits for Bryan's OK ([E26](human-tasks.md#e26)).
 - **Multi-agent token strategy:** [investigation 09](investigations/09-multi-agent-token-economics.md). Its parts that fit
   this workflow are one bullet in [rules](rules.md#the-shared-checkout-and-worktrees) (16 Dec). Nothing else queued.
-- **Bug hunts:** twelve decisions in [E25](human-tasks.md#e25) and the [unassigned list](plans/bug-hunt-2026-12-15.md);
+- **Bug hunts:** E25's eleven decisions built and live ([log](log/2026-12-16-bug-hunt-e25.md)); the [unassigned list](plans/bug-hunt-2026-12-15.md) remains;
   five older ones in [E1](human-tasks.md#e1).
 - **For other owners** (template quality, 16 Dec): Looper's 1 px overflow at 320 px (the other three tools fit since
   16 Dec, `narrow-320.spec.ts`). Template quality's real-phone and real-instrument checks:
