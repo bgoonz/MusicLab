@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 import { Link } from "react-router";
+import { t } from "../i18n";
 
 export type Crumb = { label: string; to?: string };
 
@@ -41,7 +42,7 @@ export function PageHeader({
     >
       <div className="page-header-text">
         {crumbs && crumbs.length > 0 && (
-          <nav className="crumbs" aria-label="Breadcrumb">
+          <nav className="crumbs" aria-label={t("Breadcrumb")}>
             {crumbs.map((crumb, i) => (
               <Fragment key={i}>
                 {i > 0 && " / "}

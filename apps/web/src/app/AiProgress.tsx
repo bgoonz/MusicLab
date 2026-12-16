@@ -7,6 +7,7 @@ import {
 } from "./ai-progress";
 import { modelName } from "./free-ai";
 import { Button } from "../ui";
+import { t } from "../i18n";
 
 /**
  * The "still working" line for an AI request: what it's doing, the characters written (or that it's
@@ -40,7 +41,7 @@ export function AiProgress({
     >
       <span className="spinner" aria-hidden="true" />
       <span className="ai-progress-text">
-        <span>{progress.message ?? "Working…"}</span>
+        <span>{progress.message ? t(progress.message) : t("Working…")}</span>
         {/* Changes every second: kept out of screen readers' announcements. */}
         <span
           className="ai-progress-detail"
@@ -76,7 +77,7 @@ export function PickedModel({
           data-testid="ai-picked-choose"
           onClick={onChoose}
         >
-          Choose a model
+          {t("Choose a model")}
         </Button>
       )}
     </span>

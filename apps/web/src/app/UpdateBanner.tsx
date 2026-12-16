@@ -8,6 +8,7 @@ import {
 import { classes } from "./classes";
 import { Button } from "../ui";
 import styles from "./UpdateBanner.module.css";
+import { t } from "../i18n";
 
 const c = classes(styles);
 const CHECK_EVERY_MS = 5 * 60_000;
@@ -83,11 +84,12 @@ export function UpdateBanner() {
         data-testid="update-banner"
       >
         <span>
-          Practice Lab was just updated. Reload to get the new version; anything
-          you were building carries on.
+          {t(
+            "Practice Lab was just updated. Reload to get the new version; anything you were building carries on.",
+          )}
         </span>
         <Button variant="primary" size="sm" onClick={() => location.reload()}>
-          Reload
+          {t("Reload")}
         </Button>
       </div>
     );
@@ -101,13 +103,13 @@ export function UpdateBanner() {
       data-testid="update-banner"
     >
       <span>
-        A new version of Practice Lab is available.
+        {t("A new version of Practice Lab is available.")}
         {update.change ? (
           <strong className={c("change")}>{update.change}</strong>
         ) : null}
       </span>
       <Button variant="primary" size="sm" onClick={() => location.reload()}>
-        Reload
+        {t("Reload")}
       </Button>
       <Button
         variant="link"
@@ -120,7 +122,7 @@ export function UpdateBanner() {
           setDismissed(commit);
         }}
       >
-        Dismiss
+        {t("Dismiss")}
       </Button>
     </div>
   );

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button, Notice } from "../ui";
 import { useServices } from "./services";
 import { explainSignInError } from "./sign-in-error";
+import { t } from "../i18n";
 
 /**
  * A plain "Sign in" button for the app's pages while signed out (Settings → Account, the Library's
@@ -25,7 +26,7 @@ export function SignInButton({ className }: { className?: string }) {
             .catch((e: unknown) => setError(explainSignInError(e) ?? ""));
         }}
       >
-        Sign in
+        {t("Sign in")}
       </Button>
       {error && (
         <Notice tone="bad" role="alert">

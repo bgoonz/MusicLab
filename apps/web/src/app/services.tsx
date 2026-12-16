@@ -1,3 +1,5 @@
+import { Sentence } from "./RichText";
+import { t } from "../i18n";
 import {
   createContext,
   useContext,
@@ -357,12 +359,16 @@ function DatabaseStatus({ failed }: { failed: boolean }) {
     <main className="page">
       {failed ? (
         <p role="alert">
-          Couldn't load cloud storage.{" "}
-          <button onClick={() => location.reload()}>Reload</button>
+          <Sentence
+            text={t("Couldn't load cloud storage. {action}")}
+            action={
+              <button onClick={() => location.reload()}>{t("Reload")}</button>
+            }
+          />
         </p>
       ) : (
         <p role="status" className="muted">
-          Connecting to cloud storage…
+          {t("Connecting to cloud storage…")}
         </p>
       )}
     </main>

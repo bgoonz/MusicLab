@@ -1,3 +1,4 @@
+import { intlLocale, localize, t } from "../i18n";
 import { useEffect, useState } from "react";
 import {
   OUTPUT_KIND_PHRASES,
@@ -8,7 +9,7 @@ import {
 import { Button } from "../ui";
 import { classes } from "./classes";
 import styles from "./SettingsPage.module.css";
-import { SETTINGS as T } from "./SettingsPage.messages";
+import { SETTINGS } from "./SettingsPage.messages";
 
 const c = classes(styles);
 
@@ -16,7 +17,7 @@ const dateOf = (iso: string) => {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) || date.getTime() === 0
     ? ""
-    : date.toLocaleDateString(undefined, {
+    : date.toLocaleDateString(intlLocale(), {
         day: "numeric",
         month: "short",
         year: "numeric",
@@ -28,6 +29,7 @@ const dateOf = (iso: string) => {
  * Only the app shows a device's name; tools never get it.
  */
 export function OutputTimings() {
+  const T = localize(SETTINGS);
   const [list, setList] = useState(listOutputOffsets);
   useEffect(
     () =>
@@ -46,7 +48,7 @@ export function OutputTimings() {
       ) : (
         <ul className={c("blocked-list")} data-testid="output-offsets">
           {list.map((entry) => {
-            const phrase = OUTPUT_KIND_PHRASES[entry.kind];
+            const phrase = t(OUTPUT_KIND_PHRASES[entry.kind]);
             const name =
               entry.label ?? phrase.charAt(0).toUpperCase() + phrase.slice(1);
             const date = dateOf(entry.at);

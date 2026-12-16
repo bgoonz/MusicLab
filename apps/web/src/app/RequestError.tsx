@@ -1,4 +1,5 @@
 import { friendlyError } from "../services/run-recovery";
+import { t } from "../i18n";
 
 /** Shown with a free-AI error. `replaceable` means a request is already running and this one can take its place. */
 export function RequestError({
@@ -21,7 +22,7 @@ export function RequestError({
           data-testid="abort-and-start"
           onClick={onReplace}
         >
-          Abort and start
+          {t("Abort and start")}
         </button>
       )}
     </span>

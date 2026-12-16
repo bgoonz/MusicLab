@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Link } from "react-router";
 import {
   openableHref,
@@ -51,6 +51,37 @@ export function Text({
   links?: LinkPolicy;
 }) {
   return <>{renderInline(parseInline(children), links)}</>;
+}
+
+/**
+ * A translated sentence with parts that are elements, so it stays one sentence in every language
+ * (docs/plans/i18n.md): `<Sentence text={t("This page couldn't be shown. {reload} or go back.")}
+ * reload={<Button …>{t("Reload")}</Button>} />`. Each `{name}` is replaced by the prop of that name;
+ * the text between keeps its page-text markup (links, bold).
+ */
+export function Sentence({
+  text,
+  links,
+  ...parts
+}: {
+  text: string;
+  links?: LinkPolicy;
+  [part: string]: ReactNode | LinkPolicy;
+}) {
+  const pieces = text.split(/\{([A-Za-z_]\w*)\}/);
+  return (
+    <>
+      {pieces.map((piece, i) =>
+        i % 2 === 1 && Object.hasOwn(parts, piece) ? (
+          <Fragment key={i}>{parts[piece] as ReactNode}</Fragment>
+        ) : piece ? (
+          <Text key={i} links={links}>
+            {i % 2 === 1 ? `{${piece}}` : piece}
+          </Text>
+        ) : null,
+      )}
+    </>
+  );
 }
 
 /** Page text from a `messages.ts`: paragraphs, headings and lists (see rich-text.ts). */

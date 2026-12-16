@@ -6,6 +6,7 @@ import {
   type Announcement,
 } from "../services/announcement";
 import { SiteBanner, useBannerDoc, useDismissed } from "./SiteBanner";
+import { t } from "../i18n";
 
 /** The admins' site-wide announcement, if there is one. Dismissing hides that text on this device. */
 export function AnnouncementBanner() {
@@ -43,7 +44,7 @@ export function AnnouncementBanner() {
         ) : undefined
       }
       onDismiss={dismiss}
-      dismissLabel="Dismiss announcement"
+      dismissLabel={t("Dismiss announcement")}
       testId="announcement"
     />
   );

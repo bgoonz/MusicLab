@@ -10,6 +10,7 @@ import { useServices } from "./services";
 import { classes } from "./classes";
 import styles from "./SettingsPage.module.css";
 import { Button } from "../ui";
+import { t, tn } from "../i18n";
 
 const c = classes(styles);
 
@@ -60,10 +61,12 @@ export function describeToolMemory(summary: ToolMemorySummary): string {
     bytes < 1_000_000
       ? `${Math.max(1, Math.round(bytes / 1_000))} KB`
       : `${Math.round(bytes / 100_000) / 10} MB`;
-  const parts = [summary.items === 1 ? "1 item" : `${summary.items} items`];
+  const parts = [tn(summary.items, "{count} item", "{count} items")];
   if (summary.dataBytes) parts.push(size(summary.dataBytes));
   if (summary.fileBytes)
-    parts.push(`${size(summary.fileBytes)} of files on this device`);
+    parts.push(
+      t("{size} of files on this device", { size: size(summary.fileBytes) }),
+    );
   return parts.join(" · ");
 }
 
@@ -72,7 +75,7 @@ async function toolName(
   tool: string,
   title: (id: string) => Promise<string | null>,
 ) {
-  if (tool.startsWith("community:")) return "A community tool";
+  if (tool.startsWith("community:")) return t("A community tool");
   return (
     templateManifest(tool)?.title ??
     (await title(tool).catch(() => null)) ??
@@ -119,9 +122,15 @@ export function ToolMemoryPanel() {
 
   async function forget(row: ToolMemorySummary & { name: string }) {
     const ok = await confirm({
-      title: `Delete what ${row.name} keeps?`,
-      body: <p>{describeToolMemory(row)}. This can't be undone.</p>,
-      action: "Delete",
+      title: t("Delete what {name} keeps?", { name: row.name }),
+      body: (
+        <p>
+          {t("{summary}. This can't be undone.", {
+            summary: describeToolMemory(row),
+          })}
+        </p>
+      ),
+      action: t("Delete"),
       tone: "danger",
     });
     if (!ok) return;
@@ -135,17 +144,22 @@ export function ToolMemoryPanel() {
 
   return (
     <div data-testid="tool-memory">
-      <strong>Kept by tools</strong>
+      <strong>{t("Kept by tools")}</strong>
       <p className={c("muted small")}>
-        Things tools keep for you between visits, like saved riffs and scores
-        you opened.{" "}
+        {t(
+          "Things tools keep for you between visits, like saved riffs and scores you opened.",
+        )}{" "}
         {user.isGuest
-          ? "They're on this device; sign in to keep the names and notes with your account."
-          : "Names and notes follow your account; files stay on the device you added them on."}
+          ? t(
+              "They're on this device; sign in to keep the names and notes with your account.",
+            )
+          : t(
+              "Names and notes follow your account; files stay on the device you added them on.",
+            )}
       </p>
       {rows === null ? null : rows.length === 0 ? (
         <p className={c("muted small")} data-testid="tool-memory-empty">
-          Nothing yet.
+          {t("Nothing yet.")}
         </p>
       ) : (
         <ul className={c("tool-memory-list")}>
@@ -161,9 +175,9 @@ export function ToolMemoryPanel() {
                 size="sm"
                 variant="danger"
                 onClick={() => void forget(row)}
-                aria-label={`Delete what ${row.name} keeps`}
+                aria-label={t("Delete what {name} keeps", { name: row.name })}
               >
-                Delete
+                {t("Delete")}
               </Button>
             </li>
           ))}

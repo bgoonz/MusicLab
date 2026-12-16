@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useServices } from "./services";
 import { Button, Notice } from "../ui";
+import { t } from "../i18n";
 
 const SHOWN = "practice-lab:sign-in-nudge";
 
@@ -30,15 +31,15 @@ export function SignInNudge() {
               void auth.signIn().catch(() => {});
             }}
           >
-            Sign in
+            {t("Sign in")}
           </Button>
           <Button variant="link" onClick={retire}>
-            Not now
+            {t("Not now")}
           </Button>
         </span>
       }
     >
-      Keep this on all your devices:
+      {t("Keep this on all your devices:")}
     </Notice>
   );
 }

@@ -1,5 +1,6 @@
 import { classes } from "./classes";
 import styles from "./PagePlaceholder.module.css";
+import { t } from "../i18n";
 
 const c = classes(styles);
 
@@ -16,7 +17,7 @@ export function PagePlaceholder() {
         <span className={c("line")} />
       </div>
       <p className={c("words")} role="status">
-        Loading page…
+        {t("Loading page…")}
       </p>
       <div className={c("cards")} aria-hidden="true">
         <span className={c("card")} />

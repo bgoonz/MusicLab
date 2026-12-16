@@ -7,6 +7,7 @@ import { classes } from "./classes";
 import { Popover } from "./Popover";
 import { explainSignInError } from "./sign-in-error";
 import styles from "./Account.module.css";
+import { t } from "../i18n";
 
 const c = classes(styles);
 
@@ -32,11 +33,11 @@ export function AccountButton() {
               .catch((e: unknown) => setError(explainSignInError(e) ?? ""));
           }}
         >
-          Sign in
+          {t("Sign in")}
         </button>
         {/* The one standing reminder: quiet, beside the button that fixes it. */}
         <p className={c("device-status")} data-testid="device-status">
-          Saved on this device
+          {t("Saved on this device")}
         </p>
         {error && (
           <p className={c("account-error pop-surface")} role="alert">
@@ -56,7 +57,7 @@ export function AccountButton() {
       <button
         type="button"
         className={c("account-button")}
-        aria-label={`Account: ${user.name}`}
+        aria-label={t("Account: {name}", { name: user.name })}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
@@ -78,10 +79,10 @@ export function AccountButton() {
             </span>
           )}
           <span className={c("muted small")}>
-            Your tools are saved to your account.
+            {t("Your tools are saved to your account.")}
           </span>
           <Link to="/settings" role="menuitem" onClick={() => setOpen(false)}>
-            Settings
+            {t("Settings")}
           </Link>
           {FEEDBACK_FORM && (
             <Link
@@ -91,7 +92,7 @@ export function AccountButton() {
               data-testid="account-feedback"
               onClick={() => setOpen(false)}
             >
-              Send feedback
+              {t("Send feedback")}
             </Link>
           )}
           {isAdmin && (
@@ -101,7 +102,7 @@ export function AccountButton() {
               data-testid="admin-link"
               onClick={() => setOpen(false)}
             >
-              Admin
+              {t("Admin")}
             </Link>
           )}
           <button
@@ -112,7 +113,7 @@ export function AccountButton() {
               void auth.signOut();
             }}
           >
-            Sign out
+            {t("Sign out")}
           </button>
         </div>
       )}

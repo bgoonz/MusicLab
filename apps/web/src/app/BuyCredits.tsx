@@ -10,8 +10,10 @@ import {
 } from "../services/checkout-measurement";
 import { checkoutMeasurement } from "./checkout-measurement-deps";
 import { Button } from "../ui";
-import { estimatedBuilds, money } from "./credit-math";
+import { count, estimatedBuilds, money } from "./credit-math";
 import { useServices } from "./services";
+import { t } from "../i18n";
+import { Text } from "./RichText";
 
 /** The smallest pack on sale, from the public offer; null when sales are closed or the offer hasn't loaded. */
 export function starterPack(offer: Pick<FreeOffer, "packs"> | null) {
@@ -43,7 +45,7 @@ export function BuyCreditsButton({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const pack = IS_NATIVE ? null : starterPack(offer);
-  if (!pack) return <Link to="/settings#billing">Buy credits</Link>;
+  if (!pack) return <Link to="/settings#billing">{t("Buy credits")}</Link>;
 
   async function buy() {
     if (!pack) return;
@@ -54,7 +56,8 @@ export function BuyCreditsButton({
       const { url, order } = await startCheckout(
         await auth.idToken(),
         pack.id,
-        (status) => `Checkout didn't open (the server answered ${status}).`,
+        (status) =>
+          t("Checkout didn't open (the server answered {status}).", { status }),
         placement,
         returnTo,
       );
@@ -78,14 +81,24 @@ export function BuyCreditsButton({
         onClick={() => void buy()}
       >
         {busy
-          ? "Opening checkout…"
+          ? t("Opening checkout…")
           : label
-            ? `${label}: ${pack.priceCents.toLocaleString()} for ${money(pack.priceCents)}`
-            : `Buy ${pack.priceCents.toLocaleString()} credits, ${money(pack.priceCents)}`}
+            ? t("{label}: {credits} for {price}", {
+                label,
+                credits: count(pack.priceCents),
+                price: money(pack.priceCents),
+              })
+            : t("Buy {credits} credits, {price}", {
+                credits: count(pack.priceCents),
+                price: money(pack.priceCents),
+              })}
       </Button>{" "}
       <span className="muted small">
-        About {builds} more builds.{" "}
-        <Link to="/settings#billing">Other packs</Link>
+        <Text>
+          {t("About {count} more builds. [Other packs](/settings#billing)", {
+            count: builds,
+          })}
+        </Text>
       </span>
       {error && (
         <span role="alert" className="small">

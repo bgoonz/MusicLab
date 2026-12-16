@@ -1,4 +1,27 @@
 import type { BriefSummary, ModelPick } from "@practice-lab/protocol";
+import { intlLocale, msg, t, tn } from "../i18n";
+import type { Effort } from "@practice-lab/protocol";
+
+/** Effort as a setting's value ("Medium"), as a menu choice ("Medium effort"), and after a model's name. */
+const EFFORT_LEVELS: Record<Effort, string> = {
+  low: msg("Low"),
+  medium: msg("Medium"),
+  high: msg("High"),
+};
+const EFFORT_CHOICES: Record<Effort, string> = {
+  low: msg("Low effort"),
+  medium: msg("Medium effort"),
+  high: msg("High effort"),
+};
+const MODEL_AT_EFFORT: Record<Effort, string> = {
+  low: msg("{model} at low effort"),
+  medium: msg("{model} at medium effort"),
+  high: msg("{model} at high effort"),
+};
+export const effortLevel = (effort: Effort) => t(EFFORT_LEVELS[effort]);
+export const effortChoice = (effort: Effort) => t(EFFORT_CHOICES[effort]);
+export const modelAtEffort = (model: string, effort: Effort) =>
+  t(MODEL_AT_EFFORT[effort], { model });
 
 /**
  * "Auto": no model chosen, so a short call picks one for each request (Bryan, 9 December). Stored
@@ -33,7 +56,7 @@ export interface AiProgressState {
   brief?: BriefSummary;
 }
 
-export function startProgress(now: number, message = "Starting…") {
+export function startProgress(now: number, message = t("Starting…")) {
   return {
     startedAt: now,
     lastEventAt: now,
@@ -75,25 +98,31 @@ export function clock(ms: number) {
 
 function duration(ms: number) {
   const seconds = Math.floor(ms / 1000);
-  if (seconds < 90) return `${seconds} seconds`;
+  if (seconds < 90) return tn(seconds, "{count} second", "{count} seconds");
   const minutes = Math.round(seconds / 60);
-  return `${minutes} minutes`;
+  return tn(minutes, "{count} minute", "{count} minutes");
 }
 
 /** The second line (what's happened, and for how long) and, when it has gone quiet, a notice. */
 export function describeProgress(state: AiProgressState, now: number) {
   const elapsed = clock(now - (state.startedAt ?? now));
   const written = state.chars
-    ? `${(state.chars / 1000).toFixed(1)}k characters written`
-    : "Thinking before writing";
+    ? t("{thousands}k characters written", {
+        thousands: (state.chars / 1000).toLocaleString(intlLocale(), {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+        }),
+      })
+    : t("Thinking before writing");
   const quietFor = now - (state.lastEventAt ?? state.startedAt ?? now);
   return {
     detail: `${written} · ${elapsed}`,
     quiet:
       quietFor >= QUIET_MS
-        ? `Nothing new from the AI for ${duration(
-            quietFor,
-          )}. Long requests can go quiet while the model thinks. You can keep waiting, or cancel and try again.`
+        ? t(
+            "Nothing new from the AI for {time}. Long requests can go quiet while the model thinks. You can keep waiting, or cancel and try again.",
+            { time: duration(quietFor) },
+          )
         : null,
   };
 }
@@ -101,6 +130,11 @@ export function describeProgress(state: AiProgressState, now: number) {
 /** The one line that says which model Auto chose and why. */
 export function pickLine(pick: ModelPick, name: (id: string) => string) {
   return pick.fellBack
-    ? `Auto couldn't choose this time, so ${name(pick.model)} is used.`
-    : `Auto chose ${name(pick.model)}: ${pick.reason}`;
+    ? t("Auto couldn't choose this time, so {model} is used.", {
+        model: name(pick.model),
+      })
+    : t("Auto chose {model}: {reason}", {
+        model: name(pick.model),
+        reason: t(pick.reason),
+      });
 }

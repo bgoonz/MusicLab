@@ -1,3 +1,4 @@
+import { intlLocale } from "../i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FREE_API } from "../services/generation";
 import { workerFetch } from "../services/worker-request";
@@ -20,7 +21,8 @@ import { explainFree } from "./free-ai";
 import { useServices } from "./services";
 import { useWarmAppCheck } from "./useWarmAppCheck";
 import { classes } from "./classes";
-import { BILLING as T } from "./Credits.messages";
+import { localize } from "../i18n";
+import { BILLING } from "./Credits.messages";
 import { Text } from "./RichText";
 import styles from "./Billing.module.css";
 import { Button, Card, Notice, PageHeader } from "../ui";
@@ -68,6 +70,7 @@ import {
 } from "../services/billing";
 
 function describe(entry: HistoryEntry) {
+  const T = localize(BILLING);
   switch (entry.kind) {
     case "purchase":
       return T.activity.kinds.purchase;
@@ -96,6 +99,7 @@ function describe(entry: HistoryEntry) {
  * live-lesson relay; your own OpenRouter key always comes first.
  */
 export function BillingPanel() {
+  const T = localize(BILLING);
   const { auth, user } = useServices();
   const ai = useAi();
   const freeOffer = useFreeOffer();
@@ -175,7 +179,8 @@ export function BillingPanel() {
         minWidth: 100,
         flex: 1,
         initialSort: "desc",
-        valueFormatter: (p) => new Date(p.value as number).toLocaleDateString(),
+        valueFormatter: (p) =>
+          new Date(p.value as number).toLocaleDateString(intlLocale()),
       },
       {
         colId: "what",
@@ -197,7 +202,8 @@ export function BillingPanel() {
           `${(p.value as number) > 0 ? "+" : "−"}${count(Math.abs(toCredits(p.value as number, rate)))}`,
       },
     ],
-    [rate],
+    // T is the same object for the whole visit in one language (localize caches it).
+    [rate, T],
   );
 
   async function confirmRefund() {
@@ -507,6 +513,7 @@ export function BillingPanel() {
 }
 
 function BillingHeader() {
+  const T = localize(BILLING);
   return (
     <PageHeader size="small" title={T.title} lede={<Text>{T.intro}</Text>} />
   );
@@ -526,7 +533,9 @@ function Meter({
     <li>
       <div className={c("billing-meter-label")}>
         <span>{label}</span>
-        <span className={c("muted")}>{T.plan.left(left, total)}</span>
+        <span className={c("muted")}>
+          {localize(BILLING).plan.left(left, total)}
+        </span>
       </div>
       <div
         className={c("billing-meter")}

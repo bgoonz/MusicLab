@@ -5,8 +5,8 @@ export const OPUS_BUILD_MICRO = 170_000;
 export const estimatedBuilds = (micro: number) =>
   Math.floor(micro / OPUS_BUILD_MICRO);
 
-/** A price in cents, as shown on screen: "$5.00". */
-export const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+import { intlLocale } from "../i18n";
+export { money } from "../i18n";
 
 /** A whole number with the reader's thousands separator. */
-export const count = (n: number) => n.toLocaleString();
+export const count = (n: number) => n.toLocaleString(intlLocale());

@@ -1,5 +1,4 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link } from "react-router";
 import { timeAgo } from "../library/files";
 import { FREE_API } from "../services/generation";
 import {
@@ -15,13 +14,15 @@ import { useServices } from "./services";
 import { explainSignInError } from "./sign-in-error";
 import styles from "./ContactForm.module.css";
 import { Button, Card, Field, Notice, Section } from "../ui";
+import { msg, t } from "../i18n";
+import { Text } from "./RichText";
 
 const c = classes(styles);
 
 const STATUS: Record<RewardFeedback["status"], string> = {
-  new: "Waiting to be read",
-  awarded: "Used: credits added",
-  declined: "Read, not used this time",
+  new: msg("Waiting to be read"),
+  awarded: msg("Used: credits added"),
+  declined: msg("Read, not used this time"),
 };
 
 /**
@@ -34,7 +35,7 @@ export function RewardFeedbackForm({
   page,
   intro,
   initialMessage = "",
-  sendLabel = "Send feedback",
+  sendLabel = t("Send feedback"),
   sent,
 }: {
   topic: RewardTopic;
@@ -70,7 +71,7 @@ export function RewardFeedbackForm({
   if (!FREE_API)
     return (
       <p className={c("muted")}>
-        Feedback rewards aren't set up on this copy of Practice Lab.
+        {t("Feedback rewards aren't set up on this copy of Practice Lab.")}
       </p>
     );
 
@@ -78,7 +79,7 @@ export function RewardFeedbackForm({
     return (
       <div className={c("feedback-form")}>
         {intro}
-        <p>Sign in first, so the credits reach your account.</p>
+        <p>{t("Sign in first, so the credits reach your account.")}</p>
         <div className={c("row")}>
           <Button
             variant="primary"
@@ -92,7 +93,7 @@ export function RewardFeedbackForm({
                 );
             }}
           >
-            Sign in
+            {t("Sign in")}
           </Button>
         </div>
         {signInError && (
@@ -108,7 +109,7 @@ export function RewardFeedbackForm({
     setState({ kind: "sending" });
     try {
       const token = await auth.idToken();
-      if (!token) throw new Error("Sign in again, then send.");
+      if (!token) throw new Error(t("Sign in again, then send."));
       const saved = await sendRewardFeedback(token, {
         topic,
         message,
@@ -150,7 +151,7 @@ export function RewardFeedbackForm({
             {sent}
           </Notice>
         )}
-        <Field label="Your feedback">
+        <Field label={t("Your feedback")}>
           <textarea
             required
             rows={8}
@@ -170,22 +171,23 @@ export function RewardFeedbackForm({
             data-testid="reward-send"
             disabled={state.kind === "sending" || !message.trim()}
           >
-            {state.kind === "sending" ? "Sending…" : sendLabel}
+            {state.kind === "sending" ? t("Sending…") : sendLabel}
           </Button>
           {state.kind === "error" && (
             <span className={c("error")} role="alert">
-              Couldn't send: {state.message}
+              {t("Couldn't send: {error}", { error: state.message })}
             </span>
           )}
         </div>
         <p className={c("muted small")}>
-          Your account is attached so the credits reach you. Only the people who
-          run Practice Lab read it; it isn't posted anywhere.
+          {t(
+            "Your account is attached so the credits reach you. Only the people who run Practice Lab read it; it isn't posted anywhere.",
+          )}
         </p>
       </form>
       {mine && mine.length > 0 && (
         <Section
-          title="Your feedback"
+          title={t("Your feedback")}
           headingId="reward-mine-title"
           data-testid="reward-mine"
         >
@@ -195,8 +197,10 @@ export function RewardFeedbackForm({
                 <span className={c("muted small")}>
                   {timeAgo(item.createdAt)} ·{" "}
                   {item.status === "awarded" && item.awardedCredits
-                    ? `Used: ${item.awardedCredits} credits added`
-                    : STATUS[item.status]}
+                    ? t("Used: {count} credits added", {
+                        count: item.awardedCredits,
+                      })
+                    : t(STATUS[item.status])}
                 </span>
                 <p>
                   {item.message.length > 200
@@ -207,8 +211,11 @@ export function RewardFeedbackForm({
             ))}
           </ul>
           <p className={c("muted small")}>
-            Credits you're given show in{" "}
-            <Link to="/settings#billing">Settings › Plan &amp; billing</Link>.
+            <Text>
+              {t(
+                "Credits you're given show in [Settings › Plan & billing](/settings#billing).",
+              )}
+            </Text>
           </p>
         </Section>
       )}

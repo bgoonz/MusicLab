@@ -38,6 +38,7 @@ import {
 import { classes } from "./classes";
 import bannerStyles from "./UpdateBanner.module.css";
 import styles from "./NativeVersionGate.module.css";
+import { msg, t } from "../i18n";
 
 const c = classes(styles);
 const banner = classes(bannerStyles);
@@ -63,8 +64,8 @@ const useVerdict = () =>
   );
 
 const STORE_NAME: Record<AppPlatform, string> = {
-  ios: "the App Store",
-  android: "Google Play",
+  ios: msg("the App Store"),
+  android: msg("Google Play"),
 };
 
 /** Opens the store listing the way the app opens other apps' links (native/video-link.ts). */
@@ -147,12 +148,12 @@ export function NativeVersionGate({
     >
       <div className={c("card")}>
         <h1 id="app-update-title" ref={heading} tabIndex={-1}>
-          Update Practice Lab
+          {t("Update Practice Lab")}
         </h1>
         <p id="app-update-body">
-          This version of Practice Lab Music is too old to keep working. Update
-          it to the newest version to carry on practicing. Your tools, routines
-          and progress are kept.
+          {t(
+            "This version of Practice Lab Music is too old to keep working. Update it to the newest version to carry on practicing. Your tools, routines and progress are kept.",
+          )}
         </p>
         {current.url ? (
           <Button
@@ -162,11 +163,14 @@ export function NativeVersionGate({
             onClick={() => openStore(current.url!)}
             data-testid="app-update-open-store"
           >
-            Open {store}
+            {t("Open {store}", { store: t(store) })}
           </Button>
         ) : (
           <p className={c("how")}>
-            Open {store} on this phone, find Practice Lab Music and tap Update.
+            {t(
+              "Open {store} on this phone, find Practice Lab Music and tap Update.",
+              { store: t(store) },
+            )}
           </p>
         )}
       </div>
@@ -188,8 +192,10 @@ export function AppUpdateNote() {
       data-testid="app-update-note"
     >
       <span>
-        Practice Lab Music {latest} is out. Update it from{" "}
-        {STORE_NAME[platform]} when you can.
+        {t(
+          "Practice Lab Music {version} is out. Update it from {store} when you can.",
+          { version: latest, store: t(STORE_NAME[platform]) },
+        )}
       </span>
       {url && (
         <Button
@@ -198,7 +204,7 @@ export function AppUpdateNote() {
           onClick={() => openStore(url)}
           data-testid="app-update-note-open"
         >
-          Update
+          {t("Update")}
         </Button>
       )}
       <Button
@@ -209,7 +215,7 @@ export function AppUpdateNote() {
           setDismissed(latest);
         }}
       >
-        Dismiss
+        {t("Dismiss")}
       </Button>
     </div>
   );

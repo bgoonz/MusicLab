@@ -1,5 +1,7 @@
-import { Link, useLocation } from "react-router";
+import { useLocation } from "react-router";
 import { Notice } from "../ui/Notice";
+import { t } from "../i18n";
+import { Text } from "./RichText";
 
 /**
  * On a template opened from "While you wait" during a build (workshop/WhileYouWait.tsx): the build
@@ -13,8 +15,11 @@ export function BuildingElsewhereNotice() {
   if (!state?.buildingElsewhere) return null;
   return (
     <Notice role="status" data-testid="building-elsewhere">
-      Your tool is still being built. A note will show here when it's ready, and
-      it will be in <Link to="/tools">Your tools</Link>.
+      <Text>
+        {t(
+          "Your tool is still being built. A note will show here when it's ready, and it will be in [Your tools](/tools).",
+        )}
+      </Text>
     </Notice>
   );
 }

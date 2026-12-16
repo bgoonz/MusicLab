@@ -9,6 +9,7 @@ import {
   useOnline,
 } from "./offline";
 import styles from "./OfflineNote.module.css";
+import { t } from "../i18n";
 
 const c = classes(styles);
 
@@ -19,7 +20,7 @@ export function OfflineNote() {
   return (
     <div className={c("offline-note")} role="status" data-testid="offline-note">
       <span className={c("dot")} aria-hidden="true" />
-      {OFFLINE_NOTE}
+      {t(OFFLINE_NOTE)}
     </div>
   );
 }

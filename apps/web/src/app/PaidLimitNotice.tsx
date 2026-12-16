@@ -7,6 +7,8 @@ import { Button } from "../ui";
 import { requestCreditRefund } from "../services/billing";
 import { useServices } from "./services";
 import styles from "./ConfirmDialog.module.css";
+import { money, t } from "../i18n";
+import { Text } from "./RichText";
 
 const c = classes(styles);
 
@@ -54,22 +56,29 @@ function Notice({
     if (!result) {
       setRefund({
         kind: "error",
-        text: "Couldn't refund right now. Try again from Settings › Plan & billing, or report it below.",
+        text: t(
+          "Couldn't refund right now. Try again from Settings › Plan & billing, or report it below.",
+        ),
       });
     } else if (result.refundedCents > 0) {
       setRefund({
         kind: "done",
-        text: `Refunded $${(result.refundedCents / 100).toFixed(2)} to your card. Banks usually show it within 5–10 business days.`,
+        text: t(
+          "Refunded {amount} to your card. Banks usually show it within 5–10 business days.",
+          { amount: money(result.refundedCents) },
+        ),
       });
     } else if (result.pendingMicro > 0) {
       setRefund({
         kind: "done",
-        text: "Your refund is on its way; we'll finish it by hand within a few days.",
+        text: t(
+          "Your refund is on its way; we'll finish it by hand within a few days.",
+        ),
       });
     } else {
       setRefund({
         kind: "done",
-        text: "You don't have any unused purchased credits to refund.",
+        text: t("You don't have any unused purchased credits to refund."),
       });
     }
   }
@@ -88,17 +97,22 @@ function Notice({
       data-testid="paid-limit"
       onClose={onClose}
     >
-      <h2 id="paid-limit-title">Paid AI reached a limit</h2>
+      <h2 id="paid-limit-title">{t("Paid AI reached a limit")}</h2>
       <div className={c("confirm-body")}>
         <p>{message}</p>
         <p>
-          <strong>Get a refund:</strong> your unused purchased credits go
-          straight back to your card, sales tax included.
+          <Text>
+            {t(
+              "**Get a refund:** your unused purchased credits go straight back to your card, sales tax included.",
+            )}
+          </Text>
         </p>
         <p>
-          <strong>Or report it:</strong> tell us what you were doing, and we'll
-          add <strong>$5 of credits</strong> (500) to your account once we've
-          read it.
+          <Text>
+            {t(
+              "**Or report it:** tell us what you were doing, and we'll add **$5 of credits** (500) to your account once we've read it.",
+            )}
+          </Text>
         </p>
         {refund.kind === "done" && (
           <p role="status" data-testid="paid-limit-refunded">
@@ -108,20 +122,22 @@ function Notice({
         {refund.kind === "error" && <p role="alert">{refund.text}</p>}
       </div>
       <div className={c("row confirm-actions")}>
-        <Button onClick={onClose}>Close</Button>
+        <Button onClick={onClose}>{t("Close")}</Button>
         <Button
           data-testid="paid-limit-refund"
           disabled={refund.kind === "busy" || refund.kind === "done"}
           onClick={() => void askRefund()}
         >
-          {refund.kind === "busy" ? "Refunding…" : "Refund unused credits"}
+          {refund.kind === "busy"
+            ? t("Refunding…")
+            : t("Refund unused credits")}
         </Button>
         <Button
           variant="primary"
           data-testid="paid-limit-report"
           onClick={report}
         >
-          Report it, get $5 of credits
+          {t("Report it, get $5 of credits")}
         </Button>
       </div>
     </Modal>

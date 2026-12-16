@@ -1,4 +1,5 @@
 import { messageHasSecret } from "@practice-lab/protocol";
+import { t } from "../i18n";
 
 /**
  * Whether a feedback message looks like a credential, so the browser can skip the public GitHub
@@ -62,12 +63,12 @@ export async function deliverFeedback(
         ok: false as const,
         error:
           body?.errors?.map((entry) => entry.message).join(" ") ||
-          `The form service answered ${response.status}.`,
+          t("The form service answered {status}.", { status: response.status }),
       };
     })
     .catch(() => ({
       ok: false as const,
-      error: "The email couldn't be sent.",
+      error: t("The email couldn't be sent."),
     }));
 
   const issue = postIssue
@@ -88,12 +89,12 @@ export async function deliverFeedback(
             error:
               typeof body?.error === "string"
                 ? body.error
-                : "The public issue couldn't be filed.",
+                : t("The public issue couldn't be filed."),
           };
         })
         .catch(() => ({
           ok: false as const,
-          error: "The public issue couldn't be filed.",
+          error: t("The public issue couldn't be filed."),
         }))
     : Promise.resolve(null);
 

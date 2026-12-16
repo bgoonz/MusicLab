@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { t } from "../i18n";
 
 /**
  * A site banner's text, kept short so it doesn't push the page down (one line, two on a phone; see
@@ -47,7 +48,7 @@ export function BannerText({
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
-          {open ? "Less" : "More"}
+          {open ? t("Less") : t("More")}
         </button>
       )}
     </>

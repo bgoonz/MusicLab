@@ -11,6 +11,8 @@ import { classes } from "./classes";
 import { Modal } from "./Modal";
 import { Button, IconButton } from "../ui";
 import styles from "./KeySettings.module.css";
+import { t } from "../i18n";
+import { Text } from "./RichText";
 
 const c = classes(styles);
 
@@ -60,7 +62,7 @@ export function KeySettings({
 
   async function test(key: string) {
     setBusy(true);
-    setMessage({ tone: "info", text: "Checking with OpenRouter…" });
+    setMessage({ tone: "info", text: t("Checking with OpenRouter…") });
     try {
       setMessage({ tone: "good", text: await checkApiKey(key) });
       return true;
@@ -78,7 +80,9 @@ export function KeySettings({
     if (!key.startsWith("sk-or-")) {
       setMessage({
         tone: "bad",
-        text: "That doesn't look like an OpenRouter key. OpenRouter keys start with sk-or-v1-.",
+        text: t(
+          "That doesn't look like an OpenRouter key. OpenRouter keys start with sk-or-v1-.",
+        ),
       });
       return;
     }
@@ -87,7 +91,7 @@ export function KeySettings({
     setDraft("");
     setMessage({
       tone: "good",
-      text: "Saved. Tools are now generated with your key.",
+      text: t("Saved. Tools are now generated with your key."),
     });
   }
 
@@ -96,11 +100,12 @@ export function KeySettings({
       {savedKey ? (
         <div className={c("key-saved")}>
           <span>
-            Using your key <code data-help-private>{maskKey(savedKey)}</code>
+            {t("Using your key")}{" "}
+            <code data-help-private>{maskKey(savedKey)}</code>
           </span>
           <div className={c("row")}>
             <Button disabled={busy} onClick={() => void test(savedKey)}>
-              Test
+              {t("Test")}
             </Button>
             <Button
               disabled={busy}
@@ -108,11 +113,11 @@ export function KeySettings({
                 void onRemove();
                 setMessage({
                   tone: "info",
-                  text: "Key removed from this browser.",
+                  text: t("Key removed from this browser."),
                 });
               }}
             >
-              Remove
+              {t("Remove")}
             </Button>
           </div>
         </div>
@@ -125,8 +130,12 @@ export function KeySettings({
             </>
           )}
           {server?.configured
-            ? "This server has its own key, so you can generate without one. Add yours to use your own OpenRouter account."
-            : "Add a key to generate tools. You pay OpenRouter directly for what you use."}
+            ? t(
+                "This server has its own key, so you can generate without one. Add yours to use your own OpenRouter account.",
+              )
+            : t(
+                "Add a key to generate tools. You pay OpenRouter directly for what you use.",
+              )}
         </p>
       )}
 
@@ -139,54 +148,46 @@ export function KeySettings({
         open={!savedKey}
         data-testid="key-guide"
       >
-        <summary>How to get a key</summary>
+        <summary>{t("How to get a key")}</summary>
         <p className={c("muted small")}>
-          Practice Lab uses OpenRouter, a service that gives one account access
-          to many AI models. You pay OpenRouter for what you use, and you decide
-          the limit.
+          {t(
+            "Practice Lab uses OpenRouter, a service that gives one account access to many AI models. You pay OpenRouter for what you use, and you decide the limit.",
+          )}
         </p>
         <ol>
           <li>
-            <strong>Create an account</strong> at{" "}
-            <a href="https://openrouter.ai" target="_blank" rel="noreferrer">
-              openrouter.ai
-            </a>{" "}
-            with <em>Sign up</em>.
+            <Text>
+              {t(
+                "**Create an account** at [openrouter.ai](https://openrouter.ai) with *Sign up*.",
+              )}
+            </Text>
           </li>
           <li>
-            <strong>Add credits</strong> on the{" "}
-            <a
-              href="https://openrouter.ai/settings/credits"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Credits page
-            </a>
-            . A few dollars is plenty to start. OpenRouter adds a small fee to
-            each purchase.
+            <Text>
+              {t(
+                "**Add credits** on the [Credits page](https://openrouter.ai/settings/credits). A few dollars is plenty to start. OpenRouter adds a small fee to each purchase.",
+              )}
+            </Text>
           </li>
           <li>
-            <strong>Create a key</strong> on the{" "}
-            <a
-              href="https://openrouter.ai/keys"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Keys page
-            </a>
-            . Name it "Practice Lab" and set a <strong>credit limit</strong>{" "}
-            (for example $5), so the key can never spend more than that.
+            <Text>
+              {t(
+                '**Create a key** on the [Keys page](https://openrouter.ai/keys). Name it "Practice Lab" and set a **credit limit** (for example $5), so the key can never spend more than that.',
+              )}
+            </Text>
           </li>
           <li>
-            <strong>Copy the key</strong> (it starts with <code>sk-or-v1-</code>
-            ), paste it below and press <em>Save</em>. Practice Lab checks it
-            with OpenRouter before saving.
+            <Text>
+              {t(
+                "**Copy the key** (it starts with `sk-or-v1-`), paste it below and press *Save*. Practice Lab checks it with OpenRouter before saving.",
+              )}
+            </Text>
           </li>
         </ol>
         <p className={c("muted small")}>
-          Each build shows what it cost under the prompt box. Auto, the default,
-          picks a model for each request; cheaper models in the model picker
-          cost less per build.
+          {t(
+            "Each build shows what it cost under the prompt box. Auto, the default, picks a model for each request; cheaper models in the model picker cost less per build.",
+          )}
         </p>
       </details>
 
@@ -198,7 +199,7 @@ export function KeySettings({
         }}
       >
         <label className="field-label" htmlFor="key-input">
-          {savedKey ? "Replace with a new key" : "Your key"}
+          {savedKey ? t("Replace with a new key") : t("Your key")}
         </label>
         <div className={c("row")}>
           <input
@@ -216,7 +217,7 @@ export function KeySettings({
             variant="primary"
             disabled={busy || !draft.trim()}
           >
-            Save
+            {t("Save")}
           </Button>
         </div>
       </form>
@@ -233,20 +234,24 @@ export function KeySettings({
 
       <ul className={c("key-notes")}>
         <li>
-          If a key leaks, delete it on the{" "}
-          <a href="https://openrouter.ai/keys" target="_blank" rel="noreferrer">
-            Keys page
-          </a>{" "}
-          and make a new one.
+          <Text>
+            {t(
+              "If a key leaks, delete it on the [Keys page](https://openrouter.ai/keys) and make a new one.",
+            )}
+          </Text>
         </li>
         <li>
-          The key is encrypted in this browser with a key that can't be
-          exported, and is only ever sent to openrouter.ai.
+          {t(
+            "The key is encrypted in this browser with a key that can't be exported, and is only ever sent to openrouter.ai.",
+          )}
         </li>
-        <li>Tools can't read it: they run on a separate, sandboxed origin.</li>
         <li>
-          Anyone using this browser profile can still use it. Remove it on
-          shared computers.
+          {t("Tools can't read it: they run on a separate, sandboxed origin.")}
+        </li>
+        <li>
+          {t(
+            "Anyone using this browser profile can still use it. Remove it on shared computers.",
+          )}
         </li>
       </ul>
     </>
@@ -260,9 +265,9 @@ export function KeySettings({
       onClose={() => onClose?.()}
     >
       <div className={c("modal-head")}>
-        <h2 id="key-title">OpenRouter API key</h2>
+        <h2 id="key-title">{t("OpenRouter API key")}</h2>
         <IconButton
-          label="Close"
+          label={t("Close")}
           ghost
           className={c("close")}
           onClick={onClose}

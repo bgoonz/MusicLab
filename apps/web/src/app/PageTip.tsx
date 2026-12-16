@@ -8,6 +8,8 @@ import { useHiddenPaths } from "./features";
 import { tipFor } from "./tour";
 import { useHelpOffered } from "../help/offered";
 import { openHelp } from "../help/store";
+import { t } from "../i18n";
+import { Text } from "./RichText";
 
 /**
  * The tip for each page: what the page is for, how to use it, and the features it works with. It's a
@@ -61,7 +63,7 @@ export function PageTip() {
         setHovered(false);
       }}
       className={`page-tip${open ? " open" : ""}`}
-      aria-label="Tip for this page"
+      aria-label={t("Tip for this page")}
       data-testid="page-tip"
       data-tip={tip.id}
       // Only a mouse hovers; a tap would otherwise open the tip and leave it stuck open.
@@ -76,7 +78,7 @@ export function PageTip() {
       <IconButton
         size="sm"
         className="page-tip-mark"
-        label={`About this page: ${tip.title}`}
+        label={t("About this page: {title}", { title: t(tip.title) })}
         title=""
         aria-expanded={open}
         aria-controls="page-tip-body"
@@ -87,23 +89,23 @@ export function PageTip() {
       </IconButton>
       {open && (
         <div className="page-tip-body" id="page-tip-body">
-          <strong className="page-tip-title">{tip.title}</strong>
-          <p>{tip.body}</p>
+          <strong className="page-tip-title">{t(tip.title)}</strong>
+          <p>{t(tip.body)}</p>
           {tip.steps.length > 0 && (
             <ol className="page-tip-steps">
               {tip.steps.map((step) => (
-                <li key={step.text}>{step.text}</li>
+                <li key={step.text}>{t(step.text)}</li>
               ))}
             </ol>
           )}
           {tip.pairs.length > 0 && (
             <div className="page-tip-pairs">
-              <span className="muted small">Works well with</span>
+              <span className="muted small">{t("Works well with")}</span>
               <ul>
                 {tip.pairs.map((pair) => (
                   <li key={pair.to + pair.label}>
-                    <Link to={pair.to}>{pair.label}</Link>{" "}
-                    <span className="muted small">— {pair.why}</span>
+                    <Link to={pair.to}>{t(pair.label)}</Link>{" "}
+                    <span className="muted small">— {t(pair.why)}</span>
                   </li>
                 ))}
               </ul>
@@ -122,12 +124,12 @@ export function PageTip() {
               }}
             >
               <label className="sr-only" htmlFor="page-tip-question">
-                Ask about this page
+                {t("Ask about this page")}
               </label>
               <input
                 id="page-tip-question"
                 value={question}
-                placeholder="Ask about this page…"
+                placeholder={t("Ask about this page…")}
                 maxLength={2000}
                 data-testid="page-tip-question"
                 // Typing keeps the tip open even when the pointer moves away.
@@ -135,20 +137,22 @@ export function PageTip() {
                 onChange={(event) => setQuestion(event.target.value)}
               />
               <Button type="submit" data-testid="page-tip-ask-send">
-                Ask
+                {t("Ask")}
               </Button>
             </form>
           )}
           <p className="small page-tip-foot">
             <Link to="/guides" data-testid="page-tip-start">
-              How everything fits together →
+              {t("How everything fits together →")}
             </Link>
             <Button variant="link" data-testid="page-tip-hide" onClick={hide}>
-              Hide on this page
+              {t("Hide on this page")}
             </Button>
           </p>
           <p className="small muted">
-            Turn tips off in <Link to="/settings#appearance">Settings</Link>.
+            <Text>
+              {t("Turn tips off in [Settings](/settings#appearance).")}
+            </Text>
           </p>
         </div>
       )}

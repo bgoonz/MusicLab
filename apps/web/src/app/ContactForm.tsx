@@ -8,6 +8,7 @@ import {
 } from "./public-feedback";
 import styles from "./ContactForm.module.css";
 import { Button, Field, Notice } from "../ui";
+import { t } from "../i18n";
 
 const c = classes(styles);
 
@@ -43,8 +44,8 @@ export function ContactForm({
   subject,
   page = "",
   intro,
-  messageLabel = "Message",
-  sendLabel = "Send",
+  messageLabel = t("Message"),
+  sendLabel = t("Send"),
   sent,
   fileIssue = false,
   initialMessage = "",
@@ -57,7 +58,7 @@ export function ContactForm({
   if (!FEEDBACK_FORM)
     return (
       <p className={c("muted")}>
-        The contact form isn't set up on this copy of Practice Lab.
+        {t("The contact form isn't set up on this copy of Practice Lab.")}
       </p>
     );
 
@@ -98,13 +99,17 @@ export function ContactForm({
           {sent}
           {state.delivery.issue?.ok && (
             <p data-testid="feedback-issue">
-              Also filed as public GitHub issue #{state.delivery.issue.number}.
+              {t("Also filed as public GitHub issue #{number}.", {
+                number: state.delivery.issue.number,
+              })}
             </p>
           )}
           {state.delivery.issue && !state.delivery.issue.ok && (
             <p data-testid="feedback-issue-error">
-              The public issue wasn't filed: {state.delivery.issue.error} The
-              email still went through.
+              {t(
+                "The public issue wasn't filed: {error} The email still went through.",
+                { error: state.delivery.issue.error },
+              )}
             </p>
           )}
         </Notice>
@@ -114,8 +119,13 @@ export function ContactForm({
         state.delivery.issue?.ok && (
           <Notice tone="good" className={c("feedback-sent")} role="status">
             <p data-testid="feedback-issue">
-              Filed as public GitHub issue #{state.delivery.issue.number}. The
-              email didn't send: {state.delivery.email.error}
+              {t(
+                "Filed as public GitHub issue #{number}. The email didn't send: {error}",
+                {
+                  number: state.delivery.issue.number,
+                  error: state.delivery.email.error,
+                },
+              )}
             </p>
           </Notice>
         )}
@@ -135,9 +145,9 @@ export function ContactForm({
       <Field
         label={
           <>
-            Your email{" "}
+            {t("Your email")}{" "}
             <span className={c("muted")}>
-              (optional, if you'd like a reply)
+              {t("(optional, if you'd like a reply)")}
             </span>
           </>
         }
@@ -157,26 +167,28 @@ export function ContactForm({
           data-testid="feedback-send"
           disabled={state.kind === "sending" || !message.trim()}
         >
-          {state.kind === "sending" ? "Sending…" : sendLabel}
+          {state.kind === "sending" ? t("Sending…") : sendLabel}
         </Button>
         {state.kind === "error" && (
           <span className={c("error")} role="alert">
-            Couldn't send: {state.message}
+            {t("Couldn't send: {error}", { error: state.message })}
           </span>
         )}
       </div>
       {fileIssue && messageHasSecret(message) && (
         <p className={c("error small")} role="status">
-          This looks like a key or token. It will be emailed privately and will
-          not be posted on GitHub. Take it out if you didn't mean to include it.
+          {t(
+            "This looks like a key or token. It will be emailed privately and will not be posted on GitHub. Take it out if you didn't mean to include it.",
+          )}
         </p>
       )}
       <p className={c("muted small")}>
-        Sent with Formspree. Your message and email (if you give one) are only
-        used to read and answer it.
+        {t(
+          "Sent with Formspree. Your message and email (if you give one) are only used to read and answer it.",
+        )}
         {fileIssue &&
           FREE_API &&
-          " The same message, without your email, is also posted as an issue on Practice Lab's public GitHub page. The email and the issue are sent separately, so one can succeed if the other doesn't. Leave out anything private, including keys."}
+          ` ${t("The same message, without your email, is also posted as an issue on Practice Lab's public GitHub page. The email and the issue are sent separately, so one can succeed if the other doesn't. Leave out anything private, including keys.")}`}
       </p>
     </form>
   );

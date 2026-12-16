@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
-import { Link, useLocation } from "react-router";
+import { useLocation } from "react-router";
 import { Button, PageHeader } from "../ui";
 import { classes } from "./classes";
 import {
@@ -9,6 +9,8 @@ import {
   recoverFromStaleChunk,
 } from "./chunk-recovery";
 import styles from "./App.module.css";
+import { t } from "../i18n";
+import { Sentence } from "./RichText";
 
 const c = classes(styles);
 
@@ -72,15 +74,18 @@ class Boundary extends Component<
     return (
       <main className={c("page narrow")} role="alert" data-testid="page-error">
         <PageHeader
-          title="Something went wrong"
+          title={t("Something went wrong")}
           lede={
-            <>
-              This page couldn't be shown.{" "}
-              <Button variant="link" onClick={() => window.location.reload()}>
-                Reload
-              </Button>{" "}
-              or go <Link to="/">back to the library</Link>.
-            </>
+            <Sentence
+              text={t(
+                "This page couldn't be shown. {reload} or go [back to the library](/).",
+              )}
+              reload={
+                <Button variant="link" onClick={() => window.location.reload()}>
+                  {t("Reload")}
+                </Button>
+              }
+            />
           }
         />
       </main>
@@ -98,22 +103,25 @@ function UpdatedNotice({ reloading }: { reloading: boolean }) {
       aria-busy={reloading || undefined}
     >
       <PageHeader
-        title="Practice Lab was just updated"
+        title={t("Practice Lab was just updated")}
         lede={
           reloading ? (
-            <>Loading the new version…</>
+            <>{t("Loading the new version…")}</>
           ) : (
-            <>
-              This page needs the new version.{" "}
-              <Button
-                variant="link"
-                onClick={() => window.location.reload()}
-                data-testid="page-updated-reload"
-              >
-                Reload
-              </Button>{" "}
-              to get it; anything you were building carries on.
-            </>
+            <Sentence
+              text={t(
+                "This page needs the new version. {reload} to get it; anything you were building carries on.",
+              )}
+              reload={
+                <Button
+                  variant="link"
+                  onClick={() => window.location.reload()}
+                  data-testid="page-updated-reload"
+                >
+                  {t("Reload")}
+                </Button>
+              }
+            />
           )
         }
       />

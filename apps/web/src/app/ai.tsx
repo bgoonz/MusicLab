@@ -49,6 +49,7 @@ const SignInCard = lazyChunk(
 );
 import { useServices } from "./services";
 import { useUserSettings } from "./settings";
+import { intlLocale, t } from "../i18n";
 
 export type KeySource = "browser" | "server" | "none";
 /** How an AI request is paid for: the musician's key, the one-time free allowance, or paid credits. */
@@ -278,11 +279,10 @@ export function AiProvider({ children }: { children: ReactNode }) {
   };
   const toolSource = sourceFor("build");
   const assistSource = sourceFor("assist");
-  const buyOrKey = free?.credits
-    ? "Buy credits in Settings › Plan & billing, or add your own OpenRouter key"
-    : "Add your own OpenRouter key";
+  // With credits on the account, buying more is the other way on; without, only a key is.
+  const canBuy = Boolean(free?.credits);
   const budgetBack = free
-    ? new Date(free.resetsAt).toLocaleDateString(undefined, {
+    ? new Date(free.resetsAt).toLocaleDateString(intlLocale(), {
         month: "long",
         day: "numeric",
         timeZone: "UTC",
@@ -300,27 +300,60 @@ export function AiProvider({ children }: { children: ReactNode }) {
     if (payer === "key")
       return user.isGuest && auth.canSignIn && freeOffer
         ? signedOut
-        : "Add your OpenRouter key in Options.";
+        : t("Add your OpenRouter key in Options.");
     if (payer === "credits")
-      return `Paid credits can't cover a request right now. ${buyOrKey}.`;
+      return canBuy
+        ? t(
+            "Paid credits can't cover a request right now. Buy credits in Settings › Plan & billing, or add your own OpenRouter key.",
+          )
+        : t(
+            "Paid credits can't cover a request right now. Add your own OpenRouter key.",
+          );
     if (!FREE_API) return null;
     if (user.isGuest) return auth.canSignIn && freeOffer ? signedOut : null;
     if (!free) return null;
     if (free.paused)
-      return "Free AI is paused for your account because several of your free requests ended without a result. Add your own OpenRouter key to keep going, or send feedback if something's wrong.";
+      return t(
+        "Free AI is paused for your account because several of your free requests ended without a result. Add your own OpenRouter key to keep going, or send feedback if something's wrong.",
+      );
     if (!free.budgetOpen)
-      return `Other people have used up this month's shared free-AI budget. It comes back on ${budgetBack}. Your own free allowance does not reset. Until then, use your key or paid credits.`;
+      return t(
+        "Other people have used up this month's shared free-AI budget. It comes back on {date}. Your own free allowance does not reset. Until then, use your key or paid credits.",
+        { date: budgetBack },
+      );
     return usedUp;
   };
   const freeMessage = blocked(
     "build",
-    `You've used your ${free?.limit ?? builds} free tool builds and their fixes. They're once per account and don't come back. ${buyOrKey} to keep building.`,
-    `Free AI needs an account. Sign in to get ${builds} free AI tool builds, or add your own OpenRouter key (no sign-in needed).`,
+    canBuy
+      ? t(
+          "You've used your {count} free tool builds and their fixes. They're once per account and don't come back. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep building.",
+          { count: free?.limit ?? builds },
+        )
+      : t(
+          "You've used your {count} free tool builds and their fixes. They're once per account and don't come back. Add your own OpenRouter key to keep building.",
+          { count: free?.limit ?? builds },
+        ),
+    t(
+      "Free AI needs an account. Sign in to get {count} free AI tool builds, or add your own OpenRouter key (no sign-in needed).",
+      { count: builds },
+    ),
   );
   const assistMessage = blocked(
     "assist",
-    `You've used your ${free?.assists.limit ?? 0} free AI requests for lesson notes and the planner. They're once per account and don't come back. ${buyOrKey} to keep using them.`,
-    `Free AI needs an account. Sign in to get ${freeOffer?.assists.builds ?? 0} free AI requests for lesson notes and the planner, or add your own OpenRouter key (no sign-in needed).`,
+    canBuy
+      ? t(
+          "You've used your {count} free AI requests for lesson notes and the planner. They're once per account and don't come back. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep using them.",
+          { count: free?.assists.limit ?? 0 },
+        )
+      : t(
+          "You've used your {count} free AI requests for lesson notes and the planner. They're once per account and don't come back. Add your own OpenRouter key to keep using them.",
+          { count: free?.assists.limit ?? 0 },
+        ),
+    t(
+      "Free AI needs an account. Sign in to get {count} free AI requests for lesson notes and the planner, or add your own OpenRouter key (no sign-in needed).",
+      { count: freeOffer?.assists.builds ?? 0 },
+    ),
   );
 
   const service = () =>

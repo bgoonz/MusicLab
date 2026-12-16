@@ -1,6 +1,5 @@
 import { Fragment, useEffect, type ReactNode } from "react";
 import {
-  currentLanguage,
   rememberChoice,
   resolveChoice,
   setLanguage,
@@ -21,7 +20,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     if (!loaded) return;
     rememberChoice(choice);
     const wanted = resolveChoice(choice);
-    if (wanted !== currentLanguage()) void setLanguage(wanted);
+    void setLanguage(wanted);
   }, [choice, loaded]);
   // Every page reads its words as it draws, so a new language starts the tree again.
   return <Fragment key={language}>{children}</Fragment>;

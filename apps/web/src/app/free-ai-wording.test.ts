@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildsOn, freeBuildsSummary } from "./free-ai";
+import { freeBuildsSummary } from "./free-ai";
 
 describe("free build wording", () => {
   it("names one model plainly, without repeating the count", () => {
@@ -20,10 +20,20 @@ describe("free build wording", () => {
 
   it("lists several models in order", () => {
     expect(
-      buildsOn([
-        { model: "anthropic/claude-opus-5.5", builds: 2 },
-        { model: "openai/gpt-6.2-sol", builds: 10 },
-      ]),
-    ).toMatch(/^: the first 2 on Claude Opus 5\.5.*, then 10 on /);
+      freeBuildsSummary({
+        limit: 12,
+        tiers: [
+          { model: "anthropic/claude-opus-5.5", effort: "high", builds: 2 },
+          { model: "openai/gpt-6.2-sol", effort: "medium", builds: 10 },
+        ],
+        assists: {
+          model: "deepseek/deepseek-v4.1-flash",
+          effort: "medium",
+          builds: 10,
+        },
+      }),
+    ).toMatch(
+      /^12 free AI tool builds: the first 2 on Claude Opus 5\.5.*, then 10 on /,
+    );
   });
 });

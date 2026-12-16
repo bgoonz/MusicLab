@@ -7,14 +7,18 @@ import { PageHeader } from "../ui";
 import { feedbackAppLine } from "./app-versions";
 import { useAppVersion } from "./use-app-version";
 import { IS_NATIVE } from "../platform";
+import { t } from "../i18n";
+import { Text } from "./RichText";
 
 export { FEEDBACK_FORM } from "./ContactForm";
 
 /** Send feedback straight to the maintainer through Formspree. */
 export function FeedbackPage() {
-  usePageMeta("Feedback | Practice Lab", "Send feedback about Practice Lab.", {
-    index: false,
-  });
+  usePageMeta(
+    t("Feedback | Practice Lab"),
+    t("Send feedback about Practice Lab."),
+    { index: false },
+  );
   const location = useLocation();
   const state = location.state as { from?: string; topic?: string } | null;
   const from = state?.from ?? "";
@@ -30,30 +34,32 @@ export function FeedbackPage() {
   if (!IS_NATIVE && state?.topic === PAID_LIMIT_TOPIC) {
     return (
       <main className="page narrow feedback">
-        <PageHeader size="small" title="Report the AI limit" />
+        <PageHeader size="small" title={t("Report the AI limit")} />
         <RewardFeedbackForm
           topic="paid-limit"
           page={from}
-          initialMessage={
-            "Paid AI stopped with a spending limit.\nWhat I was doing: "
-          }
-          sendLabel="Send report"
+          initialMessage={t(
+            "Paid AI stopped with a spending limit.\nWhat I was doing: ",
+          )}
+          sendLabel={t("Send report")}
           intro={
             <p className="muted">
-              Practice Lab is still in testing, so its AI spending has set
-              limits. Tell us what you were doing when it stopped. Once we've
-              read it, we'll add <strong>$5 of credits (500)</strong> to your
-              account, usually within a day or two.
+              <Text>
+                {t(
+                  "Practice Lab is still in testing, so its AI spending has set limits. Tell us what you were doing when it stopped. Once we've read it, we'll add **$5 of credits (500)** to your account, usually within a day or two.",
+                )}
+              </Text>
             </p>
           }
           sent={
             <>
               <p data-testid="feedback-sent">
-                Thanks for the report! We'll add your $5 of credits once we've
-                read it.
+                {t(
+                  "Thanks for the report! We'll add your $5 of credits once we've read it.",
+                )}
               </p>
               <p>
-                <Link to={from || "/"}>Back to practicing</Link>
+                <Link to={from || "/"}>{t("Back to practicing")}</Link>
               </p>
             </>
           }
@@ -64,31 +70,35 @@ export function FeedbackPage() {
   if (!IS_NATIVE && search.has("reward")) {
     return (
       <main className="page narrow feedback">
-        <PageHeader size="small" title="Share your feedback" />
+        <PageHeader size="small" title={t("Share your feedback")} />
         <RewardFeedbackForm
           topic="promotion"
           page={from}
           intro={
             <>
               <p>
-                Tell us what's confusing, broken, slow or missing, and what
-                you'd change. Specifics help most: which page, what you tried,
-                what you expected.
+                {t(
+                  "Tell us what's confusing, broken, slow or missing, and what you'd change. Specifics help most: which page, what you tried, what you expected.",
+                )}
               </p>
               <p className="muted">
-                If we use your feedback, we'll add{" "}
-                <strong>500 free credits</strong> to your account for paid AI.
+                <Text>
+                  {t(
+                    "If we use your feedback, we'll add **500 free credits** to your account for paid AI.",
+                  )}
+                </Text>
               </p>
             </>
           }
           sent={
             <>
               <p data-testid="feedback-sent">
-                Thanks! We read every message. If we use yours, the credits will
-                show up in your account. Got more? Write it below.
+                {t(
+                  "Thanks! We read every message. If we use yours, the credits will show up in your account. Got more? Write it below.",
+                )}
               </p>
               <p>
-                <Link to={from || "/"}>Back to practicing</Link>
+                <Link to={from || "/"}>{t("Back to practicing")}</Link>
               </p>
             </>
           }
@@ -99,7 +109,7 @@ export function FeedbackPage() {
 
   return (
     <main className="page narrow feedback">
-      <PageHeader size="small" title="Send feedback" />
+      <PageHeader size="small" title={t("Send feedback")} />
       <ContactForm
         subject="Practice Lab feedback"
         page={from}
@@ -108,23 +118,26 @@ export function FeedbackPage() {
         intro={
           <>
             <p className="muted">
-              Ideas, bugs, a tool you wish existed: it all goes straight to the
-              person who builds Practice Lab.
+              {t(
+                "Ideas, bugs, a tool you wish existed: it all goes straight to the person who builds Practice Lab.",
+              )}
             </p>
             <p className="muted">
-              Reporting a security problem? Use the{" "}
-              <Link to="/about#contact">About page form</Link> instead. That
-              message is emailed privately and is not posted on GitHub.
+              <Text>
+                {t(
+                  "Reporting a security problem? Use the [About page form](/about#contact) instead. That message is emailed privately and is not posted on GitHub.",
+                )}
+              </Text>
             </p>
           </>
         }
         sent={
           <>
             <p data-testid="feedback-sent">
-              Thanks! Your message was sent. Got another? Write it below.
+              {t("Thanks! Your message was sent. Got another? Write it below.")}
             </p>
             <p>
-              <Link to={from || "/"}>Back to practicing</Link>
+              <Link to={from || "/"}>{t("Back to practicing")}</Link>
             </p>
           </>
         }

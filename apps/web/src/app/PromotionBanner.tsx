@@ -8,6 +8,7 @@ import {
 } from "../services/announcement";
 import { useServices } from "./services";
 import { SiteBanner, useBannerDoc, useDismissed } from "./SiteBanner";
+import { t } from "../i18n";
 
 /**
  * The feedback-for-credits promotion, a banner at the top of every page for signed-in people on their
@@ -37,7 +38,7 @@ export function PromotionBanner() {
   )
     return null;
 
-  const label = promotion.linkText || "Give feedback";
+  const label = promotion.linkText || t("Give feedback");
   const action = (
     <Link
       to={PROMOTION_LINK}
@@ -56,7 +57,7 @@ export function PromotionBanner() {
       text={promotion.text}
       action={action}
       onDismiss={dismiss}
-      dismissLabel="Dismiss promotion"
+      dismissLabel={t("Dismiss promotion")}
       testId="promotion"
     />
   );

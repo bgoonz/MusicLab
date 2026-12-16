@@ -7,32 +7,34 @@ import { classes } from "./classes";
 import { Icon, type IconName } from "./icons";
 import styles from "../guides/GuidesPage.module.css";
 import { Card, Section } from "../ui";
+import { msg, t } from "../i18n";
+import { Text } from "./RichText";
 
 const c = classes(styles);
 
 const LOOP: { to: string; label: string; text: string; icon: IconName }[] = [
   {
     to: "/",
-    label: "Library",
-    text: "Tools to practice with",
+    label: msg("Library"),
+    text: msg("Tools to practice with"),
     icon: "library",
   },
   {
     to: "/calendar",
-    label: "Routines",
-    text: "Tools with minutes for each",
+    label: msg("Routines"),
+    text: msg("Tools with minutes for each"),
     icon: "timer",
   },
   {
     to: "/calendar",
-    label: "Calendar",
-    text: "Routines on your days",
+    label: msg("Calendar"),
+    text: msg("Routines on your days"),
     icon: "calendar",
   },
   {
     to: "/calendar",
-    label: "Play",
-    text: "Practice with a timer; it's logged",
+    label: msg("Play"),
+    text: msg("Practice with a timer; it's logged"),
     icon: "play",
   },
 ];
@@ -58,8 +60,10 @@ export function HowItFits() {
     <div className={c("start-page")} data-testid="start-page">
       <Section
         headingId="loop-title"
-        title="How do I plan and track my practice?"
-        sub="Choose tools from the Library, give each drill a time limit in a routine, and schedule that routine on the calendar. Finished sessions are logged there."
+        title={t("How do I plan and track my practice?")}
+        sub={t(
+          "Choose tools from the Library, give each drill a time limit in a routine, and schedule that routine on the calendar. Finished sessions are logged there.",
+        )}
       >
         <ol className={c("loop")}>
           {LOOP.map((step, index) => (
@@ -70,8 +74,8 @@ export function HowItFits() {
                 </span>
                 <span className={c("loop-num")}>0{index + 1}</span>
               </div>
-              <Link to={step.to}>{step.label}</Link>
-              <span>{step.text}</span>
+              <Link to={step.to}>{t(step.label)}</Link>
+              <span>{t(step.text)}</span>
             </li>
           ))}
         </ol>
@@ -79,8 +83,10 @@ export function HowItFits() {
 
       <Section
         headingId="paths-title"
-        title="Where should I start?"
-        sub="For daily practice, start with a short routine. If you take lessons, start by adding notes from your latest lesson."
+        title={t("Where should I start?")}
+        sub={t(
+          "For daily practice, start with a short routine. If you take lessons, start by adding notes from your latest lesson.",
+        )}
       >
         <div className={c("paths")}>
           {workflows.map((workflow) => (
@@ -97,23 +103,25 @@ export function HowItFits() {
                   <Icon name={PATH_ICONS[workflow.id] ?? "guides"} />
                 </span>
                 <div>
-                  <h3 id={`wf-${workflow.id}`}>{workflow.title}</h3>
-                  <p>{workflow.forWhom}</p>
+                  <h3 id={`wf-${workflow.id}`}>{t(workflow.title)}</h3>
+                  <p>{t(workflow.forWhom)}</p>
                 </div>
               </div>
               {workflow.needsAccount && (
                 <p className={c("path-note")}>
-                  Sign in to use this: it shares things with other people.
+                  {t(
+                    "Sign in to use this: it shares things with other people.",
+                  )}
                 </p>
               )}
               <ol className={c("steps")}>
                 {workflow.steps.map((step) => (
                   <li key={step.text}>
-                    <Link to={step.to}>{step.label}</Link>
+                    <Link to={step.to}>{t(step.label)}</Link>
                     <span>
-                      {step.text}
+                      {t(step.text)}
                       {step.account && user.isGuest && (
-                        <em> Needs an account.</em>
+                        <em> {t("Needs an account.")}</em>
                       )}
                     </span>
                   </li>
@@ -138,33 +146,43 @@ export function GoodToKnow() {
       className={c("notes")}
       aria-labelledby="notes-title"
     >
-      <h2 id="notes-title">Good to know</h2>
+      <h2 id="notes-title">{t("Good to know")}</h2>
       <ul>
         <li>
-          Without an account everything is kept in this browser.{" "}
-          <strong>Sign in</strong> (bottom of the sidebar) to keep it in your
-          account, use it on other devices, publish to the community and have
-          live lessons.
+          <Text>
+            {t(
+              "Without an account everything is kept in this browser. **Sign in** (bottom of the sidebar) to keep it in your account, use it on other devices, publish to the community and have live lessons.",
+            )}
+          </Text>
         </li>
         <li>
-          <Link to="/settings">Settings</Link> apply everywhere: default tempo,
-          sound and clef for tools, the routine timer
-          {aiOff ? "" : ", your instrument for AI"} and the theme.
+          <Text>
+            {aiOff
+              ? t(
+                  "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer and the theme.",
+                )
+              : t(
+                  "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer, your instrument for AI and the theme.",
+                )}
+          </Text>
         </li>
-        {aiOff ? (
-          <li>
-            AI is off. Everything here works without it; turn it back on in{" "}
-            <Link to="/settings#ai">Settings</Link> any time.
-          </li>
-        ) : (
-          <li>
-            Rather not use AI? Turn on <Link to="/settings#ai">No AI</Link> and
-            the site works without any AI features.
-          </li>
-        )}
         <li>
-          The <strong>?</strong> in the top-right corner of each page says what
-          it's for and what it works with. You can turn these off in Settings.
+          <Text>
+            {aiOff
+              ? t(
+                  "AI is off. Everything here works without it; turn it back on in [Settings](/settings#ai) any time.",
+                )
+              : t(
+                  "Rather not use AI? Turn on [No AI](/settings#ai) and the site works without any AI features.",
+                )}
+          </Text>
+        </li>
+        <li>
+          <Text>
+            {t(
+              "The **?** in the top-right corner of each page says what it's for and what it works with. You can turn these off in Settings.",
+            )}
+          </Text>
         </li>
       </ul>
     </Card>

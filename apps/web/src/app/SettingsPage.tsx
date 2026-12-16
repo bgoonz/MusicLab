@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import {
   BETA_FEATURES,
   EFFORTS,
@@ -37,10 +38,10 @@ import { deletePublicProfile } from "../services/public-profiles";
 import { deleteAccountInOrder } from "../services/delete-account";
 import { useUserSettings } from "./settings";
 import { AUTO_LABEL, ModelGuide, ModelSelect } from "../workshop/ModelGuide";
-import { AUTO_MODEL, isAuto } from "./ai-progress";
+import { AUTO_MODEL, effortLevel, isAuto } from "./ai-progress";
 import { classes } from "./classes";
 import styles from "./SettingsPage.module.css";
-import { SETTINGS as T } from "./SettingsPage.messages";
+import { SETTINGS } from "./SettingsPage.messages";
 import { Text } from "./RichText";
 import { APP_BUILD, APP_BUILT_AT, IS_NATIVE } from "../platform";
 import { appVersionLabel } from "./app-versions";
@@ -51,11 +52,14 @@ import { FEEDBACK_FORM } from "./ContactForm";
 import { SignInButton } from "./SignInButton";
 import { Button, ButtonLink, Card, Field, Notice, PageHeader } from "../ui";
 import { feel } from "../services/haptics";
-import { browserLanguage, LANGUAGE_NAMES, LANGUAGE_TAGS } from "../i18n";
+import {
+  localize,
+  browserLanguage,
+  LANGUAGE_NAMES,
+  LANGUAGE_TAGS,
+} from "../i18n";
 
 const c = classes(styles);
-
-const SECTIONS = Object.entries(T.nav.sections);
 
 type Status =
   | { kind: "idle" }
@@ -65,6 +69,8 @@ type Status =
 
 /** The musician's preferences and data: account, practice defaults, AI, appearance, export and delete. */
 export function SettingsPage() {
+  const T = localize(SETTINGS);
+  const SECTIONS = Object.entries(T.nav.sections);
   const services = useServices();
   const { user, auth } = services;
   const { settings, update } = useUserSettings();
@@ -352,7 +358,7 @@ export function SettingsPage() {
                   <div className="row" data-testid="beta-open">
                     {betaPages.map((item) => (
                       <ButtonLink key={item.to} to={item.to}>
-                        {T.beta.open(item.label)}
+                        {T.beta.open(t(item.label))}
                       </ButtonLink>
                     ))}
                   </div>
@@ -427,7 +433,7 @@ export function SettingsPage() {
                     <ul className={c("blocked-list")}>
                       {settings.blockedPeople.map((person) => (
                         <li key={person.uid}>
-                          <span>{person.name || "Someone"}</span>
+                          <span>{person.name || t("Someone")}</span>
                           <Button
                             variant="link"
                             onClick={() =>
@@ -615,7 +621,7 @@ export function SettingsPage() {
                               onChange={ai.setModel}
                               label={T.ai.model}
                               testId="pref-model"
-                              autoLabel={AUTO_LABEL}
+                              autoLabel={t(AUTO_LABEL)}
                             />
                           </div>
                           <ModelGuide
@@ -638,7 +644,7 @@ export function SettingsPage() {
                             }
                             label={T.ai.plannerModel}
                             testId="pref-planner-model"
-                            autoLabel={AUTO_LABEL}
+                            autoLabel={t(AUTO_LABEL)}
                           />
                         </div>
                         <Field label={T.ai.effort}>
@@ -653,7 +659,7 @@ export function SettingsPage() {
                           >
                             {EFFORTS.map((effort) => (
                               <option key={effort} value={effort}>
-                                {effort[0]!.toUpperCase() + effort.slice(1)}
+                                {effortLevel(effort)}
                               </option>
                             ))}
                           </select>
@@ -979,20 +985,20 @@ export function SettingsPage() {
                   aria-labelledby="about-title"
                   data-testid="app-about"
                 >
-                  <h2 id="about-title">About</h2>
+                  <h2 id="about-title">{t("About")}</h2>
                   <nav
                     className={c("app-links")}
-                    aria-label="About Practice Lab"
+                    aria-label={t("About Practice Lab")}
                   >
-                    <Link to="/about">About Practice Lab</Link>
-                    <Link to="/guides">Guides</Link>
+                    <Link to="/about">{t("About Practice Lab")}</Link>
+                    <Link to="/guides">{t("Guides")}</Link>
                     {FEEDBACK_FORM && (
                       <Link to="/feedback" state={{ from: "/settings" }}>
-                        Send feedback
+                        {t("Send feedback")}
                       </Link>
                     )}
-                    <Link to="/terms">Terms of use</Link>
-                    <Link to="/privacy">Privacy policy</Link>
+                    <Link to="/terms">{t("Terms of use")}</Link>
+                    <Link to="/privacy">{t("Privacy policy")}</Link>
                   </nav>
                   {appVersion && (
                     <p className={c("muted small")} data-testid="app-version">

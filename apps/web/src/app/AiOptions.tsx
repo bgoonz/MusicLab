@@ -6,7 +6,7 @@ import {
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { AUTO_LABEL, ModelGuide, ModelSelect } from "../workshop/ModelGuide";
-import { AUTO_MODEL, isAuto } from "./ai-progress";
+import { AUTO_MODEL, effortChoice, isAuto, modelAtEffort } from "./ai-progress";
 import { MODEL_GUIDE } from "../workshop/model-guide";
 import { useUserSettings } from "./settings";
 import { useAi, useModels, type AiPayer } from "./ai";
@@ -14,15 +14,16 @@ import { modelName } from "./free-ai";
 import { Popover } from "./Popover";
 import { classes } from "./classes";
 import styles from "./AiOptions.module.css";
+import { msg, t } from "../i18n";
 
 const c = classes(styles);
 
 const PAID_MODELS = new Set(MODEL_GUIDE.map((entry) => entry.id));
 
 const PAYER_LABEL: Record<AiPayer, string> = {
-  key: "Your key",
-  free: "Free",
-  credits: "Credits",
+  key: msg("Your key"),
+  free: msg("Free"),
+  credits: msg("Credits"),
 };
 
 /**
@@ -122,16 +123,20 @@ export function AiOptions({
   const freeLeft =
     kind === "build"
       ? ai.free
-        ? `${ai.free.remaining} builds left, once`
-        : "Once per account"
+        ? t("{count} builds left, once. It does not reset.", {
+            count: ai.free.remaining,
+          })
+        : t("Once per account. It does not reset.")
       : ai.free
-        ? `${ai.free.assists.remaining} requests left, once`
-        : "Once per account";
+        ? t("{count} requests left, once. It does not reset.", {
+            count: ai.free.assists.remaining,
+          })
+        : t("Once per account. It does not reset.");
   const assigned = ai.free
     ? kind === "build"
-      ? `${modelName(ai.free.model)} at ${ai.free.effort} effort`
-      : `${modelName(ai.free.assists.model)} at ${ai.free.assists.effort} effort`
-    : "Practice Lab's model";
+      ? modelAtEffort(modelName(ai.free.model), ai.free.effort)
+      : modelAtEffort(modelName(ai.free.assists.model), ai.free.assists.effort)
+    : t("Practice Lab's model");
 
   return (
     <Popover
@@ -149,10 +154,12 @@ export function AiOptions({
         aria-haspopup="dialog"
         onClick={() => (open ? close() : setOpen(true))}
       >
-        Options
+        {t("Options")}
         {/* Only once the account is loaded: before then the default isn't known yet. */}
         {ai.ready && (
-          <span className={c("options-current")}>{PAYER_LABEL[ai.payer]}</span>
+          <span className={c("options-current")}>
+            {t(PAYER_LABEL[ai.payer])}
+          </span>
         )}
       </button>
       {open && (
@@ -165,9 +172,13 @@ export function AiOptions({
           data-ai-options-panel
         >
           <p id={titleId} className={c("panel-title")}>
-            How this request runs
+            {t("How this request runs")}
           </p>
-          <div className={c("choices")} role="radiogroup" aria-label="Who pays">
+          <div
+            className={c("choices")}
+            role="radiogroup"
+            aria-label={t("Who pays")}
+          >
             <label className={c("choice")}>
               <input
                 type="radio"
@@ -177,13 +188,13 @@ export function AiOptions({
                 onChange={() => choose("key")}
               />
               <span>
-                <strong>Your OpenRouter key</strong>
+                <strong>{t("Your OpenRouter key")}</strong>
                 <span className={c("hint")}>
                   {ai.keySource === "browser"
-                    ? "Saved on this device."
+                    ? t("Saved on this device.")
                     : ai.keySource === "server"
-                      ? "This computer's key."
-                      : "Not added yet."}
+                      ? t("This computer's key.")
+                      : t("Not added yet.")}
                 </span>
               </span>
             </label>
@@ -201,10 +212,8 @@ export function AiOptions({
                 onChange={() => choose("free")}
               />
               <span>
-                <strong>Free allowance</strong>
-                <span className={c("hint")}>
-                  {freeLeft}. It does not reset.
-                </span>
+                <strong>{t("Free allowance")}</strong>
+                <span className={c("hint")}>{freeLeft}</span>
               </span>
             </label>
             <label
@@ -221,12 +230,12 @@ export function AiOptions({
                 onChange={() => choose("credits")}
               />
               <span>
-                <strong>Paid credits</strong>
+                <strong>{t("Paid credits")}</strong>
                 <span className={c("hint")}>
                   {can.credits
-                    ? "Enough for a request."
-                    : "Not enough for a request."}{" "}
-                  <Link to="/settings#billing">Plan &amp; billing</Link>
+                    ? t("Enough for a request.")
+                    : t("Not enough for a request.")}{" "}
+                  <Link to="/settings#billing">{t("Plan & billing")}</Link>
                 </span>
               </span>
             </label>
@@ -239,23 +248,26 @@ export function AiOptions({
               onClick={ai.openKeySettings}
             >
               {ai.keySource === "browser"
-                ? "Your key"
+                ? t("Your key")
                 : ai.keySource === "server"
-                  ? "Server key"
-                  : "Add API key"}
+                  ? t("Server key")
+                  : t("Add API key")}
             </button>
           )}
           {ai.payer === "free" &&
             (kind === "build" ? (
               <p className={c("hint")}>
-                Free builds use {assigned}. The allowance is once per account.
-                Model and effort apply when you use your key or credits.
+                {t(
+                  "Free builds use {model}. The allowance is once per account. Model and effort apply when you use your key or credits.",
+                  { model: assigned },
+                )}
               </p>
             ) : (
               <p className={c("hint")}>
-                Free AI uses Auto: it picks the model for each request, or uses{" "}
-                {assigned} if it can't. The allowance is once per account. Model
-                and effort apply when you use your key or credits.
+                {t(
+                  "Free AI uses Auto: it picks the model for each request, or uses {model} if it can't. The allowance is once per account. Model and effort apply when you use your key or credits.",
+                  { model: assigned },
+                )}
               </p>
             ))}
           {choosing && (
@@ -265,9 +277,9 @@ export function AiOptions({
                   models={shown}
                   value={currentModel}
                   onChange={setCurrentModel}
-                  label={model === "planner" ? "Planner model" : "Model"}
+                  label={model === "planner" ? t("Planner model") : t("Model")}
                   testId="ai-model"
-                  autoLabel={AUTO_LABEL}
+                  autoLabel={t(AUTO_LABEL)}
                 />
                 <ModelGuide
                   models={shown}
@@ -276,9 +288,9 @@ export function AiOptions({
                 />
               </div>
               <label className={c("effort")}>
-                <span>Effort</span>
+                <span>{t("Effort")}</span>
                 <select
-                  aria-label="Effort"
+                  aria-label={t("Effort")}
                   data-testid="ai-effort"
                   value={currentEffort}
                   onChange={(event) =>
@@ -287,21 +299,21 @@ export function AiOptions({
                 >
                   {EFFORTS.map((effort) => (
                     <option key={effort} value={effort}>
-                      {effort[0]!.toUpperCase() + effort.slice(1)} effort
+                      {effortChoice(effort)}
                     </option>
                   ))}
                 </select>
               </label>
               {isAuto(currentModel) && (
                 <p className={c("hint")} data-testid="ai-auto-hint">
-                  Auto asks Claude Opus 5.5 (low effort) which model suits each
-                  request, weighing quality, speed and cost. That short check is
-                  paid like the request.
+                  {t(
+                    "Auto asks Claude Opus 5.5 (low effort) which model suits each request, weighing quality, speed and cost. That short check is paid like the request.",
+                  )}
                 </p>
               )}
               {ai.payer === "credits" && (
                 <p className={c("hint")}>
-                  Credits can use the recommended models.
+                  {t("Credits can use the recommended models.")}
                 </p>
               )}
             </div>

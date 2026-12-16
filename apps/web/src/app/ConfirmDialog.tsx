@@ -11,6 +11,8 @@ import { Button } from "../ui";
 import { ConfirmQueue, type PendingQuestion } from "./confirm-queue";
 import { feel } from "../services/haptics";
 import styles from "./ConfirmDialog.module.css";
+import { t } from "../i18n";
+import { Sentence } from "./RichText";
 
 const c = classes(styles);
 
@@ -121,7 +123,10 @@ function ConfirmDialog({
         {request.typeToConfirm && (
           <label className={c("confirm-type")}>
             <span>
-              Type <strong>{request.typeToConfirm}</strong> to confirm
+              <Sentence
+                text={t("Type {word} to confirm")}
+                word={<strong>{request.typeToConfirm}</strong>}
+              />
             </span>
             <input
               type="text"
@@ -140,7 +145,7 @@ function ConfirmDialog({
             onClick={() => onClose(false)}
             data-testid="confirm-cancel"
           >
-            Cancel
+            {t("Cancel")}
           </button>
           <Button
             type="submit"

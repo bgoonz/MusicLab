@@ -4,11 +4,12 @@
  * instead of failing with an error.
  */
 import { useEffect, useState } from "react";
+import { msg, t } from "../i18n";
 
 const ONLINE_ONLY: { test: RegExp; what: string }[] = [
-  { test: /^\/(community|discover)(\/|$)/, what: "Community" },
-  { test: /^\/(u|posts)(\/|$)/, what: "Community" },
-  { test: /^\/live(\/|$)/, what: "Live lessons" },
+  { test: /^\/(community|discover)(\/|$)/, what: msg("Community") },
+  { test: /^\/(u|posts)(\/|$)/, what: msg("Community") },
+  { test: /^\/live(\/|$)/, what: msg("Live lessons") },
 ];
 
 /** The feature a page belongs to if it needs the internet, or null if it works offline. */
@@ -16,15 +17,22 @@ export function onlineOnlyFeature(pathname: string): string | null {
   return ONLINE_ONLY.find((page) => page.test.test(pathname))?.what ?? null;
 }
 
-export const OFFLINE_NOTE =
-  "Offline. Templates and your saved tools still work.";
+/** English: show it with t(). */
+export const OFFLINE_NOTE = msg(
+  "Offline. Templates and your saved tools still work.",
+);
 
 export function needsConnection(what: string): string {
-  return `${what} needs a connection. Templates and your saved tools still work offline.`;
+  return t(
+    "{feature} needs a connection. Templates and your saved tools still work offline.",
+    { feature: t(what) },
+  );
 }
 
-export const SIGN_IN_OFFLINE =
-  "Signing in needs a connection. You can keep practising without an account.";
+/** English: show it with t(). */
+export const SIGN_IN_OFFLINE = msg(
+  "Signing in needs a connection. You can keep practising without an account.",
+);
 
 /** Whether the browser says it's online, following changes. */
 export function useOnline(): boolean {

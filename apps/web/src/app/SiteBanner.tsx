@@ -6,6 +6,7 @@ import { Icon, type IconName } from "./icons";
 import { useServices } from "./services";
 import { IconButton } from "../ui";
 import styles from "./SiteBanner.module.css";
+import { t } from "../i18n";
 
 const c = classes(styles);
 
@@ -132,7 +133,7 @@ export function SiteBanner({
         {action && <div className={c("action")}>{action}</div>}
         <IconButton
           label={dismissLabel}
-          title="Dismiss"
+          title={t("Dismiss")}
           ghost
           className={c("close")}
           onClick={onDismiss}

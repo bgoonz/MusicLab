@@ -5,6 +5,7 @@ import { Button, IconButton } from "../ui";
 import { useServices } from "./services";
 import { explainSignInError } from "./sign-in-error";
 import styles from "./KeySettings.module.css";
+import { t, tn } from "../i18n";
 
 const c = classes(styles);
 
@@ -40,9 +41,9 @@ export function SignInCard({
       onClose={onClose}
     >
       <div className={c("modal-head")}>
-        <h2 id="sign-in-card-title">Build your first tool</h2>
+        <h2 id="sign-in-card-title">{t("Build your first tool")}</h2>
         <IconButton
-          label="Close"
+          label={t("Close")}
           ghost
           className={c("close")}
           onClick={onClose}
@@ -51,10 +52,15 @@ export function SignInCard({
         </IconButton>
       </div>
       <p>
-        Free AI needs an account. Sign in to get{" "}
-        {builds > 0 ? `${builds} free AI tool builds` : "free AI tool builds"};
-        anything you've already saved on this device comes with you. Or build
-        without signing in, using your own OpenRouter key.
+        {builds > 0
+          ? tn(
+              builds,
+              "Free AI needs an account. Sign in to get {count} free AI tool build; anything you've already saved on this device comes with you. Or build without signing in, using your own OpenRouter key.",
+              "Free AI needs an account. Sign in to get {count} free AI tool builds; anything you've already saved on this device comes with you. Or build without signing in, using your own OpenRouter key.",
+            )
+          : t(
+              "Free AI needs an account. Sign in to get free AI tool builds; anything you've already saved on this device comes with you. Or build without signing in, using your own OpenRouter key.",
+            )}
       </p>
       <Button
         variant="primary"
@@ -64,7 +70,7 @@ export function SignInCard({
         autoFocus
         onClick={signIn}
       >
-        Sign in
+        {t("Sign in")}
       </Button>
       {error && (
         <p className={c("key-message bad")} role="alert">
@@ -78,7 +84,7 @@ export function SignInCard({
         data-testid="sign-in-card-key"
         onClick={onUseKey}
       >
-        Use my own OpenRouter key
+        {t("Use my own OpenRouter key")}
       </Button>
     </Modal>
   );

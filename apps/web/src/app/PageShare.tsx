@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Popover } from "./Popover";
 import { usePublicPage } from "./page-meta";
 import { IS_NATIVE } from "../platform";
+import { t } from "../i18n";
 
 /** What to share: a title, the link, and optionally a sentence to send with it (messages and email). */
 export type SharedLink = { title: string; url: string; text?: string };
@@ -10,9 +11,9 @@ type ShareTarget = { name: string; label: string; href: string };
 async function copyPageLink(url: string, browser = navigator) {
   try {
     await browser.clipboard.writeText(url);
-    return "Link copied";
+    return t("Link copied");
   } catch {
-    return "Couldn’t copy automatically";
+    return t("Couldn’t copy automatically");
   }
 }
 
@@ -52,7 +53,10 @@ export function socialLinks({ title, url }: SharedLink): ShareTarget[] {
       name: "LinkedIn",
       href: `https://www.linkedin.com/sharing/share-offsite/?${new URLSearchParams({ url })}`,
     },
-  ].map((target) => ({ ...target, label: `Share on ${target.name}` }));
+  ].map((target) => ({
+    ...target,
+    label: t("Share on {site}", { site: target.name }),
+  }));
 }
 
 /**
@@ -65,12 +69,12 @@ export function messageLinks({ title, url, text }: SharedLink): ShareTarget[] {
   return [
     {
       name: "Text message",
-      label: "Text message",
+      label: t("Text message"),
       href: `sms:?&body=${encodeURIComponent(body)}`,
     },
     {
       name: "Email",
-      label: "Email",
+      label: t("Email"),
       href: `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`,
     },
     {
@@ -93,8 +97,8 @@ export function messageLinks({ title, url, text }: SharedLink): ShareTarget[] {
 export function ShareMenu({
   page,
   targets,
-  label = "Share",
-  panelLabel = "Share this page",
+  label = t("Share"),
+  panelLabel = t("Share this page"),
   toggleClassName = "page-share-toggle",
 }: {
   page: SharedLink;
@@ -190,14 +194,14 @@ export function ShareMenu({
               type="button"
               onClick={async () => setMessage(await copyPageLink(page.url))}
             >
-              Copy link
+              {t("Copy link")}
             </button>
             {typeof navigator.share === "function" && (
               <button
                 type="button"
                 onClick={async () => setMessage(await sharePage(page))}
               >
-                More sharing options
+                {t("More sharing options")}
               </button>
             )}
           </div>
@@ -205,7 +209,7 @@ export function ShareMenu({
           {message === "Couldn’t copy automatically" && (
             <input
               readOnly
-              aria-label="Page link"
+              aria-label={t("Page link")}
               value={page.url}
               onFocus={(event) => event.currentTarget.select()}
             />

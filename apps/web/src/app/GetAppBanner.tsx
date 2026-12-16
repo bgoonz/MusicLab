@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { useEffect, useState } from "react";
 import { buttonClass } from "../ui";
 import { platformVersions } from "./app-versions";
@@ -43,7 +44,7 @@ export function GetAppBanner() {
     <SiteBanner
       tone="info"
       icon="download"
-      text={`Practice Lab for ${device}`}
+      text={t("Practice Lab for {device}", { device })}
       action={
         <a
           href={url}
@@ -52,7 +53,7 @@ export function GetAppBanner() {
           className={buttonClass({ variant: "primary", size: "sm" }, "button")}
           data-testid="get-app-link"
         >
-          Get the app
+          {t("Get the app")}
         </a>
       }
       onDismiss={dismiss}

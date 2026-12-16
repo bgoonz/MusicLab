@@ -31,6 +31,7 @@ const CHOICE_KEY = "practice-lab:language";
 const HOSTING_COOKIE = "firebase-language-override";
 
 let language: Language = "en";
+let languageRequest = 0;
 let catalog: Catalog = {};
 const listeners = new Set<() => void>();
 
@@ -127,10 +128,14 @@ export function rememberChoice(choice: LanguageChoice): void {
   }
   if (IS_NATIVE || typeof document === "undefined") return;
   const secure = location.protocol === "https:" ? "; Secure" : "";
-  document.cookie =
-    choice === "auto"
-      ? `${HOSTING_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secure}`
-      : `${HOSTING_COOKIE}=${choice}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+  try {
+    document.cookie =
+      choice === "auto"
+        ? `${HOSTING_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secure}`
+        : `${HOSTING_COOKIE}=${choice}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+  } catch {
+    // Browsers can disallow cookies while still allowing a language choice.
+  }
 }
 
 /**
@@ -138,6 +143,7 @@ export function rememberChoice(choice: LanguageChoice): void {
  * load leaves the app in English rather than stuck; after a deploy, chunk recovery reloads the page.
  */
 export async function setLanguage(next: Language): Promise<void> {
+  const request = ++languageRequest;
   let nextCatalog: Catalog = {};
   if (next !== "en") {
     try {
@@ -146,6 +152,8 @@ export async function setLanguage(next: Language): Promise<void> {
       next = "en";
     }
   }
+  // A later choice may have won while this chunk was in flight.
+  if (request !== languageRequest) return;
   language = next;
   catalog = nextCatalog;
   if (typeof document !== "undefined")
@@ -173,4 +181,16 @@ export function intlLocale(): string {
     (tag) => tag.toLowerCase().split(/[-_]/)[0] === language,
   );
   return own ?? LANGUAGE_TAGS[language];
+}
+
+/**
+ * Dollars from cents, as the page has always written them in English ("$4.99") and in the language's
+ * own way otherwise ("4,99 US$").
+ */
+export function money(cents: number): string {
+  if (language === "en") return `$${(cents / 100).toFixed(2)}`;
+  return new Intl.NumberFormat(intlLocale(), {
+    style: "currency",
+    currency: "USD",
+  }).format(cents / 100);
 }

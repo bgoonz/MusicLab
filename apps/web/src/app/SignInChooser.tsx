@@ -9,6 +9,7 @@ import {
 } from "../services/sign-in-method";
 import styles from "./SignInChooser.module.css";
 import { SIGN_IN_OFFLINE, useOnline } from "./offline";
+import { t } from "../i18n";
 
 const c = classes(styles);
 
@@ -78,9 +79,9 @@ export function SignInChooser() {
       onClose={() => choose(null)}
     >
       <div className={c("chooser-head")}>
-        <h2 id="sign-in-chooser-title">Sign in</h2>
+        <h2 id="sign-in-chooser-title">{t("Sign in")}</h2>
         <IconButton
-          label="Close"
+          label={t("Close")}
           ghost
           className={c("chooser-close")}
           onClick={() => choose(null)}
@@ -90,13 +91,13 @@ export function SignInChooser() {
       </div>
       {!online && (
         <p className={c("chooser-note")} data-testid="sign-in-offline">
-          {SIGN_IN_OFFLINE}
+          {t(SIGN_IN_OFFLINE)}
         </p>
       )}
       <p className={c("chooser-note")}>
-        Your tools, lessons and routines follow you to your other devices.
-        Already use Practice Lab on the website? Sign in the same way you did
-        there.
+        {t(
+          "Your tools, lessons and routines follow you to your other devices. Already use Practice Lab on the website? Sign in the same way you did there.",
+        )}
       </p>
       <button
         type="button"
@@ -115,7 +116,7 @@ export function SignInChooser() {
             d="M12.15 6.9c-.95 0-2.42-1.08-3.96-1.04-2.04.03-3.91 1.18-4.96 3.01-2.12 3.68-.55 9.1 1.52 12.09 1.01 1.45 2.2 3.09 3.79 3.04 1.52-.07 2.09-.99 3.94-.99 1.83 0 2.35.99 3.96.95 1.64-.03 2.68-1.48 3.68-2.95 1.16-1.69 1.64-3.33 1.66-3.42-.04-.01-3.18-1.22-3.22-4.86-.03-3.04 2.48-4.49 2.6-4.56-1.43-2.09-3.62-2.32-4.39-2.38-2-.16-3.68 1.09-4.62 1.09zm3.38-3.07c.84-1.01 1.4-2.43 1.25-3.83-1.21.05-2.66.8-3.53 1.82-.78.9-1.45 2.34-1.27 3.71 1.34.1 2.71-.69 3.55-1.7"
           />
         </svg>
-        Sign in with Apple
+        {t("Sign in with Apple")}
       </button>
       <button
         type="button"
@@ -145,7 +146,7 @@ export function SignInChooser() {
             d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"
           />
         </svg>
-        Sign in with Google
+        {t("Sign in with Google")}
       </button>
       <Button
         variant="ghost"
@@ -153,7 +154,7 @@ export function SignInChooser() {
         data-testid="sign-in-not-now"
         onClick={() => choose(null)}
       >
-        Not now
+        {t("Not now")}
       </Button>
     </Modal>
   );

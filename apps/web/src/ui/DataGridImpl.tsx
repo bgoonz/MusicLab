@@ -24,6 +24,7 @@ import {
 } from "react";
 import { GRID_THEME_PARAMS, layoutColumns } from "./data-grid";
 import type { DataGridProps } from "./DataGrid";
+import { t } from "../i18n";
 
 // Only the Community modules we use (not AllCommunityModule), to keep this chunk small.
 ModuleRegistry.registerModules([
@@ -105,7 +106,7 @@ export default function DataGridImpl<T>({
           type="search"
           className="data-grid-search"
           placeholder={search}
-          aria-label={`Search ${label.toLowerCase()}`}
+          aria-label={t("Search {what}", { what: label.toLowerCase() })}
           value={quick}
           onChange={(event) => setQuick(event.target.value)}
         />

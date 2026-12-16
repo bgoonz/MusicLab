@@ -2,6 +2,7 @@ import { LoadingStatus } from "./LoadingStatus";
 import { Suspense, type ComponentType, type ReactNode } from "react";
 import { lazyChunk } from "../app/chunk-recovery";
 import type { GridColumn } from "./data-grid";
+import { t } from "../i18n";
 
 export type { GridColumn } from "./data-grid";
 
@@ -36,11 +37,12 @@ const Impl = lazyChunk(
  * list of records with columns (docs/plans/ag-grid-tables.md); keep cards and lists for prose.
  */
 export function DataGrid<T>(props: DataGridProps<T>) {
-  if (props.rows === null) return <LoadingStatus>Loading…</LoadingStatus>;
+  if (props.rows === null)
+    return <LoadingStatus>{t("Loading…")}</LoadingStatus>;
   if (props.rows.length === 0 && props.empty !== undefined)
     return <p className="muted small">{props.empty}</p>;
   return (
-    <Suspense fallback={<LoadingStatus>Loading table…</LoadingStatus>}>
+    <Suspense fallback={<LoadingStatus>{t("Loading table…")}</LoadingStatus>}>
       <Impl {...(props as DataGridProps<unknown>)} />
     </Suspense>
   );
