@@ -215,7 +215,7 @@ pay for or land on.
 - [x] **C18. Sound with the silent switch on, in the app, about 5 minutes** (**done 16 December on TestFlight 1.0.1 (37):** metronome, Looper playback, Loop a Passage, drone, then AirPods; Bryan: "All Worked") (15 December, your "no sound with the switch on"; needs the first TestFlight build with branch `claude/dreamy-mendel-2777f7`, which changes Swift). Switch on: the metronome straight away, Looper playback, Loop a Passage with your own file (and transposed), the tuner drone; then again with Bluetooth headphones, and pull them mid-sound. [The check](plans/iphone-mic-audio-checklist.md#checks-on-the-next-testflight-build-silent-switch-on-about-5-minutes). Nothing here can be checked headless.
 <a id="c16"></a>
 
-- [ ] **C16. The app on an iPad, about 5 minutes, only if you have one** (12 December, phone app task M15; needs the first TestFlight build with M15). Upright, sideways, turning it, Split View and the keyboard. [The check](plans/ipad-check.md). If you have no iPad, say so: whoever makes the next TestFlight build runs it in a silenced Simulator instead.
+- [x] **C16. The app on an iPad, about 5 minutes, only if you have one** (**answered 16 December:** Bryan: "no iPad". Whoever makes the next TestFlight build runs the check in a silenced Simulator instead.) (12 December, phone app task M15; needs the first TestFlight build with M15). Upright, sideways, turning it, Split View and the keyboard. [The check](plans/ipad-check.md). If you have no iPad, say so: whoever makes the next TestFlight build runs it in a silenced Simulator instead.
 
 <a id="c17"></a>
 
@@ -282,7 +282,7 @@ pay for or land on.
   - Bluetooth and MIDI disconnects.
   - Sources: [ux-and-accessibility.md](proposals/ux-and-accessibility.md), history/pending-work-branches.md (phase 20 checklist).
 
-- [ ] **C7. iPhone app after the plugin fix** (~5 min, next iOS build after the 9 December security audit).
+- [x] **C7. iPhone app after the plugin fix** (**done 16 December on TestFlight 1.0.1 (37):** sign-in, splash, Open in new tab and haptics; Bryan: "All worked") (~5 min, next iOS build after the 9 December security audit).
   Tools can no longer call the app's native code; the app's own page still can. On the phone, check that these
   still work:
   - Google and Apple sign-in;
