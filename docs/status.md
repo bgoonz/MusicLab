@@ -10,14 +10,15 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
 
 - **Live** (16 Dec): sandbox, Worker and app `beed63d6` (the website in five more languages; Metronome flash off). Each deploy and
   what it replaced: [rollback.md](rollback.md#deploys). `npm run status` reads the live markers.
-- **iOS.** 1.0 (29) is released on the App Store (16 Dec, 174 countries). TestFlight 1.0.1 (37) from `1f393480`
-  is processed and in the internal group; not submitted for review until Bryan has tested it and says so.
-  Next build is 38. An upload failing with "App Store Connect access … is required" is Bryan's Xcode sign-in
-  ([A27](human-tasks.md#a27)). **1.0.1 is on hold for 1.0.2:** Looper Overdub stopped with "the phone needed the
-  sound" every time, and a Free loop ended by a press kept the quiet at its end ([C20](human-tasks.md#c20)); both
-  fixed and live on the website since 16 Dec 21:04 UTC (app `bb008d10`,
-  [log](log/2026-12-16-looper-iphone-overdub-trim.md)). Build 38 (1.0.2) is cut from main now; it also carries the Metronome flash default and bug-hunt K-2. Before uploading, run the iPad check
-  (C16) in a silenced Simulator (Bryan has no iPad). Phone check waiting: C21.
+- **iOS.** 1.0 (29) is released on the App Store (16 Dec, 174 countries). **TestFlight 1.0.2 (38)** from `9cb26480`
+  (uploaded 16 Dec 16:47 local, processed by 17:05, in the internal group "Me"; **not submitted for review**
+  until Bryan has tested it and says "submit"). It carries the Looper Overdub and Free trim fixes, Metronome
+  flash off, the website's five languages (the app follows the phone's language; `Info.plist` declares them)
+  and the app's part of app-to-web sign-in. **Not in 38:** bug-hunt K-2 and that batch (merged just after);
+  they go in 39, the next build. Bryan's checks on 38: [C20](human-tasks.md#c20), [A29](human-tasks.md#a29)
+  step 5, a language check; iPad check (C16) done in the Simulator ([log](log/2026-12-16-ios-build-38.md)).
+  1.0.1 (37) is superseded. An upload failing with "App Store Connect access … is required" is Bryan's Xcode
+  sign-in ([A27](human-tasks.md#a27)). Phone check waiting: C21.
 - **Builder and billing.** Signed-in accounts get two free builds (two repairs each) and ten assists; Auto
   picks the model, free requests included. Free AI: $15 for the launch period, then $15/month. The paid key:
   $300 lifetime, expires 31 May 2027 (`/health-check` tracks both). [Generation](code-architecture/08-ai-generation.md) · [Credits](features/credits.md)
@@ -34,7 +35,7 @@ delete a branch or worktree outside the [tidy rule](rules.md#the-shared-checkout
 | Branch | State and next step |
 | --- | --- |
 | `claude/i18n` (worktree `i18n`) | **Website localization**, with Claude since 16 Dec. Foundation and batch 1 on the branch. Next: `docs/resume/website-localization.md` on the branch; Codex's draft is in the worktree's `.cache/i18n-codex-draft/`. |
-| `claude/laughing-jackson-34bb04` (worktree `gifted-pasteur-f1c728`) | **App-to-web sign-in**, merged and live behind `SIGN_IN_HANDOFF = "false"`. [Plan](plans/app-to-web-sign-in.md). Left: the app's JavaScript part in TestFlight 38, then Bryan's [A29](human-tasks.md#a29) turns it on. |
+| `claude/laughing-jackson-34bb04` (worktree `gifted-pasteur-f1c728`) | **App-to-web sign-in**, merged and live behind `SIGN_IN_HANDOFF = "false"`. [Plan](plans/app-to-web-sign-in.md). The app's JavaScript part is in TestFlight 38. Left: Bryan's [A29](human-tasks.md#a29) steps 4 and 5. |
 | `claude/human-tasks-814129` | Human tasks session, active. |
 | `claude/phone-m1-version-check`, `claude/phone-m3-version-line`, `tmp/phone-wave1-check` | Superseded second M1 (11 Dec). Ideas worth taking: fixtures with an init for every template's manifest, `scripts/record-host-messages.ts`. Remove once Bryan says so. |
 | `claude/looper-echo-cancel-experiment`, `claude/overdub-test-hardening`, `claude/zen-shannon-e63314` | Compare with the shipped Looper before resuming. |
