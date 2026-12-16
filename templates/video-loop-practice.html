@@ -1808,6 +1808,7 @@
         ? lab.theory.chordChart(analysis, { transpose: state.transpose || 0 })
         : null;
       $("chart").hidden = !sheet || !sheet.bars.length;
+      if (sheet?.bars.length) offerPlayAlong();
       if (!sheet || !sheet.bars.length) {
         $("bars").replaceChildren();
         $("chart-head").textContent = "";
@@ -2047,12 +2048,14 @@
         : "This browser wouldn't copy it: select the chords above and copy them yourself.";
     });
     // Chord Play-Along takes the chart as its progression (200 characters at most), at the song's tempo.
-    lab
-      .canOpenTool("chord-play-along")
-      .then((can) => {
+    // Asked once, when the first chart is drawn (tools may make about ten requests a second).
+    let canPlayAlong = null;
+    function offerPlayAlong() {
+      canPlayAlong ??= lab.canOpenTool("chord-play-along").catch(() => false);
+      canPlayAlong.then((can) => {
         $("play-along").hidden = !can;
-      })
-      .catch(() => {});
+      });
+    }
     $("play-along").addEventListener("click", async () => {
       const bars = chartBars().map((bar) =>
         bar

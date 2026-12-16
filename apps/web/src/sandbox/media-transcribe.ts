@@ -5,7 +5,7 @@ import {
   type MediaState,
   type Transcription,
 } from "@practice-lab/protocol";
-import { MEMORY_MESSAGE } from "./chord-analysis";
+import { CANCELLED_MESSAGE, MEMORY_MESSAGE } from "./chord-analysis";
 
 /**
  * lab.media.transcribe on the app's side: the notes in the file open in the media player (the
@@ -108,8 +108,13 @@ export function createMediaAnalyser(
   state: () => MediaState | null,
   env: MediaAnalyseEnv,
 ) {
+  // Each analysis's number; Cancel moves it on, so one still decoding stops before it starts.
+  let generation = 0;
   return {
-    cancel: () => env.cancel(),
+    cancel: () => {
+      generation++;
+      env.cancel();
+    },
     async analyze(
       range: { from?: number; to?: number },
       onProgress: (fraction: number) => void,
@@ -135,6 +140,7 @@ export function createMediaAnalyser(
         throw new Error(
           `This passage is under ${ANALYZE_LIMITS.minSeconds} seconds: choose a longer one.`,
         );
+      const mine = ++generation;
       let samples: Float32Array;
       try {
         samples = await env.decode(open);
@@ -144,6 +150,7 @@ export function createMediaAnalyser(
           "This browser can't read the sound in this file. Try an MP3, M4A or WAV file.",
         );
       }
+      if (mine !== generation) throw new Error(CANCELLED_MESSAGE);
       return env.analyse(samples, { from, to }, onProgress);
     },
   };

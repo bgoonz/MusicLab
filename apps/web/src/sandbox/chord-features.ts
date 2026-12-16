@@ -209,17 +209,21 @@ function dictionary() {
   return { w, wtw };
 }
 
-/** Bin ranges (FFT bins) for each semitone bin of a spectrum size. */
+/**
+ * The FFT bins of each semitone bin: every FFT bin belongs to the one semitone it is nearest, so a
+ * peak is never counted for two neighbours (an F2 lighting E2 too, at the bottom of the range).
+ * A semitone narrower than a bin gets none.
+ */
 function binRanges(size: number, rate: number, cents: number) {
   const binHz = rate / size;
   const ranges: [number, number][] = [];
   for (let m = LOW; m <= HIGH; m++) {
-    const lo = Math.max(1, Math.round(midiHz(m - 0.5, cents) / binHz));
+    const lo = Math.max(1, Math.floor(midiHz(m - 0.5, cents) / binHz) + 1);
     const hi = Math.min(
       size / 2 - 2,
-      Math.round(midiHz(m + 0.5, cents) / binHz),
+      Math.floor(midiHz(m + 0.5, cents) / binHz),
     );
-    ranges.push([lo, Math.max(lo, hi)]);
+    ranges.push([lo, hi]);
   }
   return ranges;
 }

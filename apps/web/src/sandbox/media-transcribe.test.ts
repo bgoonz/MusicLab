@@ -176,10 +176,13 @@ describe("lab.media.analyze on the app's side", () => {
     );
   });
 
-  it("passes Cancel on", () => {
-    const { run, cancel } = analyser(player());
+  it("passes Cancel on, and stops one that is still decoding", async () => {
+    const { run, cancel, analyse } = analyser(player({ end: 30 }));
+    const running = run.analyze({}, () => {});
     run.cancel();
     expect(cancel).toHaveBeenCalledOnce();
+    await expect(running).rejects.toThrow(/^Stopped/);
+    expect(analyse).not.toHaveBeenCalled();
   });
 
   it("decodes a file once for the notes and the chords", async () => {
