@@ -244,7 +244,9 @@ test("intonation drone: pure added notes, a reference pitch, and stepping throug
   await expect(frame.locator("#pitch")).toHaveText("A3 · 221.0 Hz");
 
   await frame.locator("#step").selectOption("fifths");
-  await frame.getByRole("button", { name: "Start drone" }).click();
+  // Pressed, not clicked: with Advanced open the page scrolls to the button, and a click can land outside the frame.
+  await frame.getByRole("button", { name: "Start drone" }).press("Enter");
+  await expect(frame.getByRole("button", { name: "Stop drone" })).toBeVisible();
   // Pretend the 30 seconds have passed: the next frame moves up a fifth.
   await sandbox.evaluate("lastStep = -1e9");
   await expect(frame.locator("#name")).toHaveText("E");
