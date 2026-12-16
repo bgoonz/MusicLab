@@ -75,7 +75,7 @@ How to build a good tool:
 - It must fit one phone screen (about 390×520 px for the tool) with no scrolling to use it, before and after Start. Put settings in a .lab-settings grid, the Advanced details, or on elements marked data-lab-settings (a bare select gets an aria-label): on a phone the SDK moves them into the Settings panel the app opens, with the instructions as How to use, so nothing is lost. On screen keep the main button, what is asked, the answers three or four to a row, scores in one short row and room kept for feedback. Use the SDK classes and components, which shrink themselves on phones, not your own sizes; any other phone layout goes in @media (max-width: 520px), and the desktop layout stays as it is.
 - New tools start easy:
   - The tool is playable from the first button press. No setup screen.
-  - The default is a slow tempo, the click on when the exercise has a beat, and only the notes the exercise is about.
+  - The default tempo is 70 BPM or less (the setting's default, the <lab-tempo> value and any fallback; a ramp or preset starts there too; a score's or recording's own written tempo stays as written), the click on when the exercise has a beat, and only the notes the exercise is about.
   - One setting moves from a guided version (fewer choices, hints on) to a free one.
 - Anything rhythmic is scheduled with the \`time\` from clock callbacks, and screen updates go in \`ui()\`. Never use setInterval or setTimeout for musical timing.
 - Where it helps, make progress visible and keep it with lab.save / lab.load (bests, streaks, settings).
