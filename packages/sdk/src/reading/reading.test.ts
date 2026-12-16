@@ -302,6 +302,25 @@ describe("parseMusicXml", () => {
     expect(passage.toAbc()).toContain("A2-");
   });
 
+  it("keeps a transposing part as written and says how it sounds: a B♭ clarinet's D5 sounds C5 (G-4)", () => {
+    const part = (transpose: string) => `<score-partwise><part-list><score-part id="P1"><part-name>Clarinet in Bb</part-name></score-part></part-list><part id="P1">
+      <measure number="1"><attributes><divisions>1</divisions>${transpose}</attributes>
+        <note><pitch><step>D</step><octave>5</octave></pitch><duration>4</duration><voice>1</voice></note></measure>
+    </part></score-partwise>`;
+    const clarinet = parseMusicXml(part("<transpose><diatonic>-1</diatonic><chromatic>-2</chromatic></transpose>"));
+    expect(clarinet.notes).toEqual([{ start: 0, length: 4, midi: 74 }]);
+    expect(clarinet.transpose).toBe(-2);
+    expect(melodyPassage(clarinet).transpose).toBe(-2);
+    // A bass clarinet sounds an octave lower still.
+    expect(
+      parseMusicXml(part("<transpose><diatonic>-1</diatonic><chromatic>-2</chromatic><octave-change>-1</octave-change></transpose>"))
+        .transpose,
+    ).toBe(-14);
+    const concert = parseMusicXml(part(""));
+    expect(concert.transpose).toBeUndefined();
+    expect("transpose" in melodyPassage(concert)).toBe(false);
+  });
+
   it("explains files that aren't MusicXML scores", () => {
     expect(() => parseMusicXml("<html></html>")).toThrow(/MusicXML/);
   });

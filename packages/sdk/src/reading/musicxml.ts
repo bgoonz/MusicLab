@@ -103,6 +103,8 @@ export function parseMusicXml(source: string): MusicXmlMelody {
   let minor = false;
   let clef: Clef | null = null;
   let tempo: number | null = null;
+  // G-4: a transposing part (a B♭ clarinet's is written a whole step above how it sounds).
+  let transpose: number | null = null;
   let staffWanted = "1";
   let voiceWanted: string | null = null;
   const notes: MelodyNote[] = [];
@@ -134,6 +136,10 @@ export function parseMusicXml(source: string): MusicXmlMelody {
           minor = text(key, "mode") === "minor";
         } else if (key && fifths !== null && (num(key, "fifths") ?? 0) !== fifths)
           dropped.add("key changes (the first key is kept)");
+        const shift = child(el, "transpose");
+        const chromatic = num(shift, "chromatic");
+        if (transpose === null && chromatic !== null && Number.isInteger(chromatic))
+          transpose = chromatic + 12 * Math.round(num(shift, "octave-change") ?? 0);
         const clefs = kids(el, "clef");
         if (clefs.length && !clef) {
           const c = clefs.find((x) => (x.attrs.number ?? "1") === "1") ?? clefs[0]!;
@@ -216,6 +222,7 @@ export function parseMusicXml(source: string): MusicXmlMelody {
     notes,
     barStarts,
     length: measureStart,
+    ...(transpose ? { transpose: Math.max(-48, Math.min(48, transpose)) } : {}),
     dropped: [...dropped],
   };
 }

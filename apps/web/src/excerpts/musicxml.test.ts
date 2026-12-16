@@ -11,6 +11,34 @@ const trio = parseMusicXml(fixture("trio.musicxml").toString("utf8"));
 const lick = parseMusicXml(fixture("tab.musicxml").toString("utf8"));
 
 describe("MusicXML", () => {
+  it("keeps a transposing part's notes as written and says how they sound (G-4)", () => {
+    const note = (step: string, octave: number) =>
+      `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>4</duration></note>`;
+    const part = (id: string, transpose: string, notes: string) =>
+      `<part id="${id}"><measure number="1"><attributes><divisions>1</divisions>${transpose}</attributes>${notes}</measure></part>`;
+    const score = parseMusicXml(`<score-partwise><part-list>
+      <score-part id="P1"><part-name>Clarinet in Bb</part-name></score-part>
+      <score-part id="P2"><part-name>Flute</part-name></score-part>
+      <score-part id="P3"><part-name>Horn in F</part-name></score-part></part-list>
+      ${part("P1", "<transpose><diatonic>-1</diatonic><chromatic>-2</chromatic></transpose>", note("D", 5))}
+      ${part("P2", "", note("C", 5))}
+      ${part("P3", "<transpose><diatonic>-4</diatonic><chromatic>-7</chromatic></transpose>", note("G", 5))}
+    </score-partwise>`);
+    const [clarinet, flute, horn] = score.parts;
+    // The clarinet's written D5 sounds C5, in unison with the flute.
+    expect(clarinet!.notes[0]!.pitches).toEqual([74]);
+    expect(clarinet!.transpose).toBe(-2);
+    expect(clarinet!.notes[0]!.pitches[0]! + clarinet!.transpose!).toBe(
+      flute!.notes[0]!.pitches[0],
+    );
+    expect(horn!.transpose).toBe(-7);
+    expect(horn!.notes[0]!.pitches[0]! + horn!.transpose!).toBe(72);
+    expect(flute!.transpose).toBeUndefined();
+    const excerpt = excerptFrom(clarinet!, score.title);
+    expect(ExcerptSchema.parse(excerpt).transpose).toBe(-2);
+    expect("transpose" in excerptFrom(flute!, score.title)).toBe(false);
+  });
+
   it("reads the title, measures, pickup and time-signature change", () => {
     expect(melody.title).toBe("Little Tune & Friends");
     const [flute] = melody.parts;

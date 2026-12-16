@@ -42,6 +42,8 @@ export interface MelodyInput {
   pickup?: number;
   /** Total length in quarters (defaults to the end of the last note, filled to a whole bar). */
   length?: number;
+  /** Semitones from the written pitches to the sounding ones, for a transposing part (Excerpt.transpose). */
+  transpose?: number;
 }
 
 const EPS = 1e-6;
@@ -122,6 +124,9 @@ export function melodyExcerpt(input: MelodyInput): Excerpt {
       measure: measureOf(n.start),
       pitches: [Math.round(n.midi)],
     })),
+    ...(input.transpose && Number.isInteger(input.transpose) && Math.abs(input.transpose) <= 48
+      ? { transpose: input.transpose }
+      : {}),
   };
 }
 

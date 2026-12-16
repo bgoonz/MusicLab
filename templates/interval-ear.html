@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "interval-ear",
-    "version": 10,
+    "version": 11,
     "sdkVersion": "0",
     "title": "Ear Trainer",
     "description": "Train your ear four ways: name an interval, a chord's quality, a scale or mode, or a chord progression a band loops. Each keeps your accuracy and asks the ones you miss more often.",
@@ -1108,6 +1108,7 @@
       "third inversion",
     ];
     const missed = new Map();
+    const answeredRight = new Set();
 
     // Chord-type sets a routine can preset.
     const TYPE_SETS = {
@@ -1117,9 +1118,13 @@
       colors: ["sus2", "sus4", "6", "m6", "dim7", "mMaj7", "7sus4"],
       all: ["M", "m", "dim", "aug", "maj7", "7", "m7", "m7b5"],
     };
-    // Chord qualities missed in recent sessions come back about half the time.
-    const REVIEW = QUALITIES.filter((quality) =>
-      lab.review.includes(quality.name),
+    // Chord qualities missed in recent sessions come back about half the time. I-4 (16 December 2026):
+    // reported as "Major chord", since "Major" is a scale too; a bare name from before still counts.
+    const item = (name) => `${name} chord`;
+    const REVIEW = QUALITIES.filter(
+      (quality) =>
+        lab.review.includes(item(quality.name)) ||
+        lab.review.includes(quality.name),
     );
     for (const quality of REVIEW) quality.on = true;
 
@@ -1132,6 +1137,10 @@
         missed: [...missed.entries()]
           .sort((a, b) => b[1] - a[1])
           .map(([name]) => name),
+        // Right every time this session: these move up a review box (lab.review).
+        correctItems: [...answeredRight]
+          .filter((name) => !missed.has(name))
+          .slice(-60),
       });
     }
 
@@ -1302,6 +1311,10 @@
       const right = quality === current.quality;
       tally.add(current.quality.name, right);
       if (right) {
+        answeredRight.add(item(current.quality.name));
+        // A bare item saved before I-4 ("Major") clears when it's answered right.
+        if (lab.review.includes(current.quality.name))
+          answeredRight.add(current.quality.name);
         correct += 1;
         streak += 1;
         sessionBest = Math.max(sessionBest, streak);
@@ -1310,8 +1323,8 @@
         streak = 0;
         button.classList.add("lab-wrong");
         missed.set(
-          current.quality.name,
-          (missed.get(current.quality.name) ?? 0) + 1,
+          item(current.quality.name),
+          (missed.get(item(current.quality.name)) ?? 0) + 1,
         );
       }
       report();
@@ -1463,6 +1476,7 @@
       sessionBest = 0,
       drone = null;
     const missed = new Map();
+    const answeredRight = new Set();
 
     // Scale sets a routine can preset.
     const SCALE_SETS = {
@@ -1488,8 +1502,12 @@
       ],
       all: SCALES.map((s) => s.scale),
     };
-    // Scales missed in recent sessions come back about half the time.
-    const REVIEW = SCALES.filter((s) => lab.review.includes(s.name));
+    // Scales missed in recent sessions come back about half the time. I-4: reported as "Major scale",
+    // since "Major" is a chord too; a bare name from before still counts.
+    const item = (name) => `${name} scale`;
+    const REVIEW = SCALES.filter(
+      (s) => lab.review.includes(item(s.name)) || lab.review.includes(s.name),
+    );
 
     function report() {
       lab.result({
@@ -1500,6 +1518,10 @@
         missed: [...missed.entries()]
           .sort((a, b) => b[1] - a[1])
           .map(([name]) => name),
+        // Right every time this session: these move up a review box (lab.review).
+        correctItems: [...answeredRight]
+          .filter((name) => !missed.has(name))
+          .slice(-60),
       });
     }
 
@@ -1645,6 +1667,10 @@
       const right = scale === current.scale;
       tally.add(current.scale.name, right);
       if (right) {
+        answeredRight.add(item(current.scale.name));
+        // A bare item saved before I-4 ("Phrygian") clears when it's answered right.
+        if (lab.review.includes(current.scale.name))
+          answeredRight.add(current.scale.name);
         correct += 1;
         streak += 1;
         sessionBest = Math.max(sessionBest, streak);
@@ -1653,8 +1679,8 @@
         streak = 0;
         button.classList.add("lab-wrong");
         missed.set(
-          current.scale.name,
-          (missed.get(current.scale.name) ?? 0) + 1,
+          item(current.scale.name),
+          (missed.get(item(current.scale.name)) ?? 0) + 1,
         );
       }
       report();
@@ -2085,6 +2111,7 @@
       sessionBest = 0;
     const missed = new Map();
     const right = new Set();
+    const item = (name) => `${name} progression`;
 
     const CONTROLS = ["set", "start", "swaps", "style"];
     const options = () => ({
@@ -2136,8 +2163,11 @@
     function makeItem() {
       const o = options();
       const schemas = pool();
-      const review = schemas.filter((schema) =>
-        lab.review.includes(schema.name),
+      // I-4: reported as "Phrygian progression" (it's a scale too); a bare name from before still counts.
+      const review = schemas.filter(
+        (schema) =>
+          lab.review.includes(item(schema.name)) ||
+          lab.review.includes(schema.name),
       );
       const schema =
         review.length && lab.random.chance(0.5)
@@ -2251,7 +2281,9 @@
         correct += 1;
         streak += 1;
         sessionBest = Math.max(sessionBest, streak);
-        right.add(schema.name);
+        right.add(item(schema.name));
+        // A bare item saved before I-4 clears when it's answered right.
+        if (lab.review.includes(schema.name)) right.add(schema.name);
         if (streak > best) {
           best = streak;
           persist();
@@ -2260,8 +2292,8 @@
         streak = 0;
         button.classList.add("lab-wrong");
         missed.set(
-          current.schema.name,
-          (missed.get(current.schema.name) ?? 0) + 1,
+          item(current.schema.name),
+          (missed.get(item(current.schema.name)) ?? 0) + 1,
         );
       }
       for (const choice of $("choices").children) {

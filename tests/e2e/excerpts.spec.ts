@@ -439,3 +439,17 @@ test("only tools that declare it get an excerpt, and a bad file is explained", a
     timeout: 10_000,
   });
 });
+
+test("a B♭ clarinet part says how it sounds, and Sight Reading hears it as a B♭ instrument (G-4)", async ({
+  page,
+}) => {
+  await page.goto("/templates/sight-reading-listen");
+  await expect(page.getByTestId("excerpt-picker")).toBeVisible();
+  await importPassage(page, "clarinet.musicxml", "1", "2");
+  // The notes stay as written (D5 first, what the clarinettist reads); the part says they sound a step lower.
+  await inTool(
+    page,
+    "[lab.excerpt.transpose, lab.excerpt.notes[0].pitches[0]]",
+  ).toEqual([-2, 74]);
+  await expect(toolFrame(page).locator("#reads")).toHaveValue("Bb");
+});

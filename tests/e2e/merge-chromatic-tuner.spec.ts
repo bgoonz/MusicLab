@@ -124,3 +124,36 @@ test("Hold a note times the long tone on a target, with the history strip (from 
   await expect(frame.locator("#held")).toHaveText("0.0 s");
   await expect(frame.locator("#best")).toHaveText(/^Best: \d+\.\d s$/);
 });
+
+test("the A4 reference is shared: either mode's change is the other's, after a reload too (I-2)", async ({
+  page,
+}) => {
+  const frame = await openTuner(page);
+  const reference = (mode: string) =>
+    frame.locator(
+      `#stage[data-tool="${mode}"] lab-slider#reference input[type=range]`,
+    );
+  await frame.locator("#advanced summary").press("Enter");
+  // A press before the saved settings arrive is undone by them (as before I-2), so press until it holds.
+  await expect(async () => {
+    await frame.locator('[data-a4="442"]').click();
+    await expect(reference("tuner")).toHaveValue("442", { timeout: 1_000 });
+  }).toPass();
+  await frame.locator('#tool-switch [data-switch="drone"]').press("Enter");
+  await expect(reference("drone")).toHaveValue("442");
+  // The drone's slider: one step down, as a hand would.
+  await reference("drone").evaluate((input: HTMLInputElement) => {
+    input.value = "441";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await frame.locator('#tool-switch [data-switch="tuner"]').press("Enter");
+  await expect(reference("tuner")).toHaveValue("441");
+  await page.reload();
+  await expect(status(page)).toHaveText("running");
+  await expect(
+    toolFrame(page).locator(
+      '#stage[data-tool="tuner"] lab-slider#reference input[type=range]',
+    ),
+  ).toHaveValue("441");
+});

@@ -48,6 +48,8 @@ export interface ParsedPart {
   /** Open strings (MIDI, lowest first) and capo, when the part is written for tab. */
   tuning?: number[];
   capo?: number;
+  /** Semitones from written to sounding pitch, for a transposing part (see Excerpt.transpose). */
+  transpose?: number;
   /** What the file has that the passage leaves out, in words for the musician ("2 grace notes"). */
   skipped?: string[];
 }
@@ -181,6 +183,22 @@ function fretOf(note: XmlElement): ExcerptFret | null {
 }
 
 /** Open strings (MIDI, lowest first) and capo from `<staff-details>`. */
+/**
+ * Semitones from written to sounding pitch in a <transpose> (its chromatic steps and octave change), or
+ * null when it doesn't say (G-4: a B♭ clarinet's part is written a whole step above how it sounds).
+ */
+function transposeOf(element: XmlElement): number | null {
+  const chromatic = Number(textOf(element, "chromatic"));
+  if (
+    textOf(element, "chromatic") === undefined ||
+    !Number.isInteger(chromatic)
+  )
+    return null;
+  const octaves = Number(textOf(element, "octave-change") ?? 0);
+  const semitones = chromatic + 12 * (Number.isInteger(octaves) ? octaves : 0);
+  return Math.max(-48, Math.min(48, semitones));
+}
+
 function stringsOf(details: XmlElement): { tuning?: number[]; capo?: number } {
   const lines = intIn(textOf(details, "staff-lines"), 1, 12);
   const tuned = children(details, "staff-tuning")
@@ -251,6 +269,8 @@ export function parseMusicXml(source: string): ParsedScore {
     let staves = 1;
     const clefs = new Map<number, Clef>([[1, "treble"]]);
     const strings = new Map<number, { tuning?: number[]; capo?: number }>();
+    // The part's transposition per staff (0: every staff), the first the file gives.
+    const transposes = new Map<number, number>();
     let pieceStart = 0;
     const measures: (Omit<ParsedMeasure, "clef"> & {
       clefs: Map<number, Clef>;
@@ -274,6 +294,12 @@ export function parseMusicXml(source: string): ParsedScore {
           staves = Number(textOf(element, "staves")) || staves;
           for (const clef of children(element, "clef"))
             clefs.set(Number(clef.attrs.number ?? 1), clefOf(clef));
+          for (const transpose of children(element, "transpose")) {
+            const staff = Number(transpose.attrs.number ?? 0);
+            const semitones = transposeOf(transpose);
+            if (semitones !== null && !transposes.has(staff))
+              transposes.set(staff, semitones);
+          }
           for (const details of children(element, "staff-details")) {
             const staff = Number(details.attrs.number ?? 1);
             strings.set(staff, {
@@ -350,6 +376,7 @@ export function parseMusicXml(source: string): ParsedScore {
             : "left hand"
           : `staff ${staff}`;
       const tab = strings.get(staff);
+      const transpose = transposes.get(staff) ?? transposes.get(0) ?? 0;
       parts.push({
         id: staffCount > 1 ? `${id}-s${staff}` : id,
         name: staffCount > 1 ? `${name} (${handName})` : name,
@@ -361,6 +388,7 @@ export function parseMusicXml(source: string): ParsedScore {
         tempoMarks: [],
         ...(tab?.tuning ? { tuning: tab.tuning } : {}),
         ...(tab?.capo !== undefined ? { capo: tab.capo } : {}),
+        ...(transpose ? { transpose } : {}),
       });
     }
   }
@@ -459,6 +487,7 @@ export function excerptFrom(
     })),
     ...(part.tuning ? { tuning: part.tuning } : {}),
     ...(part.capo !== undefined ? { capo: part.capo } : {}),
+    ...(part.transpose ? { transpose: part.transpose } : {}),
   };
 }
 
