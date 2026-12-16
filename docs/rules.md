@@ -81,7 +81,8 @@ file in [docs/resume](resume/README.md) after this chat stops or runs out of cre
   read). Keep sequential work in one thread; a second agent is for independent lookups or separate tasks.
   A cheaper model takes a step only when that check can reject its work, and never has the last word
   (Claude reviews it, per Roles). Put the shared material first in a brief and the per-agent ask last, with
-  no timestamp or role line at the top.
+  no timestamp or role line at the top. Name the exact files and decisions it needs, so it doesn't
+  re-read the repo to find them.
 - **Many sessions share the main checkout** (`/Users/bryan/Developer/Music Tool`, on `main`). Never switch
   its branch (its post-checkout hook warns), reset it, or stash anywhere (the stash stack is shared by every
   worktree). Never restore or discard files you didn't change.
