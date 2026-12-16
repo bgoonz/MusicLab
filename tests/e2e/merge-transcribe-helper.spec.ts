@@ -119,6 +119,86 @@ test("the transcribing template marks a phrase and loops it slowed down", async 
   await expect(frame.getByRole("button", { name: "Stop" })).toBeVisible();
 });
 
+test("My recording from the keyboard: [ ] set the loop, arrows and , . move, M marks, 1 loops a phrase, - slows; the − + nudges fine-tune the ends", async ({
+  page,
+}) => {
+  const { frame } = await openFile(page, "keys.wav");
+  const media = (expr: string) => toolRealm(page).evaluate(expr);
+  await media("lab.media.seek(1)");
+  await expect.poll(() => media("lab.media.state.time")).toBe(1);
+  // Keys pressed on a button (not a field) reach the page; a click aimed while the player panel is
+  // still settling can land beside the tool, so the key goes to the focused Play button instead.
+  const key = (name: string) =>
+    frame.getByRole("button", { name: /^(Play|Stop)$/ }).press(name);
+  await key("[");
+  await expect.poll(() => media("lab.media.state.start")).toBe(1);
+  await expect(frame.locator("#loop-start")).toHaveText("0:01.00");
+  await key("ArrowRight");
+  await expect.poll(() => media("lab.media.state.time")).toBe(3);
+  await key(",");
+  await expect
+    .poll(() => media("Math.round(lab.media.state.time * 10) / 10"))
+    .toBe(2.9);
+  await key("]");
+  await expect
+    .poll(() => media("[lab.media.state.start, lab.media.state.end]"))
+    .toEqual([1, 2.9]);
+  await expect(frame.locator("#loop-end")).toHaveText("0:02.90");
+
+  // The nudges: 0.05 s a press.
+  await frame.getByRole("button", { name: "Loop start later" }).click();
+  await expect.poll(() => media("lab.media.state.start")).toBe(1.05);
+  await frame.getByRole("button", { name: "Loop end earlier" }).click();
+  await expect.poll(() => media("lab.media.state.end")).toBe(2.85);
+  await expect(frame.locator("#loop-start")).toHaveText("0:01.05");
+  await expect(frame.locator("#loop-end")).toHaveText("0:02.85");
+  for (const name of [
+    "Loop start earlier",
+    "Loop start later",
+    "Loop end earlier",
+    "Loop end later",
+  ])
+    await expect(frame.getByRole("button", { name, exact: true })).toBeVisible();
+
+  // - slows by 5%.
+  await key("-");
+  await expect(frame.locator("#speed")).toHaveText("70%");
+  await key("=");
+  await expect(frame.locator("#speed")).toHaveText("75%");
+
+  // M adds a marker at the playhead; 1 loops that phrase and plays it.
+  await media("lab.media.seek(2)");
+  await expect.poll(() => media("lab.media.state.time")).toBe(2);
+  // The app answers ten requests a second (each speed change also saves), so M may need a second press.
+  await expect(async () => {
+    await key("m");
+    await expect(frame.locator("#markers li")).toHaveCount(1, {
+      timeout: 1_000,
+    });
+  }).toPass();
+  await expect(async () => {
+    await key("1");
+    await expect
+      .poll(() => media("[lab.media.state.start, lab.media.state.playing]"), {
+        timeout: 1_000,
+      })
+      .toEqual([2, true]);
+  }).toPass();
+  await expect(frame.locator("#markers button.phrase").first()).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(frame.getByRole("button", { name: "Stop" })).toBeVisible();
+  await frame.getByRole("button", { name: "Stop" }).click();
+  await expect(frame.getByRole("button", { name: "Play" })).toBeVisible();
+
+  // Not while typing: [ in the notes is just text.
+  await frame.locator("#notes").fill("A");
+  await frame.locator("#notes").press("[");
+  await expect(frame.locator("#notes")).toHaveValue("A[");
+  await expect.poll(() => media("lab.media.state.start")).toBe(2);
+});
+
 // Adapted from media.spec.ts "the musician's own file plays in the app's player and the speed trainer speeds up each pass".
 test("the musician's own file plays in the app's player and speeds up each pass", async ({
   page,

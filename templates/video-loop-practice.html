@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "video-loop-practice",
-    "version": 7,
+    "version": 8,
     "sdkVersion": "0",
     "title": "Loop a Passage",
     "description": "Play it, get the chords: record yourself or open a song and get a chord chart with the key and tempo. Or loop a passage of a YouTube, TikTok or Facebook video or your own recording, count clean reps, speed up each pass and mark the phrases.",
@@ -10,7 +10,7 @@
       "video",
       "media"
     ],
-    "instructions": "Pick Online video or My recording at the top. My recording: press Record yourself and play, or open a song, solo or lesson from your device. When you stop recording the chords come by themselves; for a file press Find the chords. You get a chart, four bars a row, with the key and tempo; where it's unsure it says \"C or Am?\" and a tap picks the one you hear. Copy chart, or open it in Chord Play-Along. Drag across the waveform for a passage, add a marker at each phrase, and press Play to loop it slowed down; Speed up each pass gets a little faster every time. Online video: paste a YouTube, TikTok or Facebook link and it loads above, or type a song and press Search YouTube. Set the passage with Mark start and Mark end and press Clean rep (or Space) each time you get it right. Each keeps its own settings.",
+    "instructions": "Pick Online video or My recording at the top. My recording: press Record yourself and play, or open a song, solo or lesson from your device. When you stop recording the chords come by themselves; for a file press Find the chords. You get a chart, four bars a row, with the key and tempo; where it's unsure it says \"C or Am?\" and a tap picks the one you hear. Copy chart, or open it in Chord Play-Along. Drag across the waveform for a passage, add a marker at each phrase, and press Play to loop it slowed down; Speed up each pass gets a little faster every time. The − and + beside Loop move its start and end a little; on a computer, [ and ] set them where it is playing, the arrows skip 2 s, M adds a marker and 1 to 9 loop a phrase. Online video: paste a YouTube, TikTok or Facebook link and it loads above, or type a song and press Search YouTube. Set the passage with Mark start and Mark end and press Clean rep (or Space) each time you get it right. Each keeps its own settings.",
     "settings": [
         {"key": "source", "label": "Loop", "type": "select", "default": "video", "options": [{"value": "video", "label": "Online video"}, {"value": "recording", "label": "My recording"}]},
         {"key": "link", "label": "Online video: link", "type": "text", "default": "", "maxLength": 200},
@@ -58,8 +58,14 @@
       margin-bottom: var(--lab-space-2);
     }
     #source-switch > button {
-      min-height: 40px;
+      min-height: 44px;
       padding-inline: var(--lab-space-2);
+    }
+  }
+  /* The keys line is for computers: a touch screen has no keyboard to press them on. */
+  @media (pointer: coarse) {
+    .key-help {
+      display: none !important;
     }
   }
   /* Online video (video-loop-practice until 12 December 2026). */
@@ -188,6 +194,7 @@
     }
     :root[data-source="video"] .count small {
       line-height: 1.3;
+      font-size: var(--lab-text-xs);
     }
     :root[data-source="video"] #keys {
       display: none;
@@ -210,6 +217,48 @@
     width: 100%;
     height: 100%;
     display: block;
+  }
+  :root[data-source="recording"] .loop-ends {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lab-space-1) var(--lab-space-3);
+  }
+  :root[data-source="recording"] .loop-ends .nudge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--lab-space-1);
+  }
+  :root[data-source="recording"] .loop-ends output {
+    min-width: 6ch;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  :root[data-source="recording"] .loop-ends button {
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0 var(--lab-space-2);
+  }
+  @media (pointer: coarse), (max-width: 520px) {
+    :root[data-source="recording"] .loop-ends button {
+      min-width: 44px;
+      min-height: 44px;
+    }
+  }
+  @media (max-width: 520px) {
+    /* The group is named "Loop" for screen readers; on a phone the word costs a row. */
+    :root[data-source="recording"] .loop-ends > .lab-muted {
+      display: none;
+    }
+    :root[data-source="recording"] .loop-ends {
+      gap: 4px 8px;
+    }
+    :root[data-source="recording"] .loop-ends .nudge {
+      gap: 2px;
+    }
+    :root[data-source="recording"] .loop-ends button {
+      padding: 0;
+    }
   }
   :root[data-source="recording"] .file {
     display: flex;
@@ -514,7 +563,9 @@
       </div>
       <small id="why">Load a video to count reps.</small>
       <small id="passes">Passes heard: 0</small>
-      <small id="keys" class="lab-muted">Space bar = clean rep</small>
+      <small id="keys" class="lab-muted key-help"
+        >Space = clean rep · [ and ] = passage start and end here</small
+      >
     </div>
 
     <details class="lab-card" id="saved-card">
@@ -630,6 +681,19 @@
       >
         <canvas id="canvas"></canvas>
       </div>
+      <div class="loop-ends" role="group" aria-label="Loop">
+        <span class="lab-muted">Loop</span>
+        <span class="nudge">
+          <button type="button" id="start-earlier" aria-label="Loop start earlier">−</button
+          ><output id="loop-start" aria-label="Loop start">–</output
+          ><button type="button" id="start-later" aria-label="Loop start later">+</button>
+        </span>
+        <span class="nudge">
+          <button type="button" id="end-earlier" aria-label="Loop end earlier">−</button
+          ><output id="loop-end" aria-label="Loop end">–</output
+          ><button type="button" id="end-later" aria-label="Loop end later">+</button>
+        </span>
+      </div>
       <div class="lab-row">
         <button id="play" class="lab-primary" type="button">Play</button>
         <label><input id="trainer" type="checkbox" /> Speed up each pass</label>
@@ -716,11 +780,71 @@
         Speed, Transpose, Hear, the pause between passes and Mirror are in the
         player above.
       </p>
+      <p class="lab-muted key-help">
+        Keys: Space play · [ ] loop start, end · ← → 2 s · , . 0.1 s · M marker
+        · 1–9 phrase · - = speed
+      </p>
     </details>
   </div>
 </template>
 
 <script>
+  /* loop-keys:start */
+  // The job of a key pressed on the page, or null: never while typing in a field or using a piano or
+  // lane that has its own arrow keys, and never with Shift, Ctrl, Alt or ⌘ held (those are the app's).
+  function loopKey(event) {
+    if (event.defaultPrevented) return null;
+    if (event.shiftKey || event.ctrlKey || event.altKey || event.metaKey)
+      return null;
+    const target = event.target;
+    if (
+      target &&
+      typeof target.closest === "function" &&
+      target.closest(
+        "input, select, textarea, [contenteditable]:not([contenteditable='false']), lab-keyboard, lab-lanes",
+      )
+    )
+      return null;
+    const key = event.key;
+    if (key === "[") return { do: "start" };
+    if (key === "]") return { do: "end" };
+    if (key === "ArrowLeft") return { do: "seek", by: -2 };
+    if (key === "ArrowRight") return { do: "seek", by: 2 };
+    if (key === ",") return { do: "seek", by: -0.1 };
+    if (key === ".") return { do: "seek", by: 0.1 };
+    if (key === "m" || key === "M") return { do: "mark" };
+    if (/^[1-9]$/.test(key)) return { do: "phrase", n: Number(key) };
+    if (key === "-") return { do: "speed", by: -1 };
+    if (key === "=") return { do: "speed", by: 1 };
+    return null;
+  }
+
+  // The loop with one end moved to `at` seconds, inside the file and at least 0.1 s long. A key that puts
+  // the start past the end loops from there to the end of the file (and an end before the start, from the
+  // top); a nudge (`nudge: true`) stops 0.1 s short of the other end instead.
+  function moveLoop(range, which, at, duration, nudge = false) {
+    const MIN = 0.1;
+    const r = (s) => Math.round(s * 100) / 100;
+    const t = Math.max(0, Math.min(duration, at));
+    if (which === "start") {
+      if (t <= range.end - MIN) return { start: r(t), end: range.end };
+      return nudge
+        ? { start: r(Math.max(0, range.end - MIN)), end: range.end }
+        : { start: r(Math.min(t, duration - MIN)), end: duration };
+    }
+    if (t >= range.start + MIN) return { start: range.start, end: r(t) };
+    return nudge
+      ? { start: range.start, end: r(Math.min(duration, range.start + MIN)) }
+      : { start: 0, end: r(Math.max(t, MIN)) };
+  }
+
+  // One 5% step slower (-1) or faster (1), on the 5% grid, within the player's 25%–200%.
+  function nextRate(rate, by) {
+    const pct = Math.round((rate * 100) / 5) * 5 + 5 * by;
+    return Math.min(200, Math.max(25, pct)) / 100;
+  }
+  /* loop-keys:end */
+
   function videoMode(
     lab,
     __mode,
@@ -1199,6 +1323,33 @@
       event.preventDefault();
       $("clean").click();
     });
+    // [ and ] set the passage start and end where the video is now (sites that let tools loop).
+    __mode.on(document, "keydown", (event) => {
+      const job = loopKey(event);
+      if (!job || (job.do !== "start" && job.do !== "end") || event.repeat)
+        return;
+      const now = lab.video.state;
+      if (!loaded || !info?.capabilities.loop || !now.duration) return;
+      event.preventDefault();
+      const range = moveLoop(
+        { start: now.start, end: now.end ?? now.duration },
+        job.do,
+        now.time,
+        now.duration,
+      );
+      const end = range.end >= now.duration ? null : range.end;
+      $("start").value = range.start;
+      $("end").value = end ?? "";
+      lastRange = `${range.start}|${end}|${now.gap}`;
+      lab.video
+        .set({ start: range.start, end })
+        .then(saveSoon)
+        .catch((error) => {
+          $("message").textContent = error.message;
+        });
+      $("message").textContent =
+        `Passage ${formatTime(range.start)} – ${end === null ? "end" : formatTime(end)}.`;
+    });
 
     $("search-go").addEventListener("click", search);
     $("search").addEventListener("keydown", (event) => {
@@ -1369,6 +1520,9 @@
     const time = (seconds) =>
       `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, "0")}`;
     const pct = (rate) => `${Math.round(rate * 100)}%`;
+    // To the hundredth, for the loop ends the nudges move 0.05 s at a time.
+    const fine = (seconds) =>
+      `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(2).padStart(5, "0")}`;
     const entry = () =>
       current ? (files[current] ??= { notes: "", looped: 0 }) : null;
     const showError = (error) => {
@@ -1689,6 +1843,8 @@
         renderMarkers();
         report();
       }
+      $("loop-start").textContent = fine(next.start);
+      $("loop-end").textContent = fine(next.end);
       draw();
     });
 
@@ -1750,8 +1906,85 @@
       if (state.markers.some((m) => Math.abs(m.time - state.time) < 0.3))
         return;
       const at = Math.round(state.time * 10) / 10;
-      await lab.media.addMarker(`Phrase ${state.markers.length + 1}`, at);
-      lab.announce(`Marker at ${time(at)}`);
+      await lab.media
+        .addMarker(`Phrase ${state.markers.length + 1}`, at)
+        .then(() => lab.announce(`Marker at ${time(at)}`), showError);
+    });
+
+    // ---------- the loop's ends from the − / + nudges and the keys ----------
+    // What was just asked for, until the player says it back (a quick second press builds on the first).
+    let wanted = null;
+    let wantedAt = 0;
+    let aim = null;
+    let aimAt = 0;
+    const loopNow = () =>
+      wanted && Date.now() - wantedAt < 500
+        ? wanted
+        : { start: state.start, end: state.end };
+    const playhead = () =>
+      aim !== null && Date.now() - aimAt < 500 ? aim : state.time;
+    // The app answers about ten requests a second: one turned away waits a moment and goes again.
+    async function send(request, tries = 3) {
+      for (;;) {
+        try {
+          return await request();
+        } catch (error) {
+          if (!/^Too many requests/.test(error?.message) || !--tries)
+            throw error;
+          await new Promise((done) => setTimeout(done, 400));
+        }
+      }
+    }
+    async function moveEnd(which, at, nudge = false) {
+      if (!state.loaded || !state.duration) return;
+      const range = moveLoop(loopNow(), which, at, state.duration, nudge);
+      wanted = range;
+      wantedAt = Date.now();
+      active = null;
+      $("loop-start").textContent = fine(range.start);
+      $("loop-end").textContent = fine(range.end);
+      await send(() => lab.media.set({ ...range, loop: true }));
+      renderMarkers();
+    }
+    for (const [id, which, by] of [
+      ["start-earlier", "start", -0.05],
+      ["start-later", "start", 0.05],
+      ["end-earlier", "end", -0.05],
+      ["end-later", "end", 0.05],
+    ])
+      $(id).addEventListener("click", () =>
+        moveEnd(which, loopNow()[which] + by, true).catch(showError),
+      );
+
+    // Space plays and stops through the app's own shortcut (Play is the main button).
+    __mode.on(document, "keydown", (event) => {
+      const job = loopKey(event);
+      if (!job || !state.loaded) return;
+      const marker = job.do === "phrase" ? state.markers[job.n - 1] : null;
+      if (job.do === "phrase" && !marker) return;
+      event.preventDefault();
+      // Held arrows seek about six times a second: tools may make about ten requests a second.
+      if (event.repeat && (job.do !== "seek" || Date.now() - aimAt < 150))
+        return;
+      if (job.do === "seek") {
+        aim = Math.max(0, Math.min(state.duration, playhead() + job.by));
+        aimAt = Date.now();
+        const to = aim;
+        send(() => lab.media.seek(to)).catch(showError);
+      } else if (job.do === "start" || job.do === "end") {
+        moveEnd(job.do, playhead()).catch(showError);
+        lab.announce(`Loop ${job.do} ${time(playhead())}`);
+      } else if (job.do === "mark") $("mark").click();
+      else if (job.do === "phrase") loopPhrase(marker).catch(showError);
+      else if (job.do === "speed") {
+        if (state.trainer) {
+          $("status").textContent =
+            "Speeding up each pass: press Stop to set the speed.";
+          return;
+        }
+        const rate = nextRate(state.rate, job.by);
+        send(() => lab.media.setRate(rate)).catch(showError);
+      }
     });
 
     // ---------- the chord chart (merged from Song Chord Map, 10 December 2026) ----------
