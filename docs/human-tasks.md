@@ -330,7 +330,7 @@ pay for or land on.
 
 <a id="d10"></a>
 
-- [ ] **D10. Move the repository out of iCloud** (~30 min, free; added 16 December). `~/Documents` syncs to
+- [x] **D10. Move the repository out of iCloud** (~30 min, free; added 16 December). **Done 16 December by the orchestrator:** the repository is at `~/Developer/Music Tool`, and the old Documents path is a symlink to it. **One step left for Bryan:** once everything works, move `~/Documents/Music Tool (old, iCloud)` to the Trash. `~/Documents` syncs to
   iCloud, which renames and evicts files under running sessions (on 16 December `docs/session-handoff.md`
   vanished from the main checkout and came back as `session-handoff 3.md`). Do it **while no session runs**.
   1. Stop every Claude, Codex and Cursor session and dev server. `npm run status` should show no claims and
