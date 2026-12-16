@@ -8,7 +8,18 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { addClaim, clearClaims, describeClaims, readClaims } from "./claim.mjs";
+import {
+  denialText,
+  describeClaims,
+  isExempt,
+  liveClaims,
+  openStore,
+  overlaps,
+  release,
+  take,
+} from "./claim.mjs";
+import { shellWords, writtenFiles } from "./claim-hook.mjs";
+import { boardClaims, feedTail } from "./board.mjs";
 import { describeResults, readResults, recordResult } from "./checks.mjs";
 import { planStatus } from "./plans.mjs";
 import {
@@ -61,30 +72,95 @@ describe("the docs layout (docs/status.md and the split handoff)", () => {
 });
 
 describe("claims", () => {
-  it("adds, lists and clears claims", () => {
-    const dir = temp();
-    const a = addClaim(dir, {
-      who: "Claude, tuner",
-      what: "templates/tuner.html",
-      branch: "claude/tuner",
-      worktree: "/nowhere/a",
+  const who = (holder: string, worktree = "/") => ({
+    holder,
+    label: holder,
+    worktree,
+    branch: "b",
+    intent: "",
+    leaseMs: 3_600_000,
+  });
+
+  it("grants, refreshes, refuses an overlap and releases", () => {
+    const db = openStore(temp());
+    const now = 1_000_000;
+    expect(take(db, who("a"), ["templates/Looper.html"], now)).toEqual({
+      ok: true,
+      taken: ["templates/looper.html"],
     });
-    addClaim(dir, {
-      who: "Codex",
-      what: "docs/plans/x.md",
-      branch: "codex/x",
-      worktree: dir,
+    // The same holder again only refreshes.
+    expect(take(db, who("a"), ["templates/looper.html"], now + 5)).toEqual({
+      ok: true,
+      taken: [],
     });
-    expect(readClaims(dir)).toHaveLength(2);
-    expect(a.id).toMatch(/^\d{4}-\d{2}-\d{2}-claude-tuner-[a-z0-9]+$/);
-    expect(describeClaims(readClaims(dir)).join("\n")).toContain(
-      "(worktree gone)",
-    );
-    expect(clearClaims(dir, (c) => c.worktree === "/nowhere/a")).toHaveLength(
-      1,
-    );
-    expect(readClaims(dir).map((c) => c.who)).toEqual(["Codex"]);
+    // Another holder: refused, case folded, folder claims overlap files under them.
+    const refused = take(db, who("b"), ["TEMPLATES/"], now);
+    expect(refused.ok).toBe(false);
+    if (!refused.ok) {
+      expect(denialText(refused.conflicts)).toMatch(
+        /claimed by a .*release templates\/looper\.html/,
+      );
+    }
+    // Shared notes are never claimed, so never refused.
+    expect(
+      take(db, who("b"), ["docs/status.md", "docs/log/x.md"], now),
+    ).toEqual({ ok: true, taken: [] });
+    // Expired claims and claims whose worktree is gone don't count.
+    expect(
+      take(db, who("b"), ["templates/looper.html"], now + 3_600_010).ok,
+    ).toBe(true);
+    take(db, who("c", "/no/such/worktree"), ["a.ts"], now);
+    expect(take(db, who("d"), ["a.ts"], now).ok).toBe(true);
+    expect(release(db, (c) => c.holder === "b").map((c) => c.path)).toEqual([
+      "templates/looper.html",
+    ]);
+    expect(liveClaims(db).map((c) => c.holder)).toEqual(["d"]);
     expect(describeClaims([])).toEqual(["(no claims)"]);
+    db.close();
+  });
+
+  it("feeds the board: cleared stale claims are logged, and the board reads without changing", () => {
+    const dir = temp();
+    const db = openStore(dir);
+    take(db, who("old", "/no/such/worktree"), ["a.ts"], 1000);
+    take(db, who("new"), ["b.ts"], 2000);
+    // Taking b.ts pruned the claim whose worktree is gone, and said so.
+    expect(boardClaims(dir, 2000).map((c) => [c.path, c.stale])).toEqual([
+      ["b.ts", false],
+    ]);
+    expect(feedTail(dir)).toEqual([
+      expect.stringMatching(/cleared {2}a\.ts \(old\): its worktree is gone$/),
+    ]);
+    db.close();
+  });
+
+  it("matches paths the way the Mac does", () => {
+    expect(overlaps("src/", "SRC/a.ts")).toBe(true);
+    expect(overlaps("src/a.ts", "src/ab.ts")).toBe(false);
+    expect(isExempt("docs/status.md")).toBe(true);
+    expect(isExempt("docs/")).toBe(false);
+  });
+
+  it("finds the files a shell command writes", () => {
+    expect(shellWords(`echo "a b" > 'x y.txt'`)).toEqual([
+      "echo",
+      "a b",
+      ">",
+      "x y.txt",
+    ]);
+    expect(writtenFiles("npm test 2>&1 | tee out.log")).toEqual(["out.log"]);
+    expect(
+      writtenFiles("sed -i '' 's/a/b/' a.ts b.ts && cat c.ts > d.ts"),
+    ).toEqual(["a.ts", "b.ts", "d.ts"]);
+    expect(writtenFiles("sed -i 's/a/b/' a.ts")).toEqual(["a.ts"]);
+    expect(writtenFiles("cp src.ts dest.ts; rm -f old.ts")).toEqual([
+      "dest.ts",
+      "old.ts",
+    ]);
+    expect(writtenFiles("git checkout main")).toEqual([]);
+    expect(writtenFiles("git restore -- a.ts")).toEqual(["a.ts"]);
+    expect(writtenFiles("npx vitest run > /dev/null")).toEqual([]);
+    expect(writtenFiles("echo $X > $FILE")).toEqual([]);
   });
 });
 

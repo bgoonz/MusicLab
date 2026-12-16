@@ -31,7 +31,7 @@ onto a case-sensitive disk image and run them with `TZ=UTC LANG=C.UTF-8`:
 ```bash
 hdiutil create -size 20g -type SPARSE -fs "Case-sensitive APFS" -volname ci-check <scratch>/ci.sparseimage
 hdiutil attach -nobrowse -mountpoint <scratch>/ci-vol <scratch>/ci.sparseimage
-git clone --branch <branch> "/Users/bryan/Documents/Music Tool" <scratch>/ci-vol/repo
+git clone --branch <branch> "/Users/bryan/Developer/Music Tool" <scratch>/ci-vol/repo
 cd <scratch>/ci-vol/repo && npm ci && export TZ=UTC LANG=C.UTF-8 LC_ALL=C.UTF-8
 npm run typecheck && npm run lint && scripts/heavy.sh npx vitest run && (cd apps/worker && npx vitest run)
 hdiutil detach <scratch>/ci-vol   # then delete the image

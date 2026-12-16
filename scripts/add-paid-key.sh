@@ -4,7 +4,7 @@
 # It replaces any earlier OPENROUTER_PAID_KEY line (empty or not), then copies .env into the given
 # worktree, if one is named. Usage: scripts/add-paid-key.sh [worktree folder]
 set -e
-f="/Users/bryan/Documents/Music Tool/.env"
+f="/Users/bryan/Developer/Music Tool/.env"
 printf 'Paste the paid OpenRouter key (MusicLabPaidAutoTopUp), then press Return: '
 read -rs KEY
 echo

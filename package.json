@@ -50,7 +50,8 @@
     "status": "node scripts/status.mjs",
     "checks": "node scripts/checks.mjs",
     "claim": "node scripts/claim.mjs",
-    "plans": "node scripts/plans.mjs"
+    "plans": "node scripts/plans.mjs",
+    "board": "node scripts/board.mjs"
   },
   "devDependencies": {
     "@babel/core": "^8.1.7",

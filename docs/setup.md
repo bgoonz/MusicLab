@@ -23,6 +23,37 @@ Follow the [working rules](rules.md): don't open env files or handle sign-ins, c
 - Formatting: `npm run format` (Prettier 3.7.4, default settings; `npm run format:check` only reports). It skips the files in `.prettierignore`: the SDK reference, the deploy log, the status, log and gotchas files and the table-heavy docs the admin chat bundles stay compact. After formatting, run the Playwright suite: a few tests read text the formatter can split across lines.
 - Drag tests use real mouse moves. Playwright's `dragTo` sometimes doesn't start an HTML drag. See [testing](code-architecture/10-testing.md).
 
+
+## Path claim hook
+
+`scripts/claim-hook.mjs` refuses an edit to a file another session has claimed ([rules](rules.md#guards)). The
+commit-time check runs from `.githooks/pre-commit` for every tool. For Claude it also runs before each edit once
+these entries are in `.claude/settings.json` (Bryan's OK first; they change what runs on every Claude edit):
+
+```json
+"hooks": {
+  "PreToolUse": [
+    {
+      "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+      "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/claim-hook.mjs\"", "timeout": 5 }]
+    }
+  ],
+  "SessionEnd": [
+    { "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/claim-hook.mjs\"" }] }
+  ]
+}
+```
+
+A worktree on an older branch has no `scripts/claim-hook.mjs`; node then exits with an error, which Claude treats
+as "go ahead". Cursor and Codex have pre-edit hooks too; wiring them to the same script is a follow-up (until
+then the pre-commit check covers them). Watch grants and refusals with `node scripts/claim.mjs feed`.
+
+**The claims board.** `npm run board` (from any checkout) serves a read-only page at http://127.0.0.1:5799
+(`npm run board -- --port <n>` for another port) and prints new feed lines in the terminal. The page shows the
+current claims (stale ones struck through) and the feed of grants, refusals, releases, cleared stale claims and
+hook errors, refreshing every 2 seconds. It listens on 127.0.0.1 only, answers GET only and never changes a
+claim. Ctrl-C stops it. The feed itself is `<git common dir>/practice-lab/claims-feed.log`, so `tail -f` works too.
+
 ## Publishing
 
 Sign in to Firebase and Wrangler yourself, once, in your own terminal (`npx firebase login`, `npx wrangler login`). Then use the deploy script, which compiles Firestore rules before an app deploy and applies D1 migrations before a Worker deploy:

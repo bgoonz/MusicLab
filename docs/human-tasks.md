@@ -65,7 +65,7 @@ the work, using the next free id in the right section. Put only that id in the t
 
 - [x] **A26. Get the AI build tests ready to run** (done 11 December: the key check matched and run 1 started) (~5 min, about $20 of test money, which you approved on 11 December; [plan](plans/ai-build-cost-and-speed.md#status-11-december)).
   1. OpenRouter › Keys: raise the **10 December test key's** total limit so about $20 is left on it.
-  2. In your Terminal: `scripts/add-paid-key.sh "/Users/bryan/Documents/Music Tool/.claude/worktrees/ai-build-cost"` and paste that test key (the prompt says "MusicLabPaidAutoTopUp"; paste the test key instead). It checks the key before anything is spent, and no session sees it.
+  2. In your Terminal: `scripts/add-paid-key.sh "/Users/bryan/Developer/Music Tool/.claude/worktrees/ai-build-cost"` and paste that test key (the prompt says "MusicLabPaidAutoTopUp"; paste the test key instead). It checks the key before anything is spent, and no session sees it.
   3. Tell a session it's done. Each of the three runs still asks you first, with its cap.
 
 <a id="a24"></a>
@@ -330,26 +330,7 @@ pay for or land on.
 
 <a id="d10"></a>
 
-- [x] **D10. Move the repository out of iCloud** (~30 min, free; added 16 December). **Done 16 December by the orchestrator:** the repository is at `~/Developer/Music Tool`, and the old Documents path is a symlink to it. **One step left for Bryan:** once everything works, move `~/Documents/Music Tool (old, iCloud)` to the Trash. `~/Documents` syncs to
-  iCloud, which renames and evicts files under running sessions (on 16 December `docs/session-handoff.md`
-  vanished from the main checkout and came back as `session-handoff 3.md`). Do it **while no session runs**.
-  1. Stop every Claude, Codex and Cursor session and dev server. `npm run status` should show no claims and
-     no deploy or heavy-run lock. In Finder, right-click `Documents/Music Tool` › **Keep Downloaded** (or
-     Download Now) and wait until no file shows the cloud icon.
-  2. Move it: `mkdir -p ~/Developer && mv "$HOME/Documents/Music Tool" "$HOME/Developer/Music Tool"`.
-  3. Reconnect the worktrees: `cd "$HOME/Developer/Music Tool"`, then
-     `for d in .claude/worktrees/*/; do git worktree repair "$d"; done`, then `git worktree repair` with the path
-     of each worktree outside the folder that `git worktree list` still shows (the `/private/tmp/...` ones).
-     `git worktree list` should show no "prunable" line.
-  4. Leave a link at the old path, so old commands and notes still work:
-     `ln -s "$HOME/Developer/Music Tool" "$HOME/Documents/Music Tool"`.
-  5. Copy Claude's memory, which is kept by folder path:
-     `mkdir -p ~/.claude/projects/-Users-bryan-Developer-Music-Tool && cp -R ~/.claude/projects/-Users-bryan-Documents-Music-Tool/memory ~/.claude/projects/-Users-bryan-Developer-Music-Tool/`.
-     Keep the old folder until a new session has read its memory.
-  6. Open the new folder in the Claude app, Codex and Cursor. Then ask a session to change the old path in the
-     five tracked files that name it (`docs/rules.md`, `docs/code-architecture/02-repository-map.md`,
-     `docs/code-architecture/10-testing.md`, this file, `scripts/add-paid-key.sh`) and in `.claude/launch.json`
-     (not tracked; it is in the main checkout only), and to run `npm run status` and `npm run checks`.
+- [x] **D10. Move the repository out of iCloud** (added 16 December). **Done 16 December by the orchestrator:** the repository is at `~/Developer/Music Tool`, and the old Documents path is a symlink to it. **One step left for Bryan:** once everything works, move `~/Documents/Music Tool (old, iCloud)` to the Trash.
 
 ## E. Decisions: one sitting each (5–30 minutes), product and risk
 
