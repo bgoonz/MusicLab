@@ -381,7 +381,11 @@ test("rhythm reading first screen: Play, tempo and New rhythm; the rest under Ad
   );
   for (const id of ["#mode", "#level", "#input", "#speed"])
     await expect(frame.locator(id)).toBeHidden();
-  await expect(frame.locator("#pad")).toHaveText("Tap the rhythm (Space)");
+  await expect(frame.locator("#pad")).toHaveText(
+    "Tap the rhythm (Space, F or J)",
+  );
+  // First run starts at 70 BPM (16 December: every tool starts at 70 or less).
+  await expect(frame.locator("lab-tempo input[type=range]")).toHaveValue("70");
   // Tapping before Play says what to do.
   await frame.locator("#pad").dispatchEvent("pointerdown");
   await expect(frame.locator("#last")).toHaveText("Press Play first.");
@@ -586,6 +590,46 @@ test("rhythm reading scores claps from the microphone", async ({ page }) => {
   // No taps: the fake microphone's bursts are the "claps".
   await expect(frame.locator("#last")).toHaveText(/ms|dead on|no note there/, {
     timeout: 6_000,
+  });
+});
+
+test("rhythm reading: F and J tap as well as Space, never while typing in a field; the count-in clicks like the beat", async ({
+  page,
+}) => {
+  const frame = await openTemplate(page, "rhythm-reading", "Rhythm Reading");
+  const sandbox = sandboxFrame(page);
+  expect(await sandbox.evaluate("lab.clock.countInClick")).toEqual({
+    volume: 0.45,
+  });
+  for (const key of ["f", "j", "Space"]) {
+    await sandbox.evaluate(() => {
+      document.getElementById("last")!.textContent = "";
+    });
+    await frame.locator("#new").press(key); // a key with focus on a button still taps
+    await expect(frame.locator("#last")).toHaveText("Press Play first.");
+  }
+  // In a field the keys type, and nothing taps.
+  await sandbox.evaluate(() => {
+    document.getElementById("last")!.textContent = "";
+  });
+  await frame.locator("lab-tempo .lab-tempo-number").press("f");
+  await expect(frame.locator("#last")).toHaveText("");
+});
+
+test.describe("rhythm reading on a touch screen", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  test("the pad names no keys, and every label is 12 px or more", async ({
+    page,
+  }) => {
+    const frame = await openTemplate(page, "rhythm-reading", "Rhythm Reading");
+    await expect(frame.locator("#pad")).toHaveText("Tap the rhythm");
+    const sizes = await sandboxFrame(page).evaluate(() =>
+      [...document.querySelectorAll(".stats .lab-label, .tl-bar")].map((el) =>
+        parseFloat(getComputedStyle(el).fontSize),
+      ),
+    );
+    expect(sizes.length).toBeGreaterThan(4);
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12);
   });
 });
 
