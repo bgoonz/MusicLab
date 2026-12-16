@@ -73,15 +73,25 @@ export async function checkPage(
     // loaded there: a test run must not be able to make a sound.
     const unplayable = page.id === "video-loop" && browserName === "webkit";
     const youtube = page.id === "video-loop" && !unplayable;
-    await context.route("**/*", (route) =>
-      allowRequest(
-        { url: route.request().url(), method: route.request().method() },
-        targets,
-        { youtube },
+    // Requests this check refuses itself (policy.ts) are left out of what went wrong: each browser names
+    // the refusal differently ("net::ERR_BLOCKED_BY_CLIENT.Inspector", "Blocked by Web Inspector"), and
+    // they used to fill the report's three places, hiding the request that did fail.
+    const refused = new Set<string>();
+    await context.route("**/*", (route) => {
+      const request = route.request();
+      if (
+        allowRequest(
+          { url: request.url(), method: request.method() },
+          targets,
+          {
+            youtube,
+          },
+        )
       )
-        ? route.continue()
-        : route.abort("blockedbyclient"),
-    );
+        return route.continue();
+      refused.add(request.url());
+      return route.abort("blockedbyclient");
+    });
     // WebKit has no mute switch (tests/mute.ts); the others are muted by how they are launched.
     if (browserName === "webkit") {
       await context.addInitScript(MUTE_SCRIPT);
@@ -91,16 +101,20 @@ export async function checkPage(
     await context.addInitScript(MIC_SCRIPT);
     const tab = await context.newPage();
     tab.on("pageerror", (error) => errors.push(firstLine(error)));
+    // The sandbox's own requests first: a tool frame that never starts is usually one of them.
+    const sandboxOrigin = new URL(targets.sandbox).origin;
+    const noteFailed = (url: string, what: string) => {
+      const line = `${what} ${url.slice(0, 120)}`;
+      if (url.startsWith(`${sandboxOrigin}/`)) failedRequests.unshift(line);
+      else failedRequests.push(line);
+    };
     tab.on("requestfailed", (request) => {
-      const reason = request.failure()?.errorText ?? "failed";
-      if (reason !== "net::ERR_BLOCKED_BY_CLIENT")
-        failedRequests.push(`${reason} ${request.url().slice(0, 120)}`);
+      if (refused.has(request.url())) return;
+      noteFailed(request.url(), request.failure()?.errorText ?? "failed");
     });
     tab.on("response", (response) => {
       if (response.status() >= 400)
-        failedRequests.push(
-          `${response.status()} ${response.url().slice(0, 120)}`,
-        );
+        noteFailed(response.url(), String(response.status()));
     });
     shownOnFailure = () => describeShown(tab, targets.sandbox);
     await options.prepare?.(tab);
@@ -108,7 +122,11 @@ export async function checkPage(
       waitUntil: "commit",
       timeout: readyTimeout,
     });
-    const frame = await toolFrame(tab, targets.sandbox, readyTimeout);
+    const frame = await toolFrame(tab, targets.sandbox, readyTimeout).catch(
+      async (error: unknown) => {
+        throw new Error(`${firstLine(error)}${await shownOnFailure()}`);
+      },
+    );
     const ready = await readyAt(frame, page.ready, readyTimeout);
     if (ready === null)
       throw new Error(
@@ -169,8 +187,14 @@ export async function checkPageTwice(
  */
 async function describeShown(tab: Page, sandbox: string): Promise<string> {
   try {
+    // The app's own message when the tool was stopped ("This tool couldn't start"), else the page's text.
     const app = (
-      await tab.evaluate(() => document.querySelector("main")?.innerText ?? "")
+      await tab.evaluate(
+        () =>
+          document.querySelector<HTMLElement>("main [role=alert]")?.innerText ??
+          document.querySelector("main")?.innerText ??
+          "",
+      )
     )
       .replace(/\s+/g, " ")
       .slice(0, 120);
