@@ -234,6 +234,11 @@ export const ResponseMessage = z.object({
   ok: z.boolean(),
   result: z.unknown().optional(),
   error: z.string().optional(),
+  /**
+   * Why it failed, when a tool may want to word it differently: "mic-blocked" means the microphone was
+   * refused and the app already shows how to turn it back on (added after the 1.0 app, which never sends it).
+   */
+  code: z.string().max(40).optional(),
 });
 
 export const ThemeMessage = z.object({
@@ -417,9 +422,18 @@ export const SoundFailedMessage = z.object({
   type: z.literal("sound-failed"),
 });
 
+/**
+ * Some instrument samples couldn't be fetched, so a synth plays in their place (sdk/src/samples.ts).
+ * Sent once per page; the app says so to the musician once.
+ */
+export const SamplesFailedMessage = z.object({
+  type: z.literal("samples-failed"),
+});
+
 export const SandboxToHostSchema = z.discriminatedUnion("type", [
   ActivityMessage,
   SoundFailedMessage,
+  SamplesFailedMessage,
   PanelMessage,
   SnapshotMessage,
   ResultMessage,

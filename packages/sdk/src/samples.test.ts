@@ -38,8 +38,13 @@ vi.mock("tone", () => ({
   },
 }));
 
-const { createSampleLibrary, nearestSample, versioned } =
-  await import("./samples");
+const {
+  createSampleLibrary,
+  nearestSample,
+  onSampleFailure,
+  resetSampleFailure,
+  versioned,
+} = await import("./samples");
 
 function serve(manifest: unknown) {
   vi.stubGlobal(
@@ -266,5 +271,57 @@ describe("versioned sound addresses (S-5)", () => {
     expect(versioned(`${base.href}piano/60.mp3`, base, {})).toBe(
       `${base.href}piano/60.mp3`,
     );
+  });
+});
+
+describe("samples that can't be fetched (E-12 of professionalization pass 3)", () => {
+  afterEach(() => resetSampleFailure());
+
+  it("tells the host once, however many loads fail, while a synth stands in", async () => {
+    serve({
+      instruments: {
+        piano: { name: "Piano", release: 1, notes: [60] },
+        organ: { name: "Organ", release: 1, notes: [60] },
+      },
+      drums: {},
+    });
+    const told = vi.fn();
+    onSampleFailure(told);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const library = createSampleLibrary(
+      () => ({}) as never,
+      new URL("https://sandbox.test/broken/"),
+    );
+    expect(await library.load("piano")).toBe(false);
+    expect(await library.loadNotes("organ", [60])).toBe(false);
+    expect(told).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
+  it("counts an unreachable sound library (offline), but not an instrument it doesn't have", async () => {
+    const told = vi.fn();
+    onSampleFailure(told);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    serve({ instruments: {}, drums: {} });
+    const missing = createSampleLibrary(
+      () => ({}) as never,
+      new URL("https://sandbox.test/empty/"),
+    );
+    expect(await missing.load("piano")).toBe(false);
+    expect(told).not.toHaveBeenCalled();
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("Failed to fetch");
+      }),
+    );
+    const offline = createSampleLibrary(
+      () => ({}) as never,
+      new URL("https://sandbox.test/offline/"),
+    );
+    expect(await offline.loadDrums(["kick"])).toBe(false);
+    expect(told).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 });

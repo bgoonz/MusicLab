@@ -380,6 +380,14 @@ describe("the error a tool sees", () => {
     );
   });
 
+  it("marks a refused microphone, which the app already explains, so the tool can say less (T-16)", () => {
+    vi.stubGlobal("navigator", { mediaDevices: { getUserMedia: () => {} } });
+    expect(explain(domError("NotAllowedError"), false).code).toBe(
+      "mic-blocked",
+    );
+    expect(explain(domError("NotFoundError"), false).code).toBeUndefined();
+  });
+
   it("says the device can't record when there's no getUserMedia at all", () => {
     vi.stubGlobal("navigator", {});
     expect(explain(new Error("x"), true).message).toMatch(

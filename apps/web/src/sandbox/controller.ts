@@ -104,6 +104,13 @@ export type SandboxEvent =
   | { kind: "activity"; source: ActivitySource | InputSource; active: boolean }
   /** Sound the tool asked for didn't start. */
   | { kind: "sound-failed" }
+  /**
+   * The tool threw while it was starting (before it loaded, or in its first seconds), so it may be
+   * half drawn. Once per run; the error itself also comes as an "error" event.
+   */
+  | { kind: "start-error"; message: string }
+  /** Some instrument samples couldn't be loaded, so a synth stands in for them. Once per run. */
+  | { kind: "samples-failed" }
   /** The tool reported how the session is going (lab.result). */
   | { kind: "result"; result: SessionResult }
   /** The tool offered a video (lab.video or lab.youtube) for the musician to load in the app, or removed it. */
@@ -225,6 +232,22 @@ export interface SandboxOptions {
 }
 
 const MAX_EVENTS = 1_000;
+/** An error this soon after the tool loaded counts as one while starting: it may have left the tool half drawn. */
+export const START_ERROR_WINDOW_MS = 2_000;
+
+/**
+ * What a musician reads when the sandbox didn't start: no server names or commands. A development
+ * build adds what the developer needs.
+ */
+export function didNotStartReason(
+  sandboxOrigin: string,
+  dev: boolean = import.meta.env.DEV,
+): string {
+  const plain = "Check your internet connection, then press Restart tool.";
+  return dev
+    ? `${plain} (Development: the sandbox at ${sandboxOrigin} did not start. Is it running (npm run dev)?)`
+    : plain;
+}
 /** A phone-sized window: only there do tools put their settings in the Settings panel (the SDK's ui/panel.ts). */
 const PANEL_PHONE = "(max-width: 520px)";
 const MAX_REQUESTS_PER_SECOND = 10;
@@ -245,6 +268,10 @@ export class SandboxController {
   #status: SandboxStatus = "booting";
   #ready = false;
   #loads = 0;
+  /** When the tool said it had loaded (performance.now()), or null before. */
+  #loadedAt: number | null = null;
+  #startErrorSent = false;
+  #samplesFailedSent = false;
   #pingId = 0;
   #lastPong = 0;
   #events = 0;
@@ -319,10 +346,7 @@ export class SandboxController {
     this.#timers.push(
       window.setTimeout(() => {
         if (!this.#ready && this.#status === "booting") {
-          this.#halt(
-            "unavailable",
-            `The sandbox at ${sandboxOrigin} did not start. Is it running (npm run dev)?`,
-          );
+          this.#halt("unavailable", didNotStartReason(sandboxOrigin));
         }
       }, this.#options.bootTimeoutMs),
     );
@@ -674,7 +698,9 @@ export class SandboxController {
     if (event.origin !== "null") {
       this.#halt(
         "unavailable",
-        `The sandbox is not isolated (origin ${event.origin}). Check the iframe sandbox attribute.`,
+        import.meta.env.DEV
+          ? `The sandbox is not isolated (origin ${event.origin}). Check the iframe sandbox attribute.`
+          : "Check your internet connection, then press Restart tool.",
       );
       return;
     }
@@ -725,6 +751,7 @@ export class SandboxController {
         this.#startWatchdog();
         break;
       case "loaded":
+        this.#loadedAt ??= performance.now();
         if (this.#status === "booting") this.#setStatus("running");
         this.#watchPhone();
         break;
@@ -741,6 +768,20 @@ export class SandboxController {
       case "error": {
         const { type: _type, ...rest } = message;
         this.#emit({ kind: "error", ...rest });
+        // A throw while starting can leave the tool half drawn: the app offers Restart tool (E-11).
+        // A rejected promise is left out: tools often start work that may fail without harm.
+        if (
+          !this.#startErrorSent &&
+          message.source !== "promise" &&
+          (this.#loadedAt === null ||
+            performance.now() - this.#loadedAt <= START_ERROR_WINDOW_MS)
+        ) {
+          this.#startErrorSent = true;
+          this.#options.onEvent({
+            kind: "start-error",
+            message: message.message,
+          });
+        }
         break;
       }
       case "request":
@@ -748,6 +789,11 @@ export class SandboxController {
         break;
       case "sound-failed":
         this.#options.onEvent({ kind: "sound-failed" });
+        return;
+      case "samples-failed":
+        if (this.#samplesFailedSent) return;
+        this.#samplesFailedSent = true;
+        this.#options.onEvent({ kind: "samples-failed" });
         return;
       case "result":
         // Not counted against the output limit: a long session's last tally is what gets saved, and
@@ -880,9 +926,21 @@ export class SandboxController {
   }
 
   async #handleRequest(id: number, method: RequestMethod, params: unknown) {
-    const respond = (ok: boolean, result?: unknown, error?: string) => {
+    const respond = (
+      ok: boolean,
+      result?: unknown,
+      error?: string,
+      code?: string,
+    ) => {
       if (this.#ready && this.#status !== "stopped")
-        this.#post({ type: "response", id, ok, result, error });
+        this.#post({
+          type: "response",
+          id,
+          ok,
+          result,
+          error,
+          ...(code ? { code } : {}),
+        });
     };
     if (!this.#allowRequest()) {
       respond(false, undefined, "Too many requests. Try again in a moment.");
@@ -1261,6 +1319,10 @@ export class SandboxController {
         false,
         undefined,
         error instanceof Error ? error.message : "Storage failed.",
+        // The microphone was refused: the app shows how to turn it back on, so the tool can say less.
+        (error as { code?: unknown } | null)?.code === "mic-blocked"
+          ? "mic-blocked"
+          : undefined,
       );
     }
   }

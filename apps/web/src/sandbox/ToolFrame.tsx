@@ -60,6 +60,7 @@ import {
 import { monoSamples, transcribeSamples } from "./transcribe";
 import { MicTiming, judgesTiming } from "./MicTiming";
 import { MicBlocked } from "./MicBlocked";
+import { SamplesFailed, StartError } from "./ToolTrouble";
 import { Interrupted } from "./Interrupted";
 import {
   INTERRUPTED_NOTE,
@@ -229,7 +230,7 @@ const NOTHING_PLAYING: Playing = {
 const FAILURE_TITLES: Partial<Record<SandboxStatus, string>> = {
   unresponsive: "This tool stopped responding",
   navigated: "This tool tried to leave the sandbox",
-  unavailable: "The sandbox isn't available",
+  unavailable: "This tool couldn't start",
 };
 
 const MAX_CONTENT_HEIGHT = 3_000;
@@ -406,6 +407,9 @@ export function ToolFrame({
   const [askingMic, setAskingMic] = useState(false);
   // The microphone was refused: say where to turn it back on (MicBlocked.tsx).
   const [micBlocked, setMicBlocked] = useState(false);
+  // The tool threw while starting and may be half drawn (E-11); samples didn't load (E-12). Each once a run.
+  const [startError, setStartError] = useState(false);
+  const [samplesFailed, setSamplesFailed] = useState(false);
   // Full tool stages use the reported height so scrolling stays on the page. Until the tool reports,
   // the height it last reported at this width (frame-height.ts), so the page doesn't jump.
   const [contentHeight, setContentHeight] = useState<number | null>(null);
@@ -504,6 +508,8 @@ export function ToolFrame({
     // The last tool's microphone notices aren't this one's (bug hunt U).
     setMicBlocked(false);
     setAskingMic(false);
+    setStartError(false);
+    setSamplesFailed(false);
     setContentHeight(lastHeight());
     setVideo(null);
     setVideoCommands([]);
@@ -724,6 +730,14 @@ export function ToolFrame({
           count("tool_error");
         if (event.kind === "sound-failed") {
           count("sound_not_started");
+          return;
+        }
+        if (event.kind === "start-error") {
+          setStartError(true);
+          return;
+        }
+        if (event.kind === "samples-failed") {
+          setSamplesFailed(true);
           return;
         }
         if (event.kind === "status" && FAILURE_TITLES[event.status])
@@ -1220,6 +1234,12 @@ export function ToolFrame({
         <div ref={container} className={c("tool-frame-host")}>
           {/* Over the frame, the same size, until the tool has loaded: never a blank or white box. The
               controller adds the iframe to this same box. The tool's name is drawn from data-title. */}
+          {startError && !failure && (
+            <StartError
+              onRestart={() => setGeneration((value) => value + 1)}
+              onClose={() => setStartError(false)}
+            />
+          )}
           {starting !== "no" && !failure && (
             <div
               className={c("tool-placeholder")}
@@ -1262,6 +1282,12 @@ export function ToolFrame({
         )}
         {micBlocked && !askingMic && !failure && (
           <MicBlocked onClose={() => setMicBlocked(false)} />
+        )}
+        {samplesFailed && !failure && !micBlocked && !interrupted && (
+          <SamplesFailed
+            onRestart={() => setGeneration((value) => value + 1)}
+            onClose={() => setSamplesFailed(false)}
+          />
         )}
         {interrupted && !failure && (
           <Interrupted

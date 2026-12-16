@@ -295,6 +295,7 @@ function runTool(
     report: (result) => reportResult({ type: "result", result }),
     activity: (source, active) => send({ type: "activity", source, active }),
     soundFailed: () => send({ type: "sound-failed" }),
+    samplesFailed: () => send({ type: "samples-failed" }),
     lockScreen,
     mediaAnalyze,
   });
@@ -459,7 +460,14 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
       if (!entry) return;
       pending.delete(message.id);
       if (message.ok) entry.resolve(message.result);
-      else entry.reject(new Error(message.error ?? "Request failed"));
+      else
+        entry.reject(
+          // A reason the tool can act on ("mic-blocked"), from apps that send one.
+          Object.assign(
+            new Error(message.error ?? "Request failed"),
+            message.code ? { code: message.code } : {},
+          ),
+        );
       break;
     }
   }
