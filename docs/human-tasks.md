@@ -123,7 +123,7 @@ the work, using the next free id in the right section. Put only that id in the t
   - Why: the "?" help chat is built and deployed, but stays off until you approve this sentence.
   - Source: [page-help-chat.md](plans/page-help-chat.md).
 
-- [ ] **A9. `PRACTICE_CODE_SECRET`** (~5 min): run `wrangler secret put PRACTICE_CODE_SECRET` with any long random string (it isn't set today).
+- [x] **A9. `PRACTICE_CODE_SECRET`** (**done 16 December:** Bryan ran the command; Wrangler printed "Success! Uploaded secret PRACTICE_CODE_SECRET" for the Worker `practice-lab-free`) (~5 min): run `wrangler secret put PRACTICE_CODE_SECRET` with any long random string (it isn't set today).
   - Why: teachers' completion codes can't be verified on the live site without it.
   - Source: [teaching-and-lessons.md](proposals/teaching-and-lessons.md).
 
