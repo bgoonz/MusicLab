@@ -1,5 +1,12 @@
 import { LabElement, escapeHtml, numberAttr, emit, scrollCue } from "./shared";
 
+function rowNames(element: HTMLElement) {
+  return (element.getAttribute("rows") ?? "")
+    .split(",")
+    .map((name) => name.trim())
+    .filter(Boolean);
+}
+
 /** The <lab-pads> element. */
 export function pads() {
   // ---------- <lab-pads rows="Kick,Snare" steps="16" pattern="x...|..x."> ----------
@@ -21,10 +28,7 @@ export function pads() {
       return Math.max(1, Math.floor(numberAttr(this, "steps", 16)));
     }
     protected build() {
-      const names = (this.getAttribute("rows") ?? "")
-        .split(",")
-        .map((name) => name.trim())
-        .filter(Boolean);
+      const names = rowNames(this);
       const rowCount = Math.max(1, names.length);
       if (this.#value.length === 0) {
         const pattern = (this.getAttribute("pattern") ?? "").split("|");
@@ -52,39 +56,40 @@ export function pads() {
       this.#render();
     }
     #render() {
-      const names = (this.getAttribute("rows") ?? "")
-        .split(",")
-        .map((name) => name.trim())
-        .filter(Boolean);
+      const names = rowNames(this);
       this.innerHTML = this.#value
         .map(
           (row, r) => `
         <div class="lab-pads-row">
           ${names.length ? `<span class="lab-pads-name">${escapeHtml(names[r] ?? "")}</span>` : ""}
-          ${row.map((v, s) => `<button type="button" class="lab-pad v${v}${s > 0 && s % 4 === 0 ? " group" : ""}${s % 8 === 0 ? " line" : ""}" data-row="${r}" data-step="${s}" aria-label="${escapeHtml(this.#label(r, s, v))}" aria-pressed="${v > 0}"></button>`).join("")}
+          ${row.map((v, s) => `<button type="button" class="lab-pad v${v}${s > 0 && s % 4 === 0 ? " group" : ""}${s % 8 === 0 ? " line" : ""}" data-row="${r}" data-step="${s}" aria-label="${escapeHtml(this.#label(names[r], r, s, v))}" aria-pressed="${v > 0}"></button>`).join("")}
         </div>`,
         )
         .join("");
     }
     /** "Snare step 3", plus ", accent" for an accented step (aria-pressed says whether it's on). */
-    #label(r: number, s: number, v: number) {
-      const names = (this.getAttribute("rows") ?? "")
-        .split(",")
-        .map((name) => name.trim())
-        .filter(Boolean);
-      return `${names[r] ?? "Row " + (r + 1)} step ${s + 1}${v === 2 ? ", accent" : ""}`;
+    #label(name: string | undefined, row: number, step: number, level: number) {
+      return `${name ?? "Row " + (row + 1)} step ${step + 1}${level === 2 ? ", accent" : ""}`;
     }
     #paint(pad: HTMLElement, r: number, s: number) {
       const v = this.#value[r]?.[s] ?? 0;
       pad.classList.remove("v0", "v1", "v2");
       pad.classList.add(`v${v}`);
       pad.setAttribute("aria-pressed", String(v > 0));
-      pad.setAttribute("aria-label", this.#label(r, s, v));
+      pad.setAttribute("aria-label", this.#label(rowNames(this)[r], r, s, v));
     }
     /** Outline step `index` across all rows (the playhead). */
     highlight(index: number) {
-      this.querySelectorAll<HTMLElement>(".lab-pad").forEach((pad) =>
-        pad.classList.toggle("now", Number(pad.dataset.step) === index),
+      if (!Number.isInteger(index)) {
+        this.clear();
+        return;
+      }
+      const step = `[data-step="${index}"]`;
+      this.querySelectorAll(`.lab-pad.now:not(${step})`).forEach((pad) =>
+        pad.classList.remove("now"),
+      );
+      this.querySelectorAll(`.lab-pad${step}`).forEach((pad) =>
+        pad.classList.toggle("now", true),
       );
     }
     clear() {

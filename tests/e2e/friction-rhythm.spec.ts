@@ -315,6 +315,43 @@ test("groove pads first screen: Play up top, Tap tempo named, no drop-out pad un
   await expect(frame.locator("#tap")).toBeHidden();
 });
 
+test("groove pads restores an edited pattern after loading a preset", async ({
+  page,
+}) => {
+  const frame = await openTemplate(page, "groove-pads", "Groove Pads");
+  const kick = frame.locator('.lab-pad[data-row="0"][data-step="1"]');
+  const picker = frame.locator("#preset");
+  const undo = frame.getByRole("button", { name: "Undo groove load" });
+
+  await expect(undo).toBeHidden();
+  await kick.click();
+  await expect(kick).toHaveAttribute("aria-pressed", "true");
+  await picker.selectOption("funk");
+  await expect(frame.locator("#groove-status")).toHaveText("Funk loaded.");
+  await expect(kick).toHaveAttribute("aria-pressed", "false");
+  await expect(picker).toHaveValue("");
+
+  await undo.click();
+  await expect(kick).toHaveAttribute("aria-pressed", "true");
+  await expect(frame.locator("#groove-status")).toHaveText(
+    "Previous pattern restored.",
+  );
+  await expect(picker).toBeFocused();
+  await expect
+    .poll(() =>
+      sandboxFrame(page).evaluate(async () => {
+        const saved = await window.lab.load<{ pattern: number[][] }>();
+        return saved?.pattern[0]?.[1];
+      }),
+    )
+    .toBe(1);
+
+  await picker.selectOption("funk");
+  await kick.click();
+  await expect(undo).toBeHidden();
+  await expect(frame.locator("#groove-status")).toBeEmpty();
+});
+
 test("groove pads saves four bars as MIDI and as audio, only after the musician says Save", async ({
   page,
 }) => {

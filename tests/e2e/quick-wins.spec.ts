@@ -75,6 +75,35 @@ test("<lab-play-button> says Play or Stop without a pressed state; pads keep foc
   await expect(accent).toHaveAttribute("aria-pressed", "true");
 });
 
+test("<lab-pads> moves the playhead across uneven rows and clears it on demand", async ({
+  page,
+}) => {
+  await runTool(
+    page,
+    toolFile("pad-playhead", '<lab-pads id="pads" rows="Kick,Snare"></lab-pads>'),
+  );
+  const pads = toolFrame(page).locator("#pads");
+  const lit = pads.locator(".lab-pad.now");
+  await pads.evaluate((element) => {
+    const grid = element as HTMLElement & {
+      value: number[][];
+      highlight(step: number): void;
+    };
+    grid.value = [[0, 0], [0]];
+    grid.highlight(0);
+  });
+  await expect(lit).toHaveCount(2);
+  await pads.evaluate((element) =>
+    (element as HTMLElement & { highlight(step: number): void }).highlight(1),
+  );
+  await expect(lit).toHaveCount(1);
+  await expect(lit).toHaveAttribute("data-step", "1");
+  await pads.evaluate((element) =>
+    (element as HTMLElement & { clear(): void }).clear(),
+  );
+  await expect(lit).toHaveCount(0);
+});
+
 test("a skip link takes the keyboard straight to the tool, and full screen exits as Exit full screen", async ({
   page,
 }) => {

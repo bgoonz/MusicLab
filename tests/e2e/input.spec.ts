@@ -264,3 +264,51 @@ test("a pitch trace fed by the tool splits at gaps and marks what's off the targ
     "Pitch trace: C sharp 4, 50 cents sharp of C4",
   );
 });
+
+test("pitch trace keeps the same backdrop during steady readings and updates it when the scale or target changes", async ({
+  page,
+}) => {
+  await runTool(
+    page,
+    toolFile(
+      "trace-backdrop",
+      '<lab-pitch-trace id="trace" targets="A4"></lab-pitch-trace>',
+    ),
+  );
+  const trace = toolFrame(page).locator("#trace");
+  const result = await trace.evaluate(async (element) => {
+    const plot = element as HTMLElement & {
+      add(point: { time: number; pitch: number }): void;
+    };
+    const nextFrame = () =>
+      new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    const line = () => plot.querySelector(".lab-trace-grid line");
+    plot.add({ time: 0, pitch: 69 });
+    await nextFrame();
+    const initial = line();
+    plot.add({ time: 0.1, pitch: 69 });
+    await nextFrame();
+    const keptDuringSteadyPitch = initial === line();
+    plot.add({ time: 0.2, pitch: 60 });
+    await nextFrame();
+    const expandedWithPitch = initial !== line();
+    const expanded = line();
+    plot.setAttribute("targets", "G4");
+    plot.setAttribute("tolerance", "40");
+    await nextFrame();
+    return {
+      keptDuringSteadyPitch,
+      expandedWithPitch,
+      updatedForNewTarget: expanded !== line(),
+      target: plot.querySelector(".lab-trace-label.target")?.textContent,
+      drewReadings: Boolean(plot.querySelector(".lab-trace-line polyline")),
+    };
+  });
+  expect(result).toEqual({
+    keptDuringSteadyPitch: true,
+    expandedWithPitch: true,
+    updatedForNewTarget: true,
+    target: "G4",
+    drewReadings: true,
+  });
+});
