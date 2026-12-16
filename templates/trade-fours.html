@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "trade-fours",
-    "version": 6,
+    "version": 7,
     "sdkVersion": "0",
     "title": "Trade Fours",
     "description": "Trade phrases with a virtual bandmate over a backing band: echo its rhythm back exactly, or answer with your own, and see how each trade lines up with the beat. Or play its melody back on your instrument, always from the same starting note.",
@@ -15,7 +15,7 @@
         "options": [{ "value": "1", "label": "1 bar" }, { "value": "2", "label": "2 bars" }, { "value": "4", "label": "4 bars (real fours)" }] },
       { "key": "level", "label": "Rhythms", "type": "select", "default": "1",
         "options": [{ "value": "1", "label": "Quarters and eighths" }, { "value": "2", "label": "Syncopated eighths" }, { "value": "3", "label": "Sixteenths" }] },
-      { "key": "bpm", "label": "Tempo", "type": "number", "default": 96, "min": 50, "max": 200, "unit": "BPM" },
+      { "key": "bpm", "label": "Tempo", "type": "number", "default": 70, "min": 50, "max": 200, "unit": "BPM" },
       { "key": "groove", "label": "Band", "type": "select", "default": "swing",
         "options": [{ "value": "swing", "label": "Swing" }, { "value": "funk", "label": "Funk" }, { "value": "bossa", "label": "Bossa nova" }, { "value": "rock", "label": "Rock" }] },
       { "key": "call", "label": "Bandmate plays", "type": "select", "default": "vibraphone",
@@ -115,6 +115,12 @@
     gap: var(--lab-space-2);
     align-items: center;
     font-variant-numeric: tabular-nums;
+  }
+  .replay-row {
+    justify-content: center;
+  }
+  .replay-row[hidden] {
+    display: none;
   }
   .trades ol {
     margin: 0;
@@ -288,7 +294,7 @@
       play-label="Start"
       stop-label="Stop"
     ></lab-play-button>
-    <lab-tempo clock min="50" max="200" value="96"></lab-tempo>
+    <lab-tempo clock min="50" max="200" value="70"></lab-tempo>
   </div>
   <div class="lab-card turn" id="turn" data-phase="ready">
     <span class="lab-label" id="who">Ready</span
@@ -296,7 +302,7 @@
     ><span class="lab-muted" id="detail">&nbsp;</span
     ><span class="lab-muted notes-only" id="startsOn">Starts on C</span>
   </div>
-  <button class="pad lab-pad" id="pad">Tap (space)</button>
+  <button class="pad lab-pad" id="pad">Tap</button>
   <div class="lab-card options lab-settings">
     <label
       ><span class="lab-label">Mode</span>
@@ -329,7 +335,7 @@
     <label class="rhythm-only"
       ><span class="lab-label">You play</span>
       <select id="input">
-        <option value="tap">Tap (space or pad)</option>
+        <option value="tap">Tap the pad or Space</option>
         <option value="mic">Clap or play (microphone)</option>
       </select></label
     >
@@ -337,6 +343,10 @@
   <div class="lab-card trades">
     <span class="lab-label">Trades</span>
     <ol id="trades"></ol>
+  </div>
+  <div class="lab-row replay-row rhythm-only" id="replay-row" hidden>
+    <button id="replay">Hear your take</button
+    ><span class="lab-muted" id="replay-note"></span>
   </div>
   <details class="lab-card" id="advanced">
     <summary>Advanced</summary>
@@ -457,6 +467,8 @@
   let phrase = null; // the bandmate's current phrase (a pattern)
   let expected = []; // echo: notes of each answer; answer: the 16th grid
   let played = [];
+  let calls = {}; // trade → the call's note times, to hear an answer back after it
+  let lastTake = null; // { echo, written, played }: the last scored trade, to hear back
   let trades = []; // { trade, score, ms, notes }: every trade scored since the tool opened
   // Trade numbers start again at 0 on every Start, so "already scored" is kept per run.
   let scored = new Set();
@@ -637,7 +649,9 @@
       phrase = makePhrase(bars);
       current = trade;
       const call = $("call").value;
-      for (const event of phrase.at(time, bpm)) {
+      const events = phrase.at(time, bpm);
+      calls[trade] = events.map((event) => event.time);
+      for (const event of events) {
         if (call === "drums")
           bandmate.drum("snare", event.time, { velocity: event.velocity });
         else
@@ -775,6 +789,14 @@
     }
     scored.add(trade);
     trades.push(entry);
+    // Kept to hear back: echo against the call's rhythm where it should land; an answer after the call.
+    lastTake = {
+      echo: settings.mode === "echo",
+      written:
+        settings.mode === "echo" ? mine.map((e) => e.time) : (calls[trade] ?? []),
+      played: takes,
+    };
+    $("replay-row").hidden = false;
     const item = document.createElement("li");
     item.innerHTML = `<span class="lab-muted">Trade ${trade + 1}</span><span class="bar-score">${entry.score}</span><span>${entry.ms !== null ? `${entry.ms} ms off · ` : ""}${entry.text}</span>`;
     $("trades").prepend(item);
@@ -798,12 +820,38 @@
     if (
       event.code !== "Space" ||
       event.repeat ||
-      event.target instanceof HTMLSelectElement
+      event.target.closest?.(
+        "input:not([type=range], [type=checkbox], [type=radio]), select, textarea, [contenteditable]",
+      )
     )
       return;
     event.preventDefault();
     tap();
   });
+  // The pad names Space only where there is a keyboard to press it on.
+  const touch = matchMedia("(pointer: coarse)");
+  const padLabel = () =>
+    ($("pad").textContent = touch.matches ? "Tap" : "Tap (space)");
+  padLabel();
+  touch.addEventListener("change", padLabel);
+
+  // ---- Hear your take: the call's rhythm (rim) with what you played (clap), as Rhythm Reading does. ----
+  lab.sound.load("drums");
+  $("replay").addEventListener("click", async () => {
+    if (!lastTake || lab.clock.running) return;
+    await lab.sound.unlock();
+    const first = Math.min(...lastTake.written, ...lastTake.played);
+    const start = lab.clock.now() + 0.3 - first;
+    for (const time of lastTake.written)
+      lab.sound.drum("rim", start + time, { velocity: 0.6 });
+    for (const time of lastTake.played)
+      lab.sound.drum("clap", start + time, { velocity: 0.9 });
+    $("replay-note").textContent = lastTake.echo
+      ? "Rim: the call's rhythm. Clap: what you played."
+      : "Rim: the call. Clap: your answer.";
+  });
+  lab.clock.on("start", () => ($("replay").disabled = true));
+  lab.clock.on("stop", () => ($("replay").disabled = false));
   // Echoing by microphone: wear headphones so it hears you, not the band.
   lab.mic.onOnset((onset) => {
     if ($("input").value === "mic" && !notesMode()) tap(onset.time);
@@ -859,6 +907,7 @@
     takeSettings();
     expected = [];
     played = [];
+    calls = {};
     melodies = {};
     heardNotes = [];
     current = -1;
