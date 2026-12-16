@@ -266,6 +266,7 @@ describe("sitemap images", () => {
         practiceImageSrc(page),
       );
     for (const path of [
+      "/accuracy",
       "/pricing",
       "/terms",
       "/privacy",

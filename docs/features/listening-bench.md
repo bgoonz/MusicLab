@@ -592,24 +592,26 @@ What the mic path hears wrong, clean:
 - guitar: tones that don't belong (share of readings) 9 36.7%, 5 34.3%, b9 23.7%, 4 22.3%, 3 21.2%; chord tones not heard 3 4.0%, b3 3.6%, maj7 0.2%, b7 0.2%, 6/bb7 0.0%.
 - piano: tones that don't belong (share of readings) b7 18.8%, 5 16.7%, 3 11.7%, maj7 2.9%, b9 1.5%; chord tones not heard 5 14.9%, b3 7.4%, b5 6.2%, b7 4.8%, 3 2.8%.
 
-## Latency, 15 December 2026
+## Latency, 16 December 2026
 
-Report run (`npm run listen:latency`): 60 s play phases, one output at a time, 12.5 minutes, branch
-`claude/rhythm-timing-headphones-aa8f33` at `17b106c0`, Chromium 159 muted headless on macOS. **The outputs
-are simulated** (see [the bench](#latency-bench)). Errors are signed (positive = late) unless marked |…|.
-Every check passed.
+Report run (`npm run listen:latency`): 60 s play phases, one output at a time, branch
+`claude/rhythm-timing-headphones-aa8f33` at `d0b1f1d8` plus the uncommitted accuracy page, Chromium 159 muted
+headless on macOS. **The outputs are simulated** (see [the bench](#latency-bench)). Errors are signed
+(positive = late) unless marked |…|. Every check passed. The wired output's first attempt lost its browser
+page mid-run (Playwright: "Target page, context or browser has been closed", while another session's heavy
+run was queued); it was rerun alone and passed, and the other four are from the full run.
 
 | Output        | L ms | Browser reports, output / base ms | SDK used before ms | Before: tap, visual ms | Measured, exact taps ms | Measured, ±15 ms taps ms (spread) | After: tap \|median\| / 95th ms | After: visual \|median\| / 95th ms | Light drift ms/min (± SE) | Kept after reload | Bench dispatch median / 95th ms |
 | ------------- | ---: | --------------------------------: | -----------------: | ---------------------: | ----------------------: | --------------------------------: | ------------------------------: | ---------------------------------: | ------------------------: | ----------------- | ------------------------------: |
-| speaker       |   30 |                        16.0 / 5.3 |                5.3 |           +27.3, −26.0 |                 32 (+2) |                     41 (+11, 2.7) |                       1.3 / 2.7 |                         4.7 / 12.7 |            −5.39 (± 2.06) | yes, 32 ms        |                     0.77 / 2.00 |
-| wired         |   12 |                        16.0 / 5.3 |                5.3 |             +9.3, −8.7 |                 15 (+3) |                      15 (+3, 9.3) |                       1.7 / 3.0 |                         4.0 / 15.3 |            −2.49 (± 2.51) | yes, 15 ms        |                     1.33 / 2.67 |
-| bluetooth-150 |  150 |                        16.0 / 5.3 |                5.3 |         +146.7, −139.3 |                152 (+2) |                    161 (+11, 5.3) |                       1.3 / 2.7 |                         8.0 / 11.3 |            +3.70 (± 1.64) | yes, 152 ms       |                     0.67 / 2.00 |
-| bluetooth-200 |  200 |                        16.0 / 5.3 |                5.3 |         +197.3, −196.7 |                203 (+3) |                     201 (+1, 4.0) |                       1.7 / 3.0 |                         8.7 / 11.3 |            +1.72 (± 1.26) | yes, 203 ms       |                     1.33 / 2.00 |
-| bluetooth-250 |  250 |                        16.0 / 5.3 |                5.3 |         +247.3, −250.0 |                253 (+3) |                     251 (+1, 6.7) |                       1.0 / 3.0 |                         9.3 / 14.0 |            +3.19 (± 2.57) | yes, 253 ms       |                     1.33 / 2.67 |
+| speaker       |   30 |                        16.0 / 5.3 |               16.0 |            +16.7, −8.0 |                 32 (+2) |                     41 (+11, 2.7) |                       1.3 / 2.7 |                         8.0 / 11.3 |            +6.45 (± 2.01) | yes, 32 ms        |                     1.33 / 2.67 |
+| wired         |   12 |                        16.0 / 5.3 |               16.0 |             −2.0, +7.3 |                 15 (+3) |                      15 (+3, 9.3) |                       1.7 / 3.0 |                         9.3 / 13.3 |            +3.77 (± 2.01) | yes, 15 ms        |                     1.33 / 2.10 |
+| bluetooth-150 |  150 |                        16.0 / 5.3 |               16.0 |         +136.7, −134.3 |                152 (+2) |                    161 (+11, 5.3) |                       1.3 / 2.7 |                         4.7 / 14.7 |            +4.80 (± 2.23) | yes, 152 ms       |                     0.75 / 2.00 |
+| bluetooth-200 |  200 |                        16.0 / 5.3 |               16.0 |         +186.7, −180.7 |                203 (+3) |                     201 (+1, 4.0) |                       1.7 / 3.0 |                         9.3 / 14.0 |            +3.76 (± 2.36) | yes, 203 ms       |                     1.33 / 2.00 |
+| bluetooth-250 |  250 |                        16.0 / 5.3 |               16.0 |         +236.7, −239.3 |                253 (+3) |                     251 (+1, 6.7) |                       1.0 / 3.0 |                         4.0 / 16.0 |            +3.05 (± 2.75) | yes, 253 ms       |                     1.33 / 2.00 |
 
 81 beats tapped per play phase, 85 lights, 180 bench taps per output. The tool's own score
 (`lab.score.drift`) agrees with the bench's to a millisecond: after measuring, median |offset| 1 to 2 ms and
-95th 3 ms on every output. Before measuring, the tool paired none of the 90 beats on the 250 ms output (its
+95th 3 ms on every output. Before measuring, the tool paired none of the 81 beats on the 250 ms output (its
 window is 200 ms): unmeasured, that player is told they missed every beat.
 
 What it shows:
@@ -619,29 +621,16 @@ What it shows:
   5.3 ms late, and the tool reads the same clock), not the feature's. A steady person's ±15 ms scatter
   moves the median of 8 taps by 1 to 11 ms (the same seeds every run). After measuring, an on-time tap reads
   within 3 ms; a light lands within 16 ms of the heard click, with no fixed lead or lag (signed medians
-  −1.3 to +9.3 ms, inside the −8 to +17 ms a 60 Hz frame and Tone.Draw's 8 ms anticipation allow).
+  −3.3 to +9.3 ms, inside the −8 to +17 ms a 60 Hz frame and Tone.Draw's 8 ms anticipation allow).
 - **Light drift is the screen's phase, not the SDK.** Each light's error is a slowly sliding pattern
   bounded by one frame: the screen's refresh and the audio clock run tens of parts per million apart, so
-  over 60 s the fitted slope reads up to 5.4 ms/min either way and wraps back within the frame. Nothing in
+  over 60 s the fitted slope reads up to 6.5 ms/min either way and wraps back within the frame. Nothing in
   the SDK accumulates (each light is `draw.schedule(update, time + offset)`), so the drift check allows
   2 ms/min plus 3 standard errors; a run long enough to wrap (5 minutes or more) is needed to test 2 ms/min
   itself.
-- **Before measuring, the SDK ignores the output delay the browser reports.** Chromium's fake output
-  reports `outputLatency` 16 ms and `baseLatency` 5.3 ms; `lab.timing.offset` was 5.3 ms. Tone's
-  `rawContext` is standardized-audio-context's wrapper, which has no `outputLatency` (nor
-  `getOutputTimestamp`), so `reportedOutputLatency()` (`clock.ts`) and timing.ts's guess fall through to
-  `baseLatency`. On a real Chrome with a reported output delay, unmeasured lights and taps are off by that
-  delay less the base. Not fixed here (the bench only measures).
-- **The kind the musician picks is kept but not handed back on a named output.** Headless Chromium names its
-  output "Fake Default Audio Output", a name that says nothing about the kind, so the app treats it as
-  identified with kind "unknown". The dialog asks, the musician picks Bluetooth, the app stores
-  `kind: "bluetooth"` with the offset, but tools are told `kind: "unknown"` (`outputForTool` sends the
-  device's kind, not the stored one): `lab.timing.kind` stays "unknown" after measuring and after a reload,
-  the dialog asks again next time, and `lab.timing.unreported` (the microphone correction for headphones) stays 0.
-  Any real output whose name the app can't read a kind from behaves the same.
-- **Three Measure presses of ten were lost** in the report run (two of ten in a 12 s run one output at a
-  time, none with parallel workers): no click event reached the frame and no dialog opened; a second press
-  opened it. It happens right after the tool's content changes height (Advanced just opened, or the
+- **Two presses of ten were lost** in the report run (the 150 ms and wired outputs; the earlier run
+  lost three): no click event reached the frame and no dialog opened; a second press opened it. It
+  happens right after the tool's content changes height (Advanced just opened, or the
   timing line rewritten after a measurement). The app's page had only the tool's iframe at the button's
   centre, so nothing covered it. The likely cause: the app resizes the iframe to the tool's reported height a
   moment later, so the press and release land on different spots and no click fires. A person pressing within

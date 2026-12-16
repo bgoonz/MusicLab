@@ -1,6 +1,6 @@
 {
-  "measuredOn": "2026-12-15",
-  "commit": "17b106c0",
+  "measuredOn": "2026-12-16",
+  "commit": "d0b1f1d8",
   "environment": {
     "browser": "chromium 159.0.8154.6",
     "description": "muted headless Chromium on macOS",
@@ -8,7 +8,7 @@
     "latencyMeasurementClicks": "4 lead-in clicks, then 8 that count, 0.6 s apart",
     "tunerRun": "full run, 3 s of each note",
     "audioClockStepMs": 2.67,
-    "screenFrameMs": 16.6
+    "screenFrameMs": 16.7
   },
   "tuner": {
     "run": "full",
@@ -1407,13 +1407,13 @@
         "browserReported": {
           "outputLatencyMs": 16,
           "baseLatencyMs": 5.3,
-          "sdkUsedBeforeMeasuringMs": 5.3
+          "sdkUsedBeforeMeasuringMs": 16
         },
         "beforeMeasuring": {
-          "tapMedianErrorMs": 27.3,
+          "tapMedianErrorMs": 16.7,
           "tapBeatsMatched": 81,
           "tapBeats": 81,
-          "visualMedianErrorMs": -26
+          "visualMedianErrorMs": -8
         },
         "measured": {
           "exactTaps": {
@@ -1433,18 +1433,18 @@
           "tapP95AbsErrorMs": 2.7,
           "tapBeatsMatched": 81,
           "tapBeats": 81,
-          "visualMedianAbsErrorMs": 4.7,
-          "visualP95AbsErrorMs": 12.7,
-          "visualMedianErrorMs": 0.7,
-          "visualDriftMsPerMinute": -5.39,
-          "visualDriftStandardErrorMsPerMinute": 2.06,
-          "visualDriftAllowedMsPerMinute": 8.19,
+          "visualMedianAbsErrorMs": 8,
+          "visualP95AbsErrorMs": 11.3,
+          "visualMedianErrorMs": 8,
+          "visualDriftMsPerMinute": 6.45,
+          "visualDriftStandardErrorMsPerMinute": 2.01,
+          "visualDriftAllowedMsPerMinute": 8.02,
           "flashes": 85
         },
         "keptAfterReload": true,
         "benchDispatchJitter": {
-          "medianMs": 0.77,
-          "p95Ms": 2,
+          "medianMs": 1.33,
+          "p95Ms": 2.67,
           "taps": 180
         }
       },
@@ -1455,13 +1455,13 @@
         "browserReported": {
           "outputLatencyMs": 16,
           "baseLatencyMs": 5.3,
-          "sdkUsedBeforeMeasuringMs": 5.3
+          "sdkUsedBeforeMeasuringMs": 16
         },
         "beforeMeasuring": {
-          "tapMedianErrorMs": 9.3,
+          "tapMedianErrorMs": -2,
           "tapBeatsMatched": 81,
           "tapBeats": 81,
-          "visualMedianErrorMs": -8.7
+          "visualMedianErrorMs": 7.3
         },
         "measured": {
           "exactTaps": {
@@ -1481,18 +1481,18 @@
           "tapP95AbsErrorMs": 3,
           "tapBeatsMatched": 81,
           "tapBeats": 81,
-          "visualMedianAbsErrorMs": 4,
-          "visualP95AbsErrorMs": 15.3,
-          "visualMedianErrorMs": -1.3,
-          "visualDriftMsPerMinute": -2.49,
-          "visualDriftStandardErrorMsPerMinute": 2.51,
-          "visualDriftAllowedMsPerMinute": 9.53,
+          "visualMedianAbsErrorMs": 9.3,
+          "visualP95AbsErrorMs": 13.3,
+          "visualMedianErrorMs": 9.3,
+          "visualDriftMsPerMinute": 3.77,
+          "visualDriftStandardErrorMsPerMinute": 2.01,
+          "visualDriftAllowedMsPerMinute": 8.03,
           "flashes": 85
         },
         "keptAfterReload": true,
         "benchDispatchJitter": {
           "medianMs": 1.33,
-          "p95Ms": 2.67,
+          "p95Ms": 2.1,
           "taps": 180
         }
       },
@@ -1503,13 +1503,13 @@
         "browserReported": {
           "outputLatencyMs": 16,
           "baseLatencyMs": 5.3,
-          "sdkUsedBeforeMeasuringMs": 5.3
+          "sdkUsedBeforeMeasuringMs": 16
         },
         "beforeMeasuring": {
-          "tapMedianErrorMs": 146.7,
+          "tapMedianErrorMs": 136.7,
           "tapBeatsMatched": 81,
           "tapBeats": 81,
-          "visualMedianErrorMs": -139.3
+          "visualMedianErrorMs": -134.3
         },
         "measured": {
           "exactTaps": {
@@ -1529,17 +1529,17 @@
           "tapP95AbsErrorMs": 2.7,
           "tapBeatsMatched": 81,
           "tapBeats": 81,
-          "visualMedianAbsErrorMs": 8,
-          "visualP95AbsErrorMs": 11.3,
-          "visualMedianErrorMs": 8,
-          "visualDriftMsPerMinute": 3.7,
-          "visualDriftStandardErrorMsPerMinute": 1.64,
-          "visualDriftAllowedMsPerMinute": 6.93,
+          "visualMedianAbsErrorMs": 4.7,
+          "visualP95AbsErrorMs": 14.7,
+          "visualMedianErrorMs": -3.3,
+          "visualDriftMsPerMinute": 4.8,
+          "visualDriftStandardErrorMsPerMinute": 2.23,
+          "visualDriftAllowedMsPerMinute": 8.7,
           "flashes": 85
         },
         "keptAfterReload": true,
         "benchDispatchJitter": {
-          "medianMs": 0.67,
+          "medianMs": 0.75,
           "p95Ms": 2,
           "taps": 180
         }
@@ -1551,13 +1551,13 @@
         "browserReported": {
           "outputLatencyMs": 16,
           "baseLatencyMs": 5.3,
-          "sdkUsedBeforeMeasuringMs": 5.3
+          "sdkUsedBeforeMeasuringMs": 16
         },
         "beforeMeasuring": {
-          "tapMedianErrorMs": 197.3,
+          "tapMedianErrorMs": 186.7,
           "tapBeatsMatched": 81,
           "tapBeats": 81,
-          "visualMedianErrorMs": -196.7
+          "visualMedianErrorMs": -180.7
         },
         "measured": {
           "exactTaps": {
@@ -1577,12 +1577,12 @@
           "tapP95AbsErrorMs": 3,
           "tapBeatsMatched": 81,
           "tapBeats": 81,
-          "visualMedianAbsErrorMs": 8.7,
-          "visualP95AbsErrorMs": 11.3,
-          "visualMedianErrorMs": 8.7,
-          "visualDriftMsPerMinute": 1.72,
-          "visualDriftStandardErrorMsPerMinute": 1.26,
-          "visualDriftAllowedMsPerMinute": 5.78,
+          "visualMedianAbsErrorMs": 9.3,
+          "visualP95AbsErrorMs": 14,
+          "visualMedianErrorMs": 9.3,
+          "visualDriftMsPerMinute": 3.76,
+          "visualDriftStandardErrorMsPerMinute": 2.36,
+          "visualDriftAllowedMsPerMinute": 9.07,
           "flashes": 85
         },
         "keptAfterReload": true,
@@ -1599,13 +1599,13 @@
         "browserReported": {
           "outputLatencyMs": 16,
           "baseLatencyMs": 5.3,
-          "sdkUsedBeforeMeasuringMs": 5.3
+          "sdkUsedBeforeMeasuringMs": 16
         },
         "beforeMeasuring": {
-          "tapMedianErrorMs": 247.3,
+          "tapMedianErrorMs": 236.7,
           "tapBeatsMatched": 81,
           "tapBeats": 81,
-          "visualMedianErrorMs": -250
+          "visualMedianErrorMs": -239.3
         },
         "measured": {
           "exactTaps": {
@@ -1625,18 +1625,18 @@
           "tapP95AbsErrorMs": 3,
           "tapBeatsMatched": 81,
           "tapBeats": 81,
-          "visualMedianAbsErrorMs": 9.3,
-          "visualP95AbsErrorMs": 14,
-          "visualMedianErrorMs": 9.3,
-          "visualDriftMsPerMinute": 3.19,
-          "visualDriftStandardErrorMsPerMinute": 2.57,
-          "visualDriftAllowedMsPerMinute": 9.72,
+          "visualMedianAbsErrorMs": 4,
+          "visualP95AbsErrorMs": 16,
+          "visualMedianErrorMs": -2,
+          "visualDriftMsPerMinute": 3.05,
+          "visualDriftStandardErrorMsPerMinute": 2.75,
+          "visualDriftAllowedMsPerMinute": 10.24,
           "flashes": 85
         },
         "keptAfterReload": true,
         "benchDispatchJitter": {
           "medianMs": 1.33,
-          "p95Ms": 2.67,
+          "p95Ms": 2,
           "taps": 180
         }
       }
@@ -1648,7 +1648,7 @@
     "People's taps vary, and most people tap slightly ahead of the beat. The measurement takes the median of eight taps, so it includes that habit on purpose: afterwards, your own on-time tap reads as on time. It also means a measurement made by someone else will not quite fit you.",
     "The simulated taps are exact or scattered by up to 15 ms; a real person's scatter can be larger, and then the measurement is less exact.",
     "Beat lights can only change when the screen refreshes (every 16.7 ms at 60 Hz) and the animation timer fires up to 8 ms early, so even a perfectly timed light can be up to about 8 ms early or one frame late.",
-    "Before measuring, the app allowed for 5.3 ms, the browser's smaller \"base\" delay, not the 16 ms output delay the same browser reports, so unmeasured timing is off by the output's whole delay less 5.3 ms. The test browser's output is a stand-in: its reported delays are not those of any real device.",
+    "Before measuring, the app allows for the delay the browser reports (16 ms here); real outputs, Bluetooth above all, are often later than browsers report, and Safari reports none. The test browser's output is a stand-in: its reported delays are not those of any real device.",
     "A beat light counts as shown when the page runs it; the time the screen itself takes to light up is not measured.",
     "The tuner figures are for the app's own recorded instrument samples and made-up tones, fed straight to the pitch code, with noise, a click and a filter standing in for a phone's microphone. A real room, a real microphone and a real player are not part of them.",
     "All the figures come from one computer and one browser (chromium 159.0.8154.6, muted and headless, on macOS). Other devices and browsers, Safari and phones included, were not measured here."

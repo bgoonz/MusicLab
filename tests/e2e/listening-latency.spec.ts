@@ -537,6 +537,13 @@ for (const output of OUTPUTS.filter((o) => CHOSEN.includes(o.name)))
         value: kept.measured ? `${kept.offsetMs} ms` : "not measured",
         pass: kept.measured && kept.offsetMs === kept.expectedMs,
       },
+      {
+        what: "the output is the kind the musician chose, after measuring and after a reload",
+        limit: output.kind,
+        value: `${exact.result.kindAfter} / ${kept.kind}`,
+        pass:
+          exact.result.kindAfter === output.kind && kept.kind === output.kind,
+      },
     ];
     if (output.latencyMs === 200)
       checks.push({

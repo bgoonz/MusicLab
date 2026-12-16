@@ -103,6 +103,19 @@ describe("lab.timing before anything is measured", () => {
     expect(timing.kind).toBe("bluetooth");
   });
 
+  it("reads outputLatency from the native context behind Tone's wrapper, ahead of the phone's guess", () => {
+    const { timing } = setup({ kind: "bluetooth", guessMs: 180 });
+    const wrapped = context as unknown as {
+      _nativeContext?: { outputLatency: number };
+    };
+    context.baseLatency = 0.005;
+    wrapped._nativeContext = { outputLatency: 0 };
+    expect(timing.offset).toBeCloseTo(0.18);
+    wrapped._nativeContext = { outputLatency: 0.016 };
+    expect(timing.offset).toBe(0.016);
+    delete wrapped._nativeContext;
+  });
+
   it("follows the app's output event and tells onChange", () => {
     const t = setup();
     const changed = vi.fn();

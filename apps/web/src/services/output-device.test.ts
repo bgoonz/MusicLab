@@ -248,6 +248,31 @@ describe("stored measurements", () => {
     expect(currentOutput().key).toBe("chosen:bluetooth");
   });
 
+  it("a named output whose name doesn't say what it is keeps the kind it was measured as", async () => {
+    devices = [
+      {
+        kind: "audiooutput",
+        label: "Fake Default Audio Output",
+        deviceId: "default",
+      },
+    ];
+    await refreshOutput();
+    expect(currentOutput()).toMatchObject({
+      key: "web:Fake Default Audio Output",
+      kind: "unknown",
+    });
+    saveOutputOffset({ ...measurement(210), kind: "bluetooth" });
+    expect(currentOutput().kind).toBe("bluetooth");
+    expect(outputForTool()).toEqual({ kind: "bluetooth", offsetMs: 210 });
+    // Still so after the app looks at its outputs again.
+    await refreshOutput();
+    expect(currentOutput()).toMatchObject({
+      key: "web:Fake Default Audio Output",
+      kind: "bluetooth",
+    });
+    expect(outputForTool().kind).toBe("bluetooth");
+  });
+
   it("chooseOutputKind switches the slot where the app can't see the output, and only there", async () => {
     const heard: string[] = [];
     const stop = onOutputChange((change) => heard.push(change));

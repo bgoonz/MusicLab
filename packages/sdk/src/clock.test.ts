@@ -48,7 +48,8 @@ vi.mock("tone", () => {
   };
 });
 
-const { createClock } = await import("./clock");
+const { createClock, browserOutputLatency, reportedOutputLatency } =
+  await import("./clock");
 const Tone = await import("tone");
 const transport = Tone.getTransport() as unknown as {
   repeats: ((time: number) => void)[];
@@ -175,5 +176,40 @@ describe("the output's delay (lab.timing)", () => {
     expect(uiTime()).toBeCloseTo(384.04);
     context.outputLatency = 0;
     context.baseLatency = 0;
+  });
+});
+
+describe("the browser's output latency", () => {
+  // Tone's context is a wrapper without outputLatency; the browser's own context is behind it.
+  const wrapped = context as unknown as {
+    _nativeContext?: { outputLatency?: number };
+  };
+  const reset = () => {
+    delete wrapped._nativeContext;
+    context.outputLatency = 0;
+    context.baseLatency = 0;
+  };
+
+  it("reads outputLatency from the native context behind Tone's wrapper", () => {
+    reset();
+    context.baseLatency = 0.005;
+    wrapped._nativeContext = { outputLatency: 0.016 };
+    expect(browserOutputLatency()).toBe(0.016);
+    expect(reportedOutputLatency()).toBe(0.016);
+    reset();
+  });
+
+  it("falls back to the base latency where the native context reports none", () => {
+    reset();
+    context.baseLatency = 0.005;
+    wrapped._nativeContext = { outputLatency: 0 };
+    expect(browserOutputLatency()).toBe(0);
+    expect(reportedOutputLatency()).toBe(0.005);
+    wrapped._nativeContext = {};
+    expect(browserOutputLatency()).toBe(0);
+    expect(reportedOutputLatency()).toBe(0.005);
+    wrapped._nativeContext = { outputLatency: Number.NaN };
+    expect(browserOutputLatency()).toBe(0);
+    reset();
   });
 });
