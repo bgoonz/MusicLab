@@ -346,7 +346,19 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 <a id="e25"></a>
 
-- [ ] **E25. Bug hunt of 15 December: twelve decisions.** (20 min; a session can bring them as a form.) The two that matter most: **paid builds that pause for credits cost the paid key and are never charged or counted** (A-2, no cap), and **the public-profile rules need checks before profiles are switched on** (B-2, B-3). Then: whose score wins after "Sign in to keep your score" (C-1); the Tuner's "A4 reference is shared" sentence (I-2); Ear Trainer review items clashing across modes (I-4); transposing parts in MusicXML (G-4); guards on routine drill time (C-5); account data left in the browser after sign-out (F-5); post delete leaving comments (F-4); saved data from retired tools (I-9, J-7); old practice links in the iPhone app (K-2); a paid build lost when its save fails (E-2).
+- [x] **E25. Bug hunt of 15 December: twelve decisions.** (20 min; a session can bring them as a form.) The two that matter most: **paid builds that pause for credits cost the paid key and are never charged or counted** (A-2, no cap), and **the public-profile rules need checks before profiles are switched on** (B-2, B-3). Then: whose score wins after "Sign in to keep your score" (C-1); the Tuner's "A4 reference is shared" sentence (I-2); Ear Trainer review items clashing across modes (I-4); transposing parts in MusicXML (G-4); guards on routine drill time (C-5); account data left in the browser after sign-out (F-5); post delete leaving comments (F-4); saved data from retired tools (I-9, J-7); old practice links in the iPhone app (K-2); a paid build lost when its save fails (E-2).
+  - **Decided 16 December, in a form** (A-2 had shipped on 15 December). Nothing is built yet; each needs a session.
+    - **C-1, score after "Sign in to keep your score":** keep the best of both (not the suggestion, which was "the new score wins").
+    - **I-2, the Tuner's A4 reference:** really share it between the modes.
+    - **I-4, Ear Trainer review items:** fix as suggested (suffix new misses, read both for a while).
+    - **G-4, `<transpose>` in MusicXML:** confirm with a real B♭ part, then fix.
+    - **C-5, routine drill time:** add free play's guards.
+    - **B-2, B-3, public-profile rules:** fix now, with profiles still off.
+    - **F-5, account data in the browser cache:** clear it on sign-out and account deletion.
+    - **F-4, deleting a post:** really delete its comments and likes, and a deleted comment's replies.
+    - **I-9, J-7, saved data from retired tools:** carry over what maps cleanly.
+    - **K-2, old practice links in the iPhone app:** fix in the app's router.
+    - **E-2, a paid build whose save fails:** keep it and retry the save.
   - Source: [bug-hunt-2026-12-15.md](plans/bug-hunt-2026-12-15.md#not-fixed-bryan-decides).
 
 <a id="e24"></a>
