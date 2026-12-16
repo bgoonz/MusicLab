@@ -45,7 +45,7 @@ Move both into a file with no browser and no Firebase imports, and import that f
 
 ### 4. One conversion from an audio time to the clock on the wall
 
-**Done on `cursor/output-time` (not merged).** `outputTimeToWallClock(context, time)` in `packages/sdk/src/input/output-time.ts` (no Tone import). `audioTimeToWallClock` reads Tone's context and calls it; `heardAt` calls it with the calibration context.
+**Done and live (16 December).** `outputTimeToWallClock(context, time)` in `packages/sdk/src/input/output-time.ts` (no Tone import). `audioTimeToWallClock` reads Tone's context and calls it; `heardAt` calls it with the calibration context.
 
 Latency calibration and the SDK's clock used the same Web Audio formula, written twice.
 

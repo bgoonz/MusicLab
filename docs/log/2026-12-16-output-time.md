@@ -1,9 +1,24 @@
 # 16 December 2026: one audio-time conversion
 
-Grok 4.7, branch `cursor/output-time` (worktree `output-time`). Not merged, not deployed.
+Grok 4.7 built it on `cursor/output-time` (worktree `output-time`) and paused; Claude Opus 5.5 reviewed,
+tested, merged and deployed it. Code-reuse item 4 in [the plan](../plans/code-reuse-2026-12-15.md).
 
-**What changed.** The tool clock and the latency measurement shared one Web Audio formula, written twice. It now lives in `outputTimeToWallClock` (`packages/sdk/src/input/output-time.ts`), with no Tone import. `audioTimeToWallClock` still reads Tone's context and calls it. `heardAt` calls it with the calibration context. The host imports `@practice-lab/sdk/output-time`.
+**What changed.** The tool clock and the latency measurement shared one Web Audio formula, written twice.
+It now lives in `outputTimeToWallClock(context, time)` (`packages/sdk/src/input/output-time.ts`), with no
+Tone import. `audioTimeToWallClock` still reads Tone's context and calls it; `heardAt` in
+`apps/web/src/sandbox/calibration.ts` calls it with the calibration context. The host imports the new
+`@practice-lab/sdk/output-time` export, which does not pull Tone in.
 
-**Checked.** `output-time.test.ts`, `calibration.test.ts` in the SDK, and `apps/web/src/sandbox/calibration.test.ts`: 32 passed. Typecheck passed.
+**Review.** The shared formula is the same as both old copies, term for term and in the same order:
+`getOutputTimestamp` when it has both times and a performance time above zero, otherwise
+`timeOrigin + now() + (time − currentTime + outputLatency) × 1000`. Neither copy used `baseLatency` or
+rounded, so no listening score or latency result shifts. No protocol, Worker or host↔sandbox message
+changed, so the iOS 1.0 (29) and 1.0.1 (37) builds are unaffected.
 
-**Left.** Not committed yet. A later `npm run tool -- push` is unchanged and still needs Bryan's OK; this commit changes no document.
+**Checked.** `npm run checks` (typecheck, lint, unit, worker) and the timing e2e specs
+(`listening-clock`, `listening-latency`, `friction-timing`: 27 passed), headless and muted on ports
+5673/5674.
+
+**Left.** `browserLooperEnv` in `apps/web/src/sandbox/looper.ts` has its own `getOutputTimestamp` reading
+(`stampOf`) for the inverse conversion (wall clock → context time). It was not in this item; folding it in
+is a possible follow-up once the Looper work is quiet.
