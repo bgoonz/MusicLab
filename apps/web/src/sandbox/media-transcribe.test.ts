@@ -2,7 +2,9 @@ import type { MediaState } from "@practice-lab/protocol";
 import { describe, expect, it, vi } from "vitest";
 import {
   MEDIA_TRANSCRIBE_MAX_BYTES,
+  createMediaAnalyser,
   createMediaTranscriber,
+  decodeOnce,
 } from "./media-transcribe";
 
 const player = (over: Partial<MediaState> = {}): MediaState => ({
@@ -99,5 +101,95 @@ describe("lab.media.transcribe on the app's side", () => {
     // A failed decode is tried again next time.
     await broken.run({});
     expect(broken.decode).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("lab.media.analyze on the app's side", () => {
+  const analysis = {
+    seconds: 10,
+    offset: 0,
+    tuning: 0,
+    tempo: 100,
+    beats: [],
+    chroma: [],
+    bass: [],
+    energy: [],
+  };
+  function analyser(
+    state: MediaState | null,
+    file: Blob | null = new Blob(["x"]),
+  ) {
+    const decode = vi.fn(async () => new Float32Array(10));
+    const analyse = vi.fn(
+      async (
+        _samples: Float32Array,
+        _range: { from: number; to: number },
+        onProgress: (fraction: number) => void,
+      ) => {
+        onProgress(0.5);
+        return analysis;
+      },
+    );
+    const cancel = vi.fn();
+    const run = createMediaAnalyser(
+      () => file,
+      () => state,
+      { decode, analyse, cancel },
+    );
+    return { run, decode, analyse, cancel };
+  }
+
+  it("analyses the loop, or the whole song up to 6 minutes, with progress", async () => {
+    const { run, analyse } = analyser(player({ start: 12, end: 40 }));
+    const progress: number[] = [];
+    await expect(run.analyze({}, (f) => progress.push(f))).resolves.toBe(
+      analysis,
+    );
+    expect(analyse.mock.calls[0]![1]).toEqual({ from: 12, to: 40 });
+    expect(progress).toEqual([0.5]);
+    const song = analyser(player({ duration: 300, end: 300 }));
+    await song.run.analyze({}, () => {});
+    expect(song.analyse.mock.calls[0]![1]).toEqual({ from: 0, to: 300 });
+  });
+
+  it("says what to do when a passage is too long or too short, or the file can't be read", async () => {
+    await expect(
+      analyser(player({ duration: 400, end: 400 })).run.analyze({}, () => {}),
+    ).rejects.toThrow(/longer than 6 minutes/);
+    await expect(
+      analyser(player({ start: 10, end: 12 })).run.analyze({}, () => {}),
+    ).rejects.toThrow(/under 4 seconds/);
+    await expect(analyser(null).run.analyze({}, () => {})).rejects.toThrow(
+      /Open a recording/,
+    );
+    const broken = analyser(player({ end: 10 }));
+    broken.decode.mockRejectedValueOnce(new Error("EncodingError"));
+    await expect(broken.run.analyze({}, () => {})).rejects.toThrow(
+      /can't read the sound/,
+    );
+    const big = analyser(player({ end: 10 }));
+    big.decode.mockRejectedValueOnce(
+      new RangeError("Array buffer allocation failed"),
+    );
+    await expect(big.run.analyze({}, () => {})).rejects.toThrow(
+      /out of memory/,
+    );
+  });
+
+  it("passes Cancel on", () => {
+    const { run, cancel } = analyser(player());
+    run.cancel();
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
+  it("decodes a file once for the notes and the chords", async () => {
+    const decode = vi.fn(async () => new Float32Array(4));
+    const once = decodeOnce(decode);
+    const file = new Blob(["a"]);
+    await once(file);
+    await once(file);
+    expect(decode).toHaveBeenCalledTimes(1);
+    await once(new Blob(["b"]));
+    expect(decode).toHaveBeenCalledTimes(2);
   });
 });

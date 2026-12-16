@@ -51,7 +51,12 @@ import { classes } from "../app/classes";
 import styles from "./ToolFrame.module.css";
 import { VideoPanel } from "./VideoPanel";
 import { MediaPanel } from "./MediaPanel";
-import { createMediaTranscriber } from "./media-transcribe";
+import { cancelChordAnalysis, analyseSamples } from "./chord-analysis";
+import {
+  createMediaAnalyser,
+  createMediaTranscriber,
+  decodeOnce,
+} from "./media-transcribe";
 import { monoSamples, transcribeSamples } from "./transcribe";
 import { MicTiming, judgesTiming } from "./MicTiming";
 import { MicBlocked } from "./MicBlocked";
@@ -634,17 +639,32 @@ export function ToolFrame({
         alive: () => controller.current === instance,
       }),
       ...(tool.manifest.permissions.includes("media")
-        ? {
-            transcribeMedia: createMediaTranscriber(
-              () => mediaFile.current,
-              () => mediaState.current,
-              {
-                decode: async (file) => monoSamples(await file.arrayBuffer()),
-                transcribe: (samples, range) =>
-                  transcribeSamples(samples, range),
-              },
-            ),
-          }
+        ? (() => {
+            // One decoded copy of the open file for both: the notes and the chord analysis.
+            const decode = decodeOnce(async (file) =>
+              monoSamples(await file.arrayBuffer()),
+            );
+            return {
+              transcribeMedia: createMediaTranscriber(
+                () => mediaFile.current,
+                () => mediaState.current,
+                {
+                  decode,
+                  transcribe: (samples, range) =>
+                    transcribeSamples(samples, range),
+                },
+              ),
+              analyzeMedia: createMediaAnalyser(
+                () => mediaFile.current,
+                () => mediaState.current,
+                {
+                  decode,
+                  analyse: analyseSamples,
+                  cancel: cancelChordAnalysis,
+                },
+              ),
+            };
+          })()
         : {}),
       ...(recorders
         ? {

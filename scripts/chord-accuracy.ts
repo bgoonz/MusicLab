@@ -2,7 +2,7 @@
  * How often the chord chart is right on the test set (tests/fixtures/chords/): the share of time with
  * the right root and quality, Task 11 of docs/plans/template-reduction.md.
  *
- *   npx tsx scripts/chord-accuracy.ts [--engine basic-pitch] [--only <id>] [--verbose]
+ *   npx tsx scripts/chord-accuracy.ts [--engine basic-pitch|features|both] [--only <id>] [--verbose]
  *
  * - majmin: root and major/minor right (C7 and Cmaj7 count as C, Am7 as Am; a sus, dim or no chord
  *   against a major or minor answer is wrong). The headline number.
@@ -12,6 +12,8 @@
  * Engines:
  * - basic-pitch: today's (before Task 11) path, Basic Pitch's notes → lab.theory.chordTimeline, in
  *   90-second passages as the tool allows. Runs TensorFlow.js on the CPU: about a minute a recording.
+ * - features: the chroma, bass and beat front end (apps/web/src/sandbox/chord-features.ts) →
+ *   chordTimeline on its beat features.
  * Decoding uses macOS's afconvert, so this runs on a Mac.
  */
 import { execFileSync } from "node:child_process";
@@ -193,14 +195,22 @@ async function basicPitchEngine(samples: Float32Array): Promise<Estimate[]> {
   return out;
 }
 
-const ENGINES = { "basic-pitch": basicPitchEngine };
+async function featuresEngine(samples: Float32Array): Promise<Estimate[]> {
+  const { analyseChords } =
+    await import("../apps/web/src/sandbox/chord-features");
+  const { chordTimeline } = await import("../packages/sdk/src/chord-timeline");
+  const analysis = await analyseChords(samples, RATE);
+  return chordTimeline(analysis).map((item) => ({ ...item }));
+}
+
+const ENGINES = { "basic-pitch": basicPitchEngine, features: featuresEngine };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const arg = (name: string) =>
     process.argv.includes(name)
       ? process.argv[process.argv.indexOf(name) + 1]
       : undefined;
-  const which = arg("--engine") ?? "basic-pitch";
+  const which = arg("--engine") ?? "both";
   const only = arg("--only");
   const verbose = process.argv.includes("--verbose");
   const names = (

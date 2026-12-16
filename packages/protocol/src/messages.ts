@@ -59,6 +59,8 @@ export const REQUEST_METHODS = [
   "view",
   "link.open",
   "tool.open",
+  /** After 1.0: only asked of a host whose init says `mediaAnalyze` (transcribe.ts). */
+  "media.analyze",
 ] as const;
 export type RequestMethod = (typeof REQUEST_METHODS)[number];
 
@@ -171,6 +173,11 @@ export const InputEventSchema = z.discriminatedUnion("kind", [
    * Sandboxes from before it drop the message.
    */
   z.object({ kind: z.literal("route-lost") }),
+  /**
+   * How far lab.media.analyze has got, 0–1 (tools with "media" permission only), a few times a second
+   * while it works. Hosts from before it never send it.
+   */
+  z.object({ kind: z.literal("analysis"), fraction: z.number().min(0).max(1) }),
 ]);
 export type InputEvent = z.infer<typeof InputEventSchema>;
 
@@ -209,6 +216,11 @@ export const InitMessage = z.object({
    * before it, the website and the Android app leave it out, and nothing changes.
    */
   lockScreen: z.boolean().optional(),
+  /**
+   * The app answers lab.media.analyze (the chord chart's beat analysis, added after the 1.0 phone app).
+   * Hosts from before it leave it out; the SDK then never asks, so a request isn't left unanswered.
+   */
+  mediaAnalyze: z.boolean().optional(),
 });
 
 export const PingMessage = z.object({

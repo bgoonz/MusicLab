@@ -105,6 +105,9 @@ export const SDK_NAMESPACES: Readonly<Record<string, readonly string[] | "*">> =
     ],
     media: [
       "addMarker",
+      "analyze",
+      "canAnalyze",
+      "cancelAnalysis",
       "hide",
       "loopBetween",
       "markers",
@@ -273,6 +276,8 @@ export const SDK_NAMESPACES: Readonly<Record<string, readonly string[] | "*">> =
       "accToAlt",
       "altToAcc",
       "analyze",
+      "chordChart",
+      "chordKey",
       "chordNotes",
       "chordTimeline",
       "chordsIn",
