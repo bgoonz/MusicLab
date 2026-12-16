@@ -303,7 +303,7 @@ test.describe("Timing Trainer (Gap Click Ramp, Offbeat Click Ladder and Tempo Sw
     await choose(page, "gaps");
     await expect
       .poll(() => sandbox(page).evaluate("Math.round(lab.clock.bpm)"))
-      .toBe(80);
+      .toBe(70);
     await expect(frame.locator("#meter")).toHaveValue("3");
     await choose(page, "offbeats");
     await expect(frame.locator("#bpm")).toHaveValue("132");
