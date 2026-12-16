@@ -19,6 +19,12 @@ changed, so the iOS 1.0 (29) and 1.0.1 (37) builds are unaffected.
 (`listening-clock`, `listening-latency`, `friction-timing`: 27 passed), headless and muted on ports
 5673/5674.
 
+**Deployed.** Merged into `main` as `602fee49`; rollback row `de9c6dbb` (sandbox, app). The sandbox went
+out from a clean worktree of `de9c6dbb` (Cloudflare deployment `cb7ef8a7`); the golden path passed 21/21 in
+Chromium, WebKit and Firefox. The Worker was not deployed: `REFERENCE.md` did not change. The app part
+(`heardAt` calling the shared function, no behavior change) goes out with the orchestrator's next app deploy:
+this session could not copy `apps/web/.env.local` into a deploy worktree (the guard denies reading it).
+
 **Left.** `browserLooperEnv` in `apps/web/src/sandbox/looper.ts` has its own `getOutputTimestamp` reading
 (`stampOf`) for the inverse conversion (wall clock → context time). It was not in this item; folding it in
 is a possible follow-up once the Looper work is quiet.
