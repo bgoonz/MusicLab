@@ -30,7 +30,6 @@ import {
   SKILL_NAMES,
   pageBySlug,
   practiceImageSrc,
-  practicePageTitle,
   relatedPages,
 } from "./seo";
 import { TEMPLATES } from "./templates";
@@ -41,6 +40,8 @@ import { ToolAbout } from "../tool/ToolAbout";
 import { AccuracyLink } from "../accuracy/AccuracyLink";
 import { ButtonLink, PageHeader } from "../ui";
 import styles from "./PracticePage.module.css";
+import { t } from "../i18n";
+import { Text } from "../app/RichText";
 
 const c = classes(styles);
 
@@ -78,8 +79,12 @@ export function PracticePage() {
     setExcerpt,
   );
   usePageMeta(
-    page ? practicePageTitle(page) : "Not found | Practice Lab",
-    page?.description ?? "",
+    page
+      ? t("{page} · Practice Lab Music", {
+          page: t(page.searchTitle ?? page.title),
+        })
+      : t("Not found | Practice Lab"),
+    page ? t(page.description) : "",
     {
       index: Boolean(page) && !hidden,
       ...(page ? { image: shareImage(practiceImageSrc(page)) } : {}),
@@ -112,12 +117,11 @@ export function PracticePage() {
     return (
       <main className={c("page narrow")}>
         <PageHeader
-          title="Not found"
+          title={t("Not found")}
           lede={
-            <>
-              That practice page doesn't exist.{" "}
-              <Link to="/">See all tools</Link>.
-            </>
+            <Text>
+              {t("That practice page doesn't exist. [See all tools](/).")}
+            </Text>
           }
         />
       </main>
@@ -159,35 +163,37 @@ export function PracticePage() {
   const copy = (
     <div className={c("practice-copy")}>
       <section>
-        <h2>What it trains</h2>
-        <p>{page.trains}</p>
+        <h2>{t("What it trains")}</h2>
+        <p>{t(page.trains)}</p>
       </section>
       <section>
-        <h2>Try this</h2>
-        <p>{page.example}</p>
+        <h2>{t("Try this")}</h2>
+        <p>{t(page.example)}</p>
         {page.guide && (
           <p>
-            <Link to={`/guides/${page.guide.slug}`}>{page.guide.label}</Link>
+            <Link to={`/guides/${page.guide.slug}`}>{t(page.guide.label)}</Link>
           </p>
         )}
       </section>
       <section>
-        <h2>Related practice</h2>
+        <h2>{t("Related practice")}</h2>
         <ul>
           {relatedPages(page, 3, listed).map((other) => (
             <li key={other.slug}>
-              <Link to={`/practice/${other.slug}`}>{other.title}</Link>
+              <Link to={`/practice/${other.slug}`}>{t(other.title)}</Link>
             </li>
           ))}
         </ul>
       </section>
       {!aiOff && (
         <section>
-          <h2>Need something different?</h2>
+          <h2>{t("Need something different?")}</h2>
           <p>
-            Describe what you want to practice, or paste notes from a lesson,
-            and Practice Lab builds a tool for it.{" "}
-            <Link to="/">Build your own</Link>.
+            <Text>
+              {t(
+                "Describe what you want to practice, or paste notes from a lesson, and Practice Lab builds a tool for it. [Build your own](/).",
+              )}
+            </Text>
           </p>
         </section>
       )}
@@ -207,16 +213,16 @@ export function PracticePage() {
         {keepScore.prompt}
         <ToolAbout
           title={manifest.title}
-          summary={page.skills.map((s) => SKILL_NAMES[s]).join(" · ")}
+          summary={page.skills.map((s) => t(SKILL_NAMES[s])).join(" · ")}
         >
-          <p className={c("muted")}>{page.description}</p>
+          <p className={c("muted")}>{t(page.description)}</p>
           <AccuracyLink file={page.file} />
           <PermissionBadges permissions={manifest.permissions} />
           <div className={c("row")}>{settingsLink.button}</div>
           {settingsLink.panel}
           <ToolIntro
             permissions={manifest.permissions}
-            firstStep={firstStep}
+            firstStep={t(firstStep)}
             instructions={manifest.instructions}
           />
           {copy}
@@ -232,11 +238,11 @@ export function PracticePage() {
         <div>
           <p className={c("crumbs")}>
             <Link to="/">Practice Lab</Link> /{" "}
-            {page.skills.map((s) => SKILL_NAMES[s]).join(" · ")}
+            {page.skills.map((s) => t(SKILL_NAMES[s])).join(" · ")}
           </p>
           {/* The tool's own short name, as in its bar and full screen; the longer search phrase stays in <title>. */}
           <h1 data-testid="practice-title">{manifest.title}</h1>
-          <p className={c("muted")}>{page.description}</p>
+          <p className={c("muted")}>{t(page.description)}</p>
           <AccuracyLink file={page.file} />
           <PermissionBadges permissions={manifest.permissions} />
         </div>
@@ -244,7 +250,7 @@ export function PracticePage() {
           {/* Secondary: the tool's own Start is the page's main action. */}
           {settingsLink.button}
           <ButtonLink to={`/templates/${page.file}/edit`}>
-            {aiOff ? "Customize" : "Customize with AI"}
+            {aiOff ? t("Customize") : t("Customize with AI")}
           </ButtonLink>
         </div>
       </div>
@@ -252,7 +258,7 @@ export function PracticePage() {
       {settingsLink.panel}
       <ToolIntro
         permissions={manifest.permissions}
-        firstStep={firstStep}
+        firstStep={t(firstStep)}
         instructions={manifest.instructions}
       />
       {passage.home}

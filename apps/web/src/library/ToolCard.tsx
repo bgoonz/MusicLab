@@ -1,3 +1,4 @@
+import { intlLocale, msg, t } from "../i18n";
 import { useEffect, useState, type HTMLAttributes } from "react";
 import { IS_NATIVE } from "../platform";
 import { useAiOff } from "../app/settings";
@@ -27,8 +28,8 @@ export type ToolSource = "yours" | "template" | "community";
 
 const SOURCE_LABELS: Record<ToolSource, string | null> = {
   yours: null,
-  template: "Template copy",
-  community: "From Community",
+  template: msg("Template copy"),
+  community: msg("From Community"),
 };
 
 /** A short label for the tool's square badge, from its category. */
@@ -50,7 +51,7 @@ const day = (timestamp: number) => {
   const date = new Date(timestamp);
   const year =
     date.getFullYear() === new Date().getFullYear() ? undefined : "numeric";
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(intlLocale(), {
     day: "numeric",
     month: "short",
     year,
@@ -119,14 +120,15 @@ export function ToolCard({
     }
     if (
       !(await confirm({
-        title: `Publish "${tool.title}" to the community?`,
+        title: t('Publish "{title}" to the community?', { title: tool.title }),
         body: (
           <p>
-            Anyone will be able to use and copy its current version. Your saved
-            progress stays private.
+            {t(
+              "Anyone will be able to use and copy its current version. Your saved progress stays private.",
+            )}
           </p>
         ),
-        action: "Publish",
+        action: t("Publish"),
         tone: "primary",
       }))
     )
@@ -134,7 +136,7 @@ export function ToolCard({
     setState("busy");
     try {
       const version = await tools.current(tool.id);
-      if (!version) throw new Error("This tool has no saved version.");
+      if (!version) throw new Error(t("This tool has no saved version."));
       await publishVersion(community, user, tool, version);
       forgetPublishedIds(community, user.id);
       setPublished(true);
@@ -150,18 +152,20 @@ export function ToolCard({
     if (version) downloadTool(version.tool);
   }
 
-  const label = SOURCE_LABELS[source];
+  const source_ = SOURCE_LABELS[source];
+  const label = source_ ? t(source_) : null;
   // When it was made and when it last changed (a tool keeps one version; the count only grows).
-  const meta = [
-    `Made ${day(tool.createdAt)}`,
-    tool.versionCount > 1 ? `changed ${timeAgo(tool.updatedAt)}` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const meta =
+    tool.versionCount > 1
+      ? t("Made {date} · changed {when}", {
+          date: day(tool.createdAt),
+          when: timeAgo(tool.updatedAt),
+        })
+      : t("Made {date}", { date: day(tool.createdAt) });
 
   const practiced = lastPracticed
-    ? `Practiced ${timeAgo(lastPracticed)}`
-    : "Not practiced on this device yet";
+    ? t("Practiced {when}", { when: timeAgo(lastPracticed) })
+    : t("Not practiced on this device yet");
 
   const image = tool.thumbnail?.image;
   const picture = showableImage(image) ? image : null;
@@ -169,14 +173,14 @@ export function ToolCard({
   const menu = (
     <Menu
       label="⋯"
-      ariaLabel={`More actions for ${tool.title}`}
+      ariaLabel={t("More actions for {title}", { title: tool.title })}
       testId="card-menu"
       className={c("tool-menu")}
     >
       {/* The app runs tools but doesn't edit or publish them (docs/plans/capacitor-app.md). */}
       {!IS_NATIVE && (
         <MenuItem onSelect={() => navigate(`/t/${tool.id}/edit`)}>
-          {aiOff ? "Edit" : "Change with AI"}
+          {aiOff ? t("Edit") : t("Change with AI")}
         </MenuItem>
       )}
       {!IS_NATIVE && published === false && (
@@ -185,27 +189,29 @@ export function ToolCard({
           disabled={state === "busy"}
           onSelect={() => void publish()}
         >
-          Publish to the community…
+          {t("Publish to the community…")}
         </MenuItem>
       )}
       {published === true && (
         <MenuItem onSelect={() => navigate(`/community/${id}`)}>
-          Open in the community
+          {t("Open in the community")}
         </MenuItem>
       )}
-      <MenuItem onSelect={() => void exportFile()}>Export tool file</MenuItem>
+      <MenuItem onSelect={() => void exportFile()}>
+        {t("Export tool file")}
+      </MenuItem>
       <MenuItem
         danger
         testId="card-delete"
         onSelect={() => void deleteTool(tool).then((ok) => ok && onDeleted?.())}
       >
-        Delete…
+        {t("Delete…")}
       </MenuItem>
     </Menu>
   );
 
   if (variant === "card") {
-    const made = `Made ${day(tool.createdAt)}${tool.versionCount > 1 ? ` · changed ${timeAgo(tool.updatedAt)}` : ""}`;
+    const made = meta;
     return (
       <article
         className={c("tile", picture && "with-picture")}
@@ -257,10 +263,10 @@ export function ToolCard({
             <Link
               to={`/community/${id}`}
               className={c("tile-badge", "published")}
-              title="Open it in the community"
+              title={t("Open it in the community")}
             >
               <span className={c("dot")} aria-hidden="true" />
-              Published
+              {t("Published")}
               {rating?.count ? (
                 <span className={c("tile-rating")}>
                   <RatingBadge summary={rating} />
@@ -269,11 +275,11 @@ export function ToolCard({
             </Link>
           ) : state === "busy" ? (
             <Badge className={c("tile-badge")} role="status">
-              Publishing…
+              {t("Publishing…")}
             </Badge>
           ) : state === "error" ? (
             <Badge tone="bad" className={c("tile-badge")} role="alert">
-              Couldn't publish. Try again from ⋯
+              {t("Couldn't publish. Try again from ⋯")}
             </Badge>
           ) : null}
         </div>
@@ -340,9 +346,9 @@ export function ToolCard({
             <Link
               to={`/community/${id}`}
               className={c("published-badge")}
-              title="Open it in the community"
+              title={t("Open it in the community")}
             >
-              Published
+              {t("Published")}
               {rating?.count ? (
                 <>
                   {" · "}
@@ -352,11 +358,11 @@ export function ToolCard({
             </Link>
           ) : state === "busy" ? (
             <span className={c("published-badge")} role="status">
-              Publishing…
+              {t("Publishing…")}
             </span>
           ) : state === "error" ? (
             <span className={c("published-badge error")} role="alert">
-              Couldn't publish. Try again from ⋯
+              {t("Couldn't publish. Try again from ⋯")}
             </span>
           ) : null}
         </div>

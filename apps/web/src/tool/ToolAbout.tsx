@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { useState, type ReactNode } from "react";
 import { classes } from "../app/classes";
 import { Icon } from "../app/icons";
@@ -36,7 +37,7 @@ export function ToolAbout({
       >
         <Icon name="info" size={20} />
         <span className={c("about-text")}>
-          <strong>About this tool</strong>
+          <strong>{t("About this tool")}</strong>
           {summary && <span className={c("about-summary")}>{summary}</span>}
         </span>
         <Icon name="arrow" size={16} />
@@ -51,7 +52,7 @@ export function ToolAbout({
           <div className={c("about-head")}>
             <h2 id="tool-about-title">{title}</h2>
             <IconButton
-              label="Close"
+              label={t("Close")}
               data-testid="tool-about-close"
               onClick={() => setOpen(false)}
             >

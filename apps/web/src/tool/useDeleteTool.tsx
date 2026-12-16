@@ -1,3 +1,5 @@
+import { Text } from "../app/RichText";
+import { t } from "../i18n";
 import { useCallback } from "react";
 import { useConfirm } from "../app/ConfirmDialog";
 import { useServices } from "../app/services";
@@ -25,25 +27,29 @@ export function useDeleteTool() {
       const published = entry !== null && entry.ownerId === user.id;
       if (
         !(await confirm({
-          title: `Delete "${record.title}"?`,
+          title: t('Delete "{title}"?', { title: record.title }),
           body: (
             <>
               <p>
-                It moves to <strong>Recently deleted</strong> in your library,
-                with its saved progress. You can restore it there for{" "}
-                {DELETED_KEEP_DAYS} days; after that it's gone for good.
+                <Text>
+                  {t(
+                    "It moves to **Recently deleted** in your library, with its saved progress. You can restore it there for {count} days; after that it's gone for good.",
+                    { count: DELETED_KEEP_DAYS },
+                  )}
+                </Text>
               </p>
               {published && (
                 <p data-testid="delete-published-note">
-                  <strong>It's published to the community.</strong> Deleting it
-                  takes it out of the community now. Restoring it later won't
-                  publish it again; ratings stay attached in case you do. Copies
-                  other people added stay theirs.
+                  <Text>
+                    {t(
+                      "**It's published to the community.** Deleting it takes it out of the community now. Restoring it later won't publish it again; ratings stay attached in case you do. Copies other people added stay theirs.",
+                    )}
+                  </Text>
                 </p>
               )}
             </>
           ),
-          action: published ? "Delete and unpublish" : "Delete tool",
+          action: published ? t("Delete and unpublish") : t("Delete tool"),
         }))
       )
         return false;
@@ -53,14 +59,14 @@ export function useDeleteTool() {
         await tools.trash(record.id);
       } catch (error) {
         await confirm({
-          title: "Couldn't delete it",
+          title: t("Couldn't delete it"),
           body: (
             <p>
-              {(error as Error).message || "Something went wrong."} Check your
-              connection and try again.
+              {(error as Error).message || t("Something went wrong.")}{" "}
+              {t("Check your connection and try again.")}
             </p>
           ),
-          action: "OK",
+          action: t("OK"),
           tone: "primary",
         });
         return false;

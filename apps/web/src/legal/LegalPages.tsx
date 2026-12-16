@@ -1,3 +1,4 @@
+import { currentLanguage, LANGUAGE_TAGS, t } from "../i18n";
 import { shareImage, usePageMeta } from "../app/page-meta";
 import { RichText, Text } from "../app/RichText";
 import { legalIntro, PRIVACY, TERMS, type LegalDocument } from "./messages";
@@ -12,7 +13,12 @@ function Legal({ doc }: { doc: LegalDocument }) {
     image: shareImage("/social/home.png"),
   });
   return (
-    <main className={`page narrow legal ${styles.legal}`}>
+    <main lang="en" className={`page narrow legal ${styles.legal}`}>
+      {currentLanguage() !== "en" && (
+        <p lang={LANGUAGE_TAGS[currentLanguage()]} data-testid="legal-language">
+          {t("This page is in English. The English text is legally binding.")}
+        </p>
+      )}
       <PageHeader title={doc.title}>
         <p className="muted small">{legalIntro(doc.updated)}</p>
       </PageHeader>

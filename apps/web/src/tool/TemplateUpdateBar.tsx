@@ -1,3 +1,5 @@
+import { Sentence } from "../app/RichText";
+import { t } from "../i18n";
 import type { Tool } from "@practice-lab/protocol";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -43,8 +45,13 @@ export function TemplateUpdateBar({
   if (kept)
     return (
       <Notice tone="good" role="status" data-testid="template-updated">
-        Updated to the latest {kept.title}. Your copy as it was is kept as{" "}
-        <Link to={`/t/${kept.copy.id}`}>{kept.copy.title}</Link>.
+        <Sentence
+          text={t(
+            "Updated to the latest {title}. Your copy as it was is kept as {copy}.",
+          )}
+          title={kept.title}
+          copy={<Link to={`/t/${kept.copy.id}`}>{kept.copy.title}</Link>}
+        />
       </Notice>
     );
   if (!offer || hidden) return null;
@@ -79,9 +86,12 @@ export function TemplateUpdateBar({
     return (
       <Notice data-testid="template-update-bar" role="status">
         <p>
-          <strong>Your copy may have your own changes.</strong> Updating swaps
-          them for the latest {offer.title}. Your settings and saved progress
-          stay.
+          <Sentence
+            text={t(
+              "**Your copy may have your own changes.** Updating swaps them for the latest {title}. Your settings and saved progress stay.",
+            )}
+            title={offer.title}
+          />
         </p>
         <div className="row">
           <Button
@@ -91,7 +101,7 @@ export function TemplateUpdateBar({
             disabled={step === "busy"}
             onClick={() => void update(true)}
           >
-            Update and keep my old copy
+            {t("Update and keep my old copy")}
           </Button>
           <Button
             size="sm"
@@ -99,7 +109,7 @@ export function TemplateUpdateBar({
             disabled={step === "busy"}
             onClick={() => void update(false)}
           >
-            Update without keeping it
+            {t("Update without keeping it")}
           </Button>
           <Button
             variant="ghost"
@@ -107,7 +117,7 @@ export function TemplateUpdateBar({
             disabled={step === "busy"}
             onClick={() => setStep("offer")}
           >
-            Cancel
+            {t("Cancel")}
           </Button>
         </div>
       </Notice>
@@ -125,7 +135,7 @@ export function TemplateUpdateBar({
             data-testid="template-update"
             onClick={() => setStep("confirm")}
           >
-            Update to the latest version
+            {t("Update to the latest version")}
           </Button>
           <Button
             variant="ghost"
@@ -133,14 +143,16 @@ export function TemplateUpdateBar({
             data-testid="template-update-dismiss"
             onClick={notNow}
           >
-            Not now
+            {t("Not now")}
           </Button>
         </div>
       }
     >
       {step === "failed"
-        ? "The update didn't work. Check your connection and try again."
-        : `${offer.title} has improved since you saved this copy.`}
+        ? t("The update didn't work. Check your connection and try again.")
+        : t("{title} has improved since you saved this copy.", {
+            title: offer.title,
+          })}
     </Notice>
   );
 }

@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import {
   resolveSettings,
   type SettingField,
@@ -104,7 +105,7 @@ export function useSettingsLink(
       data-testid="settings-link-toggle"
       onClick={toggle}
     >
-      Link with settings
+      {t("Link with settings")}
     </Button>
   );
 
@@ -117,14 +118,15 @@ export function useSettingsLink(
       as="section"
     >
       <div className={c("head")}>
-        <h2 id={`${options.idPrefix}-link-title`}>Link with settings</h2>
+        <h2 id={`${options.idPrefix}-link-title`}>{t("Link with settings")}</h2>
         <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
-          Close
+          {t("Close")}
         </Button>
       </div>
       <p className={c("muted small")}>
-        Choose the settings, then copy a link. Whoever opens it starts the tool
-        with them, and can switch back to their own.
+        {t(
+          "Choose the settings, then copy a link. Whoever opens it starts the tool with them, and can switch back to their own.",
+        )}
         {options.note ? <> {options.note}</> : null}
       </p>
       <SettingsForm
@@ -143,7 +145,7 @@ export function useSettingsLink(
           data-testid="copy-settings-link"
           onClick={() => void copyLink()}
         >
-          Copy link
+          {t("Copy link")}
         </Button>
         <span
           className={c("small")}
@@ -151,9 +153,9 @@ export function useSettingsLink(
           data-testid="settings-link-status"
         >
           {copy === "copied"
-            ? "Link copied"
+            ? t("Link copied")
             : copy === "failed"
-              ? "Couldn't copy. Select the link below and copy it."
+              ? t("Couldn't copy. Select the link below and copy it.")
               : ""}
         </span>
       </div>
@@ -162,7 +164,7 @@ export function useSettingsLink(
           className={c("link-text")}
           readOnly
           value={link}
-          aria-label="Link with settings"
+          aria-label={t("Link with settings")}
           onFocus={(event) => event.currentTarget.select()}
         />
       )}
@@ -180,11 +182,11 @@ export function useSettingsLink(
           data-testid="use-own-settings"
           onClick={dropShared}
         >
-          Use my own settings
+          {t("Use my own settings")}
         </Button>
       }
     >
-      Opened with shared settings
+      {t("Opened with shared settings")}
     </Notice>
   ) : null;
 

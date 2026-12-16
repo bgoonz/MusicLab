@@ -1,3 +1,5 @@
+import { Sentence } from "../app/RichText";
+import { t, tn } from "../i18n";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { useConfirm } from "../app/ConfirmDialog";
@@ -76,7 +78,12 @@ export function RecentlyDeleted({
       setRestored(back);
       onRestored?.(back);
     } catch (e) {
-      setError(`Couldn't restore "${record.title}": ${(e as Error).message}`);
+      setError(
+        t('Couldn\'t restore "{title}": {error}', {
+          title: record.title,
+          error: (e as Error).message,
+        }),
+      );
     } finally {
       setBusy(null);
     }
@@ -85,14 +92,16 @@ export function RecentlyDeleted({
   async function deleteNow(record: ToolRecord) {
     if (
       !(await confirm({
-        title: `Delete "${record.title}" for good?`,
+        title: t('Delete "{title}" for good?', { title: record.title }),
         body: (
           <p>
-            It and what it saved are deleted now, not in{" "}
-            {daysLeft(record.deletedAt!)} days. This can't be undone.
+            {t(
+              "It and what it saved are deleted now, not in {count} days. This can't be undone.",
+              { count: daysLeft(record.deletedAt!) },
+            )}
           </p>
         ),
-        action: "Delete for good",
+        action: t("Delete for good"),
       }))
     )
       return;
@@ -103,7 +112,12 @@ export function RecentlyDeleted({
       await savedByTool(progress, memory, memoryFiles).clear(record.id);
       setDeleted((list) => list.filter((t) => t.id !== record.id));
     } catch (e) {
-      setError(`Couldn't delete "${record.title}": ${(e as Error).message}`);
+      setError(
+        t('Couldn\'t delete "{title}": {error}', {
+          title: record.title,
+          error: (e as Error).message,
+        }),
+      );
     } finally {
       setBusy(null);
     }
@@ -122,18 +136,22 @@ export function RecentlyDeleted({
     >
       {dialog}
       <div className={c("deleted-head")}>
-        <h2 id="deleted-title">Recently deleted</h2>
+        <h2 id="deleted-title">{t("Recently deleted")}</h2>
         <p>
-          Tools you delete wait here for {DELETED_KEEP_DAYS} days, then they're
-          gone for good. Restoring a tool doesn't publish it to the community
-          again, even if it was published before.
+          {t(
+            "Tools you delete wait here for {count} days, then they're gone for good. Restoring a tool doesn't publish it to the community again, even if it was published before.",
+            { count: DELETED_KEEP_DAYS },
+          )}
         </p>
       </div>
       {restored && (
         <p className={c("restored")} role="status" data-testid="restored-note">
-          Restored <Link to={`/t/${restored.id}`}>{restored.title}</Link>. It's
-          back in your tools. If it was published, publish it again from its
-          page to share it.
+          <Sentence
+            text={t(
+              "Restored {tool}. It's back in your tools. If it was published, publish it again from its page to share it.",
+            )}
+            tool={<Link to={`/t/${restored.id}`}>{restored.title}</Link>}
+          />
         </p>
       )}
       {error && (
@@ -157,9 +175,12 @@ export function RecentlyDeleted({
                 <span className={c("text")}>
                   <strong>{record.title}</strong>
                   <span className={c("meta")}>
-                    Deleted {timeAgo(record.deletedAt!)} ·{" "}
+                    {t("Deleted {when}", { when: timeAgo(record.deletedAt!) })}{" "}
+                    ·{" "}
                     <span data-testid="days-left">
-                      {left <= 1 ? "Last day" : `${left} days left`}
+                      {left <= 1
+                        ? t("Last day")
+                        : tn(left, "{count} day left", "{count} days left")}
                     </span>
                   </span>
                 </span>
@@ -171,7 +192,7 @@ export function RecentlyDeleted({
                     data-testid="restore-tool"
                     onClick={() => void restore(record)}
                   >
-                    Restore
+                    {t("Restore")}
                   </Button>
                   <Button
                     size="sm"
@@ -181,7 +202,7 @@ export function RecentlyDeleted({
                     data-testid="delete-now"
                     onClick={() => void deleteNow(record)}
                   >
-                    Delete now
+                    {t("Delete now")}
                   </Button>
                 </span>
               </li>

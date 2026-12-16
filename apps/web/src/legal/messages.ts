@@ -159,7 +159,7 @@ export const TERMS: LegalDocument = {
 };
 
 export const PRIVACY: LegalDocument = {
-  updated: "12 December 2026",
+  updated: "16 December 2026",
   meta: {
     title: "Privacy policy | Practice Lab",
     description:
@@ -251,7 +251,7 @@ export const PRIVACY: LegalDocument = {
     {
       heading: "Cookies and on-device storage",
       body: [
-        "The website uses browser storage for your sign-in state, theme, settings and guest data; the app keeps the same things in its own storage on your device, which is deleted when you delete the app. On the website, Google Analytics may set cookies to measure site usage, and Google sign-in, reCAPTCHA and Stripe Checkout may set cookies of their own. Cloudflare Web Analytics, also on the website, counts page views and does not set a cookie. So may the video players (YouTube, TikTok, Instagram, Facebook) when you play a video. In the app, YouTube, TikTok and Instagram links open in those apps if you have them installed, and otherwise in your browser; links to other websites open in an in-app browser view (Safari on iPhone and iPad). Those sites' own policies and cookies apply there, the browser view keeps its cookies apart from the app, and the app can't see what you do on them.",
+        "The website uses browser storage for your sign-in state, theme, settings and guest data; the app keeps the same things in its own storage on your device, which is deleted when you delete the app. If you choose a language, the website also saves that choice on this device and in a cookie (firebase-language-override) for up to a year, so pages open in that language; choosing Same as my device clears the cookie. The iPhone and iPad app does not set it. On the website, Google Analytics may set cookies to measure site usage, and Google sign-in, reCAPTCHA and Stripe Checkout may set cookies of their own. Cloudflare Web Analytics, also on the website, counts page views and does not set a cookie. So may the video players (YouTube, TikTok, Instagram, Facebook) when you play a video. In the app, YouTube, TikTok and Instagram links open in those apps if you have them installed, and otherwise in your browser; links to other websites open in an in-app browser view (Safari on iPhone and iPad). Those sites' own policies and cookies apply there, the browser view keeps its cookies apart from the app, and the app can't see what you do on them.",
       ],
     },
     {

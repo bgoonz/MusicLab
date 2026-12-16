@@ -1,3 +1,5 @@
+import { Text } from "../app/RichText";
+import { t } from "../i18n";
 import {
   useCallback,
   useEffect,
@@ -105,16 +107,19 @@ export function useKeepScore(progressKey: string | null): {
         action={
           <span className="row">
             <Button variant="primary" size="sm" onClick={signIn}>
-              Sign in
+              {t("Sign in")}
             </Button>
             <Button variant="link" size="sm" onClick={dismiss}>
-              Not now
+              {t("Not now")}
             </Button>
           </span>
         }
       >
-        <strong>Sign in to keep your score.</strong> Signed out, it stays only
-        in this browser.
+        <Text>
+          {t(
+            "**Sign in to keep your score.** Signed out, it stays only in this browser.",
+          )}
+        </Text>
       </Notice>
     ) : null;
 

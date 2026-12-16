@@ -32,7 +32,10 @@ describe("isBehind", () => {
 describe("updateOffer", () => {
   it("offers the newer template for an older copy", () => {
     expect(
-      updateOffer({ basedOn: "polyrhythm-trainer", basedOnVersion: 2 }, catalog)
+      updateOffer(
+        { basedOn: "polyrhythm-trainer", basedOnVersion: 2 },
+        catalog,
+      ),
     ).toEqual({
       file: "polyrhythm-trainer",
       title: "T polyrhythm-trainer",
@@ -41,12 +44,15 @@ describe("updateOffer", () => {
   });
   it("offers nothing for a current copy", () => {
     expect(
-      updateOffer({ basedOn: "polyrhythm-trainer", basedOnVersion: 3 }, catalog)
+      updateOffer(
+        { basedOn: "polyrhythm-trainer", basedOnVersion: 3 },
+        catalog,
+      ),
     ).toBeNull();
   });
   it("offers an update to copies saved before versions were recorded", () => {
     expect(
-      updateOffer({ basedOn: "polyrhythm-trainer" }, catalog)?.latest
+      updateOffer({ basedOn: "polyrhythm-trainer" }, catalog)?.latest,
     ).toBe(3);
     // Metronome is still at version 1: it never changed, so nothing to offer.
     expect(updateOffer({ basedOn: "metronome" }, catalog)).toBeNull();

@@ -2,26 +2,36 @@ import type { Permission } from "@practice-lab/protocol";
 import { Icon } from "../app/icons";
 import { classes } from "../app/classes";
 import styles from "./PermissionBadges.module.css";
+import { msg, t } from "../i18n";
 
 const c = classes(styles);
 
-/** What each capability does and what is shared, in one line each. */
+/** What each capability does and what is shared, in one line each (English: show it with t()). */
 export const PERMISSION_NOTES: Record<Permission, string> = {
-  microphone:
+  microphone: msg(
     "Microphone: the app listens on this device and passes the tool only pitch, note timing and level, never audio. Nothing is recorded or uploaded, and your browser asks first.",
-  midi: "MIDI: notes from a connected keyboard or controller go to the tool. They stay on this device, and your browser asks first.",
-  youtube:
+  ),
+  midi: msg(
+    "MIDI: notes from a connected keyboard or controller go to the tool. They stay on this device, and your browser asks first.",
+  ),
+  youtube: msg(
     "YouTube: nothing loads until you choose a video. Then the player connects to YouTube, which sees that request like any embedded video.",
-  audio:
+  ),
+  audio: msg(
     "Your audio: you choose a recording on this device; the app plays it and the tool sees only where it's playing and a rough waveform, never the file.",
-  video:
+  ),
+  video: msg(
     "Online video: nothing loads until you choose to. Then the player connects to the video's site (YouTube, TikTok, Facebook or Instagram), which sees that request like any embedded video. Nothing is downloaded.",
-  media:
+  ),
+  media: msg(
     "Your audio and video: you open a file on this device; the app plays it and the tool sees only where it's playing and a rough waveform, never the file. Nothing is uploaded.",
-  export:
+  ),
+  export: msg(
     "Saving files: the tool can offer a file it made (a MIDI file, a recording of its sound, a chart or a log). The app asks you about each one, saves it to this device only if you choose Save, and nothing is uploaded.",
-  record:
+  ),
+  record: msg(
     "Recording takes: when you press record, the app records you and shows a red Recording sign with Stop. Takes stay on this device, listed under the tool, where you can play, rename, save or delete them; the tool never gets the sound and nothing is uploaded.",
+  ),
 };
 
 /**
@@ -43,7 +53,7 @@ export function ToolIntro({
       <details className={c("how-to")} data-testid="how-to">
         <summary>
           <span>
-            {instructions ? "How to practice" : "What this tool uses"}
+            {instructions ? t("How to practice") : t("What this tool uses")}
           </span>
           {firstStep && <span className={c("first-step")}>{firstStep}</span>}
           <Icon name="more" size={18} />
@@ -53,10 +63,10 @@ export function ToolIntro({
           <ul
             className={c("permission-notes small")}
             data-testid="permission-notes"
-            aria-label="What this tool uses"
+            aria-label={t("What this tool uses")}
           >
             {permissions.map((permission) => (
-              <li key={permission}>{PERMISSION_NOTES[permission]}</li>
+              <li key={permission}>{t(PERMISSION_NOTES[permission])}</li>
             ))}
           </ul>
         )}

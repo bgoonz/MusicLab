@@ -110,9 +110,12 @@ describe("legal wording matches the app", () => {
       "does not set a cookie",
     );
     expect(section(PRIVACY, "Where data is processed")).toContain("Cloudflare");
-    expect(PRIVACY.updated).toBe("12 December 2026");
+    expect(section(PRIVACY, "Cookies and on-device storage")).toContain(
+      "firebase-language-override",
+    );
+    expect(PRIVACY.updated).toBe("16 December 2026");
     expect(legalIntro(PRIVACY.updated)).toContain(
-      "Last updated 12 December 2026",
+      "Last updated 16 December 2026",
     );
     expect(TERMS.updated).toBeUndefined();
     expect(legalIntro()).toContain("Last updated 11 December 2026");

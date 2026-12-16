@@ -1,7 +1,7 @@
 ---
 status: active
-updated: 2026-12-16T16:01:13Z
-session: Bryan / Mac, T3 (Claude Opus 5.5, website localization)
+updated: 2026-12-16T18:56:00Z
+session: Bryan / Mac, T3 (Grok 4.7, website localization)
 branch: claude/i18n
 worktree: .claude/worktrees/i18n
 ---
@@ -14,15 +14,15 @@ Every musician-facing page shows in Spanish, Portuguese (Brazil), French, German
 
 ## Next
 
-Batch 2, the public pages: apply Codex's draft for `library/`, `guides/`, `legal/` and `tool/` from `.cache/i18n-codex-draft/` (`git apply`), add back its `i18n/shared.ts` and the `sharedMessages` call in `i18n/extract.ts` (it indexes the template titles, guides, tips and FAQ), review each file against the plan's rules, then `npx tsx scripts/i18n.ts todo todo.json`, translate, `apply`, test and commit.
+Wrap `apps/web/src/guides/` (GuidesPage plus the guide and glossary copy). Show each musician-facing string with `t()`, and list in `apps/web/src/i18n/shared.ts` any constant the extractor cannot see. Then `npx tsx scripts/i18n.ts todo .cache/guides-todo.json`, translate es/pt/fr/de/ja by hand (glossary in `docs/plans/i18n.md`; names of in-tool buttons stay English), `npx tsx scripts/i18n.ts apply` that file, and `npx vitest run apps/web/src/i18n apps/web/src/legal`. Do not apply the Codex draft in `.cache/i18n-codex-draft/` as-is. The repo is `/Users/bryan/Developer/Music Tool` (Documents is a symlink); work in `.claude/worktrees/i18n`. Nothing here is committed yet.
 
 ## Done
 
-- Foundation committed (`01dc12ef`): `t`/`tn`/`msg`/`localize`, catalogs, the catalog check, `scripts/i18n.ts`, the Language menu.
-- Codex's merge of main (`8e9cbd05`, with Community A1 and the bug hunt) kept.
-- Codex's uncommitted wrapping of 147 files reviewed: the app files redone where it glued words or translated protocol values (`send({ action: t("play") })`).
-- About, Pricing, Start, free AI, AI options, key settings rewritten with whole sentences (`<Text>` markdown, `<Sentence>` for buttons).
-- Batch 1 committed: the app shell, Settings, credits and billing, About, Pricing, Start, sign-in, feedback, AI options and keys, fully translated (583 texts).
+- Batch 1 committed (`b5524cba`): the app shell, Settings, credits, About, Pricing and Start, in five languages.
+- Library and tool UI wrapped with whole sentences (uncommitted). Counts use `tn`. Saved-copy titles and import labels use `{placeholders}`.
+- Practice-page copy, site titles and the about FAQ translated. `npx tsx scripts/i18n.ts status` reports 0 missing in every language.
+- Terms and Privacy stay English. A translated note says the English text is binding. The privacy policy names the `firebase-language-override` cookie and is dated 16 December 2026.
+- Guides are still unwrapped. In-tool button names inside practice instructions stay English, because the tools are a later pass.
 
 ## Tried
 

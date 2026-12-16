@@ -29,6 +29,8 @@ import { templateOpener } from "./open-template";
 import { TemplateUpdateBar } from "./TemplateUpdateBar";
 import { ToolAbout } from "./ToolAbout";
 import { AccuracyLink } from "../accuracy/AccuracyLink";
+import { t } from "../i18n";
+import { Text } from "../app/RichText";
 
 type Loaded =
   | { kind: "loading" }
@@ -47,7 +49,7 @@ type Loaded =
 export function ToolPage() {
   const { deleteTool, dialog } = useDeleteTool();
   const aiOff = useAiOff();
-  usePageMeta("Tool | Practice Lab", "A practice tool in your library.", {
+  usePageMeta(t("Tool | Practice Lab"), t("A practice tool in your library."), {
     index: false,
   });
   const { id, file } = useParams();
@@ -130,7 +132,9 @@ export function ToolPage() {
       idPrefix: "tool",
       ...(loaded.kind === "saved"
         ? {
-            note: "This tool is in your library, so the link opens it only for you. To share it, publish it to the community.",
+            note: t(
+              "This tool is in your library, so the link opens it only for you. To share it, publish it to the community.",
+            ),
           }
         : {}),
     },
@@ -173,14 +177,14 @@ export function ToolPage() {
     return (
       <main className="page narrow">
         <PageHeader
-          title={`"${record.title}" is in Recently deleted`}
+          title={t('"{title}" is in Recently deleted', { title: record.title })}
           lede={
-            <>
-              You deleted it {timeAgo(record.deletedAt!)}. Restore it to use it
-              again, or find it under{" "}
-              <Link to="/tools#recently-deleted">Recently deleted</Link> in your
-              library.
-            </>
+            <Text>
+              {t(
+                "You deleted it {when}. Restore it to use it again, or find it under [Recently deleted](/tools#recently-deleted) in your library.",
+                { when: timeAgo(record.deletedAt!) },
+              )}
+            </Text>
           }
         />
         <div className="row">
@@ -191,7 +195,7 @@ export function ToolPage() {
               void tools.restore(record.id).then(() => setReload((n) => n + 1))
             }
           >
-            Restore
+            {t("Restore")}
           </Button>
         </div>
       </main>
@@ -201,11 +205,11 @@ export function ToolPage() {
     return (
       <main className="page narrow">
         <PageHeader
-          title="Tool not found"
+          title={t("Tool not found")}
           lede={
-            <>
-              It may have been deleted. <Link to="/">Back to the library</Link>.
-            </>
+            <Text>
+              {t("It may have been deleted. [Back to the library](/).")}
+            </Text>
           }
         />
       </main>
@@ -250,8 +254,11 @@ export function ToolPage() {
     practicePage && firstPracticeStep(practicePage, Boolean(excerpt));
   const kind =
     loaded.kind === "template"
-      ? `${tool.manifest.category} · Template`
-      : `${tool.manifest.category} · saved ${timeAgo(loaded.version.createdAt)}`;
+      ? t("{category} · Template", { category: t(tool.manifest.category) })
+      : t("{category} · saved {when}", {
+          category: t(tool.manifest.category),
+          when: timeAgo(loaded.version.createdAt),
+        });
 
   // The app: the tool is the whole screen; what the website shows around it opens from "About this tool".
   if (IS_NATIVE) {
@@ -285,25 +292,25 @@ export function ToolPage() {
               data-testid="edit-on-website"
             >
               {loaded.kind === "template"
-                ? "Customize on the website"
-                : "Change on the website"}
+                ? t("Customize on the website")
+                : t("Change on the website")}
             </ButtonLink>
             {settingsLink.button}
-            <Button onClick={() => downloadTool(tool)}>Export</Button>
+            <Button onClick={() => downloadTool(tool)}>{t("Export")}</Button>
             {loaded.kind === "saved" && (
               <Button
                 variant="danger"
                 data-testid="delete-tool"
                 onClick={() => void remove()}
               >
-                Delete
+                {t("Delete")}
               </Button>
             )}
           </div>
           {settingsLink.panel}
           <ToolIntro
             permissions={tool.manifest.permissions}
-            firstStep={firstStep}
+            firstStep={firstStep && t(firstStep)}
             instructions={tool.manifest.instructions}
           />
           {loaded.kind === "template" && (
@@ -320,11 +327,11 @@ export function ToolPage() {
       <div className="tool-head">
         <div>
           <p className="crumbs">
-            <Link to="/">Library</Link> /{" "}
+            <Link to="/">{t("Library")}</Link> /{" "}
             {loaded.kind === "template" ? (
-              "Templates"
+              t("Templates")
             ) : (
-              <Link to="/tools">Your tools</Link>
+              <Link to="/tools">{t("Your tools")}</Link>
             )}
           </p>
           <h1 data-testid="tool-title">{tool.manifest.title}</h1>
@@ -337,20 +344,20 @@ export function ToolPage() {
         <div className="row">
           <ButtonLink to={editPath} variant="primary" data-testid="edit-tool">
             {loaded.kind === "template"
-              ? "Customize"
+              ? t("Customize")
               : aiOff
-                ? "Edit"
-                : "Change with AI"}
+                ? t("Edit")
+                : t("Change with AI")}
           </ButtonLink>
           {settingsLink.button}
-          <Button onClick={() => downloadTool(tool)}>Export</Button>
+          <Button onClick={() => downloadTool(tool)}>{t("Export")}</Button>
           {loaded.kind === "saved" && (
             <Button
               variant="danger"
               data-testid="delete-tool"
               onClick={() => void remove()}
             >
-              Delete
+              {t("Delete")}
             </Button>
           )}
         </div>
@@ -370,7 +377,7 @@ export function ToolPage() {
       )}
       <ToolIntro
         permissions={tool.manifest.permissions}
-        firstStep={firstStep}
+        firstStep={firstStep && t(firstStep)}
         instructions={tool.manifest.instructions}
       />
       {passage.home}

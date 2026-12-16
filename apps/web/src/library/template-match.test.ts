@@ -68,6 +68,8 @@ describe("closestTemplate (to play while a tool is built)", () => {
     ).toBe("gap-click-ramp");
     expect(closest("a tuner for my violin")).toBe("chromatic-tuner");
     expect(closest("help me")).toBeNull();
-    expect(closest("something completely unrelated to music at all")).toBeNull();
+    expect(
+      closest("something completely unrelated to music at all"),
+    ).toBeNull();
   });
 });

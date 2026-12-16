@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { Link } from "react-router";
 import { pageBySlug, type PracticePage } from "./seo";
 import { classes } from "../app/classes";
@@ -41,8 +42,8 @@ export function PopularTools({
       {shown.map((page) => (
         <li key={page.slug}>
           <Link to={`/practice/${page.slug}`} className={c("popular-card")}>
-            <strong>{page.searchTitle ?? page.title}</strong>
-            <span>{page.description}</span>
+            <strong>{t(page.searchTitle ?? page.title)}</strong>
+            <span>{t(page.description)}</span>
           </Link>
         </li>
       ))}

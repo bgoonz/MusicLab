@@ -1,3 +1,5 @@
+import { Sentence, Text } from "../app/RichText";
+import { t, tn } from "../i18n";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { IS_NATIVE } from "../platform";
 import { Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
@@ -65,8 +67,8 @@ const PREVIEW_COUNT = 5;
 /** Home: start a new tool, open one of yours, or browse templates. */
 export function LibraryPage() {
   usePageMeta(
-    IS_NATIVE ? APP_HOME_TITLE : HOME_TITLE,
-    IS_NATIVE ? APP_HOME_DESCRIPTION : HOME_DESCRIPTION,
+    t(IS_NATIVE ? APP_HOME_TITLE : HOME_TITLE),
+    t(IS_NATIVE ? APP_HOME_DESCRIPTION : HOME_DESCRIPTION),
     { image: shareImage(PAGE_ART.home) },
   );
   const aiOff = useAiOff();
@@ -132,7 +134,7 @@ export function LibraryPage() {
   }, [tools, user.isGuest, device]);
 
   async function moveToAccount() {
-    setMoving("Moving…");
+    setMoving(t("Moving…"));
     try {
       // Remember renamed tools across attempts, so a retry after a failure still links lessons and
       // routines to the right copies.
@@ -152,7 +154,7 @@ export function LibraryPage() {
         { tools, progress: services.progress },
         (done, total) => {
           remember();
-          setMoving(`Moving tool ${done} of ${total}…`);
+          setMoving(t("Moving tool {done} of {total}…", { done, total }));
         },
         renamed,
       );
@@ -197,7 +199,11 @@ export function LibraryPage() {
       setMine(await tools.list());
       setMoving(null);
     } catch (error) {
-      setMoving(`Couldn't move everything: ${(error as Error).message}`);
+      setMoving(
+        t("Couldn't move everything: {error}", {
+          error: (error as Error).message,
+        }),
+      );
     }
   }
 
@@ -219,7 +225,7 @@ export function LibraryPage() {
       className={c("browse")}
       data-testid="browse-templates"
     >
-      Start from a template
+      {t("Start from a template")}
     </ButtonLink>
   );
   const firstDrill = user.isGuest && (
@@ -229,7 +235,7 @@ export function LibraryPage() {
       className={c("browse")}
       icon={<Icon name="play" size={16} />}
     >
-      Try a two-minute timing drill
+      {t("Try a two-minute timing drill")}
     </ButtonLink>
   );
 
@@ -237,31 +243,39 @@ export function LibraryPage() {
     <main className={c("page library")}>
       <section
         className={c("build")}
-        aria-label={aiOff ? "Practice tools" : "Build a practice tool"}
+        aria-label={aiOff ? t("Practice tools") : t("Build a practice tool")}
       >
         {aiOff ? (
           <div className={c("hero")} data-testid="hero-no-ai">
             <PageHeader
               className={c("hero-intro")}
-              eyebrow="Practice tools"
-              title="What do you want to practice?"
+              eyebrow={t("Practice tools")}
+              title={t("What do you want to practice?")}
               titleId="hero-title"
               lede={
                 <>
-                  Pick a ready-made tool, open your own, or find one in the{" "}
-                  <Link to="/community">community</Link>.{" "}
+                  <Text>
+                    {t(
+                      "Pick a ready-made tool, open your own, or find one in the [community](/community).",
+                    )}
+                  </Text>{" "}
                   {lessons && (
                     <>
-                      Had a lesson?{" "}
-                      <Link to="/lessons/new">Keep your notes</Link> next to
-                      your practice.{" "}
+                      <Text>
+                        {t(
+                          "Had a lesson? [Keep your notes](/lessons/new) next to your practice.",
+                        )}
+                      </Text>{" "}
                     </>
                   )}
-                  New here?{" "}
-                  <Link to="/guides" data-testid="hero-start">
-                    See how it all fits together
-                  </Link>
-                  .
+                  <Sentence
+                    text={t("New here? {start}.")}
+                    start={
+                      <Link to="/guides" data-testid="hero-start">
+                        {t("See how it all fits together")}
+                      </Link>
+                    }
+                  />
                 </>
               }
             />
@@ -273,19 +287,23 @@ export function LibraryPage() {
           <div className={c("hero")}>
             <PageHeader
               className={c("hero-intro")}
-              eyebrow="Lesson → tools → routine → calendar"
-              title="From lesson notes to a daily routine, in minutes."
+              eyebrow={t("Lesson → tools → routine → calendar")}
+              title={t("From lesson notes to a daily routine, in minutes.")}
               lede={
                 <span id="hero-help">
-                  Paste what your teacher told you, or describe one drill.
-                  Practice Lab builds the tools, times them into a routine and
-                  puts it on your practice calendar, then recaps how it went.{" "}
-                  <Link
-                    to="/guides/lessons-to-routines"
-                    data-testid="hero-start"
-                  >
-                    How it works
-                  </Link>
+                  <Sentence
+                    text={t(
+                      "Paste what your teacher told you, or describe one drill. Practice Lab builds the tools, times them into a routine and puts it on your practice calendar, then recaps how it went. {howItWorks}",
+                    )}
+                    howItWorks={
+                      <Link
+                        to="/guides/lessons-to-routines"
+                        data-testid="hero-start"
+                      >
+                        {t("How it works")}
+                      </Link>
+                    }
+                  />
                 </span>
               }
             />
@@ -301,7 +319,7 @@ export function LibraryPage() {
               onDrop={pictures.onDrop}
             >
               <label htmlFor="hero-prompt" id="hero-title">
-                What do you want to practice?
+                {t("What do you want to practice?")}
               </label>
               <textarea
                 id="hero-prompt"
@@ -309,7 +327,9 @@ export function LibraryPage() {
                 aria-describedby="hero-help"
                 rows={4}
                 value={prompt}
-                placeholder="e.g. Practice switching between G, C and D chords with a countdown"
+                placeholder={t(
+                  "e.g. Practice switching between G, C and D chords with a countdown",
+                )}
                 onChange={(event) => setPrompt(event.target.value)}
                 onPaste={pictures.onPaste}
                 onKeyDown={(event) => {
@@ -331,7 +351,7 @@ export function LibraryPage() {
                   to="/lessons/new"
                   icon={<Icon name="lessons" size={18} />}
                 >
-                  Paste lesson notes
+                  {t("Paste lesson notes")}
                 </ButtonLink>
                 <Button
                   type="submit"
@@ -344,7 +364,7 @@ export function LibraryPage() {
                     !promptWithPictures(prompt, pictures.images.length)
                   }
                 >
-                  Build tool <Icon name="arrow" size={18} />
+                  {t("Build tool")} <Icon name="arrow" size={18} />
                 </Button>
               </div>
             </Card>
@@ -365,22 +385,24 @@ export function LibraryPage() {
           aria-labelledby="mine-title"
         >
           <div className={c("shelf-card-head")}>
-            <h2 id="mine-title">Your tools</h2>
+            <h2 id="mine-title">{t("Your tools")}</h2>
             {mine !== null && mine.length > 0 && (
               <span className={c("count")}>
-                {mine.length} {mine.length === 1 ? "tool" : "tools"}
+                {tn(mine.length, "{count} tool", "{count} tools")}
               </span>
             )}
           </div>
           {mine === null ? (
-            <LoadingStatus>Loading your tools…</LoadingStatus>
+            <LoadingStatus>{t("Loading your tools…")}</LoadingStatus>
           ) : mine.length === 0 ? (
             <EmptyState
-              action={<ButtonLink to="/templates">Open a template</ButtonLink>}
+              action={
+                <ButtonLink to="/templates">{t("Open a template")}</ButtonLink>
+              }
             >
               {IS_NATIVE
-                ? "Tools you save are kept here."
-                : "Tools you build, customize or import are saved here."}
+                ? t("Tools you save are kept here.")
+                : t("Tools you build, customize or import are saved here.")}
             </EmptyState>
           ) : (
             <ToolList data-testid="my-tools" id="my-tools">
@@ -406,7 +428,8 @@ export function LibraryPage() {
               className={c("show-more")}
               data-testid="show-more-tools"
             >
-              Go to the rest of your tools <Icon name="arrow" size={16} />
+              {t("Go to the rest of your tools")}{" "}
+              <Icon name="arrow" size={16} />
             </ButtonLink>
           )}
           {deletedCount > 0 && (
@@ -415,7 +438,9 @@ export function LibraryPage() {
               className={c("deleted-link")}
               data-testid="recently-deleted-link"
             >
-              Recently deleted ({deletedCount}): restore a tool
+              {t("Recently deleted ({count}): restore a tool", {
+                count: deletedCount,
+              })}
             </Link>
           )}
         </Card>
@@ -437,14 +462,17 @@ export function LibraryPage() {
                 disabled={moving !== null && !moving.startsWith("Couldn't")}
                 onClick={() => void moveToAccount()}
               >
-                Move to my account
+                {t("Move to my account")}
               </Button>
               {moving && <span className={c("muted small")}>{moving}</span>}
             </>
           }
         >
-          {deviceCount === 1 ? "1 item is" : `${deviceCount} items are`} saved
-          only on this device from before you signed in.
+          {tn(
+            deviceCount,
+            "{count} item is saved only on this device from before you signed in.",
+            "{count} items are saved only on this device from before you signed in.",
+          )}
         </Notice>
       )}
     </main>
@@ -482,7 +510,10 @@ function TemplateSuggestion({
   return (
     <Notice role="status" data-testid="template-suggestion">
       <p>
-        <strong>{found.tool.manifest.title}</strong> already does this.{" "}
+        <Sentence
+          text={t("{title} already does this.")}
+          title={<strong>{found.tool.manifest.title}</strong>}
+        />{" "}
         {found.tool.manifest.description}
       </p>
       <div className={c("row suggestion-actions")}>
@@ -491,7 +522,8 @@ function TemplateSuggestion({
           variant="primary"
           data-testid="template-suggestion-open"
         >
-          Open it <span className={c("suggestion-note")}>free, no sign-in</span>
+          {t("Open it")}{" "}
+          <span className={c("suggestion-note")}>{t("free, no sign-in")}</span>
         </ButtonLink>
         <Button
           data-testid="template-suggestion-build"
@@ -500,7 +532,7 @@ function TemplateSuggestion({
             onBuildAnyway();
           }}
         >
-          Build my own anyway
+          {t("Build my own anyway")}
         </Button>
       </div>
     </Notice>
@@ -527,14 +559,14 @@ function CommunitySuggestions({ request }: { request: string }) {
   if (!found.length) return null;
   return (
     <p className={c("small")} data-testid="community-suggestions">
-      Already in the community:{" "}
+      {t("Already in the community:")}{" "}
       {found.map((tool, i) => (
         <span key={tool.id}>
           {i > 0 && ", "}
           <Link to={`/community/${tool.id}`}>{tool.title}</Link>
         </span>
       ))}
-      . Try one, or build your own.
+      . {t("Try one, or build your own.")}
     </p>
   );
 }

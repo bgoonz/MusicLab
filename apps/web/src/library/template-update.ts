@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import type { Tool } from "@practice-lab/protocol";
 import type { ProgressRepository } from "../services/progress";
 import {
@@ -29,7 +30,7 @@ export function isBehind(copied: number | undefined, latest: number): boolean {
 /** The template a saved tool was copied from, by manifest id; undefined for anything else. */
 export function templateById(
   id: string | undefined,
-  templates: readonly Template[] = TEMPLATES
+  templates: readonly Template[] = TEMPLATES,
 ): Template | undefined {
   if (!id) return undefined;
   return templates.find((t) => t.tool?.manifest.id === id);
@@ -38,7 +39,7 @@ export function templateById(
 /** The version to record on a new copy of `basedOn`: the template's version, or undefined when it isn't a template. */
 export const templateVersionOf = (
   basedOn: string | undefined,
-  templates: readonly Template[] = TEMPLATES
+  templates: readonly Template[] = TEMPLATES,
 ) => templateById(basedOn, templates)?.tool?.manifest.version;
 
 export interface UpdateOffer {
@@ -52,7 +53,7 @@ export interface UpdateOffer {
 /** What to offer for this saved tool: the newer template, or null. */
 export function updateOffer(
   record: Pick<ToolRecord, "basedOn" | "basedOnVersion">,
-  templates: readonly Template[] = TEMPLATES
+  templates: readonly Template[] = TEMPLATES,
 ): UpdateOffer | null {
   const template = templateById(record.basedOn, templates);
   const manifest = template?.tool?.manifest;
@@ -88,7 +89,7 @@ export function dismiss(toolId: string, latest: number) {
   try {
     localStorage.setItem(
       DISMISSED,
-      JSON.stringify({ ...readDismissed(), [toolId]: latest })
+      JSON.stringify({ ...readDismissed(), [toolId]: latest }),
     );
   } catch {
     // Storage blocked: the bar just comes back next visit.
@@ -109,19 +110,21 @@ export async function updateToLatest(
     tools,
     progress,
     keepOld,
-  }: { tools: ToolRepository; progress: ProgressRepository; keepOld: boolean }
+  }: { tools: ToolRepository; progress: ProgressRepository; keepOld: boolean },
 ): Promise<{ record: ToolRecord; tool: Tool; oldCopy: ToolRecord | null }> {
   let oldCopy: ToolRecord | null = null;
   if (keepOld) {
-    const title = `${record.title} (old copy)`.slice(0, 80);
+    const title = t("{title} (old copy)", { title: record.title }).slice(0, 80);
     const copy = asNewTool(
       { ...current, manifest: { ...current.manifest, title } },
-      title
+      title,
     );
     oldCopy = (
       await tools.addVersion({
         tool: copy,
-        label: `Kept before updating to the latest ${template.manifest.title}`,
+        label: t("Kept before updating to the latest {title}", {
+          title: template.manifest.title,
+        }),
         kind: "copied",
         basedOn: record.basedOn,
         ...(record.basedOnVersion !== undefined
@@ -141,7 +144,9 @@ export async function updateToLatest(
   };
   const { record: updated, version } = await tools.addVersion({
     tool: next,
-    label: `Updated to the latest ${template.manifest.title}`,
+    label: t("Updated to the latest {title}", {
+      title: template.manifest.title,
+    }),
     kind: "copied",
     basedOnVersion: template.manifest.version,
   });

@@ -1,3 +1,4 @@
+import { intlLocale, msg, t, tn } from "../i18n";
 import { parseToolFile, type Tool } from "@practice-lab/protocol";
 import { downloadBlob } from "../services/download";
 import {
@@ -11,11 +12,11 @@ import { zipStored } from "./zip";
 const PLAIN_TOOL_BYTES = 300_000;
 const EXPORTED_TOOL_BYTES = 8_000_000;
 
-const PLAYER_ERROR = "The tool player didn't load. Try the export again.";
+const PLAYER_ERROR = msg("The tool player didn't load. Try the export again.");
 
 async function loadToolRuntime() {
   const runtime = await fetch("/lab-standalone.js");
-  if (!runtime.ok) throw new Error(PLAYER_ERROR);
+  if (!runtime.ok) throw new Error(t(PLAYER_ERROR));
   return runtime.text();
 }
 
@@ -34,7 +35,7 @@ export async function downloadTool(tool: Tool) {
     );
   } catch (error) {
     window.alert(
-      error instanceof Error ? error.message : "The export didn't finish.",
+      error instanceof Error ? error.message : t("The export didn't finish."),
     );
   }
 }
@@ -73,7 +74,7 @@ export function buildToolsZip(
   render: (tool: Tool) => string,
   modified = new Date(),
 ): Uint8Array {
-  if (entries.length === 0) throw new Error("There are no tools to export.");
+  if (entries.length === 0) throw new Error(t("There are no tools to export."));
   const used = new Set<string>();
   return zipStored(
     entries.map(({ title, tool }) => ({
@@ -109,10 +110,10 @@ export async function importToolFile(
   templateIds: ReadonlySet<string>,
 ): Promise<ToolRecord> {
   if (file.size > EXPORTED_TOOL_BYTES)
-    throw new Error("That file is too large to be a tool file.");
+    throw new Error(t("That file is too large to be a tool file."));
   const text = await file.text();
   if (file.size > PLAIN_TOOL_BYTES && !text.includes("application/lab-tool")) {
-    throw new Error("That file is too large to be a tool file.");
+    throw new Error(t("That file is too large to be a tool file."));
   }
   const parsed = parseToolFile(text);
   const found = await tools.get(parsed.manifest.id, { includeDeleted: true });
@@ -125,7 +126,9 @@ export async function importToolFile(
       : parsed;
   const { record, version } = await tools.addVersion({
     tool,
-    label: existing ? `Imported ${file.name}` : `Imported from ${file.name}`,
+    label: existing
+      ? t("Imported {name}", { name: file.name })
+      : t("Imported from {name}", { name: file.name }),
     kind: "imported",
   });
   return existing
@@ -136,12 +139,16 @@ export async function importToolFile(
 /** "just now", "5 min ago", "3 h ago", "2 days ago", or a date. */
 export function timeAgo(timestamp: number) {
   const seconds = Math.round((Date.now() - timestamp) / 1000);
-  if (seconds < 60) return "just now";
-  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
-  if (seconds < 86_400) return `${Math.floor(seconds / 3600)} h ago`;
+  if (seconds < 60) return t("just now");
+  if (seconds < 3600)
+    return t("{count} min ago", { count: Math.floor(seconds / 60) });
+  if (seconds < 86_400)
+    return t("{count} h ago", { count: Math.floor(seconds / 3600) });
   if (seconds < 7 * 86_400)
-    return `${Math.floor(seconds / 86_400)} day${
-      seconds < 2 * 86_400 ? "" : "s"
-    } ago`;
-  return new Date(timestamp).toLocaleDateString();
+    return tn(
+      Math.floor(seconds / 86_400),
+      "{count} day ago",
+      "{count} days ago",
+    );
+  return new Date(timestamp).toLocaleDateString(intlLocale());
 }

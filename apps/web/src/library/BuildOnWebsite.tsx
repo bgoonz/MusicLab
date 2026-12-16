@@ -1,3 +1,5 @@
+import { Text } from "../app/RichText";
+import { t } from "../i18n";
 import { siteUrl } from "../platform";
 import { ButtonLink } from "../ui";
 import { Icon } from "../app/icons";
@@ -21,9 +23,11 @@ export function BuildOnWebsite() {
   return (
     <div className={c("build-on-website")} data-testid="build-on-website">
       <p>
-        <strong>Want a tool made just for you?</strong> Describe a drill on
-        practicelabmusic.com and Practice Lab builds it. Sign in with the same
-        account and it shows up here under Your tools.
+        <Text>
+          {t(
+            "**Want a tool made just for you?** Describe a drill on practicelabmusic.com and Practice Lab builds it. Sign in with the same account and it shows up here under Your tools.",
+          )}
+        </Text>
       </p>
       <SignInButton className={c("browse")} />
       <ButtonLink
@@ -31,7 +35,7 @@ export function BuildOnWebsite() {
         className={c("browse")}
         icon={<Icon name="arrow" size={16} />}
       >
-        Build your own on the website
+        {t("Build your own on the website")}
       </ButtonLink>
     </div>
   );

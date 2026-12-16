@@ -1,3 +1,5 @@
+import { Sentence } from "../app/RichText";
+import { t, tn } from "../i18n";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
@@ -25,10 +27,10 @@ const c = classes(styles);
 /** Every tool you've made, newest first. The Library shows a short preview of this list. */
 export function YourToolsPage() {
   usePageMeta(
-    "Your tools | Practice Lab",
+    t("Your tools | Practice Lab"),
     IS_NATIVE
-      ? "Every practice tool in your account."
-      : "Every practice tool you've built, customized or imported.",
+      ? t("Every practice tool in your account.")
+      : t("Every practice tool you've built, customized or imported."),
     { index: false },
   );
   const navigate = useNavigate();
@@ -74,7 +76,9 @@ export function YourToolsPage() {
     } catch (error) {
       setImportError(
         error instanceof ToolFileError
-          ? `That isn't a valid tool file. ${error.message}`
+          ? t("That isn't a valid tool file. {error}", {
+              error: error.message,
+            })
           : (error as Error).message,
       );
     } finally {
@@ -97,7 +101,7 @@ export function YourToolsPage() {
       await downloadAllTools(saved);
     } catch (error) {
       setExportError(
-        error instanceof Error ? error.message : "The export didn't finish.",
+        error instanceof Error ? error.message : t("The export didn't finish."),
       );
     } finally {
       exportLock.current = false;
@@ -109,35 +113,40 @@ export function YourToolsPage() {
     mine === null
       ? null
       : query && shown.length !== mine.length
-        ? `${shown.length} of ${mine.length}`
-        : `${mine.length} ${mine.length === 1 ? "tool" : "tools"}`;
+        ? t("{shown} of {total}", {
+            shown: shown.length,
+            total: mine.length,
+          })
+        : tn(mine.length, "{count} tool", "{count} tools");
 
   return (
     <main className={c("page tools-page")}>
       <PageHeader
         className={c("head")}
-        crumbs={[{ label: "Library", to: "/" }, { label: "Your tools" }]}
-        title="Your tools"
+        crumbs={[{ label: t("Library"), to: "/" }, { label: t("Your tools") }]}
+        title={t("Your tools")}
         lede={
           IS_NATIVE
-            ? "Every tool in your account, newest first."
-            : "Every tool you've built, customized or imported, newest first."
+            ? t("Every tool in your account, newest first.")
+            : t(
+                "Every tool you've built, customized or imported, newest first.",
+              )
         }
       />
 
       {/* Search and import wait until there is a tool. An empty library is one line and one way in. */}
       {mine !== null && mine.length === 0 ? null : (
-        <div className={c("toolbar")} role="group" aria-label="Your tools">
+        <div className={c("toolbar")} role="group" aria-label={t("Your tools")}>
           <div className={c("toolbar-find")}>
             <SearchField
               id="tools-search"
-              label="Search your tools"
+              label={t("Search your tools")}
               hideLabel
               className={c("search")}
               data-testid="tools-search"
               value={query}
               onChange={setQuery}
-              placeholder="Search your tools"
+              placeholder={t("Search your tools")}
             />
             {count && (
               <span
@@ -155,10 +164,12 @@ export function YourToolsPage() {
                 <Button
                   size="sm"
                   icon={<Icon name="download" size={16} />}
-                  title="Open a tool file (.html) someone shared, or one you exported"
+                  title={t(
+                    "Open a tool file (.html) someone shared, or one you exported",
+                  )}
                   onClick={() => fileInput.current?.click()}
                 >
-                  Import tool file
+                  {t("Import tool file")}
                 </Button>
                 <input
                   ref={fileInput}
@@ -176,10 +187,18 @@ export function YourToolsPage() {
                 data-testid="export-all-tools"
                 disabled={exporting}
                 aria-busy={exporting}
-                title={`One zip of every tool. Each file opens on its own${IS_NATIVE ? " in a browser" : ", and you can import it again"}.`}
+                title={
+                  IS_NATIVE
+                    ? t(
+                        "One zip of every tool. Each file opens on its own in a browser.",
+                      )
+                    : t(
+                        "One zip of every tool. Each file opens on its own, and you can import it again.",
+                      )
+                }
                 onClick={() => void exportAll()}
               >
-                {exporting ? "Exporting…" : "Export all"}
+                {exporting ? t("Exporting…") : t("Export all")}
               </Button>
             )}
           </div>
@@ -192,31 +211,36 @@ export function YourToolsPage() {
       )}
 
       {mine === null ? (
-        <LoadingStatus>Loading your tools…</LoadingStatus>
+        <LoadingStatus>{t("Loading your tools…")}</LoadingStatus>
       ) : mine.length === 0 ? (
         <EmptyState
           className={c("empty")}
-          title="No tools yet"
+          title={t("No tools yet")}
           action={
             <Link to="/templates" className="button primary">
-              Open a template
+              {t("Open a template")}
             </Link>
           }
         >
           {IS_NATIVE
-            ? "Tools you save are kept here."
-            : "Tools you build, customize or import are kept here."}
+            ? t("Tools you save are kept here.")
+            : t("Tools you build, customize or import are kept here.")}
         </EmptyState>
       ) : shown.length === 0 ? (
-        <EmptyState title="No matches">
-          None of your tools match “{query}”.{" "}
-          <button
-            type="button"
-            className={c("link-button")}
-            onClick={() => setQuery("")}
-          >
-            Clear the search
-          </button>
+        <EmptyState title={t("No matches")}>
+          <Sentence
+            text={t("None of your tools match “{query}”. {action}")}
+            query={query}
+            action={
+              <button
+                type="button"
+                className={c("link-button")}
+                onClick={() => setQuery("")}
+              >
+                {t("Clear the search")}
+              </button>
+            }
+          />
         </EmptyState>
       ) : (
         <ToolGrid data-testid="all-tools">

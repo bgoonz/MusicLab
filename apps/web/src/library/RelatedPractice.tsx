@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import type { Category } from "@practice-lab/protocol";
 import { PRACTICE_PAGES, type PracticePage, type Skill } from "./seo";
 import { PopularTools } from "./PopularTools";
@@ -67,7 +68,7 @@ export function RelatedPractice({
   if (!pages.length) return null;
   return (
     <Section
-      title="Free tools for the same practice"
+      title={t("Free tools for the same practice")}
       headingId="related-title"
       data-testid="related-practice"
     >

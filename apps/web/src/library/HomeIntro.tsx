@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { Link } from "react-router";
 import { PRACTICE_PAGES, SITE_NAME } from "./seo";
 import { PopularTools } from "./PopularTools";
@@ -12,18 +13,20 @@ export function HomeIntro({ aiOff }: { aiOff: boolean }) {
   return (
     <Section
       headingId="intro-title"
-      title={`What is ${SITE_NAME}?`}
+      title={t("What is {site}?", { site: SITE_NAME })}
       data-testid="home-intro"
       sub={
         <>
-          {SITE_NAME} is a free, browser-based practice lab for musicians:
-          metronomes, ear trainers, tuners, rhythm and reading drills you can
-          open with no account, plus routines that give each drill a few minutes
-          and a calendar to plan your week.{" "}
+          {t(
+            "{site} is a free, browser-based practice lab for musicians: metronomes, ear trainers, tuners, rhythm and reading drills you can open with no account, plus routines that give each drill a few minutes and a calendar to plan your week.",
+            { site: SITE_NAME },
+          )}{" "}
           {!aiOff &&
-            "When no ready-made tool fits, describe the drill and AI builds one for you. "}
-          <Link to="/about">More about Practice Lab</Link> ·{" "}
-          <Link to="/templates">All {PRACTICE_PAGES.length} free tools</Link>
+            `${t("When no ready-made tool fits, describe the drill and AI builds one for you.")} `}
+          <Link to="/about">{t("More about Practice Lab")}</Link> ·{" "}
+          <Link to="/templates">
+            {t("All {count} free tools", { count: PRACTICE_PAGES.length })}
+          </Link>
         </>
       }
     >

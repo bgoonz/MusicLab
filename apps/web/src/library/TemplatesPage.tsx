@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { shareImage, usePageMeta } from "../app/page-meta";
@@ -53,13 +54,14 @@ export function searchTemplates(query: string, isAdmin = false) {
         template.tool?.manifest.title ?? template.file,
         template.tool?.manifest.description,
         category,
+        t(category),
       ),
   );
 }
 
 /** Every template, grouped by category, with a search. The Library shows only a few. */
 export function TemplatesPage() {
-  usePageMeta(TEMPLATES_TITLE, TEMPLATES_DESCRIPTION, {
+  usePageMeta(t(TEMPLATES_TITLE), t(TEMPLATES_DESCRIPTION), {
     image: shareImage(PAGE_ART.templates),
   });
   const { user } = useServices();
@@ -78,11 +80,12 @@ export function TemplatesPage() {
   const shownGroups = groups
     .map((group) => ({
       ...group,
-      templates: group.templates.filter((t) =>
+      templates: group.templates.filter((entry) =>
         matchesQuery(
           query,
-          t.tool?.manifest.title ?? t.file,
-          t.tool?.manifest.description,
+          entry.tool?.manifest.title ?? entry.file,
+          entry.tool?.manifest.description,
+          t(group.category),
           group.category,
         ),
       ),
@@ -108,22 +111,22 @@ export function TemplatesPage() {
       {/* Search first: the page is for finding a tool, so nothing decorative comes before it. */}
       <PageHeader
         className={c("head")}
-        crumbs={[{ label: "Library", to: "/" }, { label: "Templates" }]}
-        title="Templates"
-        lede="Ready-made practice tools. Open one and press Start."
+        crumbs={[{ label: t("Library"), to: "/" }, { label: t("Templates") }]}
+        title={t("Templates")}
+        lede={t("Ready-made practice tools. Open one and press Start.")}
       >
         <SearchField
           id="template-search"
-          label="Search templates"
+          label={t("Search templates")}
           hideLabel
           className={c("search")}
           data-testid="template-search"
           value={query}
           onChange={search}
-          placeholder="Search: metronome, ear training, theory…"
+          placeholder={t("Search: metronome, ear training, theory…")}
         />
         {!query && (
-          <nav className={c("jump")} aria-label="Categories">
+          <nav className={c("jump")} aria-label={t("Categories")}>
             {groups.map((group) => (
               <ButtonLink
                 key={group.category}
@@ -131,7 +134,7 @@ export function TemplatesPage() {
                 size="sm"
                 className={c("jump-link")}
               >
-                {group.category} <span>{group.templates.length}</span>
+                {t(group.category)} <span>{group.templates.length}</span>
               </ButtonLink>
             ))}
           </nav>
@@ -140,7 +143,9 @@ export function TemplatesPage() {
 
       <div className={c("groups")} data-testid="all-templates">
         {shownGroups.length === 0 && (
-          <EmptyState>No templates match “{query}”.</EmptyState>
+          <EmptyState>
+            {t("No templates match “{query}”.", { query })}
+          </EmptyState>
         )}
         {shownGroups.map((group) => (
           <Section
@@ -153,7 +158,7 @@ export function TemplatesPage() {
                 <span className={c("group-tag")} aria-hidden="true">
                   {tagFor(group.category)}
                 </span>
-                {group.category}
+                {t(group.category)}
               </>
             }
           >
@@ -186,7 +191,7 @@ export function TemplatesPage() {
                       {title}
                       {template.file === newestFile && (
                         <Badge tone="highlight" className={c("new")}>
-                          New
+                          {t("New")}
                         </Badge>
                       )}
                     </strong>
@@ -195,7 +200,7 @@ export function TemplatesPage() {
                     </span>
                     {at ? (
                       <span className={c("card-meta")}>
-                        Practiced {timeAgo(at)}
+                        {t("Practiced {when}", { when: timeAgo(at) })}
                       </span>
                     ) : null}
                   </Link>

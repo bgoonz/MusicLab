@@ -1,4 +1,5 @@
 import { parseSync } from "@babel/core";
+import { sharedMessages } from "./shared";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
@@ -182,5 +183,13 @@ export function collectMessages(srcDir: string): {
         );
     }
   }
+  // Text shown with t(value) from modules that can't mark it (shared.ts).
+  sharedMessages((file, ...texts) => {
+    for (const key of texts) {
+      const known = messages.get(key);
+      if (known) known.places.push(file);
+      else messages.set(key, { key, places: [file] });
+    }
+  });
   return { messages, problems };
 }

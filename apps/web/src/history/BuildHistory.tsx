@@ -1,3 +1,5 @@
+import { Sentence } from "../app/RichText";
+import { t } from "../i18n";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { onBackgroundFinish, type BuildEntry } from "../services/build-history";
@@ -26,24 +28,35 @@ export function BuildNotice() {
       {entry.status === "done" ? (
         <>
           <span>
-            Your tool <strong>{entry.title ?? "is ready"}</strong> is ready.
+            {entry.title ? (
+              <Sentence
+                text={t("Your tool {title} is ready.")}
+                title={<strong>{entry.title}</strong>}
+              />
+            ) : (
+              t("Your tool is ready.")
+            )}
           </span>
           {entry.toolId && (
             <Link to={`/t/${entry.toolId}`} onClick={() => setEntry(null)}>
-              Open
+              {t("Open")}
             </Link>
           )}
         </>
       ) : (
         <>
-          <span>A build failed{entry.error ? `: ${entry.error}` : "."}</span>
+          <span>
+            {entry.error
+              ? t("A build failed: {error}", { error: entry.error })
+              : t("A build failed.")}
+          </span>
           <Link to="/new" onClick={() => setEntry(null)}>
-            Try again
+            {t("Try again")}
           </Link>
         </>
       )}
       <IconButton
-        label="Dismiss"
+        label={t("Dismiss")}
         size="sm"
         ghost
         onClick={() => setEntry(null)}
