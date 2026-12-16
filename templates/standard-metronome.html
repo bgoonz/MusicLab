@@ -1,14 +1,14 @@
 <script type="application/lab-manifest">
   {
     "id": "standard-metronome",
-    "version": 6,
+    "version": 7,
     "sdkVersion": "0",
     "title": "Standard Metronome",
     "description": "A plain, everyday metronome. Pick a tempo and a time signature from 1/4 to 12/8 (with 2/2, and 5/8 and 7/8 groupings), add eighths, triplets or sixteenths, tap a beat to accent or silence it, and load a groove pattern or save your own.",
     "category": "Metronome",
     "instructions": "Set the tempo with − / +, the slider, the number or Tap tempo, then press Play. Choose the time signature and subdivision above the dots. Tap a dot to make that beat an accent, silent or normal. In 2/2 the tempo counts half notes; in 6/8, 9/8 and 12/8 it counts dotted quarters; in 3/8, 5/8 and 7/8 it counts eighths. Patterns, your own pattern, sounds, the flash, the count-in, the speed trainer, a practice timer and random silent beats are in Settings. For bars of silence, use the Timing Trainer.",
     "settings": [
-      { "key": "bpm", "label": "Tempo", "type": "number", "default": 100, "min": 20, "max": 400, "unit": "BPM" },
+      { "key": "bpm", "label": "Tempo", "type": "number", "default": 70, "min": 20, "max": 400, "unit": "BPM" },
       { "key": "signature", "label": "Time signature", "type": "select", "default": "4/4",
         "options": ["1/4", "2/4", "3/4", "4/4", "5/4", "6/4", "7/4", "2/2", "3/8", "5/8", "6/8", "7/8", "9/8", "12/8"] },
       { "key": "grouping", "label": "5/8 and 7/8 grouping", "type": "select", "default": "2+2+3",
@@ -39,7 +39,7 @@
       { "key": "trainer", "label": "Speed trainer", "type": "boolean", "default": false },
       { "key": "trainerStep", "label": "Speed up by", "type": "number", "default": 4, "min": 1, "max": 20, "unit": "BPM" },
       { "key": "trainerEvery", "label": "Every", "type": "number", "default": 4, "min": 1, "max": 16, "unit": "bars" },
-      { "key": "trainerTop", "label": "Up to", "type": "number", "default": 160, "min": 20, "max": 400, "unit": "BPM" },
+      { "key": "trainerTop", "label": "Up to", "type": "number", "default": 112, "min": 20, "max": 400, "unit": "BPM" },
       { "key": "stopAfter", "label": "Stop after", "type": "select", "default": "0",
         "options": [{ "value": "0", "label": "Off" }, { "value": "1", "label": "1 minute" }, { "value": "2", "label": "2 minutes" }, { "value": "5", "label": "5 minutes" }, { "value": "10", "label": "10 minutes" }, { "value": "15", "label": "15 minutes" }, { "value": "20", "label": "20 minutes" }] },
       { "key": "silentBeats", "label": "Random silent beats", "type": "select", "default": "0",
@@ -193,7 +193,7 @@
     <p class="lab-muted" id="feel">BPM counts quarter notes</p>
   </div>
 
-  <lab-tempo clock min="20" max="400" value="100"></lab-tempo>
+  <lab-tempo clock min="20" max="400" value="70"></lab-tempo>
   <div class="transport">
     <span></span>
     <lab-play-button clock count-in="0"></lab-play-button>
@@ -290,7 +290,7 @@
         label="Up to"
         min="20"
         max="400"
-        value="160"
+        value="112"
         unit="BPM"
       ></lab-slider>
       <label

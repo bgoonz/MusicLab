@@ -148,7 +148,7 @@ export function createClock(
   // The subdivision swing applies to, in ticks (Tone's default "8n").
   let swingTicks = transport.PPQ / 2;
 
-  transport.bpm.value = 100;
+  transport.bpm.value = 70;
   transport.timeSignature = [meter.beats, meter.unit];
 
   function emit(event: ClockEvent) {

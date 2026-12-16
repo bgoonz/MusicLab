@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "groove-pads",
-    "version": 5,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Groove Pads",
     "description": "A 16-step drum machine to practice along with. Start from one of 14 grooves (rock, funk, disco, reggae, samba, Motown and more), edit it, add swing, and let the band drop out for a few bars to check your inner time.",
@@ -11,7 +11,7 @@
     "settings": [
       { "key": "groove", "label": "Groove", "type": "select", "default": "saved",
         "options": [{ "value": "saved", "label": "My saved pattern" }, { "value": "rock", "label": "Rock" }, { "value": "funk", "label": "Funk" }, { "value": "halftime", "label": "Half-time" }, { "value": "bossa", "label": "Bossa nova" }, { "value": "pop", "label": "Pop" }, { "value": "disco", "label": "Disco" }, { "value": "motown", "label": "Motown" }, { "value": "hip-hop", "label": "Hip-hop" }, { "value": "reggae", "label": "Reggae one-drop" }, { "value": "samba", "label": "Samba" }, { "value": "cha-cha", "label": "Cha-cha" }, { "value": "country", "label": "Country" }, { "value": "train", "label": "Train beat" }, { "value": "ballad", "label": "Ballad" }] },
-      { "key": "bpm", "label": "Tempo", "type": "number", "default": 92, "min": 40, "max": 220, "unit": "BPM" },
+      { "key": "bpm", "label": "Tempo", "type": "number", "default": 70, "min": 40, "max": 220, "unit": "BPM" },
       { "key": "swing", "label": "Swing", "type": "number", "default": 0, "min": 0, "max": 80, "unit": "%" },
       { "key": "dropout", "label": "The band drops out", "type": "select", "default": "off",
         "options": [{ "value": "off", "label": "Never" }, { "value": "3-1", "label": "1 bar in 4" }, { "value": "2-2", "label": "2 bars in 4" }, { "value": "4-4", "label": "4 bars in 8" }] }
@@ -249,7 +249,7 @@
 <div class="groove">
   <div class="controls lab-card">
     <lab-play-button clock></lab-play-button>
-    <lab-tempo clock min="40" max="220" value="92"></lab-tempo>
+    <lab-tempo clock min="40" max="220" value="70"></lab-tempo>
     <div class="picks lab-stack">
       <lab-slider
         id="swing"

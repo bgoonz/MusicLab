@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "gap-click-ramp",
-    "version": 6,
+    "version": 7,
     "sdkVersion": "0",
     "title": "Timing Trainer",
     "description": "Three timing drills: a click that drops out for a few bars, a click that moves to the offbeats, and one phrase at three shuffled tempos. Tap or play along and see whether you rushed or dragged.",
@@ -12,7 +12,7 @@
     "instructions": "Pick Silent bars, Offbeats or Tempo switch at the top. Silent bars: press Play and tap the beat (or press Space) through the clicks and the silent bars; after each cycle you see whether you rushed or dragged and how far off you were when the click came back. Tap a beat dot to accent or silence it; more is under Advanced, including silent bars at random. Offbeats: play quarter notes while the click moves to the &, e and a; a quiet wood click marks the beat in the first bar of each. Tempo switch: each attempt picks one of three tempos around your target and counts you in for a bar; play your phrase, then mark it Clean or Needs work. Each drill keeps its own tempo and settings.",
     "settings": [
         {"key": "drill", "label": "Drill", "type": "select", "default": "gaps", "options": [{"value": "gaps", "label": "Silent bars"}, {"value": "offbeats", "label": "Offbeats"}, {"value": "switch", "label": "Tempo switch"}]},
-        {"key": "bpm", "label": "Silent bars: starting tempo", "type": "number", "default": 80, "min": 30, "max": 220, "unit": "BPM"},
+        {"key": "bpm", "label": "Silent bars: starting tempo", "type": "number", "default": 70, "min": 30, "max": 220, "unit": "BPM"},
         {"key": "on", "label": "Silent bars: bars with clicks", "type": "number", "default": 2, "min": 1, "max": 8, "unit": "bars"},
         {"key": "off", "label": "Silent bars: bars without", "type": "number", "default": 2, "min": 0, "max": 8, "unit": "bars"},
         {"key": "placement", "label": "Silent bars: where the silence goes", "type": "select", "default": "0", "options": [{"value": "0", "label": "In a row"}, {"value": "0.25", "label": "Random, 25% of bars"}, {"value": "0.5", "label": "Random, 50% of bars"}]},
@@ -23,12 +23,12 @@
         {"key": "countIn", "label": "Silent bars: count-in", "type": "number", "default": 1, "min": 0, "max": 2, "unit": "bars"},
         {"key": "clickSound", "label": "Silent bars: click sound", "type": "select", "default": "beep", "options": [{"value": "beep", "label": "Beep"}, {"value": "woodblock", "label": "Woodblock"}, {"value": "claves", "label": "Claves"}, {"value": "rim", "label": "Rim click"}]},
         {"key": "input", "label": "Silent bars: how you play the beat", "type": "select", "default": "tap", "options": [{"value": "tap", "label": "Tap the pad or Space"}, {"value": "mic", "label": "Clap or play (microphone)"}]},
-        {"key": "offbeatBpm", "label": "Offbeats: tempo", "type": "number", "default": 80, "min": 30, "max": 200, "unit": "BPM"},
+        {"key": "offbeatBpm", "label": "Offbeats: tempo", "type": "number", "default": 70, "min": 30, "max": 200, "unit": "BPM"},
         {"key": "offbeatBars", "label": "Offbeats: bars per offbeat", "type": "number", "default": 2, "min": 2, "max": 8, "unit": "bars"},
         {"key": "position", "label": "Offbeats: click position", "type": "select", "default": "ladder", "options": [{"value": "ladder", "label": "All three (& → e → a)"}, {"value": "and", "label": "& only"}, {"value": "e", "label": "e only"}, {"value": "a", "label": "a only"}]},
         {"key": "guide", "label": "Offbeats: reference beat", "type": "select", "default": "fade", "options": [{"value": "fade", "label": "First bar at each offbeat"}, {"value": "off", "label": "Off"}]},
-        {"key": "target", "label": "Tempo switch: target tempo", "type": "number", "default": 90, "min": 50, "max": 185, "unit": "BPM"},
-        {"key": "spread", "label": "Tempo switch: how far apart", "type": "number", "default": 12, "min": 5, "max": 20, "unit": "BPM"},
+        {"key": "target", "label": "Tempo switch: target tempo", "type": "number", "default": 62, "min": 50, "max": 185, "unit": "BPM"},
+        {"key": "spread", "label": "Tempo switch: how far apart", "type": "number", "default": 7, "min": 5, "max": 20, "unit": "BPM"},
         {"key": "switchBars", "label": "Tempo switch: phrase length", "type": "number", "default": 2, "min": 1, "max": 8, "unit": "bars"},
         {"key": "click", "label": "Tempo switch: clicks", "type": "select", "default": "throughout", "options": [{"value": "throughout", "label": "Count-in and phrase"}, {"value": "count-in", "label": "Count-in only"}]}
     ]
@@ -356,7 +356,7 @@
         Press play. You get one bar of count-in.
       </div>
       <lab-play-button clock count-in="1"></lab-play-button>
-      <lab-tempo clock min="30" max="220" value="80"></lab-tempo>
+      <lab-tempo clock min="30" max="220" value="70"></lab-tempo>
     </div>
 
     <button type="button" class="pad lab-pad" id="pad" disabled>
@@ -491,7 +491,7 @@
     >
       <label
         ><span class="lab-label">Tempo (BPM)</span
-        ><input id="bpm" type="number" min="30" max="200" value="80"
+        ><input id="bpm" type="number" min="30" max="200" value="70"
       /></label>
       <label
         ><span class="lab-label">Bars per offbeat</span
@@ -548,11 +548,11 @@
     >
       <label
         ><span class="lab-label">Target tempo (BPM)</span
-        ><input id="target" type="number" min="50" max="185" value="90"
+        ><input id="target" type="number" min="50" max="185" value="62"
       /></label>
       <label
         ><span class="lab-label">How far apart (± BPM)</span
-        ><input id="spread" type="number" min="5" max="20" value="12"
+        ><input id="spread" type="number" min="5" max="20" value="7"
       /></label>
       <label
         ><span class="lab-label">Phrase length (bars)</span
@@ -1117,7 +1117,7 @@
 
     function apply() {
       config = {
-        bpm: readNumber(bpmInput, 80),
+        bpm: readNumber(bpmInput, 70),
         bars: readNumber(barsInput, 2),
         position: position.value,
         guide: guide.value,
@@ -1262,8 +1262,8 @@
 
     function apply() {
       const start = {
-        target: readNumber(target, 90),
-        spread: readNumber(spread, 12),
+        target: readNumber(target, 62),
+        spread: readNumber(spread, 7),
         bars: readNumber(bars, 2),
         click: click.value,
       };
@@ -1493,7 +1493,7 @@
   // mode picker, differs from the default: an old tool's address or an old routine names only the mode.
   const SETTING_DEFAULTS = {
     drill: "gaps",
-    bpm: 80,
+    bpm: 70,
     on: 2,
     off: 2,
     step: 0,
@@ -1503,12 +1503,12 @@
     countIn: 1,
     clickSound: "beep",
     input: "tap",
-    offbeatBpm: 80,
+    offbeatBpm: 70,
     offbeatBars: 2,
     position: "ladder",
     guide: "fade",
-    target: 90,
-    spread: 12,
+    target: 62,
+    spread: 7,
     switchBars: 2,
     click: "throughout",
   };

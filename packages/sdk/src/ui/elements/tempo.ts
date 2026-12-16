@@ -5,7 +5,7 @@ import { tapTempo } from "../tap-tempo";
 export function tempo({ clock }: Pick<Deps, "clock">) {
   // ---------- <lab-tempo clock min max value> ----------
   class Tempo extends LabElement {
-    #value = 100;
+    #value = 70;
     #range!: HTMLInputElement;
     #label!: HTMLInputElement;
     #taps: number[] = [];
@@ -79,7 +79,7 @@ export function tempo({ clock }: Pick<Deps, "clock">) {
       const initial =
         this.hasAttribute("clock") && !this.hasAttribute("value")
           ? clock.bpm
-          : numberAttr(this, "value", 100);
+          : numberAttr(this, "value", 70);
       this.#set(initial, this.hasAttribute("clock"));
     }
     protected subscribe() {

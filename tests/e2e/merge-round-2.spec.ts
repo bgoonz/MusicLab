@@ -366,7 +366,7 @@ test.describe("Timing Trainer (Gap Click Ramp, Offbeat Click Ladder and Tempo Sw
       "true",
       { timeout: 20_000 },
     );
-    await expect(frame.locator("#bpm")).toHaveValue("80");
+    await expect(frame.locator("#bpm")).toHaveValue("70");
   });
 
   test("an address that names only the drill keeps the musician's own settings, in every drill", async ({

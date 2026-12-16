@@ -33,7 +33,7 @@ test("a link with settings opens the tool with them, and you can switch back to 
   await page.goto("/practice/metronome-with-silent-bars");
   await expect
     .poll(() => labSettings(page), { timeout: 15_000 })
-    .toMatchObject({ preset: false, bpm: 80 });
+    .toMatchObject({ preset: false, bpm: 70 });
   await expect(page.getByTestId("shared-settings-notice")).toHaveCount(0);
 
   // Choose settings in the routine editor's form, then copy the link.
@@ -77,7 +77,7 @@ test("a link with settings opens the tool with them, and you can switch back to 
   expect(new URL(page.url()).searchParams.has("settings")).toBe(false);
   await expect
     .poll(() => labSettings(page), { timeout: 15_000 })
-    .toMatchObject({ preset: false, bpm: 80 });
+    .toMatchObject({ preset: false, bpm: 70 });
 });
 
 test("bad or stale settings in a link are ignored silently", async ({
@@ -93,7 +93,7 @@ test("bad or stale settings in a link are ignored silently", async ({
     await page.goto(`/templates/gap-click-ramp?settings=${settings}`);
     await expect
       .poll(() => labSettings(page), { timeout: 15_000 })
-      .toMatchObject({ preset: false, bpm: 80 });
+      .toMatchObject({ preset: false, bpm: 70 });
     await expect(page.getByTestId("shared-settings-notice")).toHaveCount(0);
   }
   // Out-of-range values are clamped like a routine's; wrong ones fall back to the default.
