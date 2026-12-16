@@ -14,7 +14,9 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
   is processed and in the internal group; not submitted for review until Bryan has tested it and says so.
   Next build is 38. An upload failing with "App Store Connect access … is required" is Bryan's Xcode sign-in
   ([A27](human-tasks.md#a27)). **1.0.1 is on hold for 1.0.2:** Looper Overdub stops with "the phone needed the
-  sound" every time ([C20](human-tasks.md#c20)); a session is fixing it. Phone check waiting: C21.
+  sound" every time ([C20](human-tasks.md#c20)); a session is fixing it. Build 38 (1.0.2) is cut from main after that
+  fix is live; it also carries the Metronome flash default and bug-hunt K-2. Before uploading, run the iPad check
+  (C16) in a silenced Simulator (Bryan has no iPad). Phone check waiting: C21.
 - **Builder and billing.** Signed-in accounts get two free builds (two repairs each) and ten assists; Auto
   picks the model, free requests included. Free AI: $15 for the launch period, then $15/month. The paid key:
   $300 lifetime, expires 31 May 2027 (`/health-check` tracks both). [Generation](code-architecture/08-ai-generation.md) · [Credits](features/credits.md)
