@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  NOT_KEPT_SAFARI_TEXT,
   NOT_KEPT_TEXT,
   NOT_KEPT_TOLD_KEY,
   SAVE_FAILED_TEXT,
@@ -51,10 +50,10 @@ describe("asking the browser to keep saved data (D-5)", () => {
     expect(e.storage!.persist).toHaveBeenCalledTimes(1);
     expect(storageNotice()).toEqual({
       kind: "not-kept",
-      text: NOT_KEPT_SAFARI_TEXT,
+      text: NOT_KEPT_TEXT,
     });
-    expect(NOT_KEPT_SAFARI_TEXT).toMatch(/seven days/);
-    expect(NOT_KEPT_SAFARI_TEXT).toMatch(/Home Screen/);
+    expect(NOT_KEPT_TEXT).toMatch(/seven days/);
+    expect(NOT_KEPT_TEXT).toMatch(/Home Screen/);
     expect(changes).toHaveBeenCalledTimes(1);
     dismissStorageNotice();
     expect(storageNotice()).toBeNull();
@@ -95,16 +94,18 @@ describe("asking the browser to keep saved data (D-5)", () => {
     expect(storageNotice()).toBeNull();
   });
 
-  it("uses the other wording in another browser, and says nothing where it can't ask outside Safari", async () => {
-    await keepDataOnDevice(env({ safari: false }));
-    expect(storageNotice()?.text).toBe(NOT_KEPT_TEXT);
+  it("says nothing in another browser that refuses, and speaks up in an older Safari it can't ask", async () => {
+    const chrome = env({ safari: false });
+    await keepDataOnDevice(chrome);
+    expect(chrome.storage!.persist).toHaveBeenCalled();
+    expect(storageNotice()).toBeNull();
     resetKeepData();
     await keepDataOnDevice(env({ safari: false, storage: null }));
     expect(storageNotice()).toBeNull();
     resetKeepData();
     // An older Safari with no way to ask still clears data after seven days.
     await keepDataOnDevice(env({ storage: null }));
-    expect(storageNotice()?.text).toBe(NOT_KEPT_SAFARI_TEXT);
+    expect(storageNotice()?.text).toBe(NOT_KEPT_TEXT);
   });
 
   it("never throws, even when asking or remembering fails", async () => {

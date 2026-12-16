@@ -276,6 +276,8 @@ export class SandboxController {
   #loadedAt: number | null = null;
   #startErrorSent = false;
   #samplesFailedSent = false;
+  /** The frame's window, kept after the frame leaves the page (#keepLastSave). */
+  #frameWindow: Window | null = null;
   #pingId = 0;
   #lastPong = 0;
   #events = 0;
@@ -346,6 +348,8 @@ export class SandboxController {
     iframe.addEventListener("load", this.#onLoad);
     iframe.src = new URL(sandboxPage(sandboxOrigin), sandboxOrigin).href;
     container.appendChild(iframe);
+    // The same window for the frame's whole life, also once the page has taken the frame out.
+    this.#frameWindow = iframe.contentWindow;
 
     this.#timers.push(
       window.setTimeout(() => {
@@ -548,31 +552,34 @@ export class SandboxController {
 
   /**
    * lab.save waits up to a moment to merge quick saves, and sends what's waiting as the tool's page is
-   * hidden (C1, T-4). Closing the tool hides it: that last save still lands, for a second after.
-   * Only a save; nothing is answered.
+   * hidden (C1, T-4). Closing the tool hides it, so that last save comes after the frame left the
+   * page: it still lands, for a second after. Only a save; nothing is answered.
    */
-  #acceptLastSave() {
-    const source = this.#iframe.contentWindow;
-    if (!source || !this.#ready) return;
+  #keepLastSave(event: MessageEvent<unknown>) {
+    if (!this.#ready || event.origin !== "null") return;
+    const parsed = SandboxToHostSchema.safeParse(event.data);
+    if (
+      !parsed.success ||
+      parsed.data.type !== "request" ||
+      parsed.data.method !== "storage.save" ||
+      jsonByteLength(parsed.data.params) > LIMITS.stateBytes
+    )
+      return;
     const storageKey =
       this.#options.storageKey ?? this.#options.tool.manifest.id;
-    const progress = this.#options.progress;
+    void this.#options.progress
+      .save(storageKey, parsed.data.params ?? null)
+      .catch((error: unknown) => {
+        if (isProgressStoreError(error)) tellSaveFailed();
+      });
+  }
+
+  /** After teardown: the frame's last save (see #keepLastSave). */
+  #acceptLastSave() {
+    const source = this.#frameWindow;
+    if (!source || !this.#ready) return;
     const onLast = (event: MessageEvent<unknown>) => {
-      if (event.source !== source || event.origin !== "null") return;
-      const parsed = SandboxToHostSchema.safeParse(event.data);
-      if (
-        !parsed.success ||
-        parsed.data.type !== "request" ||
-        parsed.data.method !== "storage.save" ||
-        jsonByteLength(parsed.data.params) > LIMITS.stateBytes
-      )
-        return;
-      window.removeEventListener("message", onLast);
-      void progress
-        .save(storageKey, parsed.data.params ?? null)
-        .catch((error: unknown) => {
-          if (isProgressStoreError(error)) tellSaveFailed();
-        });
+      if (event.source === source) this.#keepLastSave(event);
     };
     window.addEventListener("message", onLast);
     window.setTimeout(
@@ -723,8 +730,16 @@ export class SandboxController {
     if (
       event.source !== this.#iframe.contentWindow ||
       this.#status === "stopped"
-    )
+    ) {
+      // The page took the frame out before closing the tool (a route change): its last save lands.
+      if (
+        event.source !== null &&
+        event.source === this.#frameWindow &&
+        !this.#iframe.contentWindow
+      )
+        this.#keepLastSave(event);
       return;
+    }
     // The tool's lifecycle signals always get through (each is cheap to handle), so a flood of other
     // messages can't make a working tool look hung.
     const type = (event.data as { type?: unknown } | null)?.type;

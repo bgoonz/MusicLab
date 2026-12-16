@@ -110,7 +110,7 @@ function fakeController(
   } as unknown as ConstructorParameters<typeof SandboxController>[0]);
   const send = (data: unknown) =>
     listeners.message!({ source: contentWindow, origin: "null", data });
-  return { events, send, posted, controller };
+  return { events, send, posted, controller, iframe };
 }
 
 const cleanUp = () => {
@@ -228,5 +228,27 @@ describe("saving (pass 3, C1)", () => {
     });
     await settle();
     expect(saved).toEqual([{ bpm: 132 }]);
+  });
+
+  it("keeps that save when the page took the frame out before closing the tool", async () => {
+    const saved: unknown[] = [];
+    const progress = {
+      save: async (_id: string, data: unknown) => {
+        saved.push(data);
+      },
+    };
+    const { send, iframe } = fakeController(() => 0, { progress });
+    send({ type: "ready", sdkVersion: "1" });
+    // A route change removes the frame first: it has no window any more, but its message comes.
+    (iframe as { contentWindow: unknown }).contentWindow = null;
+    send({
+      type: "request",
+      id: 3,
+      method: "storage.save",
+      params: { a4: 446 },
+    });
+    send({ type: "request", id: 4, method: "storage.load" });
+    await settle();
+    expect(saved).toEqual([{ a4: 446 }]);
   });
 });
