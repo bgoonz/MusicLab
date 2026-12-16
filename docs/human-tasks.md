@@ -79,7 +79,7 @@ the work, using the next free id in the right section. Put only that id in the t
 
 - [x] **A23. Turn on 2-Step Verification for the Google account that owns Google Ads and Firebase** (**already on, checked 16 December:** Bryan's screenshot of the Security page shows "On since Nov 16, 2021"; worth the same glance on his second Google account, which holds GA4) (~5 min, free; Google Ads 541-016-8637 suggested it, 10 December). Go to https://myaccount.google.com/security › 2-Step Verification › Get started, and pick a passkey or the Google prompt on your phone; save the backup codes somewhere safe. If it's already on, tick this. A session can't do it: it changes your account's security and needs your password and phone.
 
-- [ ] **A19. Delete the Hugging Face Read token** (~2 min, optional). AI-generated jam tracks are parked ("Band for now", 9 December), so the token made for testing isn't needed: huggingface.co/settings/tokens › delete it. The research and options (an own Space needs HF PRO, about $9/month) are in `docs/proposals/music-gen-plan.md` on the unmerged branch `claude/music-gen-c13cb4`.
+- [x] **A19. Delete the Hugging Face Read token** (**done 16 December:** Bryan: "I deleted the token") (~2 min, optional). AI-generated jam tracks are parked ("Band for now", 9 December), so the token made for testing isn't needed: huggingface.co/settings/tokens › delete it. The research and options (an own Space needs HF PRO, about $9/month) are in `docs/proposals/music-gen-plan.md` on the unmerged branch `claude/music-gen-c13cb4`.
 
 <a id="a2"></a>
 
