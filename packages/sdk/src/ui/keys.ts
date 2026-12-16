@@ -5,12 +5,14 @@
  * - Space does the same, unless the tool uses Space itself (tapping the beat) or a control has focus
  *   (then Space presses that control, as usual).
  * - 1–9 pick the n-th answer in the visible `.lab-choices`.
+ * - ? shows (and hides) the list of every key the tool offers (keys-overlay.ts).
  *
  * The listener is on `window`, so it runs after the tool's own `document` listeners: a key the tool
  * handled (`preventDefault()`) is left alone.
  */
 
 import { computerKeys } from "./computer-keys";
+import { keysShown, toggleKeys } from "./keys-overlay";
 
 const EDITABLE =
   "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
@@ -67,6 +69,14 @@ export function installShortcuts() {
       return;
     const target = event.target instanceof Element ? event.target : null;
     if (target?.closest(EDITABLE)) return;
+    if (
+      event.key === "?" &&
+      (keysShown() || !document.querySelector("dialog[open]"))
+    ) {
+      event.preventDefault();
+      toggleKeys();
+      return;
+    }
     if (document.querySelector("dialog[open]")) return;
     let button: HTMLButtonElement | null = null;
     if (event.key === "k" || event.key === "K")

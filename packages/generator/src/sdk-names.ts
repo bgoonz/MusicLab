@@ -72,6 +72,7 @@ export const SDK_NAMESPACES: Readonly<Record<string, readonly string[] | "*">> =
       "tuning",
     ],
     export: ["length", "name"],
+    keys: ["add", "hide", "list", "show"],
     library: ["creditLine", "list", "open", "url"],
     load: ["length", "name"],
     looper: [
@@ -197,6 +198,7 @@ export const SDK_NAMESPACES: Readonly<Record<string, readonly string[] | "*">> =
     ],
     randomizer: ["melody", "progression", "prompt", "rhythm", "seeded"],
     reading: ["abc", "listen", "match", "open", "passage"],
+    remote: ["active", "handle", "playing"],
     render: ["maxSeconds", "wav"],
     result: ["length", "name"],
     review: "*",

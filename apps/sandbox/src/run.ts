@@ -281,6 +281,7 @@ function runTool(
   output?: Output,
   lockScreen?: boolean,
   mediaAnalyze?: boolean,
+  mediaSession?: boolean,
 ) {
   applyTheme(theme);
   document.title = tool.manifest.title;
@@ -303,6 +304,7 @@ function runTool(
     samplesFailed: () => send({ type: "samples-failed" }),
     lockScreen,
     mediaAnalyze,
+    mediaSession,
   });
 
   const parsed = new DOMParser().parseFromString(tool.html, "text/html");
@@ -392,6 +394,7 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
         message.output,
         message.lockScreen,
         message.mediaAnalyze,
+        message.mediaSession,
       );
       break;
     case "ping":
@@ -428,7 +431,9 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
           ? "Space"
           : /\d/.test(message.key)
             ? `Digit${message.key}`
-            : "KeyK";
+            : message.key === "?"
+              ? "Slash"
+              : "KeyK";
       (document.activeElement ?? document.body).dispatchEvent(
         new KeyboardEvent("keydown", {
           key: message.key,

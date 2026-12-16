@@ -23,6 +23,8 @@ import {
 import { createActivityReporter } from "./activity";
 import { connectInterruptions } from "./interruptions";
 import { connectLockScreen } from "./lock-screen";
+import { connectRemote, type Remote, type RemoteHandlers } from "./remote";
+import type { Drone, Sound } from "./sound";
 import { parseChart } from "./charts";
 import { createClock } from "./clock";
 import { createTiming, type OutputInfo, type TimingHost } from "./timing";
@@ -104,7 +106,8 @@ import { announce } from "./ui/announce";
 import { createSaver } from "./save";
 import { defineComponents } from "./ui/components";
 import { installStyles } from "./ui/styles";
-import { installShortcuts } from "./ui/keys";
+import { installShortcuts, startStopTarget } from "./ui/keys";
+import { addKey, hideKeys, listKeys, showKeys } from "./ui/keys-overlay";
 
 export type { BeatInfo, BeatCallback, Clock } from "./clock";
 export type { Meter, Position, RangeOptions, TempoPlan } from "./position";
@@ -243,6 +246,12 @@ export interface LabHost {
   lockScreen?: boolean | null;
   /** The app answers lab.media.analyze (hosts from before it don't, and are never asked). */
   mediaAnalyze?: boolean | null;
+  /**
+   * A browser: headset, remote and lock-screen Play and Stop come through `navigator.mediaSession`
+   * (remote.ts). The website and downloaded tool files say so; the phone app, which has its own lock
+   * screen controls, doesn't.
+   */
+  mediaSession?: boolean | null;
 }
 
 /** What lab.review is: the words to bring back, with their boxes as `items` (box 1 when the host didn't say). */
@@ -321,6 +330,11 @@ function createLab(host: LabHost) {
       };
     }
   }
+  // Headset, remote and lock-screen buttons in a browser (remote.ts); connected once lab.looper and
+  // lab.media exist, below. Not in the phone app, whose lock screen is lock-screen.ts's.
+  let remote: Remote | null = null;
+  const wantsRemote = Boolean(host.mediaSession) && !host.lockScreen;
+  if (wantsRemote) watchSounds(sound, () => remote);
   const parts = createParts(sound, clock);
   const fields = host.manifest.settings ?? [];
   const values = Object.freeze(
@@ -757,6 +771,34 @@ function createLab(host: LabHost) {
     },
 
     /**
+     * Keyboard keys: "?" lists every key the tool offers. add(keys, label) names a key the tool handles
+     * itself (returns a remover); show(), hide() and list() open, close and read that list. See REFERENCE.md.
+     */
+    keys: Object.freeze({
+      add: (keys: string | readonly string[], label: string) =>
+        addKey(keys, label),
+      show: () => showKeys(),
+      hide: () => hideKeys(),
+      list: () => listKeys(),
+    }),
+    /**
+     * Headset, Bluetooth remote and lock-screen Play and Stop in a browser (Media Session). Built in:
+     * they press the tool's Start/Stop. handle({ play, pause }) gives the tool's own (returns a remover).
+     */
+    remote: Object.freeze({
+      handle: (handlers: RemoteHandlers) =>
+        remote ? remote.handle(handlers) : () => {},
+      /** Whether headset and lock-screen buttons reach this tool here (a browser, not the phone app). */
+      get active() {
+        return Boolean(remote?.active);
+      },
+      /** Whether the SDK counts the tool as playing (what the lock screen shows). */
+      get playing() {
+        return Boolean(remote?.playing);
+      },
+    }),
+
+    /**
      * Whether this page can open the built-in template `file` (lab.openTool). False in the workshop, a
      * routine, the community and for tools built with AI: show the button only when true.
      */
@@ -780,9 +822,63 @@ function createLab(host: LabHost) {
       );
     },
   };
+  if (wantsRemote)
+    try {
+      remote = connectRemote({
+        title: host.manifest.title,
+        clock,
+        sound,
+        looper: lab.looper,
+        media: lab.media,
+        startStop: () => startStopTarget(),
+      });
+    } catch {
+      remote = null;
+    }
   pageShownFor.set(lab, recovery.pageShown);
   saverFor.set(lab, saver);
   return lab;
+}
+
+/**
+ * Tell the remote when the tool plays: a note (playing for a few seconds), a drone (until it stops),
+ * or stopAll. Wraps lab.sound's methods, as the activity reporter does.
+ */
+function watchSounds(sound: Sound, remote: () => Remote | null) {
+  const methods = sound as unknown as Record<
+    string,
+    (...args: unknown[]) => unknown
+  >;
+  for (const name of SOUNDING) {
+    const play = methods[name];
+    if (typeof play !== "function") continue;
+    methods[name] =
+      name === "drone"
+        ? (...args: unknown[]) => {
+            const drone = play.apply(sound, args) as Drone;
+            const ended = remote()?.droneStarted();
+            if (!ended) return drone;
+            return {
+              ...drone,
+              setPitch: drone.setPitch.bind(drone),
+              setVolume: drone.setVolume.bind(drone),
+              stop(fade?: number) {
+                ended();
+                return drone.stop(fade);
+              },
+            } satisfies Drone;
+          }
+        : (...args: unknown[]) => {
+            remote()?.sounded();
+            return play.apply(sound, args);
+          };
+  }
+  const stopAll = methods.stopAll;
+  if (typeof stopAll === "function")
+    methods.stopAll = (...args: unknown[]) => {
+      remote()?.stoppedAll();
+      return stopAll.apply(sound, args);
+    };
 }
 
 export type Lab = ReturnType<typeof createLab>;

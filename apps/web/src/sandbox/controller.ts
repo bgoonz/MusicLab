@@ -826,6 +826,8 @@ export class SandboxController {
           // The lock screen names the tool, and its Pause stops it (the iPhone app, M12).
           ...(IS_NATIVE && lockScreenSound() ? { lockScreen: true } : {}),
           ...(this.#options.analyzeMedia ? { mediaAnalyze: true } : {}),
+          // Headset and lock-screen Play and Stop through the browser (pass 3 H2); the phone app has its own.
+          ...(IS_NATIVE ? {} : { mediaSession: true }),
         });
         // A microphone already open on the page (another tool's, the tuner popup): play-and-record.
         if (isCapturing())

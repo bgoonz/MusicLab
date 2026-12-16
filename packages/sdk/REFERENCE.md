@@ -35,6 +35,7 @@ own: the SDK pieces share one clock, one audio engine and one look, and they wor
 | Ready-made controls: play button, tempo, slider, beats, pads, keyboard, fretboard, staff, score, tuner, pitch trace, falling notes over a keyboard or fretboard, timed lanes of chords or lyrics | `<lab-*>` elements, `<lab-note-highway>`, `<lab-lanes>` | — |
 | A musician's own MusicXML score (from MuseScore, Sibelius, Finale, Dorico) that draws whole and plays with a cursor | `<lab-sheet>` | — |
 | Showing the tool over the whole window (phones too), with the app's Exit bar on top | `lab.view` | — |
+| Keyboard keys and the "?" list of them; Play and Stop from a headset, Bluetooth remote, foot switch or the lock screen | `lab.keys`, `lab.remote` | — |
 | Telling screen readers what happened; opening a YouTube, TikTok or Instagram search in a new tab | `lab.announce`, `lab.openLink` | `"video"` for `openLink` |
 
 Tools never fetch, download or embed media themselves (no network, no `<iframe>`): the app shows
@@ -1769,7 +1770,9 @@ Use it alongside `lab.review` (which brings items back across a routine's sessio
 visible `button.lab-primary`); Space does the same when no control has focus. 1–9 answer in `.lab-choices`.
 They also work when pressed on the app's page around the tool. A tool that uses one of these keys itself
 (Space to tap the beat) listens on `document` and calls `event.preventDefault()`; the built-in shortcut
-then leaves that key alone.
+then leaves that key alone. **?** opens a list of every key the tool offers; name your own keys there
+with `lab.keys.add` or `aria-keyshortcuts` (see [`lab.keys`](#labkeys-and-labremote-hands-free)).
+A headset's or remote's Play/Pause and the lock screen press the same Start/Stop (`lab.remote`).
 
 **Every `<lab-keyboard>` plays from the computer keyboard, built in.** Musicians without a MIDI keyboard
 play it the way DAWs do (Ableton, Logic's Musical Typing): the home row A S D F G H J K L ; ' plays the
@@ -2064,6 +2067,40 @@ endings play in order. Bars count from 1.
   sheet.addEventListener("move", (e) => { if (e.detail.pass >= 4) sheet.stop(); });
 </script>
 ```
+
+## `lab.keys` and `lab.remote`: hands-free
+
+Musicians' hands are on the instrument. Two things are built in; most tools need no code for either.
+
+**"?" lists every key.** Pressing ? (on the tool or the app's page around it) opens a list of the keys
+that work right now: K and Space for the Start/Stop button, 1–9 for answers, the computer-keyboard piano
+when a `<lab-keyboard>` plays, Escape out of full page, and the tool's own keys. Escape, ? or Close shuts
+it, and keys pressed while it is open never reach the tool. A tool names its own keys in one of two ways:
+
+- `aria-keyshortcuts` on the control the key presses (good for screen readers too); the list uses the
+  control's label: `<button id="clean" aria-keyshortcuts="Space">Clean rep</button>`.
+- `lab.keys.add(keys, label)` for a key with no button of its own; returns a function that removes it.
+  `lab.keys.add(["1", "2", "3", "4"], "Mute or unmute layer 1–4")`, `lab.keys.add("T", "Tap the tempo")`.
+
+A key the tool names replaces the built-in line for that key (a Space that is a looper's pedal is not
+listed as Start/Stop). `lab.keys.show()` and `lab.keys.hide()` open and close the list (a "Keys" button
+in a help panel); `lab.keys.list()` returns its lines, `[{ keys: ["K", "Space"], label }]`. Naming a key
+doesn't handle it: listen for it on `document` as before.
+
+**Headset, remote and lock-screen buttons.** In a browser, the Play/Pause button on headphones or
+AirPods, a Bluetooth remote or foot switch that sends media keys, a keyboard's media keys, and the
+lock screen's or the browser's media controls start and stop the tool (Media Session). Play presses
+the tool's Start/Stop button (what K presses); Pause presses it only when it reads as Stop (a playing
+`<lab-play-button>`, `aria-pressed="true"`, or a label starting "Stop" or "Pause"), and otherwise stops
+`lab.clock`, every sound and drone, `lab.looper`'s loop and `lab.media`. The tool's title shows on the
+lock screen. In the phone app the app's own lock-screen controls do this instead.
+
+- `lab.remote.handle({ play, pause })`: the tool's own Play and Stop for those buttons, when it has no
+  Start/Stop button or needs more than a press (a looper's play-from-where-it-paused). Returns a function
+  that goes back to the built-in ones.
+- `lab.remote.active`: whether these buttons reach the tool here (a browser; false in the phone app).
+- `lab.remote.playing`: whether the SDK counts the tool as playing (the clock, a drone, a note in the
+  last 3 seconds, the Looper, `lab.media`), which is what the lock screen shows.
 
 ## `lab.view`: full page
 
