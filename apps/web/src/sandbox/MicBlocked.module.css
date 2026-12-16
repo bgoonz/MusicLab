@@ -23,6 +23,12 @@
   box-shadow: var(--shadow-pop);
 }
 /* The same note when the phone took the sound (Interrupted.tsx): nothing is wrong, so no red. */
+/* A notice that waits in the page, below the tool, instead of over it. */
+.blocked.inline {
+  position: static;
+  margin: var(--space-2) auto 0;
+}
+
 .blocked.calm {
   border-left-color: var(--accent);
 }

@@ -87,8 +87,10 @@ export function StorageNotice() {
   );
   if (!notice) return null;
   return (
+    // In the page below the tool, never over it: it comes right after a take or a save, when the
+    // musician's next press is the tool's own Play (the Looper in Safari, 16 Dec golden path).
     <div
-      className={micStyles.blocked}
+      className={`${micStyles.blocked} ${micStyles.calm} ${micStyles.inline}`}
       role="status"
       data-testid={`tool-storage-${notice.kind}`}
     >
