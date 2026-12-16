@@ -1,3 +1,9 @@
+import { useSyncExternalStore } from "react";
+import {
+  dismissStorageNotice,
+  storageNotice,
+  subscribeStorageNotice,
+} from "../services/keep-data";
 import { Button } from "../ui";
 import micStyles from "./MicBlocked.module.css";
 import styles from "./ToolTrouble.module.css";
@@ -62,6 +68,33 @@ export function SamplesFailed({
           Restart tool
         </Button>
         <Button size="sm" onClick={onClose}>
+          Close
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Said once when this device may not keep what the musician saves (D-5), or a save didn't fit (D-6).
+ * Where MicBlocked sits, clear of the tool's own buttons.
+ */
+export function StorageNotice() {
+  const notice = useSyncExternalStore(
+    subscribeStorageNotice,
+    storageNotice,
+    () => null,
+  );
+  if (!notice) return null;
+  return (
+    <div
+      className={micStyles.blocked}
+      role="status"
+      data-testid={`tool-storage-${notice.kind}`}
+    >
+      <p>{notice.text}</p>
+      <div className={micStyles.actions}>
+        <Button size="sm" onClick={dismissStorageNotice}>
           Close
         </Button>
       </div>

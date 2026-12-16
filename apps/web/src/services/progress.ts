@@ -14,6 +14,27 @@ export interface ProgressRepository {
 
 const PREFIX = "practice-lab:progress:";
 
+/** Said when this device can't keep a save (D-6): the tool and the app show it, never a raw browser error. */
+export const STORE_FULL_TEXT =
+  "This device couldn't keep your progress: its storage is full or blocked (a private window can block it).";
+
+/** A save this device's storage turned away (full, or blocked in a private window). */
+export class ProgressStoreError extends Error {
+  readonly code = "store-full";
+  constructor(readonly reason?: unknown) {
+    super(STORE_FULL_TEXT);
+    this.name = "ProgressStoreError";
+  }
+}
+
+/** Whether a save failed because the device's storage refused it. */
+export function isProgressStoreError(error: unknown): boolean {
+  return (
+    error instanceof ProgressStoreError ||
+    (error as { code?: unknown } | null)?.code === "store-full"
+  );
+}
+
 export class LocalProgressRepository implements ProgressRepository {
   async load(toolId: string) {
     const raw = localStorage.getItem(PREFIX + toolId);
@@ -26,7 +47,13 @@ export class LocalProgressRepository implements ProgressRepository {
   }
 
   async save(toolId: string, data: unknown) {
-    localStorage.setItem(PREFIX + toolId, JSON.stringify(data));
+    const text = JSON.stringify(data);
+    try {
+      localStorage.setItem(PREFIX + toolId, text);
+    } catch (error) {
+      // QuotaExceededError when full; SecurityError when blocked. Said in plain words, once (D-6).
+      throw new ProgressStoreError(error);
+    }
   }
 
   async clear(toolId: string) {
@@ -34,8 +61,9 @@ export class LocalProgressRepository implements ProgressRepository {
   }
 
   #keys() {
-    return Array.from({ length: localStorage.length }, (_, i) =>
-      localStorage.key(i)!,
+    return Array.from(
+      { length: localStorage.length },
+      (_, i) => localStorage.key(i)!,
     ).filter((key) => key.startsWith(PREFIX));
   }
 

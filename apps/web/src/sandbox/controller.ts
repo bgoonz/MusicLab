@@ -53,7 +53,11 @@ import {
   type Theme,
   type Tool,
 } from "@practice-lab/protocol";
-import type { ProgressRepository } from "../services/progress";
+import { keepDataOnDevice, tellSaveFailed } from "../services/keep-data";
+import {
+  isProgressStoreError,
+  type ProgressRepository,
+} from "../services/progress";
 import { loadLatency, onLatencyChange } from "../services/latency";
 import { isCapturing, onCaptureChange } from "../services/audio-session";
 import { lockScreenSound } from "../services/phone-sound";
@@ -537,8 +541,44 @@ export class SandboxController {
       window.clearInterval(timer);
     }
     this.#timers = [];
+    this.#acceptLastSave();
     // Removing the iframe destroys its browsing context, including a frozen or navigated page.
     this.#iframe.remove();
+  }
+
+  /**
+   * lab.save waits up to a moment to merge quick saves, and sends what's waiting as the tool's page is
+   * hidden (C1, T-4). Closing the tool hides it: that last save still lands, for a second after.
+   * Only a save; nothing is answered.
+   */
+  #acceptLastSave() {
+    const source = this.#iframe.contentWindow;
+    if (!source || !this.#ready) return;
+    const storageKey =
+      this.#options.storageKey ?? this.#options.tool.manifest.id;
+    const progress = this.#options.progress;
+    const onLast = (event: MessageEvent<unknown>) => {
+      if (event.source !== source || event.origin !== "null") return;
+      const parsed = SandboxToHostSchema.safeParse(event.data);
+      if (
+        !parsed.success ||
+        parsed.data.type !== "request" ||
+        parsed.data.method !== "storage.save" ||
+        jsonByteLength(parsed.data.params) > LIMITS.stateBytes
+      )
+        return;
+      window.removeEventListener("message", onLast);
+      void progress
+        .save(storageKey, parsed.data.params ?? null)
+        .catch((error: unknown) => {
+          if (isProgressStoreError(error)) tellSaveFailed();
+        });
+    };
+    window.addEventListener("message", onLast);
+    window.setTimeout(
+      () => window.removeEventListener("message", onLast),
+      1_000,
+    );
   }
 
   /**
@@ -1311,8 +1351,16 @@ export class SandboxController {
           );
           return;
         }
-        await this.#options.progress.save(storageKey, params ?? null);
+        try {
+          await this.#options.progress.save(storageKey, params ?? null);
+        } catch (error) {
+          // Full or blocked storage: said once, in plain words, whether or not the tool catches it (D-6).
+          if (isProgressStoreError(error)) tellSaveFailed();
+          throw error;
+        }
         respond(true);
+        // Ask the browser to keep what's saved here (D-5); says so once if it won't.
+        void keepDataOnDevice();
       }
     } catch (error) {
       respond(

@@ -1,3 +1,4 @@
+import { keepDataOnDevice } from "../services/keep-data";
 import {
   TAKES_IDLE,
   TAKES_LIMITS,
@@ -533,6 +534,8 @@ export class TakeHost {
       });
       return;
     }
+    // Ask the browser to keep takes (D-5): Safari clears them after seven days without a visit.
+    void keepDataOnDevice();
     await this.#refreshCount();
     const summary = summarizeTake(take, this.#o.owner);
     recording.finish(summary);
