@@ -25,6 +25,7 @@ import { LibraryPage } from "../library/LibraryPage";
 import { TemplatesPage } from "../library/TemplatesPage";
 import { TemplateGate } from "../library/TemplateGate";
 import { practiceFile } from "../library/practice-routes";
+import { LEGACY_LINKS, legacyLink } from "./legacy-links";
 import { loadTemplate } from "../library/templates";
 import { FEEDBACK_FORM } from "./ContactForm";
 import { lazyRoute, type LazyRoute } from "./lazy-route";
@@ -439,6 +440,12 @@ function Unfinished({
   return useFeature(feature) ? <>{children}</> : <NotFound />;
 }
 
+/** An old practice or template address goes on to where it lives now (K-2, legacy-links.ts). */
+function LegacyLink() {
+  const { pathname, search, hash } = useLocation();
+  return <Navigate to={legacyLink(pathname, search, hash) ?? "/"} replace />;
+}
+
 function NotFound() {
   usePageMeta(t("Not found | Practice Lab"), "", { index: false });
   return (
@@ -795,6 +802,14 @@ export function App({ platform }: { platform: Platform }) {
                                     </TemplateGate>
                                   }
                                 />
+                                {/* Old practice and template addresses (K-2): a fixed path outranks /practice/:slug. */}
+                                {[...LEGACY_LINKS.keys()].map((path) => (
+                                  <Route
+                                    key={path}
+                                    path={path}
+                                    element={<LegacyLink />}
+                                  />
+                                ))}
                                 <Route path="*" element={<NotFound />} />
                               </Routes>
                             </OnlineOnlyGate>

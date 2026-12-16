@@ -8,7 +8,7 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
 
 ## Current state
 
-- **Live** (16 Dec): sandbox, Worker and app `beed63d6` (the website in five more languages; Metronome flash off). Each deploy and
+- **Live** (16 Dec): sandbox `de9c6dbb` (one audio-time conversion), app `bb008d10` (Looper fixes), Worker `beed63d6` (the website in five more languages; Metronome flash off). Each deploy and
   what it replaced: [rollback.md](rollback.md#deploys). `npm run status` reads the live markers.
 - **iOS.** 1.0 (29) is released on the App Store (16 Dec, 174 countries). **TestFlight 1.0.2 (38)** from `9cb26480`
   (uploaded 16 Dec 16:47 local, processed by 17:05, in the internal group "Me"; **not submitted for review**
@@ -34,6 +34,7 @@ delete a branch or worktree outside the [tidy rule](rules.md#the-shared-checkout
 
 | Branch | State and next step |
 | --- | --- |
+| `codex/template-sdk-easy-wins` (local only) | Groove Pads undo and two SDK rendering improvements in a [local comparison](http://localhost:5293/.cache/template-sdk-comparison.html?view=groove). [Resume](resume/template-sdk-easy-wins.md) and [audit](log/2026-12-16-template-sdk-easy-wins.md). |
 | `claude/i18n` (worktree `i18n`) | **Website localization**, with Claude since 16 Dec. Foundation and batch 1 on the branch. Next: `docs/resume/website-localization.md` on the branch; Codex's draft is in the worktree's `.cache/i18n-codex-draft/`. |
 | `claude/laughing-jackson-34bb04` (worktree `gifted-pasteur-f1c728`) | **App-to-web sign-in**, merged and live behind `SIGN_IN_HANDOFF = "false"`. [Plan](plans/app-to-web-sign-in.md). The app's JavaScript part is in TestFlight 38. Left: Bryan's [A29](human-tasks.md#a29) steps 4 and 5. |
 | `claude/human-tasks-814129` | Human tasks session, active. |
@@ -72,7 +73,7 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
   and an optional phone alert; waits for Bryan's OK ([E26](human-tasks.md#e26)).
 - **Bug hunts:** twelve decisions in [E25](human-tasks.md#e25) and the [unassigned list](plans/bug-hunt-2026-12-15.md);
   five older ones in [E1](human-tasks.md#e1).
-- **For other owners** (template quality, 16 Dec): 320 px overflow in Practice Randomizer and Theory Calculator (33 px),
-  Tab Riff (14 px), Looper (1 px); Staff Paper and Staff Writer log a ResizeObserver error in WebKit. Template quality's
-  real-phone and real-instrument checks: [plan](plans/template-quality.md#left-for-later).
+- **For other owners** (template quality, 16 Dec): Looper's 1 px overflow at 320 px (the other three tools fit since
+  16 Dec, `narrow-320.spec.ts`). Template quality's real-phone and real-instrument checks:
+  [plan](plans/template-quality.md#left-for-later).
 - Everything else: the [plans](README.md#plans) (each plan's status is its first line; `npm run plans` lists them).

@@ -20,7 +20,8 @@ committed; it is a copy of `scripts/shots` pointed at the tools).
 Findings that were not already written down:
 
 - **320 px overflow:** Practice Randomizer and Theory Calculator by 33 px, Tab Riff Trainer by 14 px, Looper by
-  1 px. All four are template polish's files: passed on, not fixed here.
+  1 px. All four are template polish's files: passed on, not fixed here. The first three fixed 16 December
+  ([narrow-320](../../tests/e2e/narrow-320.spec.ts)).
 - **11 px labels** under every score and streak on phones (`.lab-stats .lab-label`), in ten tools. Fixed in the
   SDK (12 px).
 - **Field borders at about 1.4:1** against the surface in both themes. Fixed in the SDK (3:1).
@@ -92,7 +93,7 @@ Branch `claude/template-quality-improvements-35cb93`, 16 December 2026. Eleven t
 
 ## Left for later
 
-- **Other sessions' tools** (found while measuring, passed on in the handoff): 320 px overflow in Practice Randomizer and Theory Calculator (33 px), Tab Riff (14 px) and Looper (1 px); Staff Paper and Staff Writer log a ResizeObserver error in WebKit.
+- **Other sessions' tools** (found while measuring, passed on in the handoff): Looper's 1 px overflow at 320 px. Practice Randomizer, Theory Calculator and Tab Riff fit since 16 December; Staff Paper and Staff Writer log no ResizeObserver error in WebKit any more (both checked by `tests/e2e/narrow-320.spec.ts`).
 - **The app's tool page**: on a desktop the tool starts 320 to 500 px down the page.
 - **SDK**: `lab.tuning.transposition("Bb")` is not exposed (Play It as Written works it out from `lab.score.pitch`); the tempo slider is 36 px tall on phones; `lab.media` and `lab.video` setters do not wait and retry when the app turns a request away, as `lab.save` does (Loop a Passage retries itself).
 - **Rhythm Reading**: the ms figures under the dots are about 10 px so they fit the track.

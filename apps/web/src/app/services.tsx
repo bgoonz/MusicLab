@@ -9,7 +9,6 @@ import {
   type ReactNode,
 } from "react";
 import {
-  DeferredAuthService,
   LocalAuthService,
   guestUser,
   type AppUser,
@@ -26,12 +25,16 @@ import {
   type CommunityRepository,
 } from "../services/community";
 import { NoProfiles, type ProfileRepository } from "../services/profiles";
+import { AccountCacheAuth } from "../services/account-cache";
+import { forgetAccountProgress } from "../services/offline-progress";
 import { afterStartup } from "../services/after-startup";
 import { setFailureSink } from "../services/failures";
 import { IS_NATIVE } from "../platform";
 import type { createAccountStorage } from "../services/firestore";
 import {
+  accountWritesSettled,
   connectFirebase,
+  markAccountCacheForClearing,
   emulatorHost,
   firebaseConfig,
   startGoogleAnalytics,
@@ -171,8 +174,15 @@ export function createPlatform(): Platform {
   } catch {
     // Storage blocked (a privacy setting): the app still starts.
   }
-  const auth = new DeferredAuthService(() =>
-    firebase.loadAuth().then((started) => started.service),
+  // Signing out or deleting the account clears its data from this browser (F-5).
+  const auth = new AccountCacheAuth(
+    () => firebase.loadAuth().then((started) => started.service),
+    {
+      settled: () => accountWritesSettled(),
+      forgetProgress: (uid, all) => void forgetAccountProgress(uid, all),
+      markForClearing: () => markAccountCacheForClearing(),
+      restart: (to) => (to ? location.replace(to) : location.reload()),
+    },
   );
   if (emulatorHost()) {
     // The live-lesson browser tests sign in as made-up people (the emulator has no Google accounts);

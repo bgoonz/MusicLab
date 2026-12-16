@@ -295,6 +295,33 @@ test("a drill's timer waits for the tool to play, and holds while the tool is st
   await practiceOverASecond(page);
 });
 
+test("a drill kept going only by its tool's sounds holds 30 seconds after the last one (C-5)", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("/calendar");
+  await page.getByTestId("starter-routine").click();
+  const frame = toolFrame(page);
+  const timer = page.getByTestId("drill-timer");
+  const status = page.getByTestId("drill-timer-status");
+  await expect(frame.locator("#direction")).toHaveValue("up", {
+    timeout: 15_000,
+  });
+  // The ear trainer only plays sounds: no clock, microphone or player keeps the drill going.
+  await pressStart(frame);
+  await expect(status).toBeHidden();
+  await page.clock.fastForward(45_000);
+  await expect(status).toHaveText("Paused until the tool plays again");
+  // About thirty seconds counted of the two minutes, not forty-five.
+  const held = await timer.textContent();
+  expect(held).toMatch(/^1:(2[6-9]|3\d)$/);
+  await page.clock.fastForward(60_000);
+  await expect(timer).toHaveText(held!);
+  // The next interval counts again.
+  await frame.getByRole("button", { name: "Replay" }).press("Enter");
+  await expect(status).toBeHidden();
+});
+
 test("skipping the last drill after practicing it names it in the pick-up note", async ({
   page,
 }) => {
