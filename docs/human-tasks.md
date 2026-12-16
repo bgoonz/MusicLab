@@ -219,7 +219,7 @@ pay for or land on.
 
 <a id="c17"></a>
 
-- [ ] **C17. Sound with the screen locked, about 10 minutes** (15 December, phone app task M12; needs the first TestFlight build with M12, which waits for Apple's verdict on 1.0 (29)). Lock the phone while the metronome, a drone and a file play; the lock screen's Pause; Music beside it; headphones out; a call; a tool that listens. [The check](plans/iphone-lock-screen-check.md). Step 1 decides whether a native player is needed.
+- [x] **C17. Sound with the screen locked, about 10 minutes** (**done 16 December on TestFlight 1.0.1 (37):** locked metronome, the lock screen card and its Pause, another app, a drone, his own file, Music beside it, headphones out, a listening tool; Bryan: "Yea it all works.") (15 December, phone app task M12; needs the first TestFlight build with M12, which waits for Apple's verdict on 1.0 (29)). Lock the phone while the metronome, a drone and a file play; the lock screen's Pause; Music beside it; headphones out; a call; a tool that listens. [The check](plans/iphone-lock-screen-check.md). Step 1 decides whether a native player is needed.
 <a id="c15"></a>
 
 - [x] **C15. Home-screen shortcuts in the app, about 2 minutes** (**done 16 December on TestFlight 1.0.1 (37):** Bryan: "Both worked", of the shortcuts and the Safari first tap) (12 December, phone app task M13; needs the first TestFlight build with M13). Hold the app's icon and choose Metronome from a closed app, Tuner from a running one, and the last tool you opened. [The check](plans/iphone-shortcuts-check.md). Only a real phone shows the menu.
