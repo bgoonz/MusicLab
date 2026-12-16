@@ -86,6 +86,8 @@ export function bootDownloadedTool() {
 
   installLab({
     manifest: tool.manifest,
+    // A browser: headset and lock-screen Play and Stop (remote.ts).
+    mediaSession: true,
     onInput() {},
     async request(method: RequestMethod, params?: unknown) {
       if (method === "storage.load") {

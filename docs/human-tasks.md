@@ -180,6 +180,13 @@ pay for or land on.
 
 - [ ] **C20. Try TestFlight 1.0.1 (37) on your iPhone, then say "submit 1.0.1"** (16 December; uploaded 14:42 UTC). Bryan's decision, 16 December: submit it for App Store review **after he has tested it**. Check sound on the first tap, Community signed in, a Looper take and Pause then Play, and Timing Trainer's Measure (C19 can be done in the same sitting). When it's good, tell any session "submit 1.0.1 for review"; a session then does it in App Store Connect with his OK.
 
+<a id="c21"></a>
+
+- [ ] **C21. Headset and lock-screen Play and Stop, about 5 minutes** (16 December, pass 3 package H2; needs the sandbox and app deploy of its branch). On the website, not the app (the app has its own lock-screen controls).
+  1. **iPhone Safari, AirPods or wired earbuds in:** open the Metronome, press Play. Squeeze the AirPods stem (or press the earbuds' button): **does it stop?** Again: **does it start?** Lock the phone: **does the lock screen show "Standard Metronome" with a working Pause?** Does the metronome keep clicking while locked (it may or may not; say which)?
+  2. Same on the iPhone with the **Tuner and Drone** set to Drone, and with the tuner listening (the button should stop listening). Note anything odd with the microphone or the sound coming from the earpiece.
+  3. **Mac, Chrome and Safari:** press the keyboard's ⏯ key while the Metronome plays, and again. Then press **?** on the page: a list of the tool's keys should open.
+  Tell a session yes or no for each. If iPhone Safari misbehaves (sound from the earpiece, the click stopping when it shouldn't), say so: the silent loop that makes this work can be switched off for Safari only.
 <a id="c19"></a>
 
 - [ ] **C19. Timing with AirPods on your iPhone, about 5 minutes** (16 December, pass 3 package D2; needs the sandbox and app deploy of `claude/rhythm-timing-headphones-aa8f33`, in Safari or any TestFlight build). Silent switch off is not needed; AirPods in.
