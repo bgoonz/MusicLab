@@ -387,7 +387,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - Turn `profiles` on once the author-name fix and an end-to-end trial are done.
   - Decide whether to keep `audio` hidden.
   - Sources: [page-help-chat.md](plans/page-help-chat.md), [community-and-social.md](proposals/community-and-social.md).
-- [ ] **E8. Feedback rewards:** keep or remove the current announcement, and republish it if the button isn't showing.
+- [x] **E8. Feedback rewards:** keep or remove the current announcement, and republish it if the button isn't showing. **Answered 16 December:** the feedback banner was removed at Bryan's request (merged; goes live with the next deploy).
   - Source: handoff Open tasks.
 - [ ] **E9. Score Player:** is cloud storage for scores worth the cost (Pro or Teacher only)? Should phases 1–5 be free, or recording sync behind Pro?
   - Source: [score-player.md](plans/score-player.md).
