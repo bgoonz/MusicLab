@@ -71,7 +71,7 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
   and an optional phone alert; waits for Bryan's OK ([E26](human-tasks.md#e26)).
 - **Bug hunts:** twelve decisions in [E25](human-tasks.md#e25) and the [unassigned list](plans/bug-hunt-2026-12-15.md);
   five older ones in [E1](human-tasks.md#e1).
-- **For other owners** (template quality, 16 Dec): 320 px overflow in Practice Randomizer and Theory Calculator (33 px),
-  Tab Riff (14 px), Looper (1 px); Staff Paper and Staff Writer log a ResizeObserver error in WebKit. Template quality's
-  real-phone and real-instrument checks: [plan](plans/template-quality.md#left-for-later).
+- **For other owners** (template quality, 16 Dec): Looper's 1 px overflow at 320 px (the other three tools fit since
+  16 Dec, `narrow-320.spec.ts`). Template quality's real-phone and real-instrument checks:
+  [plan](plans/template-quality.md#left-for-later).
 - Everything else: the [plans](README.md#plans) (each plan's status is its first line; `npm run plans` lists them).
