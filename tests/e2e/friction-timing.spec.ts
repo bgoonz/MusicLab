@@ -195,7 +195,7 @@ test("tempo switch: settings changed during a take apply from the next take (bat
   expect(await clicks()).toHaveLength(4 + 4 + 8);
 });
 
-test("trade fours: Start in words, three settings in view, and one trade counted as one", async ({
+test("trade fours: Start in words, difficulty and passage length in view, and one trade counted as one", async ({
   page,
 }) => {
   const frame = await openTemplate(page, "trade-fours");
@@ -206,10 +206,22 @@ test("trade fours: Start in words, three settings in view, and one trade counted
   await expect(play).toHaveAccessibleName("Start");
   expect(await shown()).toBe('"Start"');
   await expect(frame.locator("#what")).toHaveText("Press Start");
-  // Mode, length and input in view; sound choices under Advanced; no empty Trades card.
-  for (const id of ["#mode", "#bars", "#input"])
+  // Mode, difficulty, passage length and input in view; sound choices under Advanced.
+  for (const id of ["#mode", "#level", "#bars", "#input"])
     await expect(frame.locator(id)).toBeVisible();
-  for (const id of ["#level", "#groove", "#call"])
+  await expect(frame.locator("#level option")).toHaveText([
+    "Easy · quarters and eighths",
+    "Medium · syncopated eighths",
+    "Hard · sixteenths",
+    "Advanced · busy sixteenths",
+  ]);
+  await expect(frame.locator("#bars option")).toHaveText([
+    "1 bar",
+    "2 bars",
+    "4 bars",
+    "8 bars",
+  ]);
+  for (const id of ["#groove", "#call"])
     await expect(frame.locator(id)).toBeHidden();
   await expect(frame.locator(".trades")).toBeHidden();
   await frame.locator("#advanced summary").press("Enter");
@@ -348,21 +360,31 @@ test("trade fours: mode and length changed while it plays start with the next ca
   await expect(play).toHaveAccessibleName("Start");
 });
 
-test("trade fours: the rhythms' level changes from the next call, playing on (batch 9)", async ({
+test("trade fours: an 8-bar passage is eight bars of call", async ({ page }) => {
+  const frame = await openTemplate(page, "trade-fours");
+  const play = frame.locator("#play button");
+  await frame.locator("#bars").selectOption("8");
+  await frame.locator("lab-tempo input[type=range]").fill("200");
+  await play.press("Enter");
+  await expect(frame.locator("#what")).toHaveText("Listen…", { timeout: 10_000 });
+  expect(await sandboxFrame(page).evaluate("phrase.beats")).toBe(32);
+  await play.press("Enter");
+  await expect(play).toHaveAccessibleName("Start");
+});
+
+test("trade fours: the difficulty changes from the next call, playing on (batch 9)", async ({
   page,
 }) => {
   const frame = await openTemplate(page, "trade-fours");
   const play = frame.locator("#play button");
-  await frame.locator("#advanced summary").press("Enter");
   await frame.locator("#level").selectOption("1");
   await frame.locator("lab-tempo input[type=range]").fill("200");
-  // A key, not a click: Advanced has just opened and the frame is growing (handoff, testing).
   await expect(play).toBeEnabled();
   await play.press("Enter");
   await expect(frame.locator("#what")).toHaveText("Echo it", {
     timeout: 10_000,
   });
-  await frame.locator("#level").selectOption("3");
+  await frame.locator("#level").selectOption("4");
   await expect(play).toHaveAccessibleName("Stop");
   expect(await sandboxFrame(page).evaluate("lab.clock.running")).toBe(true);
   // The next call comes, from the new level's cells (makePhrase reads it each time).

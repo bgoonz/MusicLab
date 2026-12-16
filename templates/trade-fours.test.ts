@@ -24,6 +24,18 @@ const matchPhrase = new Function(`${block}; return matchPhrase;`)() as (
   options: { beat: number },
 ) => { matched: boolean[]; score: number };
 
+const plan = /\/\* phrase-plan:start \*\/([\s\S]*?)\/\* phrase-plan:end \*\//.exec(
+  source,
+)![1]!;
+const { cellsFor, melodyMotion } = new Function(
+  `${plan}; return { cellsFor, melodyMotion };`,
+)() as {
+  cellsFor: (level: number | string) => string[];
+  melodyMotion: (level: number | string) => string;
+};
+const has = (level: number | string, cell: string) =>
+  cellsFor(level).includes(cell);
+
 const BEAT = 0.5; // 120 BPM
 // C D E G on the beat, starting at 10 s.
 const PHRASE: Note[] = [60, 62, 64, 67].map((midi, i) => ({
@@ -117,5 +129,37 @@ describe("Trade Fours: matchPhrase", () => {
     expect(
       matchPhrase(twice, [{ midi: 60, time: 10.05 }], { beat: BEAT }),
     ).toEqual({ matched: [true, false], score: 0.5 });
+  });
+});
+
+describe("Trade Fours: difficulty", () => {
+  const straight = (cell: string) =>
+    [...cell].every((mark, i) => mark === "." || i % 2 === 0);
+
+  it("keeps Easy on quarters and eighths", () => {
+    expect(cellsFor(1).every(straight)).toBe(true);
+    expect(has(1, "xxxx")).toBe(false);
+    expect(has("nope", "x...")).toBe(true);
+  });
+
+  it("adds syncopation at Medium, and still no sixteenths", () => {
+    expect(has(2, "..x.")).toBe(true);
+    expect(cellsFor(2).every((cell) => cell !== "xxxx" && cell !== ".xxx")).toBe(
+      true,
+    );
+  });
+
+  it("brings in sixteenths at Hard, and busier ones at Advanced", () => {
+    expect(has(3, "xxxx")).toBe(true);
+    expect(has(3, ".xxx")).toBe(false);
+    expect(has(4, ".xxx")).toBe(true);
+    expect(has(4, "xxx.")).toBe(true);
+  });
+
+  it("lets Play the notes leap only once the rhythm is already hard", () => {
+    expect(melodyMotion(1)).toBe("step");
+    expect(melodyMotion(2)).toBe("step");
+    expect(melodyMotion(3)).toBe("mixed");
+    expect(melodyMotion(4)).toBe("leap");
   });
 });
