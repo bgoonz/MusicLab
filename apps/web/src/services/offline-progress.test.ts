@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   OfflineFirstProgressRepository,
+  forgetAccountProgress,
   type KeyValueStore,
 } from "./offline-progress";
 import type { ProgressRepository } from "./progress";
@@ -226,5 +227,37 @@ describe("practice progress offline", () => {
     await one.save("t", "mine");
     expect(two.pendingCount()).toBe(0);
     await expect(two.load("t")).rejects.toThrow();
+  });
+});
+
+describe("forgetting an account's progress on this device (F-5)", () => {
+  const entry = (pending: "save" | "clear" | null) =>
+    JSON.stringify({ data: { best: 3 }, pending, at: 1 });
+  const PREFIX = "practice-lab:offline-progress:";
+
+  it("drops what the account already has at sign-out, and keeps a save still waiting to be sent", () => {
+    const store = new MapStore();
+    store.setItem(`${PREFIX}uid-1:sent`, entry(null));
+    store.setItem(`${PREFIX}uid-1:waiting`, entry("save"));
+    store.setItem(`${PREFIX}uid-1:clearing`, entry("clear"));
+    store.setItem(`${PREFIX}uid-2:other`, entry(null));
+    store.setItem("practice-lab:theme", "dark");
+    expect(forgetAccountProgress("uid-1", false, store)).toBe(1);
+    expect([...store.map.keys()].sort()).toEqual([
+      `${PREFIX}uid-1:clearing`,
+      `${PREFIX}uid-1:waiting`,
+      `${PREFIX}uid-2:other`,
+      "practice-lab:theme",
+    ]);
+  });
+
+  it("drops all of it when the account is deleted", () => {
+    const store = new MapStore();
+    store.setItem(`${PREFIX}uid-1:sent`, entry(null));
+    store.setItem(`${PREFIX}uid-1:waiting`, entry("save"));
+    store.setItem(`${PREFIX}uid-1:broken`, "{not json");
+    store.setItem(`${PREFIX}uid-2:other`, entry(null));
+    expect(forgetAccountProgress("uid-1", true, store)).toBe(3);
+    expect([...store.map.keys()]).toEqual([`${PREFIX}uid-2:other`]);
   });
 });

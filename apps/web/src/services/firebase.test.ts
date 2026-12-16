@@ -8,6 +8,8 @@ const sdk = vi.hoisted(() => ({
   persistentLocalCache: vi.fn(() => ({})),
   persistentMultipleTabManager: vi.fn(() => ({ tabs: "multiple" })),
   persistentSingleTabManager: vi.fn(() => ({ tabs: "single" })),
+  clearIndexedDbPersistence: vi.fn(async (_db: object) => {}),
+  waitForPendingWrites: vi.fn(async (_db: object) => {}),
 }));
 
 vi.mock("firebase/app", () => ({ initializeApp: sdk.initializeApp }));
@@ -26,6 +28,8 @@ vi.mock("firebase/firestore", () => {
     persistentLocalCache: sdk.persistentLocalCache,
     persistentMultipleTabManager: sdk.persistentMultipleTabManager,
     persistentSingleTabManager: sdk.persistentSingleTabManager,
+    clearIndexedDbPersistence: sdk.clearIndexedDbPersistence,
+    waitForPendingWrites: sdk.waitForPendingWrites,
   };
 });
 
@@ -36,6 +40,7 @@ beforeEach(() => {
   vi.stubGlobal("localStorage", {
     getItem: (key: string) => stored.get(key) ?? null,
     setItem: (key: string, value: string) => void stored.set(key, value),
+    removeItem: (key: string) => void stored.delete(key),
   });
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -118,5 +123,58 @@ describe("Firestore's offline cache (pass 3, C2)", () => {
     expect(sdk.persistentLocalCache).toHaveBeenCalledWith({
       tabManager: { tabs: "single" },
     });
+  });
+});
+
+describe("an account's data in the browser after sign-out (F-5)", () => {
+  it("clears Firestore's cache before anything reads it, at the start after a sign-out", async () => {
+    const {
+      CLEAR_ACCOUNT_CACHE,
+      connectFirebase,
+      markAccountCacheForClearing,
+    } = await import("./firebase");
+    markAccountCacheForClearing();
+    const platform = connectFirebase({});
+    // Started at once, not when a page first reads Firestore.
+    await vi.waitFor(() =>
+      expect(sdk.clearIndexedDbPersistence).toHaveBeenCalledOnce(),
+    );
+    const db = await platform.loadDb();
+    expect(sdk.clearIndexedDbPersistence).toHaveBeenCalledWith(db);
+    expect(localStorage.getItem(CLEAR_ACCOUNT_CACHE)).toBeNull();
+  });
+
+  it("clears nothing when no account signed out", async () => {
+    const { connectFirebase } = await import("./firebase");
+    await connectFirebase({}).loadDb();
+    expect(sdk.clearIndexedDbPersistence).not.toHaveBeenCalled();
+  });
+
+  it("tries again at the next start when another tab still holds the cache", async () => {
+    sdk.clearIndexedDbPersistence.mockRejectedValueOnce(
+      new Error("failed-precondition"),
+    );
+    const {
+      CLEAR_ACCOUNT_CACHE,
+      connectFirebase,
+      markAccountCacheForClearing,
+    } = await import("./firebase");
+    markAccountCacheForClearing();
+    await expect(connectFirebase({}).loadDb()).resolves.toBeDefined();
+    expect(localStorage.getItem(CLEAR_ACCOUNT_CACHE)).toBe("1");
+  });
+
+  it("says whether the account's writes reached the server, waiting a few seconds at most", async () => {
+    const { accountWritesSettled, connectFirebase } =
+      await import("./firebase");
+    expect(await accountWritesSettled(10)).toBe(true); // No Firebase: nothing waits.
+    connectFirebase({});
+    expect(await accountWritesSettled(10)).toBe(true);
+    sdk.waitForPendingWrites.mockImplementationOnce(
+      () => new Promise(() => {}),
+    );
+    expect(await accountWritesSettled(10)).toBe(false);
+    sdk.waitForPendingWrites.mockRejectedValueOnce(new Error("cancelled"));
+    expect(await accountWritesSettled(10)).toBe(false);
   });
 });
