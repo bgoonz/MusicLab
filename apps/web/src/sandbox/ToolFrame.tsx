@@ -34,6 +34,8 @@ import {
   LIVE_SANDBOX_TIMEOUT_MS,
   OFFLINE_SANDBOX_ORIGIN,
   chooseSandboxOrigin,
+  liveSandboxFailedThisSession,
+  rememberLiveSandboxFailed,
 } from "./offline-sandbox";
 import { PLACEHOLDER_FADE_MS, stillStarting } from "./tool-starting";
 import { rememberHeight, rememberedHeight } from "./frame-height";
@@ -373,7 +375,10 @@ export function ToolFrame({
   }, []);
   const [generation, setGeneration] = useState(0);
   // The apps only: the live sandbox didn't start, so tools run on the app's own copy (offline-sandbox.ts).
-  const [liveSandboxFailed, setLiveSandboxFailed] = useState(false);
+  // Remembered for the session, so the next tool doesn't wait for the live sandbox again (M-7).
+  const [liveSandboxFailed, setLiveSandboxFailed] = useState(
+    liveSandboxFailedThisSession,
+  );
   const [tunerOpen, setTunerOpen] = useState(false);
   const [failure, setFailure] = useState<{
     status: SandboxStatus;
@@ -687,7 +692,8 @@ export function ToolFrame({
           event.kind === "status" &&
           event.status === "unavailable"
         ) {
-          // No failure shown: the tool starts again on the app's own copy.
+          // No failure shown: the tool starts again on the app's own copy, and so does the next one.
+          rememberLiveSandboxFailed();
           setLiveSandboxFailed(true);
           return;
         }

@@ -73,3 +73,32 @@ export function chooseSandboxOrigin({
   if (!offline) return live;
   return !online || liveFailed ? offline : live;
 }
+
+/**
+ * Whether the live sandbox already failed to start in this session (M-7 of professionalization pass 3).
+ * Without it, every tool opened on Wi-Fi with no internet waited LIVE_SANDBOX_TIMEOUT_MS before moving to
+ * the app's copy, each time. Kept for the page's life (the app is one page); the device going offline and
+ * back, which is when the live sandbox may be reachable again, clears it (`forgetLiveSandboxFailureWhenOnline`).
+ */
+let liveFailedThisSession = false;
+
+export function liveSandboxFailedThisSession(): boolean {
+  return liveFailedThisSession;
+}
+
+export function rememberLiveSandboxFailed(): void {
+  liveFailedThisSession = true;
+}
+
+/** Forgets the failure. For the `online` event, and for tests. */
+export function forgetLiveSandboxFailure(): void {
+  liveFailedThisSession = false;
+}
+
+/** Clears the remembered failure when the device comes back online. Once, from the app's page. */
+export function forgetLiveSandboxFailureWhenOnline(
+  target: Pick<EventTarget, "addEventListener"> | undefined = globalThis.window,
+): void {
+  target?.addEventListener("online", forgetLiveSandboxFailure);
+}
+if (OFFLINE_SANDBOX_ORIGIN) forgetLiveSandboxFailureWhenOnline();
