@@ -38,3 +38,11 @@ The finished parts of plans still in progress (and two plans finished 7 December
 | [Template dedupe](plans/template-dedupe.md) | Long Tones into Intonation Drone, and Song Chord Map into Transcribe by Ear, shipped in `8b72c006`. |
 | [Mobile app comparison](plans/mobile-app.md) | Capacitor versus React Native. Capacitor was chosen; the iPhone app is on TestFlight. How it works now is [capacitor-app.md](../plans/capacitor-app.md). |
 | [Mobile platform research](plans/mobile-app-research.md) | Store-rule notes behind that decision. |
+| [Template reduction](plans/template-reduction.md) | Tasks 1–12. Tasks 1–10 and 12 live 11 December; Task 11 shipped 16 December (majmin 97.2% on the test set). |
+| [Template reduction, round 2](plans/template-reduction-2.md) | Tasks 1–6 and 8–10 live 11 December. Task 7 shipped in round 3. |
+| [Template reduction, round 3](plans/template-reduction-3.md) | 29 templates to 25. Merged `8ddbdc97`, live 12 December. |
+| [First use of the 25 templates](plans/template-first-use.md) | Merged `9b9b02f9`, live in the app `bfd14b52`. |
+| [Template polish](plans/template-polish.md) | Nine template changes. Merged `62d008ce`, in the live app. |
+| [Sound fixes, round 1](plans/sound-fixes-round-1.md) | Bryan's 22 fixes and the Pad cut. Merged `b3fe4f0e`. |
+| [Layout shift under 0.1](plans/layout-shift-e1.md) | Every swept page under 0.1. Merged `1f2b7378`. |
+| [Age labels](plans/app-store-age-labels.md) | Option A, "Rated 13+". Merged `2f9ea35c`. 1.0 was approved without an age gate. |

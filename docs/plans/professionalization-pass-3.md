@@ -258,7 +258,7 @@ budget, and time to ready on a slowed phone is 5.5 s against 2.5 s. New from thi
 
 The tool's main button is ready 0.5 to 0.9 s after the page opens on a fast connection, which is good.
 
-### E2 results (16 December, branch `worktree-agent-a175f6bc8dd065261`, not yet deployed)
+### E2 results (16 December; merged `5d5bfe07`, live)
 
 Measured with `scripts/measure-sound-load.ts`: production builds served locally with Brotli, headless muted
 Chromium, a cold browser per run, two runs each. "Phone" is a Pixel 7 size on Lighthouse's Slow 4G with a 4x
@@ -379,6 +379,24 @@ feeds, Android (until iOS is in the store).
 Ordered. Models: **Sonnet** for mechanical, pattern-following work (its output gets the moved-code check, an
 Opus review and the full suite before deploy, per the standing rule); **Opus** where a wrong choice is costly
 (audio timing, native code, data paths). One writer per set of files. Each package is one branch and one review.
+
+## Shipped since the report (16 December)
+
+Checked against `main`. A package not in this list is still open.
+
+| Package | Where it stands |
+| --- | --- |
+| A1 | Merged `38b1baa1`, live in `079cd60c`. The signed-in phone check is [community-a1.md](community-a1.md). |
+| A2 | Merged `c6f25429`. Written up in [app review risks](app-review-risks.md). |
+| B2 | Merged `ad5d2921`, live. |
+| C1 | The save path shipped (`f2e98f7b`: coalesced `lab.save`, persistent storage, a full store said once). The rest of the package is open. |
+| D1 | The SDK half shipped with [template quality](template-quality.md) (`49855030`, live `bfd14b52`): sharps and flats, the count-in click, tap tempo, sustain. |
+| D2 | Merged `d7e16916`. Bryan's check is [C19](../human-tasks.md#c19). |
+| D3 | Eleven tools shipped with template quality. 320 px overflow is still open (that plan's Left for later). |
+| E1 | Merged `1f2b7378`. Every swept page is under 0.1 in Chromium. |
+| E2 | Merged `5d5bfe07` and live. The measurements are under [E2 results](#e2-results-16-december-merged-5d5bfe07-live). |
+| F1 | Field borders, 12 px stat labels and forced colours shipped with template quality. The rest of the package is open. |
+| H2 | Live at `bb250fd6`. |
 
 | #   | Package                                             | Findings                                 | Files                                                                                                                                                                                              | Model                                                  | Done when                                                                                                                                                                                                                                                                                               |
 | --- | --------------------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

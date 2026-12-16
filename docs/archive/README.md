@@ -7,7 +7,7 @@ earlier are in [history/plans](../history/README.md#finished-plans).
 | Archived                                               | What it covers                                                  | Still open in                                                 |
 | ------------------------------------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------- |
 | [Retired templates](retired-templates/README.md) | Every template taken out of the catalog, last version, importable. New retirements add theirs here. | [rules.md](../rules.md#retiring-a-template) |
-| [Retired sounds](retired-sounds/README.md) | Sounds cut after a sound review (Pad, round 1), with what plays instead. | [plans/sound-fixes-round-1.md](../plans/sound-fixes-round-1.md) |
+| [Retired sounds](retired-sounds/README.md) | Sounds cut after a sound review (Pad, round 1), with what plays instead. | [Sound fixes, round 1](../history/plans/sound-fixes-round-1.md) shipped. A re-rate is task 1.2 of the [professional tool plan](../plans/professional-tool.md). |
 | [AI build test tools](ai-build-tests-2026-12-11/README.md) | All 61 tools from the 11 December test runs 1 and 2, as importable tool files, with Bryan's ratings. | [plans/ai-build-cost-and-speed.md](../plans/ai-build-cost-and-speed.md) |
 | [Professionalization pass 3, working notes](professionalization-pass-3-evidence/README.md) | The five subagent notes behind the 12 December report: three code audits, the live-site sweep, competitor research. | [plans/professionalization-pass-3.md](../plans/professionalization-pass-3.md) |
 | [AI build failures](archive-build-reliability.md)      | Diagnosis and the guards shipped 7 December (merge `5489268`).  | [plans/build-reliability.md](../plans/build-reliability.md)   |
@@ -20,7 +20,7 @@ earlier are in [history/plans](../history/README.md#finished-plans).
 | [Score Player](archive-score-player.md)                | `<lab-sheet>` and the Score Player template, live.              | [plans/score-player.md](../plans/score-player.md)             |
 | [Tab Riff Trainer](archive-tab-riff-trainer.md)        | Public again, behind `ENABLE_TAB_RIFF_TRAINER` (on).            | [plans/tab-riff-trainer.md](../plans/tab-riff-trainer.md)     |
 | [Tables on AG Grid Community](ag-grid-tables.md)       | Every Admin table and list on AG Grid, live 7 December.         | Finished                                                      |
-| [Template reduction](archive-template-reduction.md) | Tasks 1–10 and 12, live 11 December (`85a64405`). | [plans/template-reduction.md](../plans/template-reduction.md) (Task 11) |
+| [Template reduction](archive-template-reduction.md) | Tasks 1–12. Tasks 1–10 and 12 live 11 December (`85a64405`); Task 11 shipped 16 December. | [history](../history/plans/template-reduction.md) |
 | [Band players](archive-band-players.md) | Research and the steps that shipped. | [plans/band-players.md](../plans/band-players.md) (step 5, parked) |
 | [Bug hunt, 6 December](archive-bug-hunt-2026-12-06.md) | The fixes. | [plans/bug-hunt-2026-12-06.md](../plans/bug-hunt-2026-12-06.md) (five decisions) |
 | [Sight reading by ear](archive-sight-reading-listen.md) | Play It as Written, as built. | [plans/sight-reading-listen.md](../plans/sight-reading-listen.md) |
@@ -28,6 +28,12 @@ earlier are in [history/plans](../history/README.md#finished-plans).
 | [Template competitor research](archive-template-competitor-research.md) | The research and the SDK and template changes. | [plans/template-competitor-research.md](../plans/template-competitor-research.md) |
 | [Capacitor build phases](archive-capacitor-phases.md) | The spike and phases 0–4. | [plans/capacitor-app.md](../plans/capacitor-app.md) |
 | [UX decisions, 7 December](ux-decisions-2026-12-07.md) | Bryan's six answers, built and live 7 December.                 | Finished                                                      |
+| [Looper seamless, parts A and B](archive-looper-seamless.md) | The seam and the press. Live (`4cee9d7f`, `73d0fd9f`). | [plans/looper-seamless.md](../plans/looper-seamless.md) (Part C, [C11](../human-tasks.md#c11)) |
+| [Latency and accuracy](archive-latency-and-accuracy.md) | One tap measurement per output. Merged `d7e16916`, live. | [plans/latency-and-accuracy.md](../plans/latency-and-accuracy.md) ([C19](../human-tasks.md#c19) and three follow-ups) |
+| [Community A1](archive-community-a1.md) | The Community path and the keyboard. Merged `38b1baa1`, live in `079cd60c`. | [plans/community-a1.md](../plans/community-a1.md) (signed-in phone check) |
+| [AI search](archive-ai-search-discoverability.md) | Research, llms.txt and the decisions. On-site part live (`5a002475`, `f2c7c867`). | [plans/ai-search-discoverability.md](../plans/ai-search-discoverability.md) (four site follow-ups) |
+| [Bug hunt, 15 December](archive-bug-hunt-2026-12-15.md) | The 46 fixes, live in `079cd60c`. A-2 shipped after the write-up. | [plans/bug-hunt-2026-12-15.md](../plans/bug-hunt-2026-12-15.md) ([E25](../human-tasks.md#e25) and the unassigned list) |
+| [Remaining worktrees, 15 December](remaining-worktrees-2026-12-15.md) | The snapshot of the 11 worktrees that afternoon. | [plans/remaining-worktrees.md](../plans/remaining-worktrees.md) (the current list is `npm run status`) |
 
 ## Archived branches
 

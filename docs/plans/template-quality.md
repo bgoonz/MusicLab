@@ -8,7 +8,7 @@ copies, so a fix here is a fix in every tool built from them.
 
 This picks up the tool parts of [pass 3](professionalization-pass-3.md) that nobody held (packages D1, D3 and
 the SDK half of F1), adds a fresh look at every tool at three screen sizes, and a new round of rival research.
-It does not touch the 14 templates [template polish](../README.md#plans) holds, except through the SDK.
+It left the 14 templates [template polish](../history/plans/template-polish.md) owned, except through the SDK. Both passes are now live.
 
 ## What was measured
 
@@ -27,8 +27,7 @@ Findings that were not already written down:
 - **Chord Play-Along at 320 px:** the tempo slider is squeezed to about 30 px.
 - **Timing Trainer on a phone:** an empty band of about 170 px under the tap pad before the first Play.
 - **On a desktop the tool starts 320 to 500 px down the page** (title, description, two buttons, How to
-  practice, and for the two reading tools the Music row). That is the app's tool page, which
-  `codex/template-first-use` holds: passed on.
+  practice, and for the two reading tools the Music row). That is the app's tool page. [First use](../history/plans/template-first-use.md) has since shipped a tighter header; recheck before treating the gap as still open.
 - **Staff Paper and Staff Writer** log a `ResizeObserver loop` error on load in WebKit (template polish knows).
 
 ## Rival research, 16 December 2026

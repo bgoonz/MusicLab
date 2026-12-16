@@ -1,9 +1,7 @@
 # iPhone app: App Review risks and the final pass (10 December 2026)
 
-What is left before the iPhone app goes to App Review (human task [A24](../human-tasks.md#a24)), on the
-latest TestFlight build, not on 1.0 (3). The fixes below already shipped. It lists what was checked, what was fixed on branch
-`claude/app-final-review-9f4a59`, the guidelines that could still cause a rejection, and the checks only a
-real iPhone can do. The build plan is [capacitor-app.md](capacitor-app.md); the listing and review notes are
+1.0 (29) was approved and is on the App Store (15 December). The fixes below shipped before that review. What remains is [Left for later](#left-for-later). This file records what was checked, what was fixed on branch
+`claude/app-final-review-9f4a59`, the guidelines, and the checks only a real iPhone can do. The build plan is [capacitor-app.md](capacitor-app.md); the listing is
 [app-store-listing.md](app-store-listing.md).
 
 ## Contents

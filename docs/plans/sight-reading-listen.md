@@ -2,7 +2,7 @@
 
 Play It as Written is live (first release `c05c0148`, 10 December 2026; the v2 practice flow shipped in `75e27820`). What was built, the research and the tests are in [the archive](../archive/archive-sight-reading-listen.md).
 
-Merging Wait-Mode Play-Along into this tool is [template reduction round 2](template-reduction-2.md), which is its own plan. Don't start it from here.
+Wait-Mode Play-Along joined this tool as Wait for me in [template reduction round 2](../history/plans/template-reduction-2.md) (task 6, live 11 December).
 
 ## Needs a real instrument
 

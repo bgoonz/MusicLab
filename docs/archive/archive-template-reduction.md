@@ -1,9 +1,8 @@
-> Archived 11 December 2026. What is still open is in [the plan](../plans/template-reduction.md). This file is the finished part, not a task list.
+> Archived 11 December 2026. Tasks 1–10 and 12, live on 11 December (`85a64405`). Task 11 finished on 16 December; the write-up is in [history](../history/plans/template-reduction.md). Not a task list.
 
 # Template reduction (10 December 2026)
 
-Status: **done except Task 11** (tasks 1–10 and 12 committed on `claude/objective-bhabha-0a7bc8`, 11 December, not yet merged; Task 11 later). Written for a session on a cheaper model. Do the tasks in order, one
-at a time, on one branch. Each task says what to change, where, and how to check it. Tick the task's box
+Status: **done.** Tasks 1–10 and 12 merged and went live on 11 December (`85a64405`). Task 11 shipped on 16 December ([history](../history/plans/template-reduction.md)). The steps below are the record of that work, one task at a time. Written for a session on a cheaper model. Each task says what to change, where, and how to check it. Tick the task's box
 in [Progress](#progress) when its commit is made.
 
 - **Branch:** planned on `claude/templates-chat-reduction-5e1661`; the work is on `claude/objective-bhabha-0a7bc8` (same worktree)

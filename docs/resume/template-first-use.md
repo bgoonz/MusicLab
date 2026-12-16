@@ -28,7 +28,7 @@ none
 ## Files
 
 - [docs/resume/done/template-first-use.md](done/template-first-use.md)
-- [docs/plans/template-first-use.md](../plans/template-first-use.md)
+- [docs/history/plans/template-first-use.md](../history/plans/template-first-use.md)
 
 ## Leave alone
 

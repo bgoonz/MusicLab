@@ -1,6 +1,6 @@
 # App Store listing and submission answers
 
-The first iOS listing for Practice Lab Music (`com.practicelabmusic.app`) was entered in App Store Connect on 9 December. Builds are on TestFlight (the latest is in the [handoff](../status.md#current-state)). Bryan still needs to check the build on his iPhone, confirm availability and submit. The copy and review answers below are the submission record. [Submission checklist](../human-tasks.md#a24) · [Published Terms and Privacy changes](../history/plans/app-store-legal-draft.md)
+The first iOS listing for Practice Lab Music (`com.practicelabmusic.app`) went live with 1.0 on 16 December (174 countries). It was entered in App Store Connect on 9 December. The copy and review answers below are the submission record. [Submission checklist](../human-tasks.md#a24) · [Published Terms and Privacy changes](../history/plans/app-store-legal-draft.md)
 
 ## Contents
 
@@ -233,7 +233,7 @@ form in the app (Settings → About).
 2. **Age labels (4.7.5). Built** on branch `claude/age-labels` (Bryan chose option A, 9 December): "Rated 13+"
    on each Community tool page (linking to the Terms), and the Terms' Community rules say nothing beyond
    13+ may be published. Review notes above. If App Review asks for an age gate, option B in
-   [app-store-age-labels.md](app-store-age-labels.md) is next.
+   [history](../history/plans/app-store-age-labels.md) is the fallback if a later review asks for an age gate.
 3. **Universal links and the index of tools (4.7.4). Built:** the website serves
    `/.well-known/apple-app-site-association` (Apple's CDN has it), the app sends a website link to React Router, and
    `App.entitlements` has `applinks:practicelabmusic.com` (A22, 10 December).
@@ -249,7 +249,6 @@ form in the app (Settings → About).
   its Beta features switch isn't shown there), so "Messaging and chat" is No.
 - ~~Create the App Store Connect record, the TestFlight build, the demo account and the review contact.~~
   Done 9 December: the record, listing, age rating 13+, App Privacy, price Free, review notes and contact
-  are in App Store Connect; builds are on TestFlight (group "Me"). The version page still had build 1.0 (2) on 10 December: select the tested build before submitting. No demo
-  account: sign-in is optional, and the notes point the reviewer to Sign in with Apple. Left for Bryan:
-  test the latest uploaded build, choose availability and submit. [Current submission checklist](../human-tasks.md#a24)
+  are in App Store Connect. No demo
+  account: sign-in is optional, and the notes point the reviewer to Sign in with Apple. 1.0 (29) was approved and released on 16 December. [Submission checklist](../human-tasks.md#a24)
 - The Terms and Privacy changes were published on 10 December. [Approved wording and publication adjustments](../history/plans/app-store-legal-draft.md#adjustments-when-published)
