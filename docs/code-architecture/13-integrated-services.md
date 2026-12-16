@@ -274,4 +274,4 @@ Secret, never committed:
    and a `ping` if it has a public health address. `services.test.ts` checks the shape.
 5. If it spends money, follow the Worker's pattern: a conditional write for the limit, a hold, a
    settle, and an entry in `services/protected-requests.test.ts`.
-6. Add it here and to the handoff's **Current state** if it needs watching.
+6. Add it here and to [status.md](../status.md)'s **Current state** if it needs watching.

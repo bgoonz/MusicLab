@@ -3,7 +3,7 @@ import type { ContextDoc } from "./admin-context";
 // The admin chat's docs, bundled into the Worker by Vite at build time (like sources.ts), so the
 // chat knows the code as of the last Worker deploy. Most important first: if the bundle grows past
 // its budget, the last ones are left out. Never add `.env`, `.dev.vars` or anything with secrets.
-import handoff from "../../../docs/session-handoff.md?raw";
+import status from "../../../docs/status.md?raw";
 import rules from "../../../docs/rules.md?raw";
 import setup from "../../../docs/setup.md?raw";
 import docsIndex from "../../../docs/README.md?raw";
@@ -27,17 +27,9 @@ const architecture = import.meta.glob<string>(
 const repoPath = (path: string) => path.replace(/^(\.\.\/)+/, "");
 
 export const adminDocs: ContextDoc[] = [
-  {
-    path: "docs/session-handoff.md",
-    text: handoff,
-    mode: "sections",
-    sections: [
-      "Current state",
-      "In flight",
-      "Open tasks",
-      "Decisions and gotchas",
-    ],
-  },
+  // What's live, unfinished and next (under 10 KB by test). The gotchas stay out: they're per area and
+  // long, and leaving them out keeps rules.md and the architecture chapters inside the budget.
+  { path: "docs/status.md", text: status },
   { path: "docs/rules.md", text: rules },
   ...Object.entries(architecture)
     .sort(([a], [b]) => a.localeCompare(b))

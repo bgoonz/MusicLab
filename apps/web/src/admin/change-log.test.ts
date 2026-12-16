@@ -123,62 +123,53 @@ describe("change log", () => {
     ).toBe(true);
   });
 
-  it("tells handoff notes apart", () => {
+  it("tells notes apart by the files a commit changed, not its subject", () => {
+    const entry = (subject: string, ...files: string[]) =>
+      parseGitLog(
+        `${R}abc${F}2026-12-16T10:00:00Z${F}${subject}${F}${F}\n\n${files.join("\n")}\n`,
+      )[0]!;
+    // Only notes: status, log, gotchas, plans, the rollback table, root Markdown, settings and hooks.
     expect(
-      isHandoffNote({
-        hash: "",
-        date: "",
-        subject: "Handoff: claim the admin AI chat",
-        body: "",
-      }),
+      isHandoffNote(entry("Status: template quality done", "docs/status.md")),
     ).toBe(true);
     expect(
-      isHandoffNote({
-        hash: "",
-        date: "",
-        subject: "Add YouTube playlists",
-        body: "",
-      }),
+      isHandoffNote(
+        entry("Log the deploy", "docs/log/2026-12-16-x.md", "docs/rollback.md"),
+      ),
+    ).toBe(true);
+    expect(
+      isHandoffNote(
+        entry(
+          "Rules",
+          "CLAUDE.md",
+          "AGENTS.md",
+          ".claude/settings.json",
+          ".githooks/pre-commit",
+        ),
+      ),
+    ).toBe(true);
+    // Any site file makes it a change, whatever the subject says.
+    expect(
+      isHandoffNote(
+        entry(
+          "Handoff: and a fix",
+          "docs/status.md",
+          "apps/web/src/app/Sidebar.tsx",
+        ),
+      ),
     ).toBe(false);
     expect(
-      isHandoffNote({
-        hash: "",
-        date: "",
-        subject: "session handoff",
-        body: "",
-      }),
-    ).toBe(true);
+      isHandoffNote(
+        entry("Add YouTube playlists", "apps/web/src/videos/VideosPage.tsx"),
+      ),
+    ).toBe(false);
+    // Markdown inside the code (the SDK reference) isn't a note.
     expect(
-      isHandoffNote({
-        hash: "",
-        date: "",
-        subject: "Record the Basic Pitch work and its rollback.",
-        body: "",
-      }),
-    ).toBe(true);
+      isHandoffNote(entry("Document lab.timing", "packages/sdk/REFERENCE.md")),
+    ).toBe(false);
+    // No file list: not a note.
     expect(
-      isHandoffNote({
-        hash: "",
-        date: "",
-        subject: "Rollback row: design system checks (app)",
-        body: "",
-      }),
-    ).toBe(true);
-    expect(
-      isHandoffNote({
-        hash: "",
-        date: "",
-        subject: "Rollback row and handoff: bug hunt 3's app shipped",
-        body: "",
-      }),
-    ).toBe(true);
-    expect(
-      isHandoffNote({
-        hash: "",
-        date: "",
-        subject: "Roll back the tuner change",
-        body: "",
-      }),
+      isHandoffNote({ hash: "", date: "", subject: "Handoff: x", body: "" }),
     ).toBe(false);
   });
 
@@ -189,6 +180,7 @@ describe("change log", () => {
         date: "2026-12-06T02:00:00Z",
         subject: "Handoff: record the deploy",
         body: "",
+        notesOnly: true,
       },
       {
         hash: "b",

@@ -19,6 +19,8 @@
 //   --rollback "<reason>"   a deliberate rollback: skip the live-ancestry and on-main checks
 //   --allow-unknown-live    go ahead when the live marker can't be read (a part's first deploy with one)
 //   --who "<label>"         who is deploying, shown to anyone who hits the lock
+// The rollback row first, in the main checkout (scripts/rollback-row.mjs reads the live commits for you):
+//   node scripts/deploy.mjs row <part[,part...]> "<what goes out>" [--notes "<…>"]
 import { execSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
@@ -45,14 +47,17 @@ import {
   releaseLock,
 } from "./deploy-guard.mjs";
 import { checkAfterDeploy } from "./golden-path/after-deploy.mjs";
+import { writeRollbackRow } from "./rollback-row.mjs";
 import { warmSandbox } from "./warm-sandbox.mjs";
 
 const root = join(import.meta.dirname, "..");
 const config = JSON.parse(readFileSync(join(root, "deploy.json"), "utf8"));
+if (process.argv[2] === "row")
+  process.exit(await writeRollbackRow(process.argv.slice(3), root, config));
 const args = parseArgs(process.argv.slice(2));
 if (args.error) {
   console.error(
-    `${args.error}\nUsage: node scripts/deploy.mjs app|rules|sandbox|worker [--check] [--rollback "<reason>"] [--allow-unknown-live] [--who "<label>"]`,
+    `${args.error}\nUsage: node scripts/deploy.mjs app|rules|sandbox|worker [--check] [--rollback "<reason>"] [--allow-unknown-live] [--who "<label>"]\n       node scripts/deploy.mjs row <part[,part...]> "<what goes out>" [--notes "<…>"]`,
   );
   process.exit(1);
 }

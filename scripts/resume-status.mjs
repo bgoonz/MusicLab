@@ -313,7 +313,7 @@ export function formatReport(rows) {
   if (rows.length === 0) {
     return [
       "No resume files.",
-      "An In flight line in docs/session-handoff.md is still a claim.",
+      "Claims (who is changing what): node scripts/claim.mjs",
     ].join("\n");
   }
   const sorted = [...rows].sort((a, b) => {
@@ -351,7 +351,7 @@ export function formatReport(rows) {
     for (const warning of row.warnings) lines.push(`  Warning: ${warning}`);
     lines.push("");
   }
-  lines.push("An In flight line with no file here is still a claim.");
+  lines.push("Claims (who is changing what): node scripts/claim.mjs");
   return lines.join("\n");
 }
 

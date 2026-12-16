@@ -5,7 +5,7 @@
 - **Implemented and merged:** steps 1–4 (`59bda80`, merged in `4a45e06`); the admin page's Page help
   counter and the `data-help-private` markers (`50ee760`, merged in `83ead6a`).
 - **Deployed, switched off:** steps 1–4 went out in `4a45e06`, the counter and markers in `a2f6250`
-  ([handoff log](../session-handoff.md#log)). The feature is behind the `help` feature flag, off by
+  ([handoff log](../log/archive-to-2026-12-16.md)). The feature is behind the `help` feature flag, off by
   default.
   The 10-credit hold is `HELP_HOLD_USD = "0.0715"` because credits are 140 per dollar of model cost.
 

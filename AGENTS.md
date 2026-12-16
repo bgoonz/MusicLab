@@ -1,17 +1,38 @@
 # Practice Lab
 
-Several sessions, on different accounts and computers, work on this project and cannot see each other's chats. The files in this repo are the shared memory.
+Several sessions (Claude, Codex, Cursor), on different accounts and computers, work on this project at once.
+This file is the one copy of the short rules; `CLAUDE.md` imports it.
 
-Before editing:
+**Before editing** (questions, research and subagents skip this):
 
-1. Run `node scripts/resume-status.mjs`. The steps are in [docs/resume/README.md](docs/resume/README.md).
-2. Read [docs/session-handoff.md](docs/session-handoff.md) through **Open tasks**, then stop. Search **Decisions and gotchas** for your area.
-3. Claim the task in `docs/resume/<slug>.md` and add one **In flight** line. Leave another session's files alone.
-4. Follow [docs/rules.md](docs/rules.md).
+1. Read [docs/status.md](docs/status.md) (what's live, unfinished branches, open tasks) and run `npm run status`
+   (live commits, worktrees, claims, locks).
+2. Claim your files: `node scripts/claim.mjs add "<session label>" "<files or area>"`; `node scripts/claim.mjs`
+   lists everyone's. Don't touch files another claim names.
+3. Touching an area? Read its gotchas file in [docs/gotchas/](docs/gotchas/README.md), only that one.
 
-Rewrite that file's **Next** before a long or risky step, and again before you stop or run out of room. The next session continues from the file. Something only Bryan can do goes in [docs/human-tasks.md](docs/human-tasks.md) in the same commit; the resume file stores the id.
+Follow [docs/rules.md](docs/rules.md). The short version: never switch the main checkout's branch; stage and
+commit only your own files, by name; don't push unless Bryan asks; never open the `.env` files; a retired
+template or discarded tool is kept in [docs/archive](docs/archive/README.md), never just deleted.
 
-**Finished work ships as soon as it is checked:** review the committed code (`git diff main...<branch>`), merge into `main`, run the checks, and deploy with `node scripts/deploy.mjs` after a [docs/rollback.md](docs/rollback.md) row if no issues are found (Bryan's standing OK, 9 December 2026). If issues are found, don't deploy: fix or send back, and say what is held. Live data changes, secrets, spending and pushing to GitHub still need Bryan's OK each time.
+**Who ships:** the session that built the work reviews the committed code (`git diff main...<branch>`), merges
+it into `main`, runs `npm run checks` (it records passes per commit, so nobody reruns them) and deploys with
+`node scripts/deploy.mjs <part>` after `node scripts/deploy.mjs row …` writes the rollback row, if no issues are
+found (Bryan's standing OK, 9 December). If issues are found, don't deploy: fix or send back, and say what is
+held. The orchestrator runs only combined releases Bryan asks for. Live data changes, secrets, spending and
+pushing to GitHub still need Bryan's OK each time.
+
+**When you stop:** `node scripts/claim.mjs clear`; write one new file `docs/log/YYYY-MM-DD-<topic>.md`; replace
+the lines of `docs/status.md` your work changed; new gotchas go in their area's file.
+
+Bryan's own to-do list (only he can do these, ranked): [docs/human-tasks.md](docs/human-tasks.md); tick an item
+when he finishes it, and add new human-only items there. Which doc to open for what: [docs/README.md](docs/README.md).
+Setting up a computer: [docs/setup.md](docs/setup.md). How the code fits together:
+[docs/code-architecture](docs/code-architecture/README.md).
+
+**Paid AI key.** Remind Bryan only when a key is close to its limit: the paid OpenRouter key ($300 total,
+expires 31 May 2027) or free AI ($15/month). `/health-check` tracks both.
+[credits.md](docs/features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026)
 
 # Sunburst UI test
 

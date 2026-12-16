@@ -168,7 +168,7 @@ test("chord play-along takes a vamp through the keys, showing each chord's scale
   expect(
     await frame.locator("#scale-view lab-keyboard .lab-key.hint").count(),
   ).toBeGreaterThanOrEqual(7);
-  // By keyboard: the frame grows as the keyboard appears, and a click can miss (see the handoff).
+  // By keyboard: the frame grows as the keyboard appears, and a click can miss (see docs/gotchas/testing.md).
   await frame.locator("#pentatonic").press("Space");
   await expect(frame.locator("#pentatonic")).toBeChecked();
   await expect(frame.locator("#scale-line")).toHaveText(

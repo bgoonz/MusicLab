@@ -46,7 +46,11 @@
     "speed:home": "node scripts/measure-home-js.mjs",
     "social-images": "tsx scripts/social-images.ts",
     "card-thumbs": "tsx scripts/card-thumbs.ts",
-    "tool": "tsx scripts/tool.ts"
+    "tool": "tsx scripts/tool.ts",
+    "status": "node scripts/status.mjs",
+    "checks": "node scripts/checks.mjs",
+    "claim": "node scripts/claim.mjs",
+    "plans": "node scripts/plans.mjs"
   },
   "devDependencies": {
     "@babel/core": "^8.1.7",

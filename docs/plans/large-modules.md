@@ -7,7 +7,7 @@ Written 5 December 2026. Line counts are from `c5fbbf0`. Splitting buys easier r
 between parallel sessions, not speed (unless a split piece also loads on demand).
 
 Rules for every split: one file per commit, move code without editing it, no new behaviour in the same
-commit, and claim the file in the [session handoff](../session-handoff.md) first. A split conflicts with any
+commit, and claim the file first (`node scripts/claim.mjs add …`). A split conflicts with any
 unmerged work in that file, so merge or finish that work before starting.
 
 | Order | Module                                   | Lines | Proposed pieces                                                                                                                                                                                                                                                       | Risk                                                                                                                                                                                                                 | Verify                                                                                                       | Size                                  |

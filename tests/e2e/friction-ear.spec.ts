@@ -198,7 +198,7 @@ test("the chord progression ear trainer names a progression from several genres"
     "({ name: current.schema.name, numerals: current.numerals, chords: current.chords })",
   )) as { name: string; numerals: string[]; chords: string[] };
   expect(item.chords).toHaveLength(item.numerals.length);
-  // The bars redraw every bar, so press the buttons rather than aim a click (see the handoff notes).
+  // The bars redraw every bar, so press the buttons rather than aim a click (see docs/gotchas/testing.md).
   await frame
     .locator(`#choices button[data-name="${item.name}"]`)
     .press("Enter");
