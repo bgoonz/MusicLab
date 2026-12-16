@@ -310,8 +310,14 @@ export function tuner({
       this.#follower.reset();
       this.#held = null;
       this.#course = null;
+      // The target (written pitch) spelled like every other name here: "A#3" reads B♭3 unless sharps are asked for.
+      const target = this.getAttribute("target");
+      const written = target ? Note.midi(target) : null;
+      const tuning = this.tuning;
       this.querySelector(".lab-tuner-note strong")!.textContent =
-        this.getAttribute("target") ?? "–";
+        written !== null && written !== undefined
+          ? noteName(written - transposition(tuning), tuning)
+          : (target ?? "–");
       this.querySelector(".lab-tuner-cents")!.textContent = "";
       const stringName = this.querySelector<HTMLElement>(".lab-tuner-string");
       if (stringName) {
