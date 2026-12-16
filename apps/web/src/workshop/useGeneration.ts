@@ -698,7 +698,8 @@ export function useGeneration(deps: GenerationDeps) {
       void deliver(kept.result, kept.run).catch((error: unknown) =>
         setState({
           busy: false,
-          unsaved: true,
+          // Saved, then a later step failed: nothing is left to save again.
+          unsaved: Boolean(unsaved.current),
           error: friendlyError((error as Error).message),
         }),
       );
