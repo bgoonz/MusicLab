@@ -88,9 +88,12 @@ test("the model comparison shows a run's results, totals, and plays a tool", asy
   page,
 }) => {
   await page.goto("/dev/models");
-  await page.getByTestId("bench-run").selectOption(`local:${ID}`);
   const table = page.getByTestId("bench-table");
-  await expect(table).toContainText("Fast Tool");
+  // As below: the page's own load of the newest run can land after this choice, so choose until it shows.
+  await expect(async () => {
+    await page.getByTestId("bench-run").selectOption(`local:${ID}`);
+    await expect(table).toContainText("Fast Tool", { timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
   await expect(table).toContainText("12s · 1.0¢ · 2.0k out");
   await expect(table).toContainText(
     "Failed: The model's tool still had problems",
@@ -207,8 +210,14 @@ test.describe("prompt comparison", () => {
     page,
   }) => {
     await page.goto("/dev/models");
-    await page.getByTestId("prompt-run").selectOption(`local:${PROMPT_ID}`);
     const pair = page.getByTestId("prompt-pair");
+    // The page loads the newest run on its own (real local runs sort after this one), and that can land
+    // after the choice below: choose again until this run's single pair is the one shown.
+    await expect(async () => {
+      await page.getByTestId("prompt-run").selectOption(`local:${PROMPT_ID}`);
+      await expect(pair).toHaveCount(1, { timeout: 2_000 });
+      await expect(pair).toContainText("A test request", { timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
     await expect(pair).toContainText("A test request");
     // Blind (the default): Tool A and Tool B, no cost, totals hidden.
     if (!(await page.getByTestId("prompt-blind").isChecked()))
