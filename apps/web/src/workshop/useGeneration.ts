@@ -37,6 +37,14 @@ import {
 } from "../services/paused-build";
 import { reportFunnelOnce } from "../services/funnel";
 import {
+  UNSAVED_TEXT,
+  clearUnsavedBuild,
+  keepUnsavedBuild,
+  loadUnsavedBuild,
+  saveWithRetry,
+  type UnsavedBuild,
+} from "../services/unsaved-build";
+import {
   measureCheckoutReturn,
   withoutOrderDetails,
 } from "../services/checkout-measurement";
@@ -106,6 +114,8 @@ export function useGeneration(deps: GenerationDeps) {
       mounted.current = false;
     };
   }, []);
+  // A finished build whose save failed (E-2), for Save again; also kept on the device.
+  const unsaved = useRef<UnsavedBuild | null>(null);
   const last = useRef<{
     request: GenerateRequest;
     label: string;
@@ -352,14 +362,41 @@ export function useGeneration(deps: GenerationDeps) {
           : "changed";
     let saved: Tool;
     try {
-      saved = await deps.save(result.tool, run.label, kind, {
-        usage: result.usage,
-        basedOn: run.basedOn,
-        review: run.review,
-      });
-    } catch (error) {
+      // A save that fails is tried again before anything is given up (E-2).
+      saved = await saveWithRetry(() =>
+        deps.save(result.tool, run.label, kind, {
+          usage: result.usage,
+          basedOn: run.basedOn,
+          review: run.review,
+        }),
+      );
+    } catch {
       report.failed("save", "none");
-      throw error;
+      // E-2: the build was made, and maybe paid for: keep it on this device and offer Save again.
+      const { images: _images, ...kept } = run;
+      unsaved.current = {
+        result,
+        run: kept,
+        page: location.pathname,
+        keptAt: Date.now(),
+      };
+      keepUnsavedBuild(owner, unsaved.current);
+      finishBuild(owner, run.historyId, {
+        status: "failed",
+        error: UNSAVED_TEXT,
+      });
+      setState({
+        busy: false,
+        unsaved: true,
+        error: UNSAVED_TEXT,
+        ...(run.pick ? { pick: run.pick } : {}),
+      });
+      return;
+    }
+    // Saved at last: nothing waits for Save again any more.
+    if (unsaved.current) {
+      unsaved.current = null;
+      clearUnsavedBuild(owner);
     }
     const linked =
       run.mode === "create" && (await deps.linkCreated(saved.manifest.id));
@@ -502,8 +539,14 @@ export function useGeneration(deps: GenerationDeps) {
         `${location.pathname}${cleaned ? `?${cleaned}` : ""}${location.hash}`,
       );
     }
+    const kept = loadUnsavedBuild(user.id, location.pathname);
+    unsaved.current = kept;
+    if (kept)
+      setState((s) =>
+        s.busy ? s : { busy: false, unsaved: true, error: UNSAVED_TEXT },
+      );
     const paused = loadPausedBuild(user.id, location.pathname);
-    if (paused)
+    if (paused && !kept)
       setState((s) =>
         s.busy
           ? s
@@ -646,6 +689,25 @@ export function useGeneration(deps: GenerationDeps) {
         paused.step ?? stepFor(paused.request.mode, false),
         paused.resumeRunId,
       );
+    },
+    /** Save the build whose save failed again (E-2). */
+    saveAgain: () => {
+      const kept = unsaved.current;
+      if (!kept || abort.current) return;
+      setState({ busy: false, unsaved: true, saving: true });
+      void deliver(kept.result, kept.run).catch((error: unknown) =>
+        setState({
+          busy: false,
+          unsaved: true,
+          error: friendlyError((error as Error).message),
+        }),
+      );
+    },
+    /** Throw away the build whose save failed, after the musician said so. */
+    discardUnsaved: () => {
+      unsaved.current = null;
+      clearUnsavedBuild(user.id);
+      setState({ busy: false });
     },
     /** Forget the paused build. */
     discardPaused: () => {
