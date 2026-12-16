@@ -2,33 +2,59 @@
 
 The one place for how sessions work on Practice Lab. Claude, Codex, Cursor and other sessions run at the
 same time, on different accounts and computers, and can't see each other's conversations. These rules keep
-them from undoing each other's work or the live site. Where things stand is in the
-[session handoff](session-handoff.md); this file only says how to work.
+them from undoing each other's work or the live site. Where things stand is in the [session handoff](session-handoff.md) (through Open tasks) and the
+task's [resume file](resume/README.md). This file only says how to work.
 
 Change a rule only when Bryan decides one, and say so in the handoff log.
 
 ## Starting and finishing
 
-1. **Read the [session handoff](session-handoff.md) first.** Then run `git fetch`, `git status -sb` and
-   `git log --oneline -15`, and compare them with its **Current state**. Newer commits are someone else's
+1. **Read the [session handoff](session-handoff.md) through Open tasks, then stop.** Search
+   **Decisions and gotchas** when your area needs one. Reading that section straight through spends the
+   context the work needs. Run `node scripts/resume-status.mjs`, then `git fetch`, `git status -sb` and
+   `git log --oneline -15`, and compare them with **Current state**. Newer commits are someone else's
    work you haven't been told about.
-2. **Add an In flight line before you edit:** your session's label (e.g. "Bryan / Mac, desktop app
-   (Claude, tuner)") and the files or areas you're changing. If another session is active, commit that line
-   on its own so it sees it. Don't touch files another line claims.
-3. **Write gotchas down as you find them**, in the handoff's **Decisions and gotchas**, not at the end.
-4. **When you stop:** remove your In flight line, update **Current state** and **Open tasks**, and add a
-   dated entry at the top of the **Log**: what changed, the commits, what's deployed, what you didn't
-   check. Commit the handoff with your last commit.
+2. **Claim the task before you edit.** Add one In flight line: your session's label (e.g. "Bryan / Mac,
+   desktop app (Claude, tuner)"), the task slug, the branch and the worktree. Create
+   `docs/resume/<slug>.md` from [the template](resume/_template.md). The steps are in
+   [resume/README.md](resume/README.md). If another session is active, commit that line on its own so it
+   sees it. Don't touch files another line or resume file claims. Rewrite the resume file's **Next**
+   before a long or risky step, and again before you stop.
+3. **Write gotchas down as you find them**, one bullet in the handoff's **Decisions and gotchas**, under
+   the closest heading. Search first so you don't add one that is already there.
+4. **When you stop:** set the resume file to `paused`, or move a finished one to `docs/resume/done/`
+   (`status: done`, cut down to Goal, Done, Verify and any human-task ids). Remove your In flight line,
+   update **Current state** and **Open tasks** if they changed, and add a short dated entry at the top of
+   the **Log**: what changed, the commits, what's deployed, what's left. Commit the handoff with your
+   last commit.
    **Unfinished work is never left loose:** before you finish, it is either merged into `main` or listed in
-   the handoff's **Work in progress** with its branch (or worktree or stash) and the next step.
-5. **Keep the handoff short.** Replace stale lines instead of adding to them; Current state says what is
-   live now, not every release before it. The Log keeps about the last two days: move older entries, as
-   they are, to a `history/session-log-<dates>.md` file and list it in [history](history/README.md). Never write secrets, keys, account emails
-   or personal data in any doc.
+   the handoff's **Work in progress** and in a resume file, with its branch (or worktree or stash) and
+   the next step.
+5. **Keep the shared notes short.** Replace stale handoff lines instead of adding to them. Current state
+   says what is live now. The Log keeps about the last two days: move older entries, as they are, to a
+   `history/session-log-<dates>.md` file and list it in [history](history/README.md). A resume file is
+   rewritten the same way: **Next**, **Done** and **Tried** stay short. Never write secrets, keys,
+   account emails or personal data in any doc.
 6. **The orchestrator session** ("Main chat task orchestrator") collects status and runs combined deploys.
    Other sessions report to it when they finish or get blocked.
 7. **Delegation (T3):** the coordinator assigns the work. Codex takes research, browser or app control and
-   small, simple coding; Claude takes complex coding.
+   small, simple coding; Claude takes complex coding. The brief names the resume file. The child
+   rewrites that file's **Next** the same way; it does not invent a second ledger.
+
+## Resume files
+
+Bryan, 16 December: the record of a task is its resume file. Any later session continues from that
+file in [docs/resume](resume/README.md) after this chat stops or runs out of credits.
+`node scripts/resume-status.mjs` lists every worktree on this machine.
+
+- **Rewrite in place.** **Next** is one step. **Done** stays at five bullets, **Tried** at three.
+- **Commit the file with the work, on the task branch.** On this Mac the status command sees the file
+  in the worktree before that commit. Another computer sees it once the branch is fetched. Pushing
+  still needs Bryan's OK.
+- **Something only Bryan can do goes in [human-tasks.md](human-tasks.md)** in that same commit, in the
+  list's existing shape. The resume file stores the id only.
+- **A change a person can see updates its feature or plan doc in the same commit.** When nothing they
+  use changed, leave those docs alone.
 
 ## The shared checkout and worktrees
 

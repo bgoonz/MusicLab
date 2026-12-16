@@ -2,20 +2,26 @@
 
 The shared notebook for sessions working on Practice Lab, across accounts and machines. Several
 sessions may work at once, in the same folder or on different computers, and none of them can see the
-others' conversations. This file is how they know where things stand.
+others' conversations. What is live, and who is in, is here. The state of one task is its
+[resume file](resume/README.md).
 
-**Read it first. Update it last.** How to work here (In flight lines, committing, deploying) is in
-[rules.md](rules.md); setting up a computer is in [setup.md](setup.md); how the code fits together is in
-[code-architecture](code-architecture/README.md). The [docs index](README.md) says which other file to open.
+**Read through Open tasks, then stop.** Search the rest when you need a gotcha. How to work (claims,
+committing, deploying) is in [rules.md](rules.md); the resume steps are in
+[resume/README.md](resume/README.md). Setting up a computer is in [setup.md](setup.md); how the code
+fits together is in [code-architecture](code-architecture/README.md). The [docs index](README.md) says
+which other file to open.
 
 ## How to use this file
 
+Run `node scripts/resume-status.mjs` and read your task's resume file. Then read this file only down to
+the end of **Open tasks**.
+
 - **Current state:** what is live now, newest first. Replace a line when it goes stale; don't add "before it" chains.
-- **In flight:** one line per session, added before you edit and removed when you've committed.
+- **In flight:** one line per session, added before you edit and removed when you stop. The line names the session, the slug, the branch and the worktree. The detail stays in `docs/resume/<slug>.md`. A line with no resume file yet is still a claim.
 - **Work in progress:** every unfinished branch, worktree and stash not on `main`, with its next step. Nothing is deleted without Bryan's OK.
-- **Open tasks:** what's left, in rough order. Mark one as yours in In flight before starting it.
-- **Decisions and gotchas:** what another session needs to know, added as soon as you find it.
-- **Log:** a dated entry at the top when you stop. About the last two days stay here; older entries move to
+- **Open tasks:** what's left, in rough order. Claim one in a resume file and here before starting it.
+- **Decisions and gotchas:** what another session needs to know. Search for your area. Add one bullet when you find one.
+- **Log:** a short dated entry at the top when you stop. About the last two days stay here; older entries move to
   [history](history/README.md). Never write secrets, keys, account emails or personal data here.
 
 ## Current state
@@ -33,7 +39,7 @@ Earlier release notes are in the [dated handoff snapshot](history/handoff-snapsh
 
 ## In flight
 
-_Who is changing what right now. One line per session; remove yours when you've committed._
+_Who is changing what right now. One line per session, added before you edit and removed when you stop. The line names the session, the slug, the branch and the worktree. Detail lives in `docs/resume/<slug>.md`. A line with no resume file yet is still a claim._
 
 - Bryan / Mac, desktop app (Claude Fable 5.2, **template quality**, 16 Dec; Bryan asked for the templates taken up a few levels, on a computer and a phone), branch `claude/template-quality-improvements-35cb93` (its own worktree): pass 3 packages **D1** (`packages/sdk/src/tuning.ts`, `clock.ts` count-in, `ui/elements/tempo.ts`, `input/analysis.ts`), **D3** and the musical gaps in the 11 templates template polish doesn't hold (`chord-change-minute`, `chord-play-along`, `chromatic-tuner`, `gap-click-ramp`, `groove-pads`, `polyrhythm-trainer`, `rhythm-reading`, `sight-reading-listen`, `standard-metronome`, `trade-fours`, `video-loop-practice`), and the SDK half of **F1** (`packages/sdk/src/ui/styles.ts`, shared elements). The other 14 templates only through the SDK, not their files. Nothing merged or deployed until reviewed.
 
@@ -79,9 +85,9 @@ The chats below finished and were archived at Bryan's request. What each left fo
 
 ## Open tasks
 
-- **Template first use, 16 Dec, merged in `9b9b02f9`, not deployed.** [Findings and release checklist](plans/template-first-use.md). Bryan asked to hand this off to conserve credits. Next agent runs the merged checks, checks shared riff links and WebKit, then coordinates deployment. Localization can now pick up these files. Separate from the template polish and template quality branches.
+- **Template first use, 16 Dec, merged in `9b9b02f9`, not deployed.** Bryan handed it off to save credits. Resume file: [template-first-use](resume/template-first-use.md). Plan: [findings and the check list](plans/template-first-use.md). A release of `main` already in flight covers this if its commit contains `9b9b02f9`; otherwise the resume file has the next step.
 
-Mark one as yours in **In flight** before starting it. Tasks only Bryan can do are ranked in [human-tasks.md](human-tasks.md).
+Claim one in a resume file and in **In flight** before starting it. Tasks only Bryan can do are ranked in [human-tasks.md](human-tasks.md).
 
 - **Professionalization pass 3 (Bryan, 12 December): for the orchestrator to hand out.** [The report](plans/professionalization-pass-3.md) has 17 work packages with files, a suggested model and what done means. A1 and A2 (the app's Community path, keyboard and App Review blockers) gate TestFlight 35; then B1 (one way to load and fail), C1 (data safety) and D1 (SDK musical correctness) share no files and can run side by side. G1, H1 and F2 wait for Bryan's eight decisions at the report's end.
 - **Professional phone app plan (Bryan, 11 December):** [the plan](plans/professional-phone-app.md). 1.0 (29), without wave 1, is in App Review and can never be told to update, so host↔sandbox messages, the Worker and the rules must stay compatible with it until it is rare. Wave 1 (M1 to M4) is merged and live, and in TestFlight from 1.0 (31); it ships as the first update after approval. Bryan's screen check is in [A24](human-tasks.md#a24). Wave 2 goes one task at a time: M5 (the lit tab) is merged (`5a12e20b`), M6 to M11 are next. **W2 is merged:** GitHub runs typecheck, lint and the unit tests on every push (`.github/workflows/checks.yml`); its first run follows Bryan's next push. W1 (the 247 files Prettier would change) is next for the repository, after telling the orchestrator; the format check joins W2 then.
@@ -97,12 +103,16 @@ Mark one as yours in **In flight** before starting it. Tasks only Bryan can do a
 - **Code reuse (15 December):** [the report](plans/code-reuse-2026-12-15.md). Worth a session when someone is free: one mode harness for Staff Reader and Key Signatures (after template polish lets those files go), one secret-shape catalog, and the two functions `scripts/tool.ts` already marks as copies. The rest is an hour beside related work. It does not add file splits; those stay with the refactor plan.
 - **Everything else** is in the [active plans](README.md#plans). Older numbered tasks are in the [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks).
 
+---
+
+**Stop here** if you are picking up a task. Below is reference. Search **Decisions and gotchas** for your area, and add a short entry to the **Log** when you stop. The task itself is in `docs/resume/`.
+
 ## Decisions and gotchas
 
 - `admin-panel.spec.ts`'s change-log test reads this checkout's git history and needs a commit with a message body among the newest 25. A long run of body-less commits (one per moved file) fails it.
 Grouped by area. Add yours under the closest heading.
 
-- **Look for `agent-*` worktrees before starting a plan's task** (11 December): `git worktree list` and their branches' latest commits. A session's subagent can work from a plan branch and never put an In flight line on `main`; that night two sessions built the phone app's M1 at once.
+- **Look for `agent-*` worktrees before starting a plan's task** (11 December): `git worktree list` and their branches' latest commits, and run `node scripts/resume-status.mjs` (it reads every worktree's `docs/resume` file, including ones never claimed on `main`). A session's subagent can work from a plan branch and never put an In flight line on `main`; that night two sessions built the phone app's M1 at once.
 
 ### Testing
 
@@ -252,6 +262,8 @@ Grouped by area. Add yours under the closest heading.
 They are in [rules.md](rules.md).
 
 ## Log
+
+- 16 Dec (Cursor, Grok, **resume files**). Bryan asked for a place any agent can resume work when a chat runs out of credits. Each task now has `docs/resume/<slug>.md`; `node scripts/resume-status.mjs` lists every worktree. Standing instructions read this file only through Open tasks. Bryan's own steps stay in human-tasks.md. Template first use is the first paused file. Docs and a script; nothing deployed or pushed.
 
 - 16 Dec (T3, Grok): **ImgBot #20 merged.** GitHub `a4ec6474`, local merge `59c94359`. Ninety-eight images: app icons, splashes and share cards are lossless; App Store screenshots in `docs/` are slightly recompressed. Left deleted: the four share cards for tools that were already folded into others (`chord-voicings-guitar-ukulele-piano`, `music-theory-flashcards`, `transcribe-music-by-ear`, `tuning-drone-intonation`). No unit run here (binary images only; GitHub's check was still running on `a4ec6474`). Not deployed, and local `main` was not pushed (it stays ahead of GitHub).
 

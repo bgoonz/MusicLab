@@ -4,8 +4,9 @@ Which file to open for what. Every kind of document has one home.
 
 | You want to know… | Open |
 |---|---|
-| What's live, who is changing what, open tasks, unfinished branches | [session-handoff.md](session-handoff.md) (Current state, In flight, Work in progress, Open tasks). Read it first, update it last. |
-| What only Bryan can do (dashboards, secrets, decisions, real-device tests, outreach), ranked | [human-tasks.md](human-tasks.md). Add any new human-only item there, not only in the handoff. |
+| What's live, who is changing what, open tasks, unfinished branches | [session-handoff.md](session-handoff.md). Read through Open tasks, then stop. |
+| A task a session already started, including one paused when credits ran out | [resume/](resume/README.md). Run `node scripts/resume-status.mjs` and open that one file. |
+| What only Bryan can do (dashboards, secrets, decisions, real-device tests, outreach), ranked | [human-tasks.md](human-tasks.md). Add the item there when the work needs him. A resume file stores the id only. |
 | How to work here: In flight, committing, deploying | [rules.md](rules.md) |
 | What was live before each deploy, and how to roll back | [rollback.md](rollback.md). Add a row before every deploy. |
 | How to set up a computer and publish | [setup.md](setup.md) |
@@ -128,5 +129,6 @@ Admin → Docs serves the Markdown, images and PDFs under `docs/` from the staff
 A smaller set is bundled for the admin chat (`apps/worker/src/admin-docs.ts`): the handoff's
 current sections, `rules.md`, `setup.md`, this index, `proposals/README.md`, `code-architecture/*.md`,
 `features/credits.md`, `features/live-lessons.md`, `features/search-and-indexing.md` and
-`security/sandbox-security.md`. Moving or renaming one of those means editing that file. The admin page links to
+`security/sandbox-security.md`. Moving or renaming one of those means editing that file. The short resume
+rules travel inside `rules.md`. The full steps in `resume/README.md` stay out of that bundle. The admin page links to
 `features/search-and-indexing.md` and `features/google-ads.md` on GitHub.

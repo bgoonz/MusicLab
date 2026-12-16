@@ -9,8 +9,9 @@ Anything with a deadline is in the dates table first. Testing that needs a real 
 is grouped into sittings, so one session clears many items. Tick items off here (`[x]`), or tell a session and
 it will.
 
-**Sessions:** when you finish something, say so in chat and the orchestrator will update this file, the
-handoff and memory. Sessions add new human-only items here, not only in the handoff.
+**Sessions:** add a human-only item here as soon as you know Bryan has to do it, in the same commit as
+the work, using the next free id in the right section. Put only that id in the task's
+[resume file](resume/README.md). Leave the steps out of the handoff. When he finishes one, tick it here.
 
 ---
 
