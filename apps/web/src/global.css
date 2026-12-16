@@ -911,13 +911,24 @@ a.button.disabled {
     flex: 1 1 100%;
   }
 }
+/* Give the exercise more room on laptops. Let the title and description wrap
+   beside the actions, then let the actions move below on narrower screens. */
+@media (min-width: 721px) {
+  .page.tool-page:has(> .tool-quick-start) {
+    padding-top: var(--space-5);
+    gap: var(--space-3);
+  }
+  .tool-page:has(> .tool-quick-start) .tool-head > :first-child {
+    flex: 1 1 24rem;
+  }
+}
 /* Phones: the exercise comes first; the tool's actions (Customize, Change, Export) follow it. */
 @media (max-width: 720px) {
   .tool-page .tool-head {
     display: contents;
   }
   .tool-page > * {
-    order: 3;
+    order: 4;
   }
   .tool-page .tool-head > :first-child {
     order: 0;
@@ -926,8 +937,12 @@ a.button.disabled {
   .tool-page > .tool-stage {
     order: 1;
   }
-  .tool-page .tool-head > .row {
+  /* Keep the first step just below the exercise, ahead of Customize and Export. */
+  .tool-page > .tool-quick-start {
     order: 2;
+  }
+  .tool-page .tool-head > .row {
+    order: 3;
   }
   /* The title stays above the tool; the description, category and badges move just below it, so the
      tool starts near the top of the first screen (all still on the page). */
@@ -935,7 +950,7 @@ a.button.disabled {
     display: contents;
   }
   .tool-page .tool-head > :first-child > * {
-    order: 2;
+    order: 3;
     margin: 0;
   }
   .tool-page .tool-head > :first-child > :is(.crumbs, h1) {
