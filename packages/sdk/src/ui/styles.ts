@@ -262,6 +262,9 @@ lab-play-button .lab-play { border-radius: 50%;
   box-shadow: 0 6px 18px color-mix(in srgb, var(--lab-accent) 35%, transparent);
 }
 lab-play-button .lab-play svg { width: 26px; height: 26px; fill: currentColor; }
+lab-play-button .lab-play-loading { display: block; width: 24px; height: 24px; border-radius: 50%; border: 3px solid currentColor; border-right-color: transparent; animation: lab-play-turn 0.8s linear infinite; }
+@keyframes lab-play-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { lab-play-button .lab-play-loading { animation: none; border-right-color: currentColor; border-style: dotted; } }
 
 /* lab-tempo */
 lab-tempo { display: block; min-width: 240px; }

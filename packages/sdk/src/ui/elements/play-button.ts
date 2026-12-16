@@ -13,6 +13,8 @@ export function playButton({ clock }: Pick<Deps, "clock">) {
     #playing = false;
     /** The count-in beat showing in the button (1-based), or null. */
     #count: number | null = null;
+    /** Play was pressed and is waiting for sounds to load (the clock's "loading"). */
+    #loading = false;
     get playing() {
       return this.#playing;
     }
@@ -39,7 +41,12 @@ export function playButton({ clock }: Pick<Deps, "clock">) {
       if (!this.hasAttribute("clock")) return;
       const sync = () => {
         this.#count = null;
+        this.#loading = false;
         this.playing = clock.running;
+      };
+      const loading = () => {
+        this.#loading = true;
+        this.#render();
       };
       // The count-in, beat by beat, in place of the Stop icon: the button is where the eyes are.
       const counting = clock.onBeat(
@@ -56,6 +63,7 @@ export function playButton({ clock }: Pick<Deps, "clock">) {
       this.cleanups.push(
         clock.on("start", sync),
         clock.on("stop", sync),
+        clock.on("loading", loading),
         counting,
       );
       sync();
@@ -63,12 +71,15 @@ export function playButton({ clock }: Pick<Deps, "clock">) {
     #render() {
       if (!this.#button) return;
       // play-label / stop-label name each state ("Start drone" / "Stop drone"); label names both.
-      const label =
-        this.getAttribute(this.#playing ? "stop-label" : "play-label") ??
-        this.getAttribute("label") ??
-        (this.#playing ? "Stop" : "Play");
-      this.#button.innerHTML =
-        this.#playing && this.#count !== null
+      // Waiting for sounds: a turning ring where the icon was, and a press still stops.
+      const label = this.#loading
+        ? "Loading sounds…"
+        : (this.getAttribute(this.#playing ? "stop-label" : "play-label") ??
+          this.getAttribute("label") ??
+          (this.#playing ? "Stop" : "Play"));
+      this.#button.innerHTML = this.#loading
+        ? '<span class="lab-play-loading" aria-hidden="true"></span>'
+        : this.#playing && this.#count !== null
           ? `<span class="lab-play-count" aria-hidden="true">${this.#count}</span>`
           : this.#playing
             ? STOP_ICON
@@ -81,6 +92,9 @@ export function playButton({ clock }: Pick<Deps, "clock">) {
       // of a changing label reads as "Stop, pressed" (WAI-ARIA warns against using both).
       this.#button.setAttribute("aria-label", label);
       this.#button.title = `${label} (K)`;
+      this.#button.classList.toggle("loading", this.#loading);
+      if (this.#loading) this.#button.setAttribute("aria-busy", "true");
+      else this.#button.removeAttribute("aria-busy");
       this.#button.dataset.playing = String(this.#playing);
     }
   }
