@@ -2,7 +2,7 @@ import { chordPitches } from "./chord-spectrum";
 import {
   OnsetDetector,
   detectPitch,
-  parseMidiMessage,
+  createMidiNoteStream,
   rms,
 } from "@practice-lab/sdk/analysis";
 import type { InputEvent, InputSource } from "@practice-lab/protocol";
@@ -401,18 +401,19 @@ export class InputBroker {
     if (this.#generation.midi !== generation)
       throw new Error("Listening was stopped.");
     const attach = (input: MIDIInput) => {
+      // One per input: the sustain pedal holds released notes, and "all notes off" ends them.
+      const notes = createMidiNoteStream();
       input.onmidimessage = (event: MIDIMessageEvent) => {
-        const note = event.data ? parseMidiMessage(event.data) : null;
-        if (!note) return;
-        this.#send({
-          kind: "midi",
-          type: note.type,
-          midi: note.midi,
-          velocity: note.velocity,
-          channel: note.channel,
-          input: (input.name ?? "MIDI input").slice(0, 200),
-          at: performance.timeOrigin + event.timeStamp,
-        });
+        for (const note of event.data ? notes.read(event.data) : [])
+          this.#send({
+            kind: "midi",
+            type: note.type,
+            midi: note.midi,
+            velocity: note.velocity,
+            channel: note.channel,
+            input: (input.name ?? "MIDI input").slice(0, 200),
+            at: performance.timeOrigin + event.timeStamp,
+          });
       };
     };
     const announce = () =>

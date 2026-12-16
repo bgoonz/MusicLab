@@ -507,6 +507,7 @@ allowing for the output's delay (`lab.timing`), so a beat light lands on the cli
 | `lab.clock.setMeter(beats, unit = 4)` / `.meter` | Time signature, e.g. `setMeter(3)`, `setMeter(6, 8)`; with meter marks in the tempo map, the meter before the first one. |
 | `lab.clock.swing` / `.setSwing(amount, "8n" \| "16n")` | Swing 0–1. |
 | `await lab.clock.start({ countIn })` | Start, optionally with N bars of count-in clicks. |
+| `lab.clock.countInClick = { sound, volume }` | The count-in's click. Set it to what the tool passes to `lab.sound.click` (e.g. `{ sound: "wood", volume: 0.4 }`) whenever the tool's click isn't the default beep, so the count-in and the beat sound alike. `start({ countIn, click })` sets it for one start. |
 | `lab.clock.stop()` / `.pause()` / `.toggle()` / `.running` | Transport control. |
 | `lab.clock.onBeat(cb, { duringCountIn })` | Call back on every beat of the bar's meter. Returns a cancel function. |
 | `lab.clock.every(interval, cb)` | Call back every `"8n"`, `"16n"`, `"8t"`, `"1m"` (each bar, in its own meter), … |
@@ -576,6 +577,8 @@ await lab.clock.start({ countIn: 1 });  // the count-in plays once, before the f
   changed the tempo puts back the tempo play was pressed at.
 - Set the range before starting. Calling `setRange` while running restarts from the count-in,
   so only call it when the range really changes. It throws a readable error for a bad range.
+- To jump while playing (a bar clicked mid-song), pass `setRange(range, { countIn: 0 })`: play
+  moves there at once with no count-in (or that many bars of one), and no `stop`/`start` event fires.
 
 Scoring a tap against the beat:
 
@@ -1161,7 +1164,7 @@ always stops receiving notes, even if `lab.midi.active` is false.
 | API | |
 |---|---|
 | `lab.midi.onNote(cb)` | Every key press and release: `{ type: "note-on" \| "note-off", midi, note, velocity, channel, input, time }`. |
-| `lab.midi.held` | MIDI numbers of keys held now (for chords). |
+| `lab.midi.held` | MIDI numbers of keys held now (for chords). With the sustain pedal down, a released key stays held (and its `note-off` waits) until the pedal comes up, as it sounds on the instrument; "all notes off" from the keyboard ends every held note. |
 | `lab.midi.inputs` | Names of connected devices; `onChange(cb)` when they change. |
 
 ## `lab.tuning`: reference pitch, temperaments, transposing instruments
@@ -1169,7 +1172,7 @@ always stops receiving notes, even if `lab.midi.active` is false.
 Tuning options, taken by `lab.score.pitch`, `lab.score.cents`, these helpers and `<lab-tuner>`:
 `{ reference = 440 (A4 in Hz, 400–499), temperament = "equal" | "just" | "pythagorean" | [12 cent
 offsets, tonic first], key = "C" (concert pitch; the tonic for the temperament and movable do),
-transpose = 0 | "Bb" | "Eb" | "F" (written vs sounding: a B♭ trumpet's written D sounds C), names = "letter" | "solfege" (fixed do: Re4) | "movable-do" (Do = the key) | any other
+transpose = 0 | "Bb" | "Eb" | "F" (written vs sounding: a B♭ trumpet's written D sounds C), accidentals = "key" | "sharp" | "flat" (**set `accidentals: "key"` for any name a musician reads**: real ♯ and ♭ signs, spelled as the written key spells them, or C♯ E♭ F♯ A♭ B♭ with no `key`; left out, letter names are plain-text sharps like "A#4", for comparing in code), names = "letter" | "solfege" (fixed do: Re4) | "movable-do" (Do = the key) | any other
 `lab.theory.noteLabel` system (`"german"`, `"solfege-ti"`, `"ut"`, `"movable-do-la"`, `"chromatic-do"`,
 `"degree"`, `"degree-name"`, `"integer"`) }`. The other systems name written pitch in the written key
 (a B♭ trumpet in concert E♭ reads F major: sounding B♭ is `"5"` in `degree`); fixed ones keep the
@@ -1847,7 +1850,7 @@ are the colour of a lit piano key (keys stay white and black in both themes), ha
 | Element | Attributes | API / events |
 |---|---|---|
 | `<lab-play-button clock count-in="1" play-label="Start drone" stop-label="Stop drone">` | `clock` controls `lab.clock`; otherwise emits `toggle`. Labels name the button in each state (default Play / Stop); the label is the state, so it has no `aria-pressed`. During a count-in the button shows the beat number (1 2 3 4) | `.playing` |
-| `<lab-tempo clock min max value>` | `clock` binds to `lab.clock.bpm` | `.value`; `change` → `{ bpm }`. The number can be typed (Enter to set, Escape to undo); − and + repeat while held; tap tempo counts on press and averages up to 8 taps. |
+| `<lab-tempo clock min max value>` | `clock` binds to `lab.clock.bpm` | `.value`; `change` → `{ bpm }`. The number can be typed (Enter to set, Escape to undo); − and + repeat while held; tap tempo counts on press, shows a tempo from the second tap, reads down to 20 BPM, leaves one stumbled tap out and follows a change of speed. |
 | `<lab-slider label min max step value unit>` | | `.value` (number); native `input`/`change` |
 | `<lab-beats clock beats editable levels="X..-">` | `clock` lights beats automatically; during a count-in the lit dot shows its number. Each beat has a level: accent (big dot), normal, or silent (dashed ring); beat 1 is the accent by default, and `levels` sets them, one character a beat (`X` accent, `.` normal, `-` silent). With `editable` each dot is a button: tapping it goes normal → accent → silent, as on a metronome app | `.highlight(i, { dim })`, `.clear()`, `.levels` (array of 2/1/0, one per beat; set it to restore saved ones), `.level(beat)` (wraps); `change` → `{ levels, beat }`. Play the click from it: `const level = beats.level(beat); if (level) lab.sound.click(time, { accent: level === 2 })` |
 | `<lab-pads rows="Kick,Snare" steps="16" pattern="x...\|..X.">` | `x` on, `X` accent | `.value` (rows × steps of 0/1/2), `.highlight(step)`, `.clear()`; `change`. A pad keeps focus as it cycles, and screen readers hear "accent" |

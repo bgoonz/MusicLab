@@ -19,19 +19,8 @@ const NOT_A_START = new Set([
   "spread", // gap-click-ramp: tempo switch, how far apart (checked with "target" below)
 ]);
 
-/**
- * Held by the template quality session (branch claude/template-quality-improvements-35cb93), which
- * was sent the changes on 16 December. Take a file off this list once that branch is merged.
- */
-const PENDING = new Set([
-  "chord-play-along.html",
-  "gap-click-ramp.html",
-  "groove-pads.html",
-  "rhythm-reading.html",
-  "sight-reading-listen.html",
-  "standard-metronome.html",
-  "trade-fours.html",
-]);
+/** Templates another session still holds; empty since template quality merged (16 December). */
+const PENDING = new Set<string>([]);
 
 const dirs = [
   { label: "templates", dir: import.meta.dirname },

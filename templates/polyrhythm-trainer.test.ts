@@ -222,7 +222,7 @@ function simulate(run: Run) {
 describe("Polyrhythm Trainer manifest", () => {
   it("offers the microphone for clapping, with its permission", () => {
     const { manifest } = parseToolFile(source);
-    expect(manifest.version).toBe(6);
+    expect(manifest.version).toBe(7);
     expect(manifest.permissions).toContain("microphone");
     const input = manifest.settings!.find((s) => s.key === "input")!;
     expect(
@@ -448,5 +448,55 @@ describe("clapping into the microphone, from audio to score", () => {
     });
     expect(results.b.score).toBeGreaterThanOrEqual(90);
     expect(results.b.missed).toBe(0);
+  });
+});
+
+describe("Polyrhythm Trainer: the count under the grid and speeding up when clean", () => {
+  const countBlock =
+    /\/\* count-math:start \*\/([\s\S]*?)\/\* count-math:end \*\//.exec(
+      source,
+    )![1]!;
+  const { countLine, cleanSpeed, lcm } = new Function(
+    `${countBlock}; return { countLine, cleanSpeed, lcm };`,
+  )() as {
+    countLine: (a: number, b: number) => string;
+    cleanSpeed: (run: number, bpm: number) => number | null;
+    lcm: (a: number, b: number) => number;
+  };
+
+  it("says the count a teacher would for 3 against 2 and 4 against 3", () => {
+    expect(countLine(3, 2)).toBe(
+      "Count “1, 2-and, 3”: high plays each number, low plays 1 and 2-and.",
+    );
+    expect(countLine(2, 3)).toBe(
+      "Count “1, 2-and, 3”: low plays each number, high plays 1 and 2-and.",
+    );
+    expect(countLine(4, 3)).toBe(
+      "Count “1-a, 2-and, 3-e”: low plays each number, high plays 1, 1-a, 2-and and 3-e.",
+    );
+    expect(countLine(7, 4)).toContain("“1, 2-a, 3, 4-and, 5, 6-e, 7”");
+  });
+
+  it("falls back to the grid's step numbers when there's no plain spoken count", () => {
+    expect(countLine(5, 3)).toBe(
+      "Count the 15 steps: 1 . . 4 . 6 7 . . 10 11 . 13 . . (high every 3, low every 5).",
+    );
+  });
+
+  it("every polyrhythm offered has a count line, over lcm(a, b) steps", () => {
+    const ratios = [...source.matchAll(/<option value="(\d):(\d)">/g)];
+    expect(ratios.length).toBe(7);
+    for (const [, a, b] of ratios) {
+      expect(countLine(Number(a), Number(b))).toMatch(/^Count /);
+      expect(lcm(Number(a), Number(b))).toBe(Number(a) * Number(b));
+    }
+    expect(lcm(4, 6)).toBe(12);
+  });
+
+  it("speeds up 4 BPM after 4 clean cycles in a row, up to 160", () => {
+    expect(cleanSpeed(3, 60)).toBeNull();
+    expect(cleanSpeed(4, 60)).toBe(64);
+    expect(cleanSpeed(4, 158)).toBe(160);
+    expect(cleanSpeed(4, 160)).toBeNull();
   });
 });

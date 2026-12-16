@@ -1,16 +1,16 @@
 <script type="application/lab-manifest">
   {
     "id": "rhythm-reading",
-    "version": 5,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Rhythm Reading",
     "description": "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.",
     "category": "Rhythm",
-    "instructions": "Press Play: after a bar of count-in the rhythm plays once as a warm-up. Tap along with it, then keep tapping for four bars, which are scored; tap on the pad or Space. Each dot shows where your note landed (left is early, right is late); aim for under 30 ms average, then raise the tempo. Advanced has harder levels, slower practice speeds, the microphone and one-take sight-reading, which also reads a passage you import from MusicXML above the tool.",
+    "instructions": "Press Play: after a bar of count-in the rhythm plays once as a warm-up. Tap along with it, then keep tapping for four bars, which are scored; tap on the pad, or Space, F or J on a computer (two hands, if you like). Each dot shows where your note landed (left is early, right is late); aim for under 30 ms average, then raise the tempo. Advanced has harder levels, slower practice speeds, the microphone and one-take sight-reading, which also reads a passage you import from MusicXML above the tool.",
     "permissions": ["microphone"],
     "excerpt": true,
     "settings": [
-      { "key": "bpm", "label": "Tempo", "type": "number", "default": 72, "min": 50, "max": 140, "unit": "BPM" },
+      { "key": "bpm", "label": "Tempo", "type": "number", "default": 70, "min": 50, "max": 140, "unit": "BPM" },
       { "key": "speed", "label": "Practice speed", "type": "select", "default": "100", "help": "Plays everything slower without changing the written tempo",
         "options": [{ "value": "50", "label": "50%" }, { "value": "70", "label": "70%" }, { "value": "85", "label": "85%" }, { "value": "100", "label": "100%" }] },
       { "key": "level", "label": "Level", "type": "select", "default": "1",
@@ -317,7 +317,7 @@
       min-width: 0;
     }
     .top lab-tempo .lab-tempo-value .lab-label {
-      font-size: 11px;
+      font-size: 12px;
     }
     .top lab-tempo .lab-tempo-number {
       width: 3ch;
@@ -423,7 +423,7 @@
     }
     .tl-bar,
     .tl-score {
-      font-size: 11px;
+      font-size: 12px;
     }
     .stats.lab-card {
       padding: 2px 4px;
@@ -434,7 +434,7 @@
       gap: 0;
     }
     .stats .lab-label {
-      font-size: 11px;
+      font-size: 12px;
       letter-spacing: 0.02em;
       white-space: nowrap;
     }
@@ -478,7 +478,7 @@
         clock
         min="50"
         max="140"
-        value="72"
+        value="70"
         data-lab-settings
       ></lab-tempo>
       <button id="new">New rhythm</button>
@@ -505,7 +505,7 @@
   <div class="phase lab-feedback" id="phase">
     Press play and tap along. The first bar is a warm-up.
   </div>
-  <button class="pad lab-pad" id="pad">Tap the rhythm (Space)</button>
+  <button class="pad lab-pad" id="pad">Tap the rhythm</button>
   <div class="last" id="last"></div>
   <div class="lab-row replay-row">
     <button id="replay" disabled>Hear your timing</button
@@ -556,7 +556,7 @@
       <label
         ><span class="lab-label">How you play</span>
         <select id="input">
-          <option value="tap">Tap the pad or Space</option>
+          <option value="tap">Tap the pad or a key</option>
           <option value="mic">Clap or play (microphone)</option>
         </select>
       </label>
@@ -639,10 +639,13 @@
   const $ = (id) => document.getElementById(id);
 
   lab.sound.load("drums");
+  // The count-in clicks like the beat: the default click at the tool's volume.
+  const CLICK = { volume: 0.45 };
+  lab.clock.countInClick = CLICK;
   let bar = []; // four cells
   let expected = []; // { time, bar, id: position in the bar (beats) } for the tapping bars
   let played = []; // audio times of taps, claps and played notes
-  let secondsPerBeat = 60 / 72;
+  let secondsPerBeat = 60 / 70;
   let best = null;
   // This session's runs, for the practice recap.
   const session = { runs: 0, clean: 0, notes: 0, hits: 0, offsets: [] };
@@ -712,7 +715,7 @@
       return;
     }
     secondsPerBeat = 60 / bpm;
-    lab.sound.click(time, { accent: beat === 0, volume: 0.45 });
+    lab.sound.click(time, { ...CLICK, accent: beat === 0 });
     if (oneTake() && lab.excerpt) {
       // A passage of real music: what to play comes from the excerpt, timed from its first downbeat.
       if (barIndex === 0 && beat === 0) {
@@ -1013,7 +1016,7 @@
     }
   });
 
-  /** A tap on the pad or Space: says what to do when nothing is being scored yet. */
+  /** A tap on the pad, Space, F or J: says what to do when nothing is being scored yet. */
   function tapKey() {
     if (!lab.clock.running) {
       if (!countdown)
@@ -1040,25 +1043,41 @@
     event.preventDefault();
     tapKey();
   });
+  // Space, F or J on a computer: two hands can share the rhythm. Never while typing in a field.
+  const TAP_KEYS = ["Space", "KeyF", "KeyJ"];
   document.addEventListener("keydown", (event) => {
     if (
-      event.code !== "Space" ||
+      !TAP_KEYS.includes(event.code) ||
       event.repeat ||
-      event.target instanceof HTMLSelectElement
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      event.target.closest?.(
+        "input:not([type=range], [type=checkbox], [type=radio]), select, textarea, [contenteditable]",
+      )
     )
       return;
     event.preventDefault();
     tapKey();
   });
+  // The pad names its keys only where there is a keyboard to press them on.
+  const touch = matchMedia("(pointer: coarse)");
+  function padLabel() {
+    $("pad").textContent =
+      $("input").value === "mic"
+        ? "Clap or play the rhythm"
+        : touch.matches
+          ? "Tap the rhythm"
+          : "Tap the rhythm (Space, F or J)";
+  }
+  padLabel();
+  touch.addEventListener("change", padLabel);
   // With the microphone, every clap or played note is an attack the app hears and timestamps.
   lab.mic.onOnset((onset) => {
     if ($("input").value === "mic") tap(onset.time);
   });
   $("input").addEventListener("change", async () => {
-    $("pad").textContent =
-      $("input").value === "mic"
-        ? "Clap or play the rhythm"
-        : "Tap the rhythm (Space)";
+    padLabel();
     $("mic-timing").classList.toggle("on", $("input").value === "mic");
     showLatency();
     if ($("input").value === "mic") {
@@ -1066,7 +1085,7 @@
         await lab.mic.start();
       } catch (error) {
         $("input").value = "tap";
-        $("pad").textContent = "Tap the rhythm (Space)";
+        padLabel();
         $("mic-timing").classList.remove("on");
         $("phase").textContent = error.message;
         lab.announce(error.message);

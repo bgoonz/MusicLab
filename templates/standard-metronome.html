@@ -1,16 +1,16 @@
 <script type="application/lab-manifest">
   {
     "id": "standard-metronome",
-    "version": 5,
+    "version": 7,
     "sdkVersion": "0",
     "title": "Standard Metronome",
-    "description": "A plain, everyday metronome. Pick a tempo and a time signature from 1/4 to 12/8 (with 5/8 and 7/8 groupings), add eighths, triplets or sixteenths, tap a beat to accent or silence it, and load a groove pattern or save your own.",
+    "description": "A plain, everyday metronome. Pick a tempo and a time signature from 1/4 to 12/8 (with 2/2, and 5/8 and 7/8 groupings), add eighths, triplets or sixteenths, tap a beat to accent or silence it, and load a groove pattern or save your own.",
     "category": "Metronome",
-    "instructions": "Set the tempo with − / +, the slider, the number or Tap tempo, then press Play. Choose the time signature and subdivision above the dots. Tap a dot to make that beat an accent, silent or normal. In 6/8, 9/8 and 12/8 the tempo counts dotted quarters; in 3/8, 5/8 and 7/8 it counts eighths. Patterns, your own pattern, sounds, the flash, the count-in and the speed trainer are in Settings. For bars of silence, use the Timing Trainer.",
+    "instructions": "Set the tempo with − / +, the slider, the number or Tap tempo, then press Play. Choose the time signature and subdivision above the dots. Tap a dot to make that beat an accent, silent or normal. In 2/2 the tempo counts half notes; in 6/8, 9/8 and 12/8 it counts dotted quarters; in 3/8, 5/8 and 7/8 it counts eighths. Patterns, your own pattern, sounds, the flash, the count-in, the speed trainer, a practice timer and random silent beats are in Settings. For bars of silence, use the Timing Trainer.",
     "settings": [
-      { "key": "bpm", "label": "Tempo", "type": "number", "default": 100, "min": 20, "max": 400, "unit": "BPM" },
+      { "key": "bpm", "label": "Tempo", "type": "number", "default": 70, "min": 20, "max": 400, "unit": "BPM" },
       { "key": "signature", "label": "Time signature", "type": "select", "default": "4/4",
-        "options": ["1/4", "2/4", "3/4", "4/4", "5/4", "6/4", "3/8", "5/8", "6/8", "7/8", "9/8", "12/8"] },
+        "options": ["1/4", "2/4", "3/4", "4/4", "5/4", "6/4", "7/4", "2/2", "3/8", "5/8", "6/8", "7/8", "9/8", "12/8"] },
       { "key": "grouping", "label": "5/8 and 7/8 grouping", "type": "select", "default": "2+2+3",
         "options": ["2+3", "3+2", "2+2+3", "3+2+2", "2+3+2"] },
       { "key": "subdivision", "label": "Subdivision", "type": "select", "default": "1",
@@ -39,7 +39,11 @@
       { "key": "trainer", "label": "Speed trainer", "type": "boolean", "default": false },
       { "key": "trainerStep", "label": "Speed up by", "type": "number", "default": 4, "min": 1, "max": 20, "unit": "BPM" },
       { "key": "trainerEvery", "label": "Every", "type": "number", "default": 4, "min": 1, "max": 16, "unit": "bars" },
-      { "key": "trainerTop", "label": "Up to", "type": "number", "default": 160, "min": 20, "max": 400, "unit": "BPM" }
+      { "key": "trainerTop", "label": "Up to", "type": "number", "default": 112, "min": 20, "max": 400, "unit": "BPM" },
+      { "key": "stopAfter", "label": "Stop after", "type": "select", "default": "0",
+        "options": [{ "value": "0", "label": "Off" }, { "value": "1", "label": "1 minute" }, { "value": "2", "label": "2 minutes" }, { "value": "5", "label": "5 minutes" }, { "value": "10", "label": "10 minutes" }, { "value": "15", "label": "15 minutes" }, { "value": "20", "label": "20 minutes" }] },
+      { "key": "silentBeats", "label": "Random silent beats", "type": "select", "default": "0",
+        "options": [{ "value": "0", "label": "Off" }, { "value": "0.1", "label": "10%" }, { "value": "0.25", "label": "25%" }, { "value": "0.5", "label": "50%" }] }
     ]
   }
 </script>
@@ -75,8 +79,32 @@
     font-size: 3.25rem;
     width: 4ch;
   }
-  .metro > lab-play-button {
-    justify-self: center;
+  /* The Italian tempo name hangs to the right of "BPM", so a longer word never moves anything. */
+  .metro lab-tempo .lab-tempo-value .lab-label {
+    position: relative;
+  }
+  .metro lab-tempo .lab-tempo-value .lab-label::after {
+    content: var(--tempo-name, "");
+    position: absolute;
+    left: 100%;
+    margin-left: 0.6em;
+    white-space: nowrap;
+    color: var(--lab-muted);
+    font-family: var(--lab-font, inherit);
+    font-size: var(--lab-text-sm);
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  /* Play in the middle, the practice timer's time left beside it. */
+  .transport {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: var(--lab-space-3);
+  }
+  #timeLeft {
+    justify-self: start;
+    font-size: var(--lab-text-sm);
   }
   #status {
     margin: 0;
@@ -119,6 +147,16 @@
   .settings {
     --lab-settings-min: 180px;
   }
+  /* No flash with reduced motion: the dots are enough. */
+  @media (prefers-reduced-motion: reduce) {
+    .metro {
+      transition: none;
+    }
+    .metro.flash,
+    .metro.flash.strong {
+      background: transparent;
+    }
+  }
   @media (max-width: 520px) {
     .metro {
       gap: 10px;
@@ -138,6 +176,8 @@
       <option selected>4/4</option>
       <option>5/4</option>
       <option>6/4</option>
+      <option>7/4</option>
+      <option>2/2</option>
       <option>3/8</option>
       <option>5/8</option>
       <option>6/8</option>
@@ -153,8 +193,12 @@
     <p class="lab-muted" id="feel">BPM counts quarter notes</p>
   </div>
 
-  <lab-tempo clock min="20" max="400" value="100"></lab-tempo>
-  <lab-play-button clock count-in="0"></lab-play-button>
+  <lab-tempo clock min="20" max="400" value="70"></lab-tempo>
+  <div class="transport">
+    <span></span>
+    <lab-play-button clock count-in="0"></lab-play-button>
+    <span class="lab-muted lab-num" id="timeLeft"></span>
+  </div>
   <p class="lab-feedback lab-quiet lab-num" id="status" role="status"></p>
 
   <details class="lab-card" id="advanced">
@@ -246,9 +290,30 @@
         label="Up to"
         min="20"
         max="400"
-        value="160"
+        value="112"
         unit="BPM"
       ></lab-slider>
+      <label
+        ><span class="lab-label">Stop after</span>
+        <select id="stopAfter">
+          <option value="0">Off</option>
+          <option value="1">1 minute</option>
+          <option value="2">2 minutes</option>
+          <option value="5">5 minutes</option>
+          <option value="10">10 minutes</option>
+          <option value="15">15 minutes</option>
+          <option value="20">20 minutes</option>
+        </select>
+      </label>
+      <label
+        ><span class="lab-label">Random silent beats</span>
+        <select id="silentBeats">
+          <option value="0">Off</option>
+          <option value="0.1">10%</option>
+          <option value="0.25">25%</option>
+          <option value="0.5">50%</option>
+        </select>
+      </label>
       <p class="lab-muted lab-wide">
         More metronome drills in the library: the Timing Trainer (silent bars,
         offbeats and tempo switching).
@@ -269,6 +334,8 @@
     "4/4": { kind: "simple", beats: 4 },
     "5/4": { kind: "simple", beats: 5 },
     "6/4": { kind: "simple", beats: 6 },
+    "7/4": { kind: "simple", beats: 7 },
+    "2/2": { kind: "simple", beats: 2, half: true },
     "3/8": { kind: "eighths", groupings: ["1+1+1"] },
     "5/8": { kind: "eighths", groupings: ["2+3", "3+2"] },
     "6/8": { kind: "compound", beats: 2 },
@@ -291,8 +358,13 @@
           meter.kind === "compound"
             ? Array(meter.beats).fill(3).join("+")
             : null,
+        half: meter.half === true,
         counts:
-          meter.kind === "compound" ? "dotted quarter notes" : "quarter notes",
+          meter.kind === "compound"
+            ? "dotted quarter notes"
+            : meter.half
+              ? "half notes"
+              : "quarter notes",
       };
     const chosen = meter.groupings.includes(grouping)
       ? grouping
@@ -320,6 +392,14 @@
 
   /** The subdivisions offered for this bar, with names that say what they mean in it. */
   function subdivisionsFor(plan) {
+    // In 2/2 the beat is a half note: its eighths are quarters, its sixteenths eighths.
+    if (plan.half)
+      return [
+        ["1", "Half notes"],
+        ["2", "Quarter notes"],
+        ["3", "Triplets"],
+        ["4", "Eighths"],
+      ];
     if (plan.kind === "simple")
       return [
         ["1", "Quarter notes"],
@@ -502,6 +582,31 @@
     if (bar <= 0 || bar % every !== 0 || bpm >= top) return null;
     return Math.min(top, Math.round(bpm + step));
   }
+
+  /** The Italian tempo marking for a tempo, by the usual ranges. */
+  const TEMPO_NAMES = [
+    [200, "Prestissimo"],
+    [168, "Presto"],
+    [156, "Vivace"],
+    [120, "Allegro"],
+    [108, "Moderato"],
+    [76, "Andante"],
+    [66, "Adagio"],
+    [60, "Larghetto"],
+    [40, "Largo"],
+    [0, "Grave"],
+  ];
+  const tempoName = (bpm) => TEMPO_NAMES.find(([from]) => bpm >= from)[1];
+
+  /** Seconds as "m:ss" (rounded up, so it shows 0:00 only at the end). */
+  function clockFace(seconds) {
+    const whole = Math.max(0, Math.ceil(seconds - 1e-6));
+    return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+  }
+
+  /** Random silent beats: whether this beat of the bar goes silent (never beat 1). */
+  const silentBeat = (beat, share, random = Math.random) =>
+    beat > 0 && share > 0 && random() < share;
   /* pattern-math:end */
 
   const $ = (id) => document.getElementById(id);
@@ -522,8 +627,12 @@
     trainer = $("trainer"),
     trainerStep = $("trainerStep"),
     trainerEvery = $("trainerEvery"),
-    trainerTop = $("trainerTop");
+    trainerTop = $("trainerTop"),
+    stopAfter = $("stopAfter"),
+    silentBeats = $("silentBeats"),
+    timeLeft = $("timeLeft");
   const playButton = document.querySelector("lab-play-button");
+  const tempo = document.querySelector("lab-tempo");
 
   // What plays: the bar's plan, its steps (grouped by clock beat for scheduling) and each step's level.
   let plan = meterPlan("4/4");
@@ -536,10 +645,15 @@
   let held = null;
   let meterMarks = [];
   let custom = null; // the musician's saved pattern
-  // This run and the session, for the result.
+  // This run, for the result: bars counted since Play (or since the tempo or time signature changed).
   let startBpm = lab.clock.bpm,
     reached = startBpm,
     sessionBars = 0;
+  // Practice timer, in audio-clock seconds (a hidden tab's throttled timers can't stretch it):
+  // `timerEnd` is the audio time this run ends, `timerLeft` what a Stop kept for the next Play.
+  let timerEnd = null,
+    timerLeft = 0,
+    timeUp = false;
 
   const SOFT = 0.35;
 
@@ -684,13 +798,17 @@
     trainerStep: trainerStep.value,
     trainerEvery: trainerEvery.value,
     trainerTop: trainerTop.value,
+    stopAfter: stopAfter.value,
+    silentBeats: silentBeats.value,
   });
   const save = () => lab.save(preferences());
 
   // The sampled clicks come from the drum kit; load it when one is chosen.
+  // The count-in clicks with the same sound as the beat.
   const useSound = () => {
     if (["woodblock", "claves", "rim"].includes(sound.value))
       lab.sound.load("drums");
+    lab.clock.countInClick = { sound: sound.value };
   };
   const useCountIn = () => playButton.setAttribute("count-in", countIn.value);
   const barsWord = (n) => (n === 1 ? "bar" : "bars");
@@ -732,6 +850,16 @@
     trainerStep.value = start.trainerStep;
     trainerEvery.value = start.trainerEvery;
     trainerTop.value = start.trainerTop;
+    stopAfter.value = ["0", "1", "2", "5", "10", "15", "20"].includes(
+      String(start.stopAfter),
+    )
+      ? String(start.stopAfter)
+      : "0";
+    silentBeats.value = ["0", "0.1", "0.25", "0.5"].includes(
+      String(start.silentBeats),
+    )
+      ? String(start.silentBeats)
+      : "0";
     const mine = lab.settings.preset ? null : saved?.levels;
     const id = String(start.pattern ?? "standard");
     if (id === "custom" ? custom : PRESETS.some((p) => p.id === id)) {
@@ -758,6 +886,8 @@
       : "";
     useSound();
     useCountIn();
+    showTempoName();
+    showTimeLeft();
     idle();
   });
 
@@ -818,7 +948,7 @@
     save();
   });
   sound.addEventListener("change", () => {
-    useSound();
+    useSound(); // also the count-in's click
     save();
   });
   flash.addEventListener("change", save);
@@ -835,14 +965,63 @@
       if (!lab.clock.running) idle();
       save();
     });
-  // A tempo change is saved once the − / + hold settles, so a reload keeps it.
+  // A tempo change is saved once the − / + hold settles, so a reload keeps it. Changed while it
+  // plays, the result counts afresh from the new tempo.
   let tempoSave = 0;
-  document.querySelector("lab-tempo").addEventListener("change", () => {
+  function tempoChanged(bpm) {
+    if (lab.clock.running) {
+      // (While it plays, a new tempo lands on the next beat: take the one asked for.)
+      sessionBars = 0;
+      startBpm = reached = bpm;
+    }
     window.clearTimeout(tempoSave);
     tempoSave = window.setTimeout(() => {
       if (!lab.clock.running) save();
     }, 400);
+  }
+  tempo.addEventListener("change", ({ detail }) => tempoChanged(detail.bpm));
+  // Arrow Up / Down: tempo by 1, with Shift by 5 (never while typing or on a slider).
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.target.closest?.("input, select, textarea, [contenteditable]"))
+      return;
+    event.preventDefault();
+    const step = (event.key === "ArrowUp" ? 1 : -1) * (event.shiftKey ? 5 : 1);
+    const next = Math.min(400, Math.max(20, tempo.value + step));
+    tempo.value = next; // shown now; the clock takes it on the next beat
+    lab.clock.bpm = next;
+    tempoChanged(next);
   });
+
+  // The Italian tempo name beside "BPM" (CSS shows it, so the layout never moves).
+  const showTempoName = () =>
+    tempo.style.setProperty(
+      "--tempo-name",
+      JSON.stringify(tempoName(Math.round(lab.clock.bpm))),
+    );
+  lab.clock.on("tempo", showTempoName);
+
+  // ---------- Practice timer ----------
+  const timerSeconds = () => Number(stopAfter.value) * 60;
+  function showTimeLeft() {
+    const left =
+      timerEnd !== null
+        ? timerEnd - lab.clock.now()
+        : timerLeft || timerSeconds();
+    timeLeft.textContent = timerSeconds() ? `${clockFace(left)} left` : "";
+  }
+  // The display only: the stop itself comes from the beat times.
+  window.setInterval(() => {
+    if (lab.clock.running && timerEnd !== null) showTimeLeft();
+  }, 250);
+  stopAfter.addEventListener("change", () => {
+    timerLeft = 0;
+    timerEnd = null; // while playing, the new time counts from the next beat
+    showTimeLeft();
+    save();
+  });
+  silentBeats.addEventListener("change", save);
 
   // ---------- Playing ----------
   function report() {
@@ -872,6 +1051,9 @@
   lab.clock.on("start", () => {
     startBpm = lab.clock.bpm;
     reached = startBpm;
+    sessionBars = 0;
+    timeUp = false;
+    timerEnd = null;
     status.textContent = "";
   });
 
@@ -890,8 +1072,22 @@
         beat === 0 &&
         held &&
         (bar > 0 || held.plan.clockBeats === plan.clockBeats)
-      )
+      ) {
+        // A new time signature starts a new count for the result.
+        if (held.plan.signature !== plan.signature) sessionBars = 0;
         takeWaitingBar(bar);
+      }
+      if (beat === 0) sessionBars += 1;
+      // Practice timer: it ends at an audio time, so the last beat is exact even in a hidden tab.
+      if (timerEnd === null && timerSeconds() > 0)
+        timerEnd = time + (timerLeft || timerSeconds());
+      if (timerEnd !== null && time >= timerEnd - 0.001) {
+        if (!timeUp) {
+          timeUp = true;
+          window.setTimeout(() => lab.clock.stop(), 0);
+        }
+        return;
+      }
       const heard = held ?? { steps, levels, byBeat };
       // Speed trainer: the new tempo lands exactly on the downbeat it starts.
       if (beat === 0 && trainer.checked) {
@@ -907,7 +1103,9 @@
         }
       }
       const seconds = 60 / bpm;
-      for (const i of heard.byBeat[beat] ?? []) {
+      // Random silent beats: the dots keep moving, the player keeps the pulse.
+      const hushed = silentBeat(beat, Number(silentBeats.value));
+      for (const i of hushed ? [] : (heard.byBeat[beat] ?? [])) {
         const level = heard.levels[i];
         if (!level) continue;
         const at = time + (heard.steps[i].at - beat) * seconds;
@@ -920,7 +1118,7 @@
         ? -1
         : steps.findIndex((step) => step.pulse >= 0 && step.at === beat);
       const pulse = pulseStart >= 0 ? steps[pulseStart].pulse : -1;
-      const sounded = pulseStart >= 0 && levels[pulseStart] > 0;
+      const sounded = pulseStart >= 0 && levels[pulseStart] > 0 && !hushed;
       const tempoNow = Math.round(bpm / lab.clock.speed);
       ui(() => {
         if (pulse >= 0) {
@@ -932,7 +1130,6 @@
             flashNow(pulse === 0);
         }
         if (beat !== 0) return;
-        sessionBars += 1;
         const left = trainerEvery.value - (bar % trainerEvery.value);
         status.textContent = trainer.checked
           ? `Bar ${bar + 1} · ${tempoNow} BPM · ` +
@@ -957,8 +1154,20 @@
     beats.clear();
     metro.classList.remove("flash", "strong");
     if (sessionBars) report();
+    // The timer keeps what's left for the next Play, unless it ran out.
+    timerLeft = timeUp
+      ? 0
+      : timerEnd !== null
+        ? Math.max(0, timerEnd - lab.clock.now())
+        : timerLeft;
+    timerEnd = null;
+    showTimeLeft();
     // After a speed-trainer run, the tempo goes back to where it started.
-    if (reached > startBpm) {
+    if (timeUp) {
+      const minutes = Number(stopAfter.value);
+      status.textContent = `Time's up: ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`;
+      if (reached > startBpm) lab.clock.bpm = startBpm;
+    } else if (reached > startBpm) {
       status.textContent = `You went from ${startBpm} to ${reached} BPM.`;
       lab.clock.bpm = startBpm;
     } else idle();

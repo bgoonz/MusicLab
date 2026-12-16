@@ -26,6 +26,7 @@ export const SDK_NAMESPACES: Readonly<Record<string, readonly string[] | "*">> =
     charts: ["parse"],
     clock: [
       "bpm",
+      "countInClick",
       "every",
       "inputTime",
       "meter",

@@ -502,6 +502,40 @@ test("Video Loop Practice: on YouTube the speed ladder climbs after clean reps; 
   await expect(frame.getByRole("button", { name: "Undo" })).toBeDisabled();
 });
 
+test("Loop a Passage (Online video): [ and ] set the passage start and end where the video is", async ({
+  page,
+}) => {
+  await mockYouTubePlayer(page);
+  const frame = await openTemplate(page, "video-loop-practice");
+  await frame.getByLabel("Video link").fill("https://youtu.be/M7lc1UVf-VE");
+  await loadVideo(page, "YouTube");
+  await expect(
+    frame.getByRole("button", { name: "Clean rep (+1)" }),
+  ).toBeEnabled();
+  await expect(frame.locator("#keys")).toContainText("[ and ]");
+  await toolRealm(page).evaluate("lab.video.seek(30)");
+  await expect
+    .poll(() => toolRealm(page).evaluate("lab.video.state.time"))
+    .toBe(30);
+  await frame.locator("#reps").click();
+  await page.keyboard.press("[");
+  await toolRealm(page).evaluate("lab.video.seek(42.5)");
+  await expect
+    .poll(() => toolRealm(page).evaluate("lab.video.state.time"))
+    .toBe(42.5);
+  await page.keyboard.press("]");
+  await expect
+    .poll(() =>
+      toolRealm(page).evaluate("[lab.video.state.start, lab.video.state.end]"),
+    )
+    .toEqual([30, 42.5]);
+  await expect(frame.locator("#start")).toHaveValue("30");
+  await expect(frame.locator("#end")).toHaveValue("42.5");
+  // Not while typing in a field.
+  await frame.getByLabel("Video link").press("[");
+  await expect(frame.locator("#start")).toHaveValue("30");
+});
+
 test("Video Loop Practice: a saved passage comes back next time and opens in one click", async ({
   page,
 }) => {

@@ -94,15 +94,15 @@ describe("<lab-tempo> presses (bug hunt 5)", () => {
     plus.dispatchEvent(pointer("pointerdown"));
     plus.dispatchEvent(pointer("pointerleave"));
     // Released outside: no click on the button.
-    expect(el.value).toBe(101);
+    expect(el.value).toBe(71);
     // Later: Tab to + and press Enter (a click with no pointer events).
     plus.dispatchEvent(click(0));
-    expect(el.value).toBe(102);
+    expect(el.value).toBe(72);
     // A normal press: pointerdown steps, the click that follows doesn't step again.
     plus.dispatchEvent(pointer("pointerdown"));
     plus.dispatchEvent(pointer("pointerup"));
     plus.dispatchEvent(click(1));
-    expect(el.value).toBe(103);
+    expect(el.value).toBe(73);
   });
 
   it("a keyboard press of Tap tempo after a cancelled touch still counts", () => {
@@ -123,7 +123,7 @@ describe("<lab-tempo> presses (bug hunt 5)", () => {
   it("the BPM field shows the new tempo after focusing it and then pressing +", () => {
     const el = make();
     const field = el.kids.number!;
-    expect(field.value).toBe("100");
+    expect(field.value).toBe("70");
     field.focus(); // tap into the field, don't type
     const plus = el.kids.faster!;
     // pointerdown runs before the browser moves focus (mousedown default action).
@@ -131,7 +131,7 @@ describe("<lab-tempo> presses (bug hunt 5)", () => {
     plus.focus(); // focus moves: field blurs; no change event (nothing typed)
     plus.dispatchEvent(pointer("pointerup"));
     plus.dispatchEvent(click(1));
-    expect(el.value).toBe(101);
-    expect(field.value).toBe("101");
+    expect(el.value).toBe(71);
+    expect(field.value).toBe("71");
   });
 });

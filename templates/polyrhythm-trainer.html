@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "polyrhythm-trainer",
-    "version": 6,
+    "version": 7,
     "sdkVersion": "0",
     "title": "Polyrhythm Trainer",
     "description": "Two voices play a polyrhythm such as 3 against 2 or 4 against 3. Mute one and play it yourself, or play both with two hands, tapping or clapping into the microphone, and every note is scored early or late.",
@@ -18,6 +18,7 @@
         "options": [{ "value": "tap", "label": "Tap the pad or keys" }, { "value": "mic", "label": "Clap or play (microphone)" }] },
       { "key": "guide", "label": "Play my voice quietly", "type": "boolean", "default": false, "help": "Keeps your voice faintly audible while you learn it" },
       { "key": "listenFirst", "label": "Listen to one cycle first", "type": "boolean", "default": true, "help": "Both voices play the first cycle; you join on the second" },
+      { "key": "speedUp", "label": "Speed up when clean", "type": "boolean", "default": false, "help": "After 4 cycles in a row scoring 90 or more, the tempo goes up 4 BPM" },
       { "key": "strictness", "label": "How strict", "type": "select", "default": "moderate", "help": "How close a hit must be to count as on time",
         "options": [{ "value": "lenient", "label": "Lenient" }, { "value": "moderate", "label": "Moderate" }, { "value": "strict", "label": "Strict" }] }
     ]
@@ -244,7 +245,7 @@
       line-height: 1;
     }
     .top lab-tempo .lab-tempo-value .lab-label {
-      font-size: 11px;
+      font-size: 12px;
       line-height: 1;
     }
     .top lab-tempo .lab-tempo-number {
@@ -332,6 +333,15 @@
       display: none;
     }
   }
+  /* The narrowest phones: − 60 + and Tap tempo fill the row, so the slider (a few pixels wide there) goes. */
+  @media (max-width: 319px) {
+    .top lab-tempo input[type="range"] {
+      display: none;
+    }
+    .top lab-tempo .lab-tempo-bottom {
+      justify-content: flex-end;
+    }
+  }
 </style>
 
 <div class="poly" id="poly">
@@ -412,6 +422,10 @@
         first</label
       >
       <label><input type="checkbox" id="guide" /> Play my voice quietly</label>
+      <label
+        ><input type="checkbox" id="speed-up" /> Speed up when clean (+4 BPM
+        after 4 cycles of 90 or more)</label
+      >
     </div>
     <!-- Two measurements: the speakers or headphones (by tapping), then the microphone (speakers on). -->
     <lab-timing id="timing" strictness></lab-timing>
@@ -423,6 +437,56 @@
 </div>
 
 <script>
+  /* count-math:start */
+  const gcd = (x, y) => (y ? gcd(y, x % y) : x);
+  const lcm = (x, y) => (x * y) / gcd(x, y);
+  const SYLLABLES = { 2: ["", "and"], 4: ["", "e", "and", "a"] };
+  const andList = (words) =>
+    words.length < 2
+      ? words.join("")
+      : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
+
+  /**
+   * The line under the grid: what a teacher says for `a` (high) against `b` (low). Count the beats of one
+   * voice, split into eighths or sixteenths by the other ("1, 2-and, 3" for 3 against 2). When neither
+   * voice is 2 or 4 (5 against 3) there is no plain spoken count: the grid's step numbers say it.
+   */
+  function countLine(a, b) {
+    const counted = SYLLABLES[b] ? "a" : SYLLABLES[a] ? "b" : null;
+    const name = { a: "high", b: "low" };
+    if (!counted) {
+      const steps = lcm(a, b);
+      const marks = Array.from({ length: steps }, (_, i) =>
+        i % (steps / a) === 0 || i % (steps / b) === 0 ? String(i + 1) : ".",
+      );
+      return `Count the ${steps} steps: ${marks.join(" ")} (high every ${steps / a}, low every ${steps / b}).`;
+    }
+    const beats = counted === "a" ? a : b;
+    const split = counted === "a" ? b : a;
+    const syllable = (step) => {
+      const beat = Math.floor(step / split) + 1;
+      const part = SYLLABLES[split][step % split];
+      return part ? `${beat}-${part}` : String(beat);
+    };
+    const said = [];
+    for (let beat = 0; beat < beats; beat += 1) {
+      const parts = [String(beat + 1)];
+      for (let j = 1; j < split; j += 1)
+        if ((beat * split + j) % beats === 0) parts.push(SYLLABLES[split][j]);
+      said.push(parts.join("-"));
+    }
+    const other = Array.from({ length: split }, (_, k) => syllable(k * beats));
+    const otherVoice = counted === "a" ? "b" : "a";
+    return `Count “${said.join(", ")}”: ${name[counted]} plays each number, ${name[otherVoice]} plays ${andList(other)}.`;
+  }
+
+  /** Speed up when clean: after `needed` cycles of 90 or more in a row, the tempo to go to (else null). */
+  function cleanSpeed(run, bpm, { needed = 4, step = 4, top = 160 } = {}) {
+    if (run < needed || bpm >= top) return null;
+    return Math.min(top, Math.round(bpm) + step);
+  }
+  /* count-math:end */
+
   /* clap-math:start */
   /**
    * The cycle's notes grouped by moment: one entry per time, with every voice that plays then (both
@@ -547,6 +611,7 @@
     inputSelect = $("input"),
     guide = $("guide"),
     listenFirst = $("listen-first"),
+    speedUp = $("speed-up"),
     timing = $("timing");
   const PITCH = { a: "G5", b: "C4" };
   lab.sound.load("marimba");
@@ -590,6 +655,9 @@
   // Session totals, across every time play is pressed: for the practice recap.
   const scores = [];
   let best = {};
+  // Speed up when clean: clean cycles in a row, and a faster tempo waiting for the next downbeat.
+  let cleanRun = 0,
+    fasterBpm = null;
 
   const preferences = () => ({
     ratio: ratioSelect.value,
@@ -598,6 +666,7 @@
     input: inputSelect.value,
     guide: guide.checked,
     listenFirst: listenFirst.checked,
+    speedUp: speedUp.checked,
     strictness: timing.strictness,
     best,
   });
@@ -631,6 +700,7 @@
     inputSelect.value = start.input === "mic" ? "mic" : "tap";
     guide.checked = Boolean(start.guide);
     listenFirst.checked = start.listenFirst !== false;
+    speedUp.checked = start.speedUp === true;
     timing.strictness = start.strictness ?? "moderate";
     applyRatio();
     showPads();
@@ -660,31 +730,21 @@
         track.append(dot);
       }
     }
-    // The shared pulse: a × b steps; voice A plays every b-th step, voice B every a-th.
-    const steps = a * b;
+    // The shared pulse: lcm(a, b) steps; voice A plays every (steps / a)-th step, voice B every (steps / b)-th.
+    const steps = lcm(a, b);
     $("grid").style.gridTemplateColumns = `repeat(${steps}, minmax(0, 1fr))`;
     $("grid").classList.toggle("dense", steps > 12);
     $("grid").replaceChildren(
       ...Array.from({ length: steps }, (_, i) => {
         const cell = document.createElement("div");
-        const inA = i % b === 0,
-          inB = i % a === 0;
+        const inA = i % (steps / a) === 0,
+          inB = i % (steps / b) === 0;
         cell.className = `cell${inA && inB ? " both" : inA ? " a" : inB ? " b" : ""}`;
         cell.textContent = i + 1;
         return cell;
       }),
     );
-    const pattern = Array.from({ length: steps }, (_, i) =>
-      i % a === 0 && i % b === 0
-        ? "both"
-        : i % b === 0
-          ? "high"
-          : i % a === 0
-            ? "low"
-            : "·",
-    );
-    $("counting").textContent =
-      `Count ${steps} even steps: ${pattern.join(" ")}.`;
+    $("counting").textContent = countLine(a, b);
   }
 
   function showPads() {
@@ -736,6 +796,10 @@
   inputSelect.addEventListener("change", changeInput);
   guide.addEventListener("change", () => lab.save(preferences()));
   listenFirst.addEventListener("change", () => lab.save(preferences()));
+  speedUp.addEventListener("change", () => {
+    cleanRun = 0;
+    lab.save(preferences());
+  });
   timing.addEventListener("change", () => lab.save(preferences()));
 
   const signed = (ms) =>
@@ -933,6 +997,16 @@
     );
     $("cycle").textContent =
       `Cycle ${pass + 1}: score ${score} (${words.join("; ")})`;
+    // Speed up when clean: the new tempo starts on the next downbeat, so no cycle is cut.
+    if (speedUp.checked) {
+      cleanRun = score >= 90 ? cleanRun + 1 : 0;
+      const next = cleanSpeed(cleanRun, fasterBpm ?? lab.clock.bpm);
+      if (next !== null) {
+        cleanRun = 0;
+        fasterBpm = next;
+        $("cycle").textContent += `. Clean 4 in a row: ${next} BPM next.`;
+      }
+    }
     // Filed under the polyrhythm that cycle was played in (it may have changed since).
     const cycleRatio = starts.get(pass)?.ratio ?? ratio;
     const record = best[cycleRatio];
@@ -972,6 +1046,8 @@
     cycle = -1;
     current = previous = null;
     listening = listenFirst.checked && yours().length > 0;
+    cleanRun = 0;
+    fasterBpm = null;
     hits = [];
     sounds = [];
     starts.clear();
@@ -1011,6 +1087,11 @@
           pendingRatio = null;
           ui(showRatio);
         }
+      }
+      if (beat === 0 && fasterBpm !== null) {
+        lab.clock.setBpm(fasterBpm, time);
+        bpm = fasterBpm * lab.clock.speed;
+        fasterBpm = null;
       }
       if (beat === 0) {
         // Schedule the whole cycle at its downbeat: both voices, evenly spaced over the bar.

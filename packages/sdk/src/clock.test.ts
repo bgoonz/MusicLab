@@ -213,3 +213,97 @@ describe("the browser's output latency", () => {
     reset();
   });
 });
+
+describe("the count-in's click (pass 3 T-2)", () => {
+  const counted = async (
+    start: Parameters<ReturnType<typeof clock>["start"]>[0],
+    set?: object,
+  ) => {
+    const clicks: object[] = [];
+    const c = createClock({
+      cancelScheduled: () => {},
+      unlock: async () => {},
+      click: (_time: number, options: object) => clicks.push(options),
+    } as never);
+    if (set) c.countInClick = set;
+    const before = transport.repeats.length;
+    await c.start(start);
+    // The count-in's own repeat is the last one scheduled; tick 0 is its first beat.
+    transport.repeats.slice(before).at(-1)!(0);
+    c.stop();
+    return clicks;
+  };
+  it("is the plain accented click by default", async () => {
+    expect(await counted({ countIn: 1 })).toEqual([{ accent: true }]);
+  });
+  it("uses the tool's click when it is set once", async () => {
+    expect(
+      await counted({ countIn: 1 }, { sound: "wood", volume: 0.4 }),
+    ).toEqual([{ sound: "wood", volume: 0.4, accent: true }]);
+  });
+  it("or when start() names it", async () => {
+    expect(
+      await counted(
+        { countIn: 1, click: { sound: "claves" } },
+        { sound: "wood" },
+      ),
+    ).toEqual([{ sound: "claves", accent: true }]);
+  });
+});
+
+describe("jumping to a range while playing (pass 3 T-8)", () => {
+  const playing = async () => {
+    const events: string[] = [];
+    const c = createClock({
+      cancelScheduled: () => {},
+      unlock: async () => {},
+      click: () => {},
+    } as never);
+    c.on("start", () => events.push("start"));
+    c.on("stop", () => events.push("stop"));
+    await c.start({ countIn: 1 });
+    events.length = 0;
+    return { c, events };
+  };
+  // The count-in's repeat is the only one scheduled with an end (scheduleRepeat's 4th argument).
+  const countIns = () => {
+    const calls: unknown[][] = [];
+    const target = transport as unknown as {
+      scheduleRepeat: (...args: unknown[]) => unknown;
+    };
+    const real = target.scheduleRepeat;
+    target.scheduleRepeat = (...args) => {
+      calls.push(args);
+      return real(...args);
+    };
+    return {
+      calls,
+      spy: { mockRestore: () => (target.scheduleRepeat = real) },
+    };
+  };
+  it("restarts from the count-in by default, with stop and start events", async () => {
+    const { c, events } = await playing();
+    const { calls, spy } = countIns();
+    c.setRange({ from: 4, bars: 2 });
+    await Promise.resolve();
+    await Promise.resolve();
+    spy.mockRestore();
+    expect(events).toEqual(["stop", "start"]);
+    expect(calls.some((args) => args.length >= 4)).toBe(true);
+    c.stop();
+  });
+  it("with { countIn: 0 } jumps at once: no count-in, no stop or start", async () => {
+    const { c, events } = await playing();
+    const { calls, spy } = countIns();
+    c.setRange({ from: 4, bars: 2 }, { countIn: 0 });
+    await Promise.resolve();
+    await Promise.resolve();
+    spy.mockRestore();
+    expect(events).toEqual([]);
+    expect(c.running).toBe(true);
+    expect(c.range).toEqual({ from: 4, bars: 2 });
+    expect(calls.some((args) => args.length >= 4)).toBe(false);
+    c.stop();
+    expect(events).toEqual(["stop"]);
+  });
+});

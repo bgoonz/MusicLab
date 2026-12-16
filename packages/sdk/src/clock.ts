@@ -45,6 +45,18 @@ export interface EveryOptions {
 export interface StartOptions {
   /** Bars of clicks before bar 0 (default 0). */
   countIn?: number;
+  /**
+   * The count-in's click, when the tool's own click isn't the default beep: the same `sound` and
+   * `volume` the tool passes to lab.sound.click, so the count-in and the beat sound alike. Or set
+   * lab.clock.countInClick once.
+   */
+  click?: CountInClick;
+}
+
+export interface CountInClick {
+  sound?: "beep" | "wood" | "woodblock" | "claves" | "rim";
+  /** 0–1 (default 1). */
+  volume?: number;
 }
 
 const MIN_BPM = 20;
@@ -104,6 +116,7 @@ export function createClock(
   const listeners = new Map<ClockEvent, Set<() => void>>();
   let meter: Meter = { beats: 4, unit: 4 };
   let countInBars = 0;
+  let countInClick: CountInClick = {};
   let countInId: number | null = null;
   // Where to play (lab.clock.setRange), and what the clock scheduled for it on this run.
   let rangeOptions: RangeOptions | null = null;
@@ -135,7 +148,7 @@ export function createClock(
   // The subdivision swing applies to, in ticks (Tone's default "8n").
   let swingTicks = transport.PPQ / 2;
 
-  transport.bpm.value = 100;
+  transport.bpm.value = 70;
   transport.timeSignature = [meter.beats, meter.unit];
 
   function emit(event: ClockEvent) {
@@ -304,6 +317,81 @@ export function createClock(
     }
   }
 
+  /** Stop the transport and clear what this run scheduled (stop() without its event). */
+  function halt() {
+    transport.stop();
+    if (countInId !== null) transport.clear(countInId);
+    countInId = null;
+    for (const id of rangeIds) transport.clear(id);
+    rangeIds = [];
+    if (followerId !== null) transport.clear(followerId);
+    followerId = null;
+    draw.cancel(0);
+    // Notes the tool (or lab.band) queued ahead would otherwise play on after Stop.
+    sound.cancelScheduled();
+    // A range that changed the tempo puts back the tempo play was pressed at.
+    if (tempoBeforeRange !== null) {
+      transport.bpm.cancelScheduledValues(0);
+      transport.bpm.value = clampBpm(tempoBeforeRange) * speed;
+      tempoBeforeRange = null;
+      emit("tempo");
+    }
+  }
+
+  /**
+   * The body of start(), with `running` already set. `quiet` is a jump (setRange with `countIn`): no
+   * start event and no wait for samples, since play never stopped for the tool.
+   */
+  async function begin(options: StartOptions, quiet: boolean) {
+    try {
+      await sound.unlock();
+    } catch (error) {
+      // Don't leave the clock claiming to run when audio couldn't start.
+      running = false;
+      emit("stop");
+      throw error;
+    }
+    if (!running) return; // stopped while audio was starting
+    // Samples asked for with lab.sound.loadNotes / loadDrums (lab.band's) still on their way: wait,
+    // behind the play button's loading cue, so the first notes aren't synth stand-ins.
+    const loading = sound as Partial<
+      Pick<Sound, "loading" | "whenLoaded">
+    > | null;
+    if (
+      !quiet &&
+      loading?.loading &&
+      typeof loading.whenLoaded === "function"
+    ) {
+      emit("loading");
+      await loading.whenLoaded(START_LOAD_WAIT_MS);
+      if (!running) return; // stopped while waiting
+    }
+    if (transport.state === "stopped") {
+      lastStart = options;
+      countInBars = Math.max(0, Math.min(8, Math.floor(options.countIn ?? 0)));
+      scheduleRange();
+      if (countInBars > 0) {
+        const first = spans[0]!.meter;
+        const perBeat = ticksPerBeat(transport.PPQ, first);
+        countInId = transport.scheduleRepeat(
+          (time) => {
+            const info = infoAt(time, undefined, scheduledTick(time, perBeat));
+            if (info.countingIn)
+              sound.click(time, {
+                ...(options.click ?? countInClick),
+                accent: info.beat === 0,
+              });
+          },
+          `${perBeat}i`,
+          0,
+          `${countInBars * ticksPerBar(transport.PPQ, first)}i`,
+        );
+      }
+    }
+    transport.start("+0.05");
+    if (!quiet) emit("start");
+  }
+
   const clock = {
     /** The written tempo. The clock plays it times `speed`. */
     get bpm() {
@@ -404,80 +492,26 @@ export function createClock(
       return running;
     },
 
+    /** The click every count-in uses ({ sound, volume }), so it matches the tool's own click. */
+    get countInClick() {
+      return countInClick;
+    },
+    set countInClick(click: CountInClick) {
+      countInClick = { ...click };
+    },
+
     /** Start (or resume) the clock. Call it from a click or key handler so audio can start. */
     async start(options: StartOptions = {}) {
       if (running) return;
       running = true;
-      try {
-        await sound.unlock();
-      } catch (error) {
-        // Don't leave the clock claiming to run when audio couldn't start.
-        running = false;
-        emit("stop");
-        throw error;
-      }
-      if (!running) return; // stopped while audio was starting
-      // Samples asked for with lab.sound.loadNotes / loadDrums (lab.band's) still on their way: wait,
-      // behind the play button's loading cue, so the first notes aren't synth stand-ins.
-      const loading = sound as Partial<
-        Pick<Sound, "loading" | "whenLoaded">
-      > | null;
-      if (loading?.loading && typeof loading.whenLoaded === "function") {
-        emit("loading");
-        await loading.whenLoaded(START_LOAD_WAIT_MS);
-        if (!running) return; // stopped while waiting
-      }
-      if (transport.state === "stopped") {
-        lastStart = options;
-        countInBars = Math.max(
-          0,
-          Math.min(8, Math.floor(options.countIn ?? 0)),
-        );
-        scheduleRange();
-        if (countInBars > 0) {
-          const first = spans[0]!.meter;
-          const perBeat = ticksPerBeat(transport.PPQ, first);
-          countInId = transport.scheduleRepeat(
-            (time) => {
-              const info = infoAt(
-                time,
-                undefined,
-                scheduledTick(time, perBeat),
-              );
-              if (info.countingIn)
-                sound.click(time, { accent: info.beat === 0 });
-            },
-            `${perBeat}i`,
-            0,
-            `${countInBars * ticksPerBar(transport.PPQ, first)}i`,
-          );
-        }
-      }
-      transport.start("+0.05");
-      emit("start");
+      await begin(options, false);
     },
 
     /** Stop and rewind to the beginning. */
     stop() {
       if (!running && transport.state === "stopped") return;
       running = false;
-      transport.stop();
-      if (countInId !== null) transport.clear(countInId);
-      countInId = null;
-      for (const id of rangeIds) transport.clear(id);
-      rangeIds = [];
-      if (followerId !== null) transport.clear(followerId);
-      followerId = null;
-      draw.cancel(0);
-      // Notes the tool (or lab.band) queued ahead would otherwise play on after Stop.
-      sound.cancelScheduled();
-      // A range that changed the tempo puts back the tempo play was pressed at.
-      if (tempoBeforeRange !== null) {
-        transport.bpm.cancelScheduledValues(0);
-        transport.bpm.value = clampBpm(tempoBeforeRange) * speed;
-        tempoBeforeRange = null;
-        emit("tempo");
-      }
+      halt();
       emit("stop");
     },
 
@@ -487,15 +521,23 @@ export function createClock(
      * stops); without one it plays on from `from`. `tempo` changes the tempo at each pass
      * boundary, e.g. { step: 4, to: 120 }. Callbacks get the musical `bar`/`beat` inside the
      * range plus `pass`; their `time` keeps increasing, so scoring works across passes.
-     * null goes back to playing from bar 0. Changing it while running restarts from the count-in.
+     * null goes back to playing from bar 0. Changing it while running restarts from the count-in;
+     * with `{ countIn: 0 }` (or another count) it jumps there at once instead, with that many bars
+     * of count-in and no stop or start event.
      */
-    setRange(options: RangeOptions | null) {
+    setRange(options: RangeOptions | null, jump: { countIn?: number } = {}) {
       if (options) resolveRange(options, transport.PPQ, meter, spans); // validate now, with a clear error
       rangeOptions = options ? { ...options } : null;
-      if (running) {
+      if (!running) return;
+      if (jump.countIn === undefined) {
         clock.stop();
         void clock.start(lastStart);
+        return;
       }
+      halt();
+      void begin({ ...lastStart, countIn: jump.countIn }, true).catch(
+        () => undefined,
+      );
     },
 
     /** The range set with setRange, or null. */

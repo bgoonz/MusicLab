@@ -323,7 +323,7 @@ test("groove pads saves four bars as MIDI and as audio, only after the musician 
   await openAdvanced(frame);
   await frame.locator("#save-midi").click();
   await expect(dialog.getByRole("heading")).toHaveText(
-    "Save Groove at 92 BPM.mid?",
+    "Save Groove at 70 BPM.mid?",
   );
   await expect(dialog).toContainText("“Groove Pads” wants to save a MIDI file");
   await page.getByTestId("confirm-cancel").click();
@@ -334,16 +334,16 @@ test("groove pads saves four bars as MIDI and as audio, only after the musician 
   let download = page.waitForEvent("download");
   await page.getByTestId("confirm-ok").click();
   const midi = await download;
-  expect(midi.suggestedFilename()).toBe("Groove at 92 BPM.mid");
+  expect(midi.suggestedFilename()).toBe("Groove at 70 BPM.mid");
   const midiBytes = readFileSync(await midi.path());
   expect(midiBytes.subarray(0, 4).toString("latin1")).toBe("MThd");
   await expect(frame.locator("#save-status")).toHaveText(
-    "Saved Groove at 92 BPM.mid.",
+    "Saved Groove at 70 BPM.mid.",
   );
 
   await frame.locator("#save-wav").click();
   await expect(dialog.getByRole("heading")).toHaveText(
-    "Save Groove at 92 BPM.wav?",
+    "Save Groove at 70 BPM.wav?",
     { timeout: 20_000 },
   );
   download = page.waitForEvent("download");
@@ -351,11 +351,11 @@ test("groove pads saves four bars as MIDI and as audio, only after the musician 
   const wav = readFileSync(await (await download).path());
   expect(wav.subarray(0, 4).toString("latin1")).toBe("RIFF");
   expect(wav.subarray(8, 12).toString("latin1")).toBe("WAVE");
-  // The whole groove is in it, not only its first moment: the fourth bar (from 8 s at 92 BPM) has sound.
+  // The whole groove is in it, not only its first moment: the fourth bar (from 10.3 s at 70 BPM) has sound.
   const byteRate = wav.readUInt32LE(28);
   expect(
     wav
-      .subarray(44 + byteRate * 8, 44 + byteRate * 10)
+      .subarray(44 + byteRate * 11, 44 + byteRate * 13)
       .some((byte) => byte !== 0),
   ).toBe(true);
 });
@@ -381,7 +381,11 @@ test("rhythm reading first screen: Play, tempo and New rhythm; the rest under Ad
   );
   for (const id of ["#mode", "#level", "#input", "#speed"])
     await expect(frame.locator(id)).toBeHidden();
-  await expect(frame.locator("#pad")).toHaveText("Tap the rhythm (Space)");
+  await expect(frame.locator("#pad")).toHaveText(
+    "Tap the rhythm (Space, F or J)",
+  );
+  // First run starts at 70 BPM (16 December: every tool starts at 70 or less).
+  await expect(frame.locator("lab-tempo input[type=range]")).toHaveValue("70");
   // Tapping before Play says what to do.
   await frame.locator("#pad").dispatchEvent("pointerdown");
   await expect(frame.locator("#last")).toHaveText("Press Play first.");
@@ -589,6 +593,84 @@ test("rhythm reading scores claps from the microphone", async ({ page }) => {
   });
 });
 
+test("rhythm reading: F and J tap as well as Space, never while typing in a field; the count-in clicks like the beat", async ({
+  page,
+}) => {
+  const frame = await openTemplate(page, "rhythm-reading", "Rhythm Reading");
+  const sandbox = sandboxFrame(page);
+  expect(await sandbox.evaluate("lab.clock.countInClick")).toEqual({
+    volume: 0.45,
+  });
+  for (const key of ["f", "j", "Space"]) {
+    await sandbox.evaluate(() => {
+      document.getElementById("last")!.textContent = "";
+    });
+    await frame.locator("#new").press(key); // a key with focus on a button still taps
+    await expect(frame.locator("#last")).toHaveText("Press Play first.");
+  }
+  // In a field the keys type, and nothing taps.
+  await sandbox.evaluate(() => {
+    document.getElementById("last")!.textContent = "";
+  });
+  await frame.locator("lab-tempo .lab-tempo-number").press("f");
+  await expect(frame.locator("#last")).toHaveText("");
+});
+
+test.describe("rhythm reading on a touch screen", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  test("the pad names no keys, and every label is 12 px or more", async ({
+    page,
+  }) => {
+    const frame = await openTemplate(page, "rhythm-reading", "Rhythm Reading");
+    await expect(frame.locator("#pad")).toHaveText("Tap the rhythm");
+    const sizes = await sandboxFrame(page).evaluate(() =>
+      [...document.querySelectorAll(".stats .lab-label, .tl-bar")].map((el) =>
+        parseFloat(getComputedStyle(el).fontSize),
+      ),
+    );
+    expect(sizes.length).toBeGreaterThan(4);
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12);
+  });
+});
+
 test("rhythm reading has no horizontal overflow at 390px", async ({ page }) => {
   await noOverflowAt390(page, "rhythm-reading", "Rhythm Reading");
+});
+
+test("polyrhythm: the count under the grid, and Speed up when clean raises the tempo after 4 clean cycles (pass 3 D3)", async ({
+  page,
+}) => {
+  const frame = await openTemplate(
+    page,
+    "polyrhythm-trainer",
+    "Polyrhythm Trainer",
+  );
+  const sandbox = sandboxFrame(page);
+  await frame.locator("#ratio").selectOption("3:2");
+  await expect(frame.locator("#counting")).toHaveText(
+    "Count “1, 2-and, 3”: high plays each number, low plays 1 and 2-and.",
+  );
+  await frame.locator("#ratio").selectOption("4:3");
+  await expect(frame.locator("#grid .cell")).toHaveCount(12);
+  await expect(frame.locator("#counting")).toContainText("“1-a, 2-and, 3-e”");
+  await frame.locator("#ratio").selectOption("3:2");
+  await openAdvanced(frame);
+  await frame.locator("#listen-first").uncheck();
+  await frame.locator("#speed-up").check();
+  await frame.locator("lab-tempo input[type=range]").fill("120");
+  // Every low-voice note played dead on, as soon as it is scheduled.
+  await sandbox.evaluate(`setInterval(() => {
+    for (const e of expected.b) if (!e.tapped) { e.tapped = true; tap(e.time, "b"); }
+  }, 20)`);
+  await frame.locator("lab-play-button button").click();
+  await expect(frame.locator("#cycle")).toContainText(
+    "Clean 4 in a row: 124 BPM next.",
+    { timeout: 15_000 },
+  );
+  await expect
+    .poll(() => sandbox.evaluate("Math.round(lab.clock.bpm)"), {
+      timeout: 5_000,
+    })
+    .toBe(124);
+  await frame.locator("lab-play-button button").click();
 });

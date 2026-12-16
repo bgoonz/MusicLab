@@ -35,6 +35,7 @@ with a line saying how it ended.
 - [Looper: a loop that comes round perfectly](plans/looper-seamless.md)
 - [Remaining worktrees](plans/remaining-worktrees.md)
 - [Band players](plans/band-players.md)
+- [Template quality](plans/template-quality.md)
 - [Template reduction, round 3](plans/template-reduction-3.md)
 - [Template reduction, round 2](plans/template-reduction-2.md)
 - [Template reduction](plans/template-reduction.md)

@@ -36,6 +36,7 @@ function finishRun(records: Record<string, unknown>, pair: string) {
     "showBusy",
     "showShapes",
     "preferences",
+    "showUndo",
     `let running = true, run = 0, timer = null, count = 12;
     ${cut("function finish()")}
     return finish;`,
@@ -51,6 +52,7 @@ function finishRun(records: Record<string, unknown>, pair: string) {
     () => {},
     () => {},
     () => ({}),
+    () => {},
   ) as () => void;
   finish();
   return records;
@@ -67,5 +69,31 @@ describe("Chord-Change Minute: saved pairs", () => {
     expect(records).toHaveProperty("pair 0");
     expect(records).toHaveProperty("new pair");
     expect(records).not.toHaveProperty("pair 1");
+  });
+});
+
+/** Practice my weakest pair: weakestPair, cut out of the template, picks the saved pair with the lowest best. */
+const weakestPair = new Function(
+  `${cut("function weakestPair(")}
+  return weakestPair;`,
+)() as (
+  records: Record<string, { best: number; last: number[] }>,
+) => { chords: string[]; seconds: string; best: number } | null;
+
+describe("Chord-Change Minute: the weakest pair", () => {
+  it("waits for two pairs with a best", () => {
+    expect(weakestPair({})).toBeNull();
+    expect(
+      weakestPair({ "C ↔ G · 60 s": { best: 20, last: [20] } }),
+    ).toBeNull();
+  });
+  it("picks the lowest best, with its chords and time", () => {
+    expect(
+      weakestPair({
+        "C ↔ G · 60 s": { best: 20, last: [20] },
+        "Am ↔ E · 30 s": { best: 7, last: [7] },
+        "Cadd9 ↔ G · 60 s": { best: 12, last: [12] },
+      }),
+    ).toEqual({ chords: ["Am", "E"], seconds: "30", best: 7 });
   });
 });

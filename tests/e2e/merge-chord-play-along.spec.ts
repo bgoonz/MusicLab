@@ -415,3 +415,118 @@ test("the play-along's Examples load a jazz chart with its groove and walking ba
   await expect(frame.locator("#bass")).toHaveValue("roots");
   expect(await sandboxFrame(page).evaluate("lab.clock.meter.beats")).toBe(4);
 });
+
+/** Every text #bar shows from now on, so a test can say a count-in never came. */
+const watchBar = (frame: ReturnType<typeof toolFrame>) =>
+  frame.locator("#bar").evaluate((bar) => {
+    const seen: string[] = [];
+    new MutationObserver(() => seen.push(bar.textContent ?? "")).observe(bar, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+    (window as unknown as { barSeen: string[] }).barSeen = seen;
+  });
+const barSeen = (frame: ReturnType<typeof toolFrame>) =>
+  frame
+    .locator("#bar")
+    .evaluate(() => (window as unknown as { barSeen: string[] }).barSeen);
+
+test("a bar clicked or an arrow key mid-song moves there at once, with no count-in (pass 3 T-8)", async ({
+  page,
+}) => {
+  const frame = await openPlayAlong(page);
+  await frame.locator("#progression").fill("C G Am F");
+  await frame.locator("lab-tempo input[type=range]").fill("100");
+  const play = frame.locator("lab-play-button button");
+  await play.press("Enter");
+  await expect(frame.locator("#current")).toHaveText("C", { timeout: 8_000 });
+  await watchBar(frame);
+  // Bar 3 picked while playing: the band goes there, still playing, without counting in again.
+  await frame.locator("#grid .cell", { hasText: "Am" }).press("Enter");
+  await expect(frame.locator("#current")).toHaveText("Am", { timeout: 1_500 });
+  await expect(play).toHaveAttribute("data-playing", "true");
+  expect(await barSeen(frame)).not.toContain("Count-in");
+  expect(await barSeen(frame)).not.toContain("Ready");
+  // Looping off plays on; then → moves a bar on, and ← back.
+  await frame.locator("#loop-off").press("Enter");
+  await frame.locator("#loop-off").evaluate((b: HTMLElement) => b.blur());
+  await frame.locator("body").press("ArrowRight");
+  await expect(frame.locator("#current")).toHaveText(/^(F|C)$/, {
+    timeout: 1_500,
+  });
+  // Not while typing: an arrow in the chords box moves the caret only.
+  const before = await frame.locator("#bar").textContent();
+  await frame.locator("#progression").press("ArrowLeft");
+  expect(await barSeen(frame)).not.toContain("Count-in");
+  expect(before).toMatch(/^Bar [1-4] of 4/);
+  await play.press("Enter");
+  await expect(frame.locator("#bar")).toHaveText("Ready");
+});
+
+test("the play-along's count-in can be off or two bars, and the chart can read for a transposing instrument or in numbers", async ({
+  page,
+}) => {
+  const frame = await openPlayAlong(page);
+  const sandbox = sandboxFrame(page);
+  await frame.locator("#progression").fill("C G Am F");
+  await frame.locator("#advanced summary").press("Enter");
+  await frame.locator("#countIn").selectOption("2");
+  await expect(frame.locator("lab-play-button")).toHaveAttribute(
+    "count-in",
+    "2",
+  );
+  await frame.locator("#countIn").selectOption("0");
+  await watchBar(frame);
+  await frame.locator("lab-play-button button").press("Enter");
+  await expect(frame.locator("#current")).toHaveText("C", { timeout: 4_000 });
+  expect(await barSeen(frame)).not.toContain("Count-in");
+  // A B♭ instrument reads concert C as D; the band still plays C.
+  await frame.locator("#writtenFor").selectOption("2");
+  await expect(frame.locator("#grid .cell")).toHaveText(["D", "A", "Bm", "G"]);
+  await expect(frame.locator("#current")).toHaveText(/^(D|A|Bm|G)$/);
+  await expect(frame.locator("#progression")).toHaveValue("C G Am F");
+  expect(await sandbox.evaluate("band.chordAt(0)")).toBe("C");
+  await frame.locator("lab-play-button button").press("Enter");
+  await frame.locator("#numbers").check();
+  await expect(frame.locator("#grid .cell")).toHaveText([
+    "I",
+    "V",
+    "VIm",
+    "IV",
+  ]);
+  // No key to be found: letters, and nothing said.
+  await frame.locator("#progression").fill("C F# Bb E");
+  await expect(frame.locator("#grid .cell")).toHaveText([
+    "D",
+    "G#",
+    "C",
+    "F#",
+  ]);
+  await expect(frame.locator("#error")).toHaveText("");
+  // Per-part levels are settings: each one sets its part's volume.
+  await frame.locator("#bassVolume").evaluate((slider: HTMLInputElement) => {
+    slider.value = "40";
+    slider.dispatchEvent(new Event("change"));
+  });
+  await frame.locator("#chordsVolume").evaluate((slider: HTMLInputElement) => {
+    slider.value = "60";
+    slider.dispatchEvent(new Event("change"));
+  });
+  expect(
+    await sandbox.evaluate(
+      "[band.parts.bass.volume, band.parts.chords.volume, band.parts.drums.volume]",
+    ),
+  ).toEqual([0.4, 0.6, 0.7]);
+});
+
+test("on a 320 px phone the tempo slider keeps a usable width", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  const frame = await openPlayAlong(page);
+  const width = await frame
+    .locator("lab-tempo input[type=range]")
+    .evaluate((el) => el.getBoundingClientRect().width);
+  expect(width).toBeGreaterThanOrEqual(120);
+});

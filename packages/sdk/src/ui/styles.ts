@@ -117,7 +117,8 @@ button.lab-wrong::before { content: "✗ " / "Wrong: "; }
 
 input, select, textarea { font: inherit; color: var(--lab-ink); }
 input[type="text"], input[type="search"], input[type="url"], input[type="number"], select, textarea {
-  background: var(--lab-surface); border: 1px solid var(--lab-line-strong); border-radius: var(--lab-radius-sm); padding: 0.4em 0.6em;
+  /* A field's edge is how you find it: 3:1 against the surface in both themes (WCAG 1.4.11). */
+  background: var(--lab-surface); border: 1px solid color-mix(in srgb, var(--lab-muted) 62%, var(--lab-surface)); border-radius: var(--lab-radius-sm); padding: 0.4em 0.6em;
 }
 select { max-width: 100%; }
 input[type="range"] { accent-color: var(--lab-accent); width: 100%; }
@@ -499,7 +500,7 @@ lab-tuner .lab-tuner-needle {
 lab-tuner.heard .lab-tuner-needle { background: var(--lab-bad); }
 lab-tuner.in-tune .lab-tuner-needle { background: var(--lab-good); }
 lab-tuner.in-tune .lab-tuner-note strong { color: var(--lab-good); }
-lab-tuner .lab-tuner-ticks { display: flex; justify-content: space-between; width: 100%; font-size: 0.75rem; color: var(--lab-muted); }
+lab-tuner .lab-tuner-ticks { display: flex; justify-content: space-between; width: 100%; font-size: max(12px, 0.75rem); color: var(--lab-muted); }
 lab-tuner .lab-tuner-status { min-height: 1.4em; font-weight: 600; }
 lab-tuner.in-tune .lab-tuner-status { color: var(--lab-good); }
 lab-tuner .lab-tuner-history { position: relative; width: 100%; height: 60px; border-radius: 10px; background: var(--lab-surface-2); overflow: hidden; }
@@ -508,7 +509,7 @@ lab-tuner .lab-tuner-history svg { position: absolute; inset: 0 0 0 34px; width:
 lab-tuner .lab-tuner-history-zone { fill: var(--lab-good-soft); }
 lab-tuner .lab-tuner-history-centre { stroke: var(--lab-good); stroke-width: 1; stroke-dasharray: 4 4; }
 lab-tuner .lab-tuner-history-line polyline { fill: none; stroke: var(--lab-accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
-lab-tuner .lab-tuner-history-labels { position: absolute; inset: 2px auto 2px 6px; display: flex; flex-direction: column; justify-content: space-between; font-size: 0.7rem; color: var(--lab-muted); font-variant-numeric: tabular-nums; }
+lab-tuner .lab-tuner-history-labels { position: absolute; inset: 2px auto 2px 6px; display: flex; flex-direction: column; justify-content: space-between; font-size: max(12px, 0.75rem); color: var(--lab-muted); font-variant-numeric: tabular-nums; }
 
 /* lab-staff-input */
 lab-staff-input { display: block; }
@@ -800,7 +801,7 @@ select {
   .lab-big { font-size: 2rem; }
   .lab-readout { font-size: calc(var(--lab-readout-size, 4rem) * 0.72); }
   .lab-stats strong { font-size: 18px; }
-  .lab-stats .lab-label { font-size: 11px; }
+  .lab-stats .lab-label { font-size: 12px; }
   .lab-tiles > * { padding: 6px 4px; }
   .lab-tiles > * > strong { font-size: 16px; }
   .lab-chips > :is(button, label) { padding: 4px 10px; font-size: 13px; }
@@ -872,6 +873,17 @@ select {
 .lab-panel-help h3 { margin: 0 0 4px; font-size: 15px; color: var(--lab-ink); }
 .lab-panel-help p { margin: 0; white-space: pre-line; }
 @media (prefers-reduced-motion: reduce) { .lab-panel-scrim, .lab-panel-sheet { transition: none; } }
+/* High-contrast mode (Windows) drops backgrounds, so "on", "chosen" and "lit" need an edge of their own. */
+@media (forced-colors: active) {
+  button:is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"]), .lab-chips > label:has(> input:checked) { outline: 2px solid Highlight; outline-offset: -2px; }
+  button.lab-primary { border-color: ButtonText; }
+  button.lab-correct, button.lab-wrong { outline: 2px solid Highlight; outline-offset: -2px; }
+  lab-beats .lab-beat.on, lab-pads .lab-pad:is(.v1, .v2), lab-keyboard .lab-key:is(.active, .pressed), lab-fretboard .lab-fret:is(.active, .pressed) span { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
+  lab-tuner .lab-tuner-needle { forced-color-adjust: none; background: CanvasText; }
+  lab-tuner.in-tune .lab-tuner-needle { background: Highlight; }
+  .lab-progress { border: 1px solid CanvasText; }
+  .lab-progress > * { forced-color-adjust: none; background: Highlight; }
+}
 `;
 
 export function installStyles() {

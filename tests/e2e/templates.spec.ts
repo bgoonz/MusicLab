@@ -197,6 +197,10 @@ test("trade fours: the bandmate plays a phrase, you echo it, and the trade is sc
   page,
 }) => {
   const frame = await openTemplate(page, "Trade Fours");
+  // First run: 70 BPM (16 December), and the pad names Space on a computer.
+  await expect(frame.locator("lab-tempo input[type=range]")).toHaveValue("70");
+  await expect(frame.locator("#pad")).toHaveText("Tap (space)");
+  await expect(frame.locator("#replay-row")).toBeHidden();
   await frame.locator("lab-tempo input[type=range]").fill("160");
   await frame.locator("lab-play-button button").click();
   await expect(frame.locator("#what")).toHaveText("Listen…", {
@@ -218,6 +222,29 @@ test("trade fours: the bandmate plays a phrase, you echo it, and the trade is sc
     /^(100|9\d)$/,
   );
   await frame.locator("lab-play-button button").click();
+  // Hear your take: the call's rhythm on the rim, your taps as claps, each 20 ms after its rim.
+  await expect(frame.locator("#replay")).toBeEnabled();
+  await sandbox.evaluate(
+    `(() => { window.drums = []; const d = lab.sound.drum.bind(lab.sound); lab.sound.drum = (n, t, o) => { drums.push([n, t]); d(n, t, o); }; })()`,
+  );
+  await frame.locator("#replay").press("Enter");
+  await expect(frame.locator("#replay-note")).toHaveText(
+    "Rim: the call's rhythm. Clap: what you played.",
+  );
+  const drums = (await sandbox.evaluate("drums")) as [string, number][];
+  const rims = drums.filter(([n]) => n === "rim").map(([, t]) => t);
+  const claps = drums.filter(([n]) => n === "clap").map(([, t]) => t);
+  expect(rims.length).toBeGreaterThan(0);
+  expect(claps).toHaveLength(rims.length);
+  claps.forEach((t, i) => expect(t - rims[i]!).toBeCloseTo(0.02, 3));
+});
+
+test.describe("trade fours on a touch screen", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  test("the pad doesn't name Space", async ({ page }) => {
+    const frame = await openTemplate(page, "Trade Fours");
+    await expect(frame.locator("#pad")).toHaveText("Tap");
+  });
 });
 
 /** Chord Play-Along with its chord shapes on (Chord Voicing Lab until 12 December 2026). */

@@ -39,6 +39,12 @@ export interface TuningOptions {
    * "degree-name", "integer"), named by noteLabel in the written key. Default "letter".
    */
   names?: NoteNames;
+  /**
+   * How letter and fixed-do names spell the black keys, with real ♯ and ♭ signs: "key" (the way the
+   * written key spells them, B♭ in F; with no `key`, the common names C♯ E♭ F♯ A♭ B♭), "sharp" or
+   * "flat". Leave it out for the original plain-text sharps ("A#4"), which tools may compare against.
+   */
+  accidentals?: "key" | "sharp" | "flat";
 }
 
 export interface TunedReading extends PitchReading {
@@ -64,6 +70,38 @@ const LETTERS = [
   "A#",
   "B",
 ];
+/** Letter index (C = 0) and alteration for each pitch class, by spelling. */
+const SPELLINGS = {
+  sharp: [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6],
+  flat: [0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6],
+  // With no key to go by: the names musicians say most (C♯ E♭ F♯ A♭ B♭).
+  common: [0, 0, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6],
+} as const;
+const NATURAL_PC = [0, 2, 4, 5, 7, 9, 11];
+const LETTER_NAMES = ["C", "D", "E", "F", "G", "A", "B"];
+const FIXED_DO_NAMES = ["Do", "Re", "Mi", "Fa", "Sol", "La", "Si"];
+
+/** A pitch class as letter index and alteration (-1, 0, 1) under an `accidentals` choice. */
+function spelled(
+  pc: number,
+  accidentals: "key" | "sharp" | "flat",
+  key: string | undefined,
+  transpose: number,
+) {
+  let table: readonly number[] =
+    accidentals === "key" ? SPELLINGS.common : SPELLINGS[accidentals];
+  if (accidentals === "key" && key !== undefined) {
+    const written = Note.get(writtenKey(key, transpose));
+    // Flat keys (F, B♭, E♭…) spell with flats; the rest with sharps.
+    table =
+      written.alt < 0 || written.name === "F"
+        ? SPELLINGS.flat
+        : SPELLINGS.sharp;
+  }
+  const letter = table[pc]!;
+  return { letter, alt: pc - NATURAL_PC[letter]! };
+}
+
 const FIXED_DO = [
   "Do",
   "Do♯",
@@ -131,7 +169,15 @@ function resolve(options: TuningOptions = {}) {
     throw new RangeError(
       `tuning: names must be one of ${[...NAME_IDS].join(", ")}`,
     );
-  return { reference, temperament, key, transpose, names };
+  const accidentals = options.accidentals;
+  if (
+    accidentals !== undefined &&
+    !["key", "sharp", "flat"].includes(accidentals)
+  )
+    throw new RangeError(
+      'tuning: accidentals must be "key", "sharp" or "flat"',
+    );
+  return { reference, temperament, key, transpose, names, accidentals };
 }
 
 /** Semitones from sounding to written pitch under these settings (B♭ → 2). */
@@ -150,12 +196,17 @@ export function frequencyOf(midi: number, options?: TuningOptions) {
 
 /** A note's name the way the player reads it (written pitch, named as asked). */
 export function noteName(midi: number, options?: TuningOptions) {
-  const { key, transpose, names } = resolve(options);
+  const { key, transpose, names, accidentals } = resolve(options);
   const written = midi + transpose;
   const pc = ((written % 12) + 12) % 12;
   const octave = Math.floor(written / 12) - 1;
   if (names === "movable-do")
     return MOVABLE_DO[(((pc - ((key + transpose) % 12)) % 12) + 12) % 12]!;
+  if (accidentals && (names === "letter" || names === "solfege")) {
+    const { letter, alt } = spelled(pc, accidentals, options?.key, transpose);
+    const sign = alt > 0 ? "♯" : alt < 0 ? "♭" : "";
+    return `${(names === "solfege" ? FIXED_DO_NAMES : LETTER_NAMES)[letter]}${sign}${octave}`;
+  }
   if (names === "letter" || names === "solfege")
     return `${(names === "solfege" ? FIXED_DO : LETTERS)[pc]}${octave}`;
   // The other systems: noteLabel, in the key the player reads (the concert key moved to written pitch).

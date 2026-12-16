@@ -16,11 +16,11 @@ test("Chord Play-Along: thirty quick tempo steps save the last tempo with no err
 }) => {
   const frame = await open(page, "chord-play-along");
   const number = frame.locator("lab-tempo .lab-tempo-number");
-  await expect(number).toHaveValue("90");
+  await expect(number).toHaveValue("70");
   const faster = frame.getByRole("button", { name: "Faster" });
   for (let i = 0; i < 30; i++) await faster.click({ delay: 0 });
   const last = await number.inputValue();
-  expect(Number(last)).toBeGreaterThan(90);
+  expect(Number(last)).toBeGreaterThan(70);
   await openCode(page);
   await expect(consolePanel(page).locator("li.error")).toHaveCount(0);
   await expect(consolePanel(page)).not.toContainText("Too many requests");
@@ -37,7 +37,7 @@ test("Chromatic Tuner: the last reference pitch is kept when the tool is closed 
   page,
 }) => {
   const frame = await open(page, "chromatic-tuner");
-  await frame.locator("#advanced summary").first().click();
+  await frame.locator("#advanced summary").first().press("Enter");
   const slider = frame.locator(
     "#advanced lab-slider#reference input[type=range]",
   );
@@ -56,7 +56,7 @@ test("Chromatic Tuner: the last reference pitch is kept when the tool is closed 
   await page.goBack();
   await expect(status(page)).toHaveText("running");
   const again = toolFrame(page);
-  await again.locator("#advanced summary").first().click();
+  await again.locator("#advanced summary").first().press("Enter");
   await expect(
     again.locator("#advanced lab-slider#reference input[type=range]"),
   ).toHaveValue("460");

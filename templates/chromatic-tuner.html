@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chromatic-tuner",
-    "version": 7,
+    "version": 8,
     "sdkVersion": "0",
     "title": "Tuner and Drone",
     "description": "Tune any instrument, from guitar to horn in F, and read each note in cents, or play long tones against a steady drone with a fifth, third or chord tuned pure. Time a long tone in tune, or map how sharp or flat and how steady you hold each note.",
@@ -17,6 +17,7 @@
         {"key": "tolerance", "label": "Tuner: in tune within", "type": "number", "default": 10, "min": 1, "max": 25, "unit": "cents"},
         {"key": "hold", "label": "Tuner: hold a note (long-tone timer)", "type": "boolean", "default": false},
         {"key": "target", "label": "Tuner: target note", "type": "text", "default": "", "maxLength": 4, "help": "For Hold a note: a written note from E2 to C6, like A3. Leave empty for any note."},
+        {"key": "accidentals", "label": "Tuner: sharps or flats", "type": "select", "default": "key", "options": [{"value": "key", "label": "Usual names (C♯ E♭ F♯ A♭ B♭)"}, {"value": "sharp", "label": "Sharps (C♯ D♯ F♯ G♯ A♯)"}, {"value": "flat", "label": "Flats (D♭ E♭ G♭ A♭ B♭)"}]},
         {"key": "grace", "label": "Tuner: breaks the hold forgives", "type": "number", "default": 0.3, "min": 0.1, "max": 1, "step": 0.1, "unit": "s"},
         {"key": "root", "label": "Drone: note", "type": "select", "default": "A", "options": ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]},
         {"key": "octave", "label": "Drone: octave", "type": "select", "default": "3", "options": ["2", "3", "4"]},
@@ -60,7 +61,7 @@
       margin-bottom: var(--lab-space-2);
     }
     #tool-switch > button {
-      min-height: 40px;
+      min-height: 44px;
       padding-inline: var(--lab-space-2);
     }
   }
@@ -99,6 +100,21 @@
   :root[data-tool="tuner"] .hold-card {
     display: grid;
     gap: var(--lab-space-3);
+  }
+  .pitch-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lab-space-1h);
+    align-self: end;
+  }
+  .pitch-presets > button {
+    flex: 1 1 3.2em;
+    padding-inline: var(--lab-space-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .pitch-presets > button[aria-pressed="true"] {
+    background: var(--lab-accent-soft);
+    border-color: var(--lab-accent);
   }
   :root[data-tool="tuner"] .hold-row {
     display: flex;
@@ -446,6 +462,21 @@
           value="10"
           unit="¢"
         ></lab-slider>
+        <div class="pitch-presets" role="group" aria-label="A4 presets">
+          <button type="button" data-a4="415">415</button>
+          <button type="button" data-a4="432">432</button>
+          <button type="button" data-a4="440">440</button>
+          <button type="button" data-a4="442">442</button>
+          <button type="button" data-a4="443">443</button>
+        </div>
+        <label
+          ><span class="lab-label">Sharps or flats</span>
+          <select id="accidentals">
+            <option value="key">Usual names (C♯ E♭ F♯ A♭ B♭)</option>
+            <option value="sharp">Sharps (C♯ D♯ F♯ G♯ A♯)</option>
+            <option value="flat">Flats (D♭ E♭ G♭ A♭ B♭)</option>
+          </select></label
+        >
         <lab-slider
           id="grace"
           label="Hold: breaks it forgives"
@@ -666,8 +697,16 @@
     // Hold targets: any note, or a specific one from E2 to C6 (written pitch).
     $("target").add(new Option("Any note", ""));
     for (let midi = 40; midi <= 84; midi++) {
-      const note = lab.theory.noteName(midi);
-      $("target").add(new Option(note.replace("#", "♯"), note));
+      $("target").add(new Option("", lab.theory.noteName(midi)));
+    }
+    /** A note as the musician reads it: real ♯ and ♭, spelled the way Advanced says. */
+    const spell = (midi) =>
+      lab.tuning.name(midi, { accidentals: $("accidentals").value });
+    const targetName = () => spell(lab.theory.Note.midi(target()));
+    function nameTargets() {
+      for (const option of $("target").options)
+        if (option.value)
+          option.textContent = spell(lab.theory.Note.midi(option.value));
     }
 
     let inTuneMs = 0;
@@ -690,6 +729,7 @@
         reference: Number($("reference").value),
         transpose:
           instrument && instrument.transpose ? instrument.transpose : "C",
+        accidentals: $("accidentals").value,
       };
     }
 
@@ -704,7 +744,7 @@
         return "Chromatic: the nearest note";
       }
       return instrument.courses
-        .map((course) => lab.tuning.name(course.midi))
+        .map((course) => spell(course.midi))
         .join(" · ");
     }
 
@@ -714,7 +754,7 @@
       const shift = WRITTEN_ABOVE[options().transpose] ?? 0;
       if (target())
         return {
-          label: "Play " + target().replace("#", "♯"),
+          label: "Play " + targetName(),
           notes: [lab.theory.Note.midi(target()) - shift],
           long: true,
         };
@@ -725,7 +765,7 @@
         };
       if (holding() && heard !== null)
         return {
-          label: "Play " + lab.tuning.name(heard).replace("#", "♯"),
+          label: "Play " + lab.tuning.name(heard, options()),
           notes: [heard],
           long: true,
         };
@@ -735,7 +775,7 @@
     // What the tuner is set to, under the meter, with the time in tune after it.
     function showTuning() {
       $("tuning").textContent = target()
-        ? "Hold " + target().replace("#", "♯") + " in tune"
+        ? "Hold " + targetName() + " in tune"
         : describe(chosen());
       $("session-part").hidden = false;
     }
@@ -746,6 +786,13 @@
       tuner.setAttribute("instrument", $("instrument").value);
       tuner.setAttribute("reference", String(tuning.reference));
       tuner.setAttribute("tolerance", $("tolerance").value);
+      tuner.setAttribute("accidentals", tuning.accidentals);
+      for (const button of document.querySelectorAll("[data-a4]"))
+        button.setAttribute(
+          "aria-pressed",
+          String(Number(button.dataset.a4) === tuning.reference),
+        );
+      nameTargets();
       if (tuning.transpose !== "C")
         tuner.setAttribute("transpose", tuning.transpose);
       else tuner.removeAttribute("transpose");
@@ -764,6 +811,7 @@
         hold: holding(),
         target: $("target").value,
         grace: Number($("grace").value),
+        accidentals: $("accidentals").value,
         best,
       };
     }
@@ -847,14 +895,14 @@
         $("play").textContent = reference().label;
       }
       if (holding()) {
-        // The hold runs while the tuner says "in tune", forgiving breaks up to the grace period.
+        // The hold runs while the tuner says "in tune". A break shorter than the grace period is
+        // forgiven, whether it is silence or a stray reading (a bow change, a breath, one bad frame):
+        // the timer below ends the hold once the break has lasted longer than that.
         if (event.detail.inTune) {
           if (holdStart === null || now - lastInTune > graceMs())
             holdStart = now;
           lastInTune = now;
           showHold((now - holdStart) / 1000);
-        } else if (holdStart !== null) {
-          finishHold();
         }
       }
       if (now - lastReport > 1000) {
@@ -864,6 +912,7 @@
     });
 
     const graceMs = () => Number($("grace").value) * 1000;
+    const BEST_MIN_SECONDS = 1;
 
     setInterval(() => {
       if (holdStart !== null && performance.now() - lastInTune > graceMs())
@@ -887,7 +936,8 @@
         holds.push(held);
         report();
       }
-      if (held > best) {
+      // A best is a held note, not a blip the tuner caught in passing.
+      if (held >= BEST_MIN_SECONDS && held > best) {
         best = held;
         showBest();
         if (held >= 2)
@@ -945,8 +995,14 @@
       apply();
       lab.save(saved());
     }
-    for (const id of ["instrument", "hold", "target"])
+    for (const id of ["instrument", "hold", "target", "accidentals"])
       $(id).addEventListener("change", changed);
+    // The pitches ensembles and early-music groups tune to, one tap each.
+    for (const button of document.querySelectorAll("[data-a4]"))
+      button.addEventListener("click", () => {
+        $("reference").value = Number(button.dataset.a4);
+        changed();
+      });
     for (const id of ["reference", "tolerance", "grace"])
       $(id).addEventListener("input", changed);
 
@@ -968,6 +1024,8 @@
       $("reference").value = Number(start.reference);
       $("tolerance").value = Number(start.tolerance);
       $("grace").value = Number(start.grace ?? 0.3);
+      if (["key", "sharp", "flat"].includes(start.accidentals))
+        $("accidentals").value = start.accidentals;
       // Match the target by pitch, so a saved or typed "Db4" picks the C♯4 entry.
       const wanted = lab.theory.Note.midi(String(start.target ?? "").trim());
       const match = [...$("target").options].find(
@@ -1206,9 +1264,13 @@
 
     // Long-tone pacing (when the timer is on): the ring fills while you hold, then gives you a few seconds to breathe.
     // Measuring, the ring shows how long the note you're holding has lasted instead.
-    function tick(now) {
-      frame = requestAnimationFrame(tick);
-      // Move through the keys: a new root every so often, sliding there so the change is easy to follow.
+    // Move through the keys: a new root every so often, sliding there so the change is easy to follow.
+    // The drone plays on with the screen locked or the tab hidden, when no frames are drawn, so a
+    // timer checks as well: the keys keep moving while the sound does.
+    setInterval(() => {
+      if (playing) stepKeys(performance.now());
+    }, 500);
+    function stepKeys(now) {
       if (
         $("step").value !== "off" &&
         now - lastStep >= $("stepEvery").value * 1000
@@ -1223,6 +1285,10 @@
         retune();
         lab.announce(`Now ${$("root").selectedOptions[0].textContent}`);
       }
+    }
+    function tick(now) {
+      frame = requestAnimationFrame(tick);
+      stepKeys(now);
       const hold = $("hold").value;
       if (measuring()) {
         if (tone && lab.clock.inputTime() - tone.last > 0.3) finish();
