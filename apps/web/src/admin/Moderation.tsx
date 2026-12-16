@@ -84,8 +84,17 @@ export function Moderation({ db }: { db: Firestore }) {
     }));
     setReports(list);
     setPublished(all.docs.map((d) => forModeration(d.id, d.data())));
+    // The reported entries: most are among the newest 200 just read; only the others are read one
+    // by one (S-9 of professionalization pass 3).
+    const newest = new Map(all.docs.map((d) => [d.id, d] as const));
     const entries = await Promise.all(
       list.map(async (r) => {
+        const read = newest.get(r.publishedId);
+        if (read)
+          return [
+            r.publishedId,
+            forModeration(r.publishedId, read.data()),
+          ] as const;
         const snapshot = await getDoc(doc(db, "community", r.publishedId));
         return [
           r.publishedId,

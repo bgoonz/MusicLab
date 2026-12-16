@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chromatic-tuner",
-    "version": 5,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Tuner and Drone",
     "description": "Tune any instrument, from guitar to horn in F, and read each note in cents, or play long tones against a steady drone with a fifth, third or chord tuned pure. Time a long tone in tune, or map how sharp or flat and how steady you hold each note.",
@@ -881,18 +881,39 @@
     }
 
     // ---------- Play reference: always plays something, and its label says what ----------
-    $("play").addEventListener("click", () => {
+    // The strings load on the first press, only the notes this reference plays (most people never
+    // press it), with "Loading…" on the button meanwhile rather than a synth standing in.
+    let referenceLoading = false;
+    $("play").addEventListener("click", async () => {
+      if (referenceLoading) return;
       const tuning = options();
       lab.tuning.set(tuning);
-      const start = lab.clock.now();
       const { notes, long } = reference();
-      notes.forEach((midi, i) => {
-        lab.sound.note(
-          lab.tuning.frequency(midi, tuning) + "Hz",
-          long ? 1.6 : 0.4,
-          start + i * 0.36,
-          { instrument: "strings" },
-        );
+      const pitches = notes.map(
+        (midi) => lab.tuning.frequency(midi, tuning) + "Hz",
+      );
+      const button = $("play");
+      referenceLoading = true;
+      const cue = setTimeout(() => {
+        button.textContent = "Loading…";
+        button.setAttribute("aria-busy", "true");
+      }, 150);
+      try {
+        await Promise.race([
+          lab.sound.loadNotes("strings", pitches),
+          new Promise((done) => setTimeout(done, 6000)),
+        ]);
+      } finally {
+        clearTimeout(cue);
+        referenceLoading = false;
+        button.removeAttribute("aria-busy");
+        button.textContent = reference().label;
+      }
+      const start = lab.clock.now();
+      pitches.forEach((pitch, i) => {
+        lab.sound.note(pitch, long ? 1.6 : 0.4, start + i * 0.36, {
+          instrument: "strings",
+        });
       });
     });
 
@@ -913,7 +934,6 @@
     for (const id of ["reference", "tolerance", "grace"])
       $(id).addEventListener("input", changed);
 
-    lab.sound.load("strings");
     // A routine opens the tuner with its own settings; otherwise use the player's last choices.
     lab.load().then((saved) => {
       if (saved && saved.best) {

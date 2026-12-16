@@ -12,6 +12,7 @@ import {
   type RatingSummary,
 } from "../services/community";
 import { showableImage, type ToolRecord } from "../services/tools";
+import { forgetPublishedIds, publishedIds } from "./published-ids";
 import { downloadTool, timeAgo } from "./files";
 import { classes } from "../app/classes";
 import { Badge } from "../ui";
@@ -86,12 +87,20 @@ export function ToolCard({
 
   useEffect(() => {
     let live = true;
-    community
-      .get(id)
-      .then((entry) => {
+    // Someone who can't publish has nothing in the Community: no reads.
+    if (!community.canWrite(user)) {
+      setPublished(false);
+      return;
+    }
+    // One read of what this person published serves every card on the page; if it fails, this
+    // card reads its own entry, as before.
+    publishedIds(community, user.id)
+      .then((ids) => ids.has(id))
+      .catch(() => community.get(id).then(Boolean))
+      .then((found) => {
         if (!live) return;
-        setPublished(Boolean(entry));
-        if (entry)
+        setPublished(found);
+        if (found)
           void community
             .summary(communityKey(id))
             .then((s) => live && setRating(s))
@@ -101,7 +110,7 @@ export function ToolCard({
     return () => {
       live = false;
     };
-  }, [community, id]);
+  }, [community, id, user]);
 
   async function publish() {
     if (!community.canWrite(user)) {
@@ -127,6 +136,7 @@ export function ToolCard({
       const version = await tools.current(tool.id);
       if (!version) throw new Error("This tool has no saved version.");
       await publishVersion(community, user, tool, version);
+      forgetPublishedIds(community, user.id);
       setPublished(true);
       setRating({ average: null, count: 0 });
       setState("idle");

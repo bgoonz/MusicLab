@@ -37,6 +37,34 @@ interface Manifest {
   bassPhrases?: Record<string, string>;
 }
 
+declare const __SOUND_VERSIONS__: Readonly<Record<string, string>> | undefined;
+
+/**
+ * A short hash of each folder of the sound library ("" for the files at its top, manifest.json
+ * among them), written into the sandbox's build (apps/sandbox/vite.config.ts). Empty elsewhere.
+ */
+const SOUND_VERSIONS: Readonly<Record<string, string>> =
+  typeof __SOUND_VERSIONS__ === "object" && __SOUND_VERSIONS__
+    ? __SOUND_VERSIONS__
+    : {};
+
+/**
+ * A file of the sound library with its folder's version on it (`piano/60.mp3?v=3f2a9c1b04`), so the
+ * host can let browsers keep it for a year: a changed file is a new address. Other addresses, and
+ * any without a version, are returned as they are. Pure.
+ */
+export function versioned(
+  url: string,
+  base: URL,
+  versions: Readonly<Record<string, string>> = SOUND_VERSIONS,
+): string {
+  if (!url.startsWith(base.href) || url.includes("?")) return url;
+  const path = url.slice(base.href.length);
+  const slash = path.indexOf("/");
+  const version = versions[slash < 0 ? "" : path.slice(0, slash)];
+  return version ? `${url}?v=${version}` : url;
+}
+
 /**
  * MP3 encoders put ~25 ms of silence before the audio, and browsers don't all remove it. That
  * would make every sampled note late, so cut everything before the first audible sample.
@@ -111,13 +139,29 @@ export class LayeredSampler extends Tone.Sampler {
   ): this {
     const picked = pickLayer(this.layers, velocity);
     if (!picked) return super.triggerAttack(notes, time, velocity);
-    const self = this as unknown as { _buffers: Tone.ToneAudioBuffers };
+    const self = this as unknown as {
+      _buffers: Tone.ToneAudioBuffers;
+      _findClosest(midi: number): number;
+    };
     const own = self._buffers;
     try {
       for (const note of Array.isArray(notes) ? notes : [notes]) {
         const takes = picked.layer.takes;
-        self._buffers = takes[this.turn++ % takes.length]!;
-        super.triggerAttack(note, time, Math.min(2, picked.gain));
+        const take = takes[this.turn++ % takes.length]!;
+        // The plain sample this note would play from. Layers arrive after the plain samples and
+        // note by note (samples load on demand), so a take may not have it yet: play it plain.
+        const midi = Math.round(Tone.Frequency(note).toMidi());
+        const closest = midi - self._findClosest(midi);
+        if (!take.has(closest)) {
+          super.triggerAttack(note, time, velocity);
+          continue;
+        }
+        self._buffers = take;
+        try {
+          super.triggerAttack(note, time, Math.min(2, picked.gain));
+        } finally {
+          self._buffers = own;
+        }
       }
     } finally {
       self._buffers = own;
@@ -130,7 +174,7 @@ const fetchManifest = (base: URL) => {
   const url = new URL("manifest.json", base).href;
   let manifest = manifests.get(url);
   if (!manifest) {
-    manifest = fetch(url)
+    manifest = fetch(versioned(url, base))
       .then((response) =>
         response.ok ? (response.json() as Promise<Manifest>) : null,
       )
@@ -165,7 +209,7 @@ export function loadRecordedGroove(
     groove = (async () => {
       const path = (await fetchManifest(base))?.grooves?.[name];
       if (!path) return null;
-      const response = await fetch(new URL(path, base).href);
+      const response = await fetch(versioned(new URL(path, base).href, base));
       return response.ok ? parseRecordedGroove(await response.json()) : null;
     })().catch(() => null);
     grooves.set(key, groove);
@@ -198,7 +242,7 @@ export function loadBassPhrases(
     found = (async () => {
       const path = (await fetchManifest(base))?.bassPhrases?.[name];
       if (!path) return null;
-      const response = await fetch(new URL(path, base).href);
+      const response = await fetch(versioned(new URL(path, base).href, base));
       return response.ok ? parseBassPhrases(await response.json()) : null;
     })().catch(() => null);
     phrases.set(key, found);
@@ -228,7 +272,7 @@ export function loadRecordedComp(
     comp = (async () => {
       const path = (await fetchManifest(base))?.comping?.[name];
       if (!path) return null;
-      const response = await fetch(new URL(path, base).href);
+      const response = await fetch(versioned(new URL(path, base).href, base));
       return response.ok ? parseRecordedComp(await response.json()) : null;
     })().catch(() => null);
     comps.set(key, comp);
@@ -239,6 +283,38 @@ export function loadRecordedComp(
   return comp;
 }
 
+/**
+ * The sample a sampler plays `midi` from: the nearest of `notes`, the higher one on a tie (as
+ * Tone.Sampler picks). Pure.
+ */
+export function nearestSample(
+  notes: readonly number[],
+  midi: number,
+): number | undefined {
+  let best: number | undefined;
+  for (const note of notes) {
+    if (
+      best === undefined ||
+      Math.abs(note - midi) < Math.abs(best - midi) ||
+      (Math.abs(note - midi) === Math.abs(best - midi) && note > best)
+    )
+      best = note;
+  }
+  return best;
+}
+
+/**
+ * What a sample library has loaded or asked for: whole instruments, and the sample notes and drums
+ * already in (`notes`, `drums`) or still on their way (`pendingNotes`, `pendingDrums`).
+ */
+export interface SampleCarry {
+  whole: (SampledInstrumentId | "drums")[];
+  notes: Partial<Record<SampledInstrumentId, number[]>>;
+  pendingNotes: Partial<Record<SampledInstrumentId, number[]>>;
+  drums: SampledDrum[];
+  pendingDrums: SampledDrum[];
+}
+
 export function createSampleLibrary(
   output: () => Tone.ToneAudioNode,
   base = new URL(SOUND_LIBRARY_PATH, import.meta.url),
@@ -247,7 +323,7 @@ export function createSampleLibrary(
   // Every sampler made for an instrument (the main one and each effects bus's copy), for its layers.
   const copies = new Map<string, Set<LayeredSampler>>();
   const layersOf = new Map<string, LoadedLayer[]>();
-  // What each loaded sampler was built from, so an effects bus can have its own copy.
+  // What each loaded sampler is built from (it grows as notes arrive), so an effects bus can have its own copy.
   const made = new Map<
     string,
     { urls: Record<number, Tone.ToneAudioBuffer>; release: number }
@@ -258,11 +334,23 @@ export function createSampleLibrary(
     { velocity: number; buffer: Tone.ToneAudioBuffer }[]
   >();
   const loading = new Map<string, Promise<boolean>>();
+  /** Plain samples asked for, by instrument and sample note; each resolves once it is in the samplers. */
+  const notesLoading = new Map<string, Map<number, Promise<boolean>>>();
+  /** Velocity-layer files asked for, by instrument and sample note. */
+  const layerNotes = new Map<string, Set<number>>();
+  /** Plain drum samples asked for, by drum; and how many are still on their way. */
+  const drumsLoading = new Map<string, Promise<boolean>>();
+  let drumsPending = 0;
+  const drumLayersAsked = new Set<string>();
+  /** Each instrument's sample notes, once its manifest entry has been read. */
+  const manifestNotes = new Map<string, readonly number[]>();
+  /** Instruments and "drums" a load has been asked for, from the moment it's asked. */
+  const requested = new Set<string>();
 
   const getManifest = () => fetchManifest(base);
 
   const fetchBuffer = (path: string) => {
-    const url = new URL(path, base).href;
+    const url = versioned(new URL(path, base).href, base);
     let buffer = buffers.get(url);
     if (!buffer) {
       buffer = Tone.ToneAudioBuffer.fromUrl(url).then(trimLeadingSilence);
@@ -275,7 +363,7 @@ export function createSampleLibrary(
   const make = (id: string, destination: Tone.InputNode) => {
     const source = made.get(id)!;
     const sampler = new LayeredSampler({
-      urls: source.urls,
+      urls: { ...source.urls },
       release: source.release,
       volume:
         -6 +
@@ -291,112 +379,307 @@ export function createSampleLibrary(
     return sampler;
   };
 
-  async function loadInstrument(id: SampledInstrumentId) {
+  /**
+   * Load the plain samples of `id` that `midis` play from (all of its notes when `midis` is
+   * undefined), and make or grow its samplers. Resolves false when the instrument isn't in the
+   * library; rejects when a sample can't be fetched. The velocity layers for these notes follow:
+   * awaited with `withLayers`, else in the background.
+   */
+  async function loadNotes(
+    id: SampledInstrumentId,
+    midis: readonly number[] | undefined,
+    withLayers: boolean,
+  ): Promise<boolean> {
     const entry = (await getManifest())?.instruments[id];
     if (!entry) return false;
-    const urls: Record<number, Tone.ToneAudioBuffer> = {};
-    await Promise.all(
-      entry.notes.map(async (note) => {
-        urls[note] = await fetchBuffer(`${id}/${note}.mp3`);
-      }),
-    );
-    made.set(id, { urls, release: entry.release });
-    // Playable from here on; the layers below only make it sound better.
-    samplers.set(id, make(id, output()));
-    if (entry.layers?.length) {
-      // Velocity layers are a bonus: if any file fails, the instrument stays on its plain samples.
-      try {
-        const loaded = await Promise.all(
-          entry.layers.map(async (layer) => {
-            const count = Math.max(
-              ...Object.values(layer.files).map((paths) => paths.length),
-            );
-            const takes = await Promise.all(
-              Array.from({ length: count }, async (_, take) => {
-                const set: Record<number, Tone.ToneAudioBuffer> = {};
-                await Promise.all(
-                  Object.entries(layer.files).map(async ([note, paths]) => {
-                    // A note with fewer takes repeats its last one.
-                    set[Number(note)] = await fetchBuffer(
-                      paths[Math.min(take, paths.length - 1)]!,
-                    );
-                  }),
-                );
-                return new Tone.ToneAudioBuffers({ urls: set });
-              }),
-            );
-            return { velocity: layer.velocity, takes };
-          }),
-        );
-        layersOf.set(id, loaded);
-        for (const sampler of copies.get(id) ?? []) sampler.setLayers(loaded);
-      } catch (error) {
-        console.warn(
-          `Couldn't load the ${id} velocity layers; using one sample per note.`,
-          error,
-        );
-      }
-    }
-    return true;
-  }
-
-  async function loadDrums() {
-    const manifest = await getManifest();
-    const entries = Object.entries(manifest?.drums ?? {});
-    if (!entries.length) return false;
-    await Promise.all(
-      entries.map(async ([name, path]) => {
-        drums.set(name, await fetchBuffer(path));
-      }),
-    );
-    // Velocity layers are a bonus: a layer that fails to load leaves that drum on its single sample.
-    await Promise.all(
-      Object.entries(manifest?.drumLayers ?? {}).map(async ([name, layers]) => {
-        try {
-          const loaded = await Promise.all(
-            layers.map(async (layer) => ({
-              velocity: layer.velocity,
-              buffer: await fetchBuffer(layer.path),
-            })),
-          );
-          if (loaded.length)
-            drumLayers.set(
-              name,
-              loaded.sort((a, b) => a.velocity - b.velocity),
-            );
-        } catch (error) {
-          console.warn(
-            `Couldn't load the ${name} velocity layers; using one sample.`,
-            error,
-          );
-        }
-      }),
-    );
-    return true;
-  }
-
-  return {
-    /** Start (or join) loading an instrument or the drum kit. Resolves to whether it's available. */
-    load(name: SampledInstrumentId | "drums"): Promise<boolean> {
-      let pending = loading.get(name);
+    manifestNotes.set(id, entry.notes);
+    const wanted = [
+      ...new Set(
+        midis === undefined
+          ? entry.notes
+          : midis
+              .filter(Number.isFinite)
+              .map((midi) => nearestSample(entry.notes, Math.round(midi)))
+              .filter((note): note is number => note !== undefined),
+      ),
+    ];
+    let asked = notesLoading.get(id);
+    if (!asked) notesLoading.set(id, (asked = new Map()));
+    const waits = wanted.map((note) => {
+      let pending = asked.get(note);
       if (!pending) {
-        pending = (name === "drums" ? loadDrums() : loadInstrument(name)).catch(
-          (error: unknown) => {
-            console.warn(
-              `Couldn't load the ${name} samples; using a synth instead.`,
-              error,
-            );
-            loading.delete(name);
-            return false;
-          },
-        );
-        loading.set(name, pending);
+        pending = fetchBuffer(`${id}/${note}.mp3`).then((buffer) => {
+          let source = made.get(id);
+          if (!source)
+            made.set(id, (source = { urls: {}, release: entry.release }));
+          source.urls[note] = buffer;
+          for (const sampler of copies.get(id) ?? [])
+            sampler.add(note as Tone.Unit.MidiNote, buffer);
+          return true;
+        });
+        asked.set(note, pending);
+        // A failed fetch can be tried again next time.
+        pending.catch(() => asked.delete(note));
       }
       return pending;
+    });
+    await Promise.all(waits);
+    // Playable from here on; the layers only make it sound better.
+    if (!samplers.has(id) && made.has(id)) samplers.set(id, make(id, output()));
+    const layers = loadLayers(id, entry, wanted);
+    if (withLayers) await layers;
+    return true;
+  }
+
+  /** The velocity layers of these sample notes, as a bonus: a file that fails leaves them plain. */
+  async function loadLayers(
+    id: SampledInstrumentId,
+    entry: Manifest["instruments"][string],
+    notes: readonly number[],
+  ) {
+    if (!entry.layers?.length) return;
+    let asked = layerNotes.get(id);
+    if (!asked) layerNotes.set(id, (asked = new Set()));
+    const fresh = notes.filter(
+      (note) =>
+        !asked.has(note) && entry.layers!.some((layer) => layer.files[note]),
+    );
+    if (!fresh.length) return;
+    for (const note of fresh) asked.add(note);
+    // One set of buffers per take of each layer, filled note by note as files arrive.
+    let loaded = layersOf.get(id);
+    if (!loaded) {
+      loaded = entry.layers.map((layer) => {
+        const count = Math.max(
+          1,
+          ...Object.values(layer.files).map((paths) => paths.length),
+        );
+        return {
+          velocity: layer.velocity,
+          takes: Array.from(
+            { length: count },
+            () => new Tone.ToneAudioBuffers({ urls: {} }),
+          ),
+        };
+      });
+      layersOf.set(id, loaded);
+    }
+    const layers = loaded;
+    try {
+      const files = await Promise.all(
+        entry.layers.map((layer) =>
+          Promise.all(
+            fresh.map(async (note) => {
+              const paths = layer.files[note] ?? [];
+              return {
+                note,
+                takes: await Promise.all(
+                  paths.map((path) => fetchBuffer(path)),
+                ),
+              };
+            }),
+          ),
+        ),
+      );
+      files.forEach((layerFiles, index) => {
+        const takes = layers[index]!.takes;
+        for (const { note, takes: buffers } of layerFiles) {
+          if (!buffers.length) continue;
+          // A note with fewer takes repeats its last one.
+          takes.forEach((take, t) =>
+            take.add(note, buffers[Math.min(t, buffers.length - 1)]!),
+          );
+        }
+      });
+      for (const sampler of copies.get(id) ?? []) sampler.setLayers(layers);
+    } catch (error) {
+      for (const note of fresh) asked.delete(note);
+      console.warn(
+        `Couldn't load the ${id} velocity layers; using one sample per note.`,
+        error,
+      );
+    }
+  }
+
+  /**
+   * Load the plain samples of these drums (the whole kit when `names` is undefined). Their velocity
+   * layers follow: awaited with `withLayers`, else in the background.
+   */
+  async function loadDrums(
+    names: readonly string[] | undefined,
+    withLayers: boolean,
+  ) {
+    const manifest = await getManifest();
+    const kit = manifest?.drums ?? {};
+    const wanted = (names ?? Object.keys(kit)).filter((name) => kit[name]);
+    if (!Object.keys(kit).length) return false;
+    await Promise.all(
+      wanted.map((name) => {
+        let pending = drumsLoading.get(name);
+        if (!pending) {
+          drumsPending += 1;
+          pending = fetchBuffer(kit[name]!)
+            .then((buffer) => {
+              drums.set(name, buffer);
+              return true;
+            })
+            .finally(() => (drumsPending -= 1));
+          drumsLoading.set(name, pending);
+          pending.catch(() => drumsLoading.delete(name));
+        }
+        return pending;
+      }),
+    );
+    const layers = Promise.all(
+      wanted
+        .filter(
+          (name) => manifest?.drumLayers?.[name] && !drumLayersAsked.has(name),
+        )
+        .map(async (name) => {
+          drumLayersAsked.add(name);
+          try {
+            const loaded = await Promise.all(
+              manifest!.drumLayers![name]!.map(async (layer) => ({
+                velocity: layer.velocity,
+                buffer: await fetchBuffer(layer.path),
+              })),
+            );
+            if (loaded.length)
+              drumLayers.set(
+                name,
+                loaded.sort((a, b) => a.velocity - b.velocity),
+              );
+          } catch (error) {
+            drumLayersAsked.delete(name);
+            console.warn(
+              `Couldn't load the ${name} velocity layers; using one sample.`,
+              error,
+            );
+          }
+        }),
+    );
+    if (withLayers) await layers;
+    return true;
+  }
+
+  /**
+   * `work`, with a failure warned about and turned into false (the synth stands in); a load that
+   * failed or found nothing can be asked for again.
+   */
+  const softly = (name: string, work: Promise<boolean>) =>
+    work
+      .catch((error: unknown) => {
+        console.warn(
+          `Couldn't load the ${name} samples; using a synth instead.`,
+          error,
+        );
+        return false;
+      })
+      .then((ok) => {
+        if (!ok) requested.delete(name);
+        return ok;
+      });
+
+  return {
+    /**
+     * Start (or join) loading a whole instrument or the whole drum kit, velocity layers included.
+     * Resolves to whether it's available.
+     */
+    load(name: SampledInstrumentId | "drums"): Promise<boolean> {
+      requested.add(name);
+      let pending = loading.get(name);
+      if (!pending) {
+        pending = softly(
+          name,
+          name === "drums"
+            ? loadDrums(undefined, true)
+            : loadNotes(name, undefined, true),
+        );
+        loading.set(name, pending);
+        void pending.then((ok) => {
+          if (!ok) loading.delete(name);
+        });
+      }
+      return pending;
+    },
+    /**
+     * Load only the samples these MIDI notes play from (the nearest sample of each), so a tool can
+     * play them right without the rest of the instrument; their velocity layers follow in the
+     * background. Resolves to whether they're available.
+     */
+    loadNotes(id: SampledInstrumentId, midis: readonly number[]) {
+      requested.add(id);
+      return softly(id, loadNotes(id, midis, false));
+    },
+    /** Load only these drums' samples; their velocity layers follow in the background. */
+    loadDrums(names: readonly SampledDrum[]) {
+      requested.add("drums");
+      return softly("drums", loadDrums(names, false));
+    },
+    /**
+     * Whether the sample `midi` plays from is loaded or on its way (true when the instrument isn't
+     * known yet, so nothing is asked twice). Ask for it with loadNotes otherwise.
+     */
+    hasNote(id: SampledInstrumentId, midi: number) {
+      const asked = notesLoading.get(id);
+      const all = manifestNotes.get(id);
+      if (!asked || !all) return true;
+      const note = nearestSample(all, Math.round(midi));
+      return note === undefined || asked.has(note);
+    },
+    /** Whether any load (of any part) of an instrument or the drums has been asked for. */
+    asked(name?: SampledInstrumentId | "drums") {
+      return name === undefined ? requested.size > 0 : requested.has(name);
     },
     sampler(id: SampledInstrumentId) {
       return samplers.get(id);
     },
+    /** What this library has loaded or asked for (see restore). */
+    snapshot(): SampleCarry {
+      const notes: SampleCarry["notes"] = {};
+      const pendingNotes: SampleCarry["pendingNotes"] = {};
+      for (const [id, asked] of notesLoading) {
+        const urls = made.get(id)?.urls ?? {};
+        const all = [...asked.keys()];
+        notes[id as SampledInstrumentId] = all.filter((note) => note in urls);
+        pendingNotes[id as SampledInstrumentId] = all.filter(
+          (note) => !(note in urls),
+        );
+      }
+      return {
+        whole: [...loading.keys()] as (SampledInstrumentId | "drums")[],
+        notes,
+        pendingNotes,
+        drums: [...drums.keys()] as SampledDrum[],
+        pendingDrums: [...drumsLoading.keys()].filter(
+          (name) => !drums.has(name),
+        ) as SampledDrum[],
+      };
+    },
+    /**
+     * Ask for what another library had (the files come from the shared cache). What it had is in at
+     * once, and the returned promise waits for that; what it was still waiting for follows (whoever
+     * asked for it is still waiting on the old library's promise for the same files).
+     */
+    restore(carry: SampleCarry): Promise<unknown> {
+      for (const name of carry.whole) void this.load(name);
+      const ready = Promise.all([
+        ...Object.entries(carry.notes).map(([id, notes]) =>
+          notes?.length
+            ? this.loadNotes(id as SampledInstrumentId, notes)
+            : undefined,
+        ),
+        carry.drums.length ? this.loadDrums(carry.drums) : undefined,
+      ]);
+      void ready.then(() => {
+        for (const [id, notes] of Object.entries(carry.pendingNotes))
+          if (notes?.length)
+            void this.loadNotes(id as SampledInstrumentId, notes);
+        if (carry.pendingDrums.length) void this.loadDrums(carry.pendingDrums);
+      });
+      return ready;
+    },
+
     /** A loaded instrument's rendered notes and their decoded samples (a drone plays them), or undefined. */
     samples(id: SampledInstrumentId) {
       const source = made.get(id);
@@ -440,8 +723,9 @@ export function createSampleLibrary(
       const buffer = drums.get(name);
       return buffer ? { buffer, gain: velocity } : undefined;
     },
+    /** Whether drum samples have loaded and none asked for is still on its way. */
     drumsLoaded() {
-      return drums.size > 0;
+      return drums.size > 0 && drumsPending === 0;
     },
     releaseAll() {
       for (const sampler of samplers.values()) sampler.releaseAll();

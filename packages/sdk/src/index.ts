@@ -1,3 +1,5 @@
+// First, before anything loads Tone: no audio context until the first press (tone-stand-in.ts).
+import "./tone-stand-in";
 import * as Tone from "tone";
 import {
   LIMITS,
@@ -261,6 +263,8 @@ function createLab(host: LabHost) {
   // The same lab.sound throughout, even when the phone's paused context is replaced (sound-recovery.ts).
   const recovery = createRecoverableSound(session, {
     onFail: () => host.soundFailed?.(),
+    // No audio context until the first press, so a tool page shows no autoplay warnings (S-6).
+    startOnFirstPress: true,
   });
   const sound = recovery.sound;
   const input = {

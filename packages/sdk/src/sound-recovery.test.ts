@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("tone", () => ({}));
 vi.mock("./sound", () => ({
   INSTRUMENTS: ["piano", "sine"],
+  SOUND_INTERNAL: Symbol("sound internal"),
   createSound: () => {
     throw new Error("tests make their own engines");
   },
@@ -20,7 +21,7 @@ interface FakeContext {
   closed: boolean;
 }
 
-function world() {
+function world(firstPress: { startOnFirstPress?: boolean } = {}) {
   const contexts: FakeContext[] = [
     { state: "suspended", stuck: false, closed: false },
   ];
@@ -96,6 +97,10 @@ function world() {
   const recovery = createRecoverableSound(
     createAudioSession({ session: () => undefined }),
     {
+      ...firstPress,
+      standInContext: () => {
+        contexts[0]!.state = "stand-in";
+      },
       onFail,
       create: () => engine() as never,
       state: () => current().state,
@@ -134,6 +139,53 @@ function world() {
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
+
+describe("lab.sound before the first press (S-6)", () => {
+  it("is built on a stand-in, and the first press moves it to a real context made in the press", async () => {
+    const w = world({ startOnFirstPress: true });
+    expect(w.contexts).toHaveLength(1);
+    expect(w.contexts[0]!.state).toBe("stand-in");
+    w.sound.volume = 0.5;
+    const rebound: string[] = [];
+    onSoundRenew(w.sound, () => {
+      rebound.push("before");
+      return () => rebound.push("after");
+    });
+    await w.sound.unlock();
+    expect(w.contexts).toHaveLength(2);
+    expect(w.contexts[0]!.closed).toBe(true);
+    expect(w.current().state).toBe("running");
+    expect(w.engines).toHaveLength(2);
+    expect(w.engines[1]!.volume).toBe(0.5);
+    expect(rebound).toEqual(["before", "after"]);
+    // Later presses don't make another.
+    await w.sound.unlock();
+    expect(w.contexts).toHaveLength(2);
+  });
+
+  it("a start before any press makes the real context and waits for the browser, as before", async () => {
+    const w = world({ startOnFirstPress: true });
+    w.options.stuckNew = true;
+    let started = false;
+    void w.sound.unlock().then(() => (started = true));
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(started).toBe(false);
+    expect(w.contexts).toHaveLength(2);
+    // The press: the context answers.
+    w.current().stuck = false;
+    await w.sound.unlock();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(started).toBe(true);
+    expect(w.contexts).toHaveLength(2);
+  });
+
+  it("without the option, the first context is the real one", async () => {
+    const w = world();
+    await w.sound.unlock();
+    expect(w.contexts).toHaveLength(1);
+    expect(w.current().state).toBe("running");
+  });
+});
 
 describe("lab.sound after the phone paused it", () => {
   it("before sound ever ran, unlock waits for the browser, and nothing is replaced", async () => {

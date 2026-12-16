@@ -102,7 +102,8 @@ export const TAP_SCRIPT = `(() => {
     }).catch((error) => state.errors.push(String(error)));
     return tap;
   };
-  const isDestination = (target) => typeof AudioDestinationNode !== "undefined" && target instanceof AudioDestinationNode;
+  // An offline context never plays (the SDK's stand-in before the first press): only real ones are heard.
+  const isDestination = (target) => typeof AudioDestinationNode !== "undefined" && target instanceof AudioDestinationNode && !(typeof OfflineAudioContext !== "undefined" && target.context instanceof OfflineAudioContext);
   Node.prototype.connect = function (target, ...rest) {
     if (isDestination(target)) {
       connect.call(this, tapFor(target.context).gain, ...rest);

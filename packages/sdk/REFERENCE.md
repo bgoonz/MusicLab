@@ -508,7 +508,7 @@ the `time` you are given, and do visual updates inside `ui()`.
 | `lab.clock.stop()` / `.pause()` / `.toggle()` / `.running` | Transport control. |
 | `lab.clock.onBeat(cb, { duringCountIn })` | Call back on every beat of the bar's meter. Returns a cancel function. |
 | `lab.clock.every(interval, cb)` | Call back every `"8n"`, `"16n"`, `"8t"`, `"1m"` (each bar, in its own meter), … |
-| `lab.clock.on("start" \| "stop" \| "tempo" \| "meter", fn)` | Events. Returns an unsubscribe function. |
+| `lab.clock.on("start" \| "stop" \| "tempo" \| "meter" \| "loading", fn)` | Events (`"loading"`: `start()` is waiting for samples, see `lab.sound.whenLoaded`). Returns an unsubscribe function. |
 | `lab.clock.position()` / `.now()` | Current position and the scheduler's audio time (runs slightly ahead of what is heard). |
 | `lab.clock.inputTime()` | Audio time of what the listener hears right now. Compare taps or key presses against callback `time` values to score timing. |
 | `lab.clock.setRange({ from, bars, repeat, tempo })` / `.range` | Play or loop a range of bars instead of from bar 0 (below). `setRange(null)` goes back to the whole piece. |
@@ -602,6 +602,9 @@ Durations are Tone times (`"8n"`, `"2n"`) or seconds. `time` defaults to now.
 | `sequence(items, { gap, duration, time, instrument })` | Melody or arpeggio; `null` is a rest, a nested array is a chord. Returns the end time. |
 | `drum(name, time?, { velocity })` | A hit from the sampled drum kit (names below). A closed hi-hat cuts off an open one. |
 | `await load(...names)` | Load sampled instruments and/or `"drums"` ahead of time. Call it when the tool starts or when the user picks an instrument. |
+| `await loadNotes(instrument, pitches)` | Load only the samples these pitches play from (each sampled note covers its neighbours), not the whole instrument: a reference note, a chart's chords. Other notes still play, stretched from the nearest loaded sample, and load as they're played. `lab.band` does this for its chart itself. |
+| `await loadDrums(names)` | Load only these drums from the kit. |
+| `loading` / `await whenLoaded(timeoutMs?)` | Whether samples asked for with `loadNotes`/`loadDrums` are on their way; resolves when they've arrived (`false` after the timeout, default 10 s). `lab.clock.start()` waits for them (up to 8 s), and `<lab-play-button>` shows "Loading sounds…" meanwhile. |
 | `isLoaded(name)` | Whether a sampled instrument or `"drums"` is ready. |
 | `instruments` / `drums` | The available names. |
 | `drone(pitch, { waveform, instrument, volume, fade })` | A sustained tone that never runs out. Returns `{ setPitch, setVolume, stop }`. With `instrument` (one that holds a note: `organ`, `strings`, `violin`, `viola`, `cello`, `contrabass`, `choir`, a wind or a brass instrument) it loops that instrument's sample with a crossfade, re-pitched to the exact frequency asked for (pure intervals stay pure); the waveform plays until the samples load. |
@@ -623,9 +626,11 @@ reference tones use `drone`.
 `tom-high`, `crash`, `ride`, `ride-bell`, `tambourine`, `cowbell`, `shaker`, `claves`,
 `woodblock-high`, `woodblock-low`.
 
-Samples download on first use (piano on the first click), and until they arrive a synth plays
-instead. Call `lab.sound.load(...)` for every sampled instrument the tool uses, at startup or when
-the user picks one: `lab.sound.load("cello", "drums")`.
+Samples download on first use (the middle of the piano a second after the first click, if the tool
+hasn't asked for any sound by then), and until they arrive a synth plays instead. Call
+`lab.sound.load(...)` for every sampled instrument the tool uses, at startup or when the user picks one:
+`lab.sound.load("cello", "drums")`; for a few known notes, `lab.sound.loadNotes("strings", ["A4"])`
+loads far less.
 
 ## `lab.patterns`: reusable rhythms, grooves and melodies
 
