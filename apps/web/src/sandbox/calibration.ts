@@ -3,6 +3,7 @@ import {
   calibrationSchedule,
   type CalibrationResult,
 } from "@practice-lab/sdk/calibration";
+import { outputTimeToWallClock } from "@practice-lab/sdk/output-time";
 import { saveLatency } from "../services/latency";
 import { InputBroker } from "./input";
 
@@ -11,27 +12,11 @@ export type { CalibrationResult };
 /** Clicks per measurement. */
 export const CALIBRATION_CLICKS = 8;
 
-const wallClock = () => performance.timeOrigin + performance.now();
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Wall-clock ms at which audio scheduled for `time` on this context comes out of the speakers. */
 function heardAt(context: AudioContext, time: number) {
-  const stamp = context.getOutputTimestamp?.();
-  if (
-    stamp?.contextTime !== undefined &&
-    stamp.performanceTime !== undefined &&
-    stamp.performanceTime > 0
-  ) {
-    return (
-      performance.timeOrigin +
-      stamp.performanceTime +
-      (time - stamp.contextTime) * 1000
-    );
-  }
-  return (
-    wallClock() +
-    (time - context.currentTime + (context.outputLatency || 0)) * 1000
-  );
+  return outputTimeToWallClock(context, time);
 }
 
 /** Peak level of a calibration click (0–1). */

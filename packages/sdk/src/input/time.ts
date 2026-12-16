@@ -1,4 +1,5 @@
 import * as Tone from "tone";
+import { outputTimeToWallClock } from "./output-time";
 
 /**
  * Convert a wall-clock time (ms since the epoch, as performance.timeOrigin + performance.now())
@@ -30,21 +31,5 @@ export function wallClockToAudioTime(at: number): number {
  */
 export function audioTimeToWallClock(time: number): number {
   const context = Tone.getContext().rawContext as unknown as AudioContext;
-  const stamp = context.getOutputTimestamp?.();
-  if (
-    stamp?.contextTime !== undefined &&
-    stamp.performanceTime !== undefined &&
-    stamp.performanceTime > 0
-  ) {
-    return (
-      performance.timeOrigin +
-      stamp.performanceTime +
-      (time - stamp.contextTime) * 1000
-    );
-  }
-  return (
-    performance.timeOrigin +
-    performance.now() +
-    (time - context.currentTime + (context.outputLatency || 0)) * 1000
-  );
+  return outputTimeToWallClock(context, time);
 }

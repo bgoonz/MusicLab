@@ -33,6 +33,7 @@ delete a branch or worktree outside the [tidy rule](rules.md#the-shared-checkout
 
 | Branch | State and next step |
 | --- | --- |
+| `cursor/output-time` (worktree `output-time`) | **One audio-time conversion.** The tool clock and latency measurement share `outputTimeToWallClock`. Next: `docs/resume/output-time.md`. |
 | `claude/i18n` (worktree `i18n`) | **Website localization**, with Claude since 16 Dec. Foundation and batch 1 on the branch. Next: `docs/resume/website-localization.md` on the branch; Codex's draft is in the worktree's `.cache/i18n-codex-draft/`. |
 | `claude/laughing-jackson-34bb04` (worktree `gifted-pasteur-f1c728`) | **App-to-web sign-in**, merged and live behind `SIGN_IN_HANDOFF = "false"`. [Plan](plans/app-to-web-sign-in.md). Left: the app's JavaScript part in TestFlight 38, then Bryan's [A29](human-tasks.md#a29) turns it on. |
 | `claude/human-tasks-814129` | Human tasks session, active. |

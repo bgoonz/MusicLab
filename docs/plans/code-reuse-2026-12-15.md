@@ -45,14 +45,14 @@ Move both into a file with no browser and no Firebase imports, and import that f
 
 ### 4. One conversion from an audio time to the clock on the wall
 
-Latency calibration and the SDK's clock use the same Web Audio formula, written twice.
+**Done on `cursor/output-time` (not merged).** `outputTimeToWallClock(context, time)` in `packages/sdk/src/input/output-time.ts` (no Tone import). `audioTimeToWallClock` reads Tone's context and calls it; `heardAt` calls it with the calibration context.
+
+Latency calibration and the SDK's clock used the same Web Audio formula, written twice.
 
 - `audioTimeToWallClock` in `packages/sdk/src/input/time.ts` reads Tone's context.
 - `heardAt` in `apps/web/src/sandbox/calibration.ts` takes the context it was given. The host page is not inside Tone.
 
-The arithmetic is the same: `getOutputTimestamp` when it has both times, otherwise `currentTime` and `outputLatency`. Calibration decides how late the musician's microphone is. The tool's clock decides when a scheduled click is heard. If the two formulas diverge, the measurement and the tool disagree.
-
-Put the arithmetic in one function of `(context, audioTime)`, with no Tone import, next to the SDK's time helpers. `audioTimeToWallClock` keeps reading Tone's context and calls it. `heardAt` calls it with the calibration context. The existing time tests and `calibration` tests are the check. The host already imports `@practice-lab/sdk/calibration`, so this does not add a dependency.
+The arithmetic is the same: `getOutputTimestamp` when it has both times, otherwise `currentTime` and `outputLatency`. Calibration decides how late the musician's microphone is. The tool's clock decides when a scheduled click is heard. If the two formulas diverge, the measurement and the tool disagree. The host imports `@practice-lab/sdk/output-time`, which does not pull Tone in.
 
 ### 5. One cleaner for a shared routine's drill scores
 
