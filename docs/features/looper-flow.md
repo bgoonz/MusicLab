@@ -469,3 +469,31 @@ cancels the clock's start); it passed in the final run.
 
 **Not checked:** anything on a real phone or by ear; WebKit beyond `clock-start-webkit`. Bryan's checks are
 [C11](../human-tasks.md#c11).
+
+## TestFlight 1.0.1 (37) fixes (16 December, branch `claude/nice-chaum-292510`)
+
+Bryan on his iPhone: Overdub "gets ready to record and then says stopped because phone needed sound", and
+"it trims the silence off if I wait for 5 seconds... but it should do that even if I stop the recording
+after 3 seconds".
+
+- **Overdub stopped by the app's own microphone.** Opening the microphone switches the iPhone's audio
+  session to play-and-record (AudioSessionPlugin.swift), and iOS answers with an "interruption began" of
+  its own, which ToolFrame took for a call. `services/audio-session.ts` now notes when the page itself asks
+  for, opens or closes a microphone (`ownSessionChangeAt()`), and `stopsTheTool` in
+  `services/phone-sound.ts` ignores a "began" within `OWN_CHANGE_MS` (2 s) of it. A call, Siri or an alarm
+  at any other moment still stops the tool. Web only: no native, protocol or Worker change.
+- **Free loop closed by a press kept the quiet.** The pedal ends a recording on `pointerdown` (B1), and the
+  phone's microphone hears the finger landing: that thump, inside the take's last tenth of a second, made
+  `#playedFrames` keep the loop to the press (its end is cut only when the press came more than 0.1 s after
+  the ring). In a very quiet room a faint knock in the wait did the same, the floor-based threshold being so
+  low. Now the end is judged once more without the last 0.25 s before the press (`FREE_TAP_S`) and cut
+  there when at least 0.3 s of quiet came before it (`FREE_TAP_QUIET_S`), so a note begun after a rest and
+  held to the press stays; and nothing 40 dB under the loudest moment counts as playing at the end
+  (`minOfPeak`, `FREE_END_MIN_OF_PEAK`). The 5 s stop and the gate on every take are unchanged.
+- **By design, unchanged:** With a click keeps the bars chosen, and By sound with "Round to whole bars" (on
+  by default) rounds up to a whole bar, so quiet after the last note stays in both (A3: a loop in beats or
+  bars never changes length).
+- Tests: `phone-sound.test.ts`, `audio-session.test.ts`, three in `looper.test.ts` (the tap, the faint
+  knocks, the held last note) and `tests/e2e/looper-trim-end.spec.ts` (a hissy microphone and a tap; passed
+  in Chromium and, under a Safari device, WebKit).
+- **Not checked:** a real phone. Bryan's check is in the next build (1.0.2).

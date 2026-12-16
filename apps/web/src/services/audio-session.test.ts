@@ -6,6 +6,7 @@ import {
   isCapturing,
   isSessionRefusal,
   onCaptureChange,
+  ownSessionChangeAt,
   preferPlayback,
   resetAudioSessionForTests,
   setNativeAudioSession,
@@ -285,6 +286,24 @@ function webkitDevices(track = () => new FakeTrack()) {
   };
   return { devices: devices as unknown as MediaDevices, calls };
 }
+
+describe("the page's own changes of the session (TestFlight 1.0.1 (37), Overdub)", () => {
+  it("are noted when a microphone is asked for, opened and closed, and not before", async () => {
+    const now = vi.spyOn(performance, "now");
+    expect(ownSessionChangeAt()).toBeNull();
+    now.mockReturnValue(1000);
+    const { devices } = webkitDevices();
+    installCaptureTracking(devices);
+    preferPlayback();
+    expect(ownSessionChangeAt()).toBeNull();
+    const stream = await devices.getUserMedia({ audio: true });
+    expect(ownSessionChangeAt()).toBe(1000);
+    now.mockReturnValue(5000);
+    stream.getAudioTracks()[0]!.stop();
+    expect(ownSessionChangeAt()).toBe(5000);
+    now.mockRestore();
+  });
+});
 
 describe("opening a microphone on a page set to playback", () => {
   it("switches to play-and-record before WebKit looks, every time (the Looper's second open)", async () => {

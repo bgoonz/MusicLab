@@ -159,3 +159,71 @@ download, so Bryan's OK first. BTC and crema need their authors' word on the wei
 Accuracy goal for this round: beat today's Basic Pitch → `chordTimeline` on the test set
 (`tests/fixtures/chords/`), measured by `scripts/chord-accuracy.ts`; the numbers are in
 [Task 11](../history/plans/template-reduction.md#task-11-transcribe-by-ear-gives-a-dependable-chord-chart).
+
+## Research: licence and server cost (E10, 16 December 2026)
+
+Bryan's E10: research the cost and the Essentia.js licence first, no spend. Nothing was bought, and no account
+was made. Prices are list prices read on 16 December 2026.
+
+### Essentia.js licence
+
+- **Licence:** essentia.js is **AGPL-3.0** ([repo](https://github.com/MTG/essentia.js)). The C++ Essentia it
+  compiles is AGPL-3.0 too. MTG's page says the open licence is "for non-commercial applications" and that
+  Essentia "can be licensed commercially"
+  ([licensing page](https://essentia.upf.edu/licensing_information.html)).
+- **Commercial licence:** yes, MTG sells one, but **no price is published**. Contact: mtg-info@upf.edu
+  ([same page](https://essentia.upf.edu/licensing_information.html)). MTG doesn't sublicense the GPL/LGPL
+  third-party libraries some algorithms use, so a buyer clears those separately or builds without them. The
+  pre-trained Essentia models are CC BY-NC-SA 4.0, also sold "upon request".
+- **AGPL in our closed paid web app:** shipping the WASM to users' browsers is conveying the program, so we
+  would have to offer its source. If our tool code and Essentia count as one combined work, our code would
+  have to be AGPL too ([AGPL text](https://www.gnu.org/licenses/agpl-3.0.html)). Whether a separate Web Worker
+  that only exchanges messages is a separate program is a legal grey area (**not confirmed**; no lawyer
+  asked). MTG's own "non-commercial" wording suggests they would expect a commercial licence. **Conclusion:
+  not usable in our paid closed app without buying the commercial licence.**
+- **What the JS build exposes:** `ChordsDetection`, `ChordsDetectionBeats`, `HPCP`, `Key`, `KeyExtractor`,
+  `BeatTrackerMultiFeature`, `BeatTrackerDegara`, `RhythmExtractor2013` and `PercivalBpmEstimator` are all in
+  the [API docs](https://mtg.github.io/essentia.js/docs/api/Essentia.html). `TuningFrequency` was not found as
+  its own algorithm (only as a parameter).
+
+### Cost of a server-side chord recogniser
+
+Assumptions: a 4-minute song; 1–3 songs per active user per day, so 30–90 songs per user per month.
+Self-hosted run times are **estimates, not measured**: about 20 s of CPU for decode, CQT or NNLS chroma and a
+small model like BTC (3M parameters).
+
+| Route | Per song | Per 1,000 songs | Cold start | Commercial use of the weights or service |
+| --- | --- | --- | --- | --- |
+| Self-hosted on [Modal](https://modal.com/pricing), CPU (2 cores, 2 GiB, about 20 s) | about $0.0006 | about $0.60 | Python + PyTorch container, about 10–30 s (**not confirmed**) | Depends on the model (below). Starter plan has $30/month free compute |
+| Self-hosted on [Replicate](https://replicate.com/pricing), CPU at $0.0001/s | about $0.002 | about $2 | Similar. A private model is billed for setup and idle time too, which can cost more than the runs | Same |
+| Replicate public [triadmusic/chord-detection-cnn-lstm](https://replicate.com/triadmusic/chord-detection-cnn-lstm) (T4) | about $0.018 | about $18 | Runs "typically within 82 seconds" | **Licence not stated**; can't use until confirmed |
+| [fal](https://fal.ai/pricing) | GPU only, from $0.000553/s; no chord model | n/a | n/a | Overkill for this |
+| [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/models/) | **No music or chord model** in the catalogue | n/a | n/a | n/a |
+| [Music.ai](https://music.ai/pricing) chords module, $0.04/min (beats $0.03/min extra) | $0.16 (+$0.12 beats) | $160 (+$120) | Hosted, async job | Commercial API |
+| [Fadr API](https://fadr.com/docs/api-billing), $0.05/min (stems + chord MIDI + key + tempo) | $0.20 | $200 | Hosted | Commercial API |
+| AudioShake | No published price; credit-based, enterprise form ([billing](https://developer.audioshake.ai/billing)). Chord recognition **not confirmed** | — | — | — |
+| Chordify | **No public developer API found** | — | — | — |
+
+Per active user per month: self-hosted CPU about $0.02–0.18; Music.ai about $4.80–14.40 for chords alone.
+
+**Licences of the weights:**
+- **BTC:** the code is MIT. A third-party conversion says the weights are CC BY-NC-SA 4.0 because the training
+  annotations forbid commercial use ([btc-chords-GGUF](https://huggingface.co/cstr/btc-chords-GGUF)).
+  **Not confirmed** by BTC's authors, so treat BTC as non-commercial.
+- **Chordino / NNLS-Chroma:** GPL-2.0, no trained weights. Running the unmodified plugin **on our server**
+  doesn't distribute it, so plain GPL puts no source duty on us. It is usable commercially server-side
+  (**not confirmed** by a lawyer). We still can't copy its code into the browser bundle.
+- **Omnizart:** MIT code and weights (see the table above), so it is the commercial-safe model option.
+- **Essentia server-side:** unmodified AGPL use over a network has no source duty under §13, but MTG frames the
+  open licence as non-commercial. Ask MTG before relying on it.
+
+### Recommendation
+
+1. **Keep the in-browser route from the research above.** Our own NNLS-style chroma, beats and key feed
+   `chordTimeline`. No Essentia.js (AGPL, licence price unknown) and no multi-GB model.
+2. If a server pass is wanted later, the cheap, licence-clean option is **Chordino (unmodified, GPL-2.0) or
+   Omnizart's chord model on a pay-per-second CPU host**. That is about $1–2 per 1,000 songs. It would run as
+   a fail-soft extra: if it is slow, cold or down, the browser chart stands. A hosted API (Music.ai, about
+   $160 per 1,000 songs) is roughly 100× dearer and only worth it with stems.
+3. Any of these needs **Bryan's OK** first: a new account, a new dependency or service, and spend.
+   Before paying for Essentia, email MTG for a quote (mtg-info@upf.edu).

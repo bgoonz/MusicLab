@@ -8,13 +8,16 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
 
 ## Current state
 
-- **Live** (16 Dec): sandbox, Worker and app `bfd14b52` (template quality: the SDK and eleven tools). Each deploy and
+- **Live** (16 Dec): sandbox, Worker and app `beed63d6` (the website in five more languages; Metronome flash off). Each deploy and
   what it replaced: [rollback.md](rollback.md#deploys). `npm run status` reads the live markers.
 - **iOS.** 1.0 (29) is released on the App Store (16 Dec, 174 countries). TestFlight 1.0.1 (37) from `1f393480`
   is processed and in the internal group; not submitted for review until Bryan has tested it and says so.
   Next build is 38. An upload failing with "App Store Connect access … is required" is Bryan's Xcode sign-in
-  ([A27](human-tasks.md#a27)); the EU listing needs his trader status ([A28](human-tasks.md#a28)). Phone checks
-  waiting: C11, C12, C13, C14, C17, C18, C19, C21 in [human-tasks](human-tasks.md).
+  ([A27](human-tasks.md#a27)). **1.0.1 is on hold for 1.0.2:** Looper Overdub stopped with "the phone needed the
+  sound" every time, and a Free loop ended by a press kept the quiet at its end ([C20](human-tasks.md#c20)); both
+  fixed and live on the website since 16 Dec 21:04 UTC (app `bb008d10`,
+  [log](log/2026-12-16-looper-iphone-overdub-trim.md)). Build 38 (1.0.2) is cut from main now; it also carries the Metronome flash default and bug-hunt K-2. Before uploading, run the iPad check
+  (C16) in a silenced Simulator (Bryan has no iPad). Phone check waiting: C21.
 - **Builder and billing.** Signed-in accounts get two free builds (two repairs each) and ten assists; Auto
   picks the model, free requests included. Free AI: $15 for the launch period, then $15/month. The paid key:
   $300 lifetime, expires 31 May 2027 (`/health-check` tracks both). [Generation](code-architecture/08-ai-generation.md) · [Credits](features/credits.md)

@@ -8,6 +8,8 @@
  * - "route": headphones or Bluetooth went away (`lost`) or came. The sound keeps playing, moved to the
  *   phone's speaker (Bryan, 11 December, decision 2 of the plan).
  */
+import { ownSessionChangeAt } from "./audio-session";
+
 export type PhoneSoundEvent =
   | { kind: "interruption"; began: boolean; suspended: boolean }
   | { kind: "route"; lost: boolean };
@@ -33,9 +35,29 @@ export function onPhoneSound(listener: (event: PhoneSoundEvent) => void) {
   };
 }
 
-/** Whether this event should stop a playing tool: the phone took the sound, not a trip to the background. */
-export function stopsTheTool(event: PhoneSoundEvent): boolean {
-  return event.kind === "interruption" && event.began && !event.suspended;
+/**
+ * An "interruption began" this soon (ms) after the page itself changed the audio session (asked for, opened
+ * or closed a microphone; services/audio-session.ts) is iOS answering that change, not a call. TestFlight
+ * 1.0.1 (37): the Looper's Overdub opens the microphone, the app switches to play-and-record, iOS posts
+ * "began" for it, and the tool stopped "because the phone needed the sound" with nothing on the phone.
+ * The native switch runs on its own queue and settles within a few hundred ms; a real call, Siri or alarm
+ * in the same two seconds as the musician's own tap is rare, and the sound comes back when it ends.
+ */
+export const OWN_CHANGE_MS = 2000;
+
+/**
+ * Whether this event should stop a playing tool: the phone took the sound, not a trip to the background,
+ * and not iOS answering the page's own change of the audio session. `ownChangeAt` and `now` are
+ * performance.now() ms (for tests; they default to the page's own).
+ */
+export function stopsTheTool(
+  event: PhoneSoundEvent,
+  ownChangeAt: number | null = ownSessionChangeAt(),
+  now: number = globalThis.performance?.now?.() ?? Date.now(),
+): boolean {
+  if (event.kind !== "interruption" || !event.began || event.suspended)
+    return false;
+  return ownChangeAt === null || now - ownChangeAt > OWN_CHANGE_MS;
 }
 
 /** The note a tool stopped this way shows. iOS doesn't say what took the sound, so it names the usual ones. */
