@@ -43,3 +43,58 @@ export const TranscribeRangeSchema = z
     ({ from, to }) => from === undefined || to === undefined || to > from,
     { message: "to must be after from" },
   );
+
+/**
+ * lab.media.analyze: what a chord chart needs from the open recording (Task 11 of
+ * docs/plans/template-reduction.md). The app finds the tuning and the beats and, for each beat, how
+ * strongly each pitch class sounds above and in the bass; lab.theory.chordTimeline names the chords.
+ * Still no audio for the tool. Added after the 1.0 phone app: a host that answers it says so in its
+ * init message (`mediaAnalyze`), and a tool falls back to lab.media.transcribe where it doesn't.
+ */
+export const ANALYZE_LIMITS = {
+  /** Seconds one request may cover: a whole song. */
+  maxSeconds: 360,
+  /** The shortest passage worth charting, seconds. */
+  minSeconds: 4,
+  /** Beats in one answer (6 minutes at 300 BPM). */
+  maxBeats: 1800,
+  /** How long the app works on one before giving up, in seconds. */
+  timeLimit: 120,
+} as const;
+
+const PitchClassesSchema = z.array(z.number().min(0).max(1)).length(12);
+
+export const ChordAnalysisSchema = z.object({
+  /** Seconds of audio heard. */
+  seconds: z.number().min(0).max(86_400),
+  /** Where the passage starts in the file; every time below is already in the file's timeline. */
+  offset: z.number().min(0).max(86_400),
+  /** When the last beat ends. */
+  end: z.number().min(0).max(86_400).optional(),
+  /** Cents off A = 440 (a guitar tuned a little flat reads negative). */
+  tuning: z.number().min(-50).max(50),
+  /** Beats a minute (0 when no beat was found). */
+  tempo: z.number().min(0).max(400),
+  /** When each beat starts, seconds in the file. */
+  beats: z.array(z.number().min(0).max(86_400)).max(ANALYZE_LIMITS.maxBeats),
+  /** For each beat: how strongly each pitch class (0 = C) sounds, the loudest 1. */
+  chroma: z.array(PitchClassesSchema).max(ANALYZE_LIMITS.maxBeats),
+  /** For each beat: the same in the bass. */
+  bass: z.array(PitchClassesSchema).max(ANALYZE_LIMITS.maxBeats),
+  /** For each beat: how loud, 0–1 (the recording's loud parts near 1). */
+  energy: z.array(z.number().min(0).max(1)).max(ANALYZE_LIMITS.maxBeats),
+});
+export type ChordAnalysis = z.infer<typeof ChordAnalysisSchema>;
+
+/** A part of the open recording to analyse (seconds in the file), or `cancel` to stop the one running. */
+export const AnalyzeRequestSchema = z
+  .object({
+    from: z.number().min(0).max(86_400).optional(),
+    to: z.number().min(0).max(86_400).optional(),
+    cancel: z.boolean().optional(),
+  })
+  .refine(
+    ({ from, to }) => from === undefined || to === undefined || to > from,
+    { message: "to must be after from" },
+  );
+export type AnalyzeRequest = z.infer<typeof AnalyzeRequestSchema>;

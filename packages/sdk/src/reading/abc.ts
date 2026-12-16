@@ -1,3 +1,4 @@
+import { LIMITS_EXCERPT } from "@practice-lab/protocol";
 import { keyFromFifths, type Clef, type MelodyInput, type MelodyNote, type Meter } from "./passage";
 
 /**
@@ -332,6 +333,9 @@ export function parseAbc(source: string): AbcMelody {
       const bars = /^\d+/.exec(all.slice(i));
       i += bars?.[0].length ?? 0;
       const count = bars ? Number(bars[0]) : 1;
+      // "Z999999999" would otherwise count out a billion bars.
+      if (count > LIMITS_EXCERPT.measures)
+        throw new Error(`This ABC tune has a rest of ${count} bars; at most ${LIMITS_EXCERPT.measures} can be read.`);
       for (let b = 0; b < count; b++) {
         if (!skipping) time += (meter.beats * 4) / meter.unit;
         if (b < count - 1) bar();

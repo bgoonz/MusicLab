@@ -83,6 +83,18 @@ describe("edit blocks", () => {
     });
   });
 
+  it("refuses a block repeated word for word instead of applying it twice", () => {
+    // An addition repeats its SEARCH in the replacement, so a repeated block would match again.
+    const add = {
+      search: "lab.clock.bpm = 80;",
+      replace: "lab.clock.bpm = 80;\nlab.clock.beats = 4;",
+    };
+    expect(applyEdits(file, [add, { ...add }])).toEqual({
+      ok: false,
+      problem: "Edit 2 repeats Edit 1 word for word.",
+    });
+  });
+
   it("counts the lines a change moved", () => {
     expect(changedLines("a\nb\nc", "a\nB\nc")).toBe(2);
     expect(changedLines("a\nb", "a\nb")).toBe(0);

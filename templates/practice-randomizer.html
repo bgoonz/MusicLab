@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "practice-randomizer",
-    "version": 4,
+    "version": 5,
     "sdkVersion": "0",
     "title": "Random Chord Progression and Rhythm",
     "description": "Roll a chord progression that moves like a song, a one-bar rhythm to play it with, and a short lick in the key. Lock any chord and roll the rest.",
@@ -34,7 +34,7 @@
       { "key": "density", "label": "How busy", "type": "select", "default": "medium", "options": [
         { "value": "sparse", "label": "Sparse" }, { "value": "medium", "label": "Medium" }, { "value": "busy", "label": "Busy" }
       ] },
-      { "key": "bpm", "label": "Tempo", "type": "number", "default": 84, "min": 40, "max": 200, "unit": "BPM" },
+      { "key": "bpm", "label": "Tempo", "type": "number", "default": 70, "min": 40, "max": 200, "unit": "BPM" },
       { "key": "passage", "label": "Roll number", "type": "number", "default": 1, "min": 1, "max": 9999, "help": "The same number always rolls the same progression, rhythm and lick" }
     ]
   }
@@ -268,7 +268,7 @@
     </label>
     <label
       ><span class="lab-label">Tempo (BPM)</span
-      ><input id="bpm" type="number" min="40" max="200" value="84"
+      ><input id="bpm" type="number" min="40" max="200" value="70"
     /></label>
   </div>
 
@@ -386,7 +386,7 @@
     bars: 4,
     subdivision: "eighth",
     density: "medium",
-    bpm: 84,
+    bpm: 70,
   };
   let passage = 1;
   let locks = [];
@@ -410,7 +410,7 @@
       bars: Number($("bars").value),
       subdivision: $("subdivision").value,
       density: $("density").value,
-      bpm: Math.min(200, Math.max(40, Number($("bpm").value) || 84)),
+      bpm: Math.min(200, Math.max(40, Number($("bpm").value) || 70)),
     };
   }
 
@@ -760,7 +760,7 @@
       density: ["sparse", "medium", "busy"].includes(start.density)
         ? start.density
         : "medium",
-      bpm: Math.min(200, Math.max(40, Number(start.bpm) || 84)),
+      bpm: Math.min(200, Math.max(40, Number(start.bpm) || 70)),
     };
     passage = Math.min(
       9999,

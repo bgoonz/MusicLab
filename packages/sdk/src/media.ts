@@ -9,6 +9,7 @@ import {
   type MediaSettings,
   type MediaState,
   type MediaTrainer,
+  type ChordAnalysis,
   type RequestMethod,
   type Transcription,
 } from "@practice-lab/protocol";
@@ -52,12 +53,20 @@ export function createMedia(
   allowed: boolean,
   request: (method: RequestMethod, params?: unknown) => Promise<unknown>,
   onInput: (listener: (event: InputEvent) => void) => void,
+  /** The host answers media.analyze (its init said so). */
+  canAnalyze = false,
 ) {
   let state: MediaState = EMPTY;
+  /** The progress listener of the analysis running now. */
+  let progress: ((fraction: number) => void) | null = null;
   let peaks: readonly number[] = [];
   const listeners = new Set<(state: MediaState) => void>();
   if (allowed) {
     onInput((event) => {
+      if (event.kind === "analysis") {
+        progress?.(event.fraction);
+        return;
+      }
       if (event.kind !== "media") return;
       if (event.state.peaks) peaks = Object.freeze([...event.state.peaks]);
       const { peaks: _peaks, ...rest } = event.state;
@@ -155,6 +164,47 @@ export function createMedia(
     ): Promise<Transcription> {
       check();
       return (await request("media.transcribe", options)) as Transcription;
+    },
+    /**
+     * Whether this app can analyse the open file for a chord chart (lab.media.analyze). False in apps
+     * from before it (the first iPhone app): use transcribe and chordTimeline on its notes there.
+     */
+    get canAnalyze(): boolean {
+      return allowed && canAnalyze;
+    },
+    /**
+     * What a chord chart needs from the open file, heard by the app: `{ beats, tempo, tuning, chroma,
+     * bass, energy, … }`, a beat at a time, for the passage the player loops (or the whole file) or
+     * seconds `from`–`to`, up to 6 minutes. Feed it to lab.theory.chordTimeline or chordChart.
+     * `onProgress(0–1)` follows the work; lab.media.cancelAnalysis() stops it (the promise rejects).
+     * Rejects with a sentence to show: too short, too quiet, an unreadable file, out of memory, too long.
+     */
+    async analyze(
+      options: {
+        from?: number;
+        to?: number;
+        onProgress?: (fraction: number) => void;
+      } = {},
+    ): Promise<ChordAnalysis> {
+      check();
+      if (!canAnalyze)
+        throw new Error(
+          "This version of the app can't find chords this way. Update the app, or use lab.media.transcribe.",
+        );
+      const { onProgress, ...range } = options;
+      const listener = onProgress ?? null;
+      progress = listener;
+      try {
+        return (await request("media.analyze", range)) as ChordAnalysis;
+      } finally {
+        if (progress === listener) progress = null;
+      }
+    },
+    /** Stop lab.media.analyze's work; its promise rejects. */
+    async cancelAnalysis(): Promise<void> {
+      check();
+      if (!canAnalyze) return;
+      await request("media.analyze", { cancel: true });
     },
     /** The player's latest state. */
     get state(): MediaState {

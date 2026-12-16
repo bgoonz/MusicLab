@@ -3,7 +3,9 @@ import type { AudioSession } from "./audio-session";
 import type { Effects, EffectsInput } from "./effects";
 import {
   INSTRUMENTS,
+  SOUND_INTERNAL,
   createSound,
+  type SoundInternal,
   type Drone,
   type DroneOptions,
   type Instrument,
@@ -11,6 +13,7 @@ import {
   type Sound,
 } from "./sound";
 import { SOUND_RENEW, type RenewListener } from "./sound-renew";
+import { makeStandIn } from "./tone-stand-in";
 
 /**
  * lab.sound that survives the phone pausing it. After another app (a call, the camera, a video),
@@ -47,6 +50,15 @@ export class SoundDidNotStart extends Error {
 }
 
 interface RecoveryOptions {
+  /**
+   * Make no audio context until the first press (S-6 of professionalization pass 3): until then the
+   * sound and the clock are built on a silent offline stand-in, which the browser doesn't warn about,
+   * and the first press moves them to a real context made inside the press, as a renewal does. Off
+   * in tests; lab turns it on.
+   */
+  startOnFirstPress?: boolean;
+  /** Make the stand-in context and make it the current one (tests pass their own). */
+  standInContext?: () => void;
   /** Make the sound for the current Tone context (tests pass a stand-in). */
   create?: (session: AudioSession) => Sound;
   /** Make a fresh Tone context and make it the current one; returns the old one to close. */
@@ -63,6 +75,14 @@ interface RecoveryOptions {
 
 const toneState = () =>
   (Tone.getContext().rawContext as unknown as { state: string }).state;
+
+/**
+ * A silent offline context for Tone until the first press: nothing renders on it, nothing warns.
+ * Usually tone-stand-in.ts put one in place before Tone loaded; this keeps it.
+ */
+function toneStandInContext() {
+  if (!Tone.getContext().isOffline) Tone.setContext(makeStandIn());
+}
 
 function toneFreshContext() {
   const old = Tone.getContext();
@@ -93,6 +113,9 @@ export function createRecoverableSound(
     ((id: unknown) =>
       globalThis.clearTimeout(id as ReturnType<typeof setTimeout>));
 
+  // Before the first press: a stand-in context, so the page makes no audio context it may not start.
+  let standIn = options.startOnFirstPress === true;
+  if (standIn) (options.standInContext ?? toneStandInContext)();
   let engine = create(session);
   /** The context has run at least once: only then is one that won't resume replaced. */
   let ran = false;
@@ -179,7 +202,20 @@ export function createRecoverableSound(
     for (const [bus, settings] of effects)
       if (settings)
         safely(() => engine.effects(bus, settings as EffectsInput), null);
-    void engine.load(...loaded).catch(() => undefined);
+    // What was loaded, or only asked for, loads again on the new engine (from the shared cache).
+    const carried = safely(
+      () =>
+        (old as { [SOUND_INTERNAL]?: SoundInternal })[
+          SOUND_INTERNAL
+        ]?.snapshot(),
+      undefined,
+    );
+    const into = safely(
+      () => (engine as { [SOUND_INTERNAL]?: SoundInternal })[SOUND_INTERNAL],
+      undefined,
+    );
+    if (carried && into) safely(() => into.restore(carried), undefined);
+    else void engine.load(...loaded).catch(() => undefined);
     for (const held of drones)
       held.inner = safely(
         () => engine.drone(held.pitch, { ...held.options, fade: 0.05 }),
@@ -220,6 +256,12 @@ export function createRecoverableSound(
   }
 
   function unlock(): Promise<void> {
+    // The first press (or the first start a tool or the app asks for: the frame may autoplay): the
+    // real context, made now. If the browser won't start it yet, start waits as below.
+    if (standIn) {
+      standIn = false;
+      renew();
+    }
     // A press: replace a context that's interrupted, or didn't come back with the page, now, while
     // the press lets a new one start.
     const fresh = ran && (stale || state() === "interrupted");

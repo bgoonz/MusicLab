@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { runTool, toolFile, toolFrame } from "./helpers";
+import { runTool, status, toolFile, toolFrame } from "./helpers";
 
 // Performance matching and microphone latency calibration. Chromium's fake microphone plays A4
 // bursts every 0.5 s and can't hear the speakers, so a real measurement can't succeed here: these
@@ -733,4 +733,40 @@ test("<lab-score> can hide the bar being played and lay the music out on one scr
   // Stopping shows everything again.
   await sandbox.evaluate("lab.clock.stop()");
   await expect(frame.locator("lab-score .lab-score-hidden")).toHaveCount(0);
+});
+
+test("the Timing Trainer's Advanced measures the speakers' or headphones' timing, and Cancel leaves the tool playing", async ({
+  page,
+}) => {
+  await page.goto("/templates/gap-click-ramp/edit");
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  const drill = frame.locator('[data-switch="gaps"]');
+  await drill.press("Enter");
+  await expect(drill).toHaveAttribute("aria-pressed", "true");
+  const advanced = frame.locator("details#advanced");
+  // Not on the main screen until Advanced is opened.
+  await expect(frame.locator("lab-timing .lab-timing-status")).toBeHidden();
+  await expect(async () => {
+    if ((await advanced.getAttribute("open")) === null)
+      await advanced.locator("summary").press("Enter");
+    await expect(advanced).toHaveAttribute("open", "", { timeout: 1_000 });
+  }).toPass();
+  await expect(frame.locator("lab-timing .lab-timing-status")).toHaveText(
+    /^Timing: /,
+  );
+  const measure = frame.locator("lab-timing .lab-timing-measure");
+  await expect(measure).toBeEnabled();
+  await measure.press("Enter");
+  const dialog = frame.getByRole("dialog", { name: "Measure timing" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel" }).press("Enter");
+  await expect(dialog).toBeHidden();
+  // The tool still plays.
+  const play = frame.locator("lab-play-button button");
+  await expect(play).toBeEnabled();
+  await play.press("Enter");
+  await expect(play).toHaveAttribute("data-playing", "true");
+  await play.press("Enter");
+  await expect(play).toHaveAttribute("data-playing", "false");
 });

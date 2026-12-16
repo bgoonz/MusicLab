@@ -1,0 +1,97 @@
+{
+ "file": "07-guitar-voice-g.mp3",
+ "title": "Guitar and voice in G, clean",
+ "instrument": "steel-guitar",
+ "part": "strum+voice",
+ "phone": false,
+ "tuningCents": 0,
+ "bpm": 100,
+ "beatsPerBar": 4,
+ "seconds": 41,
+ "bars": 16,
+ "chart": "G | D | Em | C",
+ "repeat": 4,
+ "codecDelay": 0.026,
+ "chords": [
+  {
+   "time": 0.626,
+   "end": 3.026,
+   "chord": "G"
+  },
+  {
+   "time": 3.026,
+   "end": 5.426,
+   "chord": "D"
+  },
+  {
+   "time": 5.426,
+   "end": 7.826,
+   "chord": "Em"
+  },
+  {
+   "time": 7.826,
+   "end": 10.226,
+   "chord": "C"
+  },
+  {
+   "time": 10.226,
+   "end": 12.626,
+   "chord": "G"
+  },
+  {
+   "time": 12.626,
+   "end": 15.026,
+   "chord": "D"
+  },
+  {
+   "time": 15.026,
+   "end": 17.426,
+   "chord": "Em"
+  },
+  {
+   "time": 17.426,
+   "end": 19.826,
+   "chord": "C"
+  },
+  {
+   "time": 19.826,
+   "end": 22.226,
+   "chord": "G"
+  },
+  {
+   "time": 22.226,
+   "end": 24.626,
+   "chord": "D"
+  },
+  {
+   "time": 24.626,
+   "end": 27.026,
+   "chord": "Em"
+  },
+  {
+   "time": 27.026,
+   "end": 29.426,
+   "chord": "C"
+  },
+  {
+   "time": 29.426,
+   "end": 31.826,
+   "chord": "G"
+  },
+  {
+   "time": 31.826,
+   "end": 34.226,
+   "chord": "D"
+  },
+  {
+   "time": 34.226,
+   "end": 36.626,
+   "chord": "Em"
+  },
+  {
+   "time": 36.626,
+   "end": 39.026,
+   "chord": "C"
+  }
+ ]
+}

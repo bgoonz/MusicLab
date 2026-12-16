@@ -106,6 +106,11 @@ const AREAS: [string, string, string][] = [
     "who is recording",
   ],
   [
+    "live/StatusLine.tsx",
+    'role="status"\n      data-help-private={named || undefined}',
+    "the other person's name in the call status",
+  ],
+  [
     "live/LivePage.tsx",
     "with <span data-help-private>{other}</span>",
     "who past lessons were with",

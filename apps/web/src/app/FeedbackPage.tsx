@@ -6,6 +6,7 @@ import { RewardFeedbackForm } from "./RewardFeedbackForm";
 import { PageHeader } from "../ui";
 import { feedbackAppLine } from "./app-versions";
 import { useAppVersion } from "./use-app-version";
+import { IS_NATIVE } from "../platform";
 
 export { FEEDBACK_FORM } from "./ContactForm";
 
@@ -23,7 +24,10 @@ export function FeedbackPage() {
   // Reporting a paid spending limit (from PaidLimitNotice) or answering the promotion banner
   // (/feedback?reward) can earn credits: that feedback goes to the Worker with the account, and
   // staff award the credits from the admin page. Neither is filed as a public issue.
-  if (state?.topic === PAID_LIMIT_TOPIC) {
+  // The phone apps have no AI builder and never offer credits (App Review 3.1.1, M-1 of
+  // professionalization pass 3): there, both open the ordinary feedback form below, and the
+  // build leaves these two forms out.
+  if (!IS_NATIVE && state?.topic === PAID_LIMIT_TOPIC) {
     return (
       <main className="page narrow feedback">
         <PageHeader size="small" title="Report the AI limit" />
@@ -57,32 +61,31 @@ export function FeedbackPage() {
       </main>
     );
   }
-  if (search.has("reward")) {
+  if (!IS_NATIVE && search.has("reward")) {
     return (
       <main className="page narrow feedback">
-        <PageHeader size="small" title="Brutal, actionable feedback" />
+        <PageHeader size="small" title="Share your feedback" />
         <RewardFeedbackForm
           topic="promotion"
           page={from}
           intro={
             <>
               <p>
-                Tell me what's confusing, broken, slow or missing, and what
-                you'd change. Be specific: which page, what you tried, what you
-                expected.
+                Tell us what's confusing, broken, slow or missing, and what
+                you'd change. Specifics help most: which page, what you tried,
+                what you expected.
               </p>
               <p className="muted">
-                If I use your feedback, I'll add{" "}
-                <strong>$5 of free credits (500)</strong> to your account for
-                paid AI.
+                If we use your feedback, we'll add{" "}
+                <strong>500 free credits</strong> to your account for paid AI.
               </p>
             </>
           }
           sent={
             <>
               <p data-testid="feedback-sent">
-                Thanks! I read every one. If I use it, the credits will show up
-                in your account. Got more? Write it below.
+                Thanks! We read every message. If we use yours, the credits will
+                show up in your account. Got more? Write it below.
               </p>
               <p>
                 <Link to={from || "/"}>Back to practicing</Link>

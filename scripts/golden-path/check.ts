@@ -64,20 +64,34 @@ export async function checkPage(
   });
   let readyMs: number | null = null;
   const errors: string[] = [];
+  // What went wrong on the way, for a page that never became ready (a cold deploy, 16 Dec): failed or
+  // refused requests, and what the page and the tool showed when it gave up.
+  const failedRequests: string[] = [];
+  let shownOnFailure: () => Promise<string> = async () => "";
   try {
     // YouTube's player sets its own volume and WebKit can't be muted as a whole, so the video is never
     // loaded there: a test run must not be able to make a sound.
     const unplayable = page.id === "video-loop" && browserName === "webkit";
     const youtube = page.id === "video-loop" && !unplayable;
-    await context.route("**/*", (route) =>
-      allowRequest(
-        { url: route.request().url(), method: route.request().method() },
-        targets,
-        { youtube },
+    // Requests this check refuses itself (policy.ts) are left out of what went wrong: each browser names
+    // the refusal differently ("net::ERR_BLOCKED_BY_CLIENT.Inspector", "Blocked by Web Inspector"), and
+    // they used to fill the report's three places, hiding the request that did fail.
+    const refused = new Set<string>();
+    await context.route("**/*", (route) => {
+      const request = route.request();
+      if (
+        allowRequest(
+          { url: request.url(), method: request.method() },
+          targets,
+          {
+            youtube,
+          },
+        )
       )
-        ? route.continue()
-        : route.abort("blockedbyclient"),
-    );
+        return route.continue();
+      refused.add(request.url());
+      return route.abort("blockedbyclient");
+    });
     // WebKit has no mute switch (tests/mute.ts); the others are muted by how they are launched.
     if (browserName === "webkit") {
       await context.addInitScript(MUTE_SCRIPT);
@@ -87,15 +101,37 @@ export async function checkPage(
     await context.addInitScript(MIC_SCRIPT);
     const tab = await context.newPage();
     tab.on("pageerror", (error) => errors.push(firstLine(error)));
+    // The sandbox's own requests first: a tool frame that never starts is usually one of them.
+    const sandboxOrigin = new URL(targets.sandbox).origin;
+    const noteFailed = (url: string, what: string) => {
+      const line = `${what} ${url.slice(0, 120)}`;
+      if (url.startsWith(`${sandboxOrigin}/`)) failedRequests.unshift(line);
+      else failedRequests.push(line);
+    };
+    tab.on("requestfailed", (request) => {
+      if (refused.has(request.url())) return;
+      noteFailed(request.url(), request.failure()?.errorText ?? "failed");
+    });
+    tab.on("response", (response) => {
+      if (response.status() >= 400)
+        noteFailed(response.url(), String(response.status()));
+    });
+    shownOnFailure = () => describeShown(tab, targets.sandbox);
     await options.prepare?.(tab);
     await tab.goto(new URL(page.path, targets.site).href, {
       waitUntil: "commit",
       timeout: readyTimeout,
     });
-    const frame = await toolFrame(tab, targets.sandbox, readyTimeout);
+    const frame = await toolFrame(tab, targets.sandbox, readyTimeout).catch(
+      async (error: unknown) => {
+        throw new Error(`${firstLine(error)}${await shownOnFailure()}`);
+      },
+    );
     const ready = await readyAt(frame, page.ready, readyTimeout);
     if (ready === null)
-      throw new Error(`${page.ready.source} was never ready to press`);
+      throw new Error(
+        `${page.ready.source} was never ready to press${await shownOnFailure()}`,
+      );
     readyMs = Math.round(
       ready - (await tab.evaluate(() => performance.timeOrigin)),
     );
@@ -122,7 +158,11 @@ export async function checkPage(
       ok: false,
       readyMs,
       detail:
-        firstLine(error) + (errors.length ? ` (page error: ${errors[0]})` : ""),
+        firstLine(error) +
+        (errors.length ? ` (page error: ${errors[0]})` : "") +
+        (failedRequests.length
+          ? ` (requests: ${failedRequests.slice(0, 3).join("; ")})`
+          : ""),
     };
   } finally {
     await context.close();
@@ -139,4 +179,41 @@ export async function checkPageTwice(
   if (first.ok) return first;
   const second = await checkPage(browser, page, options);
   return second.ok ? { ...second, retried: true, note: first.detail } : second;
+}
+
+/**
+ * What the page showed when it gave up: the app's own message, if any, and the tool frame's buttons.
+ * Best effort and short; empty if the page can't be read.
+ */
+async function describeShown(tab: Page, sandbox: string): Promise<string> {
+  try {
+    // The app's own message when the tool was stopped ("This tool couldn't start"), else the page's text.
+    const app = (
+      await tab.evaluate(
+        () =>
+          document.querySelector<HTMLElement>("main [role=alert]")?.innerText ??
+          document.querySelector("main")?.innerText ??
+          "",
+      )
+    )
+      .replace(/\s+/g, " ")
+      .slice(0, 120);
+    const frame = tab
+      .frames()
+      .find((f) => f.url().startsWith(new URL(sandbox).origin));
+    const buttons = frame
+      ? await frame.evaluate(() =>
+          [...document.querySelectorAll("button")]
+            .map((b) =>
+              (b.getAttribute("aria-label") || b.textContent || "").trim(),
+            )
+            .filter(Boolean)
+            .slice(0, 6)
+            .join(", "),
+        )
+      : "no tool frame";
+    return ` [page: "${app}"; tool buttons: ${buttons || "none"}]`;
+  } catch {
+    return "";
+  }
 }

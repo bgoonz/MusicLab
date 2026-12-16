@@ -33,6 +33,25 @@ function playerUrl(video: Video, theme: "light" | "dark") {
 }
 
 /**
+ * Command entries a panel has applied. The frame keeps its list of commands when the tool offers
+ * another video, and that video's panel is a new one: without this it would apply the last video's
+ * marker commands again, to this video's saved markers.
+ */
+const appliedCommands = new WeakSet<object>();
+
+/** The commands after `after` that no panel has applied yet, now marked applied. */
+export function takeNewCommands<T extends { id: number }>(
+  commands: readonly T[],
+  after: number,
+): T[] {
+  const fresh = commands.filter(
+    (entry) => entry.id > after && !appliedCommands.has(entry),
+  );
+  for (const entry of fresh) appliedCommands.add(entry);
+  return fresh;
+}
+
+/**
  * A video a tool offered (lab.video or lab.youtube), shown by the site's own player in a page on
  * the sandbox origin. Nothing connects to the site until the musician chooses to load it. Commands
  * from the tool go to the player page; its state comes back through `onState`. Markers stay here,
@@ -195,8 +214,7 @@ export function VideoPanel({
   // sent before the player loaded are dropped.
   useEffect(() => {
     let list = marks.current;
-    for (const { id, command } of commands) {
-      if (id <= applied.current) continue;
+    for (const { id, command } of takeNewCommands(commands, applied.current)) {
       applied.current = id;
       switch (command.action) {
         case "marker-add":

@@ -98,3 +98,64 @@ Planned 6 December 2026. Not started. Research notes, when added, go at the end.
   quality is already known for each chord.
 
 - **Not found:** which model Moises uses for stems (Demucs is the common open one; not confirmed).
+
+## Research: chord recognisers that could run in the browser (16 December 2026, Task 11 step 1)
+
+For [Task 11 of the template reduction](template-reduction.md#task-11-transcribe-by-ear-gives-a-dependable-chord-chart).
+Limits: runs in the browser, nothing over a few tens of MB, and the licence of the code **and** of the
+trained weights must allow a paid product.
+
+"WCSR" is the weighted chord symbol recall, the share of time the label is right, scored with `mir_eval` on
+pop datasets (Isophonics/Beatles, RWC, uspop2002, Billboard). Published numbers come from full-band studio
+recordings; none of these was trained or tested on a phone recording of one guitar or a piano, so the
+figures are an upper bound for our use. Where I couldn't read a figure from the source, it is marked "about".
+
+| Candidate | What it is | Browser route | Size | Code licence | Weights licence | Published WCSR (majmin / sevenths) | Solo guitar or piano on a phone |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Basic Pitch** (Spotify, what we have) | Note transcriber (notes, not chords) | TF.js, already in `apps/web/src/sandbox/transcribe-worker.ts` | about 1 MB model (`apps/web/public/models/basic-pitch`, 988 KB) plus TF.js | Apache-2.0 | Apache-2.0 (ships with the code) | not a chord model; chords come from our `chordTimeline` | Good on clean piano and guitar notes; misses strummed, dense chords and decaying strings, which is what a chord chart needs |
+| **BTC** (Park et al., ISMIR 2019, [repo](https://github.com/jayg996/BTC-ISMIR19), [paper](https://arxiv.org/abs/1907.02698)) | Transformer over CQT frames, 25 or 170 chord labels | ONNX export of the PyTorch model, onnxruntime-web, plus our own CQT front end (it uses librosa's CQT, which would have to match exactly) | about 12 MB weights (not stated in the repo); onnxruntime-web's wasm adds about 10 MB | MIT | **not stated**: the repo's MIT licence is the only one; the weights were trained on copyrighted commercial audio. Would need the author's word before a paid product | majmin about 0.76–0.80, root about 0.82 (uspop2002 reproduction in [arXiv 2601.02101](https://arxiv.org/abs/2601.02101)); large vocabulary sevenths about 0.65 | Out of domain (trained on band mixes); unknown |
+| **crema** (McFee, [repo](https://github.com/bmcfee/crema)) | Structured chord model (root, bass, pitch classes), Keras | Convert Keras → TF.js; front end is pumpp's CQT | a few MB (Keras h5 in the package) | BSD-2-Clause (repo sidebar; older releases ISC) | ships in the package under the same licence; trained on commercial audio, no separate statement | McFee & Bello 2017: majmin about 0.82, sevenths about 0.70 (about) | Out of domain; unknown |
+| **Chordino / NNLS-Chroma** (Mauch & Dixon 2010) | Algorithm: log-frequency spectrum, tuning estimate, NNLS note activations, bass and treble chroma, HMM over chord dictionary | Re-implement in TypeScript (it's an algorithm, no weights) | 0 (code only) | Vamp plugin is GPL-2.0, so **we can't copy its code**, but the published method is free to re-implement | none | MIREX 2010–2014: majmin about 0.73–0.78 on Billboard/Beatles (about) | Works on any timbre: designed for real recordings; no training data to be out of domain from |
+| **autochord** ([repo](https://github.com/cjbayron/autochord)) | Bi-LSTM-CRF on NNLS chroma | TF.js possible, but its features come from the GPL Chordino plugin | about 1 MB | MIT | MIT | majmin about 0.67 (its README) | Unknown |
+| **ChordMini** ([repo](https://github.com/ptnghia-j/ChordMiniApp)) | An app around BTC and Chord-CNN-LSTM | **Server only** (Python backend), not a browser model | n/a | MIT (app) | taken from upstream projects, not stated | as BTC | n/a |
+| **Omnizart** (Music and Culture Tech Lab) | Harmony Transformer chord module, among others | TF/Keras → TF.js, conversion untested; front end is its own CQT | tens of MB with all modules; the chord checkpoint alone was not measured | MIT | released with the code, MIT; trained on BPS-FH (classical piano) and McGill Billboard | Harmony Transformer paper: about 0.80 majmin on Billboard (about) | Piano: partly in domain (BPS-FH) |
+| Essentia.js, madmom | — | — | — | AGPL-3.0 (Essentia) | madmom's models CC BY-NC-SA | — | **Excluded** by the decided limits |
+
+### What the numbers say
+
+- No model above clears both bars cleanly. The best published chord models (BTC, crema, Omnizart) score
+  about 0.76–0.82 majmin on band mixes, but their **weights have no clear commercial licence** (BTC, crema)
+  or are unproven in the browser (Omnizart), and every one needs `onnxruntime-web` or a Keras conversion, a
+  new dependency and a weights download, plus a CQT front end matched to the training one.
+- The gap between a good feature pipeline and those models is small on studio pop (Chordino about 0.75 vs
+  BTC about 0.78 majmin) and probably smaller on our material: one instrument, clean harmony, no drums. The
+  models' extra accuracy comes mostly from learning band-mix timbre, which our users don't have.
+- What actually fails today is the front end: Basic Pitch hears strummed chords as a few short notes, and
+  `chordTimeline` then decides chords every 0.1 s with no beats, key or tuning.
+
+### Recommendation: a better feature front end feeding our own `chordTimeline`
+
+Most accurate that fits our limits: **an NNLS-Chroma-style front end, written by us (no GPL code copied),
+with beats, tuning and key, feeding a beat-synchronous `chordTimeline`.** No new dependency, no weights, no
+licence question, a few tens of KB of code, and it handles 6 minutes in seconds in a worker:
+
+1. Decode once (the app already does, at 22 050 Hz mono).
+2. Tuning: the circular mean of spectral peak deviations from A=440, so a guitar 30 cents flat names the
+   right chords.
+3. A semitone spectrum (MIDI 28–96) from an 8192-point FFT, tuned, and non-negative note activations
+   (a fixed harmonic dictionary, multiplicative updates) so a note's overtones don't read as a fifth or third.
+4. Treble chroma (the activations folded into 12) and bass chroma (the low notes, weighted to the lowest).
+5. Onset envelope → tempo (autocorrelation with a prior around 100 BPM) → beats (Ellis's dynamic
+   programming) → the bar's first beat from where chords and bass change.
+6. Beat-synchronous features → `chordTimeline`: template scores on treble chroma plus a bass bonus, a key
+   prior (Krumhansl profiles), Viterbi with changes cheaper on the first beat of a bar or half bar, and the
+   two best chords kept for uncertain beats.
+
+Run in windows in the worker, with progress and cancel; the tool gets beat features and chords, never the
+audio. If later we want a model on top, the one to try is **Omnizart's chord checkpoint** (MIT code and
+weights) through `onnxruntime-web`, only after measuring it on our test set; that needs a dependency and a
+download, so Bryan's OK first. BTC and crema need their authors' word on the weights.
+
+Accuracy goal for this round: beat today's Basic Pitch → `chordTimeline` on the test set
+(`tests/fixtures/chords/`), measured by `scripts/chord-accuracy.ts`; the numbers are in
+[Task 11](template-reduction.md#task-11-transcribe-by-ear-gives-a-dependable-chord-chart).

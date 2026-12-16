@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "polyrhythm-trainer",
-    "version": 5,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Polyrhythm Trainer",
     "description": "Two voices play a polyrhythm such as 3 against 2 or 4 against 3. Mute one and play it yourself, or play both with two hands, tapping or clapping into the microphone, and every note is scored early or late.",
@@ -17,7 +17,9 @@
       { "key": "input", "label": "How you play", "type": "select", "default": "tap",
         "options": [{ "value": "tap", "label": "Tap the pad or keys" }, { "value": "mic", "label": "Clap or play (microphone)" }] },
       { "key": "guide", "label": "Play my voice quietly", "type": "boolean", "default": false, "help": "Keeps your voice faintly audible while you learn it" },
-      { "key": "listenFirst", "label": "Listen to one cycle first", "type": "boolean", "default": true, "help": "Both voices play the first cycle; you join on the second" }
+      { "key": "listenFirst", "label": "Listen to one cycle first", "type": "boolean", "default": true, "help": "Both voices play the first cycle; you join on the second" },
+      { "key": "strictness", "label": "How strict", "type": "select", "default": "moderate", "help": "How close a hit must be to count as on time",
+        "options": [{ "value": "lenient", "label": "Lenient" }, { "value": "moderate", "label": "Moderate" }, { "value": "strict", "label": "Strict" }] }
     ]
   }
 </script>
@@ -95,6 +97,11 @@
   }
   .mark.ok {
     background: var(--lab-warn);
+  }
+  /* Under Advanced: the output's timing, then the microphone's (shown while it's the input). */
+  #advanced > lab-timing,
+  #mic-timing {
+    margin: var(--lab-space-3) 0 0;
   }
   .mark.off {
     background: var(--lab-bad);
@@ -400,16 +407,18 @@
           <option value="mic">Clap or play (microphone)</option>
         </select>
       </label>
-      <p class="lab-muted" id="mic-timing" hidden>
-        <span id="latency"></span>
-        <button id="calibrate">Measure mic timing</button>
-      </p>
       <label
         ><input type="checkbox" id="listen-first" /> Listen to one cycle
         first</label
       >
       <label><input type="checkbox" id="guide" /> Play my voice quietly</label>
     </div>
+    <!-- Two measurements: the speakers or headphones (by tapping), then the microphone (speakers on). -->
+    <lab-timing id="timing" strictness></lab-timing>
+    <p class="lab-muted" id="mic-timing" hidden>
+      <span id="latency"></span>
+      <button id="calibrate">Measure mic timing (speakers on)</button>
+    </p>
   </details>
 </div>
 
@@ -537,7 +546,8 @@
     playSelect = $("play"),
     inputSelect = $("input"),
     guide = $("guide"),
-    listenFirst = $("listen-first");
+    listenFirst = $("listen-first"),
+    timing = $("timing");
   const PITCH = { a: "G5", b: "C4" };
   lab.sound.load("marimba");
 
@@ -588,6 +598,7 @@
     input: inputSelect.value,
     guide: guide.checked,
     listenFirst: listenFirst.checked,
+    strictness: timing.strictness,
     best,
   });
   // A tempo change is saved as it happens (once the − / + hold settles), so a reload keeps it.
@@ -620,6 +631,7 @@
     inputSelect.value = start.input === "mic" ? "mic" : "tap";
     guide.checked = Boolean(start.guide);
     listenFirst.checked = start.listenFirst !== false;
+    timing.strictness = start.strictness ?? "moderate";
     applyRatio();
     showPads();
   });
@@ -724,11 +736,23 @@
   inputSelect.addEventListener("change", changeInput);
   guide.addEventListener("change", () => lab.save(preferences()));
   listenFirst.addEventListener("change", () => lab.save(preferences()));
+  timing.addEventListener("change", () => lab.save(preferences()));
 
   const signed = (ms) =>
     ms > 0 ? `${ms} ms late` : ms < 0 ? `${-ms} ms early` : "dead on";
   const missMs = () =>
     Math.min(150, (((60 / lab.clock.bpm) * b) / Math.max(a, b)) * 400);
+  // How strict (Advanced) scales what counts as on time (green) or close (amber): lab.score.match's
+  // own 35 and 75 ms at Moderate. Not the window that pairs a hit with a note (match uses the larger of
+  // okMs and missMs): it stays as at Moderate, and the scaled windows stay inside it.
+  const windows = () => {
+    const pair = Math.max(75, missMs());
+    return {
+      missMs: pair,
+      goodMs: Math.min(pair, 35 * timing.scale),
+      okMs: Math.min(pair, 75 * timing.scale),
+    };
+  };
 
   /** Mic timing: the device's measured latency is already applied to mic times; offer to measure it. */
   function showLatency() {
@@ -737,7 +761,9 @@
     $("latency").textContent = ms
       ? `Mic timing corrected by ${ms} ms.`
       : "Mic timing not measured on this device.";
-    $("calibrate").textContent = ms ? "Measure again" : "Measure mic timing";
+    $("calibrate").textContent = ms
+      ? "Measure mic again (speakers on)"
+      : "Measure mic timing (speakers on)";
   }
   $("calibrate").addEventListener("click", async () => {
     lab.clock.stop();
@@ -785,7 +811,7 @@
       return null;
     }
     const result = lab.score.match(expected[voice], played[voice], {
-      missMs: missMs(),
+      ...windows(),
       now: lab.clock.inputTime(),
     });
     const note = result.results.find(
@@ -820,7 +846,12 @@
     if (keyedVoice && mine.includes(keyedVoice)) {
       event.preventDefault();
       tap(undefined, keyedVoice);
-    } else if (mine.length === 1 && event.code === "Space") {
+    } else if (
+      mine.length === 1 &&
+      event.code === "Space" &&
+      // While stopped, Space keeps its usual job (Start, or pressing the focused button).
+      lab.clock.running
+    ) {
       event.preventDefault();
       tap();
     }
@@ -875,7 +906,7 @@
     if (!mine.length || (listening && pass === 0)) return;
     const parts = mine.map((voice) => {
       const result = lab.score.match(expected[voice], played[voice], {
-        missMs: missMs(),
+        ...windows(),
         now: lab.clock.inputTime(),
       });
       const tally = result.passes.find((p) => p.pass === pass);

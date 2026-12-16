@@ -13,16 +13,52 @@ vi.mock("tone", () => ({
       };
     }),
   },
-  Sampler: vi.fn(),
+  // Enough of a sampler to see which samples it was made with and given later.
+  Sampler: class {
+    notes: number[];
+    constructor(options: { urls: Record<number, unknown> }) {
+      this.notes = Object.keys(options.urls).map(Number);
+    }
+    connect() {
+      return this;
+    }
+    add(note: number) {
+      this.notes.push(note);
+      return this;
+    }
+  },
+  ToneAudioBuffers: class {
+    map = new Map<string, unknown>();
+    add(note: number, buffer: unknown) {
+      this.map.set(String(note), buffer);
+    }
+    has(note: number) {
+      return this.map.has(String(note));
+    }
+  },
 }));
 
-const { createSampleLibrary } = await import("./samples");
+const {
+  createSampleLibrary,
+  nearestSample,
+  onSampleFailure,
+  resetSampleFailure,
+  versioned,
+} = await import("./samples");
 
 function serve(manifest: unknown) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => ({ ok: true, json: async () => manifest })),
   );
+}
+
+/** The URLs of every sample fetched so far. */
+async function fetchedSamples() {
+  const tone = await import("tone");
+  return (
+    tone.ToneAudioBuffer.fromUrl as unknown as { mock: { calls: string[][] } }
+  ).mock.calls.map(([url]) => url!);
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -95,5 +131,197 @@ describe("pickLayer", () => {
     expect(pickLayer(layers, 0.8)!.layer).toBe(layers[1]);
     expect(pickLayer(layers, 0.9)!.gain).toBeCloseTo(1);
     expect(pickLayer([], 0.5)).toBeUndefined();
+  });
+});
+
+describe("loading only the notes asked for (S-1 of professionalization pass 3)", () => {
+  const bass = {
+    name: "Bass",
+    release: 0.3,
+    notes: [26, 29, 32, 35, 38, 41],
+    layers: [
+      {
+        velocity: 0.5,
+        files: {
+          "35": ["bass/soft/35-1.mp3", "bass/soft/35-2.mp3"],
+          "38": ["bass/soft/38-1.mp3"],
+        },
+      },
+    ],
+  };
+
+  it("picks the nearest sample, the higher on a tie, as Tone's sampler does", () => {
+    expect(nearestSample([26, 29, 32], 30)).toBe(29);
+    expect(nearestSample([26, 29, 32], 31)).toBe(32);
+    expect(nearestSample([26, 30], 28)).toBe(30);
+    expect(nearestSample([], 40)).toBeUndefined();
+  });
+
+  it("fetches only the samples those notes play from, then their layers, and grows the sampler", async () => {
+    serve({ instruments: { "electric-bass": bass }, drums: {} });
+    const library = createSampleLibrary(
+      () => ({}) as never,
+      new URL("https://sandbox.test/notes/"),
+    );
+    expect(await library.loadNotes("electric-bass", [36, 37])).toBe(true);
+    const sampler = library.sampler("electric-bass") as unknown as {
+      notes: number[];
+    };
+    expect(sampler.notes).toEqual([35, 38]);
+    await vi.waitFor(async () =>
+      expect(
+        (await fetchedSamples()).filter((url) => url.includes("/notes/")),
+      ).toEqual(
+        expect.arrayContaining([
+          "https://sandbox.test/notes/bass/soft/35-1.mp3",
+          "https://sandbox.test/notes/bass/soft/35-2.mp3",
+          "https://sandbox.test/notes/bass/soft/38-1.mp3",
+        ]),
+      ),
+    );
+    const fetched = (await fetchedSamples()).filter((url) =>
+      url.includes("/notes/electric-bass/"),
+    );
+    expect(fetched.sort()).toEqual([
+      "https://sandbox.test/notes/electric-bass/35.mp3",
+      "https://sandbox.test/notes/electric-bass/38.mp3",
+    ]);
+    expect(library.hasNote("electric-bass", 37)).toBe(true);
+    expect(library.hasNote("electric-bass", 27)).toBe(false);
+    // A later note joins the same sampler.
+    await library.loadNotes("electric-bass", [27]);
+    expect(sampler.notes).toEqual([35, 38, 26]);
+    // The whole instrument still loads on request.
+    expect(await library.load("electric-bass")).toBe(true);
+    expect(sampler.notes.sort((a, b) => a - b)).toEqual(bass.notes);
+  });
+
+  it("loads only the drums asked for, and says the drums are loaded only when none is on its way", async () => {
+    serve({
+      instruments: {},
+      drums: {
+        kick: "drums/kick-v120.mp3",
+        snare: "drums/snare-v120.mp3",
+        crash: "drums/crash-v120.mp3",
+      },
+    });
+    const library = createSampleLibrary(
+      () => ({}) as never,
+      new URL("https://sandbox.test/kit/"),
+    );
+    expect(library.asked("drums")).toBe(false);
+    const loading = library.loadDrums(["kick", "snare"]);
+    expect(library.asked("drums")).toBe(true);
+    expect(library.drumsLoaded()).toBe(false);
+    expect(await loading).toBe(true);
+    expect(library.drumsLoaded()).toBe(true);
+    expect(library.drum("crash")).toBeUndefined();
+    expect(
+      (await fetchedSamples()).filter((url) => url.includes("/kit/")).sort(),
+    ).toEqual([
+      "https://sandbox.test/kit/drums/kick-v120.mp3",
+      "https://sandbox.test/kit/drums/snare-v120.mp3",
+    ]);
+  });
+
+  it("carries what one library has over to another (a renewed sound), with no new fetches", async () => {
+    serve({
+      instruments: { "electric-bass": bass },
+      drums: { kick: "drums/kick-v120.mp3", snare: "drums/snare-v120.mp3" },
+    });
+    const base = new URL("https://sandbox.test/carry/");
+    const first = createSampleLibrary(() => ({}) as never, base);
+    await first.loadNotes("electric-bass", [36]);
+    await first.loadDrums(["kick"]);
+    const carry = first.snapshot();
+    expect(carry.notes["electric-bass"]).toEqual([35]);
+    expect(carry.drums).toEqual(["kick"]);
+    const before = (await fetchedSamples()).length;
+    const second = createSampleLibrary(() => ({}) as never, base);
+    await second.restore(carry);
+    expect(second.hasNote("electric-bass", 36)).toBe(true);
+    expect(second.sampler("electric-bass")).toBeDefined();
+    expect(second.drum("kick")).toBeDefined();
+    expect(
+      (await fetchedSamples())
+        .slice(before)
+        .filter((url) => url.includes("/carry/")),
+    ).toEqual([]);
+  });
+});
+
+describe("versioned sound addresses (S-5)", () => {
+  const base = new URL("https://sandbox.test/sounds/ms-basic/");
+  const versions = { piano: "abc", "": "top" };
+  it("puts each folder's version on its files, and the top's on manifest.json", () => {
+    expect(versioned(`${base.href}piano/60.mp3`, base, versions)).toBe(
+      `${base.href}piano/60.mp3?v=abc`,
+    );
+    expect(versioned(`${base.href}manifest.json`, base, versions)).toBe(
+      `${base.href}manifest.json?v=top`,
+    );
+  });
+  it("leaves addresses without a version, or outside the library, as they are", () => {
+    expect(versioned(`${base.href}cello/36.mp3`, base, versions)).toBe(
+      `${base.href}cello/36.mp3`,
+    );
+    expect(
+      versioned("https://elsewhere.test/piano/60.mp3", base, versions),
+    ).toBe("https://elsewhere.test/piano/60.mp3");
+    expect(versioned(`${base.href}piano/60.mp3`, base, {})).toBe(
+      `${base.href}piano/60.mp3`,
+    );
+  });
+});
+
+describe("samples that can't be fetched (E-12 of professionalization pass 3)", () => {
+  afterEach(() => resetSampleFailure());
+
+  it("tells the host once, however many loads fail, while a synth stands in", async () => {
+    serve({
+      instruments: {
+        piano: { name: "Piano", release: 1, notes: [60] },
+        organ: { name: "Organ", release: 1, notes: [60] },
+      },
+      drums: {},
+    });
+    const told = vi.fn();
+    onSampleFailure(told);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const library = createSampleLibrary(
+      () => ({}) as never,
+      new URL("https://sandbox.test/broken/"),
+    );
+    expect(await library.load("piano")).toBe(false);
+    expect(await library.loadNotes("organ", [60])).toBe(false);
+    expect(told).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
+  it("counts an unreachable sound library (offline), but not an instrument it doesn't have", async () => {
+    const told = vi.fn();
+    onSampleFailure(told);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    serve({ instruments: {}, drums: {} });
+    const missing = createSampleLibrary(
+      () => ({}) as never,
+      new URL("https://sandbox.test/empty/"),
+    );
+    expect(await missing.load("piano")).toBe(false);
+    expect(told).not.toHaveBeenCalled();
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("Failed to fetch");
+      }),
+    );
+    const offline = createSampleLibrary(
+      () => ({}) as never,
+      new URL("https://sandbox.test/offline/"),
+    );
+    expect(await offline.loadDrums(["kick"])).toBe(false);
+    expect(told).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 });

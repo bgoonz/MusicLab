@@ -39,7 +39,14 @@ public class NativeSignInPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         DispatchQueue.main.async {
-            self.appleCall?.reject("Another sign-in started.", "auth/user-cancelled")
+            // A second tap while Apple's sheet is up (M-5 of professionalization pass 3): the first sheet
+            // carries on and this call is turned away. Its code is one the web side says nothing about
+            // (app/sign-in-error.ts), as Firebase does for a second popup. Replacing the first call
+            // instead would leave its promise to be answered by the wrong sheet.
+            if self.appleCall != nil {
+                call.reject("Apple sign-in is already open.", "auth/cancelled-popup-request")
+                return
+            }
             let request = ASAuthorizationAppleIDProvider().createRequest()
             request.requestedScopes = [.fullName, .email]
             request.nonce = nonce
@@ -174,7 +181,7 @@ extension NativeSignInPlugin: ASAuthorizationControllerDelegate, ASAuthorization
     }
 
     public func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
-        guard let call = appleCall else { return }
+        guard controller === appleController, let call = appleCall else { return }
         appleCall = nil
         appleController = nil
         guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
@@ -194,7 +201,7 @@ extension NativeSignInPlugin: ASAuthorizationControllerDelegate, ASAuthorization
     }
 
     public func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
-        guard let call = appleCall else { return }
+        guard controller === appleController, let call = appleCall else { return }
         appleCall = nil
         appleController = nil
         if let error = error as? ASAuthorizationError, error.code == .canceled {

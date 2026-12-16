@@ -262,6 +262,9 @@ lab-play-button .lab-play { border-radius: 50%;
   box-shadow: 0 6px 18px color-mix(in srgb, var(--lab-accent) 35%, transparent);
 }
 lab-play-button .lab-play svg { width: 26px; height: 26px; fill: currentColor; }
+lab-play-button .lab-play-loading { display: block; width: 24px; height: 24px; border-radius: 50%; border: 3px solid currentColor; border-right-color: transparent; animation: lab-play-turn 0.8s linear infinite; }
+@keyframes lab-play-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { lab-play-button .lab-play-loading { animation: none; border-right-color: currentColor; border-style: dotted; } }
 
 /* lab-tempo */
 lab-tempo { display: block; min-width: 240px; }
@@ -315,6 +318,42 @@ lab-shelf .lab-shelf-error { margin: var(--lab-space-1) 0 0; color: var(--lab-ba
   lab-shelf .lab-shelf-open { min-height: 44px; padding: var(--lab-space-1) var(--lab-space-1h); }
   lab-shelf .lab-shelf-small { min-height: 44px; }
 }
+
+/* lab-timing: this output's timing measurement, in a tool's Advanced settings. */
+lab-timing { display: grid; gap: var(--lab-space-2); min-width: 0; }
+lab-timing > p { margin: 0; overflow-wrap: anywhere; }
+lab-timing .lab-timing-status { font-size: var(--lab-text-md); }
+lab-timing .lab-timing-hint { font-size: var(--lab-text-sm); color: var(--lab-muted); }
+lab-timing .lab-timing-row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--lab-space-2) var(--lab-space-3); }
+lab-timing .lab-timing-measure { flex: none; }
+lab-timing .lab-timing-strictness { display: grid; gap: var(--lab-space-1h); flex: 1 1 9em; min-width: 0; }
+lab-timing .lab-timing-strictness select { width: 100%; }
+/* Its dialog: twelve clicks, the last eight tapped along with. */
+dialog.lab-timing-dialog {
+  width: min(26rem, calc(100vw - 2 * var(--lab-space-4))); max-width: none; padding: 0;
+  border: 1px solid var(--lab-line); border-radius: var(--lab-radius-lg); background: var(--lab-surface); color: var(--lab-ink);
+  box-shadow: var(--lab-shadow-pop);
+}
+dialog.lab-timing-dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+.lab-timing-dialog-body { display: grid; gap: var(--lab-space-3); padding: var(--lab-space-5); }
+.lab-timing-dialog-body > * { margin: 0; }
+.lab-timing-dialog-body h2 { font-size: var(--lab-text-xl); }
+.lab-timing-kinds { display: grid; gap: var(--lab-space-1h); border: 0; padding: 0; margin: 0; min-width: 0; }
+.lab-timing-kinds > legend { padding: 0; margin-bottom: var(--lab-space-1h); font-weight: 600; }
+.lab-timing-kinds > label { display: flex; align-items: center; gap: var(--lab-space-2); min-height: 32px; }
+.lab-timing-progress { font-weight: 600; font-variant-numeric: tabular-nums; text-align: center; }
+.lab-timing-tap {
+  width: 100%; min-height: 112px; font: 700 var(--lab-text-xl)/1 var(--lab-display);
+  background: var(--lab-surface-2); border-radius: var(--lab-radius-lg); touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.lab-timing-tap.hit { animation: lab-timing-hit 0.15s ease-out; }
+@keyframes lab-timing-hit { from { background: var(--lab-accent); color: var(--lab-accent-ink); } }
+.lab-timing-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--lab-space-2); }
+@media (pointer: coarse) {
+  lab-timing :is(button, select), .lab-timing-dialog-body button { min-height: 44px; }
+  .lab-timing-kinds > label { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .lab-timing-tap.hit { animation: none; background: var(--lab-accent-soft); } }
 
 /* lab-slider */
 lab-slider { display: block; min-width: 160px; }

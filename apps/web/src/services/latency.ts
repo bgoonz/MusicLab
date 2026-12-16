@@ -1,6 +1,8 @@
 import { clampLatencyMs } from "@practice-lab/sdk/calibration";
 
 /**
+ * (How late each output plays, measured by tapping along, is kept per output in output-device.ts.)
+ *
  * This device's microphone latency: the delay between a sound and the microphone hearing it that
  * the browser doesn't already report. It belongs to the device (speakers, microphone, sound card),
  * not to the account, so it lives in localStorage and every tool on this device gets it.

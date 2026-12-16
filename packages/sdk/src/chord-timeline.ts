@@ -1,4 +1,5 @@
-import type { TranscribedNote } from "@practice-lab/protocol";
+import type { ChordAnalysis, TranscribedNote } from "@practice-lab/protocol";
+import { decodeBeats, type BeatChord } from "./chord-beats";
 
 /**
  * A practice chart from Basic Pitch notes: chords over time, with gaps for rests and melody.
@@ -206,10 +207,29 @@ function viterbi(frames: Frame[]): number[] {
   return path.reverse();
 }
 
-/** Chords over time in Basic Pitch notes: `[{ time, end, text, root, quality, bass }]`. */
+/**
+ * Chords over time: `[{ time, end, text, root, quality, bass }]`. From lab.media.analyze's beat
+ * analysis (the dependable way: a chord a beat, changes on beats, each with `confidence`, the
+ * `alternative` where unsure, and its `beat` and `beats`), or from Basic Pitch notes (lab.media.transcribe).
+ */
+export function chordTimeline(input: ChordAnalysis): BeatChord[];
 export function chordTimeline(
-  notes: readonly TranscribedNote[],
+  input: readonly TranscribedNote[],
+): ChordTimelineItem[];
+export function chordTimeline(
+  input: readonly TranscribedNote[] | ChordAnalysis,
+): ChordTimelineItem[];
+export function chordTimeline(
+  input: readonly TranscribedNote[] | ChordAnalysis,
 ): ChordTimelineItem[] {
+  if (!Array.isArray(input)) {
+    const analysis = input as ChordAnalysis;
+    return Array.isArray(analysis?.beats) ? decodeBeats(analysis).chords : [];
+  }
+  return fromNotes(input);
+}
+
+function fromNotes(notes: readonly TranscribedNote[]): ChordTimelineItem[] {
   const all = frames(notes);
   if (!all.length) return [];
   const path = viterbi(all);

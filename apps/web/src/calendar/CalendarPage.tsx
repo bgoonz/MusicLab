@@ -24,6 +24,7 @@ import {
   type RoutineRecord,
   type SessionRecord,
 } from "../services/routines";
+import type { EditableRecords } from "../services/records";
 import { AddToCalendar } from "./AddToCalendar";
 import { PlannerChat } from "./PlannerChat";
 import { classes } from "../app/classes";
@@ -77,11 +78,16 @@ export function CalendarPage() {
   useEffect(() => {
     weekRef.current = week;
   }, [week]);
+  // The week on screen now, for answers that arrive after moving to another week.
+  const shownId = useRef("");
   usePageMeta("Calendar | Practice Lab", "Plan and track your practice week.", {
     index: false,
   });
 
   const id = weekId(start);
+  useEffect(() => {
+    shownId.current = id;
+  }, [id]);
   // A notice about the last drag is about the week it happened in.
   useEffect(() => setNotice(""), [id]);
   // ...and fades after a few seconds.
@@ -167,7 +173,7 @@ export function CalendarPage() {
     setNotice("");
     saveQueue.current = saveQueue.current.then(async () => {
       try {
-        const saved = await calendar.save(next);
+        const saved = await saveWeekChange(calendar, next, change);
         if (weekRef.current === next) {
           weekRef.current = saved;
           setWeek(saved);
@@ -530,10 +536,7 @@ export function CalendarPage() {
             <MonthView
               start={start}
               today={today}
-              weeks={[
-                ...monthWeeks.filter((w) => w.id !== week?.id),
-                ...(week ? [week] : []),
-              ]}
+              weeks={withShownWeek(monthWeeks, week)}
               byDate={byDate}
               routineById={routineById}
               onPick={(date) => {
@@ -562,6 +565,8 @@ export function CalendarPage() {
               today={today}
               week={week}
               onWeekChange={(next) => {
+                // A planner answer for a week no longer on screen is saved; it shows when you go back.
+                if (next.id !== shownId.current) return;
                 weekRef.current = next;
                 setWeek(next);
               }}
@@ -574,7 +579,7 @@ export function CalendarPage() {
               compact
               start={start}
               today={today}
-              weeks={[...monthWeeks, ...(week ? [week] : [])]}
+              weeks={withShownWeek(monthWeeks, week)}
               byDate={byDate}
               routineById={routineById}
               onPick={(date) => {
@@ -600,4 +605,28 @@ export function CalendarPage() {
       )}
     </main>
   );
+}
+
+/**
+ * Save a change to a week on top of the stored copy, which another tab or device may have changed since
+ * this one loaded it. `next` is the change applied to the copy on screen, saved when none is stored yet.
+ */
+export async function saveWeekChange(
+  calendar: EditableRecords<CalendarWeek>,
+  next: CalendarWeek,
+  change: (week: CalendarWeek) => CalendarWeek,
+): Promise<CalendarWeek> {
+  if (!(await calendar.get(next.id))) return calendar.save(next);
+  return calendar.update(next.id, change);
+}
+
+/** The month's weeks with the week on screen in place of its older copy (MonthView reads the first match). */
+export function withShownWeek(
+  monthWeeks: CalendarWeek[],
+  week: CalendarWeek | null,
+): CalendarWeek[] {
+  return [
+    ...monthWeeks.filter((w) => w.id !== week?.id),
+    ...(week ? [week] : []),
+  ];
 }

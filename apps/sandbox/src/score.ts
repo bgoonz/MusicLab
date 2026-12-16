@@ -6,6 +6,7 @@ import {
   type SheetIsolation,
   type SheetVoice,
 } from "@practice-lab/sdk/sheet";
+import { postToParent } from "./parent-origin";
 
 declare const __APP_ORIGINS__: string[];
 
@@ -299,12 +300,6 @@ window.addEventListener("message", (event) => {
 });
 new ResizeObserver(() => send({})).observe(document.body);
 
-// Say we're ready to each app origin; only the real parent's origin receives it.
-// Safari throws for an origin it can't parse (the iOS app's capacitor://localhost); skip that one.
-for (const origin of allowed) {
-  try {
-    window.parent.postMessage({ type: "lab-score-ready" }, origin);
-  } catch {
-    /* not a host here */
-  }
-}
+// Say we're ready: to the parent's origin when the browser says which it is, else to each app origin
+// (only the real parent's receives it; parent-origin.ts).
+postToParent({ type: "lab-score-ready" }, allowed);

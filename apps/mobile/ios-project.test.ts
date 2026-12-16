@@ -384,6 +384,53 @@ describe("the Xcode project", () => {
     );
   });
 
+  // Pass 3, C3 and M-4: iOS stopping the page's process reloaded it with no splash, and nobody knew.
+  it("shows the splash again and counts it when iOS stops the web view's process", () => {
+    const view = read("./ios/App/App/CapacitorView.swift");
+    const guardian = view.slice(
+      view.indexOf("final class WebContentRestartGuard"),
+      view.indexOf("final class OfflineSandboxSchemeHandler"),
+    );
+    // Installed as the web view's navigation delegate once Capacitor has loaded, and kept.
+    expect(view).toContain(
+      "let restarts = WebContentRestartGuard(bridge: bridge)",
+    );
+    expect(view).toContain("restartGuard = restarts");
+    expect(guardian).toContain("webView.navigationDelegate = self");
+    // The kill: counted on the phone, logged, splash up, then Capacitor's own reset and reload.
+    const kill = guardian.slice(
+      guardian.indexOf("func webViewWebContentProcessDidTerminate"),
+    );
+    const order = [
+      "defaults.set(count, forKey: Self.countKey)",
+      "Self.log.error(",
+      "showSplash()",
+      "tellPage()",
+      "capacitorDelegate?.webViewWebContentProcessDidTerminate(webView)",
+    ].map((step) => kill.indexOf(step));
+    expect(order.every((at) => at >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    // The splash plugin's own show, with a backstop; the page's first draw hides it (shell.ts hideSplash).
+    expect(guardian).toContain('bridge?.plugin(withName: "SplashScreen")');
+    expect(guardian).toContain('"showDuration": 10_000');
+    // The page sees the count (Web Inspector), and every other delegate call still reaches Capacitor.
+    expect(guardian).toContain("data-web-restarts");
+    expect(guardian).toContain("return capacitorDelegate");
+    // Capacitor still names that method so: a Capacitor update that renamed it would bypass the guard.
+    const capacitor = readFileSync(
+      join(
+        dirname(require.resolve("@capacitor/ios/package.json")),
+        "Sources/Capacitor/WebViewDelegationHandler.swift",
+      ),
+      "utf8",
+    );
+    expect(capacitor).toContain(
+      "open func webViewWebContentProcessDidTerminate(_ webView: WKWebView)",
+    );
+    // It sends nothing: the app counts nothing (privacy policy).
+    expect(guardian).not.toMatch(/URLSession|URLRequest|fetch\(/);
+  });
+
   it("points Swift packages at node_modules, not at a machine's cap sync symlinks", () => {
     const packages = read("./ios/App/CapApp-SPM/Package.swift");
     expect(packages).not.toContain("symlinks/");

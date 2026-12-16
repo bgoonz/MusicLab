@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  HostToSandboxSchema,
+  OutputSchema,
   GenerateRequestSchema,
   LIMITS,
   PROMPT_IMAGE_LIMITS,
@@ -284,5 +287,85 @@ describe("sandbox messages", () => {
     circular.self = circular;
     expect(jsonByteLength(circular)).toBe(Infinity);
     expect(jsonByteLength(undefined)).toBe(Infinity);
+  });
+});
+
+describe("output timing messages (lab.timing)", () => {
+  /** A real init message, as the 1.0 app sends it (fixtures/app-1.0.json). */
+  const init = (
+    JSON.parse(
+      readFileSync(new URL("./fixtures/app-1.0.json", import.meta.url), "utf8"),
+    ) as { hostToSandbox: { type: string }[] }
+  ).hostToSandbox.find((message) => message.type === "init")!;
+
+  it("parses an init with the output, and one without it", () => {
+    const output = { kind: "bluetooth", offsetMs: 186, guessMs: 150 };
+    const parsed = HostToSandboxSchema.safeParse({ ...init, output });
+    expect(parsed.success).toBe(true);
+    if (parsed.success && parsed.data.type === "init")
+      expect(parsed.data.output).toEqual(output);
+    expect(HostToSandboxSchema.safeParse(init).success).toBe(true);
+    expect(
+      HostToSandboxSchema.safeParse({
+        ...init,
+        output: { kind: "bluetooth", offsetMs: 900 },
+      }).success,
+    ).toBe(false);
+  });
+
+  it("parses the output and timing-measure input events", () => {
+    for (const event of [
+      { kind: "output", output: { kind: "speaker" } },
+      { kind: "output", output: { kind: "wired", offsetMs: -20 } },
+      { kind: "timing-measure" },
+    ])
+      expect(
+        HostToSandboxSchema.safeParse({ type: "input", event }).success,
+        JSON.stringify(event),
+      ).toBe(true);
+    expect(
+      HostToSandboxSchema.safeParse({
+        type: "input",
+        event: { kind: "output", output: { kind: "earbuds" } },
+      }).success,
+    ).toBe(false);
+  });
+
+  it("drops a device name an output carries: tools never get it", () => {
+    const parsed = OutputSchema.safeParse({
+      kind: "bluetooth",
+      offsetMs: 190,
+      label: "Sam's AirPods",
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data).toEqual({ kind: "bluetooth", offsetMs: 190 });
+      expect(parsed.data).not.toHaveProperty("label");
+    }
+    const message = HostToSandboxSchema.safeParse({
+      type: "input",
+      event: {
+        kind: "output",
+        output: { kind: "bluetooth", label: "Sam's AirPods" },
+      },
+    });
+    expect(JSON.stringify(message.data)).not.toContain("Sam");
+  });
+
+  it("parses the sandbox's output-offset", () => {
+    const message = {
+      type: "output-offset",
+      offsetMs: 186,
+      spreadMs: 6.3,
+      taps: 8,
+      kind: "bluetooth",
+    };
+    expect(SandboxToHostSchema.safeParse(message).success).toBe(true);
+    expect(
+      SandboxToHostSchema.safeParse({ ...message, offsetMs: 186.5 }).success,
+    ).toBe(false);
+    expect(
+      SandboxToHostSchema.safeParse({ ...message, offsetMs: 600 }).success,
+    ).toBe(false);
   });
 });

@@ -1,0 +1,87 @@
+.accuracy {
+  max-width: 1040px;
+  gap: var(--space-8);
+}
+.accuracy ul {
+  margin: 0;
+  padding-left: var(--space-5);
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* The tables scroll inside their own box, so a phone's page never scrolls sideways. */
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: var(--space-4) 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  -webkit-overflow-scrolling: touch;
+}
+.table-scroll:focus-visible {
+  outline: 2px solid var(--accent, currentColor);
+  outline-offset: 2px;
+}
+.table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.table caption {
+  caption-side: top;
+  text-align: left;
+  font-weight: 600;
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+.table th,
+.table td {
+  padding: var(--space-2) var(--space-3);
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.table thead th {
+  background: var(--surface-2);
+  font-weight: 600;
+  color: var(--muted);
+  white-space: normal;
+  min-width: 84px;
+}
+.table tbody th {
+  text-align: left;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.table th:first-child,
+.table td:first-child {
+  text-align: left;
+}
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.meanings {
+  margin: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.meanings div {
+  display: grid;
+  gap: var(--space-1);
+}
+.meanings dt {
+  font-weight: 600;
+}
+.meanings dd {
+  margin: 0;
+  color: var(--muted);
+}
+@media (min-width: 720px) {
+  .meanings div {
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+}

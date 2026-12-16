@@ -25,7 +25,7 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 | By                            | What                                                                                                  | Item      |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------- | --------- |
 | **paused 10 Dec** | Google Ads: paused by Bryan until the product is better; recheck when he turns it back on                     | [A5](#a5) |
-| **by ~17 Dec**                | Submit the iPhone app for App Review (Apple's review slows 18–25 Dec)                                  | [A24](#a24) |
+| **soon**                      | EU trader status in App Store Connect, or the app leaves the EU store (1.0 released 16 Dec)             | [A28](#a28) |
 | **before 21 Dec**             | Search Console: which page brand searches land on (two weeks after the domain move)                   | [D3](#d3) |
 | **31 Dec 2026**               | Free AI launch period ends; the cap becomes $15/month automatically (no action expected, just glance) | [G9](#g9) |
 | **1 Jan 2027**                | Download the NJ Business Registration and Sales Tax Certificate (not mailed)                          | [A3](#a3) |
@@ -38,6 +38,12 @@ handoff and memory. Sessions add new human-only items here, not only in the hand
 ---
 
 ## A. Quick and high impact (15 minutes or less each): do these first
+
+<a id="a28"></a>
+
+- [ ] **A28. Give Apple your EU trader status** (~10 min, free; added 16 December). App Store Connect shows a banner: without a trader status, the app is removed from the App Store in the EU and updates can't be submitted there (Digital Services Act). A trader's address, phone and email are shown on the EU product page, so decide first whether you count as a trader (you sell credits on the website; the app itself is free and sells nothing).
+  1. App Store Connect › Business (or the banner's Learn More) › Digital Services Act: answer trader or non-trader.
+  2. Tell a session it's done, so the handoff's iOS line drops this item.
 
 <a id="a27"></a>
 
@@ -170,6 +176,27 @@ pay for or land on.
   - The inline Buy button, and checkout with App Check. A real purchase also confirms the GA4/Ads `purchase` event.
   - Score Player pinch zoom, the Tab Riff Trainer editor, wake lock, typing a tempo, taps not registering as swipes, full screen, Reset, `.ics` import, and YouTube, TikTok and Facebook links.
   - Sources: [performance-next.md](plans/performance-next.md), [mobile-performance.md](plans/mobile-performance.md), [exposure-plan.md](plans/exposure-plan.md), [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), tasks 8, 10 and 12.
+<a id="c20"></a>
+
+- [ ] **C20. Try TestFlight 1.0.1 (37) on your iPhone, then say "submit 1.0.1"** (16 December; uploaded 14:42 UTC). Bryan's decision, 16 December: submit it for App Store review **after he has tested it**. Check sound on the first tap, Community signed in, a Looper take and Pause then Play, and Timing Trainer's Measure (C19 can be done in the same sitting). When it's good, tell any session "submit 1.0.1 for review"; a session then does it in App Store Connect with his OK.
+
+<a id="c21"></a>
+
+- [ ] **C21. Headset and lock-screen Play and Stop, about 5 minutes** (16 December, pass 3 package H2; needs the sandbox and app deploy of its branch). On the website, not the app (the app has its own lock-screen controls).
+  1. **iPhone Safari, AirPods or wired earbuds in:** open the Metronome, press Play. Squeeze the AirPods stem (or press the earbuds' button): **does it stop?** Again: **does it start?** Lock the phone: **does the lock screen show "Standard Metronome" with a working Pause?** Does the metronome keep clicking while locked (it may or may not; say which)?
+  2. Same on the iPhone with the **Tuner and Drone** set to Drone, and with the tuner listening (the button should stop listening). Note anything odd with the microphone or the sound coming from the earpiece.
+  3. **Mac, Chrome and Safari:** press the keyboard's ⏯ key while the Metronome plays, and again. Then press **?** on the page: a list of the tool's keys should open.
+  Tell a session yes or no for each. If iPhone Safari misbehaves (sound from the earpiece, the click stopping when it shouldn't), say so: the silent loop that makes this work can be switched off for Safari only.
+<a id="c19"></a>
+
+- [ ] **C19. Timing with AirPods on your iPhone, about 5 minutes** (16 December, pass 3 package D2; needs the sandbox and app deploy of `claude/rhythm-timing-headphones-aa8f33`, in Safari or any TestFlight build). Silent switch off is not needed; AirPods in.
+  1. Open **Timing Trainer**, press Play and watch the beat light for a few bars. Before measuring it will probably lead the click: that is the fault being fixed. Stop.
+  2. Open **Advanced**, press **Measure** (in Safari pick "Bluetooth headphones"; the app may already know), press Start, listen to four clicks, then tap the big button on the next eight.
+  3. Note the number it reports (AirPods are usually 150 to 250 ms).
+  4. Press Play again. **Does the light now land on the click?**
+  5. Tap the pad steadily on the beat through a clicked bar and a silent bar. **Does it say you are on time (within about 20 ms), not late?**
+  6. Take the AirPods out. A notice under the tool should say the sound output changed (in Safari it asks what you are listening on). Play: the light should land on the phone speaker's click too.
+  Tell a session the number from step 3 and yes or no for steps 4, 5 and 6. If the light is still early or late, say roughly by how much. Method and limits: [latency and accuracy](plans/latency-and-accuracy.md).
 <a id="c18"></a>
 
 - [ ] **C18. Sound with the silent switch on, in the app, about 5 minutes** (15 December, your "no sound with the switch on"; needs the first TestFlight build with branch `claude/dreamy-mendel-2777f7`, which changes Swift). Switch on: the metronome straight away, Looper playback, Loop a Passage with your own file (and transposed), the tuner drone; then again with Bluetooth headphones, and pull them mid-sound. [The check](plans/iphone-mic-audio-checklist.md#checks-on-the-next-testflight-build-silent-switch-on-about-5-minutes). Nothing here can be checked headless.
@@ -294,6 +321,11 @@ pay for or land on.
 ## E. Decisions: one sitting each (5–30 minutes), product and risk
 
 Quick yes/no calls a session can act on straight away. Sessions can bring these to you as a form.
+
+<a id="e25"></a>
+
+- [ ] **E25. Bug hunt of 15 December: twelve decisions.** (20 min; a session can bring them as a form.) The two that matter most: **paid builds that pause for credits cost the paid key and are never charged or counted** (A-2, no cap), and **the public-profile rules need checks before profiles are switched on** (B-2, B-3). Then: whose score wins after "Sign in to keep your score" (C-1); the Tuner's "A4 reference is shared" sentence (I-2); Ear Trainer review items clashing across modes (I-4); transposing parts in MusicXML (G-4); guards on routine drill time (C-5); account data left in the browser after sign-out (F-5); post delete leaving comments (F-4); saved data from retired tools (I-9, J-7); old practice links in the iPhone app (K-2); a paid build lost when its save fails (E-2).
+  - Source: [bug-hunt-2026-12-15.md](plans/bug-hunt-2026-12-15.md#not-fixed-bryan-decides).
 
 <a id="e24"></a>
 

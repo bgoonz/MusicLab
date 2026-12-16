@@ -17,8 +17,8 @@ own: the SDK pieces share one clock, one audio engine and one look, and they wor
 | Scales, chords, intervals, keys; Roman numeral analysis (figures, secondary chords, N6, augmented sixths); note names in any system (solfège, German, scale degrees…); twelve-tone rows; guitar and keyboard voicings | `lab.theory`, `lab.voicings` | — |
 | Staff notation in any clef or on a grand staff, an interactive score, staff and tab the musician writes, random exercises, a rolled progression, rhythm or lick | `lab.notation`, `<lab-staff>`, `<lab-score>`, `<lab-staff-input>`, `<lab-tab>`, `lab.random`, `lab.randomizer` | — |
 | Hearing the player: pitch, note attacks, level, the notes of a chord; MIDI keyboards | `lab.mic`, `lab.midi` | `"microphone"`, `"midi"` |
-| **The notes in a recording** (chords too): a take, the loop, the musician's file, or a few seconds of the microphone; naming the chords | `transcribe` on `lab.takes`, `lab.looper`, `lab.media`; `lab.takes.listen`; `lab.theory.chordsIn`, `lab.theory.chordTimeline` | `"record"` or `"media"` |
-| Scoring timing and pitch; drift while the click is silent | `lab.score` | — |
+| **The notes in a recording** (chords too): a take, the loop, the musician's file, or a few seconds of the microphone; naming the chords | `transcribe` on `lab.takes`, `lab.looper`, `lab.media`; `lab.takes.listen`; `lab.theory.chordsIn`, `lab.theory.chordTimeline`; a song's chord chart: `lab.media.analyze`, `lab.theory.chordChart` | `"record"` or `"media"` |
+| Scoring timing and pitch; drift while the click is silent; allowing for headphones that play late, and how strictly to judge | `lab.score`, `lab.timing`, `<lab-timing>` | — |
 | Did they play what's written (any instrument or voice, a tolerance for pitch, timing and slips); opening MIDI, ABC or MusicXML as a melody | `lab.reading` | `"microphone"` to listen |
 | Free scores and tabs to offer as examples or defaults (MusicXML, Guitar Pro, text tab, MIDI, ABC; public domain or CC BY, with credits) | `lab.library` | — |
 | Reference pitch, temperaments, transposing instruments, solfège, instrument tunings | `lab.tuning` | — |
@@ -35,6 +35,7 @@ own: the SDK pieces share one clock, one audio engine and one look, and they wor
 | Ready-made controls: play button, tempo, slider, beats, pads, keyboard, fretboard, staff, score, tuner, pitch trace, falling notes over a keyboard or fretboard, timed lanes of chords or lyrics | `<lab-*>` elements, `<lab-note-highway>`, `<lab-lanes>` | — |
 | A musician's own MusicXML score (from MuseScore, Sibelius, Finale, Dorico) that draws whole and plays with a cursor | `<lab-sheet>` | — |
 | Showing the tool over the whole window (phones too), with the app's Exit bar on top | `lab.view` | — |
+| Keyboard keys and the "?" list of them; Play and Stop from a headset, Bluetooth remote, foot switch or the lock screen | `lab.keys`, `lab.remote` | — |
 | Telling screen readers what happened; opening a YouTube, TikTok or Instagram search in a new tab | `lab.announce`, `lab.openLink` | `"video"` for `openLink` |
 
 Tools never fetch, download or embed media themselves (no network, no `<iframe>`): the app shows
@@ -77,7 +78,8 @@ below give each call in full):
   `lab.takes.listen({ seconds: 4 })` → `lab.theory.chordsIn(notes)` against `lab.theory.chordNotes(target)`.
 - **Learn from a recording:** `lab.media` or `lab.video` with markers and `loopBetween`, `setRate` or
   `setTrainer` to speed up each pass; `lab.media.transcribe({ from, to })` →
-  `lab.theory.chordTimeline(notes)` → `<lab-lanes source="media">`; `lab.takes.record({ withReference:
+  `lab.theory.chordTimeline(notes)` → `<lab-lanes source="media">`; a whole song's chord chart:
+  `if (lab.media.canAnalyze) lab.theory.chordChart(await lab.media.analyze({ onProgress }))`; `lab.takes.record({ withReference:
   true })` and `play(take, { withReference: true })` to hear yourself over it.
 - **Take it home or keep it:** `lab.notation.toMidi`, `lab.render.wav` (reuse the playback scheduling
   code) or `lab.pdf` with `doc.svg(staff svg)`, each through `lab.export` from a click; things the
@@ -101,7 +103,7 @@ below give each call in full):
   "permissions": [],                // optional: "microphone", "midi", "video", "media", "export", "record"
   "excerpt": true,                  // optional: the tool can use a passage of real music (lab.excerpt)
   "settings": [                     // optional: what a routine can preset (see lab.settings)
-    { "key": "bpm", "label": "Tempo", "type": "number", "default": 80, "min": 40, "max": 200, "unit": "BPM" }
+    { "key": "bpm", "label": "Tempo", "type": "number", "default": 70, "min": 40, "max": 200, "unit": "BPM" }
   ]
 }
 </script>
@@ -492,7 +494,8 @@ slowButton.onclick = () => lab.audio.setRate(0.75);
 ## `lab.clock`: musical time
 
 Sample-accurate scheduling on the audio clock (Tone.js Transport). Always schedule sound with
-the `time` you are given, and do visual updates inside `ui()`.
+the `time` you are given, and do visual updates inside `ui()`: it runs them when the sound is heard,
+allowing for the output's delay (`lab.timing`), so a beat light lands on the click even over Bluetooth.
 
 | API | |
 |---|---|
@@ -507,9 +510,9 @@ the `time` you are given, and do visual updates inside `ui()`.
 | `lab.clock.stop()` / `.pause()` / `.toggle()` / `.running` | Transport control. |
 | `lab.clock.onBeat(cb, { duringCountIn })` | Call back on every beat of the bar's meter. Returns a cancel function. |
 | `lab.clock.every(interval, cb)` | Call back every `"8n"`, `"16n"`, `"8t"`, `"1m"` (each bar, in its own meter), … |
-| `lab.clock.on("start" \| "stop" \| "tempo" \| "meter", fn)` | Events. Returns an unsubscribe function. |
+| `lab.clock.on("start" \| "stop" \| "tempo" \| "meter" \| "loading", fn)` | Events (`"loading"`: `start()` is waiting for samples, see `lab.sound.whenLoaded`). Returns an unsubscribe function. |
 | `lab.clock.position()` / `.now()` | Current position and the scheduler's audio time (runs slightly ahead of what is heard). |
-| `lab.clock.inputTime()` | Audio time of what the listener hears right now. Compare taps or key presses against callback `time` values to score timing. |
+| `lab.clock.inputTime()` | Audio time of what the listener hears right now. Compare taps or key presses against callback `time` values to score timing. It allows for the output's delay: measured for these speakers or headphones (`lab.timing`), else what the browser reports. |
 | `lab.clock.setRange({ from, bars, repeat, tempo })` / `.range` | Play or loop a range of bars instead of from bar 0 (below). `setRange(null)` goes back to the whole piece. |
 
 The callback receives `{ time, bar, beat, step, bpm, writtenBpm, meter, countingIn, isDownbeat, pass, passStart, ui }`
@@ -586,6 +589,35 @@ document.addEventListener("keydown", () => {
 });
 ```
 
+## `lab.timing`: how late the sound reaches the musician
+
+Every output plays late: a speaker or wired headphones by a few tens of ms, Bluetooth headphones
+often by 150 to 250 ms, and Safari doesn't say how much. `lab.clock` allows for it in `ui()` and
+`inputTime()`, and `lab.mic` times are corrected too, using the browser's figure until the musician
+measures: 12 clicks, the last 8 tapped along with (about 10 seconds). The app keeps one measurement per
+output and gives every tool the right one. A tool that judges taps or playing against the click needs
+nothing more than `<lab-timing>` in its Advanced settings; `strictness` there adds a "How strict" choice.
+
+| API | |
+|---|---|
+| `lab.timing.offset` | Seconds between the audio clock and the musician hearing it on this output: measured, else the browser's figure. |
+| `lab.timing.measured` / `.kind` | Whether `offset` was measured; what the sound comes out of: `"speaker"`, `"wired"`, `"bluetooth"` or `"unknown"`. |
+| `await lab.timing.measure()` | Open the SDK's measuring dialog. Resolves with the result, or `null` if it was closed. `<lab-timing>` has the button for it. |
+| `lab.timing.begin({ kind, onClick })` / `.measuring` | Only for a tool with its own measuring screen: starts the clicks and returns `{ tap(), cancel(), done, clicks, leadIn }`. Call `tap()` on every press (pointerdown or keydown); `done` gives `{ ok: true, latencyMs }` or `{ ok: false, message }`, already applied. |
+| `lab.timing.onChange(fn)` | The output or its measurement changed. Returns an unsubscribe function. |
+| `lab.timing.forget()` | Back to the browser's figure until the tool is closed. |
+| `lab.timing.scale(strictness)` / `.strictnessLevels` | `"lenient"` 1.5, `"moderate"` 1, `"strict"` 0.6: what to multiply your own timing window by. |
+
+```html
+<button class="lab-pad" id="pad">Tap</button>
+<details class="lab-card" id="advanced"><summary>Advanced</summary><lab-timing strictness></lab-timing></details>
+<script>
+const beats = [], judge = document.querySelector("lab-timing");
+lab.clock.onBeat(({ time }) => { beats.push(time); lab.sound.click(time); });
+pad.addEventListener("pointerdown", () => pad.textContent = lab.score.timing(beats, [lab.clock.inputTime()], 0.08 * judge.scale).hits.length ? "On time" : "Off");
+</script>
+```
+
 ## `lab.sound`: instruments
 
 Pitches are note names (`"C4"`, `"F#3"`, `"Bb"`), MIDI numbers (0–127) or frequencies (≥ 128 Hz).
@@ -601,6 +633,9 @@ Durations are Tone times (`"8n"`, `"2n"`) or seconds. `time` defaults to now.
 | `sequence(items, { gap, duration, time, instrument })` | Melody or arpeggio; `null` is a rest, a nested array is a chord. Returns the end time. |
 | `drum(name, time?, { velocity })` | A hit from the sampled drum kit (names below). A closed hi-hat cuts off an open one. |
 | `await load(...names)` | Load sampled instruments and/or `"drums"` ahead of time. Call it when the tool starts or when the user picks an instrument. |
+| `await loadNotes(instrument, pitches)` | Load only the samples these pitches play from (each sampled note covers its neighbours), not the whole instrument: a reference note, a chart's chords. Other notes still play, stretched from the nearest loaded sample, and load as they're played. `lab.band` does this for its chart itself. |
+| `await loadDrums(names)` | Load only these drums from the kit. |
+| `loading` / `await whenLoaded(timeoutMs?)` | Whether samples asked for with `loadNotes`/`loadDrums` are on their way; resolves when they've arrived (`false` after the timeout, default 10 s). `lab.clock.start()` waits for them (up to 8 s), and `<lab-play-button>` shows "Loading sounds…" meanwhile. |
 | `isLoaded(name)` | Whether a sampled instrument or `"drums"` is ready. |
 | `instruments` / `drums` | The available names. |
 | `drone(pitch, { waveform, instrument, volume, fade })` | A sustained tone that never runs out. Returns `{ setPitch, setVolume, stop }`. With `instrument` (one that holds a note: `organ`, `strings`, `violin`, `viola`, `cello`, `contrabass`, `choir`, a wind or a brass instrument) it loops that instrument's sample with a crossfade, re-pitched to the exact frequency asked for (pure intervals stay pure); the waveform plays until the samples load. |
@@ -622,9 +657,11 @@ reference tones use `drone`.
 `tom-high`, `crash`, `ride`, `ride-bell`, `tambourine`, `cowbell`, `shaker`, `claves`,
 `woodblock-high`, `woodblock-low`.
 
-Samples download on first use (piano on the first click), and until they arrive a synth plays
-instead. Call `lab.sound.load(...)` for every sampled instrument the tool uses, at startup or when
-the user picks one: `lab.sound.load("cello", "drums")`.
+Samples download on first use (the middle of the piano a second after the first click, if the tool
+hasn't asked for any sound by then), and until they arrive a synth plays instead. Call
+`lab.sound.load(...)` for every sampled instrument the tool uses, at startup or when the user picks one:
+`lab.sound.load("cello", "drums")`; for a few known notes, `lab.sound.loadNotes("strings", ["A4"])`
+loads far less.
 
 ## `lab.patterns`: reusable rhythms, grooves and melodies
 
@@ -821,6 +858,7 @@ All of [tonal](https://github.com/tonaljs/tonal) (`Note`, `Chord`, `Scale`, `Int
 - `intervalName(7)` gives `"perfect 5th"`
 - `noteName(61, { flats: true, octave: false })` gives `"Db"`
 - `chordTimeline(notes)` estimates the chords in Basic Pitch transcriptions: triads, 7, maj7, m7, m7b5, dim, dim7, aug, sus2, sus4, 7sus4, 6, m6 and add9, with the bass for slash chords (`C/E`, `C/B`), smoothed over time so a chord holds through a passing note. Returns `[{ time, end, text, root, quality, bass }]` (`root` and `bass` are pitch classes, `bass` is null when it's the root), ready for a media lane; respell `root`/`bass` to transpose. Rests and uncertain harmony leave gaps.
+- `chordTimeline(analysis)` with `lab.media.analyze()`'s result instead (the dependable way for a song): one chord a beat, changes on beats, each item also has `beat`, `beats`, `confidence` (0–1) and `alternative` (the runner-up's symbol when it was close, else null). `chordChart(analysis, { transpose })` → `{ key, tempo, beatsPerBar, bars: [{ time, chords: [{ text, alternative }] }], text }`: bars of four from the bar line, one chord a bar or two on the half bar, `text` four bars a line (`| C | G | Am | F G |`). `chordKey(analysis)` → `{ tonic, mode, name: "G major", confidence }` or null. `lab.media.analyze({ from, to, onProgress })` covers up to 6 minutes (the loop, or the whole file), rejects with a sentence to show (too short, too quiet, unreadable, out of memory, too long, cancelled), and `lab.media.cancelAnalysis()` stops it. Check `lab.media.canAnalyze` first: apps from before it can't, so use `transcribe` there. `lab.media.offer({ record: true })` adds "Record yourself" to the player (the app records; the state then has `recorded: true`).
 - `chordsIn(notes, { window = 0.12, minVelocity = 0.25 })` groups transcribed notes that start together
   and names them: `[{ time, midi: [60, 64, 67], names: ["CM", …] }]` (`names` is `[]` for a single
   note). Quiet notes, usually overtones, are left out.
@@ -1410,7 +1448,10 @@ meter while the notes keep their real timing.
 
 Persist JSON (≤ 100 KB) per tool and per user. `save` replaces what was there, and `load`
 resolves to the saved value or `null`. Save at meaningful moments (a new best score, a
-changed setting), not on every frame. More than 10 calls per second are rejected.
+changed setting), not on every frame. Saves close together (every step of a slider) are merged:
+the newest data is sent, at most a few times a second, and anything waiting is sent when the page
+is hidden. A failed save never shows as an uncaught error; `await` it to know it landed or to catch
+the failure. The app tells the musician once when the device can't keep it.
 
 ## `lab.memory`: things kept between visits
 
@@ -1729,7 +1770,9 @@ Use it alongside `lab.review` (which brings items back across a routine's sessio
 visible `button.lab-primary`); Space does the same when no control has focus. 1–9 answer in `.lab-choices`.
 They also work when pressed on the app's page around the tool. A tool that uses one of these keys itself
 (Space to tap the beat) listens on `document` and calls `event.preventDefault()`; the built-in shortcut
-then leaves that key alone.
+then leaves that key alone. **?** opens a list of every key the tool offers; name your own keys there
+with `lab.keys.add` or `aria-keyshortcuts` (see [`lab.keys`](#labkeys-and-labremote-hands-free)).
+A headset's or remote's Play/Pause and the lock screen press the same Start/Stop (`lab.remote`).
 
 **Every `<lab-keyboard>` plays from the computer keyboard, built in.** Musicians without a MIDI keyboard
 play it the way DAWs do (Ableton, Logic's Musical Typing): the home row A S D F G H J K L ; ' plays the
@@ -1820,6 +1863,7 @@ are the colour of a lit piano key (keys stay white and black in both themes), ha
 | `<lab-note-highway for="keys" lead="3">` (or `from`/`to` like `<lab-keyboard>`) | Notes fall onto a line and land when they should be played, Synthesia-style. Put it right above a `<lab-keyboard id="keys">`: with `for`, each note falls over its own key (and follows the keyboard's octave window on a phone). Or put it right above a `<lab-fretboard id="neck">` with `for="neck"`: each note falls onto its fret, shows the fret number (and the string number in its corner) and is coloured by string; give `{ string, fret }` (string 0 is the lowest, as `<lab-fretboard>`'s `mark` takes it) or just a pitch, which goes on the highest string that reaches it (notes off the neck are left out). Moves while `lab.clock` runs; screen readers hear the next note ("G2, string 6 fret 3") | `.show([{ time, pitch, duration?, id?, string?, fret? }])` (audio-clock times, as `score.expected()` and clock callbacks give), `.mark(result)` colours by `lab.score.match` id, `.clear()`, `.notes` |
 | `<lab-pitch-trace live seconds="6" targets="A4 C5" tolerance="20" from="G3" to="D5">` | Pitch over time, newest at the right: a line on every semitone, target notes with a shaded band of ± `tolerance` cents, the trace green where it sits on a target. `live` follows `lab.mic` (needs the microphone permission and `lab.mic.start()`); `from`/`to` fix the range (otherwise it fits the targets and what was heard). Screen readers hear the last note and how far off it was | `.add({ time, pitch, clarity? })` (pitch as fractional MIDI, as in `lab.analysis`), `.show(points)`, `.clear()`, `.points` |
 | `<lab-shelf shelf="riffs" empty="Nothing kept yet" current="mem-…" no-rename no-delete>` | One `lab.memory` shelf for the musician, last changed first: each item's name, date and file size (or "file on another device"), with Rename (Enter saves, Escape cancels) and Delete (asks again). The open item (`current`) is highlighted. Updates itself when the tool changes the shelf | `open` → `{ item }`, `delete` → `{ item }`, `change` → `{ items }`; `.items`, `.current` (id), `.refresh()` |
+| `<lab-timing strictness="moderate">` | This output's timing measurement for the Advanced settings: one status line ("sound arrives 180 ms late on Bluetooth headphones") and a Measure button that opens the measuring dialog (`lab.timing`). With `strictness` (`lenient`, `moderate`, `strict`) it adds a "How strict" select | `.strictness`, `.scale` (multiply your timing window by it); `change` → `{ strictness }` |
 | `<lab-accuracy empty="No answers yet">` | How often each item was answered right: one row per item with its name, a bar and a percentage, coloured good (85% and up), fair (60–84%) or weak (below 60%); an item not asked yet shows –. Screen readers hear "minor 3rd: 7 of 10 right". Before any rows it shows the `empty` text | `.show(entries)` with `[{ item, label?, right, total }]`, which `lab.tally`'s `entries(items)` gives (add `label` for a friendlier name), `.entries`, `.clear()` |
 | `<lab-tuner target="A4" tolerance="10" reference="442" temperament="just" key="D" transpose="Bb" names="solfege" history="4" instrument="guitar">` | Needs the microphone permission. Shows the note, whole cents (as hardware tuners do) and an in-tune zone; has its own Start listening button. The needle eases over about a quarter of a second so a held note doesn't flicker, and jumps when the note actually changes. Tuning attributes as in `lab.tuning` (on top of `lab.tuning.set`); `target` is written pitch and wins over `instrument`. `instrument` is an id from `lab.tuning.instruments`: open strings, or written pitch for a wind. `history` adds a small strip of the last 4 seconds of cents (`history="8"`: 2–30 s) with the in-tune zone shaded; the line breaks at silences and note changes, and screen readers hear a summary (time in tune, average sharp or flat, wobble) at most once a second | `pitch` → `{ note, name, written, hz, cents, inTune, string }`; `cents` is whole cents; `string` is the course name, or null. `.clearHistory()` |
 
@@ -2023,6 +2067,40 @@ endings play in order. Bars count from 1.
   sheet.addEventListener("move", (e) => { if (e.detail.pass >= 4) sheet.stop(); });
 </script>
 ```
+
+## `lab.keys` and `lab.remote`: hands-free
+
+Musicians' hands are on the instrument. Two things are built in; most tools need no code for either.
+
+**"?" lists every key.** Pressing ? (on the tool or the app's page around it) opens a list of the keys
+that work right now: K and Space for the Start/Stop button, 1–9 for answers, the computer-keyboard piano
+when a `<lab-keyboard>` plays, Escape out of full page, and the tool's own keys. Escape, ? or Close shuts
+it, and keys pressed while it is open never reach the tool. A tool names its own keys in one of two ways:
+
+- `aria-keyshortcuts` on the control the key presses (good for screen readers too); the list uses the
+  control's label: `<button id="clean" aria-keyshortcuts="Space">Clean rep</button>`.
+- `lab.keys.add(keys, label)` for a key with no button of its own; returns a function that removes it.
+  `lab.keys.add(["1", "2", "3", "4"], "Mute or unmute layer 1–4")`, `lab.keys.add("T", "Tap the tempo")`.
+
+A key the tool names replaces the built-in line for that key (a Space that is a looper's pedal is not
+listed as Start/Stop). `lab.keys.show()` and `lab.keys.hide()` open and close the list (a "Keys" button
+in a help panel); `lab.keys.list()` returns its lines, `[{ keys: ["K", "Space"], label }]`. Naming a key
+doesn't handle it: listen for it on `document` as before.
+
+**Headset, remote and lock-screen buttons.** In a browser, the Play/Pause button on headphones or
+AirPods, a Bluetooth remote or foot switch that sends media keys, a keyboard's media keys, and the
+lock screen's or the browser's media controls start and stop the tool (Media Session). Play presses
+the tool's Start/Stop button (what K presses); Pause presses it only when it reads as Stop (a playing
+`<lab-play-button>`, `aria-pressed="true"`, or a label starting "Stop" or "Pause"), and otherwise stops
+`lab.clock`, every sound and drone, `lab.looper`'s loop and `lab.media`. The tool's title shows on the
+lock screen. In the phone app the app's own lock-screen controls do this instead.
+
+- `lab.remote.handle({ play, pause })`: the tool's own Play and Stop for those buttons, when it has no
+  Start/Stop button or needs more than a press (a looper's play-from-where-it-paused). Returns a function
+  that goes back to the built-in ones.
+- `lab.remote.active`: whether these buttons reach the tool here (a browser; false in the phone app).
+- `lab.remote.playing`: whether the SDK counts the tool as playing (the clock, a drone, a note in the
+  last 3 seconds, the Looper, `lab.media`), which is what the lock screen shows.
 
 ## `lab.view`: full page
 

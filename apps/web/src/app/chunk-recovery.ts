@@ -1,4 +1,5 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from "react";
+import { liveCallInProgress } from "./live-dock";
 
 /**
  * After a deploy, a tab opened before it still runs the old app, and the old app's page code (hashed
@@ -55,6 +56,8 @@ export interface RecoveryEnv {
   read(key: string): string | null;
   write(key: string, value: string): void;
   reload(): void;
+  /** Whether a live lesson is on (a reload would hang it up). */
+  inCall?(): boolean;
 }
 
 export const RELOADED_KEY = "practice-lab:reloaded-for-chunk";
@@ -91,6 +94,7 @@ function browserEnv(): RecoveryEnv {
       }
     },
     reload: () => location.reload(),
+    inCall: liveCallInProgress,
   };
 }
 
@@ -146,7 +150,8 @@ export function onRecoveryChange(listener: () => void): () => void {
 
 /**
  * Reload the same address to get the new version, unless this build already reloaded for a missing
- * chunk recently (then the reload didn't help, and the page shows the "just updated" message instead).
+ * chunk recently (then the reload didn't help, and the page shows the "just updated" message instead)
+ * or a live lesson is on.
  * Returns whether a reload is under way.
  */
 export function recoverFromStaleChunk(): boolean {
@@ -154,7 +159,13 @@ export function recoverFromStaleChunk(): boolean {
   const e = (env ??= browserEnv());
   const build = e.build();
   const last = lastReload(e);
-  if (last && last.build === build && e.now() - last.at < RETRY_SAME_BUILD_MS) {
+  // During a live lesson a reload would hang up the call (as ReloadOnNavigate knows): offer "Reload"
+  // instead, without using up this build's automatic reload.
+  const inCall = e.inCall?.() ?? false;
+  if (
+    inCall ||
+    (last && last.build === build && e.now() - last.at < RETRY_SAME_BUILD_MS)
+  ) {
     if (!stuck) {
       stuck = true;
       for (const listener of listeners) listener();

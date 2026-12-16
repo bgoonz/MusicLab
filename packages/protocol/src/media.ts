@@ -49,6 +49,11 @@ export const MediaOfferSchema = AudioOfferSchema.extend({
   gap: gap.optional(),
   trainer: MediaTrainerSchema.optional(),
   mirror: z.boolean().optional(),
+  /**
+   * Offer "Record yourself" beside opening a file: the app records the microphone and opens the
+   * recording in the player (its state then says `recorded`). Hosts from before it show only Open.
+   */
+  record: z.boolean().optional(),
 });
 export type MediaOffer = z.infer<typeof MediaOfferSchema>;
 
@@ -247,6 +252,8 @@ export const MediaStateSchema = AudioStateSchema.extend({
   passes: z.number().int().min(0).max(1_000_000),
   /** Markers on the open recording, in time order (saved on this device with the recording). */
   markers: MarkersSchema.default([]),
+  /** The open file is one the musician just recorded in the player (offer `record`). */
+  recorded: z.boolean().optional(),
 });
 export type MediaState = z.infer<typeof MediaStateSchema>;
 
@@ -261,6 +268,7 @@ export function audioStateOf(state: MediaState): AudioState {
     mirror: _m,
     passes: _p,
     markers: _mk,
+    recorded: _r,
     ...audio
   } = state;
   return audio;

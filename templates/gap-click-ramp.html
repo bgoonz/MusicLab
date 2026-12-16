@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "gap-click-ramp",
-    "version": 4,
+    "version": 5,
     "sdkVersion": "0",
     "title": "Timing Trainer",
     "description": "Three timing drills: a click that drops out for a few bars, a click that moves to the offbeats, and one phrase at three shuffled tempos. Tap or play along and see whether you rushed or dragged.",
@@ -118,6 +118,9 @@
   }
   :root[data-drill="gaps"] .settings {
     --lab-settings-min: 180px;
+  }
+  :root[data-drill="gaps"] #advanced > lab-timing {
+    margin-top: var(--lab-space-3);
   }
   @media (max-width: 520px) {
     :root[data-drill="gaps"] .ramp {
@@ -450,6 +453,7 @@
           >
         </label>
       </div>
+      <lab-timing></lab-timing>
     </details>
   </div>
 </template>
@@ -669,7 +673,8 @@
     const preferences = () => ({
       best,
       clickSound: clickSound.value,
-      bpm: lab.clock.bpm,
+      // While playing, the ramp has moved the tempo: keep the one play started at.
+      bpm: lab.clock.running ? startBpm : lab.clock.bpm,
       on: on.value,
       off: off.value,
       step: step.value,

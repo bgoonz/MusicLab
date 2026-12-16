@@ -41,6 +41,7 @@ import {
   sitemapUrl,
   type CommunityFacts,
 } from "./prerender.ts";
+import { llmsFullTxt } from "./llms.ts";
 import { ABOUT_FAQ, GUIDES_FAQ } from "./src/app/public-faq.ts";
 import {
   HOME_DESCRIPTION,
@@ -170,6 +171,16 @@ const PAGE_LIST: {
       image: `${site}${guideArt(slug)}`,
     }),
   })),
+  {
+    path: "/accuracy",
+    jsonLd: ({ title, description, url }: PageMeta) => ({
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      name: title,
+      description,
+      url,
+    }),
+  },
   {
     path: "/pricing",
     jsonLd: ({ title, description, url }: PageMeta) => ({
@@ -321,6 +332,9 @@ async function snapshot(
       const observer = new MutationObserver(() => { last = Date.now(); });
       observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
       (function check() {
+        // The Community list shows 24 cards at a time: open them all, so every tool's page is pre-rendered.
+        const more = document.querySelector('[data-testid="community-more"]');
+        if (more && Date.now() - started < 15000) { more.click(); last = Date.now(); }
         const loading = [...document.querySelectorAll("#root main p")].some((p) => p.textContent.trim() === "Loading…");
         if ((!loading && Date.now() - last > 1000) || Date.now() - started > 15000) {
           observer.disconnect();
@@ -504,8 +518,12 @@ try {
     join(dist, "llms.txt"),
     llmsTxt(site, { practice: listedPractice, guides, community: published }),
   );
+  writeFileSync(
+    join(dist, "llms-full.txt"),
+    llmsFullTxt(site, { practice: listedPractice, guides }),
+  );
   console.log(
-    `Sitemap and llms.txt: ${listed.length} of ${published.length} community tools added.`,
+    `Sitemap, llms.txt and llms-full.txt: ${listed.length} of ${published.length} community tools added.`,
   );
 } finally {
   await browser.close();

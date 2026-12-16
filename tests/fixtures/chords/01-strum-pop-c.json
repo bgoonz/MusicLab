@@ -1,0 +1,97 @@
+{
+ "file": "01-strum-pop-c.mp3",
+ "title": "Steel guitar strummed, C G Am F, clean",
+ "instrument": "steel-guitar",
+ "part": "strum",
+ "phone": false,
+ "tuningCents": 0,
+ "bpm": 96,
+ "beatsPerBar": 4,
+ "seconds": 42.6,
+ "bars": 16,
+ "chart": "C | G | Am | F",
+ "repeat": 4,
+ "codecDelay": 0.026,
+ "chords": [
+  {
+   "time": 0.626,
+   "end": 3.126,
+   "chord": "C"
+  },
+  {
+   "time": 3.126,
+   "end": 5.626,
+   "chord": "G"
+  },
+  {
+   "time": 5.626,
+   "end": 8.126,
+   "chord": "Am"
+  },
+  {
+   "time": 8.126,
+   "end": 10.626,
+   "chord": "F"
+  },
+  {
+   "time": 10.626,
+   "end": 13.126,
+   "chord": "C"
+  },
+  {
+   "time": 13.126,
+   "end": 15.626,
+   "chord": "G"
+  },
+  {
+   "time": 15.626,
+   "end": 18.126,
+   "chord": "Am"
+  },
+  {
+   "time": 18.126,
+   "end": 20.626,
+   "chord": "F"
+  },
+  {
+   "time": 20.626,
+   "end": 23.126,
+   "chord": "C"
+  },
+  {
+   "time": 23.126,
+   "end": 25.626,
+   "chord": "G"
+  },
+  {
+   "time": 25.626,
+   "end": 28.126,
+   "chord": "Am"
+  },
+  {
+   "time": 28.126,
+   "end": 30.626,
+   "chord": "F"
+  },
+  {
+   "time": 30.626,
+   "end": 33.126,
+   "chord": "C"
+  },
+  {
+   "time": 33.126,
+   "end": 35.626,
+   "chord": "G"
+  },
+  {
+   "time": 35.626,
+   "end": 38.126,
+   "chord": "Am"
+  },
+  {
+   "time": 38.126,
+   "end": 40.626,
+   "chord": "F"
+  }
+ ]
+}
