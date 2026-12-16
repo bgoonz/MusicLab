@@ -46,6 +46,7 @@ updated stays updated after a rollback, and that's harmless.
 
 | When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
 |---|---|---|---|---|---|
+| 16 Dec 22:02 UTC | Sign-in links from the app to the website switched on (A29 step 4) | worker | `0be1f815` + this row | worker `beed63d6` | Off again: SIGN_IN_HANDOFF = "false" and deploy the Worker |
 | 16 Dec 21:50 UTC | Groove Pads undo a groove load and lighter SDK pads and pitch trace (Codex); output-time's app part; bug-hunt E25 batch 1 (C-1, C-5, K-2, E-2, F-5), no rules or Worker change | sandbox, app | `699209af` + this row | sandbox `de9c6dbb`, app `bb008d10` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
 | 16 Dec 21:44 UTC | One audio-time conversion (outputTimeToWallClock shared by the tool clock and latency calibration) | sandbox, app | `602fee49` + this row | sandbox `beed63d6`, app `bb008d10` | No data change; formula unchanged; no protocol change |
 | 16 Dec 21:02 UTC | Looper: Overdub no longer stopped by iOS's own interruption for the page's mic; Free loop closed by a press trims the quiet at its end despite the tap (TestFlight 1.0.1 (37)) | app | `e714c692` + this row | app `beed63d6` | web only, no data; the rest since beed63d is docs |
