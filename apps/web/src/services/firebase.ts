@@ -80,6 +80,90 @@ export interface FirebaseHandles {
 let handles: FirebaseHandles | null = null;
 
 /**
+ * F-5 (Bryan, 16 December 2026): set when an account signs out or is deleted here. Firestore can only
+ * clear its offline cache (IndexedDB) before it starts, so the next start of the page clears it before
+ * anything reads it: sign-out and deletion start the page again (account-cache.ts). If another tab still
+ * holds the cache, the flag stays and a later start tries again.
+ */
+export const CLEAR_ACCOUNT_CACHE = "practice-lab:clear-account-cache";
+
+export function markAccountCacheForClearing(
+  storage: Pick<Storage, "setItem"> | undefined = globalThis.localStorage,
+) {
+  try {
+    storage?.setItem(CLEAR_ACCOUNT_CACHE, "1");
+  } catch {
+    // Storage blocked: Firestore has no persistent cache to clear either.
+  }
+}
+
+function accountCacheToClear(): boolean {
+  try {
+    return globalThis.localStorage?.getItem(CLEAR_ACCOUNT_CACHE) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Clears Firestore's offline cache when the last account here signed out or was deleted. Call it with
+ * an instance that hasn't started (just initialized). True when the cache was cleared or none was due.
+ */
+export async function clearAccountCacheIfDue(
+  sdk: Pick<FirestoreSdk, "clearIndexedDbPersistence">,
+  firestore: Firestore,
+  due = accountCacheToClear(),
+  storage: Pick<Storage, "removeItem"> | undefined = globalThis.localStorage,
+): Promise<boolean> {
+  if (!due) return true;
+  try {
+    await sdk.clearIndexedDbPersistence(firestore);
+  } catch {
+    // Another tab still has it open: keep the flag for the next start.
+    return false;
+  }
+  try {
+    storage?.removeItem(CLEAR_ACCOUNT_CACHE);
+  } catch {
+    /* cleared anyway */
+  }
+  return true;
+}
+
+/** How long sign-out waits for the account's last writes to reach Firestore. */
+export const SETTLE_WRITES_MS = 3_000;
+
+/**
+ * Whether everything the signed-in account wrote has reached Firestore, waiting up to `ms`. A write
+ * still queued (offline) lives in the cache, so the cache is kept for it: it is sent the next time this
+ * account signs in here. True without Firebase (nothing to wait for).
+ */
+export async function accountWritesSettled(
+  ms = SETTLE_WRITES_MS,
+): Promise<boolean> {
+  if (!handles) return true;
+  const [firestore, sdk] = await Promise.all([
+    handles.loadDb(),
+    import("firebase/firestore"),
+  ]);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<false>((resolve) => {
+    timer = setTimeout(() => resolve(false), ms);
+  });
+  try {
+    return await Promise.race([
+      sdk.waitForPendingWrites(firestore).then(
+        () => true,
+        () => false,
+      ),
+      late,
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
  * The live-lesson browser tests only: the Firebase emulators' host (for example "127.0.0.1"), so two
  * browsers can share a database without a real project or Google sign-in. Only on a page served
  * from this computer, so a build made with it set can never point the live site at the emulators.
@@ -108,7 +192,8 @@ export function connectFirebase(config: FirebaseOptions): FirebaseHandles {
           ignoreUndefinedProperties: true,
         });
         if (emulators) sdk.connectFirestoreEmulator(firestore, emulators, 8080);
-        return firestore;
+        // The last account here signed out or was deleted: its cached data goes before any read (F-5).
+        return clearAccountCacheIfDue(sdk, firestore).then(() => firestore);
       })
       .catch((error: unknown) => {
         db = undefined;
@@ -124,6 +209,8 @@ export function connectFirebase(config: FirebaseOptions): FirebaseHandles {
         throw error;
       }));
   handles = { app, loadAuth, loadDb };
+  // Clear a signed-out account's cache now, not whenever a page first reads Firestore.
+  if (accountCacheToClear()) void loadDb().catch(() => {});
   // The visit-to-purchase events (funnel.ts) go to Google Analytics on the live site only.
   if (liveMeasurement && app.options.measurementId) {
     connectFunnel((event, params) => {

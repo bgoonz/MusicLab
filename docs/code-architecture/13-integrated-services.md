@@ -54,6 +54,14 @@ rules — but it is the switch: `firebaseConfig()` returns `null` unless `API_KE
 Firestore is initialised with `persistentLocalCache({ tabManager: persistentMultipleTabManager() })`
 (offline reads, writes shared across tabs) and `ignoreUndefinedProperties: true`.
 
+**Signing out clears that cache** (F-5, 16 December 2026). It can only be cleared before Firestore
+starts, so `AccountCacheAuth` (`services/account-cache.ts`) waits up to 3 s for pending writes,
+signs out, drops the account's sent offline-progress entries, sets
+`practice-lab:clear-account-cache` and reloads; the next `loadDb()` runs
+`clearIndexedDbPersistence` first. If writes are still waiting it keeps the cache, so they are
+sent at the next sign-in. Deleting the account clears everything and goes to `/`.
+`tests/live/sign-out-cache.spec.ts` checks it on the emulators.
+
 **Emulators.** `VITE_FIREBASE_EMULATORS=<host>` plus a page served from `localhost`/`127.0.0.1`
 points Auth (`:9099`) and Firestore (`:8080`) at the emulator suite and exposes
 `window.__testSignIn(email)`. `firebase.emulators.json` configures it; `tests/live/` uses it so

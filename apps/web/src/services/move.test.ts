@@ -2,6 +2,7 @@ import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
 import {
+  bestOfBoth,
   moveDeviceProgress,
   moveDeviceTools,
   otherProgressCount,
@@ -261,19 +262,41 @@ describe("moving the rest of a guest's progress and scores", () => {
     ]);
   });
 
-  it("never deletes a public page's score when the account already has progress for that tool", async () => {
+  it("keeps the best of both when the account already has progress for a public page's tool (C-1)", async () => {
+    const device = new MemoryProgress();
+    const account = new MemoryProgress();
+    await device.save("gap-click-ramp", { best: 96, bpm: 70 });
+    await account.save("gap-click-ramp", { best: 120, bpm: 90 });
+    await device.save("interval-ear", { best: 9 });
+    await account.save("interval-ear", { best: 4 });
+    expect(
+      await moveDeviceProgress(device, account, [
+        "gap-click-ramp",
+        "interval-ear",
+      ]),
+    ).toBe(2);
+    // The account's higher best stays; the settings just played with come along.
+    expect(await account.load("gap-click-ramp")).toEqual({
+      best: 120,
+      bpm: 70,
+    });
+    expect(await account.load("interval-ear")).toEqual({ best: 9 });
+    expect(await device.list()).toEqual([]);
+  });
+
+  it("leaves the score on the device when the merged save fails", async () => {
     const device = new MemoryProgress();
     const account = new MemoryProgress();
     await device.save("gap-click-ramp", { best: 96 });
     await account.save("gap-click-ramp", { best: 80 });
-    expect(await moveDeviceProgress(device, account, ["gap-click-ramp"])).toBe(
-      0,
-    );
-    expect(await account.load("gap-click-ramp")).toEqual({ best: 80 });
-    // Still on the device, not thrown away.
+    account.save = async () => {
+      throw new Error("offline");
+    };
+    await expect(
+      moveDeviceProgress(device, account, ["gap-click-ramp"]),
+    ).rejects.toThrow("offline");
     expect(await device.load("gap-click-ramp")).toEqual({ best: 96 });
   });
-
   it("re-owns a guest's lesson scores so they show on the moved lessons", async () => {
     const name = `move-scores-${++n}`;
     const guest = new IndexedDbRecords<ScoreRecord>("guest-s", "scores", name);
@@ -293,5 +316,100 @@ describe("moving the rest of a guest's progress and scores", () => {
     expect(
       (await account.list()).map((s) => [s.id, s.lessonId, s.ownerId]),
     ).toEqual([["score-1", "lesson-1", "uid-s"]]);
+  });
+});
+
+describe("bestOfBoth (C-1)", () => {
+  it("keeps the higher best… numbers and the device's settings", () => {
+    expect(
+      bestOfBoth(
+        { best: 30, bestBpm: 140, tempo: 90, mine: ["a"] },
+        { best: 12, bestBpm: 150, tempo: 70, mine: ["b"] },
+      ),
+    ).toEqual({ best: 30, bestBpm: 150, tempo: 70, mine: ["b"] });
+  });
+
+  it("takes whichever side has data", () => {
+    expect(bestOfBoth(null, { best: 1 })).toEqual({ best: 1 });
+    expect(bestOfBoth({ best: 1 }, null)).toEqual({ best: 1 });
+    expect(bestOfBoth(3, 5)).toBe(5);
+    expect(bestOfBoth(["old"], ["new"])).toEqual(["new"]);
+  });
+
+  it("keeps the better record per key in bests, the way the reader compares them", () => {
+    const account = {
+      bests: {
+        "20q": { right: 18, seconds: 40 },
+        "race:treble": { perNote: 1.2, stars: 2 },
+        shapes: 14,
+        "only-account": { right: 3 },
+      },
+    };
+    const device = {
+      bests: {
+        "20q": { right: 18, seconds: 35 },
+        "race:treble": { perNote: 1.6, stars: 1 },
+        shapes: 11,
+        "only-device": { right: 5 },
+      },
+    };
+    expect(bestOfBoth(account, device)).toEqual({
+      bests: {
+        "20q": { right: 18, seconds: 35 },
+        "race:treble": { perNote: 1.2, stars: 2 },
+        shapes: 14,
+        "only-account": { right: 3 },
+        "only-device": { right: 5 },
+      },
+    });
+  });
+
+  it("keeps both tally histories, the account's first", () => {
+    expect(
+      bestOfBoth(
+        { tally: { "minor 3rd": "110", "perfect 5th": "1" } },
+        { tally: { "minor 3rd": "01", "major 6th": "0" } },
+      ),
+    ).toEqual({
+      tally: { "minor 3rd": "11001", "perfect 5th": "1", "major 6th": "0" },
+    });
+    const long = "1".repeat(100);
+    expect(
+      (
+        bestOfBoth({ tally: { a: long } }, { tally: { a: "00" } }) as {
+          tally: { a: string };
+        }
+      ).tally.a,
+    ).toBe(`${"1".repeat(98)}00`);
+  });
+
+  it("merges per-mode slots and per-pair records one level at a time", () => {
+    const account = {
+      tool: "drone",
+      slots: {
+        tuner: { best: 21, reference: 442 },
+        drone: { root: "D" },
+      },
+      records: { "G|C|60": { best: 40, last: [38, 40] } },
+    };
+    const device = {
+      tool: "tuner",
+      slots: { tuner: { best: 9, reference: 440 } },
+      records: {
+        "G|C|60": { best: 33, last: [33] },
+        "D|A|60": { best: 20, last: [20] },
+      },
+    };
+    expect(bestOfBoth(account, device)).toEqual({
+      tool: "tuner",
+      slots: {
+        tuner: { best: 21, reference: 440 },
+        drone: { root: "D" },
+      },
+      records: {
+        "G|C|60": { best: 40, last: [33] },
+        "D|A|60": { best: 20, last: [20] },
+      },
+    });
   });
 });

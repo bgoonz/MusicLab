@@ -21,10 +21,15 @@ import {
 } from "../services/routines";
 import { dueReview, type ScheduledItem } from "../services/review";
 import {
+  QUIET_STATUS,
   READY_TIMER,
+  addDrillSeconds,
+  drillQuiet,
   drillTimer,
+  guardedSeconds,
   timerCounting,
   timerStatus,
+  type DrillGuard,
   type DrillTimer,
 } from "../services/drill-timer";
 import { usePageMeta } from "../app/page-meta";
@@ -109,6 +114,18 @@ export function PlayRoutinePage() {
   // The current drill's timer waits until its tool starts playing (or Start drill is pressed).
   const [timer, setTimer] = useState<DrillTimer>(READY_TIMER);
   const counting = timerCounting(timer);
+  // Free play's guards on the running timer (C-5): a hidden page, a quiet tool, the three-hour cap.
+  const guard = useRef<DrillGuard>({
+    hiddenAt:
+      typeof document !== "undefined" && document.visibilityState === "hidden"
+        ? performance.now()
+        : null,
+    soundAt: null,
+  });
+  // What keeps the current drill going besides sounds: a clock, the mic or a player, or the musician's
+  // own Start drill or Resume. While either holds, sounds don't stop the count.
+  const keptGoing = useRef({ tool: false, musician: false });
+  const [quiet, setQuiet] = useState(false);
   const [seconds, setSeconds] = useState<number[]>([]);
   const [results, setResults] = useState<Record<string, SessionResult>>({});
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
@@ -163,17 +180,69 @@ export function PlayRoutinePage() {
       rememberOpened(user.id, `/t/${drill.source.id}`, drill.title);
   }, [phase, routine, index, user.id]);
 
+  useEffect(() => {
+    const onVisibility = () => {
+      guard.current = {
+        ...guard.current,
+        hiddenAt:
+          document.visibilityState === "hidden" ? performance.now() : null,
+      };
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+
+  // Each drill starts with nothing keeping it going.
+  useEffect(() => {
+    keptGoing.current = { tool: false, musician: false };
+    guard.current = { ...guard.current, soundAt: null };
+    setQuiet(false);
+  }, [index]);
+
+  /** The tool started or stopped playing (`sound`: one sound, never stopped). */
+  function toolActivity(change: "start" | "stop", source?: "sound") {
+    if (source === "sound") {
+      const alone = !keptGoing.current.tool && !keptGoing.current.musician;
+      guard.current = {
+        ...guard.current,
+        soundAt: alone ? performance.now() : null,
+      };
+    } else {
+      keptGoing.current.tool = change === "start";
+      if (change === "start")
+        guard.current = { ...guard.current, soundAt: null };
+    }
+    setQuiet(false);
+    setTimer((t) =>
+      drillTimer(t, change === "start" ? "tool-start" : "tool-stop"),
+    );
+  }
+
+  /** Start drill, Pause or Resume. */
+  function musicianTimer(event: "start" | "pause" | "resume") {
+    if (event !== "pause") {
+      keptGoing.current.musician = true;
+      guard.current = { ...guard.current, soundAt: null };
+      setQuiet(false);
+    }
+    setTimer((t) => drillTimer(t, event));
+  }
+
   // Count practice time for the current drill while its timer runs, never on the recap.
   useEffect(() => {
     if (phase !== "practice" || !counting || !routine) return;
     let last = performance.now();
     const timer = window.setInterval(() => {
       const now = performance.now();
-      const delta = (now - last) / 1000;
+      const delta = guardedSeconds(guard.current, last, now);
       last = now;
-      setSeconds((current) =>
-        current.map((value, i) => (i === index ? value + delta : value)),
-      );
+      setQuiet(drillQuiet(guard.current, now));
+      if (delta > 0)
+        setSeconds((current) =>
+          current.map((value, i) =>
+            i === index ? addDrillSeconds(value, delta) : value,
+          ),
+        );
     }, 250);
     return () => window.clearInterval(timer);
   }, [phase, counting, index, routine]);
@@ -478,7 +547,7 @@ export function PlayRoutinePage() {
         <div className={c("play-timer")}>
           <span
             className={c(
-              `clock${timeUp ? " over" : ""}${counting ? "" : " waiting"}`,
+              `clock${timeUp ? " over" : ""}${counting && !quiet ? "" : " waiting"}`,
             )}
             data-testid="drill-timer"
           >
@@ -488,13 +557,13 @@ export function PlayRoutinePage() {
                 ? `+${formatSeconds(spent - planned)}`
                 : formatSeconds(planned - spent)}
           </span>
-          {timerStatus(timer) && (
+          {(timerStatus(timer) ?? (quiet ? QUIET_STATUS : null)) && (
             <p
               className={c("muted small timer-status")}
               role="status"
               data-testid="drill-timer-status"
             >
-              {timerStatus(timer)}
+              {timerStatus(timer) ?? QUIET_STATUS}
             </p>
           )}
           <div className={c("row")}>
@@ -502,9 +571,7 @@ export function PlayRoutinePage() {
               <button
                 type="button"
                 data-testid="pause-drill"
-                onClick={() =>
-                  setTimer((t) => drillTimer(t, counting ? "pause" : "resume"))
-                }
+                onClick={() => musicianTimer(counting ? "pause" : "resume")}
               >
                 {counting ? "Pause" : "Resume"}
               </button>
@@ -512,7 +579,7 @@ export function PlayRoutinePage() {
               <Button
                 variant="primary"
                 data-testid="start-drill"
-                onClick={() => setTimer((t) => drillTimer(t, "start"))}
+                onClick={() => musicianTimer("start")}
               >
                 Start drill
               </Button>
@@ -571,11 +638,7 @@ export function PlayRoutinePage() {
                   [drill!.id]: event.result,
                 }));
             }}
-            onActivity={(change) =>
-              setTimer((t) =>
-                drillTimer(t, change === "start" ? "tool-start" : "tool-stop"),
-              )
-            }
+            onActivity={toolActivity}
           />
         ) : drillTools.length ? (
           <div className={c("pg-stopped")}>

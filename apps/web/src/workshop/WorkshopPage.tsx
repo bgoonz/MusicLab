@@ -259,6 +259,8 @@ export function WorkshopPage() {
           onReplace={generation.replaceRunning}
           onContinue={generation.continuePaused}
           onDiscardPaused={generation.discardPaused}
+          onSaveAgain={generation.saveAgain}
+          onDiscardUnsaved={generation.discardUnsaved}
           publish={
             subject.kind === "saved" && version
               ? { record: subject.record, version }

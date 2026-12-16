@@ -257,6 +257,41 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   });
 }
 
+/**
+ * F-5 (Bryan, 16 December 2026): the device's copies of an account's progress go when it signs out
+ * (`all` false: only what the account already has; a save still waiting for the connection stays, and
+ * is sent the next time this account signs in here) or is deleted (`all` true). Returns how many went.
+ */
+export function forgetAccountProgress(
+  scope: string,
+  all: boolean,
+  store: KeyValueStore = storageOrMemory(),
+): number {
+  const prefix = `${PREFIX}${scope}:`;
+  const keys: string[] = [];
+  for (let i = 0; i < store.length; i++) {
+    const key = store.key(i);
+    if (key?.startsWith(prefix)) keys.push(key);
+  }
+  let removed = 0;
+  for (const key of keys) {
+    let pending = false;
+    try {
+      pending = Boolean(
+        (JSON.parse(store.getItem(key) ?? "null") as Entry | null)?.pending,
+      );
+    } catch {
+      pending = false;
+    }
+    if (all || !pending) {
+      store.removeItem(key);
+      removed += 1;
+    }
+  }
+  if (all) byScope.delete(scope);
+  return removed;
+}
+
 /** One per account, so every page shares the same queue, and one listener sends them when back online. */
 const byScope = new Map<string, OfflineFirstProgressRepository>();
 let listening = false;

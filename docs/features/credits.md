@@ -77,6 +77,10 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
   The resumed build charges only the rest. The Worker keeps its draft in
   `run_results`. After adding credits, a request with `resume: <runId>` carries on from it. The app holds the
   paused build for a day (`services/paused-build.ts`), and `POST /free/checkout` takes a Workshop `returnTo`.
+- A finished build whose save fails is kept, not thrown away (bug hunt 15 December, E-2; Bryan, 16 December): the
+  save is tried three times over about four seconds, then the build waits on the device
+  (`services/unsaved-build.ts`, a week, per account) and the Workshop page it was built on offers **Save again**
+  (and Discard, which asks first), also after a reload. Nothing is built or charged again.
 - A finished hosted build reports its cost in the AI bar (`RunCost`, `workshop/run-cost.ts`): credits charged and
   left, or free builds left.
 - Checkout analytics: each order gets a random id (`stripe_checkouts.analytics_id`), and the app sends GA4

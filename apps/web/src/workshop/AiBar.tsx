@@ -39,6 +39,10 @@ export interface GenerationState extends AiProgressState {
   cost?: RunCost;
   /** Stopped for credits and kept: the bar offers Add credits and Continue. */
   paused?: boolean;
+  /** Built, but the save failed and the build is kept (E-2): the bar offers Save again. */
+  unsaved?: boolean;
+  /** Save again is running. */
+  saving?: boolean;
 }
 
 interface AiBarProps {
@@ -66,6 +70,10 @@ interface AiBarProps {
   onContinue?: () => void;
   /** Forget the build that stopped for credits. */
   onDiscardPaused?: () => void;
+  /** Save the build whose save failed again. */
+  onSaveAgain?: () => void;
+  /** Throw away the build whose save failed. */
+  onDiscardUnsaved?: () => void;
   /** The saved tool open in the workshop, so it can be published from this bar. */
   publish?: { record: ToolRecord; version: ToolVersionRecord } | null;
 }
@@ -265,7 +273,7 @@ export function AiBar(props: AiBarProps) {
         {state.pick && (
           <PickedModel pick={state.pick} onChoose={ai.openOptions} />
         )}
-        {!state.busy && state.error && !state.paused && (
+        {!state.busy && state.error && !state.paused && !state.unsaved && (
           <Notice tone="bad">
             <RequestError
               message={state.error}
@@ -273,6 +281,14 @@ export function AiBar(props: AiBarProps) {
               onReplace={props.onReplace}
             />
           </Notice>
+        )}
+        {!state.busy && state.unsaved && (
+          <UnsavedBuildNotice
+            message={state.error}
+            saving={Boolean(state.saving)}
+            onSaveAgain={props.onSaveAgain}
+            onDiscard={props.onDiscardUnsaved}
+          />
         )}
         {!state.busy && state.paused && (
           <PausedForCredits
@@ -305,6 +321,64 @@ export function AiBar(props: AiBarProps) {
       </div>
       <AiUsage kind="build" />
     </Card>
+  );
+}
+
+/**
+ * A finished build whose save failed (E-2): kept on this device until Save again works or the musician
+ * throws it away, which asks first.
+ */
+function UnsavedBuildNotice(props: {
+  message?: string;
+  saving: boolean;
+  onSaveAgain?: () => void;
+  onDiscard?: () => void;
+}) {
+  const [sure, setSure] = useState(false);
+  return (
+    <Notice tone="warn" data-testid="ai-unsaved">
+      <p>
+        {props.saving
+          ? "Saving your tool…"
+          : (props.message ?? "Your tool was built, but it couldn't be saved.")}
+      </p>
+      <p className={c("row")}>
+        <Button
+          size="sm"
+          variant="primary"
+          data-testid="ai-save-again"
+          disabled={props.saving}
+          onClick={props.onSaveAgain}
+        >
+          Save again
+        </Button>{" "}
+        {sure ? (
+          <>
+            <span className={c("muted")}>Throw this build away?</span>{" "}
+            <Button
+              size="sm"
+              variant="link"
+              data-testid="ai-unsaved-discard"
+              onClick={props.onDiscard}
+            >
+              Yes, discard it
+            </Button>{" "}
+            <Button size="sm" variant="link" onClick={() => setSure(false)}>
+              Keep it
+            </Button>
+          </>
+        ) : (
+          <Button
+            size="sm"
+            variant="link"
+            disabled={props.saving}
+            onClick={() => setSure(true)}
+          >
+            Discard
+          </Button>
+        )}
+      </p>
+    </Notice>
   );
 }
 
