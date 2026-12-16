@@ -182,7 +182,7 @@ describe("resume files", () => {
     writeTask(root, "fat.md", fat);
     const rows = loadResumeRows([{ path: root, branch: "main" }], NOW);
     expect(
-      rows[0].warnings.some((warning) => warning.startsWith("Done has")),
+      rows[0].warnings.some((warning: string) => warning.startsWith("Done has")),
     ).toBe(true);
     expect(rows[0].issues).toEqual([]);
   });
