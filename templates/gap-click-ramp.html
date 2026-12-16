@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "gap-click-ramp",
-    "version": 5,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Timing Trainer",
     "description": "Three timing drills: a click that drops out for a few bars, a click that moves to the offbeats, and one phrase at three shuffled tempos. Tap or play along and see whether you rushed or dragged.",
@@ -9,24 +9,25 @@
     "permissions": [
       "microphone"
     ],
-    "instructions": "Pick Silent bars, Offbeats or Tempo switch at the top. Silent bars: press Play and tap the beat (or press Space) through the clicks and the silent bars; after each cycle you see whether you rushed or dragged and how far off you were when the click came back. Tap a beat dot to accent or silence it; more is under Advanced. Offbeats: play quarter notes while the click moves to the &, e and a; a quiet wood click marks the beat in the first bar of each. Tempo switch: each attempt picks one of three tempos around your target and counts you in for a bar; play your phrase, then mark it Clean or Needs work. Each drill keeps its own tempo and settings.",
+    "instructions": "Pick Silent bars, Offbeats or Tempo switch at the top. Silent bars: press Play and tap the beat (or press Space) through the clicks and the silent bars; after each cycle you see whether you rushed or dragged and how far off you were when the click came back. Tap a beat dot to accent or silence it; more is under Advanced, including silent bars at random. Offbeats: play quarter notes while the click moves to the &, e and a; a quiet wood click marks the beat in the first bar of each. Tempo switch: each attempt picks one of three tempos around your target and counts you in for a bar; play your phrase, then mark it Clean or Needs work. Each drill keeps its own tempo and settings.",
     "settings": [
         {"key": "drill", "label": "Drill", "type": "select", "default": "gaps", "options": [{"value": "gaps", "label": "Silent bars"}, {"value": "offbeats", "label": "Offbeats"}, {"value": "switch", "label": "Tempo switch"}]},
-        {"key": "bpm", "label": "Silent bars: starting tempo", "type": "number", "default": 80, "min": 40, "max": 220, "unit": "BPM"},
+        {"key": "bpm", "label": "Silent bars: starting tempo", "type": "number", "default": 80, "min": 30, "max": 220, "unit": "BPM"},
         {"key": "on", "label": "Silent bars: bars with clicks", "type": "number", "default": 2, "min": 1, "max": 8, "unit": "bars"},
         {"key": "off", "label": "Silent bars: bars without", "type": "number", "default": 2, "min": 0, "max": 8, "unit": "bars"},
+        {"key": "placement", "label": "Silent bars: where the silence goes", "type": "select", "default": "0", "options": [{"value": "0", "label": "In a row"}, {"value": "0.25", "label": "Random, 25% of bars"}, {"value": "0.5", "label": "Random, 50% of bars"}]},
         {"key": "step", "label": "Silent bars: speed up each cycle by", "type": "number", "default": 0, "min": 0, "max": 10, "unit": "BPM"},
-        {"key": "top", "label": "Silent bars: speed up to", "type": "number", "default": 220, "min": 40, "max": 220, "unit": "BPM"},
+        {"key": "top", "label": "Silent bars: speed up to", "type": "number", "default": 220, "min": 30, "max": 220, "unit": "BPM"},
         {"key": "meter", "label": "Silent bars: beats in a bar", "type": "number", "default": 4, "min": 2, "max": 7},
         {"key": "subdivide", "label": "Silent bars: subdivide each beat", "type": "select", "default": "1", "options": [{"value": "1", "label": "No"}, {"value": "2", "label": "Eighths"}, {"value": "3", "label": "Triplets"}, {"value": "4", "label": "Sixteenths"}]},
         {"key": "countIn", "label": "Silent bars: count-in", "type": "number", "default": 1, "min": 0, "max": 2, "unit": "bars"},
         {"key": "clickSound", "label": "Silent bars: click sound", "type": "select", "default": "beep", "options": [{"value": "beep", "label": "Beep"}, {"value": "woodblock", "label": "Woodblock"}, {"value": "claves", "label": "Claves"}, {"value": "rim", "label": "Rim click"}]},
         {"key": "input", "label": "Silent bars: how you play the beat", "type": "select", "default": "tap", "options": [{"value": "tap", "label": "Tap the pad or Space"}, {"value": "mic", "label": "Clap or play (microphone)"}]},
-        {"key": "offbeatBpm", "label": "Offbeats: tempo", "type": "number", "default": 80, "min": 40, "max": 200, "unit": "BPM"},
+        {"key": "offbeatBpm", "label": "Offbeats: tempo", "type": "number", "default": 80, "min": 30, "max": 200, "unit": "BPM"},
         {"key": "offbeatBars", "label": "Offbeats: bars per offbeat", "type": "number", "default": 2, "min": 2, "max": 8, "unit": "bars"},
         {"key": "position", "label": "Offbeats: click position", "type": "select", "default": "ladder", "options": [{"value": "ladder", "label": "All three (& → e → a)"}, {"value": "and", "label": "& only"}, {"value": "e", "label": "e only"}, {"value": "a", "label": "a only"}]},
         {"key": "guide", "label": "Offbeats: reference beat", "type": "select", "default": "fade", "options": [{"value": "fade", "label": "First bar at each offbeat"}, {"value": "off", "label": "Off"}]},
-        {"key": "target", "label": "Tempo switch: target tempo", "type": "number", "default": 90, "min": 55, "max": 185, "unit": "BPM"},
+        {"key": "target", "label": "Tempo switch: target tempo", "type": "number", "default": 90, "min": 50, "max": 185, "unit": "BPM"},
         {"key": "spread", "label": "Tempo switch: how far apart", "type": "number", "default": 12, "min": 5, "max": 20, "unit": "BPM"},
         {"key": "switchBars", "label": "Tempo switch: phrase length", "type": "number", "default": 2, "min": 1, "max": 8, "unit": "bars"},
         {"key": "click", "label": "Tempo switch: clicks", "type": "select", "default": "throughout", "options": [{"value": "throughout", "label": "Count-in and phrase"}, {"value": "count-in", "label": "Count-in only"}]}
@@ -184,6 +185,10 @@
     }
     :root[data-drill="gaps"] .ramp > .lab-stack {
       gap: 6px;
+    }
+    /* Room for the verdict and chart, kept from the first Play on so they don't push anything when they
+       appear; before that the frame ends under the pad. */
+    :root[data-drill="gaps"] .ramp.played > .lab-stack {
       min-height: 172px;
     }
     :root[data-drill="gaps"] .verdict {
@@ -351,7 +356,7 @@
         Press play. You get one bar of count-in.
       </div>
       <lab-play-button clock count-in="1"></lab-play-button>
-      <lab-tempo clock min="40" max="220" value="80"></lab-tempo>
+      <lab-tempo clock min="30" max="220" value="80"></lab-tempo>
     </div>
 
     <button type="button" class="pad lab-pad" id="pad" disabled>
@@ -389,6 +394,14 @@
           value="2"
           unit="bars"
         ></lab-slider>
+        <label
+          ><span class="lab-label">Where the silence goes</span>
+          <select id="placement">
+            <option value="0">In a row</option>
+            <option value="0.25">Random, 25% of bars</option>
+            <option value="0.5">Random, 50% of bars</option>
+          </select>
+        </label>
         <lab-slider
           id="step"
           label="Speed up each cycle by"
@@ -400,7 +413,7 @@
         <lab-slider
           id="top"
           label="Up to"
-          min="40"
+          min="30"
           max="220"
           value="220"
           unit="BPM"
@@ -478,7 +491,7 @@
     >
       <label
         ><span class="lab-label">Tempo (BPM)</span
-        ><input id="bpm" type="number" min="40" max="200" value="80"
+        ><input id="bpm" type="number" min="30" max="200" value="80"
       /></label>
       <label
         ><span class="lab-label">Bars per offbeat</span
@@ -535,7 +548,7 @@
     >
       <label
         ><span class="lab-label">Target tempo (BPM)</span
-        ><input id="target" type="number" min="55" max="185" value="90"
+        ><input id="target" type="number" min="50" max="185" value="90"
       /></label>
       <label
         ><span class="lab-label">How far apart (± BPM)</span
@@ -557,6 +570,17 @@
 </template>
 
 <script>
+  /* random-silence:start */
+  /**
+   * Silent bars placed at random: is this bar silent? Never the first bar, never a third silent bar in a
+   * row (`run` is how many silent bars came just before), otherwise with the chance `share` (0 to 1).
+   */
+  function randomSilentBar(bar, run, share, random = Math.random) {
+    if (bar <= 0 || run >= 2) return false;
+    return random() < share;
+  }
+  /* random-silence:end */
+
   function gapsMode(
     lab,
     __mode,
@@ -572,7 +596,8 @@
       upTo = $("top"),
       countIn = $("countIn"),
       clickSound = $("clickSound"),
-      input = $("input");
+      input = $("input"),
+      placement = $("placement");
     const beats = $("beats"),
       state = $("state"),
       pad = $("pad"),
@@ -580,6 +605,7 @@
       chart = $("chart"),
       summary = $("summary");
     const playButton = document.querySelector("lab-play-button");
+    const rampBox = document.querySelector(".ramp");
 
     // The tempo control's tap is for setting the tempo; the pad is for tapping the beat.
     customElements.whenDefined("lab-tempo").then(() => {
@@ -598,6 +624,9 @@
     let gapCycle = null;
     let heardStart = false,
       heardGap = false;
+    // Random silence: this bar's draw, and how many silent bars in a row just played.
+    let barSilent = false,
+      silentRun = 0;
 
     // The beats of the cycle being played (clicked and silent), the cycle waiting to be scored, and the player's times.
     let cycleBeats = [];
@@ -661,9 +690,14 @@
       });
     };
 
-    // The sampled clicks come from the drum kit; load it when one is chosen.
+    // The sampled clicks come from the drum kit; load it when one is chosen. The count-in uses it too.
     const useClick = () => {
       if (clickSound.value !== "beep") lab.sound.load("drums");
+      lab.clock.countInClick = { sound: clickSound.value };
+    };
+    // Random silence: the Clicks on / Silent lengths don't apply.
+    const usePlacement = () => {
+      on.hidden = off.hidden = Number(placement.value) > 0;
     };
     const useCountIn = () => {
       playButton.setAttribute("count-in", countIn.value);
@@ -683,6 +717,7 @@
       input: input.value,
       meter: Number($("meter").value),
       subdivide: $("subdivide").value,
+      placement: $("placement").value,
       levels: beats.levels,
     });
     /** Beats in a bar: the dots follow the clock's meter; saved accents carry over beat by beat. */
@@ -708,7 +743,7 @@
     const hint = () => {
       if (lab.clock.running) return;
       verdict.textContent =
-        off.value === 0
+        off.value === 0 && !Number(placement.value)
           ? "Add a silent bar under Advanced to measure where you land."
           : "";
     };
@@ -749,6 +784,10 @@
       )
         ? String(start.subdivide)
         : "1";
+      placement.value = ["0", "0.25", "0.5"].includes(String(start.placement))
+        ? String(start.placement)
+        : "0";
+      usePlacement();
       useMeter();
       if (Array.isArray(saved?.levels) && !lab.settings.preset)
         beats.levels = saved.levels;
@@ -773,6 +812,13 @@
       lab.save(preferences());
     });
     $("subdivide").addEventListener("change", () => lab.save(preferences()));
+    placement.addEventListener("change", () => {
+      usePlacement();
+      cycleBeats = [];
+      pending = null;
+      hint();
+      lab.save(preferences());
+    });
     beats.addEventListener("change", () => lab.save(preferences()));
     for (const slider of [on, off, step, upTo])
       slider.addEventListener("change", () => {
@@ -892,6 +938,8 @@
       cycleBeats = [];
       played = [];
       pending = null;
+      silentRun = 0;
+      rampBox.classList.add("played");
       verdict.textContent = "";
       showPad();
       // A saved or preset "microphone" choice starts listening with Play (a click, so the browser can ask).
@@ -910,18 +958,35 @@
       const silentBars = off.value;
       const cycle = clicksOn + silentBars;
       const barInCycle = bar % cycle;
-      const silent = barInCycle >= clicksOn;
-      const newCycle = beat === 0 && barInCycle === 0;
-      // A gap is complete only if both parts played under the same settings before the click returned.
-      if (
-        gapCycle &&
-        (gapCycle.clicksOn !== clicksOn || gapCycle.silentBars !== silentBars)
-      )
+      const share = Number(placement.value);
+      let silent, newCycle, gapFinished;
+      if (share > 0) {
+        // Random: each bar drawn on its downbeat; a cycle ends when the click comes back after silence.
+        if (beat === 0) {
+          barSilent = randomSilentBar(bar, silentRun, share);
+          newCycle = bar === 0 || (!barSilent && silentRun > 0);
+          gapFinished = bar > 0 && newCycle;
+          silentRun = barSilent ? silentRun + 1 : 0;
+        }
+        silent = barSilent;
         gapCycle = null;
-      const gapFinished =
-        newCycle && gapCycle !== null && bar === gapCycle.start + cycle;
-      if (newCycle)
-        gapCycle = silentBars > 0 ? { start: bar, clicksOn, silentBars } : null;
+      } else {
+        silent = barInCycle >= clicksOn;
+        newCycle = beat === 0 && barInCycle === 0;
+        // A gap is complete only if both parts played under the same settings before the click returned.
+        if (
+          gapCycle &&
+          (gapCycle.clicksOn !== clicksOn || gapCycle.silentBars !== silentBars)
+        )
+          gapCycle = null;
+        gapFinished =
+          newCycle && gapCycle !== null && bar === gapCycle.start + cycle;
+        if (newCycle)
+          gapCycle =
+            silentBars > 0 ? { start: bar, clicksOn, silentBars } : null;
+      }
+      newCycle = newCycle === true;
+      gapFinished = gapFinished === true;
 
       // Each new cycle after the first starts a little faster, exactly on its downbeat.
       // It stops at "Up to" and stays there.
@@ -962,7 +1027,9 @@
         state.classList.toggle("silent", silent);
         state.textContent = silent
           ? "Silent: keep the pulse going"
-          : `Bar ${barInCycle + 1} of ${clicksOn}`;
+          : share > 0
+            ? "Clicks on: silence can come any bar"
+            : `Bar ${barInCycle + 1} of ${clicksOn}`;
         // The scheduler looks ahead. Report the milestones when the beat is due, not when queued.
         if (!newCycle) return;
         if (bar > 0) cycles += 1;
@@ -1018,8 +1085,10 @@
     clearInterval,
   ) {
     const $ = (id) => document.getElementById(id);
-    // Silent bars may have left another meter on the clock; this drill counts in 4.
+    // Silent bars may have left another meter and count-in click on the clock; this drill counts in 4,
+    // with the plain beep it clicks.
     if (lab.clock.meter.beats !== 4) lab.clock.setMeter(4);
+    lab.clock.countInClick = {};
     const bpmInput = $("bpm"),
       barsInput = $("bars"),
       position = $("position"),
@@ -1162,8 +1231,10 @@
     clearInterval,
   ) {
     const $ = (id) => document.getElementById(id);
-    // Silent bars may have left another meter on the clock; this drill counts in 4.
+    // Silent bars may have left another meter and count-in click on the clock; this drill counts in 4,
+    // with the plain beep it clicks.
     if (lab.clock.meter.beats !== 4) lab.clock.setMeter(4);
+    lab.clock.countInClick = {};
     const target = $("target"),
       spread = $("spread"),
       bars = $("bars"),

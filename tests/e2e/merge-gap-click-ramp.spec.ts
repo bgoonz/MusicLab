@@ -281,3 +281,57 @@ test("the microphone listens only when chosen, and its onsets count as beats pla
   await frame.locator("#input").selectOption("tap");
   await expect.poll(() => sandbox.evaluate("lab.mic.active")).toBe(false);
 });
+
+test("silent bars at random: never the first bar, at most two in a row, and the return is still scored (pass 3 D3)", async ({
+  page,
+}) => {
+  const frame = await openGapClick(page);
+  const sandbox = sandboxFrame(page);
+  await openAdvanced(frame);
+  await frame.locator("#placement").selectOption("0.5");
+  await expect(frame.locator("#on")).toBeHidden();
+  await frame.locator("#clickSound").selectOption("woodblock");
+  // The count-in clicks with the tool's click.
+  expect(await sandbox.evaluate("lab.clock.countInClick.sound")).toBe(
+    "woodblock",
+  );
+  // Every draw says "silent": bar 1 still clicks, bars 2 and 3 are silent, bar 4 clicks again.
+  await sandbox.evaluate("Math.random = () => 0");
+  await frame.locator("lab-tempo input[type=range]").fill("180");
+  await start(page, frame);
+  await expect
+    .poll(() => sandbox.evaluate("cycleBeats.length"), {
+      timeout: 10_000,
+      intervals: [20],
+    })
+    .toBeGreaterThanOrEqual(1);
+  await sandbox.evaluate(`(() => {
+    const t0 = cycleBeats[0].time, beat = 60 / lab.clock.bpm;
+    for (let k = 0; k < 13; k += 1) tap(t0 + k * beat);
+  })()`);
+  await expect(frame.locator("#verdict")).toHaveText(
+    /when the click came back\.$/,
+    { timeout: 10_000 },
+  );
+  await expect(frame.locator("#verdict")).toContainText("dead on");
+  await expect(frame.locator("#chart .col")).toHaveCount(13);
+  await expect(frame.locator("#chart .col.silent")).toHaveCount(8);
+});
+
+test("tempo goes down to 30 BPM, and a phone shows no empty band under the pad before Play (pass 3 D3)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const frame = await openGapClick(page);
+  const sandbox = sandboxFrame(page);
+  await frame.locator("lab-tempo input[type=range]").fill("30");
+  expect(await sandbox.evaluate("lab.clock.bpm")).toBe(30);
+  const stackHeight = () =>
+    sandbox.evaluate(
+      "document.querySelector('.ramp > .lab-stack').getBoundingClientRect().height",
+    ) as Promise<number>;
+  expect(await stackHeight()).toBeLessThan(40);
+  // From the first Play, room is kept for the verdict and chart so they push nothing when they appear.
+  await start(page, frame);
+  expect(await stackHeight()).toBeGreaterThanOrEqual(172);
+});
