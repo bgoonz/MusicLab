@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "practice-randomizer",
-    "version": 6,
+    "version": 7,
     "sdkVersion": "0",
     "title": "Random Chord Progression and Rhythm",
     "description": "Roll a chord progression that moves like a song, a one-bar rhythm to play it with, and a short lick in the key. Lock any chord and roll the rest.",
@@ -64,8 +64,10 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  /* One column the width of the card: the chord tiles' longest words never widen it (320 px phones). */
   .shot {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--lab-space-3);
   }
   .heading {
@@ -179,9 +181,14 @@
     .chords > .chord {
       padding: 6px 2px;
     }
+    /* "Subdominant" is wider than a tile on a 320 px phone: it breaks (hyphenated where it can). */
     .chord small {
       font-size: var(--lab-text-xs);
       line-height: 1.2;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      -webkit-hyphens: auto;
+      hyphens: auto;
     }
     .rhythm-head {
       margin-bottom: 4px;
