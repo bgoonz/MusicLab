@@ -79,11 +79,11 @@ the work, using the next free id in the right section. Put only that id in the t
 
 - [x] **A23. Turn on 2-Step Verification for the Google account that owns Google Ads and Firebase** (**already on, checked 16 December:** Bryan's screenshot of the Security page shows "On since Nov 16, 2021"; worth the same glance on his second Google account, which holds GA4) (~5 min, free; Google Ads 541-016-8637 suggested it, 10 December). Go to https://myaccount.google.com/security › 2-Step Verification › Get started, and pick a passkey or the Google prompt on your phone; save the backup codes somewhere safe. If it's already on, tick this. A session can't do it: it changes your account's security and needs your password and phone.
 
-- [ ] **A19. Delete the Hugging Face Read token** (~2 min, optional). AI-generated jam tracks are parked ("Band for now", 9 December), so the token made for testing isn't needed: huggingface.co/settings/tokens › delete it. The research and options (an own Space needs HF PRO, about $9/month) are in `docs/proposals/music-gen-plan.md` on the unmerged branch `claude/music-gen-c13cb4`.
+- [x] **A19. Delete the Hugging Face Read token** (**done 16 December:** Bryan: "I deleted the token") (~2 min, optional). AI-generated jam tracks are parked ("Band for now", 9 December), so the token made for testing isn't needed: huggingface.co/settings/tokens › delete it. The research and options (an own Space needs HF PRO, about $9/month) are in `docs/proposals/music-gen-plan.md` on the unmerged branch `claude/music-gen-c13cb4`.
 
 <a id="a2"></a>
 
-- [ ] **A2. Check the paid OpenRouter key's headroom** (~5 min). Checked 9 December: $49.69 of $300 used, balance $86.95, auto top-up on.
+- [x] **A2. Check the paid OpenRouter key's headroom** (~5 min). **Checked 16 December:** $54.00 of $300 used (18%), expiry 31 May 2027, balance $55.29; the free key used about $10.90 of its $20 month. Auto top-up is on and its threshold was raised from $10 to **$25** (adds $50), so it now sits above `UPSTREAM_LOW_USD` ($20), at Bryan's "Yes, set $25". The monthly recheck is G5. (9 December: $49.69 used, balance $86.95.)
   - Check usage: OpenRouter › Keys › "MusicLabPaidAutoTopUp". Use the key’s current usage and remaining limit for this check.
   - Make sure auto top-up is on, with its threshold above `UPSTREAM_LOW_USD`.
   - Why: when the limit runs out (31 May 2027 at the latest), paid AI stops for paying customers.
@@ -119,7 +119,7 @@ the work, using the next free id in the right section. Put only that id in the t
   - Why: the privacy policy already promises 30-day deletion, but nothing enforces it yet.
   - Sources: [security/remaining.md](security/remaining.md), [live-lessons.md](features/live-lessons.md).
 
-- [ ] **A7. Approve the page-help privacy sentence** (~10 min). It's `PAGE_HELP_PRIVACY_DRAFT` in `apps/web/src/legal/messages.ts`.
+- [x] **A7. Approve the page-help privacy sentence** (**approved 16 December:** Bryan: "Approve as written". A session adds it to the privacy policy; switching page help on is E7, after a staff trial) (~10 min). It's `PAGE_HELP_PRIVACY_DRAFT` in `apps/web/src/legal/messages.ts`.
   - Why: the "?" help chat is built and deployed, but stays off until you approve this sentence.
   - Source: [page-help-chat.md](plans/page-help-chat.md).
 
