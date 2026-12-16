@@ -138,6 +138,42 @@ test("wrong and missed notes are marked, the passage plays for you, and you can 
   await expect(frame.locator("#feedback")).toHaveText(/^Well played: 100%/, { timeout: 8_000 });
 });
 
+test("a B♭ instrument is judged at the pitch it reads, Hear it plays what it sounds, and a half step off says so", async ({
+  page,
+}) => {
+  const frame = await open(page);
+  const sandbox = sandboxFrame(page);
+  await useFakeMic(page);
+  await openSettings(frame);
+  await frame.locator("#timing").selectOption("free");
+  await frame.locator("#reads").selectOption("Bb");
+  await frame.locator("#pass").selectOption("100"); // one slip fails the take, so the hint shows
+  await frame.locator("#start").press("Enter");
+  // A B♭ clarinet reading Ode to Joy sounds a tone lower; the third note (F) a half step flat on top.
+  await play(
+    page,
+    ODE.map((m, i) => [m - 2 - (i === 2 ? 1 : 0), 0.2]),
+  );
+  await frame.locator("#start").press("Enter");
+  await expect(frame.locator("#feedback")).toHaveText(
+    /^\d+%: 29 of 30 right, 1 wrong\. First slip: E4 for F4, a half step flat: check the key signature\. Here's how it goes\.$/,
+    { timeout: 8_000 },
+  );
+  // Hear it: each written note a tone lower, at the clarinet's sounding pitch.
+  await expect(frame.locator("#hear")).toHaveText("Stop", { timeout: 3_000 }); // the replay after a miss
+  await frame.locator("#hear").press("Enter");
+  await expect(frame.locator("#hear")).toHaveText("Hear it");
+  await sandbox.evaluate(
+    "(() => { window.notesPlayed = []; const n = lab.sound.note.bind(lab.sound); lab.sound.note = (p, ...rest) => { notesPlayed.push(p); return n(p, ...rest); }; })()",
+  );
+  await frame.locator("#hear").press("Enter");
+  await expect
+    .poll(() => sandbox.evaluate("notesPlayed.length"))
+    .toBe(ODE.length);
+  expect(await sandbox.evaluate("notesPlayed")).toEqual(ODE.map((m) => m - 2));
+  await frame.locator("#hear").press("Enter");
+});
+
 test("with the beat: a bar of count-in, then notes judged against the beat", async ({ page }) => {
   const frame = await open(page);
   const sandbox = sandboxFrame(page);
@@ -218,6 +254,12 @@ test("fits a 375px phone: the tune, Start, the score and the result row on the f
   for (const id of ["#tune", "#start", "#score", "#feedback", "#hear", "#next"])
     await expect(frame.locator(id)).toBeVisible();
   await expect(frame.locator("#advanced")).toBeHidden(); // in the Settings panel
+  // The Tunes / Wait for me switch in the Settings panel: 44 px tall tap targets.
+  expect(
+    await sandboxFrame(page).evaluate(() =>
+      [...document.querySelectorAll(".play-copy button")].map((b) => getComputedStyle(b).minHeight),
+    ),
+  ).toEqual(["44px", "44px"]);
   const sandbox = sandboxFrame(page);
   await expect
     .poll(() => sandbox.evaluate("document.documentElement.scrollHeight - innerHeight"))

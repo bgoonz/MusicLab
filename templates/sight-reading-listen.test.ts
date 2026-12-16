@@ -61,3 +61,40 @@ describe("Play It as Written: settings between the choices", () => {
     expect(nearestOption(speeds, undefined)).toBe("50");
   });
 });
+
+// Why a note failed, said in the feedback: another octave, a half step off, or the right note out of time.
+const slipBlock = /\/\* slip-math:start \*\/([\s\S]*?)\/\* slip-math:end \*\//.exec(source)?.[1];
+describe("Play It as Written: why a note failed", () => {
+  const slipReason = new Function(`${slipBlock}; return slipReason;`)() as (
+    verdict: string,
+    heard: number,
+    written: number,
+  ) => string;
+  it("names the octave, the half step and the timing", () => {
+    expect(slipBlock).toBeDefined();
+    expect(slipReason("octave", 48.1, 60)).toBe("right note, an octave low");
+    expect(slipReason("octave", 84, 60)).toBe("right note, 2 octaves high");
+    expect(slipReason("wrong", 64.2, 65)).toBe("a half step flat: check the key signature");
+    expect(slipReason("wrong", 66, 65)).toBe("a half step sharp: check the key signature");
+    expect(slipReason("late", 65, 65)).toBe("right note, played late");
+    // A note further off has no reason to give beyond what was played.
+    expect(slipReason("wrong", 67, 65)).toBe("");
+  });
+});
+
+describe("Play It as Written: first run", () => {
+  const settings = parseToolFile(source).manifest.settings!;
+  it("starts Wait for me at 70 BPM, built-in passages at 70 or less", () => {
+    expect(settings.find((s) => s.key === "bpm")!.default).toBe(70);
+    expect(source).toMatch(/<lab-tempo clock min="40" max="160" value="70">/);
+    const passages = [...source.matchAll(/\n\s+bpm: (\d+),\n\s+right:/g)].map((m) => Number(m[1]));
+    expect(passages).toEqual([66, 70, 60]);
+    expect(source).toMatch(/\n {4}bpm: 70,\n {4}accompany: true,/);
+  });
+  it("reads concert pitch unless a B♭, E♭ or F instrument is chosen", () => {
+    const reads = settings.find((s) => s.key === "reads") as { default: string; options: { value: string }[] };
+    expect(reads.default).toBe("C");
+    expect(reads.options.map((o) => o.value)).toEqual(["C", "Bb", "Eb", "F"]);
+    expect(source).toMatch(/\n {4}reads: "C",\n/);
+  });
+});
