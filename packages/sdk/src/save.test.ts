@@ -39,7 +39,7 @@ describe("lab.save, coalesced (C1, T-4)", () => {
     }
     await vi.advanceTimersByTimeAsync(1_000);
     const perSecond = sent.filter((at) => at - sent[0]! < 1_000).length;
-    expect(perSecond).toBeLessThanOrEqual(4);
+    expect(perSecond).toBeLessThanOrEqual(6);
   });
 
   it("saves the last value even when the app says it's busy", async () => {

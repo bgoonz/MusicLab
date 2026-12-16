@@ -40,7 +40,7 @@ export function createSaver(
   send: (data: unknown) => Promise<unknown>,
   options: SaverOptions = {},
 ): Saver {
-  const gapMs = options.gapMs ?? 300;
+  const gapMs = options.gapMs ?? 200;
   const waits = options.waits ?? [250, 500, 1_000, 2_000];
   const now = options.now ?? (() => Date.now());
 
