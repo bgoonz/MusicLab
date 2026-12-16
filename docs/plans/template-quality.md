@@ -62,8 +62,38 @@ Groove Scribe (GPL), `essentia.js` (AGPL); avoid SoundTouchJS (LGPL).
 
 ## Done on this branch
 
-_Filled in as each part lands; see the handoff log for commits._
+Branch `claude/template-quality-improvements-35cb93`, 16 December 2026. Eleven tools and the SDK under them.
+
+**SDK (every tool, and every tool the AI builds, gets these)**
+
+- Note names can use real sharps and flats that follow the key (`accidentals` on `lab.tuning` and `<lab-tuner>`); the tuner speaks the note and sharp, flat or in tune to a screen reader.
+- The count-in clicks like the tool's own click (`lab.clock.countInClick`); `setRange(range, { countIn: 0 })` jumps mid-song with no stop and no second count-in.
+- Tap tempo works from the second tap, ignores one stray tap and follows a real change of tempo.
+- A MIDI sustain pedal holds notes; "all notes off" ends them.
+- The clock and `<lab-tempo>` start at 70 BPM (Bryan, 16 December: every tool starts at 70 or less).
+- Phones and contrast: field borders at 3:1, stat labels 12 px, a forced-colours (Windows high contrast) block.
+
+**Tools**
+
+| Tool | What changed |
+| --- | --- |
+| Standard Metronome v7 | 2/2 and 7/4, Italian tempo name, Stop after the timer, random silent beats, arrow keys, bar count resets, starts at 70 |
+| Timing Trainer v7 | 30 BPM floor, random placing of silent bars, phone empty band gone, starts at 70 (Tempo switch 62 ± 7) |
+| Polyrhythm Trainer v7 | A shared grid for any ratio, the teacher's count line, Speed up when clean, 12 px labels |
+| Chromatic Tuner v8 | Sharps or flats by key, A4 presets (415 to 443), a held note survives one stray reading, drone key stepping in a hidden tab, 44 px tabs |
+| Chord Play-Along v8 | Jump to a bar with no count-in, Count-in choice, chords for B♭, E♭ and F instruments, Roman numerals, Bass and Chords volume, starts at 70 |
+| Chord-Change Minute v9 | Undo a mistaken tap, Practice my weakest pair, bigger running numbers on phones |
+| Groove Pads v6 | High tom, low tom and crash rows, 40 to 220 BPM, starts at 70 |
+| Rhythm Reading v6 | F and J tap as well as Space, 12 px labels, the count-in clicks like the beat, starts at 70 |
+| Play It as Written v8 | My instrument reads Concert, B♭, E♭ or F (microphone), the first slip says why, 44 px tabs, starts at 70 |
+| Trade Fours v7 | Hear your take against the call, starts at 70 |
+| Loop a Passage v8 | Keys in My recording ([ ] loop ends, arrows and , . seek, M marker, 1 to 9 phrases, - = speed), 0.05 s nudges for the loop ends, [ ] in Online video, 44 px tabs, requests retried when the app turns them away |
 
 ## Left for later
 
-_Filled in at the end._
+- **Other sessions' tools** (found while measuring, passed on in the handoff): 320 px overflow in Practice Randomizer and Theory Calculator (33 px), Tab Riff (14 px) and Looper (1 px); Staff Paper and Staff Writer log a ResizeObserver error in WebKit.
+- **The app's tool page**: on a desktop the tool starts 320 to 500 px down the page.
+- **SDK**: `lab.tuning.transposition("Bb")` is not exposed (Play It as Written works it out from `lab.score.pitch`); the tempo slider is 36 px tall on phones; `lab.media` and `lab.video` setters do not wait and retry when the app turns a request away, as `lab.save` does (Loop a Passage retries itself).
+- **Rhythm Reading**: the ms figures under the dots are about 10 px so they fit the track.
+- **Play It as Written**: My instrument reads and the slip reasons are in Tunes only, not Wait for me (two-staff piano music).
+- **Never checked here**: real phones, real instruments (a B♭ or E♭ player above all), Safari on a device, and how any of it sounds. Tests are silent by rule.
