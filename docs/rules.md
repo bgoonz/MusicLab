@@ -76,6 +76,12 @@ file in [docs/resume](resume/README.md) after this chat stops or runs out of cre
   done with them, and don't leave `vite build --watch` running in a worktree you've finished with.
   There is no limit on subagents running at once (Bryan, 16 December); their heavy commands still go
   through `scripts/heavy.sh`.
+- **Spend model tokens where a check can tell** ([investigation 09](investigations/09-multi-agent-token-economics.md)).
+  Before you spawn a subagent or session: say how its result will be checked (tests, typecheck, a diff you
+  read). Keep sequential work in one thread; a second agent is for independent lookups or separate tasks.
+  A cheaper model takes a step only when that check can reject its work, and never has the last word
+  (Claude reviews it, per Roles). Put the shared material first in a brief and the per-agent ask last, with
+  no timestamp or role line at the top.
 - **Many sessions share the main checkout** (`/Users/bryan/Developer/Music Tool`, on `main`). Never switch
   its branch (its post-checkout hook warns), reset it, or stash anywhere (the stash stack is shared by every
   worktree). Never restore or discard files you didn't change.
