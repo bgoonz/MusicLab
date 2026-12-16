@@ -12,8 +12,9 @@ Repository and public-site research from 9 December 2026. The reports describe t
 | [06 · Credit funnel](06-credit-funnel.md) | Whether the observed funnel reflects settled purchases and credits delivered |
 | [07 · AI token spend](07-token-spend.md) | Which context, caching, routing and output changes to evaluate for cost savings at equivalent quality |
 | [08 · Agent coordination](08-agent-coordination.md) (16 December; [notes](08-agent-coordination-notes/)) | How several coding sessions avoid editing the same files without paying for a shared chat; built as the claims board, remaining steps in the [plan](../plans/agent-coordination.md) |
+| [09 · Multi-agent token spend and quality](09-multi-agent-token-economics.md) (16 December; [notes](09-multi-agent-token-economics-notes/)) | When the next tokens should go to one thread, a few samples, a check, or a second agent, and which additions to refuse |
 
-The [token-spend proposal](../proposals/reduce-ai-token-spend.md) turns the last investigation into a phased plan with an explicit quality gate, cost ceiling and rollback. The suggested studies are future work. The reports distinguish observed code and public behavior from results that require devices, participants, aggregate data or a paid benchmark.
+The [token-spend proposal](../proposals/reduce-ai-token-spend.md) turns [investigation 07](07-token-spend.md) into a phased plan with an explicit quality gate, cost ceiling and rollback. The suggested studies are future work. The reports distinguish observed code and public behavior from results that require devices, participants, aggregate data or a paid benchmark.
 
 [Review, 10 December](review-2026-12-10.md): a second read against current `main`, verdicts and the order the investigation chats run in.
 
