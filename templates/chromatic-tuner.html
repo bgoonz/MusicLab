@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chromatic-tuner",
-    "version": 8,
+    "version": 9,
     "sdkVersion": "0",
     "title": "Tuner and Drone",
     "description": "Tune any instrument, from guitar to horn in F, and read each note in cents, or play long tones against a steady drone with a fifth, third or chord tuned pure. Time a long tone in tune, or map how sharp or flat and how steady you hold each note.",
@@ -1631,8 +1631,14 @@
   const PANEL_SWITCH = [];
   const PANEL_PARTS = "[data-lab-settings], .lab-settings, details#advanced";
 
-  // Saved data: { tool, slots: { mode: its data } }. What chromatic-tuner saved before the merge is its slot.
+  // Saved data: { tool, reference, slots: { mode: its data } }. What chromatic-tuner saved before the merge
+  // is its slot. `reference` is the A4 both modes use (I-2, 16 December 2026: the instructions say it is
+  // shared, and it wasn't): either mode's save sets it, and each mode loads with it.
   let store = { slots: {} };
+  const validReference = (value) => {
+    const hz = Number(value);
+    return Number.isFinite(hz) && hz >= 415 && hz <= 466 ? hz : undefined;
+  };
   const loaded = realLab.load().then(async (saved) => {
     if (
       saved &&
@@ -1653,8 +1659,20 @@
         }
       if (changed) writeStore();
     } catch {}
+    // Saved before it was shared: the reference of the mode used last.
+    if (validReference(store.reference) === undefined) {
+      const last = store.slots[store.tool ?? "tuner"] ?? store.slots.tuner;
+      const hz = validReference(last?.reference);
+      if (hz === undefined) delete store.reference;
+      else store.reference = hz;
+    }
   });
   const writeStore = () => realLab.save(store);
+  /** A mode's saved data with the shared reference in it. */
+  function withReference(data) {
+    if (store.reference === undefined) return data ?? null;
+    return { ...(data ?? {}), reference: store.reference };
+  }
 
   // A mode is preset (its saved preferences set aside) only when a setting it reads, other than the
   // mode picker, differs from the default: an old tool's address or an old routine names only the mode.
@@ -1871,6 +1889,8 @@
         value: (data) => {
           if (!mode.alive) return Promise.resolve();
           store.slots[name] = data;
+          const hz = validReference(data?.reference);
+          if (hz !== undefined) store.reference = hz;
           return writeStore();
         },
       },
@@ -1878,7 +1898,7 @@
         value: () =>
           new Promise((resolve) =>
             loaded.then(() => {
-              if (mode.alive) resolve(store.slots[name] ?? null);
+              if (mode.alive) resolve(withReference(store.slots[name]));
             }),
           ),
       },
