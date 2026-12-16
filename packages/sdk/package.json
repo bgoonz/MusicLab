@@ -8,6 +8,7 @@
     "./styles": "./src/ui/styles.ts",
     "./analysis": "./src/input/analysis.ts",
     "./calibration": "./src/input/calibration.ts",
+    "./output-time": "./src/input/output-time.ts",
     "./wav": "./src/wav.ts",
     "./spaced": "./src/spaced.ts",
     "./zip": "./src/zip.ts",
