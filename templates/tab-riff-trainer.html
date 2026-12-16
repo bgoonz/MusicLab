@@ -31,6 +31,11 @@
     min-width: 0;
     flex: 1 1 12rem;
   }
+  #use-passage {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   .bar-row > label:first-child:has(#riff) {
     flex: 1 1 14rem;
     min-width: 0;
@@ -316,6 +321,8 @@
       <button id="mode-edit" aria-pressed="false">Edit</button>
     </div>
   </div>
+
+  <button id="use-passage" hidden></button>
 
   <div class="bar-row tempo-row">
     <lab-tempo id="tempo" value="70" min="40" max="240"></lab-tempo>
@@ -776,6 +783,8 @@
     barStarts = [0];
   function load({ keepCursor = false } = {}) {
     const riff = current();
+    $("use-passage").hidden =
+      !fromScore || !lab.settings.preset || $("riff").value === "score";
     const tuning = tuningOf(riff);
     const editable = Boolean(riff.editable);
     tab.setAttribute("tuning", tuning);
@@ -1666,6 +1675,14 @@
     { duringCountIn: true },
   );
 
+  // Keep the linked riff on opening, but make the passage picked above the tool easy to find.
+  if (fromScore && lab.settings.preset) {
+    $("use-passage").textContent = `Use ${lab.excerpt.title}`;
+    $("use-passage").addEventListener("click", () => {
+      $("riff").value = "score";
+      $("riff").dispatchEvent(new Event("change"));
+    });
+  }
   $("riff").addEventListener("change", () => {
     showShare();
     lab.clock.stop();
