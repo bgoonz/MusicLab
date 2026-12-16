@@ -330,7 +330,7 @@ pay for or land on.
 
 <a id="d10"></a>
 
-- [x] **D10. Move the repository out of iCloud** (added 16 December). **Done 16 December by the orchestrator:** the repository is at `~/Developer/Music Tool`, and the old Documents path is a symlink to it. **One step left for Bryan:** once everything works, move `~/Documents/Music Tool (old, iCloud)` to the Trash.
+- [x] **D10. Move the repository out of iCloud** (added 16 December). **Done 16 December by the orchestrator:** the repository is at `~/Developer/Music Tool`, and the old Documents path is a symlink to it. The old iCloud copy was deleted on Bryan's OK the same day (Finder could not trash it because parts were cloud-only).
 
 ## E. Decisions: one sitting each (5–30 minutes), product and risk
 
