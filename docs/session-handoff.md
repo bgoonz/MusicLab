@@ -45,7 +45,7 @@ _Who is changing what right now. One line per session, added before you edit and
 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, T3 (Claude Opus 5.5, **combined release of main**, 16 Dec; taken over from Codex, which hit its usage limit after merging the shared riff fix at `1b429239`): checks on main, then sandbox → Worker (migration 0020) → app from a clean worktree outside the repo. Edits only `docs/rollback.md` and this file; a failure that needs a code fix goes back to its owner.
-- Bryan / Mac, T3 (Claude Opus 5.5, **website localization**, back from Codex on 16 Dec at Bryan's word), branch `claude/i18n` (worktree `i18n`): five languages, the musician-facing web copy, Settings, the legal notes, catalogs, pre-render per language and Firebase. Admin, the 25 templates and the SDK stay out. Template first-use's files (`tool/ToolIntro.tsx`, `tool/ToolPage.tsx`, `library/PracticePage.tsx`, `library/seo.ts`, `excerpts/ExcerptPicker*`) wait until it lands.
+- Bryan / Mac, T3 (Claude Opus 5.5, **website localization**, back from Codex 16 Dec at Bryan's word), slug `website-localization`, branch `claude/i18n`, worktree `i18n` (local only).
 
 
 ## Work in progress
