@@ -20,6 +20,7 @@ others' conversations. This file is how they know where things stand.
 
 ## Current state
 
+- **Images, 16 Dec.** [ImgBot #20](https://github.com/bgoonz/MusicLab/pull/20) is merged. GitHub `main` is `a4ec6474`; local `main` includes it at `59c94359`. Icons, splashes and share images are smaller and pixel-identical. App Store screenshots in `docs/` are slightly recompressed. The four retired share cards stay deleted. Not deployed on its own: the combined release owns the next ship, and phone icon and splash changes wait for the next native build.
 - **Templates, 16 Dec.** [First-use guidance](plans/template-first-use.md) and [nine template fixes](plans/template-polish.md) are merged on local main. Combined checks are running on `62d008ce`.
 
 - **Production, 12 December.** App is `d53e42c4` (Cloudflare Web Analytics on the website). Worker and sandbox stay `2a3f1b14` (Looper seamless Part B). The [rollback log](rollback.md#deploys) records each part and its predecessor.
@@ -39,7 +40,6 @@ _Who is changing what right now. One line per session; remove yours when you've 
 - Bryan / Mac, Cursor (Grok): `docs/proposals/open-music-theory.md` (new), a row in `docs/proposals/README.md`.
 - Bryan / Mac, T3 (Claude Opus 5.5, **combined release of main**, 16 Dec; taken over from Codex, which hit its usage limit after merging the shared riff fix at `1b429239`): checks on main, then sandbox → Worker (migration 0020) → app from a clean worktree outside the repo. Edits only `docs/rollback.md` and this file; a failure that needs a code fix goes back to its owner.
 - Bryan / Mac, T3 (Claude Opus 5.5, **website localization**, back from Codex on 16 Dec at Bryan's word), branch `claude/i18n` (worktree `i18n`): five languages, the musician-facing web copy, Settings, the legal notes, catalogs, pre-render per language and Firebase. Admin, the 25 templates and the SDK stay out. Template first-use's files (`tool/ToolIntro.tsx`, `tool/ToolPage.tsx`, `library/PracticePage.tsx`, `library/seo.ts`, `excerpts/ExcerptPicker*`) wait until it lands.
-- Bryan / Mac, T3 (Grok, **ImgBot #20**): merging image optimizations into `main`. Images only (`apps/mobile` icons and splashes, `apps/web/public/social`, docs screenshots). Leaving the four retired share images deleted.
 
 
 ## Work in progress
@@ -252,6 +252,8 @@ Grouped by area. Add yours under the closest heading.
 They are in [rules.md](rules.md).
 
 ## Log
+
+- 16 Dec (T3, Grok): **ImgBot #20 merged.** GitHub `a4ec6474`, local merge `59c94359`. Ninety-eight images: app icons, splashes and share cards are lossless; App Store screenshots in `docs/` are slightly recompressed. Left deleted: the four share cards for tools that were already folded into others (`chord-voicings-guitar-ukulele-piano`, `music-theory-flashcards`, `transcribe-music-by-ear`, `tuning-drone-intonation`). No unit run here (binary images only; GitHub's check was still running on `a4ec6474`). Not deployed, and local `main` was not pushed (it stays ahead of GitHub).
 
 - 16 Dec (Cursor, Grok, research): notes on watching live agent coordination written to `research_notes/Live agent chatroom design/watching.md`. No app code. Not committed.
 
