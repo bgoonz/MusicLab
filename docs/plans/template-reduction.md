@@ -45,4 +45,10 @@ Steps:
 7. Update the description, instructions, `seo.ts` page and `search-details.ts` so the tool's first promise is "play it, get the chords". Raise `version`.
 8. e2e: a test that opens a fixture recording, finds the chords, and checks the chart has the right number of bars and at least 80% of the hand-written chords. A second that a 4-minute file finishes and can be cancelled.
 
-Commit in steps (research; test set and baseline; engine; template; tests). Round 2 of the template reduction is a separate plan and is already in flight; don't mix this task into it.
+Commit in steps (research; test set and baseline; engine; template; tests).
+
+### Progress (16 December 2026, Claude, branch `worktree-agent-a1bd7ab383937c7da`)
+
+- **Step 1, research:** done, in [song-chord-map-robust.md](song-chord-map-robust.md#research-chord-recognisers-that-could-run-in-the-browser-16-december-2026-task-11-step-1). Recommendation: our own chroma, bass, beat and key front end feeding `chordTimeline` (no download, no new dependency).
+- **Step 2, test set:** 12 recordings in `tests/fixtures/chords/` (2.8 MB of MP3, mono 22 kHz 32 kbps), made with the app's own samples by `scripts/render-chord-fixtures.ts`: strummed steel and electric guitar, fingerpicked nylon guitar, piano chords and arpeggios, guitar and voice, piano and voice with two chords a bar; four of them phone-quality (band-limited, room, hiss, squashed), one tuned 35 cents flat; 35 s to 3 min 53 s. Each has a `.json` answer file: the chart, the tempo and the timed chords. No recordings of Bryan's yet; real phone recordings would be a better test (see below).
+- **Step 3, baseline** (`npx tsx scripts/chord-accuracy.ts --engine basic-pitch`: Basic Pitch → `chordTimeline`, in 90 s passages as the tool allows): **majmin 85.6%, sevenths 83.0%** of the time (weighted by length), **12 of 12** recordings charted. Weak spots: the detuned guitar 15.2%, fingerpicking on a phone 57.7%, piano arpeggios on a phone 57.8%, fingerpicked nylon 76.8%, piano and voice in half bars 77.6%. Round 2 of the template reduction is a separate plan and is already in flight; don't mix this task into it.

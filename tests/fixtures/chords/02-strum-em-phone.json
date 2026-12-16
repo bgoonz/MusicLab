@@ -1,0 +1,122 @@
+{
+ "file": "02-strum-em-phone.mp3",
+ "title": "Steel guitar strummed in E minor, phone",
+ "instrument": "steel-guitar",
+ "part": "strum",
+ "phone": true,
+ "tuningCents": 0,
+ "bpm": 112,
+ "beatsPerBar": 4,
+ "seconds": 54.029,
+ "bars": 24,
+ "chart": "Em | C | G | D | Em | C | D | D",
+ "repeat": 3,
+ "codecDelay": 0.026,
+ "chords": [
+  {
+   "time": 0.626,
+   "end": 2.769,
+   "chord": "Em"
+  },
+  {
+   "time": 2.769,
+   "end": 4.912,
+   "chord": "C"
+  },
+  {
+   "time": 4.912,
+   "end": 7.055,
+   "chord": "G"
+  },
+  {
+   "time": 7.055,
+   "end": 9.198,
+   "chord": "D"
+  },
+  {
+   "time": 9.198,
+   "end": 11.34,
+   "chord": "Em"
+  },
+  {
+   "time": 11.34,
+   "end": 13.483,
+   "chord": "C"
+  },
+  {
+   "time": 13.483,
+   "end": 17.769,
+   "chord": "D"
+  },
+  {
+   "time": 17.769,
+   "end": 19.912,
+   "chord": "Em"
+  },
+  {
+   "time": 19.912,
+   "end": 22.055,
+   "chord": "C"
+  },
+  {
+   "time": 22.055,
+   "end": 24.198,
+   "chord": "G"
+  },
+  {
+   "time": 24.198,
+   "end": 26.34,
+   "chord": "D"
+  },
+  {
+   "time": 26.34,
+   "end": 28.483,
+   "chord": "Em"
+  },
+  {
+   "time": 28.483,
+   "end": 30.626,
+   "chord": "C"
+  },
+  {
+   "time": 30.626,
+   "end": 34.912,
+   "chord": "D"
+  },
+  {
+   "time": 34.912,
+   "end": 37.055,
+   "chord": "Em"
+  },
+  {
+   "time": 37.055,
+   "end": 39.198,
+   "chord": "C"
+  },
+  {
+   "time": 39.198,
+   "end": 41.34,
+   "chord": "G"
+  },
+  {
+   "time": 41.34,
+   "end": 43.483,
+   "chord": "D"
+  },
+  {
+   "time": 43.483,
+   "end": 45.626,
+   "chord": "Em"
+  },
+  {
+   "time": 45.626,
+   "end": 47.769,
+   "chord": "C"
+  },
+  {
+   "time": 47.769,
+   "end": 52.055,
+   "chord": "D"
+  }
+ ]
+}

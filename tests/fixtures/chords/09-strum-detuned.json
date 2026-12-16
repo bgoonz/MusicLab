@@ -1,0 +1,92 @@
+{
+ "file": "09-strum-detuned.mp3",
+ "title": "Steel guitar 35 cents flat, G with D7",
+ "instrument": "steel-guitar",
+ "part": "strum",
+ "phone": false,
+ "tuningCents": -35,
+ "bpm": 108,
+ "beatsPerBar": 4,
+ "seconds": 38.156,
+ "bars": 16,
+ "chart": "G | C | D | G | Em | Am | D7 | G",
+ "repeat": 2,
+ "codecDelay": 0.026,
+ "chords": [
+  {
+   "time": 0.626,
+   "end": 2.848,
+   "chord": "G"
+  },
+  {
+   "time": 2.848,
+   "end": 5.071,
+   "chord": "C"
+  },
+  {
+   "time": 5.071,
+   "end": 7.293,
+   "chord": "D"
+  },
+  {
+   "time": 7.293,
+   "end": 9.515,
+   "chord": "G"
+  },
+  {
+   "time": 9.515,
+   "end": 11.737,
+   "chord": "Em"
+  },
+  {
+   "time": 11.737,
+   "end": 13.959,
+   "chord": "Am"
+  },
+  {
+   "time": 13.959,
+   "end": 16.182,
+   "chord": "D7"
+  },
+  {
+   "time": 16.182,
+   "end": 20.626,
+   "chord": "G"
+  },
+  {
+   "time": 20.626,
+   "end": 22.848,
+   "chord": "C"
+  },
+  {
+   "time": 22.848,
+   "end": 25.071,
+   "chord": "D"
+  },
+  {
+   "time": 25.071,
+   "end": 27.293,
+   "chord": "G"
+  },
+  {
+   "time": 27.293,
+   "end": 29.515,
+   "chord": "Em"
+  },
+  {
+   "time": 29.515,
+   "end": 31.737,
+   "chord": "Am"
+  },
+  {
+   "time": 31.737,
+   "end": 33.959,
+   "chord": "D7"
+  },
+  {
+   "time": 33.959,
+   "end": 36.182,
+   "chord": "G"
+  }
+ ]
+}
