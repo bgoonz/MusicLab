@@ -295,6 +295,11 @@ pay for or land on.
 
 Quick yes/no calls a session can act on straight away. Sessions can bring these to you as a form.
 
+<a id="e25"></a>
+
+- [ ] **E25. Bug hunt of 15 December: twelve decisions.** (20 min; a session can bring them as a form.) The two that matter most: **paid builds that pause for credits cost the paid key and are never charged or counted** (A-2, no cap), and **the public-profile rules need checks before profiles are switched on** (B-2, B-3). Then: whose score wins after "Sign in to keep your score" (C-1); the Tuner's "A4 reference is shared" sentence (I-2); Ear Trainer review items clashing across modes (I-4); transposing parts in MusicXML (G-4); guards on routine drill time (C-5); account data left in the browser after sign-out (F-5); post delete leaving comments (F-4); saved data from retired tools (I-9, J-7); old practice links in the iPhone app (K-2); a paid build lost when its save fails (E-2).
+  - Source: [bug-hunt-2026-12-15.md](plans/bug-hunt-2026-12-15.md#not-fixed-bryan-decides).
+
 <a id="e24"></a>
 
 - [x] **E24. Professional phone app plan: four decisions.** Done 11 December, in a form: a build 30 or later with the version check and native keep-the-screen-on if both are merged and checked on your phone by 15 December, otherwise build 29 (build 28 plus the Terms sentence) ([A24](#a24)); headphones pulled out keep the sound playing (not the recommendation); the app follows the phone's text size, with a cap; unit checks on every push to GitHub (the repository is public, so free).

@@ -113,6 +113,15 @@ const REFUSED_PAUSE_MS = 10_000;
 /** A Cancel on "Save …?" or "Delete …?" stops a tool asking again for this long (doubling, up to a minute). */
 const ASK_COOLDOWN_MS = 2_000;
 
+interface RecordOptions {
+  startAt?: number;
+  name?: string;
+  startBar?: number;
+  bpm?: number;
+  maxSeconds?: number;
+  withReference?: boolean;
+}
+
 interface Recording {
   id: string;
   name: string;
@@ -160,6 +169,8 @@ export class TakeHost {
   #listening: Listening | null = null;
   #ticker: number | null = null;
   #count = 0;
+  /** A record request is between its checks and its recorder (see record). */
+  #starting = false;
   #lastStart = -Infinity;
   #refusedAt = -Infinity;
   #asking = false;
@@ -258,14 +269,21 @@ export class TakeHost {
 
   // ---------- recording ----------
 
-  async record(options: {
-    startAt?: number;
-    name?: string;
-    startBar?: number;
-    bpm?: number;
-    maxSeconds?: number;
-    withReference?: boolean;
-  }) {
+  async record(options: RecordOptions) {
+    // Claimed before the first await: two requests in the same moment (a double press, or a tool
+    // asking twice) would otherwise both pass the checks below, and the first recorder and its
+    // microphone could never be stopped, even after the tool closed.
+    if (this.#starting)
+      throw new Error("Already recording a take. Stop it first.");
+    this.#starting = true;
+    try {
+      return await this.#record(options);
+    } finally {
+      this.#starting = false;
+    }
+  }
+
+  async #record(options: RecordOptions) {
     const { env } = this.#o;
     if (this.#recording)
       throw new Error("Already recording a take. Stop it first.");
@@ -356,7 +374,7 @@ export class TakeHost {
    */
   async listen(seconds: number): Promise<Transcription> {
     const { env } = this.#o;
-    if (this.#recording)
+    if (this.#recording || this.#starting)
       throw new Error("Already recording a take. Stop it first.");
     if (this.#listening) throw new Error("Already listening.");
     const now = env.now();

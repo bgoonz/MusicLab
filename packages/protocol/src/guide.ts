@@ -155,7 +155,7 @@ const TIPS: [pattern: string, tip: PageTip][] = [
       id: "workshop-edit",
       collapsed: true,
       title: "Changing a tool",
-      body: "Ask for changes in the chat. Each change is saved as a new version you can go back to from the version list.",
+      body: "Ask for changes in the chat. Try each change, then keep it or undo it to go back to how the tool was.",
       steps: [
         {
           text: "Describe one change at a time; it's quicker and easier to undo.",
@@ -172,7 +172,7 @@ const TIPS: [pattern: string, tip: PageTip][] = [
       id: "workshop-edit",
       collapsed: true,
       title: "Changing a tool",
-      body: "Ask for changes in the chat. Each change is saved as a new version you can go back to from the version list.",
+      body: "Ask for changes in the chat. Try each change, then keep it or undo it to go back to how the tool was.",
       steps: [
         {
           text: "Describe one change at a time; it's quicker and easier to undo.",
@@ -434,7 +434,7 @@ const TIPS: [pattern: string, tip: PageTip][] = [
         "Keep your notes here and tick items in the plan as you practice them. Make a routine from the plan to put it on your calendar.",
       steps: [
         {
-          text: 'Press "Make a routine" to turn the plan into drills you can play and schedule.',
+          text: 'Press "Make a practice routine" to turn the plan into drills you can play and schedule.',
         },
         {
           text: "Build a tool for any item that doesn't have one yet.",

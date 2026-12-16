@@ -21,11 +21,12 @@ interface Node {
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 const decode = (s: string) =>
-  s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, e: string) =>
-    e[0] === "#"
-      ? String.fromCodePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10))
-      : (ENTITIES[e.toLowerCase()] ?? whole),
-  );
+  s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, e: string) => {
+    if (e[0] !== "#") return ENTITIES[e.toLowerCase()] ?? whole;
+    const code = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+    // Past U+10FFFF isn't a character (fromCodePoint would throw): keep the text as written.
+    return code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+  });
 
 /** A small XML reader: elements, attributes and text. */
 function parseXml(source: string): Node {
@@ -108,6 +109,9 @@ export function parseMusicXml(source: string): MusicXmlMelody {
   const barStarts: number[] = [];
   let measureStart = 0;
   let open: MelodyNote | null = null; // a note waiting for its tie to end
+  // The pitches tied on from `open`'s chord: a chord written bottom note first has its top note
+  // tied too, so the next chord's bottom note (which no longer matches open.midi) still continues it.
+  let openPitches = new Set<number>();
 
   for (const measure of kids(part, "measure")) {
     barStarts.push(measureStart);
@@ -176,10 +180,17 @@ export function parseMusicXml(source: string): MusicXmlMelody {
         if (isChord) {
           dropped.add("chords (the top note is kept)");
           const same = notes.at(-1);
-          if (same && Math.abs(same.start - at) < 1e-6 && midi > same.midi) same.midi = midi;
+          if (same && Math.abs(same.start - at) < 1e-6) {
+            if (midi > same.midi) same.midi = midi;
+            if (ties.includes("start")) {
+              if (open !== same) openPitches = new Set();
+              open = same;
+              openPitches.add(midi);
+            }
+          }
           continue;
         }
-        if (ties.includes("stop") && open && open.midi === midi) {
+        if (ties.includes("stop") && open && (open.midi === midi || openPitches.has(midi))) {
           open.length += length;
           if (!ties.includes("start")) open = null;
           continue;
@@ -187,6 +198,7 @@ export function parseMusicXml(source: string): MusicXmlMelody {
         const note: MelodyNote = { start: at, length, midi };
         notes.push(note);
         open = ties.includes("start") ? note : null;
+        openPitches = new Set(open ? [midi] : []);
       }
       if (el.name === "barline" && kids(el, "repeat").length) dropped.add("repeats (played once)");
     }

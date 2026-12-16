@@ -388,8 +388,15 @@ describe("routines", () => {
     });
     expect(drill("media-speed-trainer", { from: 50, gap: 0 })).toEqual({
       source: "recording",
+      trainer: true,
       from: 50,
       recordingGap: 0,
+    });
+    // The Speed Trainer always sped up, from 60% by default: its routines still do.
+    expect(drill("media-speed-trainer", null)).toEqual({
+      source: "recording",
+      trainer: true,
+      from: 60,
     });
     expect(drill("transcribe-helper", null)).toEqual({ source: "recording" });
     // Tuner and Drone's Drone: Intonation Drone, its long tone renamed.

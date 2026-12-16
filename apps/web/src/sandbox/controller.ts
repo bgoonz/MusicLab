@@ -735,7 +735,9 @@ export class SandboxController {
         this.#options.onEvent({ kind: "sound-failed" });
         return;
       case "result":
-        this.#emit({ kind: "result", result: message.result });
+        // Not counted against the output limit: a long session's last tally is what gets saved, and
+        // the message budget already limits how often it can come.
+        this.#options.onEvent({ kind: "result", result: message.result });
         break;
       case "snapshot": {
         // Only an answer to a picture we asked for counts.

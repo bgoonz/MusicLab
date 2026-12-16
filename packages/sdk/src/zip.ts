@@ -66,7 +66,11 @@ export function readZip(bytes: Uint8Array): ZipEntry[] {
   const entries: ZipEntry[] = [];
   const decoder = new TextDecoder();
   for (let n = 0; n < count; n++) {
-    if (view.getUint32(offset, true) !== 0x02014b50)
+    // A cut-short file can point past its end, where DataView throws a raw range error.
+    if (
+      offset + 46 > bytes.length ||
+      view.getUint32(offset, true) !== 0x02014b50
+    )
       throw new Error("This .mxl file is damaged.");
     const method = view.getUint16(offset + 10, true);
     const compressedSize = view.getUint32(offset + 20, true);
@@ -81,7 +85,10 @@ export function readZip(bytes: Uint8Array): ZipEntry[] {
     entries.push({
       name,
       async read() {
-        if (view.getUint32(localOffset, true) !== 0x04034b50)
+        if (
+          localOffset + 30 > bytes.length ||
+          view.getUint32(localOffset, true) !== 0x04034b50
+        )
           throw new Error("This .mxl file is damaged.");
         const start =
           localOffset +

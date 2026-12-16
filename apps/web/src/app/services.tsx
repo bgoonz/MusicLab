@@ -86,7 +86,7 @@ export interface Services {
   routines: EditableRecords<RoutineRecord>;
   sessions: RecordRepository<SessionRecord>;
   /** The practice calendar, one record per week. */
-  calendar: RecordRepository<CalendarWeek>;
+  calendar: EditableRecords<CalendarWeek>;
   /** Passages of music the musician imported (MusicXML), for tools that use them. */
   excerpts: RecordRepository<ExcerptRecord>;
   /** Score files attached to lessons. On this device only, signed in or not (they can be large). */
@@ -113,7 +113,7 @@ export interface Services {
     lessons: LessonRepository;
     routines: EditableRecords<RoutineRecord>;
     sessions: RecordRepository<SessionRecord>;
-    calendar: RecordRepository<CalendarWeek>;
+    calendar: EditableRecords<CalendarWeek>;
     excerpts: RecordRepository<ExcerptRecord>;
     videos: RecordRepository<SavedVideo>;
     playlists: EditableRecords<VideoPlaylist>;
@@ -162,8 +162,13 @@ export function createPlatform(): Platform {
   // Google Analytics loads its own script; it starts once the page is on screen.
   if (live) afterStartup(() => void startGoogleAnalytics(firebase.app));
   // Tests (and anyone trying the community without an account) can keep it on the device.
-  const deviceCommunity =
-    localStorage.getItem("practice-lab:community") === "device";
+  let deviceCommunity = false;
+  try {
+    deviceCommunity =
+      localStorage.getItem("practice-lab:community") === "device";
+  } catch {
+    // Storage blocked (a privacy setting): the app still starts.
+  }
   const auth = new DeferredAuthService(() =>
     firebase.loadAuth().then((started) => started.service),
   );
@@ -276,10 +281,7 @@ export function ServicesProvider({
         guest.id,
         "sessions",
       ) as RecordRepository<SessionRecord>,
-      calendar: new IndexedDbRecords<CalendarWeek>(
-        guest.id,
-        "calendar",
-      ) as RecordRepository<CalendarWeek>,
+      calendar: new IndexedDbRecords<CalendarWeek>(guest.id, "calendar"),
       excerpts: new IndexedDbRecords<ExcerptRecord>(
         guest.id,
         "excerpts",

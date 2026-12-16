@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "polyrhythm-trainer",
-    "version": 5,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Polyrhythm Trainer",
     "description": "Two voices play a polyrhythm such as 3 against 2 or 4 against 3. Mute one and play it yourself, or play both with two hands, tapping or clapping into the microphone, and every note is scored early or late.",
@@ -820,7 +820,12 @@
     if (keyedVoice && mine.includes(keyedVoice)) {
       event.preventDefault();
       tap(undefined, keyedVoice);
-    } else if (mine.length === 1 && event.code === "Space") {
+    } else if (
+      mine.length === 1 &&
+      event.code === "Space" &&
+      // While stopped, Space keeps its usual job (Start, or pressing the focused button).
+      lab.clock.running
+    ) {
       event.preventDefault();
       tap();
     }

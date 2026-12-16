@@ -70,6 +70,14 @@ describe("finding tab", () => {
     ]); // octaves written out
   });
 
+  it("reads a line with a long run of spaces quickly (bug hunt 15 December)", () => {
+    const line = `e|----0---${" ".repeat(50_000)}-|`;
+    const started = performance.now();
+    expect(tabLineOf(line)?.body).toBe(line.slice(1));
+    expect(tabLineOf("e|--0--|   x2")?.body).toBe("|--0--|");
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+
   it("explains text with no tab in it", () => {
     expect(() =>
       parseTextTab("Just some words\nand a chord line\nG  C  D"),

@@ -52,6 +52,24 @@ describe("reading .mxl archives safely", () => {
     await expect(entry!.read()).rejects.toThrow(/too large once unpacked/);
   });
 
+  it("calls a cut-short archive damaged, not a raw range error (bug hunt 15 December)", async () => {
+    const pastEnd = zipOf("score.xml", new TextEncoder().encode("<score/>"));
+    const view = new DataView(pastEnd.buffer);
+    // The directory said to start past the end of the file.
+    view.setUint32(pastEnd.length - 22 + 16, pastEnd.length, true);
+    expect(() => readZip(pastEnd)).toThrow(/damaged/);
+    const entryPastEnd = zipOf(
+      "score.xml",
+      new TextEncoder().encode("<score/>"),
+    );
+    const ev = new DataView(entryPastEnd.buffer);
+    // The entry said to start past the end of the file.
+    const central = ev.getUint32(entryPastEnd.length - 22 + 16, true);
+    ev.setUint32(central + 42, entryPastEnd.length, true);
+    const [entry] = readZip(entryPastEnd);
+    await expect(entry!.read()).rejects.toThrow(/damaged/);
+  });
+
   it("reads a UTF-16 score inside an .mxl, and UTF-16 text with a byte order mark", async () => {
     const xml = '<?xml version="1.0" encoding="UTF-16"?><score-partwise/>';
     const le = new Uint8Array([0xff, 0xfe, ...Buffer.from(xml, "utf16le")]);

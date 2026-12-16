@@ -166,7 +166,7 @@ export function ToolCard({
       {/* The app runs tools but doesn't edit or publish them (docs/plans/capacitor-app.md). */}
       {!IS_NATIVE && (
         <MenuItem onSelect={() => navigate(`/t/${tool.id}/edit`)}>
-          {aiOff ? "Edit or see versions" : "Change with AI or see versions"}
+          {aiOff ? "Edit" : "Change with AI"}
         </MenuItem>
       )}
       {!IS_NATIVE && published === false && (

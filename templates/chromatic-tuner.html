@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chromatic-tuner",
-    "version": 4,
+    "version": 5,
     "sdkVersion": "0",
     "title": "Tuner and Drone",
     "description": "Tune any instrument, from guitar to horn in F, and read each note in cents, or play long tones against a steady drone with a fifth, third or chord tuned pure. Time a long tone in tune, or map how sharp or flat and how steady you hold each note.",
@@ -1274,8 +1274,10 @@
         .filter((p) => p.time >= ended.start + 0.3 && p.time <= ended.last);
       const held = lab.analysis.stability(points);
       if (!held) return;
-      // The trace is in A440 equal-tempered MIDI; measure the average against this tuning instead.
-      const hz = 440 * 2 ** ((held.mean - 69) / 12);
+      // The trace is equal-tempered MIDI at the tool's reference (A440, or whatever the Tuner last set);
+      // measure the average against the drone's tuning instead.
+      const hz =
+        (lab.tuning.current?.reference ?? 440) * 2 ** ((held.mean - 69) / 12);
       const offset = Math.round(lab.score.cents(hz, ended.midi, tuning()));
       const entry = {
         midi: ended.midi,
@@ -1492,7 +1494,11 @@
     });
     label();
     applyTuning();
-    __mode.stop = () => stop();
+    // The pitch trace listens to the microphone beyond this mode's own listeners: end it with the mode.
+    __mode.stop = () => {
+      stop();
+      trace.stop();
+    };
     __mode.expose = {
       pitches: () => pitches,
       drones: () => drones,

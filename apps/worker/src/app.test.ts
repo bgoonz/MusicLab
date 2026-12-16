@@ -2140,6 +2140,48 @@ describe("buying and spending credits", () => {
     expect((await ledger.balance("a")).balanceMicro).toBe(0);
   });
 
+  it("takes the credit once when a refund set aside by hand is then refunded in Stripe", async () => {
+    const { ledger, payments } = books();
+    const t = live(ledger, stripeWithRefunds(true).fetcher, payments);
+    // Credit Practice Lab gave: not money, so never part of a refund.
+    await ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 1_000_000,
+      ref: "gift",
+      now: 1,
+    });
+    await t.request("/free/checkout", { user: "a", body: { pack: "small" } });
+    await webhook(t.app, paid());
+    // Stripe refuses the automatic refund, so the paid credit is set aside to refund by hand.
+    await t.request("/free/credits/refund", {
+      user: "a",
+      body: { reason: "requested" },
+    });
+    expect(await ledger.setAsideMicro("a")).toBe(2_500_000);
+    expect((await ledger.balance("a")).balanceMicro).toBe(1_000_000);
+    // The owner refunds the payment in Stripe, as the steps in docs/features/credits.md say.
+    const refund = {
+      id: "evt_hand",
+      type: "charge.refunded",
+      data: {
+        object: { payment_intent: "pi_1", amount: 500, amount_refunded: 500 },
+      },
+    };
+    expect((await webhook(t.app, refund)).status).toBe(200);
+    // The gift is untouched, nothing is owed, and the payment's credit is accounted for once.
+    expect((await ledger.balance("a")).balanceMicro).toBe(1_000_000);
+    expect(await payments.openShortfalls()).toEqual([]);
+    expect(await ledger.refundedFor("pi_1")).toBe(2_500_000);
+    expect(await ledger.setAsideMicro("a")).toBe(0);
+    expect(await ledger.refundableMicro("a")).toBe(0);
+    // Stripe sending the same refund again (another event id) changes nothing.
+    expect((await webhook(t.app, { ...refund, id: "evt_hand2" })).status).toBe(
+      200,
+    );
+    expect((await ledger.balance("a")).balanceMicro).toBe(1_000_000);
+  });
+
   it("takes credit back for a dispute, records what was already spent, and restores it if won", async () => {
     const { ledger, payments } = books();
     const t = live(ledger, checkoutFetch, payments);

@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "video-loop-practice",
-    "version": 5,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Loop a Passage",
     "description": "Loop a passage of a YouTube, TikTok or Facebook video, or of your own recording. Count clean reps, climb a speed ladder or speed up a little each pass, mark the phrases, and find the notes on a keyboard and the chords in a chart that follows the music.",
@@ -1303,6 +1303,16 @@
       $("status").textContent = error.message;
     };
 
+    /* rate-math:start */
+    // Where Play starts: a routine's "speed up from" if it gives one, else the loop speed.
+    function startingRate(start) {
+      const from = Number(start.from) || 0;
+      const rate = (from > 0 ? from : Number(start.speed) || 75) / 100;
+      // The player plays 25% to 200% and refuses to open with anything else ("speed up from" allows 5%).
+      return Math.min(2, Math.max(0.25, rate));
+    }
+    /* rate-math:end */
+
     function trainer() {
       const to = Math.min(2, Math.max(0.25, Number($("to").value) / 100 || 1));
       const step = Math.min(
@@ -1850,7 +1860,7 @@
         : { ...lab.settings.values, ...saved };
       // Routines saved for the old Speed Trainer give a start speed ("from"), which also means speed up.
       const from = Number(start.from) || 0;
-      startRate = (from > 0 ? from : Number(start.speed) || 75) / 100;
+      startRate = startingRate(start);
       $("trainer").checked = Boolean(start.trainer) || from > 0;
       $("to").value = String(start.to ?? 100);
       $("step").value = String(start.step ?? 5);

@@ -76,11 +76,15 @@ export function createParts(sound: Sound, clock: Clock) {
     const set = (next: Partial<PartState>, now: boolean) => {
       const at = changeTime(now);
       // Keep the starting state and the last half minute (sounds are scheduled moments ahead);
-      // a change replaces any that was waiting for a later time.
+      // a change replaces any that was waiting for a later time. The latest change before that half
+      // minute stays too: it is still in force until this one lands.
+      const inForce = history.filter((entry) => entry.at < at - 30).at(-1);
       history = [
         ...history.filter(
           (entry) =>
-            entry.at === -Infinity || (entry.at >= at - 30 && entry.at < at),
+            entry.at === -Infinity ||
+            entry === inForce ||
+            (entry.at >= at - 30 && entry.at < at),
         ),
         { at, state: { ...current(), ...next } },
       ];

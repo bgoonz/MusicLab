@@ -61,8 +61,10 @@ export const StatusLine = memo(function StatusLine({
       ? "direct"
       : null;
   let label = STATUS_LABEL[status];
-  if (status === "left" && other)
-    label = `${other} left. The call comes back when they return.`;
+  // The other person's name must not reach page help (help/private-areas.test.ts); page help reads a
+  // status line whole, so the whole line is left out while it names them.
+  const named = status === "left" && !!other;
+  if (named) label = `${other} left. The call comes back when they return.`;
   if (status === "failed" && everConnected)
     label =
       "Lost the connection. Check your internet; if it keeps happening, one of your networks may block direct calls.";
@@ -76,6 +78,7 @@ export const StatusLine = memo(function StatusLine({
     <div
       className={c("status")}
       role="status"
+      data-help-private={named || undefined}
       data-testid="live-status"
       data-quality={quality ?? undefined}
     >
