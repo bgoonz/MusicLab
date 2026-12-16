@@ -461,7 +461,7 @@ Archived 16 December ([full text](history/completed-owner-tasks-2026-12-16.md)):
 - <a id="c10"></a>**C10.** Sound review, 30–45 minutes, on headphones. [Details](history/completed-owner-tasks-2026-12-16.md#c10)
 - <a id="c7"></a>**C7.** iPhone app after the plugin fix. [Details](history/completed-owner-tasks-2026-12-16.md#c7)
 - <a id="d10"></a>**D10.** Move the repository out of iCloud. [Details](history/completed-owner-tasks-2026-12-16.md#d10)
-- <a id="e25"></a>**E25.** Bug hunt of 15 December: twelve decisions. [Details](history/completed-owner-tasks-2026-12-16.md#e25)
+- <a id="e25"></a>**E25.** Bug hunt of 15 December: twelve decisions. [Details](history/completed-owner-tasks-2026-12-16.md#e25) Built and live 16 Dec ([log](log/2026-12-16-bug-hunt-e25.md)).
 - <a id="e24"></a>**E24.** Professional phone app plan: four decisions. [Details](history/completed-owner-tasks-2026-12-16.md#e24)
 - <a id="e23"></a>**E23.** Privacy wording for the two counters (return and errors). [Details](history/completed-owner-tasks-2026-12-16.md#e23)
 - <a id="e22"></a>**E22.** Professional tool plan: nine decisions. [Details](history/completed-owner-tasks-2026-12-16.md#e22)
