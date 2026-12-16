@@ -215,6 +215,9 @@ test("a preset loads its bar, and a pattern of your own is saved and comes back"
   );
   await view.getByRole("button", { name: "Save as my pattern" }).click();
   await expect(view.locator("#pattern")).toHaveValue("custom");
+  // lab.save sends at most every 200 ms (pass 3 C1), and Chromium drops what a frame sends while the page
+  // reloads: give the last save time to land, as a person does.
+  await page.waitForTimeout(400);
   await page.reload();
   const again = toolFrame(page);
   await expect(again.locator("#pattern")).toHaveValue("custom");
