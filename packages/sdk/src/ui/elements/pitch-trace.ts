@@ -19,6 +19,7 @@ export function pitchTrace({ mic, tuning }: Pick<Deps, "mic" | "tuning">) {
       "to",
     ];
     #points: TracePoint[] = [];
+    #backdropKey = "";
     #frame = 0;
     #lastSpoken = 0;
     #pendingDescribe = 0;
@@ -115,30 +116,10 @@ export function pitchTrace({ mic, tuning }: Pick<Deps, "mic" | "tuning">) {
       const y = (pitch: number) =>
         HEIGHT - ((pitch - low) / (high - low)) * HEIGHT;
       const latest = this.#points.at(-1)?.time ?? 0;
-      const x = (time: number) =>
-        WIDTH - ((latest - time) / this.seconds) * WIDTH;
-
-      // A faint line on every semitone, stronger on C; note names on C and the ends of the range.
-      const labels: string[] = [];
-      let grid = "";
-      for (let midi = Math.ceil(low); midi <= high; midi++) {
-        const c = midi % 12 === 0;
-        grid += `<line x1="0" x2="${WIDTH}" y1="${y(midi)}" y2="${y(midi)}" class="${c ? "lab-trace-c" : ""}" vector-effect="non-scaling-stroke" />`;
-        if (c || midi === Math.ceil(low) || midi === Math.floor(high))
-          labels.push(this.#label(midi, y(midi), false));
-      }
-      svg.querySelector(".lab-trace-grid")!.innerHTML = grid;
-
-      const band = this.tolerance / 100;
-      svg.querySelector(".lab-trace-targets")!.innerHTML = targets
-        .map(
-          (t) =>
-            `<rect x="0" width="${WIDTH}" y="${y(t + band)}" height="${Math.max(1, y(t - band) - y(t + band))}" class="lab-trace-band" />` +
-            `<line x1="0" x2="${WIDTH}" y1="${y(t)}" y2="${y(t)}" class="lab-trace-target" vector-effect="non-scaling-stroke" />`,
-        )
-        .join("");
-      for (const t of targets) labels.push(this.#label(t, y(t), true));
-      this.querySelector(".lab-trace-labels")!.innerHTML = labels.join("");
+      const seconds = this.seconds;
+      const tolerance = this.tolerance;
+      const x = (time: number) => WIDTH - ((latest - time) / seconds) * WIDTH;
+      this.#drawBackdrop(low, high, targets, tolerance, y);
 
       // The trace itself, split at gaps; each stroke coloured by whether it sits on a target.
       svg.querySelector(".lab-trace-line")!.innerHTML = strokes(this.#points)
@@ -146,8 +127,7 @@ export function pitchTrace({ mic, tuning }: Pick<Deps, "mic" | "tuning">) {
           const onTarget =
             targets.length > 0 &&
             stroke.filter(
-              (p) =>
-                Math.abs(centsOff(p.pitch, targets).cents) <= this.tolerance,
+              (p) => Math.abs(centsOff(p.pitch, targets).cents) <= tolerance,
             ).length >=
               stroke.length / 2;
           const path = stroke
@@ -162,6 +142,39 @@ export function pitchTrace({ mic, tuning }: Pick<Deps, "mic" | "tuning">) {
         })
         .join("");
       this.classList.toggle("empty", this.#points.length === 0);
+    }
+    #drawBackdrop(
+      low: number,
+      high: number,
+      targets: readonly number[],
+      tolerance: number,
+      y: (pitch: number) => number,
+    ) {
+      // New readings move the trace. Only a different scale or target changes its backdrop.
+      const key = `${low}:${high}:${tolerance}:${targets.join(",")}`;
+      if (key === this.#backdropKey) return;
+      this.#backdropKey = key;
+      // A faint line on every semitone, stronger on C; note names on C and the ends of the range.
+      const labels: string[] = [];
+      let grid = "";
+      for (let midi = Math.ceil(low); midi <= high; midi++) {
+        const c = midi % 12 === 0;
+        grid += `<line x1="0" x2="${WIDTH}" y1="${y(midi)}" y2="${y(midi)}" class="${c ? "lab-trace-c" : ""}" vector-effect="non-scaling-stroke" />`;
+        if (c || midi === Math.ceil(low) || midi === Math.floor(high))
+          labels.push(this.#label(midi, y(midi), false));
+      }
+      this.querySelector(".lab-trace-grid")!.innerHTML = grid;
+
+      const band = tolerance / 100;
+      this.querySelector(".lab-trace-targets")!.innerHTML = targets
+        .map(
+          (t) =>
+            `<rect x="0" width="${WIDTH}" y="${y(t + band)}" height="${Math.max(1, y(t - band) - y(t + band))}" class="lab-trace-band" />` +
+            `<line x1="0" x2="${WIDTH}" y1="${y(t)}" y2="${y(t)}" class="lab-trace-target" vector-effect="non-scaling-stroke" />`,
+        )
+        .join("");
+      for (const t of targets) labels.push(this.#label(t, y(t), true));
+      this.querySelector(".lab-trace-labels")!.innerHTML = labels.join("");
     }
     #label(midi: number, top: number, target: boolean) {
       return `<span class="${target ? "lab-trace-label target" : "lab-trace-label"}" style="top:${((top / HEIGHT) * 100).toFixed(2)}%">${Note.fromMidiSharps(midi).replace("#", "♯")}</span>`;
