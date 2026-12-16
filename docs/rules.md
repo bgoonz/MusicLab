@@ -2,22 +2,28 @@
 
 The one place for how sessions work on Practice Lab. Claude, Codex, Cursor and other sessions run at the
 same time, on different accounts and computers, and can't see each other's conversations. These rules keep
-them from undoing each other's work or the live site. Where things stand is in [status.md](status.md),
-`npm run status` and the task's [resume file](resume/README.md). This file only says how to work. The "never"
+them from undoing each other's work or the live site. One way of working: a task's live state is its
+[resume file](resume/README.md), [status.md](status.md) is the short overview, [docs/log](log/README.md) the dated
+history, and claims say who holds which files. `npm run status` shows all of it. This file only says how to work. The "never"
 rules a tool can enforce are enforced too (see [Guards](#guards)).
 
 Change a rule only when Bryan decides one, and say so in a [log](log/README.md) file.
 
 ## Starting and finishing
 
-1. **Before editing, read [status.md](status.md)** and run `npm run status` (live commits, worktrees, claims,
-   locks) and `node scripts/resume-status.mjs`. Questions, research and subagents skip all three. Then
+1. **Before editing, run `npm run status`** (live commits, worktrees, claims, locks and every resume file on this
+   Mac), read your task's resume file if it has one, then [status.md](status.md). Questions, research and
+   subagents skip this. Then
    `git fetch`, `git status -sb` and `git log --oneline -15`: newer commits are someone else's work you
    haven't been told about.
-2. **Claim the task before you edit:** `node scripts/claim.mjs add "<session label>" "<slug: files or area>"`
-   (label e.g. "Bryan / Mac, desktop app (Claude, tuner)"). The claim is a file in the shared git folder that
-   every worktree on this computer sees at once; no commit, no conflict. `node scripts/claim.mjs` lists them.
-   Don't touch files another claim or resume file names. Create `docs/resume/<slug>.md` from
+2. **Claim the files before you edit:** `node scripts/claim.mjs add "<session label>" <path or dir/>...
+   --intent "<slug: why>"` (label e.g. "Bryan / Mac, desktop app (Claude, tuner)"). Claims are rows in one
+   SQLite file in the shared git folder that every worktree on this computer sees at once; no commit, no
+   conflict. Taking one is a single transaction, so two sessions can't both get a file. `node scripts/claim.mjs`
+   lists them; `npm run board` shows them and the live feed on http://127.0.0.1:5799. **One worktree per agent:** a
+   claim belongs to its worktree (in the shared main checkout, to the session). Don't touch files another
+   claim or resume file names; when an edit is refused, ask the holder or Bryan, or release a claim whose
+   session is plainly done or gone (`node scripts/claim.mjs release <path>`), and say so. Create `docs/resume/<slug>.md` from
    [the template](resume/_template.md) ([steps](resume/README.md)) and rewrite its **Next** before a long or
    risky step, and again before you stop.
 3. **Gotchas go in [docs/gotchas/](gotchas/README.md)**, one dated bullet in that area's file, as you find
@@ -70,7 +76,7 @@ file in [docs/resume](resume/README.md) after this chat stops or runs out of cre
   done with them, and don't leave `vite build --watch` running in a worktree you've finished with.
   There is no limit on subagents running at once (Bryan, 16 December); their heavy commands still go
   through `scripts/heavy.sh`.
-- **Many sessions share the main checkout** (`/Users/bryan/Documents/Music Tool`, on `main`). Never switch
+- **Many sessions share the main checkout** (`/Users/bryan/Developer/Music Tool`, on `main`). Never switch
   its branch (its post-checkout hook warns), reset it, or stash anywhere (the stash stack is shared by every
   worktree). Never restore or discard files you didn't change.
 - **Merged worktrees are tidied (Bryan's standing OK, 16 December 2026):** a worktree whose branch is merged
@@ -90,8 +96,8 @@ file in [docs/resume](resume/README.md) after this chat stops or runs out of cre
 - **A clean worktree has no `.env` or `apps/web/.env.local`: copy them in yourself, unread (Bryan, 10
   December).** Bryan can't see worktrees in his editor, so don't ask him to. Copy with `cp` from the main
   checkout and never open, print, grep or `cat` them:
-  `cp "/Users/bryan/Documents/Music Tool/.env" "<worktree>/.env"` and
-  `cp "/Users/bryan/Documents/Music Tool/apps/web/.env.local" "<worktree>/apps/web/"`. Both are
+  `cp "/Users/bryan/Developer/Music Tool/.env" "<worktree>/.env"` and
+  `cp "/Users/bryan/Developer/Music Tool/apps/web/.env.local" "<worktree>/apps/web/"`. Both are
   git-ignored; check with `git check-ignore`. Without `.env.local`, `models.spec.ts` and `public.spec.ts`
   "posting asks you to sign in" fail. The local `.env`'s `OPENROUTER_API_KEY` is the **free** key, so a
   paid `npm run bench` needs `OPENROUTER_PAID_KEY` in `.env`, and only Bryan can add it: start
@@ -212,12 +218,28 @@ The "never" rules a tool can enforce are enforced, so a slip is refused rather t
 - **Claude sessions** (`.claude/settings.json`, deny rules only; never loosen them): reading or editing
   `.env`, `apps/web/.env.local` and `apps/worker/.dev.vars`; `git add -A`, `--all` or `.`; `git commit -a`;
   `git stash`; `git push`; raw `wrangler … deploy` and `firebase deploy`.
+- **Path claims at edit time** (`scripts/claim-hook.mjs`): before each Edit, Write, MultiEdit or NotebookEdit,
+  and each shell command that visibly writes a file, it takes a 2-hour claim on that file or refuses the edit
+  when another holder has it. A session's main-checkout claims go when it ends; others expire, go with their
+  worktree, or are cleared. If the store can't be read the edit goes ahead and the feed says so. Shared notes
+  (`docs/status.md`, `docs/human-tasks.md`, `docs/rollback.md`, `docs/log/`) are never claimed. **Waiting for
+  Bryan's OK to switch on for Claude** (the hook entries in `.claude/settings.json`; see
+  [setup](setup.md#path-claim-hook)). The commit-time check below is on already.
 - **Every tool, Codex and Cursor included** (git hooks in `.githooks/`, on through `core.hooksPath`; see
-  [setup](setup.md)): a commit that stages a `.env`, `.dev.vars` or key file, or conflict markers, is
-  refused; a checkout that moves the main checkout off `main` warns.
+  [setup](setup.md)): a commit that stages a `.env`, `.dev.vars` or key file, conflict markers, or a file
+  another worktree has claimed is refused; a checkout that moves the main checkout off `main` warns.
 - **Deploys:** `scripts/deploy.mjs` refuses a dirty folder, a commit not on `main`, one that would drop live
   work, and a second deploy of the same part at once.
 - **Docs:** `scripts/coordination.test.ts` fails when status.md passes 10 KB or the old handoff grows back.
+
+What no hook can see, so these stay rules:
+
+- **A command that writes files without naming them** (a formatter, a code generator, `npm run …` scripts,
+  `git merge`, `git checkout <branch>`): claim the folders it writes first (`claim.mjs add … dir/`).
+- **A shared decision** two sessions can contradict while holding different files: the host↔sandbox messages
+  (`packages/protocol`), the SDK's public API (`packages/sdk`, `REFERENCE.md`), D1 migrations,
+  `firestore.rules`, `deploy.json` and design tokens. Claim the contract file itself before changing it, write
+  the decision in your resume file, and read the intent of any claim near it.
 
 ## Code habits that bit someone
 

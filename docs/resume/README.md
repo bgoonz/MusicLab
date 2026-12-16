@@ -5,8 +5,10 @@ A session is one chat with one model. Several sessions work on Practice Lab at o
 Each task in progress has one file in this folder. Rewrite the file as the work moves so it stays short. The status command prints every file in every checkout on this machine, including work that has not been committed:
 
 ```bash
-node scripts/resume-status.mjs
+npm run status
 ```
+
+(`node scripts/resume-status.mjs` prints the resume part alone.)
 
 Read the one file for the task you are taking. Before editing, read [status.md](../status.md); gotchas are in [docs/gotchas](../gotchas/README.md), by area. The steps for committing, deploying and secrets stay in [rules.md](../rules.md).
 
@@ -32,7 +34,7 @@ Do this before the first edit:
 2. Copy `_template.md` to `docs/resume/<slug>.md` in your worktree. The slug is short, lowercase, with hyphens: `template-first-use`.
 3. Set `status` to `active` and `updated` to now in UTC (`2026-12-16T15:35:00Z`). `session` is the same label you gave `scripts/claim.mjs`. `branch` and `worktree` are where the work actually is (`.` for the main checkout).
 4. Replace every "Replace this sentence." **Next** is one step a stranger can start with no chat: a command, a file, or a decision.
-5. Claim it: `node scripts/claim.mjs add "<session>" "<slug: files or area>"` (it records the branch and worktree; no commit needed). The detail stays in the resume file.
+5. Claim its files: `node scripts/claim.mjs add "<session>" <path or dir/>... --intent "<slug>"` (it records the branch and worktree; no commit needed; an edit to a file another session holds is refused). The detail stays in the resume file.
 
 ## Keep it current
 

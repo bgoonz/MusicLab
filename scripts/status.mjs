@@ -1,7 +1,8 @@
 // What is live and who is in, read from the sources instead of a hand-kept list (`npm run status`):
 // the three deploy markers (app, sandbox, Worker) and whether main has them, every worktree (merged or not,
-// uncommitted changes or not, locked, last git activity), the claims (scripts/claim.mjs), deploy and heavy-run
-// locks, and the checks recorded on main (scripts/checks.mjs).
+// uncommitted changes or not, locked, last git activity), the claims (scripts/claim.mjs), every resume file in
+// every worktree (scripts/resume-status.mjs), deploy and heavy-run locks, and the checks recorded on main
+// (scripts/checks.mjs). This is the one command a session runs first.
 //   npm run status                  read only
 //   npm run status -- --offline     skip the live markers
 //   npm run status -- --tidy        list worktrees that can go: merged into main, clean, unlocked, unclaimed,
@@ -12,7 +13,12 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { describeClaims, readClaims } from "./claim.mjs";
+import { describeClaims, liveClaims, openStore, prune } from "./claim.mjs";
+import {
+  formatReport,
+  loadResumeRows,
+  parseWorktrees as parseResumeWorktrees,
+} from "./resume-status.mjs";
 import { describeResults, readResults } from "./checks.mjs";
 import {
   PARTS,
@@ -169,7 +175,10 @@ async function main(argv, cwd) {
   const worktrees = parseWorktrees(
     git(root, ["worktree", "list", "--porcelain"]),
   ).map((w) => inspectWorktree(root, w, common));
-  const claims = readClaims(sharedDir(cwd, "claims"));
+  const store = openStore(sharedDir(cwd));
+  prune(store);
+  const claims = liveClaims(store);
+  store.close();
   console.log(`\nWorktrees (${worktrees.length}):`);
   for (const w of worktrees) {
     const flags = [
@@ -192,8 +201,17 @@ async function main(argv, cwd) {
     );
   }
 
-  console.log("\nClaims (scripts/claim.mjs):");
+  console.log(
+    "\nClaims (scripts/claim.mjs; follow them live with `node scripts/claim.mjs feed`):",
+  );
   for (const line of describeClaims(claims)) console.log(`  ${line}`);
+
+  console.log("\nResume files (scripts/resume-status.mjs):");
+  const porcelain = git(root, ["worktree", "list", "--porcelain"]);
+  for (const line of formatReport(
+    loadResumeRows(parseResumeWorktrees(`${porcelain}\n`)),
+  ).split("\n"))
+    console.log(`  ${line}`);
 
   console.log("\nLocks:");
   for (const part of PARTS) {

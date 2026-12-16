@@ -7,7 +7,7 @@ at a time, on one branch. Each task says what to change, where, and how to check
 in [Progress](#progress) when its commit is made.
 
 - **Branch:** planned on `claude/templates-chat-reduction-5e1661`; the work is on `claude/objective-bhabha-0a7bc8` (same worktree)
-- **Worktree:** `/Users/bryan/Documents/Music Tool/.claude/worktrees/admin-template-hide-b28871`
+- **Worktree:** `/Users/bryan/Developer/Music Tool/.claude/worktrees/admin-template-hide-b28871`
   (`npm ci` has been run; `.env` and `apps/web/.env.local` are copied in. Never open those two files.)
 - **In flight line:** already in the handoff. Leave it until the last task.
 

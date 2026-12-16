@@ -5,11 +5,15 @@ This file is the one copy of the short rules; `CLAUDE.md` imports it.
 
 **Before editing** (questions, research and subagents skip this):
 
-1. Read [docs/status.md](docs/status.md) (what's live, unfinished branches, open tasks) and run `npm run status`
-   (live commits, worktrees, claims, locks).
-2. Claim your files: `node scripts/claim.mjs add "<session label>" "<files or area>"`; `node scripts/claim.mjs`
-   lists everyone's. Don't touch files another claim names.
+1. Run `npm run status`. It is the one place to start: live commits, worktrees, claims, locks and every task's
+   resume file. If your task has a resume file, read that one file; then [docs/status.md](docs/status.md).
+2. Claim your files: `node scripts/claim.mjs add "<session label>" <path or dir/>... --intent "<why>"`, and start a
+   resume file for anything longer than a sitting ([docs/resume](docs/resume/README.md)). An edit to a file another
+   session holds is refused, naming the holder: ask them or Bryan, don't work around it.
 3. Touching an area? Read its gotchas file in [docs/gotchas/](docs/gotchas/README.md), only that one.
+
+Where things live: the resume file is a task's live state, `docs/status.md` the short overview, `docs/log/` the
+dated history, claims who holds which files.
 
 Follow [docs/rules.md](docs/rules.md). The short version: never switch the main checkout's branch; stage and
 commit only your own files, by name; don't push unless Bryan asks; never open the `.env` files; a retired
@@ -22,7 +26,7 @@ found (Bryan's standing OK, 9 December). If issues are found, don't deploy: fix 
 held. The orchestrator runs only combined releases Bryan asks for. Live data changes, secrets, spending and
 pushing to GitHub still need Bryan's OK each time.
 
-**When you stop:** `node scripts/claim.mjs clear`; write one new file `docs/log/YYYY-MM-DD-<topic>.md`; replace
+**When you stop:** update or finish your resume file; `node scripts/claim.mjs clear`; write one new file `docs/log/YYYY-MM-DD-<topic>.md`; replace
 the lines of `docs/status.md` your work changed; new gotchas go in their area's file.
 
 Bryan's own to-do list (only he can do these, ranked): [docs/human-tasks.md](docs/human-tasks.md); tick an item
