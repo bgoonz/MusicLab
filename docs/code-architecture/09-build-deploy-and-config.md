@@ -1,144 +1,114 @@
 # 9. Build, deploy and configuration
 
+How a commit becomes the website, the sandbox, the Worker and the phone bundle. The operational steps, including the rollback row, are in [setup.md](../setup.md) and [rules.md](../rules.md). This chapter is what the scripts actually build.
+
 ## npm scripts (workspace root)
 
 | Script | What it does |
 |---|---|
-| `dev` | `concurrently` starts the sandbox (build+watch+serve), the API server and the web app |
-| `build` | Local build of the sandbox and the app, with local origins |
-| `build:prod` | `scripts/build-prod.mjs` — the real build, driven by `deploy.json` |
-| `deploy:app` / `deploy:sandbox` | Build then publish (`scripts/deploy.mjs worker` also exists) |
-| `typecheck` | `tsc -p tsconfig.json --noEmit` over the whole monorepo |
-| `test` | Vitest, node environment |
-| `test:e2e` | Playwright (reuses running dev servers outside CI) |
-| `check` | typecheck + test + test:e2e |
-| `sounds` | Re-render the MP3 sample library from the SoundFont |
+| `dev` | Sandbox, local API and the web app together |
+| `build` | Sandbox, then the web app, for a local production-shaped build |
+| `build:prod` | `scripts/build-prod.mjs`. Reads `deploy.json` |
+| `deploy:app`, `deploy:sandbox` | `scripts/deploy.mjs` for those parts. Worker and rules use the same script |
+| `typecheck`, `lint`, `test`, `test:e2e` | The four pieces of `npm run check` |
+| `checks` | Those checks, recorded per commit, so the next session can skip a pass that already happened |
+| `test:rules`, `test:tool-edit` | Firestore emulator |
+| `test:app` | The phone bundle in WebKit |
+| `test:e2e:live`, `test:acceptance`, `test:layout-shift` | The other Playwright configs ([testing](10-testing.md)) |
+| `status`, `claim`, `plans`, `board` | Who is doing what |
+| `golden-path` | The live daily-five pages |
+| `sounds`, `sounds:acoustic`, `sounds:band` | Rebuild samples |
 | `bench` | Model comparison |
-| `social-images` | Redraw icons and share images |
+
+On a shared machine, a long test or a deploy goes through `scripts/heavy.sh` so two heavy runs do not fight over ports and CPU. `npm run status` shows the lock.
 
 ## `deploy.json`
 
-Everything about *where* the live site is. Nothing in it is secret — it all ends up in the public
-bundle.
+Public addresses. `scripts/build-prod.mjs` reads it. Nothing here is secret.
 
-```json
-{
-  "firebaseProject": "practice-lab-dev-9d0aa3",
-  "siteUrl": "https://practicelabmusic.com",
-  "appOrigins": ["https://practicelabmusic.com",
-                 "https://practice-lab-dev-9d0aa3.web.app",
-                 "https://practice-lab-dev-9d0aa3.firebaseapp.com"],
-  "sandboxOrigin": "https://practice-lab-sandbox.pages.dev",
-  "pagesProject": "practice-lab-sandbox",
-  "formspreeForm": "mwkydnkp",
-  "cloudflareAnalyticsToken": "<website beacon; the phone-app build clears it>",
-  "firebaseMeasurementId": "G-E9RXM1DZGH",
-  "appCheckSiteKey": "…",          // public reCAPTCHA Enterprise site key
-  "freeApi": "https://practice-lab-free.bryan-guner5677.workers.dev"
-}
-```
+| Field | Used for |
+|---|---|
+| `firebaseProject`, `siteUrl` | Hosting project and the canonical origin |
+| `appOrigins` | Who may embed the sandbox (`frame-ancestors`), including the phone webview origins |
+| `sandboxOrigin` | Where the website loads `run.html` |
+| `offlineSandboxOrigins` | The packed sandbox inside each phone app. Native code answers these. They are not on the network |
+| `pagesProject` | The Cloudflare Pages project for the sandbox |
+| `freeApi` | The Worker |
+| `formspreeForm` | The public contact form |
+| `cloudflareAnalyticsToken`, `firebaseMeasurementId` | Beacons. Cleared in the phone build |
+| `appCheckSiteKey` | Firebase App Check in the browser |
+| `googleIosClientId` | Native Google sign-in on iOS |
 
-`DEPLOY_CONFIG=/path/to/other.json` points the build at a different settings file — useful for
-trying a production build locally.
+`DEPLOY_CONFIG` points the build at a different file. That is how a second environment would be selected. There is one live file.
 
 ## What `build-prod.mjs` does
 
-**Sandbox:**
+| Argument | Result |
+|---|---|
+| `sandbox` (or part of the default) | `@practice-lab/sandbox` into `dist-prod`, plus `_headers` generated from `headers.mjs` |
+| `app` | `@practice-lab/web` into `dist`, pre-rendered snapshots, `deploy-meta.json` |
+| default `all` | Sandbox, then app |
+| `native` | The phone bundle. Not part of `all` |
 
-1. `vite build` with `SANDBOX_ORIGIN`, `APP_ORIGINS` and `SANDBOX_OUT_DIR=dist-prod`
-   (a separate directory, so it never clobbers what the local sandbox is serving).
-2. Writes `dist-prod/_headers` from `cloudflareHeadersFile(origins)` — generated from
-   `headers.mjs`, never hand-written.
+The native build sets `VITE_TARGET=native` and writes `apps/web/dist-native`. It also builds the sandbox into `dist-offline` and copies it to `dist-native/offline-sandbox`. There is a size ceiling in the script so the packed sandbox cannot grow without someone noticing. It writes `app-build.json` (commit and time). It does not prerender and it does not write `deploy-meta.json`. Analytics tokens are cleared. Workshop, Admin, billing and live-lesson code are left out of the bundle.
 
-**App:**
-
-1. `vite build` with the environment below.
-2. Runs `apps/web/prerender-snapshots.ts`, which opens the built app in headless Chromium and
-   saves the rendered HTML for each public page, plus the three shells the hosting rewrites serve.
-3. Writes `dist/deploy-meta.json` with the ISO timestamp and the short git commit — read by the
-   admin dashboard and by `UpdateBanner`.
+The app build bakes every `VITE_*` value. Changing `deploy.json` does nothing until the next build.
 
 ## Environment variables
 
+Names only. Values live in `.env`, `apps/web/.env.local`, or Worker secrets. Sessions do not open the env files.
+
 ### Build-time (`VITE_*`, baked into the bundle)
 
-| Variable | Source | Effect |
-|---|---|---|
-| `VITE_SANDBOX_ORIGIN` | `deploy.json.sandboxOrigin` | Where `ToolFrame` loads `run.html` from |
-| `VITE_SITE_URL` | `deploy.json.siteUrl` | Canonical links, sitemap, share image URLs |
-| `VITE_API` | `"off"` in production | Turns off every `/api` call |
-| `VITE_FREE_API` | `deploy.json.freeApi` | The free-AI Worker; empty disables free AI |
-| `VITE_FORMSPREE_FORM` | `deploy.json.formspreeForm` | Enables the feedback form |
-| `VITE_CF_ANALYTICS_TOKEN` | `deploy.json` | Adds the cookie-free Cloudflare beacon to the website. The phone-app build clears it |
-| `VITE_FIREBASE_MEASUREMENT_ID` | `deploy.json` | Google Analytics, live production only |
-| `VITE_APP_CHECK_SITE_KEY` | `deploy.json.appCheckSiteKey` | Turns on App Check; absent ⇒ no tokens |
-| `VITE_FIREBASE_*` | `apps/web/.env.local` (**never committed**) | Enables accounts; absent ⇒ fully local |
+| Name | Switches |
+|---|---|
+| `VITE_TARGET` | `"native"` selects the phone bundle |
+| `VITE_SANDBOX_ORIGIN` | The live sandbox |
+| `VITE_SITE_URL` | Canonical links. Shared routine and lesson links use this, including from the phone |
+| `VITE_API` | `"off"` on the live site. The local API is not called |
+| `VITE_FREE_API` | Worker base URL. Empty means hosted AI and billing are absent |
+| `VITE_FIREBASE_*` | Web config. Without it the build has no accounts |
+| `VITE_FIREBASE_EMULATORS` | Point Auth and Firestore at the emulator |
+| `VITE_APP_CHECK_SITE_KEY` | App Check in the browser |
+| `VITE_GOOGLE_IOS_CLIENT_ID` | iOS Google sign-in |
+| `VITE_OFFLINE_SANDBOX_ORIGINS` | JSON of the packed-sandbox origins |
+| `VITE_FORMSPREE_FORM`, `VITE_CF_ANALYTICS_TOKEN` | Contact form, Cloudflare beacon |
+| `VITE_APP_BUILD`, `VITE_APP_BUILT_AT` | The About line |
 
-### Server-side
+`apps/web/.env.local` holds the Firebase web config for a real build. It is gitignored.
 
-| Variable | Where | Purpose |
-|---|---|---|
-| `OPENROUTER_API_KEY` | `.env` (dev) / Wrangler secret (Worker) | Generation locally; free AI and the publish check on the Worker |
-| `OPENROUTER_MODEL`, `PRACTICE_LAB_EFFORT` | `.env` | Defaults for requests that name neither |
-| `PRACTICE_LAB_APP_ORIGINS` | `.env` | Extra origins allowed to POST to the dev API |
-| `SANDBOX_ORIGIN`, `APP_ORIGINS`, `SANDBOX_OUT_DIR` | build env | Sandbox build and local server |
-| `GITHUB_TOKEN` | Wrangler secret | Files feedback issues (fine-grained, Issues RW, one repo) |
-| `OPENROUTER_PAID_KEY` | Wrangler secret | Paid AI's own OpenRouter key (a total limit and an expiry; see [credits.md](../features/credits.md)) |
-| `OPENROUTER_MANAGEMENT_KEY` | Wrangler secret (optional) | Lets the Worker read the account's OpenRouter credit (`/free/upstream`) |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Wrangler secrets | Checkout and webhook signatures |
-| `PRACTICE_CODE_SECRET` | Wrangler secret | Signs completion codes for shared routines |
-| `TURN_KEY_ID`, `TURN_KEY_API_TOKEN` | Wrangler secrets (not set yet) | The paid relay for live lessons |
-| `STAFF_UIDS` | Wrangler secret | Accounts treated as staff (e.g. test purchases) |
+### The local API (`.env.example`)
 
-The Worker's other settings (`BILLING_LIVE`, `APP_CHECK`, `CREDIT_PACKS`, `PAID_MODELS`, the free
-caps and so on) are plain `[vars]` in `apps/worker/wrangler.toml`, each with a comment.
+`OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `PRACTICE_LAB_EFFORT`. Used by `apps/server` only.
 
-Secrets are **never** committed: `.gitignore` covers `.env`, `.env.*` (except `.env.example`),
-`.dev.vars`, `.local/` and `bench/results/`.
+### The Worker (`apps/worker/wrangler.toml`)
+
+Vars (not secrets) include the Firebase project id, `APP_ORIGINS`, the free-tier JSON, repair and assist counts, launch and monthly caps, `BILLING_LIVE`, `CREDIT_PACKS`, hold sizes, TURN prices, `PAID_MODELS`, help and admin-chat limits, `APP_CHECK`, `SIGN_IN_HANDOFF`, `INDEXNOW_KEY`.
+
+Secrets, set with Wrangler and never written into the repo, include the two OpenRouter keys, `GITHUB_TOKEN`, the Stripe keys, `PRACTICE_CODE_SECRET`, Resend, the handoff signing key, `STAFF_UIDS`, and the alert addresses. A missing secret removes that feature. The table of what disappears is in [Integrated services](13-integrated-services.md).
+
+`DEPLOY_COMMIT` is set by `deploy.mjs` at publish time. `GET /deploy-meta` returns it.
 
 ## Hosting configuration (`firebase.json`)
 
-Rewrites decide which pre-built shell serves each path:
+Firebase Hosting serves `apps/web/dist`.
 
-| Pattern | Serves | Why |
-|---|---|---|
-| `/community/**` | `shell.html` | Public, indexable; covers tools published since the last build |
-| `/new`, `/calendar`, `/today`, `/routines/**`, `/lessons`, `/lessons/**`, `/t/**`, `/templates/**`, `/feedback`, `/settings`, `/admin` | `app.html` | Private app pages — `app.html` says `noindex` |
-| anything else unmatched | `404.html` with a real 404 | Honest to search engines, while the app still boots |
+- Redirects (301) for retired template and practice URLs.
+- Rewrites: the Apple app-site association file, `/community/**` and other app routes to the right HTML shell, and a catch-all.
+- Headers: the website's CSP, caching, and CORS on `app-versions.json` so the phone can read the version gate.
+- Pointers at `firestore.rules` and `firestore.indexes.json`.
 
-There is deliberately **no catch-all rewrite**, and `cleanUrls` is deliberately **off** (it would
-redirect the Search Console verification file). Pre-rendered practice pages are therefore written
-as `practice/{slug}/index.html`.
+`hosting-csp.test.ts` keeps the website CSP in step with the origins in `deploy.json`. The sandbox CSP is not in this file. It lives in `apps/sandbox/headers.mjs`.
 
-> **If you add a new public route, add it to `firebase.json` rewrites.** Otherwise it works for
-> people but returns 404 to search engines.
-
-Headers: `nosniff`, `strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, a
-`Permissions-Policy` allowing only `microphone=(self)` and `midi=(self)`, `no-cache` for pages
-(so a deploy shows up on the next load), a day of caching for icons, and a year immutable for
-`/assets/**`. A `Content-Security-Policy-Report-Only` header lists the allowed outside origins; add a
-new one there and `apps/web/hosting-csp.test.ts` checks it stays in step with `deploy.json`.
+The language cookie `firebase-language-override` is written by the app. `firebase.json` has no `i18n` block, so Hosting does not serve a different HTML file per language. Translation happens in the browser after the catalog loads. See [Languages](15-languages.md).
 
 ## Pre-rendering and SEO
 
-Two steps, deliberately separated:
+`prerender.ts` (a Vite plugin) emits head tags, `sitemap.xml`, `robots.txt` and the analytics beacon. `prerender-snapshots.ts` then loads the public routes in headless Chromium and writes real HTML, including `shell.html`, `app.html`, `404.html` and `llms.txt`.
 
-1. **`prerender.ts`** — a Vite plugin. Injects the home page's head tags into the shell, and after
-   the bundle is written emits `sitemap.xml` (with `<lastmod>` from the last git commit that
-   touched each page's sources) and `robots.txt`.
-2. **`prerender-snapshots.ts`** — runs *after* the build, in headless Chromium, and saves the real
-   rendered HTML for `/`, `/about`, `/terms`, `/privacy`, `/community`, every `/practice/{slug}`,
-   and every published community tool (read from Firestore at build time).
+Indexed pages get `max-image-preview:large`. Everything else gets `noindex`. Both come from `robotsContent` in the site-meta helpers. A test that expects the robots tag to be absent is wrong. It is always present.
 
-Step 2 exists because the app uses CSS Modules with hashed class names: rendering from the real
-app is the only way static HTML can match the app's styles. It is static pre-rendering — the
-search benefit of server rendering, without a server.
-
-Practice-page copy lives in one place, `apps/web/src/library/seo.ts`, and is used by the live app,
-the pre-renderer and the sitemap. Each practice page’s search image is the painted file
-`apps/web/public/social/{slug}.jpg`. `npm run social-images` draws the icons and the home image only.
-
-See [`docs/features/search-and-indexing.md`](../features/search-and-indexing.md) for the Search Console runbook.
+Practice-page copy lives in `library/seo.ts` (title length included) and the search-detail files. A new template's images and sitemap obligations are in [gotchas](../gotchas/app-sdk-tools.md). The Search Console runbook is [search and indexing](../features/search-and-indexing.md).
 
 ## Deployment
 
@@ -149,40 +119,31 @@ scripts/heavy.sh node scripts/deploy.mjs worker
 scripts/heavy.sh node scripts/deploy.mjs app
 ```
 
-`deploy.mjs` validates `firebaseProject` and `pagesProject` against `/^[a-z0-9][a-z0-9-]{0,62}$/`
-before interpolating them into shell commands.
+`deploy.mjs` checks `firebaseProject` and `pagesProject` against a hostname-safe pattern before it interpolates them into commands.
+
+Order for a change that spans parts: rules, sandbox, worker, app. Worker migrations ship in the Worker deploy, and they have to be safe for the code that is already live if you cannot deploy code in the same minute. A template or SDK change usually needs both the sandbox (the SDK runs there) and the Worker (the prompt embeds the reference and the templates).
+
+The `www` redirect is a different Worker: `cd infra/www-redirect && npx wrangler deploy`.
 
 ### The deploy guard
 
-Before it builds, `deploy.mjs` runs a preflight (`scripts/deploy-guard.mjs`, tested in
-`scripts/deploy-guard.test.ts`) and refuses the deploy when:
+Before it builds, `deploy.mjs` runs `scripts/deploy-guard.mjs` and refuses when:
 
-- tracked files have uncommitted changes (what goes live must be exactly a commit);
-- the part's **live commit** isn't an ancestor of `HEAD`: it names the live commit and lists the
-  commits that would be dropped (`git log HEAD..<live>`), running `git fetch` first if the commit isn't
-  known locally;
-- `HEAD` isn't on `main` or `origin/main` (merge first, a hotfix too);
-- the live marker can't be read, unless `--allow-unknown-live` is passed;
-- another deploy of the same part holds the lock `deploy-<part>.lock` in `git rev-parse --git-common-dir`
-  (pid, commit, start time, `--who`). A lock whose pid is gone is taken over; the lock is released on
-  exit, failure and Ctrl-C. It covers worktrees on one computer only; the ancestry check covers the rest.
+- tracked files have uncommitted changes (what goes live is exactly a commit);
+- the part's live commit is not an ancestor of `HEAD` (it names the commit that would be dropped);
+- `HEAD` is not on `main` or `origin/main`;
+- the live marker cannot be read, unless `--allow-unknown-live` is passed;
+- another deploy of the same part holds `deploy-<part>.lock` in the git common directory.
 
-Each part's live marker: the app's `https://practicelabmusic.com/deploy-meta.json` (written by
-`build-prod.mjs`), the sandbox's `<sandboxOrigin>/deploy-meta.json` (written into `dist-prod` by
-`deploy.mjs`), and the Worker's `GET <freeApi>/deploy-meta`, which serves `DEPLOY_COMMIT` (set by
-`wrangler deploy --var` in `deploy.mjs`; `apps/worker/src/deploy-meta.ts`). Rules have no marker and
-only take the lock.
+Live markers: the app's `https://practicelabmusic.com/deploy-meta.json`, the sandbox's `<sandboxOrigin>/deploy-meta.json`, and the Worker's `GET /deploy-meta`. Rules have no marker. They take the lock only.
 
-Options: `--check` runs only the preflight (`node scripts/deploy.mjs all --check` checks every part);
-`--rollback "<reason>"` skips the ancestry and on-main checks, with a warning, for a deliberate
-rollback; `--who "<label>"` names the session in the lock.
+`--check` runs the preflight and does not deploy (`node scripts/deploy.mjs all --check`). `--rollback "<reason>"` skips the ancestry and on-main checks for a deliberate rollback. `--who "<label>"` names the session in the lock.
 
-Order matters for the Worker: **migrations first, then the code that uses them.**
+After an app or sandbox deploy the script runs the golden path unless `GOLDEN_PATH=0`.
 
 ### Deploy from a clean worktree
 
-`deploy.mjs` builds whatever is in the folder, and other sessions may have uncommitted work in the
-shared one. After the review, merge, checks and rollback row, publish the commit on local `main` from a clean checkout. To prepare a separate checkout of that commit:
+`deploy.mjs` builds whatever is in the folder. The shared checkout often has another session's uncommitted work. Publish from a clean checkout of the commit you reviewed.
 
 ```bash
 git worktree add --detach <a folder outside the repo> <commit>
@@ -190,44 +151,25 @@ git worktree add --detach <a folder outside the repo> <commit>
 
 Then, in that folder:
 
-1. `npm ci`. Without its own install, a worktree *inside* the repository (`.claude/worktrees/…`)
-   resolves `@practice-lab/*` to the main checkout's `packages/`, uncommitted edits included.
-2. Provide the Firebase web config (`apps/web/.env.local` or `VITE_FIREBASE_*`; never committed, and
-   sessions don't open it). Without it the built app has no accounts.
-3. Run `scripts/heavy.sh node scripts/deploy.mjs <part>` for each changed part in order: `rules`, `sandbox`, `worker`, `app`. Admin Docs content ships with the Worker. The Worker bundles `packages/generator`,
-   `packages/protocol`, `packages/sdk/REFERENCE.md` and the templates, and the sandbox bundles the SDK,
-   so a template or SDK change usually needs more than the site.
+1. `npm ci`. A worktree inside the repository that reuses the main checkout's `node_modules` resolves `@practice-lab/*` to the main checkout's `packages/`, uncommitted edits included.
+2. Provide the Firebase web config (`apps/web/.env.local` or `VITE_FIREBASE_*`). Sessions do not open that file. Without it the built app has no accounts.
+3. Run `scripts/heavy.sh node scripts/deploy.mjs <part>` for each changed part.
 
-The app build writes `dist/deploy-meta.json` (`{ deployedAt, commit }`, from `git rev-parse` in
-that folder); the sandbox and Worker have their own markers (see [the deploy guard](#the-deploy-guard)).
-Check `https://practicelabmusic.com/deploy-meta.json` afterwards, and note the sandbox and Worker
-deployment ids in [rollback.md](../rollback.md) and the [session log](../log/README.md).
+Check `https://practicelabmusic.com/deploy-meta.json` afterwards. The sandbox and Worker markers are the ones named under [the deploy guard](#the-deploy-guard). Record the row in [rollback.md](../rollback.md).
 
-Wrangler is a pinned dev dependency of `apps/worker` (`npx wrangler …`); outside that folder it needs
-`--name practice-lab-free`. The `www` redirect Worker deploys separately
-([infra/www-redirect](../../infra/www-redirect/README.md)).
-
-First-time sandbox setup needs `npx wrangler login` and, from inside `apps/sandbox`:
-`npx wrangler pages project create practice-lab-sandbox --production-branch main --force`
-(`--force` avoids Wrangler's framework detection, which misreads this folder).
+First-time sandbox setup needs a Wrangler login and `npx wrangler pages project create practice-lab-sandbox` from `apps/sandbox`. Wrangler is a dev dependency of `apps/worker`. Outside that folder, pass `--name practice-lab-free` or you will talk to the wrong Worker.
 
 ## TypeScript configuration
 
-One `tsconfig.json` for everything, with the strictest sensible settings:
+One `tsconfig.json` for the repo:
 
 ```jsonc
 target: "ES2023", module: "ESNext", moduleResolution: "Bundler",
 strict: true, noUncheckedIndexedAccess: true, noFallthroughCasesInSwitch: true,
 isolatedModules: true, verbatimModuleSyntax: true, allowImportingTsExtensions: true,
 noEmit: true
-include: ["apps/*/src", "apps/*/*.ts", "packages/*/src", "templates", "tests", "scripts", "*.ts"]
 ```
 
-`verbatimModuleSyntax` is why every type-only import is written `import type { … }`.
-`noUncheckedIndexedAccess` is why you see `!` after array indexing in code that has already
-checked the bounds.
+`verbatimModuleSyntax` is why type-only imports are written `import type`. `noUncheckedIndexedAccess` is why an index that has already been checked still needs a narrowing the compiler can see.
 
-Workspace packages resolve through npm workspace symlinks and each `package.json`'s `exports`
-field, which points straight at **`src/*.ts`**. There is no build step for `packages/*` — Vite and
-`tsx` compile them as part of whatever consumes them. That is also why the SDK can export
-`./analysis`, `./calibration` and `./wav` as separate entry points for the web app to import directly.
+`npm run typecheck` is `tsc -p tsconfig.json --noEmit` over `apps/*/src`, `packages/*/src`, `templates`, `tests`, `scripts` and the root `*.ts` files.

@@ -1,58 +1,57 @@
 # 11. Conventions and invariants
 
+Rules that must stay true, and the first file to open for a common change. Session rules (claims, commits, deploys) are in [rules.md](../rules.md). How to set up a machine is [setup.md](../setup.md).
+
 ## Invariants — things that must stay true
 
 ### Security
 
-1. **The sandbox origin must never be same-site with the app.** Different registrable domain, or a
-   public-suffix host like `*.pages.dev` / `*.web.app`.
-2. **`run.html` must be served with exactly `documentHeaders()`**, and assets with
-   `assetHeaders()`. Generate them from `headers.mjs`; never copy them by hand.
-3. **The app must never run third-party or user-provided script on its own origin.** Tools run in
-   the sandbox, always. The encrypted OpenRouter key depends on this.
-4. **Every message crossing the iframe is validated with a zod schema** before anything acts on
-   it, in both directions.
-5. **Permissions are re-checked on the host for every request**, not just at init. A tool that
-   skips the SDK and posts `input.start` itself must still be refused (there is a test).
-6. **A tool never receives user identity, tokens, other tools' data, or raw audio.** The documented
-   navigation leak is bounded by exactly this.
+1. **The sandbox origin stays a different site from the app.** A different registrable domain, or a public-suffix host such as `*.pages.dev`. The phone's packed sandbox is a different origin from the webview as well.
+2. **`run.html` is served with `documentHeaders()`**, and assets with `assetHeaders()`. Generate them from `headers.mjs`. Do not copy them into another file.
+3. **The app never runs third-party or user-written script on its own origin.** Tools run in the sandbox. The encrypted OpenRouter key depends on this: anyone who can run script on the app origin can use the key.
+4. **Every message across the iframe is validated with a Zod schema** before anything acts on it, in both directions.
+5. **Permissions are checked on the host for every request**, not only at init. A tool that posts `input.start` itself is refused. There is a test for that.
+6. **A tool never receives identity, tokens, other tools' data, or raw audio.** It receives events and JSON.
 
 ### Data
 
-7. **`ToolRecord.id === tool.manifest.id`**, and `manifest.version` always equals the stored
-   version number. `addVersion` enforces both.
-8. **Both repository implementations of an interface must behave identically.** `tools.test.ts`,
-   `data.test.ts` and `move.test.ts` exist to keep them honest.
-9. **Whether a routine was practiced is derived from sessions**, never stored on the calendar.
-10. **IDs are opaque.** Never use an email address as an identifier.
-11. **Firestore writes use batches, not transactions**, so they work offline and sync later.
-12. **`UserSettings` must never throw on read.** Every field keeps its `.catch(default)`.
+7. **`ToolRecord.id === tool.manifest.id`**, and `manifest.version` is the stored version number. `addVersion` enforces both.
+8. **Both implementations of a repository interface behave the same.** `tools.test.ts`, `data.test.ts` and `move.test.ts` are what keep them honest.
+9. **Whether a routine was practised is derived from sessions**, never stored on the calendar. Free-play sittings share the sessions store and are filtered out with `routineSessions()`.
+10. **IDs are opaque.** An email address is never an identifier.
+11. **Firestore writes use batches, not transactions**, so they work offline and sync later. A transaction is for a read-modify-write that must not race (the template catalog is one).
+12. **`UserSettings` never throws on read.** Every field keeps its `.catch(default)`.
+
+### Compatibility
+
+13. **App Store build 1.0 cannot be forced to update.** Host ↔ sandbox messages, Worker responses that build still calls, and Firestore rules stay readable by that build. Adding a field is safe. Changing the meaning of one, or requiring a new message before a tool will run, is not.
+14. **A saved tool keeps the HTML it was published with.** A new `lab.*` method does not reach copies already in the community or in someone's library. Templates can be updated in place. Saved copies offer "Update to the latest version" only when the template's `version` increases ([template updates](../features/template-updates.md)).
 
 ### Consistency pairs
 
-These must change together, or something breaks silently:
+These move together. Missing the second one fails silently or fails a test you were not running.
 
 | If you change… | Also change… |
 |---|---|
 | `analytics.ts` `COUNTERS` | the `analytics/{day}` rules in `firestore.rules` |
-| `headers.mjs` | nothing by hand — but re-run `build:prod` so `_headers` is regenerated |
-| A route that should be public | `firebase.json` rewrites, and probably `seo.ts` + the sitemap |
-| `packages/sdk`'s API surface | `packages/sdk/REFERENCE.md` (it *is* the prompt) |
+| `headers.mjs` | nothing by hand. The next `build:prod` regenerates `_headers`. `headers.test.ts` checks it |
+| A route that should be public | `firebase.json` rewrites, `seo.ts`, and the sitemap |
+| The SDK's API | `packages/sdk/REFERENCE.md`. It is the prompt |
 | Template conventions | `templates/README.md` (also the prompt) and `templates.test.ts` |
-| `SDK_VERSION` | every template manifest, and expect existing tools to need regenerating |
+| A template's filename | `CURATED_EXAMPLES_V1`, `RETIRED_EXAMPLES`, and the bench fixtures that name it |
+| `SDK_VERSION` | every template manifest. Existing saved tools will not load until they are regenerated |
 | `RECOMMENDED_MODELS` | `apps/web/src/workshop/model-guide.ts` |
-| A new `RequestMethod` | `messages.ts`, `run.ts`, `controller.ts`, and the SDK wrapper |
-| A new page | `<Routes>` **and** `LAZY_PAGES` in `App.tsx` |
-| A new Worker request that App Check guards | spread `await appCheckHeaders()`, and list it in `services/protected-requests.test.ts` |
-| A new outside origin (script, frame, fetch) | the CSP in `firebase.json` and `apps/web/hosting-csp.test.ts` |
-| `app/features.ts` `UNFINISHED` paths | `HELP_HIDDEN_PATHS` in `protocol/src/help.ts` |
+| A new `RequestMethod` | `messages.ts`, the SDK wrapper, `controller.ts`, and `run.ts` |
+| A new page | `<Routes>` and the preload list in `App.tsx` |
+| A new Worker route that App Check guards | `appCheckHeaders()` at the call site, and `services/protected-requests.test.ts` |
+| A new outside origin (script, frame, fetch) | the CSP in `firebase.json` and `hosting-csp.test.ts`. For the sandbox, `headers.mjs` only |
+| `app/features.ts` `UNFINISHED` paths | `HELP_HIDDEN_PATHS` in `packages/protocol/src/help.ts` |
+| A musician-facing sentence | `t()`, `tn()` or `msg()`, then the catalogs (`npm test` runs `catalogs.test.ts`) |
+| A new D1 table | the next migration under `apps/worker/migrations/`. Do not edit a migration that has shipped |
 
 ## Code conventions
 
-### Comments explain *why*
-
-The codebase is unusually well commented, and the comments are almost all rationale, not
-description:
+### Comments explain why
 
 ```ts
 // Emptying on every watch rebuild would briefly 404 the running sandbox.
@@ -60,80 +59,67 @@ emptyOutDir: !process.argv.includes("--watch"),
 
 // Stored as JSON text: Firestore can't hold nested arrays (like a drum pattern).
 await setDoc(ref, { json: JSON.stringify(data), updatedAt: serverTimestamp() });
-
-// Batches hold up to 500 writes.
-for (let i = 0; i < versions.docs.length; i += 450) { … }
 ```
 
-Follow this. A comment restating the code is noise; a comment recording the constraint that
-shaped the code is the most valuable thing in the file.
+A comment that restates the next line is noise. A comment that records the constraint is the useful kind.
 
 ### Prose is written for musicians
 
-User-facing strings — and these docs — are plain English with no jargon: "The tool stopped
-responding for over 4 seconds and was stopped", "Bringing back: minor 6th ascending", "Other new
-users have used up this month's free AI budget." Even error messages suggest the next action.
-Keep that register.
+User-facing strings are plain English: what happened, and what to do next. These docs use the same register. "The tool stopped responding and was closed" rather than a status-code essay.
 
-### Page text lives in `messages.ts`
+### Page text is English inside `t()`
 
-Pages keep their words out of JSX, in a `messages.ts` beside the page (`legal/messages.ts`,
-`guides/messages.ts`), or `<Page>.messages.ts` where a folder holds several pages
-(`app/Credits.messages.ts`, `app/SettingsPage.messages.ts`). Text that depends on a value is a
-function there, such as `pack: (credits) => ...`. Formatted text is drawn with `<RichText blocks>`
-or `<Text>` from `app/RichText.tsx`. A block is a paragraph string, `{ h2 }`, `{ ul }` or `{ ol }`; inside strings use
-`**bold**`, `*emphasis*`, `` `code` `` and `[label](/path)` (paths starting with `/` become in-app links).
-`app/rich-text.test.ts` fails on unmatched markup in those files.
+Write the English at the point of use:
+
+```ts
+t("Save");
+t("Saved {name}", { name });
+tn(count, "{count} tool", "{count} tools");
+msg("Library"); // a constant, shown later with t()
+```
+
+Longer pages keep a `messages.ts` and pass it through `localize()`. Markup inside a string (`**bold**`, `[label](/path)`) is drawn with `<Text>` or `<RichText>`. The catalogs and the rules are in [Languages](15-languages.md).
 
 ### Naming
 
-- Interfaces are plain nouns (`ToolRepository`, `Analytics`, `SecretStore`); implementations say
-  where they live (`IndexedDbToolRepository`, `FirestoreRecords`, `LocalProgressRepository`,
-  `NoAnalytics`).
-- Private class fields use `#name`, not `private`.
-- Files: `PascalCase.tsx` for components, `kebab-or-lowercase.ts` for modules,
-  `Component.module.css` beside its component.
-- Schemas are `XxxSchema`; the inferred type is `Xxx`.
+- Interfaces are nouns (`ToolRepository`, `SecretStore`). Implementations say where they live (`IndexedDbToolRepository`, `FirestoreRecords`, `NoAnalytics`).
+- Private class fields use `#name`.
+- Components are `PascalCase.tsx`. Modules are `kebab-case.ts` or a short lowercase name. Styles are `Component.module.css` beside the component.
+- Schemas are `XxxSchema`. The inferred type is `Xxx`.
 
 ### Patterns
 
-- **Pure functions in their own modules** when the logic is worth testing (`position.ts`,
-  `calendar.ts` date maths, `planner.ts` context building, `calibration.ts`).
-- **Discriminated unions over booleans** for state: `Subject`, `SandboxStatus`, `SandboxEvent`,
-  `Loaded`, `PlannerAction`, `BeginResult`.
-- **Interfaces with injected dependencies** at every boundary (`ChatModel`, `D1Database`,
-  `LabHost`, `AppDeps`, `FreeAppDeps`) — which is why so much can be unit-tested in Node.
-- **Rate-limit and cap everything that crosses a boundary**, in both directions.
+- **Pure functions in their own modules** when the logic is worth a unit test (`position.ts`, `calendar.ts`, `planner.ts`).
+- **Discriminated unions** for state (`SandboxStatus`, `PlannerAction`, `BeginResult`), not a cluster of booleans.
+- **Dependencies injected** at each boundary (`ChatModel`, `D1Database`, `LabHost`). That is why so much of this runs under Vitest in Node.
+- **Cap anything that crosses a boundary**, in both directions: bytes, messages per second, money, list lengths.
 - `data-testid` on anything a test touches.
 
 ## Where to make common changes
 
 | Task | Start here |
 |---|---|
-| Add an SDK API | `packages/sdk/src/…`, export from `index.ts`, document in `REFERENCE.md`, show it in a template |
-| Add a `<lab-*>` component | a new `ui/elements/<name>.ts` factory, register it in `defineComponents` (`ui/components.ts`), style in `ui/styles.ts`, document in REFERENCE.md |
-| Add a tool permission | `PERMISSIONS` in `manifest.ts` → `REQUEST_METHODS` + schema in `messages.ts` → handler in `controller.ts` → SDK wrapper → badge in `PermissionBadges.tsx` |
-| Add a template | `templates/<id>.html` (id must match the filename); `npm test` and `npm run test:e2e` check it; add a row to `templates/README.md` |
-| Add a public SEO page | `apps/web/src/library/seo.ts`, a `firebase.json` rewrite, and a painted `apps/web/public/social/{slug}.jpg`. `npm run social-images` refreshes icons and the home image only |
-| Add a setting field type | `SettingFieldSchema` + `resolveSetting` in `protocol/src/settings.ts`, then `practice/SettingsForm.tsx` |
-| Add a stored record type | an interface extending `OwnedRecord` in `services/`, wire it into `services.tsx` (**both** guest and cloud), then `data.ts` export/import and `move.ts` migration |
-| Add an analytics counter | `COUNTERS` in `analytics.ts` **and** `firestore.rules` |
-| Change the AI's behaviour | `packages/generator/src/prompt.ts`, or the documents it embeds (`REFERENCE.md`, `templates/README.md`) |
+| Add an SDK method | `packages/sdk/src/…`, export it from `index.ts`, document it in `REFERENCE.md`, show it in a template |
+| Add a `<lab-*>` element | `ui/elements/<name>.ts`, register it in `ui/components.ts`, style it in `ui/styles.ts`, document it in `REFERENCE.md` |
+| Add a permission | `PERMISSIONS` in `manifest.ts`, the request schema in `messages.ts`, the handler in `controller.ts`, the SDK wrapper, the badge in `tool/PermissionBadges.tsx` |
+| Add a template | `templates/<id>.html` with the same id. Row in `templates/README.md`. Public page, SEO copy and a picture: the checklist in [gotchas](../gotchas/app-sdk-tools.md) |
+| Add a public page | `library/seo.ts`, a `firebase.json` rewrite, a share image |
+| Add a setting field type | `SettingFieldSchema` in `protocol/src/settings.ts`, then the routine form that renders it |
+| Add a stored record | An `OwnedRecord` in `services/`, both implementations in `services.tsx`, then `data.ts` and `move.ts` |
+| Add an analytics counter | `COUNTERS` and `firestore.rules` |
+| Change the AI's behavior | `packages/generator/src/prompt.ts` or `lean-prompt.ts`, or the documents they embed |
 | Change free-AI limits | `apps/worker/wrangler.toml` `[vars]`, then redeploy the Worker |
-| Change the sandbox's CSP | `apps/sandbox/headers.mjs` only; `headers.test.ts` will tell you what you broke |
+| Change the sandbox CSP | `apps/sandbox/headers.mjs` only |
+| Change a visible sentence | [Languages](15-languages.md) |
+| Change the phone shell | [Phone app](14-phone-app.md) and `apps/mobile/README.md` |
 
-## Working rules for this repository
+## Known gaps
 
-The session rules (what to read, what not to open, how to commit and deploy) are in
-[`docs/rules.md`](../rules.md). Setting up a machine is [`docs/setup.md`](../setup.md).
+These are true on purpose, or true until someone does the work. They are not leftovers to delete.
 
-## Known loose ends
+- **Signed-in Firestore is not covered by the default Playwright project.** That suite runs as a guest. Rules are covered by `npm run test:rules` against the emulator.
+- **Android sign-in is not built.** iOS has the native Apple and Google plugin. Android does not.
+- **Discover, Your audio, and page help** ship behind flags that default off (`app/features.ts`).
+- **The pre-rendered HTML is English.** The in-app catalogs translate after JavaScript loads. Hosting is not configured to serve a per-language HTML file.
 
-Accurate as of commit `a5b015a`:
-
-- **`app/` and `dist/` at the repository root** are leftovers from an unrelated earlier project.
-  Untracked by git, unreferenced by any build, safe to delete.
-- **`firebase-debug 2.log`** at the root is a stray log file. (`firebase.json`'s `ignore` list
-  already excludes `** [0-9]*` patterns from deploys, so it is not published.)
-- **Signed-in Firestore paths are not covered by the e2e suite.** It runs as a guest.
-- Open work is tracked in [status.md](../status.md) and the ranked [proposals](../proposals/README.md).
+Open product work is in [status.md](../status.md) and [proposals](../proposals/README.md).

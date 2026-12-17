@@ -1,309 +1,215 @@
 # 2. Repository map
 
+Top-level folders, then a "start in this file" table. Later chapters explain how the pieces behave. This chapter is where to look.
+
 ## Top level
 
 ```
 Music Tool/
-├── apps/                 four deployable/runnable applications
-│   ├── web/              the React app (Firebase Hosting)
-│   ├── sandbox/          the page that executes tool code (Cloudflare Pages)
-│   ├── server/           local-only generation API (Hono on Node)
-│   └── worker/           free-AI + feedback API (Cloudflare Workers + D1)
-├── packages/             shared libraries, never deployed alone
-│   ├── protocol/         zod schemas + types shared by everything
-│   ├── sdk/              the Practice SDK (window.lab)
-│   └── generator/        OpenRouter client, prompts, validation loop
-├── templates/            40 starter tools; also the AI's examples
-├── tests/e2e/            Playwright browser tests
-├── tests/live/           the two-browser live-lesson test (Firebase emulators)
-├── scripts/              build, deploy, sound rendering, benchmarks, social images
-├── infra/www-redirect/   a tiny Worker: www.practicelabmusic.com → the bare domain
-├── docs/                 handoff, rules, plans, proposals, this folder (index: docs/README.md)
-├── bench/results/        model-comparison runs (gitignored)
-├── firebase.json         hosting rewrites + headers (with a report-only CSP)
-├── firestore.rules       access control for every Firestore collection
-├── firestore.indexes.json
-├── deploy.json           public addresses of the live deployment
-├── playwright.config.ts  e2e config, incl. a synthesised fake microphone
-├── playwright.live.config.ts  the live-lesson config (two browsers, emulators)
-├── firebase.emulators.json    Auth :9099 and Firestore :8080 for that test
-├── vitest.config.ts
-├── tsconfig.json         one config for the whole monorepo
-└── package.json          workspace root + all scripts
+├── apps/
+│   ├── web/            the React app (website and the phone's web bundle)
+│   ├── sandbox/        the page that executes tool code
+│   ├── worker/         hosted AI, credits, email, staff routes
+│   ├── server/         local-only generation API
+│   └── mobile/         Capacitor iOS and Android projects
+├── packages/
+│   ├── protocol/       Zod schemas shared across every boundary
+│   ├── sdk/            window.lab
+│   └── generator/      prompts, OpenRouter, the validation loop
+├── templates/          starter tools (also the AI's examples)
+├── tests/              Playwright suites and benches (unit tests sit beside the code)
+├── scripts/            build, deploy, sounds, checks, claims
+├── infra/www-redirect/ www → the bare domain
+├── docs/               this folder, features, plans, rules
+├── deploy.json         public addresses of the live deployment
+├── firebase.json       Hosting rewrites, headers, Firestore pointers
+├── firestore.rules     access control for every collection
+└── package.json        workspace root and the npm scripts
 ```
 
-Two directories at the root — `app/` and `dist/` — are **leftovers from an unrelated earlier
-project**. They are empty or stale, untracked by git (`git ls-files app dist` returns nothing), and
-`dist/` is gitignored. Nothing in the current build references them. They can be deleted.
+`bench/results/` holds model-comparison runs and is gitignored.
+
+## Find it here
+
+| You want… | Start here |
+|---|---|
+| A route or a page | `apps/web/src/app/App.tsx`, then the folder named in [Web app](06-web-app.md) |
+| Which implementation a page gets | `apps/web/src/app/services.tsx` |
+| The sidebar and beta pages | `apps/web/src/app/nav.ts`, `packages/protocol/src/user-settings.ts` (`BETA_FEATURES`) |
+| Unfinished feature flags | `apps/web/src/app/features.ts` |
+| The tool iframe and its requests | `apps/web/src/sandbox/ToolFrame.tsx`, `controller.ts` |
+| Microphone and MIDI | `apps/web/src/sandbox/input.ts`, `apps/web/src/services/raw-mic.ts` |
+| The looper | `apps/web/src/sandbox/looper.ts` (host) and `packages/sdk/src/looper.ts` (what the tool calls) |
+| How a tool is executed | `apps/sandbox/src/run.ts` |
+| Sandbox security headers | `apps/sandbox/headers.mjs` |
+| A `lab.*` method | `packages/sdk/src/index.ts`, then [REFERENCE.md](../../packages/sdk/REFERENCE.md) |
+| A custom element (`<lab-*>`) | `packages/sdk/src/ui/elements/` |
+| The tool-file schema or a permission | `packages/protocol/src/manifest.ts` |
+| A host ↔ sandbox message | `packages/protocol/src/messages.ts` |
+| The builder prompt | `packages/generator/src/prompt.ts`, `prompt-variants.ts`, `lean-prompt.ts` |
+| A Worker route | `apps/worker/src/app.ts` (and `index.ts` for routes outside `/free`) |
+| Free and paid accounting | `apps/worker/src/store.ts`, `ledger.ts` |
+| Firestore access | `firestore.rules` |
+| A template | `templates/<id>.html` and the row in `templates/README.md` |
+| The phone shell | `apps/mobile/README.md` and [Phone app](14-phone-app.md) |
+| A translated sentence | `apps/web/src/i18n/` and [Languages](15-languages.md) |
+| Publish | `scripts/deploy.mjs`, [chapter 9](09-build-deploy-and-config.md) |
 
 ## `apps/web` — the React app
 
 ```
 apps/web/
-├── index.html                 Vite entry (becomes the app shell)
-├── vite.config.ts             React plugin, CSS-module naming, /api proxy, bench middleware
-├── prerender.ts               build plugin: head tags, sitemap.xml, robots.txt, analytics beacon
-├── prerender-snapshots.ts     post-build: renders public pages in headless Chromium
-├── template-manifests.ts      Vite plugin: `x.html?lab-manifest` imports only a template's manifest
-├── hosting-csp.test.ts        keeps firebase.json's CSP in step with deploy.json
-├── public/                    icons, manifest, social share images, Search Console file
+├── index.html
+├── vite.config.ts          React, CSS-module names, /api proxy, the native build's omissions
+├── prerender.ts            head tags, sitemap, robots, analytics beacon
+├── prerender-snapshots.ts  headless render of the public pages
+├── template-manifests.ts   `file.html?lab-manifest` imports only the manifest
+├── public/                 icons, manifest, share images, app-versions.json
 └── src/
-    ├── main.tsx               waits for Auth and the landing page's code, then renders <App>
-    ├── global.css             base styles + shared utility classes
-    ├── config.ts              SANDBOX_ORIGIN
-    ├── app/                   shell: App, Sidebar (pages listed in nav.ts), providers, settings,
-    │                          Plan & billing (Credits), theme, AI, page tips, sign-in card and
-    │                          error wording, lazy routes, feature flags, RichText
-    ├── help/                  page help: the panel, the page-outline reader, tool context
-    ├── library/               Library, Templates page, practice pages, tool cards, template match,
-    │                          template manifests and on-demand HTML, SEO copy, file import/export
-    ├── tool/                  /t/:id run page, tool intro, permission badges, open counter
-    ├── workshop/              /new and /t/:id/edit: AI bar (Quality), model guide, editor, console
-    ├── sandbox/               ToolFrame, controller, input broker, video/media/takes/looper panels,
-    │                          markers, mic timing, the save-file gate
-    ├── videos/                the YouTube library's forms, playlists and practice player
-    ├── practice/              routines: edit, play with the drill timer, recap, shared routines
-    ├── calendar/              week/month calendar, drag-and-drop, planner chat
-    ├── lessons/               lesson list/detail/new, transcript parsing, AI cleanup hook
-    ├── live/                  /live: one-to-one video lessons (call, transcript, recorder, shared metronome)
-    ├── audio/                 /audio: practice with your own recording (behind the `audio` flag)
-    ├── community/             community list, published tool page, publish panel, ratings
-    ├── profiles/              public profiles and posts (hidden until the audit item is fixed)
-    ├── history/               BuildNotice: says when a build finished after you left the Workshop
-    ├── guides/                /guides: guides, glossary, and their words (messages.ts)
-    ├── excerpts/              MusicXML import (zip/xml parsing) and the excerpt picker
-    ├── admin/                 admin dashboard, model lab, services list, moderation, bench config
-    ├── legal/                 terms and privacy pages (words in messages.ts)
-    └── services/              every repository interface + its implementations
+    ├── main.tsx            boot
+    ├── platform.ts         IS_NATIVE, site URL, build stamps
+    ├── config.ts           sandbox origin
+    ├── global.css
+    ├── app/                shell, routes, settings, billing UI, nav, flags
+    ├── i18n/               catalogs and t()
+    ├── native/             Capacitor bridges, compiled only into the phone bundle
+    ├── library/            Library, Templates, practice pages, SEO, template loading
+    ├── tool/               the saved-tool page
+    ├── workshop/           the builder
+    ├── sandbox/            ToolFrame and everything the host does for a tool
+    ├── practice/           routines
+    ├── calendar/
+    ├── lessons/
+    ├── live/
+    ├── videos/
+    ├── audio/              Your audio (feature flag)
+    ├── community/
+    ├── profiles/           Discover (feature flag)
+    ├── guides/
+    ├── excerpts/           MusicXML and the score library picker
+    ├── admin/
+    ├── help/
+    ├── legal/
+    ├── ui/                 shared components (design system)
+    └── services/           repository interfaces and their implementations
 ```
 
-### `apps/web/src/services` — the data layer
+`services/` is the data layer. A file there is an interface with a guest and an account implementation, a pure module with a test beside it, or a thin client of one Worker route. Nothing in `services/` imports a component. The choice between implementations is `app/services.tsx`, described in [Data model](07-data-model.md).
 
-| File | Responsibility |
-|---|---|
-| `auth.ts` | `AppUser`, `AuthService`; `LocalAuthService` (guest) and `FirebaseAuthService` (Google) |
-| `tools.ts` | `ToolRecord`, `ToolVersionRecord`, `ToolRepository`, `IndexedDbToolRepository`, `newToolId`, `asNewTool` |
-| `firestore.ts` | Firestore versions of the tool, progress and lesson repositories |
-| `records.ts` | `OwnedRecord`, generic `RecordRepository<T>` over IndexedDB and Firestore, `moveRecords` |
-| `progress.ts` | What tools save with `lab.save` (`LocalProgressRepository`) |
-| `lessons.ts` | `LessonRecord`, `PlanItem`, `newLesson`, `applyDigest`, IndexedDB repository |
-| `routines.ts` | `RoutineRecord`, `Drill`, `SessionRecord`, `recentMissed`, `starterRoutine`, `routineFromLesson` |
-| `calendar.ts` | ISO-week maths, `CalendarWeek`, day mutations, streak counting |
-| `planner.ts` | Builds the planner's JSON context, describes proposals, applies accepted actions |
-| `excerpts.ts` | `ExcerptRecord`, size-trimming for storage, conversion to the SDK's `Excerpt` |
-| `community.ts` | `PublishedTool`, `Review`, Firestore and device implementations, rating helpers |
-| `user-settings.ts` | `SettingsRepository`, localStorage and Firestore versions, legacy migration |
-| `secrets.ts` | AES-GCM encrypted API-key storage with a non-extractable IndexedDB `CryptoKey` |
-| `generation.ts` | `ToolGenerator` interface; server and free implementations; NDJSON stream reader |
-| `browser-generation.ts` | Generation with the person's own key; its own chunk, loaded on first use |
-| `help.ts` | Page help's calls to the Worker (`/free/help`) |
-| `billing.ts` | Credits, checkout and refunds through the Worker |
-| `after-startup.ts` | Puts work the first view doesn't need after load, when the browser is idle |
-| `profiles.ts` | Tiny per-account profile for the admin dashboard |
-| `analytics.ts` | Day-bucketed counters written to Firestore; `NoAnalytics` elsewhere |
-| `firebase.ts` | Reads `VITE_FIREBASE_*`, initialises app/auth/Firestore, optional GA |
-| `latency.ts` | Device microphone-latency value in localStorage |
-| `data.ts` | Export/import everything as one JSON file; bulk deletes |
-| `move.ts` | Resumable guest → account migration for tools and lessons |
-| `recent.ts` | Which tools this person opened last, per account, on this device only |
-| `drill-timer.ts` | When a routine drill's timer runs: waits until the tool makes music, holds while it stops |
-| `shared-routines.ts` | Teacher sharing: a routine shared by link; recaps sent back |
-| `completion-codes.ts` | Worker-signed time report for a shared routine (time with it open, not proof of practice) |
-| `build-history.ts` | This device's record of AI builds, changes and fixes, per account |
-| `live.ts` | Live lessons: WebRTC handshake and transcript under `liveLessons/{roomId}` |
-| `recordings.ts` | Lesson recordings kept in the browser when a folder can't be written |
-| `takes.ts` | Your own audio (phase 16): saved sections and takes, keyed by the file's name and size |
-| `public-profiles.ts` | Public profiles, apart from the private `users/{uid}` record |
-| `moderation.ts`, `publish-check.ts` | Publisher warnings and bans, announcements; the publish-time AI check |
-| `app-check.ts` | Firebase App Check token for Worker requests that spend money; starts on demand, not at startup |
-| `paid-limit.ts` | The `paid_limit` answer and `notifyPaidLimit` for `PaidLimitNotice` |
-| `youtube-library.ts` | Saved videos and ordered playlists, and the `VideoResources` a lesson or routine links to |
-| `tool-takes.ts` | Takes recorded for tools (`lab.takes`), in their own IndexedDB database, apart from `/audio`'s |
-| `admin-chat.ts` | The admin page's calls to the Worker's staff-only `/free/admin/chat` |
-| `announcement.ts` | The one site-wide banner (`announcements/current`) |
-| `review.ts` | FSRS schedule replayed from the session history; what `lab.review` gets |
-| `gap-click-measurement.ts` | The exposure funnel's `practice_start` / `practice_activated` GA4 events |
-| `practice-milestone.ts` | `practice_begin` / `practice_qualified`: qualified first use of Gap Click, Video Loop and Interval Ear, direct vs internal (investigations 01/05) |
-
-Every `services/*.ts` file is either an interface with two implementations (guest and account), a
-pure module with a Vitest suite beside it, or a thin wrapper over one Worker route. Nothing in
-`services/` imports a component.
+The largest host files, when you need to know where the weight is: `sandbox/looper.ts`, `sandbox/controller.ts`, `sandbox/ToolFrame.tsx`, `live/LiveRoomPage.tsx`.
 
 ## `apps/sandbox` — the tool runtime
 
 ```
 apps/sandbox/
-├── run.html         the document that runs a tool (loads src/run.ts, empty body)
-├── src/run.ts       bootstrap: installs lab, receives one tool, executes it, forwards logs
+├── run.html                 the document that runs a tool
+├── score.html               the score player (no network, no frames)
 ├── youtube.html, tiktok.html, facebook.html, instagram.html
-│                    one trusted player page per video site, each with its own CSP
-├── src/youtube.ts, tiktok.ts, facebook.ts, instagram.ts   each player page's logic
-├── src/players/     shared by the player pages: loop.ts (practice controls), bridge.ts (app messages)
-├── headers.mjs      the exact security headers (shared by dev server and Pages _headers)
-├── headers.test.ts  asserts the headers stay correct
-├── config.mjs       SANDBOX_ORIGIN / APP_ORIGINS from env, with local defaults
-├── server.mjs       minimal static server so local dev sends production headers
-├── vite.config.ts   five entries (run and the four players); dist/ locally, dist-prod/ for deploy
-└── public/sounds/ms-basic/   committed MP3 sample library + its MIT licence
+│                            one trusted player page per site, each with its own CSP
+├── src/run.ts               install lab, receive one tool, run it, forward logs
+├── src/players/             loop controls and the bridge the player pages share
+├── headers.mjs              the security headers (dev server and production _headers)
+├── server.mjs               local static server that sends those headers
+├── config.mjs               origins, from the environment
+└── public/sounds/, public/scores/   samples and the bundled score library
 ```
 
-`headers.mjs` is the single source of truth for the sandbox's CSP, including each player page's
-sources (`PLAYER_SOURCES`). `server.mjs` uses it directly,
-and `scripts/build-prod.mjs` turns it into a Cloudflare `_headers` file. Never copy those headers
-by hand.
+`headers.mjs` is the only copy of the sandbox CSP. Do not paste those headers into another file. `scripts/build-prod.mjs` turns them into Cloudflare's `_headers`.
 
-## `apps/server` — local generation API
-
-Four files. `main.ts` loads `.env`, builds an OpenRouter client if a key exists, and serves
-`app.ts` on loopback only. `app.ts` is the Hono app (`/api/status`, `/api/models`,
-`/api/generate`, `/api/plan`, `/api/lesson`). `sources.ts` reads the SDK reference and templates
-off disk on every request so edits show up without a restart.
-
-This server **never runs in production** — the live site builds with `VITE_API=off`.
-
-## `apps/worker` — free AI, paid credits and feedback
+## `apps/worker` — hosted AI and the account API
 
 ```
 apps/worker/
-├── src/index.ts     Workers entry: routes /feedback and /stripe/webhook, else the app; builds the
-│                    free and paid OpenRouter clients
-├── src/app.ts       /free/offer, status, generate, lesson, plan, help, moderate, budget, upstream,
-│                    checkout, credits (+ refund), practice/start|finish|verify, turn
-├── src/store.ts     D1 accounting: conditional UPDATEs so two requests can't take the last slot
-├── src/ledger.ts    the credit ledger: holds, settles and refunds as single atomic D1 batches
-├── src/stripe.ts    Checkout Sessions and webhook signatures (fetch and WebCrypto only)
-├── src/payments.ts  the Worker's record of checkouts and events, with a per-payment lock
-├── src/upstream.ts  how much OpenRouter credit the paid key has left
-├── src/moderation.ts the publish-time check (a low-cost model)
-├── src/codes.ts     signed completion codes for shared routines
-├── src/config.ts    parses FREE_TIERS / budgets / caps / paid models from wrangler vars
-├── src/auth.ts      verifies Firebase ID tokens (and App Check tokens) against Google's JWKS with `jose`
-├── src/feedback.ts  POST /feedback → a GitHub issue, rate-limited
-├── src/sources.ts   templates + reference bundled at build time (no filesystem on Workers)
-├── src/admin-chat.ts    staff-only GET/POST /free/admin/chat: its schema, messages and budget period
-├── src/admin-context.ts assembles the docs bundle within a character budget and scrubs secrets
-├── src/admin-docs.ts    which docs go in, in priority order (`?raw` imports, so they refresh per deploy)
-├── src/docs-library.ts  the whole docs/ folder for Admin → Docs (staff-only GET /free/admin/docs) + repo Markdown, tracked file names
-├── migrations/      eleven D1 migrations (0001–0011)
-└── wrangler.toml    vars, D1 binding, build command
+├── src/index.ts         entry: feedback, handoff, community images, deploy-meta, cron
+├── src/app.ts           the /free/* Hono app
+├── src/auth.ts          Firebase ID tokens and App Check (jose, Google's keys)
+├── src/store.ts         free-build accounting
+├── src/ledger.ts        the credit ledger
+├── src/sources.ts       reference and templates bundled at build time
+├── src/admin-docs.ts    which docs the admin chat sees
+├── src/docs-library.ts  Admin → Docs
+├── migrations/          D1, 0001 through 0020
+└── wrangler.toml        vars, the D1 binding, the cron
 ```
 
-`index.ts` is the only file that reads secrets, and it **omits a capability entirely** when its
-secret is missing (no Stripe keys ⇒ no `stripe` dependency ⇒ checkout answers "not open yet").
-See [13 — Integrated services](13-integrated-services.md).
+`index.ts` is the file that reads secrets. A missing secret omits that capability (no Stripe keys means checkout answers that billing is not open). The route list is in [Integrated services](13-integrated-services.md) and [Authentication](12-authentication-and-authorization.md).
+
+## `apps/server` — local generation API
+
+`main.ts` loads `.env`, listens on `127.0.0.1` only, and serves `app.ts`: `/api/status`, `/api/models`, `/api/generate`, `/api/plan`, `/api/lesson`, plus run lookup and cancel. `sources.ts` reads the SDK reference and the templates from disk on each request, so an edit shows up without a restart.
+
+The live site is built with `VITE_API=off` and never calls `/api`.
+
+## `apps/mobile` — the phone shell
+
+Capacitor projects under `ios/` and `android/`, configured by `capacitor.config.ts`. The web assets come from `apps/web/dist-native`. Native plugins (sign-in, audio session, saving a file, the offline sandbox scheme) live in the iOS and Android projects. How they fit the web app is [Phone app](14-phone-app.md). How to compile them is `apps/mobile/README.md`.
 
 ## `packages/protocol` — the shared contract
 
-Every schema both sides of a boundary agree on.
+Every schema both sides of a boundary share. Import `zod-config.ts` first in each schema module (`jitless`).
 
-| File | Contains |
+| File | Owns |
 |---|---|
-| `manifest.ts` | `SDK_VERSION`, `CATEGORIES`, `PERMISSIONS`, `LIMITS`, `ToolManifestSchema`, `ToolSchema` |
-| `tool-file.ts` | `parseToolFile` / `serializeToolFile` — the single-HTML-file format |
-| `messages.ts` | Every host ↔ sandbox message, `InputEvent`, `jsonByteLength` |
-| `settings.ts` | `SettingField`, `resolveSettings`, `SessionResultSchema`, `ReviewItemsSchema` |
-| `generate.ts` | `GenerateRequest`/`Event`, `GenerateUsage`, `ModelInfo`, `FreeTier`/`Offer`/`Status` |
-| `lesson.ts` | `LessonDigest`, `DigestLessonRequest`, limits |
-| `planner.ts` | `PlannerAction` union, `PlannerReply`, `PlannerRequest`, default planner model |
-| `excerpt.ts` | `Excerpt`, `ExcerptMeasure`, `ExcerptNote`, size limits |
-| `youtube.ts` | Video ID parsing and the bounded playback options |
-| `video.ts` | `lab.video`: `readVideoLink` for YouTube/TikTok/Facebook/Instagram, `VIDEO_CAPABILITIES`, player-page messages |
-| `audio.ts`, `media.ts` | `lab.audio` and `lab.media`: the app's own player for the musician's file (speed, transpose, focus filter, loops) |
-| `help.ts` | Page help's request and events, size limits, the paths of unfinished features |
-| `guide.ts`, `glossary.ts` | Page tips, workflows and the glossary, shared by the app and page help |
-| `issues.ts` | A schema failure as readable lines |
-| `user-settings.ts` | `UserSettings` with `.catch()` defaults on every field |
-| `lint.ts` | Six static rules checked on generated tool code before it ever runs |
-| `export.ts` | `lab.export`: the 9 allowed file types (PDF checked for scripts and actions by `checkPdf`) with their extensions and media types, the 24 MB cap, `prepareExport` |
-| `takes.ts`, `looper.ts` | The `takes` and `looper` request methods, their actions and the state sent back |
-| `zod-config.ts` | `z.config({ jitless: true })` — imported first by every schema module |
+| `manifest.ts` | `SDK_VERSION`, categories, permissions, size limits, the tool schema |
+| `tool-file.ts` | parse and serialize the single-file format |
+| `messages.ts` | every host ↔ sandbox message |
+| `lint.ts` | static rules on tool source, before it runs |
+| `settings.ts`, `user-settings.ts` | a tool's settings, and the musician's preferences |
+| `generate.ts`, `lesson.ts`, `planner.ts`, `help.ts` | the AI request and event shapes |
+| `excerpt.ts`, `audio.ts`, `youtube.ts`, `video.ts`, `media.ts` | score excerpts and the players |
+| `takes.ts`, `looper.ts`, `memory.ts`, `export.ts`, `open-link.ts` | recording, shelves, files, allowed links |
+| `guide.ts`, `glossary.ts` | page tips and the shared vocabulary |
 
-Markers (`MARKERS_MAX`, `MarkerControlSchema`, `tidyMarkers`) live in `media.ts`, because they
-belong to a recording rather than to a tool.
+`SDK_VERSION` is `"0"`. Categories are Metronome, Play-along, Rhythm, Ear training, Technique, Sight-reading and Theory. Permissions are `microphone`, `midi`, `youtube`, `audio`, `video`, `media`, `export` and `record`.
 
-## `packages/sdk` — the `lab` object
+## `packages/sdk` — `window.lab`
 
-| File | Gives tools |
-|---|---|
-| `index.ts` | `installLab()` — assembles and freezes `window.lab` |
-| `clock.ts` | `lab.clock`: Tone.Transport, meter, swing, count-in, tempo maps, ranges/loops |
-| `sound.ts` | `lab.sound`: click, note, chord, sequence, drum, drone, master volume |
-| `sound-catalog.ts` | Which instruments/drums exist and which notes are sampled |
-| `samples.ts` | Lazy MP3 sample loading, MP3 leading-silence trimming |
-| `theory.ts` | `lab.theory`, built on `tonal` |
-| `patterns.ts` | `lab.patterns`: rhythm grids, grooves, comping, melodies, transforms |
-| `voicings.ts` | `lab.voicings`: keyboard inversions, guitar shapes, voice leading |
-| `parts.ts` | `lab.parts` / `lab.band`: named layers with mute/solo on the downbeat |
-| `position.ts` | Pure bar/beat/tick maths, tempo maps, range resolution |
-| `notation.ts` | `lab.notation`, lazy-loads `abcjs` |
-| `excerpt.ts` | `lab.excerpt`: an imported MusicXML passage as timed notes + ABC |
-| `random.ts` | `lab.random`, including `seeded()` for repeatable exercises |
-| `spaced.ts` | `lab.spaced` and the app's review schedule: FSRS (`ts-fsrs`) with whole-day waits and boxes 1–5 |
-| `randomizer.ts` | `lab.randomizer`: functional progressions, one-bar rhythms and scale licks |
-| `youtube.ts`, `video.ts` | `lab.youtube` (older) and `lab.video`: offer a video through the host |
-| `audio.ts`, `media.ts` | `lab.audio` (older) and `lab.media`: the musician's own file, played by the app |
-| `charts.ts`, `bass.ts` | `lab.charts.parse` for chord charts; walking bass lines for `lab.band` |
-| `tuning.ts` | `lab.tuning`: reference pitch, temperaments, transposing instruments, solfège; `set()` makes them the tool's own |
-| `activity.ts` | Tells the host when the tool's clock or sound starts and stops (the drill timer) |
-| `input/mic.ts`, `input/midi.ts` | `lab.mic`, `lab.midi` — events forwarded by the host |
-| `input/analysis.ts` | Pitch detection, onset detection, MIDI parsing (also run in the app's worklet) |
-| `input/match.ts` | `lab.score.match`: early/late/missed/extra scoring |
-| `input/drift.ts` | `lab.score.drift`: how time moved while the click was silent |
-| `input/trace.ts` | `lab.analysis`: pitch trace, stability, vibrato, range |
-| `input/calibration.ts` | Pure microphone-latency maths |
-| `input/time.ts` | Wall clock ↔ audio clock conversion |
-| `ui/components.ts` | `defineComponents`: registers the `<lab-*>` custom elements (one per file in `ui/elements/`) |
-| `ui/elements/*.ts` | One file per element (`keyboard.ts`, `score.ts`, …); `shared.ts` holds the base class and helpers |
-| `ui/*-layout.ts`, `ui/staff-input-model.ts` | The elements' pure arithmetic (score, pitch trace and tuner strip, note highway, lanes, staff input) |
-| `ui/styles.ts` | The base stylesheet and theme variables injected into every tool |
-| `ui/announce.ts` | `lab.announce()` — a polite screen-reader status line |
-| `takes.ts`, `looper.ts` | `lab.takes` and `lab.looper`: the tool's side of recording, both behind `"record"` |
-| `markers.ts` | Shared marker handling for `lab.media` and `lab.video` (refs by object, id or name; frozen copies) |
-| `midi-file.ts` | `lab.notation.toMidi` — Standard MIDI Files from patterns, events or staff items |
-| `render.ts` | `lab.render.wav` — an offline render with the SDK's own instruments, for `lab.export` |
+`index.ts` exports `installLab()`, which freezes `window.lab`. The modules are grouped in [Practice SDK](05-practice-sdk.md). Custom elements are one file each under `ui/elements/`, registered from `ui/components.ts`. The prose contract is `REFERENCE.md`.
 
 ## `packages/generator` — AI
 
 | File | Does |
 |---|---|
-| `openrouter.ts` | Streaming chat client, model list, key check, `DEFAULT_MODEL`, `RECOMMENDED_MODELS` |
-| `prompt.ts` | `buildSystemPrompt` (cached prefix) and `buildUserMessage` per mode |
-| `extract.ts` | Pulls the ` ```html ` block out of a reply, parses and validates it |
-| `generate.ts` | The retry loop: generate → validate → feed problems back → retry |
-| `lesson.ts` | Lesson transcript → `LessonDigest` |
-| `planner.ts` | Calendar chat turn → `PlannerReply` with proposed actions |
-| `help.ts` | Page help: the instructions, the site guide, one answer |
-| `errors.ts` | What to tell the person when a model run fails |
+| `generate.ts` | generate → extract → validate → repair |
+| `prompt.ts`, `lean-prompt.ts`, `prompt-variants.ts` | the system prompt. Default variant is `lean-v1` |
+| `example-picker.ts` | which templates a request sees |
+| `extract.ts`, `structure.ts`, `sdk-check.ts` | pull the HTML block out and reject a bad tool |
+| `openrouter.ts` | streaming chat |
+| `pick-model.ts` | Auto's choice of model |
+| `lesson.ts`, `planner.ts`, `help.ts` | the other three hosted tasks |
+| `examples/` | one-tool copies of templates that were merged away, still shown to the model |
 
-Runs **unchanged in three environments**: the browser (user's key), Node (`apps/server`) and
-Cloudflare Workers (`apps/worker`). That is why it only uses `fetch` and takes its documents as
-arguments rather than reading them from disk.
+The package uses `fetch` only and receives its documents as arguments. That is why the same code runs in the browser, in Node, and in Workers.
 
-## `templates/` — 29 starter tools
+## `templates/` — 25 starter tools
 
-Each is a complete tool file. They are simultaneously library starters, AI few-shot examples and
-integration tests for the SDK. `templates.test.ts` enforces the manifest, the sandbox lint rules,
-presettable settings, result reporting and review support. [`templates/README.md`](../../templates/README.md)
-says what each one shows, and `templates.spec.ts` loads every one in a real browser.
+Each file is a complete tool. `templates.test.ts` checks the manifest, the sandbox lint, presettable settings, `lab.result`, and review support. `templates/README.md` says what each one shows. The catalog by category:
 
 | Category | Templates |
 |---|---|
-| Metronome | `gap-click-ramp`, `standard-metronome` |
+| Metronome | `gap-click-ramp` (Timing Trainer), `standard-metronome` |
 | Play-along | `chord-play-along`, `groove-pads`, `looper`, `score-player`, `video-loop-practice` (Loop a Passage) |
 | Rhythm | `polyrhythm-trainer`, `rhythm-reading`, `trade-fours` |
-| Ear training | `interval-ear`, `sing-back` |
+| Ear training | `interval-ear` (Ear Trainer), `sing-back` |
 | Technique | `chord-change-minute`, `chromatic-tuner` (Tuner and Drone), `tab-riff-trainer`, `vocal-warm-ups` |
-| Sight-reading | `note-reader`, `sight-reading-listen` |
+| Sight-reading | `note-reader` (Staff Reader), `sight-reading-listen` |
 | Theory | `fretboard-shapes`, `key-signature-reader`, `keyboard-shapes`, `practice-randomizer`, `staff-paper`, `staff-writer`, `theory-calculator` |
+
+Several of those files are two or more older tools behind one mode switch. The AI still sees the retired one-tool versions from `packages/generator/examples/` (`RETIRED_EXAMPLES` in `prompt-variants.ts`). Hiding or deleting a template on the live site, without removing the file, is the Firestore catalog in [Data model](07-data-model.md#template-catalog-status).
 
 ## `scripts/`
 
 | Script | npm script | Purpose |
 |---|---|---|
-| `build-prod.mjs` | `build:prod` | Builds both apps with production env from `deploy.json`, writes `_headers` and `deploy-meta.json` |
-| `deploy.mjs` | `deploy:app`, `deploy:sandbox` (+ `worker`, `rules`) | Build then publish to Firebase / Cloudflare Pages / Workers |
-| `render-sounds.ts` | `sounds` | Renders MP3s from MuseScore's MS Basic SoundFont |
-| `render-piano.ts`, `render-drums.ts` | `sounds:acoustic` | Salamander grand piano and MuldjordKit drums (velocity layers) over the MS Basic set |
-| `benchmark.ts` | `bench` | Runs the same prompts through several models, writes `bench/results/*.json` |
-| `social-images.ts` | `social-images` | Draws icons and the home share image. Practice pages use painted `social/{slug}.jpg` files instead |
-| `grant-credits.mjs` | (none) | Grants credits to an account by hand, e.g. for a reported paid-AI limit |
+| `build-prod.mjs` | `build:prod` | Production builds. `native` is the phone bundle |
+| `deploy.mjs` | `deploy:app`, `deploy:sandbox` | Publish app, sandbox, worker, or rules. Also `row` for the rollback log |
+| `checks.mjs` | `checks` | The recorded typecheck, lint, unit tests and Worker tests |
+| `status.mjs` | `status` | Live commits, worktrees, claims, resume files |
+| `claim.mjs` | `claim` | Who holds which files |
+| `render-sounds.ts`, `render-piano.ts`, `render-drums.ts` | `sounds`, `sounds:acoustic` | The sample library |
+| `render-band-samples.ts` and `build-*.ts` | `sounds:band` | The band's grooves, comping and bass phrases |
+| `benchmark.ts` | `bench` | The same prompts through several models |
+| `golden-path.ts` | `golden-path` | The live daily-five pages, after a deploy |
+| `social-images.ts`, `card-thumbs.ts`, `template-images.ts` | `social-images`, `card-thumbs` | Icons, the home image, template cards |
+
+Sound sources, licences and how to rebuild them are in [band sound](../features/band-sound.md).

@@ -1,113 +1,93 @@
 # 1. Overview
 
-## What you are building
+Practice Lab turns a description, a template, or a lesson transcript into a small interactive practice tool, and then helps the musician practise with it.
 
-**Practice Lab** turns a musician's description — or the transcript of their music lesson — into a
-small, custom, interactive practice tool, and then helps them actually practice with it on a
-schedule.
+A tool is **one HTML file**: a JSON manifest, then markup, styles and scripts. It runs inside a locked-down iframe with the practice SDK (`window.lab`) already installed: a sample-accurate clock, sampled instruments, theory, notation, microphone and MIDI input, and per-tool storage. The tool can do anything inside its own page. Everything outside that page is a request the app may refuse.
 
-A "tool" is **one HTML file**: a JSON manifest, then markup, styles and scripts. It runs inside a
-locked-down iframe with a music-practice SDK (`window.lab`) preloaded: a sample-accurate clock,
-sampled instruments, music theory, notation, UI components, microphone/MIDI input and per-tool
-storage. The tool can do anything inside its own page and nothing outside it.
+The same React app is the website and, built with `VITE_TARGET=native`, the inside of the iOS and Android shells. The website can build tools. The phone build practises with the ones that already exist, including while offline.
 
-Around that core sit the things that make it a product:
+## What a person can open
 
-| Area | What it does |
-|---|---|
-| **Library** (`/`) | Describe a tool, or paste a picture of one, and build it (or open a template that already does it), open your tools, three featured templates |
-| **Templates** (`/templates`) | All the built-in templates, with search and categories; each has a public `/practice/:slug` page |
-| **Workshop** (`/new`, `/t/:id/edit`) | Build/change tools with AI or by hand, live sandbox, Keep change / Undo, console, automatic error repair |
-| **Tool page** (`/t/:id`) | Run a tool full-size, export, delete, publish |
-| **Calendar** (`/calendar`) | Week/month practice planning, streaks, and an AI "practice planner" chat that proposes changes you accept card by card |
-| **Routines** (`/routines/:id`) | An ordered list of timed drills, each a tool opened with preset settings and a goal; the drill timer starts when the tool plays. Teachers share them by link (`/shared/:id`) |
-| **Lessons** (`/lessons`) | Paste a lesson transcript → AI cleans it into notes + a practice plan → each plan item can become a tool |
-| **Live lessons** (`/live`) | A one-to-one video call with an opt-in transcript that can become a lesson |
-| **YouTube library** (`/videos`) | Saved links by category, each with YouTube's public still, and private ordered playlists; lessons and routines attach them and play them in the sandbox's practice player |
-| **Community** (`/community`) | Publish a tool version, rate/review any public tool out of 10, add someone's tool to your library |
-| **Guides** (`/guides`) | How the pieces fit, guides for each workflow, a glossary. Every page's **?** has a short tip; page help (a credits-only chat under the tip) is behind the `help` flag, off by default |
-| **Settings** (`/settings`) | Practice defaults, AI model/key, appearance, full data export/import/delete; **Plan & billing** (`/settings#billing`) for credits |
-| **Admin** (`/admin`) | Owner-only: usage counters, account browser, moderation, deployment health, model comparison |
+Addresses are the website's. The phone uses the same routes, and leaves a few of them out ([Phone app](14-phone-app.md)).
 
-Signed out, everything is local to the device. Signed in with Google, it syncs to Firestore, and
-guest work can be moved into the account.
+| Area | Address | What it is |
+|---|---|---|
+| **Library** | `/` | Describe a tool or open one you already have. Three featured templates sit on the page |
+| **Your tools** | `/tools` | Tools saved on this device or in the account |
+| **Templates** | `/templates`, `/practice/:slug` | The built-in tools. Each has a public practice page |
+| **Workshop** | `/new`, `/t/:id/edit` | Build or change a tool with AI or by hand. Website only |
+| **Tool** | `/t/:id` | Run a saved tool, export it, publish it |
+| **Community** | `/community` | Published tools, ratings, add someone else's tool to your library |
+| **Calendar** | `/calendar` | Week and month planning, streaks, and a planner chat. A beta feature |
+| **Routines** | `/routines/:id`, `/shared/:id` | Ordered timed drills. A teacher can share one by link |
+| **Lessons** | `/lessons` | A transcript cleaned into notes and a practice plan. A beta feature |
+| **YouTube library** | `/videos` | Saved links and playlists. A beta feature |
+| **Live lessons** | `/live` | A one-to-one video call. A beta feature. Website only |
+| **Guides** | `/guides` | How the pieces fit, plus a glossary |
+| **Settings** | `/settings` | Practice defaults, language, appearance, export. **Plan & billing** is `/settings#billing` on the website |
+| **Admin** | `/admin` | Owner-only dashboards. Website only |
+
+Beta features (Calendar, Lessons, YouTube library, Live lessons) stay out of the sidebar until the musician turns them on under Settings. The pages still open from a link. Three unfinished areas stay hidden until an admin flag is on: Discover and profiles, Your audio (`/audio`), and the page-help chat. See [Web app](06-web-app.md).
+
+Signed out, practice data stays on the device. Signed in, it syncs, and guest work can move into the account.
 
 ## Four ideas that drive every design decision
 
 ### 1. Tools are untrusted code
 
-Tools are written by an AI, or by strangers on the internet. The app treats every tool as hostile.
-The boundary is enforced in five independent layers (separate site → opaque-origin iframe → CSP →
-schema-validated message protocol → watchdogs). See [04 — Sandbox and protocol](04-sandbox-and-protocol.md).
+Tools are written by an AI, or by strangers. The app treats every tool as hostile. Isolation is five independent layers: a separate site, an opaque-origin iframe, a Content Security Policy, a schema-checked message protocol, and watchdogs. See [Sandbox and protocol](04-sandbox-and-protocol.md).
 
-The practical consequence: **anything a tool needs from the outside world must go through a
-narrow, validated request protocol.** A tool cannot fetch, cannot use localStorage, cannot open the
-microphone. It asks the host, the host checks the manifest, and the host does it.
+The practical consequence: **anything a tool needs from outside its page goes through a narrow request.** A tool cannot fetch, cannot use localStorage, and cannot open the microphone. It asks. The host checks the manifest. The host does it.
 
 ### 2. Storage is an interface, not a database
 
-Every page talks to repository interfaces (`ToolRepository`, `LessonRepository`,
-`RecordRepository<T>`, `ProgressRepository`, `SettingsRepository`, `CommunityRepository`,
-`ProfileRepository`, `Analytics`). One file — `apps/web/src/app/services.tsx` — chooses the
-implementation (IndexedDB/localStorage for guests, Firestore for accounts). No page knows which it
-got. See [07 — Data model](07-data-model.md).
+Pages talk to repository interfaces (`ToolRepository`, `LessonRepository`, `RecordRepository<T>`, and the rest). One file, `apps/web/src/app/services.tsx`, chooses IndexedDB for a guest and Firestore for an account. No page imports a database client to decide that. See [Data model](07-data-model.md).
 
 ### 3. The SDK reference is also the prompt
 
-`packages/sdk/REFERENCE.md` and `templates/README.md` are fed verbatim into the AI system prompt,
-along with 13 curated templates. Create requests can add up to two matched examples after the cached prefix. This is why the
-reference is unusually precise, and why templates are held to a contract enforced by
-`templates/templates.test.ts`.
+`packages/sdk/REFERENCE.md` and `templates/README.md` are fed into the AI system prompt, with a small set of example tools. The default prompt (`lean-v1`) sends the sections and examples that match the request, so the cached prefix stays small. The reference is precise because the model copies it. Templates are held to a contract in `templates/templates.test.ts` because the model copies those too.
 
 ```
 packages/sdk/REFERENCE.md ──┐
-templates/README.md ────────┼──► buildSystemPrompt() ──► OpenRouter ──► tool file
-templates/*.html ───────────┘
+templates/README.md ────────┼──► generator prompt ──► model ──► one tool file
+a few templates/*.html ─────┘
 ```
 
 ### 4. Every boundary authenticates for itself
 
-Firebase Auth says *who*; `firestore.rules` decides what that uid may read and write; the Worker
-checks the ID token, App Check and the allowance again before spending a cent; and the sandbox
-grants a tool only what its manifest declares. None of them takes another's word for it, and the
-Worker's limits are enforced as **conditional writes**, not read-then-write checks, so two
-requests can never both take the last slot. See
-[12 — Authentication and authorization](12-authentication-and-authorization.md).
+Firebase Auth says who the person is. `firestore.rules` decides what that uid may read and write. The Worker checks the ID token, and App Check on requests that spend money, before it spends anything. The sandbox grants a tool only what its manifest declares. None of them takes another's word for it. The Worker's allowances are conditional writes, so two requests cannot both take the last slot. See [Authentication and authorization](12-authentication-and-authorization.md).
 
-## The four deployable pieces
+A fifth constraint sits on top of those four for the phone. App Store build 1.0 cannot be told to update. Host ↔ sandbox messages, Worker responses that 1.0 still calls, and Firestore rules stay compatible with that build. See [Phone app](14-phone-app.md).
 
-| Piece | Workspace | Runs on | Address |
+## The programs
+
+| Piece | Folder | Runs on | Address |
 |---|---|---|---|
-| **App** | `apps/web` | Firebase Hosting (Spark) | `https://practicelabmusic.com` |
+| **Website** | `apps/web` | Firebase Hosting | `https://practicelabmusic.com` |
 | **Sandbox** | `apps/sandbox` | Cloudflare Pages | `https://practice-lab-sandbox.pages.dev` |
-| **Free AI API** | `apps/worker` | Cloudflare Workers + D1 | `https://practice-lab-free.bryan-guner5677.workers.dev` |
-| **Dev API** | `apps/server` | Local only, loopback `127.0.0.1:8787` | not deployed |
+| **Worker** | `apps/worker` | Cloudflare Workers + D1 | the `freeApi` URL in `deploy.json` |
+| **Phone** | `apps/mobile` | App Store and the Android project | the website's bundle, plus native plugins |
+| **Local API** | `apps/server` | Loopback `127.0.0.1:8787` | not deployed |
 
-A tiny separate Worker, [`infra/www-redirect`](../../infra/www-redirect/README.md), only sends `www` to
-the bare domain.
+A separate one-file Worker, [`infra/www-redirect`](../../infra/www-redirect/README.md), sends `www` to the bare domain. It is not the free-AI Worker, and `www` is not an app origin.
 
-Plus three shared libraries that are not deployed on their own: `packages/protocol` (schemas),
-`packages/sdk` (the `lab` object), `packages/generator` (OpenRouter + prompts). They have **no
-build step**: each `package.json`'s `exports` points straight at `src/*.ts`, and whatever consumes
-them compiles them.
-
-Addresses live in `deploy.json`. Nothing in that file is secret — it all ends up in the public
-bundle. Every outside system those pieces talk to, and the secret that switches each one on, is in
-[13 — Integrated services](13-integrated-services.md).
+Addresses live in `deploy.json`. Nothing in that file is secret: it is baked into the public bundle. Outside systems, and the secret that switches each one on, are in [Integrated services](13-integrated-services.md).
 
 ## Stack
 
 | Concern | Choice |
 |---|---|
-| Language | TypeScript 7, ESM only, `strict` + `noUncheckedIndexedAccess` + `verbatimModuleSyntax` |
+| Language | TypeScript, ESM only, `strict`, `noUncheckedIndexedAccess`, `verbatimModuleSyntax` |
 | Runtime | Node ≥ 22.12 (`.nvmrc` pins 26) |
-| Monorepo | npm workspaces (`apps/*`, `packages/*`) — no Turborepo/Nx |
-| Bundler | Vite 8 |
-| UI | React 19 + `react-router` 8, CSS Modules (`*.module.css`) + one `global.css` |
-| Validation | Zod 4, configured `jitless` (see `packages/protocol/src/zod-config.ts`) |
-| Audio | Tone.js 15, `tonal` for theory, `abcjs` for notation |
-| HTTP servers | Hono 4 (`apps/server` on `@hono/node-server`, `apps/worker` on Workers) |
-| Accounts | Firebase Auth (Google) + Firestore with persistent local cache |
-| Browser storage | `idb` wrapper over IndexedDB, plus `localStorage` for small/device-scoped values |
-| Tests | Vitest 5 (node env) + Playwright (Chromium) |
-| AI | OpenRouter with Auto model selection and separate free and paid allowances |
+| Monorepo | npm workspaces (`apps/*`, `packages/*`) |
+| Bundler | Vite |
+| UI | React 19, `react-router`, CSS Modules (`*.module.css`) plus `global.css` |
+| Words | English in the source, catalogs for Spanish, Portuguese, French, German and Japanese ([Languages](15-languages.md)) |
+| Validation | Zod 4, `jitless` (`packages/protocol/src/zod-config.ts`) |
+| Audio | Tone.js, with `tonal` for theory and `abcjs` for notation |
+| HTTP | Hono (`apps/server` on Node, `apps/worker` on Workers) |
+| Accounts | Firebase Auth (Google on the web, Apple and Google on iOS) and Firestore with a persistent local cache |
+| On device | IndexedDB through `idb`, plus `localStorage` for small values |
+| Phone | Capacitor 9 |
+| Tests | Vitest (Node) and Playwright |
+| AI | OpenRouter. Auto picks a model. Free and paid allowances are separate keys |

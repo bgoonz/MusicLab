@@ -1,285 +1,129 @@
 # 13. Integrated services
 
-Every outside system this code talks to: what it does, which file owns the integration, how it is
-configured, and what happens when it is missing.
-
-`apps/web/src/admin/services.ts` is the live, in-app version of this list (the admin dashboard's
-**Services and tools** section, with dashboard links and a "configured" flag per service). Keep
-the two in step.
+Every system outside the repository, what it is for, and what goes quiet when its secret is missing. Addresses that are public live in `deploy.json`. Secrets live in Worker configuration or in `.env` files, which sessions do not open.
 
 ## The map
 
-```
-                    browser (practicelabmusic.com, Firebase Hosting)
-                      │
-    ┌─────────────────┼──────────────────┬───────────────┬──────────────────┐
-    │                 │                  │               │                  │
- Firebase          sandbox            Worker          openrouter.ai      Formspree
- Auth · Firestore  (CF Pages)         (CF Workers)    (own key only)     (email copy)
- App Check · GA      │                   │
-                     │                   ├── D1 (free AI, credits, payments)
-         youtube/tiktok/                 ├── OpenRouter (free + paid keys)
-         facebook/instagram              ├── Stripe (Checkout + webhook)
-         embeds, per-page CSP            ├── GitHub Issues (feedback)
-                                         └── Cloudflare Realtime (TURN relay)
-```
+| System | Used for | Turned on by |
+|---|---|---|
+| Firebase Auth | Google on the web, Apple and Google on iOS | `VITE_FIREBASE_*` in the app build |
+| Cloud Firestore | Account data, community, flags, the template catalog | The same web config. Rules in `firestore.rules` |
+| Firebase App Check | Extra attestation on Worker routes that spend money | `VITE_APP_CHECK_SITE_KEY`, and `APP_CHECK` plus the project number on the Worker |
+| Firebase Hosting | The website | `firebaseProject` in `deploy.json` |
+| Google Analytics | Product analytics on the website | `firebaseMeasurementId`. Omitted from the phone build |
+| Cloudflare Pages | The sandbox | `pagesProject`, `sandboxOrigin` |
+| Cloudflare Workers | The API | `freeApi`. Worker name `practice-lab-free` |
+| Cloudflare D1 | Allowances, credits, handoff codes | The `DB` binding |
+| Resend | The one welcome email | `RESEND_API_KEY`, `WELCOME_REPLY_TO` |
+| Cloudflare Email Routing | The daily admin alert | The `send_email` binding, `ALERT_TO`, `ALERT_FROM` |
+| A second Worker | `www` → apex | `infra/www-redirect`. No shared secret with the API |
+| OpenRouter | All hosted and own-key model calls | `OPENROUTER_API_KEY`, `OPENROUTER_PAID_KEY` |
+| Stripe | Credit packs | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `BILLING_LIVE` |
+| Cloudflare Realtime (TURN) | Live-lesson relay when a direct call fails | `TURN_KEY_ID`, `TURN_KEY_API_TOKEN` |
+| GitHub | Feedback becomes an issue | `GITHUB_TOKEN`, `FEEDBACK_REPO` |
+| Formspree | The public contact form | `formspreeForm` |
+| YouTube, TikTok, Facebook, Instagram | Embedded practice players | No key. Each player page's CSP |
+| IndexNow | Telling search engines about new URLs | `INDEXNOW_KEY` |
+| Apple / Google sign-in (native) | iOS | The iOS client id in `deploy.json`, and the native plugin |
 
 ## Firebase
 
-One Google Cloud project (`deploy.json.firebaseProject`), five products.
+Auth, Firestore and App Check share the Firebase project in `.firebaserc` and `deploy.json` (`practice-lab-dev-9d0aa3`).
 
-| Product | Used for | Owned by | Without it |
-|---|---|---|---|
-| **Hosting** | Serves the app and its pre-rendered public pages | `firebase.json`, `scripts/deploy.mjs app` | — (it *is* the site) |
-| **Authentication** | Google sign-in | `services/auth.ts`, `services/firebase.ts` | `LocalAuthService`: everyone is a local guest |
-| **Cloud Firestore** | Accounts' data, community, live lessons, counters | `services/firestore.ts` + `firestore.rules` | Guest IndexedDB only |
-| **App Check** | Proves Worker requests come from the real app | `services/app-check.ts`, `apps/worker/src/auth.ts` | No header sent; the Worker requires one only when `APP_CHECK = "true"` |
-| **Analytics (GA4)** | Traffic reporting on the live site | `services/firebase.ts#startGoogleAnalytics` | Nothing loads |
+The web SDK is initialized in `services/firebase.ts` from `VITE_FIREBASE_*`. Firestore uses a persistent local cache, so a signed-in musician can read and write on a flaky network and sync later. Batches rather than transactions are what make that safe. See [Data model](07-data-model.md).
 
-**Configuration.** The web config comes from `apps/web/.env.local` as `VITE_FIREBASE_*` (never
-committed, never opened by a session). It is not a secret — access is controlled by Auth and the
-rules — but it is the switch: `firebaseConfig()` returns `null` unless `API_KEY`, `PROJECT_ID` and
-`APP_ID` are all present, and then the whole app runs locally. That is how the e2e suite runs.
+App Check is a ReCaptcha-style attestation. The client sends it only to the Worker. Firestore rules do not require it. Turning App Check off on the Worker (`APP_CHECK` unset) leaves spend routes protected by the ID token and the origin check alone.
 
-**Loading.** Firebase is deliberately split so a first visit pays for almost none of it:
+Hosting, the CSP and the prerender step are in [chapter 9](09-build-deploy-and-config.md). The Search Console and sitemap runbook is [search and indexing](../features/search-and-indexing.md).
 
-- `initializeApp` + `initializeAuth` only, in the entry chunk (no popup resolver — see
-  [chapter 12](12-authentication-and-authorization.md#sign-in-is-a-popup-and-the-popup-is-set-up-lazily));
-- Firestore (~142 KiB Brotli) is its own chunk behind `loadDb()`, loaded by a signed-in account
-  before the first render and by guests only when a feature needs it;
-- App Check (reCAPTCHA Enterprise, ~700 KiB) starts inside `appCheckHeaders()`, on demand;
-- GA4 starts in `afterStartup`, with `allow_google_signals: false` and
-  `allow_ad_personalization_signals: false`, and only on the deployed site.
-
-Firestore is initialised with `persistentLocalCache({ tabManager: persistentMultipleTabManager() })`
-(offline reads, writes shared across tabs) and `ignoreUndefinedProperties: true`.
-
-**Signing out clears that cache** (F-5, 16 December 2026). It can only be cleared before Firestore
-starts, so `AccountCacheAuth` (`services/account-cache.ts`) waits up to 3 s for pending writes,
-signs out, drops the account's sent offline-progress entries, sets
-`practice-lab:clear-account-cache` and reloads; the next `loadDb()` runs
-`clearIndexedDbPersistence` first. If writes are still waiting it keeps the cache, so they are
-sent at the next sign-in. Deleting the account clears everything and goes to `/`.
-`tests/live/sign-out-cache.spec.ts` checks it on the emulators.
-
-**Emulators.** `VITE_FIREBASE_EMULATORS=<host>` plus a page served from `localhost`/`127.0.0.1`
-points Auth (`:9099`) and Firestore (`:8080`) at the emulator suite and exposes
-`window.__testSignIn(email)`. `firebase.emulators.json` configures it; `tests/live/` uses it so
-two browsers can share a database without real Google accounts.
+Emulators for tests: `firebase.emulators.json`, Auth on 9099 and Firestore on 8080. `VITE_FIREBASE_EMULATORS` points a dev build at them. `npm run test:rules` and `npm run test:e2e:live` start them.
 
 ## Cloudflare Pages — the sandbox
 
-Project `practice-lab-sandbox`, serving `run.html`, the four player pages, the SDK bundles and the
-committed MP3 sample library.
+`apps/sandbox` deployed as the Pages project in `deploy.json`. Production headers come from `headers.mjs` via `_headers`. The deploy marker is `deploy-meta.json` written into `dist-prod` by `deploy.mjs`.
 
-It exists for one reason: **a different registrable site from the app**, so browsers give tool
-code its own OS process and a `null` origin. `apps/sandbox/headers.mjs` is the single source of
-the CSP and other headers; `server.mjs` applies them locally and `scripts/build-prod.mjs` turns
-them into a Cloudflare `_headers` file. Never hand-write those. Details in
-[chapter 4](04-sandbox-and-protocol.md).
-
-A new deployment reaches Cloudflare's edge machines over several seconds, and meanwhile a run page from
-one deployment can be answered a script from the other. So `deploy.mjs sandbox` keeps the hashed
-`assets/` of the last two deployments in each upload (`scripts/carry-sandbox-assets.mjs`, listed in the
-published `deploy-assets.json`), and the app loads a run page once more when it loaded but never said
-ready (`READY_AFTER_LOAD_MS` in `apps/web/src/sandbox/controller.ts`). Run pages are `no-store` and hashed
-assets immutable; a 404 is `no-store`, so a retry finds the file once the rollout is done.
+The sandbox origin has to stay a different site from the app. See [layer 1](04-sandbox-and-protocol.md#1-separate-site).
 
 ## Cloudflare Workers — the API
 
-Worker `practice-lab-free`, entry `apps/worker/src/index.ts`. It fronts five outside systems and
-one database, and is the only place the app's own money is spent.
+`apps/worker`, name `practice-lab-free`. One D1 database, a cron for the daily admin alert, and the routes in [authentication](12-authentication-and-authorization.md).
 
-| Route group | Does | Talks to |
-|---|---|---|
-| `/free/offer` · `status` · `budget` · `upstream` | What the allowance is and how much is left | D1, OpenRouter |
-| `/free/generate` · `lesson` · `plan` | Streamed AI, free or paid | OpenRouter, D1 |
-| `/free/help` · `help/stats` | Page-help chat (credits only) and its staff totals | OpenRouter, D1 |
-| `/free/admin/chat` | Staff chat about the site, from a docs bundle | OpenRouter (paid key), D1 |
-| `/free/moderate` | The publish-time check | OpenRouter (low-cost model) |
-| `/free/credits` · `checkout` · `credits/refund` | Balance, ledger, buying and refunds | Stripe, D1 |
-| `/stripe/webhook` | Verified payment events | Stripe, D1 |
-| `/free/turn` | An hour of relay for a live lesson | Cloudflare Realtime, D1 |
-| `/free/run/:id` (+ `/cancel`) · `checkout/order` | A build's outcome after a broken stream; whether an order was credited | D1 |
-| `/free/welcome` · `report-alert` · `reward-feedback` · `admin/*` | Welcome and alert emails, feedback rewards, staff pages | Resend, Email Routing, D1 |
-| `/free/practice/{start,finish,verify}` | Signed completion codes | — (HMAC only) |
-| `/feedback` | A message becomes a GitHub issue | GitHub, D1 |
-| `/handoff/create` · `redeem` | Sign-in links from the app to the website: a one-time code, then a Firebase custom token ([plan](../plans/app-to-web-sign-in.md)); off until `SIGN_IN_HANDOFF` and its key | D1, a service-account key (no roles) |
+`index.ts` reads the environment once per request and passes dependencies into `createFreeApp`. A missing secret omits the dependency. The route then answers "not set up" rather than throwing on an empty string.
 
-`index.ts` builds the dependency object and **leaves a capability out entirely when its secret is
-missing** — no Stripe secrets ⇒ no `stripe`, so `purchasesAreOpen()` is false and checkout answers
-"Buying credits isn't open yet"; no `TURN_KEY_ID` ⇒ no `turn`, so `/free/turn` is a 404 and calls
-stay direct-only; no `OPENROUTER_PAID_KEY` ⇒ no `adminChat`. There is no half-configured state.
+| Missing | What the musician sees |
+|---|---|
+| `OPENROUTER_API_KEY` | Hosted AI answers that free builds are not set up |
+| `OPENROUTER_PAID_KEY` | No admin chat. Paid runs use the free key's HTTP client and still settle credits ([AI generation](08-ai-generation.md#two-keys-two-kinds-of-cap)) |
+| Stripe secrets or `BILLING_LIVE` off | Checkout answers that billing is not open |
+| `TURN_KEY_ID` / `TURN_KEY_API_TOKEN` | No relay. Live lessons still try a direct connection |
+| `PRACTICE_CODE_SECRET` | Shared-routine codes answer `not_configured` |
+| `GITHUB_TOKEN` | Feedback returns 503 |
+| `APP_CHECK_PROJECT_NUMBER` | App Check is not verified |
+| `SIGN_IN_HANDOFF` off, or no signing key | Handoff routes refuse |
+| `RESEND_API_KEY` | Welcome email is skipped |
+| Alert addresses unset | The daily check runs and does not send |
+
+`STAFF_UIDS` is a comma-separated uid list. It is the staff check. It is not the Firestore admin email list.
+
+The other Worker, `infra/www-redirect`, only 301s `www.practicelabmusic.com` to the apex. `www` is deliberately absent from `appOrigins`. Deploy it on its own. It does not share D1 with the API.
 
 ## Cloudflare D1 — the Worker's database
 
-Database `practice-lab-free`, bound as `DB`, migrations in `apps/worker/migrations/` (`0001` to
-`0018_checkout_analytics.sql`). `scripts/deploy.mjs worker` applies migrations
-**before** deploying the code.
-
-| Area | Tables | Added by |
-|---|---|---|
-| Free AI | `free_users`, `free_budget`, `free_runs` | 0001, 0002 (assists), 0003 (`model`, `output_hash`, `failures`), 0010 (`settle_token`) |
-| Feedback | `feedback_sends` | 0004 |
-| Credits | `credit_accounts`, `credit_entries`, `credit_holds` | 0005, 0007 (`CHECK` constraints), 0009 (`upstream_micro`) |
-| Refunds | `refund_requests` | 0006 |
-| Payments | `stripe_checkouts`, `stripe_events`, `payment_locks`, `credit_shortfalls` | 0008 |
-| Relay | `turn_requests` | 0011 |
-| Newer | `reward_feedback`, `run_results`, `welcome_emails`, `worker_settings`, `build_calls` and added columns | 0012–0018 |
-
-Money is stored in **micro-dollars** (integers), never floats. `D1Database` in `store.ts` is a
-four-method interface, which is why the Worker's tests run the real SQL on `node:sqlite` instead
-of Miniflare. The concurrency rules that live on top of these tables are in
-[chapter 12](12-authentication-and-authorization.md#the-anti-abuse-checks-are-writes-not-reads).
+Binding `DB`, database `practice-lab-free`, migrations in `apps/worker/migrations`. The table groups are in [Data model](07-data-model.md#cloudflare-d1). Local tests use `node:sqlite` through the same interface (`test-d1.ts`). Production migrations ship inside `deploy.mjs worker`.
 
 ## OpenRouter
 
-Every AI request in the product, from three places with three payers
-([chapter 8](08-ai-generation.md)). `packages/generator/src/openrouter.ts` is the only client, and
-it uses nothing but `fetch` and web streams, so it runs unchanged in the browser, in Node and on
-Workers.
+Two keys, by design. The free key pays the launch allowance and moderation. The paid key pays credit spends and the admin chat. Own-key musicians never hit either. The balance, the expiry and the monthly cap are tracked by `/health-check`. The runbook is [credits](../features/credits.md).
 
-| Key | Where | Pays for | Bounded by |
-|---|---|---|---|
-| The musician's own | `localStorage`, AES-GCM encrypted | Their own builds | Their OpenRouter account |
-| `OPENROUTER_API_KEY` | Wrangler secret | Free AI (signed-in accounts only), the publish check | `LAUNCH_CAP_USD` / `MONTHLY_CAP_USD` in `free_budget`, kept below the key's own monthly limit |
-| `OPENROUTER_PAID_KEY` | Wrangler secret | Credit-paid requests, page help, the admin chat | A hold per request (`PAID_HOLD_USD`), `PAID_MODELS`, `PAID_MAX_TOKENS`; the admin chat also `ADMIN_CHAT_MONTHLY_USD` |
-| `OPENROUTER_MANAGEMENT_KEY` | Wrangler secret (optional) | Nothing — it only *reads* the account's credit | — |
+`OPENROUTER_MANAGEMENT_KEY` is optional. With it, the upstream check can report the account balance. Without it, the check still runs against the key it has, and the account total is unknown.
 
-`upstream.ts` reads how much credit is left (the management key's `/credits`, else the key's own
-`limit_remaining`), caches it 60 s, and maps it to `ok` / `low` / `out` against `UPSTREAM_LOW_USD`
-and `UPSTREAM_STOP_USD`. At `out`, paid requests stop *before* OpenRouter refuses. A request that
-OpenRouter does refuse for money reasons (402 or 403) answers `code: "paid_limit"` and costs the
-musician nothing.
-
-The system prompt is identical for every request and is sent with
-`cache_control: { type: "ephemeral", ttl: "1h" }`, so **nothing request-specific may go in it** —
-that would break caching for everyone. Reasoning is requested as `{ effort, exclude: true }`.
+Model ids in the client are requests. The Worker config is what a hosted run is allowed to call. See [which model runs](12-authentication-and-authorization.md#which-model-runs-is-decided-server-side).
 
 ## Stripe
 
-Selling credit packs. `apps/worker/src/stripe.ts` implements only what is needed, with `fetch` and
-WebCrypto — no SDK.
+Checkout Sessions are created by the Worker (`stripe.ts`, fetch only, no Stripe Node SDK). The webhook is the only writer that grants credits for a payment, and it is authenticated by Stripe's signature. Tax is `STRIPE_TAX`. Packs are `CREDIT_PACKS`.
 
-- **Checkout.** `createCheckoutSession` posts form-encoded `line_items` with the pack's price as
-  the **total** (`tax_behavior: "inclusive"`, marked by the `pack_price_is_total` metadata flag so
-  older sessions still reconcile at their pre-tax price). With `STRIPE_TAX = "true"` it enables
-  `automatic_tax`, requires a billing address, uses tax code `txcd_10000000`, and turns on invoice
-  creation so the PDF itemises the tax. `uid`, `pack` and `credit_micro` ride along in both the
-  session's and the payment intent's metadata.
-- **Webhook.** `POST /stripe/webhook`, signature-verified, handles
-  `checkout.session.{completed,async_payment_succeeded}`, `charge.refunded`,
-  `charge.dispute.created` and `charge.dispute.closed`. **Credit is only ever added by a verified
-  webhook**, never by the browser coming back from Checkout.
-- **Refunds.** Automatic and unapproved: unused purchased credit goes back to the cards that paid,
-  newest purchase first, tax included. The credit comes off the balance *first* so it can't be
-  spent mid-refund, and is restored if Stripe refuses. Anything that can't be refunded
-  automatically becomes a `refund_requests` row for a person.
-- **API version.** The account is on **2020-08-27**. Charges are read with
-  `GET /v1/charges?payment_intent=…` rather than a payment intent's `latest_charge`, which only
-  exists from 2022-11-15 on.
-
-Secrets: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`. Settings: `BILLING_LIVE`, `STRIPE_TAX`,
-`CREDIT_PACKS` (`id:priceCents:creditMicro`). See [credits.md](../features/credits.md).
+Refunds of unused credit are in the credits runbook. The short version: the ledger entry is written first, then Stripe is asked to refund the matching share, so the credits cannot be spent while the card refund is in flight.
 
 ## Cloudflare Realtime — the TURN relay
 
-Live lessons are peer to peer; the relay is only for networks that block that, and it is the one
-part of a lesson that costs money. `POST /free/turn` sells **one hour at a time** from credits,
-then calls `https://rtc.live.cloudflare.com/v1/turn/keys/{keyId}/credentials/generate`.
-
-Four guards, all inside `ledger.holdRelay`'s single statement: the account's daily hours
-(`TURN_DAILY_HOURS`), everyone's daily hours (`TURN_SERVICE_DAILY_HOURS`, so one bug can't run up
-the bill), an optional `requestId` idempotency key, and the credit itself. Cloudflare's answer is
-validated by `validIceServers` (1–10 servers, `stun:`/`turn:`/`turns:` URLs, credentials wherever
-there's a TURN URL, at least one relay) **before** anything is charged; a failure settles the hold
-at zero. Secrets `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` are not set yet, so this is currently a
-404 and calls stay direct-only.
+Live lessons prefer a direct WebRTC connection. `POST /free/turn` mints short-lived credentials when that fails, for an account that has an active lesson, and records the request in `turn_requests` so the daily cap can be enforced. The product side is [live lessons](../features/live-lessons.md).
 
 ## GitHub
 
-`apps/worker/src/feedback.ts` turns a feedback message into an issue labelled `feedback` in
-`FEEDBACK_REPO` (`bgoonz/MusicLab`), with a fine-grained `GITHUB_TOKEN` (Issues read/write, one
-repo). It includes **nothing about the sender**, breaks `@mentions` with a zero-width space so a
-message can't notify GitHub users, and rate-limits by a truncated SHA-256 of the IP (5/hour and
-20/day per sender, 100/day overall) in one atomic statement. The email copy is Formspree's job;
-the Worker only files the issue.
+`POST /feedback` opens an issue in `FEEDBACK_REPO`. The body is scrubbed for credentials. Rate limiting is `feedback_sends`. This is separate from reward feedback, which is a D1 row a staff member awards.
 
 ## Formspree
 
-The feedback and About-page contact forms email the maintainer, posted straight from the browser
-to `VITE_FORMSPREE_FORM` (`deploy.json.formspreeForm`). No account, no server. Empty ⇒ the form is
-off.
+The public contact form posts to the form id in `deploy.json`. It does not go through the Worker. The same credential scrub covers the body.
 
 ## Embedded video players
 
-Four sites, each in its **own sandbox document** with its own CSP (`PLAYER_SOURCES` in
-`headers.mjs`) — that separation is the entire point. Nothing connects to any of them until the
-musician presses "Load …". No account, no app ID, no API key.
-
-| Site | Embed | What a tool can control |
-|---|---|---|
-| YouTube | IFrame Player API, framing `youtube-nocookie.com` | play, pause, seek, **speed**, state |
-| TikTok | `tiktok.com/player/v1/{id}`, postMessage | play, pause, seek, state — only after the musician presses ▶ inside the player once |
-| Facebook | Facebook SDK `fb-video` (no app ID) | play, pause, seek, state; public videos only |
-| Instagram | `instagram.com/{p,reel}/{id}/embed/` | shown only; Instagram offers no control or events |
-
-Tools adapt through `VIDEO_CAPABILITIES`, and the builder prompt tells models about the
-differences. `lab.media` needs no player page at all: the musician's own file plays in the app's
-`MediaPanel` and is never uploaded.
+No API key. The sandbox serves one HTML file per site, each with a CSP that names that site and nothing else (`PLAYER_SOURCES` in `headers.mjs`). The tool never iframes those sites itself. See [flow 7](03-runtime-architecture.md#flow-7-video-and-the-musicians-files).
 
 ## Content and tooling
 
-| Thing | Used for | Note |
-|---|---|---|
-| **MuseScore MS Basic SoundFont** | The sampled instruments and drums | Rendered to MP3 by `npm run sounds`, committed under `apps/sandbox/public/sounds/ms-basic/`. MIT — **the licence file must stay with them** |
-| **Salamander Grand Piano** (Alexander Holm) | The grand piano | Tone.js's per-minor-third set, rendered by `npm run sounds:acoustic`. **CC-BY 3.0: credit stays in `ms-basic/LICENSE.md`** |
-| **MuldjordKit** (Lars Muldjord, FreePats) | Acoustic drum kit pieces, three velocity layers | FreePats SF2, rendered by `npm run sounds:acoustic`. **CC-BY 4.0: credit stays in `ms-basic/LICENSE.md`** |
-| **Google Search Console** / Bing Webmaster | Indexing the public pages | Runbook: [search-and-indexing.md](../features/search-and-indexing.md) |
-| **Cloudflare Web Analytics** | Cookie-free page counts on the website | On when `cloudflareAnalyticsToken` is set. The phone apps leave it out |
-| **Reddit Ads** | The owner's campaign account | Linked from the admin page; the link does not approve spend |
-
-Libraries with an integration cost worth knowing: `tone` (one shared audio context for every
-tool), `tonal` (`lab.theory`), `abcjs` (lazily loaded by `lab.notation`), `zod` (configured
-`jitless`), `hono` (the Worker and the dev server), `jose` (token verification), `idb` (guest
-storage and takes), `spessasynth_core` + `@breezystack/lamejs` (sample rendering, dev only).
+| Piece | Where it lives |
+|---|---|
+| Sample library | `apps/sandbox/public/sounds/`, built by `npm run sounds` and `sounds:acoustic` |
+| Band grooves | `npm run sounds:band`. [Band sound](../features/band-sound.md) |
+| Score library | `apps/sandbox/public/scores/`, fetched by `lab.library` |
+| Share images and cards | `apps/web/public/social/`, `scripts/template-images.ts`, `npm run card-thumbs` |
+| Search verification files | `apps/web/public/` (IndexNow key, Bing, Google) |
 
 ## Configuration summary
 
-Public, in `deploy.json` (all of it ends up in the bundle): `firebaseProject`, `siteUrl`,
-`appOrigins`, `sandboxOrigin`, `pagesProject`, `formspreeForm`, `cloudflareAnalyticsToken`,
-`firebaseMeasurementId`, `appCheckSiteKey`, `freeApi`.
-
-Secret, never committed:
-
-| Secret | Where | Missing ⇒ |
+| File | Holds | Secret? |
 |---|---|---|
-| `VITE_FIREBASE_*` | `apps/web/.env.local` | No accounts; fully local app |
-| `OPENROUTER_API_KEY` | Wrangler | The Worker answers 503 for everything |
-| `OPENROUTER_PAID_KEY` | Wrangler | Paid requests fall back to the free key; no admin chat |
-| `OPENROUTER_MANAGEMENT_KEY` | Wrangler (optional) | `/free/upstream` reads the key's limit instead of the balance |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Wrangler | Buying credits is closed |
-| `PRACTICE_CODE_SECRET` | Wrangler | Completion codes say "not set up" |
-| `TURN_KEY_ID`, `TURN_KEY_API_TOKEN` | Wrangler | `/free/turn` is 404; calls stay direct-only |
-| `GITHUB_TOKEN` | Wrangler | Feedback is emailed but not filed |
-| `STAFF_UIDS` | Wrangler | No staff: no admin chat, no help stats, no test purchases |
-
-> **Never open `.env`, `apps/web/.env.local` or `apps/worker/.dev.vars`.** The owner pastes secrets
-> into `wrangler secret put` themselves. `admin-context.ts` additionally scrubs anything that looks
-> like a key, token or email address from the admin chat's docs bundle, in case one is pasted into
-> a doc by mistake.
+| `deploy.json` | Public origins, project names, beacon ids, the iOS client id | No. It is baked into the site |
+| `apps/web/.env.local` | `VITE_FIREBASE_*` and the other build-time values | Yes. Gitignored. Sessions do not open it |
+| `.env` | The local API's OpenRouter key | Yes. Gitignored |
+| `apps/worker/wrangler.toml` | Non-secret vars | The values are limits and lists, not keys. Still treat the file as configuration, not as a place to paste a token |
+| Worker secrets | The keys in the table above | Yes. Wrangler only |
 
 ## Adding a service
 
-1. Decide **where it is called from**. Anything needing a secret belongs in the Worker; anything
-   a tool touches belongs behind a player page or the request protocol, never in the tool's own
-   document.
-2. If the browser will reach a new origin, add it to the **report-only CSP in `firebase.json`**
-   and to `apps/web/hosting-csp.test.ts`. If the *sandbox* will, add it to `PLAYER_SOURCES` in
-   `apps/sandbox/headers.mjs` (`headers.test.ts` checks the result).
-3. Put its public address in `deploy.json` and its secret in `wrangler secret put`.
-4. Add a row to `apps/web/src/admin/services.ts` with its dashboard links and a `configured` flag,
-   and a `ping` if it has a public health address. `services.test.ts` checks the shape.
-5. If it spends money, follow the Worker's pattern: a conditional write for the limit, a hold, a
-   settle, and an entry in `services/protected-requests.test.ts`.
-6. Add it here and to [status.md](../status.md)'s **Current state** if it needs watching.
+1. Decide which program talks to it. The sandbox is the wrong place for a new origin: its CSP would have to widen, and every tool would inherit the access.
+2. If the Worker calls it, read the secret in `index.ts` and omit the dependency when the secret is absent. Add a route only behind the existing origin and token checks, plus App Check if it spends.
+3. If the browser calls it, add the origin to the website CSP and to `hosting-csp.test.ts`.
+4. Document the secret's name in this chapter and, if a person has to click through a dashboard, add a line to [human-tasks.md](../human-tasks.md).
