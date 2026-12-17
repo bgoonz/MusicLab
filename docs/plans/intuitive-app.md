@@ -1,14 +1,13 @@
 # Intuitive app: one way to do each thing
 
-Status: **planned 17 December 2026** (Claude Fable 5.2), nothing built. U0 and U1 can start now. U4 and U6, and
-parts of U2 and U5, wait for [Bryan's five decisions](#decisions-for-bryan) ([E28](../human-tasks.md#e28)).
+Status: **planned 17 December 2026** (Claude Fable 5.2), nothing built. Bryan said
+yes to all [five decisions](#decisions-for-bryan) the same day, so nothing waits on him except seeing U4 before it is merged.
 
 Bryan asked for an investigation of the whole app's usability, following principles like Apple's, so that it has
 less friction and is "intuitive in a standardized way". This is the result and the work list.
 
-**For the orchestrator:** hand out [the work packages](#work-packages) to Opus 5.5 sessions, in the
-[order given](#order-and-clashes). Each is one branch, one session and one review by whoever builds it
-([who ships](../rules.md#deploying)). Opus may give the marked mechanical steps to Sonnet subagents.
+**For the orchestrator:** hand out [the work packages](#work-packages) in the [order given](#order-and-clashes), each on the
+model in [Who builds what](#who-builds-what). Each is one branch and one session.
 
 ## The finding
 
@@ -172,7 +171,7 @@ diff. Song Studio and Loop a Passage wait for the Song Studio 2 session.
 - This delivers items 2.2 and 2.3 of the [professional tool plan](professional-tool.md#phase-2-finish-and-speed) and goes
   with 2.1 (the frame wave). Do not start those separately.
 
-### U4. Home that starts practice (M; D1 and D2 first)
+### U4. Home that starts practice (M)
 
 This is item 2.6 of the professional tool plan, [home page simplification](home-page-simplification.md) and pass 3's G1,
 done once. Top to bottom:
@@ -198,9 +197,9 @@ Build it on its own branch and show Bryan before it is merged.
 - "Discard" after a routine asks, since it throws away a finished session.
 - Workshop code and any form with a Save button warn before leaving with changes.
 - Replace the last browser pop-ups (`library/files.ts:37`, `services/download.ts:61`, `audio/AudioPracticePage.tsx:401`).
-- Done when a test removes and restores each item. D4 covers the tool delete.
+- Done when a test removes and restores each item.
 
-### U6. Plain AI settings (S to M; D5 first)
+### U6. Plain AI settings (S to M)
 
 - **Auto** is the choice, with the short recommended list behind "Choose a model". The full list appears only with the
   person's own key, with a search box. No prices for anyone using free builds or credits.
@@ -212,6 +211,20 @@ Build it on its own branch and show Bryan before it is merged.
 Turn the [measuring script](../archive/usability-2026-12-17-evidence/README.md) into a test: one bright button per page, Start
 on the first screen, nothing moves on Start, the tool's top edge under its limit. Correct its known mistakes first (it
 guesses the Start button; use the shared part from U3). Run it with the browser tests.
+
+## Who builds what
+
+Bryan, 17 December: build this with something cheaper than Fable. **No Fable for any package.**
+
+| Package | Model | Why |
+| --- | --- | --- |
+| U0, U2, U3 stage A, U4 | Opus 5.5 | They set the pattern everything else copies: the standard, the page frame, the SDK parts saved tools depend on, the home page |
+| U3 stage B, daily five, signatures and Ear Trainer | Opus 5.5 | The most used tools, with audio timing at stake |
+| U3 stage B, the other tools | Sonnet 5.5 | Copies a finished pattern; U0's test can reject it |
+| U1, U5, U6, U7 | Sonnet 5.5 | Small or fully described, with a test for each item |
+
+Opus 5.5 reviews every Sonnet branch before it ships ([roles](../rules.md#starting-and-finishing)). If a Sonnet session fails the
+same check twice, move that package to Opus rather than trying again.
 
 ## Order and clashes
 
@@ -228,7 +241,7 @@ Pass 3's F2 (one vocabulary) is covered by U0, U3 and the Words table. B1 and F1
 
 ## Decisions for Bryan
 
-Each has a recommendation. U0, U1, U2 and U3 don't wait, except for the one label in D3.
+**Answered 17 December: yes to all five**, as recommended.
 
 - **D1. Names in the menu.** Today: Library, Community, Templates. Recommended: **Practice** (home), **Tools** (was
   Templates), **Community**. "Template" is a builder's word, and home is where you practice. Addresses don't change.

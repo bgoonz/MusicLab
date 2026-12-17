@@ -265,13 +265,6 @@ pay for or land on.
 
 Quick yes/no calls a session can act on straight away. Sessions can bring these to you as a form.
 
-<a id="e28"></a>
-
-- [ ] **E28. Intuitive app: five decisions** (about 5 min; 17 December). Each has a recommendation in
-  [the plan](plans/intuitive-app.md#decisions-for-bryan): menu names (Practice, Tools, Community), routines on the home
-  page for everyone, one "Customize" label, deleting a tool with Undo instead of a question, and hiding the long AI
-  model list. Until you answer, the home page (U4), AI settings (U6) and the tool-delete change wait.
-
 <a id="e27"></a>
 
 - [ ] **E27. Song Studio stems: make the Modal account, set its spend limit, add two secrets** (about 20 min; chosen
@@ -511,6 +504,7 @@ Archived 16 December ([full text](history/completed-owner-tasks-2026-12-16.md)):
 - <a id="c10"></a>**C10.** Sound review, 30–45 minutes, on headphones. [Details](history/completed-owner-tasks-2026-12-16.md#c10)
 - <a id="c7"></a>**C7.** iPhone app after the plugin fix. [Details](history/completed-owner-tasks-2026-12-16.md#c7)
 - <a id="d10"></a>**D10.** Move the repository out of iCloud. [Details](history/completed-owner-tasks-2026-12-16.md#d10)
+- <a id="e28"></a>**E28.** Intuitive app: five decisions. Yes to all five, 17 Dec ([decisions](plans/intuitive-app.md#decisions-for-bryan)).
 - <a id="e25"></a>**E25.** Bug hunt of 15 December: twelve decisions. [Details](history/completed-owner-tasks-2026-12-16.md#e25) Built and live 16 Dec ([log](log/2026-12-16-bug-hunt-e25.md)).
 - <a id="e24"></a>**E24.** Professional phone app plan: four decisions. [Details](history/completed-owner-tasks-2026-12-16.md#e24)
 - <a id="e23"></a>**E23.** Privacy wording for the two counters (return and errors). [Details](history/completed-owner-tasks-2026-12-16.md#e23)
