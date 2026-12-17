@@ -1,6 +1,6 @@
 ---
-status: active
-updated: 2026-12-17T15:10:00Z
+status: paused
+updated: 2026-12-17T15:15:00Z
 session: i1-security
 branch: claude/blissful-hypatia-3a6ac2
 worktree: .claude/worktrees/blissful-hypatia-3a6ac2
@@ -15,14 +15,15 @@ shows no violations on the swept public pages. Do not switch it to enforce (that
 
 ## Next
 
-Merge `claude/blissful-hypatia-3a6ac2` into main in the main checkout, `npm run checks`, then rollback row and `node scripts/deploy.mjs release sandbox,app` from a clean worktree of main.
+After the next app deploy from main at or after `edbdceb4` (B1's), run `curl -sI https://practicelabmusic.com` (HSTS `max-age=31536000; includeSubDomains`, the three GA hosts in connect-src) and `scripts/heavy.sh npx tsx scripts/csp-sweep.ts` (0), then move this file to done/.
 
 ## Done
 
 - Live sweep: every page, all 3 browsers, refused GA hits to analytics.google.com, stats.g.doubleclick.net, www.google.com/g/collect.
 - Added those three to `connect-src`; candidate sweep (`--policy firebase.json`): 0 violations.
 - HSTS `max-age=31536000; includeSubDomains` on the app and in the sandbox's `_headers` (not the bundled copy).
-- Reached e2e specs (13, offline.spec included): 85 passed.
+- Reached e2e specs (13, offline.spec included): 85 passed. Merged `edbdceb4`, checks passed.
+- Sandbox deployed `e4232a1e`, golden path 21/21, live HSTS confirmed. App held for B1's deploy.
 
 ## Tried
 
