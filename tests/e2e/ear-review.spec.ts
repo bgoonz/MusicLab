@@ -54,7 +54,7 @@ async function choose(page: Page, mode: string) {
 
 /** Starts a question in the current mode and gives back the right answer's name. */
 async function question(page: Page, what: "quality" | "scale") {
-  await toolFrame(page).locator("#start").press("Enter");
+  await toolFrame(page).locator("#start button").press("Enter");
   await expect
     .poll(() => sandbox(page).evaluate(`current?.${what}?.name ?? null`))
     .not.toBeNull();

@@ -107,7 +107,7 @@ for (const mode of ["chords", "scales"]) {
     const choices = frame.locator("#choices button:not([hidden])");
     await expect(choices.first()).toBeDisabled();
     // Pressed, not clicked: the frame resizes as a mode starts, and a click can land beside the button.
-    await frame.locator("#start").press("Enter");
+    await frame.locator("#start button").press("Enter");
     await expect(choices.first()).toBeEnabled();
     await choices.first().press("Enter");
     await expect(frame.locator("#feedback")).toHaveText(/^(Correct|Not quite)/);

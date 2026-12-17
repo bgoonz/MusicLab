@@ -29,11 +29,27 @@ const FIRST_SCREENS: {
   hidden: string[];
   disabled?: string[];
 }[] = [
-  { file: "interval-ear", primary: "#start", hidden: ["#replay"] },
+  {
+    file: "interval-ear",
+    primary: "#start button",
+    hidden: ["#replay", "#next"],
+  },
   // The Ear Trainer's other modes (separate tools until 11 December 2026).
-  { file: "interval-ear:chords", primary: "#start", hidden: ["#replay"] },
-  { file: "interval-ear:scales", primary: "#start", hidden: ["#replay"] },
-  { file: "interval-ear:progressions", primary: "#next", hidden: ["#stop"] },
+  {
+    file: "interval-ear:chords",
+    primary: "#start button",
+    hidden: ["#replay", "#next"],
+  },
+  {
+    file: "interval-ear:scales",
+    primary: "#start button",
+    hidden: ["#replay", "#next"],
+  },
+  {
+    file: "interval-ear:progressions",
+    primary: "#play button",
+    hidden: ["#next"],
+  },
 ];
 
 for (const { file, primary, hidden, disabled = [] } of FIRST_SCREENS) {
@@ -47,10 +63,15 @@ for (const { file, primary, hidden, disabled = [] } of FIRST_SCREENS) {
     if (mode) await choose(frame, mode);
     const target = frame.locator(primary);
     await expect(target).toBeVisible({ timeout: 15_000 });
-    await expect(target).toHaveClass(/lab-primary/);
+    // Start is the SDK's <lab-play-button kind>, with its words (U3).
+    await expect(target).toHaveClass(/lab-play-words/);
     const box = (await target.boundingBox())!;
     expect(box.y + box.height).toBeLessThanOrEqual(800);
-    await expect(frame.locator("button.lab-primary:visible")).toHaveCount(1);
+    await expect(
+      frame.locator(
+        "button.lab-primary:visible, lab-play-button button:visible",
+      ),
+    ).toHaveCount(1);
     for (const selector of hidden)
       await expect(frame.locator(selector)).toBeHidden();
     for (const selector of disabled)
@@ -84,7 +105,7 @@ test("the interval ear trainer starts on fourths, fifths and the octave, and sho
   await expect(frame.locator("#choices button:not([hidden])")).toHaveCount(3);
   await expect(frame.locator("#replay")).toBeHidden();
   // By keyboard: Start shows Replay and the question, the frame grows, and a click can land beside the answer.
-  await frame.locator("#start").press("Enter");
+  await frame.locator("#start button").press("Enter");
   await expect(frame.locator("#replay")).toBeVisible();
   const answer = frame.locator("#choices button:not([hidden])").first();
   await expect(answer).toBeEnabled();
@@ -120,7 +141,7 @@ test("the chord quality ear trainer starts on major and minor, broken, and offer
   await expect(frame.locator("#set")).toHaveValue("custom");
   await expect(frame.locator("#choices button")).toHaveCount(5);
   // The frame grows as Advanced opens (and the tool's fonts load), so a click can miss: press Enter instead.
-  await frame.locator("#start").press("Enter");
+  await frame.locator("#start button").press("Enter");
   await expect(frame.locator("#replay")).toBeVisible();
   await frame.locator("#choices button").first().press("Enter"); // a click can miss while the frame grows
   await expect(frame.locator("#feedback")).toHaveText(/^(Correct|Not quite)/);
@@ -144,7 +165,7 @@ test("the scale ear trainer starts on major, Dorian and Mixolydian over a drone,
   await frame.locator("#advanced summary").press("Enter");
   await expect(frame.locator("#direction")).toBeVisible();
   await expect(frame.locator("#types input:checked")).toHaveCount(7);
-  await frame.locator("#start").press("Enter"); // by keyboard: the frame has just grown
+  await frame.locator("#start button").press("Enter"); // by keyboard: the frame has just grown
   await expect(frame.locator("#replay")).toBeVisible();
   await expect(frame.locator("#choices button").first()).toBeEnabled();
   await frame.locator("#choices button").first().press("Enter"); // a click can miss while the frame grows
@@ -165,9 +186,9 @@ test("the chord progression ear trainer starts on jazz with a labelled genre and
   await expect(frame.getByLabel("Band style")).toBeVisible();
   // The legend lists the six jazz progressions before you play.
   await expect(frame.locator("#choices button")).toHaveCount(6);
-  await frame.locator("#next").press("Enter");
-  await expect(frame.locator("#next")).toHaveText("Next");
-  await expect(frame.locator("#stop")).toBeVisible();
+  await frame.locator("#play button").press("Enter");
+  await expect(frame.locator("#play button")).toHaveText("Stop");
+  await expect(frame.locator("#next")).toBeHidden(); // until the answer
   // The numerals under a marked answer are as readable as its name.
   const item = (await sandboxFrame(page).evaluate(
     "current.schema.name",
@@ -180,7 +201,9 @@ test("the chord progression ear trainer starts on jazz with a labelled genre and
       getComputedStyle(button.querySelector("small")!).color,
     ]);
   expect(colors[1]).toBe(colors[0]);
-  await frame.locator("#stop").press("Enter");
+  await expect(frame.locator("#next")).toBeVisible();
+  await frame.locator("#play button").press("Enter");
+  await expect(frame.locator("#play button")).toHaveText("Play");
 });
 
 // Updated copy of templates.spec.ts's test: the default genre is now Jazz, so pick All genres first.
@@ -190,7 +213,7 @@ test("the chord progression ear trainer names a progression from several genres"
   const frame = await openTemplate(page, "interval-ear:progressions");
   const sandbox = sandboxFrame(page);
   await frame.locator("#set").selectOption("all");
-  await frame.locator("#next").click();
+  await frame.locator("#play button").click();
   await expect(frame.locator("#bars .bar strong").first()).toHaveText("?");
   await expect(frame.locator("#choices button")).toHaveCount(4);
   expect(await sandbox.evaluate("lab.clock.running")).toBe(true);
@@ -241,21 +264,21 @@ test("the chord progression ear trainer names a progression from several genres"
   );
   expect(blues.chords).toHaveLength(blues.numerals.length);
   expect([8, 12]).toContain(blues.chords.length);
-  // Stop pauses and becomes Resume, which carries on from the same place.
-  await expect(frame.locator("#stop")).toHaveText("Stop");
-  await frame.locator("#stop").press("Enter");
+  // Stop pauses the loop and Play carries on from the same place.
+  const play = frame.locator("#play button");
+  await expect(play).toHaveText("Stop");
+  await play.press("Enter");
   expect(await sandbox.evaluate("lab.clock.running")).toBe(false);
-  await expect(frame.locator("#stop")).toHaveText("Resume");
-  await expect(frame.locator("#stop")).toBeEnabled();
+  await expect(play).toHaveText("Play");
   const pausedAt = (await sandbox.evaluate(
     "lab.clock.position().bar",
   )) as number;
-  await frame.locator("#stop").press("Enter");
+  await play.press("Enter");
   await expect.poll(() => sandbox.evaluate("lab.clock.running")).toBe(true);
-  await expect(frame.locator("#stop")).toHaveText("Stop");
+  await expect(play).toHaveText("Stop");
   expect(
     await sandbox.evaluate("lab.clock.position().bar"),
   ).toBeGreaterThanOrEqual(pausedAt);
-  await frame.locator("#stop").press("Enter");
+  await play.press("Enter");
   expect(await sandbox.evaluate("lab.clock.running")).toBe(false);
 });

@@ -73,7 +73,7 @@ const EXCEPTIONS: Record<string, Partial<Counts>> = {
   "chromatic-tuner.html": { transports: 2 }, // Tuner and Drone: one Start per mode
   "fretboard-shapes.html": { transports: 2 }, // no Start; "Play" hears a shape, "Listen" is the mic
   "gap-click-ramp.html": { transports: 3 }, // three drills; a second, hidden <lab-play-button>
-  "interval-ear.html": { transports: 5, startToNext: 3 }, // four modes; Start turns into Next
+  "interval-ear.html": { transports: 4 }, // four modes in one file, one Start (Play in Progressions) each
   "looper.html": { transports: 2 }, // ▶ Play / ■ Stop beside the pedal: keeps its pedal (standard, Keys)
   "rhythm-reading.html": { transports: 2 }, // Play, and "Start the take"
   "sight-reading-listen.html": { transports: 3 }, // Tunes and Wait for me: Start each, and a Stop

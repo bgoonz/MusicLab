@@ -143,8 +143,12 @@ for (const width of [375, 1280]) {
       if (read) await chooseRead(frame, read);
       await expect(frame.locator("#pairHint")).toBeAttached();
       // Start a question where the quiz has a Start (or Play): its answers are then on screen.
-      for (const id of ["#start", "#next"]) {
-        const button = frame.locator(`${id}.lab-primary:visible`);
+      for (const selector of [
+        "#start.lab-primary:visible",
+        "#next.lab-primary:visible",
+        "#start > button:visible",
+      ]) {
+        const button = frame.locator(selector);
         if ((await button.count()) && (await button.isEnabled())) {
           await button.press("Enter");
           break;
@@ -171,10 +175,14 @@ const QUIZZES: {
 }[] = [
   {
     file: "interval-ear",
+    // Start asks the first question; after an answer, Next asks the next one.
     start: async (frame) => {
-      const start = frame.locator("#start");
-      await expect(start).toBeEnabled();
-      await start.press("Enter");
+      const next = frame.locator("#next");
+      const button = (await next.isVisible())
+        ? next
+        : frame.locator("#start > button");
+      await expect(button).toBeEnabled();
+      await button.press("Enter");
     },
     pick: async (frame, attempt) => {
       const choice = frame

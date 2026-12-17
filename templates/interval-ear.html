@@ -397,7 +397,8 @@
       </div>
     </div>
     <div class="lab-row" style="justify-content: center">
-      <button class="lab-primary" id="start">Start</button>
+      <lab-play-button kind="start" id="start"></lab-play-button>
+      <button class="lab-next" id="next" hidden>Next</button>
       <button id="replay" hidden>Replay</button>
       <select id="focus" aria-label="Intervals" data-lab-settings>
         <option value="all">All intervals</option>
@@ -464,7 +465,8 @@
       </div>
     </div>
     <div class="lab-row" style="justify-content: center">
-      <button class="lab-primary" id="start">Start</button>
+      <lab-play-button kind="start" id="start"></lab-play-button>
+      <button class="lab-next" id="next" hidden>Next</button>
       <button id="replay" hidden>Replay</button>
     </div>
     <div class="lab-row selects" style="justify-content: center">
@@ -545,7 +547,8 @@
       </div>
     </div>
     <div class="lab-row" style="justify-content: center">
-      <button class="lab-primary" id="start">Start</button>
+      <lab-play-button kind="start" id="start"></lab-play-button>
+      <button class="lab-next" id="next" hidden>Next</button>
       <button id="replay" hidden>Replay</button>
     </div>
     <div class="lab-row selects" style="justify-content: center">
@@ -613,8 +616,8 @@
       aria-label="The loop, bar by bar"
     ></div>
     <div class="lab-row play-row" style="justify-content: center">
-      <button class="lab-primary" id="next">Play</button>
-      <button id="stop" hidden>Stop</button>
+      <lab-play-button kind="play" id="play"></lab-play-button>
+      <button class="lab-next" id="next" hidden>Next</button>
     </div>
     <div class="lab-row" style="justify-content: center">
       <label class="field" data-lab-settings
@@ -972,8 +975,9 @@
         button.disabled = false;
         button.classList.remove("lab-correct", "lab-wrong");
       }
-      $("start").textContent = "Next";
-      $("start").disabled = true;
+      // Start has become Stop; Next waits for the answer.
+      $("start").playing = true;
+      $("next").hidden = true;
       $("replay").hidden = false;
       play();
     }
@@ -1019,12 +1023,23 @@
             ),
       );
       // The choices stay live: each now plays its own interval from the same note.
-      $("start").disabled = false;
+      $("next").hidden = false;
       render();
       if (isRight && $("auto").checked) autoNext = setTimeout(next, 1500);
     }
 
-    $("start").addEventListener("click", next);
+    // Start asks the first question and becomes Stop; Stop ends the run with its result (then Start again).
+    $("start").addEventListener("toggle", (event) => {
+      if (event.detail.playing) return next();
+      cancelAuto();
+      answered = true;
+      $("next").hidden = true;
+      $("replay").hidden = true;
+      showPairHint(() => "");
+      $("feedback").textContent = lab.answer.result(correct, total);
+      $("feedback").className = "lab-feedback";
+    });
+    $("next").addEventListener("click", next);
     $("replay").addEventListener("click", () => current && play());
 
     __mode.expose = { current: () => current, tally: () => tally };
@@ -1291,8 +1306,9 @@
       $("feedback").textContent = "What kind of chord is this?";
       $("feedback").className = "lab-feedback";
       showPairHint(() => "");
-      $("start").textContent = "Next";
-      $("start").disabled = true;
+      // Start has become Stop; Next waits for the answer.
+      $("start").playing = true;
+      $("next").hidden = true;
       $("replay").hidden = false;
       play();
     }
@@ -1342,7 +1358,7 @@
           ? ""
           : lab.theory.hint.quality(current.quality.symbol, quality.symbol),
       );
-      $("start").disabled = false;
+      $("next").hidden = false;
       render();
       if (right && $("auto").checked) autoNext = setTimeout(next, 1800);
     }
@@ -1360,7 +1376,18 @@
       });
     }
 
-    $("start").addEventListener("click", next);
+    // Start asks the first question and becomes Stop; Stop ends the run with its result (then Start again).
+    $("start").addEventListener("toggle", (event) => {
+      if (event.detail.playing) return next();
+      cancelAuto();
+      answered = true;
+      $("next").hidden = true;
+      $("replay").hidden = true;
+      showPairHint(() => "");
+      $("feedback").textContent = lab.answer.result(correct, total);
+      $("feedback").className = "lab-feedback";
+    });
+    $("next").addEventListener("click", next);
     $("replay").addEventListener("click", () => current && play());
     $("mode").addEventListener("change", persist);
     $("voicing").addEventListener("change", persist);
@@ -1650,8 +1677,9 @@
       $("feedback").className = "lab-feedback";
       showPairHint(() => "");
       $("notes").textContent = "";
-      $("start").textContent = "Next";
-      $("start").disabled = true;
+      // Start has become Stop; Next waits for the answer.
+      $("start").playing = true;
+      $("next").hidden = true;
       $("replay").hidden = false;
       play();
     }
@@ -1698,7 +1726,7 @@
         .scaleNotes(`${current.root} ${current.scale.scale}`, 3)
         .map((n) => lab.theory.Note.pitchClass(n))
         .join(" ");
-      $("start").disabled = false;
+      $("next").hidden = false;
       render();
     }
 
@@ -1713,7 +1741,17 @@
       });
     }
 
-    $("start").addEventListener("click", next);
+    // Start asks the first question and becomes Stop; Stop ends the run with its result (then Start again).
+    $("start").addEventListener("toggle", (event) => {
+      if (event.detail.playing) return next();
+      answered = true;
+      $("next").hidden = true;
+      $("replay").hidden = true;
+      showPairHint(() => "");
+      $("feedback").textContent = lab.answer.result(correct, total);
+      $("feedback").className = "lab-feedback";
+    });
+    $("next").addEventListener("click", next);
     $("replay").addEventListener("click", () => current && play());
     $("direction").addEventListener("change", persist);
     $("drone").addEventListener("change", persist);
@@ -2250,7 +2288,6 @@
       lab.clock.setBpm(Number(o.bpm));
       lab.clock.setRange({ bars: current.numerals.length });
       lab.clock.start({ countIn: 0 });
-      $("stop").hidden = false;
     }
 
     function next() {
@@ -2263,8 +2300,7 @@
       $("feedback").textContent = "Which progression is this?";
       $("feedback").className = "lab-feedback";
       showPairHint(() => "");
-      $("next").textContent = "Next";
-      $("next").disabled = true;
+      $("next").hidden = true;
       play();
     }
 
@@ -2320,7 +2356,7 @@
             ),
       );
       lab.announce(text);
-      $("next").disabled = false;
+      $("next").hidden = false;
       drawBars(
         lab.clock.running
           ? lab.clock.position().bar % current.numerals.length
@@ -2347,21 +2383,21 @@
       if (!current || beat !== 0) return;
       ui(() => drawBars(bar % current.numerals.length));
     });
-    // Stop pauses the loop and becomes Resume, which carries on from the same place.
+    // Play plays the loop (the first one asks the first question) and becomes Stop, which pauses it; Play
+    // again carries on with the same loop. Next is its own button, shown after an answer.
     lab.clock.on("start", () => {
-      $("stop").textContent = "Stop";
-      $("stop").hidden = false;
+      $("play").playing = true;
     });
     lab.clock.on("stop", () => {
-      $("stop").textContent = "Resume";
-      $("stop").hidden = !current;
+      $("play").playing = false;
       if (current) drawBars();
     });
 
     $("next").addEventListener("click", next);
-    $("stop").addEventListener("click", () => {
-      if (lab.clock.running) lab.clock.pause();
-      else if (current) lab.clock.start({ countIn: 0 });
+    $("play").addEventListener("toggle", (event) => {
+      if (!event.detail.playing) lab.clock.pause();
+      else if (!current) next();
+      else lab.clock.start({ countIn: 0 });
     });
 
     for (const key of CONTROLS)
