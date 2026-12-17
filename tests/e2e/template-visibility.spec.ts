@@ -19,8 +19,8 @@ test("the unfinished riff trainer cannot be discovered or opened with the featur
 
   for (const [path, heading] of [
     ["/practice/guitar-tab-riff-trainer", "Not found"],
-    ["/templates/tab-riff-trainer", "Tool not found"],
-    ["/templates/tab-riff-trainer/edit", "Tool not found"],
+    ["/templates/tab-riff-trainer", "Not found"],
+    ["/templates/tab-riff-trainer/edit", "Not found"],
     [`/community/${TAB_RIFF_TRAINER_COMMUNITY_ID}`, "Not found"],
   ] as const) {
     await page.goto(path);

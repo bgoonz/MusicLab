@@ -110,8 +110,6 @@ const catalog: Catalog = {
   "Terms of use": "Términos de uso",
   "Privacy policy": "Política de privacidad",
   "Not found | Practice Lab": "No encontrada | Practice Lab",
-  "Not found": "Página no encontrada",
-  "That page doesn't exist. [Back to the library](/).": "Esa página no existe. [Volver a la biblioteca](/).",
   "Skip to content": "Ir al contenido",
   "Skip to the tool": "Ir a la herramienta",
 
@@ -205,6 +203,9 @@ const catalog: Catalog = {
   "Your {credits} unused credits are removed from your balance, and about {money} goes back to the card you paid with. The refund is based on your original charge, including any sales tax you paid.": "Tus {credits} créditos sin usar se quitan de tu saldo y unos {money} vuelven a la tarjeta con la que pagaste. El reembolso se basa en el cargo original, incluidos los impuestos que pagaste.",
   "Credits you've already used, and credits Practice Lab added for you, can't be refunded. You can buy credits again any time.": "Los créditos que ya usaste y los que Practice Lab te añadió no se pueden reembolsar. Puedes volver a comprar créditos cuando quieras.",
   "Refund now": "Reembolsar ahora",
+
+  // app/Credits.tsx
+  "Your credits didn't load.": "No se cargaron tus créditos.",
 
   // app/FeedbackPage.tsx
   "Feedback | Practice Lab": "Comentarios | Practice Lab",
@@ -372,11 +373,12 @@ const catalog: Catalog = {
   "← All settings": "← Todos los ajustes",
   "Want something else here? [Send feedback](/feedback).": "¿Quieres algo más aquí? [Envía tus comentarios](/feedback).",
   "Settings sections": "Secciones de ajustes",
-  "Beta features": "Funciones beta",
   "Account": "Cuenta",
   "Practice": "Práctica",
-  "AI": "IA",
   "Appearance": "Apariencia",
+  "AI": "IA",
+  "Timing": "Tempo y pulso",
+  "Beta features": "Funciones beta",
   "Delete": "Borrar",
   "Blocked in the Community": "Bloqueados en la comunidad",
   "You don't see their tools, posts, ratings, reviews or comments. They aren't told.": "No ves sus herramientas, publicaciones, valoraciones, reseñas ni comentarios. No se les avisa.",
@@ -581,6 +583,9 @@ const catalog: Catalog = {
   "Practice Lab was just updated. Reload to get the new version; anything you were building carries on.": "Practice Lab se acaba de actualizar. Recarga para obtener la nueva versión; lo que estabas creando sigue en marcha.",
   "A new version of Practice Lab is available.": "Hay una nueva versión de Practice Lab.",
 
+  // app/action.tsx
+  "Couldn't sign out.": "No se pudo cerrar la sesión.",
+
   // app/ai-progress.ts
   "Low": "Bajo",
   "Medium": "Medio",
@@ -604,6 +609,7 @@ const catalog: Catalog = {
   "Add your OpenRouter key in Options.": "Añade tu clave de OpenRouter en Opciones.",
   "Paid credits can't cover a request right now. Buy credits in Settings › Plan & billing, or add your own OpenRouter key.": "Los créditos de pago no alcanzan para una solicitud ahora mismo. Compra créditos en Ajustes › Plan y facturación, o añade tu propia clave de OpenRouter.",
   "Paid credits can't cover a request right now. Add your own OpenRouter key.": "Los créditos de pago no alcanzan para una solicitud ahora mismo. Añade tu propia clave de OpenRouter.",
+  "Your free AI allowance couldn't be checked. {reason}": "No se pudo comprobar tu IA gratuita. {reason}",
   "Free AI is paused for your account because several of your free requests ended without a result. Add your own OpenRouter key to keep going, or send feedback if something's wrong.": "La IA gratis está en pausa en tu cuenta porque varias de tus solicitudes gratuitas terminaron sin resultado. Añade tu propia clave de OpenRouter para continuar, o envía comentarios si algo va mal.",
   "Other people have used up this month's shared free-AI budget. It comes back on {date}. Your own free allowance does not reset. Until then, use your key or paid credits.": "Otras personas ya agotaron el presupuesto compartido de IA gratis de este mes. Vuelve el {date}. Tu propio cupo gratuito no se renueva. Hasta entonces, usa tu clave o créditos de pago.",
   "You've used your {count} free tool builds and their fixes. They're once per account and don't come back. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep building.": "Ya usaste tus {count} creaciones gratis de herramientas y sus correcciones. Son una vez por cuenta y no vuelven. Compra créditos en Ajustes › Plan y facturación, o añade tu propia clave de OpenRouter para seguir creando.",
@@ -654,6 +660,22 @@ const catalog: Catalog = {
   "You've used all your free AI. {addKey} to keep building.": "Ya usaste toda tu IA gratis. {addKey} para seguir creando.",
   "Add your own key": "Añade tu propia clave",
 
+  // app/load-state.ts
+  "You're offline. Connect to the internet, then try again.": "No tienes conexión. Conéctate a internet y vuelve a intentarlo.",
+  "Practice Lab couldn't be reached. Check your connection, then try again.": "No se pudo conectar con Practice Lab. Revisa tu conexión y vuelve a intentarlo.",
+  "You don't have access to this. It may be private, or you may need to sign in.": "No tienes acceso a esto. Puede que sea privado o que tengas que iniciar sesión.",
+  "Practice Lab is busy right now. Wait a minute, then try again.": "Practice Lab está muy ocupado ahora. Espera un minuto y vuelve a intentarlo.",
+  "This device's storage didn't answer. Try again; if it keeps happening, reload the page.": "El almacenamiento de este dispositivo no respondió. Vuelve a intentarlo; si sigue pasando, recarga la página.",
+  "Something went wrong on our side. Try again; if it keeps happening, reload the page.": "Algo falló de nuestro lado. Vuelve a intentarlo; si sigue pasando, recarga la página.",
+
+  // app/load.tsx
+  "Retry": "Reintentar",
+  "This is taking longer than it should. Check your connection, then press Retry.": "Esto está tardando más de lo normal. Revisa tu conexión y pulsa Reintentar.",
+  "This page didn't load": "Esta página no se cargó",
+  "Back to the library": "Volver a la biblioteca",
+  "Not found": "Página no encontrada",
+  "That page doesn't exist.": "Esa página no existe.",
+
   // app/nav.ts
   "Community": "Comunidad",
   "Templates": "Plantillas",
@@ -670,10 +692,6 @@ const catalog: Catalog = {
   "The email couldn't be sent.": "No se pudo enviar el correo.",
   "The public issue couldn't be filed.": "No se pudo registrar el issue público.",
 
-  // app/services.tsx
-  "Couldn't load cloud storage. {action}": "No se pudo cargar el almacenamiento en la nube. {action}",
-  "Connecting to cloud storage…": "Conectando con el almacenamiento en la nube…",
-
   // app/sign-in-error.ts
   "Your browser blocked the sign-in window. Allow pop-ups for this site, then press Sign in again.": "Tu navegador bloqueó la ventana de inicio de sesión. Permite las ventanas emergentes para este sitio y vuelve a pulsar Iniciar sesión.",
   "Couldn't reach Google to sign in. Check your connection and try again.": "No se pudo conectar con Google para iniciar sesión. Revisa tu conexión y vuelve a intentarlo.",
@@ -681,6 +699,21 @@ const catalog: Catalog = {
   "Signing in isn't available in this version of the app yet.": "Iniciar sesión aún no está disponible en esta versión de la app.",
   "This address isn't allowed to sign in. Add it under Authentication → Settings → Authorized domains.": "Esta dirección no tiene permiso para iniciar sesión. Añádela en Authentication → Settings → Authorized domains.",
   "Sign-in didn't work. Please try again.": "No se pudo iniciar sesión. Vuelve a intentarlo.",
+
+  // community/CommunityPage.tsx
+  "Couldn't unpublish \"{title}\".": "No se pudo retirar «{title}» de la comunidad.",
+  "The community didn't load.": "La comunidad no se cargó.",
+
+  // community/CommunityToolPage.tsx
+  "Couldn't unpublish it.": "No se pudo retirar de la comunidad.",
+  "This tool isn't published any more.": "Esta herramienta ya no está publicada.",
+  "Back to the community": "Volver a la comunidad",
+  "Couldn't add it to your library.": "No se pudo añadir a tu biblioteca.",
+  "This tool didn't load.": "Esta herramienta no se cargó.",
+  "Loading the tool…": "Cargando la herramienta…",
+
+  // community/PublishPanel.tsx
+  "Couldn't publish it.": "No se pudo publicar.",
 
   // files/FileList.tsx
   "{count} bytes": { one: "{count} byte", other: "{count} bytes" },
@@ -785,6 +818,12 @@ const catalog: Catalog = {
   // legal/LegalPages.tsx
   "This page is in English. The English text is legally binding.": "Esta página está en inglés. El texto en inglés es el que obliga.",
 
+  // lessons/LessonPage.tsx
+  "Couldn't save the lesson.": "No se pudo guardar la clase.",
+  "Back to your lessons": "Volver a tus clases",
+  "This lesson may have been deleted.": "Puede que esta clase se haya eliminado.",
+  "Couldn't delete the lesson.": "No se pudo eliminar la clase.",
+
   // library/BuildOnWebsite.tsx
   "**Want a tool made just for you?** Describe a drill on practicelabmusic.com and Practice Lab builds it. Sign in with the same account and it shows up here under Your tools.": "**¿Quieres una herramienta hecha solo para ti?** Describe un ejercicio en practicelabmusic.com y Practice Lab la crea. Inicia sesión con la misma cuenta y aparecerá aquí en Tus herramientas.",
   "Build your own on the website": "Crea la tuya en el sitio web",
@@ -818,6 +857,7 @@ const catalog: Catalog = {
   "Build tool": "Crear herramienta",
   "Your tools": "Tus herramientas",
   "{count} tools": { one: "{count} herramienta", other: "{count} herramientas" },
+  "Your tools didn't load.": "Tus herramientas no se cargaron.",
   "Loading your tools…": "Cargando tus herramientas…",
   "Open a template": "Abrir una plantilla",
   "Tools you save are kept here.": "Las herramientas que guardes se quedan aquí.",
@@ -834,7 +874,9 @@ const catalog: Catalog = {
   "Try one, or build your own.": "Prueba una, o crea la tuya.",
 
   // library/PracticePage.tsx
-  "That practice page doesn't exist. [See all tools](/).": "Esa página de práctica no existe. [Ver todas las herramientas](/).",
+  "That practice page doesn't exist.": "Esa página de práctica no existe.",
+  "See all tools": "Ver todas las herramientas",
+  "The tool didn't load.": "La herramienta no se cargó.",
   "What it trains": "Qué entrena",
   "Try this": "Prueba esto",
   "Related practice": "Práctica relacionada",
@@ -844,11 +886,11 @@ const catalog: Catalog = {
   "Customize with AI": "Personalizar con IA",
 
   // library/RecentlyDeleted.tsx
-  "Couldn't restore \"{title}\": {error}": "No se pudo restaurar \"{title}\": {error}",
+  "Couldn't restore \"{title}\".": "No se pudo restaurar «{title}».",
   "Delete \"{title}\" for good?": "¿Borrar \"{title}\" para siempre?",
   "It and what it saved are deleted now, not in {count} days. This can't be undone.": "Se borran ahora, junto con lo que guardó, no dentro de {count} días. No se puede deshacer.",
   "Delete for good": "Borrar para siempre",
-  "Couldn't delete \"{title}\": {error}": "No se pudo borrar \"{title}\": {error}",
+  "Couldn't delete \"{title}\".": "No se pudo eliminar «{title}».",
   "Recently deleted": "Borradas recientemente",
   "Tools you delete wait here for {count} days, then they're gone for good. Restoring a tool doesn't publish it to the community again, even if it was published before.": "Las herramientas que borras esperan aquí {count} días y después desaparecen para siempre. Restaurar una herramienta no la vuelve a publicar en la comunidad, aunque estuviera publicada.",
   "Restored {tool}. It's back in your tools. If it was published, publish it again from its page to share it.": "Se restauró {tool}. Volvió a tus herramientas. Si estaba publicada, vuelve a publicarla desde su página para compartirla.",
@@ -869,10 +911,18 @@ const catalog: Catalog = {
   "No templates match “{query}”.": "Ninguna plantilla coincide con «{query}».",
   "New": "Nueva",
   "Practiced {when}": "Practicada {when}",
+  "Opened {when}": "Abierta {when}",
 
   // library/ToolCard.tsx
   "Template copy": "Copia de plantilla",
   "From Community": "De la comunidad",
+  "TIME": "TIEM",
+  "PLAY": "TOCA",
+  "RHY": "RIT",
+  "EAR": "OÍDO",
+  "TECH": "TÉC",
+  "READ": "LEER",
+  "THRY": "TEOR",
   "Publish \"{title}\" to the community?": "¿Publicar \"{title}\" en la comunidad?",
   "Anyone will be able to use and copy its current version. Your saved progress stays private.": "Cualquiera podrá usar y copiar su versión actual. Tu progreso guardado sigue siendo privado.",
   "Publish": "Publicar",
@@ -927,6 +977,41 @@ const catalog: Catalog = {
   "{title} (old copy)": "{title} (copia anterior)",
   "Kept before updating to the latest {title}": "Conservada antes de actualizar a la última {title}",
   "Updated to the latest {title}": "Actualizada a la última {title}",
+
+  // live/LiveRoomPage.tsx
+  "Lost the connection to the lesson.": "Se perdió la conexión con la clase.",
+  "Couldn't end the lesson.": "No se pudo terminar la clase.",
+  "Back to live lessons": "Volver a las clases en directo",
+  "This live lesson doesn't exist. Check the link.": "Esta clase en directo no existe. Revisa el enlace.",
+
+  // practice/PlayRoutinePage.tsx
+  "Back to the calendar": "Volver al calendario",
+  "This routine may have been deleted.": "Puede que esta rutina se haya eliminado.",
+  "Couldn't save this practice.": "No se pudo guardar esta práctica.",
+  "Saving…": "Guardando…",
+
+  // practice/RoutinePage.tsx
+  "Couldn't delete the routine.": "No se pudo eliminar la rutina.",
+
+  // practice/SharePanel.tsx
+  "Couldn't share the routine.": "No se pudo compartir la rutina.",
+  "Couldn't stop sharing.": "No se pudo dejar de compartir.",
+
+  // practice/SharedRoutinePage.tsx
+  "Couldn't load the recaps.": "No se pudieron cargar los resúmenes.",
+  "This link doesn't lead to a shared routine. Ask whoever sent it for a new one.": "Este enlace no lleva a una rutina compartida. Pide uno nuevo a quien te lo envió.",
+  "Couldn't add it.": "No se pudo añadir.",
+
+  // profiles/PostPages.tsx
+  "Discover musicians": "Descubrir músicos",
+  "This post may have been deleted, or it isn't public.": "Puede que esta publicación se haya eliminado o que no sea pública.",
+  "Couldn't delete the post.": "No se pudo eliminar la publicación.",
+  "Couldn't save the post.": "No se pudo guardar la publicación.",
+
+  // profiles/ProfilePages.tsx
+  "No one has the name @{username}.": "Nadie tiene el nombre @{username}.",
+  "Couldn't save your profile.": "No se pudo guardar tu perfil.",
+  "The musicians didn't load.": "Los músicos no se cargaron.",
 
   // tool/KeepScore.tsx
   "**Sign in to keep your score.** Signed out, it stays only in this browser.": "**Inicia sesión para guardar tu puntuación.** Sin sesión, solo se queda en este navegador.",
@@ -984,8 +1069,9 @@ const catalog: Catalog = {
   "This tool is in your library, so the link opens it only for you. To share it, publish it to the community.": "Esta herramienta está en tu biblioteca, así que el enlace solo la abre para ti. Para compartirla, publícala en la comunidad.",
   "\"{title}\" is in Recently deleted": "\"{title}\" está en Borradas recientemente",
   "You deleted it {when}. Restore it to use it again, or find it under [Recently deleted](/tools#recently-deleted) in your library.": "La borraste {when}. Restáurala para volver a usarla, o búscala en [Borradas recientemente](/tools#recently-deleted) en tu biblioteca.",
-  "Tool not found": "Herramienta no encontrada",
-  "It may have been deleted. [Back to the library](/).": "Puede que se haya borrado. [Volver a la biblioteca](/).",
+  "Couldn't restore it.": "No se pudo restaurar.",
+  "Restoring…": "Restaurando…",
+  "This tool may have been deleted.": "Puede que esta herramienta se haya eliminado.",
   "{category} · Template": "{category} · Plantilla",
   "{category} · saved {when}": "{category} · guardada {when}",
   "Customize on the website": "Personalizar en el sitio web",
@@ -998,8 +1084,6 @@ const catalog: Catalog = {
   "Delete and unpublish": "Borrar y despublicar",
   "Delete tool": "Borrar herramienta",
   "Couldn't delete it": "No se pudo borrar",
-  "Something went wrong.": "Algo salió mal.",
-  "Check your connection and try again.": "Revisa tu conexión y vuelve a intentarlo.",
   "OK": "Aceptar",
 
   // ui/DataGrid.tsx
@@ -1027,7 +1111,6 @@ const catalog: Catalog = {
   "Technique": "Técnica",
   "Sight-reading": "Lectura a primera vista",
   "Theory": "Teoría",
-  "Timing": "Tempo y pulso",
   "Pitch": "Afinación",
   "Chords and harmony": "Acordes y armonía",
   "Reading music": "Lectura musical",
@@ -1197,6 +1280,84 @@ const catalog: Catalog = {
   "The built-in practice tools are free to play without an account. Free AI tool builds need an account: sign in with Google to get them, while the shared free budget lasts. Without an account you can still build with your own OpenRouter key. Signed-in musicians can buy optional credits for more hosted AI.": "Las herramientas de práctica incluidas se usan gratis y sin cuenta. Las creaciones gratis con IA necesitan una cuenta: inicia sesión con Google para obtenerlas, mientras dure el presupuesto gratuito compartido. Sin cuenta, igualmente puedes crear con tu propia clave de OpenRouter. Con sesión iniciada, puedes comprar créditos opcionales para usar más IA.",
   "Where is my practice data kept?": "¿Dónde se guardan mis datos de práctica?",
   "As a guest, your saved tools, lessons and routines stay in this browser. Sign in with Google to sync your practice data across devices. Prompts and lesson text you choose to send to AI go to OpenRouter and the selected model.": "Como invitado, tus herramientas, clases y rutinas guardadas se quedan en este navegador. Inicia sesión con Google para sincronizar tus datos de práctica entre dispositivos. Las instrucciones y el texto de clases que elijas enviar a la IA van a OpenRouter y al modelo seleccionado.",
+
+  // templates/chord-change-minute.html
+  "Count how many times you can switch cleanly between two chords in one minute. The shapes are shown on the neck or keyboard, and your best for each pair is kept so you can watch it climb.": "Cuenta cuántas veces puedes cambiar limpiamente entre dos acordes en un minuto. Las posiciones se muestran en el mástil o el teclado, y se guarda tu mejor marca de cada par para que la veas subir.",
+
+  // templates/chord-play-along.html
+  "Type a chord progression or a full chord chart with sections, repeats and endings, and a band plays it with you: loop the hard bars, take it through the keys, or drop out a part to play it yourself. Show the chord shapes on guitar, ukulele or keyboard, or the scale to improvise over.": "Escribe una progresión de acordes o un cifrado completo con secciones, repeticiones y finales, y una banda lo toca contigo: repite en bucle los compases difíciles, llévalo por todas las tonalidades o quita una parte para tocarla tú. Muestra las posiciones de los acordes en guitarra, ukelele o teclado, o la escala para improvisar.",
+
+  // templates/chromatic-tuner.html
+  "Tune any instrument, from guitar to horn in F, and read each note in cents, or play long tones against a steady drone with a fifth, third or chord tuned pure. Time a long tone in tune, or map how sharp or flat and how steady you hold each note.": "Afina cualquier instrumento, de la guitarra a la trompa en fa, y lee cada nota en cents, o toca notas largas sobre un bordón fijo con una quinta, una tercera o un acorde afinados puros. Cronometra cuánto mantienes afinada una nota larga, o mira cuán alta o baja y cuán estable sostienes cada nota.",
+
+  // templates/fretboard-shapes.html
+  "Learn the guitar, bass, ukulele or banjo neck: name the note, interval or chord the marked frets make, or find a named note string by string by tapping it or playing it on your instrument.": "Aprende el mástil de la guitarra, el bajo, el ukelele o el banjo: nombra la nota, el intervalo o el acorde que forman los trastes marcados, o encuentra una nota dada cuerda por cuerda tocándola en la pantalla o en tu instrumento.",
+
+  // templates/gap-click-ramp.html
+  "Three timing drills: a click that drops out for a few bars, a click that moves to the offbeats, and one phrase at three shuffled tempos. Tap or play along and see whether you rushed or dragged.": "Tres ejercicios de tiempo: un clic que desaparece durante unos compases, un clic que pasa a los contratiempos y una frase a tres tempos mezclados. Toca encima o marca con toques y mira si te adelantaste o te atrasaste.",
+
+  // templates/groove-pads.html
+  "A 16-step drum machine to practice along with. Start from one of 14 grooves (rock, funk, disco, reggae, samba, Motown and more), edit it, add swing, and let the band drop out for a few bars to check your inner time.": "Una caja de ritmos de 16 pasos para practicar encima. Empieza con uno de los 14 grooves (rock, funk, disco, reggae, samba, Motown y más), edítalo, añade swing y deja que la banda se calle unos compases para comprobar tu pulso interno.",
+
+  // templates/interval-ear.html
+  "Train your ear four ways: name an interval, a chord's quality, a scale or mode, or a chord progression a band loops. Each keeps your accuracy and asks the ones you miss more often.": "Entrena el oído de cuatro maneras: nombra un intervalo, el tipo de un acorde, una escala o un modo, o una progresión de acordes que una banda repite en bucle. Cada una guarda tu precisión y te pregunta más a menudo lo que fallas.",
+
+  // templates/key-signature-reader.html
+  "Name the key a signature on the staff stands for, or write the signature for a key with sharps and flats in the right order and place. Major, minor or both, any clef, untimed or as a challenge.": "Nombra la tonalidad que indica una armadura en el pentagrama, o escribe la armadura de una tonalidad con los sostenidos y bemoles en el orden y el lugar correctos. Mayor, menor o ambas, cualquier clave, sin tiempo o como desafío.",
+
+  // templates/keyboard-shapes.html
+  "Keys light up on the piano and you name what they make: an interval, a scale or a chord. Or turn it round and build the interval or chord on the keys yourself, by tapping or on a MIDI keyboard.": "Se iluminan teclas del piano y nombras lo que forman: un intervalo, una escala o un acorde. O al revés: construye tú el intervalo o el acorde en las teclas, tocando la pantalla o con un teclado MIDI.",
+
+  // templates/looper.html
+  "A looper like a pedal on the floor: loop to a click, or just start playing and it starts with you. Record a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.": "Un looper como un pedal en el suelo: graba en bucle con un clic, o simplemente empieza a tocar y arranca contigo. Graba un micrófono, una interfaz de audio, un teclado MIDI o un archivo de audio, apila overdubs y guarda la mezcla como WAV.",
+
+  // templates/note-reader.html
+  "Read the staff four ways: find single notes on the keyboard, a MIDI keyboard or your instrument; name an interval; name a written scale's tonic and type; or name a chord's root, quality and inversion. Any clef, untimed or against the clock.": "Lee el pentagrama de cuatro maneras: encuentra notas sueltas en el teclado, en un teclado MIDI o en tu instrumento; nombra un intervalo; nombra la tónica y el tipo de una escala escrita; o nombra la fundamental, el tipo y la inversión de un acorde. Cualquier clave, sin tiempo o contra reloj.",
+
+  // templates/polyrhythm-trainer.html
+  "Two voices play a polyrhythm such as 3 against 2 or 4 against 3. Mute one and play it yourself, or play both with two hands, tapping or clapping into the microphone, and every note is scored early or late.": "Dos voces tocan una polirritmia como 3 contra 2 o 4 contra 3. Silencia una y tócala tú, o toca las dos con ambas manos, con toques o palmas al micrófono, y cada nota se puntúa como adelantada o atrasada.",
+
+  // templates/practice-randomizer.html
+  "Roll a chord progression that moves like a song, a one-bar rhythm to play it with, and a short lick in the key. Lock any chord and roll the rest.": "Genera al azar una progresión de acordes que suena como una canción, un ritmo de un compás para tocarla y un lick corto en la tonalidad. Fija el acorde que quieras y vuelve a sortear el resto.",
+
+  // templates/rhythm-reading.html
+  "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.": "Lee ritmos y márcalos con toques, palmas o tu instrumento junto al clic: practica un compás hasta que salga limpio, o lee a primera vista un pasaje nuevo de cuatro compases en una sola toma. Cada nota se puntúa como adelantada o atrasada en milisegundos, y puedes volver a escuchar tu tiempo.",
+
+  // templates/score-player.html
+  "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: a cursor follows the notes, and you can loop bars, slow it down, count in and mute parts, or show one stave on its own while every part plays.": "Abre una partitura MusicXML de MuseScore, Sibelius, Finale o Dorico y toca encima: un cursor sigue las notas, y puedes repetir compases en bucle, bajar la velocidad, añadir una cuenta previa y silenciar partes, o mostrar un solo pentagrama mientras suenan todas las partes.",
+
+  // templates/sight-reading-listen.html
+  "Play from the music on your instrument or voice. Tunes: a short tune with a metronome, each note turning green as you play it right. Wait for me: the music waits until you play the right note, one hand or both, then you play it in time for a score.": "Toca la partitura con tu instrumento o tu voz. Tunes: una melodía corta con metrónomo, y cada nota se pone verde cuando la tocas bien. Wait for me: la música espera hasta que tocas la nota correcta, con una mano o las dos, y luego la tocas a tiempo para obtener una puntuación.",
+
+  // templates/sing-back.html
+  "Hear one note, an interval or a short melody, then sing or play it back. The microphone checks every note within the tolerance you choose, shows how many cents off each one was, and the level moves up or down with you.": "Escucha una nota, un intervalo o una melodía corta y luego cántala o tócala. El micrófono revisa cada nota dentro de la tolerancia que elijas, muestra cuántos cents se desvió cada una, y el nivel sube o baja contigo.",
+
+  // templates/song-studio.html
+  "Open a song you have, or record one, and get its tempo, key, sections and chord progression, then a written score of the melody and bass to play, loop and save as MusicXML or MIDI.": "Abre una canción que tengas, o grábala, y obtén su tempo, su tonalidad, sus secciones y su progresión de acordes, y luego una partitura escrita de la melodía y el bajo para tocar, repetir en bucle y guardar como MusicXML o MIDI.",
+
+  // templates/staff-paper.html
+  "Make printable manuscript paper and save it as a PDF: plain staves or staves with a clef, piano grand staves, guitar staff with tab, tab alone, or drum and percussion staves, in the page size, staff size and spacing you want.": "Crea papel pautado para imprimir y guárdalo como PDF: pentagramas simples o con clave, sistemas de piano, pentagrama de guitarra con tablatura, solo tablatura, o pentagramas de batería y percusión, con el tamaño de página, el tamaño de pentagrama y el espaciado que quieras.",
+
+  // templates/staff-writer.html
+  "Write notes, intervals, scales and chords on the staff, spelled the way they're written: D♯ is not E♭. A wrong answer shows the right one beside yours, and you can hear both.": "Escribe notas, intervalos, escalas y acordes en el pentagrama, con la ortografía correcta: D♯ no es E♭. Una respuesta equivocada muestra la correcta junto a la tuya, y puedes escuchar las dos.",
+
+  // templates/standard-metronome.html
+  "A plain, everyday metronome. Pick a tempo and a time signature from 1/4 to 12/8 (with 2/2, and 5/8 and 7/8 groupings), add eighths, triplets or sixteenths, tap a beat to accent or silence it, and load a groove pattern or save your own.": "Un metrónomo sencillo para todos los días. Elige un tempo y un compás de 1/4 a 12/8 (con 2/2 y agrupaciones de 5/8 y 7/8), añade corcheas, tresillos o semicorcheas, toca un pulso para acentuarlo o silenciarlo, y carga un patrón de groove o guarda el tuyo.",
+
+  // templates/tab-riff-trainer.html
+  "Learn a guitar or bass riff from tab: write it, import it, or pick one, loop the bars you need, and let the speed trainer raise the tempo as it gets clean.": "Aprende un riff de guitarra o bajo desde tablatura: escríbelo, impórtalo o elige uno, repite en bucle los compases que necesites y deja que el entrenador de velocidad suba el tempo a medida que sale limpio.",
+
+  // templates/theory-calculator.html
+  "Write, tap or type some notes and see what they are: the interval, the chord and its inversion, the scale, and the Roman numeral in any key, spelled properly. Or build an interval, chord, scale or numeral and see it on the staff and the keyboard. Play it to hear it.": "Escribe, toca o teclea unas notas y mira qué son: el intervalo, el acorde y su inversión, la escala y el número romano en cualquier tonalidad, con la ortografía correcta. O construye un intervalo, un acorde, una escala o un número romano y míralo en el pentagrama y el teclado. Tócalo para escucharlo.",
+
+  // templates/trade-fours.html
+  "Trade phrases with a virtual bandmate over a backing band. Choose a difficulty and a passage length, echo its rhythm or answer with your own, and see how each trade lines up with the beat. Or play its melody back, always from the same starting note.": "Intercambia frases con un compañero de banda virtual sobre una base. Elige una dificultad y la longitud del pasaje, repite su ritmo o responde con el tuyo, y mira cómo encaja cada intercambio con el pulso. O repite su melodía, siempre desde la misma nota inicial.",
+
+  // templates/video-loop-practice.html
+  "Play it, get the chords: record yourself or open a song and get a chord chart with the key and tempo. Or loop a passage of a YouTube, TikTok or Facebook video or your own recording, count clean reps, speed up each pass and mark the phrases.": "Tócalo y obtén los acordes: grábate o abre una canción y obtén un cifrado con la tonalidad y el tempo. O repite en bucle un pasaje de un video de YouTube, TikTok o Facebook o de tu propia grabación, cuenta las repeticiones limpias, acelera en cada pasada y marca las frases.",
+
+  // templates/vocal-warm-ups.html
+  "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "Para cantantes: sirenas, escalas de cinco notas y trinos de labios en tu propio registro cómodo, subiendo de semitono en semitono hasta arriba y volviendo a bajar.",
 };
 
 export default catalog;

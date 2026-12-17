@@ -1,12 +1,12 @@
 <script type="application/lab-manifest">
   {
     "id": "rhythm-reading",
-    "version": 6,
+    "version": 7,
     "sdkVersion": "0",
     "title": "Rhythm Reading",
     "description": "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.",
     "category": "Rhythm",
-    "instructions": "Press Play: after a bar of count-in the rhythm plays once as a warm-up. Tap along with it, then keep tapping for four bars, which are scored; tap on the pad, or Space, F or J on a computer (two hands, if you like). Each dot shows where your note landed (left is early, right is late); aim for under 30 ms average, then raise the tempo. Advanced has harder levels, slower practice speeds, the microphone and one-take sight-reading, which also reads a passage you import from MusicXML above the tool.",
+    "instructions": "Press Play: after a bar of count-in the rhythm plays once as a warm-up. Tap along with it, then keep tapping for four bars, which are scored; tap on the pad, or Space, F or J on a computer (two hands, if you like). Each dot shows where your note landed (left is early, right is late); aim for under 30 ms average, then raise the tempo. Settings has harder levels, slower practice speeds, the microphone and one-take sight-reading, which also reads a passage you import from MusicXML above the tool.",
     "permissions": ["microphone"],
     "excerpt": true,
     "settings": [
@@ -78,7 +78,7 @@
     font-family: var(--lab-mono);
     min-height: 1.4em;
   }
-  /* Under Advanced: the output's timing, then the microphone's (shown while it's the input). */
+  /* Under Settings: the output's timing, then the microphone's (shown while it's the input). */
   #advanced > lab-timing {
     margin-top: var(--lab-space-3);
   }
@@ -535,8 +535,7 @@
     Best clean average: <strong id="best">–</strong>
   </p>
 
-  <details class="lab-card" id="advanced">
-    <summary>Advanced</summary>
+  <lab-settings-section plain>
     <div class="settings lab-settings">
       <label
         ><span class="lab-label">Mode</span>
@@ -576,12 +575,12 @@
       <span id="latency"></span>
       <button id="calibrate">Measure mic timing (speakers on)</button>
     </div>
-  </details>
+  </lab-settings-section>
 </div>
 
 <script>
   // Phones only: the prompt beside the last tap, New rhythm and Hear your timing beside Play, a smaller
-  // staff and the timing legend under Advanced. Wider screens keep the markup as written.
+  // staff and the timing legend under Settings. Wider screens keep the markup as written.
   {
     const phone = matchMedia("(max-width: 520px)");
     const el = (id) => document.getElementById(id);

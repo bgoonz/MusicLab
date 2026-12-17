@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { HSTS } from "../sandbox/headers.mjs";
 
 /**
  * The live site's Content-Security-Policy (firebase.json) is report-only for now: the browser logs
@@ -77,6 +78,22 @@ describe("the app's Content-Security-Policy", () => {
     );
   });
 
+  it("lets Google Analytics send its hits from every browser", () => {
+    // GA4 also sends each hit to analytics.google.com, stats.g.doubleclick.net and www.google.com/g/collect,
+    // which *.analytics.google.com doesn't cover (pass 3, I1: scripts/csp-sweep.ts found them in every
+    // browser). Only that one path of www.google.com.
+    for (const host of [
+      "https://analytics.google.com",
+      "https://*.analytics.google.com",
+      "https://*.google-analytics.com",
+      "https://stats.g.doubleclick.net",
+      "https://www.google.com/g/collect",
+      "https://*.googletagmanager.com",
+    ])
+      expect(sources("connect-src")).toContain(host);
+    expect(sources("script-src")).toContain("https://www.googletagmanager.com");
+  });
+
   it("keeps the app out of other sites' frames and blocks plugins", () => {
     expect(sources("frame-ancestors")).toEqual(["'none'"]);
     expect(sources("object-src")).toEqual(["'none'"]);
@@ -101,7 +118,13 @@ describe("the app's Content-Security-Policy", () => {
       (header) =>
         header.key === "Strict-Transport-Security" && header.source === "**",
     );
-    expect(hsts?.value).toMatch(/max-age=\d+/);
+    // A year, on every subdomain too, and the same on the sandbox (pass 3, I1). Not preloaded: that is
+    // hard to take back.
+    expect(hsts?.value).toBe(HSTS);
+    expect(Number(/max-age=(\d+)/.exec(HSTS)?.[1])).toBeGreaterThanOrEqual(
+      31536000,
+    );
+    expect(HSTS).toContain("includeSubDomains");
     expect(hsts?.value).not.toMatch(/preload/);
     expect(read("apps/web/public/security.txt")).toContain(
       "Contact: https://practicelabmusic.com/about#contact",

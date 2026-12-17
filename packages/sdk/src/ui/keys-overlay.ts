@@ -13,7 +13,12 @@
  */
 
 import { computerKeys } from "./computer-keys";
-import { choiceTarget, startStopTarget } from "./keys";
+import {
+  choiceTarget,
+  escapeStopTarget,
+  nextTarget,
+  startStopTarget,
+} from "./keys";
 
 export interface KeyLine {
   /** The keys, as printed on them ("K", "Space", "1–9"). */
@@ -108,6 +113,10 @@ export function listKeys(root: Document = document): KeyLine[] {
   }
   if (choiceTarget(1, root) && free(["1"]).length)
     lines.push({ keys: ["1–9"], label: "Pick an answer" });
+  if (nextTarget(root) && free(["Enter"]).length)
+    lines.push({ keys: ["Enter"], label: "Next" });
+  if (escapeStopTarget(root) && free(["Esc"]).length)
+    lines.push({ keys: ["Esc"], label: "Stop" });
   if (piano) {
     lines.push(
       {

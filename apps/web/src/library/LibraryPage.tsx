@@ -21,6 +21,7 @@ import { moveRecords } from "../services/records";
 import { moveDeviceMemory, savedByTool } from "../services/memory";
 import type { DrillSource } from "../services/routines";
 import { lastOpened } from "../services/recent";
+import { useLastPracticed } from "./useLastPracticed";
 import { purgeExpired, type ToolRecord } from "../services/tools";
 import {
   suggestPublished,
@@ -55,6 +56,7 @@ import { promptWithPictures } from "../workshop/prompt-images";
 import styles from "./LibraryPage.module.css";
 import { BuildOnWebsite } from "./BuildOnWebsite";
 import { MyFilesRow } from "../files/MyFilesRow";
+import { LoadFailed, pageRead } from "../app/load";
 
 const c = classes(styles);
 
@@ -81,15 +83,22 @@ export function LibraryPage() {
   const ai = useAi();
   const navigate = useNavigate();
   const [mine, setMine] = useState<ToolRecord[] | null>(null);
+  // Your tools' read failing says why with Retry; it used to stay "Loading your tools…" (pass 3, E-4).
+  const [mineError, setMineError] = useState<unknown>(null);
+  const [mineAttempt, setMineAttempt] = useState(0);
   // How many tools wait in Recently deleted (on Your tools), after purging the ones past 30 days.
   const [deletedCount, setDeletedCount] = useState(0);
   const [prompt, setPrompt] = useState("");
   const pictures = usePromptImages();
   const opened = useMemo(() => lastOpened(user.id), [user.id]);
+  const practiced = useLastPracticed();
 
   useEffect(() => {
     setMine(null);
-    void tools.list().then(setMine);
+    setMineError(null);
+    pageRead(() => tools.list()).then(setMine, (e: unknown) =>
+      setMineError(e ?? new Error("No answer")),
+    );
     void purgeExpired(
       tools,
       savedByTool(services.progress, services.memory, services.memoryFiles),
@@ -132,7 +141,7 @@ export function LibraryPage() {
       };
     } else setDeviceCount(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the other services are rebuilt together with the ones listed
-  }, [tools, user.isGuest, device]);
+  }, [tools, user.isGuest, device, mineAttempt]);
 
   async function moveToAccount() {
     setMoving(t("Moving…"));
@@ -395,7 +404,13 @@ export function LibraryPage() {
               </span>
             )}
           </div>
-          {mine === null ? (
+          {mineError ? (
+            <LoadFailed
+              error={mineError}
+              onRetry={() => setMineAttempt((n) => n + 1)}
+              what={t("Your tools didn't load.")}
+            />
+          ) : mine === null ? (
             <LoadingStatus>{t("Loading your tools…")}</LoadingStatus>
           ) : mine.length === 0 ? (
             <EmptyState
@@ -414,7 +429,8 @@ export function LibraryPage() {
                   key={tool.id}
                   tool={tool}
                   source={toolSource(tool.basedOn, TEMPLATE_IDS)}
-                  lastPracticed={opened.get(`/t/${tool.id}`)}
+                  lastPracticed={practiced.get(`tool:${tool.id}`)}
+                  lastOpened={opened.get(`/t/${tool.id}`)}
                   onDeleted={() => {
                     setMine(
                       (list) => list?.filter((t) => t.id !== tool.id) ?? null,
@@ -517,7 +533,7 @@ function TemplateSuggestion({
           text={t("{title} already does this.")}
           title={<strong>{found.tool.manifest.title}</strong>}
         />{" "}
-        {found.tool.manifest.description}
+        {t(found.tool.manifest.description)}
       </p>
       <div className={c("row suggestion-actions")}>
         <ButtonLink

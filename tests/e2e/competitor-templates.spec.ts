@@ -45,7 +45,7 @@ test("interval ear: accuracy per interval fills in, survives a reload, and compo
       hasText: new RegExp(`^${name}$`),
     })
     .click();
-  await expect(frame.locator("#feedback")).toHaveText("Correct!");
+  await expect(frame.locator("#feedback")).toHaveText("Correct");
   await expect(
     frame.locator(`#accuracy [aria-label="${name}: 1 of 1 right"]`),
   ).toBeVisible();
@@ -91,7 +91,8 @@ test("chord quality ear: inversions, the extra chord colours and accuracy per ch
   // Over a few questions, some come out inverted, and the answer names the inversion.
   let inverted = false;
   for (let i = 0; i < 12 && !inverted; i += 1) {
-    await frame.locator("#start").click();
+    // Start asks the first question; Next the rest.
+    await frame.locator(i === 0 ? "#start" : "#next").click();
     const quality = (await sandbox.evaluate("current.quality.name")) as string;
     inverted = ((await sandbox.evaluate("current.inversion")) as number) > 0;
     await frame
@@ -163,7 +164,7 @@ test("fretboard finder: Find it by tapping or playing, strings to practise, bass
   await sandbox.evaluate(
     `document.querySelector("#neck").dispatchEvent(new CustomEvent("note", { detail: { string: ${string}, fret: ${fret}, midi: tuning[${string}] + ${fret} } }))`,
   );
-  await expect(frame.locator("#feedback")).toHaveText(/^Yes, /);
+  await expect(frame.locator("#feedback")).toHaveText(/^Correct: /);
   await expect(frame.locator("#next")).toBeVisible();
 
   // Playing it: the test microphone plays A4, so ask for A on the high E string.
@@ -172,7 +173,7 @@ test("fretboard finder: Find it by tapping or playing, strings to practise, bass
   await frame.locator("#listen").click();
   await expect(frame.locator("#listen")).toHaveText("Stop listening");
   await expect(frame.locator("#feedback")).toHaveText(
-    /^Yes, A: fret 5 on the high E string\./,
+    /^Correct: A, fret 5 on the high E string\./,
     { timeout: 10_000 },
   );
   await frame.locator("#listen").click();
@@ -382,7 +383,8 @@ for (const [file, rootOf, nameOf, fixedRoot] of [
       await expect(frame.locator("#feedback")).not.toHaveText(/^Correct/, {
         timeout: 4_000,
       });
-      await expect(frame.locator("#start")).toBeDisabled();
+      // Next waits, hidden, for the answer.
+      await expect(frame.locator("#next")).toBeHidden();
     }
     // A wrong answer waits for Next.
     const name = (await sandbox.evaluate(nameOf)) as string;
@@ -391,9 +393,9 @@ for (const [file, rootOf, nameOf, fixedRoot] of [
       .filter({ hasNotText: new RegExp(`^${name}$`) })
       .first()
       .click();
-    await expect(frame.locator("#feedback")).toHaveText(/^That was/);
+    await expect(frame.locator("#feedback")).toHaveText(/^Not quite/);
     await page.waitForTimeout(2_500);
-    await expect(frame.locator("#feedback")).toHaveText(/^That was/);
+    await expect(frame.locator("#feedback")).toHaveText(/^Not quite/);
     // Kept for next time.
     await page.waitForTimeout(600);
     await page.reload();

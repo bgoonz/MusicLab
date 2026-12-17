@@ -1,4 +1,7 @@
-import { CATEGORIES } from "@practice-lab/protocol";
+import { CATEGORIES, parseToolFile } from "@practice-lab/protocol";
+import { readFileSync, readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { isTemplateAvailable } from "../../../../templates/feature-flags";
 import { ABOUT_FAQ } from "../app/public-faq";
 import {
   APP_HOME_DESCRIPTION,
@@ -17,6 +20,10 @@ import { PRACTICE_PAGES, SKILL_NAMES, firstPracticeStep } from "../library/seo";
  *
  * Only what a page actually shows belongs here; the search-only fields (a practice page's `detail`,
  * structured data) stay English.
+ *
+ * The templates' manifests (templates/*.html) are listed too: the app shows a template's description with
+ * `t()`, so changing one in a template means translating it again (`npx tsx scripts/i18n.ts todo`). Titles
+ * are tool names and stay English.
  */
 export function sharedMessages(
   add: (file: string, ...texts: string[]) => void,
@@ -46,4 +53,27 @@ export function sharedMessages(
   }
   for (const faq of Object.values(ABOUT_FAQ))
     add("app/public-faq.ts", faq.question, faq.answer);
+  for (const [file, manifest] of templateManifests())
+    add(`templates/${file}.html`, manifest.description);
+}
+
+const TEMPLATES_DIR = fileURLToPath(
+  new URL("../../../../templates/", import.meta.url),
+);
+
+/** The listed templates' manifests, by file name, in file order. */
+function templateManifests() {
+  return readdirSync(TEMPLATES_DIR)
+    .filter((name) => name.endsWith(".html"))
+    .map((name) => name.replace(/\.html$/, ""))
+    .filter(isTemplateAvailable)
+    .sort()
+    .map(
+      (file) =>
+        [
+          file,
+          parseToolFile(readFileSync(`${TEMPLATES_DIR}${file}.html`, "utf8"))
+            .manifest,
+        ] as const,
+    );
 }

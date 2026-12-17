@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chromatic-tuner",
-    "version": 9,
+    "version": 10,
     "sdkVersion": "0",
     "title": "Tuner and Drone",
     "description": "Tune any instrument, from guitar to horn in F, and read each note in cents, or play long tones against a steady drone with a fifth, third or chord tuned pure. Time a long tone in tune, or map how sharp or flat and how steady you hold each note.",
@@ -185,6 +185,7 @@
     justify-items: center;
   }
   :root[data-tool="drone"] .drone > .lab-card,
+  :root[data-tool="drone"] .drone > lab-settings-section,
   :root[data-tool="drone"] .drone > .measure {
     width: 100%;
   }
@@ -443,8 +444,7 @@
       </div>
     </div>
 
-    <details class="lab-card" id="advanced">
-      <summary>Advanced</summary>
+    <lab-settings-section plain>
       <div class="lab-settings">
         <lab-slider
           id="reference"
@@ -488,7 +488,7 @@
         ></lab-slider>
         <button type="button" id="reset-best">Reset best hold</button>
       </div>
-    </details>
+    </lab-settings-section>
   </div>
 </template>
 
@@ -568,8 +568,7 @@
       </div>
     </div>
 
-    <details class="lab-card" id="advanced">
-      <summary>Advanced</summary>
+    <lab-settings-section plain>
       <div class="lab-settings">
         <label
           ><span class="lab-label">Tone</span>
@@ -663,7 +662,7 @@
           </select>
         </label>
       </div>
-    </details>
+    </lab-settings-section>
   </div>
 </template>
 
@@ -699,7 +698,7 @@
     for (let midi = 40; midi <= 84; midi++) {
       $("target").add(new Option("", lab.theory.noteName(midi)));
     }
-    /** A note as the musician reads it: real ♯ and ♭, spelled the way Advanced says. */
+    /** A note as the musician reads it: real ♯ and ♭, spelled the way Settings says. */
     const spell = (midi) =>
       lab.tuning.name(midi, { accidentals: $("accidentals").value });
     const targetName = () => spell(lab.theory.Note.midi(target()));

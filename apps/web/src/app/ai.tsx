@@ -50,6 +50,7 @@ const SignInCard = lazyChunk(
 import { useServices } from "./services";
 import { useUserSettings } from "./settings";
 import { intlLocale, t } from "../i18n";
+import { explainError } from "./load-state";
 
 export type KeySource = "browser" | "server" | "none";
 /** How an AI request is paid for: the musician's key, the one-time free allowance, or paid credits. */
@@ -161,6 +162,8 @@ export function AiProvider({ children }: { children: ReactNode }) {
   // Until a signed-in user's free builds are known, the app doesn't decide they need a key.
   const [freeLoaded, setFreeLoaded] = useState(user.isGuest || !FREE_API);
   const [freeChecks, setFreeChecks] = useState(0);
+  // The free-builds status couldn't be read: why, said in place of "used up", until it can (pass 3, E-8).
+  const [freeFailed, setFreeFailed] = useState<unknown>(null);
   const [freeOffer, setFreeOffer] = useState<FreeOffer | null>(null);
   // Fetched when something that shows the offer appears, not on every visit.
   const offerAsked = useRef(false);
@@ -191,21 +194,37 @@ export function AiProvider({ children }: { children: ReactNode }) {
     let live = true;
     if (user.isGuest || !FREE_API) {
       setFree(null);
+      setFreeFailed(null);
       setFreeLoaded(true);
       return;
     }
     void auth
       .idToken()
       .then((token) => (token ? fetchFreeStatus(token) : null))
-      .then((status) => {
-        if (!live) return;
-        setFree(status);
-        setFreeLoaded(true);
-      });
+      .then(
+        (status) => {
+          if (!live) return;
+          setFree(status);
+          setFreeFailed(null);
+          setFreeLoaded(true);
+        },
+        (error: unknown) => {
+          if (!live) return;
+          setFreeFailed(error ?? new Error("No answer"));
+          setFreeLoaded(true);
+        },
+      );
     return () => {
       live = false;
     };
   }, [auth, user.id, user.isGuest, freeChecks]);
+  // Ask again once the connection is back.
+  useEffect(() => {
+    if (!freeFailed) return;
+    const again = () => setFreeChecks((n) => n + 1);
+    window.addEventListener("online", again);
+    return () => window.removeEventListener("online", again);
+  }, [freeFailed]);
 
   useEffect(() => {
     void Promise.all([
@@ -311,6 +330,10 @@ export function AiProvider({ children }: { children: ReactNode }) {
           );
     if (!FREE_API) return null;
     if (user.isGuest) return auth.canSignIn && freeOffer ? signedOut : null;
+    if (freeFailed)
+      return t("Your free AI allowance couldn't be checked. {reason}", {
+        reason: explainError(freeFailed),
+      });
     if (!free) return null;
     if (free.paused)
       return t(

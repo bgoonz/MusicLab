@@ -110,6 +110,23 @@ import { installStyles } from "./ui/styles";
 import { installShortcuts, startStopTarget } from "./ui/keys";
 import { addKey, hideKeys, listKeys, showKeys } from "./ui/keys-overlay";
 
+// Shared tool parts (intuitive-app plan U3, stage A): lab.answer here, the elements in ui/parts/elements.ts.
+import { createAnswer } from "./ui/parts/answer";
+export {
+  ANSWER_WORDS,
+  answerText,
+  resultText,
+  showAnswer,
+} from "./ui/parts/answer";
+export {
+  createProgressCount,
+  parseModes,
+  parseStats,
+  playWords,
+  type ModeOption,
+  type ProgressValues,
+} from "./ui/parts/model";
+
 export type { BeatInfo, BeatCallback, Clock } from "./clock";
 export type { Meter, Position, RangeOptions, TempoPlan } from "./position";
 export type { Drum, Instrument, Pitch, Sound, SynthInstrument } from "./sound";
@@ -697,6 +714,12 @@ function createLab(host: LabHost) {
      * status line. Don't use it for individual beats or anything that changes several times a second.
      */
     announce,
+
+    /**
+     * The answer words every tool uses: "Correct", "Not quite. It's X.", "8 of 10 correct.", then "Again".
+     * `lab.answer.show(feedback, ok, answer)` writes one into a `.lab-feedback` line.
+     */
+    answer: createAnswer(),
 
     /**
      * Save JSON-serializable progress or settings for this tool (≤ 100 KB). Replaces what was saved.

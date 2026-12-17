@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "practice-randomizer",
-    "version": 7,
+    "version": 8,
     "sdkVersion": "0",
     "title": "Random Chord Progression and Rhythm",
     "description": "Roll a chord progression that moves like a song, a one-bar rhythm to play it with, and a short lick in the key. Lock any chord and roll the rest.",
@@ -155,7 +155,7 @@
   .status {
     min-height: 1.3em;
   }
-  /* Phones: the whole roll on one screen. The chords four to a row, the keyboard under Advanced. */
+  /* Phones: the whole roll on one screen. The chords four to a row, the keyboard under Settings. */
   @media (max-width: 520px) {
     .roll {
       gap: 10px;
@@ -281,8 +281,7 @@
 
   <lab-keyboard id="keys" from="C3" to="C6" sound labels="c"></lab-keyboard>
 
-  <details class="lab-card" id="advanced">
-    <summary>Advanced</summary>
+  <lab-settings-section plain>
     <div class="lab-settings" id="more-settings">
       <label
         ><span class="lab-label">How many chords</span>
@@ -316,7 +315,7 @@
         ><input id="mute" type="checkbox" /> I'll play it (click only)</label
       >
     </div>
-  </details>
+  </lab-settings-section>
 </div>
 
 <script>
@@ -370,7 +369,7 @@
   }
 
   lab.sound.load("piano");
-  // Phones: Key, Mode and the keyboard (it shows the first chord and the lick) wait under Advanced, so the
+  // Phones: Key, Mode and the keyboard (it shows the first chord and the lick) wait under Settings, so the
   // roll fits one screen; wider screens show them with Chords and Tempo.
   const phone = matchMedia("(max-width: 520px)");
   const placeKeys = () => {

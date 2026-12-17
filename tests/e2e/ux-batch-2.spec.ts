@@ -74,7 +74,7 @@ const phoneCases: {
   // check runs on its kept copy, in WebKit for every deck, in flashcards-webkit.spec.ts.
   {
     slug: "sing-back-intervals-melodies",
-    start: "#next",
+    start: "#start button",
     keep: ["#replay", "#skip", "#prompt"],
   },
 ];
@@ -189,5 +189,5 @@ test("an ear quiz answers with number keys pressed on the page", async ({
   await expect(frame.locator("#replay")).toBeVisible();
   await expect(frame.locator("#choices button").first()).toBeEnabled();
   await page.keyboard.press("1");
-  await expect(frame.locator("#feedback")).toHaveText(/^(Correct!|That was)/);
+  await expect(frame.locator("#feedback")).toHaveText(/^(Correct|Not quite)/);
 });

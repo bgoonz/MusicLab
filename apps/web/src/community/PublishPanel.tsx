@@ -22,6 +22,9 @@ import { classes } from "../app/classes";
 import { Button, ButtonLink, Field, FieldRow } from "../ui";
 import styles from "./PublishPanel.module.css";
 import { useConfirm } from "../app/ConfirmDialog";
+import { ActionError, useSignIn } from "../app/action";
+import { explainActionError } from "../app/load-state";
+import { t } from "../i18n";
 
 const c = classes(styles);
 
@@ -44,6 +47,7 @@ export function PublishPanel({
   const { community, user, auth, db } = useServices();
   const aiOff = useAiOff();
   const [moderation, setModeration] = useState<ModerationRecord | null>(null);
+  const { signIn, error: signInError } = useSignIn();
   const id = publishedId(user.id, record.id);
   const [published, setPublished] = useState<PublishedTool | null | undefined>(
     undefined,
@@ -112,15 +116,15 @@ export function PublishPanel({
 
   if (!community.canWrite(user)) {
     return (
-      <p className={c(frame, "muted small")}>
-        <Button
-          variant="link"
-          onClick={() => void auth.signIn().catch(() => {})}
-        >
-          Sign in
-        </Button>{" "}
-        to share this tool with the community.
-      </p>
+      <>
+        <p className={c(frame, "muted small")}>
+          <Button variant="link" onClick={() => void signIn()}>
+            Sign in
+          </Button>{" "}
+          to share this tool with the community.
+        </p>
+        <ActionError error={signInError} />
+      </>
     );
   }
 
@@ -174,7 +178,10 @@ export function PublishPanel({
       setState({ kind: "idle" });
       onChange?.();
     } catch (error) {
-      setState({ kind: "error", message: (error as Error).message });
+      setState({
+        kind: "error",
+        message: explainActionError(t("Couldn't publish it."), error),
+      });
     }
   }
 
@@ -188,7 +195,16 @@ export function PublishPanel({
     )
       return;
     setState({ kind: "busy" });
-    await community.unpublish(id);
+    // A failure is said and Unpublish works again; it used to stay busy (pass 3, E-14).
+    try {
+      await community.unpublish(id);
+    } catch (error) {
+      setState({
+        kind: "error",
+        message: explainActionError(t("Couldn't unpublish it."), error),
+      });
+      return;
+    }
     setPublished(null);
     setState({ kind: "idle" });
     onChange?.();

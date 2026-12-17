@@ -1,0 +1,370 @@
+// Usage: node audit.mjs [pageFilterRegex] [--noclick]  (run from repo root)
+import { createRequire } from "node:module";
+import fs from "node:fs";
+import path from "node:path";
+const REPO = "/Users/bryan/Developer/Music Tool";
+const require = createRequire(REPO + "/package.json");
+const { chromium } = require("playwright");
+const OUT = "/private/tmp/claude-501/s/307863399747/scratchpad/pages";
+fs.mkdirSync(OUT + "/shots", { recursive: true });
+const APP = "http://localhost:5173";
+const filter = process.argv[2] && !process.argv[2].startsWith("--") ? new RegExp(process.argv[2]) : null;
+const noClick = process.argv.includes("--noclick");
+const onlyClick = process.argv.includes("--onlyclick");
+
+const muteSrc = fs.readFileSync(REPO + "/tests/mute.ts", "utf8");
+const MUTE_SCRIPT = muteSrc.match(/MUTE_SCRIPT = `([\s\S]*?)`;/)[1];
+
+const templates = fs.readdirSync(REPO + "/templates").filter((f) => f.endsWith(".html")).map((f) => f.replace(/\.html$/, "")).sort();
+
+const BETA = ["calendar", "lessons", "videos", "live"];
+const pages = [
+  { name: "home", url: "/", full: true },
+  { name: "templates", url: "/templates", full: true },
+  { name: "community", url: "/community", full: true },
+  { name: "community-tool", url: "/community/someone-standard-metronome", seed: true },
+  { name: "pricing", url: "/pricing" },
+  { name: "settings", url: "/settings", full: true },
+  { name: "about", url: "/about" },
+  { name: "guides", url: "/guides" },
+  { name: "guide", url: "/guides/build-a-tool" },
+  { name: "feedback", url: "/feedback" },
+  { name: "new", url: "/new" },
+  { name: "calendar", url: "/calendar", beta: "calendar" },
+  { name: "lessons", url: "/lessons", beta: "lessons" },
+  { name: "live", url: "/live", beta: "live" },
+  { name: "videos", url: "/videos", beta: "videos" },
+  { name: "tools", url: "/tools" },
+  { name: "files", url: "/files" },
+  { name: "accuracy", url: "/accuracy" },
+  { name: "not-found", url: "/this-page-does-not-exist" },
+  { name: "practice", url: "/practice/metronome-with-silent-bars" },
+  { name: "template-edit", url: "/templates/standard-metronome/edit" },
+  ...templates.map((t) => ({ name: "template-" + t, url: "/templates/" + t, template: t })),
+];
+const viewports = {
+  desktop: { viewport: { width: 1280, height: 800 } },
+  phone: { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
+};
+
+/* ---------- in-browser measurement (plain function; runs in every frame) ---------- */
+function measureInFrame(args) {
+  const { ox, oy, vw, vh, isPage } = args; const K = args.scale || 1;
+  const INTER = 'a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=tab],[role=link],[role=checkbox],[role=switch],[role=radio],[role=menuitem],[role=slider],[role=option],[tabindex]:not([tabindex="-1"]),[contenteditable=true]';
+  const visible = (el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return false;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === "hidden" || cs.display === "none" || parseFloat(cs.opacity) === 0) return false;
+    for (let p = el; p && p !== document.documentElement; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      if (s.display === "none" || s.visibility === "hidden" || parseFloat(s.opacity) === 0) return false;
+      if (p.getAttribute && p.getAttribute("aria-hidden") === "true") return false;
+      if (p.hasAttribute && p.hasAttribute("inert")) return false;
+    }
+    return true;
+  };
+  const rectTop = (el) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.left * K + ox, y: r.top * K + oy, w: r.width * K, h: r.height * K };
+  };
+  const label = (el) => {
+    const t = (el.getAttribute("aria-label") || el.innerText || el.value || el.getAttribute("title") || el.getAttribute("placeholder") || el.id || el.tagName).toString().replace(/\s+/g, " ").trim();
+    return el.tagName.toLowerCase() + ":" + t.slice(0, 50);
+  };
+  const inFirst = (r) => r.y < vh && r.y + r.h > 0 && r.x < vw && r.x + r.w > 0;
+  const fullyIn = (r) => r.y >= 0 && r.y + r.h <= vh && r.x >= 0 && r.x + r.w <= vw;
+  const ctrls = [...document.querySelectorAll(INTER)].filter(visible);
+  // a control inside an <iframe>: not in this doc's list anyway
+  const info = ctrls.map((el) => ({ el, r: rectTop(el) }));
+  const first = info.filter((c) => inFirst(c.r));
+  // words before first control in main
+  const main = document.querySelector("main") || document.querySelector("[role=main]") || document.body;
+  let words = 0, stopped = false;
+  const walk = (node) => {
+    if (stopped) return;
+    if (node.nodeType === 3) {
+      const p = node.parentElement;
+      if (p && !["SCRIPT", "STYLE", "NOSCRIPT"].includes(p.tagName) && visible(p)) {
+        const w = node.textContent.trim().split(/\s+/).filter(Boolean).length;
+        words += w;
+      }
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    if (["SCRIPT", "STYLE", "NOSCRIPT", "IFRAME", "SVG", "svg"].includes(node.tagName)) return;
+    if (node.matches(INTER) && visible(node)) { stopped = true; return; }
+    for (const c of node.childNodes) walk(c);
+  };
+  walk(main);
+  // filled buttons
+  const parse = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+  let pageBg = null;
+  for (let p = document.body; p; p = p.parentElement) { const c = parse(getComputedStyle(p).backgroundColor); if (c && c.a > 0.9) { pageBg = c; break; } }
+  if (!pageBg) pageBg = { r: 255, g: 255, b: 255, a: 1 };
+  const filledEls = info.filter((c) => {
+    const el = c.el;
+    if (!(el.tagName === "BUTTON" || el.getAttribute("role") === "button" || (el.tagName === "A" && /btn|button|cta|primary/i.test(el.className)))) return false;
+    // effective bg: own background, alpha ≥ .9
+    const bg = parse(getComputedStyle(el).backgroundColor);
+    if (!bg || bg.a < 0.9) return false;
+    const d = Math.hypot(bg.r - pageBg.r, bg.g - pageBg.g, bg.b - pageBg.b);
+    return d > 90;
+  });
+  const filledFirst = filledEls.filter((c) => inFirst(c.r));
+  // main action
+  const ACTION = /^(▶\s*|►\s*|⏵\s*)?(play|start|open|build|begin|get started|try|listen|resume)\b/i;
+  const mainEl = document.querySelector('main') || document.body;
+  const cand = info.filter((c) => mainEl.contains(c.el)).filter((c) => (c.el.tagName === "BUTTON" || c.el.tagName === "A" || c.el.getAttribute("role") === "button") && ACTION.test((c.el.innerText || c.el.getAttribute("aria-label") || "").trim()));
+  const act = cand[0];
+  const mainAction = act ? { label: label(act.el), y: Math.round(act.r.y), x: Math.round(act.r.x), h: Math.round(act.r.h), fullyInFirst: fullyIn(act.r), candidates: cand.length } : null;
+  // small targets
+  const small = info.filter((c) => c.r.w < 44 || c.r.h < 44).map((c) => ({ label: label(c.el), w: +c.r.w.toFixed(1), h: +c.r.h.toFixed(1), area: c.r.w * c.r.h }));
+  small.sort((a, b) => Math.min(a.w, a.h) - Math.min(b.w, b.h) || a.area - b.area);
+  // small text
+  const smallText = [];
+  const all = document.body.querySelectorAll("*");
+  for (const el of all) {
+    if (["SCRIPT", "STYLE", "NOSCRIPT", "svg", "path"].includes(el.tagName)) continue;
+    let own = "";
+    for (const n of el.childNodes) if (n.nodeType === 3) own += n.textContent;
+    own = own.trim();
+    if (!own) continue;
+    const fs = parseFloat(getComputedStyle(el).fontSize);
+    if (fs * K < 12 && visible(el)) smallText.push({ size: +(fs * K).toFixed(1), text: own.slice(0, 40), words: own.split(/\s+/).length });
+  }
+  // banners
+  const BSEL = '[role=alert],[role=status],[role=dialog],[role=alertdialog],[aria-live],[class*=banner i],[class*=toast i],[class*=nudge i],[class*=tip i],[class*=cookie i],[class*=notice i],[class*=callout i],[class*=promo i],[class*=snackbar i],[data-testid*=banner i],[data-testid*=toast i],[data-testid*=nudge i],[data-testid*=tip i],[data-testid*=notice i],[data-testid*=cookie i]';
+  const bset = [...document.querySelectorAll(BSEL)].filter((el) => visible(el) && (el.innerText || "").trim().length > 2);
+  const banners = bset.filter((el) => !bset.some((o) => o !== el && o.contains(el))).map((el) => ({ sel: (el.getAttribute("role") || el.getAttribute("data-testid") || el.className.toString().split(" ")[0] || el.tagName), text: el.innerText.replace(/\s+/g, " ").trim().slice(0, 140) }));
+  // scroll height
+  let sh = document.documentElement.scrollHeight;
+  let scroller = null;
+  for (const el of document.body.querySelectorAll("*")) {
+    const cs = getComputedStyle(el);
+    if ((cs.overflowY === "auto" || cs.overflowY === "scroll") && el.scrollHeight > el.clientHeight + 2 && el.clientHeight > vh * 0.5 && el.scrollHeight > sh) { sh = el.scrollHeight; scroller = el.tagName + "." + el.className.toString().split(" ")[0]; }
+  }
+  const sw = document.documentElement.scrollWidth, cw = document.documentElement.clientWidth;
+  let wide = 0;
+  return {
+    title: document.title,
+    h1: [...document.querySelectorAll("h1")].filter(visible).map((h) => h.innerText.replace(/\s+/g, " ").trim()).join(" | "),
+    wordsBeforeFirstControl: words,
+    controlsFirst: first.length, controlsAll: info.length,
+    filledFirst: filledFirst.length, filledLabels: filledFirst.slice(0, 6).map((c) => label(c.el)),
+    mainAction,
+    smallCount: small.length, small5: small.slice(0, 5).map(({ label, w, h }) => ({ label, w, h })),
+    smallTextCount: smallText.length, smallTextWords: smallText.reduce((s, t) => s + t.words, 0),
+    smallTextSamples: smallText.slice(0, 4).map((t) => t.size + "px:" + t.text),
+    banners,
+    scrollHeight: sh, scroller, vhInner: window.innerHeight,
+    overflowX: sw > cw ? Math.round((sw - cw) * K) : 0, scaleK: K,
+  };
+}
+
+async function frameMeasure(page) {
+  const vp = page.viewportSize();
+  const res = { page: null, iframe: null, iframeBox: null, hasIframe: false };
+  res.page = await page.evaluate(measureInFrame, { ox: 0, oy: 0, vw: vp.width, vh: vp.height, isPage: true });
+  const ifr = page.locator('iframe[data-testid="tool-iframe"]').first();
+  if (await ifr.count()) {
+    res.hasIframe = true;
+    const box = await ifr.boundingBox();
+    res.iframeBox = box ? { top: Math.round(box.y), left: Math.round(box.x), width: Math.round(box.width), height: Math.round(box.height) } : null;
+    const handle = await ifr.elementHandle();
+    const fr = await handle.contentFrame();
+    if (fr && box) {
+      try {
+        const iw = await fr.evaluate(() => window.innerWidth); res.iframe = await fr.evaluate(measureInFrame, { ox: box.x, oy: box.y, vw: vp.width, vh: vp.height, isPage: false, scale: box.width / iw });
+      } catch (e) { res.iframeError = String(e).slice(0, 120); }
+    }
+  }
+  return res;
+}
+
+async function waitFrameReady(page) {
+  const ifr = page.locator('iframe[data-testid="tool-iframe"]').first();
+  try { await ifr.waitFor({ state: "attached", timeout: 12000 }); } catch { return false; }
+  const fr = await (await ifr.elementHandle()).contentFrame();
+  if (!fr) return false;
+  try {
+    await fr.waitForFunction(() => document.querySelectorAll("button,input,select,a[href]").length > 0, null, { timeout: 12000 });
+  } catch { return false; }
+  return true;
+}
+
+function newContextOptions(vpName, media) {
+  return { ...viewports[vpName], permissions: media ? ["microphone", "camera"] : [], serviceWorkers: "block" };
+}
+
+async function seedCommunity(ctx) {
+  const page = await ctx.newPage();
+  await page.goto(APP + "/community");
+  await page.waitForTimeout(1500);
+  const src = fs.readFileSync(REPO + "/templates/standard-metronome.html", "utf8");
+  const manifest = JSON.parse(src.match(/<script type="application\/lab-manifest">([\s\S]*?)<\/script>/)[1]);
+  const html = src;
+  await page.evaluate(({ manifest, html }) => new Promise((done, fail) => {
+    const open = indexedDB.open("practice-lab-community", 1);
+    open.onerror = () => fail(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction(["community"], "readwrite");
+      tx.objectStore("community").put({
+        id: "someone-standard-metronome", ownerId: "someone", ownerName: "Sam", toolId: "standard-metronome", version: 1,
+        title: manifest.title, description: manifest.description, category: manifest.category,
+        tool: { manifest: { ...manifest, permissions: manifest.permissions ?? [] }, html },
+        publishedAt: 1700000000000, updatedAt: 1700000000000,
+      });
+      tx.oncomplete = () => { open.result.close(); done(); };
+      tx.onerror = () => fail(tx.error);
+    };
+  }), { manifest, html });
+  await page.close();
+}
+
+const results = [];
+const clickResults = [];
+
+async function auditPage(browser, vpName, p) {
+  const ctx = await browser.newContext(newContextOptions(vpName, false));
+  await ctx.addInitScript(MUTE_SCRIPT);
+  await ctx.addInitScript((beta) => {
+    try { localStorage.length; } catch { return; }
+    if (!localStorage.getItem("practice-lab:community")) localStorage.setItem("practice-lab:community", "device");
+    if (beta && !sessionStorage.getItem("__betaSet")) {
+      sessionStorage.setItem("__betaSet", "1");
+      const s = JSON.parse(localStorage.getItem("practice-lab:settings") || "{}");
+      s.betaFeatures = [...new Set([...(s.betaFeatures || []), beta])];
+      localStorage.setItem("practice-lab:settings", JSON.stringify(s));
+    }
+  }, p.beta || null);
+  if (p.seed) await seedCommunity(ctx);
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text().slice(0, 200) + " @" + (m.location().url || "").replace(/^https?:\/\/[^/]+/, "").slice(0, 60)); });
+  page.on("pageerror", (e) => errors.push("pageerror: " + String(e.message).slice(0, 200)));
+  const failed = [];
+  page.on("requestfailed", (r) => { if (!/firestore\.googleapis/.test(r.url())) failed.push(r.url().slice(0, 100) + " " + (r.failure()?.errorText || "")); });
+  const t0 = Date.now();
+  let status = null;
+  try {
+    const resp = await page.goto(APP + p.url, { waitUntil: "load", timeout: 30000 });
+    status = resp?.status();
+  } catch (e) { errors.push("goto failed: " + String(e).slice(0, 120)); }
+  let frameReady = null;
+  if (p.template || p.name === "community-tool" || p.name === "practice" || p.name === "template-edit") frameReady = await waitFrameReady(page);
+  await page.waitForTimeout(2800);
+  const loadMs = Date.now() - t0;
+  let m;
+  try { m = await frameMeasure(page); } catch (e) { m = { error: String(e).slice(0, 200) }; }
+  const shot = `${OUT}/shots/${p.name}-${vpName}.png`;
+  try { await page.screenshot({ path: shot }); } catch (e) { m.shotError = String(e).slice(0, 100); }
+  if (p.full && m.page) {
+    const vp = page.viewportSize();
+    const h = Math.min(Math.max(m.page.scrollHeight, vp.height), 9000);
+    try {
+      await page.screenshot({ path: `${OUT}/shots/${p.name}-${vpName}-full.png`, fullPage: true });
+      if (m.page.scroller) {
+        await page.setViewportSize({ width: vp.width, height: h });
+        await page.waitForTimeout(500);
+        await page.screenshot({ path: `${OUT}/shots/${p.name}-${vpName}-full.png` });
+        await page.setViewportSize(vp);
+      }
+    } catch (e) { m.fullShotError = String(e).slice(0, 100); }
+  }
+  const row = { page: p.name, url: p.url, viewport: vpName, status, frameReady, loadMs, finalUrl: page.url().replace(APP, ""), ...m, consoleErrors: errors, failedRequests: failed.slice(0, 5) };
+  await ctx.close();
+  return row;
+}
+
+async function clickTemplate(browser, vpName, t) {
+  const ctx = await browser.newContext(newContextOptions(vpName, true));
+  await ctx.addInitScript(MUTE_SCRIPT);
+  await ctx.addInitScript(() => { try { localStorage.length; } catch { return; } if (!localStorage.getItem("practice-lab:community")) localStorage.setItem("practice-lab:community", "device"); });
+  const page = await ctx.newPage();
+  const dialogs = [];
+  page.on("dialog", async (d) => { dialogs.push(d.type() + ":" + d.message().slice(0, 80)); await d.dismiss().catch(() => {}); });
+  const out = { template: t, viewport: vpName };
+  try {
+    await page.goto(APP + "/templates/" + t, { waitUntil: "load", timeout: 30000 });
+    const ready = await waitFrameReady(page);
+    await page.waitForTimeout(1500);
+    if (!ready) { out.error = "iframe not ready"; await ctx.close(); return out; }
+    const ifr = page.locator('iframe[data-testid="tool-iframe"]').first();
+    const fr = await (await ifr.elementHandle()).contentFrame();
+    const ibox0 = await ifr.boundingBox();
+    // pick control
+    const pick = await fr.evaluateHandle(() => {
+      const vis = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none"; };
+      const s = document.querySelector("#start");
+      if (s && vis(s)) return s;
+      const re = /^(▶\s*|►\s*|⏵\s*)?(start|play|begin|listen|record|run|go)\b/i;
+      return [...document.querySelectorAll("button,[role=button],input[type=button]")].find((b) => vis(b) && !b.disabled && re.test((b.innerText || b.value || b.getAttribute("aria-label") || "").trim())) || null;
+    });
+    const el = pick.asElement();
+    if (!el) { out.error = "no Start/Play control found"; await ctx.close(); return out; }
+    const snap = () => fr.evaluate(() => {
+      const vis = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); if (!(r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none")) return false; for (let p = el; p && p !== document.documentElement; p = p.parentElement) { if (getComputedStyle(p).display === "none" || p.getAttribute("aria-hidden") === "true") return false; } return true; };
+      const prompts = [...document.querySelectorAll('[role=alert],[role=status],[role=dialog],[role=alertdialog],[aria-live],[class*=toast i],[class*=banner i],[class*=modal i],[class*=overlay i],[class*=error i],[class*=notice i],[class*=hint i],dialog')].filter((e) => vis(e) && (e.innerText || "").trim()).map((e) => (e.innerText || "").replace(/\s+/g, " ").trim().slice(0, 120));
+      const stops = [...document.querySelectorAll("button,[role=button]")].filter((b) => vis(b) && /\b(stop|pause|end|finish)\b/i.test((b.innerText || b.getAttribute("aria-label") || "").trim())).map((b) => (b.innerText || b.getAttribute("aria-label")).trim().slice(0, 30));
+      return { prompts: [...new Set(prompts)], stops: [...new Set(stops)] };
+    });
+    const pageSnap = () => page.evaluate(() => {
+      const vis = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none"; };
+      return [...new Set([...document.querySelectorAll('[role=alert],[role=status],[role=dialog],[role=alertdialog],[aria-live],[class*=toast i],[class*=banner i],[class*=modal i],dialog')].filter((e) => vis(e) && (e.innerText || "").trim()).map((e) => e.innerText.replace(/\s+/g, " ").trim().slice(0, 120)))];
+    });
+    const label = async () => (await el.evaluate((b) => (b.innerText || b.value || b.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim())).slice(0, 60);
+    const before = { label: await label(), box: await el.boundingBox(), enabled: await el.evaluate((b) => !b.disabled), snap: await snap(), page: await pageSnap() };
+    out.controlId = await el.evaluate((b) => b.id || b.className.toString().slice(0, 30));
+    out.labelBefore = before.label;
+    // scroll into view may be needed on phone
+    await el.scrollIntoViewIfNeeded().catch(() => {});
+    const b0 = await el.boundingBox();
+    const ib0 = await ifr.boundingBox();
+    const p0 = b0 ? { x: b0.x, y: b0.y } : null;
+    try { await el.click({ timeout: 5000 }); } catch (e) { out.clickError = String(e).split("\n")[0].slice(0, 120); }
+    await page.waitForTimeout(2500);
+    const b1 = await el.boundingBox().catch(() => null);
+    const ib1 = await ifr.boundingBox();
+    out.labelAfter = await label().catch(() => "(element gone)");
+    out.moved = b0 && b1 ? Math.max(Math.abs(b1.x - b0.x), Math.abs(b1.y - b0.y)) > 4 : null;
+    out.movePx = b0 && b1 ? +Math.max(Math.abs(b1.x - b0.x), Math.abs(b1.y - b0.y)).toFixed(1) : null;
+    out.iframeMoved = ib0 && ib1 ? Math.abs(ib1.y - ib0.y) > 4 : null;
+    out.iframeHeightChange = ib0 && ib1 ? Math.round(ib1.height - ib0.height) : null;
+    const after = await snap();
+    out.stopVisibleAfter = after.stops.length > 0 || /stop|pause/i.test(out.labelAfter);
+    out.stopLabels = after.stops;
+    out.extraPrompts = [...after.prompts.filter((x) => !before.snap.prompts.includes(x)), ...(await pageSnap()).filter((x) => !before.page.includes(x))];
+    out.browserDialogs = dialogs;
+  } catch (e) { out.error = String(e).slice(0, 200); }
+  await ctx.close();
+  return out;
+}
+
+const browser = await chromium.launch({
+  headless: true,
+  args: ["--mute-audio", "--autoplay-policy=no-user-gesture-required", "--host-resolver-rules=MAP firestore.googleapis.com ~NOTFOUND", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
+});
+
+if (!onlyClick) {
+  for (const p of pages) {
+    if (filter && !filter.test(p.name)) continue;
+    for (const vp of ["desktop", "phone"]) {
+      try { results.push(await auditPage(browser, vp, p)); } catch (e) { results.push({ page: p.name, viewport: vp, fatal: String(e).slice(0, 200) }); }
+      console.log("audited", p.name, vp);
+    }
+    fs.writeFileSync(OUT + "/" + (process.env.RESULTS || "results.json"), JSON.stringify(results, null, 1));
+  }
+}
+if (!noClick) {
+  for (const t of templates) {
+    if (filter && !filter.test("template-" + t)) continue;
+    for (const vp of ["desktop", "phone"]) {
+      clickResults.push(await clickTemplate(browser, vp, t));
+      console.log("clicked", t, vp);
+    }
+    fs.writeFileSync(OUT + "/click-results.json", JSON.stringify(clickResults, null, 1));
+  }
+}
+await browser.close();
+console.log("done");

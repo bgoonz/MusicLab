@@ -28,12 +28,13 @@ export const SETTINGS = {
   nav: {
     label: msg("Settings sections"),
     sections: {
-      beta: msg("Beta features"),
       account: msg("Account"),
       practice: msg("Practice"),
-      ai: msg("AI"),
       appearance: msg("Appearance"),
+      ai: msg("AI"),
+      timing: msg("Timing"),
       data: msg("Your data"),
+      beta: msg("Beta features"),
       danger: msg("Delete"),
     },
     billing: msg("Plan & billing"),

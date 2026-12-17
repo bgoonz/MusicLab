@@ -32,6 +32,10 @@ import { useTheme } from "../app/theme";
 import { RatingBadge } from "./Ratings";
 import { PAGE_ART } from "../library/site-meta";
 import { classes } from "../app/classes";
+import { LoadFailed, pageRead } from "../app/load";
+import { explainActionError } from "../app/load-state";
+import { ActionError, useSignIn } from "../app/action";
+import { t } from "../i18n";
 import styles from "./CommunityPage.module.css";
 import { useConfirm } from "../app/ConfirmDialog";
 import { useDeleteTool } from "../tool/useDeleteTool";
@@ -74,7 +78,7 @@ export function CommunityPage() {
   const [unpublishError, setUnpublishError] = useState("");
   // The list reads cards (no tool, no picture), and the pictures and ratings of the cards on screen.
   const [tools, setTools] = useState<CardData[] | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<unknown>(null);
   const [ratings, setRatings] = useState<Record<string, RatingSummary>>({});
   const [images, setImages] = useState<Record<string, string>>({});
   const asked = useRef({
@@ -168,9 +172,8 @@ export function CommunityPage() {
   useEffect(() => {
     let live = true;
     if (reload === 0) setTools(null);
-    setError("");
-    community
-      .cards()
+    setError(null);
+    pageRead(() => community.cards())
       .then(async (all) => {
         const list = all.filter((tool) => !swept.current.has(tool.id));
         // The first page's pictures come with it, so the cards don't jump as they arrive.
@@ -183,7 +186,7 @@ export function CommunityPage() {
         setImages((current) => ({ ...current, ...pictures }));
         setTools(list);
       })
-      .catch((e: unknown) => live && setError((e as Error).message));
+      .catch((e: unknown) => live && setError(e ?? new Error("No answer")));
     return () => {
       live = false;
     };
@@ -308,7 +311,10 @@ export function CommunityPage() {
       setTools((list) => list?.filter((t) => t.id !== tool.id) ?? null);
     } catch (e) {
       setUnpublishError(
-        `Couldn't unpublish "${tool.title}": ${(e as Error).message}`,
+        explainActionError(
+          t("Couldn't unpublish \"{title}\".", { title: tool.title }),
+          e,
+        ),
       );
     } finally {
       setRemoving(null);
@@ -447,18 +453,13 @@ export function CommunityPage() {
         </details>
       </Card>
 
-      {error && (
-        <p className={c("error")} role="alert">
-          Couldn't load the community: {error}{" "}
-          <Button
-            variant="link"
-            data-testid="community-retry"
-            onClick={() => setRetry((n) => n + 1)}
-          >
-            Try again
-          </Button>
-        </p>
-      )}
+      {error ? (
+        <LoadFailed
+          error={error}
+          onRetry={() => setRetry((n) => n + 1)}
+          what={t("The community didn't load.")}
+        />
+      ) : null}
       {unpublishError && (
         <p className={c("error")} role="alert">
           {unpublishError}
@@ -705,6 +706,7 @@ function YourPublished({
   const [version, setVersion] = useState<ToolVersionRecord | null>(null);
   const [copied, setCopied] = useState("");
   const canWrite = community.canWrite(user);
+  const { signIn, error: signInError } = useSignIn();
 
   useEffect(() => {
     let live = true;
@@ -761,17 +763,18 @@ function YourPublished({
       </div>
 
       {!canWrite ? (
-        <Notice
-          action={
-            auth.canSignIn && (
-              <Button onClick={() => void auth.signIn().catch(() => {})}>
-                Sign in
-              </Button>
-            )
-          }
-        >
-          Sign in to publish a version of a tool you built.
-        </Notice>
+        <>
+          <Notice
+            action={
+              auth.canSignIn && (
+                <Button onClick={() => void signIn()}>Sign in</Button>
+              )
+            }
+          >
+            Sign in to publish a version of a tool you built.
+          </Notice>
+          <ActionError error={signInError} />
+        </>
       ) : (
         <div className={c("published-body")}>
           {mine.length > 0 && (

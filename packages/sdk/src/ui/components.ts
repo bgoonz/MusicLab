@@ -19,6 +19,7 @@ import { shelf } from "./elements/shelf";
 import { timingElement } from "./elements/timing";
 import { openTimingDialog } from "./timing-dialog";
 import type { Deps } from "./elements/shared";
+import { defineParts } from "./parts/elements";
 
 export type { Mark } from "./elements/shared";
 
@@ -48,6 +49,8 @@ export function defineComponents(deps: Deps) {
   for (const [name, constructor] of definitions) {
     if (!customElements.get(name)) customElements.define(name, constructor);
   }
+  // The shared tool parts (U3): <lab-settings-section>, <lab-mode-switch>, <lab-progress-row>.
+  defineParts();
   wireTimingDialog(deps.timing);
 }
 

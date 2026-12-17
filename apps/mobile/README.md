@@ -3,6 +3,26 @@
 The Capacitor 9 wrapper around the website's own bundle. The plan, the scope and every open decision are in
 [docs/plans/capacitor-app.md](../../docs/plans/capacitor-app.md). Read it first.
 
+## Android guest preview
+
+The 17 December preview is on the local branch `codex/android-start` in `~/Developer/pl-android`.
+It has not been merged into `main` or published to Google Play. On the build Mac, the installable
+debug APK is `~/Downloads/Practice-Lab-Android-1.0-preview.apk`.
+
+Start in Library as a guest. Timing Trainer works offline, the screen stays awake during practice,
+and My files can save and share recordings. Share anything you want to keep before uninstalling.
+Google sign-in and physical phone testing are still pending.
+
+From `main` on the build Mac, read the handoff and build instructions without switching branches.
+
+```sh
+git show codex/android-start:docs/resume/android.md
+git show codex/android-start:apps/mobile/README.md
+```
+
+Run `npm run checks` in the Android worktree before merging. The tuner and looper tests timed out
+at five seconds. All active unit tests passed with a 30-second timeout.
+
 ## What's here
 
 - `capacitor.config.ts`: app id `com.practicelabmusic.app`, name "Practice Lab Music", web assets from

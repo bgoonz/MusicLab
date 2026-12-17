@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ModelInfo } from "@practice-lab/protocol";
-import { modelChoices } from "./ModelGuide";
+import { modelChoices, priceLabel } from "./ModelGuide";
 import { MODEL_GUIDE } from "./model-guide";
 
 const model = (
@@ -49,5 +49,29 @@ describe("modelChoices", () => {
       others.flatMap((g) => g.options).some((o) => o.id.endsWith(":batch")),
     ).toBe(false);
     expect(total).toBe(MODEL_GUIDE.length + 3);
+  });
+});
+
+describe("priceLabel", () => {
+  it("shows the price per million tokens", () => {
+    expect(priceLabel(model("a/b", "A: B", 4, 20))).toBe(" · $4/$20");
+    expect(priceLabel(model("a/b", "A: B", 0, 0))).toBe(" · $0/$0");
+  });
+
+  it("shows nothing for a missing or negative price (router models report -1000000)", () => {
+    expect(priceLabel(undefined)).toBe("");
+    expect(priceLabel(model("a/b", "A: B", null, null))).toBe("");
+    expect(priceLabel(model("a/b", "A: B", -1_000_000, -1_000_000))).toBe("");
+    expect(priceLabel(model("a/b", "A: B", 1, -1))).toBe("");
+  });
+
+  it("never leaks a negative price into a model menu", () => {
+    const { others } = modelChoices([
+      model("openrouter/auto", "Auto Router", -1_000_000, -1_000_000),
+      model("cohere/command", "Cohere: Command"),
+    ]);
+    const labels = others.flatMap((group) => group.options.map((o) => o.label));
+    expect(labels).toContain("Auto Router");
+    expect(labels.join("\n")).not.toContain("$-");
   });
 });

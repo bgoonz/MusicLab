@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "keyboard-shapes",
-    "version": 4,
+    "version": 5,
     "sdkVersion": "0",
     "title": "Keyboard Shapes",
     "description": "Keys light up on the piano and you name what they make: an interval, a scale or a chord. Or turn it round and build the interval or chord on the keys yourself, by tapping or on a MIDI keyboard.",
@@ -250,8 +250,7 @@
     </summary>
     <lab-accuracy id="accuracy"></lab-accuracy>
   </details>
-  <details class="lab-card" id="advanced">
-    <summary>Advanced</summary>
+  <lab-settings-section plain>
     <div class="advanced">
       <div class="lab-settings">
         <label
@@ -294,7 +293,7 @@
         >
       </div>
     </div>
-  </details>
+  </lab-settings-section>
 </div>
 
 <script>
@@ -1022,7 +1021,7 @@
     settle(
       right,
       right
-        ? `Yes: ${describe(current)}, ${spelledNotes(current)}.${also}`
+        ? `Correct: ${describe(current)}, ${spelledNotes(current)}.${also}`
         : `It's ${said}: ${spelledNotes(current)}.${slip}${also}`,
     );
   }
@@ -1047,7 +1046,7 @@
       settle(
         right,
         right
-          ? `Yes: ${nameOf(current.names[0])} up to ${nameOf(current.names[1])} is ${an(current.item.name)}.`
+          ? `Correct: ${nameOf(current.names[0])} up to ${nameOf(current.names[1])} is ${an(current.item.name)}.`
           : `That's ${heard ? an(heard) : nameOf(Note.pitchClass(playedName))}. ${an(current.item.name).replace(/^a/, "A")} up from ${nameOf(current.names[0])} is ${nameOf(current.names[1])}.`,
       );
       if ($("autoplay").checked)
@@ -1096,7 +1095,7 @@
     const nameAt = (pc) => nameOf(spelled[wanted.indexOf(pc)]);
     let message;
     if (right)
-      message = `Yes: ${describe({ ...current, inversion: 0 })} is ${spelled.map(nameOf).join(" ")}.`;
+      message = `${lab.answer.text(true)}: ${describe({ ...current, inversion: 0 })} is ${spelled.map(nameOf).join(" ")}.`;
     else {
       const parts = [];
       if (missing.length)
@@ -1109,7 +1108,7 @@
         parts.push(
           `the lowest note should be the root, ${nameOf(current.root)}`,
         );
-      message = `Not quite: ${parts.join("; ")}. ${describe({ ...current, inversion: 0 })} is ${spelled.map(nameOf).join(" ")}.`;
+      message = `${lab.answer.words.notQuite} ${parts.join("; ")}. ${describe({ ...current, inversion: 0 })} is ${spelled.map(nameOf).join(" ")}.`;
       // Show a right one, near where they played.
       const near =
         pressed[0] - ((((pressed[0] - current.rootPc) % 12) + 12) % 12);
@@ -1152,7 +1151,7 @@
         : describe({ ...current, inversion: 0 }).replace(/ \(.*\)$/, "");
     $("feedback").textContent = message;
     $("feedback").className = `lab-feedback ${right ? "lab-good" : "lab-bad"}`;
-    lab.announce(right ? "Correct" : "Wrong");
+    lab.announce(lab.answer.text(right));
     if (direction === "name" || mode === "scales") {
       $("step").hidden = true;
       $("roots").hidden = true;

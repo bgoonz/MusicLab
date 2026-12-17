@@ -32,7 +32,7 @@ test("keyboard shapes names a lit chord, and builds one on the keys", async ({
   )) as { root: number; id: string };
   await frame.locator(`#roots [data-pc="${asked.root}"]`).press("Enter");
   await frame.locator(`#qualities [data-id="${asked.id}"]`).press("Enter");
-  await expect(frame.locator("#feedback")).toHaveText(/^Yes: /);
+  await expect(frame.locator("#feedback")).toHaveText(/^Correct: /);
   await expect(frame.locator("#score")).toHaveText("1 / 1");
   // Build it: press the chord's keys (root position), then Check.
   await frame.locator('[data-direction="build"]').press("Enter");
@@ -44,7 +44,7 @@ test("keyboard shapes names a lit chord, and builds one on the keys", async ({
       .locator(`lab-keyboard .lab-key[data-midi="${midi}"]`)
       .dispatchEvent("pointerdown");
   await frame.locator("#check").press("Enter");
-  await expect(frame.locator("#feedback")).toHaveText(/^Yes: /);
+  await expect(frame.locator("#feedback")).toHaveText(/^Correct: /);
   await expect(frame.locator("#score")).toHaveText("2 / 2");
   await noErrors(page);
 });
@@ -60,7 +60,9 @@ test("keyboard shapes spells an interval from its lower note", async ({
   await frame.locator('[data-mode="intervals"]').press("Enter");
   const id = (await sandbox.evaluate("current.item.id")) as string;
   await frame.locator(`#qualities [data-id="${id}"]`).press("Enter");
-  await expect(frame.locator("#feedback")).toHaveText(/^Yes: .+, \S+ \S+\.$/);
+  await expect(frame.locator("#feedback")).toHaveText(
+    /^Correct: .+, \S+ \S+\.$/,
+  );
   // A minor 6th up from E♭ is C♭ but up from D♯ is B: the spelling with fewer accidentals wins.
   expect(await sandbox.evaluate('spellRoot(3, ["1P", "6m"]).notes')).toEqual([
     "D#",
@@ -86,7 +88,7 @@ test("fretboard shapes names notes, intervals and chords on four instruments", a
       `#qualities [data-id="${await sandbox.evaluate("current.item.id")}"]`,
     )
     .press("Enter");
-  await expect(frame.locator("#feedback")).toHaveText(/^Yes: /);
+  await expect(frame.locator("#feedback")).toHaveText(/^Correct: /);
   // Chords on each instrument: the root, then the kind.
   await frame.locator('[data-mode="chords"]').press("Enter");
   for (const instrument of ["guitar", "bass", "ukulele", "banjo"]) {
@@ -97,7 +99,7 @@ test("fretboard shapes names notes, intervals and chords on four instruments", a
     expect(asked.marks).toBeGreaterThanOrEqual(3);
     await frame.locator(`#roots [data-pc="${asked.root}"]`).press("Enter");
     await frame.locator(`#qualities [data-id="${asked.id}"]`).press("Enter");
-    await expect(frame.locator("#feedback")).toHaveText(/^Yes: /);
+    await expect(frame.locator("#feedback")).toHaveText(/^Correct: /);
   }
   // Notes on the banjo, whose fifth string starts at the 5th fret.
   await frame.locator('[data-mode="notes"]').press("Enter");
@@ -105,7 +107,7 @@ test("fretboard shapes names notes, intervals and chords on four instruments", a
     .locator(`#roots [data-pc="${await sandbox.evaluate("current.rootPc")}"]`)
     .press("Enter");
   await expect(frame.locator("#feedback")).toHaveText(
-    /^Yes: .+, string \d, (open|fret \d+)\.$/,
+    /^Correct: .+, string \d, (open|fret \d+)\.$/,
   );
   await expect(frame.locator("#score")).toHaveText("6 / 6");
   await noErrors(page);
@@ -120,6 +122,8 @@ test("fretboard intervals go to two octaves, ask only the ticked ones, and ask a
     "Fretboard Shapes",
   );
   await frame.locator("#range").selectOption("two");
+  // The ticks are in Settings (U3).
+  await frame.locator("#advanced > summary").press("Enter");
   await expect(frame.locator("#pick-list input")).toHaveCount(24);
   // Thirds in two octaves, then untick down to a minor 10th, major 10th and perfect 11th.
   await frame.locator("#set").selectOption("small");
@@ -142,7 +146,7 @@ test("fretboard intervals go to two octaves, ask only the ticked ones, and ask a
   const between = await asked();
   expect(between).not.toBe(missed);
   await frame.locator(`#qualities [data-id="${between}"]`).press("Enter");
-  await expect(frame.locator("#feedback")).toHaveText(/^Yes: /);
+  await expect(frame.locator("#feedback")).toHaveText(/^Correct: /);
   await frame.locator("#next").press("Enter");
   expect(await asked()).toBe(missed);
   await noErrors(page);

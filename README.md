@@ -33,7 +33,7 @@ The hosted builder offers signed-in accounts a free allowance and supports paid 
 | Join another session or check release status | [Status](docs/status.md), `npm run status` and [working rules](docs/rules.md) |
 | Find a package, service or feature | [Repository map](docs/code-architecture/02-repository-map.md) and [documentation index](docs/README.md) |
 | Write a practice tool | [Practice SDK reference](packages/sdk/REFERENCE.md) and [template conventions](templates/README.md) |
-| Work on the mobile apps | [Native app setup](apps/mobile/README.md) |
+| Work on the mobile apps | [Native app setup](apps/mobile/README.md) and [Android guest preview](apps/mobile/README.md#android-guest-preview) |
 | Rebuild sounds or check attribution | [Sample licences](apps/sandbox/public/sounds/ms-basic/LICENSE.md) and [band sound](docs/features/band-sound.md) |
 | Run checks | [Testing guide](docs/code-architecture/10-testing.md) and [shared-machine rules](docs/rules.md#the-shared-checkout-and-worktrees) |
 | Publish or roll back | [Deploy rules](docs/rules.md#deploying), [setup](docs/setup.md#publishing) and [rollback records](docs/rollback.md) |

@@ -920,7 +920,7 @@ test("a Community tool page that can't load shows the tool layout, then Retry af
   // Ten seconds on, it says so and offers Retry.
   await page.clock.fastForward(10_000);
   await expect(page.getByTestId("community-load-failed")).toContainText(
-    "taking a long time",
+    "taking longer than it should",
   );
   await page.evaluate(() => localStorage.removeItem("test:community-reads"));
   await page.getByTestId("community-load-retry").click();
@@ -939,7 +939,7 @@ test("a Community tool page whose read fails says why and retries, never 'not pu
   );
   await page.goto("/community/someone-failed-drill");
   await expect(page.getByTestId("community-load-failed")).toContainText(
-    "Couldn't load this tool",
+    "This tool didn't load.",
   );
   await expect(page.getByText("isn't published any more")).toHaveCount(0);
   await page.evaluate(() => localStorage.removeItem("test:community-reads"));

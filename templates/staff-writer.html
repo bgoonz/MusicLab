@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "staff-writer",
-    "version": 5,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Staff Writer",
     "description": "Write notes, intervals, scales and chords on the staff, spelled the way they're written: D♯ is not E♭. A wrong answer shows the right one beside yours, and you can hear both.",
@@ -390,8 +390,7 @@
     ></lab-accuracy>
   </details>
 
-  <details class="lab-card" id="advanced">
-    <summary>Advanced</summary>
+  <lab-settings-section plain>
     <div class="lab-settings">
       <label
         ><span class="lab-label">Notes to start from</span>
@@ -421,7 +420,7 @@
       </label>
       <p class="lab-muted lab-wide" id="locked" hidden>Stop to change these.</p>
     </div>
-  </details>
+  </lab-settings-section>
   <!-- Staff Reader reads the same four: on the tool's own pages, open it on the same subject and clef. -->
   <p class="pair" id="pair" data-lab-settings hidden>
     <button type="button" id="pairOpen">Read notes instead</button>

@@ -90,3 +90,4 @@ Firestore rules, not the React code, decide what that uid may read. The Worker c
 | Publish | [Build, deploy and config](09-build-deploy-and-config.md) and [setup.md](../setup.md) |
 | Change the phone | [Phone app](14-phone-app.md) |
 | Change a visible sentence | [Languages](15-languages.md) |
+| Add a package | [Dependencies](16-dependencies.md) |

@@ -205,6 +205,6 @@ test("keyboard shapes: a chord held on the computer keys is checked", async ({
   const codes: Record<string, string> = { ";": "Semicolon", "'": "Quote" };
   const keyFor = (letter: string) => codes[letter] ?? letter.toLowerCase();
   for (const letter of chord) await page.keyboard.down(keyFor(letter!));
-  await expect(frame.locator("#feedback")).toHaveText(/^Yes: /);
+  await expect(frame.locator("#feedback")).toHaveText(/^Correct: /);
   for (const letter of chord) await page.keyboard.up(keyFor(letter!));
 });

@@ -1,4 +1,4 @@
-import { intlLocale } from "../i18n";
+import { intlLocale, t } from "../i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FREE_API } from "../services/generation";
 import { workerFetch } from "../services/worker-request";
@@ -25,6 +25,8 @@ import { localize } from "../i18n";
 import { BILLING } from "./Credits.messages";
 import { Text } from "./RichText";
 import styles from "./Billing.module.css";
+import { LoadFailed, explainError, useLoad } from "./load";
+import { ActionError, useResetOnReturn, useSignIn } from "./action";
 import { Button, Card, Notice, PageHeader } from "../ui";
 import { DataGrid, type GridColumn } from "../ui/DataGrid";
 
@@ -66,6 +68,7 @@ import {
   lookUpOrder,
   requestCreditRefund,
   startCheckout,
+  CheckoutError,
   type RefundResult,
 } from "../services/billing";
 
@@ -105,12 +108,37 @@ export function BillingPanel() {
   const freeOffer = useFreeOffer();
   // Buying credits (checkout) and refunds need an App Check token.
   useWarmAppCheck(!user.isGuest);
-  const [state, setState] = useState<CreditsState | null>(null);
-  const [loaded, setLoaded] = useState(false);
+  // The balance, packs and history. A failed read says so with Retry; it used to read as "0 credits"
+  // and "Buying credits isn't open yet" (pass 3, E-1).
+  const credits = useLoad<CreditsState | null>(async () => {
+    if (!FREE_API || user.isGuest) return null;
+    const token = await auth.idToken();
+    if (!token) return null;
+    const response = await workerFetch("/free/credits", {
+      idToken: token,
+      appCheck: false,
+    });
+    if (!response.ok)
+      throw Object.assign(new Error(`HTTP ${response.status}`), {
+        code: response.status === 429 ? "resource-exhausted" : "",
+      });
+    return (await response.json()) as CreditsState;
+  }, [auth, user]);
+  const state = credits.value ?? null;
+  const loaded = credits.status === "loaded";
+  const setState = (
+    change: (current: CreditsState | null) => CreditsState | null,
+  ) => credits.set((current) => change(current ?? null));
   const [busy, setBusy] = useState("");
+  // Back from Stripe with the browser's Back button: Buy works again, and the balance is read afresh.
+  useResetOnReturn(() => {
+    setBusy("");
+    credits.retry();
+  });
   const [error, setError] = useState("");
   const [refund, setRefund] = useState<"idle" | "busy" | RefundResult>("idle");
   const { confirm, dialog } = useConfirm();
+  const { signIn, error: signInError } = useSignIn();
   const returned = new URLSearchParams(location.search).get("credits");
 
   // Back from Stripe: say so once (checkout_returned), then send GA4's `purchase` (a Google Ads conversion)
@@ -143,34 +171,8 @@ export function BillingPanel() {
     );
   }, [auth, user.isGuest, returnSearch]);
 
-  useEffect(() => {
-    if (!FREE_API || user.isGuest) {
-      setLoaded(true);
-      return;
-    }
-    let live = true;
-    void auth
-      .idToken()
-      .then(async (token) => {
-        if (!token) return;
-        const response = await workerFetch("/free/credits", {
-          idToken: token,
-          appCheck: false,
-        });
-        if (live && response.ok)
-          setState((await response.json()) as CreditsState);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (live) setLoaded(true);
-      });
-    return () => {
-      live = false;
-    };
-  }, [auth, user]);
-
   const rate = state?.creditsPerUsd ?? 100;
-  const credits = (micro: number) => toCredits(micro, rate);
+  const inCredits = (micro: number) => toCredits(micro, rate);
   const historyColumns = useMemo<GridColumn<HistoryEntry>[]>(
     () => [
       {
@@ -207,7 +209,7 @@ export function BillingPanel() {
   );
 
   async function confirmRefund() {
-    const unused = credits(balance);
+    const unused = inCredits(balance);
     const ok = await confirm({
       title: T.refunds.confirm.title(count(unused)),
       body: (
@@ -264,7 +266,8 @@ export function BillingPanel() {
       location.assign(url);
     } catch (e) {
       checkoutFailed(checkoutMeasurement(), pack, "settings", e);
-      setError((e as Error).message);
+      // The server's own answer is already plain; a dropped connection says so, not "Load failed".
+      setError(e instanceof CheckoutError ? e.message : explainError(e));
       setBusy("");
     }
   }
@@ -276,13 +279,11 @@ export function BillingPanel() {
         <Card className={c("billing-card")}>
           <p>{T.guest.body}</p>
           {auth.canSignIn && (
-            <Button
-              variant="primary"
-              onClick={() => void auth.signIn().catch(() => {})}
-            >
+            <Button variant="primary" onClick={() => void signIn()}>
               {T.guest.signIn}
             </Button>
           )}
+          <ActionError error={signInError} />
         </Card>
       </div>
     );
@@ -300,6 +301,13 @@ export function BillingPanel() {
       )}
       {returned === "cancelled" && (
         <Notice role="status">{T.returned.cancelled}</Notice>
+      )}
+      {credits.status === "failed" && (
+        <LoadFailed
+          error={credits.error}
+          onRetry={credits.retry}
+          what={t("Your credits didn't load.")}
+        />
       )}
 
       <div className={c("billing-summary")}>
@@ -367,11 +375,19 @@ export function BillingPanel() {
             {T.credits.label}
           </span>
           <strong className={c("billing-value")} data-testid="credits-balance">
-            {loaded ? count(credits(balance)) : T.credits.loading}
+            {loaded
+              ? count(inCredits(balance))
+              : credits.status === "failed"
+                ? "—"
+                : T.credits.loading}
           </strong>
-          <p className={c("muted small")}>
-            {balance > 0 ? T.credits.balance(builds(balance)) : T.credits.none}
-          </p>
+          {loaded && (
+            <p className={c("muted small")}>
+              {balance > 0
+                ? T.credits.balance(builds(balance))
+                : T.credits.none}
+            </p>
+          )}
           {state && balance === 0 && state.history.length > 0 && (
             <p
               className={c("small warn")}
@@ -465,7 +481,9 @@ export function BillingPanel() {
           </div>
         ) : (
           <p className={c("muted small")}>
-            {loaded ? T.activity.empty : T.activity.loading}
+            {credits.status === "loading"
+              ? T.activity.loading
+              : T.activity.empty}
           </p>
         )}
       </Card>
@@ -484,15 +502,15 @@ export function BillingPanel() {
             {refund.refundedCents > 0 &&
               T.refunds.refunded(money(refund.refundedCents))}
             {refund.pendingMicro > 0 &&
-              T.refunds.pending(count(credits(refund.pendingMicro)))}
+              T.refunds.pending(count(inCredits(refund.pendingMicro)))}
           </Notice>
         ) : (
           balance > 0 && (
             <div className={c("billing-option")}>
               <div data-help-private>
-                <strong>{T.refunds.unused(count(credits(balance)))}</strong>
+                <strong>{T.refunds.unused(count(inCredits(balance)))}</strong>
                 <span className={c("muted small")}>
-                  {T.refunds.unusedValue(money(credits(balance)))}
+                  {T.refunds.unusedValue(money(inCredits(balance)))}
                 </span>
               </div>
               <span />

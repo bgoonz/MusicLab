@@ -6,6 +6,7 @@ import { useServices } from "./services";
 import { classes } from "./classes";
 import { Popover } from "./Popover";
 import { explainSignInError } from "./sign-in-error";
+import { useSignOut } from "./action";
 import styles from "./Account.module.css";
 import { t } from "../i18n";
 
@@ -18,6 +19,8 @@ export function AccountButton() {
   const [error, setError] = useState("");
   const isAdmin = useIsAdmin();
   const location = useLocation();
+  // A failed sign-out is said under the button; it used to do nothing (pass 3, E-7).
+  const signingOut = useSignOut();
   if (!auth.canSignIn) return null;
 
   if (user.isGuest) {
@@ -108,14 +111,20 @@ export function AccountButton() {
           <button
             type="button"
             role="menuitem"
+            disabled={signingOut.busy}
             onClick={() => {
               setOpen(false);
-              void auth.signOut();
+              void signingOut.signOut();
             }}
           >
             {t("Sign out")}
           </button>
         </div>
+      )}
+      {signingOut.error && (
+        <p className={c("account-error pop-surface")} role="alert">
+          {signingOut.error}
+        </p>
       )}
     </Popover>
   );

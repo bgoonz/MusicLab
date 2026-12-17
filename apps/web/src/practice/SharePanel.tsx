@@ -8,11 +8,15 @@ import {
   stopSharing,
   SHARE_LIMITS,
   type SharedRoutine,
+  UnpublishedToolsError,
 } from "../services/shared-routines";
+import { explainActionError } from "../app/load-state";
+import { t } from "../i18n";
 import { useConfirm } from "../app/ConfirmDialog";
 import { classes } from "../app/classes";
 import { hasVideoResources } from "../services/youtube-library";
 import { siteUrl } from "../platform";
+import { ActionError, useSignIn } from "../app/action";
 import { Button, Card, Field } from "../ui";
 
 const c = classes();
@@ -33,6 +37,7 @@ export function SharePanel({
   const [only, setOnly] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const { signIn, error: signInError } = useSignIn();
   const { confirm, dialog } = useConfirm();
 
   useEffect(() => {
@@ -53,15 +58,15 @@ export function SharePanel({
   if (!auth.canSignIn) return null;
   if (user.isGuest) {
     return (
-      <p className={c("muted small")}>
-        <Button
-          variant="link"
-          onClick={() => void auth.signIn().catch(() => {})}
-        >
-          Sign in
-        </Button>{" "}
-        to share this routine with a student.
-      </p>
+      <>
+        <p className={c("muted small")}>
+          <Button variant="link" onClick={() => void signIn()}>
+            Sign in
+          </Button>{" "}
+          to share this routine with a student.
+        </p>
+        <ActionError error={signInError} />
+      </>
     );
   }
 
@@ -88,7 +93,12 @@ export function SharePanel({
           await shareRoutine(db, community, user, routine, note, shared?.id),
         );
     } catch (e) {
-      setError((e as Error).message);
+      // Which tools to publish first is already plain advice; anything else says why it failed.
+      setError(
+        e instanceof UnpublishedToolsError
+          ? e.message
+          : explainActionError(t("Couldn't share the routine."), e),
+      );
     } finally {
       setBusy(false);
     }
@@ -114,7 +124,7 @@ export function SharePanel({
       setShared(null);
       setNote("");
     } catch (e) {
-      setError(`Couldn't stop sharing: ${(e as Error).message}`);
+      setError(explainActionError(t("Couldn't stop sharing."), e));
     } finally {
       setBusy(false);
     }

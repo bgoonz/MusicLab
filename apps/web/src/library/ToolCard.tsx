@@ -1,3 +1,4 @@
+import { lastUse } from "../services/practiced";
 import { intlLocale, msg, t } from "../i18n";
 import { useEffect, useState, type HTMLAttributes } from "react";
 import { IS_NATIVE } from "../platform";
@@ -16,6 +17,7 @@ import { showableImage, type ToolRecord } from "../services/tools";
 import { forgetPublishedIds, publishedIds } from "./published-ids";
 import { downloadTool, timeAgo } from "./files";
 import { classes } from "../app/classes";
+import { useSignIn } from "../app/action";
 import { Badge } from "../ui";
 import styles from "./ToolCard.module.css";
 import { useConfirm } from "../app/ConfirmDialog";
@@ -32,19 +34,23 @@ const SOURCE_LABELS: Record<ToolSource, string | null> = {
   community: msg("From Community"),
 };
 
-/** A short label for the tool's square badge, from its category. */
+/** A short label for the tool's square badge, from its category: a capitalized abbreviation in each language. */
 const TAGS: Record<string, string> = {
-  metronome: "TIME",
-  "play-along": "PLAY",
-  rhythm: "RHY",
-  "ear training": "EAR",
-  technique: "TECH",
-  "sight-reading": "READ",
-  theory: "THRY",
+  metronome: msg("TIME"),
+  "play-along": msg("PLAY"),
+  rhythm: msg("RHY"),
+  "ear training": msg("EAR"),
+  technique: msg("TECH"),
+  "sight-reading": msg("READ"),
+  theory: msg("THRY"),
 };
-export const tagFor = (category: string | undefined) =>
-  TAGS[(category ?? "").toLowerCase()] ??
-  ((category ?? "TOOL").split(/[\s-]/)[0] ?? "TOOL").slice(0, 4).toUpperCase();
+export const tagFor = (category: string | undefined) => {
+  const tag = TAGS[(category ?? "").toLowerCase()];
+  if (tag) return t(tag);
+  return ((category ?? "TOOL").split(/[\s-]/)[0] ?? "TOOL")
+    .slice(0, 4)
+    .toUpperCase();
+};
 
 /** "Dec 2" this year, "Dec 2, 2025" before it. */
 const day = (timestamp: number) => {
@@ -67,24 +73,29 @@ export function ToolCard({
   tool,
   source = "yours",
   lastPracticed,
+  lastOpened,
   onDeleted,
   variant = "row",
 }: {
   tool: ToolRecord;
   source?: ToolSource;
+  /** From the practice record (a sitting of a minute or more). */
   lastPracticed?: number;
+  /** When the tool was last opened on this device; shown as "Opened" only when nothing was practiced. */
+  lastOpened?: number;
   onDeleted?: () => void;
   variant?: "row" | "card";
 }) {
   const { confirm, dialog } = useConfirm();
   const { deleteTool, dialog: deleteDialog } = useDeleteTool();
   const aiOff = useAiOff();
-  const { community, user, auth, tools } = useServices();
+  const { community, user, tools } = useServices();
   const navigate = useNavigate();
   const id = publishedId(user.id, tool.id);
   const [published, setPublished] = useState<boolean | null>(null);
   const [rating, setRating] = useState<RatingSummary | null>(null);
   const [state, setState] = useState<"idle" | "busy" | "error">("idle");
+  const { signIn, error: signInError } = useSignIn();
 
   useEffect(() => {
     let live = true;
@@ -115,7 +126,8 @@ export function ToolCard({
 
   async function publish() {
     if (!community.canWrite(user)) {
-      await auth.signIn().catch(() => {});
+      // A failed sign-in is said on the card, never swallowed (pass 3, E-6).
+      await signIn();
       return;
     }
     if (
@@ -163,9 +175,13 @@ export function ToolCard({
         })
       : t("Made {date}", { date: day(tool.createdAt) });
 
-  const practiced = lastPracticed
-    ? t("Practiced {when}", { when: timeAgo(lastPracticed) })
-    : t("Not practiced on this device yet");
+  // "Practiced" means practice was recorded; opening a tool is only "Opened" (interaction standard, rule 4).
+  const use = lastUse(lastPracticed, lastOpened);
+  const practiced = !use
+    ? t("Not practiced on this device yet")
+    : use.kind === "practiced"
+      ? t("Practiced {when}", { when: timeAgo(use.at) })
+      : t("Opened {when}", { when: timeAgo(use.at) });
 
   const image = tool.thumbnail?.image;
   const picture = showableImage(image) ? image : null;
@@ -248,7 +264,7 @@ export function ToolCard({
         </Link>
         <div className={c("tile-tags")}>
           {tool.category && (
-            <span className={c("tile-category")}>{tool.category}</span>
+            <span className={c("tile-category")}>{t(tool.category)}</span>
           )}
           {label && (
             <Badge
@@ -276,6 +292,10 @@ export function ToolCard({
           ) : state === "busy" ? (
             <Badge className={c("tile-badge")} role="status">
               {t("Publishing…")}
+            </Badge>
+          ) : signInError ? (
+            <Badge tone="bad" className={c("tile-badge")} role="alert">
+              {signInError}
             </Badge>
           ) : state === "error" ? (
             <Badge tone="bad" className={c("tile-badge")} role="alert">
@@ -324,7 +344,7 @@ export function ToolCard({
         <span className={c("tool-text")}>
           <strong>{tool.title}</strong>
           <span className={c("tool-line")}>
-            <span className={c("clip")}>{tool.category}</span>
+            <span className={c("clip")}>{t(tool.category)}</span>
             {label && (
               <Badge className={c("source-label")} data-testid="card-source">
                 {label}
@@ -359,6 +379,10 @@ export function ToolCard({
           ) : state === "busy" ? (
             <span className={c("published-badge")} role="status">
               {t("Publishing…")}
+            </span>
+          ) : signInError ? (
+            <span className={c("published-badge error")} role="alert">
+              {signInError}
             </span>
           ) : state === "error" ? (
             <span className={c("published-badge error")} role="alert">

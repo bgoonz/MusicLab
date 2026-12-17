@@ -2,7 +2,7 @@
 
 How the code fits together. Feature runbooks (what a person can do, and how to operate it) live in [docs/features](../README.md#features-and-runbooks). This folder is the map of the programs: where a request goes, which store holds the data, and which rule must stay true.
 
-Checked against `main` at `38a9f123` on 16 December 2026. What is deployed right now is in [status.md](../status.md) and `npm run status`.
+Checked against `main` at `38a9f123` on 16 December 2026. Chapter 16 was added on 17 December 2026 from a dependency review; it does not re-check the other chapters. What is deployed right now is in [status.md](../status.md) and `npm run status`.
 
 ## If you are new here
 
@@ -28,8 +28,9 @@ Read [Start here](00-start-here.md). It follows one practice session and one AI 
 | 13 | [Integrated services](13-integrated-services.md) | Every outside system, and which secret turns it on |
 | 14 | [Phone app](14-phone-app.md) | The Capacitor shell, the offline sandbox, what the phone build leaves out |
 | 15 | [Languages](15-languages.md) | How the website's words are translated |
+| 16 | [Dependencies](16-dependencies.md) | When a package earns a place, what was turned down on 17 December 2026, and the size cuts already measured |
 
-Chapters 12 and 13 cut across the others. 12 is the security view of the app, the stores and the Worker. 13 is the "what does this talk to" view of chapters 3 and 9. 14 and 15 are the two pieces the earlier survey did not have a home for.
+Chapters 12 and 13 cut across the others. 12 is the security view of the app, the stores and the Worker. 13 is the "what does this talk to" view of chapters 3 and 9. 14 and 15 are the two pieces the earlier survey did not have a home for. 16 is the test for adding a library.
 
 ## Related docs
 

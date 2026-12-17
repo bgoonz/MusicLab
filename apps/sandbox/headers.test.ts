@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  HSTS,
   PLAYERS,
   assetHeaders,
   cloudflareHeadersFile,
@@ -56,6 +57,8 @@ describe("sandbox headers", () => {
       expect(block(path)).toContain(`  Content-Security-Policy: ${csp}`);
       expect(block(path)).toContain("  Cache-Control: no-store");
     }
+    // Every path is HTTPS only, the same as the app (firebase.json).
+    expect(block("/*")).toBe(`/*\n  Strict-Transport-Security: ${HSTS}`);
     expect(block("/sounds/*")).toContain("  Access-Control-Allow-Origin: *");
     // Sounds are asked for with their version on (S-5), so they are kept for a year.
     expect(block("/sounds/*")).toContain(
@@ -154,6 +157,9 @@ describe("the sandbox inside the apps", () => {
     expect(headers["/sounds/"]["Access-Control-Allow-Origin"]).toBe("*");
     expect(headers["/scores/"]["Access-Control-Allow-Origin"]).toBe("*");
     expect(headers["/assets/"]).toEqual(assetHeaders());
+    // HSTS stays in the hosted _headers file: the bundled copy's headers are unchanged for the shipped apps.
+    for (const file of Object.values(headers))
+      expect(Object.keys(file)).not.toContain("Strict-Transport-Security");
   });
 });
 

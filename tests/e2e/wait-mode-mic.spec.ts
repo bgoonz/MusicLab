@@ -85,7 +85,7 @@ test("by default it listens: right notes move on, a wrong note counts, another o
   await expect(frame.locator("#input")).toHaveValue("mic");
   await fakeMic(sandbox);
   const notes = await melody(sandbox);
-  await frame.locator("#go").press("Enter");
+  await frame.locator("#go button").press("Enter");
   await expect(frame.locator("#midi-status")).toHaveText(
     "Listening: play on your instrument. Headphones help.",
   );
@@ -118,7 +118,7 @@ test("the other hand the tool plays isn't taken for yours", async ({
   const { frame, sandbox } = await open(page);
   await fakeMic(sandbox);
   const notes = await melody(sandbox);
-  await frame.locator("#go").press("Enter");
+  await frame.locator("#go button").press("Enter");
   await expect(frame.locator("#phase")).toHaveText("Play E4");
   await sing(page, [[notes[0]!, 0.25]]);
   await expect(frame.locator("#step")).toHaveText("2 / 15");
@@ -132,7 +132,7 @@ test("the other hand the tool plays isn't taken for yours", async ({
   // A wrong note of your own still counts.
   await sing(page, [[notes[1]! + 1, 0.2]]);
   await expect(frame.locator("#wrong")).toHaveText("1");
-  await frame.locator("#stop").press("Enter");
+  await frame.locator("#go button").press("Enter") /* Stop */;
 });
 
 test("a refused microphone falls back to the keys on screen", async ({
@@ -141,7 +141,7 @@ test("a refused microphone falls back to the keys on screen", async ({
   const { frame, sandbox } = await open(page);
   await fakeMic(sandbox, "The microphone isn't allowed.");
   const notes = await melody(sandbox);
-  await frame.locator("#go").press("Enter");
+  await frame.locator("#go button").press("Enter");
   await expect(frame.locator("#midi-status")).toContainText(
     "The microphone isn't allowed. Play the keys on screen instead",
   );
@@ -150,7 +150,7 @@ test("a refused microphone falls back to the keys on screen", async ({
     frame.locator(`lab-keyboard [data-midi="${midi}"]`).first();
   await key(notes[0]!).click();
   await expect(frame.locator("#step")).toHaveText("2 / 15");
-  await frame.locator("#stop").press("Enter");
+  await frame.locator("#go button").press("Enter") /* Stop */;
 });
 
 test("in time, by microphone: notes right, wrong and the timing spread", async ({
@@ -161,7 +161,7 @@ test("in time, by microphone: notes right, wrong and the timing spread", async (
   const notes = await melody(sandbox);
   await frame.locator("#mode").selectOption("time");
   await sandbox.evaluate("lab.clock.bpm = 120");
-  await frame.locator("#go").press("Enter");
+  await frame.locator("#go button").press("Enter");
   // The beats, worked out from the first click of the count-in (a bar of four at 120), so the notes
   // can be sent ahead of time. Mic times are on the clock's input timeline: read it beside the wall time.
   await expect

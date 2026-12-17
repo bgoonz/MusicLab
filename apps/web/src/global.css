@@ -1770,6 +1770,17 @@ dialog:modal::backdrop {
 .page-tip {
   position: relative;
 }
+/* On wide screens the "?" (and Share, on public pages) float over the page's top-right corner, where a
+   tool page's Export sits. The buttons beside the title keep out of that corner, so nothing is covered
+   at any width (U1; under 961px they are in the top bar). 26px "?" + 12px air; Share and "?" are 90px. */
+@media (min-width: 961px) and (min-height: 501px) {
+  .tool-page .tool-head > .row {
+    margin-inline-end: 38px;
+  }
+  .page-actions:has(.page-share) ~ .tool-page .tool-head > .row {
+    margin-inline-end: 102px;
+  }
+}
 .page-share {
   position: relative;
 }

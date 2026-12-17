@@ -7,6 +7,7 @@ export const SDK_NAMESPACES: Readonly<Record<string, readonly string[] | "*">> =
   {
     analysis: ["pitchTrace", "range", "stability", "vibrato"],
     announce: ["length", "name", "prototype"],
+    answer: ["result", "show", "text", "words"],
     audio: [
       "hide",
       "offer",
@@ -402,11 +403,14 @@ export const SDK_ELEMENTS: readonly string[] = [
   "lab-fretboard",
   "lab-keyboard",
   "lab-lanes",
+  "lab-mode-switch",
   "lab-note-highway",
   "lab-pads",
   "lab-pitch-trace",
   "lab-play-button",
+  "lab-progress-row",
   "lab-score",
+  "lab-settings-section",
   "lab-sheet",
   "lab-shelf",
   "lab-slider",

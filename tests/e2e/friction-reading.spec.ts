@@ -163,10 +163,12 @@ test("the fretboard finder waits for Next after a wrong answer", async ({
     .first()
     .click();
   await expect(frame.locator("#feedback")).toHaveText(
-    `That was ${right}. Here is every ${right} on the neck.`,
+    `Not quite. It's ${right}. Here is every ${right} on the neck.`,
   );
   await page.waitForTimeout(3_000);
-  await expect(frame.locator("#feedback")).toContainText(`That was ${right}`);
+  await expect(frame.locator("#feedback")).toContainText(
+    `Not quite. It's ${right}`,
+  );
   await frame.locator("#next").click();
   await expect(frame.locator("#feedback")).toHaveText("What note is this?");
   await expect(frame.locator("#next")).toBeHidden();

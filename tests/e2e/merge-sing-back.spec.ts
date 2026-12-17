@@ -161,7 +161,7 @@ test("one note still plays the reference without a microphone and shows the note
         );
   });
   const frame = await openSingBack(page);
-  await frame.locator("#next").press("Enter");
+  await frame.locator("#start button").press("Enter");
   await expect(frame.locator("#prompt")).toHaveText(/Microphone off/);
   await expect(frame.locator("#verdict")).toContainText(
     "Checking needs the microphone",
@@ -184,7 +184,7 @@ test("the sing-back check judges each sung note in cents and moves the level", a
   await expect(frame.locator("#level-name")).toHaveText("Level 1 of 5");
 
   // An interval sung an octave down, the second note 40 cents sharp.
-  await frame.locator("#next").press("Enter");
+  await frame.locator("#start button").press("Enter");
   await expect(frame.locator("#prompt")).toHaveText("Now sing it: 2 notes", {
     timeout: 6_000,
   });

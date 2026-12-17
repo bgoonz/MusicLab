@@ -54,6 +54,15 @@ import { rememberOpened } from "../services/recent";
 import { FREE_API } from "../services/generation";
 import { feel } from "../services/haptics";
 import { preferPlayback } from "../services/audio-session";
+import {
+  NotFoundPage,
+  PageLoadFailed,
+  PageLoading,
+  pageRead,
+  useSlow,
+} from "../app/load";
+import { ActionError, useAction } from "../app/action";
+import { t } from "../i18n";
 
 const c = classes(styles);
 
@@ -130,7 +139,13 @@ export function PlayRoutinePage() {
   const [results, setResults] = useState<Record<string, SessionResult>>({});
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
   const [pickUp, setPickUp] = useState("");
-  const [saving, setSaving] = useState(false);
+  // Save and finish: busy while it saves, and a failure is said beside it (pass 3, E-15).
+  const saving = useAction();
+  // A failed read says why and offers Retry, never an empty page (pass 3, B1).
+  const [loadError, setLoadError] = useState<unknown>(null);
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => setAttempt((n) => n + 1);
+  const slow = useSlow(routine === undefined && !loadError, attempt);
   const [referencesOpen, setReferencesOpen] = useState(false);
   const startedAt = useRef(Date.now());
   // A shared routine: the Worker's start token, and the signed code once it's finished (decision 8).
@@ -142,10 +157,17 @@ export function PlayRoutinePage() {
   } | null>(null);
   const [copied, setCopied] = useState(false);
   const chimed = useRef(new Set<number>());
+  const shownRoutine = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     if (!routineId) return;
-    void routines.get(routineId).then(async (found) => {
+    let live = true;
+    // Another routine shows the sketch; a re-read of this one keeps it on screen.
+    if (shownRoutine.current !== routineId) setRoutine(undefined);
+    shownRoutine.current = routineId;
+    setLoadError(null);
+    pageRead(() => routines.get(routineId)).then(async (found) => {
+      if (!live) return;
       setRoutine(found);
       if (!found) return;
       if (found.drills.length) analytics.count("routine_started");
@@ -167,10 +189,13 @@ export function PlayRoutinePage() {
             : [],
         ),
       );
-      setDrillTools(loadedTools);
-    });
+      if (live) setDrillTools(loadedTools);
+    }, (error: unknown) => live && setLoadError(error ?? new Error("No answer")));
+    return () => {
+      live = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- adding user.isGuest would load again at sign-in and count the start twice
-  }, [routineId, routines, tools, sessions]);
+  }, [routineId, routines, tools, sessions, attempt]);
 
   // Practicing one of your tools counts as using it, the same as opening its page.
   useEffect(() => {
@@ -259,7 +284,17 @@ export function PlayRoutinePage() {
     }
   }, [timeUp, index, phase]);
 
-  if (routine === undefined) return <main className={c("page")} />;
+  const back = { to: "/calendar", label: t("Back to the calendar") };
+  if (loadError)
+    return <PageLoadFailed error={loadError} onRetry={retry} back={back} />;
+  if (routine === undefined) return <PageLoading slow={slow} onRetry={retry} />;
+  if (routine === null)
+    return (
+      <NotFoundPage
+        detail={t("This routine may have been deleted.")}
+        back={back}
+      />
+    );
   if (routine && routine.drills.length === 0 && hasVideoResources(routine)) {
     return (
       <main className={c("page play-routine")}>
@@ -271,16 +306,12 @@ export function PlayRoutinePage() {
       </main>
     );
   }
-  if (routine === null || routine.drills.length === 0) {
+  if (routine.drills.length === 0) {
     return (
       <main className={c("page narrow")}>
         <PageHeader
-          title={routine ? "This routine has no drills" : "Routine not found"}
-          lede={
-            <Link to={routine ? `/routines/${routine.id}` : "/calendar"}>
-              {routine ? "Add some drills" : "Back to the calendar"}
-            </Link>
-          }
+          title="This routine has no drills"
+          lede={<Link to={`/routines/${routine.id}`}>Add some drills</Link>}
         />
       </main>
     );
@@ -337,8 +368,7 @@ export function PlayRoutinePage() {
 
   async function save() {
     if (!routine) return;
-    setSaving(true);
-    try {
+    await saving.run(async () => {
       const session = {
         ...newSession(user.id, routine),
         startedAt: startedAt.current,
@@ -362,9 +392,7 @@ export function PlayRoutinePage() {
         analytics.practiced();
       void profiles.practiced(user).catch(() => {});
       navigate("/calendar");
-    } finally {
-      setSaving(false);
-    }
+    }, t("Couldn't save this practice."));
   }
 
   if (phase === "recap") {
@@ -503,16 +531,17 @@ export function PlayRoutinePage() {
           <Button
             variant="primary"
             data-testid="save-session"
-            disabled={saving}
+            disabled={saving.busy}
             onClick={() => void save()}
           >
-            Save and finish
+            {saving.busy ? t("Saving…") : "Save and finish"}
           </Button>
           <Button onClick={() => setPhase("practice")}>
             Back to the drills
           </Button>
           <ButtonLink to="/calendar">Discard</ButtonLink>
         </div>
+        <ActionError error={saving.error} />
       </main>
     );
   }

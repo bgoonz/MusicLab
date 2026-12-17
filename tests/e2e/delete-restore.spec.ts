@@ -182,7 +182,7 @@ test("deleting from a library card and from the Workshop, and Delete now asks ag
   await expect(deletedRow(page, "Card Gone")).toHaveCount(0);
   await page.goto("/t/card-gone-abc123");
   await expect(
-    page.getByRole("heading", { name: "Tool not found" }),
+    page.getByRole("heading", { name: "Not found" }),
   ).toBeVisible();
 });
 
@@ -272,6 +272,6 @@ test("tools deleted 30 days ago are purged when the library loads", async ({
   await expect(page.getByTestId("recently-deleted")).toHaveCount(0);
   await page.goto("/t/old-gone-abc123");
   await expect(
-    page.getByRole("heading", { name: "Tool not found" }),
+    page.getByRole("heading", { name: "Not found" }),
   ).toBeVisible();
 });

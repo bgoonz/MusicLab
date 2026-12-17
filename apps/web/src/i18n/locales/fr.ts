@@ -110,8 +110,6 @@ const catalog: Catalog = {
   "Terms of use": "Conditions d'utilisation",
   "Privacy policy": "Politique de confidentialité",
   "Not found | Practice Lab": "Page introuvable | Practice Lab",
-  "Not found": "Page introuvable",
-  "That page doesn't exist. [Back to the library](/).": "Cette page n'existe pas. [Retour à la bibliothèque](/).",
   "Skip to content": "Aller au contenu",
   "Skip to the tool": "Aller à l'outil",
 
@@ -205,6 +203,9 @@ const catalog: Catalog = {
   "Your {credits} unused credits are removed from your balance, and about {money} goes back to the card you paid with. The refund is based on your original charge, including any sales tax you paid.": "Vos {credits} crédits inutilisés sont retirés de votre solde, et environ {money} reviennent sur la carte utilisée. Le remboursement se base sur le montant initial, taxes payées comprises.",
   "Credits you've already used, and credits Practice Lab added for you, can't be refunded. You can buy credits again any time.": "Les crédits déjà utilisés et ceux ajoutés par Practice Lab ne sont pas remboursables. Vous pouvez racheter des crédits à tout moment.",
   "Refund now": "Rembourser maintenant",
+
+  // app/Credits.tsx
+  "Your credits didn't load.": "Vos crédits n'ont pas pu être chargés.",
 
   // app/FeedbackPage.tsx
   "Feedback | Practice Lab": "Commentaires | Practice Lab",
@@ -372,11 +373,12 @@ const catalog: Catalog = {
   "← All settings": "← Tous les réglages",
   "Want something else here? [Send feedback](/feedback).": "Vous voulez autre chose ici\u00a0? [Envoyez un commentaire](/feedback).",
   "Settings sections": "Sections des réglages",
-  "Beta features": "Fonctionnalités bêta",
   "Account": "Compte",
   "Practice": "Entraînement",
-  "AI": "IA",
   "Appearance": "Apparence",
+  "AI": "IA",
+  "Timing": "Mise en place",
+  "Beta features": "Fonctionnalités bêta",
   "Delete": "Supprimer",
   "Blocked in the Community": "Personnes bloquées dans la communauté",
   "You don't see their tools, posts, ratings, reviews or comments. They aren't told.": "Vous ne voyez plus leurs outils, publications, notes, avis ni commentaires. Elles n'en sont pas informées.",
@@ -581,6 +583,9 @@ const catalog: Catalog = {
   "Practice Lab was just updated. Reload to get the new version; anything you were building carries on.": "Practice Lab vient d'être mis à jour. Rechargez pour obtenir la nouvelle version\u00a0; ce que vous étiez en train de créer continue.",
   "A new version of Practice Lab is available.": "Une nouvelle version de Practice Lab est disponible.",
 
+  // app/action.tsx
+  "Couldn't sign out.": "Impossible de se déconnecter.",
+
   // app/ai-progress.ts
   "Low": "Faible",
   "Medium": "Moyen",
@@ -604,6 +609,7 @@ const catalog: Catalog = {
   "Add your OpenRouter key in Options.": "Ajoutez votre clé OpenRouter dans Options.",
   "Paid credits can't cover a request right now. Buy credits in Settings › Plan & billing, or add your own OpenRouter key.": "Les crédits payants ne couvrent pas une requête pour le moment. Achetez des crédits dans Réglages › Forfait et facturation, ou ajoutez votre propre clé OpenRouter.",
   "Paid credits can't cover a request right now. Add your own OpenRouter key.": "Les crédits payants ne couvrent pas une requête pour le moment. Ajoutez votre propre clé OpenRouter.",
+  "Your free AI allowance couldn't be checked. {reason}": "Impossible de vérifier votre IA gratuite. {reason}",
   "Free AI is paused for your account because several of your free requests ended without a result. Add your own OpenRouter key to keep going, or send feedback if something's wrong.": "L'IA gratuite est en pause pour votre compte, car plusieurs de vos requêtes gratuites se sont terminées sans résultat. Ajoutez votre propre clé OpenRouter pour continuer, ou envoyez un commentaire si quelque chose ne va pas.",
   "Other people have used up this month's shared free-AI budget. It comes back on {date}. Your own free allowance does not reset. Until then, use your key or paid credits.": "D'autres personnes ont épuisé le budget partagé d'IA gratuite de ce mois-ci. Il revient le {date}. Votre propre quota gratuit ne se renouvelle pas. D'ici là, utilisez votre clé ou des crédits payants.",
   "You've used your {count} free tool builds and their fixes. They're once per account and don't come back. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep building.": "Vous avez utilisé vos {count} créations d'outils gratuites et leurs corrections. Elles sont valables une fois par compte et ne reviennent pas. Achetez des crédits dans Réglages › Forfait et facturation, ou ajoutez votre propre clé OpenRouter pour continuer à créer.",
@@ -654,6 +660,22 @@ const catalog: Catalog = {
   "You've used all your free AI. {addKey} to keep building.": "Vous avez utilisé toute votre IA gratuite. {addKey} pour continuer à créer.",
   "Add your own key": "Ajoutez votre propre clé",
 
+  // app/load-state.ts
+  "You're offline. Connect to the internet, then try again.": "Vous êtes hors ligne. Connectez-vous à Internet, puis réessayez.",
+  "Practice Lab couldn't be reached. Check your connection, then try again.": "Impossible de joindre Practice Lab. Vérifiez votre connexion, puis réessayez.",
+  "You don't have access to this. It may be private, or you may need to sign in.": "Vous n'avez pas accès à ceci. C'est peut-être privé, ou il faut vous connecter.",
+  "Practice Lab is busy right now. Wait a minute, then try again.": "Practice Lab est très sollicité en ce moment. Attendez une minute, puis réessayez.",
+  "This device's storage didn't answer. Try again; if it keeps happening, reload the page.": "Le stockage de cet appareil n'a pas répondu. Réessayez ; si cela continue, rechargez la page.",
+  "Something went wrong on our side. Try again; if it keeps happening, reload the page.": "Un problème est survenu de notre côté. Réessayez ; si cela continue, rechargez la page.",
+
+  // app/load.tsx
+  "Retry": "Réessayer",
+  "This is taking longer than it should. Check your connection, then press Retry.": "Cela prend plus de temps que prévu. Vérifiez votre connexion, puis appuyez sur Réessayer.",
+  "This page didn't load": "Cette page ne s'est pas chargée",
+  "Back to the library": "Retour à la bibliothèque",
+  "Not found": "Page introuvable",
+  "That page doesn't exist.": "Cette page n'existe pas.",
+
   // app/nav.ts
   "Community": "Communauté",
   "Templates": "Modèles",
@@ -670,10 +692,6 @@ const catalog: Catalog = {
   "The email couldn't be sent.": "L'e-mail n'a pas pu être envoyé.",
   "The public issue couldn't be filed.": "Le ticket public n'a pas pu être publié.",
 
-  // app/services.tsx
-  "Couldn't load cloud storage. {action}": "Impossible de charger le stockage en ligne. {action}",
-  "Connecting to cloud storage…": "Connexion au stockage en ligne…",
-
   // app/sign-in-error.ts
   "Your browser blocked the sign-in window. Allow pop-ups for this site, then press Sign in again.": "Votre navigateur a bloqué la fenêtre de connexion. Autorisez les fenêtres pop-up pour ce site, puis appuyez de nouveau sur Se connecter.",
   "Couldn't reach Google to sign in. Check your connection and try again.": "Impossible de joindre Google pour la connexion. Vérifiez votre connexion et réessayez.",
@@ -681,6 +699,21 @@ const catalog: Catalog = {
   "Signing in isn't available in this version of the app yet.": "La connexion n'est pas encore disponible dans cette version de l'app.",
   "This address isn't allowed to sign in. Add it under Authentication → Settings → Authorized domains.": "Cette adresse n'est pas autorisée à se connecter. Ajoutez-la dans Authentication → Settings → Authorized domains.",
   "Sign-in didn't work. Please try again.": "La connexion n'a pas fonctionné. Veuillez réessayer.",
+
+  // community/CommunityPage.tsx
+  "Couldn't unpublish \"{title}\".": "Impossible de dépublier « {title} ».",
+  "The community didn't load.": "La communauté ne s'est pas chargée.",
+
+  // community/CommunityToolPage.tsx
+  "Couldn't unpublish it.": "Impossible de le dépublier.",
+  "This tool isn't published any more.": "Cet outil n'est plus publié.",
+  "Back to the community": "Retour à la communauté",
+  "Couldn't add it to your library.": "Impossible de l'ajouter à votre bibliothèque.",
+  "This tool didn't load.": "Cet outil ne s'est pas chargé.",
+  "Loading the tool…": "Chargement de l'outil…",
+
+  // community/PublishPanel.tsx
+  "Couldn't publish it.": "Impossible de le publier.",
 
   // files/FileList.tsx
   "{count} bytes": { one: "{count}\u00a0octet", other: "{count}\u00a0octets" },
@@ -785,6 +818,12 @@ const catalog: Catalog = {
   // legal/LegalPages.tsx
   "This page is in English. The English text is legally binding.": "Cette page est en anglais. Le texte anglais fait foi.",
 
+  // lessons/LessonPage.tsx
+  "Couldn't save the lesson.": "Impossible d'enregistrer le cours.",
+  "Back to your lessons": "Retour à vos cours",
+  "This lesson may have been deleted.": "Ce cours a peut-être été supprimé.",
+  "Couldn't delete the lesson.": "Impossible de supprimer le cours.",
+
   // library/BuildOnWebsite.tsx
   "**Want a tool made just for you?** Describe a drill on practicelabmusic.com and Practice Lab builds it. Sign in with the same account and it shows up here under Your tools.": "**Envie d'un outil fait pour vous\u00a0?** Décrivez un exercice sur practicelabmusic.com et Practice Lab le crée. Connectez-vous avec le même compte et il apparaîtra ici dans Vos outils.",
   "Build your own on the website": "Créez le vôtre sur le site web",
@@ -818,6 +857,7 @@ const catalog: Catalog = {
   "Build tool": "Créer l'outil",
   "Your tools": "Vos outils",
   "{count} tools": { one: "{count} outil", other: "{count} outils" },
+  "Your tools didn't load.": "Vos outils ne se sont pas chargés.",
   "Loading your tools…": "Chargement de vos outils…",
   "Open a template": "Ouvrir un modèle",
   "Tools you save are kept here.": "Les outils que vous enregistrez sont conservés ici.",
@@ -834,7 +874,9 @@ const catalog: Catalog = {
   "Try one, or build your own.": "Essayez-en un, ou créez le vôtre.",
 
   // library/PracticePage.tsx
-  "That practice page doesn't exist. [See all tools](/).": "Cette page d'entraînement n'existe pas. [Voir tous les outils](/).",
+  "That practice page doesn't exist.": "Cette page d'entraînement n'existe pas.",
+  "See all tools": "Voir tous les outils",
+  "The tool didn't load.": "L'outil ne s'est pas chargé.",
   "What it trains": "Ce qu'il travaille",
   "Try this": "Essayez ceci",
   "Related practice": "Exercices associés",
@@ -844,11 +886,11 @@ const catalog: Catalog = {
   "Customize with AI": "Personnaliser avec l'IA",
 
   // library/RecentlyDeleted.tsx
-  "Couldn't restore \"{title}\": {error}": "Impossible de restaurer «\u00a0{title}\u00a0»\u00a0: {error}",
+  "Couldn't restore \"{title}\".": "Impossible de restaurer « {title} ».",
   "Delete \"{title}\" for good?": "Supprimer définitivement «\u00a0{title}\u00a0»\u00a0?",
   "It and what it saved are deleted now, not in {count} days. This can't be undone.": "L'outil et ce qu'il a enregistré sont supprimés maintenant, pas dans {count} jours. C'est irréversible.",
   "Delete for good": "Supprimer définitivement",
-  "Couldn't delete \"{title}\": {error}": "Impossible de supprimer «\u00a0{title}\u00a0»\u00a0: {error}",
+  "Couldn't delete \"{title}\".": "Impossible de supprimer « {title} ».",
   "Recently deleted": "Supprimés récemment",
   "Tools you delete wait here for {count} days, then they're gone for good. Restoring a tool doesn't publish it to the community again, even if it was published before.": "Les outils supprimés attendent ici {count} jours, puis disparaissent définitivement. Restaurer un outil ne le republie pas dans la communauté, même s'il était publié.",
   "Restored {tool}. It's back in your tools. If it was published, publish it again from its page to share it.": "{tool} restauré. Il est de retour dans vos outils. S'il était publié, publiez-le de nouveau depuis sa page pour le partager.",
@@ -869,10 +911,18 @@ const catalog: Catalog = {
   "No templates match “{query}”.": "Aucun modèle ne correspond à «\u00a0{query}\u00a0».",
   "New": "Nouveau",
   "Practiced {when}": "Travaillé {when}",
+  "Opened {when}": "Ouvert {when}",
 
   // library/ToolCard.tsx
   "Template copy": "Copie d'un modèle",
   "From Community": "De la communauté",
+  "TIME": "TEMP",
+  "PLAY": "JEU",
+  "RHY": "RYT",
+  "EAR": "OUÏE",
+  "TECH": "TECH",
+  "READ": "LIRE",
+  "THRY": "THÉO",
   "Publish \"{title}\" to the community?": "Publier «\u00a0{title}\u00a0» dans la communauté\u00a0?",
   "Anyone will be able to use and copy its current version. Your saved progress stays private.": "Tout le monde pourra utiliser et copier sa version actuelle. Votre progression enregistrée reste privée.",
   "Publish": "Publier",
@@ -927,6 +977,41 @@ const catalog: Catalog = {
   "{title} (old copy)": "{title} (ancienne copie)",
   "Kept before updating to the latest {title}": "Conservée avant la mise à jour vers la dernière version de {title}",
   "Updated to the latest {title}": "Mise à jour vers la dernière version de {title}",
+
+  // live/LiveRoomPage.tsx
+  "Lost the connection to the lesson.": "La connexion au cours a été perdue.",
+  "Couldn't end the lesson.": "Impossible de terminer le cours.",
+  "Back to live lessons": "Retour aux cours en direct",
+  "This live lesson doesn't exist. Check the link.": "Ce cours en direct n'existe pas. Vérifiez le lien.",
+
+  // practice/PlayRoutinePage.tsx
+  "Back to the calendar": "Retour au calendrier",
+  "This routine may have been deleted.": "Cette routine a peut-être été supprimée.",
+  "Couldn't save this practice.": "Impossible d'enregistrer cette séance.",
+  "Saving…": "Enregistrement…",
+
+  // practice/RoutinePage.tsx
+  "Couldn't delete the routine.": "Impossible de supprimer la routine.",
+
+  // practice/SharePanel.tsx
+  "Couldn't share the routine.": "Impossible de partager la routine.",
+  "Couldn't stop sharing.": "Impossible d'arrêter le partage.",
+
+  // practice/SharedRoutinePage.tsx
+  "Couldn't load the recaps.": "Impossible de charger les bilans.",
+  "This link doesn't lead to a shared routine. Ask whoever sent it for a new one.": "Ce lien ne mène pas à une routine partagée. Demandez-en un nouveau à la personne qui vous l'a envoyé.",
+  "Couldn't add it.": "Impossible de l'ajouter.",
+
+  // profiles/PostPages.tsx
+  "Discover musicians": "Découvrir des musiciens",
+  "This post may have been deleted, or it isn't public.": "Cette publication a peut-être été supprimée, ou elle n'est pas publique.",
+  "Couldn't delete the post.": "Impossible de supprimer la publication.",
+  "Couldn't save the post.": "Impossible d'enregistrer la publication.",
+
+  // profiles/ProfilePages.tsx
+  "No one has the name @{username}.": "Personne ne s'appelle @{username}.",
+  "Couldn't save your profile.": "Impossible d'enregistrer votre profil.",
+  "The musicians didn't load.": "Les musiciens ne se sont pas chargés.",
 
   // tool/KeepScore.tsx
   "**Sign in to keep your score.** Signed out, it stays only in this browser.": "**Connectez-vous pour garder votre score.** Sans connexion, il reste uniquement dans ce navigateur.",
@@ -984,8 +1069,9 @@ const catalog: Catalog = {
   "This tool is in your library, so the link opens it only for you. To share it, publish it to the community.": "Cet outil est dans votre bibliothèque\u00a0: le lien ne l'ouvre que pour vous. Pour le partager, publiez-le dans la communauté.",
   "\"{title}\" is in Recently deleted": "«\u00a0{title}\u00a0» est dans Supprimés récemment",
   "You deleted it {when}. Restore it to use it again, or find it under [Recently deleted](/tools#recently-deleted) in your library.": "Vous l'avez supprimé {when}. Restaurez-le pour le réutiliser, ou retrouvez-le dans [Supprimés récemment](/tools#recently-deleted) dans votre bibliothèque.",
-  "Tool not found": "Outil introuvable",
-  "It may have been deleted. [Back to the library](/).": "Il a peut-être été supprimé. [Retour à la bibliothèque](/).",
+  "Couldn't restore it.": "Impossible de le restaurer.",
+  "Restoring…": "Restauration…",
+  "This tool may have been deleted.": "Cet outil a peut-être été supprimé.",
   "{category} · Template": "{category} · Modèle",
   "{category} · saved {when}": "{category} · enregistré {when}",
   "Customize on the website": "Personnaliser sur le site web",
@@ -998,8 +1084,6 @@ const catalog: Catalog = {
   "Delete and unpublish": "Supprimer et dépublier",
   "Delete tool": "Supprimer l'outil",
   "Couldn't delete it": "Suppression impossible",
-  "Something went wrong.": "Un problème est survenu.",
-  "Check your connection and try again.": "Vérifiez votre connexion et réessayez.",
   "OK": "OK",
 
   // ui/DataGrid.tsx
@@ -1027,7 +1111,6 @@ const catalog: Catalog = {
   "Technique": "Technique",
   "Sight-reading": "Déchiffrage",
   "Theory": "Théorie",
-  "Timing": "Mise en place",
   "Pitch": "Justesse",
   "Chords and harmony": "Accords et harmonie",
   "Reading music": "Lecture musicale",
@@ -1197,6 +1280,84 @@ const catalog: Catalog = {
   "The built-in practice tools are free to play without an account. Free AI tool builds need an account: sign in with Google to get them, while the shared free budget lasts. Without an account you can still build with your own OpenRouter key. Signed-in musicians can buy optional credits for more hosted AI.": "Les outils d'entraînement intégrés sont gratuits et sans compte. Les créations gratuites avec l'IA nécessitent un compte\u00a0: connectez-vous avec Google pour les obtenir, dans la limite du budget gratuit partagé. Sans compte, vous pouvez quand même créer avec votre propre clé OpenRouter. Une fois connecté, vous pouvez acheter des crédits facultatifs pour plus d'IA.",
   "Where is my practice data kept?": "Où sont conservées mes données d'entraînement\u00a0?",
   "As a guest, your saved tools, lessons and routines stay in this browser. Sign in with Google to sync your practice data across devices. Prompts and lesson text you choose to send to AI go to OpenRouter and the selected model.": "En tant qu'invité, vos outils, cours et routines enregistrés restent dans ce navigateur. Connectez-vous avec Google pour synchroniser vos données d'entraînement entre vos appareils. Les demandes et le texte de cours que vous choisissez d'envoyer à l'IA vont à OpenRouter et au modèle choisi.",
+
+  // templates/chord-change-minute.html
+  "Count how many times you can switch cleanly between two chords in one minute. The shapes are shown on the neck or keyboard, and your best for each pair is kept so you can watch it climb.": "Comptez combien de fois vous passez proprement d'un accord à l'autre en une minute. Les positions s'affichent sur le manche ou le clavier, et votre record pour chaque paire est gardé pour que vous le voyiez grimper.",
+
+  // templates/chord-play-along.html
+  "Type a chord progression or a full chord chart with sections, repeats and endings, and a band plays it with you: loop the hard bars, take it through the keys, or drop out a part to play it yourself. Show the chord shapes on guitar, ukulele or keyboard, or the scale to improvise over.": "Tapez une suite d'accords ou une grille complète avec sections, reprises et fins, et un groupe la joue avec vous\u00a0: bouclez les mesures difficiles, faites-la passer par toutes les tonalités ou coupez une partie pour la jouer vous-même. Affichez les positions des accords à la guitare, au ukulélé ou au clavier, ou la gamme sur laquelle improviser.",
+
+  // templates/chromatic-tuner.html
+  "Tune any instrument, from guitar to horn in F, and read each note in cents, or play long tones against a steady drone with a fifth, third or chord tuned pure. Time a long tone in tune, or map how sharp or flat and how steady you hold each note.": "Accordez n'importe quel instrument, de la guitare au cor en fa, et lisez chaque note en cents, ou jouez des notes tenues sur un bourdon fixe avec une quinte, une tierce ou un accord juste. Chronométrez une note tenue juste, ou voyez à quel point vous tenez chaque note trop haut ou trop bas, et avec quelle stabilité.",
+
+  // templates/fretboard-shapes.html
+  "Learn the guitar, bass, ukulele or banjo neck: name the note, interval or chord the marked frets make, or find a named note string by string by tapping it or playing it on your instrument.": "Apprenez le manche de la guitare, de la basse, du ukulélé ou du banjo\u00a0: nommez la note, l'intervalle ou l'accord formé par les cases marquées, ou trouvez une note donnée corde par corde en la touchant à l'écran ou en la jouant sur votre instrument.",
+
+  // templates/gap-click-ramp.html
+  "Three timing drills: a click that drops out for a few bars, a click that moves to the offbeats, and one phrase at three shuffled tempos. Tap or play along and see whether you rushed or dragged.": "Trois exercices de mise en place\u00a0: un clic qui disparaît pendant quelques mesures, un clic qui passe sur les contretemps et une phrase à trois tempos mélangés. Tapez ou jouez avec et voyez si vous avez pressé ou traîné.",
+
+  // templates/groove-pads.html
+  "A 16-step drum machine to practice along with. Start from one of 14 grooves (rock, funk, disco, reggae, samba, Motown and more), edit it, add swing, and let the band drop out for a few bars to check your inner time.": "Une boîte à rythmes à 16 pas pour vous exercer avec. Partez d'un des 14 grooves (rock, funk, disco, reggae, samba, Motown et d'autres), modifiez-le, ajoutez du swing et laissez le groupe se taire quelques mesures pour vérifier votre tempo intérieur.",
+
+  // templates/interval-ear.html
+  "Train your ear four ways: name an interval, a chord's quality, a scale or mode, or a chord progression a band loops. Each keeps your accuracy and asks the ones you miss more often.": "Entraînez votre oreille de quatre façons\u00a0: nommez un intervalle, la nature d'un accord, une gamme ou un mode, ou une grille d'accords qu'un groupe joue en boucle. Chacune garde votre taux de réussite et vous repose plus souvent ce que vous ratez.",
+
+  // templates/key-signature-reader.html
+  "Name the key a signature on the staff stands for, or write the signature for a key with sharps and flats in the right order and place. Major, minor or both, any clef, untimed or as a challenge.": "Nommez la tonalité qu'indique une armure sur la portée, ou écrivez l'armure d'une tonalité avec les dièses et les bémols dans le bon ordre et à la bonne place. Majeur, mineur ou les deux, n'importe quelle clé, sans chrono ou en défi.",
+
+  // templates/keyboard-shapes.html
+  "Keys light up on the piano and you name what they make: an interval, a scale or a chord. Or turn it round and build the interval or chord on the keys yourself, by tapping or on a MIDI keyboard.": "Des touches s'allument sur le piano et vous nommez ce qu'elles forment\u00a0: un intervalle, une gamme ou un accord. Ou l'inverse\u00a0: construisez vous-même l'intervalle ou l'accord sur les touches, à l'écran ou avec un clavier MIDI.",
+
+  // templates/looper.html
+  "A looper like a pedal on the floor: loop to a click, or just start playing and it starts with you. Record a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.": "Un looper comme une pédale au sol\u00a0: bouclez sur un clic, ou commencez simplement à jouer et il démarre avec vous. Enregistrez un micro, une interface audio, un clavier MIDI ou un fichier audio, superposez des overdubs et enregistrez le mix en WAV.",
+
+  // templates/note-reader.html
+  "Read the staff four ways: find single notes on the keyboard, a MIDI keyboard or your instrument; name an interval; name a written scale's tonic and type; or name a chord's root, quality and inversion. Any clef, untimed or against the clock.": "Lisez la portée de quatre façons\u00a0: trouvez des notes isolées sur le clavier, un clavier MIDI ou votre instrument\u00a0; nommez un intervalle\u00a0; nommez la tonique et le type d'une gamme écrite\u00a0; ou nommez la fondamentale, la nature et le renversement d'un accord. N'importe quelle clé, sans chrono ou contre la montre.",
+
+  // templates/polyrhythm-trainer.html
+  "Two voices play a polyrhythm such as 3 against 2 or 4 against 3. Mute one and play it yourself, or play both with two hands, tapping or clapping into the microphone, and every note is scored early or late.": "Deux voix jouent une polyrythmie comme 3 contre 2 ou 4 contre 3. Coupez-en une et jouez-la vous-même, ou jouez les deux à deux mains, en tapant ou en frappant dans vos mains devant le micro, et chaque note est notée en avance ou en retard.",
+
+  // templates/practice-randomizer.html
+  "Roll a chord progression that moves like a song, a one-bar rhythm to play it with, and a short lick in the key. Lock any chord and roll the rest.": "Tirez au sort une grille d'accords qui avance comme une chanson, un rythme d'une mesure pour la jouer et un court plan dans la tonalité. Verrouillez l'accord de votre choix et retirez le reste.",
+
+  // templates/rhythm-reading.html
+  "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.": "Lisez des rythmes et tapez-les, frappez-les ou jouez-les avec le clic\u00a0: travaillez une mesure jusqu'à ce qu'elle soit propre, ou déchiffrez un nouveau passage de quatre mesures en une seule prise. Chaque note est notée en avance ou en retard, en millisecondes, et vous pouvez réécouter votre mise en place.",
+
+  // templates/score-player.html
+  "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: a cursor follows the notes, and you can loop bars, slow it down, count in and mute parts, or show one stave on its own while every part plays.": "Ouvrez une partition MusicXML de MuseScore, Sibelius, Finale ou Dorico et jouez avec\u00a0: un curseur suit les notes, et vous pouvez boucler des mesures, ralentir, ajouter un décompte et couper des parties, ou afficher une seule portée pendant que toutes les parties jouent.",
+
+  // templates/sight-reading-listen.html
+  "Play from the music on your instrument or voice. Tunes: a short tune with a metronome, each note turning green as you play it right. Wait for me: the music waits until you play the right note, one hand or both, then you play it in time for a score.": "Jouez la partition à l'instrument ou à la voix. Tunes\u00a0: un court air avec métronome, chaque note passe au vert quand vous la jouez juste. Wait for me\u00a0: la musique attend que vous jouiez la bonne note, d'une main ou des deux, puis vous la jouez en mesure pour obtenir un score.",
+
+  // templates/sing-back.html
+  "Hear one note, an interval or a short melody, then sing or play it back. The microphone checks every note within the tolerance you choose, shows how many cents off each one was, and the level moves up or down with you.": "Écoutez une note, un intervalle ou une courte mélodie, puis chantez-la ou rejouez-la. Le micro vérifie chaque note selon la tolérance que vous choisissez, affiche de combien de cents chacune s'écartait, et le niveau monte ou descend avec vous.",
+
+  // templates/song-studio.html
+  "Open a song you have, or record one, and get its tempo, key, sections and chord progression, then a written score of the melody and bass to play, loop and save as MusicXML or MIDI.": "Ouvrez un morceau que vous avez, ou enregistrez-en un, et obtenez son tempo, sa tonalité, ses sections et sa grille d'accords, puis une partition écrite de la mélodie et de la basse à jouer, boucler et enregistrer en MusicXML ou MIDI.",
+
+  // templates/staff-paper.html
+  "Make printable manuscript paper and save it as a PDF: plain staves or staves with a clef, piano grand staves, guitar staff with tab, tab alone, or drum and percussion staves, in the page size, staff size and spacing you want.": "Créez du papier à musique à imprimer et enregistrez-le en PDF\u00a0: portées vierges ou avec clé, doubles portées de piano, portée de guitare avec tablature, tablature seule, ou portées de batterie et de percussions, au format de page, à la taille de portée et à l'espacement de votre choix.",
+
+  // templates/staff-writer.html
+  "Write notes, intervals, scales and chords on the staff, spelled the way they're written: D♯ is not E♭. A wrong answer shows the right one beside yours, and you can hear both.": "Écrivez des notes, des intervalles, des gammes et des accords sur la portée, avec la bonne orthographe\u00a0: D♯ n'est pas E♭. Une mauvaise réponse affiche la bonne à côté de la vôtre, et vous pouvez écouter les deux.",
+
+  // templates/standard-metronome.html
+  "A plain, everyday metronome. Pick a tempo and a time signature from 1/4 to 12/8 (with 2/2, and 5/8 and 7/8 groupings), add eighths, triplets or sixteenths, tap a beat to accent or silence it, and load a groove pattern or save your own.": "Un métronome simple, pour tous les jours. Choisissez un tempo et une mesure de 1/4 à 12/8 (avec 2/2 et les regroupements de 5/8 et 7/8), ajoutez des croches, des triolets ou des doubles croches, touchez un temps pour l'accentuer ou le couper, et chargez un motif de groove ou enregistrez le vôtre.",
+
+  // templates/tab-riff-trainer.html
+  "Learn a guitar or bass riff from tab: write it, import it, or pick one, loop the bars you need, and let the speed trainer raise the tempo as it gets clean.": "Apprenez un riff de guitare ou de basse à partir d'une tablature\u00a0: écrivez-le, importez-le ou choisissez-en un, bouclez les mesures dont vous avez besoin et laissez l'entraîneur de vitesse monter le tempo à mesure que ça devient propre.",
+
+  // templates/theory-calculator.html
+  "Write, tap or type some notes and see what they are: the interval, the chord and its inversion, the scale, and the Roman numeral in any key, spelled properly. Or build an interval, chord, scale or numeral and see it on the staff and the keyboard. Play it to hear it.": "Écrivez, touchez ou tapez quelques notes et voyez ce qu'elles forment\u00a0: l'intervalle, l'accord et son renversement, la gamme et le chiffre romain dans n'importe quelle tonalité, avec la bonne orthographe. Ou construisez un intervalle, un accord, une gamme ou un chiffre et voyez-le sur la portée et le clavier. Jouez-le pour l'entendre.",
+
+  // templates/trade-fours.html
+  "Trade phrases with a virtual bandmate over a backing band. Choose a difficulty and a passage length, echo its rhythm or answer with your own, and see how each trade lines up with the beat. Or play its melody back, always from the same starting note.": "Échangez des phrases avec un partenaire virtuel sur un accompagnement. Choisissez une difficulté et une longueur de passage, reprenez son rythme ou répondez avec le vôtre, et voyez comment chaque échange se cale sur le temps. Ou rejouez sa mélodie, toujours à partir de la même note de départ.",
+
+  // templates/video-loop-practice.html
+  "Play it, get the chords: record yourself or open a song and get a chord chart with the key and tempo. Or loop a passage of a YouTube, TikTok or Facebook video or your own recording, count clean reps, speed up each pass and mark the phrases.": "Jouez, obtenez les accords\u00a0: enregistrez-vous ou ouvrez un morceau et obtenez une grille d'accords avec la tonalité et le tempo. Ou bouclez un passage d'une vidéo YouTube, TikTok ou Facebook ou de votre propre enregistrement, comptez les répétitions propres, accélérez à chaque passage et marquez les phrases.",
+
+  // templates/vocal-warm-ups.html
+  "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "Pour les chanteurs\u00a0: sirènes, gammes de cinq notes et trilles des lèvres dans votre propre tessiture confortable, en montant d'un demi-ton à la fois jusqu'en haut, puis en redescendant.",
 };
 
 export default catalog;
