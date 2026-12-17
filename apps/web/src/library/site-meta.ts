@@ -1,7 +1,8 @@
 export const SITE_NAME = "Practice Lab Music";
-export const HOME_TITLE = `${SITE_NAME} · AI Builds Your Practice Tool`;
+/** Home starts practice (U4, professional tool plan decision 3): the daily tools first, the builder second. */
+export const HOME_TITLE = `${SITE_NAME} · Metronome, Tuner and Practice Tools`;
 export const HOME_DESCRIPTION =
-  "AI builds a custom music practice tool from a sentence. Turn lesson notes into a routine, or play free metronomes, ear trainers and rhythm drills.";
+  "Start practicing in one press: a free metronome, tuner, chord play-along and looper, with no account. When nothing fits, describe a tool and AI builds it.";
 /** The iOS and Android app's home title and description: the app has no AI builder. */
 export const APP_HOME_TITLE = `${SITE_NAME} · Music Practice Tools`;
 export const APP_HOME_DESCRIPTION =

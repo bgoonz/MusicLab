@@ -119,6 +119,8 @@ export const GUIDES: readonly Guide[] = [
       "Paste a transcript or notes; get organized notes, a practice plan, tools and a routine.",
     audience: "musicians",
     body: [
+      // The home page told this story until 17 December 2026 (U4 of the intuitive app plan); it lives here now.
+      "**From lesson notes to a daily routine, in minutes.** Paste what your teacher told you, or describe one drill. Practice Lab builds the tools, times them into a routine and puts it on your practice calendar, then recaps how it went. Lessons and the calendar are in [Settings → Beta features](/settings#beta).",
       {
         ol: [
           "Open [Lessons → Add a lesson](/lessons/new). Paste a transcript (from Zoom, a voice recorder or a transcription app), open a `.txt`, `.vtt` or `.srt` file, or type your own notes.",

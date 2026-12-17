@@ -1,0 +1,207 @@
+/* The home page's sections (U4): Continue, Start practicing, Your routines. */
+.home-section {
+  margin: 0;
+}
+.home-section :global(.ui-section-head) h2 {
+  font-size: var(--text-2xl);
+}
+.see-all {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+/* "Bright" is the page's one filled control (interaction standard, rule 1). */
+.continue-card.bright,
+.daily-card.bright {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.continue-card.bright:hover,
+.daily-card.bright:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+/* 1. Continue */
+.continue-row {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-3);
+}
+.continue-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+}
+.continue-card:not(.bright):hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+.continue-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.continue-text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.continue-meta {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.bright .continue-meta {
+  color: inherit;
+  opacity: 0.85;
+}
+
+/* 2. Start practicing: five large cards */
+.daily-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: var(--space-3);
+}
+.daily-card {
+  height: 100%;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-height: 148px;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow: var(--shadow-xs);
+}
+.daily-card:not(.bright):hover {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-sm);
+}
+.daily-card strong {
+  font-size: var(--text-lg);
+  line-height: 1.25;
+}
+.daily-icon {
+  width: 40px;
+  height: 40px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--radius);
+  background: var(--sunken);
+}
+.bright .daily-icon {
+  background: color-mix(in srgb, var(--accent-ink) 16%, transparent);
+}
+.daily-blurb {
+  font-size: var(--text-sm);
+  color: var(--muted);
+  line-height: 1.4;
+}
+.bright .daily-blurb {
+  color: inherit;
+  opacity: 0.9;
+}
+
+/* 3. Your routines */
+.routine-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.routine-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 64px;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.routine-name {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+.routine-name strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.routine-name:hover strong {
+  text-decoration: underline;
+}
+.routine-empty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+  color: var(--muted);
+}
+.routine-placeholder {
+  min-height: 64px;
+}
+.error {
+  color: var(--danger);
+}
+.small {
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 720px) {
+  .continue-row {
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+  .continue-card {
+    min-height: 56px;
+  }
+  .daily-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-2);
+  }
+  .daily-card {
+    min-height: 0;
+    padding: var(--space-3);
+  }
+  .daily-card strong {
+    font-size: var(--text-base);
+  }
+  .daily-icon {
+    width: 32px;
+    height: 32px;
+  }
+  /* The metronome takes the whole first row on a phone, so it is the first thing a thumb finds. */
+  .daily-grid > li:first-child {
+    grid-column: 1 / -1;
+  }
+}
