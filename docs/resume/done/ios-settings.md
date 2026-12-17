@@ -1,6 +1,6 @@
 ---
-status: paused
-updated: 2026-12-17T17:45:00Z
+status: done
+updated: 2026-12-17T17:10:00Z
 session: iOS Settings page (claude/ios-settings)
 branch: claude/ios-settings
 worktree: .claude/worktrees/ios-settings
@@ -15,8 +15,7 @@ settings (Settings.bundle), synced both ways with the web app's settings on laun
 
 ## Next
 
-Orchestrator: review `git diff main...claude/ios-settings`, merge into main; it ships in the next TestFlight build
-(Swift) and the next app deploy (the web half does nothing on the website). Bryan then checks C23.
+None: merged into main and uploaded as TestFlight 1.0.2 (40). Bryan checks C23.
 
 ## Done
 
