@@ -1,11 +1,20 @@
 import {
   ANALYZE_LIMITS,
+  DRUM_HITS_MAX,
   TRANSCRIBE_LIMITS,
   type ChordAnalysis,
+  type DrumHit,
   type MediaState,
+  type StemSource,
   type Transcription,
 } from "@practice-lab/protocol";
 import { CANCELLED_MESSAGE, MEMORY_MESSAGE } from "./chord-analysis";
+
+/** Mono samples of a stem of the open song, or null when it isn't separated (stems.ts). */
+export type StemReader = () =>
+  | ((source: StemSource) => Promise<Float32Array>)
+  | null;
+export const NO_STEMS_MESSAGE = "Separate the instruments first.";
 
 /**
  * lab.media.transcribe on the app's side: the notes in the file open in the media player (the
@@ -29,11 +38,13 @@ export function createMediaTranscriber(
   file: () => Blob | null,
   state: () => MediaState | null,
   env: MediaTranscribeEnv,
+  stems: StemReader = () => null,
 ) {
   let decoded: { file: Blob; samples: Promise<Float32Array> } | null = null;
   return async function transcribe(range: {
     from?: number;
     to?: number;
+    stem?: StemSource;
   }): Promise<Transcription> {
     const open = file();
     const player = state();
@@ -54,6 +65,17 @@ export function createMediaTranscriber(
       throw new Error(
         `Choose a passage of up to ${TRANSCRIBE_LIMITS.maxSeconds} seconds first.`,
       );
+    }
+    if (range.stem) {
+      const read = stems();
+      if (!read) throw new Error(NO_STEMS_MESSAGE);
+      let part: Float32Array;
+      try {
+        part = await read(range.stem);
+      } catch {
+        throw new Error("This browser can't read the separated sound.");
+      }
+      return env.transcribe(part, { from, to });
     }
     if (decoded?.file !== open) {
       const samples = env.decode(open);
@@ -96,6 +118,8 @@ export interface MediaAnalyseEnv {
     onProgress: (fraction: number) => void,
   ): Promise<ChordAnalysis>;
   cancel(): void;
+  /** Kick, snare and hi-hat hits in a drum stem (drum-hits.ts), times from the samples' start. */
+  drums?(samples: Float32Array): DrumHit[];
 }
 
 /**
@@ -107,6 +131,7 @@ export function createMediaAnalyser(
   file: () => Blob | null,
   state: () => MediaState | null,
   env: MediaAnalyseEnv,
+  stems: StemReader = () => null,
 ) {
   // Each analysis's number; Cancel moves it on, so one still decoding stops before it starts.
   let generation = 0;
@@ -116,7 +141,7 @@ export function createMediaAnalyser(
       env.cancel();
     },
     async analyze(
-      range: { from?: number; to?: number },
+      range: { from?: number; to?: number; stem?: StemSource },
       onProgress: (fraction: number) => void,
     ): Promise<ChordAnalysis> {
       const open = file();
@@ -142,8 +167,10 @@ export function createMediaAnalyser(
         );
       const mine = ++generation;
       let samples: Float32Array;
+      const read = range.stem ? stems() : null;
+      if (range.stem && !read) throw new Error(NO_STEMS_MESSAGE);
       try {
-        samples = await env.decode(open);
+        samples = read ? await read(range.stem!) : await env.decode(open);
       } catch (error) {
         if (error instanceof RangeError) throw new Error(MEMORY_MESSAGE);
         throw new Error(
@@ -151,7 +178,35 @@ export function createMediaAnalyser(
         );
       }
       if (mine !== generation) throw new Error(CANCELLED_MESSAGE);
-      return env.analyse(samples, { from, to }, onProgress);
+      if (range.stem !== "drums" || !env.drums)
+        return env.analyse(samples, { from, to }, onProgress);
+      // A drum stem: its hits, and the beats when they can be found (drums alone have no chords).
+      const rate = samples.length / Math.max(player.duration, 1e-6);
+      const part = samples.subarray(
+        Math.floor(from * rate),
+        Math.ceil(to * rate),
+      );
+      const drums = env
+        .drums(part)
+        .map((hit) => ({ ...hit, time: hit.time + from }))
+        .slice(0, DRUM_HITS_MAX);
+      const analysis = await env
+        .analyse(samples, { from, to }, onProgress)
+        .catch((error: unknown) => {
+          if (error instanceof Error && error.message === CANCELLED_MESSAGE)
+            throw error;
+          return {
+            seconds: to - from,
+            offset: from,
+            tuning: 0,
+            tempo: 0,
+            beats: [],
+            chroma: [],
+            bass: [],
+            energy: [],
+          } satisfies ChordAnalysis;
+        });
+      return { ...analysis, drums };
     },
   };
 }

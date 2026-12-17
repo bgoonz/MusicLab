@@ -1,5 +1,6 @@
 import "./zod-config";
 import { z } from "zod";
+import { DRUM_HITS_MAX, DrumHitSchema, STEM_SOURCES } from "./stems";
 
 /**
  * Notes heard in a recording (lab.takes.transcribe, lab.looper.transcribe): the app runs Spotify's
@@ -38,6 +39,8 @@ export const TranscribeRangeSchema = z
   .object({
     from: z.number().min(0).max(86_400).optional(),
     to: z.number().min(0).max(86_400).optional(),
+    /** Listen to one stem of a separated song instead of the whole mix (lab.media only). */
+    stem: z.enum(STEM_SOURCES).optional(),
   })
   .refine(
     ({ from, to }) => from === undefined || to === undefined || to > from,
@@ -83,6 +86,8 @@ export const ChordAnalysisSchema = z.object({
   bass: z.array(PitchClassesSchema).max(ANALYZE_LIMITS.maxBeats),
   /** For each beat: how loud, 0–1 (the recording's loud parts near 1). */
   energy: z.array(z.number().min(0).max(1)).max(ANALYZE_LIMITS.maxBeats),
+  /** With `stem: "drums"`: each kick, snare and hi-hat hit heard, in time order. */
+  drums: z.array(DrumHitSchema).max(DRUM_HITS_MAX).optional(),
 });
 export type ChordAnalysis = z.infer<typeof ChordAnalysisSchema>;
 
@@ -92,6 +97,8 @@ export const AnalyzeRequestSchema = z
     from: z.number().min(0).max(86_400).optional(),
     to: z.number().min(0).max(86_400).optional(),
     cancel: z.boolean().optional(),
+    /** Listen to one stem of a separated song, or everything but the drums, instead of the whole mix. */
+    stem: z.enum(STEM_SOURCES).optional(),
   })
   .refine(
     ({ from, to }) => from === undefined || to === undefined || to > from,

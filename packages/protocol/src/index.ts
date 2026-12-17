@@ -11,6 +11,7 @@ export * from "./excerpt";
 export * from "./audio";
 export * from "./youtube";
 export * from "./video";
+export * from "./stems";
 export * from "./media";
 export * from "./issues";
 export * from "./guide";

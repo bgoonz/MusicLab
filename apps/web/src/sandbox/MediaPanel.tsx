@@ -2,6 +2,9 @@ import {
   AUDIO_PEAKS,
   MEDIA_ACCEPT,
   MEDIA_TRANSPOSE,
+  FULL_LEVELS,
+  STEMS,
+  STEMS_MAX_SECONDS,
   applyMarkerControl,
   markerLoop,
   newMarkerId,
@@ -11,7 +14,9 @@ import {
   type MediaFocus,
   type MediaOffer,
   type MediaState,
+  type MediaStems,
   type MediaTrainer,
+  type Stem,
 } from "@practice-lab/protocol";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { clampLoop, formatTime, waveformPeaks } from "../services/takes";
@@ -26,6 +31,7 @@ import {
 } from "./media-recorder";
 import { MarkerList, MarkerTicks } from "./MarkerList";
 import { loadMarkers, mediaMarkerKey, saveMarkers } from "./markerStore";
+import { loadStems, mixStems, saveStems, type StemSet } from "./stems";
 import styles from "./ToolFrame.module.css";
 
 const c = classes(styles);
@@ -36,6 +42,12 @@ const FOCUS_NAMES: Record<MediaFocus, string> = {
   low: "Bass",
   mid: "Middle",
   high: "Treble",
+};
+const STEM_NAMES: Record<Stem, string> = {
+  vocals: "Vocals",
+  drums: "Drums",
+  bass: "Bass",
+  other: "Other instruments",
 };
 const VIDEO_EXTENSIONS = /\.(mp4|m4v|mov|webm|ogv)$/i;
 /** Files bigger than this play, but aren't decoded for a waveform (it would take too much memory). */
@@ -58,6 +70,8 @@ export function MediaPanel({
   onFile,
   onOwnPause,
   onClose,
+  separator,
+  onStems,
 }: {
   offer: MediaOffer;
   /** "audio" for older lab.audio tools: audio files only. */
@@ -73,6 +87,13 @@ export function MediaPanel({
    */
   onOwnPause?: () => void;
   onClose: () => void;
+  /**
+   * Separates a song into stems at the app's service (stems.ts); absent where that isn't set up.
+   * Used only when the tool's offer asks for stems, and only after the musician says yes here.
+   */
+  separator?: (file: Blob) => Promise<StemSet>;
+  /** The open song's stems, or null when it has none (for lab.media.analyze and transcribe). */
+  onStems?: (set: StemSet | null) => void;
 }) {
   const media = useRef<HTMLVideoElement>(null);
   const ownPause = useRef(onOwnPause);
@@ -113,6 +134,17 @@ export function MediaPanel({
   /** Markers on this file, saved on the device under `markerKey` once its length is known. */
   const [markers, setMarkers] = useState<readonly Marker[]>([]);
   const markerKey = useRef<string | null>(null);
+  /** Stems: the open file itself, its separated parts, how loud each plays, and the mix playing now. */
+  const opened = useRef<Blob | null>(null);
+  const canSeparate = Boolean(separator && offer.stems && mode === "media");
+  const [stems, setStems] = useState<StemSet | null>(null);
+  const [stemStatus, setStemStatus] = useState<MediaStems["status"]>("off");
+  const [stemMessage, setStemMessage] = useState("");
+  const [levels, setLevels] = useState<MediaStems["levels"]>(FULL_LEVELS);
+  const [mixUrl, setMixUrl] = useState<string | null>(null);
+  const swapping = useRef<{ time: number; playing: boolean } | null>(null);
+  const stemsChanged = useRef(onStems);
+  stemsChanged.current = onStems;
   const applied = useRef(0);
   const sentPeaks = useRef(false);
   const gapTimer = useRef(0);
@@ -131,6 +163,9 @@ export function MediaPanel({
     peaks,
     passes,
     markers,
+    stemStatus,
+    stemMessage,
+    levels,
   });
   latest.current = {
     file,
@@ -146,6 +181,9 @@ export function MediaPanel({
     peaks,
     passes,
     markers,
+    stemStatus,
+    stemMessage,
+    levels,
   };
   const kind = mode === "audio" ? "audio" : (offer.kind ?? "any");
 
@@ -172,6 +210,15 @@ export function MediaPanel({
       passes: l.passes,
       markers: [...l.markers],
       ...(l.file?.recorded ? { recorded: true } : {}),
+      ...(mode === "media"
+        ? {
+            stems: {
+              status: l.stemStatus,
+              ...(l.stemMessage ? { message: l.stemMessage } : {}),
+              levels: l.levels,
+            },
+          }
+        : {}),
     };
     if (!sentPeaks.current && l.peaks.length) {
       sentPeaks.current = true;
@@ -244,6 +291,14 @@ export function MediaPanel({
       return;
     }
     onFile?.(chosen);
+    opened.current = chosen;
+    setStems(null);
+    stemsChanged.current?.(null);
+    setStemStatus("off");
+    setStemMessage("");
+    setLevels(FULL_LEVELS);
+    setMixUrl(null);
+    swapping.current = null;
     setFile({
       url: URL.createObjectURL(chosen),
       name: chosen.name.slice(0, 200),
@@ -278,8 +333,17 @@ export function MediaPanel({
   function loaded() {
     const el = media.current;
     if (!el) return;
+    // A new mix of the same song: carry on from where it was.
+    const swap = swapping.current;
+    if (swap) {
+      swapping.current = null;
+      el.currentTime = Math.min(swap.time, el.duration || swap.time);
+      if (swap.playing) void el.play().catch(() => {});
+      return;
+    }
     const d = Number.isFinite(el.duration) ? el.duration : 0;
     setDuration(d);
+    void findStems(d);
     const f = latest.current.file;
     if (f && d) {
       markerKey.current = mediaMarkerKey(f, d);
@@ -292,6 +356,90 @@ export function MediaPanel({
       setRange(clampLoop(offer.start ?? 0, offer.end ?? d, d));
   }
 
+  /** Once the song's length is known: its stems from an earlier visit, or whether it can be separated. */
+  async function findStems(d: number) {
+    const f = latest.current.file;
+    const blob = opened.current;
+    if (!canSeparate || !f || !blob || !d) return;
+    if (f.kind === "video") {
+      setStemMessage("Videos can't be separated yet: open the song as audio.");
+      return;
+    }
+    if (d > STEMS_MAX_SECONDS) {
+      setStemMessage("Songs up to six and a half minutes can be separated.");
+      return;
+    }
+    const kept = await loadStems(mediaMarkerKey(f, d));
+    if (opened.current !== blob) return;
+    if (kept) {
+      setStems(kept);
+      stemsChanged.current?.(kept);
+      setStemStatus("ready");
+    } else setStemStatus("ready-to-ask");
+  }
+
+  async function separateNow() {
+    const f = latest.current.file;
+    const blob = opened.current;
+    if (!separator || !f || !blob) return;
+    setStemStatus("working");
+    setStemMessage("");
+    try {
+      const set = await separator(blob);
+      if (opened.current !== blob) return;
+      setStems(set);
+      stemsChanged.current?.(set);
+      setStemStatus("ready");
+      void saveStems(mediaMarkerKey(f, latest.current.duration), set);
+    } catch (error) {
+      if (opened.current !== blob) return;
+      setStemStatus("ready-to-ask");
+      setStemMessage(
+        error instanceof Error && error.message
+          ? error.message
+          : "The song couldn't be separated.",
+      );
+    }
+  }
+
+  // The stems at their levels become the sound the player plays; all at full is the file itself.
+  useEffect(() => {
+    if (!stems) return;
+    const full = STEMS.every((stem) => levels[stem] === 1);
+    let stale = false;
+    const swap = (next: string | null) => {
+      const el = media.current;
+      if (el && el.readyState > 0)
+        swapping.current = { time: el.currentTime, playing: !el.paused };
+      setMixUrl(next);
+    };
+    if (full) {
+      if (latest.current.file && mixUrlRef.current) swap(null);
+      return;
+    }
+    const timer = setTimeout(() => {
+      void mixStems(stems, levels)
+        .then((wav) => {
+          if (!stale) swap(URL.createObjectURL(wav));
+        })
+        .catch(() => {
+          if (!stale)
+            setError("This browser couldn't mix the separated parts.");
+        });
+    }, 250);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [stems, levels]);
+  const mixUrlRef = useRef<string | null>(null);
+  useEffect(() => {
+    mixUrlRef.current = mixUrl;
+    return () => {
+      if (mixUrl) URL.revokeObjectURL(mixUrl);
+    };
+  }, [mixUrl]);
+
   // Speed, with pitch kept.
   useEffect(() => {
     const el = media.current as
@@ -301,7 +449,7 @@ export function MediaPanel({
     el.preservesPitch = true;
     el.webkitPreservesPitch = true;
     el.playbackRate = rate;
-  }, [rate, file]);
+  }, [rate, file, mixUrl]);
 
   // Transposing and focusing go through Web Audio, built the first time either is used.
   useEffect(() => {
@@ -406,6 +554,9 @@ export function MediaPanel({
     mirror,
     passes,
     markers,
+    stemStatus,
+    stemMessage,
+    levels,
   ]);
   useEffect(() => {
     if (!playing) return;
@@ -472,6 +623,11 @@ export function MediaPanel({
         case "mirror":
           setMirror(command.mirror);
           break;
+        case "separate":
+          // Only ever a question to the musician: the song is not sent until they press the button.
+          if (latest.current.stemStatus === "ready-to-ask")
+            setStemStatus("asking");
+          break;
         case "marker-add":
         case "marker-remove":
         case "marker-rename":
@@ -492,7 +648,9 @@ export function MediaPanel({
             trainer: tr,
             mirror: m,
             markers: mk,
+            stems: sl,
           } = command.settings;
+          if (sl !== undefined) setLevels((now) => ({ ...now, ...sl }));
           if (mk !== undefined) marks = tidyMarkers(mk, d);
           if (start !== undefined || end !== undefined)
             setRange(clampLoop(start ?? r?.start ?? 0, end ?? r?.end ?? d, d));
@@ -623,7 +781,7 @@ export function MediaPanel({
           <video
             key={file.url}
             ref={media}
-            src={file.url}
+            src={mixUrl ?? file.url}
             preload="auto"
             playsInline
             className={c(
@@ -858,6 +1016,80 @@ export function MediaPanel({
               </span>
             )}
           </div>
+          {canSeparate &&
+            duration > 0 &&
+            (stemStatus !== "off" || stemMessage) && (
+              <details
+                className={c("small")}
+                data-testid="media-stems"
+                open={
+                  stemStatus === "asking" ||
+                  stemStatus === "working" ||
+                  undefined
+                }
+              >
+                <summary>Instruments</summary>
+                {stemStatus === "ready" ? (
+                  <div className={c("row small")}>
+                    {STEMS.map((stem) => (
+                      <label key={stem} className={c("row")}>
+                        {STEM_NAMES[stem]}
+                        <input
+                          type="range"
+                          min={0}
+                          max={1}
+                          step={0.05}
+                          value={levels[stem]}
+                          aria-valuetext={`${Math.round(levels[stem] * 100)}%`}
+                          onChange={(event) =>
+                            setLevels({
+                              ...levels,
+                              [stem]: Number(event.target.value),
+                            })
+                          }
+                        />
+                      </label>
+                    ))}
+                    <button
+                      type="button"
+                      className={c("link")}
+                      onClick={() => setLevels(FULL_LEVELS)}
+                    >
+                      All at full
+                    </button>
+                  </div>
+                ) : stemStatus === "working" ? (
+                  <p role="status">
+                    Separating the song. This takes about half a minute; keep
+                    this page open.
+                  </p>
+                ) : (
+                  stemStatus !== "off" && (
+                    <>
+                      <p className={c("muted")}>
+                        Separate this song into vocals, drums, bass and the
+                        other instruments, to hear or silence each one. For this
+                        the song is sent to Practice Lab&apos;s separation
+                        service, which deletes it as soon as the parts come
+                        back. The parts are kept on this device.
+                      </p>
+                      <button
+                        type="button"
+                        data-testid="media-stems-separate"
+                        onClick={() => void separateNow()}
+                      >
+                        Send the song and separate it
+                      </button>
+                    </>
+                  )
+                )}
+                {stemMessage && (
+                  <p className={c("small")} role="status">
+                    {stemMessage}
+                  </p>
+                )}
+              </details>
+            )}
           {duration > 0 && (
             <MarkerList
               markers={markers}

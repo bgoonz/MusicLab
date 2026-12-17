@@ -23,6 +23,7 @@ import {
   AnalyzeRequestSchema,
   type ChordAnalysis,
   audioStateOf,
+  type StemSource,
   type Transcription,
   type LooperRequest,
   type LooperState,
@@ -222,6 +223,7 @@ export interface SandboxOptions {
   transcribeMedia?: (range: {
     from?: number;
     to?: number;
+    stem?: StemSource;
   }) => Promise<Transcription>;
   /**
    * The beat analysis of the file open in the media player (lab.media.analyze): the loop when neither
@@ -229,7 +231,7 @@ export interface SandboxOptions {
    */
   analyzeMedia?: {
     analyze(
-      range: { from?: number; to?: number },
+      range: { from?: number; to?: number; stem?: StemSource },
       onProgress: (fraction: number) => void,
     ): Promise<ChordAnalysis>;
     cancel(): void;
@@ -1234,12 +1236,14 @@ export class SandboxController {
           analyzer.cancel();
           return respond(true, true);
         }
-        const { from, to } = parsed.data;
-        const analysis = await analyzer.analyze({ from, to }, (fraction) =>
-          this.#post({
-            type: "input",
-            event: { kind: "analysis", fraction },
-          }),
+        const { from, to, stem } = parsed.data;
+        const analysis = await analyzer.analyze(
+          { from, to, stem },
+          (fraction) =>
+            this.#post({
+              type: "input",
+              event: { kind: "analysis", fraction },
+            }),
         );
         return respond(true, analysis);
       }
