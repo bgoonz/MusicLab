@@ -586,6 +586,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       tiers: config.tiers,
       assists: config.assists,
       packs,
+      ...(deps.stems ? { stems: { perDay: deps.stems.limits.perDay } } : {}),
     };
     c.header("Cache-Control", "public, max-age=300");
     return c.json(offer);

@@ -210,3 +210,20 @@ What it means: from a whole mix the score is a sketch (melody about a quarter to
 separated tracks the melody is 71 to 91% right and the bass 51 to 85% (28% on the fastest song, 150 BPM). Stems are what make the score good, which
 agrees with the drum figures. Still wrong on stems: fast repeated bass notes (rock, eighth notes at 120) and bass
 notes heard an octave up.
+
+## Findings: stems in the app, 17 December 2026
+
+Built and tested without the service (which has never run): the player's **Instruments** (asks before the song
+leaves the device, separates, keeps the four parts in the browser's private files, a level for each part, the mix
+re-made as one WAV the player's own element plays so speed, loop, transpose and markers work unchanged),
+`lab.media.stems / separate() / setStems()`, `transcribe({ stem })` and `analyze({ stem })` (with `drums` hits from
+the drum stem), a drum part in `songScore` and in MusicXML and MIDI, and Song Studio's Instruments card. The browser
+test puts stems where the player keeps them and checks a part can be silenced and the score gets a drum part.
+
+**Chords stay on the whole mix.** On the bench, chords found without the drums are no better: seven songs within
+0.2 points, drive-a-150 up 2.3 (96.6 to 98.9% root), jazzy-dm-132 down 3.7 (98.3 to 94.6%). Beats, bar lines and
+sections did not change. So stems feed the score (melody, bass, drums), not the chord chart.
+
+**Not known until the service runs:** whether the AAC stems come back lined up with the song in every browser (the
+encoder's lead-in), how long a cold start takes, and how real separated stems (with bleed) score next to the
+bench's perfect ones. The site's CSP `connect-src` needs the service's address before a browser may post to it.

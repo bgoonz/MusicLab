@@ -120,6 +120,15 @@ describe("requests the Worker checks with App Check", () => {
     expectAppCheck("/free/credits/refund");
   });
 
+  it("a ticket to the stems service (Song Studio)", async () => {
+    const { separate } = await import("../sandbox/stems");
+    reply = () => Response.json({ error: "no" }, { status: 429 });
+    await expect(
+      separate(new Blob(["x"]), { idToken: async () => "id-token" }),
+    ).rejects.toThrow("no");
+    expectAppCheck("/free/stems/ticket");
+  });
+
   it("a refused checkout shows the Worker's reason", async () => {
     const { startCheckout } = await import("./billing");
     reply = () =>

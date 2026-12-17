@@ -57,7 +57,7 @@ import {
   createMediaTranscriber,
   decodeOnce,
 } from "./media-transcribe";
-import { monoSamples, transcribeSamples } from "./transcribe";
+import { SAMPLE_RATE, monoSamples, transcribeSamples } from "./transcribe";
 import { MicTiming, judgesTaps, judgesTiming } from "./MicTiming";
 import { OutputTiming } from "./OutputTiming";
 import { MicBlocked } from "./MicBlocked";
@@ -71,6 +71,8 @@ import {
   pausedByRouteLoss,
   stopsTheTool,
 } from "../services/phone-sound";
+import { separate, stemSamples, stemsAreOffered } from "./stems";
+import { drumHits } from "./drum-hits";
 import { IS_NATIVE } from "../platform";
 import {
   addToolForHelp,
@@ -450,6 +452,22 @@ export function ToolFrame({
   const mediaState = useRef<MediaState | null>(null);
   /** The file open in the media player, for lab.media.transcribe; it stays in the app. */
   const mediaFile = useRef<File | null>(null);
+  const services = useOptionalServices();
+  /** The open song's stems as samples for lab.media.analyze and transcribe; null until separated. */
+  const mediaStems = useRef<ReturnType<typeof stemSamples> | null>(null);
+  // Whether the app's separation service is set up (the Worker's public offer says so).
+  const [stemsOffered, setStemsOffered] = useState(false);
+  const wantsStems = Boolean(mediaOffer?.offer.stems);
+  useEffect(() => {
+    if (!wantsStems) return;
+    let stale = false;
+    void stemsAreOffered().then((yes) => {
+      if (!stale) setStemsOffered(yes);
+    });
+    return () => {
+      stale = true;
+    };
+  }, [wantsStems]);
   // lab.looper: the app's looper for this tool and its state.
   const [looper, setLooper] = useState<LooperHost | null>(null);
   const [looperState, setLooperState] = useState<LooperState>(LOOPER_EMPTY);
@@ -590,8 +608,7 @@ export function ToolFrame({
               ...exportPrompt(file, tool.manifest.title),
               tone: "primary",
             }),
-          download: (file) =>
-          downloadFile(file, { tool: tool.manifest.title }),
+          download: (file) => downloadFile(file, { tool: tool.manifest.title }),
           alive: () => controller.current === instance,
         }),
         onState: (state) => {
@@ -649,8 +666,7 @@ export function ToolFrame({
             ...exportPrompt(file, tool.manifest.title),
             tone: "primary",
           }),
-        download: (file) =>
-          downloadFile(file, { tool: tool.manifest.title }),
+        download: (file) => downloadFile(file, { tool: tool.manifest.title }),
         alive: () => controller.current === instance,
       }),
       ...(tool.manifest.permissions.includes("media")
@@ -668,6 +684,7 @@ export function ToolFrame({
                   transcribe: (samples, range) =>
                     transcribeSamples(samples, range),
                 },
+                () => mediaStems.current,
               ),
               analyzeMedia: createMediaAnalyser(
                 () => mediaFile.current,
@@ -676,7 +693,9 @@ export function ToolFrame({
                   decode,
                   analyse: analyseSamples,
                   cancel: cancelChordAnalysis,
+                  drums: (samples) => drumHits(samples, SAMPLE_RATE),
                 },
+                () => mediaStems.current,
               ),
             };
           })()
@@ -1094,6 +1113,20 @@ export function ToolFrame({
           commands={mediaCommands}
           onFile={(file) => {
             mediaFile.current = file;
+            mediaStems.current = null;
+          }}
+          {...(stemsOffered && services
+            ? {
+                separator: (file: Blob) =>
+                  separate(file, { idToken: () => services.auth.idToken() }),
+              }
+            : {})}
+          onStems={(set) => {
+            mediaStems.current = set
+              ? stemSamples(set, async (blob) =>
+                  monoSamples(await blob.arrayBuffer()),
+                )
+              : null;
           }}
           onOwnPause={() => {
             mediaOwnPauseAt.current = performance.now();

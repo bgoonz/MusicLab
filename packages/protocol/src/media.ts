@@ -1,4 +1,5 @@
 import "./zod-config";
+import { MediaStemsSchema, StemLevelsSchema } from "./stems";
 import { z } from "zod";
 import {
   AudioControlSchema,
@@ -54,6 +55,11 @@ export const MediaOfferSchema = AudioOfferSchema.extend({
    * recording in the player (its state then says `recorded`). Hosts from before it show only Open.
    */
   record: z.boolean().optional(),
+  /**
+   * Offer to separate the song into stems (vocals, drums, bass, other) when the app can. The player
+   * asks the musician first: the song leaves the device for that. Hosts from before it ignore this.
+   */
+  stems: z.boolean().optional(),
 });
 export type MediaOffer = z.infer<typeof MediaOfferSchema>;
 
@@ -218,6 +224,8 @@ export const MediaSettingsSchema = z
     mirror: z.boolean().optional(),
     /** Replace every marker on the recording at once (one request instead of one per marker). */
     markers: MarkersSchema.optional(),
+    /** How loud each stem plays once the song is separated (0–1); ignored until then. */
+    stems: StemLevelsSchema.optional(),
   })
   .refine(
     ({ start, end }) => start === undefined || end === undefined || end > start,
@@ -236,6 +244,8 @@ export const MediaControlSchema = z.union([
     trainer: MediaTrainerSchema.nullable(),
   }),
   z.object({ action: z.literal("mirror"), mirror: z.boolean() }),
+  /** Have the player ask the musician whether to separate the song into stems. */
+  z.object({ action: z.literal("separate") }),
   ...MARKER_CONTROLS,
 ]);
 export type MediaControl = z.infer<typeof MediaControlSchema>;
@@ -254,6 +264,8 @@ export const MediaStateSchema = AudioStateSchema.extend({
   markers: MarkersSchema.default([]),
   /** The open file is one the musician just recorded in the player (offer `record`). */
   recorded: z.boolean().optional(),
+  /** Stems of the open recording; missing in apps from before stems. */
+  stems: MediaStemsSchema.optional(),
 });
 export type MediaState = z.infer<typeof MediaStateSchema>;
 

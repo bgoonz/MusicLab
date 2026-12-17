@@ -8,6 +8,9 @@ import {
   type MediaOffer,
   type MediaSettings,
   type MediaState,
+  type MediaStems,
+  type StemLevels,
+  type StemSource,
   type MediaTrainer,
   type ChordAnalysis,
   type RequestMethod,
@@ -24,6 +27,11 @@ import {
 export type MediaSetSettings = Omit<MediaSettings, "markers"> & {
   markers?: readonly MarkerInput[];
 };
+
+const NO_STEMS: MediaStems = Object.freeze({
+  status: "off",
+  levels: Object.freeze({ vocals: 1, drums: 1, bass: 1, other: 1 }),
+});
 
 const EMPTY: MediaState = {
   loaded: false,
@@ -73,6 +81,14 @@ export function createMedia(
       state = Object.freeze({
         ...rest,
         trainer: rest.trainer ? Object.freeze({ ...rest.trainer }) : null,
+        ...(rest.stems
+          ? {
+              stems: Object.freeze({
+                ...rest.stems,
+                levels: Object.freeze({ ...rest.stems.levels }),
+              }),
+            }
+          : {}),
         markers: freezeMarkers(rest.markers) as MediaState["markers"],
       });
       for (const listener of listeners) listener(state);
@@ -157,10 +173,12 @@ export function createMedia(
     /**
      * The notes in the open file, heard by the app (Basic Pitch, several notes at once): seconds
      * `from`–`to` of it, or the passage the player loops when neither is given, at most 90 seconds.
-     * Times are seconds in the file. The first call loads the model (a few seconds).
+     * Times are seconds in the file. The first call loads the model (a few seconds). With `stem`
+     * ("vocals", "drums", "bass", "other" or "no-drums") it listens to that part of a separated song
+     * (lab.media.stems.status "ready") and rejects when the song isn't separated.
      */
     async transcribe(
-      options: { from?: number; to?: number } = {},
+      options: { from?: number; to?: number; stem?: StemSource } = {},
     ): Promise<Transcription> {
       check();
       return (await request("media.transcribe", options)) as Transcription;
@@ -183,6 +201,8 @@ export function createMedia(
       options: {
         from?: number;
         to?: number;
+        /** One part of a separated song; "drums" also answers `drums`: [{ drum, time, strength }]. */
+        stem?: StemSource;
         onProgress?: (fraction: number) => void;
       } = {},
     ): Promise<ChordAnalysis> {
@@ -206,6 +226,34 @@ export function createMedia(
       if (!canAnalyze) return;
       await request("media.analyze", { cancel: true });
     },
+    /**
+     * The open song's stems: `{ status, message?, levels }`. `status` is "off" (this app or song can't
+     * be separated; older apps always), "ready-to-ask", "asking", "working" or "ready". Offer them with
+     * lab.media.offer({ stems: true }).
+     */
+    get stems(): MediaStems {
+      return state.stems ?? NO_STEMS;
+    },
+    /**
+     * Have the player ask the musician to separate the song into vocals, drums, bass and other. The
+     * song is sent to the app's service only when they agree in the player; watch lab.media.stems.status.
+     * Resolves false where separating isn't possible.
+     */
+    async separate(): Promise<boolean> {
+      check();
+      const status = state.stems?.status ?? "off";
+      if (status === "off") return false;
+      if (status !== "ready-to-ask") return true;
+      try {
+        await request("media.control", { action: "separate" });
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    /** How loud each stem plays, 0–1: `setStems({ vocals: 0 })` silences the voice. */
+    setStems: (levels: StemLevels) =>
+      control({ action: "set", settings: { stems: levels } }),
     /** The player's latest state. */
     get state(): MediaState {
       return state;
