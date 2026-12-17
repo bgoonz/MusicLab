@@ -23,15 +23,13 @@ deploy when they are ready unless they require human input."
 3. State at 16:15 UTC, 17 Dec (new orchestrator):
    - **Live:** faster checks (`bb8100c6`); B1 and I1 (app `edbdceb4`, sandbox `e4232a1e`); U0 (Worker `ca3a11a1`).
      Their chats are archived and their branches tagged `archive/<branch>`.
-   - **Also live:** U1 (app `3bb50c5f`, Opus-reviewed); U3 stage A (sandbox and Worker `4a8bd5f2`).
-   - **Working at 17:10 UTC:**
-     - U3's chat moved on into stage B on `claude/angry-wright-67f824` (layers 1 and 2 committed, not merged).
-     - The iOS Settings chat merged its work (`c8e66c6f`, reviewed afterwards, checks pass) and uploaded
-       TestFlight 40. It is now fixing untranslated text with Bryan.
-   - **Song Studio 2:** a scheduled task resumes it at 14:01 local (EST), 17 Dec, on Fable.
-   - **Paused:** Song Studio 2 on `claude/song-studio-2` (worktree kept). Resume from [song-studio.md](song-studio.md);
-     it has a row in status.md's Work in progress table.
-   - **Not mine:** Codex's TestFlight 39 (`codex/ios-39`, uploaded). Bryan decides whether to submit it.
+   - **Also live (19:09 UTC, `9af795d5`):** U1; U3 stages A and B; i18n pass 2 group 1 (template descriptions and
+     tags); iOS Settings page (TestFlight 40). All those chats are archived and their branches tagged.
+   - **Song Studio 2:** the Fable chat started at 14:01 local from a scheduled task. It waits on Bryan's permission prompt.
+   - **Next to hand out:**
+     - U2 (one tool page, Opus); U4 (home page, Opus, shown to Bryan on its own branch); U5 and U6 (Sonnet); then U7.
+     - i18n group 2: the tool page's controls in `apps/web/src/sandbox/` ([resume](i18n-pass2.md)).
+     - Fix the flaky `community.spec.ts:308`: it fails about 1 run in 3.
    Queue for [the intuitive app plan](../plans/intuitive-app.md#which-model-builds-each-package):
    - Order: U1 (Sonnet, after B1 releases its claims), U3 stage A (Opus; agree `packages/sdk/src/index.ts` with
      Song Studio 2 first), U2 (Opus) beside U3 stage B, then U4 (Opus, shown to Bryan on its own branch first),
