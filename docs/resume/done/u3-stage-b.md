@@ -1,6 +1,6 @@
 ---
-status: active
-updated: 2026-12-17T21:30:00Z
+status: done
+updated: 2026-12-17T19:15:00Z
 session: U3 stage B (tools onto shared parts)
 branch: claude/angry-wright-67f824
 worktree: .claude/worktrees/angry-wright-67f824
@@ -15,9 +15,7 @@ until `templates/interaction-standard.test.ts`'s EXCEPTIONS list holds only name
 
 ## Next
 
-Full suite was running on 992e43b3 (log: /private/tmp/claude-501/s/142417085577/scratchpad/e2e-b2.log; rerun if gone). Rerun failures alone, then review `git diff main...`,
-merge, `npm run checks`, rollback row, deploy `sandbox,worker,app` (SDK CSS, REFERENCE and the builder example,
-templates).
+None: live in `9af795d5` ([log](../../log/2026-12-17-u3-stage-b.md)).
 
 ## Done
 
