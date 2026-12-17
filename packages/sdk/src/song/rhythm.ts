@@ -83,56 +83,58 @@ const SNAP = 1.2;
  * (tests/bench/roundtrip/learn.ts prints this table); evidence() says what each one measures.
  */
 export const WEIGHTS: Record<string, number> = {
-  fit: -3.21,
-  empty: -8.45,
-  held: -4.04,
-  dense: 0.44,
-  denseSquared: -0.77,
-  wobble: -4.62,
-  heardOctave: -1.3,
-  heardOther: -2.4,
-  apart: -1.17,
-  fast: -0.32,
-  pace: -1.83,
-  sixteenths: -0.02,
-  triplets: -8.87,
-  offbeats: -1.96,
-  rhythm1: -0.92,
-  rhythm2: 3.14,
-  rhythm4: 2.05,
-  tune2: 0.66,
-  tune4: 2.34,
-  in4: 0.62,
-  onset: -6.71,
-  onsetMiddle: -1.43,
-  long: 10.92,
-  longMiddle: 7.86,
-  loud: -0.4,
-  loudMiddle: 0.08,
-  low: 0.07,
-  lowMiddle: -1.79,
-  leap: -0.02,
-  leapMiddle: -0.96,
-  home: -0.09,
-  homeMiddle: 0.63,
-  opens: 1.41,
-  upbeat: 0.55,
-  longUpbeat: -1.86,
-  closes: 0.1,
-  closesMiddle: -0.72,
+  fit: -3.18,
+  empty: -7.58,
+  held: -4.03,
+  dense: 0.42,
+  denseSquared: -0.76,
+  wobble: -4.48,
+  heardOctave: -1.23,
+  heardOther: -2.48,
+  apart: -1.94,
+  fast: -0.31,
+  pace: -1.86,
+  sixteenths: 0.04,
+  triplets: -8.66,
+  offbeats: -1.69,
+  rhythm1: -0.58,
+  rhythm2: 3.25,
+  rhythm4: 1.94,
+  tune2: 0.43,
+  tune4: 2.23,
+  in4: 0.64,
+  onset: -7.13,
+  onsetMiddle: -2.67,
+  span: 9.56,
+  spanMiddle: 8.55,
+  long: 2.66,
+  longMiddle: 0.14,
+  loud: -0.86,
+  loudMiddle: 0.38,
+  low: 0.37,
+  lowMiddle: -1.55,
+  leap: 0.7,
+  leapMiddle: 0.08,
+  home: -0.25,
+  homeMiddle: 0.69,
+  opens: 1.5,
+  upbeat: 0.61,
+  longUpbeat: -1.8,
+  closes: 0.06,
+  closesMiddle: -0.71,
   fours: 0.99,
   twos: -0.24,
-  over: -2.27,
+  over: -3.01,
   swing: -1.38,
-  swung: 1.25,
-  unswung: -1.15,
-  in2: -0.54,
-  fastCompound: -0.65,
+  swung: 1.57,
+  unswung: -1.11,
+  in2: -0.56,
+  fastCompound: -0.54,
   paceCompound: -1.88,
-  threes: -2.72,
-  limp: 0.17,
-  in6: -0.04,
-  in3: -0.28,
+  threes: -2.22,
+  limp: 0.08,
+  in6: -0.02,
+  in3: -0.29,
   thick: 1,
   thickMiddle: 0.4,
   change: 3,
@@ -446,6 +448,9 @@ const METERS: { meter: Meter; beats: number; compound: boolean }[] = [
   { meter: { beats: 6, beatType: 8 }, beats: 2, compound: true },
 ];
 
+/** Accents that are counted on every beat, not only where a note begins. */
+const ANY_BEAT = new Set(["onset", "span", "change", "chart"]);
+
 /** One way to write the notes: a pulse, how its beats divide, a meter and the beat the first bar starts on. */
 export interface Hypothesis {
   pulse: Candidate;
@@ -495,6 +500,7 @@ function hypotheses(
   const channels: Record<string, Float64Array> = {};
   for (const name of [
     "onset",
+    "span",
     "long",
     "loud",
     "low",
@@ -507,6 +513,17 @@ function hypotheses(
     channels[name] = new Float64Array(n);
   const rhythm: Set<number>[] = Array.from({ length: n }, () => new Set());
   const tune: Set<number>[] = Array.from({ length: n }, () => new Set());
+  // How long each one really lasts (to the next one, at most), beside this tune's usual length: counted in
+  // beats, every accent would look bigger the faster the pulse.
+  const lasts = list.map((m, i) =>
+    Math.log2(
+      Math.max(
+        0.05,
+        Math.min((list[i + 1]?.time ?? m.time + m.length) - m.time, m.length * 1.4),
+      ),
+    ),
+  );
+  const usual = lasts.reduce((sum, v) => sum + v, 0) / Math.max(1, list.length);
   list.forEach((m, i) => {
     const b = r.beat[i];
     if (b === undefined) return;
@@ -514,11 +531,9 @@ function hypotheses(
     rhythm[b]!.add(spot);
     tune[b]!.add(spot * 128 + m.low);
     if (r.at[i] !== 0) return;
-    const next = list[i + 1]?.time ?? m.time + m.length;
-    // How long it really lasts: to the next one, at most.
-    const lasts = Math.min(next - m.time, m.length * 1.4) / period;
     channels.onset![b] = 1;
-    channels.long![b] = Math.min(3, lasts) / 2;
+    channels.span![b] = Math.min(3, 2 ** lasts[i]! / period) / 2;
+    channels.long![b] = Math.max(-1, Math.min(1, (lasts[i]! - usual) / 2));
     channels.loud![b] = Math.max(-0.5, Math.min(1, m.weight / loudness - 1));
     channels.low![b] = Math.max(
       0,
@@ -601,8 +616,10 @@ function hypotheses(
         let middles = 0;
         let all = 0;
         let every = 0;
+        // An accent is heard among the notes: a beat with no note is the onset channel's business alone.
+        const noted = !ANY_BEAT.has(name);
         for (let b = Math.floor(first); b <= lastBeat; b++) {
-          if (b < 0) continue;
+          if (b < 0 || (noted && !channels.onset![b])) continue;
           const v = channel[b]!;
           all += v;
           every++;
@@ -616,8 +633,10 @@ function hypotheses(
           }
         }
         const mean = every ? all / every : 0;
-        evidence[name] = count ? on / count - mean : 0;
-        if (middles) evidence[`${name}Middle`] = middle / middles - mean;
+        // A bar or two proves little: pulled toward nothing.
+        evidence[name] = (on - count * mean) / (count + 1);
+        if (M === 4)
+          evidence[`${name}Middle`] = (middle - middles * mean) / (middles + 1);
       }
       // Beats from the first note to the first bar line, and how the tune ends.
       const lead = (((phase - first) % M) + M) % M;
@@ -708,6 +727,19 @@ export function readings(
       apart: ratio < 0.1 || octave ? apart / mine.length : 0.25,
     };
   };
+  const settled: { kind: readonly Grid[]; beats: number[] }[] = [];
+  const same = (a: readonly number[], b: readonly number[], period: number) => {
+    const near = Math.round((b[0]! - a[0]!) / period);
+    let off = 0;
+    let count = 0;
+    for (let i = Math.max(0, -near); i < b.length; i++) {
+      const t = a[i + near];
+      if (t === undefined) break;
+      off += Math.abs(t - b[i]!);
+      count++;
+    }
+    return count > 0 && off / count < period * 0.02;
+  };
   const consider = (start: number[]) => {
     if (start.length < 3) return;
     const beats = cover(start);
@@ -726,6 +758,17 @@ export function readings(
         r = again;
       }
       const period = (mine.at(-1)! - mine[0]!) / (mine.length - 1);
+      // Different starts often settle on the same beats: weighed once.
+      if (
+        settled.some(
+          (p) =>
+            p.kind === grids &&
+            Math.abs(p.beats.length - mine.length) < 2 &&
+            same(p.beats, mine, period),
+        )
+      )
+        continue;
+      settled.push({ kind: grids, beats: mine });
       const bpm = (60 / period) * (compound ? 1.5 : 1);
       // Beats with nothing on them, and ones a note begun between beats is held over.
       const used = new Set(r.beat.filter((_, i) => r.at[i] === 0));
@@ -813,6 +856,58 @@ export function readings(
   return found.sort((a, b) => b.score - a.score);
 }
 
+/**
+ * The reading to write. The scores are log likelihoods (learn.ts fits them as such), and one tempo has many
+ * readings (each meter, each bar line), so the tempo is chosen by what all its readings say together, then the
+ * meter the same way, then the bar line: the single best reading is often a lone outlier at double the tempo.
+ */
+export function choose(found: readonly Hypothesis[]): Hypothesis | undefined {
+  const top = found[0];
+  if (!top) return undefined;
+  const periodOf = (h: Hypothesis) => {
+    const b = h.pulse.beats;
+    return (b.at(-1)! - b[0]!) / (b.length - 1);
+  };
+  const best = (groups: Hypothesis[][]) => {
+    let pick = groups[0]!;
+    let most = -Infinity;
+    for (const group of groups) {
+      // The same bar lines found from two starting points are one reading.
+      const seen = new Map<string, number>();
+      for (const h of group) {
+        const M = h.meter.beats;
+        const period = periodOf(h);
+        const from = h.pulse.beats[h.phase]! - top.pulse.beats[0]!;
+        const line = ((Math.round(from / period) % M) + M) % M;
+        const key = `${h.meter.meter.beats}/${h.meter.meter.beatType} ${line}`;
+        seen.set(key, Math.max(seen.get(key) ?? -Infinity, h.score));
+      }
+      let sum = 0;
+      for (const v of seen.values()) sum += Math.exp(v - top.score);
+      if (sum > most) {
+        most = sum;
+        pick = group;
+      }
+    }
+    return pick;
+  };
+  const tempos: Hypothesis[][] = [];
+  for (const h of found) {
+    const group = tempos.find(
+      ([g]) =>
+        g!.pulse.compound === h.pulse.compound &&
+        g!.pulse.swing === h.pulse.swing &&
+        Math.abs(Math.log(periodOf(g!) / periodOf(h))) < 0.04,
+    );
+    if (group) group.push(h);
+    else tempos.push([h]);
+  }
+  const meters = new Map<unknown, Hypothesis[]>();
+  for (const h of best(tempos))
+    meters.set(h.meter, [...(meters.get(h.meter) ?? []), h]);
+  return best([...meters.values()])[0];
+}
+
 /** The written rhythm of heard notes, or null when there are too few to read. */
 export function findRhythm(
   notes: readonly TranscribedNote[],
@@ -821,7 +916,7 @@ export function findRhythm(
   const list = moments(notes);
   if (!list.length || (list.length < 3 && (hints.beats?.length ?? 0) < 5))
     return null;
-  const best = readings(list, hints)[0];
+  const best = choose(readings(list, hints));
   if (!best) return null;
   const { beats, compound, swing, r } = best.pulse;
   const meter = best.meter.meter;
@@ -868,7 +963,7 @@ export function findRhythm(
         if (nextStart === Infinity) {
           // The last note: to the end of its bar when it was held most of the way there.
           const bar = (Math.floor(start / perBar) + 1) * perBar - start;
-          if (end - start > bar * 0.6 && end - start < bar * 1.3) {
+          if (end - start > bar * 0.7 && end - start < bar * 1.3) {
             placed.push({ index, start, length: bar });
             continue;
           }

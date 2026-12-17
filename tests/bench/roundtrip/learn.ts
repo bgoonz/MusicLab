@@ -12,6 +12,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import type { TranscribedNote } from "@practice-lab/protocol";
 import {
+  choose,
   findRhythm,
   moments,
   readings,
@@ -359,7 +360,10 @@ const grade = (list: Case[]) => {
         0,
       ),
     );
-    const top = score.indexOf(Math.max(...score));
+    const ranked = c.found
+      .map((h, i) => ({ ...h, score: score[i]!, i }))
+      .sort((a, b) => b.score - a.score);
+    const top = (choose(ranked) as (typeof ranked)[number]).i;
     const ok = c.right[top]!;
     if (ok) chosen++;
     const r = findRhythm(c.notes, c.hints);
