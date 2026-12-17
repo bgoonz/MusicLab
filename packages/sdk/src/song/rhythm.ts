@@ -1,4 +1,5 @@
 import type { TranscribedNote } from "@practice-lab/protocol";
+import { keyOfNotes } from "./key";
 import { TICKS, barTicks, type Meter } from "./types";
 
 /**
@@ -71,6 +72,74 @@ const SWUNG: Grid[] = [
   { at: [0, 1 / 4, 1 / 2, 3 / 4], cost: 3 },
 ];
 
+/** What a hard-to-read pattern costs inside a beat, in the units of the grids above. */
+const OFF_BEAT = 0.4;
+/** Short before long (a sixteenth then a dotted eighth, an eighth then a quarter in 6/8). */
+const SNAP = 1.2;
+
+/**
+ * What each piece of evidence says for a reading of the notes (a pulse, a feel, a meter and where the bar
+ * starts): the reading with the highest sum wins. Learned from written tunes played with a person's timing
+ * (tests/bench/roundtrip/learn.ts prints this table); evidence() says what each one measures.
+ */
+export const WEIGHTS: Record<string, number> = {
+  fit: -3.21,
+  empty: -8.45,
+  held: -4.04,
+  dense: 0.44,
+  denseSquared: -0.77,
+  wobble: -4.62,
+  heardOctave: -1.3,
+  heardOther: -2.4,
+  apart: -1.17,
+  fast: -0.32,
+  pace: -1.83,
+  sixteenths: -0.02,
+  triplets: -8.87,
+  offbeats: -1.96,
+  rhythm1: -0.92,
+  rhythm2: 3.14,
+  rhythm4: 2.05,
+  tune2: 0.66,
+  tune4: 2.34,
+  in4: 0.62,
+  onset: -6.71,
+  onsetMiddle: -1.43,
+  long: 10.92,
+  longMiddle: 7.86,
+  loud: -0.4,
+  loudMiddle: 0.08,
+  low: 0.07,
+  lowMiddle: -1.79,
+  leap: -0.02,
+  leapMiddle: -0.96,
+  home: -0.09,
+  homeMiddle: 0.63,
+  opens: 1.41,
+  upbeat: 0.55,
+  longUpbeat: -1.86,
+  closes: 0.1,
+  closesMiddle: -0.72,
+  fours: 0.99,
+  twos: -0.24,
+  over: -2.27,
+  swing: -1.38,
+  swung: 1.25,
+  unswung: -1.15,
+  in2: -0.54,
+  fastCompound: -0.65,
+  paceCompound: -1.88,
+  threes: -2.72,
+  limp: 0.17,
+  in6: -0.04,
+  in3: -0.28,
+  thick: 1,
+  thickMiddle: 0.4,
+  change: 3,
+  changeMiddle: 1,
+  chart: 0.8,
+};
+
 /** How far (seconds) a player's onset sits from the grid, one standard deviation. */
 const LOOSE = 0.022;
 /** Plus this share of the beat: slow beats are looser. */
@@ -82,7 +151,7 @@ const SWITCH = 0.35;
 /** Two different moments written at one tick. */
 const COLLIDE = 9;
 
-interface Moment {
+export interface Moment {
   time: number;
   weight: number;
   low: number;
@@ -119,12 +188,23 @@ export function moments(notes: readonly TranscribedNote[]): Moment[] {
   return out;
 }
 
-interface Reading {
+export interface Reading {
   cost: number;
   /** Per moment: the beat it belongs to and the fraction of that beat. */
   beat: number[];
   at: number[];
   grid: number[];
+}
+
+/** What a beat's pattern costs beyond its grid: rhythms that are hard to read are rarely what was meant. */
+function pattern(mask: number, onBeat: boolean): number {
+  if (!mask) return 0;
+  // Bits are twelfths of the beat: 3 a sixteenth, 4 a triplet eighth, 6 the half, 8, 9.
+  const has = (t: number) => (mask >> t) & 1;
+  let cost = onBeat ? 0 : OFF_BEAT;
+  if (has(3) && !has(6)) cost += SNAP;
+  if (has(4) && !has(8)) cost += SNAP;
+  return cost;
 }
 
 /** The cheapest way to write the moments on these beats with these grids. */
@@ -163,12 +243,22 @@ function read(
       let here =
         first[b]! === first[b + 1]! ? grids[g]!.cost * 0.6 : grids[g]!.cost;
       let last = -1;
+      let mask = 0;
+      // A note just before the beat is on it.
+      const before = list[first[b]! - 1];
+      let onBeat =
+        !!before &&
+        b > 0 &&
+        beats[b]! - before.time < 0.15 * (beats[b]! - beats[b - 1]!);
       for (let i = first[b]!; i < first[b + 1]!; i++) {
         const s = spot(list[i]!, b, grids[g]!);
         here += s.cost;
+        if (s.at === 0) onBeat = true;
+        else if (s.at < 1) mask |= 1 << Math.round(s.at * 12);
         if (s.at === last) here += COLLIDE;
         last = s.at;
       }
+      here += pattern(mask, onBeat);
       if (b === 0) {
         total[b]![g] = here;
         continue;
@@ -337,10 +427,6 @@ function periods(list: readonly Moment[]): number[] {
     .map((o) => o.s);
 }
 
-/** Notation is read at about 100 a minute; a pulse far from it is usually half or double the real one. */
-const tempoPrior = (bpm: number, centre = 100) =>
-  1.1 * Math.log2(bpm / centre) ** 2;
-
 export interface RhythmHints {
   /** Beats heard in the audio (lab.media.analyze). */
   beats?: readonly number[];
@@ -353,153 +439,278 @@ export interface RhythmHints {
   tempo?: number;
 }
 
-const METERS: {
-  meter: Meter;
-  beats: number;
-  compound: boolean;
-  prior: number;
-}[] = [
-  { meter: { beats: 4, beatType: 4 }, beats: 4, compound: false, prior: 0.2 },
-  { meter: { beats: 3, beatType: 4 }, beats: 3, compound: false, prior: 0 },
-  { meter: { beats: 2, beatType: 4 }, beats: 2, compound: false, prior: -0.5 },
-  { meter: { beats: 6, beatType: 8 }, beats: 2, compound: true, prior: 0.05 },
+const METERS: { meter: Meter; beats: number; compound: boolean }[] = [
+  { meter: { beats: 4, beatType: 4 }, beats: 4, compound: false },
+  { meter: { beats: 3, beatType: 4 }, beats: 3, compound: false },
+  { meter: { beats: 2, beatType: 4 }, beats: 2, compound: false },
+  { meter: { beats: 6, beatType: 8 }, beats: 2, compound: true },
 ];
 
-/** Bar length and the beat the first bar line falls on. */
-function findBars(
+/** One way to write the notes: a pulse, how its beats divide, a meter and the beat the first bar starts on. */
+export interface Hypothesis {
+  pulse: Candidate;
+  meter: (typeof METERS)[number];
+  /** The first beat (index into the pulse's beats) that starts a bar. */
+  phase: number;
+  evidence: Record<string, number>;
+  score: number;
+}
+
+const total = (evidence: Record<string, number>) => {
+  let sum = 0;
+  for (const key in evidence) sum += evidence[key]! * (WEIGHTS[key] ?? 0);
+  return sum;
+};
+
+/** Every meter and bar line a pulse could have, each with its evidence. */
+function hypotheses(
   list: readonly Moment[],
-  beats: readonly number[],
-  r: Reading,
-  compound: boolean,
+  pulse: Candidate,
   hints: RhythmHints,
-) {
+): Hypothesis[] {
+  const { beats, r, compound } = pulse;
   const n = beats.length;
-  const strength = new Float64Array(n);
-  const filled = new Uint8Array(n);
   const period = (beats.at(-1)! - beats[0]!) / Math.max(1, n - 1);
   const lows = list.map((m) => m.low).sort((a, b) => a - b);
-  const lowLine = lows[Math.floor(lows.length * 0.25)] ?? 0;
+  const lowLine = lows[Math.floor(lows.length * 0.2)] ?? 0;
   const spread = Math.max(5, (lows.at(-1) ?? 0) - lowLine);
-  // How long each moment really lasts: to the next one, at most.
+  const loudness =
+    list.reduce((sum, m) => sum + m.weight, 0) / Math.max(1, list.length) || 1;
+  // Tunes rest on their home note, its fifth and its third where the bar is strong.
+  const key = keyOfNotes(
+    list.map((m) => ({ midi: m.low, length: m.length * 24 })),
+  );
+  const home = (midi: number) => {
+    if (!key) return 0;
+    const step = (midi - key.tonic + 120) % 12;
+    return step === 0
+      ? 1
+      : step === 7
+        ? 0.6
+        : step === (key.mode === "major" ? 4 : 3)
+          ? 0.5
+          : 0;
+  };
+  // What happens on each beat, one channel a kind of accent.
+  const channels: Record<string, Float64Array> = {};
+  for (const name of [
+    "onset",
+    "long",
+    "loud",
+    "low",
+    "leap",
+    "thick",
+    "home",
+    "change",
+    "chart",
+  ])
+    channels[name] = new Float64Array(n);
+  const rhythm: Set<number>[] = Array.from({ length: n }, () => new Set());
+  const tune: Set<number>[] = Array.from({ length: n }, () => new Set());
   list.forEach((m, i) => {
-    if (r.beat[i] === undefined || r.at[i] !== 0) return;
-    const b = r.beat[i]!;
+    const b = r.beat[i];
+    if (b === undefined) return;
+    const spot = Math.round(r.at[i]! * 12);
+    rhythm[b]!.add(spot);
+    tune[b]!.add(spot * 128 + m.low);
+    if (r.at[i] !== 0) return;
     const next = list[i + 1]?.time ?? m.time + m.length;
-    const lasts = Math.min(next - m.time, m.length * 1.4);
-    filled[b] = 1;
-    strength[b]! +=
-      0.6 +
-      0.55 * Math.min(2, lasts / period) +
-      0.5 * m.weight +
-      0.6 *
-        Math.max(0, 1 - Math.max(0, m.low - lowLine) / (spread * 0.6)) *
-        (spread > 12 ? 1 : 0.3) +
-      0.12 * Math.min(4, m.notes.length - 1);
+    // How long it really lasts: to the next one, at most.
+    const lasts = Math.min(next - m.time, m.length * 1.4) / period;
+    channels.onset![b] = 1;
+    channels.long![b] = Math.min(3, lasts) / 2;
+    channels.loud![b] = Math.max(-0.5, Math.min(1, m.weight / loudness - 1));
+    channels.low![b] = Math.max(
+      0,
+      1 - Math.max(0, m.low - lowLine) / (spread * 0.5),
+    );
+    const before = list[i - 1];
+    channels.leap![b] = before
+      ? Math.min(1, Math.abs(m.low - before.low) / 9)
+      : 0;
+    channels.home![b] = home(m.low);
+    channels.thick![b] = Math.min(3, m.notes.length - 1) / 3;
   });
-  for (const t of hints.changes ?? []) {
+  const nearest = (t: number) => {
     let b = 0;
     while (b + 1 < n && Math.abs(beats[b + 1]! - t) < Math.abs(beats[b]! - t))
       b++;
-    if (Math.abs(beats[b]! - t) < period * 0.4) strength[b]! += 1.1;
+    return Math.abs(beats[b]! - t) < period * 0.35 ? b : -1;
+  };
+  for (const t of hints.changes ?? []) {
+    const b = nearest(t);
+    if (b >= 0) channels.change![b] = 1;
   }
-  const heard = new Set<number>();
   for (const i of hints.bars ?? []) {
     const t = hints.beats?.[i];
-    if (t === undefined) continue;
-    const b = beats.findIndex((x) => Math.abs(x - t) < period * 0.3);
-    if (b >= 0) heard.add(b);
+    const b = t === undefined ? -1 : nearest(t);
+    if (b >= 0) channels.chart![b] = 1;
   }
-  // Each beat's rhythm as a mask, for how well the bars repeat.
-  const shape: Set<number>[] = Array.from({ length: n }, () => new Set());
-  list.forEach((_, i) => {
-    if (r.beat[i] !== undefined)
-      shape[r.beat[i]!]!.add(Math.round(r.at[i]! * 12));
-  });
-  const alike = (lag: number) => {
-    let s = 0;
-    let c = 0;
+  const alike = (shape: readonly Set<number>[], lag: number) => {
+    let sum = 0;
+    let count = 0;
     for (let b = 0; b + lag < n; b++) {
       const a = shape[b]!;
       const z = shape[b + lag]!;
       if (!a.size && !z.size) continue;
       let both = 0;
       for (const x of a) if (z.has(x)) both++;
-      s += both / (a.size + z.size - both);
-      c++;
+      sum += both / (a.size + z.size - both);
+      count++;
     }
-    return c ? s / c : 0;
+    return count ? sum / count : 0;
   };
-  const mean = strength.reduce((a, b) => a + b, 0) / n || 1;
-  const firstOnset = r.beat.find((b) => b !== undefined) ?? 0;
-  let best = { score: -Infinity, meter: METERS[0]!, phase: 0 };
-  for (const option of METERS) {
-    if (option.compound !== compound) continue;
+  let usualRhythm = 0;
+  let usualTune = 0;
+  for (let lag = 1; lag <= 8; lag++) {
+    usualRhythm += alike(rhythm, lag) / 8;
+    usualTune += alike(tune, lag) / 8;
+  }
+  const first = r.beat[0]! + r.at[0]!;
+  const lastBeat = r.beat.at(-1)!;
+  const last = lastBeat + r.at.at(-1)!;
+  const ends = last + Math.max(0.5, list.at(-1)!.length / period);
+  const played = Math.max(1, last - first);
+  const out: Hypothesis[] = [];
+  for (const meter of METERS) {
+    if (meter.compound !== compound) continue;
     if (
       hints.meter &&
-      (hints.meter.beats !== option.meter.beats ||
-        hints.meter.beatType !== option.meter.beatType)
+      (hints.meter.beats !== meter.meter.beats ||
+        hints.meter.beatType !== meter.meter.beatType)
     )
       continue;
-    const M = option.beats;
-    const same = alike(M) + 0.5 * alike(M * 2) + 0.5 * alike(M * 4);
+    const M = meter.beats;
+    const repeats = {
+      rhythm1: alike(rhythm, M) - usualRhythm,
+      rhythm2: alike(rhythm, M * 2) - usualRhythm,
+      rhythm4: alike(rhythm, M * 4) - usualRhythm,
+      tune2: alike(tune, M * 2) - usualTune,
+      tune4: alike(tune, M * 4) - usualTune,
+    };
     for (let phase = 0; phase < M; phase++) {
-      let on = 0;
-      let count = 0;
-      let half = 0;
-      let agree = 0;
-      for (let b = phase; b < n; b += M) {
-        on += strength[b]!;
-        count++;
-        if (M === 4 && b + 2 < n) half += strength[b + 2]!;
-        if (heard.has(b)) agree++;
+      const evidence: Record<string, number> = {
+        ...pulse.evidence,
+        ...repeats,
+      };
+      evidence[`in${meter.meter.beats}`] = 1;
+      for (const [name, channel] of Object.entries(channels)) {
+        let on = 0;
+        let count = 0;
+        let middle = 0;
+        let middles = 0;
+        let all = 0;
+        let every = 0;
+        for (let b = Math.floor(first); b <= lastBeat; b++) {
+          if (b < 0) continue;
+          const v = channel[b]!;
+          all += v;
+          every++;
+          const place = (((b - phase) % M) + M) % M;
+          if (place === 0) {
+            on += v;
+            count++;
+          } else if (M === 4 && place === 2) {
+            middle += v;
+            middles++;
+          }
+        }
+        const mean = every ? all / every : 0;
+        evidence[name] = count ? on / count - mean : 0;
+        if (middles) evidence[`${name}Middle`] = middle / middles - mean;
       }
-      if (!count) continue;
-      const contrast = on / count / mean - 1;
-      // In four, the third beat is the next strongest.
-      const middle = M === 4 ? 0.25 * (half / count / mean - 1) : 0;
-      // Most tunes start on the bar or just before it, not two beats into an empty one.
-      const lead = (firstOnset - phase + M * 8) % M;
-      const opening = lead === 0 ? 0.3 : lead === M - 1 ? 0.06 : 0;
-      const score =
-        contrast +
-        middle +
-        0.8 * same +
-        option.prior +
-        opening +
-        (heard.size ? 0.35 * (agree / Math.max(1, heard.size)) : 0);
-      if (score > best.score) best = { score, meter: option, phase };
+      // Beats from the first note to the first bar line, and how the tune ends.
+      const lead = (((phase - first) % M) + M) % M;
+      evidence.opens = lead < 0.01 ? 1 : 0;
+      evidence.upbeat = lead >= 0.01 && lead <= 1.01 ? 1 : 0;
+      evidence.longUpbeat = lead > 1.01 && lead <= M / 2 + 0.01 ? 1 : 0;
+      const close = (((last - phase) % M) + M) % M;
+      evidence.closes = close < 0.01 ? 1 : 0;
+      evidence.closesMiddle = M === 4 && Math.abs(close - 2) < 0.01 ? 1 : 0;
+      // Phrases come in fours.
+      const start = first + lead - (lead > M / 2 + 0.01 ? M : 0);
+      const bars = Math.max(1, Math.ceil((ends - start) / M - 0.3));
+      evidence.fours = bars % 4 === 0 ? 1 : 0;
+      evidence.twos = bars % 2 === 0 ? 1 : 0;
+      // Notes held over the bar line from before it.
+      let over = 0;
+      for (let b = phase; b <= lastBeat; b += M)
+        if (b > first && !channels.onset![b]) over++;
+      evidence.over = (over * M) / played;
+      out.push({
+        pulse,
+        meter,
+        phase,
+        evidence,
+        score: total(evidence),
+      });
     }
   }
-  return best;
+  return out;
 }
 
-/** The written rhythm of heard notes, or null when there are too few to read. */
-export function findRhythm(
-  notes: readonly TranscribedNote[],
+/** One pulse the notes could be written on. */
+export interface Candidate {
+  beats: number[];
+  compound: boolean;
+  swing: boolean;
+  r: Reading;
+  bpm: number;
+  /** What the pulse itself says, before any bars. */
+  evidence: Record<string, number>;
+}
+
+/** Every way to write the notes that is worth considering, best first. */
+export function readings(
+  list: readonly Moment[],
   hints: RhythmHints = {},
-): Rhythm | null {
-  const list = moments(notes);
-  if (!list.length || (list.length < 3 && (hints.beats?.length ?? 0) < 5))
-    return null;
+): Hypothesis[] {
   const last = list.at(-1)!;
   const until = last.time + last.length;
-  type Candidate = {
-    beats: number[];
-    compound: boolean;
-    swing: boolean;
-    r: Reading;
-    score: number;
+  const found: Hypothesis[] = [];
+  const spaces = (hints.beats ?? [])
+    .slice(1)
+    .map((t, i) => t - hints.beats![i]!)
+    .sort((a, b) => a - b);
+  const heardPeriod =
+    spaces.length > 3 ? spaces[Math.floor(spaces.length / 2)]! : 0;
+  /** Beats added at either end until every onset has one on each side. */
+  const cover = (given: readonly number[]) => {
+    const beats = [...given];
+    const a = beats[1]! - beats[0]!;
+    while (beats[0]! > list[0]!.time - 0.02) beats.unshift(beats[0]! - a);
+    const z = beats.at(-1)! - beats.at(-2)!;
+    while (beats.at(-1)! < until + z * 0.1) beats.push(beats.at(-1)! + z);
+    return beats;
   };
-  const candidates: Candidate[] = [];
+  /** How the pulse sits against the beats heard in the audio, which are often twice or half the real ones. */
+  const againstHeard = (
+    mine: readonly number[],
+    period: number,
+  ): Record<string, number> => {
+    if (!heardPeriod) return {};
+    const ratio = Math.abs(Math.log2(period / heardPeriod));
+    const octave = Math.abs(ratio - 1) < 0.1;
+    let apart = 0;
+    let k = 0;
+    const given = hints.beats!;
+    for (const t of mine) {
+      while (
+        k + 1 < given.length &&
+        Math.abs(given[k + 1]! - t) < Math.abs(given[k]! - t)
+      )
+        k++;
+      apart += Math.min(0.5, Math.abs(given[k]! - t) / heardPeriod);
+    }
+    return {
+      heardOctave: octave ? 1 : 0,
+      heardOther: ratio > 0.1 && !octave ? 1 : 0,
+      apart: ratio < 0.1 || octave ? apart / mine.length : 0.25,
+    };
+  };
   const consider = (start: number[]) => {
     if (start.length < 3) return;
-    let beats = [...start];
-    // Cover every onset.
-    const stepA = beats[1]! - beats[0]!;
-    while (beats[0]! > list[0]!.time - 0.02) beats.unshift(beats[0]! - stepA);
-    const stepZ = beats.at(-1)! - beats.at(-2)!;
-    while (beats.at(-1)! < until + stepZ * 0.1)
-      beats.push(beats.at(-1)! + stepZ);
+    const beats = cover(start);
     for (const [grids, compound, swing] of [
       [SIMPLE, false, false],
       [COMPOUND, true, false],
@@ -508,7 +719,7 @@ export function findRhythm(
       let mine = beats;
       let r = read(list, mine, grids);
       for (const width of [3, 2, 1.5]) {
-        const moved = refit(list, mine, r, width);
+        const moved = cover(refit(list, mine, r, width));
         const again = read(list, moved, grids);
         if (again.cost >= r.cost + 0.5) break;
         mine = moved;
@@ -516,43 +727,60 @@ export function findRhythm(
       }
       const period = (mine.at(-1)! - mine[0]!) / (mine.length - 1);
       const bpm = (60 / period) * (compound ? 1.5 : 1);
-      // Per moment, so levels with more or fewer beats compare; a beat with nothing on it costs a little.
+      // Beats with nothing on them, and ones a note begun between beats is held over.
       const used = new Set(r.beat.filter((_, i) => r.at[i] === 0));
-      // and more when a note begun between beats is held over it: the pulse is probably elsewhere.
       let empty = 0;
+      let held = 0;
       let before = 0;
       for (let b = r.beat[0]!; b <= r.beat.at(-1)!; b++) {
         while (before + 1 < list.length && r.beat[before + 1]! < b) before++;
-        if (!used.has(b)) empty += r.at[before]! > 0 ? 2.4 : 0.7;
+        if (used.has(b)) continue;
+        if (r.at[before]! > 0) held++;
+        else empty++;
       }
-      // Triplet feel must show its middle note to be compound; swing must not.
-      const middle = r.at.filter((a) => Math.abs(a - 1 / 3) < 0.01).length;
-      const late = r.at.filter((a) => Math.abs(a - 2 / 3) < 0.01).length;
-      const feel = compound
-        ? middle < 0.15 * late || middle + late < 0.2 * list.length
-          ? 0.6
-          : 0
-        : swing
-          ? late < 0.15 * list.length
-            ? 0.8
-            : 0.12
-          : 0;
+      const span = Math.max(1, r.beat.at(-1)! - r.beat[0]! + 1);
+      const at = (x: number) =>
+        r.at.filter((a) => Math.abs(a - x) < 0.01).length / list.length;
+      const middle = at(1 / 3);
+      const late = at(2 / 3);
       // Uneven beats are a wrong pulse.
       let wobble = 0;
       for (let b = 2; b < mine.length; b++)
         wobble +=
           Math.log((mine[b]! - mine[b - 1]!) / (mine[b - 1]! - mine[b - 2]!)) **
           2;
-      const score =
-        r.cost / list.length +
-        0.45 * (empty / list.length) +
-        tempoPrior(
-          hints.tempo ? (bpm * 100) / hints.tempo : compound ? bpm / 1.2 : bpm,
-        ) *
-          (hints.tempo ? 6 : 0.55) +
-        feel +
-        Math.min(2, (12 * wobble) / mine.length);
-      candidates.push({ beats: mine, compound, swing, r, score });
+      const speed = Math.log2(compound ? bpm / 1.5 / 75 : bpm / 100);
+      const evidence: Record<string, number> = {
+        fit: r.cost / list.length,
+        empty: empty / span,
+        held: held / span,
+        dense: Math.log2(list.length / span),
+        denseSquared: Math.log2(list.length / span) ** 2,
+        wobble: Math.min(2, (12 * wobble) / mine.length),
+        ...againstHeard(mine, period),
+        ...(compound
+          ? {
+              fastCompound: speed,
+              paceCompound: speed ** 2,
+              // Three in a beat must show: its middle note, and not just long and short.
+              threes: middle,
+              limp: middle < 0.15 * late || middle + late < 0.2 ? 1 : 0,
+            }
+          : {
+              fast: speed,
+              pace: speed ** 2,
+              sixteenths: at(1 / 4) + at(3 / 4),
+              triplets: middle,
+              ...(swing
+                ? { swing: 1, swung: late, unswung: late < 0.15 ? 1 : 0 }
+                : { offbeats: at(1 / 2) }),
+            }),
+      };
+      const pulse = { beats: mine, compound, swing, r, bpm, evidence };
+      // A tempo the musician chose is a rule, not a hint.
+      const chosen = hints.tempo ? -60 * Math.log2(bpm / hints.tempo) ** 2 : 0;
+      for (const h of hypotheses(list, pulse, hints))
+        found.push({ ...h, score: h.score + chosen });
     }
   };
   const heard = hints.beats ? [...hints.beats] : [];
@@ -567,18 +795,42 @@ export function findRhythm(
     );
     for (let p = 0; p < 3; p++) consider(heard.filter((_, i) => i % 3 === p));
   }
-  for (const s of periods(list)) consider(pulse(list, s));
-  if (!candidates.length) return null;
-  candidates.sort((a, b) => a.score - b.score);
-  const { beats, compound, swing, r } = candidates[0]!;
-  const found = findBars(list, beats, r, compound, hints);
-  const meter = found.meter.meter;
+  const spans: number[] = [];
+  for (const s of periods(list).flatMap((s) => [
+    s,
+    s * 2,
+    s / 2,
+    s * 1.5,
+    s / 1.5,
+  ]))
+    if (
+      s >= 0.28 &&
+      s <= 1.7 &&
+      !spans.some((x) => Math.abs(Math.log(x / s)) < 0.03)
+    )
+      spans.push(s);
+  for (const s of spans) consider(pulse(list, s));
+  return found.sort((a, b) => b.score - a.score);
+}
+
+/** The written rhythm of heard notes, or null when there are too few to read. */
+export function findRhythm(
+  notes: readonly TranscribedNote[],
+  hints: RhythmHints = {},
+): Rhythm | null {
+  const list = moments(notes);
+  if (!list.length || (list.length < 3 && (hints.beats?.length ?? 0) < 5))
+    return null;
+  const best = readings(list, hints)[0];
+  if (!best) return null;
+  const { beats, compound, swing, r } = best.pulse;
+  const meter = best.meter.meter;
   const perBeat = compound ? TICKS * 1.5 : TICKS;
   const perBar = barTicks(meter);
-  const M = found.meter.beats;
+  const M = best.meter.beats;
   const firstOnset = r.beat[0]! + r.at[0]!;
   // The first full bar: the bar line at or after the first note, unless most of the bar before it is played.
-  let firstBeat = found.phase;
+  let firstBeat = best.phase;
   while (firstBeat < firstOnset) firstBeat += M;
   while (firstBeat - M >= firstOnset) firstBeat -= M;
   const lead = firstBeat - firstOnset;

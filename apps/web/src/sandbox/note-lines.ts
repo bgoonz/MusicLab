@@ -26,6 +26,50 @@ export interface Posterior {
   onsets: Float32Array;
   /** Rows. */
   length: number;
+  /** How far the sound rises at each row, dB (`rises`): for one instrument alone, where a rise is an attack. */
+  rise?: Float32Array;
+}
+
+/**
+ * How far the recording rises out of the dip before it at each row of the model's output, dB, the smaller
+ * of the whole sound's rise and its bright part's. A note struck or tongued again dips and rises by 6 dB or
+ * more; vibrato and breath stay under that. `samples` at the model's own rate (22 050 Hz).
+ */
+export function rises(samples: Float32Array, rows: number): Float32Array {
+  const hop = 256;
+  const whole = new Float32Array(rows);
+  const bright = new Float32Array(rows);
+  for (let t = 0; t < rows; t++) {
+    const at = Math.round(frameTime(t) * 22_050);
+    let s = 1e-7;
+    let d = 1e-8;
+    for (let j = Math.max(1, at - 128); j < at + hop + 128; j++) {
+      const x = samples[j] ?? 0;
+      const step = x - (samples[j - 1] ?? 0);
+      s += x * x;
+      d += step * step;
+    }
+    whole[t] = 10 * Math.log10(s);
+    bright[t] = 10 * Math.log10(d);
+  }
+  const rise = (e: Float32Array, t: number) => {
+    let low = Infinity;
+    let high = -Infinity;
+    for (let u = Math.max(0, t - 7); u <= Math.min(rows - 1, t + 1); u++)
+      low = Math.min(low, e[u]!);
+    for (let u = t; u <= Math.min(rows - 1, t + 5); u++)
+      high = Math.max(high, e[u]!);
+    return high - low;
+  };
+  const each = new Float32Array(rows);
+  for (let t = 0; t < rows; t++)
+    each[t] = Math.min(rise(whole, t), rise(bright, t));
+  // The model's start and the sound's rise may be a few rows apart.
+  const out = new Float32Array(rows);
+  for (let t = 0; t < rows; t++)
+    for (let u = Math.max(0, t - 3); u <= Math.min(rows - 1, t + 3); u++)
+      out[t] = Math.max(out[t]!, each[u]!);
+  return out;
 }
 
 export interface LineOptions {
@@ -37,6 +81,14 @@ export interface LineOptions {
   /** The price of starting a note, and what a heard start takes off it. */
   start: number;
   onset: number;
+  /**
+   * How far a start must stand out of the sound around it to strike the same note again (0–1). Going on
+   * costs nothing and sounds the same, so without this two equal notes in a row are always one long one.
+   */
+  again: number;
+  /** A rise in the sound (dB) that is as likely an attack as not, and what each further 6 dB is worth. */
+  rise: number;
+  strike: number;
   /** Preference per octave for higher (positive) or lower (negative) notes; 0 for an instrument alone. */
   reach: number;
   /** The price of a leap, per octave. */
@@ -48,11 +100,16 @@ export const SOLO: LineOptions = {
   low: 28,
   high: 103,
   floor: 0.2,
-  start: 2.2,
+  start: 2.8,
   onset: 3.2,
+  again: 0.6,
+  rise: 7,
+  strike: 1,
   reach: 0,
   leap: 0.4,
 };
+/** The soonest the same note is struck again, rows (about an eighth of a second). */
+const STRIKE_GAP = 11;
 /** The top line of a whole band. */
 export const MELODY: LineOptions = {
   low: 52,
@@ -60,6 +117,9 @@ export const MELODY: LineOptions = {
   floor: 0.24,
   start: 2.4,
   onset: 3,
+  again: 0.5,
+  rise: 7,
+  strike: 2,
   reach: 0.12,
   leap: 1,
 };
@@ -70,6 +130,9 @@ export const BASS: LineOptions = {
   floor: 0.2,
   start: 2.2,
   onset: 3,
+  again: 0.5,
+  rise: 7,
+  strike: 2,
   reach: -0.14,
   leap: 0.6,
 };
@@ -95,6 +158,30 @@ function peaks(p: Posterior): Float32Array {
 }
 
 /**
+ * How far each start stands out: its height over the usual level of the starts heard in the quarter second
+ * around it. A note with vibrato or breath murmurs all the way through; a new attack is a spike.
+ */
+function standing(p: Posterior, heard: Float32Array): Float32Array {
+  const out = new Float32Array(heard.length);
+  const reach = 11;
+  for (let n = 0; n < NOTES; n++) {
+    let sum = 0;
+    const at = (t: number) =>
+      t < 0 || t >= p.length ? 0 : p.onsets[t * NOTES + n]!;
+    for (let u = -reach; u <= reach; u++) sum += at(u);
+    for (let t = 0; t < p.length; t++) {
+      const i = t * NOTES + n;
+      if (heard[i]!) {
+        const near = at(t - 2) + at(t - 1) + at(t) + at(t + 1) + at(t + 2);
+        out[i] = heard[i]! - (sum - near) / (reach * 2 - 4);
+      }
+      sum += at(t + reach + 1) - at(t - reach);
+    }
+  }
+  return out;
+}
+
+/**
  * The best single line. `offset` is added to every time. A note's velocity is how clearly it sounded.
  */
 export function decodeLine(
@@ -108,6 +195,7 @@ export function decodeLine(
   const T = p.length;
   if (T < 3 || K < 1) return [];
   const heard = peaks(p);
+  const spike = standing(p, heard);
   // Per frame and note: the frame its current note began at, for the path back.
   const SILENT = K;
   const began = new Int32Array(T * (K + 1));
@@ -163,6 +251,26 @@ export function decodeLine(
         if (score[SILENT]! - price > best) {
           best = score[SILENT]! - price;
           from = SILENT;
+          fresh = true;
+        }
+        // The same note struck again.
+        const gain =
+          options.onset * (spike[at]! - options.again) +
+          (p.rise
+            ? options.strike *
+              Math.max(-1, Math.min(1.5, (p.rise[t]! - options.rise) / 6))
+            : 0);
+        if (
+          heard[at]! > 0 &&
+          gain > 0 &&
+          // Still sounding a moment later: otherwise it is the next note's attack.
+          t + STRIKE_GAP < T &&
+          p.frames[at + STRIKE_GAP * NOTES]! > 0.6 * p.frames[at]! &&
+          t - began[(t - 1) * (K + 1) + k]! >= STRIKE_GAP &&
+          score[k]! + gain > best
+        ) {
+          best = score[k]! + gain;
+          from = k;
           fresh = true;
         }
       }
