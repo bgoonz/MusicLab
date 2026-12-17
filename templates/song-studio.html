@@ -1,13 +1,13 @@
 <script type="application/lab-manifest">
   {
     "id": "song-studio",
-    "version": 1,
+    "version": 2,
     "sdkVersion": "0",
     "title": "Song Studio",
     "description": "Open a song you have, or record one, and get its tempo, key, sections and chord progression, then a written score of the melody and bass to play, loop and save as MusicXML or MIDI.",
     "category": "Play-along",
     "permissions": ["media", "export"],
-    "instructions": "Press Open a song and choose an audio or video file from your device (or drop it on the player), or press Record to play something yourself. The song stays on this device. Song Studio listens once and shows the key, tempo and tuning, the sections (verse, chorus…) with each one's chord loop, and the chords moving under the playhead. Press a section to loop it, slow it down in the player, and change the key with the player's Transpose: the chords follow. Press Write the score to get the melody and bass line as notation with the chords above, which you can play, loop, and save as MusicXML (for MuseScore, Sibelius, Finale or Dorico) or MIDI. Chords and notes are estimates: check them by ear.",
+    "instructions": "Press Open a song and choose an audio or video file from your device, or press Record to play something yourself. The song stays on this device unless you ask to separate it. Song Studio listens once and shows the key, tempo, tuning, the sections with each one's chord loop, and the chords moving under the playhead. Press a section to loop it; slow it down or change the key in the player and the chords follow. Write the score gives the melody and bass as notation with the chords above, to play, loop and save as MusicXML or MIDI. Where Separate the instruments is offered, it sends the song to Practice Lab's separation service, which deletes it straight after: you can then silence the vocals, drums, bass or the rest, and the score is written from each part, with a drum part. Chords and notes are estimates: check them by ear.",
     "settings": [
       { "key": "lines", "label": "Score lines", "type": "select", "default": "both",
         "options": [{ "value": "both", "label": "Melody and bass" }, { "value": "melody", "label": "Melody only" }, { "value": "bass", "label": "Bass only" }] }
@@ -73,7 +73,7 @@
 <div class="studio">
   <section class="lab-card lab-stack" id="start">
     <p id="start-help">
-      Open a song from your device, or record yourself. It stays on this device: nothing is uploaded.
+      Open a song from your device, or record yourself. It stays on this device unless you ask to separate the instruments.
     </p>
     <div class="lab-row">
       <button class="lab-primary" id="open" type="button">Open a song</button>
@@ -112,6 +112,22 @@
     </div>
   </section>
 
+  <section class="lab-card lab-stack" id="parts" hidden aria-labelledby="parts-title">
+    <h2 class="lab-label" id="parts-title">Instruments</h2>
+    <p id="parts-help"></p>
+    <div class="lab-row" id="parts-ask">
+      <button id="separate" type="button">Separate the instruments</button>
+    </div>
+    <div class="lab-row" id="hear" hidden role="group" aria-label="Which instruments play">
+      <button type="button" data-stem="vocals" aria-pressed="true">Vocals</button>
+      <button type="button" data-stem="drums" aria-pressed="true">Drums</button>
+      <button type="button" data-stem="bass" aria-pressed="true">Bass</button>
+      <button type="button" data-stem="other" aria-pressed="true">Other</button>
+      <button type="button" id="hear-all">All</button>
+    </div>
+    <p class="lab-muted" id="parts-status" role="status"></p>
+  </section>
+
   <section class="lab-card lab-stack" id="score" hidden aria-labelledby="score-title">
     <h2 class="lab-label" id="score-title">Score</h2>
     <p class="lab-muted" id="score-help">
@@ -123,6 +139,7 @@
       <button id="cancel-score" type="button" hidden>Cancel</button>
       <label><input id="want-melody" type="checkbox" checked /> Melody</label>
       <label><input id="want-bass" type="checkbox" checked /> Bass</label>
+      <label id="drums-choice" hidden><input id="want-drums" type="checkbox" checked /> Drums</label>
     </div>
     <div class="lab-progress" id="score-progress" hidden aria-hidden="true"><div></div></div>
     <p class="lab-muted" id="score-status" role="status"></p>
@@ -146,15 +163,16 @@
   let analysis = null; // lab.media.analyze's result
   let map = null; // lab.theory.songMap in the player's key
   let notes = null; // every transcribed note of the analysed part
+  let lines = null; // from a separated song: { melody, bass, drums } heard in their own stems
   let score = null;
   let listening = 0; // the request running, so a late answer from an older one is dropped
   let writing = 0;
   let looping = -1; // the section being looped
 
   // A routine's preset chooses the lines; otherwise both.
-  const lines = lab.settings.preset ? lab.settings.values.lines : "both";
-  $("want-melody").checked = lines !== "bass";
-  $("want-bass").checked = lines !== "melody";
+  const wanted = lab.settings.preset ? lab.settings.values.lines : "both";
+  $("want-melody").checked = wanted !== "bass";
+  $("want-bass").checked = wanted !== "melody";
 
   const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   const bar = (el, fraction) => el.style.setProperty("--lab-progress", `${Math.round(fraction * 100)}%`);
@@ -163,6 +181,7 @@
     lab.media.offer({
       prompt: record ? "Record yourself, then press Stop" : "Open a song you have",
       kind: "any",
+      stems: true,
       ...(record ? { record: true } : {}),
     });
   }
@@ -179,10 +198,11 @@
     $("start").hidden = next.loaded;
     $("listen").hidden = !next.loaded;
     if (!next.loaded) {
-      for (const id of ["map", "score"]) $(id).hidden = true;
+      for (const id of ["map", "score", "parts"]) $(id).hidden = true;
       current = "";
       return;
     }
+    drawParts(before.stems ? before.stems.status : "off");
     const id = `${next.name}|${Math.round(next.duration)}`;
     if (id !== current) {
       current = id;
@@ -195,8 +215,56 @@
     }
   });
 
+  const STEMS = ["vocals", "drums", "bass", "other"];
+  const separated = () => lab.media.stems.status === "ready";
+
+  /** The Instruments card: what separating does, how it is going, and which parts play. */
+  function drawParts(was) {
+    const stems = lab.media.stems;
+    const status = stems.status;
+    $("parts").hidden = status === "off" && !stems.message;
+    $("parts-ask").hidden = status !== "ready-to-ask" && status !== "asking";
+    $("hear").hidden = status !== "ready";
+    $("drums-choice").hidden = status !== "ready";
+    $("parts-help").textContent =
+      status === "ready"
+        ? "The song is separated. Choose which parts play; the player's Instruments has a level for each. The score is now written from each part on its own, with a drum part."
+        : "Separate the song into vocals, drums, bass and the other instruments: silence a part to play it yourself, and get a far more accurate score with a drum part. The song is sent to Practice Lab's separation service for this and deleted there straight after.";
+    $("parts-status").textContent =
+      stems.message ||
+      (status === "asking"
+        ? "Answer in the player: Instruments, then Send the song and separate it."
+        : status === "working"
+          ? "Separating the song… about half a minute."
+          : "");
+    for (const button of $("hear").querySelectorAll("[data-stem]"))
+      button.setAttribute("aria-pressed", String(stems.levels[button.dataset.stem] > 0));
+    $("score-help").textContent =
+      status === "ready"
+        ? "The melody, the bass line and the drums written out on the song's bars, each heard in its own separated part, with the chords above. Still a draft to check by ear."
+        : "The melody and the bass line written out on the song's bars, with the chords above. It hears best when one instrument or voice leads; on a full band it is a draft to correct by ear.";
+    // Just separated: a score written from the whole mix is out of date.
+    if (status === "ready" && was !== "ready" && notes) {
+      notes = lines = null;
+      $("sheet-wrap").hidden = true;
+      $("score-status").textContent = "Press Write the score again to write it from the separated parts.";
+    }
+  }
+  $("separate").addEventListener("click", async () => {
+    const asked = await lab.media.separate();
+    if (!asked) $("parts-status").textContent = "Separating isn't available for this song here.";
+  });
+  for (const button of $("hear").querySelectorAll("[data-stem]"))
+    button.addEventListener("click", () => {
+      const stem = button.dataset.stem;
+      lab.media.setStems({ [stem]: lab.media.stems.levels[stem] > 0 ? 0 : 1 });
+    });
+  $("hear-all").addEventListener("click", () =>
+    lab.media.setStems({ vocals: 1, drums: 1, bass: 1, other: 1 }),
+  );
+
   function reset() {
-    analysis = map = notes = score = null;
+    analysis = map = notes = lines = score = null;
     looping = -1;
     for (const id of ["map", "score", "facts", "sheet-wrap"]) $(id).hidden = true;
     $("score-status").textContent = "";
@@ -360,17 +428,42 @@
     $("score-progress").hidden = false;
     bar($("score-progress"), 0);
     $("score-status").textContent = "Hearing the notes… the first time takes a few seconds.";
-    const all = [];
+    // A separated song: the melody from the voice (or the other instruments when nobody sings), the
+    // bass from the bass, the drums from the drums. Otherwise everything from the whole mix.
+    const sources = separated() ? ["vocals", "other", "bass"] : [undefined];
+    const passages = Math.ceil(to / PASSAGE) * sources.length;
+    const heard = {};
+    let done = 0;
     try {
-      for (let from = 0; from < to - 1; from += PASSAGE) {
-        const part = await lab.media.transcribe({ from, to: Math.min(to, from + PASSAGE) });
-        if (request !== writing) return;
-        all.push(...part.notes);
-        const done = Math.min(1, (from + PASSAGE) / to);
-        bar($("score-progress"), done);
-        $("score-status").textContent = `Hearing the notes… ${Math.round(done * 100)}%`;
+      for (const stem of sources) {
+        const all = [];
+        for (let from = 0; from < to - 1; from += PASSAGE) {
+          const part = await lab.media.transcribe({ from, to: Math.min(to, from + PASSAGE), ...(stem ? { stem } : {}) });
+          if (request !== writing) return;
+          all.push(...part.notes);
+          done++;
+          bar($("score-progress"), Math.min(1, done / passages));
+          $("score-status").textContent = `Hearing the notes… ${Math.round(Math.min(1, done / passages) * 100)}%`;
+        }
+        heard[stem || "mix"] = all;
       }
-      notes = all;
+      if (separated()) {
+        $("score-status").textContent = "Hearing the drums…";
+        let drums = [];
+        try {
+          drums = (await lab.media.analyze({ from: 0, to, stem: "drums" })).drums || [];
+        } catch {
+          // No drum part then; the rest of the score stands.
+        }
+        if (request !== writing) return;
+        // A sung song has many more notes in the voice than a few stray ones.
+        const sung = heard.vocals.length >= Math.max(8, heard.other.length / 6);
+        lines = { melody: sung ? heard.vocals : heard.other, bass: heard.bass, drums };
+        notes = [...lines.melody, ...lines.bass];
+      } else {
+        lines = null;
+        notes = heard.mix;
+      }
       await drawScore();
     } catch (error) {
       if (request !== writing) return;
@@ -396,18 +489,26 @@
   /** The player's Transpose moves the notes as it moves the sound. */
   async function drawScore() {
     const shift = Math.round(state.transpose || 0);
-    const moved = shift ? notes.map((n) => ({ ...n, midi: Math.max(0, Math.min(127, n.midi + shift)) })) : notes;
-    score = lab.notation.songScore(moved, analysis, map, {
+    const move = (list) =>
+      shift ? list.map((n) => ({ ...n, midi: Math.max(0, Math.min(127, n.midi + shift)) })) : list;
+    score = lab.notation.songScore(move(notes), analysis, map, {
       title: title(),
       melody: $("want-melody").checked,
       bass: $("want-bass").checked,
+      ...(lines
+        ? {
+            melodyNotes: move(lines.melody),
+            bassNotes: move(lines.bass),
+            ...($("want-drums").checked ? { drums: lines.drums } : {}),
+          }
+        : {}),
     });
-    const count = score.parts.reduce((sum, p) => sum + p.notes.length, 0);
+    const count = score.parts.reduce((sum, p) => sum + p.notes.length + (p.hits ? p.hits.length : 0), 0);
     if (!score.parts.length || !count) {
       $("sheet-wrap").hidden = true;
       $("score-status").textContent = score.parts.length
         ? "No clear notes were heard in this song."
-        : "Tick Melody or Bass to write a line.";
+        : "Tick a line to write it.";
       return;
     }
     $("sheet-wrap").hidden = false;
@@ -415,7 +516,7 @@
     $("score-status").textContent = `${score.bars} bars, ${count} notes. A draft from listening: check it by ear.`;
     lab.announce(`Score ready: ${score.bars} bars.`);
   }
-  for (const id of ["want-melody", "want-bass"])
+  for (const id of ["want-melody", "want-bass", "want-drums"])
     $(id).addEventListener("change", () => {
       if (notes) drawScore();
     });

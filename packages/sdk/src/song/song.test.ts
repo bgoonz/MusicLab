@@ -182,6 +182,53 @@ describe("songScore", () => {
     });
   });
 
+  it("uses a separated song's stems: a line from each, and a drum part", () => {
+    const beat = analysis.beats[1]! - analysis.beats[0]!;
+    const first = analysis.beats[map.bars[0]!.beat]!;
+    const withStems = songScore([], analysis, map, {
+      // Everything in a stem belongs to its line, whatever its register.
+      melodyNotes: [{ midi: 50, time: first, duration: beat, velocity: 0.8 }],
+      bassNotes: [{ midi: 45, time: first, duration: beat, velocity: 0.8 }],
+      drums: [
+        { drum: "kick", time: first },
+        { drum: "hat", time: first + 0.01 },
+        { drum: "snare", time: first + beat },
+        { drum: "hat", time: first + beat * 1.5 },
+      ],
+    });
+    expect(withStems.parts.map((p) => p.name)).toEqual([
+      "Melody",
+      "Bass",
+      "Drums",
+    ]);
+    expect(withStems.parts[0]!.notes[0]).toMatchObject({ start: 0, midi: 50 });
+    expect(withStems.parts[1]!.notes[0]).toMatchObject({ start: 0, midi: 45 });
+    expect(withStems.parts[2]!.hits).toEqual([
+      { start: 0, drums: ["kick", "hat"] },
+      { start: 4, drums: ["snare"] },
+      { start: 6, drums: ["hat"] },
+    ]);
+    const xml = toMusicXML(withStems);
+    expect(xml).toContain("<sign>percussion</sign>");
+    expect(xml).toContain("<chord/><unpitched><display-step>G</display-step>");
+    // Every bar of the drum part is full too.
+    const drumPart = xml.split('<part id="P3">')[1]!;
+    for (const measure of drumPart.split("<measure").slice(1)) {
+      const total = [
+        ...measure.matchAll(
+          /<note>(?!<chord\/>).*?<duration>(\d+)<\/duration>/g,
+        ),
+      ]
+        .map((m) => Number(m[1]))
+        .reduce((a, b) => a + b, 0);
+      expect(total).toBe(16);
+    }
+    expect(toMidiTracks(withStems)[2]!.notes[0]).toEqual({
+      beat: 0,
+      drum: "kick",
+    });
+  });
+
   it("knows key signatures", () => {
     expect(
       keyFifths({ tonic: 7, mode: "major", name: "", confidence: 1 }),

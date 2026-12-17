@@ -17,10 +17,14 @@ export interface ScoreNote {
   midi: number;
 }
 
+export type DrumName = "kick" | "snare" | "hat";
+
 export interface ScorePart {
   name: string;
-  clef: "treble" | "bass";
+  clef: "treble" | "bass" | "percussion";
   notes: ScoreNote[];
+  /** A drum part: which drums are hit on each sixteenth from the first bar line (`notes` is empty). */
+  hits?: { start: number; drums: DrumName[] }[];
 }
 
 export interface SongScore {
@@ -41,6 +45,14 @@ export interface ScoreOptions {
   bass?: boolean;
   /** The MIDI note that parts melody from bass, default 55 (G3): the bass line stays under it. */
   split?: number;
+  /**
+   * From a separated song (lab.media.stems): the notes heard in the melody's stem and in the bass
+   * stem, each used whole for its line instead of splitting `notes`, and the drum stem's hits
+   * (lab.media.analyze({ stem: "drums" }).drums) for a drum part.
+   */
+  melodyNotes?: readonly TranscribedNote[];
+  bassNotes?: readonly TranscribedNote[];
+  drums?: readonly { drum: DrumName; time: number; strength?: number }[];
 }
 
 /** A transcribed note shorter than this (seconds) is a click or an overtone, not a note. */
@@ -241,14 +253,51 @@ export function songScore(
     parts.push({
       name: "Melody",
       clef: "treble",
-      notes: trim(quantise(pickLine(notes, "top", split), clock, firstBeat)),
+      notes: trim(
+        quantise(
+          options.melodyNotes
+            ? pickLine(options.melodyNotes, "top", 0)
+            : pickLine(notes, "top", split),
+          clock,
+          firstBeat,
+        ),
+      ),
     });
   if (options.bass !== false)
     parts.push({
       name: "Bass",
       clef: "bass",
-      notes: trim(quantise(pickLine(notes, "bottom", split), clock, firstBeat)),
+      notes: trim(
+        quantise(
+          options.bassNotes
+            ? pickLine(options.bassNotes, "bottom", 128)
+            : pickLine(notes, "bottom", split),
+          clock,
+          firstBeat,
+        ),
+      ),
     });
+  if (options.drums?.length) {
+    const at = new Map<number, Set<DrumName>>();
+    for (const hit of options.drums) {
+      const start = Math.round((clock(hit.time) - firstBeat) * 4);
+      if (start < 0 || start >= bars * 16) continue;
+      if (!at.has(start)) at.set(start, new Set());
+      at.get(start)!.add(hit.drum);
+    }
+    const order: DrumName[] = ["kick", "snare", "hat"];
+    parts.push({
+      name: "Drums",
+      clef: "percussion",
+      notes: [],
+      hits: [...at.entries()]
+        .sort((a, b) => a[0] - b[0])
+        .map(([start, drums]) => ({
+          start,
+          drums: order.filter((d) => drums.has(d)),
+        })),
+    });
+  }
   const chords: SongScore["chords"] = [];
   map.bars.forEach((bar, b) => {
     bar.chords.forEach((c, half) => {
@@ -384,6 +433,16 @@ function harmony(text: string): string {
   return `<harmony><root><root-step>${m[1]}</root-step>${alter(m[2])}</root><kind text="${esc(kind[2])}">${kind[1]}</kind>${bass}</harmony>`;
 }
 
+/** Where each drum sits on the five lines (the usual drum key), and its notehead. */
+const DRUM_PLACES: Record<
+  DrumName,
+  [step: string, octave: number, head: string]
+> = {
+  kick: ["F", 4, ""],
+  snare: ["C", 5, ""],
+  hat: ["G", 5, "x"],
+};
+
 /** The score as a MusicXML 4.0 partwise document, ready for <lab-sheet>.load() or lab.export. */
 export function toMusicXML(score: SongScore): string {
   const fifths = keyFifths(score.key);
@@ -393,7 +452,7 @@ export function toMusicXML(score: SongScore): string {
   const partList = score.parts
     .map(
       (p, i) =>
-        `<score-part id="P${i + 1}"><part-name>${esc(p.name)}</part-name></score-part>`,
+        `<score-part id="P${i + 1}"><part-name>${esc(p.name)}</part-name>${p.clef === "percussion" ? `<midi-instrument id="P${i + 1}-I1"><midi-channel>10</midi-channel></midi-instrument>` : ""}</score-part>`,
     )
     .join("");
   const parts = score.parts.map((part, index) => {
@@ -403,9 +462,21 @@ export function toMusicXML(score: SongScore): string {
       const to = from + 16;
       // Points where something starts or stops in this bar: notes, rests, and (on the melody) chords.
       const cuts = new Set<number>([from, to]);
-      const sounding = part.notes.filter(
-        (n) => n.start < to && n.start + n.length > from,
-      );
+      // A drum hit lasts to the next hit or the end of its beat, so the rhythm reads in beats.
+      const hits = part.hits ?? [];
+      const struck = hits.map((h, i) => ({
+        start: h.start,
+        length:
+          Math.min(
+            hits[i + 1]?.start ?? Infinity,
+            (Math.floor(h.start / 4) + 1) * 4,
+          ) - h.start,
+        midi: 0,
+        drums: h.drums,
+      }));
+      const sounding: (ScoreNote & { drums?: DrumName[] })[] = (
+        part.clef === "percussion" ? struck : part.notes
+      ).filter((n) => n.start < to && n.start + n.length > from);
       for (const n of sounding) {
         cuts.add(Math.max(from, n.start));
         cuts.add(Math.min(to, n.start + n.length));
@@ -418,7 +489,7 @@ export function toMusicXML(score: SongScore): string {
       const points = [...cuts].sort((a, b) => a - b);
       let body = "";
       if (bar === 0) {
-        body += `<attributes><divisions>4</divisions><key><fifths>${fifths}</fifths><mode>${mode}</mode></key><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>${part.clef === "bass" ? "F" : "G"}</sign><line>${part.clef === "bass" ? 4 : 2}</line></clef></attributes>`;
+        body += `<attributes><divisions>4</divisions><key><fifths>${fifths}</fifths><mode>${mode}</mode></key><time><beats>4</beats><beat-type>4</beat-type></time>${part.clef === "percussion" ? "<clef><sign>percussion</sign></clef>" : `<clef><sign>${part.clef === "bass" ? "F" : "G"}</sign><line>${part.clef === "bass" ? 4 : 2}</line></clef>`}</attributes>`;
         if (index === 0)
           body += `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${Math.round(score.tempo) || 120}</per-minute></metronome></direction-type><sound tempo="${Math.round(score.tempo) || 120}"/></direction>`;
       }
@@ -438,6 +509,11 @@ export function toMusicXML(score: SongScore): string {
           if (!note) {
             const whole = len === 16 && b - a === 16;
             body += `<note><rest${whole ? ' measure="yes"' : ""}/><duration>${len}</duration><voice>1</voice>${whole ? "" : `<type>${type}</type>${dot}`}</note>`;
+          } else if (note.drums) {
+            note.drums.forEach((drum, d) => {
+              const [step, octave, head] = DRUM_PLACES[drum];
+              body += `<note>${d ? "<chord/>" : ""}<unpitched><display-step>${step}</display-step><display-octave>${octave}</display-octave></unpitched><duration>${len}</duration><voice>1</voice><type>${type}</type>${dot}<stem>up</stem>${head ? `<notehead>${head}</notehead>` : ""}</note>`;
+            });
           } else {
             const { step, alter, octave } = spell(note.midi, flats);
             const tieStart = at + len < note.start + note.length;
@@ -469,10 +545,17 @@ export function toMidiTracks(score: SongScore) {
   return score.parts.map((part) => ({
     name: part.name,
     instrument: part.clef === "bass" ? "electric-bass" : "piano",
-    notes: part.notes.map((n) => ({
-      beat: n.start / 4,
-      duration: n.length / 4,
-      pitch: n.midi,
-    })),
+    notes: part.hits
+      ? part.hits.flatMap((h) =>
+          h.drums.map((drum) => ({
+            beat: h.start / 4,
+            drum,
+          })),
+        )
+      : part.notes.map((n) => ({
+          beat: n.start / 4,
+          duration: n.length / 4,
+          pitch: n.midi,
+        })),
   }));
 }

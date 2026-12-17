@@ -136,7 +136,7 @@ export function MediaPanel({
   const markerKey = useRef<string | null>(null);
   /** Stems: the open file itself, its separated parts, how loud each plays, and the mix playing now. */
   const opened = useRef<Blob | null>(null);
-  const canSeparate = Boolean(separator && offer.stems && mode === "media");
+  const offersStems = Boolean(offer.stems && mode === "media");
   const [stems, setStems] = useState<StemSet | null>(null);
   const [stemStatus, setStemStatus] = useState<MediaStems["status"]>("off");
   const [stemMessage, setStemMessage] = useState("");
@@ -360,7 +360,17 @@ export function MediaPanel({
   async function findStems(d: number) {
     const f = latest.current.file;
     const blob = opened.current;
-    if (!canSeparate || !f || !blob || !d) return;
+    if (!offersStems || !f || !blob || !d) return;
+    // Stems kept from an earlier visit work without the service (signed out or offline too).
+    const kept = await loadStems(mediaMarkerKey(f, d));
+    if (opened.current !== blob) return;
+    if (kept) {
+      setStems(kept);
+      stemsChanged.current?.(kept);
+      setStemStatus("ready");
+      return;
+    }
+    if (!separator) return;
     if (f.kind === "video") {
       setStemMessage("Videos can't be separated yet: open the song as audio.");
       return;
@@ -369,13 +379,7 @@ export function MediaPanel({
       setStemMessage("Songs up to six and a half minutes can be separated.");
       return;
     }
-    const kept = await loadStems(mediaMarkerKey(f, d));
-    if (opened.current !== blob) return;
-    if (kept) {
-      setStems(kept);
-      stemsChanged.current?.(kept);
-      setStemStatus("ready");
-    } else setStemStatus("ready-to-ask");
+    setStemStatus("ready-to-ask");
   }
 
   async function separateNow() {
@@ -1016,7 +1020,7 @@ export function MediaPanel({
               </span>
             )}
           </div>
-          {canSeparate &&
+          {offersStems &&
             duration > 0 &&
             (stemStatus !== "off" || stemMessage) && (
               <details
