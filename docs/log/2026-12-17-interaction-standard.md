@@ -16,5 +16,7 @@ Bryan / Mac, desktop app (Claude Opus 5.5, U0 interaction standard). Branch `cla
   eight for transports, fretboard and keyboard shapes for "Wrong", Ear Trainer for Start → Next. Adding an
   Advanced section to Standard Metronome fails it.
 - **Words:** the table gains two rows, Settings and Correct / Not quite; Customize is Bryan's D3.
-- **Left:** a section in `packages/sdk/REFERENCE.md` (held by Song Studio 2), see the resume file. U3 empties the
-  exception list; U7 tests what needs a browser.
+- **SDK reference:** a "How a tool behaves" section before "UI components" in `packages/sdk/REFERENCE.md`, part of
+  the lean prompt's core (`CORE_SECTIONS`), once Song Studio 2 released the file.
+- **Live:** merged as `e0974ded`, Worker `a6b3cd47`; the reference section in a second Worker deploy the same day.
+- **Left:** U3 empties the exception list; U7 tests what needs a browser.

@@ -14,9 +14,7 @@ One way to do each thing across the app and its tools, per [the plan](../plans/i
 
 ## Next
 
-The orchestrator hands out U1 and U3 stage A. Small follow-up from U0: once Song Studio 2 lets go of
-`packages/sdk/REFERENCE.md`, add a short "How a tool behaves" section there linking
-[the interaction standard](../interaction-standard.md) (Worker deploy).
+The orchestrator hands out U1 and U3 stage A.
 
 ## Done
 

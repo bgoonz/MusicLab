@@ -19,8 +19,7 @@ design system, `docs/README.md` and the SDK reference, and a template test with 
   friction review; its short form in `templates/README.md`, which the AI builder's prompt includes.
 - `templates/interaction-standard.test.ts`: 21 templates as exceptions. The prompt names the section "Settings".
 - Merged as `e0974ded`; Worker live at `a6b3cd47` (17 December).
-- Not done: a section in `packages/sdk/REFERENCE.md` (Song Studio 2 held it); carried in
-  [intuitive-app.md](../intuitive-app.md).
+- "How a tool behaves" in `packages/sdk/REFERENCE.md`, in the lean prompt's core; second Worker deploy.
 
 ## Verify
 
