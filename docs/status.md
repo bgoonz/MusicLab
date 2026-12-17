@@ -8,8 +8,10 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
 
 ## Current state
 
-- **Live** (16 Dec): app `8b8d470d` (number fields keep typed digits), sandbox and Worker `c42597d4` (bug-hunt E25 batch 3, and batch 2's rules and app; languages, Looper fixes,
-  Groove Pads undo, sign-in links on, three tools fit 320 px phones). Each deploy and what it replaced: [rollback.md](rollback.md#deploys). `npm run status` reads the live markers.
+- **Live** (17 Dec): app, sandbox and Worker `76015fed` (the pnpm switch, no user-facing change, and the A7
+  page-help privacy sentence). Each deploy and what it replaced: [rollback.md](rollback.md#deploys). `npm run status` reads the live markers.
+- **Tooling.** pnpm installs the repository (17 Dec): `pnpm install` in every worktree; `npm run`/`npx` still
+  work. [Setup](setup.md) · [rules](rules.md#the-shared-checkout-and-worktrees)
 - **iOS.** 1.0 (29) is released on the App Store (16 Dec, 174 countries). **TestFlight 1.0.2 (38)** from `9cb26480`
   (uploaded 16 Dec 16:47 local, processed by 17:05, in the internal group "Me"; **not submitted for review**
   until Bryan has tested it and says "submit"). It carries the Looper Overdub and Free trim fixes, Metronome
