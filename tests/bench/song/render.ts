@@ -12,10 +12,17 @@ import {
   mkdirSync,
   readFileSync,
   writeFileSync,
+  rmSync,
 } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadNote, CACHE, RATE, readWav, recordedNotes } from "../tuner/samples";
+import {
+  loadNote,
+  CACHE,
+  RATE,
+  readWav,
+  recordedNotes,
+} from "../tuner/samples";
 import { arrange, type Hit, type Note, type Truth } from "./arrange";
 import type { SongSpec } from "./songs";
 
@@ -144,7 +151,12 @@ export function renderAudio(spec: SongSpec, truth = arrange(spec)) {
     drums: new Float32Array(length),
   };
   const cents = spec.tuningCents;
-  renderPitched(stems.melody, truth.tracks.melody, spec.melody.instrument, cents);
+  renderPitched(
+    stems.melody,
+    truth.tracks.melody,
+    spec.melody.instrument,
+    cents,
+  );
   renderPitched(stems.bass, truth.tracks.bass, spec.bass.instrument, cents);
   renderPitched(stems.keys, truth.tracks.keys, spec.keys.instrument, cents);
   renderDrums(stems.drums, truth.tracks.drums);
@@ -208,7 +220,8 @@ export function renderSong(
   options: { cache?: boolean } = {},
 ): RenderedSong & { cached: boolean } {
   const dir = songDir(spec.id);
-  if (options.cache === false) return { ...renderAudio(spec), dir, cached: false };
+  if (options.cache === false)
+    return { ...renderAudio(spec), dir, cached: false };
   const hash = specHash(spec);
   const files = ["mix", ...STEMS].map((n) => join(dir, `${n}.wav`));
   const hashFile = join(dir, "spec.hash");
@@ -235,6 +248,9 @@ export function renderSong(
   }
   const { mix, stems, truth } = renderAudio(spec);
   mkdirSync(dir, { recursive: true });
+  // Notes transcribed from the old audio (score.ts keeps them here) no longer match.
+  for (const name of ["mix", "melody", "bass"])
+    rmSync(join(dir, `${name}.notes.json`), { force: true });
   writeWav(join(dir, "mix.wav"), mix);
   for (const name of STEMS) writeWav(join(dir, `${name}.wav`), stems[name]);
   writeFileSync(join(dir, "truth.json"), JSON.stringify(truth));

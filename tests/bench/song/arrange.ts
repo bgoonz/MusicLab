@@ -164,13 +164,15 @@ export function arrange(spec: SongSpec): Truth {
     }
   });
   const totalBeats = bars.length * 4;
-  const chordAt = (beat: number) => bars[Math.floor(beat / 4)]!.chords[beat % 4]!;
+  const chordAt = (beat: number) =>
+    bars[Math.floor(beat / 4)]!.chords[beat % 4]!;
   /** True where a chord symbol starts (the first beat, or a different symbol from the beat before). */
   const segStart = (beat: number) =>
     beat === 0 || chordAt(beat - 1).symbol !== chordAt(beat).symbol;
   const pcAt = (beat: number) =>
     segStart(beat) ? chordAt(beat).bass : chordAt(beat).root;
-  const slotTime = (bar: number, slot: number) => beatTime(bar * 4) + slot * half;
+  const slotTime = (bar: number, slot: number) =>
+    beatTime(bar * 4) + slot * half;
   const isChorus = (bar: Bar) => bar.label === "chorus";
 
   // ---- chords and sections -----------------------------------------------------------------------
@@ -220,7 +222,13 @@ export function arrange(spec: SongSpec): Truth {
       }
       return (prev = best);
     };
-    const add = (bar: number, slot: number, pc: number, slots: number, v: number) =>
+    const add = (
+      bar: number,
+      slot: number,
+      pc: number,
+      slots: number,
+      v: number,
+    ) =>
       bass.push({
         midi: place(pc),
         time: slotTime(bar, slot),
@@ -282,10 +290,9 @@ export function arrange(spec: SongSpec): Truth {
           root + 12 + fifth,
         ].sort((a, b) => a - b);
       }
-      return [
-        low,
-        ...c.tones.map((t) => 60 + ((c.root + t) % 12)),
-      ].sort((a, b) => a - b);
+      return [low, ...c.tones.map((t) => 60 + ((c.root + t) % 12))].sort(
+        (a, b) => a - b,
+      );
     };
     const add = (midi: number, time: number, duration: number, v: number) =>
       keys.push({
@@ -369,7 +376,13 @@ export function arrange(spec: SongSpec): Truth {
       [2, 2, 4],
       [1, 1, 1, 1, 2, 2],
     ];
-    const CADENCE = [[2, 2, 4], [4, 4], [2, 1, 1, 4], [3, 1, 4], [2, 2, 2, -2]];
+    const CADENCE = [
+      [2, 2, 4],
+      [4, 4],
+      [2, 1, 1, 4],
+      [3, 1, 4],
+      [2, 2, 2, -2],
+    ];
     const centreOf = (label: string) =>
       label === "chorus" ? 74 : label === "outro" ? 70 : 67;
 
@@ -389,7 +402,10 @@ export function arrange(spec: SongSpec): Truth {
         if (j === 3) rng = seeded(lastSeed);
         const bar = first + j;
         const templates = j === 3 ? CADENCE : NORMAL;
-        const pattern = final && j === 3 ? [8] : templates[Math.floor(rng() * templates.length)]!;
+        const pattern =
+          final && j === 3
+            ? [8]
+            : templates[Math.floor(rng() * templates.length)]!;
         let slot = 0;
         for (const d of pattern) {
           const len = Math.abs(d);
@@ -416,9 +432,16 @@ export function arrange(spec: SongSpec): Truth {
                 if (Math.abs(p - cur) < Math.abs(pitches[idx]! - cur)) idx = i;
               });
               const up =
-                cur > centre + 5 ? rng() < 0.3 : cur < centre - 5 ? rng() < 0.7 : rng() < 0.5;
+                cur > centre + 5
+                  ? rng() < 0.3
+                  : cur < centre - 5
+                    ? rng() < 0.7
+                    : rng() < 0.5;
               const step = rng() < 0.8 ? 1 : 2;
-              idx = Math.min(pitches.length - 1, Math.max(0, idx + (up ? step : -step)));
+              idx = Math.min(
+                pitches.length - 1,
+                Math.max(0, idx + (up ? step : -step)),
+              );
               cur = pitches[idx]!;
             }
             melody.push({
@@ -488,13 +511,15 @@ export function arrange(spec: SongSpec): Truth {
       const hatOnly = bar.label === "intro" && bar.inSection < 2;
       const until = sectionEnd ? 4 : 8;
       for (const s of p.hat)
-        if (s < until)
-          add("hat", b, s, (s % 2 === 0 ? 0.7 : 0.5) * p.level);
+        if (s < until) add("hat", b, s, (s % 2 === 0 ? 0.7 : 0.5) * p.level);
       if (hatOnly) return;
       for (const s of p.kick) if (s < until) add("kick", b, s, 0.9 * p.level);
-      for (const s of p.snare) if (s < until) add("snare", b, s, 0.85 * p.level);
+      for (const s of p.snare)
+        if (s < until) add("snare", b, s, 0.85 * p.level);
       if (sectionEnd)
-        [0.6, 0.7, 0.85, 1].forEach((v, i) => add("snare", b, 4 + i, v * p.level));
+        [0.6, 0.7, 0.85, 1].forEach((v, i) =>
+          add("snare", b, 4 + i, v * p.level),
+        );
     });
   }
 

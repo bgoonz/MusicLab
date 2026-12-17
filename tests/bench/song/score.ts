@@ -4,6 +4,8 @@
  * lab.notation.songScore) come to a synthetic song's known answers. Pure functions plus one
  * `scoreSong` that runs the pipeline as the app does, in Node.
  */
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type { ChordAnalysis, TranscribedNote } from "@practice-lab/protocol";
 import { analyseChords } from "../../../apps/web/src/sandbox/chord-features";
 import { SAMPLE_RATE } from "../../../apps/web/src/sandbox/transcribe";
@@ -204,11 +206,17 @@ function toSeconds(
   });
 }
 
-/** Basic Pitch over a whole song, 60 s at a time (the app transcribes at most 90 s a call). */
+/**
+ * Basic Pitch over a whole song, 60 s at a time (the app transcribes at most 90 s a call). The notes are
+ * kept in `cache` (a JSON file) when given, since the model takes about twice the song's length here.
+ */
 export async function transcribeSong(
   audio: Float32Array,
   rate: number,
+  cache?: string,
 ): Promise<TranscribedNote[]> {
+  if (cache && existsSync(cache))
+    return JSON.parse(readFileSync(cache, "utf8")) as TranscribedNote[];
   const out: TranscribedNote[] = [];
   const step = 60 * rate;
   for (let at = 0; at < audio.length; at += step) {
@@ -217,6 +225,7 @@ export async function transcribeSong(
     const notes = await transcribeClip(part, rate);
     for (const n of notes) out.push({ ...n, time: n.time + at / rate });
   }
+  if (cache) writeFileSync(cache, JSON.stringify(out));
   return out;
 }
 
@@ -242,6 +251,8 @@ export async function scoreSong(
     mix: Float32Array;
     stems: { melody: Float32Array; bass: Float32Array };
     truth: Truth;
+    /** The song's cache folder: the transcribed notes are kept there. */
+    dir?: string;
   },
   rate: number,
   options: { notes?: boolean } = {},
@@ -278,19 +289,23 @@ export async function scoreSong(
     seconds: 0,
   };
   if (options.notes) {
-    const mixNotes = await transcribeSong(song.mix, rate);
+    const cache = (name: string) =>
+      song.dir && existsSync(join(song.dir, "mix.wav"))
+        ? join(song.dir, `${name}.notes.json`)
+        : undefined;
+    const mixNotes = await transcribeSong(song.mix, rate, cache("mix"));
     const fromMix = songScore(mixNotes, analysis, map);
     const melodyMix = toSeconds(fromMix.parts[0]!.notes, map, analysis);
     const bassMix = toSeconds(fromMix.parts[1]!.notes, map, analysis);
     // With a perfect stem: the same pipeline on the one instrument alone.
     const melodyStem = songScore(
-      await transcribeSong(song.stems.melody, rate),
+      await transcribeSong(song.stems.melody, rate, cache("melody")),
       analysis,
       map,
       { bass: false, split: 0 },
     );
     const bassStem = songScore(
-      await transcribeSong(song.stems.bass, rate),
+      await transcribeSong(song.stems.bass, rate, cache("bass")),
       analysis,
       map,
       { melody: false, split: 128 },

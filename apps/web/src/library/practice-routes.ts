@@ -21,6 +21,7 @@ const slugs = {
   "tab-riff-trainer": "guitar-tab-riff-trainer",
   "practice-randomizer": "random-chord-progression",
   "score-player": "musicxml-score-player",
+  "song-studio": "song-chords-tempo-key-score",
   "key-signature-reader": "key-signature-identification",
   "keyboard-shapes": "piano-interval-chord-identification",
   "fretboard-shapes": "guitar-fretboard-intervals-chords",

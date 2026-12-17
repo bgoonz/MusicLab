@@ -18,6 +18,7 @@ const height = 630;
 // Each crop keeps the controls or feedback that explain the exercise at card size.
 const previews: Record<string, [headline: string, crop: string]> = {
   "video-loop-practice": ["Loop a short video passage", ".setup"],
+  "song-studio": ["Chords, key, tempo and a score from a song", "#start"],
   "standard-metronome": [
     "A metronome for any time signature",
     ".meter-row, .dots, lab-tempo, lab-play-button",
