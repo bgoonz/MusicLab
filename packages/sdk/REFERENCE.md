@@ -1771,6 +1771,26 @@ lab.save({ ...preferences, tally: tally.toJSON() });  // { "minor 3rd": "1101…
 Use it alongside `lab.review` (which brings items back across a routine's sessions), not instead: report
 `missed` and `correctItems` with `lab.result` as before.
 
+## How a tool behaves
+
+Every Practice Lab tool works the same way, so a musician learns it once. The full rules are the app's
+[interaction standard](../../docs/interaction-standard.md); in a tool they come to this, top to bottom:
+
+- **Mode switch** first, if there is one: one of a few buttons in a `.lab-segmented` row, never a menu.
+- **One Start**, the only bright button, visible without scrolling. `<lab-play-button>` reads Play / Stop
+  when the tool makes the music; a tool that tests or listens to the musician says Start / Stop, and one
+  that keeps a recording says Record / Stop. It becomes Stop in the same spot and never becomes Next.
+- **Next** is its own button, shown after an answer. A wrong answer waits for it.
+- **Tempo:** `<lab-tempo>` beside Start.
+- **Quick settings:** three at most on screen, the ones changed between two goes. Everything else goes in one
+  closed section named **Settings**: `<details id="advanced"><summary>Settings</summary>…</details>` (the id is
+  what moves it into the phone's Settings panel). Never "Advanced", "Options" or "Practice options".
+- **Progress:** one `.lab-stats` row (Score, Streak, Best), the rest in a closed section named **Your progress**.
+- **Answers** say "Correct" and "Not quite. It's X."; a finished run shows the result, then "Again".
+- **Keys:** Space is Start/Stop and Enter is Next (a tool that taps with Space while running stops with Escape).
+- **Start with nothing changed** makes sound or asks the first question. The microphone is asked for by Start
+  or by choosing it as the input, never on load.
+
 ## UI components
 
 **Shortcut keys, built in.** K starts and stops (the first visible `<lab-play-button>`, else the first
