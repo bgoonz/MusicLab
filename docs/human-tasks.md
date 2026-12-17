@@ -265,6 +265,13 @@ pay for or land on.
 
 Quick yes/no calls a session can act on straight away. Sessions can bring these to you as a form.
 
+<a id="e28"></a>
+
+- [ ] **E28. Intuitive app: five decisions** (about 5 min; 17 December). Each has a recommendation in
+  [the plan](plans/intuitive-app.md#decisions-for-bryan): menu names (Practice, Tools, Community), routines on the home
+  page for everyone, one "Customize" label, deleting a tool with Undo instead of a question, and hiding the long AI
+  model list. Until you answer, the home page (U4), AI settings (U6) and the tool-delete change wait.
+
 <a id="e27"></a>
 
 - [ ] **E27. Song Studio stems: make the Modal account, set its spend limit, add two secrets** (about 20 min; chosen

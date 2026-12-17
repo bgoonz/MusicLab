@@ -50,6 +50,7 @@ with a line saying how it ended.
 - [App Store listing](plans/app-store-listing.md)
 - [iPhone review](plans/iphone-review.md)
 - [Template competitor research](plans/template-competitor-research.md)
+- [Intuitive app: one way to do each thing](plans/intuitive-app.md)
 - [Friction review](plans/friction-review.md)
 - [Score library](plans/score-library.md)
 - [Sight-reading by ear](plans/sight-reading-listen.md)

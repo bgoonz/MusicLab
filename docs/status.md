@@ -54,6 +54,8 @@ restore with `git branch <branch> archive/<branch>`. What each remaining worktre
 Claim one (`node scripts/claim.mjs add …`, and a [resume file](resume/README.md) for anything longer than a
 sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-tasks.md).
 
+- **Intuitive app (planned 17 Dec):** [8 work packages](plans/intuitive-app.md) for the orchestrator to hand to Opus 5.5. U0 and
+  U1 can start now; parts of the rest wait for [E28](human-tasks.md#e28).
 - **Professionalization pass 3:** [17 work packages](plans/professionalization-pass-3.md) for the orchestrator to hand
   out. G1, H1 and F2 wait for Bryan's decisions at the report's end (D2, D5, D6 and H1's plan).
 - **Professional phone app:** [plan](plans/professional-phone-app.md). 1.0 (29) can never be told to update, so
