@@ -1,5 +1,7 @@
 # Can teachers assign a drill students will repeat?
 
+**17 December 2026.** Fieldwork is deferred until after [first practice](../plans/first-practice-and-retention.md) and approval for [teacher outreach](../plans/tester-outreach.md#first-30-days-assignments-and-testimonials).
+
 Research investigation · 9 December 2026
 
 ## Finding and decision

@@ -1,5 +1,5 @@
 /**
- * The tools that play sound while the microphone listens (docs/investigations/
+ * The tools that play sound while the microphone listens (docs/archive/
  * ios-mic-audio-inventory-2026-12-10.md, and Wait-Mode Play-Along since it listens by default, now Play It as Written's Wait for me). On TestFlight 1.0 (2) Gap Click Ramp played no count-in in
  * microphone mode and calibration heard 2 of 8 clicks: every tap in the tool set the iPhone's shared
  * audio session to "playback", which turns the app page's microphone off, and nothing resumed the
