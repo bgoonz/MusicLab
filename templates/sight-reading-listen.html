@@ -147,14 +147,16 @@
     gap: var(--lab-space-2);
     flex-wrap: nowrap;
   }
-  :root[data-play="tunes"] .actions button {
+  :root[data-play="tunes"] .actions > * {
     flex: 1 1 0;
     min-width: 0;
     min-height: 48px;
   }
-  :root[data-play="tunes"] .actions #start {
+  :root[data-play="tunes"] .actions > #start {
     flex: 2 1 0;
-    font-size: var(--lab-text-lg, 1.15rem);
+  }
+  :root[data-play="tunes"] .actions > #start > button {
+    width: 100%;
   }
   :root[data-play="tunes"] .bars-row {
     display: flex;
@@ -286,7 +288,7 @@
       flex-basis: 100%;
       height: 0;
     }
-    :root[data-play="wait"] .transport > :is(#go, #stop) {
+    :root[data-play="wait"] .transport > #go {
       order: 1;
       flex: 0 0 auto;
       min-width: 104px;
@@ -500,7 +502,8 @@
     :root[data-play="wait"]
       .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options))
       .transport
-      > :is(#go, #stop) {
+      > #go
+      > button {
       min-width: 80px;
     }
     :root[data-play="wait"]
@@ -626,7 +629,7 @@
       </div>
       <!-- Start above the music, on the first screen; what you played shows under it. -->
       <div class="actions">
-        <button class="lab-primary" id="start">Start</button>
+        <lab-play-button kind="start" id="start"></lab-play-button>
         <button id="hear">Hear it</button>
       </div>
       <!-- No clock attribute: the tool lights the note to play itself, so a note's green shows at once. -->
@@ -750,8 +753,7 @@
   <div class="along">
     <div class="lab-card lab-stack">
       <div class="lab-row transport">
-        <button class="lab-primary" id="go">Start</button>
-        <button class="lab-primary" id="stop" hidden>Stop</button>
+        <lab-play-button kind="start" id="go" escape-stops></lab-play-button>
         <button id="restart" hidden>Start over</button>
         <button id="hear">Hear it</button>
       </div>
@@ -1323,7 +1325,7 @@
       showTempo();
       $("feedback").textContent = "Read it through, then press Start.";
       $("feedback").className = "lab-feedback";
-      $("start").textContent = "Start";
+      $("start").removeAttribute("play-label");
     }
 
     function showTempo() {
@@ -1424,6 +1426,8 @@
 
     // ---- Listening ---------------------------------------------------------------------------
 
+    /** The shared Start button's own <button>, for focus and for holding it while a take is scored. */
+    const startButton = () => $("start").querySelector("button");
     async function start() {
       // While listening the button is Done (own pace: score what was played) or Stop (with the beat:
       // not scored, as a passage stopped halfway says little).
@@ -1431,12 +1435,17 @@
         return setting.timing.value === "free" ? finish() : lab.clock.stop();
       stopReplay();
       $("error").textContent = "";
+      $("start").toggleAttribute("stop-label", false);
+      if (setting.timing.value === "free")
+        $("start").setAttribute("stop-label", "Done");
+      $("start").playing = true;
       try {
         if (setting.input.value === "mic") await lab.mic.start();
         if (setting.input.value === "midi") await lab.midi.start();
       } catch (error) {
         $("error").textContent =
           `${error.message} Choose Keys on screen in Settings to try it without.`;
+        $("start").playing = false;
         return;
       }
       heard = [];
@@ -1457,16 +1466,15 @@
       liveTimer = setInterval(showLive, 100);
       if (setting.timing.value === "free") {
         $("feedback").textContent = "Listening: play it at your own pace.";
-        $("start").textContent = "Done";
         lab.announce("Listening. Play it at your own pace.");
         freeTimer = setInterval(checkFreeEnd, 250);
         return;
       }
-      $("start").textContent = "Stop";
       lab.clock.setRange({ from: 0, bars: to - from + 1, repeat: 1 });
       await lab.clock.start({ countIn: 1 });
     }
-    $("start").addEventListener("click", start);
+    // Start, then Stop (or Done, in your own time) in the same spot: the SDK's shared play button.
+    $("start").addEventListener("toggle", start);
 
     lab.clock.onBeat(
       ({ time, bar, beat, bpm, countingIn, ui }) => {
@@ -1535,7 +1543,7 @@
         return;
       }
       // Let the last note ring a moment, then score.
-      $("start").disabled = true;
+      startButton().disabled = true;
       setTimeout(finish, 600);
     });
 
@@ -1589,8 +1597,9 @@
       $("from").disabled = $("to").disabled = false;
       $("locked").hidden = true;
       if (lab.clock.running) lab.clock.stop();
-      $("start").disabled = false;
-      $("start").textContent = "Start";
+      startButton().disabled = false;
+      $("start").playing = false;
+      $("start").removeAttribute("play-label");
       return was;
     }
 
@@ -1657,8 +1666,8 @@
         if (!missedTunes.includes(title)) missedTunes.push(title);
       }
       lab.announce($("feedback").textContent);
-      $("start").textContent = "Try again";
-      $("start").focus();
+      $("start").setAttribute("play-label", "Try again");
+      startButton().focus();
       // Wrong: play the passage for them, then let them try again.
       if (!result.passed && notes.length) replaySoon = setTimeout(hear, 700);
       report(result);
@@ -2126,7 +2135,7 @@
             ? `${steps.length} ${steps.length === 1 ? "step" : "steps"}, each waiting for you.`
             : "Loading the music…"
           : `One bar of count-in, then the passage once at ${Math.round(lab.clock.bpm)} BPM.`;
-      $("go").textContent = "Start";
+      $("go").removeAttribute("play-label");
       $("restart").hidden = true;
       showBest();
     }
@@ -2258,6 +2267,7 @@
       if (!steps.length) {
         $("phase").textContent =
           "The music is still loading: press Start again in a moment.";
+        transport(false);
         return;
       }
       transport(true);
@@ -2284,15 +2294,14 @@
     }
 
     /**
-     * Start becomes Stop while a run goes, and the passage, hand and mode being scored are locked
-     * until it stops (a change would half-apply: the steps are built at Start).
+     * Start becomes Stop (the SDK's shared play button) while a run goes, and the passage, hand and mode
+     * being scored are locked until it stops (a change would half-apply: the steps are built at Start).
      */
     function transport(on) {
       for (const control of [select.passage, select.hand, select.mode])
         control.disabled = on;
       $("locked").hidden = !on;
-      $("go").hidden = on;
-      $("stop").hidden = !on;
+      $("go").playing = on;
       if (on) $("restart").hidden = true;
     }
 
@@ -2302,7 +2311,7 @@
       paused = false;
       running = true;
       startedAt = performance.now();
-      $("go").textContent = "Start";
+      $("go").removeAttribute("play-label");
       transport(true);
       showStep();
     }
@@ -2673,12 +2682,16 @@
       press(note.midi, note.time);
     });
 
-    $("go").addEventListener("click", () => (paused ? resume() : start()));
+    // Start (or Resume) starts; the same button, Stop, stops.
+    $("go").addEventListener("toggle", (event) => {
+      if (event.detail.playing) paused ? resume() : start();
+      else stop();
+    });
     $("restart").addEventListener("click", () => {
       paused = false;
       start();
     });
-    $("stop").addEventListener("click", () => {
+    function stop() {
       const wasWaiting = running;
       stopAll();
       if (!wasWaiting) return;
@@ -2687,12 +2700,12 @@
       playedMs += performance.now() - startedAt;
       keys.clear("hint");
       keys.clear("good");
-      $("go").textContent = "Resume";
+      $("go").setAttribute("play-label", "Resume");
       $("restart").hidden = false;
       $("phase").textContent =
         `Stopped at step ${index + 1} of ${steps.length}.`;
-      $("go").focus();
-    });
+      $("go").querySelector("button")?.focus();
+    }
     $("hear").addEventListener("click", () => {
       // The whole passage at the tempo, both hands, so you know how it should go.
       const perBeat = 60 / lab.clock.bpm;

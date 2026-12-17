@@ -76,7 +76,7 @@ const EXCEPTIONS: Record<string, Partial<Counts>> = {
   "interval-ear.html": { transports: 4 }, // four modes in one file, one Start (Play in Progressions) each
   "looper.html": { transports: 2 }, // ▶ Play / ■ Stop beside the pedal: keeps its pedal (standard, Keys)
   "rhythm-reading.html": { transports: 2 }, // Play, and "Start the take"
-  "sight-reading-listen.html": { transports: 3 }, // Tunes and Wait for me: Start each, and a Stop
+  "sight-reading-listen.html": { transports: 2 }, // Tunes and Wait for me: one Start each (two modes in one file)
   "video-loop-practice.html": { settings: 2 }, // waits for Song Studio 2 (it has this file open)
 };
 

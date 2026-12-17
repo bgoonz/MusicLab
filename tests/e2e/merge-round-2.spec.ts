@@ -441,7 +441,7 @@ test.describe("Play It as Written with Wait for me (Wait-Mode Play-Along until 1
     const frame = await open(page, "sight-reading-listen");
     await expect(frame.locator("#score svg").first()).toBeVisible();
     await sandbox(page).evaluate("lab.mic.start = async () => {}");
-    await frame.locator("#start").press("Enter");
+    await frame.locator("#start button").press("Enter");
     await expect(frame.locator("#start")).toHaveText("Stop");
     await expect
       .poll(() => sandbox(page).evaluate("lab.clock.running"))

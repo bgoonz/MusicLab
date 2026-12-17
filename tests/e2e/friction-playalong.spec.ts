@@ -475,9 +475,9 @@ test("the wait-mode play-along opens on Start above the music, with the extras u
     "sight-reading-listen:wait",
     "Play It as Written",
   );
-  await expectAboveFold(page, frame.locator("#go"));
+  // Start is the shared <lab-play-button>: it becomes Stop in the same spot (U3).
+  await expectAboveFold(page, frame.locator("#go button"));
   await expect(frame.locator("#go")).toHaveText("Start");
-  await expect(frame.locator("#stop")).toBeHidden();
   for (const id of ["#passage", "#hand", "#mode"])
     await expect(frame.locator(id)).toBeVisible();
   await expect(frame.locator("#advanced")).not.toHaveAttribute("open", "");
@@ -517,9 +517,9 @@ test("the wait-mode play-along's Start becomes Stop, and Resume carries on from 
   await frame.locator("#input").selectOption("keys");
   await frame.locator("#advanced summary").press("Enter");
   await expect(frame.locator("#advanced")).not.toHaveAttribute("open", "");
-  await frame.locator("#go").press("Enter");
-  await expect(frame.locator("#go")).toBeHidden();
-  await expect(frame.locator("#stop")).toBeVisible();
+  const go = frame.locator("#go button");
+  await go.press("Enter");
+  await expect(go).toHaveText("Stop");
   await expect(frame.locator("#phase")).toHaveText("Play E4");
   // What's being scored is locked while it runs (it used to half-apply: batch 9).
   for (const id of ["#passage", "#hand", "#mode"])
@@ -528,34 +528,33 @@ test("the wait-mode play-along's Start becomes Stop, and Resume carries on from 
   await playMidi(page, melody.slice(0, 3));
   await expect(frame.locator("#step")).toHaveText("4 / 15");
 
-  await frame.locator("#stop").click();
+  await go.click();
   await expect(frame.locator("#phase")).toHaveText("Stopped at step 4 of 15.");
   for (const id of ["#passage", "#hand", "#mode"])
     await expect(frame.locator(id)).toBeEnabled();
   await expect(frame.getByText("Stop to change these.")).toBeHidden();
-  await expect(frame.locator("#go")).toHaveText("Resume");
+  await expect(go).toHaveText("Resume");
   await expect(frame.getByRole("button", { name: "Start over" })).toBeVisible();
   // Notes played while stopped don't count.
   await playMidi(page, [30]);
   await expect(frame.locator("#wrong")).toHaveText("0");
 
-  await frame.locator("#go").click();
+  await go.click();
   await expect(frame.locator("#step")).toHaveText("4 / 15");
   await expect(frame.locator("#phase")).toHaveText(/^Play /);
   await playMidi(page, melody.slice(3));
   await expect(frame.locator("#verdict")).toHaveText(
     /^15 of 15 right first try \(100%\), 0 wrong notes, \d+ s\./,
   );
-  await expect(frame.locator("#go")).toHaveText("Start");
-  await expect(frame.locator("#stop")).toBeHidden();
+  await expect(go).toHaveText("Start");
 
   // Start over goes back to the first step.
-  await frame.locator("#go").click();
+  await go.click();
   await playMidi(page, melody.slice(0, 2));
   await expect(frame.locator("#step")).toHaveText("3 / 15");
-  await frame.locator("#stop").click();
+  await go.click(); // Stop
   await frame.getByRole("button", { name: "Start over" }).click();
   await expect(frame.locator("#step")).toHaveText("1 / 15");
   await expect(frame.locator("#phase")).toHaveText("Play E4");
-  await frame.locator("#stop").click();
+  await go.click(); // Stop
 });

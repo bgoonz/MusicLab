@@ -79,8 +79,8 @@ async function startWithTheBeat(page: Page, frame: FrameLocator) {
     lab.clock.onBeat(({ time, beat, bpm, countingIn }) => {
       if (countingIn && beat === 0) window.countInAt = time + lab.clock.meter.beats * 60 / bpm;
     }, { duringCountIn: true });`);
-  await frame.locator("#start").press("Enter");
-  await expect(frame.locator("#start")).toHaveText("Stop");
+  await frame.locator("#start button").press("Enter");
+  await expect(frame.locator("#start button")).toHaveText("Stop");
   await expect
     .poll(() => sandbox.evaluate("countInAt"), { intervals: [20] })
     .toBeGreaterThan(0);
@@ -131,7 +131,7 @@ test("each note turns green as you play it, while the metronome clicks the whole
   await expect
     .poll(() => sandbox.evaluate(marks("good")), { timeout: 8_000 })
     .toBeGreaterThanOrEqual(4);
-  await expect(frame.locator("#start")).toHaveText("Stop");
+  await expect(frame.locator("#start button")).toHaveText("Stop");
   expect(await sandbox.evaluate(marks("bad"))).toBe(0);
   await playing;
   await expect(frame.locator("#feedback")).toHaveText(/^Well played: 100%/, {
@@ -147,7 +147,7 @@ test("each note turns green as you play it, while the metronome clicks the whole
     "clicks.filter((c) => c.time >= firstBeat - 0.01).length",
   )) as number;
   expect(beats).toBeGreaterThanOrEqual(16);
-  await expect(frame.locator("#start")).toHaveText("Try again");
+  await expect(frame.locator("#start button")).toHaveText("Try again");
 });
 
 test("a wrong note turns red at once; a missed one only once it's past", async ({
@@ -190,7 +190,7 @@ test("a wrong note turns red at once; a missed one only once it's past", async (
       { timeout: 5_000 },
     )
     .toContain("Missed");
-  await frame.locator("#start").press("Enter"); // Stop
+  await frame.locator("#start button").press("Enter"); // Stop
   await expect(frame.locator("#feedback")).toHaveText(
     "Stopped before the end, so it isn't scored.",
   );
@@ -203,8 +203,8 @@ test("at your own pace: green as you play, and the next note lit", async ({
   const sandbox = sandboxFrame(page);
   await openSettings(frame);
   await frame.locator("#timing").selectOption("free");
-  await frame.locator("#start").press("Enter");
-  await expect(frame.locator("#start")).toHaveText("Done");
+  await frame.locator("#start button").press("Enter");
+  await expect(frame.locator("#start button")).toHaveText("Done");
   const ode = [64, 64, 65, 67, 67];
   const origin = await page.evaluate(() => performance.now());
   await sound(
@@ -219,7 +219,7 @@ test("at your own pace: green as you play, and the next note lit", async ({
   );
   await expect.poll(() => sandbox.evaluate(marks("good"))).toBe(5);
   expect(await sandbox.evaluate(marks("active"))).toBe(1);
-  await expect(frame.locator("#start")).toHaveText("Done");
+  await expect(frame.locator("#start button")).toHaveText("Done");
 });
 
 test("the metronome can be turned off: only the count-in clicks", async ({
@@ -240,7 +240,7 @@ test("the metronome can be turned off: only the count-in clicks", async ({
     )
     .toBe(true);
   expect(await sandbox.evaluate("clicks.length")).toBe(4);
-  await frame.locator("#start").press("Enter");
+  await frame.locator("#start button").press("Enter");
   // And it stays off next time.
   await page.reload();
   const again = toolFrame(page);
@@ -270,7 +270,7 @@ test("on a phone, Start is the big button and the first screen holds everything 
   await expect(frame.locator("#score svg").first()).toBeVisible({
     timeout: 15_000,
   });
-  const start = await frame.locator("#start").boundingBox();
+  const start = await frame.locator("#start button").boundingBox();
   const hear = await frame.locator("#hear").boundingBox();
   expect(start!.height).toBeGreaterThanOrEqual(44);
   expect(start!.width).toBeGreaterThan(hear!.width * 1.5);
