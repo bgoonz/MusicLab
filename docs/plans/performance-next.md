@@ -104,3 +104,70 @@ Largest elements: `staff-input` 8.5 KB, `score` 6.6, `lanes` 5.3, `tuner` 4.1, `
 `lab-*` elements lazily saves at most about 50 KB raw and risks a tool reading an element's properties before
 it upgrades; not worth it alone. The cheapest real saving for the sandbox is the zod conversion above (about
 68 KB raw from `src-*.js`). `lab-standalone.js` stays as it is.
+
+## Measurements: 17 December 2026
+
+Same method as 11 December, on `936987e3`. Production builds with hidden source maps, into
+`apps/web/dist-e2e-speed` and `apps/sandbox/dist-e2e-speed`, stand-in Firebase config, nothing contacted.
+`node scripts/measure-home-js.mjs --report-only` counted Brotli. Source maps attribute minified bytes to
+the file that produced them (a column past the end of a line is ignored; about 4% of the homepage entry
+and 10% of `run-*.js` had no mapping). December's writeup says KB; both columns here are KiB
+(bytes ÷ 1024), which is what `measure-home-js` prints. The commit after this one, `5857c8e6`, only changes the phone
+build's dictionaries, so these website and sandbox figures still describe it.
+
+| | 11 December | 17 December |
+|---|---:|---:|
+| Homepage JavaScript, everything it loads | 358.5 KiB | **372.7 KiB** |
+| over the 300 KiB budget | 58.5 KiB | **72.7 KiB** |
+| entry chunk, Brotli | 202.4 KiB | **216.0 KiB** |
+| entry chunk, raw | 639 KiB | **816.7 KiB** |
+| Firestore chunk, loaded when idle | about 142.4 KiB | **142.6 KiB** |
+| `run-*.js`, raw | 542.8 KiB | **864.3 KiB** |
+| `run-*.js`, Brotli | 136.5 KiB | **226.5 KiB** |
+| preloaded `src-*.js`, raw | 131.8 KiB | **138.0 KiB** |
+| preloaded `src-*.js`, Brotli | 33.7 KiB | **35.4 KiB** |
+
+The homepage's extra 14 KiB Brotli is the entry. Firestore did not move. Raw entry bytes rose much more
+than Brotli, so the new code compresses well. What is in the entry now, raw:
+
+| Part | Raw | Share |
+|---|---:|---:|
+| App source | 223.1 KiB | 27.3% |
+| react-dom | 201.9 KiB | 24.7% |
+| zod | 89.1 KiB | 10.9% |
+| Template manifests | 75.2 KiB | 9.2% |
+| `packages/generator` | 54.3 KiB | 6.6% |
+| Protocol, other than `guide.ts` | 40.3 KiB | 4.9% |
+| react-router | 38.2 KiB | 4.7% |
+| Unmapped | 33.7 KiB | 4.1% |
+| Firebase (the small part that is not the idle chunk) | 25.8 KiB | 3.2% |
+| `guide.ts` | 17.0 KiB | 2.1% |
+| react | 8.0 KiB | 1.0% |
+
+Zod, react-dom, react-router and `guide.ts` are the same size they were on 11 December, within a few
+kilobytes. `guide.ts` is also 13.9 KiB raw of the preloaded `src-*.js`. The generator in the entry is the
+client and the prompts (`lean-prompt.ts`, `generate.ts`, `openrouter.ts`, and the smaller modules). Zod in
+`src-*.js` is 88.8 KiB raw of 138.0, against 90.9 of 131.8 on 11 December. The `zod/mini` estimate (about
+15 KB Brotli on the homepage and again on the preload) was not re-run. The raw cost it would cut has not
+shrunk.
+
+`run-*.js` is the change that a musician would feel. Tone and the audio-context shim did not grow. The
+SDK's own code did.
+
+| Part of `run-*.js` | 11 December | 17 December |
+|---|---:|---:|
+| SDK, other than `lab-*` elements | 71.7 KiB | **309.2 KiB** |
+| `lab-*` elements | 49.5 KiB | **83.0 KiB** |
+| Tone | 137.4 KiB | **143.1 KiB** |
+| standardized-audio-context | (with automation-events, 102.3 KiB) | **94.6 KiB** |
+| automation-events | included above | **5.4 KiB** |
+| `@tonaljs` | 73.4 KiB | **105.1 KiB** |
+| `ts-fsrs` and `@open-spaced-repetition/srs-kit` | not separated | **25.8 KiB** |
+| Unmapped | | **88.2 KiB** |
+
+`abcjs` is still its own chunk (497.3 KiB raw, 121.9 KiB Brotli) and `run.html` does not preload it.
+OpenSheetMusicDisplay is 1,439.7 KiB raw (300.0 KiB Brotli), also not preloaded. The largest SDK files
+inside `run-*.js` are `pdf.ts` (17.7 KiB), `hints.ts` (14.3), `sound.ts` (12.3), `parts.ts` (12.1),
+`sheet.ts` (10.5) and `randomizer.ts` (10.2). Task C3, loading the rare parts only when the tool's source
+names them, is where this growth sits. Task C1 (`sideEffects`) is aimed at the generator and `guide.ts`
+in the homepage entry, which are not what made `run-*.js` heavier.

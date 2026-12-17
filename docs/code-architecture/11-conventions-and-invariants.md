@@ -112,6 +112,7 @@ Longer pages keep a `messages.ts` and pass it through `localize()`. Markup insid
 | Change the sandbox CSP | `apps/sandbox/headers.mjs` only |
 | Change a visible sentence | [Languages](15-languages.md) |
 | Change the phone shell | [Phone app](14-phone-app.md) and `apps/mobile/README.md` |
+| Add a dependency | [Dependencies](16-dependencies.md). The homepage script budget is already over |
 
 ## Known gaps
 

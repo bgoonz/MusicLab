@@ -91,3 +91,5 @@ Addresses live in `deploy.json`. Nothing in that file is secret: it is baked int
 | Phone | Capacitor 9 |
 | Tests | Vitest (Node) and Playwright |
 | AI | OpenRouter. Auto picks a model. Free and paid allowances are separate keys |
+
+When a further library would help, and which ones were turned down, is [Dependencies](16-dependencies.md).
