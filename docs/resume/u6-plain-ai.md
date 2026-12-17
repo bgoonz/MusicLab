@@ -1,5 +1,5 @@
 ---
-status: active
+status: paused
 updated: 2026-12-17T23:10:00Z
 session: U6 plain AI settings
 branch: claude/jovial-cannon-78539c
@@ -16,7 +16,7 @@ and behind "Show all models" for credits; no prices unless own key); one closed 
 
 ## Next
 
-Build workshop/ModelPicker.tsx, swap into AiOptions + SettingsPage, update e2e (ai-model selects), i18n, checks, report to orchestrator local_8e779a55-3356-4a23-92af-07f22e8b480e.
+Wait until U5 is live (deploy-meta.json newer than 8ae0f3cb). Then: merge main, `npm run checks`, full Playwright suite via heavy.sh, merge into main, `node scripts/deploy.mjs row app ...`, deploy app, golden path, docs. Branch is at ec1c0a06 with main merged and checks passing.
 
 ## Done
 
