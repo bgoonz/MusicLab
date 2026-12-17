@@ -1,6 +1,6 @@
 ---
-status: active
-updated: 2026-12-17T22:50:00Z
+status: done
+updated: 2026-12-17T21:10:00Z
 session: u2-one-tool-page
 branch: claude/upbeat-elbakyan-61e20f
 worktree: .claude/worktrees/quizzical-shtern-c31692
@@ -17,8 +17,8 @@ Add to your tools on a template; one Publish form; description, badges and How t
 
 ## Next
 
-Full Playwright suite running (spare ports 5731/5732). Then: app-build About-sheet test, layout shift, `npm run
-checks`, commit, merge into main, rollback row, deploy app, log with screenshots (`U2_SHOTS=<folder>`).
+Nothing for this session. Live with the Song Studio 2 combined release (sandbox, Worker, app); rollback row
+`2c0de0ef` on main.
 
 ## Done
 
