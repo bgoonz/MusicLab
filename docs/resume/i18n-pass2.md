@@ -1,6 +1,6 @@
 ---
 status: paused
-updated: 2026-12-17T19:30:00Z
+updated: 2026-12-17T19:50:00Z
 session: i18n pass 2 (claude/i18n-pass2)
 branch: claude/i18n-pass2
 worktree: .claude/worktrees/i18n-pass2
@@ -16,8 +16,8 @@ inventory under "Second pass".
 
 ## Next
 
-Group 2, in a new worktree from main: wrap `apps/web/src/sandbox/` tool chrome (tool-bar.tsx, ToolFrame.tsx bar,
-states, dialogs, mic notices, ToolTrouble, Interrupted, MicBlocked, TunerDialog; about 60 strings) with `t()`,
+Group 3: template `instructions` ("How to practice", 26; `ToolIntro.tsx`), read from `templates/*.html` by
+`i18n/shared.ts` like the descriptions. Then group 4 (Community) from the list below. Method: wrap with `t()`,
 `npx tsx scripts/i18n.ts todo <file>`, translate by hand, `apply`, `npx vitest run apps/web/src/i18n`.
 
 ## English left on screen in fr/de (17 Dec), in order
@@ -26,7 +26,7 @@ Deliberately English: tool titles, "Practice Lab", Community titles/descriptions
 names, admin controls. Missing:
 
 1. Template descriptions, category badges, card category (done, live in app `9af795d5`).
-2. Tool-page chrome in `sandbox/` (~60).
+2. Tool-page chrome in `sandbox/`: done, live in app `3505a779` (36 new texts; the rest already existed).
 3. Template `instructions` ("How to practice", 26; `ToolIntro.tsx`).
 4. Community: CommunityPage, CommunityToolPage, Ratings, PublishPanel, ReportForm, blocking, RatingBadge (~190),
    INSTRUMENTS/LEVELS enums, dates without `intlLocale()`.
@@ -41,8 +41,11 @@ names, admin controls. Missing:
   category badges (TIME, PLAY…) and card category, in all five languages. Descriptions are read from
   `templates/*.html` by `i18n/shared.ts`, so editing a description makes the catalog check ask for it again.
 
+- Group 2 (17 Dec): `tool-bar.tsx`, `ToolFrame.tsx` (bar, confirm dialogs, listening pills, mic notes, failure titles), `Interrupted`, `MicBlocked` (new `micBlockedNote` in `services/mic-access.ts`: the tool still gets English `micBlockedText`), `ToolTrouble`, `TunerDialog`; notes in `services/phone-sound.ts` and `keep-data.ts` are `msg()` and shown with `t()`. Words only. Checked in fr and de headless on `/practice/interval-ear-training`.
+
 ## Tried
 
+- `e2e:changed` under load failed 4 specs (community 664, looper-overdub 469, merge-transcribe-helper 122, score-player 220) that all pass alone: load flakes.
 - `community.spec.ts:308` ("open-copy" after goBack) fails about 1 run in 3, on main before this merge too: an older flaky test, not from i18n.
 
 ## Files
