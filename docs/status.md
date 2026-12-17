@@ -8,8 +8,11 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
 
 ## Current state
 
-- **Live** (16 Dec): app `8b8d470d` (number fields keep typed digits), sandbox and Worker `c42597d4` (bug-hunt E25 batch 3, and batch 2's rules and app; languages, Looper fixes,
-  Groove Pads undo, sign-in links on, three tools fit 320 px phones). Each deploy and what it replaced: [rollback.md](rollback.md#deploys). `npm run status` reads the live markers.
+- **Live** (17 Dec): app `8f36af00` (**My files**: every save goes into one organized folder, a folder picked on
+  disk in Chrome and Edge, `/files`, save toast; [feature](features/my-files.md)); sandbox and Worker `76015fed` (the pnpm switch).
+  The iPhone part of My files (FileLibraryPlugin, the app's Documents folder) ships in build 39; Bryan checks [C22](human-tasks.md#c22). Each deploy and what it replaced: [rollback.md](rollback.md#deploys). `npm run status` reads the live markers.
+- **Tooling.** pnpm installs the repository (17 Dec): `pnpm install` in every worktree; `npm run`/`npx` still
+  work. [Setup](setup.md) · [rules](rules.md#the-shared-checkout-and-worktrees)
 - **iOS.** 1.0 (29) is released on the App Store (16 Dec, 174 countries). **TestFlight 1.0.2 (38)** from `9cb26480`
   (uploaded 16 Dec 16:47 local, processed by 17:05, in the internal group "Me"; **not submitted for review**
   until Bryan has tested it and says "submit"). It carries the Looper Overdub and Free trim fixes, Metronome
@@ -34,7 +37,6 @@ delete a branch or worktree outside the [tidy rule](rules.md#the-shared-checkout
 
 | Branch | State and next step |
 | --- | --- |
-| `claude/my-files` (worktree `my-files`, local only) | **My files** (Bryan, 16 Dec): every save goes into one organized folder, the app's own (also in the iPhone Files app) or one picked on the website (Chrome, Edge); `/files` page, save toast, Library and Settings rows. Built and tested, **not merged or deployed**. Next: review, merge, app deploy; the iPhone part needs a TestFlight build and Bryan's [C22](human-tasks.md#c22) (on the branch). [Resume](resume/my-files.md) and [plan](plans/my-files.md) on the branch; [log](log/2026-12-16-my-files.md). |
 | `codex/template-sdk-easy-wins` (local only) | Groove Pads undo and two SDK rendering improvements in a [local comparison](http://localhost:5293/.cache/template-sdk-comparison.html?view=groove). [Resume](resume/template-sdk-easy-wins.md) and [audit](log/2026-12-16-template-sdk-easy-wins.md). |
 | `claude/i18n` (worktree `i18n`) | **Website localization**, with Claude since 16 Dec. Foundation and batch 1 on the branch. Next: `docs/resume/website-localization.md` on the branch; Codex's draft is in the worktree's `.cache/i18n-codex-draft/`. |
 | `claude/laughing-jackson-34bb04` (worktree `gifted-pasteur-f1c728`) | **App-to-web sign-in**, merged and live behind `SIGN_IN_HANDOFF = "false"`. [Plan](plans/app-to-web-sign-in.md). The app's JavaScript part is in TestFlight 38. Left: Bryan's [A29](human-tasks.md#a29) steps 4 and 5. |
