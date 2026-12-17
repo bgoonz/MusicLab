@@ -55,6 +55,7 @@ import { createMidi } from "./input/midi";
 import { notation } from "./notation";
 import { toMidi } from "./midi-file";
 import { songScore, toMidiTracks, toMusicXML } from "./song/score";
+import { songChart } from "./song/load-chart";
 import { createRender } from "./render";
 import { createPdf } from "./pdf";
 import { createBand, createParts } from "./parts";
@@ -268,6 +269,8 @@ export interface LabHost {
   mediaOpen?: boolean | null;
   /** open "link" works in this app and browser (desktop Chrome or Edge, feature switched on). */
   mediaLink?: boolean | null;
+  /** lab.media.transcribe takes `lines` and sends progress (hosts from before it hear 90 s at a time). */
+  mediaLines?: boolean | null;
   /**
    * A browser: headset, remote and lock-screen Play and Stop come through `navigator.mediaSession`
    * (remote.ts). The website and downloaded tool files say so; the phone app, which has its own lock
@@ -464,7 +467,7 @@ function createLab(host: LabHost) {
      * Staff notation (ABC) and MIDI: notation.staff, notation.render, notesToAbc, and
      * notation.toMidi(notes, { bpm, meter, instrument }) for a MIDI file to save with lab.export.
      */
-    notation: Object.freeze({ ...notation, toMidi, songScore, toMusicXML, toMidiTracks }),
+    notation: Object.freeze({ ...notation, toMidi, songScore, songChart, toMusicXML, toMidiTracks }),
     /**
      * Render a passage to a WAV file instead of the speakers: lab.render.wav({ seconds, bpm },
      * (sound, passage) => { … }) resolves to bytes for lab.export({ type: "wav" }). See REFERENCE.md.
@@ -539,6 +542,7 @@ function createLab(host: LabHost) {
       host.onInput,
       !!host.mediaAnalyze,
       { open: !!host.mediaOpen, link: !!host.mediaLink },
+      !!host.mediaLines,
     ),
     /**
      * Takes: the app records the musician and plays takes back, lined up with the clock or the

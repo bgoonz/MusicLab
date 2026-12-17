@@ -1,4 +1,8 @@
-import type { ChordAnalysis, TranscribedNote } from "@practice-lab/protocol";
+import type {
+  ChordAnalysis,
+  TranscribedNote,
+  Transcription,
+} from "@practice-lab/protocol";
 import type { SongMap } from "./form";
 import { keyOfNotes } from "./key";
 import { findRhythm, moments, type Rhythm } from "./rhythm";
@@ -41,10 +45,14 @@ export interface ScoreOptions {
    */
   melodyNotes?: readonly TranscribedNote[];
   bassNotes?: readonly TranscribedNote[];
+  /** Transcription.lines whole: `solo` is used for one line alone, `melody` and `bass` for a band. */
+  lines?: Transcription["lines"];
   drums?: readonly { drum: DrumName; time: number; strength?: number }[];
-  /** The musician's own correction, over what was heard. */
+  /** The musician's own corrections, over what was heard. */
   meter?: Meter;
   tempo?: number;
+  /** Bar lines moved this many beats later (negative: earlier). */
+  shift?: number;
 }
 
 /** Octaves, fifths and thirds above a note that its own overtones ring at. */
@@ -195,7 +203,10 @@ export function songScore(
     if (options.melody !== false || options.bass !== false)
       lines.push({
         name: "Melody",
-        notes: options.melodyNotes ?? pickLine(notes, "top", 0),
+        notes:
+          options.melodyNotes ??
+          options.lines?.solo ??
+          pickLine(notes, "top", 0),
       });
   } else if (layout === "piano") {
     const [right, left] = splitHands(heard);
@@ -215,13 +226,19 @@ export function songScore(
     if (options.melody !== false)
       lines.push({
         name: "Melody",
-        notes: options.melodyNotes ?? pickLine(notes, "top", split),
+        notes:
+          options.melodyNotes ??
+          options.lines?.melody ??
+          pickLine(notes, "top", split),
       });
     if (options.bass !== false)
       lines.push({
         name: "Bass",
         clef: "bass",
-        notes: options.bassNotes ?? pickLine(notes, "bottom", split),
+        notes:
+          options.bassNotes ??
+          options.lines?.bass ??
+          pickLine(notes, "bottom", split),
       });
   }
   // The pulse is read from everything that is written, with drums as the steadiest of it.
@@ -250,21 +267,11 @@ export function songScore(
         : { bars: map?.bars.map((b) => b.beat) ?? [], changes }),
       ...(options.meter ? { meter: options.meter } : {}),
       ...(options.tempo ? { tempo: options.tempo } : {}),
+      ...(options.shift ? { shift: options.shift } : {}),
     },
   );
   const title = options.title ?? "Song";
-  if (!rhythm)
-    return {
-      title,
-      key: map?.key ?? null,
-      tempo: map?.tempo || 100,
-      meter: options.meter ?? { beats: 4, beatType: 4 },
-      pickup: 0,
-      bars: map?.bars.length ?? 0,
-      parts: [],
-      chords: [],
-      sections: [],
-    };
+  if (!rhythm) return chordsAlone(title, map, options.meter);
   const perBar = barTicks(rhythm.meter);
   let pickup = rhythm.pickup;
   const parts: ScorePart[] = lines.map((line) => {
@@ -335,6 +342,54 @@ export function songScore(
     sections,
     ...(rhythm.swing ? { swing: true } : {}),
     timeOf: (tick) => rhythm.timeOf(tick - shift),
+  };
+}
+
+/** No notes to write (none heard, or not listened for yet): the song map's own bars, with their chords. */
+function chordsAlone(
+  title: string,
+  map: SongMap | null,
+  chosen?: Meter,
+): SongScore {
+  const bars = map?.bars ?? [];
+  const meter: Meter =
+    chosen ?? { beats: map?.beatsPerBar || 4, beatType: 4 };
+  const perBar = barTicks(meter);
+  const chords: SongScore["chords"] = [];
+  bars.forEach((bar, b) =>
+    bar.chords.forEach((c, half) => {
+      if (c.text === "N.C." || c.text === "-") return;
+      if (chords.at(-1)?.text === c.text) return;
+      const late = half
+        ? Math.ceil(meter.beats / 2) * (perBar / meter.beats)
+        : 0;
+      chords.push({ start: b * perBar + late, text: c.text });
+    }),
+  );
+  return {
+    title,
+    key: map?.key ?? null,
+    tempo: map?.tempo || 100,
+    meter,
+    pickup: 0,
+    bars: bars.length,
+    parts: [],
+    chords,
+    sections: (map?.sections ?? []).map((s) => ({
+      bar: s.bar,
+      label: s.label,
+    })),
+    ...(bars.length
+      ? {
+          timeOf: (tick: number) => {
+            const at = tick / perBar;
+            const b = Math.max(0, Math.min(bars.length - 1, Math.floor(at)));
+            const from = bars[b]!.time;
+            const to = bars[b + 1]?.time ?? from + (meter.beats * 60) / (map?.tempo || 100);
+            return from + (at - b) * (to - from);
+          },
+        }
+      : {}),
   };
 }
 

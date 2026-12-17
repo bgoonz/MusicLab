@@ -439,6 +439,8 @@ export interface RhythmHints {
   /** Known answers: a musician's own choice wins. */
   meter?: Meter;
   tempo?: number;
+  /** Bar lines moved this many beats later (negative: earlier) than where they were heard. */
+  shift?: number;
 }
 
 const METERS: { meter: Meter; beats: number; compound: boolean }[] = [
@@ -925,7 +927,9 @@ export function findRhythm(
   const M = best.meter.beats;
   const firstOnset = r.beat[0]! + r.at[0]!;
   // The first full bar: the bar line at or after the first note, unless most of the bar before it is played.
-  let firstBeat = best.phase;
+  let firstBeat = best.phase + Math.round(hints.shift ?? 0);
+  while (firstBeat >= M) firstBeat -= M;
+  while (firstBeat < 0) firstBeat += M;
   while (firstBeat < firstOnset) firstBeat += M;
   while (firstBeat - M >= firstOnset) firstBeat -= M;
   const lead = firstBeat - firstOnset;

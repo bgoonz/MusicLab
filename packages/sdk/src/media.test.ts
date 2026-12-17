@@ -409,6 +409,57 @@ describe("lab.media.analyze", () => {
   });
 });
 
+describe("lab.media hears a whole song", () => {
+  const note = (time: number) => ({ midi: 60, time, duration: 1, velocity: 0.5 });
+  const song = { from: 0, to: 70 };
+
+  it("asks a new app once, for the lines too, and follows its progress", async () => {
+    const asked: unknown[] = [];
+    let listener: (event: InputEvent) => void = () => {};
+    const media = createMedia(
+      true,
+      async (_method, params) => {
+        asked.push(params);
+        listener({ kind: "transcribing", fraction: 0.5 });
+        // The chord analysis beside it has its own progress.
+        listener({ kind: "analysis", fraction: 0.9 });
+        return { notes: [note(1)], lines: { solo: [], melody: [], bass: [] }, seconds: 70, truncated: false };
+      },
+      (l) => {
+        listener = l;
+      },
+      true,
+      { open: true, link: false },
+      true,
+    );
+    const progress: number[] = [];
+    const heard = await media.transcribe({ ...song, lines: true, onProgress: (f) => progress.push(f) });
+    expect(heard.lines).toBeDefined();
+    expect(asked).toEqual([{ ...song, lines: true }]);
+    expect(progress).toEqual([0.5]);
+  });
+
+  it("asks an older app a passage at a time and joins the notes", async () => {
+    const asked: { from: number; to: number; lines?: boolean }[] = [];
+    const media = createMedia(
+      true,
+      async (_method, params) => {
+        const range = params as { from: number; to: number };
+        asked.push(range);
+        return { notes: [note(range.from)], seconds: range.to - range.from, truncated: false };
+      },
+      () => {},
+    );
+    const progress: number[] = [];
+    const heard = await media.transcribe({ ...song, lines: true, onProgress: (f) => progress.push(f) });
+    expect(asked).toEqual([{ from: 0, to: 30 }, { from: 30, to: 60 }, { from: 60, to: 70 }]);
+    expect(heard.notes.map((n) => n.time)).toEqual([0, 30, 60]);
+    expect(heard.seconds).toBe(70);
+    expect(heard.lines).toBeUndefined();
+    expect(progress.at(-1)).toBe(1);
+  });
+});
+
 describe("lab.media opens (Song Studio 2)", () => {
   const playing = {
     loaded: false,

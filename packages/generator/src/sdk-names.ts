@@ -173,6 +173,7 @@ export const SDK_NAMESPACES: Readonly<Record<string, readonly string[] | "*">> =
       "noteToAbc",
       "notesToAbc",
       "render",
+      "songChart",
       "songScore",
       "staff",
       "tablature",

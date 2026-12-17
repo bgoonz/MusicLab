@@ -86,8 +86,7 @@ Spelling (US or UK) is still open (pass 3's D5). Until then, follow the US spell
 
 The offenders found on 17 December (21 templates, every one for "Advanced") were fixed in U3 stage B. The test's
 exceptions now hold only named cases with a reason: a file with several modes has one Start per mode, a second
-control that listens or records (Check my chord, Listen, Start the take), the Looper's pedal, and Loop a Passage,
-which waits for the Song Studio 2 work. Each number may only go down: the test fails when a file has more, and
+control that listens or records (Check my chord, Listen, Start the take), and the Looper's pedal. Each number may only go down: the test fails when a file has more, and
 also when it has fewer. A template that isn't listed
 fails as soon as it gains an "Advanced" section.
 

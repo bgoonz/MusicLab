@@ -7,6 +7,11 @@ describe("requestTimeout", () => {
     expect(requestTimeout("latency.calibrate")).toBe(60_000);
   });
 
+  it("lets the app listen to a whole song", () => {
+    expect(requestTimeout("media.analyze")).toBeGreaterThan(120_000);
+    expect(requestTimeout("media.transcribe")).toBeGreaterThan(360_000);
+  });
+
   it("keeps the default for quick requests and long waits for the app's questions", () => {
     expect(requestTimeout("input.stop")).toBe(DEFAULT_REQUEST_TIMEOUT_MS);
     expect(requestTimeout("storage.load")).toBe(DEFAULT_REQUEST_TIMEOUT_MS);

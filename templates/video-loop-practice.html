@@ -476,7 +476,7 @@
       min-width: 56px;
       padding: 4px 10px;
     }
-    :root[data-source="recording"] .layout > #advanced {
+    :root[data-source="recording"] .layout > lab-settings-section {
       grid-area: adv;
     }
     :root[data-source="recording"] #find > label {
@@ -583,8 +583,7 @@
       <ul class="saved" id="saved"></ul>
     </details>
 
-    <details class="lab-card" id="advanced">
-      <summary>Advanced</summary>
+    <lab-settings-section plain>
       <div class="times lab-settings">
         <label
           >Start (s)
@@ -645,7 +644,7 @@
           </select></label
         >
       </div>
-    </details>
+    </lab-settings-section>
   </div>
 </template>
 
@@ -664,7 +663,7 @@
       </div>
       <div class="lab-row" id="recording-now" hidden>
         <span role="status" id="recording-time"></span>
-        <button id="stop-recording" type="button">Stop</button>
+        <button id="stop-recording" type="button">Stop recording</button>
       </div>
       <p class="lab-muted" id="start-help">
         A song, solo or lesson from your device, audio or video. It stays on
@@ -700,7 +699,7 @@
         </span>
       </div>
       <div class="lab-row">
-        <button id="play" class="lab-primary" type="button">Play</button>
+        <lab-play-button id="play" kind="play"></lab-play-button>
         <label><input id="trainer" type="checkbox" /> Speed up each pass</label>
         <button id="mark" type="button">Add marker</button>
       </div>
@@ -769,8 +768,7 @@
       </label>
     </div>
 
-    <details class="lab-card" id="advanced" hidden>
-      <summary>Advanced</summary>
+    <lab-settings-section plain>
       <div class="options lab-settings">
         <label
           >Speed up to (%)
@@ -789,7 +787,7 @@
         Keys: Space play · [ ] loop start, end · ← → 2 s · , . 0.1 s · M marker
         · 1–9 phrase · - = speed
       </p>
-    </details>
+    </lab-settings-section>
   </div>
 </template>
 
@@ -940,7 +938,7 @@
       };
     }
 
-    // The button says where it searches (Search on is under Advanced).
+    // The button says where it searches (Search on is under Settings).
     function searchLabel() {
       $("search-go").textContent =
         `Search ${SITE_NAMES[$("search-site").value]}`;
@@ -1502,6 +1500,8 @@
     clearInterval,
   ) {
     const $ = (id) => document.getElementById(id);
+    // Settings come with an open file, like the rest of the tool.
+    $("advanced").hidden = true;
     const canvas = $("canvas");
     let state = lab.media.state;
     let current = null; // the file open now (its name), for its notes
@@ -1698,7 +1698,7 @@
         await send(() => lab.media.set({ loop: true, trainer: ladder }));
         $("status").textContent =
           ladder.from >= ladder.to
-            ? `Already at ${pct(ladder.to)}: slow down in the player above, or raise Speed up to in Advanced.`
+            ? `Already at ${pct(ladder.to)}: slow down in the player above, or raise Speed up to in Settings.`
             : `Speeding up from ${pct(ladder.from)} to ${pct(ladder.to)}, ${pct(ladder.step)} a pass.`;
       } else {
         await send(() => lab.media.setLoop(true));
@@ -1720,7 +1720,7 @@
     }
 
     function showPlaying() {
-      $("play").textContent = running ? "Stop" : "Play";
+      $("play").playing = running;
     }
 
     function report() {
@@ -1839,7 +1839,7 @@
           entry().best = best;
           if (next.rate >= next.trainer.to)
             $("status").textContent =
-              "Target speed reached. Keep going, or raise Speed up to in Advanced.";
+              "Target speed reached. Keep going, or raise Speed up to in Settings.";
         }
         report();
         void save();
@@ -1902,7 +1902,7 @@
         .catch(showError),
     );
     $("open-again").addEventListener("click", () => offer("file"));
-    $("play").addEventListener("click", () =>
+    $("play").addEventListener("toggle", () =>
       (running ? stop() : play()).catch(showError),
     );
     $("trainer").addEventListener("change", async () => {

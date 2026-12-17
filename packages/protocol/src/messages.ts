@@ -209,6 +209,11 @@ export const InputEventSchema = z.discriminatedUnion("kind", [
    * while it works. Hosts from before it never send it.
    */
   z.object({ kind: z.literal("analysis"), fraction: z.number().min(0).max(1) }),
+  /** The same for lab.media.transcribe, which may run beside it. Hosts from before `mediaLines` never send it. */
+  z.object({
+    kind: z.literal("transcribing"),
+    fraction: z.number().min(0).max(1),
+  }),
 ]);
 export type InputEvent = z.infer<typeof InputEventSchema>;
 
@@ -265,6 +270,11 @@ export const InitMessage = z.object({
   mediaOpen: z.boolean().optional(),
   /** With mediaOpen: open "link" works here (a desktop browser that can record a tab's sound, feature on). */
   mediaLink: z.boolean().optional(),
+  /**
+   * lab.media.transcribe takes `lines` (a whole song in one go, with the melody and bass decoded on their
+   * own) and sends its progress. Hosts from before it leave it out; the SDK then asks a passage at a time.
+   */
+  mediaLines: z.boolean().optional(),
   /**
    * A browser (the website): the SDK takes Play and Stop from headset, remote and lock-screen buttons through
    * `navigator.mediaSession` (sdk/src/remote.ts, pass 3 H2). The phone apps leave it out: they have their own

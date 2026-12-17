@@ -2,6 +2,7 @@ import {
   MEDIA_FOCUS,
   MediaControlSchema,
   MediaOfferSchema,
+  TRANSCRIBE_LIMITS,
   type InputEvent,
   type MediaControl,
   type MediaFocus,
@@ -32,6 +33,9 @@ const NO_STEMS: MediaStems = Object.freeze({
   status: "off",
   levels: Object.freeze({ vocals: 1, drums: 1, bass: 1, other: 1 }),
 });
+
+/** Seconds asked for at a time from an app that can't hear a whole song in one go. */
+const PASSAGE = 30;
 
 const EMPTY: MediaState = {
   loaded: false,
@@ -65,16 +69,24 @@ export function createMedia(
   canAnalyze = false,
   /** The host knows offer `open` (its init said mediaOpen) and, of those, open "link" (mediaLink). */
   opens: { open: boolean; link: boolean } = { open: false, link: false },
+  /** The host's media.transcribe takes `lines` and sends progress (its init said mediaLines). */
+  hearsLines = false,
 ) {
   let state: MediaState = EMPTY;
   /** The progress listener of the analysis running now. */
   let progress: ((fraction: number) => void) | null = null;
+  /** And of the transcription. */
+  let heard: ((fraction: number) => void) | null = null;
   let peaks: readonly number[] = [];
   const listeners = new Set<(state: MediaState) => void>();
   if (allowed) {
     onInput((event) => {
       if (event.kind === "analysis") {
         progress?.(event.fraction);
+        return;
+      }
+      if (event.kind === "transcribing") {
+        heard?.(event.fraction);
         return;
       }
       if (event.kind !== "media") return;
@@ -216,12 +228,52 @@ export function createMedia(
      * Times are seconds in the file. The first call loads the model (a few seconds). With `stem`
      * ("vocals", "drums", "bass", "other" or "no-drums") it listens to that part of a separated song
      * (lab.media.stems.status "ready") and rejects when the song isn't separated.
+     *
+     * With `lines` it hears up to six minutes in one go and also answers `lines: { solo, melody, bass }`,
+     * the same sound decoded one note at a time, for lab.notation.songScore. Apps from before it are asked a
+     * passage at a time and answer without `lines`. `onProgress(0–1)` follows the work.
      */
     async transcribe(
-      options: { from?: number; to?: number; stem?: StemSource } = {},
+      options: {
+        from?: number;
+        to?: number;
+        stem?: StemSource;
+        lines?: boolean;
+        onProgress?: (fraction: number) => void;
+      } = {},
     ): Promise<Transcription> {
       check();
-      return (await request("media.transcribe", options)) as Transcription;
+      const { onProgress, lines, ...range } = options;
+      const listener = onProgress ?? null;
+      if (!lines || hearsLines) {
+        heard = listener;
+        try {
+          return (await request("media.transcribe", {
+            ...range,
+            ...(lines ? { lines } : {}),
+          })) as Transcription;
+        } finally {
+          if (heard === listener) heard = null;
+        }
+      }
+      // An app from before `lines`: the song a passage at a time.
+      const whole = range.from === undefined && range.to === undefined;
+      const from = whole ? state.start : (range.from ?? 0);
+      const end = whole ? state.end : (range.to ?? state.duration);
+      const to = Math.min(end, from + TRANSCRIBE_LIMITS.songSeconds);
+      const all: Transcription = { notes: [], seconds: 0, truncated: false };
+      for (let at = from; at < to; at += PASSAGE) {
+        const part = (await request("media.transcribe", {
+          ...range,
+          from: at,
+          to: Math.min(to, at + PASSAGE),
+        })) as Transcription;
+        all.notes.push(...part.notes);
+        all.seconds += part.seconds;
+        all.truncated ||= part.truncated;
+        listener?.(Math.min(1, (at + PASSAGE - from) / (to - from)));
+      }
+      return all;
     },
     /**
      * Whether this app can analyse the open file for a chord chart (lab.media.analyze). False in apps

@@ -227,13 +227,18 @@ export interface SandboxOptions {
   };
   /**
    * The notes in the file open in the app's media player (lab.media.transcribe), from seconds
-   * `from` to `to` of it, or its loop when neither is given. Without it, no transcribing here.
+   * `from` to `to` of it, or its loop when neither is given, with progress. `lines`: a whole song, with its
+   * melody and bass decoded on their own. Without it, no transcribing here.
    */
-  transcribeMedia?: (range: {
-    from?: number;
-    to?: number;
-    stem?: StemSource;
-  }) => Promise<Transcription>;
+  transcribeMedia?: (
+    range: {
+      from?: number;
+      to?: number;
+      stem?: StemSource;
+      lines?: boolean;
+    },
+    onProgress: (fraction: number) => void,
+  ) => Promise<Transcription>;
   /**
    * The beat analysis of the file open in the media player (lab.media.analyze): the loop when neither
    * end is given, with progress; `cancel` stops it. Without it, tools are told this app can't.
@@ -888,6 +893,7 @@ export class SandboxController {
           // lab.media.offer's `open` and `link`, the recording state and stop-recording (Song Studio 2).
           mediaOpen: true,
           ...(this.#options.mediaLink ? { mediaLink: true } : {}),
+          ...(this.#options.transcribeMedia ? { mediaLines: true } : {}),
           // Headset and lock-screen Play and Stop through the browser (pass 3 H2); the phone app has its own.
           ...(IS_NATIVE ? {} : { mediaSession: true }),
         });
@@ -1228,7 +1234,15 @@ export class SandboxController {
             undefined,
             "Hearing the notes isn't available here.",
           );
-        return respond(true, await this.#options.transcribeMedia(parsed.data));
+        const heard = await this.#options.transcribeMedia(
+          parsed.data,
+          (fraction) =>
+            this.#post({
+              type: "input",
+              event: { kind: "transcribing", fraction },
+            }),
+        );
+        return respond(true, heard);
       }
       if (method === "media.analyze") {
         if (!this.#options.tool.manifest.permissions.includes("media")) {
