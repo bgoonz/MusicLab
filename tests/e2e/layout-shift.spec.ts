@@ -240,4 +240,41 @@ test.describe("layout shift", () => {
       expect(score, `layout shift on ${path}`).toBeLessThan(LIMIT);
     });
   }
+
+  // U4: a returning visitor's home has Continue at the top, which the pre-rendered page lacks; it must
+  // not push the page down as it arrives.
+  for (const view of [
+    { name: "desktop", width: 1440, height: 900 },
+    { name: "phone", width: 390, height: 844 },
+  ])
+    test(`/ on a return visit (${view.name}) stays under ${LIMIT}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: view.width, height: view.height });
+      await page.goto("/privacy");
+      await page.evaluate(() => {
+        localStorage.setItem("practice-lab:guest-id", "guest-layout-shift");
+        const now = Date.now();
+        localStorage.setItem(
+          "practice-lab:recent:guest-layout-shift",
+          JSON.stringify([
+            { path: "/practice/online-metronome", title: "Standard Metronome", at: now - 86_400_000 },
+            { path: "/practice/chromatic-tuner", title: "Tuner and Drone", at: now - 2 * 86_400_000 },
+          ]),
+        );
+      });
+      const shifts = await measure(page, "/");
+      const score = cls(shifts);
+      if (REPORT) {
+        console.log(`CLS ${score.toFixed(4)} / return ${view.name}`);
+        for (const s of shifts)
+          console.log(
+            `   ${s.value.toFixed(4)} @${s.time}ms ${s.sources.join(" | ")}`,
+          );
+      }
+      await expect(page.getByTestId("continue-card")).toHaveCount(2);
+      expect(score, `layout shift on / (return, ${view.name})`).toBeLessThan(
+        LIMIT,
+      );
+    });
 });

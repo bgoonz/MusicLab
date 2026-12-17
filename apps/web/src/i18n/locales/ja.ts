@@ -848,31 +848,23 @@ const catalog: Catalog = {
   "Moving…": "移動中…",
   "Moving tool {done} of {total}…": "ツールを移動中（{done}/{total}）…",
   "Couldn't move everything: {error}": "すべては移動できませんでした：{error}",
-  "Start from a template": "テンプレートから始める",
-  "Try a two-minute timing drill": "2分間のリズムドリルを試す",
-  "Practice tools": "練習ツール",
-  "Build a practice tool": "練習ツールを作る",
-  "What do you want to practice?": "何を練習しますか？",
-  "Pick a ready-made tool, open your own, or find one in the [community](/community).": "すぐ使えるツールを選ぶか、自分のツールを開くか、[コミュニティ](/community)で探しましょう。",
-  "Had a lesson? [Keep your notes](/lessons/new) next to your practice.": "レッスンを受けましたか？ [メモを残して](/lessons/new)練習と一緒に管理しましょう。",
-  "New here? {start}.": "初めての方は{start}。",
-  "See how it all fits together": "全体のしくみを見る",
-  "Lesson → tools → routine → calendar": "レッスン → ツール → ルーティン → カレンダー",
-  "From lesson notes to a daily routine, in minutes.": "レッスンメモから毎日のルーティンへ、数分で。",
-  "Paste what your teacher told you, or describe one drill. Practice Lab builds the tools, times them into a routine and puts it on your practice calendar, then recaps how it went. {howItWorks}": "先生に言われたことを貼り付けるか、ドリルを1つ説明してください。Practice Lab がツールを作り、時間を割り当ててルーティンにし、練習カレンダーに入れ、終わったら振り返りをまとめます。{howItWorks}",
-  "How it works": "しくみ",
-  "e.g. Practice switching between G, C and D chords with a countdown": "例：カウントダウン付きで G、C、D のコードチェンジを練習",
-  "Paste lesson notes": "レッスンメモを貼り付け",
-  "Build tool": "ツールを作成",
+  "{site}: start practicing": "{site}：練習を始める",
   "Your tools": "マイツール",
   "{count} tools": "{count} 個のツール",
   "Your tools didn't load.": "ツールを読み込めませんでした。",
   "Loading your tools…": "ツールを読み込んでいます…",
-  "Open a template": "テンプレートを開く",
   "Tools you save are kept here.": "保存したツールはここに残ります。",
   "Tools you build, customize or import are saved here.": "作成・カスタマイズ・読み込みしたツールはここに保存されます。",
   "Go to the rest of your tools": "ほかのツールを見る",
   "Recently deleted ({count}): restore a tool": "最近削除したもの（{count}）：ツールを復元",
+  "Find more in the [community](/community), or see [how it all fits together](/guides).": "[コミュニティ](/community)でほかのツールを探すか、[全体の仕組み](/guides)をご覧ください。",
+  "Had a lesson? [Keep your notes](/lessons/new) next to your practice.": "レッスンを受けましたか？ [メモを残して](/lessons/new)練習と一緒に管理しましょう。",
+  "Build your own": "自分で作る",
+  "Build a practice tool": "練習ツールを作る",
+  "Need something specific? Describe it, and AI builds the tool.": "特定のものが必要ですか？説明すると、AIがツールを作ります。",
+  "e.g. Practice switching between G, C and D chords with a countdown": "例：カウントダウン付きで G、C、D のコードチェンジを練習",
+  "Paste lesson notes": "レッスンメモを貼り付け",
+  "Build tool": "ツールを作成",
   "Move to my account": "アカウントに移す",
   "{count} items are saved only on this device from before you signed in.": "ログイン前に保存した {count} 件が、このデバイスにだけ残っています。",
   "{title} already does this.": "{title} でできます。",
@@ -958,6 +950,7 @@ const catalog: Catalog = {
   "One zip of every tool. Each file opens on its own, and you can import it again.": "すべてのツールを1つの zip にまとめます。各ファイルは単独で開け、もう一度読み込むこともできます。",
   "Export all": "すべてエクスポート",
   "No tools yet": "まだツールがありません",
+  "Open a template": "テンプレートを開く",
   "Tools you build, customize or import are kept here.": "作成・カスタマイズ・読み込みしたツールはここに残ります。",
   "No matches": "一致するものはありません",
   "None of your tools match “{query}”. {action}": "「{query}」に一致するツールはありません。{action}",
@@ -973,6 +966,30 @@ const catalog: Catalog = {
   "{count} min ago": "{count}分前",
   "{count} h ago": "{count}時間前",
   "{count} days ago": "{count}日前",
+
+  // library/home/HomeSections.tsx
+  "Continue": "続ける",
+  "Free tools that open in one press, no account needed.": "ワンタップで開ける無料ツール。アカウントは不要です。",
+  "All tools": "すべてのツール",
+  "Couldn't save the routine. Try again.": "ルーティンを保存できませんでした。もう一度お試しください。",
+  "Your routines": "マイルーティン",
+  "A routine plays a few tools in a row, with minutes for each.": "ルーティンは、いくつかのツールを順番に、それぞれ決めた分数で練習します。",
+  "New routine": "新しいルーティン",
+  "No routines yet.": "まだルーティンはありません。",
+  "Try the 10-minute warm-up": "10分のウォームアップを試す",
+  "{minutes} min": "{minutes}分",
+  "{count} steps": "{count}ステップ",
+  "Start {routine}": "{routine}を開始",
+  "Start": "開始",
+  "New routine: pick its tools": "新しいルーティン：ツールを選ぶ",
+  "Create routine": "ルーティンを作成",
+
+  // library/home/daily-five.ts
+  "Any tempo and time signature, with accents.": "どんなテンポ・拍子にも対応、アクセント付き。",
+  "Tune any instrument, or play long tones on a drone.": "どんな楽器もチューニング。ドローンに合わせてロングトーンも。",
+  "Type the chords; a band plays them with you.": "コードを入力すると、バンドが一緒に演奏します。",
+  "Loop a hard bar of a video or recording.": "動画や録音の難しい小節をループ再生。",
+  "Record a loop and play over it.": "ループを録音して、その上で演奏。",
 
   // library/template-update.ts
   "{title} (old copy)": "{title}（古いコピー）",
@@ -993,6 +1010,8 @@ const catalog: Catalog = {
 
   // practice/RoutinePage.tsx
   "Couldn't delete the routine.": "ルーティンを削除できませんでした。",
+  "Add steps": "ステップを追加",
+  "Add to the routine": "ルーティンに追加",
 
   // practice/SharePanel.tsx
   "Couldn't share the routine.": "ルーティンを共有できませんでした。",
@@ -1002,6 +1021,16 @@ const catalog: Catalog = {
   "Couldn't load the recaps.": "振り返りを読み込めませんでした。",
   "This link doesn't lead to a shared routine. Ask whoever sent it for a new one.": "このリンクは共有ルーティンにつながっていません。送ってくれた人に新しいリンクを頼んでください。",
   "Couldn't add it.": "追加できませんでした。",
+
+  // practice/StepPicker.tsx
+  "Everyday tools": "毎日のツール",
+  "More built-in tools": "そのほかの組み込みツール",
+  "Tick the tools to practice, in the order you want them.": "練習するツールを、練習したい順にチェックしてください。",
+  "Find a tool": "ツールを探す",
+  "Find a tool…": "ツールを探す…",
+  "No tool called “{query}”.": "「{query}」というツールはありません。",
+  "{count} tools ticked": "{count}個のツールをチェック済み",
+  "Nothing ticked yet": "まだ何もチェックしていません",
 
   // profiles/PostPages.tsx
   "Discover musicians": "ミュージシャンを探す",
@@ -1158,9 +1187,18 @@ const catalog: Catalog = {
   // ui/PageHeader.tsx
   "Breadcrumb": "パンくずリスト",
 
+  // workshop/PromptPictures.tsx
+  "That isn't a picture.": "画像ではありません。",
+  "Picture {number} for the AI": "AI用の画像{number}",
+  "Remove picture {number}": "画像{number}を削除",
+  "Reading picture…": "画像を読み込み中…",
+  "Add another picture": "画像をもう1枚追加",
+  "Add a picture": "画像を追加",
+  "Paste a picture of a tool into the box. The AI can see it.": "ツールの画像をボックスに貼り付けてください。AIが見ることができます。",
+
   // library/site-meta.ts
-  "Practice Lab Music · AI Builds Your Practice Tool": "Practice Lab Music · AI があなたの練習ツールを作ります",
-  "AI builds a custom music practice tool from a sentence. Turn lesson notes into a routine, or play free metronomes, ear trainers and rhythm drills.": "AI が一文から自分専用の音楽練習ツールを作ります。レッスンメモをルーティンにしたり、無料のメトロノーム、イヤートレーニング、リズムドリルを使ったりできます。",
+  "Practice Lab Music · Metronome, Tuner and Practice Tools": "Practice Lab Music · メトロノーム、チューナーと練習ツール",
+  "Start practicing in one press: a free metronome, tuner, chord play-along and looper, with no account. When nothing fits, describe a tool and AI builds it.": "ワンタップで練習を開始：無料のメトロノーム、チューナー、コード伴奏、ルーパー。アカウント不要。合うものがなければ、ツールを説明するとAIが作ります。",
   "Practice Lab Music · Music Practice Tools": "Practice Lab Music · 音楽の練習ツール",
   "Free metronomes, ear trainers, rhythm and reading drills, plus practice tools shared by the community.": "無料のメトロノーム、イヤートレーニング、リズムと読譜のドリルに加え、コミュニティが共有した練習ツールもあります。",
   "Free Music Practice Templates · Practice Lab Music": "無料の音楽練習テンプレート · Practice Lab Music",
