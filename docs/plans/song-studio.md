@@ -149,3 +149,28 @@ all the beats (the median gap rounded 150 to 152), sections also start where the
 quieter opening on the verse's chords is the intro. The older chord set (`scripts/chord-accuracy.ts`, 12 recordings)
 is unchanged at 97.2 % major/minor, 95.1 % sevenths. Still wrong: two songs whose verse and chorus share most chords
 (names swapped or merged). **Bryan chose the server route for stems (Demucs on a pay-per-second GPU), 16 December.**
+
+## Design: stems on a server (17 December 2026, not built)
+
+Bryan chose the server route. The Worker has no blob storage (D1 only) and its routes take small JSON bodies, so the
+song never goes through it:
+
+1. **Ticket.** `POST /free/stems/ticket` on the Worker (signed in, App Check, an allowance counted with
+   `ledger.countHolds(uid, "stems:", …)` as help and the relay do). It answers `{ url, token, expires }`: the GPU
+   service's address and a token signed with a shared secret (`STEMS_SECRET`: uid, expiry of a few minutes, a nonce).
+2. **Separation.** The app posts the audio (the file as it is, at most six minutes) straight to the GPU service with
+   the token. The service checks the signature and expiry, runs htdemucs (4 stems) and answers with the four stems in
+   one response. It keeps nothing: the upload and the stems live only for that request.
+3. **On the device.** The app keeps the stems with the file (OPFS or IndexedDB, by the file's name, size and length,
+   as markers are), so the next visit needs no upload. The media player gains a mixer (volume, mute and solo per
+   stem) and tools get `lab.media.stems` state and `setStem(...)`; `lab.media.analyze` and `transcribe` take
+   `{ stem }` so chords come from everything but drums, the bass line from the bass stem, drum hits
+   (`apps/web/src/sandbox/drum-hits.ts`) from the drum stem and the melody from vocals or other. All add-only:
+   an older phone app simply has no stems.
+4. **Says so first.** Before the first upload the player says the song leaves the device for separation and is not
+   kept. Any failure (no ticket, service cold or down, too slow) leaves the full mix and everything else working.
+
+Needs: the service itself (a small Python app for a pay-per-second GPU host, Modal by the research above), the
+browser's CSP `connect-src` for its address (`firebase.json`, `apps/web/hosting-csp.test.ts`), a row in
+`protected-requests.test.ts`, and from Bryan the account, a spending limit and the two secrets
+([E27](../human-tasks.md#e27)). What stems buy, measured on the bench: see the score findings below.
