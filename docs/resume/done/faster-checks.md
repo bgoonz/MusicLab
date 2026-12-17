@@ -1,6 +1,6 @@
 ---
-status: active
-updated: 2026-12-17T15:30:00Z
+status: done
+updated: 2026-12-17T15:45:00Z
 session: faster-checks
 branch: claude/faster-checks-f49799
 worktree: .claude/worktrees/faster-checks-f49799
@@ -14,7 +14,7 @@ Carry out docs/plans/faster-checks.md: parallel/skipping checks, faster lint, ch
 
 ## Next
 
-Merged into main; confirm `npm run checks` passes on main's merge commit (run in this worktree after `git merge main`, or in the main checkout).
+None. Merged into main (daa9642c); `npm run checks` passed on it. Nothing to deploy (scripts and docs only); the docs reach Admin → Docs with the next Worker deploy.
 
 ## Done
 
