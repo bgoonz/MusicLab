@@ -26,3 +26,25 @@ picture shows only the opening card.
 
 **Seen in passing.** `tests/e2e/templates.spec.ts:1041` (tab riff trainer editor) failed once in a batch of 123
 and passed alone.
+
+## Stems in the app (same day, live from `6acaccb2`)
+
+Sandbox, Worker and app (rollback row of 17 Dec, "Song Studio stems"); golden path 21/21 after the sandbox and the
+app deploy; the live Song Studio check passed again (C major, 96 BPM, 16-bar score). The Worker's public offer has
+no `stems` yet, so nothing about stems shows to anyone: it appears when Bryan finishes
+[E27](../human-tasks.md#e27).
+
+**What went out.** The media player's Instruments section (asks before the song leaves the device, keeps the four
+parts on the device, a level for each), `lab.media.stems`, `separate()`, `setStems()`, `transcribe({ stem })`,
+`analyze({ stem })`, a drum part in `lab.notation.songScore` (MusicXML and MIDI), Song Studio version 2 with its
+Instruments card. [Feature](../features/song-studio.md#stems-built-17-december-off-until-the-service-is-set-up)
+
+**Tested how.** Unit tests for the zip, ticket, upload, mixing and the drum part; a browser test that puts stand-in
+stems where the player keeps them, silences a part and gets a drum part in the score. The asking-and-uploading
+step has no browser test (the local test app has no accounts and no Worker), and the service has never run.
+
+**Measured.** Chords found without the drums are no better on the bench, so the chord chart stays on the whole
+mix ([findings](../plans/song-studio.md#findings-stems-in-the-app-17-december-2026)).
+
+**Not built, and why.** Import by link (the other site must allow the browser to fetch the file, so it would
+often fail); the iPhone share sheet (native work, a new build); a better share picture.
