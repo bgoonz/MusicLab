@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "gap-click-ramp",
-    "version": 7,
+    "version": 8,
     "sdkVersion": "0",
     "title": "Timing Trainer",
     "description": "Three timing drills: a click that drops out for a few bars, a click that moves to the offbeats, and one phrase at three shuffled tempos. Tap or play along and see whether you rushed or dragged.",
@@ -9,7 +9,7 @@
     "permissions": [
       "microphone"
     ],
-    "instructions": "Pick Silent bars, Offbeats or Tempo switch at the top. Silent bars: press Play and tap the beat (or press Space) through the clicks and the silent bars; after each cycle you see whether you rushed or dragged and how far off you were when the click came back. Tap a beat dot to accent or silence it; more is under Advanced, including silent bars at random. Offbeats: play quarter notes while the click moves to the &, e and a; a quiet wood click marks the beat in the first bar of each. Tempo switch: each attempt picks one of three tempos around your target and counts you in for a bar; play your phrase, then mark it Clean or Needs work. Each drill keeps its own tempo and settings.",
+    "instructions": "Pick Silent bars, Offbeats or Tempo switch at the top. Silent bars: press Play and tap the beat (or press Space) through the clicks and the silent bars; after each cycle you see whether you rushed or dragged and how far off you were when the click came back. Tap a beat dot to accent or silence it; more is under Settings, including silent bars at random. Offbeats: play quarter notes while the click moves to the &, e and a; a quiet wood click marks the beat in the first bar of each. Tempo switch: each attempt picks one of three tempos around your target and counts you in for a bar; play your phrase, then mark it Clean or Needs work. Each drill keeps its own tempo and settings.",
     "settings": [
         {"key": "drill", "label": "Drill", "type": "select", "default": "gaps", "options": [{"value": "gaps", "label": "Silent bars"}, {"value": "offbeats", "label": "Offbeats"}, {"value": "switch", "label": "Tempo switch"}]},
         {"key": "bpm", "label": "Silent bars: starting tempo", "type": "number", "default": 70, "min": 30, "max": 220, "unit": "BPM"},
@@ -375,8 +375,7 @@
       <p class="lab-muted" id="summary"></p>
     </div>
 
-    <details class="lab-card" id="advanced">
-      <summary>Advanced</summary>
+    <lab-settings-section plain>
       <div class="settings lab-settings">
         <lab-slider
           id="on"
@@ -467,7 +466,7 @@
         </label>
       </div>
       <lab-timing></lab-timing>
-    </details>
+    </lab-settings-section>
   </div>
 </template>
 
@@ -744,7 +743,7 @@
       if (lab.clock.running) return;
       verdict.textContent =
         off.value === 0 && !Number(placement.value)
-          ? "Add a silent bar under Advanced to measure where you land."
+          ? "Add a silent bar under Settings to measure where you land."
           : "";
     };
     function showPad() {

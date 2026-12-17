@@ -105,7 +105,9 @@ test("untimed practice grades answers and says what a wrong key was", async ({
   await frame
     .locator(`lab-keyboard .lab-key[data-midi="${inRange(midi)}"]`)
     .dispatchEvent("pointerdown");
-  await expect(frame.locator("#feedback")).toHaveText(/^Yes, [A-G][♯♭]?\.$/);
+  await expect(frame.locator("#feedback")).toHaveText(
+    /^Correct: [A-G][♯♭]?\.$/,
+  );
   await expect(frame.locator("#streak")).toHaveText("1");
   await expect(frame.locator("#best")).toHaveText("1");
   await expect(frame.locator("#avg")).toHaveText(/\d\.\ds/);

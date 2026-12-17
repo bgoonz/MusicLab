@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "trade-fours",
-    "version": 8,
+    "version": 9,
     "sdkVersion": "0",
     "title": "Trade Fours",
     "description": "Trade phrases with a virtual bandmate over a backing band. Choose a difficulty and a passage length, echo its rhythm or answer with your own, and see how each trade lines up with the beat. Or play its melody back, always from the same starting note.",
@@ -361,8 +361,7 @@
     <button id="replay">Hear your take</button
     ><span class="lab-muted" id="replay-note"></span>
   </div>
-  <details class="lab-card" id="advanced">
-    <summary>Advanced</summary>
+  <lab-settings-section plain>
     <div class="options lab-settings">
       <label
         ><span class="lab-label">Band</span>
@@ -383,7 +382,7 @@
       >
     </div>
     <lab-timing id="timing" strictness></lab-timing>
-  </details>
+  </lab-settings-section>
 </div>
 
 <script>
@@ -754,7 +753,7 @@
     const to = mine.at(-1).time + 0.15;
     const takes = played.filter((t) => t >= from && t <= to);
     const secondsPerBeat = 60 / (lab.clock.bpm * lab.clock.speed);
-    // How strict (Advanced) widens or narrows what counts as good or ok, never what counts as played:
+    // How strict (Settings) widens or narrows what counts as good or ok, never what counts as played:
     // lab.score.match pairs within the larger of okMs and missMs, so that stays as at Moderate.
     const windows = (goodMs, okMs, missMs) => {
       const pair = Math.max(okMs, missMs);

@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "sing-back",
-    "version": 3,
+    "version": 4,
     "sdkVersion": "0",
     "title": "Sing-Back Intervals and Melodies",
     "description": "Hear one note, an interval or a short melody, then sing or play it back. The microphone checks every note within the tolerance you choose, shows how many cents off each one was, and the level moves up or down with you.",
@@ -123,9 +123,15 @@
     .start-row {
       grid-area: start;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto auto;
-      grid-template-areas: "next replay skip";
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-areas: "start next" "replay skip";
       gap: 8px;
+    }
+    #start {
+      grid-area: start;
+    }
+    #start > button {
+      width: 100%;
     }
     /* Sing back (what to sing) waits in the Settings panel: name above, full width. */
     label:has(> #mode) {
@@ -219,7 +225,7 @@
       gap: 0;
     }
     /* Only while it's in the tool: in the Settings panel it takes the panel's single column. */
-    .sing > #advanced {
+    .sing > lab-settings-section {
       grid-area: adv;
     }
   }
@@ -235,8 +241,9 @@
         <option value="melody">Short melodies</option>
       </select>
     </label>
-    <button class="lab-primary" id="next">Start</button>
-    <button class="lab-primary" id="done" hidden>Done</button>
+    <lab-play-button kind="start" id="start"></lab-play-button>
+    <button class="lab-next" id="next" disabled>Next</button>
+    <button class="lab-next" id="done" hidden>Done</button>
     <button id="replay" disabled>Hear it again</button>
     <button id="skip" disabled>Skip</button>
   </div>
@@ -271,8 +278,7 @@
     </div>
   </div>
 
-  <details class="lab-card" id="advanced">
-    <summary>Advanced</summary>
+  <lab-settings-section plain>
     <div class="lab-settings">
       <label
         ><span class="lab-label">Range</span>
@@ -313,7 +319,7 @@
       <button id="hear-me" hidden>Hear me</button>
       <button id="compare" hidden>Melody, then me</button>
     </div>
-  </details>
+  </lab-settings-section>
 </div>
 
 <script>
@@ -648,9 +654,9 @@
 
   /** Show which buttons can do something now: Next (or Done while listening), Hear it again, Skip. */
   function buttons(phase) {
-    // phase: "playing" (the piano), "listening", or "idle" (between questions)
+    // phase: "playing" (the piano), "listening", or "idle" (between questions, or stopped)
     $("next").hidden = phase === "listening";
-    $("next").disabled = phase === "playing";
+    $("next").disabled = phase === "playing" || !current;
     $("done").hidden = phase !== "listening";
     // Disabled rather than hidden, so the row does not reflow under the finger on a phone.
     $("replay").disabled = !current;
@@ -659,6 +665,7 @@
 
   async function next() {
     $("next").disabled = true;
+    $("start").playing = true;
     try {
       await lab.mic.start();
       micError = "";
@@ -676,7 +683,6 @@
         : mode === "interval"
           ? makeInterval()
           : makeMelody();
-    $("next").textContent = "Next";
     $("trace").setAttribute(
       "targets",
       current.notes.map((m) => lab.theory.noteName(m)).join(" "),
@@ -997,6 +1003,20 @@
     });
   }
 
+  // Start asks the first one and becomes Stop, which ends the session: the microphone goes off.
+  async function stop() {
+    asked += 1;
+    listening = false;
+    segment = [];
+    if (recordingTake) await endTake(null);
+    current = null;
+    buttons("idle");
+    $("prompt").textContent = "Press Start to hear the next one.";
+    if (lab.mic.active) lab.mic.stop();
+  }
+  $("start").addEventListener("toggle", (event) =>
+    event.detail.playing ? next() : stop(),
+  );
   $("next").addEventListener("click", next);
   $("replay").addEventListener("click", () => current && play());
   $("skip").addEventListener("click", skip);

@@ -9,7 +9,9 @@
  * The Start button is `<lab-play-button kind="start">` (elements/play-button.ts); the answer words are
  * `lab.answer` (answer.ts); Enter for Next and Escape for Stop are in ui/keys.ts.
  *
- * Each part keeps the tool's own children: they move into the part's markup once the page has parsed them.
+ * Each part builds its markup as soon as it connects (a tool's script can find `details#advanced` or the
+ * mode buttons straight away) and moves the tool's own children into it, again once the page has parsed
+ * any that came later.
  */
 import { emit, escapeHtml, LabElement } from "../elements/shared";
 import {
@@ -19,11 +21,11 @@ import {
   type ModeOption,
 } from "./model";
 
-/** Run `build` once the element's children are in (a downloaded tool file defines the parts before parsing). */
-function whenParsed(build: () => void) {
+/** Run `adopt` now, and again once the page is parsed if it still is being (children may come later). */
+function adoptNowAndParsed(adopt: () => void) {
+  adopt();
   if (typeof document !== "undefined" && document.readyState === "loading")
-    document.addEventListener("DOMContentLoaded", build, { once: true });
-  else build();
+    document.addEventListener("DOMContentLoaded", adopt, { once: true });
 }
 
 // ---------- <lab-settings-section open plain> ----------
@@ -41,26 +43,24 @@ export class SettingsSection extends LabElement {
     else this.toggleAttribute("open", !!value);
   }
   protected build() {
-    whenParsed(() => {
-      if (this.#details) return;
-      const details = document.createElement("details");
-      details.className = "lab-card lab-settings-section";
-      details.id = "advanced";
-      details.open = this.hasAttribute("open");
-      const summary = document.createElement("summary");
-      summary.textContent = "Settings";
-      details.append(summary);
-      const children = [...this.childNodes];
-      if (this.hasAttribute("plain")) {
-        details.append(...children);
-      } else {
-        const grid = document.createElement("div");
-        grid.className = "lab-settings";
-        grid.append(...children);
-        details.append(grid);
-      }
-      this.append(details);
-      this.#details = details;
+    const details = document.createElement("details");
+    details.className = "lab-card lab-settings-section";
+    details.id = "advanced";
+    details.open = this.hasAttribute("open");
+    const summary = document.createElement("summary");
+    summary.textContent = "Settings";
+    details.append(summary);
+    let target: HTMLElement = details;
+    if (!this.hasAttribute("plain")) {
+      target = document.createElement("div");
+      target.className = "lab-settings";
+      details.append(target);
+    }
+    this.#details = details;
+    adoptNowAndParsed(() => {
+      // The card may be in the phone's Settings panel by now: its children go in wherever it is.
+      target.append(...[...this.childNodes].filter((node) => node !== details));
+      if (!details.parentNode) this.append(details);
     });
   }
 }
@@ -104,40 +104,37 @@ export class ModeSwitch extends LabElement {
     this.#render();
   }
   protected build() {
-    whenParsed(() => {
-      if (this.#group) return;
-      const group = document.createElement("div");
-      group.className = "lab-segmented lab-mode-switch";
-      group.setAttribute("role", "group");
-      group.setAttribute("aria-label", this.getAttribute("label") ?? "Mode");
-      // The tool's own <button value="…"> children, else the modes attribute.
-      const own = [
-        ...this.querySelectorAll<HTMLButtonElement>(":scope > button"),
-      ];
-      if (own.length) {
-        for (const button of own) {
+    const group = document.createElement("div");
+    group.className = "lab-segmented lab-mode-switch";
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", this.getAttribute("label") ?? "Mode");
+    const listed = parseModes(this.getAttribute("modes"));
+    group.innerHTML = listed
+      .map(
+        ({ value, label }) =>
+          `<button type="button" value="${escapeHtml(value)}">${escapeHtml(label)}</button>`,
+      )
+      .join("");
+    group.addEventListener("click", (event) => {
+      const button = (event.target as Element).closest("button");
+      if (!button || !group.contains(button) || button.disabled) return;
+      if (button.value === this.value) return;
+      this.#value = button.value;
+      this.#render();
+      emit(this, "change", { mode: button.value });
+    });
+    this.prepend(group);
+    this.#group = group;
+    adoptNowAndParsed(() => {
+      // Without `modes`, the tool's own <button value="…"> children are the modes.
+      if (!listed.length)
+        for (const button of this.querySelectorAll<HTMLButtonElement>(
+          ":scope > button",
+        )) {
           button.type = "button";
           if (!button.value) button.value = (button.textContent ?? "").trim();
           group.append(button);
         }
-      } else {
-        group.innerHTML = parseModes(this.getAttribute("modes"))
-          .map(
-            ({ value, label }) =>
-              `<button type="button" value="${escapeHtml(value)}">${escapeHtml(label)}</button>`,
-          )
-          .join("");
-      }
-      group.addEventListener("click", (event) => {
-        const button = (event.target as Element).closest("button");
-        if (!button || !group.contains(button) || button.disabled) return;
-        if (button.value === this.value) return;
-        this.#value = button.value;
-        this.#render();
-        emit(this, "change", { mode: button.value });
-      });
-      this.prepend(group);
-      this.#group = group;
       this.#render();
     });
   }
@@ -211,32 +208,37 @@ export class ProgressRow extends LabElement {
   protected build() {
     if (this.hasAttribute("best") && !this.#count.values.best)
       this.#count.setBest(Number(this.getAttribute("best")));
-    whenParsed(() => {
-      if (this.#row) return;
+    const row = document.createElement("div");
+    row.className = "lab-stats lab-progress-row";
+    row.innerHTML = parseStats(this.getAttribute("stats"))
+      .map(
+        ([key, label]) =>
+          `<div data-stat="${escapeHtml(key)}"><span class="lab-label">${escapeHtml(label)}</span><strong class="lab-num"></strong></div>`,
+      )
+      .join("");
+    this.prepend(row);
+    this.#row = row;
+    adoptNowAndParsed(() => {
       const children = [...this.childNodes].filter(
-        (node) => node.nodeType === 1 || (node.textContent ?? "").trim(),
+        (node) =>
+          node !== row &&
+          node !== this.#section &&
+          (node.nodeType === 1 || (node.textContent ?? "").trim()),
       );
-      const row = document.createElement("div");
-      row.className = "lab-stats lab-progress-row";
-      row.innerHTML = parseStats(this.getAttribute("stats"))
-        .map(
-          ([key, label]) =>
-            `<div data-stat="${escapeHtml(key)}"><span class="lab-label">${escapeHtml(label)}</span><strong class="lab-num"></strong></div>`,
-        )
-        .join("");
-      this.prepend(row);
-      this.#row = row;
       if (children.length) {
-        const details = document.createElement("details");
-        details.className = "lab-card lab-your-progress";
-        const summary = document.createElement("summary");
-        summary.textContent = "Your progress";
-        details.append(summary, ...children);
-        row.after(details);
-        this.#section = details;
+        if (!this.#section) {
+          const details = document.createElement("details");
+          details.className = "lab-card lab-your-progress";
+          const summary = document.createElement("summary");
+          summary.textContent = "Your progress";
+          details.append(summary);
+          row.after(details);
+          this.#section = details;
+        }
+        this.#section.append(...children);
       }
-      this.#render();
     });
+    this.#render();
   }
   #render() {
     if (!this.#row) return;
@@ -260,6 +262,8 @@ export class ProgressRow extends LabElement {
 /** The CSS the parts add to the base stylesheet. */
 export const PARTS_CSS = `
 lab-settings-section, lab-mode-switch, lab-progress-row { display: block; }
+/* Empty once the phone's Settings panel has taken its card: no gap left behind in a flex or grid column. */
+lab-settings-section:not(:has(> *)) { display: none; }
 lab-mode-switch { display: flex; justify-content: center; }
 lab-progress-row { display: grid; gap: var(--lab-space-3); }
 lab-progress-row > details.lab-your-progress:not([open]) { justify-self: center; }

@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "vocal-warm-ups",
-    "version": 3,
+    "version": 4,
     "sdkVersion": "0",
     "title": "Vocal Warm-Ups in Your Range",
     "description": "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.",
@@ -129,7 +129,7 @@
   }
   /* One screen on a phone: the exercise menu stands in for its heading, the notes share one row, the
      range bar sits between its two notes, and How you sing it, Tempo and Your range wait under an
-     Advanced section the script makes on phones only. */
+     Settings section the script makes on phones only. */
   @media (max-width: 520px) {
     .warmup {
       gap: 10px;
@@ -799,7 +799,7 @@
   }
 
   // Phones: the exercise menu moves up to the step card and the rarely changed settings into an
-  // Advanced section made here, so a step fits one screen. The same nodes, moved back on a wide screen.
+  // Settings section made here, so a step fits one screen. The same nodes, moved back on a wide screen.
   const phone = matchMedia("(max-width: 520px)");
   const exerciseField = $("exercise").closest("label");
   const settingsCard = exerciseField.parentElement;
@@ -817,7 +817,7 @@
         });
         more.append(
           Object.assign(document.createElement("summary"), {
-            textContent: "Advanced",
+            textContent: "Settings",
           }),
         );
         rangeRow = Object.assign(document.createElement("div"), {

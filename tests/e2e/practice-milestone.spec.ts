@@ -38,9 +38,10 @@ test("Interval Ear reports each answer, reaching the five-answer bar, on a direc
   expect(await historyIdx(page)).toBe(0);
   const frame = toolFrame(page);
   for (let n = 1; n <= 5; n++) {
-    await frame.locator("#start").click();
+    // Start asks the first question (and becomes Stop); Next the rest.
+    await frame.locator(n === 1 ? "#start" : "#next").click();
     await frame.locator("#choices button:not([hidden])").first().click();
-    await expect(frame.locator("#feedback")).toHaveText(/^(Correct|That was)/);
+    await expect(frame.locator("#feedback")).toHaveText(/^(Correct|Not quite)/);
     await expect
       .poll(async () =>
         Math.max(0, ...(await results(page)).map((r) => r.attempts ?? 0)),

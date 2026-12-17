@@ -48,8 +48,9 @@ Change it only when Bryan decides, and say so in a [log](log/README.md) file.
 Tools with nothing to start (Staff Paper, Theory Calculator, Staff Writer) skip Start and keep the rest. A tool
 that needs something different says why in a comment, and the test lists it as an exception.
 
-In a tool's file the Settings section is `<details id="advanced"><summary>Settings</summary>…</details>` (the id
-is what the SDK moves into the phone's Settings panel; keep it), or a `.lab-settings` grid, or elements marked
+In a tool's file the Settings section is `<lab-settings-section>` (since U3), which builds
+`<details id="advanced"><summary>Settings</summary>…</details>` (the id is what the SDK moves into the phone's
+Settings panel; a hand-written one still works), or a `.lab-settings` grid, or elements marked
 `data-lab-settings` ([templates/README.md](../templates/README.md#conventions)).
 
 ## Words
@@ -83,9 +84,11 @@ Spelling (US or UK) is still open (pass 3's D5). Until then, follow the US spell
 | One transport | Every `<lab-play-button>` plus every hand-written button named Start, Play, Stop, Pause, Resume, Record or Listen. One at most. |
 | Start never becomes Next | A script that writes "Next" into a start or play button. |
 
-Today's offenders are listed in the test as exceptions (17 December: 21 templates, every one for "Advanced").
-Each number may only go down: the test fails when a file has more, and also when it has fewer, so whoever fixes
-one lowers its number. U3 empties the list, apart from named cases with a reason. A template that isn't listed
+The offenders found on 17 December (21 templates, every one for "Advanced") were fixed in U3 stage B. The test's
+exceptions now hold only named cases with a reason: a file with several modes has one Start per mode, a second
+control that listens or records (Check my chord, Listen, Start the take), the Looper's pedal, and Loop a Passage,
+which waits for the Song Studio 2 work. Each number may only go down: the test fails when a file has more, and
+also when it has fewer. A template that isn't listed
 fails as soon as it gains an "Advanced" section.
 
 The rest (one bright button, Start on the first screen, nothing moves on Start) needs a browser: U7 turns the

@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "standard-metronome",
-    "version": 8,
+    "version": 9,
     "sdkVersion": "0",
     "title": "Standard Metronome",
     "description": "A plain, everyday metronome. Pick a tempo and a time signature from 1/4 to 12/8 (with 2/2, and 5/8 and 7/8 groupings), add eighths, triplets or sixteenths, tap a beat to accent or silence it, and load a groove pattern or save your own.",
@@ -201,8 +201,7 @@
   </div>
   <p class="lab-feedback lab-quiet lab-num" id="status" role="status"></p>
 
-  <details class="lab-card" id="advanced">
-    <summary>Settings</summary>
+  <lab-settings-section plain>
     <div class="settings lab-settings">
       <label class="lab-wide"
         ><input type="checkbox" id="accent" checked /> Accent the first
@@ -319,7 +318,7 @@
         offbeats and tempo switching).
       </p>
     </div>
-  </details>
+  </lab-settings-section>
 </div>
 
 <script>

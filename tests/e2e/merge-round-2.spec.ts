@@ -167,7 +167,7 @@ test.describe("Ear Trainer (Chord Quality, Scale & Mode and Chord Progression Ea
     };
     for (const [mode, question] of Object.entries(asks)) {
       await choose(page, mode);
-      const go = mode === "progressions" ? "#next" : "#start";
+      const go = mode === "progressions" ? "#play button" : "#start button";
       await frame.locator(go).press("Enter");
       await expect
         .poll(() => sandbox(page).evaluate(`typeof (${question})`))
@@ -186,7 +186,7 @@ test.describe("Ear Trainer (Chord Quality, Scale & Mode and Chord Progression Ea
   }) => {
     const frame = await open(page, "interval-ear");
     await choose(page, "progressions");
-    await frame.locator("#next").press("Enter");
+    await frame.locator("#play button").press("Enter");
     await expect
       .poll(() => sandbox(page).evaluate("lab.clock.running"))
       .toBe(true);
@@ -194,7 +194,7 @@ test.describe("Ear Trainer (Chord Quality, Scale & Mode and Chord Progression Ea
     await expect
       .poll(() => sandbox(page).evaluate("lab.clock.running"))
       .toBe(false);
-    await expect(frame.locator("#stop")).toHaveCount(0);
+    await expect(frame.locator("#play")).toHaveCount(0);
   });
 
   test("the old tools' saved progress comes into their modes", async ({
@@ -240,7 +240,7 @@ test.describe("Ear Trainer (Chord Quality, Scale & Mode and Chord Progression Ea
       "true",
       { timeout: 20_000 },
     );
-    await expect(toolFrame(page).locator("#next")).toBeVisible();
+    await expect(toolFrame(page).locator("#play")).toBeVisible();
   });
 });
 
@@ -441,7 +441,7 @@ test.describe("Play It as Written with Wait for me (Wait-Mode Play-Along until 1
     const frame = await open(page, "sight-reading-listen");
     await expect(frame.locator("#score svg").first()).toBeVisible();
     await sandbox(page).evaluate("lab.mic.start = async () => {}");
-    await frame.locator("#start").press("Enter");
+    await frame.locator("#start button").press("Enter");
     await expect(frame.locator("#start")).toHaveText("Stop");
     await expect
       .poll(() => sandbox(page).evaluate("lab.clock.running"))

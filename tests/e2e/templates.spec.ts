@@ -107,10 +107,10 @@ for (const mode of ["chords", "scales"]) {
     const choices = frame.locator("#choices button:not([hidden])");
     await expect(choices.first()).toBeDisabled();
     // Pressed, not clicked: the frame resizes as a mode starts, and a click can land beside the button.
-    await frame.locator("#start").press("Enter");
+    await frame.locator("#start button").press("Enter");
     await expect(choices.first()).toBeEnabled();
     await choices.first().press("Enter");
-    await expect(frame.locator("#feedback")).toHaveText(/^(Correct|That was)/);
+    await expect(frame.locator("#feedback")).toHaveText(/^(Correct|Not quite)/);
     await expect(frame.locator("#choices .lab-correct")).toHaveCount(1);
     await expect(frame.locator("#score")).toHaveText(/\d \/ 1/);
     // After the answer, a choice plays its own sound to compare: it doesn't count again.
@@ -371,7 +371,7 @@ test("results are announced politely and answers are marked with more than color
   await frame.locator("#start").click();
   // Same as above: the answer buttons can move as the frame grows, so press Enter rather than click.
   await frame.locator("#choices button:not([hidden])").first().press("Enter");
-  await expect(frame.locator("#feedback")).toHaveText(/^(Correct|That was)/);
+  await expect(frame.locator("#feedback")).toHaveText(/^(Correct|Not quite)/);
   const mark = await frame
     .locator("#choices .lab-correct")
     .evaluate((button) => getComputedStyle(button, "::before").content);
@@ -830,7 +830,7 @@ test("the wait-mode play-along waits for each note and chord, then scores playin
   await frame.locator("#input").selectOption("keys");
   await frame.locator("#advanced summary").press("Enter");
   await expect(frame.locator("#advanced")).not.toHaveAttribute("open", "");
-  await frame.locator("#go").press("Enter");
+  await frame.locator("#go button").press("Enter");
   await expect(frame.locator("#phase")).toHaveText("Play E4");
   await expect(frame.locator("lab-keyboard .lab-key.hint")).toHaveCount(1);
   // A wrong key from the MIDI keyboard doesn't move on.
@@ -851,7 +851,7 @@ test("the wait-mode play-along waits for each note and chord, then scores playin
 
   // Both hands: the first step is the left-hand chord with the melody note, played on the screen keys.
   await frame.locator("#hand").selectOption("both");
-  await frame.locator("#go").click();
+  await frame.locator("#go button").click();
   await expect(frame.locator("#phase")).toHaveText(
     "Play C3 + G3 + E4 together",
   );
@@ -867,7 +867,7 @@ test("the wait-mode play-along waits for each note and chord, then scores playin
     .dispatchEvent("pointerdown");
   await expect(frame.locator("#phase")).toHaveText("Play E4");
   await expect(frame.locator("#step")).toHaveText("2 / 15");
-  await frame.locator("#stop").click();
+  await frame.locator("#go button").click(); // Stop
 
   // Play in time, right hand, every note 20 ms late.
   await frame.locator("#hand").selectOption("right");
@@ -876,7 +876,7 @@ test("the wait-mode play-along waits for each note and chord, then scores playin
   await frame.locator("lab-tempo input[type=range]").fill("160");
   // By keyboard: the frame resizes as the note highway appears, and the page can scroll back under a
   // mouse click, which then lands on the page heading instead of Start.
-  await frame.locator("#go").press("Enter");
+  await frame.locator("#go button").press("Enter");
   await expect
     .poll(() => sandbox.evaluate("expected.length"), {
       timeout: 8_000,
@@ -1206,4 +1206,41 @@ test("the tab riff trainer sets bars per line, loops the bars you tap and speeds
     timeout: 10000,
   });
   await frame.getByRole("button", { name: "Stop" }).click();
+});
+
+// The AI builder's one-tool Ear Trainer models the shared parts (U3): Start becomes Stop, Next is its own
+// button, the answer says "Correct" or "Not quite. It's …", and Stop gives the run's result.
+test("the AI builder's ear trainer example uses the shared Start, Next and answer words", async ({
+  page,
+}) => {
+  await runTool(
+    page,
+    readFileSync(
+      join(
+        import.meta.dirname,
+        "..",
+        "..",
+        "packages/generator/examples/interval-ear.html",
+      ),
+      "utf8",
+    ),
+  );
+  const frame = toolFrame(page);
+  const start = frame.locator("#start button");
+  await expect(start).toHaveText("Start");
+  await expect(frame.locator("#next")).toBeHidden();
+  await start.press("Enter");
+  await expect(start).toHaveText("Stop");
+  const answer = frame.locator("#choices button:not([hidden])").first();
+  await expect(answer).toBeEnabled();
+  await answer.press("Enter");
+  await expect(frame.locator("#feedback")).toHaveText(
+    /^(Correct|Not quite\. It's an? .+\.)/,
+  );
+  await expect(frame.locator("#next")).toBeVisible();
+  await frame.locator("#next").press("Enter");
+  await expect(frame.locator("#next")).toBeHidden();
+  await start.press("Enter");
+  await expect(start).toHaveText("Start");
+  await expect(frame.locator("#feedback")).toHaveText(/^[01] of 1 correct\.$/);
 });
