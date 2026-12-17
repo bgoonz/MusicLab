@@ -1,6 +1,6 @@
 # U5 Forgiveness (17 December 2026)
 
-Branch `claude/wonderful-mestorf-7b50c7`, Sonnet 5.5. Not merged, not deployed, not pushed; waits for the Opus review.
+Branch `claude/wonderful-mestorf-7b50c7`, Sonnet 5.5. Opus review passed. Merged into main and **live in app `5bfb3f8a`** (17 Dec 22:52 UTC; rollback row first; golden path 21 of 21). Not pushed.
 Package U5 of the [intuitive app plan](../plans/intuitive-app.md) and rule 5 and 6 of the
 [interaction standard](../interaction-standard.md).
 
@@ -49,3 +49,7 @@ polite status region and survives focus; Discard asks; Workshop code asks before
 
 - **Decision (Bryan, 17 Dec, "Show to everyone"):** the iPhone app's home shows Your routines to everyone, not only with the Calendar beta. The condition in `LibraryPage.tsx` is gone; the native Library test in `tests/app/app-build.spec.ts` now expects `home-routines`.
 - `LibraryPage.tsx` listens to `onToolRestored`, so Undo on a deleted tool brings its card back on the home page.
+
+## Release notes
+
+Full Playwright suite: 1025 passed, 7 failed, 5 skipped. Six passed alone (`friction-intonation:234`, `friction-rhythm:538`, `hands-free:213`, `polyrhythm-clap:158`, `u1-quick-fixes` Customize in ⋯, `phone-fit:112`); `templates.spec.ts:356` is broken on main (not U5). `test:app` 41 of 41 on rerun (two iPad cases flaked once).
