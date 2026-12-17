@@ -1,3 +1,4 @@
+import { lastUse } from "../services/practiced";
 import { intlLocale, msg, t } from "../i18n";
 import { useEffect, useState, type HTMLAttributes } from "react";
 import { IS_NATIVE } from "../platform";
@@ -68,12 +69,16 @@ export function ToolCard({
   tool,
   source = "yours",
   lastPracticed,
+  lastOpened,
   onDeleted,
   variant = "row",
 }: {
   tool: ToolRecord;
   source?: ToolSource;
+  /** From the practice record (a sitting of a minute or more). */
   lastPracticed?: number;
+  /** When the tool was last opened on this device; shown as "Opened" only when nothing was practiced. */
+  lastOpened?: number;
   onDeleted?: () => void;
   variant?: "row" | "card";
 }) {
@@ -166,9 +171,13 @@ export function ToolCard({
         })
       : t("Made {date}", { date: day(tool.createdAt) });
 
-  const practiced = lastPracticed
-    ? t("Practiced {when}", { when: timeAgo(lastPracticed) })
-    : t("Not practiced on this device yet");
+  // "Practiced" means practice was recorded; opening a tool is only "Opened" (interaction standard, rule 4).
+  const use = lastUse(lastPracticed, lastOpened);
+  const practiced = !use
+    ? t("Not practiced on this device yet")
+    : use.kind === "practiced"
+      ? t("Practiced {when}", { when: timeAgo(use.at) })
+      : t("Opened {when}", { when: timeAgo(use.at) });
 
   const image = tool.thumbnail?.image;
   const picture = showableImage(image) ? image : null;

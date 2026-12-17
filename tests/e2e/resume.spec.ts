@@ -4,7 +4,7 @@ import { runTool, toolFile } from "./helpers";
 // Phase 20 "Find and resume" and "Before you start a tool": the Library finds tools and says where each
 // came from; tool pages say what a tool uses before it runs.
 
-test("a first visit offers templates, and the Templates page says when each was last practiced", async ({
+test("a first visit offers templates, and the Templates page says when each was last opened", async ({
   page,
 }) => {
   await page.goto("/");
@@ -31,7 +31,8 @@ test("a first visit offers templates, and the Templates page says when each was 
   await expect(
     page
       .getByRole("link", { name: /^Ear Trainer/ })
-      .filter({ hasText: "Practiced" }),
+      // Only opened, not played: "Opened", never "Practiced" (U1; tests/e2e/u1-quick-fixes.spec.ts has the played case).
+      .filter({ hasText: "Opened just now" }),
   ).toHaveCount(1);
   await page.getByTestId("template-search").fill("chord");
   await expect(page).toHaveURL(/\/templates\?q=chord$/);
@@ -152,7 +153,7 @@ test("the full list supports search, and cards show source, practice and a ⋯ m
       .getByTestId("tool-card")
       .filter({ hasText: "Quokka Drill" })
       .getByTestId("card-practiced"),
-  ).toHaveText("Practiced just now");
+  ).toHaveText("Opened just now");
 });
 
 test("a template copy is labelled, and tools with the same title show when each was made", async ({

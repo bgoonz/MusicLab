@@ -10,6 +10,7 @@ import { usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
 import { IS_NATIVE } from "../platform";
 import { lastOpened } from "../services/recent";
+import { useLastPracticed } from "./useLastPracticed";
 import { sweepOrphansOnce } from "../services/community";
 import type { ToolRecord } from "../services/tools";
 import { downloadAllTools, importToolFile } from "./files";
@@ -50,6 +51,7 @@ export function YourToolsPage() {
   const fileInput = useRef<HTMLInputElement>(null);
   const exportLock = useRef(false);
   const opened = useMemo(() => lastOpened(user.id), [user.id]);
+  const practiced = useLastPracticed();
   // Bumped when a tool is deleted here, so Recently deleted lists it.
   const [deletedVersion, setDeletedVersion] = useState(0);
 
@@ -261,7 +263,8 @@ export function YourToolsPage() {
               variant="card"
               tool={tool}
               source={toolSource(tool.basedOn, TEMPLATE_IDS)}
-              lastPracticed={opened.get(`/t/${tool.id}`)}
+              lastPracticed={practiced.get(`tool:${tool.id}`)}
+                  lastOpened={opened.get(`/t/${tool.id}`)}
               onDeleted={() => {
                 setMine(
                   (list) => list?.filter((t) => t.id !== tool.id) ?? null,
