@@ -61,7 +61,7 @@ One word per thing, everywhere: the app, the templates, the help and the AI's to
 | Tool | Anything you practice with | drill, exercise, practice page (except for a step inside a routine: "step") |
 | Your tools | Tools you made or kept | my library, your library |
 | Open | Go to a tool | Use, Try, Run |
-| Customize | Change a tool, with AI or by hand | Edit, Change with AI, Customize with AI (D3) |
+| Customize | Change a tool, with AI or by hand | Edit, Change with AI, Customize with AI (Bryan, D3, 17 December) |
 | Add to your tools | Keep a template or community tool | Add a copy to my library |
 | Share | Send a link, with or without your settings | Link with settings, Copy link |
 | Publish | Put it in Community | Share to community |

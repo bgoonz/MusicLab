@@ -10,6 +10,9 @@ Page-shell items that were never marked done:
 
 ## The rules we're designing to
 
+Replaced on 17 December by [the interaction standard](../interaction-standard.md), which keeps their content.
+Kept here for the links that point at them.
+
 From the research (sources at the end). Use them as the checklist for every page.
 
 1. **One primary action per screen**, visible without scrolling, and the only filled button.
