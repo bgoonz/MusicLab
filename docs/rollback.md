@@ -46,6 +46,7 @@ updated stays updated after a rollback, and that's harmless.
 
 | When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
 |---|---|---|---|---|---|
+| 17 Dec 19:06 UTC | U3 stage B: 22 tools on the shared parts (Settings, Correct/Not quite, Start then Stop with its own Next); SDK: empty Settings holder takes no room; REFERENCE and builder Ear Trainer example | sandbox, worker, app | `710bdfcc` + this row | sandbox `4a8bd5f2`, worker `4a8bd5f2`, app `3bb50c5f` | Roll back sandbox and app together: templates use lab.answer and the parts' CSS fix. Saved copies offered version bumps; old copies keep working. |
 | 17 Dec 16:54 UTC | U1 quick fixes: quiet Customize, a "?" that covers nothing, Practiced only from the practice record (else Opened), no negative prices, Settings order | app | `4a8bd5f2` + this row | app `edbdceb4` | Reviewed by Opus; full suite 989 passed, 1 load flake passed alone |
 | 17 Dec 16:50 UTC | U3 stage A: shared SDK tool parts (<lab-settings-section>, <lab-mode-switch>, <lab-progress-row>, <lab-play-button kind>, lab.answer, Enter for Next) and the builder's REFERENCE.md | sandbox, worker | `c797f397` + this row | sandbox `e4232a1e`, worker `ca3a11a1` | Additive only; no template changed. Also carries main's docs (U1 merged, app not deployed here). |
 | 17 Dec 15:36 UTC | U0: How a tool behaves in the SDK reference (AI builder prompt, lean core) and Admin → Docs | worker | `dc7dfdac` + this row | worker `a6b3cd47` | Text only in the generator's prompt. Also carries whatever else merged into main since a6b3cd47. |
