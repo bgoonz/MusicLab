@@ -264,7 +264,7 @@ export function YourToolsPage() {
               tool={tool}
               source={toolSource(tool.basedOn, TEMPLATE_IDS)}
               lastPracticed={practiced.get(`tool:${tool.id}`)}
-                  lastOpened={opened.get(`/t/${tool.id}`)}
+              lastOpened={opened.get(`/t/${tool.id}`)}
               onDeleted={() => {
                 setMine(
                   (list) => list?.filter((t) => t.id !== tool.id) ?? null,

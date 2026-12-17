@@ -33,11 +33,19 @@ const box = async (page: Page, testId: string) => {
   expect(b).not.toBeNull();
   return b!;
 };
-const overlap = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
-  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+const overlap = (
+  a: { x: number; y: number; width: number; height: number },
+  b: typeof a,
+) =>
+  a.x < b.x + b.width &&
+  b.x < a.x + a.width &&
+  a.y < b.y + b.height &&
+  b.y < a.y + a.height;
 
 test.describe("Customize is a quiet button", () => {
-  test("on the tool page it is outlined, not the bright accent", async ({ page }) => {
+  test("on the tool page it is outlined, not the bright accent", async ({
+    page,
+  }) => {
     await page.goto("/templates/fretboard-shapes");
     const customize = page.getByTestId("edit-tool");
     await expect(customize).toHaveText("Customize");
@@ -74,7 +82,10 @@ test.describe('The "?" covers nothing', () => {
       const tipTop = (await toggle.boundingBox())!;
       for (const other of [customize, ...(exportBox ? [exportBox] : [])]) {
         // Compare in page coordinates: the Export row may be below the fold on a phone.
-        expect(overlap(tipTop, other), `"?" over a button at ${size.width}px`).toBe(false);
+        expect(
+          overlap(tipTop, other),
+          `"?" over a button at ${size.width}px`,
+        ).toBe(false);
       }
       void tip;
       await shot(page, `question-mark-${size.name}`);
@@ -107,7 +118,9 @@ test.describe("Practiced says practice, Opened says opened", () => {
   const card = (page: Page, href: string) =>
     page.locator(`a.card[href="${href}"]`);
 
-  test("a tool you only opened is 'Opened'; one you practiced is 'Practiced'", async ({ page }) => {
+  test("a tool you only opened is 'Opened'; one you practiced is 'Practiced'", async ({
+    page,
+  }) => {
     // Opened, not played.
     await page.goto("/practice/online-looper-pedal");
     await expect(toolFrame(page).locator("body")).toBeVisible();
@@ -136,7 +149,10 @@ test.describe("Practiced says practice, Opened says opened", () => {
                   resolve(0);
                   return;
                 }
-                const all = db.transaction("sessions").objectStore("sessions").count();
+                const all = db
+                  .transaction("sessions")
+                  .objectStore("sessions")
+                  .count();
                 all.onsuccess = () => {
                   db.close();
                   resolve(all.result);
@@ -148,15 +164,23 @@ test.describe("Practiced says practice, Opened says opened", () => {
       .toBe(1);
 
     await page.goto("/templates");
-    await expect(card(page, "/practice/online-metronome").locator("[class*=card-meta]")).toHaveText(/^Practiced /);
-    await expect(card(page, "/practice/online-looper-pedal").locator("[class*=card-meta]")).toHaveText(/^Opened /);
-    await expect(card(page, "/practice/online-looper-pedal")).not.toContainText("Practiced");
+    await expect(
+      card(page, "/practice/online-metronome").locator("[class*=card-meta]"),
+    ).toHaveText(/^Practiced /);
+    await expect(
+      card(page, "/practice/online-looper-pedal").locator("[class*=card-meta]"),
+    ).toHaveText(/^Opened /);
+    await expect(card(page, "/practice/online-looper-pedal")).not.toContainText(
+      "Practiced",
+    );
     await shot(page, "cards-practiced-opened");
   });
 
   test("a tool that failed to load was not opened", async ({ page }) => {
     // Every read fails as if offline (app/load-state.ts); a link inside the app skips the preloaded tool.
-    await page.addInitScript(() => localStorage.setItem("test:fail-loads", "1"));
+    await page.addInitScript(() =>
+      localStorage.setItem("test:fail-loads", "1"),
+    );
     await page.goto("/about");
     await expect(page.locator("main")).toBeVisible();
     await page.evaluate(() => {
@@ -176,14 +200,29 @@ test.describe("Practiced says practice, Opened says opened", () => {
 });
 
 test.describe("Settings order", () => {
-  const ORDER = ["account", "practice", "appearance", "ai", "timing", "data", "beta", "danger"];
+  const ORDER = [
+    "account",
+    "practice",
+    "appearance",
+    "ai",
+    "timing",
+    "data",
+    "beta",
+    "danger",
+  ];
 
-  test("sections run Account, Practice, Appearance, AI, Timing, Your data, Beta features, Delete", async ({ page }) => {
+  test("sections run Account, Practice, Appearance, AI, Timing, Your data, Beta features, Delete", async ({
+    page,
+  }) => {
     await page.goto("/settings");
     await expect(page.getByTestId("beta-features")).toBeAttached();
-    const ids = await page.locator("main section[id]").evaluateAll((nodes) => nodes.map((n) => n.id));
+    const ids = await page
+      .locator("main section[id]")
+      .evaluateAll((nodes) => nodes.map((n) => n.id));
     expect(ids).toEqual(ORDER);
-    const nav = await page.locator("nav[aria-label='Settings sections'] a[href^='#']").allInnerTexts();
+    const nav = await page
+      .locator("nav[aria-label='Settings sections'] a[href^='#']")
+      .allInnerTexts();
     expect(nav).toEqual([
       "Account",
       "Practice",
@@ -197,9 +236,14 @@ test.describe("Settings order", () => {
     await shot(page, "settings-desktop");
   });
 
-  test("the side list's Timing link lands on the timing section", async ({ page }) => {
+  test("the side list's Timing link lands on the timing section", async ({
+    page,
+  }) => {
     await page.goto("/settings");
-    await page.locator("nav[aria-label='Settings sections']").getByRole("link", { name: "Timing" }).click();
+    await page
+      .locator("nav[aria-label='Settings sections']")
+      .getByRole("link", { name: "Timing" })
+      .click();
     await expect(page.getByTestId("settings-timing")).toBeInViewport();
   });
 

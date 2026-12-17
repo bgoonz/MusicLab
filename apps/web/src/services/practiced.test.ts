@@ -25,7 +25,11 @@ describe("lastPracticedByTool", () => {
     const map = lastPracticedByTool([
       session("1", 100, { tool: "tool:a", title: "A", seconds: 90 }),
       session("2", 300, { tool: "tool:a", title: "A", seconds: 90 }),
-      session("3", 200, { tool: "template:metronome", title: "M", seconds: 90 }),
+      session("3", 200, {
+        tool: "template:metronome",
+        title: "M",
+        seconds: 90,
+      }),
     ]);
     expect(map.get("tool:a")).toBe(300);
     expect(map.get("template:metronome")).toBe(200);
