@@ -40,7 +40,7 @@ delete a branch or worktree outside the [tidy rule](rules.md#the-shared-checkout
 | `codex/android-start` | [Android guest preview](../apps/mobile/README.md#android-guest-preview), local only. Rerun standard checks before merging. |
 | `claude/human-tasks-814129` | Human tasks session, active. |
 | `claude/song-studio-2` | **Paused 17 Dec** (worktree `.claude/worktrees/song-studio-2`, `c5c4c7ff`). Resume from [song-studio.md](resume/song-studio.md); two failing tests and the template rewrite left before it can merge. |
-| `claude/i18n-pass2` | **i18n second pass**, local only. Group 1 (template descriptions and badges, five languages) committed, waiting for review and deploy; then the tool-page chrome. [Resume file](resume/i18n-pass2.md). |
+| (none: main) | **i18n second pass**: group 1 (template descriptions and badges, five languages) live in app `9af795d5`; group 2, the tool-page chrome, is next from main. [Resume file](resume/i18n-pass2.md). |
 | (none: main) | **Website localization, Guides pages not yet translated.** The `claude/i18n` work is merged and live (tag `archive/claude/i18n`); start the rest from main with [its resume file](resume/website-localization.md). |
 | `claude/phone-m1-version-check`, `claude/phone-m3-version-line`, `tmp/phone-wave1-check` | Superseded second M1 (11 Dec). Ideas worth taking: fixtures with an init for every template's manifest, `scripts/record-host-messages.ts`. Remove once Bryan says so. |
 | `claude/looper-echo-cancel-experiment`, `claude/overdub-test-hardening`, `claude/zen-shannon-e63314` | Compare with the shipped Looper before resuming. |

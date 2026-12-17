@@ -1,6 +1,6 @@
 ---
 status: paused
-updated: 2026-12-17T19:20:00Z
+updated: 2026-12-17T19:30:00Z
 session: i18n pass 2 (claude/i18n-pass2)
 branch: claude/i18n-pass2
 worktree: .claude/worktrees/i18n-pass2
@@ -16,18 +16,16 @@ inventory under "Second pass".
 
 ## Next
 
-Group 1 is merged (`0d3e2246`) and goes live with U3 stage B's deploy (row `9af795d5`, `710bdfcc`); no separate
-deploy. Once `/deploy-meta.json` shows `710bdfcc` or later, open `/templates` with `locale: "de-DE"` and check
-the ZEIT badge and German descriptions. Then group 2: wrap `apps/web/src/sandbox/` tool chrome (tool-bar.tsx,
-ToolFrame.tsx bar, states, dialogs, mic notices, ToolTrouble, Interrupted, MicBlocked, TunerDialog; about 60
-strings) in a new worktree from main, `npx tsx scripts/i18n.ts todo <file>`, translate by hand, `apply`.
+Group 2, in a new worktree from main: wrap `apps/web/src/sandbox/` tool chrome (tool-bar.tsx, ToolFrame.tsx bar,
+states, dialogs, mic notices, ToolTrouble, Interrupted, MicBlocked, TunerDialog; about 60 strings) with `t()`,
+`npx tsx scripts/i18n.ts todo <file>`, translate by hand, `apply`, `npx vitest run apps/web/src/i18n`.
 
 ## English left on screen in fr/de (17 Dec), in order
 
 Deliberately English: tool titles, "Practice Lab", Community titles/descriptions/names/reviews (user text), note
 names, admin controls. Missing:
 
-1. Template descriptions, category badges, card category (done, group 1).
+1. Template descriptions, category badges, card category (done, live in app `9af795d5`).
 2. Tool-page chrome in `sandbox/` (~60).
 3. Template `instructions` ("How to practice", 26; `ToolIntro.tsx`).
 4. Community: CommunityPage, CommunityToolPage, Ratings, PublishPanel, ReportForm, blocking, RatingBadge (~190),
