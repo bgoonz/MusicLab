@@ -23,8 +23,9 @@ const BANDS: Record<Drum, [number, number]> = {
   hat: [7000, 10_500],
 };
 const ORDER: Drum[] = ["kick", "snare", "hat"];
-const KICK_FLOOR = Number(process.env.KF ?? 0.35);
-const SNARE_FLOOR = Number(process.env.SF ?? 0.35);
+/** A kick or snare is at least this share of a loud one (measured on the song bench's drum stems). */
+const KICK_FLOOR = 0.65;
+const SNARE_FLOOR = 0.5;
 
 function peaks(flux: Float32Array, rate: number, sensitivity: number, floor = 0.08): { frame: number; value: number }[] {
   const n = flux.length;
