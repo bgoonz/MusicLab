@@ -119,6 +119,8 @@ test("What's shared leaves out lesson notes and transcripts, and the key field",
 
   // Settings › AI: the key field isn't described at all, not even as "not read".
   await page.goto("/settings");
+  // The key sits in the closed "Your own AI key" section (U6); open it so the outline can see it.
+  await page.getByTestId("pref-own-key").locator("summary").first().click();
   await page.getByTestId("page-tip-toggle").click();
   await page.getByTestId("page-tip-ask-send").click();
   await page.getByTestId("help-what").click();

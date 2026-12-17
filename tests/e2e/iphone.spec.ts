@@ -85,10 +85,8 @@ for (const slug of PRACTICE) {
 
 test("round icon buttons stay round on a touch screen", async ({ page }) => {
   await open(page, "/settings");
-  for (const button of [
-    page.getByTestId("page-tip-toggle"),
-    page.getByRole("button", { name: /Which model/ }),
-  ]) {
+  // (The model picker's "?" went in U6; the help button is the round one left on this page.)
+  for (const button of [page.getByTestId("page-tip-toggle")]) {
     const box = (await button.boundingBox())!;
     expect(
       Math.abs(box.width - box.height),
