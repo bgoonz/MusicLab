@@ -30,7 +30,12 @@ export interface MediaTranscribeEnv {
   decode(file: Blob): Promise<Float32Array>;
   transcribe(
     samples: Float32Array,
-    options: { from?: number; to?: number },
+    options: {
+      from?: number;
+      to?: number;
+      lines?: boolean;
+      onProgress?: (fraction: number) => void;
+    },
   ): Promise<Transcription>;
 }
 
@@ -41,11 +46,15 @@ export function createMediaTranscriber(
   stems: StemReader = () => null,
 ) {
   let decoded: { file: Blob; samples: Promise<Float32Array> } | null = null;
-  return async function transcribe(range: {
-    from?: number;
-    to?: number;
-    stem?: StemSource;
-  }): Promise<Transcription> {
+  return async function transcribe(
+    range: {
+      from?: number;
+      to?: number;
+      stem?: StemSource;
+      lines?: boolean;
+    },
+    onProgress?: (fraction: number) => void,
+  ): Promise<Transcription> {
     const open = file();
     const player = state();
     if (!open || !player?.loaded)
@@ -56,7 +65,14 @@ export function createMediaTranscriber(
     const whole = range.from === undefined && range.to === undefined;
     const from = whole ? player.start : (range.from ?? 0);
     const to = whole ? player.end : (range.to ?? player.duration);
+    const options = {
+      from,
+      to,
+      ...(range.lines ? { lines: true } : {}),
+      ...(onProgress ? { onProgress } : {}),
+    };
     if (
+      !range.lines &&
       to - from > TRANSCRIBE_LIMITS.maxSeconds &&
       whole &&
       player.start === 0 &&
@@ -75,7 +91,7 @@ export function createMediaTranscriber(
       } catch {
         throw new Error("This browser can't read the separated sound.");
       }
-      return env.transcribe(part, { from, to });
+      return env.transcribe(part, options);
     }
     if (decoded?.file !== open) {
       const samples = env.decode(open);
@@ -90,7 +106,7 @@ export function createMediaTranscriber(
     } catch {
       throw new Error("This browser can't read the sound in this file.");
     }
-    return env.transcribe(samples, { from, to });
+    return env.transcribe(samples, options);
   };
 }
 

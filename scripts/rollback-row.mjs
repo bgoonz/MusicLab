@@ -17,7 +17,12 @@ export const whenCell = (date) =>
   `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${String(date.getUTCHours()).padStart(2, "0")}:${String(date.getUTCMinutes()).padStart(2, "0")} UTC`;
 
 /** Keeps a table cell on one line and its pipes escaped. @param {string} text */
-const cell = (text) => text.replace(/\r?\n/g, " ").replace(/\|/g, "\\|").trim();
+const cell = (text) =>
+  text
+    .replace(/\\/g, "\\\\")
+    .replace(/\r?\n/g, " ")
+    .replace(/\|/g, "\\|")
+    .trim();
 
 /**
  * The table row.

@@ -52,6 +52,8 @@ import { classes } from "../app/classes";
 import styles from "./ToolFrame.module.css";
 import { VideoPanel } from "./VideoPanel";
 import { MediaPanel } from "./MediaPanel";
+import { tabAudioSupport } from "./tab-audio";
+import { featureNow } from "../app/features";
 import { cancelChordAnalysis, analyseSamples } from "./chord-analysis";
 import {
   createMediaAnalyser,
@@ -107,6 +109,14 @@ const loadRecordKit = () => import("./record-kit");
 type RecordKit = Awaited<ReturnType<typeof loadRecordKit>>;
 
 const c = classes(styles);
+
+/**
+ * lab.media.offer open "link" works here: a computer's Chrome or Edge (they share a tab's sound) and the
+ * videoLink feature switched on (YouTube's policy leaves a risk Bryan accepts first).
+ */
+function linkAvailableNow(): boolean {
+  return !IS_NATIVE && featureNow("videoLink") && tabAudioSupport();
+}
 
 /**
  * The frame as it first looks (its bar, and the placeholder at the frame's height) for a page that must
@@ -463,7 +473,11 @@ export function ToolFrame({
   const [mediaOffer, setMediaOffer] = useState<{
     offer: MediaOffer;
     mode: "audio" | "media";
+    /** Numbered, and whether it came from a press in the tool (the panel then does `open` at once). */
+    ask: { id: number; pressed: boolean };
   } | null>(null);
+  const offerCount = useRef(0);
+  const linkAvailable = linkAvailableNow();
   const [mediaCommands, setMediaCommands] = useState<
     { id: number; command: MediaControl }[]
   >([]);
@@ -694,6 +708,9 @@ export function ToolFrame({
         download: (file) => downloadFile(file, { tool: tool.manifest.title }),
         alive: () => controller.current === instance,
       }),
+      ...(tool.manifest.permissions.includes("media") && linkAvailableNow()
+        ? { mediaLink: true }
+        : {}),
       ...(tool.manifest.permissions.includes("media")
         ? (() => {
             // One decoded copy of the open file for both: the notes and the chord analysis.
@@ -876,7 +893,16 @@ export function ToolFrame({
         }
         if (event.kind === "media-offer") {
           setMediaOffer(
-            event.offer ? { offer: event.offer, mode: event.mode } : null,
+            event.offer
+              ? {
+                  offer: event.offer,
+                  mode: event.mode,
+                  ask: {
+                    id: ++offerCount.current,
+                    pressed: Boolean(event.pressed),
+                  },
+                }
+              : null,
           );
           if (!event.offer) {
             setPlaying("media", false);
@@ -1140,6 +1166,9 @@ export function ToolFrame({
         <MediaPanel
           offer={mediaOffer.offer}
           mode={mediaOffer.mode}
+          ask={mediaOffer.ask}
+          linkAvailable={linkAvailable}
+          theme={theme}
           commands={mediaCommands}
           onFile={(file) => {
             mediaFile.current = file;

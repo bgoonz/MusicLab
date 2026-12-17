@@ -20,6 +20,44 @@ const files = execFileSync(
       existsSync(f),
   );
 
+function linkLabels(text) {
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    const open = text.indexOf("[", i);
+    if (open < 0) return out + text.slice(i);
+    const labelEnd = text.indexOf("]", open + 1);
+    if (labelEnd < 0 || text[labelEnd + 1] !== "(") {
+      out += text.slice(i, open + 1);
+      i = open + 1;
+      continue;
+    }
+    const hrefEnd = text.indexOf(")", labelEnd + 2);
+    if (hrefEnd < 0) {
+      out += text.slice(i, open + 1);
+      i = open + 1;
+      continue;
+    }
+    out += text.slice(i, open) + text.slice(open + 1, labelEnd);
+    i = hrefEnd + 1;
+  }
+  return out;
+}
+
+function withoutTags(text) {
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    const lt = text.indexOf("<", i);
+    if (lt < 0) return out + text.slice(i);
+    const gt = text.indexOf(">", lt + 1);
+    if (gt < 0) return out + text.slice(lt);
+    out += text.slice(i, lt);
+    i = gt + 1;
+  }
+  return out;
+}
+
 const slugCache = new Map();
 function slugs(file) {
   if (slugCache.has(file)) return slugCache.get(file);
@@ -31,9 +69,7 @@ function slugs(file) {
     if (fence) continue;
     const m = /^#{1,6}\s+(.*?)\s*#*\s*$/.exec(line);
     if (!m) continue;
-    let slug = m[1]
-      .replace(/<[^>]+>/g, "")
-      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    let slug = linkLabels(withoutTags(m[1]))
       .toLowerCase()
       .replace(/[^\p{L}\p{N}\s_-]/gu, "")
       .replace(/\s/g, "-");

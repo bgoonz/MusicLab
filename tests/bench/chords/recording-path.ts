@@ -10,19 +10,16 @@
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import {
-  addPitchBendsToNoteEvents,
-  BasicPitch,
-  noteFramesToTime,
-  outputToNotesPoly,
-} from "@spotify/basic-pitch";
+import { BasicPitch } from "@spotify/basic-pitch";
 import * as tf from "@tensorflow/tfjs";
+import {
+  decodePoly,
+  type Posterior,
+} from "../../../apps/web/src/sandbox/note-lines";
 import { toNotes } from "../../../apps/web/src/sandbox/transcribe";
 import { createTheory } from "../../../packages/sdk/src/theory";
 
 export const MODEL_RATE = 22_050;
-/** transcribe-worker.ts: outputToNotesPoly(frames, onsets, …). */
-export const NOTE_SETTINGS = [0.25, 0.25, 5] as const;
 
 const MODEL = fileURLToPath(
   new URL("../../../apps/web/public/models/basic-pitch/", import.meta.url),
@@ -93,35 +90,39 @@ async function basicPitch() {
   return model;
 }
 
-/** The notes the app's "lab.media.transcribe" would give a tool for a 48 kHz clip. */
-export async function transcribeClip(audio: Float32Array, rate: number) {
+/** The model's output for a clip at any rate: how likely each note is to sound and to start, frame by frame. */
+export async function hearClip(
+  audio: Float32Array,
+  rate: number,
+): Promise<Posterior> {
   const bp = await basicPitch();
   const samples = resample(audio, rate, MODEL_RATE);
   const frames: number[][] = [];
   const onsets: number[][] = [];
-  const contours: number[][] = [];
   // The model leaves its output tensors behind: a scope per clip frees them.
   tf.engine().startScope();
   try {
     await bp.evaluateModel(
       samples,
-      (f, o, c) => {
+      (f, o) => {
         frames.push(...f);
         onsets.push(...o);
-        contours.push(...c);
       },
       () => {},
     );
   } finally {
     tf.engine().endScope();
   }
-  const events = noteFramesToTime(
-    addPitchBendsToNoteEvents(
-      contours,
-      outputToNotesPoly(frames, onsets, ...NOTE_SETTINGS),
-    ),
-  );
-  return toNotes(events, 0);
+  return {
+    frames: Float32Array.from(frames.flat()),
+    onsets: Float32Array.from(onsets.flat()),
+    length: frames.length,
+  };
+}
+
+/** The notes the app's "lab.media.transcribe" would give a tool for a 48 kHz clip. */
+export async function transcribeClip(audio: Float32Array, rate: number) {
+  return toNotes(decodePoly(await hearClip(audio, rate)), 0);
 }
 
 export const theory = createTheory();

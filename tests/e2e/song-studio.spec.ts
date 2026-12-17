@@ -8,39 +8,111 @@ import { status, toolFrame } from "./helpers";
 
 const FIXTURES = new URL("../fixtures/chords/", import.meta.url);
 
-test("a song gives its key, tempo, sections and chords, then a score to save", async ({ page }) => {
-  test.setTimeout(180_000);
+// A press on Open opens the file chooser at once. Intercepting it keeps headless Chromium from cancelling it.
+test.beforeEach(({ page }) => {
+  page.on("filechooser", () => {});
+});
+
+const song = (name = "01-strum-pop-c.mp3") => ({
+  name,
+  mimeType: "audio/mpeg",
+  buffer: readFileSync(fileURLToPath(new URL(name, FIXTURES))),
+});
+
+/** A tune on its own as a WAV: no chords to find, as when someone hums or plays a melody. */
+function tune(): Buffer {
+  const rate = 22_050;
+  const beat = 0.5;
+  const line = [
+    [60, 1], [62, 1], [64, 1], [65, 1], [67, 2], [67, 2], [69, 1], [69, 1], [69, 1], [69, 1], [67, 4],
+    [65, 1], [65, 1], [65, 1], [65, 1], [64, 2], [64, 2], [62, 1], [62, 1], [62, 1], [62, 1], [60, 4],
+  ] as const;
+  const beats = line.reduce((sum, [, b]) => sum + b, 0);
+  const out = new Float32Array(Math.round((beats * beat + 1) * rate));
+  let at = 0.4;
+  for (const [midi, b] of line) {
+    const length = b * beat * 0.92;
+    const hz = 440 * 2 ** ((midi + 12 - 69) / 12);
+    for (let i = 0; i < length * rate; i++) {
+      const t = i / rate;
+      const fade = Math.min(1, t / 0.01, (length - t) / 0.04);
+      const x = 2 * Math.PI * hz * t;
+      out[Math.round(at * rate) + i]! +=
+        0.35 * fade * Math.exp(-t * 0.8) * (Math.sin(x) + 0.4 * Math.sin(2 * x) + 0.2 * Math.sin(3 * x));
+    }
+    at += b * beat;
+  }
+  return wav(out, rate);
+}
+
+test("one press opens a song; it is written down by itself, and saved as a PDF", async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.goto("/templates/song-studio/edit");
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  const chooser = page.waitForEvent("filechooser");
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await (await chooser).setFiles(song());
+
+  // The chords come first, then the notes, with nothing else to press.
+  await expect(frame.locator("#status")).toContainText("Written down", { timeout: 200_000 });
+  const answer = JSON.parse(
+    readFileSync(fileURLToPath(new URL("01-strum-pop-c.json", FIXTURES)), "utf8"),
+  ) as { bpm: number; bars: number };
+  await expect(frame.locator("#key")).toHaveText("C major");
+  await expect(frame.locator("#tempo")).toHaveText(`${answer.bpm} BPM`);
+  await expect(frame.locator("#progression")).toContainText("Main progression: C");
+  await expect(frame.locator("#lanes")).toContainText("C");
+  const sheet = frame.locator("#page");
+  await expect(sheet).toHaveAttribute("alt", /lead sheet, page 1/);
+  expect(await sheet.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(500);
+
+  // A press fixes the tempo, and back.
+  await frame.getByRole("button", { name: "Double tempo" }).press("Enter");
+  await expect(frame.locator("#tempo")).toHaveText(`${answer.bpm * 2} BPM`);
+  await frame.getByRole("button", { name: "Half tempo" }).press("Enter");
+  await expect(frame.locator("#tempo")).toHaveText(`${answer.bpm} BPM`);
+  await frame.getByLabel("Beats in a bar").selectOption("3/4");
+  await expect(frame.locator("#meter")).toHaveText("3/4");
+  await frame.getByLabel("Beats in a bar").selectOption("");
+  await expect(frame.locator("#meter")).toHaveText("4/4");
+
+  // The chord chart, as a PDF.
+  await frame.getByRole("button", { name: "Chords", exact: true }).press("Enter");
+  await expect(sheet).toHaveAttribute("alt", /chord chart, page 1/);
+  await frame.getByRole("button", { name: "Save as PDF" }).press("Enter");
+  const download = page.waitForEvent("download");
+  await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).press("Enter");
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/chords\.pdf$/);
+  expect(readFileSync((await file.path())!).subarray(0, 5).toString()).toBe("%PDF-");
+
+  // The score to play from, and its PDF.
+  await frame.getByRole("button", { name: "Full score" }).press("Enter");
+  await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 30_000 });
+  await expect(frame.getByRole("button", { name: "Save as MusicXML" })).toBeVisible();
+  await expect(frame.getByRole("button", { name: "Save as MIDI" })).toBeVisible();
+
+  // A section loops when pressed.
+  const sections = frame.locator("#sections button");
+  expect(await sections.count()).toBeGreaterThan(0);
+  await sections.first().press("Enter");
+  await expect(sections.first()).toHaveAttribute("aria-pressed", "true");
+});
+
+test("a tune with no chords is still written down", async ({ page }) => {
+  test.setTimeout(240_000);
   await page.goto("/templates/song-studio/edit");
   await expect(status(page)).toHaveText("running");
   const frame = toolFrame(page);
   await frame.getByRole("button", { name: "Open a song" }).press("Enter");
-  await page.getByTestId("media-panel-file").setInputFiles({
-    name: "01-strum-pop-c.mp3",
-    mimeType: "audio/mpeg",
-    buffer: readFileSync(fileURLToPath(new URL("01-strum-pop-c.mp3", FIXTURES))),
-  });
-  // It listens by itself once the song is open.
-  await expect(frame.locator("#key")).toHaveText("C major", { timeout: 60_000 });
-  const answer = JSON.parse(
-    readFileSync(fileURLToPath(new URL("01-strum-pop-c.json", FIXTURES)), "utf8"),
-  ) as { bpm: number; bars: number };
-  await expect(frame.locator("#tempo")).toHaveText(`${answer.bpm} BPM`);
-  await expect(frame.locator("#bars")).toHaveText(String(answer.bars));
-  await expect(frame.locator("#progression")).toContainText("Main progression: C");
-  const sections = frame.locator("#sections button");
-  expect(await sections.count()).toBeGreaterThan(0);
-  await expect(frame.locator("#lanes")).toContainText("C");
-
-  // A section loops when pressed.
-  await sections.first().press("Enter");
-  await expect(sections.first()).toHaveAttribute("aria-pressed", "true");
-
-  // The score: notes heard, written on the bars, drawn, and offered as files.
-  await frame.getByRole("button", { name: "Write the score" }).press("Enter");
-  await expect(frame.locator("#score-status")).toContainText("bars,", { timeout: 120_000 });
-  await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 30_000 });
-  await expect(frame.getByRole("button", { name: "Save as MusicXML" })).toBeVisible();
-  await expect(frame.getByRole("button", { name: "Save as MIDI" })).toBeVisible();
+  await page
+    .getByTestId("media-panel-file")
+    .setInputFiles({ name: "tune.wav", mimeType: "audio/wav", buffer: tune() });
+  await expect(frame.locator("#status")).toContainText("Written down", { timeout: 200_000 });
+  await expect(frame.locator("#page")).toHaveAttribute("alt", /lead sheet, page 1/);
+  await expect(frame.locator("#key")).toHaveText("C major");
+  await expect(frame.locator("#tempo")).toHaveText(/^1(19|20|21) BPM$/);
 });
 
 // A separated song (docs/plans/song-studio.md, stems). The separation service can't run in a test, so
@@ -113,7 +185,7 @@ function stems(seconds: number) {
 
 test("a separated song plays without a part and gets a drum part in its score", async ({ page }) => {
   test.setTimeout(240_000);
-  const song = readFileSync(fileURLToPath(new URL("01-strum-pop-c.mp3", FIXTURES)));
+  const recording = song();
   const set = stems(43);
   await page.goto("/templates/song-studio/edit");
   await expect(status(page)).toHaveText("running");
@@ -135,7 +207,7 @@ test("a separated song plays without a part and gets a drum part in its score", 
       }
     },
     {
-      size: song.length,
+      size: recording.buffer.length,
       files: Object.fromEntries(
         (["vocals", "drums", "bass", "other"] as const).map((name) => [
           name,
@@ -148,7 +220,7 @@ test("a separated song plays without a part and gets a drum part in its score", 
   await frame.getByRole("button", { name: "Open a song" }).press("Enter");
   await page
     .getByTestId("media-panel-file")
-    .setInputFiles({ name: "01-strum-pop-c.mp3", mimeType: "audio/mpeg", buffer: song });
+    .setInputFiles(recording);
   await expect(frame.locator("#key")).toHaveText("C major", { timeout: 60_000 });
 
   // The parts are there: the tool's buttons and the player's levels.
@@ -168,9 +240,10 @@ test("a separated song plays without a part and gets a drum part in its score", 
   await expect.poll(() => player.getAttribute("src"), { timeout: 30_000 }).toBe(whole);
 
   // The score: each line from its own part, and a drum part.
+  await expect(frame.locator("#status")).toContainText("Written down", { timeout: 200_000 });
+  await frame.locator("#advanced summary").press("Enter");
   await expect(frame.locator("#drums-choice")).toBeVisible();
-  await frame.getByRole("button", { name: "Write the score" }).press("Enter");
-  await expect(frame.locator("#score-status")).toContainText("bars,", { timeout: 200_000 });
+  await frame.getByRole("button", { name: "Full score" }).press("Enter");
   await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 30_000 });
   await expect(frame.locator("#sheet")).toContainText("Drums");
 });

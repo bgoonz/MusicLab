@@ -1240,6 +1240,17 @@ export interface PdfDocument {
     source: SVGElement | string,
     options: PdfSvgOptions,
   ): { width: number; height: number };
+  /**
+   * Define a shape once (SVG path data in its own units, filled with the non-zero rule) to draw many
+   * times with useShape: a music glyph or a letter. The file holds its outline once. Returns its id.
+   */
+  defineShape(d: string): number;
+  /** Draw a defined shape through the matrix [a, b, c, d, e, f] (shape units to page points), filled. */
+  useShape(
+    id: number,
+    matrix: readonly [number, number, number, number, number, number],
+    options?: { fill?: string },
+  ): PdfDocument;
   /** The finished file, for lab.export({ name, type: "pdf", data }). */
   bytes(): Uint8Array;
 }
@@ -1262,6 +1273,8 @@ export function createPdf(options: PdfOptions = {}): PdfDocument {
   const addPage = () => pages.push([flip]);
   addPage();
   const current = () => pages[pages.length - 1]!;
+  // Defined shapes: each a form XObject's operators.
+  const shapes: string[] = [];
 
   const shape = (path: string[], opts: PdfShapeOptions | undefined) => {
     const fill = optionColor(opts?.fill, null);
@@ -1394,8 +1407,31 @@ export function createPdf(options: PdfOptions = {}): PdfDocument {
         );
       return { width: targetWidth, height: drawnHeight };
     },
+    defineShape(d) {
+      if (typeof d !== "string")
+        throw new TypeError(
+          'lab.pdf: shape data must be a string such as "M10 10 L50 10".',
+        );
+      shapes.push(`${pathOperators(d, true).join("\n")}\nf`);
+      return shapes.length - 1;
+    },
+    useShape(id, matrix, opts = {}) {
+      if (!Number.isInteger(id) || id < 0 || id >= shapes.length)
+        throw new RangeError("lab.pdf: no shape has that id.");
+      const m = matrix.map((v, i) => num(finite(v, `matrix[${i}]`)));
+      const color = optionColor(opts.fill, BLACK);
+      if (color)
+        current().push(
+          "q",
+          `${rgb(color)} rg`,
+          `${m.join(" ")} cm`,
+          `/S${id} Do`,
+          "Q",
+        );
+      return doc;
+    },
     bytes() {
-      return writePdf(pages, width, height, title);
+      return writePdf(pages, width, height, title, shapes);
     },
   };
   return doc;
@@ -1407,6 +1443,7 @@ function writePdf(
   width: number,
   height: number,
   title: string | undefined,
+  shapes: string[] = [],
 ): Uint8Array {
   // Latin-1 text throughout, so each character is one byte and string lengths are byte offsets.
   let out = "%PDF-1.4\n%âãÏÓ\n";
@@ -1427,7 +1464,14 @@ function writePdf(
     4,
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
   );
-  object(5, "<< /Font << /F1 3 0 R /F2 4 0 R >> /ProcSet [/PDF /Text] >>");
+  const firstShape = firstPage + 2 * pages.length;
+  const xObjects = shapes.length
+    ? ` /XObject << ${shapes.map((_, i) => `/S${i} ${firstShape + i} 0 R`).join(" ")} >>`
+    : "";
+  object(
+    5,
+    `<< /Font << /F1 3 0 R /F2 4 0 R >>${xObjects} /ProcSet [/PDF /Text] >>`,
+  );
   object(
     6,
     `<< /Producer (Practice Lab)${title ? ` /Title ${pdfUtf16(title)}` : ""} >>`,
@@ -1444,7 +1488,14 @@ function writePdf(
       `<< /Length ${content.length} >>\nstream\n${content}endstream`,
     );
   });
-  const size = firstPage + 2 * pages.length;
+  shapes.forEach((ops, i) => {
+    const content = `${ops}\n`;
+    object(
+      firstShape + i,
+      `<< /Type /XObject /Subtype /Form /BBox [-100000 -100000 100000 100000] /Length ${content.length} >>\nstream\n${content}endstream`,
+    );
+  });
+  const size = firstShape + shapes.length;
   const xref = out.length;
   out += `xref\n0 ${size}\n0000000000 65535 f \n`;
   for (let id = 1; id < size; id++)

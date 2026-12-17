@@ -1,561 +1,478 @@
-import type { ChordAnalysis, TranscribedNote } from "@practice-lab/protocol";
-import type { ChordKey } from "../chord-beats";
+import type {
+  ChordAnalysis,
+  TranscribedNote,
+  Transcription,
+} from "@practice-lab/protocol";
 import type { SongMap } from "./form";
+import { keyOfNotes } from "./key";
+import { findRhythm, moments, type Rhythm } from "./rhythm";
+import { joinNotes, pickLine } from "./lines";
+import {
+  barTicks,
+  type DrumName,
+  type Meter,
+  type ScoreNote,
+  type ScorePart,
+  type SongScore,
+} from "./types";
+
+export type { DrumName, ScoreNote, ScorePart, SongScore } from "./types";
+export { keyOfNotes } from "./key";
+export { joinNotes, pickLine } from "./lines";
 
 /**
- * A score from a song (Song Studio): the notes lab.media.transcribe heard, split into a melody (the top
- * line) and a bass line (the bottom one), each made one note at a time, placed on the song's own beats
- * (so a song that drifts in tempo still lines up), rounded to sixteenths, and written as MusicXML with
- * the chord symbols over the melody. Pure: no audio.
+ * A score from a song (Song Studio): the notes the app heard, read as rhythm (rhythm.ts) and written out as
+ * parts. It needs no chords and no beats from the audio: a tune hummed on its own still gives a score.
  */
 
-export interface ScoreNote {
-  /** Sixteenths from the first bar line. */
-  start: number;
-  /** Sixteenths. */
-  length: number;
-  midi: number;
-}
-
-export type DrumName = "kick" | "snare" | "hat";
-
-export interface ScorePart {
-  name: string;
-  clef: "treble" | "bass" | "percussion";
-  notes: ScoreNote[];
-  /** A drum part: which drums are hit on each sixteenth from the first bar line (`notes` is empty). */
-  hits?: { start: number; drums: DrumName[] }[];
-}
-
-export interface SongScore {
-  title: string;
-  key: ChordKey | null;
-  tempo: number;
-  /** Bars in the score (4/4). */
-  bars: number;
-  parts: ScorePart[];
-  /** Chord symbols: sixteenths from the first bar line. */
-  chords: { start: number; text: string }[];
-}
+export type Layout = "auto" | "line" | "piano" | "band";
 
 export interface ScoreOptions {
   title?: string;
   /** Which lines to write; default both. */
   melody?: boolean;
   bass?: boolean;
+  /**
+   * What was recorded. "line": one voice or instrument playing single notes. "piano": one instrument playing
+   * chords, on two staves. "band": a melody and a bass line picked from everything. "auto" decides.
+   */
+  layout?: Layout;
   /** The MIDI note that parts melody from bass, default 55 (G3): the bass line stays under it. */
   split?: number;
   /**
-   * From a separated song (lab.media.stems): the notes heard in the melody's stem and in the bass
-   * stem, each used whole for its line instead of splitting `notes`, and the drum stem's hits
-   * (lab.media.analyze({ stem: "drums" }).drums) for a drum part.
+   * Lines the app decoded one note at a time (Transcription.lines), or each heard in its own stem of a
+   * separated song (lab.media.stems), used whole instead of picking them out of `notes`.
    */
   melodyNotes?: readonly TranscribedNote[];
   bassNotes?: readonly TranscribedNote[];
+  /** Transcription.lines whole: `solo` is used for one line alone, `melody` and `bass` for a band. */
+  lines?: Transcription["lines"];
   drums?: readonly { drum: DrumName; time: number; strength?: number }[];
+  /** The musician's own corrections, over what was heard. */
+  meter?: Meter;
+  tempo?: number;
+  /** Bar lines moved this many beats later (negative: earlier). */
+  shift?: number;
 }
 
-/** A transcribed note shorter than this (seconds) is a click or an overtone, not a note. */
-const SHORTEST = 0.06;
-/** Notes starting within this (seconds) of each other start together. */
-const TOGETHER = 0.05;
+/** Octaves, fifths and thirds above a note that its own overtones ring at. */
+const OVERTONES = new Set([12, 19, 24, 28, 31, 36]);
 
-/** Seconds → beats on the song's own beat grid (beats past either end go on at the nearest tempo). */
-export function beatClock(beats: readonly number[]) {
-  const n = beats.length;
-  const step = (i: number) => beats[i + 1]! - beats[i]!;
-  return (t: number): number => {
-    if (n < 2) return 0;
-    if (t <= beats[0]!) return (t - beats[0]!) / step(0);
-    if (t >= beats[n - 1]!) return n - 1 + (t - beats[n - 1]!) / step(n - 2);
-    let lo = 0;
-    let hi = n - 1;
-    while (hi - lo > 1) {
-      const mid = (lo + hi) >> 1;
-      if (beats[mid]! <= t) lo = mid;
-      else hi = mid;
+/** The notes without the overtones of lower ones, which a model hears as softer notes of their own. */
+function fundamentals(notes: readonly TranscribedNote[]): TranscribedNote[] {
+  const order = [...notes].sort((a, b) => a.time - b.time);
+  return order.filter((n, i) => {
+    for (let k = i - 1, seen = 0; k >= 0 && seen < 24; k--, seen++)
+      if (rings(order[k]!, n)) return false;
+    for (let k = i + 1; k < order.length; k++) {
+      if (order[k]!.time > n.time + 0.08) break;
+      if (rings(order[k]!, n)) return false;
     }
-    return lo + (t - beats[lo]!) / step(lo);
-  };
-}
-
-/** No bass line goes above this note (C4). */
-const BASS_TOP = 60;
-/** Pieces of one held note closer than this (seconds) are joined. */
-const JOIN = 0.07;
-/** A piece this much quieter than its neighbours starts the note again. */
-const DIP = 0.75;
-/** A low note's first piece this much quieter than the next is dropped: the attack is the next one. */
-const DEEP = 0.6;
-/** The same pitch is not started again sooner than this (seconds). */
-const AGAIN = 0.15;
-
-/**
- * The note model chops a held note into pieces that follow each other with no gap, and hears quiet
- * blips a semitone away or an octave up between them (vibrato, overtones). This joins the pieces of each
- * pitch back into one note and drops the blips, so a line can be picked from real notes.
- */
-export function joinNotes(
-  notes: readonly TranscribedNote[],
-): TranscribedNote[] {
-  const sorted = [...notes].sort((a, b) => a.time - b.time);
-  // Chains of pieces of one pitch that follow each other without a gap.
-  const open = new Map<number, TranscribedNote[]>();
-  const chains: TranscribedNote[][] = [];
-  for (const note of sorted) {
-    const chain = open.get(note.midi);
-    const last = chain?.at(-1);
-    if (chain && last && note.time - (last.time + last.duration) < JOIN) {
-      chain.push(note);
-      continue;
-    }
-    const fresh = [note];
-    open.set(note.midi, fresh);
-    chains.push(fresh);
-  }
-  const out: TranscribedNote[] = [];
-  const emit = (pieces: TranscribedNote[]) => {
-    if (!pieces.length) return;
-    // A much quieter first piece of a low note is the model hearing the attack early.
-    const lead =
-      pieces.length > 1 &&
-      pieces[0]!.midi < BASS_TOP &&
-      pieces[0]!.velocity < pieces[1]!.velocity * DEEP
-        ? 1
-        : 0;
-    const first = pieces[lead]!;
-    const end = pieces.at(-1)!;
-    out.push({
-      midi: first.midi,
-      time: first.time,
-      duration: end.time + end.duration - first.time,
-      velocity: Math.max(...pieces.map((n) => n.velocity)),
-    });
-  };
-  for (const chain of chains) {
-    // The same note played again shows as a quieter piece between two louder ones.
-    let from = 0;
-    for (let i = 1; i + 1 < chain.length; i++) {
-      const piece = chain[i]!;
-      const dip =
-        piece.velocity < chain[i - 1]!.velocity * DIP &&
-        piece.velocity < chain[i + 1]!.velocity * DIP;
-      if (!dip || piece.time - chain[from]!.time < AGAIN) continue;
-      emit(chain.slice(from, i));
-      from = i;
-    }
-    emit(chain.slice(from));
-  }
-  out.sort((a, b) => a.time - b.time);
-  // A short, quiet note inside a longer, louder one a semitone, an octave or a twelfth away is its shadow.
-  const SHADOWS = new Set([1, 12, 19, 24]);
-  return out.filter((n) => {
-    if (n.duration >= 0.2 && n.velocity >= 0.35) return true;
-    return !out.some(
-      (o) =>
-        o !== n &&
-        SHADOWS.has(Math.abs(o.midi - n.midi)) &&
-        o.time <= n.time + 0.03 &&
-        o.time + o.duration >= n.time + n.duration - 0.03 &&
-        o.duration > n.duration * 1.5 &&
-        o.velocity > n.velocity,
-    );
+    return true;
   });
 }
+/** Whether `high` is only an overtone of `low`. */
+const rings = (low: TranscribedNote, high: TranscribedNote) =>
+  OVERTONES.has(high.midi - low.midi) &&
+  high.velocity < low.velocity &&
+  high.time > low.time - 0.08 &&
+  high.time < low.time + low.duration &&
+  high.time + high.duration < low.time + low.duration + 0.25;
 
-/**
- * One line from many notes: at each moment that notes start together, the highest (`top`) or lowest of
- * them on its side of the split, if it is loud enough next to its neighbours; each note lasts until the
- * next one in the line starts.
- */
-export function pickLine(
-  notes: readonly TranscribedNote[],
-  side: "top" | "bottom",
-  split: number,
-): TranscribedNote[] {
-  const pool = joinNotes(notes)
-    .filter((n) => n.duration >= SHORTEST)
-    .filter((n) =>
-      side === "top" ? n.midi >= split : n.midi < Math.min(split, BASS_TOP),
-    )
-    .sort((a, b) => a.time - b.time || a.midi - b.midi);
-  const line: TranscribedNote[] = [];
-  let i = 0;
-  while (i < pool.length) {
-    let j = i;
-    while (j < pool.length && pool[j]!.time - pool[i]!.time < TOGETHER) j++;
-    const group = pool.slice(i, j);
-    const loudest = Math.max(...group.map((n) => n.velocity));
-    // The edge note, unless it is much quieter than the rest (a ringing overtone).
-    const ordered = side === "top" ? [...group].reverse() : group;
-    const pick =
-      ordered.find((n) => n.velocity >= loudest * 0.5) ?? ordered[0]!;
-    // A note inside a longer one already sounding, and below it (for the top line), is accompaniment.
-    const prev = line.at(-1);
-    const covered =
-      prev &&
-      prev.time + prev.duration > pick.time + pick.duration * 0.5 &&
-      (side === "top" ? pick.midi < prev.midi : pick.midi > prev.midi);
-    if (!covered) line.push({ ...pick });
-    i = j;
+/** How many notes sound at once while anything sounds. */
+export function thickness(notes: readonly TranscribedNote[]): number {
+  if (!notes.length) return 0;
+  const edges = notes.flatMap((n) => [
+    { t: n.time + 0.03, d: 1 },
+    { t: n.time + Math.max(0.04, n.duration - 0.03), d: -1 },
+  ]);
+  edges.sort((a, b) => a.t - b.t || a.d - b.d);
+  let on = 0;
+  let last = 0;
+  let sounding = 0;
+  let sum = 0;
+  for (const e of edges) {
+    if (on > 0) {
+      sounding += e.t - last;
+      sum += on * (e.t - last);
+    }
+    on += e.d;
+    last = e.t;
   }
-  for (let k = 0; k + 1 < line.length; k++) {
-    const next = line[k + 1]!;
-    line[k]!.duration = Math.min(line[k]!.duration, next.time - line[k]!.time);
-  }
-  return line;
+  return sounding ? sum / sounding : 1;
 }
 
-/** A line on the beat grid in sixteenths from the first bar line, one note at a time. */
-function quantise(
-  line: TranscribedNote[],
-  clock: (t: number) => number,
-  firstBeat: number,
-): ScoreNote[] {
-  const out: ScoreNote[] = [];
-  for (const note of line) {
-    const start = Math.round((clock(note.time) - firstBeat) * 4);
-    let end = Math.round((clock(note.time + note.duration) - firstBeat) * 4);
-    if (start < 0) continue;
-    if (end <= start) end = start + 1;
-    const prev = out.at(-1);
-    if (prev && prev.start === start) {
-      // Two notes rounded onto the same sixteenth: keep the longer.
-      if (end - start > prev.length)
-        Object.assign(prev, { length: end - start, midi: note.midi });
-      continue;
+/** A part's clef by where most of its notes lie. */
+const clefFor = (notes: readonly { midi: number }[]): "treble" | "bass" => {
+  const sorted = notes.map((n) => n.midi).sort((a, b) => a - b);
+  return (sorted[Math.floor(sorted.length / 2)] ?? 60) < 55 ? "bass" : "treble";
+};
+
+/**
+ * Two hands: at each moment the notes are split where each hand stays within reach and near where it was, so a
+ * melody that dips below middle C stays in the right hand.
+ */
+export function splitHands(
+  notes: readonly TranscribedNote[],
+): [right: number[], left: number[]] {
+  const right: number[] = [];
+  const left: number[] = [];
+  let r = 67;
+  let l = 48;
+  for (const m of moments(notes)) {
+    const ids = [...m.notes].sort((a, b) => notes[a]!.midi - notes[b]!.midi);
+    let best = { cost: Infinity, cut: 0 };
+    for (let cut = 0; cut <= ids.length; cut++) {
+      const low = ids.slice(0, cut).map((i) => notes[i]!.midi);
+      const high = ids.slice(cut).map((i) => notes[i]!.midi);
+      let cost = 0;
+      for (const [hand, centre] of [
+        [low, l],
+        [high, r],
+      ] as const) {
+        if (!hand.length) continue;
+        const span = hand.at(-1)! - hand[0]!;
+        const mean = hand.reduce((a, b) => a + b, 0) / hand.length;
+        cost +=
+          Math.max(0, span - 12) * 3 +
+          Math.max(0, hand.length - 5) * 10 +
+          0.1 * Math.abs(mean - centre) * Math.sqrt(hand.length);
+      }
+      // Notes far on the wrong side of middle C.
+      for (const n of low) cost += Math.max(0, n - 62) * 0.15;
+      for (const n of high) cost += Math.max(0, 56 - n) * 0.15;
+      if (cost < best.cost) best = { cost, cut };
     }
-    if (prev && prev.start + prev.length > start)
-      prev.length = start - prev.start;
-    out.push({ start, length: end - start, midi: note.midi });
+    const low = ids.slice(0, best.cut);
+    const high = ids.slice(best.cut);
+    left.push(...low);
+    right.push(...high);
+    const mean = (list: number[]) =>
+      list.reduce((a, i) => a + notes[i]!.midi, 0) / list.length;
+    if (low.length) l = 0.7 * l + 0.3 * mean(low);
+    if (high.length) r = 0.7 * r + 0.3 * mean(high);
   }
+  return [right, left];
+}
+
+/** Notes of one staff that start together share a stem, so they get one length; none runs into the next. */
+function oneVoice(notes: ScoreNote[]): ScoreNote[] {
+  const sorted = [...notes].sort(
+    (a, b) => a.start - b.start || a.midi - b.midi,
+  );
+  const starts = [...new Set(sorted.map((n) => n.start))];
+  const out: ScoreNote[] = [];
+  starts.forEach((start, i) => {
+    const group = sorted.filter((n) => n.start === start);
+    const space = (starts[i + 1] ?? Infinity) - start;
+    const length = Math.min(space, Math.max(...group.map((n) => n.length)));
+    const seen = new Set<number>();
+    for (const n of group) {
+      if (seen.has(n.midi)) continue;
+      seen.add(n.midi);
+      out.push({ start, length, midi: n.midi });
+    }
+  });
   return out;
 }
 
-/** The score of a song from its transcribed notes and its map (lab.theory.songMap). */
+/** The score of a song from its notes. `analysis` and `map` (lab.theory.songMap) add beats, chords and form. */
 export function songScore(
   notes: readonly TranscribedNote[],
-  analysis: ChordAnalysis,
-  map: SongMap,
+  analysis: ChordAnalysis | null = null,
+  map: SongMap | null = null,
   options: ScoreOptions = {},
 ): SongScore {
   const split = options.split ?? 55;
-  const clock = beatClock(analysis.beats);
-  const firstBeat = map.bars[0]?.beat ?? 0;
-  const bars = map.bars.length;
-  const parts: ScorePart[] = [];
-  const inScore = (n: ScoreNote) => n.start < bars * 16;
-  const trim = (list: ScoreNote[]) =>
-    list
-      .filter(inScore)
-      .map((n) => ({ ...n, length: Math.min(n.length, bars * 16 - n.start) }));
-  if (options.melody !== false)
-    parts.push({
-      name: "Melody",
-      clef: "treble",
-      notes: trim(
-        quantise(
-          options.melodyNotes
-            ? pickLine(options.melodyNotes, "top", 0)
-            : pickLine(notes, "top", split),
-          clock,
-          firstBeat,
-        ),
-      ),
-    });
-  if (options.bass !== false)
-    parts.push({
-      name: "Bass",
-      clef: "bass",
-      notes: trim(
-        quantise(
-          options.bassNotes
-            ? pickLine(options.bassNotes, "bottom", 128)
-            : pickLine(notes, "bottom", split),
-          clock,
-          firstBeat,
-        ),
-      ),
-    });
-  if (options.drums?.length) {
-    const at = new Map<number, Set<DrumName>>();
-    for (const hit of options.drums) {
-      const start = Math.round((clock(hit.time) - firstBeat) * 4);
-      if (start < 0 || start >= bars * 16) continue;
-      if (!at.has(start)) at.set(start, new Set());
-      at.get(start)!.add(hit.drum);
-    }
-    const order: DrumName[] = ["kick", "snare", "hat"];
-    parts.push({
-      name: "Drums",
-      clef: "percussion",
-      notes: [],
-      hits: [...at.entries()]
-        .sort((a, b) => a[0] - b[0])
-        .map(([start, drums]) => ({
-          start,
-          drums: order.filter((d) => drums.has(d)),
-        })),
-    });
+  const heard = joinNotes(notes);
+  const separate = Boolean(options.bassNotes || options.drums?.length);
+  const layout: Layout =
+    options.layout && options.layout !== "auto"
+      ? options.layout
+      : separate
+        ? "band"
+        : thickness(fundamentals(heard)) < 1.3
+          ? "line"
+          : "band";
+  const lines: {
+    name: string;
+    clef?: "treble" | "bass";
+    notes: readonly TranscribedNote[];
+  }[] = [];
+  if (layout === "line") {
+    if (options.melody !== false || options.bass !== false)
+      lines.push({
+        name: "Melody",
+        notes:
+          options.melodyNotes ??
+          options.lines?.solo ??
+          pickLine(notes, "top", 0),
+      });
+  } else if (layout === "piano") {
+    const [right, left] = splitHands(heard);
+    if (options.melody !== false)
+      lines.push({
+        name: "Right hand",
+        clef: "treble",
+        notes: right.map((i) => heard[i]!),
+      });
+    if (options.bass !== false)
+      lines.push({
+        name: "Left hand",
+        clef: "bass",
+        notes: left.map((i) => heard[i]!),
+      });
+  } else {
+    if (options.melody !== false)
+      lines.push({
+        name: "Melody",
+        notes:
+          options.melodyNotes ??
+          options.lines?.melody ??
+          pickLine(notes, "top", split),
+      });
+    if (options.bass !== false)
+      lines.push({
+        name: "Bass",
+        clef: "bass",
+        notes:
+          options.bassNotes ??
+          options.lines?.bass ??
+          pickLine(notes, "bottom", split),
+      });
   }
-  const chords: SongScore["chords"] = [];
-  map.bars.forEach((bar, b) => {
-    bar.chords.forEach((c, half) => {
-      if (c.text === "N.C." || c.text === "-") return;
-      if (chords.at(-1)?.text === c.text) return;
-      chords.push({ start: b * 16 + half * 8, text: c.text });
+  // The pulse is read from everything that is written, with drums as the steadiest of it.
+  const forPulse = lines.flatMap((l) => [...l.notes]);
+  for (const h of options.drums ?? [])
+    forPulse.push({
+      midi: h.drum === "kick" ? 36 : 60,
+      time: h.time,
+      duration: 0.1,
+      velocity: h.strength ?? 0.6,
     });
+  const beats = analysis?.beats ?? [];
+  const changes =
+    map?.bars.flatMap((b, i) =>
+      i && b.chords[0]?.text !== map.bars[i - 1]!.chords.at(-1)?.text
+        ? [b.time]
+        : [],
+    ) ?? [];
+  const rhythm = findRhythm(
+    [...forPulse].sort((a, b) => a.time - b.time),
+    {
+      beats,
+      // One line alone has no chords to go by.
+      ...(layout === "line"
+        ? {}
+        : { bars: map?.bars.map((b) => b.beat) ?? [], changes }),
+      ...(options.meter ? { meter: options.meter } : {}),
+      ...(options.tempo ? { tempo: options.tempo } : {}),
+      ...(options.shift ? { shift: options.shift } : {}),
+    },
+  );
+  const title = options.title ?? "Song";
+  if (!rhythm) return chordsAlone(title, map, options.meter);
+  const perBar = barTicks(rhythm.meter);
+  let pickup = rhythm.pickup;
+  const parts: ScorePart[] = lines.map((line) => {
+    const placed = rhythm.place(line.notes).map((r) => ({
+      start: r.start,
+      length: r.length,
+      midi: line.notes[r.index]!.midi,
+    }));
+    return {
+      name: line.name,
+      clef: line.clef ?? clefFor(line.notes),
+      notes: oneVoice(placed),
+    };
   });
+  if (options.drums?.length) parts.push(drumPart(options.drums, rhythm));
+  const songEnd =
+    map?.bars.length && analysis
+      ? rhythm.ticksAt(analysis.end ?? analysis.beats.at(-1) ?? 0)
+      : 0;
+  const lastNote = Math.max(
+    0,
+    ...parts.flatMap((p) => p.notes.map((n) => n.start + n.length)),
+  );
+  let bars = Math.max(
+    1,
+    Math.ceil(lastNote / perBar - 0.02),
+    Math.round(songEnd / perBar),
+  );
+  const { chords, sections } = harmony(map, analysis, rhythm, perBar, bars);
+  // Chords before the first written note (an intro) get bars of their own; a pickup longer than half a
+  // bar is a first bar with a rest.
+  const added = Math.max(
+    pickup > perBar / 2 ? 1 : 0,
+    Math.ceil(-Math.min(0, ...chords.map((c) => c.start)) / perBar),
+  );
+  const shift = added * perBar;
+  if (added) {
+    for (const p of parts) {
+      for (const n of p.notes) n.start += shift;
+      for (const h of p.hits ?? []) h.start += shift;
+    }
+    for (const c of chords) c.start += shift;
+    bars += added;
+    pickup = 0;
+  }
+  const form: SongScore["sections"] = [];
+  sections.forEach((s, i) => {
+    // The first section takes in a pickup bar before it.
+    const bar = !i && s.bar <= 0 ? 0 : Math.max(0, s.bar + added);
+    // Sections that went by before anything was written: the one playing at the first bar counts.
+    if (form.at(-1)?.bar === bar) form.pop();
+    form.push({ bar, label: s.label });
+  });
+  for (const p of parts) {
+    p.notes = p.notes
+      .filter((n) => n.start >= -pickup && n.start < bars * perBar)
+      .map((n) => ({
+        ...n,
+        length: Math.min(n.length, bars * perBar - n.start),
+      }));
+    if (p.hits)
+      p.hits = p.hits.filter(
+        (h) => h.start >= -pickup && h.start < bars * perBar,
+      );
+  }
+  const all = parts.flatMap((p) => p.notes).sort((a, b) => a.start - b.start);
   return {
-    title: options.title ?? "Song",
-    key: map.key,
-    tempo: map.tempo,
+    title,
+    key:
+      map?.key && map.bars.length > 3 && layout !== "line"
+        ? map.key
+        : (keyOfNotes(all) ?? map?.key ?? null),
+    tempo: rhythm.tempo,
+    meter: rhythm.meter,
+    pickup,
     bars,
     parts,
     chords,
+    sections: form,
+    ...(rhythm.swing ? { swing: true } : {}),
+    timeOf: (tick) => rhythm.timeOf(tick - shift),
   };
 }
 
-// ---------- MusicXML ----------
-
-const SHARP_NAMES: [string, number][] = [
-  ["C", 0],
-  ["C", 1],
-  ["D", 0],
-  ["D", 1],
-  ["E", 0],
-  ["F", 0],
-  ["F", 1],
-  ["G", 0],
-  ["G", 1],
-  ["A", 0],
-  ["A", 1],
-  ["B", 0],
-];
-const FLAT_NAMES: [string, number][] = [
-  ["C", 0],
-  ["D", -1],
-  ["D", 0],
-  ["E", -1],
-  ["E", 0],
-  ["F", 0],
-  ["G", -1],
-  ["G", 0],
-  ["A", -1],
-  ["A", 0],
-  ["B", -1],
-  ["B", 0],
-];
-
-/** The key signature in fifths (−7…7): G major 1, F major −1, A minor 0. */
-export function keyFifths(key: ChordKey | null): number {
-  if (!key) return 0;
-  const major = key.mode === "major" ? key.tonic : (key.tonic + 3) % 12;
-  const fifths = (major * 7) % 12; // C0 G1 D2 A3 E4 B5 F#6 Db7(=−5)…
-  return fifths > 6 ? fifths - 12 : fifths === 6 ? -6 : fifths;
-}
-
-function spell(midi: number, flats: boolean) {
-  const [step, alter] = (flats ? FLAT_NAMES : SHARP_NAMES)[midi % 12]!;
-  // Cb/B# never appear with these tables, so the octave is midi's.
-  return { step, alter, octave: Math.floor(midi / 12) - 1 };
-}
-
-const TYPES: Record<number, [string, number]> = {
-  16: ["whole", 0],
-  12: ["half", 1],
-  8: ["half", 0],
-  6: ["quarter", 1],
-  4: ["quarter", 0],
-  3: ["eighth", 1],
-  2: ["eighth", 0],
-  1: ["16th", 0],
-};
-
-/** Lengths (sixteenths) that each draw as one note, splitting at beats so the rhythm reads. */
-function pieces(start: number, length: number): number[] {
-  const out: number[] = [];
-  let at = start;
-  let left = length;
-  while (left > 0) {
-    const inBar = at % 16;
-    let take = 0;
-    for (const l of [16, 12, 8, 6, 4, 3, 2, 1]) {
-      if (l > left) continue;
-      // Whole and dotted halves only from the bar line, halves from beat 1 or 3, quarters on a beat.
-      if (l >= 12 && inBar !== 0) continue;
-      if ((l === 8 || l === 6) && inBar % 8 !== 0) continue;
-      if ((l === 4 || l === 3) && inBar % 4 !== 0) continue;
-      if (l === 2 && inBar % 2 !== 0) continue;
-      take = l;
-      break;
-    }
-    out.push(take);
-    at += take;
-    left -= take;
-  }
-  return out;
-}
-
-const esc = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
-const KINDS: [RegExp, string, string][] = [
-  [/^maj7$/, "major-seventh", "maj7"],
-  [/^m7b5$/, "half-diminished", "m7b5"],
-  [/^m7$/, "minor-seventh", "m7"],
-  [/^dim7$/, "diminished-seventh", "dim7"],
-  [/^dim$/, "diminished", "dim"],
-  [/^aug$/, "augmented", "aug"],
-  [/^7$/, "dominant", "7"],
-  [/^m$/, "minor", "m"],
-  [/^sus4$/, "suspended-fourth", "sus4"],
-  [/^sus2$/, "suspended-second", "sus2"],
-  [/^7sus4$/, "suspended-fourth", "7sus4"],
-  [/^6$/, "major-sixth", "6"],
-  [/^m6$/, "minor-sixth", "m6"],
-  [/^$/, "major", ""],
-];
-
-function harmony(text: string): string {
-  const m = /^([A-G])([b#]?)([^/]*)(?:\/([A-G])([b#]?))?$/.exec(text);
-  if (!m) return "";
-  const alter = (a: string | undefined) =>
-    a === "#"
-      ? "<root-alter>1</root-alter>"
-      : a === "b"
-        ? "<root-alter>-1</root-alter>"
-        : "";
-  const kind = KINDS.find(([re]) => re.test(m[3] ?? "")) ?? KINDS.at(-1)!;
-  const bass = m[4]
-    ? `<bass><bass-step>${m[4]}</bass-step>${m[5] === "#" ? "<bass-alter>1</bass-alter>" : m[5] === "b" ? "<bass-alter>-1</bass-alter>" : ""}</bass>`
-    : "";
-  return `<harmony><root><root-step>${m[1]}</root-step>${alter(m[2])}</root><kind text="${esc(kind[2])}">${kind[1]}</kind>${bass}</harmony>`;
-}
-
-/** Where each drum sits on the five lines (the usual drum key), and its notehead. */
-const DRUM_PLACES: Record<
-  DrumName,
-  [step: string, octave: number, head: string]
-> = {
-  kick: ["F", 4, ""],
-  snare: ["C", 5, ""],
-  hat: ["G", 5, "x"],
-};
-
-/** The score as a MusicXML 4.0 partwise document, ready for <lab-sheet>.load() or lab.export. */
-export function toMusicXML(score: SongScore): string {
-  const fifths = keyFifths(score.key);
-  const flats = fifths < 0;
-  const mode = score.key?.mode ?? "major";
-  const bars = Math.max(1, score.bars);
-  const partList = score.parts
-    .map(
-      (p, i) =>
-        `<score-part id="P${i + 1}"><part-name>${esc(p.name)}</part-name>${p.clef === "percussion" ? `<midi-instrument id="P${i + 1}-I1"><midi-channel>10</midi-channel></midi-instrument>` : ""}</score-part>`,
-    )
-    .join("");
-  const parts = score.parts.map((part, index) => {
-    const measures: string[] = [];
-    for (let bar = 0; bar < bars; bar++) {
-      const from = bar * 16;
-      const to = from + 16;
-      // Points where something starts or stops in this bar: notes, rests, and (on the melody) chords.
-      const cuts = new Set<number>([from, to]);
-      // A drum hit lasts to the next hit or the end of its beat, so the rhythm reads in beats.
-      const hits = part.hits ?? [];
-      const struck = hits.map((h, i) => ({
-        start: h.start,
-        length:
-          Math.min(
-            hits[i + 1]?.start ?? Infinity,
-            (Math.floor(h.start / 4) + 1) * 4,
-          ) - h.start,
-        midi: 0,
-        drums: h.drums,
-      }));
-      const sounding: (ScoreNote & { drums?: DrumName[] })[] = (
-        part.clef === "percussion" ? struck : part.notes
-      ).filter((n) => n.start < to && n.start + n.length > from);
-      for (const n of sounding) {
-        cuts.add(Math.max(from, n.start));
-        cuts.add(Math.min(to, n.start + n.length));
-      }
-      const chordsHere =
-        index === 0
-          ? score.chords.filter((c) => c.start >= from && c.start < to)
-          : [];
-      for (const c of chordsHere) cuts.add(c.start);
-      const points = [...cuts].sort((a, b) => a - b);
-      let body = "";
-      if (bar === 0) {
-        body += `<attributes><divisions>4</divisions><key><fifths>${fifths}</fifths><mode>${mode}</mode></key><time><beats>4</beats><beat-type>4</beat-type></time>${part.clef === "percussion" ? "<clef><sign>percussion</sign></clef>" : `<clef><sign>${part.clef === "bass" ? "F" : "G"}</sign><line>${part.clef === "bass" ? 4 : 2}</line></clef>`}</attributes>`;
-        if (index === 0)
-          body += `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${Math.round(score.tempo) || 120}</per-minute></metronome></direction-type><sound tempo="${Math.round(score.tempo) || 120}"/></direction>`;
-      }
-      for (let k = 0; k + 1 < points.length; k++) {
-        const a = points[k]!;
-        const b = points[k + 1]!;
-        const chord = chordsHere.find((c) => c.start === a);
-        if (chord) body += harmony(chord.text);
-        const note = sounding.find(
-          (n) => n.start <= a && n.start + n.length >= b,
-        );
-        const lengths = pieces(a - from, b - a);
-        let at = a;
-        lengths.forEach((len) => {
-          const [type, dots] = TYPES[len]!;
-          const dot = "<dot/>".repeat(dots);
-          if (!note) {
-            const whole = len === 16 && b - a === 16;
-            body += `<note><rest${whole ? ' measure="yes"' : ""}/><duration>${len}</duration><voice>1</voice>${whole ? "" : `<type>${type}</type>${dot}`}</note>`;
-          } else if (note.drums) {
-            note.drums.forEach((drum, d) => {
-              const [step, octave, head] = DRUM_PLACES[drum];
-              body += `<note>${d ? "<chord/>" : ""}<unpitched><display-step>${step}</display-step><display-octave>${octave}</display-octave></unpitched><duration>${len}</duration><voice>1</voice><type>${type}</type>${dot}<stem>up</stem>${head ? `<notehead>${head}</notehead>` : ""}</note>`;
-            });
-          } else {
-            const { step, alter, octave } = spell(note.midi, flats);
-            const tieStart = at + len < note.start + note.length;
-            const tieStop = at > note.start;
-            const ties =
-              (tieStop ? '<tie type="stop"/>' : "") +
-              (tieStart ? '<tie type="start"/>' : "");
-            const tied =
-              (tieStop ? '<tied type="stop"/>' : "") +
-              (tieStart ? '<tied type="start"/>' : "");
-            body += `<note><pitch><step>${step}</step>${alter ? `<alter>${alter}</alter>` : ""}<octave>${octave}</octave></pitch><duration>${len}</duration>${ties}<voice>1</voice><type>${type}</type>${dot}${tied ? `<notations>${tied}</notations>` : ""}</note>`;
-          }
-          at += len;
-        });
-      }
-      measures.push(`<measure number="${bar + 1}">${body}</measure>`);
-    }
-    return `<part id="P${index + 1}">${measures.join("")}</part>`;
-  });
-  return (
-    '<?xml version="1.0" encoding="UTF-8"?>\n' +
-    '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n' +
-    `<score-partwise version="4.0"><work><work-title>${esc(score.title)}</work-title></work><part-list>${partList}</part-list>${parts.join("")}</score-partwise>\n`
+/** No notes to write (none heard, or not listened for yet): the song map's own bars, with their chords. */
+function chordsAlone(
+  title: string,
+  map: SongMap | null,
+  chosen?: Meter,
+): SongScore {
+  const bars = map?.bars ?? [];
+  const meter: Meter = chosen ?? { beats: map?.beatsPerBar || 4, beatType: 4 };
+  const perBar = barTicks(meter);
+  const chords: SongScore["chords"] = [];
+  bars.forEach((bar, b) =>
+    bar.chords.forEach((c, half) => {
+      if (c.text === "N.C." || c.text === "-") return;
+      if (chords.at(-1)?.text === c.text) return;
+      const late = half
+        ? Math.ceil(meter.beats / 2) * (perBar / meter.beats)
+        : 0;
+      chords.push({ start: b * perBar + late, text: c.text });
+    }),
   );
+  return {
+    title,
+    key: map?.key ?? null,
+    tempo: map?.tempo || 100,
+    meter,
+    pickup: 0,
+    bars: bars.length,
+    parts: [],
+    chords,
+    sections: (map?.sections ?? []).map((s) => ({
+      bar: s.bar,
+      label: s.label,
+    })),
+    ...(bars.length
+      ? {
+          timeOf: (tick: number) => {
+            const at = tick / perBar;
+            const b = Math.max(0, Math.min(bars.length - 1, Math.floor(at)));
+            const from = bars[b]!.time;
+            const to =
+              bars[b + 1]?.time ??
+              from + (meter.beats * 60) / (map?.tempo || 100);
+            return from + (at - b) * (to - from);
+          },
+        }
+      : {}),
+  };
 }
 
-/** The score's lines as tracks for lab.notation.toMidi({ bpm, tracks }), beats from the first bar line. */
-export function toMidiTracks(score: SongScore) {
-  return score.parts.map((part) => ({
-    name: part.name,
-    instrument: part.clef === "bass" ? "electric-bass" : "piano",
-    notes: part.hits
-      ? part.hits.flatMap((h) =>
-          h.drums.map((drum) => ({
-            beat: h.start / 4,
-            drum,
-          })),
-        )
-      : part.notes.map((n) => ({
-          beat: n.start / 4,
-          duration: n.length / 4,
-          pitch: n.midi,
-        })),
+function drumPart(
+  drums: NonNullable<ScoreOptions["drums"]>,
+  rhythm: Rhythm,
+): ScorePart {
+  const order: DrumName[] = ["kick", "snare", "hat"];
+  const asNotes = drums.map((h) => ({
+    midi: 60,
+    time: h.time,
+    duration: 0.1,
+    velocity: h.strength ?? 0.6,
   }));
+  const at = new Map<number, Set<DrumName>>();
+  for (const r of rhythm.place(asNotes)) {
+    if (!at.has(r.start)) at.set(r.start, new Set());
+    at.get(r.start)!.add(drums[r.index]!.drum);
+  }
+  return {
+    name: "Drums",
+    clef: "percussion",
+    notes: [],
+    hits: [...at.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([start, d]) => ({ start, drums: order.filter((x) => d.has(x)) })),
+  };
 }
+
+/** The chart's chords and sections on the score's own bars; those before its first note are negative. */
+function harmony(
+  map: SongMap | null,
+  analysis: ChordAnalysis | null,
+  rhythm: Rhythm,
+  perBar: number,
+  bars: number,
+) {
+  const chords: SongScore["chords"] = [];
+  const sections: SongScore["sections"] = [];
+  if (!map || !analysis) return { chords, sections };
+  const beat = rhythm.meter.beatType === 8 ? 18 : 12;
+  map.bars.forEach((bar, b) => {
+    const end = map.bars[b + 1]?.time ?? analysis.end ?? bar.time + 2;
+    bar.chords.forEach((c, half) => {
+      if (c.text === "N.C." || c.text === "-") return;
+      if (chords.at(-1)?.text === c.text) return;
+      const time =
+        bar.chords.length === 2 && half === 1 ? (bar.time + end) / 2 : bar.time;
+      let start = Math.round(rhythm.ticksAt(time) / beat) * beat;
+      // A chord heard a beat away from a bar line belongs on it.
+      const line = Math.round(start / perBar) * perBar;
+      if (half === 0 && Math.abs(start - line) <= beat) start = line;
+      if (start >= bars * perBar) return;
+      const last = chords.at(-1);
+      if (last && start <= last.start) return;
+      chords.push({ start, text: c.text });
+    });
+  });
+  // Less than a bar before the first one: the same chord from the start.
+  if (
+    chords[0] &&
+    chords[0].start < 0 &&
+    chords[0].start > -perBar &&
+    (!chords[1] || chords[1].start > 0)
+  )
+    chords[0].start = 0;
+  for (const s of map.sections) {
+    const bar = Math.round(rhythm.ticksAt(s.start) / perBar);
+    if (bar < bars && (!sections.length || bar > sections.at(-1)!.bar))
+      sections.push({ bar, label: s.label });
+  }
+  return { chords, sections };
+}
+export { keyFifths, toMidiTracks, toMusicXML } from "./musicxml";

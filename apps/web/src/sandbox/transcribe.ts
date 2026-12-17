@@ -3,7 +3,11 @@ import {
   type TranscribedNote,
   type Transcription,
 } from "@practice-lab/protocol";
-import type { TranscribeAnswer, TranscribeJob } from "./transcribe-worker";
+import type {
+  HeardNotes,
+  TranscribeAnswer,
+  TranscribeJob,
+} from "./transcribe-worker";
 
 /**
  * Notes in a recording the app holds (a take, a loop), heard by Spotify's Basic Pitch (Apache-2.0):
@@ -19,20 +23,16 @@ const MODEL_URL = "/models/basic-pitch/model.json";
 /** The worker running the model (transcribe-worker.ts), started the first time a tool asks. */
 let worker: Worker | null = null;
 let jobs = 0;
+/** The whole song being heard for a score, if any: minutes of work without a GPU. */
+let song: number | null = null;
 const waiting = new Map<
   number,
   {
-    resolve: (events: BasicPitchEvent[]) => void;
+    resolve: (heard: HeardNotes) => void;
+    onProgress?: (fraction: number) => void;
     reject: (error: Error) => void;
   }
 >();
-type BasicPitchEvent = {
-  startTimeSeconds: number;
-  durationSeconds: number;
-  pitchMidi: number;
-  amplitude: number;
-};
-
 function startWorker() {
   if (worker) return worker;
   const started = new Worker(
@@ -42,10 +42,14 @@ function startWorker() {
   started.onmessage = (event: MessageEvent<TranscribeAnswer>) => {
     const job = waiting.get(event.data.id);
     if (!job) return;
+    if ("progress" in event.data) {
+      job.onProgress?.(event.data.progress);
+      return;
+    }
     waiting.delete(event.data.id);
     if ("error" in event.data)
       job.reject(new Error(`Couldn't hear the notes: ${event.data.error}`));
-    else job.resolve(event.data.events);
+    else job.resolve(event.data);
   };
   started.onerror = (event) => {
     // The worker itself failed (its script didn't load, say): fail what's waiting and start afresh next time.
@@ -64,16 +68,44 @@ function startWorker() {
   return started;
 }
 
-/** Basic Pitch's note events for mono samples at SAMPLE_RATE, heard in the worker. */
-function runModel(samples: Float32Array): Promise<BasicPitchEvent[]> {
+/**
+ * Stop hearing a whole song: its request fails at once, and the next one doesn't wait behind it. The
+ * worker is only ended when nothing else is waiting on it; otherwise the song's answer is dropped.
+ */
+export function cancelSongTranscription() {
+  const job = song === null ? undefined : waiting.get(song);
+  if (song !== null) waiting.delete(song);
+  song = null;
+  if (!job) return;
+  if (!waiting.size) {
+    worker?.terminate();
+    worker = null;
+  }
+  job.reject(new Error("Stopped listening."));
+}
+
+/** The notes in mono samples at SAMPLE_RATE, heard in the worker, in seconds from the samples' start. */
+function runModel(
+  samples: Float32Array,
+  lines: boolean,
+  onProgress?: (fraction: number) => void,
+): Promise<HeardNotes> {
+  // Another song was opened, or the same one again: only the latest is wanted.
+  if (lines) cancelSongTranscription();
   const id = ++jobs;
+  if (lines) song = id;
   const copy = samples.slice();
   return new Promise((resolve, reject) => {
-    waiting.set(id, { resolve, reject });
+    waiting.set(id, {
+      resolve,
+      reject,
+      ...(onProgress ? { onProgress } : {}),
+    });
     const job: TranscribeJob = {
       id,
       modelUrl: new URL(MODEL_URL, location.href).href,
       samples: copy,
+      ...(lines ? { lines } : {}),
     };
     startWorker().postMessage(job, [copy.buffer]);
   });
@@ -93,39 +125,34 @@ export async function monoSamples(bytes: ArrayBuffer): Promise<Float32Array> {
   return mono;
 }
 
-/** The part of the samples from `from` to `to` seconds, at most TRANSCRIBE_LIMITS.maxSeconds long. */
-export function sliceSeconds(samples: Float32Array, from = 0, to?: number) {
+/** The part of the samples from `from` to `to` seconds, at most `longest` long. */
+export function sliceSeconds(
+  samples: Float32Array,
+  from = 0,
+  to?: number,
+  longest: number = TRANSCRIBE_LIMITS.maxSeconds,
+) {
   const start = Math.max(0, Math.floor(from * SAMPLE_RATE));
   const wanted =
     to === undefined ? samples.length : Math.ceil(to * SAMPLE_RATE);
-  const end = Math.min(
-    samples.length,
-    wanted,
-    start + TRANSCRIBE_LIMITS.maxSeconds * SAMPLE_RATE,
-  );
+  const end = Math.min(samples.length, wanted, start + longest * SAMPLE_RATE);
   return samples.subarray(start, Math.max(start, end));
 }
 
-/** Notes from Basic Pitch's events, shifted by `offset` seconds, in time order, within the limits. */
+/** Notes shifted by `offset` seconds, in time order, within the limits. */
 export function toNotes(
-  events: {
-    startTimeSeconds: number;
-    durationSeconds: number;
-    pitchMidi: number;
-    amplitude: number;
-  }[],
+  heard: readonly TranscribedNote[],
   offset: number,
 ): TranscribedNote[] {
-  const notes: TranscribedNote[] = events
-    .map((event) => ({
-      midi: Math.round(event.pitchMidi),
-      time: round(Math.max(0, event.startTimeSeconds + offset)),
-      duration: round(Math.max(0, event.durationSeconds)),
-      velocity: round(Math.min(1, Math.max(0, event.amplitude))),
+  return heard
+    .map((note) => ({
+      midi: Math.round(note.midi),
+      time: round(Math.max(0, note.time + offset)),
+      duration: round(Math.max(0, note.duration)),
+      velocity: round(Math.min(1, Math.max(0, note.velocity))),
     }))
     .filter((note) => note.midi >= 0 && note.midi <= 127)
     .sort((a, b) => a.time - b.time || a.midi - b.midi);
-  return notes;
 }
 
 const round = (value: number) => Math.round(value * 1000) / 1000;
@@ -136,19 +163,43 @@ const round = (value: number) => Math.round(value * 1000) / 1000;
  */
 export async function transcribeSamples(
   samples: Float32Array,
-  options: { from?: number; to?: number; offset?: number } = {},
+  options: {
+    from?: number;
+    to?: number;
+    offset?: number;
+    /** Also the single lines, and up to a whole song. */
+    lines?: boolean;
+    onProgress?: (fraction: number) => void;
+  } = {},
 ): Promise<Transcription> {
-  const part = sliceSeconds(samples, options.from, options.to);
+  const lines = options.lines ?? false;
+  const part = sliceSeconds(
+    samples,
+    options.from,
+    options.to,
+    lines ? TRANSCRIBE_LIMITS.songSeconds : TRANSCRIBE_LIMITS.maxSeconds,
+  );
   const seconds = part.length / SAMPLE_RATE;
   if (part.length < SAMPLE_RATE * 0.1)
     return { notes: [], seconds, truncated: false };
-  const events = await runModel(part);
-  const notes = toNotes(events, (options.from ?? 0) + (options.offset ?? 0));
-  const truncated = notes.length > TRANSCRIBE_LIMITS.maxNotes;
+  const heard = await runModel(part, lines, options.onProgress);
+  const offset = (options.from ?? 0) + (options.offset ?? 0);
+  const most = lines ? TRANSCRIBE_LIMITS.songNotes : TRANSCRIBE_LIMITS.maxNotes;
+  const take = (list: readonly TranscribedNote[]) =>
+    toNotes(list, offset).slice(0, most);
   return {
-    notes: notes.slice(0, TRANSCRIBE_LIMITS.maxNotes),
-    seconds: Math.round(seconds * 1000) / 1000,
-    truncated,
+    notes: take(heard.notes),
+    seconds: round(seconds),
+    truncated: heard.notes.length > most,
+    ...(heard.lines
+      ? {
+          lines: {
+            solo: take(heard.lines.solo),
+            melody: take(heard.lines.melody),
+            bass: take(heard.lines.bass),
+          },
+        }
+      : {}),
   };
 }
 

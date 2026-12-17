@@ -44,7 +44,6 @@ import {
   type Case,
 } from "./chords/report";
 import {
-  NOTE_SETTINGS,
   tensorCount,
   theory,
   transcribeClip,
@@ -143,10 +142,6 @@ describe("chord bench", () => {
     expect(input).toContain("spectrum.smoothingTimeConstant = 0");
     expect(input).toContain(`}, ${POLL_SECONDS * 1000});`);
     expect(FFT_SIZE).toBe(8192);
-    const worker = source("apps/web/src/sandbox/transcribe-worker.ts");
-    expect(worker).toContain(
-      `outputToNotesPoly(frames, onsets, ${NOTE_SETTINGS.join(", ")})`,
-    );
     const tool = source("templates/chord-change-minute.html");
     expect(tool).toContain(`if (recent.length > ${KEEP}) recent.shift();`);
     expect(tool).toContain(`counts.get(pc) >= ${AGREE}`);

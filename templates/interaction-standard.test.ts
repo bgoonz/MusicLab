@@ -77,7 +77,6 @@ const EXCEPTIONS: Record<string, Partial<Counts>> = {
   "looper.html": { transports: 2 }, // ▶ Play / ■ Stop beside the pedal: keeps its pedal (standard, Keys)
   "rhythm-reading.html": { transports: 2 }, // Play, and "Start the take"
   "sight-reading-listen.html": { transports: 2 }, // Tunes and Wait for me: one Start each (two modes in one file)
-  "video-loop-practice.html": { settings: 2 }, // waits for Song Studio 2 (it has this file open)
 };
 
 /** Lower case, without arrows, play/stop symbols, a trailing colon or ellipsis. */

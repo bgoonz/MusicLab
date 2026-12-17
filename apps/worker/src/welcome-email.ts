@@ -294,6 +294,17 @@ export async function sendWithResend(
 export const DEFAULT_FROM = "Practice Lab <welcome@practicelabmusic.com>";
 export const DEFAULT_DAILY_MAX = 90;
 
+/** A single mailbox: one @, a dotted domain, and no spaces or angle brackets. */
+function isReplyAddress(value: string): boolean {
+  const at = value.indexOf("@");
+  if (at <= 0 || value.indexOf("@", at + 1) !== -1) return false;
+  const local = value.slice(0, at);
+  const domain = value.slice(at + 1);
+  if (/[\s<>]/.test(local) || /[\s<>]/.test(domain)) return false;
+  const dot = domain.lastIndexOf(".");
+  return dot > 0 && dot < domain.length - 1;
+}
+
 /**
  * The Worker's welcome settings from its env: the secrets RESEND_API_KEY and WELCOME_REPLY_TO (both
  * needed, or nothing is sent), and the optional vars WELCOME_FROM and WELCOME_DAILY_MAX.
@@ -309,8 +320,7 @@ export function welcomeConfig(
     typeof env.RESEND_API_KEY === "string" ? env.RESEND_API_KEY.trim() : "";
   const replyTo =
     typeof env.WELCOME_REPLY_TO === "string" ? env.WELCOME_REPLY_TO.trim() : "";
-  if (!apiKey || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(replyTo))
-    return { store, dailyMax };
+  if (!apiKey || !isReplyAddress(replyTo)) return { store, dailyMax };
   const from =
     typeof env.WELCOME_FROM === "string" && env.WELCOME_FROM.trim()
       ? env.WELCOME_FROM.trim()

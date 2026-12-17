@@ -1,3 +1,4 @@
+import { exactManifestBody } from "./html-scan";
 import type { TemplateSource } from "./prompt-variants";
 
 /**
@@ -50,12 +51,10 @@ export interface TemplateManifest {
 
 /** A template's manifest fields, or nothing when it can't be read. */
 export function manifestOf(source: string): TemplateManifest {
-  const m = source.match(
-    /<script type="application\/lab-manifest">([\s\S]*?)<\/script>/,
-  );
-  if (!m) return {};
+  const body = exactManifestBody(source);
+  if (body === null) return {};
   try {
-    return JSON.parse(m[1]!) as TemplateManifest;
+    return JSON.parse(body) as TemplateManifest;
   } catch {
     return {};
   }

@@ -12,6 +12,9 @@ export const TRANSCRIBE_LIMITS = {
   maxSeconds: 90,
   /** Notes in one answer. */
   maxNotes: 3000,
+  /** With `lines`: seconds one request may cover (a whole song), and notes in one answer. */
+  songSeconds: 360,
+  songNotes: 12_000,
 } as const;
 
 export const TranscribedNoteSchema = z.object({
@@ -25,8 +28,24 @@ export const TranscribedNoteSchema = z.object({
 });
 export type TranscribedNote = z.infer<typeof TranscribedNoteSchema>;
 
+const SongNotesSchema = z
+  .array(TranscribedNoteSchema)
+  .max(TRANSCRIBE_LIMITS.songNotes);
+
 export const TranscriptionSchema = z.object({
-  notes: z.array(TranscribedNoteSchema).max(TRANSCRIBE_LIMITS.maxNotes),
+  notes: SongNotesSchema,
+  /**
+   * Asked for with `lines`: the same sound decoded one note at a time, which holds long notes and hears
+   * repeated ones better than picking a line out of `notes`. `solo` takes it as one instrument alone,
+   * `melody` and `bass` as the top and bottom of a band. Hosts from before it leave it out.
+   */
+  lines: z
+    .object({
+      solo: SongNotesSchema,
+      melody: SongNotesSchema,
+      bass: SongNotesSchema,
+    })
+    .optional(),
   /** Seconds of audio heard (after `from`/`to`). */
   seconds: z.number().min(0).max(86_400),
   /** True when the notes were cut at maxNotes. */
@@ -41,6 +60,8 @@ export const TranscribeRangeSchema = z
     to: z.number().min(0).max(86_400).optional(),
     /** Listen to one stem of a separated song instead of the whole mix (lab.media only). */
     stem: z.enum(STEM_SOURCES).optional(),
+    /** Also answer `lines`, and hear up to a whole song at once (lab.media only). */
+    lines: z.boolean().optional(),
   })
   .refine(
     ({ from, to }) => from === undefined || to === undefined || to > from,

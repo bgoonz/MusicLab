@@ -148,15 +148,15 @@ describe("songScore", () => {
   it("splits melody and bass and puts them on the grid", () => {
     const [melody, bass] = score.parts;
     expect(melody!.notes.slice(0, 3)).toEqual([
-      { start: 0, length: 4, midi: 72 },
-      { start: 4, length: 4, midi: 74 },
-      { start: 8, length: 4, midi: 76 },
+      { start: 0, length: 12, midi: 72 },
+      { start: 12, length: 12, midi: 74 },
+      { start: 24, length: 12, midi: 76 },
     ]);
     expect(bass!.notes.map((n) => [n.start, n.midi])).toEqual([
       [0, 36],
-      [16, 43],
-      [32, 45],
-      [48, 41],
+      [48, 43],
+      [96, 45],
+      [144, 41],
     ]);
     expect(score.chords.map((c) => c.text)).toEqual(["C", "G", "Am", "F"]);
   });
@@ -166,14 +166,14 @@ describe("songScore", () => {
     expect(xml).toContain("<score-partwise");
     expect((xml.match(/<measure /g) ?? []).length).toBe(8);
     expect(xml).toContain('<kind text="m">minor</kind>');
-    // Every bar of every part adds up to 16 sixteenths.
+    // Every bar of every part adds up to 48 ticks.
     for (const part of xml.split("<part id=").slice(1))
       for (const m of part.split("<measure ").slice(1)) {
         const total = [...m.matchAll(/<duration>(\d+)<\/duration>/g)].reduce(
           (s, x) => s + Number(x[1]),
           0,
         );
-        expect(total).toBe(16);
+        expect(total).toBe(48);
       }
     expect(toMidiTracks(score)[0]!.notes[0]).toEqual({
       beat: 0,
@@ -205,8 +205,8 @@ describe("songScore", () => {
     expect(withStems.parts[1]!.notes[0]).toMatchObject({ start: 0, midi: 45 });
     expect(withStems.parts[2]!.hits).toEqual([
       { start: 0, drums: ["kick", "hat"] },
-      { start: 4, drums: ["snare"] },
-      { start: 6, drums: ["hat"] },
+      { start: 12, drums: ["snare"] },
+      { start: 18, drums: ["hat"] },
     ]);
     const xml = toMusicXML(withStems);
     expect(xml).toContain("<sign>percussion</sign>");
@@ -221,7 +221,7 @@ describe("songScore", () => {
       ]
         .map((m) => Number(m[1]))
         .reduce((a, b) => a + b, 0);
-      expect(total).toBe(16);
+      expect(total).toBe(48);
     }
     expect(toMidiTracks(withStems)[2]!.notes[0]).toEqual({
       beat: 0,
@@ -239,5 +239,101 @@ describe("songScore", () => {
     expect(
       keyFifths({ tonic: 3, mode: "major", name: "", confidence: 1 }),
     ).toBe(-3);
+  });
+});
+
+describe("songScore with the musician's corrections", () => {
+  const beat = 0.6;
+  const lengths = [1, 1, 0.5, 0.5, 1, 1, 1, 2, 1, 1, 0.5, 0.5, 1, 1, 1, 2];
+  let at = 0;
+  const notes = lengths.map((l, i) => {
+    const n = {
+      midi: 60 + (i % 5),
+      time: at * beat,
+      duration: l * beat * 0.9,
+      velocity: 0.6,
+    };
+    at += l;
+    return n;
+  });
+
+  it("needs no chords, and writes at the tempo and meter chosen", () => {
+    const heard = songScore(notes);
+    expect(heard.parts[0]!.notes.length).toBe(notes.length);
+    const doubled = songScore(notes, null, null, { tempo: heard.tempo * 2 });
+    expect(doubled.tempo).toBe(heard.tempo * 2);
+    expect(
+      songScore(notes, null, null, { meter: { beats: 3, beatType: 4 } }).meter
+        .beats,
+    ).toBe(3);
+  });
+
+  it("moves the bar line by whole beats, and four beats in 4/4 is none", () => {
+    const meter = { beats: 4, beatType: 4 } as const;
+    const first = (shift: number) => {
+      const s = songScore(notes, null, null, { meter, shift });
+      return ((s.parts[0]!.notes[0]!.start % 48) + 48) % 48;
+    };
+    expect(first(1)).toBe((first(0) + 36) % 48);
+    expect(first(4)).toBe(first(0));
+    expect(first(-1)).toBe(first(3));
+  });
+
+  it("uses the line decoded for one instrument alone", () => {
+    const solo = notes.slice(0, 12);
+    const s = songScore(notes, null, null, {
+      layout: "line",
+      lines: { solo, melody: [], bass: [] },
+    });
+    expect(s.parts).toHaveLength(1);
+    expect(s.parts[0]!.notes).toHaveLength(12);
+  });
+
+  it("writes the chords alone when no notes were heard", () => {
+    const bar = (i: number, text: string) => ({
+      time: i * 2,
+      beat: i * 4,
+      chords: [{ text, alternative: null }],
+    });
+    const map = {
+      key: null,
+      tempo: 120,
+      beatsPerBar: 4,
+      sections: [],
+      bars: [bar(0, "C"), bar(1, "C"), bar(2, "G7")],
+    } as unknown as Parameters<typeof songScore>[2];
+    const s = songScore([], null, map);
+    expect(s.bars).toBe(3);
+    expect(s.chords).toEqual([
+      { start: 0, text: "C" },
+      { start: 96, text: "G7" },
+    ]);
+    expect(s.timeOf!(96)).toBe(4);
+  });
+
+  it("keeps an intro's chords and section when the tune comes in bars later", () => {
+    const analysis = analysisOf(song);
+    const map = songMap(analysis);
+    const tune = (offset: number) =>
+      Array.from({ length: (song.length - 4) * 4 }, (_, i) => ({
+        midi: [60, 64, 67, 65][i % 4]! + (Math.floor(i / 4) % 3),
+        time: 8.5 + i * 0.5 + offset,
+        duration: 0.45,
+        velocity: i % 4 ? 0.5 : 0.9,
+      }));
+    const s = songScore(tune(0), analysis, map, {
+      layout: "band",
+      bass: false,
+      melodyNotes: tune(0),
+      meter: { beats: 4, beatType: 4 },
+      tempo: 120,
+    });
+    expect(s.bars).toBe(song.length);
+    expect(s.chords[0]).toEqual({ start: 0, text: "F" });
+    expect(s.chords[1]).toEqual({ start: 96, text: "G" });
+    expect(s.parts[0]!.notes[0]!.start).toBe(4 * 48);
+    expect(s.sections[0]).toEqual({ bar: 0, label: map.sections[0]!.label });
+    expect(s.sections[1]).toEqual({ bar: 4, label: map.sections[1]!.label });
+    expect(s.timeOf!(4 * 48)).toBeCloseTo(8.5, 1);
   });
 });

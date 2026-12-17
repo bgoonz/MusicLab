@@ -4,6 +4,12 @@ import { expect, test, type Page } from "@playwright/test";
 import { songChordDemo } from "../../scripts/song-chord-demo";
 import { runTool, status, toolFile, toolFrame } from "./helpers";
 
+// A press on Open opens the file chooser at once (lab.media.offer, Song Studio 2). Intercepting it keeps
+// headless Chromium from cancelling it, which would close the player before the test sets its file.
+test.beforeEach(({ page }) => {
+  page.on("filechooser", () => {});
+});
+
 // lab.video (TikTok, Facebook, Instagram embeds) and lab.media (the musician's own files). The
 // sites are replaced with small fakes that speak each site's documented embed protocol.
 

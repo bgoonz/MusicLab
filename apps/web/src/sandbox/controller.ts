@@ -69,6 +69,7 @@ import { isCapturing, onCaptureChange } from "../services/audio-session";
 import { lockScreenSound } from "../services/phone-sound";
 import { measureLatency } from "./calibration";
 import { InputBroker } from "./input";
+import { cancelSongTranscription } from "./transcribe";
 import { sandboxPage } from "./offline-sandbox";
 import { IS_NATIVE } from "../platform";
 import styles from "./controller.module.css";
@@ -133,7 +134,16 @@ export type SandboxEvent =
   /** The tool asked the embedded video player to do something (lab.video). */
   | { kind: "video-control"; command: VideoControl }
   /** The tool offered the app's media player (lab.media, or lab.audio for audio files only), or removed it. */
-  | { kind: "media-offer"; offer: MediaOffer | null; mode: "audio" | "media" }
+  | {
+      kind: "media-offer";
+      offer: MediaOffer | null;
+      mode: "audio" | "media";
+      /**
+       * The musician pressed or typed in the tool just now: the app may open the file chooser (the
+       * press activates this page too), start recording or list saved recordings at once.
+       */
+      pressed?: boolean;
+    }
   /** The tool asked the app's media player to do something. */
   | { kind: "media-control"; command: MediaControl }
   /** How tall the tool's content is, in CSS pixels. */
@@ -218,13 +228,18 @@ export interface SandboxOptions {
   };
   /**
    * The notes in the file open in the app's media player (lab.media.transcribe), from seconds
-   * `from` to `to` of it, or its loop when neither is given. Without it, no transcribing here.
+   * `from` to `to` of it, or its loop when neither is given, with progress. `lines`: a whole song, with its
+   * melody and bass decoded on their own. Without it, no transcribing here.
    */
-  transcribeMedia?: (range: {
-    from?: number;
-    to?: number;
-    stem?: StemSource;
-  }) => Promise<Transcription>;
+  transcribeMedia?: (
+    range: {
+      from?: number;
+      to?: number;
+      stem?: StemSource;
+      lines?: boolean;
+    },
+    onProgress: (fraction: number) => void,
+  ) => Promise<Transcription>;
   /**
    * The beat analysis of the file open in the media player (lab.media.analyze): the loop when neither
    * end is given, with progress; `cancel` stops it. Without it, tools are told this app can't.
@@ -236,6 +251,11 @@ export interface SandboxOptions {
     ): Promise<ChordAnalysis>;
     cancel(): void;
   };
+  /**
+   * lab.media.offer's open "link" works here (a desktop browser that records a tab's sound, and the
+   * videoLink feature on). Without it, tools are told it doesn't and offer the microphone instead.
+   */
+  mediaLink?: boolean;
   /** How often to ping the tool and how long it may stay silent before it is killed. */
   watchdog?: { intervalMs: number; timeoutMs: number };
   /** How long the sandbox may take to boot. */
@@ -871,6 +891,10 @@ export class SandboxController {
           // The lock screen names the tool, and its Pause stops it (the iPhone app, M12).
           ...(IS_NATIVE && lockScreenSound() ? { lockScreen: true } : {}),
           ...(this.#options.analyzeMedia ? { mediaAnalyze: true } : {}),
+          // lab.media.offer's `open` and `link`, the recording state and stop-recording (Song Studio 2).
+          mediaOpen: true,
+          ...(this.#options.mediaLink ? { mediaLink: true } : {}),
+          ...(this.#options.transcribeMedia ? { mediaLines: true } : {}),
           // Headset and lock-screen Play and Stop through the browser (pass 3 H2); the phone app has its own.
           ...(IS_NATIVE ? {} : { mediaSession: true }),
         });
@@ -1172,10 +1196,13 @@ export class SandboxController {
                   ...(audio ? { kind: "audio" as const } : {}),
                 }
               : null;
+          // Checked before anything else runs: the press's activation lasts about a second in Safari.
+          const pressed = Boolean(offer) && this.#pressedInTool();
           this.#options.onEvent({
             kind: "media-offer",
             offer,
             mode: audio ? "audio" : "media",
+            ...(pressed ? { pressed } : {}),
           });
           return respond(true);
         }
@@ -1208,7 +1235,15 @@ export class SandboxController {
             undefined,
             "Hearing the notes isn't available here.",
           );
-        return respond(true, await this.#options.transcribeMedia(parsed.data));
+        const heard = await this.#options.transcribeMedia(
+          parsed.data,
+          (fraction) =>
+            this.#post({
+              type: "input",
+              event: { kind: "transcribing", fraction },
+            }),
+        );
+        return respond(true, heard);
       }
       if (method === "media.analyze") {
         if (!this.#options.tool.manifest.permissions.includes("media")) {
@@ -1234,6 +1269,8 @@ export class SandboxController {
           );
         if (parsed.data.cancel) {
           analyzer.cancel();
+          // The tool stopped listening: the notes of a whole song too.
+          cancelSongTranscription();
           return respond(true, true);
         }
         const { from, to, stem } = parsed.data;

@@ -3,6 +3,12 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { status, toolFrame } from "./helpers";
 
+// A press on Open opens the file chooser at once (lab.media.offer, Song Studio 2). Intercepting it keeps
+// headless Chromium from cancelling it, which would close the player before the test sets its file.
+test.beforeEach(({ page }) => {
+  page.on("filechooser", () => {});
+});
+
 // Task 11 of docs/plans/template-reduction.md: Loop a Passage's My recording gives a dependable chord
 // chart. The recordings are the chord test set (tests/fixtures/chords/, made with the app's own
 // instruments), each with its chords written down.

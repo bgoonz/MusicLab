@@ -18,7 +18,13 @@ import {
   type MediaTrainer,
   type Stem,
 } from "@practice-lab/protocol";
-import { useEffect, useRef, useState, type DragEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type DragEvent,
+} from "react";
 import { clampLoop, formatTime, waveformPeaks } from "../services/takes";
 import { decodeAudio } from "../services/decode-audio";
 import { classes } from "../app/classes";
@@ -30,6 +36,10 @@ import {
   type Recording,
 } from "./media-recorder";
 import { MarkerList, MarkerTicks } from "./MarkerList";
+import { LinkCapture } from "./LinkCapture";
+import { RecordingNow } from "./RecordingNow";
+import { SavedRecordingsDialog } from "./SavedRecordingsDialog";
+import type { SavedSources } from "../services/saved-recordings";
 import { loadMarkers, mediaMarkerKey, saveMarkers } from "./markerStore";
 import { loadStems, mixStems, saveStems, type StemSet } from "./stems";
 import styles from "./ToolFrame.module.css";
@@ -72,6 +82,10 @@ export function MediaPanel({
   onClose,
   separator,
   onStems,
+  ask,
+  linkAvailable = false,
+  theme = "light",
+  savedSources,
 }: {
   offer: MediaOffer;
   /** "audio" for older lab.audio tools: audio files only. */
@@ -94,6 +108,16 @@ export function MediaPanel({
   separator?: (file: Blob) => Promise<StemSet>;
   /** The open song's stems, or null when it has none (for lab.media.analyze and transcribe). */
   onStems?: (set: StemSet | null) => void;
+  /**
+   * The tool's latest offer, numbered: `pressed` when it came from a press in the tool, so the panel may
+   * do the offer's `open` at once (the file chooser, recording, saved recordings, a link).
+   */
+  ask?: { id: number; pressed: boolean };
+  /** open "link" works here (a computer's Chrome or Edge, the feature on). */
+  linkAvailable?: boolean;
+  theme?: "light" | "dark";
+  /** Where saved recordings are listed from (tests); the device's by default. */
+  savedSources?: () => Promise<SavedSources>;
 }) {
   const media = useRef<HTMLVideoElement>(null);
   const ownPause = useRef(onOwnPause);
@@ -106,7 +130,18 @@ export function MediaPanel({
     kind: "audio" | "video";
     /** Recorded here (Record yourself), not opened from the device. */
     recorded?: boolean;
+    /** Where it came from (MediaState.source); a "link" recording is never saved or separated. */
+    source: "file" | "recorded" | "saved" | "link";
   } | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  /** Your saved recordings (open "saved", or the panel's button). */
+  const [savedOpen, setSavedOpen] = useState(false);
+  /** Recording a video link's sound (open "link"): the link, and a counter the tool's Stop bumps. */
+  const [linkMode, setLinkMode] = useState<string | null>(null);
+  const [linkSeconds, setLinkSeconds] = useState<number | null>(null);
+  const [linkStop, setLinkStop] = useState(0);
+  /** Asked for a video link where its sound can't be recorded: say so, offer the microphone. */
+  const [noLink, setNoLink] = useState(false);
   /** Record yourself (offer `record`): the recording running now and when it started. */
   const recorder = useRef<Recording | null>(null);
   const [recordingSince, setRecordingSince] = useState<number | null>(null);
@@ -166,6 +201,8 @@ export function MediaPanel({
     stemStatus,
     stemMessage,
     levels,
+    recordingSince,
+    linkSeconds,
   });
   latest.current = {
     file,
@@ -184,6 +221,8 @@ export function MediaPanel({
     stemStatus,
     stemMessage,
     levels,
+    recordingSince,
+    linkSeconds,
   };
   const kind = mode === "audio" ? "audio" : (offer.kind ?? "any");
 
@@ -210,6 +249,16 @@ export function MediaPanel({
       passes: l.passes,
       markers: [...l.markers],
       ...(l.file?.recorded ? { recorded: true } : {}),
+      ...(l.file ? { source: l.file.source } : {}),
+      recording:
+        l.recordingSince !== null
+          ? {
+              seconds: Math.min(86_400, (Date.now() - l.recordingSince) / 1000),
+              source: "microphone",
+            }
+          : l.linkSeconds !== null
+            ? { seconds: Math.min(86_400, l.linkSeconds), source: "video" }
+            : null,
       ...(mode === "media"
         ? {
             stems: {
@@ -239,7 +288,17 @@ export function MediaPanel({
   );
   useEffect(() => () => clearTimeout(gapTimer.current), []);
   // A recording still running when the panel closes is thrown away, and the microphone let go.
-  useEffect(() => () => recorder.current?.cancel(), []);
+  // One still waiting for the permission prompt is thrown away when the answer comes (record).
+  const starting = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      recorder.current?.cancel();
+      recorder.current = null;
+    };
+  }, []);
   useEffect(() => {
     if (recordingSince === null) return;
     const timer = setInterval(() => {
@@ -253,18 +312,31 @@ export function MediaPanel({
   }, [recordingSince]);
 
   async function record() {
-    if (recorder.current) return;
+    // A second press while the browser asks for the microphone must not start a second recording.
+    if (recorder.current || starting.current) return;
+    starting.current = true;
     setError("");
     setHint("");
+    setNoLink(false);
+    setLinkMode(null);
     try {
-      recorder.current = await startRecording();
+      const started = await startRecording();
+      if (!mounted.current) {
+        started.cancel();
+        return;
+      }
+      recorder.current = started;
       setRecordedSeconds(0);
       setRecordingSince(Date.now());
     } catch (error) {
       recorder.current = null;
       setError(recordError(error));
+    } finally {
+      starting.current = false;
     }
   }
+
+  const recorderLevel = useCallback(() => recorder.current?.level() ?? 0, []);
 
   async function stopRecording() {
     const running = recorder.current;
@@ -276,11 +348,17 @@ export function MediaPanel({
       setError("Nothing was recorded. Check the microphone and try again.");
       return;
     }
-    await open(recorded, true);
+    await open(recorded, "recorded");
   }
 
-  async function open(chosen: File | undefined, recorded = false) {
+  async function open(
+    chosen: File | undefined,
+    source: "file" | "recorded" | "saved" | "link" = "file",
+  ) {
     if (!chosen) return;
+    const recorded = source === "recorded";
+    setNoLink(false);
+    if (source !== "link") setLinkMode(null);
     setError("");
     setHint("");
     const isVideo =
@@ -305,6 +383,7 @@ export function MediaPanel({
       size: chosen.size,
       kind: isVideo ? "video" : "audio",
       ...(recorded ? { recorded: true } : {}),
+      source,
     });
     markerKey.current = null;
     setMarkers([]);
@@ -317,6 +396,8 @@ export function MediaPanel({
     try {
       // Its context is closed even when the sound can't be decoded.
       const buffer = await decodeAudio(chosen.arrayBuffer());
+      // Another file was opened meanwhile: this waveform isn't its.
+      if (opened.current !== chosen) return;
       setPeaks(
         waveformPeaks(
           Array.from({ length: buffer.numberOfChannels }, (_, i) =>
@@ -341,6 +422,20 @@ export function MediaPanel({
       if (swap.playing) void el.play().catch(() => {});
       return;
     }
+    // A recording made in the browser (MediaRecorder's WebM) has no length written in it: Chrome says
+    // Infinity until it has looked at the end. Seek far past it once, then start again.
+    if (el.duration === Infinity && !el.dataset.measuring) {
+      el.dataset.measuring = "1";
+      const measured = () => {
+        if (!Number.isFinite(el.duration)) return;
+        el.removeEventListener("durationchange", measured);
+        el.currentTime = 0;
+        loaded();
+      };
+      el.addEventListener("durationchange", measured);
+      el.currentTime = 1e101;
+      return;
+    }
     const d = Number.isFinite(el.duration) ? el.duration : 0;
     setDuration(d);
     void findStems(d);
@@ -360,7 +455,8 @@ export function MediaPanel({
   async function findStems(d: number) {
     const f = latest.current.file;
     const blob = opened.current;
-    if (!offersStems || !f || !blob || !d) return;
+    // A video link's sound is held in memory only: never kept, never sent to be separated.
+    if (!offersStems || !f || !blob || !d || f.source === "link") return;
     // Stems kept from an earlier visit work without the service (signed out or offline too).
     const kept = await loadStems(mediaMarkerKey(f, d));
     if (opened.current !== blob) return;
@@ -539,6 +635,9 @@ export function MediaPanel({
     }
   }
 
+  // While recording, the tool hears the time about once a second.
+  const recordedTick = Math.floor(recordedSeconds);
+  const linkTick = linkSeconds === null ? -1 : Math.floor(linkSeconds);
   // Tell the tool when anything changes, and the position about ten times a second while playing.
   useEffect(() => {
     report();
@@ -561,6 +660,9 @@ export function MediaPanel({
     stemStatus,
     stemMessage,
     levels,
+    recordingSince,
+    recordedTick,
+    linkTick,
   ]);
   useEffect(() => {
     if (!playing) return;
@@ -583,6 +685,11 @@ export function MediaPanel({
     for (const { id, command } of commands) {
       if (id <= applied.current) continue;
       applied.current = id;
+      if (command.action === "stop-recording") {
+        if (recorder.current) void stopRecording();
+        else if (linkMode) setLinkStop((n) => n + 1);
+        continue;
+      }
       if (!el || !file) continue;
       const d = latest.current.duration || el.duration || 0;
       const r = latest.current.range;
@@ -674,6 +781,72 @@ export function MediaPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run each command once, when it arrives or the file changes
   }, [commands, file]);
 
+  // The tool's offer came from a press: do its `open` now, while the press still counts (Safari allows
+  // about a second for the file chooser). Without a press the panel shows, as before.
+  const handledAsk = useRef(0);
+  /** The file chooser was opened for the tool's press: cancelling it with nothing open closes the panel. */
+  const choosingForTool = useRef(false);
+  useEffect(() => {
+    if (!ask || ask.id === handledAsk.current) return;
+    handledAsk.current = ask.id;
+    if (!ask.pressed) return;
+    if (recorder.current) return;
+    const l = latest.current;
+    const wanted =
+      offer.open ?? (offer.record || l.file || linkMode ? null : "file");
+    switch (wanted) {
+      case "file":
+        chooseFile(true);
+        break;
+      case "record":
+        if (mode === "media") void record();
+        break;
+      case "saved":
+        setSavedOpen(true);
+        break;
+      case "link":
+        setError("");
+        if (!linkAvailable) {
+          setLinkMode(null);
+          setNoLink(true);
+        } else if (offer.link) {
+          setNoLink(false);
+          setLinkMode(offer.link);
+        } else setError("The tool didn't give a video link.");
+        break;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per offer; the rest is read as it is now
+  }, [ask]);
+
+  /** Open the file chooser; `forTool`: for the tool's press, so a cancel with nothing open closes the panel. */
+  function chooseFile(forTool = false) {
+    const input = fileInput.current;
+    if (!input) return;
+    input.value = "";
+    choosingForTool.current = forTool;
+    input.click();
+  }
+  // Closing the chooser without a file: the cancel event (Chrome, Safari 16.4+, Firefox).
+  useEffect(() => {
+    const input = fileInput.current;
+    if (!input) return;
+    const cancelled = () => {
+      const forTool = choosingForTool.current;
+      choosingForTool.current = false;
+      if (
+        forTool &&
+        !latest.current.file &&
+        !recorder.current &&
+        !latest.current.linkSeconds
+      )
+        onCloseRef.current();
+    };
+    input.addEventListener("cancel", cancelled);
+    return () => input.removeEventListener("cancel", cancelled);
+  }, []);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   function mark(edge: "start" | "end") {
     const el = media.current;
     if (!el || !duration) return;
@@ -698,6 +871,8 @@ export function MediaPanel({
   }
 
   const shown = range ?? { start: 0, end: duration };
+  /** Recording now (the microphone or a video link): the open and record buttons wait. */
+  const busy = recordingSince !== null || linkMode !== null;
   const percent = (seconds: number) =>
     duration ? (100 * seconds) / duration : 0;
   return (
@@ -716,55 +891,122 @@ export function MediaPanel({
       onDragLeave={() => setDragging(false)}
       onDrop={drop}
     >
-      <div className={c("row spread")}>
-        <strong className={c("small")}>
-          {offer.prompt ||
-            (mode === "audio"
-              ? "Open a recording to practice with"
-              : "Open a song or video to practice with")}
-        </strong>
-        <button type="button" className={c("link small")} onClick={onClose}>
-          Close
-        </button>
-      </div>
-      <p className={c("muted small")}>
-        The file stays on this device and plays here; the tool only sees where
-        it's playing.
-      </p>
-      <label className={c("button small-button media-open")}>
-        {file
-          ? "Open another file"
-          : kind === "audio"
-            ? "Open an audio file"
-            : kind === "video"
-              ? "Open a video"
-              : "Open audio or video"}
-        <input
-          type="file"
-          hidden
-          accept={MEDIA_ACCEPT[kind]}
-          data-testid="media-panel-file"
-          onChange={(event) => void open(event.target.files?.[0])}
-        />
-      </label>
-      {offer.record && mode === "media" && (
-        <button
-          type="button"
-          className={c("button small-button media-open")}
-          data-testid="media-panel-record"
-          aria-pressed={recordingSince !== null}
-          onClick={() =>
-            void (recordingSince === null ? record() : stopRecording())
-          }
-        >
-          {recordingSince === null
-            ? file?.recorded
-              ? "Record again"
-              : "Record yourself"
-            : `Stop recording ${formatTime(recordedSeconds)}`}
-        </button>
-      )}
+      <input
+        ref={fileInput}
+        type="file"
+        hidden
+        accept={MEDIA_ACCEPT[kind]}
+        data-testid="media-panel-file"
+        onChange={(event) => {
+          choosingForTool.current = false;
+          void open(event.target.files?.[0]);
+        }}
+      />
       {!file && (
+        <div className={c("row spread")}>
+          <strong className={c("small")}>
+            {offer.prompt ||
+              (mode === "audio"
+                ? "Open a recording to practice with"
+                : "Open a song or video to practice with")}
+          </strong>
+          <button type="button" className={c("link small")} onClick={onClose}>
+            Close
+          </button>
+        </div>
+      )}
+      {!file && !busy && (
+        <p className={c("muted small")}>
+          The file stays on this device and plays here; the tool only sees where
+          it's playing.
+        </p>
+      )}
+      {recordingSince !== null && (
+        <RecordingNow
+          title="Recording"
+          seconds={recordedSeconds}
+          limit={RECORD_MAX_SECONDS}
+          level={recorderLevel}
+          onStop={() => void stopRecording()}
+        />
+      )}
+      {linkMode !== null && (
+        <LinkCapture
+          link={linkMode}
+          theme={theme}
+          stopSignal={linkStop}
+          onRecording={setLinkSeconds}
+          onRecorded={(recorded) => {
+            setLinkSeconds(null);
+            setLinkMode(null);
+            void open(recorded, "link");
+          }}
+          onMicrophone={() => void record()}
+          onCancel={() => {
+            setLinkSeconds(null);
+            setLinkMode(null);
+            if (!latest.current.file) onClose();
+          }}
+        />
+      )}
+      {noLink && !busy && (
+        <div
+          className={c("media-recording")}
+          data-testid="media-link-unavailable"
+        >
+          <p className={c("small")} role="status">
+            This browser can&apos;t record a video&apos;s sound: that works in
+            Chrome or Edge on a computer. Play the video on another device or
+            speaker and record it with the microphone instead.
+          </p>
+          {mode === "media" && (
+            <button
+              type="button"
+              className={c("button primary")}
+              onClick={() => void record()}
+            >
+              Record with the microphone
+            </button>
+          )}
+        </div>
+      )}
+      {!busy && (
+        <div className={c("media-actions")}>
+          <button
+            type="button"
+            className={c("button small-button media-open")}
+            data-testid="media-panel-open"
+            onClick={() => chooseFile()}
+          >
+            {file
+              ? "Open another file"
+              : kind === "audio"
+                ? "Open an audio file"
+                : kind === "video"
+                  ? "Open a video"
+                  : "Open audio or video"}
+          </button>
+          <button
+            type="button"
+            className={c("button small-button media-open")}
+            data-testid="media-panel-saved"
+            onClick={() => setSavedOpen(true)}
+          >
+            Saved recordings
+          </button>
+          {offer.record && mode === "media" && (
+            <button
+              type="button"
+              className={c("button small-button media-open")}
+              data-testid="media-panel-record"
+              onClick={() => void record()}
+            >
+              {file?.recorded ? "Record again" : "Record yourself"}
+            </button>
+          )}
+        </div>
+      )}
+      {!file && !busy && (
         <span className={c("muted small")}>
           or drop a file here. MP3, M4A, WAV, OGG, FLAC
           {kind === "audio" ? "" : ", MP4, MOV or WebM"}.
@@ -782,6 +1024,39 @@ export function MediaPanel({
       )}
       {file && (
         <>
+          <div className={c("row small")}>
+            <strong className={c("media-name")}>{file.name}</strong>
+            <button
+              type="button"
+              onClick={() => {
+                if (!playing)
+                  return playFrom(
+                    range && (time < range.start || time >= range.end)
+                      ? range.start
+                      : time,
+                  );
+                ownPause.current?.();
+                media.current?.pause();
+              }}
+            >
+              {playing ? "Pause" : "Play"}
+            </button>
+            <span style={{ fontVariantNumeric: "tabular-nums" }}>
+              {formatTime(time)} / {formatTime(duration)}
+            </span>
+            {passes > 0 && (
+              <span className={c("muted")}>
+                {passes === 1 ? "1 pass" : `${passes} passes`}
+              </span>
+            )}
+            <button
+              type="button"
+              className={c("link small media-close")}
+              onClick={onClose}
+            >
+              Close
+            </button>
+          </div>
           <video
             key={file.url}
             ref={media}
@@ -874,32 +1149,6 @@ export function MediaPanel({
               />
             </div>
           )}
-          <div className={c("row small")}>
-            <strong className={c("media-name")}>{file.name}</strong>
-            <button
-              type="button"
-              onClick={() => {
-                if (!playing)
-                  return playFrom(
-                    range && (time < range.start || time >= range.end)
-                      ? range.start
-                      : time,
-                  );
-                ownPause.current?.();
-                media.current?.pause();
-              }}
-            >
-              {playing ? "Pause" : "Play"}
-            </button>
-            <span style={{ fontVariantNumeric: "tabular-nums" }}>
-              {formatTime(time)} / {formatTime(duration)}
-            </span>
-            {passes > 0 && (
-              <span className={c("muted")}>
-                {passes === 1 ? "1 pass" : `${passes} passes`}
-              </span>
-            )}
-          </div>
           <div className={c("row small")}>
             <label className={c("row")}>
               Speed
@@ -1144,6 +1393,16 @@ export function MediaPanel({
             />
           )}
         </>
+      )}
+      {savedOpen && (
+        <SavedRecordingsDialog
+          {...(savedSources ? { sources: savedSources } : {})}
+          onClose={() => setSavedOpen(false)}
+          onChoose={(chosen) => {
+            setSavedOpen(false);
+            void open(chosen, "saved");
+          }}
+        />
       )}
     </section>
   );

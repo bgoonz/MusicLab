@@ -2,6 +2,12 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { songChordDemo } from "../../scripts/song-chord-demo";
 import { mockYouTubePlayer, status, toolFrame } from "./helpers";
 
+// A press on Open opens the file chooser at once (lab.media.offer, Song Studio 2). Intercepting it keeps
+// headless Chromium from cancelling it, which would close the player before the test sets its file.
+test.beforeEach(({ page }) => {
+  page.on("filechooser", () => {});
+});
+
 // The friction pass on the media templates (6 December 2026): Score Player, Video Loop Practice and
 // Song Chord Map (now Transcribe by Ear's Find the chords) each show one obvious first action, and nothing
 // that can't do anything yet.

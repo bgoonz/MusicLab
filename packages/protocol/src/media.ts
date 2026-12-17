@@ -26,6 +26,15 @@ export const MEDIA_ACCEPT = {
   any: "audio/*,video/*,.mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.flac,.weba,.mp4,.m4v,.mov,.webm,.ogv",
 } as const;
 
+/**
+ * What the app does at once after a press in the tool (MediaOffer.open): open the file chooser, start
+ * recording the microphone, list the musician's saved recordings, or record the sound of a video link.
+ */
+export const MEDIA_OPENS = ["file", "record", "saved", "link"] as const;
+export type MediaOpen = (typeof MEDIA_OPENS)[number];
+/** The longest video link a tool may hand over (MediaOffer.link). */
+export const MEDIA_LINK_MAX = 300;
+
 const rate = z.number().min(0.25).max(2);
 const transpose = z.number().int().min(-MEDIA_TRANSPOSE).max(MEDIA_TRANSPOSE);
 const gap = z.number().min(0).max(10);
@@ -60,6 +69,16 @@ export const MediaOfferSchema = AudioOfferSchema.extend({
    * asks the musician first: the song leaves the device for that. Hosts from before it ignore this.
    */
   stems: z.boolean().optional(),
+  /**
+   * What to do at once, when the offer comes from a press in the tool: "file" opens the file chooser,
+   * "record" starts recording the microphone, "saved" lists the musician's saved recordings (the tool
+   * never sees the list) and "link" records the sound of the video at `link`. Without a press (an offer
+   * as the tool loads) the player shows as before. Absent: a press opens the file chooser when no file
+   * is open and `record` isn't set. Hosts from before it ignore it (lab.media.canOpen is false there).
+   */
+  open: z.enum(MEDIA_OPENS).optional(),
+  /** A YouTube link, with open "link". */
+  link: z.string().trim().min(1).max(MEDIA_LINK_MAX).optional(),
 });
 export type MediaOffer = z.infer<typeof MediaOfferSchema>;
 
@@ -246,6 +265,8 @@ export const MediaControlSchema = z.union([
   z.object({ action: z.literal("mirror"), mirror: z.boolean() }),
   /** Have the player ask the musician whether to separate the song into stems. */
   z.object({ action: z.literal("separate") }),
+  /** Stop the recording running in the player (open "record" or "link"); it opens in the player. */
+  z.object({ action: z.literal("stop-recording") }),
   ...MARKER_CONTROLS,
 ]);
 export type MediaControl = z.infer<typeof MediaControlSchema>;
@@ -266,6 +287,24 @@ export const MediaStateSchema = AudioStateSchema.extend({
   recorded: z.boolean().optional(),
   /** Stems of the open recording; missing in apps from before stems. */
   stems: MediaStemsSchema.optional(),
+  /**
+   * Where the open recording came from: a file the musician chose, one just recorded in the player, one
+   * of their saved recordings, or a video link. A "link" recording is held in memory only (YouTube's
+   * terms): the app never saves, separates or exports it, so a tool should hide its own saving and
+   * sharing for it. Missing in apps from before it.
+   */
+  source: z.enum(["file", "recorded", "saved", "link"]).optional(),
+  /**
+   * A recording running in the player now (open "record": the microphone; "link": a video's sound),
+   * and for how long; null when none. Missing in apps from before it.
+   */
+  recording: z
+    .object({
+      seconds: z.number().min(0).max(86_400),
+      source: z.enum(["microphone", "video"]),
+    })
+    .nullable()
+    .optional(),
 });
 export type MediaState = z.infer<typeof MediaStateSchema>;
 
@@ -281,6 +320,8 @@ export function audioStateOf(state: MediaState): AudioState {
     passes: _p,
     markers: _mk,
     recorded: _r,
+    recording: _rec,
+    source: _src,
     ...audio
   } = state;
   return audio;

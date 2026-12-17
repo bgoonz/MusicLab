@@ -146,6 +146,7 @@ async function basicPitchEngine(samples: Float32Array): Promise<Estimate[]> {
   const bp = await import("@spotify/basic-pitch");
   const { chordTimeline } = await import("../packages/sdk/src/chord-timeline");
   const { toNotes } = await import("../apps/web/src/sandbox/transcribe");
+  const { decodePoly } = await import("../apps/web/src/sandbox/note-lines");
   await tf.setBackend("cpu");
   const dir = `${ROOT}apps/web/public/models/basic-pitch/`;
   const json = JSON.parse(readFileSync(`${dir}model.json`, "utf8"));
@@ -174,23 +175,20 @@ async function basicPitchEngine(samples: Float32Array): Promise<Estimate[]> {
     );
     const frames: number[][] = [];
     const onsets: number[][] = [];
-    const contours: number[][] = [];
     await model.evaluateModel(
       part,
-      (f, o, c) => {
+      (f, o) => {
         frames.push(...f);
         onsets.push(...o);
-        contours.push(...c);
       },
       () => {},
     );
-    const events = bp.noteFramesToTime(
-      bp.addPitchBendsToNoteEvents(
-        contours,
-        bp.outputToNotesPoly(frames, onsets, 0.25, 0.25, 5),
-      ),
-    );
-    for (const item of chordTimeline(toNotes(events, from))) out.push(item);
+    const notes = decodePoly({
+      frames: Float32Array.from(frames.flat()),
+      onsets: Float32Array.from(onsets.flat()),
+      length: frames.length,
+    });
+    for (const item of chordTimeline(toNotes(notes, from))) out.push(item);
   }
   return out;
 }

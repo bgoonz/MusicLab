@@ -13,6 +13,7 @@ import { songMap, type SongMap } from "../../../packages/sdk/src/song/form";
 import {
   songScore,
   type ScoreNote,
+  type SongScore,
 } from "../../../packages/sdk/src/song/score";
 import { resample, transcribeClip } from "../chords/recording-path";
 import type { Note, Truth } from "./arrange";
@@ -178,29 +179,14 @@ export function scoreNotes(
   return p + r ? (2 * p * r) / (p + r) : 0;
 }
 
-/** Score notes (sixteenths from the first bar line) back to seconds on the analysis's beats. */
-function toSeconds(
-  notes: ScoreNote[],
-  map: SongMap,
-  analysis: ChordAnalysis,
-): Note[] {
-  const first = map.bars[0]?.beat ?? 0;
-  const beats = analysis.beats;
-  const time = (beat: number) => {
-    const i = Math.floor(beat);
-    if (i < 0) return beats[0]! + beat * (beats[1]! - beats[0]!);
-    if (i >= beats.length - 1) {
-      const step = beats.at(-1)! - beats.at(-2)!;
-      return beats.at(-1)! + (beat - beats.length + 1) * step;
-    }
-    return beats[i]! + (beat - i) * (beats[i + 1]! - beats[i]!);
-  };
+/** A score's notes back to seconds, by its own ticks. */
+function toSeconds(score: SongScore, notes: readonly ScoreNote[]): Note[] {
   return notes.map((n) => {
-    const t = time(first + n.start / 4);
+    const time = score.timeOf!(n.start);
     return {
       midi: n.midi,
-      time: t,
-      duration: time(first + (n.start + n.length) / 4) - t,
+      time,
+      duration: score.timeOf!(n.start + n.length) - time,
       velocity: 1,
     };
   });
@@ -294,21 +280,21 @@ export async function scoreSong(
         ? join(song.dir, `${name}.notes.json`)
         : undefined;
     const mixNotes = await transcribeSong(song.mix, rate, cache("mix"));
-    const fromMix = songScore(mixNotes, analysis, map);
-    const melodyMix = toSeconds(fromMix.parts[0]!.notes, map, analysis);
-    const bassMix = toSeconds(fromMix.parts[1]!.notes, map, analysis);
+    const fromMix = songScore(mixNotes, analysis, map, { layout: "band" });
+    const melodyMix = toSeconds(fromMix, fromMix.parts[0]!.notes);
+    const bassMix = toSeconds(fromMix, fromMix.parts[1]!.notes);
     // With a perfect stem: the same pipeline on the one instrument alone.
     const melodyStem = songScore(
       await transcribeSong(song.stems.melody, rate, cache("melody")),
       analysis,
       map,
-      { bass: false, split: 0 },
+      { layout: "line" },
     );
     const bassStem = songScore(
       await transcribeSong(song.stems.bass, rate, cache("bass")),
       analysis,
       map,
-      { melody: false, split: 128 },
+      { layout: "line" },
     );
     const m = truth.tracks.melody;
     const b = truth.tracks.bass;
@@ -317,14 +303,14 @@ export async function scoreSong(
         mix: scoreNotes(melodyMix, m),
         mixPitchClass: scoreNotes(melodyMix, m, 0.07, true),
         stem: scoreNotes(
-          toSeconds(melodyStem.parts[0]!.notes, map, analysis),
+          toSeconds(melodyStem, melodyStem.parts[0]!.notes),
           m,
         ),
       },
       bass: {
         mix: scoreNotes(bassMix, b),
         mixPitchClass: scoreNotes(bassMix, b, 0.07, true),
-        stem: scoreNotes(toSeconds(bassStem.parts[0]!.notes, map, analysis), b),
+        stem: scoreNotes(toSeconds(bassStem, bassStem.parts[0]!.notes), b),
       },
     };
   }

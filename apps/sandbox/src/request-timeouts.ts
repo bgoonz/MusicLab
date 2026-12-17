@@ -11,7 +11,10 @@ export const DEFAULT_REQUEST_TIMEOUT_MS = 10_000;
 // Hearing the notes of a passage (Basic Pitch) loads a model the first time and, without a GPU, works
 // at about the speed of the music: 10 s cut off any passage over a few seconds on a slow device.
 const REQUEST_TIMEOUTS: Partial<Record<RequestMethod, number>> = {
-  "media.transcribe": 180_000,
+  // With `lines` it hears a whole song in one go.
+  "media.transcribe": 900_000,
+  // The app gives up by itself after ANALYZE_LIMITS.timeLimit (two minutes) and says so; decoding comes first.
+  "media.analyze": 180_000,
   "input.start": 60_000,
   "latency.calibrate": 60_000,
   "file.export": 600_000,

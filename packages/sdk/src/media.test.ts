@@ -408,3 +408,152 @@ describe("lab.media.analyze", () => {
     await expect(old.analyze()).rejects.toThrow(/can't find chords/);
   });
 });
+
+describe("lab.media hears a whole song", () => {
+  const note = (time: number) => ({ midi: 60, time, duration: 1, velocity: 0.5 });
+  const song = { from: 0, to: 70 };
+
+  it("asks a new app once, for the lines too, and follows its progress", async () => {
+    const asked: unknown[] = [];
+    let listener: (event: InputEvent) => void = () => {};
+    const media = createMedia(
+      true,
+      async (_method, params) => {
+        asked.push(params);
+        listener({ kind: "transcribing", fraction: 0.5 });
+        // The chord analysis beside it has its own progress.
+        listener({ kind: "analysis", fraction: 0.9 });
+        return { notes: [note(1)], lines: { solo: [], melody: [], bass: [] }, seconds: 70, truncated: false };
+      },
+      (l) => {
+        listener = l;
+      },
+      true,
+      { open: true, link: false },
+      true,
+    );
+    const progress: number[] = [];
+    const heard = await media.transcribe({ ...song, lines: true, onProgress: (f) => progress.push(f) });
+    expect(heard.lines).toBeDefined();
+    expect(asked).toEqual([{ ...song, lines: true }]);
+    expect(progress).toEqual([0.5]);
+  });
+
+  it("asks an older app a passage at a time and joins the notes", async () => {
+    const asked: { from: number; to: number; lines?: boolean }[] = [];
+    const media = createMedia(
+      true,
+      async (_method, params) => {
+        const range = params as { from: number; to: number };
+        asked.push(range);
+        return { notes: [note(range.from)], seconds: range.to - range.from, truncated: false };
+      },
+      () => {},
+    );
+    const progress: number[] = [];
+    const heard = await media.transcribe({ ...song, lines: true, onProgress: (f) => progress.push(f) });
+    expect(asked).toEqual([{ from: 0, to: 30 }, { from: 30, to: 60 }, { from: 60, to: 70 }]);
+    expect(heard.notes.map((n) => n.time)).toEqual([0, 30, 60]);
+    expect(heard.seconds).toBe(70);
+    expect(heard.lines).toBeUndefined();
+    expect(progress.at(-1)).toBe(1);
+  });
+});
+
+describe("lab.media opens (Song Studio 2)", () => {
+  const playing = {
+    loaded: false,
+    duration: 0,
+    time: 0,
+    playing: false,
+    rate: 1,
+    start: 0,
+    end: 0,
+    loop: false,
+    kind: "none" as const,
+    transpose: 0,
+    focus: "full" as const,
+    gap: 0,
+    trainer: null,
+    mirror: false,
+    passes: 0,
+    markers: [],
+  };
+
+  it("sends open and link with the offer, and says what the host can do", async () => {
+    const requests: [string, unknown][] = [];
+    const media = createMedia(
+      true,
+      async (method, params) => {
+        requests.push([method, params]);
+        return true;
+      },
+      () => {},
+      false,
+      { open: true, link: false },
+    );
+    expect(media.canOpen).toBe(true);
+    expect(media.canOpenLink).toBe(false);
+    await media.offer({ open: "saved" });
+    await media.offer({
+      open: "link",
+      link: "https://youtu.be/dQw4w9WgXcQ",
+    });
+    expect(requests).toEqual([
+      ["media.player", { action: "show", offer: { open: "saved" } }],
+      [
+        "media.player",
+        {
+          action: "show",
+          offer: { open: "link", link: "https://youtu.be/dQw4w9WgXcQ" },
+        },
+      ],
+    ]);
+    await expect(media.offer({ open: "camera" as never })).rejects.toThrow(
+      RangeError,
+    );
+    await expect(
+      media.offer({ open: "link", link: "x".repeat(301) }),
+    ).rejects.toThrow(RangeError);
+  });
+
+  it("follows a recording and stops it; an old host can't", async () => {
+    const requests: [string, unknown][] = [];
+    let listener: (event: InputEvent) => void = () => {};
+    const media = createMedia(
+      true,
+      async (method, params) => {
+        requests.push([method, params]);
+        return true;
+      },
+      (l) => {
+        listener = l;
+      },
+      false,
+      { open: true, link: true },
+    );
+    expect(media.canOpenLink).toBe(true);
+    // Nothing recording: nothing to stop.
+    await expect(media.stopRecording()).resolves.toBe(false);
+    listener({
+      kind: "media",
+      state: { ...playing, recording: { seconds: 3.5, source: "microphone" } },
+    });
+    expect(media.state.recording).toEqual({
+      seconds: 3.5,
+      source: "microphone",
+    });
+    expect(Object.isFrozen(media.state.recording)).toBe(true);
+    await expect(media.stopRecording()).resolves.toBe(true);
+    expect(requests).toEqual([["media.control", { action: "stop-recording" }]]);
+
+    const old = createMedia(
+      true,
+      async () => true,
+      () => {},
+    );
+    expect(old.canOpen).toBe(false);
+    expect(old.canOpenLink).toBe(false);
+    await expect(old.stopRecording()).resolves.toBe(false);
+  });
+});

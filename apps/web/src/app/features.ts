@@ -1,4 +1,4 @@
-import { useFlag } from "./flags";
+import { cachedFlag, useFlag } from "./flags";
 import { IS_NATIVE } from "../platform";
 
 /**
@@ -16,6 +16,12 @@ export const UNFINISHED = {
   audio: ["/audio"],
   /** Page help, the "?" chat paid with credits (docs/plans/page-help-chat.md): owns no pages. */
   help: [],
+  /**
+   * Record a YouTube video's sound from a link in the media player (lab.media.offer open "link", Song
+   * Studio 2). Off until Bryan accepts the risk YouTube's developer policies leave (the sound is kept in
+   * memory only, never saved). Owns no pages.
+   */
+  videoLink: [],
 } as const;
 
 export type UnfinishedFeature = keyof typeof UNFINISHED;
@@ -31,6 +37,11 @@ export const FEATURE_FLAGS = [
     summary: "Your audio. Leave this off until a saved audio library exists.",
   },
   { name: "help", summary: "The ? chat on each page, paid with credits." },
+  {
+    name: "videoLink",
+    summary:
+      "Record a YouTube video's sound from a link in the media player (Chrome and Edge on a computer). Kept in memory only.",
+  },
 ] as const satisfies readonly { name: UnfinishedFeature; summary: string }[];
 
 const PREVIEW_KEY = "practice-lab:features";
@@ -54,6 +65,14 @@ function previewed(name: string): boolean {
 export function useFeature(name: UnfinishedFeature): boolean {
   const on = useFlag(name, false) || previewed(name);
   return !IS_NATIVE && on;
+}
+
+/**
+ * The same as useFeature, read once outside React (a tool frame's start-up): the flag as last loaded on
+ * this page, or previewed here. Off in the apps.
+ */
+export function featureNow(name: UnfinishedFeature): boolean {
+  return !IS_NATIVE && (cachedFlag(name) || previewed(name));
 }
 
 /**
