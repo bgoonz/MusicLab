@@ -60,7 +60,9 @@ test("keyboard shapes spells an interval from its lower note", async ({
   await frame.locator('[data-mode="intervals"]').press("Enter");
   const id = (await sandbox.evaluate("current.item.id")) as string;
   await frame.locator(`#qualities [data-id="${id}"]`).press("Enter");
-  await expect(frame.locator("#feedback")).toHaveText(/^Correct: .+, \S+ \S+\.$/);
+  await expect(frame.locator("#feedback")).toHaveText(
+    /^Correct: .+, \S+ \S+\.$/,
+  );
   // A minor 6th up from E♭ is C♭ but up from D♯ is B: the spelling with fewer accidentals wins.
   expect(await sandbox.evaluate('spellRoot(3, ["1P", "6m"]).notes')).toEqual([
     "D#",
