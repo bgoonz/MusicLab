@@ -2,6 +2,7 @@ import type {
   AnchorHTMLAttributes,
   ButtonHTMLAttributes,
   ReactNode,
+  Ref,
 } from "react";
 import { Link } from "react-router";
 
@@ -36,7 +37,11 @@ export function buttonClass(
     .join(" ");
 }
 
-type ButtonProps = Look & ButtonHTMLAttributes<HTMLButtonElement>;
+type ButtonProps = Look &
+  ButtonHTMLAttributes<HTMLButtonElement> & {
+    /** To move focus back to it (a menu or panel it opened closes). */
+    ref?: Ref<HTMLButtonElement>;
+  };
 
 /**
  * The app's button. One look per job: primary for the page's main action (one per view), secondary for the

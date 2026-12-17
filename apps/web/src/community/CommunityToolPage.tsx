@@ -24,6 +24,9 @@ import {
 } from "../services/community";
 import { asNewTool, showableImage } from "../services/tools";
 import { ToolIntro } from "../tool/ToolIntro";
+import { ToolPageLayout } from "../tool/ToolPageLayout";
+import type { ToolCommand } from "../tool/commands";
+import { downloadTool } from "../library/files";
 import { PermissionBadges } from "../tool/PermissionBadges";
 import { useCountOpened } from "../tool/useCountOpened";
 import { Ratings } from "./Ratings";
@@ -33,13 +36,13 @@ import { SignInButton } from "../app/SignInButton";
 import type { ToolRecord } from "../services/tools";
 import { Icon } from "../app/icons";
 import { classes } from "../app/classes";
-import { Badge, Button, ButtonLink, Card, Notice, PageHeader } from "../ui";
+import { Badge, Button, Card, Notice, PageHeader } from "../ui";
 import { useDeleteTool } from "../tool/useDeleteTool";
 import { useConfirm } from "../app/ConfirmDialog";
 import { NotFoundPage, explainError, pageRead } from "../app/load";
 import { explainActionError } from "../app/load-state";
 import { ActionError, useAction } from "../app/action";
-import { t } from "../i18n";
+import { msg, t } from "../i18n";
 import styles from "./CommunityToolPage.module.css";
 
 const c = classes(styles);
@@ -55,8 +58,9 @@ const isoDay = (time: number) => new Date(time).toISOString().slice(0, 10);
 /** How long the page waits for the entry before it offers Retry (pass 3, C5). */
 export const LOAD_LIMIT_MS = 10_000;
 
-const COPY_NOTE =
-  "A copy is yours to change. The published original stays as its creator made it.";
+const COPY_NOTE = msg(
+  "A copy is yours to change. The published original stays as its creator made it.",
+);
 
 /** One published tool: practice with it, rate it, add it to your library, or report it. */
 export function CommunityToolPage() {
@@ -74,7 +78,6 @@ export function CommunityToolPage() {
   const [message, setMessage] = useState("");
   const adding = useAction();
   const [reporting, setReporting] = useState(false);
-  const [copied, setCopied] = useState(false);
   // Your own copy of this tool, if you added one before.
   const [copy, setCopy] = useState<ToolRecord | null>(null);
   const [rating, setRating] = useState<RatingSummary | null>(null);
@@ -111,12 +114,10 @@ export function CommunityToolPage() {
     entry?.tool.manifest.excerpt ? `community:${entry.id}` : null,
     setExcerpt,
   );
-  // "Link with settings", and the settings a link opened this page with.
+  // Share, and the settings a link opened this page with.
   const settingsLink = useSettingsLink(entry?.tool.manifest.settings, {
     idPrefix: "community",
-    variant: "ghost",
-    size: "lg",
-    panelClassName: c("link-panel"),
+    title: entry?.title ?? "",
   });
 
   useEffect(() => {
@@ -320,247 +321,139 @@ export function CommunityToolPage() {
     );
   }
 
-  async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(location.href);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  }
-
   const tags = [entry.instrument, entry.level].filter(Boolean) as string[];
+  const canReport = !mine && community.canWrite(user);
+  // Reports come from an account (firestore.rules), so a guest is asked to sign in first.
+  const guestCanReport =
+    !mine && user.isGuest && auth.canSignIn && !community.canWrite(user);
+
+  type Maybe = ToolCommand | false | null | undefined;
+  const commands: Maybe[] = mine
+    ? ([
+        // Your own published tool: you change the original, which you can republish.
+        original &&
+          !IS_NATIVE && {
+            slot: "customize",
+            label: t("Customize"),
+            to: `/t/${entry.toolId}/edit`,
+            testId: "edit-original",
+          },
+        original && {
+          slot: "add",
+          label: t("Open in your tools"),
+          to: `/t/${entry.toolId}`,
+          testId: "open-original",
+        },
+        original
+          ? {
+              slot: "publish",
+              label: t("Unpublish"),
+              onSelect: () => void unpublishMine(),
+              testId: "unpublish-tool",
+            }
+          : original === null && {
+              slot: "publish",
+              label: t("Unpublish"),
+              onSelect: () => void unpublishGone(),
+              testId: "unpublish-gone",
+            },
+      ] satisfies Maybe[])
+    : copy
+      ? ([
+          {
+            slot: "add",
+            label: t("Open your copy"),
+            to: `/t/${copy.id}`,
+            testId: "open-copy",
+          },
+          {
+            slot: "add",
+            label: t("Add another copy"),
+            onSelect: () => void addToLibrary(),
+            disabled: adding.busy,
+            testId: "add-to-library",
+          },
+        ] satisfies Maybe[])
+      : ([
+          {
+            slot: "add",
+            label: t("Add to your tools"),
+            onSelect: () => void addToLibrary(),
+            disabled: adding.busy,
+            testId: "add-to-library",
+          },
+        ] satisfies Maybe[]);
+  commands.push(
+    {
+      slot: "export",
+      label: t("Export"),
+      onSelect: () => downloadTool(entry.tool),
+      testId: "export-tool",
+    },
+    (canReport || guestCanReport) && {
+      slot: "report",
+      label: t("Report"),
+      onSelect: () => {
+        setMessage("");
+        if (canReport) setReporting(true);
+        else setGuestReport(true);
+      },
+      testId: "report",
+    },
+    canBlock(entry.ownerId, user.id) && {
+      slot: "block",
+      label: t("Block {name}", { name: ownerLabel }),
+      onSelect: () => void askToBlock(entry.ownerId, ownerLabel),
+      testId: "block-owner",
+    },
+    mine &&
+      original && {
+        slot: "delete",
+        label: t("Delete"),
+        danger: true,
+        onSelect: () =>
+          void deleteTool(original).then((ok) => ok && navigate("/tools")),
+        testId: "delete-tool",
+      },
+  );
 
   return (
-    <main className="page tool-page">
-      {deleteDialog}
-      {unpublishDialog}
-      {blockDialog}
-      <p className={c("crumbs back")}>
-        <Link to="/community">
-          <Icon name="arrow" size={16} /> Back to the community
-        </Link>
-      </p>
-      {/* The data-* attributes are what the build's pre-render reads for the page's structured data and sitemap date. */}
-      <Card
-        as="article"
-        pad="lg"
-        className={c("head")}
-        data-testid="community-entry"
-        data-indexable={String(indexable)}
-        data-under-review={String(reviewing)}
-        data-category={entry.category}
-        data-instrument={entry.instrument ?? ""}
-        data-level={entry.level ?? ""}
-        data-version={entry.version}
-        data-published={isoDay(entry.publishedAt)}
-        data-updated={isoDay(entry.updatedAt)}
-        data-rating-average={rating?.average ?? ""}
-        data-rating-count={rating?.count ?? ""}
-        data-owner={
-          entry.ownerName === "(unknown)" || isFormerMember(entry)
-            ? ""
-            : entry.ownerName
-        }
-      >
-        <div className={c("pills")}>
-          <Badge>{entry.category}</Badge>
-          {tags.map((tag) => (
-            <Badge key={tag}>{tag}</Badge>
-          ))}
-          {mine && <Badge tone="accent">Yours</Badge>}
-        </div>
-        <h1 data-testid="community-title">{entry.title}</h1>
-        <p className="lede">{entry.description}</p>
-        <p className={c("byline")}>
-          by {mine ? "you" : entry.ownerName} · version {entry.version} ·
-          updated{" "}
-          <time dateTime={isoDay(entry.updatedAt)}>
-            {new Date(entry.updatedAt).toLocaleDateString()}
-          </time>
-        </p>
-        {/* App Review 4.7.5: nothing above the app's 13+ rating may be published (Terms, The Community). */}
-        <p className={c("age-label")} data-testid="age-label">
-          <Link to="/terms">Rated 13+</Link>
-        </p>
-        <PermissionBadges permissions={entry.tool.manifest.permissions} />
-        <div className={c("actions")}>
-          {mine ? (
-            // Your own published tool: you edit the original, which you can republish.
-            <>
-              {original && !IS_NATIVE && (
-                <ButtonLink
-                  to={`/t/${entry.toolId}/edit`}
-                  variant="primary"
-                  size="lg"
-                  data-testid="edit-original"
-                >
-                  Edit your original
-                </ButtonLink>
-              )}
-              {original && (
-                <ButtonLink to={`/t/${entry.toolId}`} size="lg">
-                  Open in your library
-                </ButtonLink>
-              )}
-              {/* Their own row, as on the Community cards: Unpublish at the left edge, Delete at the right. */}
-              {original && (
-                <div className={c("owner-links")}>
-                  <Button
-                    variant="link"
-                    className={c("danger")}
-                    data-testid="unpublish-tool"
-                    onClick={() => void unpublishMine()}
-                  >
-                    Unpublish
-                  </Button>
-                  <Button
-                    variant="link"
-                    className={c("danger")}
-                    data-testid="delete-tool"
-                    onClick={() =>
-                      void deleteTool(original).then(
-                        (ok) => ok && navigate("/tools"),
-                      )
-                    }
-                  >
-                    Delete
-                  </Button>
-                </div>
-              )}
-              {original === null && (
-                <Button
-                  variant="danger"
-                  size="lg"
-                  data-testid="unpublish-gone"
-                  onClick={() => void unpublishGone()}
-                >
-                  Unpublish
-                </Button>
-              )}
-            </>
-          ) : copy ? (
-            <>
-              <ButtonLink
-                to={`/t/${copy.id}`}
-                size="lg"
-                data-testid="open-copy"
-              >
-                Open your copy
-              </ButtonLink>
-              <Button
-                size="lg"
-                data-testid="add-to-library"
-                icon={<Icon name="plus" size={18} />}
-                disabled={adding.busy}
-                onClick={() => void addToLibrary()}
-              >
-                Add another copy
-              </Button>
-            </>
-          ) : (
-            // Secondary, so the tool below stays the first thing to use; the title says what a copy is.
-            <Button
-              size="lg"
-              data-testid="add-to-library"
-              title={COPY_NOTE}
-              icon={<Icon name="plus" size={18} />}
-              disabled={adding.busy}
-              onClick={() => void addToLibrary()}
-            >
-              Add a copy to my library
-            </Button>
-          )}
-          <Button
-            variant="ghost"
-            size="lg"
-            icon={<Icon name="link" size={18} />}
-            onClick={() => void copyLink()}
-          >
-            {copied ? "Link copied" : "Copy link"}
-          </Button>
-          {settingsLink.button}
-          {!mine && community.canWrite(user) && !reporting && (
-            <Button
-              variant="ghost"
-              size="lg"
-              data-testid="report"
-              icon={<Icon name="flag" size={18} />}
-              onClick={() => {
-                setMessage("");
-                setReporting(true);
-              }}
-            >
-              Report
-            </Button>
-          )}
-          {/* Reports come from an account (firestore.rules), so a guest is asked to sign in first. */}
-          {!mine &&
-            user.isGuest &&
-            auth.canSignIn &&
-            !community.canWrite(user) &&
-            !guestReport && (
-              <Button
-                variant="ghost"
-                size="lg"
-                data-testid="report"
-                icon={<Icon name="flag" size={18} />}
-                onClick={() => {
-                  setMessage("");
-                  setGuestReport(true);
-                }}
-              >
-                Report
-              </Button>
-            )}
-          {canBlock(entry.ownerId, user.id) && (
-            <Button
-              variant="ghost"
-              size="lg"
-              data-testid="block-owner"
-              onClick={() => void askToBlock(entry.ownerId, ownerLabel)}
-            >
-              Block {ownerLabel}
-            </Button>
-          )}
-        </div>
-        {mine && original !== null && (
-          <p className={c("note")}>
-            You published this. Edit your original, then choose which version is
-            public from its page.
-          </p>
-        )}
-        {mine && original === null && (
-          <p className={c("note")} data-testid="original-gone">
-            You published this, but its original isn't in your library any more
-            (it was deleted). Unpublish takes it out of the community.
-          </p>
-        )}
-      </Card>
-      {settingsLink.panel}
-      {reporting && (
-        <ReportForm onSend={report} onCancel={() => setReporting(false)} />
-      )}
-      {guestReport && (
+    <ToolPageLayout
+      title={entry.title}
+      titleTestId="community-title"
+      back={{ to: "/community", label: t("Community") }}
+      commands={commands}
+      share={settingsLink.share}
+      dialogs={
         <>
-          <Notice role="status" data-testid="report-sign-in">
-            Reports come from an account, so we can follow up and stop misuse.
-            Sign in, then press Report again. To stop seeing this creator's
-            tools now, use Block {ownerLabel}.
-          </Notice>
-          <SignInButton />
+          {deleteDialog}
+          {unpublishDialog}
+          {blockDialog}
         </>
-      )}
-      {message && <Notice role="status">{message}</Notice>}
-      <ActionError error={adding.error} />
-      <ToolIntro
-        permissions={entry.tool.manifest.permissions}
-        instructions={entry.tool.manifest.instructions}
-      />
-      {passage.home}
-      {settingsLink.notice}
-      <div className="tool-stage">
-        {keepScore.ready &&
+      }
+      before={
+        <>
+          {reporting && (
+            <ReportForm onSend={report} onCancel={() => setReporting(false)} />
+          )}
+          {guestReport && (
+            <>
+              <Notice role="status" data-testid="report-sign-in">
+                Reports come from an account, so we can follow up and stop
+                misuse. Sign in, then press Report again. To stop seeing this
+                creator's tools now, use Block {ownerLabel}.
+              </Notice>
+              <SignInButton />
+            </>
+          )}
+          {message && <Notice role="status">{message}</Notice>}
+          <ActionError error={adding.error} />
+          {passage.home}
+          {settingsLink.notice}
+        </>
+      }
+      stage={(bar) =>
+        keepScore.ready &&
         (!entry.tool.manifest.excerpt || excerpt !== undefined) ? (
           <ToolFrame
             tool={entry.tool}
@@ -570,6 +463,7 @@ export function CommunityToolPage() {
             settings={settingsLink.settings}
             excerpt={excerpt ?? null}
             onFullPageSlot={passage.onFullPageSlot}
+            bar={bar}
             onEvent={keepScore.onEvent}
             onActivity={(change, source) => {
               keepScore.onActivity();
@@ -580,24 +474,92 @@ export function CommunityToolPage() {
           <ToolFrameWaiting
             title={entry.tool.manifest.title}
             toolId={entry.tool.manifest.id}
+            bar={bar}
           />
-        )}
-      </div>
-      {keepScore.prompt}
-      <Ratings
-        toolKey={communityKey(entry.id)}
-        ownerId={entry.ownerId}
-        onChange={setRating}
-      />
-      {!IS_NATIVE && (
-        <Suspense fallback={null}>
-          <RelatedPractice
-            category={entry.category}
-            instrument={entry.instrument}
+        )
+      }
+      after={keepScore.prompt}
+      aboutSummary={[entry.category, ...tags].join(" · ")}
+      about={
+        <>
+          {/* The data-* attributes are what the build's pre-render reads for the page's structured data and sitemap date. */}
+          <Card
+            as="article"
+            pad="lg"
+            className={c("head")}
+            data-testid="community-entry"
+            data-indexable={String(indexable)}
+            data-under-review={String(reviewing)}
+            data-category={entry.category}
+            data-instrument={entry.instrument ?? ""}
+            data-level={entry.level ?? ""}
+            data-version={entry.version}
+            data-published={isoDay(entry.publishedAt)}
+            data-updated={isoDay(entry.updatedAt)}
+            data-rating-average={rating?.average ?? ""}
+            data-rating-count={rating?.count ?? ""}
+            data-owner={
+              entry.ownerName === "(unknown)" || isFormerMember(entry)
+                ? ""
+                : entry.ownerName
+            }
+          >
+            <div className={c("pills")}>
+              <Badge>{entry.category}</Badge>
+              {tags.map((tag) => (
+                <Badge key={tag}>{tag}</Badge>
+              ))}
+              {mine && <Badge tone="accent">Yours</Badge>}
+            </div>
+            <p className="lede">{entry.description}</p>
+            <p className={c("byline")}>
+              by {mine ? "you" : entry.ownerName} · version {entry.version} ·
+              updated{" "}
+              <time dateTime={isoDay(entry.updatedAt)}>
+                {new Date(entry.updatedAt).toLocaleDateString()}
+              </time>
+            </p>
+            {/* App Review 4.7.5: nothing above the app's 13+ rating may be published (Terms, The Community). */}
+            <p className={c("age-label")} data-testid="age-label">
+              <Link to="/terms">Rated 13+</Link>
+            </p>
+            <PermissionBadges permissions={entry.tool.manifest.permissions} />
+            {!mine && (
+              <p className={c("note")}>{t(COPY_NOTE)}</p>
+            )}
+            {mine && original !== null && (
+              <p className={c("note")}>
+                You published this. Edit your original, then choose which
+                version is public from its page.
+              </p>
+            )}
+            {mine && original === null && (
+              <p className={c("note")} data-testid="original-gone">
+                You published this, but its original isn't in your library any
+                more (it was deleted). Unpublish takes it out of the community.
+              </p>
+            )}
+          </Card>
+          <ToolIntro
+            permissions={entry.tool.manifest.permissions}
+            instructions={entry.tool.manifest.instructions}
           />
-        </Suspense>
-      )}
-    </main>
+          <Ratings
+            toolKey={communityKey(entry.id)}
+            ownerId={entry.ownerId}
+            onChange={setRating}
+          />
+          {!IS_NATIVE && (
+            <Suspense fallback={null}>
+              <RelatedPractice
+                category={entry.category}
+                instrument={entry.instrument}
+              />
+            </Suspense>
+          )}
+        </>
+      }
+    />
   );
 }
 
@@ -615,18 +577,13 @@ export function CommunityToolLoading({
   slow: boolean;
   onRetry: () => void;
 }) {
+  // The loaded page's shape (ToolPageLayout): the tool with its bar first, then the card about it, so
+  // nothing jumps when the entry arrives.
   return (
-    <main className="page tool-page" data-testid="community-tool-loading">
-      <p className={c("crumbs back")}>
-        <Link to="/community">
-          <Icon name="arrow" size={16} /> {t("Back to the community")}
-        </Link>
-      </p>
-      <Card pad="lg" className={c("head sketch")} aria-hidden="true">
-        <span className={c("sketch-pills")} />
-        <span className={c("sketch-title")} />
-        <span className={c("sketch-line")} />
-      </Card>
+    <main
+      className="page tool-page tool-layout-loading"
+      data-testid="community-tool-loading"
+    >
       {error || slow ? (
         <Notice
           role="alert"
@@ -645,9 +602,19 @@ export function CommunityToolLoading({
         </Notice>
       ) : null}
       <div className="tool-stage">
+        <p className={c("sketch-bar")}>
+          <Link to="/community">
+            <Icon name="arrow" size={16} /> {t("Back to the community")}
+          </Link>
+        </p>
         <div className={c("sketch-tool")} aria-hidden="true" />
         {!error && <LoadingStatus>{t("Loading the tool…")}</LoadingStatus>}
       </div>
+      <Card pad="lg" className={c("head sketch")} aria-hidden="true">
+        <span className={c("sketch-pills")} />
+        <span className={c("sketch-title")} />
+        <span className={c("sketch-line")} />
+      </Card>
     </main>
   );
 }

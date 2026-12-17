@@ -4,19 +4,16 @@ import {
   type SettingField,
   type SettingValues,
 } from "@practice-lab/protocol";
-import { useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useSearchParams } from "react-router";
-import { Icon } from "../app/icons";
 import { classes } from "../app/classes";
-import { siteUrl } from "../platform";
+import { Popover } from "../app/Popover";
+import { sharePage, socialLinks } from "../app/PageShare";
+import { usePublicPage } from "../app/page-meta";
+import { IS_NATIVE, siteUrl } from "../platform";
 import { SettingsForm } from "../practice/SettingsForm";
-import {
-  Button,
-  Card,
-  Notice,
-  type ButtonSize,
-  type ButtonVariant,
-} from "../ui";
+import { Button, Notice } from "../ui";
+import { TOOL_BAR_BUTTON, TOOL_BAR_LABEL } from "../sandbox/tool-bar";
 import {
   SETTINGS_PARAM,
   decodeSettings,
@@ -27,63 +24,31 @@ import styles from "./SettingsLink.module.css";
 
 const c = classes(styles);
 
-interface SettingsLinkOptions {
-  /** Prefix for the form's field ids. */
+export interface ShareOptions {
+  /** The tool's declared settings: with any, the panel offers "With my settings". */
+  fields: readonly SettingField[] | undefined;
+  /** The settings a link opened this page with: the switch starts on with them. */
+  shared: SettingValues | null;
+  /** The tool's name, for the device's share sheet. */
+  title: string;
+  /** For field ids. */
   idPrefix: string;
-  /** The button's look, to match the page's other actions. */
-  variant?: ButtonVariant;
-  size?: ButtonSize;
   /** A line in the panel, e.g. who the link opens for. */
   note?: ReactNode;
-  /** Extra classes for the panel (a page may need to place it on phones). */
-  panelClassName?: string;
 }
 
 /**
- * "Link with settings" for a page that opens one tool: a button, a panel with the routine editor's
- * settings form and Copy link, the settings a link carries (pass them to ToolFrame as `settings`), and
- * a notice to put above the tool when a link's settings are in use. Tools that declare no settings get
- * nothing: every part is null.
+ * The settings a link opened a tool page with (pass them to ToolFrame as `settings`), the notice to put
+ * above the tool while they are in use, and what the bar's Share panel needs. Share took over "Link with
+ * settings" (U2): one panel, the link, and a "With my settings" switch where the tool has settings.
  */
 export function useSettingsLink(
   fields: readonly SettingField[] | undefined,
-  options: SettingsLinkOptions,
+  options: { idPrefix: string; title: string; note?: ReactNode },
 ) {
   const [params, setParams] = useSearchParams();
-  const location = useLocation();
   const param = params.get(SETTINGS_PARAM);
   const shared = useMemo(() => decodeSettings(fields, param), [fields, param]);
-  const [open, setOpen] = useState(false);
-  const [values, setValues] = useState<SettingValues | null>(null);
-  const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
-
-  if (!fields?.length)
-    return { settings: null, button: null, panel: null, notice: null };
-  const list = [...fields];
-
-  const link = siteUrl(
-    withSettingsParam(
-      `${location.pathname}${location.search}`,
-      values === null ? null : encodeSettings(list, values),
-    ),
-  );
-
-  function toggle() {
-    if (!open) {
-      setValues(shared ?? resolveSettings(list));
-      setCopy("idle");
-    }
-    setOpen(!open);
-  }
-
-  async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopy("copied");
-    } catch {
-      setCopy("failed");
-    }
-  }
 
   function dropShared() {
     setParams(
@@ -95,81 +60,6 @@ export function useSettingsLink(
       { replace: true },
     );
   }
-
-  const button = (
-    <Button
-      variant={options.variant}
-      size={options.size}
-      icon={<Icon name="link" size={options.size === "lg" ? 18 : 16} />}
-      aria-expanded={open}
-      data-testid="settings-link-toggle"
-      onClick={toggle}
-    >
-      {t("Link with settings")}
-    </Button>
-  );
-
-  const panel = open ? (
-    <Card
-      pad="sm"
-      className={c("settings-link", options.panelClassName)}
-      data-testid="settings-link-panel"
-      aria-labelledby={`${options.idPrefix}-link-title`}
-      as="section"
-    >
-      <div className={c("head")}>
-        <h2 id={`${options.idPrefix}-link-title`}>{t("Link with settings")}</h2>
-        <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
-          {t("Close")}
-        </Button>
-      </div>
-      <p className={c("muted small")}>
-        {t(
-          "Choose the settings, then copy a link. Whoever opens it starts the tool with them, and can switch back to their own.",
-        )}
-        {options.note ? <> {options.note}</> : null}
-      </p>
-      <SettingsForm
-        idPrefix={`${options.idPrefix}-link`}
-        fields={list}
-        values={values}
-        onChange={(next) => {
-          setValues(next);
-          setCopy("idle");
-        }}
-      />
-      <div className={c("row")}>
-        <Button
-          variant="primary"
-          icon={<Icon name="link" size={16} />}
-          data-testid="copy-settings-link"
-          onClick={() => void copyLink()}
-        >
-          {t("Copy link")}
-        </Button>
-        <span
-          className={c("small")}
-          role="status"
-          data-testid="settings-link-status"
-        >
-          {copy === "copied"
-            ? t("Link copied")
-            : copy === "failed"
-              ? t("Couldn't copy. Select the link below and copy it.")
-              : ""}
-        </span>
-      </div>
-      {copy === "failed" && (
-        <input
-          className={c("link-text")}
-          readOnly
-          value={link}
-          aria-label={t("Link with settings")}
-          onFocus={(event) => event.currentTarget.select()}
-        />
-      )}
-    </Card>
-  ) : null;
 
   const notice = shared ? (
     <Notice
@@ -190,5 +80,208 @@ export function useSettingsLink(
     </Notice>
   ) : null;
 
-  return { settings: shared, button, panel, notice };
+  const share: ShareOptions = {
+    fields: fields?.length ? fields : undefined,
+    shared,
+    title: options.title,
+    idPrefix: options.idPrefix,
+    ...(options.note ? { note: options.note } : {}),
+  };
+  return { settings: shared, notice, share };
+}
+
+/** Share in a tool's bar, and its panel. */
+export function SharePanel({
+  fields,
+  shared,
+  title,
+  idPrefix,
+  note,
+}: ShareOptions) {
+  const id = useId();
+  const location = useLocation();
+  const publicPage = usePublicPage();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  // Null: a plain link. Otherwise the settings the link carries.
+  const [values, setValues] = useState<SettingValues | null>(null);
+  const [status, setStatus] = useState<"" | "copied" | "failed">("");
+  const list = fields ? [...fields] : [];
+
+  const link = siteUrl(
+    withSettingsParam(
+      `${location.pathname}${location.search}`,
+      values === null || !list.length ? null : encodeSettings(list, values),
+    ),
+  );
+
+  function toggle() {
+    if (!open) {
+      // Opened from a link with settings: the switch starts on, with those.
+      setValues(shared && list.length ? shared : null);
+      setStatus("");
+    }
+    setOpen(!open);
+  }
+
+  function close() {
+    setOpen(false);
+    trigger.current?.focus();
+  }
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setStatus("copied");
+    } catch {
+      setStatus("failed");
+    }
+  }
+
+  return (
+    <Popover
+      className={c("share")}
+      open={open}
+      onDismiss={() => setOpen(false)}
+      closeOnEscape={false}
+      onKeyDown={(event) => {
+        if (!open || event.key !== "Escape") return;
+        event.stopPropagation();
+        close();
+      }}
+    >
+      <Button
+        ref={trigger}
+        size="sm"
+        className={TOOL_BAR_BUTTON}
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        data-testid="tool-share"
+        onClick={toggle}
+        icon={
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M8 9H5v11h14V9h-3M12 3v12M8 7l4-4 4 4" />
+          </svg>
+        }
+      >
+        <span className={TOOL_BAR_LABEL}>{t("Share")}</span>
+      </Button>
+      {open && (
+        <section
+          id={id}
+          className={c("share-panel pop-surface")}
+          aria-labelledby={`${idPrefix}-share-title`}
+          data-testid="share-panel"
+        >
+          <div className={c("head")}>
+            <h2 id={`${idPrefix}-share-title`}>{t("Share")}</h2>
+            <Button variant="ghost" size="sm" onClick={close}>
+              {t("Close")}
+            </Button>
+          </div>
+          <input
+            className={c("link-text")}
+            readOnly
+            value={link}
+            aria-label={t("Link")}
+            data-testid="share-link"
+            onFocus={(event) => event.currentTarget.select()}
+          />
+          {list.length > 0 && (
+            <label className={c("switch")}>
+              <input
+                type="checkbox"
+                role="switch"
+                checked={values !== null}
+                data-testid="share-with-settings"
+                onChange={(event) => {
+                  setValues(
+                    event.target.checked
+                      ? (shared ?? resolveSettings(list))
+                      : null,
+                  );
+                  setStatus("");
+                }}
+              />
+              <span>{t("With my settings")}</span>
+            </label>
+          )}
+          {values !== null && list.length > 0 && (
+            <>
+              <p className={c("muted small")}>
+                {t(
+                  "Whoever opens the link starts the tool with these settings, and can switch back to their own.",
+                )}
+              </p>
+              <SettingsForm
+                idPrefix={`${idPrefix}-share`}
+                fields={list}
+                values={values}
+                toggle={false}
+                onChange={(next) => {
+                  setValues(next ?? resolveSettings(list));
+                  setStatus("");
+                }}
+              />
+            </>
+          )}
+          {note && <p className={c("muted small")}>{note}</p>}
+          <div className={c("row")}>
+            <Button
+              variant="primary"
+              data-testid="copy-share-link"
+              onClick={() => void copy()}
+            >
+              {t("Copy link")}
+            </Button>
+            {typeof navigator.share === "function" && (
+              <Button
+                onClick={() =>
+                  void sharePage({ title, url: link }).then(
+                    (said) => said && setStatus("copied"),
+                  )
+                }
+              >
+                {IS_NATIVE ? t("Share…") : t("More sharing options")}
+              </Button>
+            )}
+            <span
+              className={c("small")}
+              role="status"
+              data-testid="share-status"
+            >
+              {status === "copied"
+                ? t("Link copied")
+                : status === "failed"
+                  ? t("Couldn't copy. Select the link above and copy it.")
+                  : ""}
+            </span>
+          </div>
+          {/* A public page (a template's practice page, a Community tool): post it on a social site too. */}
+          {publicPage && values === null && (
+            <p className={c("social small")}>
+              {socialLinks(publicPage).map(({ name, label, href }) => (
+                <a
+                  key={name}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {label}
+                </a>
+              ))}
+            </p>
+          )}
+        </section>
+      )}
+    </Popover>
+  );
 }

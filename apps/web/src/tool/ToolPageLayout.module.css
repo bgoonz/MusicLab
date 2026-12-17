@@ -1,0 +1,80 @@
+/* The one page around a tool (ToolPageLayout.tsx): notices, the tool with its bar, then what it is. */
+
+/* Less air above the tool on desktop, so the tool starts high (U2: at or above y = 200 at 1280x800). */
+.tool-layout {
+  padding-top: var(--space-5);
+  gap: var(--space-4);
+}
+/* The bar's lead: ← and the list's name, then the tool's name as the page's h1. */
+.tool-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 32px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.tool-back svg {
+  transform: scaleX(-1);
+}
+.tool-back:hover {
+  color: var(--ink);
+  background: var(--surface-2);
+}
+.tool-name {
+  margin: 0;
+  min-width: 0;
+  font-family: var(--display);
+  font-size: var(--text-xl);
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Phones and small tablets: ← is in the app's top bar (app/PageBack.tsx), so the bar keeps today's look:
+   the name, then the icons. */
+@media (max-width: 960px), (max-height: 500px) {
+  .tool-back {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .tool-layout {
+    padding-top: var(--space-4);
+  }
+  .tool-name {
+    font-size: var(--text-lg);
+    /* A long name takes two lines beside the bar's buttons rather than being cut. */
+    white-space: normal;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+}
+/* Under the tool: what it is. */
+.about {
+  display: grid;
+  gap: var(--space-3);
+  scroll-margin-top: var(--space-4);
+}
+.about:focus {
+  outline: none;
+}
+.about > * {
+  margin: 0;
+}
+.about > p {
+  max-width: 72ch;
+}
+.about-title {
+  font-size: var(--text-xl);
+}
+.about-commands {
+  flex-wrap: wrap;
+}

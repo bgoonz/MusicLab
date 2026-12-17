@@ -2,25 +2,22 @@ import { lastUse } from "../services/practiced";
 import { intlLocale, msg, t } from "../i18n";
 import { useEffect, useState, type HTMLAttributes } from "react";
 import { IS_NATIVE } from "../platform";
-import { useAiOff } from "../app/settings";
 import { Link, useNavigate } from "react-router";
 import { useServices } from "../app/services";
 import { Menu, MenuItem } from "../calendar/Menu";
 import { RatingBadge } from "../community/RatingBadge";
 import {
   communityKey,
-  publishVersion,
   publishedId,
   type RatingSummary,
 } from "../services/community";
 import { showableImage, type ToolRecord } from "../services/tools";
-import { forgetPublishedIds, publishedIds } from "./published-ids";
+import { publishedIds } from "./published-ids";
 import { downloadTool, timeAgo } from "./files";
 import { classes } from "../app/classes";
 import { useSignIn } from "../app/action";
 import { Badge } from "../ui";
 import styles from "./ToolCard.module.css";
-import { useConfirm } from "../app/ConfirmDialog";
 import { useDeleteTool } from "../tool/useDeleteTool";
 
 const c = classes(styles);
@@ -86,15 +83,12 @@ export function ToolCard({
   onDeleted?: () => void;
   variant?: "row" | "card";
 }) {
-  const { confirm, dialog } = useConfirm();
   const { deleteTool, dialog: deleteDialog } = useDeleteTool();
-  const aiOff = useAiOff();
   const { community, user, tools } = useServices();
   const navigate = useNavigate();
   const id = publishedId(user.id, tool.id);
   const [published, setPublished] = useState<boolean | null>(null);
   const [rating, setRating] = useState<RatingSummary | null>(null);
-  const [state, setState] = useState<"idle" | "busy" | "error">("idle");
   const { signIn, error: signInError } = useSignIn();
 
   useEffect(() => {
@@ -124,39 +118,14 @@ export function ToolCard({
     };
   }, [community, id, user]);
 
+  /** One Publish form everywhere (U2): the tool page's, opened at #publish. */
   async function publish() {
     if (!community.canWrite(user)) {
       // A failed sign-in is said on the card, never swallowed (pass 3, E-6).
       await signIn();
       return;
     }
-    if (
-      !(await confirm({
-        title: t('Publish "{title}" to the community?', { title: tool.title }),
-        body: (
-          <p>
-            {t(
-              "Anyone will be able to use and copy its current version. Your saved progress stays private.",
-            )}
-          </p>
-        ),
-        action: t("Publish"),
-        tone: "primary",
-      }))
-    )
-      return;
-    setState("busy");
-    try {
-      const version = await tools.current(tool.id);
-      if (!version) throw new Error(t("This tool has no saved version."));
-      await publishVersion(community, user, tool, version);
-      forgetPublishedIds(community, user.id);
-      setPublished(true);
-      setRating({ average: null, count: 0 });
-      setState("idle");
-    } catch {
-      setState("error");
-    }
+    navigate(`/t/${tool.id}#publish`);
   }
 
   async function exportFile() {
@@ -196,13 +165,12 @@ export function ToolCard({
       {/* The app runs tools but doesn't edit or publish them (docs/plans/capacitor-app.md). */}
       {!IS_NATIVE && (
         <MenuItem onSelect={() => navigate(`/t/${tool.id}/edit`)}>
-          {aiOff ? t("Edit") : t("Change with AI")}
+          {t("Customize")}
         </MenuItem>
       )}
       {!IS_NATIVE && published === false && (
         <MenuItem
           testId="card-publish"
-          disabled={state === "busy"}
           onSelect={() => void publish()}
         >
           {t("Publish to the community…")}
@@ -233,7 +201,6 @@ export function ToolCard({
         className={c("tile", picture && "with-picture")}
         data-testid="tool-card"
       >
-        {dialog}
         {deleteDialog}
         {/* The link covers the card (::after); the badges' link and the menu sit above it. */}
         <Link
@@ -289,17 +256,9 @@ export function ToolCard({
                 </span>
               ) : null}
             </Link>
-          ) : state === "busy" ? (
-            <Badge className={c("tile-badge")} role="status">
-              {t("Publishing…")}
-            </Badge>
           ) : signInError ? (
             <Badge tone="bad" className={c("tile-badge")} role="alert">
               {signInError}
-            </Badge>
-          ) : state === "error" ? (
-            <Badge tone="bad" className={c("tile-badge")} role="alert">
-              {t("Couldn't publish. Try again from ⋯")}
             </Badge>
           ) : null}
         </div>
@@ -319,7 +278,6 @@ export function ToolCard({
       className={c("tool-card", picture && "with-picture")}
       data-testid="tool-card"
     >
-      {dialog}
       {deleteDialog}
       <Link
         to={`/t/${tool.id}`}
@@ -360,7 +318,7 @@ export function ToolCard({
         </span>
       </Link>
       {/* Under the text rather than beside it, so a narrow list keeps its room for the title. */}
-      {published === true || state !== "idle" ? (
+      {published === true || signInError ? (
         <div className={c("card-status")}>
           {published === true ? (
             <Link
@@ -376,17 +334,9 @@ export function ToolCard({
                 </>
               ) : null}
             </Link>
-          ) : state === "busy" ? (
-            <span className={c("published-badge")} role="status">
-              {t("Publishing…")}
-            </span>
           ) : signInError ? (
             <span className={c("published-badge error")} role="alert">
               {signInError}
-            </span>
-          ) : state === "error" ? (
-            <span className={c("published-badge error")} role="alert">
-              {t("Couldn't publish. Try again from ⋯")}
             </span>
           ) : null}
         </div>

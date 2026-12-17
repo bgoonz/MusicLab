@@ -1,20 +1,5 @@
-/* A published tool's page: a card with what it is and who made it, then the tool, then ratings. */
-.back {
-  margin: 0;
-}
-.back a {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1h);
-  min-height: 44px;
-}
-.back svg {
-  transform: rotate(180deg);
-}
-.head h1 {
-  font-size: var(--title-tool);
-  overflow-wrap: anywhere;
-}
+/* A published tool's page (ToolPageLayout): the tool, then a card with what it is and who made it, then
+   ratings. */
 .byline {
   margin: 0;
   font-family: var(--mono);
@@ -37,39 +22,11 @@
   gap: var(--space-1h);
   flex-wrap: wrap;
 }
-.actions {
-  display: flex;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-  align-items: center;
-  margin-top: var(--space-2);
-}
-.owner-links {
-  flex: 1 0 100%;
-  order: 99;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-2);
-}
 .note {
   margin: 0;
   font-size: var(--text-sm);
   color: var(--muted);
 }
-@media (max-width: 720px) {
-  /* Phones put a tool page's exercise first (global.css), here too: opening a community tool lands on the
-     tool, whose bar carries its name (ToolFrame.module.css). The card saying what it is, who made it and
-     what you can do with it (add a copy, edit, unpublish) follows the tool (Bryan, 8 December 2026: every
-     tool in one phone screen). "Back to the community" steps aside: the top bar's ← and the tab bar do that. */
-  :global(.tool-page:has(> .tool-stage [data-testid="tool-bar"])) > .back {
-    display: none;
-  }
-  .head h1 {
-    font-size: var(--text-3xl);
-  }
-}
-
 /* While the entry loads (CommunityToolLoading): still shapes a shade off the page, as PagePlaceholder. */
 .sketch {
   display: grid;
@@ -97,6 +54,28 @@
 }
 .sketch-tool {
   height: 320px;
+  border-radius: 0;
   background: var(--surface);
-  border: 1px solid var(--line);
+}
+/* The bar's place while it loads, with the way back in it. */
+.sketch-bar {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  min-height: 48px;
+  padding: 0 var(--space-3);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+.sketch-bar a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1h);
+}
+.sketch-bar svg {
+  transform: rotate(180deg);
+}
+.head {
+  display: grid;
+  gap: var(--space-2);
 }
