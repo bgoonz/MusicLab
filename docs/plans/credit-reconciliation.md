@@ -1,18 +1,20 @@
-# Stripe ↔ D1 ↔ ledger reconciliation: a read-only query plan
+# Credit reconciliation across Stripe, D1 and GA4
 
-For Bryan, from [investigation 06](06-credit-funnel.md), 10 December 2026. **Not run.** Every step only
-reads. They touch live billing records, so they run only when Bryan says so, in his own terminal and
-Stripe Dashboard ([rules](../rules.md#secrets-money-and-live-data)). Keep the outputs on his machine.
-Copy only the totals in step 6 into a report, with small groups combined.
+**17 December 2026 · High priority.** Confirmed purchase tracking shipped on 10 December.
+The live comparison is still open. Bryan chooses the window and runs the read-only checks
+([D12](../human-tasks.md#d12)). Keep raw exports on his machine outside the repository.
+Share only aggregates with small groups combined.
 
-**What it answers:** was every paid Stripe order credited exactly once? Which checkouts never got paid?
-Which ledger purchases have no matching payment? Only then: how far GA4's `purchase` count is from the
-real one.
+See [investigation 06](../investigations/06-credit-funnel.md)
+and the [live data rules](../rules.md#secrets-money-and-live-data).
+
+Check that each paid order delivered the right credits to the right account exactly once. Separate
+unpaid checkouts from delivery failures before comparing paid orders with GA4 purchases.
 
 ## 0. Choose the window
 
 - **Cohort:** checkouts *created* from `START` to `CUTOFF` (UTC, in milliseconds for D1). Treat a
-  checkout created less than 24 hours before `CUTOFF` as still pending. Stripe Checkout sessions expire
+  still-open, unpaid checkout less than 24 hours old as pending. Stripe Checkout sessions expire
   after 24 hours by default.
 - **Money totals:** a separate count by *payment* time (`paid_at`) for the same window, so a late payment
   lands in the period it was paid.
@@ -20,7 +22,7 @@ real one.
   never written into a doc) and count them separately.
 
 In D1 the timestamps are milliseconds since 1970 (UTC). `strftime('%s','2026-12-02')*1000` gives one.
-In the commands below, replace `:START`, `:CUTOFF` and `:CUTOFF_PLUS_7_DAYS` with those numbers by hand.
+Run from `apps/worker` with `OUT` set to a fresh private folder outside the checkout. In the commands below, replace `:START`, `:CUTOFF` and `:CUTOFF_PLUS_7_DAYS` with those numbers by hand.
 `wrangler d1 execute` doesn't bind parameters.
 
 ## 1. D1: every checkout in the cohort, with its outcome (read only)
@@ -34,13 +36,14 @@ SELECT k.id            AS session,
        k.analytics_id IS NOT NULL AS has_order_id, -- NULL before migration 0018
        k.created_at, k.paid_at,
        k.payment_intent                            AS payment_ref,
+       p.uid = k.uid                              AS credited_to_owner,
        p.amount_micro                              AS credited_micro,
        p.created_at                                AS credited_at
 FROM stripe_checkouts k
 LEFT JOIN credit_entries p
        ON p.kind = 'purchase' AND p.ref = k.payment_intent
 WHERE k.created_at >= :START AND k.created_at < :CUTOFF
-ORDER BY k.created_at" --json > checkouts.json
+ORDER BY k.created_at" --json > "${OUT:?Set OUT first}/checkouts.json"
 ```
 
 `payment_ref` is the PaymentIntent. For a session with no PaymentIntent it is the Checkout Session id,
@@ -56,7 +59,7 @@ FROM credit_entries e
 LEFT JOIN stripe_checkouts k ON k.payment_intent = e.ref
 WHERE e.kind IN ('purchase', 'refund')
   AND e.created_at >= :START AND e.created_at < :CUTOFF_PLUS_7_DAYS
-ORDER BY e.created_at" --json > ledger.json
+ORDER BY e.created_at" --json > "${OUT:?Set OUT first}/ledger.json"
 ```
 
 A purchase with `session` NULL is a **ledger purchase without a matched checkout**. That should never
@@ -67,8 +70,8 @@ before the first `:`.
 Also read, as they are:
 
 ```bash
-npx wrangler d1 execute practice-lab-free --remote --command "SELECT id, type, payment_intent, note, processed_at FROM stripe_events WHERE processed_at >= :START ORDER BY processed_at" --json > events.json
-npx wrangler d1 execute practice-lab-free --remote --command "SELECT uid, payment_intent, amount_micro, reason, created_at, resolved_at FROM credit_shortfalls WHERE created_at >= :START" --json > shortfalls.json
+npx wrangler d1 execute practice-lab-free --remote --command "SELECT id, type, payment_intent, note, processed_at FROM stripe_events WHERE processed_at >= :START AND processed_at < :CUTOFF_PLUS_7_DAYS ORDER BY processed_at" --json > "${OUT:?Set OUT first}/events.json"
+npx wrangler d1 execute practice-lab-free --remote --command "SELECT uid, payment_intent, amount_micro, reason, created_at, resolved_at FROM credit_shortfalls WHERE created_at >= :START AND created_at < :CUTOFF_PLUS_7_DAYS" --json > "${OUT:?Set OUT first}/shortfalls.json"
 ```
 
 In `events.json`, a `note` such as "No matching checkout" or "Checkout reported … expected …; no credit
@@ -79,18 +82,20 @@ added." marks a **paid but rejected** event. The event's `payment_intent` ties i
 In Stripe → Payments → Checkout sessions (or Reports), export the sessions created in the window, with
 these columns: session id, created, status, payment status, PaymentIntent, amount subtotal, amount total,
 currency, and metadata `uid` and `pack`. Also export Payments → All payments (charges) for the same window
-with refunded amount and dispute status. Use exports only. Don't use the API with a live key from a
+with refunded amount and dispute status. Include late payments and refunds through the same seven-day follow-up as D1. Separate out-of-cohort payments before comparing totals. Use exports only. Don't use the API with a live key from a
 script.
 
 ## 4. Match them (on Bryan's machine)
 
 Join Stripe sessions to `checkouts.json` on session id, then join payments to the ledger on the
-PaymentIntent. Put each Stripe session in exactly one row:
+PaymentIntent. Classify each session once. Check missing records and mismatches first.
+Report ledger-only entries separately. Keep recent unpaid sessions pending until the window matures.
 
 | Bucket | Rule | What it means |
 | --- | --- | --- |
-| Paid and credited once | Stripe paid, D1 `paid_at` set, exactly one `purchase` entry with `credit_micro` equal to the pack's | Healthy |
-| Paid, delivery pending | Stripe paid, no ledger purchase, webhook event not processed yet (or answered `retry`) | Look at Stripe → Webhooks → deliveries |
+| Paid and credited once | Stripe paid, D1 `paid_at` set, exactly one `purchase` entry for the checkout owner with `credited_micro` equal to `credit_micro` | Healthy |
+| Paid, credit mismatch | Wrong owner or amount, duplicate grant, or inconsistent payment status | Investigate fulfillment before pricing |
+| Paid, delivery pending | Stripe paid, D1 checkout present, no ledger purchase or recorded rejection | Look at Stripe → Webhooks → deliveries |
 | Paid but rejected | Stripe paid, `stripe_events` note "no credit added" | Price/currency mismatch or unknown session: a **fulfillment** issue, not the offer |
 | Paid, no D1 checkout | Stripe paid, session id not in `stripe_checkouts` | The checkout row failed to write after Stripe made the session. The webhook records "No matching checkout" |
 | Created, not paid | Stripe `expired` or `open` past the cutoff, D1 `paid_at` NULL | Abandoned or cancelled: the offer question |
@@ -121,9 +126,20 @@ From GA4 → Reports (or Explore), for the same window and with staff and test t
 `purchase`, by `pack` and `placement`. Compare those totals to the D1 buckets above. **Before** the
 investigation 06 release, GA4's `purchase` used a random id and fired on the return address, so the
 difference is only a difference between two totals. **After** it, `purchase` carries the Worker's
-analytics order id and fires only for a paid order. So GA4 ≤ paid orders, and the gap is visits Analytics
-couldn't see (blocked, no return within 7 days, other browser). The order id can be matched to
+analytics order id and fires only for a paid order. Investigate any difference. Delayed returns,
+blocked analytics, refunds and different reporting windows can all affect the comparison. The order id can be matched to
 `stripe_checkouts.analytics_id` **inside D1 only**, never by exporting D1 rows to Google.
 
-Write only these into the report: the window, the timezone, the counts per bucket, the counts per pack
-and placement, and the GA4 totals. No uids, session ids, PaymentIntents or emails.
+Report counts by bucket, pack and placement alongside GA4 totals. Omit all identifiers.
+
+## Decision and follow-up
+
+Record the UTC window, release boundary, cohort size, unmatched counts, total paid, refunded
+and disputed amounts, and any gaps in coverage. A window without paid orders is inconclusive.
+Investigate every unexplained credit discrepancy before judging the offer. This review authorizes
+no charges, refunds or ledger changes.
+
+When fulfillment agrees, compare checkout clicks, created sessions and settled purchases.
+Use the [checkout study](../investigations/06-credit-funnel.md#user-study-and-acceptance) only
+if drop-off remains unexplained and Bryan approves recruitment. Keep any real purchase test
+separate. Feed the aggregate result into the [growth scorecard](exposure-plan.md#phased-execution).

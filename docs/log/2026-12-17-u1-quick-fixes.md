@@ -39,21 +39,21 @@ New string: "Opened {when}" (all five languages). "Timing" was already in the ca
 ## Screenshots
 
 Desktop 1280 px, the "?" clear of Export and Customize quiet:
-![tool page, desktop](../investigations/u1-quick-fixes-shots/question-mark-desktop.png)
+![tool page, desktop](../archive/u1-quick-fixes-shots/question-mark-desktop.png)
 
 Phone 375 px (the "?" is in the top bar; Customize and Export follow the tool):
-![tool page, phone](../investigations/u1-quick-fixes-shots/question-mark-phone.png)
+![tool page, phone](../archive/u1-quick-fixes-shots/question-mark-phone.png)
 
-Other widths: [1100](../investigations/u1-quick-fixes-shots/question-mark-laptop.png),
-[961](../investigations/u1-quick-fixes-shots/question-mark-narrow-desktop.png),
-[768](../investigations/u1-quick-fixes-shots/question-mark-tablet.png).
+Other widths: [1100](../archive/u1-quick-fixes-shots/question-mark-laptop.png),
+[961](../archive/u1-quick-fixes-shots/question-mark-narrow-desktop.png),
+[768](../archive/u1-quick-fixes-shots/question-mark-tablet.png).
 
 Cards: "Practiced just now" on a tool played for five minutes (a tool only opened says "Opened"):
-![templates cards](../investigations/u1-quick-fixes-shots/cards-practiced-opened.png)
+![templates cards](../archive/u1-quick-fixes-shots/cards-practiced-opened.png)
 
 Settings, desktop and phone:
-![settings desktop](../investigations/u1-quick-fixes-shots/settings-desktop.png)
-![settings phone](../investigations/u1-quick-fixes-shots/settings-phone.png)
+![settings desktop](../archive/u1-quick-fixes-shots/settings-desktop.png)
+![settings phone](../archive/u1-quick-fixes-shots/settings-phone.png)
 
 (The pictures are made by `U1_SHOTS=<folder> npx playwright test tests/e2e/u1-quick-fixes.spec.ts`.)
 
