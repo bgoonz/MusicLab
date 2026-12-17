@@ -55,7 +55,7 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
   said yes to all five decisions; Opus 5.5 and Sonnet 5.5 build it, no Fable. U0 is live (17 Dec): the
   [interaction standard](interaction-standard.md) and `templates/interaction-standard.test.ts` (21 templates excepted).
 - **Professionalization pass 3:** [17 work packages](plans/professionalization-pass-3.md) for the orchestrator to hand
-  out. G1, H1 and F2 wait for Bryan's decisions at the report's end (D2, D5, D6 and H1's plan).
+  out. B1 (one way to load, fail and act) is live ([log](log/2026-12-17-b1-load-fail.md)). G1, H1 and F2 wait for Bryan's decisions at the report's end (D2, D5, D6 and H1's plan).
 - **Professional phone app:** [plan](plans/professional-phone-app.md). 1.0 (29) can never be told to update, so
   host↔sandbox messages, the Worker and the rules stay compatible with it. Wave 2 continues one task at a time
   (M6 to M11). W1 (the 247 files Prettier would change) is next for the repository; tell the orchestrator first.
