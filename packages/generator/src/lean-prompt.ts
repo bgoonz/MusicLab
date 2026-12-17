@@ -50,6 +50,7 @@ export const CORE_SECTIONS: readonly string[] = [
   "`lab.settings`",
   "`lab.result(result)`",
   "`lab.announce(text)`",
+  "How a tool behaves",
   "UI components",
   "`lab.view`",
   "`lab.tool`",

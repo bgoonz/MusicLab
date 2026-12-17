@@ -58,7 +58,8 @@ Claim one (`node scripts/claim.mjs add …`, and a [resume file](resume/README.m
 sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-tasks.md).
 
 - **Intuitive app (planned 17 Dec):** [8 work packages](plans/intuitive-app.md) for the orchestrator to hand out. Bryan
-  said yes to all five decisions; Opus 5.5 and Sonnet 5.5 build it, no Fable.
+  said yes to all five decisions; Opus 5.5 and Sonnet 5.5 build it, no Fable. U0 is live (17 Dec): the
+  [interaction standard](interaction-standard.md) and `templates/interaction-standard.test.ts` (21 templates excepted).
 - **Professionalization pass 3:** [17 work packages](plans/professionalization-pass-3.md) for the orchestrator to hand
   out. G1, H1 and F2 wait for Bryan's decisions at the report's end (D2, D5, D6 and H1's plan).
 - **Professional phone app:** [plan](plans/professional-phone-app.md). 1.0 (29) can never be told to update, so
@@ -76,6 +77,10 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
 - **Song Studio (live 17 Dec):** key, tempo, sections, chords and a melody-and-bass score from a song. Stems
   (Instruments, a score from each part with a drum part) are live but hidden until Bryan sets the service up
   ([E27](human-tasks.md#e27)). [Resume](resume/song-studio.md) · [log](log/2026-12-17-song-studio.md)
+- **Song Studio 2 (paused 17 Dec to save usage, not merged or deployed):** one-press open, saved recordings, YouTube links
+  (off), a jazz chart PDF and a much better score writer are committed on `claude/song-studio-2` (worktree
+  `.claude/worktrees/song-studio-2`). Left: finish the writer (2 tests fail), wire it up, rewrite the template, ship.
+  Start with the [resume file](resume/song-studio.md).
 - **Faster checks and deploys (done, 17 Dec):** `npm run checks` 52 s → 40 s (side by side in one lock),
   `npm run e2e:changed` for the specs a change reaches, `deploy.mjs release sandbox,app` with one golden path:
   [log](log/2026-12-17-faster-checks.md).

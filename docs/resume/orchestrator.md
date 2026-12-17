@@ -30,7 +30,7 @@ deploy when they are ready unless they require human input."
      U5 and U6 (Sonnet), then U7 (Sonnet).
    - Set the model on every start; no Fable. Opus reviews each Sonnet branch.
    - Then pass 3's C2 and the Guides translation. G1 and F2 are covered by U4, U0 and U3.
-   - At most two of my chats working at once.
+   - About three chats working at once; heavy.sh paces heavy runs (3 slots, 25% free memory).
 
 ## Check-in prompt
 

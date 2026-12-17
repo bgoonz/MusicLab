@@ -113,19 +113,29 @@ const ago = (ms) => {
       : `${Math.round(hours / 24)}d ago`;
 };
 
-/** @param {string} root */
-function heavyLockHeld() {
-  // heavy.sh holds a lockf lock on this file while a heavy run goes; `lockf -t 0` fails if it's held.
-  if (!existsSync("/tmp/practice-lab-heavy.lock")) return false;
-  return (
-    spawnSync(
-      "lockf",
-      ["-s", "-t", "0", "/tmp/practice-lab-heavy.lock", "true"],
-      {
-        stdio: "ignore",
-      },
-    ).status !== 0
-  );
+/** How many of heavy.sh's slots are held (slot 1 is the old single lock file). */
+function heavySlotsBusy() {
+  // heavy.sh holds a lockf lock on a slot file while a heavy run goes; `lockf -t 0` fails if it's held.
+  const slots = Number(process.env.PRACTICE_LAB_HEAVY_SLOTS) || 3;
+  let busy = 0;
+  for (let i = 1; i <= slots; i++) {
+    const file =
+      i === 1
+        ? "/tmp/practice-lab-heavy.lock"
+        : `/tmp/practice-lab-heavy-${i}.lock`;
+    if (!existsSync(file)) continue;
+    if (
+      spawnSync("lockf", ["-s", "-t", "0", file, "true"], { stdio: "ignore" })
+        .status !== 0
+    )
+      busy++;
+  }
+  return { busy, slots };
+}
+
+function heavyLine() {
+  const { busy, slots } = heavySlotsBusy();
+  return busy ? `${busy} of ${slots} slots busy` : `free (${slots} slots)`;
 }
 
 /** @param {string[]} argv @param {string} cwd */
@@ -221,9 +231,7 @@ async function main(argv, cwd) {
         `  deploy ${part}: ${lock.state}${lock.info ? `, ${describeLock(lock.info)}` : ""}`,
       );
   }
-  console.log(
-    `  heavy.sh: ${heavyLockHeld() ? "a heavy run is going" : "free"}`,
-  );
+  console.log(`  heavy.sh: ${heavyLine()}`);
 
   const tree = git(root, ["rev-parse", "main^{tree}"]);
   console.log(`\nChecks recorded on main (${mainHead}):`);

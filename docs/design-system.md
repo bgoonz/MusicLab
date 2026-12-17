@@ -8,6 +8,9 @@ tools had their own copy of the colours, 16 radii and 30 font sizes).
 card, header, field, badge, notice or empty state, and doesn't write raw colours, radii, font sizes or
 shadows. A module keeps only layout (grid, order, widths) and what is truly unique to that page.
 
+How things behave (one bright button, where Start and Settings go, the words to use, Undo) is in the
+[interaction standard](interaction-standard.md). This file is the look; that one is the behaviour.
+
 ## Tokens (`apps/web/src/global.css`, `:root`)
 
 | Kind             | Tokens                                                                                                                                                                                                                                                                                       |
