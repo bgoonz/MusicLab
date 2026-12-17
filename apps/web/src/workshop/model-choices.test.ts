@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ModelInfo } from "@practice-lab/protocol";
-import { modelChoices, priceLabel } from "./ModelGuide";
+import { modelChoices, priceLabel } from "./model-choices";
 import { MODEL_GUIDE } from "./model-guide";
 
 const model = (

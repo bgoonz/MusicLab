@@ -90,7 +90,10 @@ test("Auto is the default, and the Workshop says which model it chose and why", 
   });
   await page.goto("/new");
   await page.getByTestId("ai-options").click();
-  await expect(page.getByTestId("ai-model")).toHaveValue("auto");
+  await expect(page.getByTestId("ai-model")).toHaveAttribute(
+    "data-value",
+    "auto",
+  );
   await expect(page.getByTestId("ai-auto-hint")).toContainText(
     "Claude Opus 5.5 (low effort)",
   );
@@ -114,7 +117,12 @@ test("Auto is the default, and the Workshop says which model it chose and why", 
   // Override: choose a model, and the next request names it instead of asking Auto.
   await page.getByTestId("ai-picked-choose").click();
   await expect(page.getByTestId("ai-options-panel")).toBeVisible();
-  await page.getByTestId("ai-model").selectOption("anthropic/claude-opus-5.5");
+  await page.getByTestId("ai-model-choose").click();
+  await page
+    .locator(
+      '[data-testid="ai-model-option"][value="anthropic/claude-opus-5.5"]',
+    )
+    .click();
   await expect(page.getByTestId("ai-auto-hint")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await page.getByTestId("ai-prompt").fill("slower please");

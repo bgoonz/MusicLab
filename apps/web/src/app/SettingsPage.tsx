@@ -39,7 +39,7 @@ import { useServices } from "./services";
 import { deletePublicProfile } from "../services/public-profiles";
 import { deleteAccountInOrder } from "../services/delete-account";
 import { useUserSettings } from "./settings";
-import { AUTO_LABEL, ModelGuide, ModelSelect } from "../workshop/ModelGuide";
+import { ModelPicker } from "../workshop/ModelPicker";
 import { AUTO_MODEL, effortLevel, isAuto } from "./ai-progress";
 import { classes } from "./classes";
 import styles from "./SettingsPage.module.css";
@@ -99,6 +99,13 @@ export function SettingsPage() {
   const ai = useAi();
   const freeOffer = useFreeOffer();
   const models = useModels();
+  // The full model list is only for people paying with their own key (U6); prices likewise.
+  const pickerAccess =
+    ai.payer === "key" && ai.keySource !== "none"
+      ? "key"
+      : ai.payer === "credits"
+        ? "credits"
+        : "free";
   const navigate = useNavigate();
   // Plan & billing is its own view (/settings#billing): the rest of Settings is hidden while it's open.
   // The app sells nothing and shows no billing (docs/plans/capacitor-app.md, "Payments").
@@ -652,58 +659,17 @@ export function SettingsPage() {
                             }
                           />
                         </Field>
-                        <div className={c("settings-model")}>
-                          <div className="field">
-                            <span className="field-label">{T.ai.model}</span>
-                            <ModelSelect
-                              models={models}
-                              value={ai.model}
-                              onChange={ai.setModel}
-                              label={T.ai.model}
-                              testId="pref-model"
-                              autoLabel={t(AUTO_LABEL)}
-                            />
-                          </div>
-                          <ModelGuide
-                            models={models}
-                            current={ai.model}
-                            onPick={ai.setModel}
-                          />
-                        </div>
                         <div className="field">
-                          <span className="field-label">
-                            {T.ai.plannerModel}
-                          </span>
-                          <ModelSelect
+                          <span className="field-label">{T.ai.model}</span>
+                          <ModelPicker
                             models={models}
-                            value={settings.plannerModel ?? AUTO_MODEL}
-                            onChange={(id) =>
-                              set("plannerModel")(
-                                isAuto(id) ? null : id || null,
-                              )
-                            }
-                            label={T.ai.plannerModel}
-                            testId="pref-planner-model"
-                            autoLabel={t(AUTO_LABEL)}
+                            value={ai.model}
+                            onChange={ai.setModel}
+                            label={T.ai.model}
+                            testId="pref-model"
+                            access={pickerAccess}
                           />
                         </div>
-                        <Field label={T.ai.effort}>
-                          <select
-                            value={ai.effort}
-                            data-testid="pref-effort"
-                            onChange={(event) =>
-                              ai.setEffort(
-                                event.target.value as (typeof EFFORTS)[number],
-                              )
-                            }
-                          >
-                            {EFFORTS.map((effort) => (
-                              <option key={effort} value={effort}>
-                                {effortLevel(effort)}
-                              </option>
-                            ))}
-                          </select>
-                        </Field>
                       </div>
                       <Field
                         label={T.ai.aboutYou}
@@ -722,14 +688,57 @@ export function SettingsPage() {
                           }
                         />
                       </Field>
-                      <h3>{T.ai.key}</h3>
-                      <KeySettings
-                        inline
-                        savedKey={ai.key.saved}
-                        server={ai.key.server}
-                        onSave={ai.key.save}
-                        onRemove={ai.key.remove}
-                      />
+                      <details
+                        className={c("own-key")}
+                        data-testid="pref-own-key"
+                      >
+                        <summary>{T.ai.ownKey}</summary>
+                        <div className={c("own-key-body")}>
+                          <h3>{T.ai.key}</h3>
+                          <KeySettings
+                            inline
+                            savedKey={ai.key.saved}
+                            server={ai.key.server}
+                            onSave={ai.key.save}
+                            onRemove={ai.key.remove}
+                          />
+                          <div className="field">
+                            <span className="field-label">
+                              {T.ai.plannerModel}
+                            </span>
+                            <ModelPicker
+                              models={models}
+                              value={settings.plannerModel ?? AUTO_MODEL}
+                              onChange={(id) =>
+                                set("plannerModel")(
+                                  isAuto(id) ? null : id || null,
+                                )
+                              }
+                              label={T.ai.plannerModel}
+                              testId="pref-planner-model"
+                              access={pickerAccess}
+                            />
+                          </div>
+                          <Field label={T.ai.effort}>
+                            <select
+                              value={ai.effort}
+                              data-testid="pref-effort"
+                              onChange={(event) =>
+                                ai.setEffort(
+                                  event.target
+                                    .value as (typeof EFFORTS)[number],
+                                )
+                              }
+                            >
+                              {EFFORTS.map((effort) => (
+                                <option key={effort} value={effort}>
+                                  {effortLevel(effort)}
+                                </option>
+                              ))}
+                            </select>
+                          </Field>
+                        </div>
+                      </details>
                     </>
                   )}
                 </Card>

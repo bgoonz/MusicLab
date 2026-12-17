@@ -1,3 +1,4 @@
+import { msg } from "../i18n";
 /**
  * Guidance shown in the model picker. "tested" numbers come from our own comparison
  * (4 practice-tool prompts, run 2026-11-30, `npm run bench`): average time and cost per tool,
@@ -23,7 +24,7 @@ export const MODEL_GUIDE: ModelGuideEntry[] = [
   {
     id: "anthropic/claude-opus-5.5",
     name: "Claude Opus 5.5",
-    tag: "Best quality",
+    tag: msg("Best quality"),
     bestFor:
       "The most complete, polished tools. Leads the independent coding benchmarks we checked.",
     watchOut: "Slowest and most expensive of the tested models.",
@@ -32,7 +33,7 @@ export const MODEL_GUIDE: ModelGuideEntry[] = [
   {
     id: "openai/gpt-6.2-sol",
     name: "GPT-6.2 Sol",
-    tag: "Fastest",
+    tag: msg("Fastest"),
     bestFor:
       "Quick drafts and small changes. Fastest in our test, at about a third of Opus's cost.",
     watchOut:
@@ -42,7 +43,7 @@ export const MODEL_GUIDE: ModelGuideEntry[] = [
   {
     id: "moonshotai/kimi-k3",
     name: "Kimi K3",
-    tag: "Strong all-rounder",
+    tag: msg("Strong all-rounder"),
     bestFor:
       "Good-looking interfaces; ranks near the top on frontend coding tests. Faster than Opus in our test.",
     watchOut: "Output tokens cost almost as much as Opus.",
@@ -51,7 +52,7 @@ export const MODEL_GUIDE: ModelGuideEntry[] = [
   {
     id: "deepseek/deepseek-v4.1-flash",
     name: "DeepSeek V4.1 Flash",
-    tag: "Cheapest",
+    tag: msg("Cheapest"),
     bestFor:
       "Trying lots of ideas for about a cent each, roughly 1/14 the cost of Opus.",
     watchOut:
@@ -61,7 +62,7 @@ export const MODEL_GUIDE: ModelGuideEntry[] = [
   {
     id: "anthropic/claude-sonnet-5.5",
     name: "Claude Sonnet 5.5",
-    tag: "Balanced",
+    tag: msg("Balanced"),
     bestFor: "Near-Opus quality at half the price. A good everyday choice.",
     watchOut:
       "Built all 12 test tools in our 10 December check, in 25 to 50 seconds each; not yet compared side by side with Opus.",
@@ -69,7 +70,7 @@ export const MODEL_GUIDE: ModelGuideEntry[] = [
   {
     id: "anthropic/claude-haiku-5.5",
     name: "Claude Haiku 5.5",
-    tag: "Small and cheap",
+    tag: msg("Small and cheap"),
     bestFor:
       "Simple tools and quick fixes. The calendar planner uses it by default.",
     watchOut:
@@ -78,14 +79,14 @@ export const MODEL_GUIDE: ModelGuideEntry[] = [
   {
     id: "anthropic/claude-fable-5.2",
     name: "Claude Fable 5.2",
-    tag: "Premium",
+    tag: msg("Premium"),
     bestFor: "The hardest requests, when cost doesn't matter.",
     watchOut: "Not in our comparison yet; about twice Opus's price.",
   },
   {
     id: "google/gemini-4-carbon",
     name: "Gemini 4 Carbon",
-    tag: "Alternative",
+    tag: msg("Alternative"),
     bestFor: "A second opinion from Google.",
     watchOut:
       "Not in our comparison yet; early reviews of its frontend work are mixed.",
@@ -94,7 +95,7 @@ export const MODEL_GUIDE: ModelGuideEntry[] = [
   {
     id: "amazon/ergo-1.0",
     name: "Amazon Ergo",
-    tag: "New · open weights",
+    tag: msg("New · open weights"),
     bestFor:
       "Amazon's new coding model (released 1 December 2026). Amazon reports it leads U.S. open-weight models on its coding benchmarks, at a quarter of Opus's input price.",
     watchOut:
@@ -103,7 +104,7 @@ export const MODEL_GUIDE: ModelGuideEntry[] = [
   {
     id: "moonshotai/kimi-k3.1-pro",
     name: "Kimi K3.1 Pro",
-    tag: "Strong, cheap input",
+    tag: msg("Strong, cheap input"),
     bestFor:
       "The newer Kimi. Reported to beat Amazon Ergo on some coding benchmarks, with very cheap input tokens.",
     watchOut:
@@ -112,7 +113,7 @@ export const MODEL_GUIDE: ModelGuideEntry[] = [
   {
     id: "z-ai/glm-5.3-prime",
     name: "GLM 5.3 Prime",
-    tag: "Lower cost",
+    tag: msg("Lower cost"),
     bestFor:
       "Recommended in recent guides as a lower-cost model for coding work.",
     watchOut: "Not in our comparison yet.",
@@ -120,7 +121,7 @@ export const MODEL_GUIDE: ModelGuideEntry[] = [
   {
     id: "x-ai/grok-4.7",
     name: "Grok 4.7",
-    tag: "Alternative",
+    tag: msg("Alternative"),
     bestFor:
       "Named in recent guides among the strongest models for multi-file coding work.",
     watchOut: "Not in our comparison yet.",
@@ -128,7 +129,7 @@ export const MODEL_GUIDE: ModelGuideEntry[] = [
   {
     id: "google/gemini-4-argon",
     name: "Gemini 4 Argon",
-    tag: "Alternative",
+    tag: msg("Alternative"),
     bestFor:
       "Named in recent guides among the strongest models for harder coding work.",
     watchOut: "Not in our comparison yet; priced like Opus.",

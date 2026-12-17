@@ -430,6 +430,7 @@ const catalog: Catalog = {
   "e.g. Intermediate player working on jazz standards. I read treble clef and prefer tab for guitar parts.": "例：ジャズスタンダードを練習中の中級者。ト音記号が読め、ギターパートはタブ譜が好み。",
   "Added to every tool you build and every lesson you clean up. {left} characters left.": "作成するツールと整理するレッスンのすべてに添えられます。残り {left} 文字。",
   "OpenRouter key": "OpenRouter キー",
+  "Your own AI key": "自分のAIキー",
   "Applies right away.": "すぐに反映されます。",
   "Language": "言語",
   "Same as my device ({language})": "デバイスと同じ（{language}）",
@@ -1186,6 +1187,14 @@ const catalog: Catalog = {
   // ui/PageHeader.tsx
   "Breadcrumb": "パンくずリスト",
 
+  // workshop/ModelPicker.tsx
+  "Needs your own key": "自分のキーが必要です",
+  "Search models": "モデルを検索",
+  "Use {id}": "{id} を使う",
+  "No model matches.": "一致するモデルがありません。",
+  "Show fewer models": "モデルを減らす",
+  "Show all models": "すべてのモデルを表示",
+
   // workshop/PromptPictures.tsx
   "That isn't a picture.": "画像ではありません。",
   "Picture {number} for the AI": "AI用の画像{number}",
@@ -1194,6 +1203,22 @@ const catalog: Catalog = {
   "Add another picture": "画像をもう1枚追加",
   "Add a picture": "画像を追加",
   "Paste a picture of a tool into the box. The AI can see it.": "ツールの画像をボックスに貼り付けてください。AIが見ることができます。",
+
+  // workshop/model-choices.ts
+  "Auto: picks a model for each request": "自動：リクエストごとにモデルを選びます",
+
+  // workshop/model-guide.ts
+  "Best quality": "最高品質",
+  "Fastest": "最速",
+  "Strong all-rounder": "万能で高性能",
+  "Cheapest": "最安",
+  "Balanced": "バランス型",
+  "Small and cheap": "小型で低価格",
+  "Premium": "プレミアム",
+  "Alternative": "代替",
+  "New · open weights": "新登場・オープンウェイト",
+  "Strong, cheap input": "高性能・入力が安い",
+  "Lower cost": "低コスト",
 
   // library/site-meta.ts
   "Practice Lab Music · Metronome, Tuner and Practice Tools": "Practice Lab Music · メトロノーム、チューナーと練習ツール",

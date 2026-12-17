@@ -430,6 +430,7 @@ const catalog: Catalog = {
   "e.g. Intermediate player working on jazz standards. I read treble clef and prefer tab for guitar parts.": "p. ej., Nivel intermedio, trabajando estándares de jazz. Leo clave de sol y prefiero tablatura para las partes de guitarra.",
   "Added to every tool you build and every lesson you clean up. {left} characters left.": "Se añade a cada herramienta que creas y a cada clase que ordenas. Quedan {left} caracteres.",
   "OpenRouter key": "Clave de OpenRouter",
+  "Your own AI key": "Tu propia clave de IA",
   "Applies right away.": "Se aplica al instante.",
   "Language": "Idioma",
   "Same as my device ({language})": "Igual que mi dispositivo ({language})",
@@ -1186,6 +1187,14 @@ const catalog: Catalog = {
   // ui/PageHeader.tsx
   "Breadcrumb": "Ruta de navegación",
 
+  // workshop/ModelPicker.tsx
+  "Needs your own key": "Requiere tu propia clave",
+  "Search models": "Buscar modelos",
+  "Use {id}": "Usar {id}",
+  "No model matches.": "Ningún modelo coincide.",
+  "Show fewer models": "Mostrar menos modelos",
+  "Show all models": "Mostrar todos los modelos",
+
   // workshop/PromptPictures.tsx
   "That isn't a picture.": "Eso no es una imagen.",
   "Picture {number} for the AI": "Imagen {number} para la IA",
@@ -1194,6 +1203,22 @@ const catalog: Catalog = {
   "Add another picture": "Añadir otra imagen",
   "Add a picture": "Añadir una imagen",
   "Paste a picture of a tool into the box. The AI can see it.": "Pega una imagen de una herramienta en el cuadro. La IA puede verla.",
+
+  // workshop/model-choices.ts
+  "Auto: picks a model for each request": "Auto: elige un modelo para cada petición",
+
+  // workshop/model-guide.ts
+  "Best quality": "Mejor calidad",
+  "Fastest": "El más rápido",
+  "Strong all-rounder": "Versátil y potente",
+  "Cheapest": "El más barato",
+  "Balanced": "Equilibrado",
+  "Small and cheap": "Pequeño y barato",
+  "Premium": "Premium",
+  "Alternative": "Alternativa",
+  "New · open weights": "Nuevo · pesos abiertos",
+  "Strong, cheap input": "Potente, entrada barata",
+  "Lower cost": "Menor costo",
 
   // library/site-meta.ts
   "Practice Lab Music · Metronome, Tuner and Practice Tools": "Practice Lab Music · Metrónomo, afinador y herramientas de práctica",

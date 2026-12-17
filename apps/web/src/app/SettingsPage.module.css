@@ -277,3 +277,21 @@
   justify-content: space-between;
   gap: var(--space-3);
 }
+
+/* "Your own AI key": closed by default, so the page stays short (U6). */
+.own-key {
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-2);
+}
+.own-key > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.own-key-body {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.own-key-body h3 {
+  margin: 0;
+}

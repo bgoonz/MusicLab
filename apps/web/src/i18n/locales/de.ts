@@ -430,6 +430,7 @@ const catalog: Catalog = {
   "e.g. Intermediate player working on jazz standards. I read treble clef and prefer tab for guitar parts.": "z. B. Fortgeschritten, arbeite an Jazzstandards. Ich lese Violinschlüssel und mag Tabs für Gitarrenstimmen.",
   "Added to every tool you build and every lesson you clean up. {left} characters left.": "Wird jedem Tool, das du erstellst, und jeder Unterrichtsnotiz, die du aufbereitest, mitgegeben. Noch {left} Zeichen.",
   "OpenRouter key": "OpenRouter-Schlüssel",
+  "Your own AI key": "Dein eigener KI-Schlüssel",
   "Applies right away.": "Gilt sofort.",
   "Language": "Sprache",
   "Same as my device ({language})": "Wie mein Gerät ({language})",
@@ -1186,6 +1187,14 @@ const catalog: Catalog = {
   // ui/PageHeader.tsx
   "Breadcrumb": "Brotkrümelnavigation",
 
+  // workshop/ModelPicker.tsx
+  "Needs your own key": "Braucht deinen eigenen Schlüssel",
+  "Search models": "Modelle suchen",
+  "Use {id}": "{id} verwenden",
+  "No model matches.": "Kein Modell passt.",
+  "Show fewer models": "Weniger Modelle zeigen",
+  "Show all models": "Alle Modelle zeigen",
+
   // workshop/PromptPictures.tsx
   "That isn't a picture.": "Das ist kein Bild.",
   "Picture {number} for the AI": "Bild {number} für die KI",
@@ -1194,6 +1203,22 @@ const catalog: Catalog = {
   "Add another picture": "Noch ein Bild hinzufügen",
   "Add a picture": "Bild hinzufügen",
   "Paste a picture of a tool into the box. The AI can see it.": "Füg ein Bild eines Tools ins Feld ein. Die KI kann es sehen.",
+
+  // workshop/model-choices.ts
+  "Auto: picks a model for each request": "Auto: wählt für jede Anfrage ein Modell",
+
+  // workshop/model-guide.ts
+  "Best quality": "Beste Qualität",
+  "Fastest": "Am schnellsten",
+  "Strong all-rounder": "Starker Allrounder",
+  "Cheapest": "Am günstigsten",
+  "Balanced": "Ausgewogen",
+  "Small and cheap": "Klein und günstig",
+  "Premium": "Premium",
+  "Alternative": "Alternative",
+  "New · open weights": "Neu · offene Gewichte",
+  "Strong, cheap input": "Stark, günstige Eingabe",
+  "Lower cost": "Günstiger",
 
   // library/site-meta.ts
   "Practice Lab Music · Metronome, Tuner and Practice Tools": "Practice Lab Music · Metronom, Stimmgerät und Übe-Tools",

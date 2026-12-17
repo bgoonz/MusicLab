@@ -159,6 +159,7 @@ export const SETTINGS = {
         { left },
       ),
     key: msg("OpenRouter key"),
+    ownKey: msg("Your own AI key"),
   },
 
   appearance: {
