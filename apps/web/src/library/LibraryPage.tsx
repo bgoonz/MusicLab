@@ -76,7 +76,6 @@ export function LibraryPage() {
   );
   const aiOff = useAiOff();
   const lessons = useBetaShown("lessons");
-  const calendarShown = useBetaShown("calendar");
   const services = useServices();
   const { tools, user, device } = services;
   const [deviceCount, setDeviceCount] = useState(0);
@@ -275,8 +274,8 @@ export function LibraryPage() {
       <DailyFive firstVisit={continueItems.length === 0} />
       {/* My files has no tab (Bryan, 16 December): its row sits here, in the app's first screen. */}
       {IS_NATIVE && <MyFilesRow />}
-      {/* D2: routines for everyone on the website; the app keeps them behind the Calendar beta (its scope, 6 December). */}
-      {(!IS_NATIVE || calendarShown) && <HomeRoutines myTools={mine ?? []} />}
+      {/* D2: routines for everyone, in the app too (Bryan, 17 December: "Show to everyone"). */}
+      <HomeRoutines myTools={mine ?? []} />
 
       <Section
         title={t("Your tools")}

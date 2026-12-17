@@ -44,3 +44,8 @@ polite status region and survives focus; Discard asks; Workshop code asks before
   `tool/tool-events.ts` is what to listen to, as `YourToolsPage` does. Three lines in `LibraryPage.tsx` once U4 merges.
 - A tool's own `lab.looper.clear()` still throws the loop away (only the app's button keeps it).
 - Only Chromium was run, and no signed-in page (no emulator Java here).
+
+## Also in this release
+
+- **Decision (Bryan, 17 Dec, "Show to everyone"):** the iPhone app's home shows Your routines to everyone, not only with the Calendar beta. The condition in `LibraryPage.tsx` is gone; the native Library test in `tests/app/app-build.spec.ts` now expects `home-routines`.
+- `LibraryPage.tsx` listens to `onToolRestored`, so Undo on a deleted tool brings its card back on the home page.
