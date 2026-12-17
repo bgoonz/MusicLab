@@ -1,8 +1,8 @@
 # Status
 
-What is live, what is unfinished, and what is next. **Read this before editing; a question, research or a
-subagent can skip it.** Keep it under 10 KB (`scripts/docs-layout.test.ts` fails past that): replace a stale
-line, don't add to it. Live commits, worktrees, claims and locks come from `npm run status`, not from here.
+**Read before editing.** Questions, research and subagents can skip it. Keep this file under 10 KB
+(`scripts/coordination.test.ts`). Replace stale lines. Run `npm run status` for live commits, worktrees, claims and locks.
+[MusicLab wiki](https://github.com/bgoonz/MusicLab/wiki) for musicians and developers.
 Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run board` (http://127.0.0.1:5799). How to work: [rules.md](rules.md). Gotchas by area:
 [gotchas/](gotchas/README.md). What happened: [log/](log/README.md).
 
