@@ -15,7 +15,7 @@ until `templates/interaction-standard.test.ts`'s EXCEPTIONS list holds only name
 
 ## Next
 
-Full Playwright suite on the branch tip (clean detached worktree, spare ports), then review `git diff main...`,
+Full suite was running on 992e43b3 (log: /private/tmp/claude-501/s/142417085577/scratchpad/e2e-b2.log; rerun if gone). Rerun failures alone, then review `git diff main...`,
 merge, `npm run checks`, rollback row, deploy `sandbox,worker,app` (SDK CSS, REFERENCE and the builder example,
 templates).
 
