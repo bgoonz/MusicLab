@@ -159,7 +159,7 @@ Build it on its own branch and show Bryan before it is merged.
 - Replace the last browser pop-ups (`library/files.ts:37`, `services/download.ts:61`, `audio/AudioPracticePage.tsx:401`).
 - Done when a test removes and restores each item.
 
-### U6. Plain AI settings (S to M, built 17 December on `claude/jovial-cannon-78539c`, [log](log/2026-12-17-u6-plain-ai-settings.md))
+### U6. Plain AI settings (S to M, live 17 December in app `69506c5f`, [log](log/2026-12-17-u6-plain-ai-settings.md))
 
 - **Auto** is the choice, with the short recommended list behind "Choose a model". The full list appears only with the
   person's own key, with a search box. No prices for anyone using free builds or credits.
