@@ -24,6 +24,7 @@
     "test:rules": "firebase emulators:exec --config firebase.emulators.json --only firestore --project demo-practice-lab \"vitest run apps/web/src/services/firestore-rules.test.ts\"",
     "test:tool-edit": "firebase emulators:exec --config firebase.emulators.json --only firestore,auth --project demo-practice-lab \"vitest run scripts/tool.test.ts\"",
     "test:e2e": "playwright test",
+    "e2e:changed": "node scripts/e2e-changed.mjs",
     "test:e2e:live": "playwright test -c playwright.live.config.ts",
     "test:app": "playwright test -c playwright.app.config.ts",
     "test:layout-shift": "playwright test -c playwright.layout-shift.config.ts",
