@@ -23,6 +23,8 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
   the post-38 practice fixes and Song Studio to [build 38](log/2026-12-16-ios-build-38.md).
   Phone checks include [C22](human-tasks.md#c22), [C20](human-tasks.md#c20), C21, languages and
   [A29](human-tasks.md#a29) step 5.
+  **Settings › Practice Lab** (Language row and the app's settings, synced both ways) is on branch
+  `claude/ios-settings`, local only, for the next TestFlight build; check [C23](human-tasks.md#c23). [Feature](features/ios-settings.md)
 - **Builder and billing.** Signed-in accounts get two free builds (two repairs each) and ten assists; Auto
   picks the model, free requests included. Free AI: $15 for the launch period, then $15/month. The paid key:
   $300 lifetime, expires 31 May 2027 (`/health-check` tracks both). [Generation](code-architecture/08-ai-generation.md) · [Credits](features/credits.md)

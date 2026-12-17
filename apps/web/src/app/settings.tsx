@@ -97,6 +97,36 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     };
   }, [flush]);
 
+  // The iPhone app: Settings › Practice Lab in the Settings app follows these settings and the other way
+  // round (native/ios-settings.ts). The website never loads it.
+  const nativeSync = useRef<{ sync(): Promise<void>; stop(): void } | null>(
+    null,
+  );
+  const loadedRef = useRef(loaded);
+  loadedRef.current = loaded;
+  useEffect(() => {
+    if (!IS_NATIVE) return;
+    let live = true;
+    void import("../native/ios-settings")
+      .then(({ startNativeSettingsSync }) => {
+        if (!live) return;
+        nativeSync.current = startNativeSettingsSync({
+          current: () => (loadedRef.current ? latest.current : null),
+          update,
+        });
+        void nativeSync.current.sync();
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+      nativeSync.current?.stop();
+      nativeSync.current = null;
+    };
+  }, [update]);
+  useEffect(() => {
+    if (loaded) void nativeSync.current?.sync();
+  }, [settings, loaded]);
+
   // Settings › Language decides the words of everything below it (language.tsx).
   return (
     <SettingsContext.Provider value={{ settings, loaded, update }}>

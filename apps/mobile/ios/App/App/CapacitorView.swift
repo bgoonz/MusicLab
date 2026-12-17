@@ -54,6 +54,8 @@ class PracticeLabViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(OpenLinkPlugin())
         // The home-screen shortcut to the last tool opened (HomeShortcutsPlugin.swift, M13).
         bridge?.registerPluginInstance(HomeShortcutsPlugin())
+        // Settings › Practice Lab in the Settings app, kept in step with Settings in the app (NativeSettingsPlugin.swift).
+        bridge?.registerPluginInstance(NativeSettingsPlugin())
         // Swiping in from the screen's left edge goes back a page, like other iOS apps.
         webView?.allowsBackForwardNavigationGestures = true
         // No link-preview pop-up on a long press of a link: it would offer to open the page in Safari.

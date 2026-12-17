@@ -160,6 +160,15 @@ pay for or land on.
   4. Back in My files: rename the take, move it to another folder, delete it. Does the Files app show the same?
   Tell a session yes or no for each, and anything that felt hard to find.
 
+<a id="c23"></a>
+
+- [ ] **C23. Language and settings in iOS Settings, about 5 minutes** (the first TestFlight build after 1.0.2 (39) that includes branch `claude/ios-settings`). [Feature](features/ios-settings.md)
+  1. Open **Settings › Apps › Practice Lab**. Is there a **Language** row, and rows for Usual tempo, Clef, Sound, Routine timer, Theme, Compact templates, Page tips, the three beta features and Version? (No Language row: add a second language under General › Language & Region; iOS shows it only then.)
+  2. Change **Theme** there, switch back to Practice Lab: has the app changed?
+  3. Set **Language** to another language: does the app restart in it, with its tab bar and Settings page in that language?
+  4. In the app's own Settings, pick **Same as my device** and another theme. Back in iOS Settings, do the rows show the same?
+  Tell a session yes or no for each.
+
 <a id="c21"></a>
 
 - [ ] **C21. Headset and lock-screen Play and Stop, about 5 minutes** (16 December, pass 3 package H2; needs the sandbox and app deploy of its branch). On the website, not the app (the app has its own lock-screen controls).
