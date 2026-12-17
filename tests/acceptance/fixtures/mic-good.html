@@ -1,0 +1,21 @@
+<script type="application/lab-manifest">{"id":"acc-mic-good","version":1,"sdkVersion":"0","title":"Note finder","description":"Acceptance fixture.","category":"Technique","instructions":"Acceptance fixture.","permissions":["microphone"]}</script>
+<!-- Synthetic good tool for the mic-pitch case: Start listens, shows the note heard and cents; Stop turns the microphone off. -->
+<button id="toggle">Start</button>
+<p id="note">–</p>
+<p id="cents"></p>
+<script>
+  const toggle = document.getElementById("toggle");
+  lab.mic.onPitch((r) => {
+    document.getElementById("note").textContent = r.note;
+    document.getElementById("cents").textContent = `${r.cents > 0 ? "+" : ""}${Math.round(r.cents)} cents`;
+  });
+  toggle.addEventListener("click", async () => {
+    if (lab.mic.active) {
+      lab.mic.stop();
+      toggle.textContent = "Start";
+    } else {
+      await lab.mic.start();
+      toggle.textContent = "Stop";
+    }
+  });
+</script>

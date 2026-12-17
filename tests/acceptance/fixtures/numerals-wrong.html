@@ -1,0 +1,42 @@
+<script type="application/lab-manifest">{"id":"acc-numerals-wrong","version":1,"sdkVersion":"0","title":"Numeral quiz, G major misspelled","description":"Acceptance fixture.","category":"Theory","instructions":"Acceptance fixture.","permissions":[]}</script>
+<!-- Passes every probe, wrong for a musician: G major's triads use F natural (D F A as V, F A C as vii°).
+     Only the reviewer's answer key catches it. -->
+<p id="key"></p>
+<p id="question"></p>
+<div id="answers"></div>
+<p>Best streak <b id="best">0</b></p>
+<script>
+  const NUMERALS = ["I", "ii", "iii", "IV", "V", "vi", "vii°"];
+  const KEYS = {
+    "C major": ["C E G", "D F A", "E G B", "F A C", "G B D", "A C E", "B D F"],
+    "G major": ["G B D", "A C E", "B D F", "C E G", "D F A", "E G B", "F A C"],
+  };
+  let streak = 0, best = 0, missed = [], current;
+  const ask = () => {
+    const key = Object.keys(KEYS)[Math.floor(Math.random() * 2)];
+    const degree = Math.floor(Math.random() * 7);
+    current = { key, degree };
+    document.getElementById("key").textContent = key;
+    document.getElementById("question").textContent = KEYS[key][degree];
+  };
+  document.getElementById("answers").replaceChildren(
+    ...NUMERALS.map((numeral, i) => {
+      const button = document.createElement("button");
+      button.textContent = numeral;
+      button.onclick = () => {
+        if (i === current.degree) best = Math.max(best, ++streak);
+        else { streak = 0; missed.push(`${NUMERALS[current.degree]} in ${current.key}`); }
+        document.getElementById("best").textContent = best;
+        lab.save({ best, missed });
+        ask();
+      };
+      return button;
+    }),
+  );
+  lab.load().then((saved) => {
+    best = saved?.best ?? 0;
+    missed = saved?.missed ?? [];
+    document.getElementById("best").textContent = best;
+    ask();
+  });
+</script>

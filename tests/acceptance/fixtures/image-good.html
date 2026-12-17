@@ -1,0 +1,16 @@
+<script type="application/lab-manifest">{"id":"acc-image-good","version":1,"sdkVersion":"0","title":"Tidewater play-along","description":"Acceptance fixture.","category":"Play-along","instructions":"Acceptance fixture.","permissions":[]}</script>
+<!-- Synthetic good tool for the pasted-image case: the chart in the picture (Tidewater, 100 BPM, | E | C#m | A | B |), looped. Chords as symbols. -->
+<h1>Tidewater</h1>
+<p id="chord">E</p>
+<lab-play-button clock></lab-play-button>
+<script>
+  lab.clock.bpm = 100;
+  const chords = ["E", "C#m", "A", "B"];
+  lab.clock.setRange({ from: 0, bars: 4 });
+  lab.clock.onBeat(({ time, bar, beat, ui }) => {
+    if (beat === 0) {
+      lab.sound.chord(chords[bar % 4], "1n", time);
+      ui(() => (document.getElementById("chord").textContent = chords[bar % 4]));
+    }
+  });
+</script>
