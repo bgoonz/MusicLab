@@ -17,14 +17,11 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
   hosts in the CSP. The report-only CSP sweeps clean (`scripts/csp-sweep.ts`); enforcing it is W3. [log](log/2026-12-17-i1-security.md)
 - **Tooling.** pnpm installs the repository (17 Dec): `pnpm install` in every worktree; `npm run`/`npx` still
   work. [Setup](setup.md) · [rules](rules.md#the-shared-checkout-and-worktrees)
-- **iOS.** 1.0 (29) is on the App Store. Xcode uploaded **TestFlight 1.0.2 (39)** from `5857c8e6` on
-  17 Dec at 15:50 UTC. Apple processing and internal availability are unverified. No App Store review
-  submission until Bryan tests and asks. [Build 39](log/2026-12-17-ios-build-39.md) adds My files,
-  the post-38 practice fixes and Song Studio to [build 38](log/2026-12-16-ios-build-38.md).
-  Phone checks include [C22](human-tasks.md#c22), [C20](human-tasks.md#c20), C21, languages and
+- **iOS.** 1.0 (29) is on the App Store. **TestFlight 1.0.2 (40)** (17 Dec) adds
+  [Settings › Practice Lab](features/ios-settings.md) (Language row, the app's settings, synced both ways) to
+  [build 39](log/2026-12-17-ios-build-39.md) (My files, Song Studio). No review submission until Bryan tests and
+  asks. Phone checks: [C23](human-tasks.md#c23), [C22](human-tasks.md#c22), [C20](human-tasks.md#c20), C21,
   [A29](human-tasks.md#a29) step 5.
-  **Settings › Practice Lab** (Language row and the app's settings, synced both ways) is on branch
-  `claude/ios-settings`, local only, for the next TestFlight build; check [C23](human-tasks.md#c23). [Feature](features/ios-settings.md)
 - **Builder and billing.** Signed-in accounts get two free builds (two repairs each) and ten assists; Auto
   picks the model, free requests included. Free AI: $15 for the launch period, then $15/month. The paid key:
   $300 lifetime, expires 31 May 2027 (`/health-check` tracks both). [Generation](code-architecture/08-ai-generation.md) · [Credits](features/credits.md)
