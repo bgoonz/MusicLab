@@ -272,8 +272,9 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   is [Modal](https://modal.com): a T4 GPU is $0.00015 a second (about half a cent a song) and the Starter plan lists
   $30 of free credit a month. Open point you accepted as a risk: the weights were trained on MUSDB18
   (non-commercial data) and their authors haven't said whether that limits them. The service
-  (`services/stems/app.py`) and the Worker's ticket route are written but **have never run**: a session has to be
-  with you for step 4.
+  (`services/stems/app.py`) has **never run**; the Worker's ticket route and the app's side (player, score with a
+  drum part) are live and stay hidden until step 4 is done. A session has to be with you for step 4: it also adds
+  the service's address to the site's CSP and deploys the app.
   1. Sign up at modal.com, then on Usage & Billing (`/settings/usage`) set a **spend limit** (suggested $20 a month).
   2. In a terminal: `pip install modal`, then `modal setup` (opens the browser to link the computer).
   3. Pick a long random secret (`openssl rand -hex 32`), then

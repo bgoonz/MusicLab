@@ -16,19 +16,19 @@ Phases ship one at a time: player and import, analysis, score, then stems once B
 
 ## Next
 
-First release is live (17 Dec, `18f088e3`; [log](../log/2026-12-17-song-studio.md)). What is left, in order:
+Live (17 Dec): the first release, then stems in the app (hidden until the service is set up).
+[Log](../log/2026-12-17-song-studio.md)
 
-1. **Stems, waits for Bryan ([E27](../human-tasks.md#e27)).** When he has deployed `services/stems/app.py` to Modal:
-   test it with a real song (lines marked UNSURE in the file), then build the app side from the plan's design:
-   take a ticket (`POST /free/stems/ticket`, add it to `apps/web/src/services/protected-requests.test.ts`), post the
-   file, unzip four `.m4a` stems, line them up with the original, keep them on the device, a mixer in the media
-   player, `{ stem }` for `lab.media.analyze` and `transcribe` (add-only), CSP `connect-src` for the Modal address.
-2. Drum part in the score from the drum stem (`apps/web/src/sandbox/drum-hits.ts`, not wired in).
-3. Score accuracy: bass heard an octave up, fast repeated bass notes, melody from a full mix. Notes are cached per
-   song in `.cache/listening-bench/song/<id>/*.notes.json`, so `npx tsx tests/bench/song/report.ts --notes` takes
-   seconds once they exist.
-4. Section names when verse and chorus share chords (soul-fsm-88, jazzy-dm-132).
-5. Import by link to an audio file and from the iPhone share sheet. A better share picture.
+1. **Stems service, waits for Bryan ([E27](../human-tasks.md#e27)).** When he has deployed `services/stems/app.py`
+   to Modal: fix whatever the first deploy shows (lines marked UNSURE), post a real song with a Worker ticket, add
+   the service's address to `connect-src` in `firebase.json` (and `apps/web/hosting-csp.test.ts`), have Bryan put
+   the two Worker secrets, deploy the app, then separate a song on the live site. Check the stems line up with the
+   song (AAC lead-in; `mixStems` has no lag correction) and note how real stems score.
+2. Score accuracy: bass heard an octave up, fast repeated bass notes, melody from a full mix. Notes are cached per
+   song in `.cache/listening-bench/song/<id>/*.notes.json` (`npx tsx tests/bench/song/report.ts --notes`).
+3. Section names when verse and chorus share chords (soul-fsm-88, jazzy-dm-132).
+4. Import by link (needs the other site to allow it, so it will often fail: decide whether it is worth it) and
+   from the iPhone share sheet (native work, a new build). A better share picture.
 
 ## Done
 

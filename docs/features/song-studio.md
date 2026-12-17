@@ -28,3 +28,24 @@ Measured on eight synthetic band songs with known answers (`tests/bench/song/`);
 ## Tests
 
 `packages/sdk/src/song/song.test.ts`, `tests/bench/song.test.ts`, `tests/e2e/song-studio.spec.ts`.
+
+## Stems (built 17 December; off until the service is set up)
+
+With `lab.media.offer({ stems: true })` the player gets an **Instruments** section, closed by default. When the
+Worker's public offer says stems are set up (`STEMS_URL` and `STEMS_SECRET`; [E27](../human-tasks.md#e27)) and the
+song is audio of at most six and a half minutes, it offers to separate the song: the musician reads that the song
+is sent to the separation service and deleted there, and presses the button. The app takes a ticket
+(`POST /free/stems/ticket`: signed in, App Check, 5 a day per account), posts the file straight to the service and
+gets four parts back, kept in the browser's private files under the song's name, size and length, so the next
+visit uploads nothing (and works signed out or offline). Until then nothing about stems shows anywhere.
+
+- Code: `apps/web/src/sandbox/stems.ts` (ticket, upload, zip, keeping, mixing), `MediaPanel.tsx` (Instruments),
+  `media-transcribe.ts` (one stem for `analyze` and `transcribe`), `apps/worker/src/stems.ts`,
+  `services/stems/app.py`.
+- Playing: the parts at their levels are mixed into one WAV that the player's own element plays; all at full is
+  the original file again.
+- For tools: `lab.media.stems`, `separate()`, `setStems()`, `transcribe({ stem })`, `analyze({ stem })`;
+  `lab.notation.songScore(..., { melodyNotes, bassNotes, drums })`.
+- Song Studio writes the melody from the vocals (from the other instruments when nobody sings), the bass from the
+  bass, and a drum part from the drums. Chords stay on the whole mix (no gain measured without drums).
+- Older phone apps: every field is optional on the wire; they have no stems and behave as before.
