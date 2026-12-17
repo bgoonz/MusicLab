@@ -586,6 +586,20 @@ test.describe("the app's own build", () => {
     await expect(page.getByTestId("tab-library")).toHaveAttribute("aria-current", "true");
   });
 
+  // My files has no tab of its own (Bryan, 16 December): a row on Library and one in Settings lead there.
+  test("Library and Settings lead to My files", async ({ page }) => {
+    await open(page, "/");
+    const row = page.getByTestId("library-my-files");
+    await expect(row).toContainText("My files");
+    await row.click();
+    await expect(page).toHaveURL(/\/files$/);
+    await expect(page.getByText("Nothing saved yet")).toBeVisible();
+    await expect(page.getByTestId("tab-library")).toHaveAttribute("aria-current", "true");
+    await page.getByTestId("tab-settings").click();
+    await page.getByTestId("settings-my-files").click();
+    await expect(page).toHaveURL(/\/files$/);
+  });
+
   test("Settings shows the installed version and build", async ({ page }) => {
     await open(page, "/settings");
     await expect(page.getByTestId("app-version")).toHaveText(

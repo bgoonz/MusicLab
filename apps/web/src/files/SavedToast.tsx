@@ -89,7 +89,7 @@ export function SavedToast() {
       </>
     );
   } else if (note.type === "failed") {
-    title = t("{name} couldn't go in My files", { name: note.name });
+    title = t("{name} couldn't be saved in My files", { name: note.name });
     detail = [
       note.reason,
       IS_NATIVE

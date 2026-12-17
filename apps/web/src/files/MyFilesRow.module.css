@@ -1,0 +1,40 @@
+/* My files' row on Library (MyFilesRow.tsx). */
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  color: var(--ink);
+  text-decoration: none;
+}
+.row:hover {
+  border-color: var(--line-strong);
+}
+.row > :last-child {
+  color: var(--subtle);
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius);
+  background: var(--sunken);
+}
+.text {
+  display: grid;
+  gap: var(--space-0);
+  min-width: 0;
+}
+.text strong {
+  font-family: var(--display);
+  font-size: var(--text-lg);
+}
+.text span {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}

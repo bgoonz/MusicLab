@@ -63,7 +63,7 @@ function Header({ state }: { state: FilesState }) {
   const lede =
     state.status === "app"
       ? t(
-          "Everything you save from Practice Lab, sorted into folders. They're also in the Files app, under On My iPhone › Practice Lab.",
+          "Everything you save from Practice Lab, sorted into folders. They're also in the Files app, under Practice Lab.",
         )
       : t("Everything you save from Practice Lab, sorted into folders.");
   return <PageHeader title={t("My files")} lede={lede} />;
@@ -425,7 +425,7 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
           {matches.length ? (
             <FileList {...props} list={sorted(matches)} showPlace />
           ) : (
-            <p className={c("muted")}>{t("No file's name has that in it.")}</p>
+            <p className={c("muted")}>{t("No file matches that.")}</p>
           )}
         </section>
       ) : atTop && files.length === 0 ? (

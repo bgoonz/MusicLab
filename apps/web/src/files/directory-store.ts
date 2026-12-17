@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { uniqueName } from "./layout";
 import {
   checkName,
@@ -97,7 +98,7 @@ export class DirectoryStore implements FileStore {
   async #mustDir(path: readonly string[]): Promise<DirHandle> {
     const dir = await this.#dir(path);
     if (!dir)
-      throw Object.assign(new Error("That folder is gone."), {
+      throw Object.assign(new Error(t("That folder isn't there any more.")), {
         name: "NotFoundError",
       });
     return dir;

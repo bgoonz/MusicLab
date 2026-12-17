@@ -54,6 +54,7 @@ import { PromptPictures, usePromptImages } from "../workshop/PromptPictures";
 import { promptWithPictures } from "../workshop/prompt-images";
 import styles from "./LibraryPage.module.css";
 import { BuildOnWebsite } from "./BuildOnWebsite";
+import { MyFilesRow } from "../files/MyFilesRow";
 
 const c = classes(styles);
 
@@ -281,6 +282,8 @@ export function LibraryPage() {
             />
             {firstDrill}
             {startFromTemplate}
+            {/* My files has no tab (Bryan, 16 December): its row sits here, in the app's first screen. */}
+            {IS_NATIVE && <MyFilesRow />}
             {IS_NATIVE && <BuildOnWebsite />}
           </div>
         ) : (
