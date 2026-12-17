@@ -16,11 +16,18 @@ Phases ship one at a time: player and import, analysis, score, then stems once B
 
 ## Next
 
-Paused 10 minutes at Bryan's request (17 Dec about 00:15 UTC). Then: in `apps/web/src/sandbox/drum-hits.ts` replace
-the two `process.env` thresholds with constants (kick about 0.5, snare 0.5; sweep with the scratch script's logic:
-F per drum on mix and stem, ±50 ms), add its test, then rerun
-`scripts/heavy.sh npx tsx tests/bench/song/report.ts --notes` (stopped part way, about 30 minutes) for the melody
-and bass figures. Then merge, `npm run checks`, deploy sandbox, worker and app.
+1. **Blocked, waiting:** the branch's only failing check is `apps/web/src/i18n/catalogs.test.ts` (six new public-page
+   texts). `apps/web/src/i18n/locales/` is claimed by the My files session; the orchestrator said to wait until My
+   files is on main and it messages this session. Then: merge main into the branch,
+   `npx tsx scripts/i18n.ts apply <file>` with the six texts (the translations are in the session scratchpad as
+   `song-studio-i18n.json`; if it is gone, `npx tsx scripts/i18n.ts todo` lists them to translate again), commit.
+2. `npm run checks` (was green except the catalogue test: typecheck, lint, worker; 136 e2e passed on spare ports).
+   Rerun `tests/e2e/song-studio.spec.ts` after the note-joining change (commit 25a719c9), not rerun yet.
+3. Review `git diff main...HEAD`, merge into main, rollback row, deploy sandbox, worker (applies migration 0021),
+   app; golden path; log file; status.md lines.
+4. After shipping: stems app side (upload with the ticket, keep stems on the device, mixer, `{ stem }` for analyze
+   and transcribe), once Bryan has done E27 and the service has run once. Drum part in the score from the drum stem.
+   Bass an octave up and fast repeated bass notes; melody from a full mix (22 to 76%).
 
 ## Done
 
