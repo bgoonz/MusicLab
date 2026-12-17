@@ -223,8 +223,9 @@
   .tool-bar:has(.tool-bar-lead) .tool-bar-gap {
     display: none;
   }
+  /* Two lines of the name (ToolPageLayout.module.css: text-lg at line-height 1.15), in the bar's capped size. */
   :global(html.native-ios) .tool-bar-lead {
-    min-height: 2.4em;
+    min-height: calc(2 * 1.15 * var(--text-lg));
   }
 }
 @media (max-width: 520px) {
