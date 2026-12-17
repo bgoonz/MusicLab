@@ -10,7 +10,7 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
 
 - **Orchestrator handoff** (17 Dec, for a new account or session): [resume/orchestrator.md](resume/orchestrator.md).
 
-- **Live** (17 Dec): app `edbdceb4` (B1 load and error screens, I1 headers), sandbox `e4232a1e`, Worker `ca3a11a1` (U0 standard in the builder); before them `6acaccb2` (**Song Studio**, [feature](features/song-studio.md); before it **My files**: every save goes into one organized folder, a folder picked on
+- **Live** (17 Dec): app `edbdceb4` (B1 load and error screens, I1 headers), sandbox and Worker `4a8bd5f2` (U3 stage A: shared SDK tool parts, [log](log/2026-12-17-u3-stage-a.md)); before them sandbox `e4232a1e`, Worker `ca3a11a1` (U0 standard in the builder); before them `6acaccb2` (**Song Studio**, [feature](features/song-studio.md); before it **My files**: every save goes into one organized folder, a folder picked on
   disk in Chrome and Edge, `/files`, save toast; [feature](features/my-files.md)).
   The iPhone part of My files (FileLibraryPlugin, the app's Documents folder) is in TestFlight build 39; Bryan checks [C22](human-tasks.md#c22). Each deploy and what it replaced: [rollback.md](rollback.md#deploys). `npm run status` reads the live markers.
 - **Security headers (I1, 17 Dec, live).** HSTS a year with includeSubDomains on the app and the sandbox; GA's
@@ -57,6 +57,8 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
 - **Intuitive app (planned 17 Dec):** [8 work packages](plans/intuitive-app.md) for the orchestrator to hand out. Bryan
   said yes to all five decisions; Opus 5.5 and Sonnet 5.5 build it, no Fable. U0 is live (17 Dec): the
   [interaction standard](interaction-standard.md) and `templates/interaction-standard.test.ts` (21 templates excepted).
+  U3 stage A is live (17 Dec): `<lab-settings-section>`, `<lab-mode-switch>`, `<lab-progress-row>`,
+  `<lab-play-button kind>`, `lab.answer`, Enter for Next ([log](log/2026-12-17-u3-stage-a.md)); stage B (moving the tools) is next.
   U1 (quick fixes) is built on `claude/quizzical-shtern-c31692` and waits for the Opus review
   ([log](log/2026-12-17-u1-quick-fixes.md)).
 - **Professionalization pass 3:** [17 work packages](plans/professionalization-pass-3.md) for the orchestrator to hand

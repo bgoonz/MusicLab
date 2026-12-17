@@ -1,6 +1,6 @@
 ---
-status: active
-updated: 2026-12-17T16:12:26Z
+status: done
+updated: 2026-12-17T16:55:10Z
 session: U3 stage A (shared tool parts)
 branch: claude/angry-wright-67f824
 worktree: .claude/worktrees/angry-wright-67f824
@@ -15,8 +15,7 @@ progress row, Start with words, answer words, Enter/Escape), additive only, then
 
 ## Next
 
-Review `git diff main...claude/angry-wright-67f824`, merge into main, `npm run checks`, `npm run e2e:changed`,
-rollback row, deploy `sandbox,worker` from a clean worktree.
+None: stage A is live (sandbox and Worker `4a8bd5f2`). Stage B moves the tools ([log](../../log/2026-12-17-u3-stage-a.md)).
 
 ## Done
 
