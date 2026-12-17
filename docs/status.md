@@ -40,7 +40,7 @@ delete a branch or worktree outside the [tidy rule](rules.md#the-shared-checkout
 | `codex/workflow` | [Agent workflow](resume/workflow.md), local only. |
 | `codex/android-start` | [Android guest preview](../apps/mobile/README.md#android-guest-preview), local only. Rerun standard checks before merging. |
 | `claude/human-tasks-814129` | Human tasks session, active. |
-| `claude/fervent-sanderson-6df882` | **U4 home that starts practice**, built and tested 17 Dec, local only; waits for Bryan's look before merge ([log](log/2026-12-17-u4-home.md), [resume](resume/u4-home.md)). |
+| `claude/fervent-sanderson-6df882` | **U4 home**, local only; waits for Bryan's look ([log](log/2026-12-17-u4-home.md)). |
 | `claude/song-studio-2` | **Paused 17 Dec** (worktree `.claude/worktrees/song-studio-2`, `c5c4c7ff`). Resume from [song-studio.md](resume/song-studio.md); two failing tests and the template rewrite left before it can merge. |
 | (none: main) | **i18n second pass**: groups 1 and 2 (template descriptions; tool-page chrome) done; group 3 (template instructions) next. [Resume file](resume/i18n-pass2.md). |
 | (none: main) | **Website localization, Guides pages not yet translated.** The `claude/i18n` work is merged and live (tag `archive/claude/i18n`); start the rest from main with [its resume file](resume/website-localization.md). |
@@ -64,7 +64,6 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
   on the first screen and moving 0 px; U0's exceptions are only named cases ([log](log/2026-12-17-u3-stage-b.md)).
   Left: mode switches and score rows in the merged tools, and Loop a Passage (waits for Song Studio 2).
   U1 is live; U2 (one tool page, [log](log/2026-12-17-u2-one-tool-page.md)) goes live with Song Studio 2.
-  U4 (home that starts practice) is built on its own branch for Bryan to see ([log](log/2026-12-17-u4-home.md)).
 - **Professionalization pass 3:** [17 work packages](plans/professionalization-pass-3.md) for the orchestrator to hand
   out. B1 (one way to load, fail and act) is live ([log](log/2026-12-17-b1-load-fail.md)). G1, H1 and F2 wait for Bryan's decisions at the report's end (D2, D5, D6 and H1's plan).
 - **Professional phone app:** [plan](plans/professional-phone-app.md). 1.0 (29) can never be told to update, so
