@@ -148,15 +148,15 @@ describe("songScore", () => {
   it("splits melody and bass and puts them on the grid", () => {
     const [melody, bass] = score.parts;
     expect(melody!.notes.slice(0, 3)).toEqual([
-      { start: 0, length: 4, midi: 72 },
-      { start: 4, length: 4, midi: 74 },
-      { start: 8, length: 4, midi: 76 },
+      { start: 0, length: 12, midi: 72 },
+      { start: 12, length: 12, midi: 74 },
+      { start: 24, length: 12, midi: 76 },
     ]);
     expect(bass!.notes.map((n) => [n.start, n.midi])).toEqual([
       [0, 36],
-      [16, 43],
-      [32, 45],
-      [48, 41],
+      [48, 43],
+      [96, 45],
+      [144, 41],
     ]);
     expect(score.chords.map((c) => c.text)).toEqual(["C", "G", "Am", "F"]);
   });
@@ -166,14 +166,14 @@ describe("songScore", () => {
     expect(xml).toContain("<score-partwise");
     expect((xml.match(/<measure /g) ?? []).length).toBe(8);
     expect(xml).toContain('<kind text="m">minor</kind>');
-    // Every bar of every part adds up to 16 sixteenths.
+    // Every bar of every part adds up to 48 ticks.
     for (const part of xml.split("<part id=").slice(1))
       for (const m of part.split("<measure ").slice(1)) {
         const total = [...m.matchAll(/<duration>(\d+)<\/duration>/g)].reduce(
           (s, x) => s + Number(x[1]),
           0,
         );
-        expect(total).toBe(16);
+        expect(total).toBe(48);
       }
     expect(toMidiTracks(score)[0]!.notes[0]).toEqual({
       beat: 0,
@@ -205,8 +205,8 @@ describe("songScore", () => {
     expect(withStems.parts[1]!.notes[0]).toMatchObject({ start: 0, midi: 45 });
     expect(withStems.parts[2]!.hits).toEqual([
       { start: 0, drums: ["kick", "hat"] },
-      { start: 4, drums: ["snare"] },
-      { start: 6, drums: ["hat"] },
+      { start: 12, drums: ["snare"] },
+      { start: 18, drums: ["hat"] },
     ]);
     const xml = toMusicXML(withStems);
     expect(xml).toContain("<sign>percussion</sign>");
@@ -221,7 +221,7 @@ describe("songScore", () => {
       ]
         .map((m) => Number(m[1]))
         .reduce((a, b) => a + b, 0);
-      expect(total).toBe(16);
+      expect(total).toBe(48);
     }
     expect(toMidiTracks(withStems)[2]!.notes[0]).toEqual({
       beat: 0,
