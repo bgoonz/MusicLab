@@ -1,8 +1,10 @@
 # My files: one organized home for everything you save
 
-**Status, 16 December 2026:** being built on `claude/my-files` (worktree `my-files`). Phase 1 (the website's
-folder and the My files page) and phase 2 (the iPhone app's folder) are in progress. Nothing is merged or
-live yet. [Resume file](../resume/my-files.md).
+**Status, 16 December 2026:** phases 1 and 2 built on `claude/my-files` (worktree `my-files`), not merged or
+live. The website folder, the `/files` page, the save toast, every save routed with its folder, the iPhone's
+`FileLibraryPlugin.swift` (checked in the Simulator) and the five languages are done; Bryan's phone check is
+[C22](../human-tasks.md#c22). Left: review and merge, then an app deploy, and a TestFlight build for the iPhone part.
+[Resume file](../resume/my-files.md).
 
 Bryan (16 December): "In the mobile app there should be a my files in the navigation where you can save all
 of your exports too in an organized way. On the website version you should be able to pick a folder on disk
@@ -78,25 +80,27 @@ and the toast says why, so nothing is ever lost silently.
 
 ## The page: `/files`
 
-- **Header:** "My files". The app adds "Also in the Files app: On My iPhone › Practice Lab." The
-  website shows the folder's name with Change folder and Stop using this folder.
+- **Header:** "My files". In the app the lede adds that the files are also in the Files app. On the
+  website a bar under it shows the folder ("Documents › Practice Lab") with Change folder and Stop using.
 - **Website, no folder yet:** one card: "Keep everything you save in a folder on this computer", with
-  Choose a folder. Until then saves are downloads.
-- **Folders:** a grid of the top folders with an icon, the translated name, how many files and when the last
-  one came. Empty folders are hidden, but the grid shows a friendly empty state on a first visit.
-- **Recent:** the ten newest files from any folder, so "where's what I just saved?" is one look.
-- **Search:** filters every file by name, across all folders.
-- **Inside a folder:** breadcrumbs (My files › Recordings › Looper), its tool folders, then its files,
-  newest first or by name.
-- **A file row:** type icon, name, size, date. Tapping it opens it: audio and video play in the row, a
-  picture shows, a tool file opens in the Library (imports it), anything else shares (app) or downloads
-  (website). A ⋯ menu: Share or Download, Rename, Move to…, Delete (asks first).
-- **The toast after a save:** "Saved to My files › Recordings › Looper" with **Open** (the folder, the file
-  picked out) and, in the app, **Share**. On the website before a folder is picked, a download shows a
-  one-time tip on Chrome and Edge: "Keep downloads organized: choose a folder in My files".
+  Choose a folder and a preview of the folders it makes. Until then saves are downloads.
+- **Folders:** cards for the top folders that hold files, with an icon, the translated name, how many files
+  and when the last one came. A first visit shows "Nothing saved yet".
+- **Recent:** the eight newest files from any folder, each with its folder, so "where's what I just saved?"
+  is one look. Under it, the total count and size.
+- **Search:** filters every file by name and folder, across all folders. **Sort:** Newest or Name.
+- **Inside a folder:** breadcrumbs (My files › Recordings › Looper), its tool folders, then its files.
+- **A file row:** type icon, name, size, date. Tapping it opens it in place (no hidden menu): takes play, a
+  picture shows, then the actions: Open in Library (a tool file), Share (app) or Download a copy (website;
+  text and PDF also open in a new tab as plain text), and Rename, Move, Delete (asks first).
+- **The toast after a save:** "Saved to My files" (or "Saved to Practice Lab", the website's folder), the
+  folder path and file, with **Show** (My files at that file, opened) and, in the app, **Share**. If the
+  folder couldn't take it, "couldn't be saved in My files" and what happened instead.
 
-**Easy to find without a tab:** a My files row near the top of Library (with the count), a row at the top of
-Settings → Your data, every save's toast, and, on the website, My files in the sidebar under More.
+**Easy to find without a tab:** in the app, a My files row in Library's first screen (under Start from a
+template, with the count), a row at the top of Settings → Your data, and every save's toast. On the website,
+My files sits in the sidebar's main list (not under More), and after three plain downloads a one-time toast
+suggests picking a folder.
 
 ## Phases
 
