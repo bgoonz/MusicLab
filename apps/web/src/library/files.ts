@@ -1,6 +1,7 @@
 import { intlLocale, msg, t, tn } from "../i18n";
 import { parseToolFile, type Tool } from "@practice-lab/protocol";
 import { downloadBlob } from "../services/download";
+import { showNotice } from "../app/undo";
 import {
   asNewTool,
   type ToolRecord,
@@ -34,7 +35,7 @@ export async function downloadTool(tool: Tool) {
       new Blob([html], { type: "text/html" }),
     );
   } catch (error) {
-    window.alert(
+    showNotice(
       error instanceof Error ? error.message : t("The export didn't finish."),
     );
   }

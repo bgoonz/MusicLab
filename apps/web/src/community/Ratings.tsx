@@ -12,6 +12,8 @@ import {
 import { classes } from "../app/classes";
 import styles from "./Ratings.module.css";
 import { explainSignInError } from "../app/sign-in-error";
+import { showUndo } from "../app/undo";
+import { t } from "../i18n";
 import { canBlock, useBlockPerson, useBlocking } from "./blocking";
 
 // The badge has its own file so cards (on the home page) don't bring the whole ratings form with them.
@@ -157,11 +159,32 @@ export function Ratings({
   }
 
   async function remove() {
+    const removed = mine;
     await community.removeReview(toolKey, user.id);
     setRating(0);
     setText("");
     setState({ kind: "idle" });
     await refresh();
+    // The review goes at once; Undo posts the same rating and words again.
+    if (removed)
+      showUndo({
+        message: t("Your review was deleted."),
+        onUndo: async () => {
+          await community.saveReview({
+            toolKey,
+            uid: user.id,
+            name: removed.name,
+            rating: removed.rating,
+            text: removed.text,
+          });
+          const list = await refresh();
+          const own = list.find((r) => r.uid === user.id);
+          if (own) {
+            setRating(own.rating);
+            setText(own.text);
+          }
+        },
+      });
   }
 
   return (

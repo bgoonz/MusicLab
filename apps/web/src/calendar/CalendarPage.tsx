@@ -34,6 +34,8 @@ import { label, monthFocus } from "./shared";
 import { TodayStart } from "./TodayStart";
 import { RoutineTray } from "./RoutineTray";
 import { DayCard } from "./DayCard";
+import { showUndo } from "../app/undo";
+import { t } from "../i18n";
 import { MonthView } from "./MonthView";
 import { AgendaView } from "./AgendaView";
 
@@ -218,6 +220,36 @@ export function CalendarPage() {
           (day) => addSlot(day, routineId),
         ),
       );
+  };
+
+  /**
+   * Take a routine off a day at once; the Undo message puts it back in the same place. The undo writes the
+   * stored week for that date, so it works whichever week is on screen by then.
+   */
+  const removeFromDay = (
+    date: string,
+    routineId: string,
+    index: number,
+    title: string,
+  ) => {
+    saveDay(date, (day) => removeSlot(day, routineId));
+    const wid = weekId(date);
+    showUndo({
+      message: t('Removed "{title}" from {day}.', {
+        title,
+        day: label(date, { weekday: "long" }),
+      }),
+      onUndo: async () => {
+        const putBack = (day: CalendarDay): CalendarDay => {
+          const slots = [...day.slots];
+          slots.splice(Math.min(index, slots.length), 0, { routineId });
+          return { ...day, slots, rest: false };
+        };
+        const stored = (await calendar.get(wid)) ?? emptyWeek(wid, user.id);
+        await calendar.save(withDay(stored, date, putBack));
+        reload();
+      },
+    });
   };
 
   const dates = weekDates(start);
@@ -501,6 +533,9 @@ export function CalendarPage() {
                     routineById={routineById}
                     sessions={byDate.get(date) ?? []}
                     onChange={(change) => saveDay(date, change)}
+                    onRemoveSlot={(routineId, index, title) =>
+                      removeFromDay(date, routineId, index, title)
+                    }
                     onMove={(routineId, to) => move(routineId, date, to)}
                     onMoveHere={(routineId, from) =>
                       move(routineId, from, date)

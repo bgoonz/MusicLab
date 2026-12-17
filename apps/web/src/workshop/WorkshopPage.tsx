@@ -32,6 +32,7 @@ import styles from "./WorkshopPage.module.css";
 import { useWorkshopPresence } from "../services/build-history";
 import { SignInNudge } from "../app/SignInNudge";
 import { useDeleteTool } from "../tool/useDeleteTool";
+import { useLeaveWarning } from "../app/leave-warning";
 import {
   NotFoundPage,
   PageLoadFailed,
@@ -80,6 +81,9 @@ export function WorkshopPage() {
   /** A passage of music for tools with "excerpt": true (see ExcerptPicker). */
   const [excerpt, setExcerpt] = useState<Excerpt | null>(null);
   const [source, setSource] = useState("");
+  // The text last run or shown: when the editor differs, the typed code isn't in a saved version yet.
+  const [cleanSource, setCleanSource] = useState("");
+  const { dialog: leaveDialog } = useLeaveWarning(source !== cleanSource);
   const [parseError, setParseError] = useState("");
   // The code editor and console stay out of the way unless you open them; the choice is remembered.
   const [showCode, setShowCodeState] = useState(
@@ -131,10 +135,13 @@ export function WorkshopPage() {
     (next: Tool | null) => {
       if (!next) {
         setSource("");
+        setCleanSource("");
         clearTool();
         return;
       }
-      setSource(serializeToolFile(next));
+      const text = serializeToolFile(next);
+      setSource(text);
+      setCleanSource(text);
       startRun(next);
     },
     [startRun, clearTool],
@@ -191,9 +198,13 @@ export function WorkshopPage() {
     }
     const unchanged =
       tool !== null && serializeToolFile(tool) === serializeToolFile(parsed);
-    if (unchanged) return startRun(parsed);
+    if (unchanged) {
+      setCleanSource(text);
+      return startRun(parsed);
+    }
     try {
       startRun(await saveEdited(parsed));
+      setCleanSource(text);
     } catch (error) {
       setParseError((error as Error).message);
     }
@@ -240,6 +251,7 @@ export function WorkshopPage() {
   return (
     <main className={c("page workshop")}>
       {deleteDialog}
+      {leaveDialog}
       {aiOff ? (
         <Notice data-testid="ai-off-note">
           AI is off

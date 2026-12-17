@@ -6,14 +6,16 @@ import { useConfirm } from "../app/ConfirmDialog";
 import { useServices } from "../app/services";
 import { publishedId, unpublishTool } from "../services/community";
 import { forgetOpened } from "../services/recent";
+import { showUndo } from "../app/undo";
+import { announceToolRestored } from "./tool-events";
 import { DELETED_KEEP_DAYS, type ToolRecord } from "../services/tools";
 
 /**
  * Delete one of your tools, from wherever it's shown (its page, the Workshop, a library card, its
- * Community page), behind one "Are you sure?" dialog. The tool goes to Recently deleted in the
- * library for 30 days. A tool that is published is always taken out of the community too, and the
- * dialog says so: one choice with one outcome, rather than a published entry whose original is in
- * the bin. Restoring it later doesn't publish it again.
+ * Community page). The tool goes to Recently deleted in the library for 30 days. A tool that isn't
+ * published goes at once, with an Undo message (U5: undo, don't ask). A published tool is always taken
+ * out of the community too, which Undo can't put back (restoring doesn't publish it again), so that one
+ * still asks first and says so.
  *
  * const { deleteTool, dialog } = useDeleteTool(); … if (await deleteTool(record)) navigate("/"); render {dialog}.
  */
@@ -27,6 +29,7 @@ export function useDeleteTool() {
       const entry = await community.get(id).catch(() => null);
       const published = entry !== null && entry.ownerId === user.id;
       if (
+        published &&
         !(await confirm({
           title: t('Delete "{title}"?', { title: record.title }),
           body: (
@@ -39,18 +42,16 @@ export function useDeleteTool() {
                   )}
                 </Text>
               </p>
-              {published && (
-                <p data-testid="delete-published-note">
-                  <Text>
-                    {t(
-                      "**It's published to the community.** Deleting it takes it out of the community now. Restoring it later won't publish it again; ratings stay attached in case you do. Copies other people added stay theirs.",
-                    )}
-                  </Text>
-                </p>
-              )}
+              <p data-testid="delete-published-note">
+                <Text>
+                  {t(
+                    "**It's published to the community.** Deleting it takes it out of the community now. Restoring it later won't publish it again; ratings stay attached in case you do. Copies other people added stay theirs.",
+                  )}
+                </Text>
+              </p>
             </>
           ),
-          action: published ? t("Delete and unpublish") : t("Delete tool"),
+          action: t("Delete and unpublish"),
         }))
       )
         return false;
@@ -61,15 +62,23 @@ export function useDeleteTool() {
       } catch (error) {
         await confirm({
           title: t("Couldn't delete it"),
-          body: (
-            <p>{explainError(error)}</p>
-          ),
+          body: <p>{explainError(error)}</p>,
           action: t("OK"),
           tone: "primary",
         });
         return false;
       }
       forgetOpened(user.id, `/t/${record.id}`);
+      if (!published)
+        showUndo({
+          message: t('Deleted "{title}". It\'s in Recently deleted.', {
+            title: record.title,
+          }),
+          onUndo: async () => {
+            await tools.restore(record.id);
+            announceToolRestored(record.id);
+          },
+        });
       return true;
     },
     [confirm, community, tools, user.id],

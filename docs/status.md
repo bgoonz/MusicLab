@@ -62,6 +62,7 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
   on the first screen and moving 0 px; U0's exceptions are only named cases ([log](log/2026-12-17-u3-stage-b.md)).
   Left: mode switches and score rows in the merged tools, (Loop a Passage done with Song Studio 2).
   U1 is live; U2 (one tool page) is live in app `3ebeffa2` ([log](log/2026-12-17-u2-one-tool-page.md)); U4 (home) in app `8ae0f3cb`.
+  U5 (forgiveness: one Undo message, leave warnings, no browser pop-ups) is built on `claude/wonderful-mestorf-7b50c7`, waiting for the Opus review ([log](log/2026-12-17-u5-forgiveness.md)).
 - **Professionalization pass 3:** [17 work packages](plans/professionalization-pass-3.md) for the orchestrator to hand
   out. B1 (one way to load, fail and act) is live ([log](log/2026-12-17-b1-load-fail.md)). G1, H1 and F2 wait for Bryan's decisions at the report's end (D2, D5, D6 and H1's plan).
 - **Professional phone app:** [plan](plans/professional-phone-app.md). 1.0 (29) can never be told to update, so

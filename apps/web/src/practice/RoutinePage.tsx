@@ -35,6 +35,7 @@ import {
 } from "../app/load";
 import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
+import { showUndo } from "../app/undo";
 
 const c = classes(styles);
 
@@ -75,6 +76,13 @@ function RoutineDetail({ routineId }: { routineId: string }) {
   const timer = useRef<number | null>(null);
   const latest = useRef<RoutineRecord | null>(null);
   const writes = useRef(Promise.resolve());
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -160,6 +168,31 @@ function RoutineDetail({ routineId }: { routineId: string }) {
       drills.splice(index + by, 0, drill!);
       return { ...r, drills };
     });
+
+  /** A step goes at once; the Undo message puts it back where it was, even after leaving the page. */
+  function removeDrill(drill: Drill, index: number) {
+    update((r) => ({
+      ...r,
+      drills: r.drills.filter((d) => d.id !== drill.id),
+    }));
+    const putBack = (r: RoutineRecord): RoutineRecord => {
+      if (r.drills.some((d) => d.id === drill.id)) return r;
+      const drills = [...r.drills];
+      drills.splice(Math.min(index, drills.length), 0, drill);
+      return { ...r, drills: drills.slice(0, MAX_DRILLS) };
+    };
+    showUndo({
+      message: t('Removed "{title}" from the routine.', { title: drill.title }),
+      onUndo: async () => {
+        if (mounted.current) update(putBack);
+        else {
+          // Left the page: its last save may still be on its way, so wait for it to land first.
+          await writes.current;
+          await routines.update(routineId, putBack);
+        }
+      },
+    });
+  }
 
   /** Steps ticked in the step picker, added in the order they were ticked. */
   function addSteps(steps: PickedStep[]) {
@@ -324,12 +357,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
                   <Button
                     variant="danger"
                     aria-label={`Remove ${drill.title}`}
-                    onClick={() =>
-                      update((r) => ({
-                        ...r,
-                        drills: r.drills.filter((d) => d.id !== drill.id),
-                      }))
-                    }
+                    onClick={() => removeDrill(drill, index)}
                   >
                     Remove
                   </Button>

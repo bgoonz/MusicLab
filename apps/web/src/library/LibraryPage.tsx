@@ -1,4 +1,5 @@
 import { Sentence, Text } from "../app/RichText";
+import { onToolRestored } from "../tool/tool-events";
 import { continueList } from "./home/continue-list";
 import { DailyFive, HomeContinue, HomeRoutines } from "./home/HomeSections";
 import { t, tn } from "../i18n";
@@ -75,7 +76,6 @@ export function LibraryPage() {
   );
   const aiOff = useAiOff();
   const lessons = useBetaShown("lessons");
-  const calendarShown = useBetaShown("calendar");
   const services = useServices();
   const { tools, user, device } = services;
   const [deviceCount, setDeviceCount] = useState(0);
@@ -111,6 +111,12 @@ export function LibraryPage() {
       live = false;
     };
   }, [services.sessions]);
+
+  // Undo on a deleted tool's message puts it back: list it again.
+  useEffect(
+    () => onToolRestored(() => setMineAttempt((n) => n + 1)),
+    [],
+  );
 
   useEffect(() => {
     setMine(null);
@@ -268,8 +274,8 @@ export function LibraryPage() {
       <DailyFive firstVisit={continueItems.length === 0} />
       {/* My files has no tab (Bryan, 16 December): its row sits here, in the app's first screen. */}
       {IS_NATIVE && <MyFilesRow />}
-      {/* D2: routines for everyone on the website; the app keeps them behind the Calendar beta (its scope, 6 December). */}
-      {(!IS_NATIVE || calendarShown) && <HomeRoutines myTools={mine ?? []} />}
+      {/* D2: routines for everyone, in the app too (Bryan, 17 December: "Show to everyone"). */}
+      <HomeRoutines myTools={mine ?? []} />
 
       <Section
         title={t("Your tools")}

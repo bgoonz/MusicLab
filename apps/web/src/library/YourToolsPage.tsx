@@ -19,6 +19,7 @@ import { TEMPLATE_IDS } from "./templates";
 import { byNewest, toolSource } from "./shelf";
 import { ToolCard, ToolGrid } from "./ToolCard";
 import { RecentlyDeleted } from "./RecentlyDeleted";
+import { onToolRestored } from "../tool/tool-events";
 import { Button, EmptyState, PageHeader } from "../ui";
 import { SearchField } from "./SearchField";
 import { LoadFailed, pageRead } from "../app/load";
@@ -54,6 +55,16 @@ export function YourToolsPage() {
   const practiced = useLastPracticed();
   // Bumped when a tool is deleted here, so Recently deleted lists it.
   const [deletedVersion, setDeletedVersion] = useState(0);
+
+  // Undo on a deleted tool's message puts it back: read the list again (and Recently deleted).
+  useEffect(
+    () =>
+      onToolRestored(() => {
+        setMineAttempt((n) => n + 1);
+        setDeletedVersion((n) => n + 1);
+      }),
+    [],
+  );
 
   useEffect(() => {
     let active = true;

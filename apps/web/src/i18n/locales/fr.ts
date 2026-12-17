@@ -580,6 +580,10 @@ const catalog: Catalog = {
   "Nothing yet.": "Rien pour l'instant.",
   "Delete what {name} keeps": "Supprimer ce que {name} conserve",
 
+  // app/UndoMessage.tsx
+  "Couldn't bring it back.": "Impossible de le rétablir.",
+  "Undo": "Annuler",
+
   // app/UpdateBanner.tsx
   "Practice Lab was just updated. Reload to get the new version; anything you were building carries on.": "Practice Lab vient d'être mis à jour. Rechargez pour obtenir la nouvelle version\u00a0; ce que vous étiez en train de créer continue.",
   "A new version of Practice Lab is available.": "Une nouvelle version de Practice Lab est disponible.",
@@ -661,6 +665,11 @@ const catalog: Catalog = {
   "You've used all your free AI. {addKey} to keep building.": "Vous avez utilisé toute votre IA gratuite. {addKey} pour continuer à créer.",
   "Add your own key": "Ajoutez votre propre clé",
 
+  // app/leave-warning.tsx
+  "Leave without saving?": "Quitter sans enregistrer\u00a0?",
+  "You have changes that aren't saved. If you leave now, you'll lose them.": "Vous avez des modifications non enregistrées. Si vous quittez maintenant, elles seront perdues.",
+  "Leave": "Quitter",
+
   // app/load-state.ts
   "You're offline. Connect to the internet, then try again.": "Vous êtes hors ligne. Connectez-vous à Internet, puis réessayez.",
   "Practice Lab couldn't be reached. Check your connection, then try again.": "Impossible de joindre Practice Lab. Vérifiez votre connexion, puis réessayez.",
@@ -701,6 +710,19 @@ const catalog: Catalog = {
   "This address isn't allowed to sign in. Add it under Authentication → Settings → Authorized domains.": "Cette adresse n'est pas autorisée à se connecter. Ajoutez-la dans Authentication → Settings → Authorized domains.",
   "Sign-in didn't work. Please try again.": "La connexion n'a pas fonctionné. Veuillez réessayer.",
 
+  // audio/AudioPracticePage.tsx
+  "Name this section": "Nommez cette section",
+  "It's kept with this recording, so you can come back to it.": "Elle est conservée avec cet enregistrement pour que vous puissiez y revenir.",
+  "Keep section": "Garder la section",
+  "Name": "Nom",
+  "Bars at {time}": "Mesures à {time}",
+
+  // calendar/CalendarPage.tsx
+  "Removed \"{title}\" from {day}.": "«\u00a0{title}\u00a0» a été retirée de {day}.",
+
+  // calendar/DayCard.tsx
+  "Routine no longer available": "Routine indisponible",
+
   // community/CommunityPage.tsx
   "Couldn't unpublish \"{title}\".": "Impossible de dépublier « {title} ».",
   "The community didn't load.": "La communauté ne s'est pas chargée.",
@@ -724,6 +746,9 @@ const catalog: Catalog = {
 
   // community/PublishPanel.tsx
   "Couldn't publish it.": "Impossible de le publier.",
+
+  // community/Ratings.tsx
+  "Your review was deleted.": "Votre avis a été supprimé.",
 
   // files/FileList.tsx
   "{count} bytes": { one: "{count}\u00a0octet", other: "{count}\u00a0octets" },
@@ -774,7 +799,6 @@ const catalog: Catalog = {
   "Search your files": "Rechercher dans vos fichiers",
   "Sort": "Trier",
   "Newest": "Plus récents",
-  "Name": "Nom",
   "{count} files found": { one: "{count} fichier trouvé", other: "{count} fichiers trouvés" },
   "No file matches that.": "Aucun fichier ne correspond.",
   "Nothing saved yet": "Rien d'enregistré pour l'instant",
@@ -1007,8 +1031,12 @@ const catalog: Catalog = {
   "This routine may have been deleted.": "Cette routine a peut-être été supprimée.",
   "Couldn't save this practice.": "Impossible d'enregistrer cette séance.",
   "Saving…": "Enregistrement…",
+  "Discard this session?": "Abandonner cette séance\u00a0?",
+  "What you just practiced won't be saved, and it won't count toward your history or your streak.": "Ce que vous venez de travailler ne sera pas enregistré et ne comptera ni dans votre historique ni dans votre série.",
+  "Discard": "Abandonner",
 
   // practice/RoutinePage.tsx
+  "Removed \"{title}\" from the routine.": "«\u00a0{title}\u00a0» a été retiré de la routine.",
   "Couldn't delete the routine.": "Impossible de supprimer la routine.",
   "Add steps": "Ajouter des étapes",
   "Add to the routine": "Ajouter à la routine",
@@ -1043,6 +1071,9 @@ const catalog: Catalog = {
   "Couldn't save your profile.": "Impossible d'enregistrer votre profil.",
   "The musicians didn't load.": "Les musiciens ne se sont pas chargés.",
 
+  // sandbox/MediaPanel.tsx
+  "Removed the marker \"{name}\".": "Le repère «\u00a0{name}\u00a0» a été retiré.",
+
   // sandbox/MicBlocked.tsx
   "Open Settings": "Ouvrir les Réglages",
 
@@ -1053,7 +1084,7 @@ const catalog: Catalog = {
   "Practice Lab is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.": "Practice Lab demande à utiliser le micro. Choisissez Autoriser pour que cet outil entende les notes et les temps que vous jouez. Le son reste sur cet appareil\u00a0: l'outil ne reçoit que les notes et les temps, jamais l'enregistrement.",
   "Your browser is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.": "Votre navigateur demande à utiliser le micro. Choisissez Autoriser pour que cet outil entende les notes et les temps que vous jouez. Le son reste sur cet appareil\u00a0: l'outil ne reçoit que les notes et les temps, jamais l'enregistrement.",
   "Reset {title}?": "Réinitialiser {title}\u00a0?",
-  "The tool starts over and forgets everything it saved on this device: scores and streaks, the settings you chose, and what was due for review. Recorded takes, loops and what it keeps for you (like saved riffs or scores) stay; delete those in Settings.": "L'outil repart de zéro et oublie tout ce qu'il a enregistré sur cet appareil\u00a0: scores et séries, les réglages que vous avez choisis et ce qui était à réviser. Les prises enregistrées, les boucles et ce qu'il garde pour vous (comme les riffs ou partitions enregistrés) sont conservés\u00a0; supprimez-les dans les Réglages.",
+  "The tool starts over and forgets everything it saved: scores and streaks, the settings you chose, and what was due for review. Signed in, that clears it on all your devices, not just this one. Recorded takes, loops and what it keeps for you (like saved riffs or scores) stay; delete those in Settings.": "L'outil repart de zéro et oublie tout ce qu'il a enregistré\u00a0: scores et séries, les réglages que vous avez choisis et ce qui était à réviser. Si vous êtes connecté, cela s'efface sur tous vos appareils, pas seulement celui-ci. Les prises enregistrées, les boucles et ce qu'il garde pour vous (comme les riffs ou partitions enregistrés) sont conservés\u00a0; supprimez-les dans les Réglages.",
   "Reset": "Réinitialiser",
   "Listening to the microphone and MIDI": "Écoute du micro et du MIDI",
   "Listening to the microphone": "Écoute du micro",
@@ -1062,9 +1093,7 @@ const catalog: Catalog = {
   "Stop MIDI": "Arrêter le MIDI",
   "How to use": "Mode d'emploi",
   "Allow the microphone to record this loop. The sound stays on this device. Choose an audio interface if your guitar is plugged into one.": "Autorisez le micro pour enregistrer cette boucle. Le son reste sur cet appareil. Choisissez une interface audio si votre guitare est branchée sur l'une d'elles.",
-  "Clear the loop?": "Effacer la boucle\u00a0?",
-  "Every layer of this loop will be removed. This can't be undone.": "Toutes les couches de cette boucle seront supprimées. Cette action est irréversible.",
-  "Clear": "Effacer",
+  "The loop was cleared.": "La boucle a été effacée.",
   "Delete “{name}”?": "Supprimer « {name} »\u00a0?",
   "This take will be removed from this device. This can't be undone.": "Cette prise sera supprimée de cet appareil. Cette action est irréversible.",
   "Restart tool": "Redémarrer l'outil",
@@ -1081,6 +1110,9 @@ const catalog: Catalog = {
   // sandbox/tool-bar.tsx
   "Full screen": "Plein écran",
   "Exit full screen": "Quitter le plein écran",
+
+  // services/download.ts
+  "{name} couldn't be saved.": "{name} n'a pas pu être enregistré.",
 
   // services/keep-data.ts
   "Safari may clear recordings and progress kept on this device after seven days without a visit. To keep them, add Practice Lab to your Home Screen, or sign in so your progress is kept in your account.": "Safari peut effacer les enregistrements et la progression conservés sur cet appareil après sept jours sans visite. Pour les garder, ajoutez Practice Lab à votre écran d'accueil, ou connectez-vous pour que votre progression soit conservée dans votre compte.",
@@ -1174,9 +1206,9 @@ const catalog: Catalog = {
   "It moves to **Recently deleted** in your library, with its saved progress. You can restore it there for {count} days; after that it's gone for good.": "Il passe dans **Supprimés récemment** dans votre bibliothèque, avec sa progression enregistrée. Vous pouvez l'y restaurer pendant {count} jours\u00a0; ensuite, il disparaît définitivement.",
   "**It's published to the community.** Deleting it takes it out of the community now. Restoring it later won't publish it again; ratings stay attached in case you do. Copies other people added stay theirs.": "**Il est publié dans la communauté.** Le supprimer le retire de la communauté immédiatement. Le restaurer plus tard ne le republiera pas\u00a0; les notes restent attachées au cas où vous le feriez. Les copies ajoutées par d'autres personnes restent les leurs.",
   "Delete and unpublish": "Supprimer et dépublier",
-  "Delete tool": "Supprimer l'outil",
   "Couldn't delete it": "Suppression impossible",
   "OK": "OK",
+  "Deleted \"{title}\". It's in Recently deleted.": "«\u00a0{title}\u00a0» a été supprimé. Il est dans Supprimés récemment.",
 
   // ui/DataGrid.tsx
   "Loading table…": "Chargement du tableau…",

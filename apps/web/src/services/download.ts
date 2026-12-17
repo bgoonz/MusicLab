@@ -1,4 +1,6 @@
 import { IS_NATIVE } from "../platform";
+import { showNotice } from "../app/undo";
+import { t } from "../i18n";
 import { announce } from "../files/announce";
 import { countDownloadForTip, hasFolderFlag } from "../files/flags";
 import type { SaveHint } from "../files/layout";
@@ -24,11 +26,16 @@ export interface SaveOptions {
   native?: boolean;
 }
 
-export function downloadBlob(name: string, blob: Blob, options: SaveOptions = {}) {
+export function downloadBlob(
+  name: string,
+  blob: Blob,
+  options: SaveOptions = {},
+) {
   const {
     hint,
     doc = document,
-    release = (url) => window.setTimeout(() => URL.revokeObjectURL(url), 60_000),
+    release = (url) =>
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000),
     native = IS_NATIVE,
   } = options;
   const viaLink = () => clickDownloadLink(name, blob, doc, release);
@@ -58,8 +65,9 @@ export function downloadBlob(name: string, blob: Blob, options: SaveOptions = {}
       await shareFile(name, blob, viaLink);
     } catch (error) {
       // Rare (out of space, a file over 512 MB): say so rather than lose the file silently.
-      window.alert(
-        `${name} couldn't be saved. ${error instanceof Error ? error.message : ""}`.trim(),
+      showNotice(
+        t("{name} couldn't be saved.", { name }) +
+          (error instanceof Error && error.message ? ` ${error.message}` : ""),
       );
     }
   })();
@@ -69,7 +77,11 @@ export function downloadBlob(name: string, blob: Blob, options: SaveOptions = {}
  * Always a download, never My files: "Download a copy" of a file already in My files on the website, which
  * would otherwise be saved straight back into the same folder.
  */
-export function downloadCopy(name: string, blob: Blob, doc: Document = document) {
+export function downloadCopy(
+  name: string,
+  blob: Blob,
+  doc: Document = document,
+) {
   clickDownloadLink(name, blob, doc, (url) =>
     window.setTimeout(() => URL.revokeObjectURL(url), 60_000),
   );
