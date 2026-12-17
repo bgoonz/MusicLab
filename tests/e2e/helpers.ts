@@ -163,3 +163,18 @@ export async function mockYouTubePlayer(page: Page) {
   });
   return requests;
 }
+
+/**
+ * A command in a tool page's ⋯ menu (tool/ToolPageLayout.tsx, U2): open ⋯, then press the command.
+ * Commands not in the bar (Customize, Add to your tools, Publish, Export, Report, Block, Delete…) live there.
+ */
+export async function fromMenu(page: Page, testId: string) {
+  await page.getByTestId("tool-menu").click();
+  await page.getByTestId("tool-menu-list").getByTestId(testId).click();
+}
+
+/** The commands in a tool page's ⋯ menu, by test id, left closed again. */
+export async function menuCommand(page: Page, testId: string) {
+  await page.getByTestId("tool-menu").click();
+  return page.getByTestId("tool-menu-list").getByTestId(testId);
+}

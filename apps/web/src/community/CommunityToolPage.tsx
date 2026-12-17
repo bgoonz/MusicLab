@@ -482,6 +482,10 @@ export function CommunityToolPage() {
       aboutSummary={[entry.category, ...tags].join(" · ")}
       about={
         <>
+          <ToolIntro
+            permissions={entry.tool.manifest.permissions}
+            instructions={entry.tool.manifest.instructions}
+          />
           {/* The data-* attributes are what the build's pre-render reads for the page's structured data and sitemap date. */}
           <Card
             as="article"
@@ -540,10 +544,6 @@ export function CommunityToolPage() {
               </p>
             )}
           </Card>
-          <ToolIntro
-            permissions={entry.tool.manifest.permissions}
-            instructions={entry.tool.manifest.instructions}
-          />
           <Ratings
             toolKey={communityKey(entry.id)}
             ownerId={entry.ownerId}

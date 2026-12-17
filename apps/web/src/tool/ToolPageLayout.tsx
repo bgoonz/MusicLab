@@ -9,17 +9,12 @@ import { orderCommands, type ToolCommand } from "./commands";
 import { SharePanel, type ShareOptions } from "./SettingsLink";
 import { ToolAbout } from "./ToolAbout";
 import { ToolMenu } from "./ToolMenu";
+import type { ToolBarParts } from "../sandbox/tool-bar";
+
+export type { ToolBarParts };
 import styles from "./ToolPageLayout.module.css";
 
 const c = classes(styles);
-
-/** What a page puts into the bar ToolFrame draws above the tool (sandbox/tool-bar.tsx). */
-export interface ToolBarParts {
-  /** Back and the tool's name (the page's h1), before everything else. */
-  lead: ReactNode;
-  /** Share and ⋯, after Full screen. The frame says whether it offers the tuner. */
-  tail: (frame: { openTuner: (() => void) | null }) => ReactNode;
-}
 
 /**
  * The one page around a tool, at all four of its addresses: your tool (/t/:id), a template
@@ -123,7 +118,7 @@ export function ToolPageLayout({
   return (
     <main
       className={c(
-        "page tool-page tool-layout",
+        "page tool-page tool-layout layout",
         IS_NATIVE && "tool-screen",
         className,
       )}

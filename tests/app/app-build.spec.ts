@@ -483,6 +483,27 @@ test.describe("the app's own build", () => {
     }
   });
 
+  // U2 (one tool page): the bar's ⋯ and the row under the tool both open "About this tool", whose sheet
+  // has the words the website shows under the tool and the same commands as ⋯.
+  test("About this tool opens as a sheet, from the row and from ⋯", async ({
+    page,
+  }) => {
+    await open(page, "/practice/online-metronome");
+    await expect(page.getByTestId("practice-title")).toHaveText(
+      "Standard Metronome",
+    );
+    await page.getByTestId("tool-about").click();
+    const sheet = page.getByTestId("tool-about-sheet");
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByTestId("how-to")).toBeVisible();
+    await expect(sheet.getByTestId("export-tool")).toBeVisible();
+    await sheet.getByTestId("tool-about-close").click();
+    await expect(sheet).toBeHidden();
+    await page.getByTestId("tool-menu").click();
+    await page.getByTestId("menu-about").click();
+    await expect(sheet).toBeVisible();
+  });
+
   test("no way into the AI builder", async ({ page }) => {
     for (const path of [
       "/",
@@ -562,7 +583,9 @@ test.describe("the app's own build", () => {
     expect(calls[1]!.options).toMatchObject({ id: "e2e-lib-0" });
     expect(calls[2]!.options).toEqual({ id: "e2e-lib-0" });
     // Nothing opened the share sheet by itself.
-    expect((await nativeCalls(page)).some((call) => call.plugin === "SaveFile")).toBe(false);
+    expect(
+      (await nativeCalls(page)).some((call) => call.plugin === "SaveFile"),
+    ).toBe(false);
 
     const toast = page.getByTestId("saved-toast");
     await expect(toast).toContainText("Saved to My files");
@@ -583,7 +606,10 @@ test.describe("the app's own build", () => {
     await expect(page.getByTestId("file-download")).toHaveCount(0);
     await expect(page.getByTestId("my-files")).toContainText("Files app");
     // My files belongs to the Library tab.
-    await expect(page.getByTestId("tab-library")).toHaveAttribute("aria-current", "true");
+    await expect(page.getByTestId("tab-library")).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
   });
 
   // My files has no tab of its own (Bryan, 16 December): a row on Library and one in Settings lead there.
@@ -594,7 +620,10 @@ test.describe("the app's own build", () => {
     await row.click();
     await expect(page).toHaveURL(/\/files$/);
     await expect(page.getByText("Nothing saved yet")).toBeVisible();
-    await expect(page.getByTestId("tab-library")).toHaveAttribute("aria-current", "true");
+    await expect(page.getByTestId("tab-library")).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
     await page.getByTestId("tab-settings").click();
     await page.getByTestId("settings-my-files").click();
     await expect(page).toHaveURL(/\/files$/);

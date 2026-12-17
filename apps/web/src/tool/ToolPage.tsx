@@ -376,16 +376,16 @@ export function ToolPage() {
       aboutSummary={kind}
       about={
         <>
-          <p className="muted">{t(tool.manifest.description)}</p>
-          {loaded.kind === "template" && <AccuracyLink file={loaded.file} />}
-          <p className="muted small">
-            {kind} <PermissionBadges permissions={tool.manifest.permissions} />
-          </p>
           <ToolIntro
             permissions={tool.manifest.permissions}
             firstStep={firstStep && t(firstStep)}
             instructions={tool.manifest.instructions}
           />
+          <p className="muted">{t(tool.manifest.description)}</p>
+          {loaded.kind === "template" && <AccuracyLink file={loaded.file} />}
+          <p className="muted small">
+            {kind} <PermissionBadges permissions={tool.manifest.permissions} />
+          </p>
           {loaded.kind === "saved" && !IS_NATIVE && (
             <PublishPanel
               record={loaded.record}

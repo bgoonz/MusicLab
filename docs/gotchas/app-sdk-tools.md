@@ -31,6 +31,11 @@ starts enforcing one with a clear failure message, delete its bullet. All areas:
   reuses `lab.view`'s full page (`full-page.tsx`): a fixed cover at 100dvh, plus the Fullscreen API where allowed.
   Browser Back leaves it, via one extra history entry that Exit and Escape remove again. Reset asks first, then
   clears the tool's `progress` key (only that tool's) and restarts it. Takes and loops are kept.
+  Since U2 (17 December) the tool pages pass `bar` (lead: back link + `<h1>` name; tail: Share panel + ⋯ menu)
+  from `tool/ToolPageLayout.tsx`, so the page's only title and actions are in the bar. Customize, Add to your
+  tools, Publish, Export, Open tuner, About, Report, Block and Delete are in ⋯ (`data-testid="tool-menu"`); in
+  tests open them with `fromMenu(page, "<testid>")` from `tests/e2e/helpers.ts`. Phones have no room to spare in
+  that row: anything added to the bar must keep it one 44 px row (ux-decisions.spec).
   The built-in browser pane blocks the sandbox iframe on `127.0.0.1:5174`, so tools show blank there. Use Playwright for tool content.
 - **Stop goes through `lab.sound.cancelScheduled()` (7 Dec):** sounds asked for more than 0.15 s ahead reach Web Audio
   only ~0.1 s before they're due (`packages/sdk/src/cancelable.ts`), and everything but drones plays through a music bus

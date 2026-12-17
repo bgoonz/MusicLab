@@ -1,8 +1,8 @@
 /* The one page around a tool (ToolPageLayout.tsx): notices, the tool with its bar, then what it is. */
 
-/* Less air above the tool on desktop, so the tool starts high (U2: at or above y = 200 at 1280x800). */
-.tool-layout {
-  padding-top: var(--space-5);
+/* The page's usual 40px above the bar keeps it clear of the "?" in the corner (global.css .page-actions);
+   the tool still starts high (U2: at or above y = 200 at 1280x800). */
+.layout {
   gap: var(--space-4);
 }
 /* The bar's lead: ← and the list's name, then the tool's name as the page's h1. */
@@ -25,7 +25,8 @@
   color: var(--ink);
   background: var(--surface-2);
 }
-.tool-name {
+/* Two classes, to win over .page h1 (global.css). */
+.layout .tool-name {
   margin: 0;
   min-width: 0;
   font-family: var(--display);
@@ -43,11 +44,12 @@
   }
 }
 @media (max-width: 720px) {
-  .tool-layout {
+  .layout {
     padding-top: var(--space-4);
   }
-  .tool-name {
+  .layout .tool-name {
     font-size: var(--text-lg);
+    line-height: 1.15;
     /* A long name takes two lines beside the bar's buttons rather than being cut. */
     white-space: normal;
     overflow-wrap: anywhere;

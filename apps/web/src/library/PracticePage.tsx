@@ -287,16 +287,16 @@ export function PracticePage() {
       aboutSummary={skills}
       about={
         <>
-          <p className={c("muted")}>{t(page.description)}</p>
-          <AccuracyLink file={page.file} />
-          <p className={c("muted small")}>
-            {skills} <PermissionBadges permissions={manifest.permissions} />
-          </p>
           <ToolIntro
             permissions={manifest.permissions}
             firstStep={t(firstStep)}
             instructions={manifest.instructions}
           />
+          <p className={c("muted")}>{t(page.description)}</p>
+          <AccuracyLink file={page.file} />
+          <p className={c("muted small")}>
+            {skills} <PermissionBadges permissions={manifest.permissions} />
+          </p>
           {copy}
           <Ratings toolKey={templateKey(page.file)} />
         </>

@@ -7,6 +7,8 @@
 }
 /* The app's bar above every tool (tool-bar.tsx): Open tuner where offered, then Reset and Full screen. */
 .tool-bar {
+  /* Share's panel and the ⋯ list hang from it (tool/ToolPageLayout.tsx). */
+  position: relative;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -199,6 +201,67 @@
     white-space: nowrap;
   }
 }
+/* A tool page's own parts of the bar (tool/ToolPageLayout.tsx, U2): back and the name first, Share and ⋯
+   last. The name is the page's h1. */
+.tool-bar-lead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.tool-bar-tail {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+@media (max-width: 720px) {
+  /* As the phone's name: it takes the room the buttons leave, so the gap goes. */
+  .tool-bar-lead {
+    flex: 1 1 0;
+  }
+  .tool-bar:has(.tool-bar-lead) .tool-bar-gap {
+    display: none;
+  }
+  :global(html.native-ios) .tool-bar-lead {
+    min-height: 2.4em;
+  }
+}
+@media (max-width: 520px) {
+  .tool-bar-tail {
+    gap: var(--space-1h);
+  }
+  /* No taller than the icons, so the bar keeps its height when the listening sign takes the name's place
+     (pressing Start moves nothing). Two lines of the name fit. The iPhone app at a large text size keeps
+     its room for two taller lines (above). */
+  :global(html:not(.native-ios)) .tool-bar-lead {
+    height: 44px;
+    overflow: hidden;
+  }
+  /* Settings, Reset, Full screen, Share, ⋯: one run of icons at the right, in that order. */
+  .tool-bar:not(.tool-bar-full-page)
+    :is([data-testid="tool-panel"], .tool-bar-tail) {
+    order: 3;
+  }
+  /* While listening or recording, the sign takes the name's place, as on the other bars. */
+  .tool-bar:not(.tool-bar-full-page):has(.tool-bar-lead) .tool-bar-status {
+    order: -1;
+    flex: 1 1 0;
+  }
+  .tool-bar:has(.tool-bar-status > *) .tool-bar-lead {
+    display: none;
+  }
+  /* With Share and ⋯ in the row the sign has less room: Stop stays on one line and the level meter
+     gives way, so the bar keeps its height (U2). */
+  .tool-bar-status button {
+    flex: none;
+    white-space: nowrap;
+  }
+  .tool-bar-status > * > :not(button) {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+}
 /* The box, shadow and backdrop are every dialog's (global.css); this sets only its size. */
 .tuner-dialog {
   width: min(720px, calc(100% - 32px));
@@ -342,6 +405,36 @@
   position: sticky;
   top: 0;
   border-bottom: 0;
+}
+/* Beside a video the tool's column can be narrow: the page's bar (back, name, Share, ⋯) stays one row,
+   icons only, as on phones (U2). */
+.tool-frame:has(> .youtube-panel[data-layout="side"]) > .tool-frame-main {
+  container: tool-column / inline-size;
+}
+@container tool-column (max-width: 760px) {
+  .tool-bar {
+    flex-wrap: nowrap;
+  }
+  .tool-bar-lead {
+    flex: 1 1 0;
+  }
+  .tool-bar:has(.tool-bar-lead) .tool-bar-gap,
+  .tool-bar [data-testid="tool-back"] {
+    display: none;
+  }
+  .tool-bar .tool-bar-button:has(.tool-bar-label) {
+    width: 36px;
+    padding: 0;
+    flex: none;
+  }
+  .tool-bar .tool-bar-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 .tool-frame:has(> .youtube-panel[data-layout="side"]) > .tool-frame-main {
   position: relative;

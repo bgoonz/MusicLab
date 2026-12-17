@@ -101,10 +101,10 @@ test("a tool built with AI shows a picture of itself on its card and in the comm
   // Published, the community card carries the same picture.
   await page.getByTestId("card-menu").click();
   await page.getByTestId("card-publish").click();
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Publish", exact: true })
-    .click();
+  // The tool page's one Publish form (U2).
+  await page.getByTestId("confirm-publish").click();
+  await expect(page.getByTestId("publish-panel")).toContainText("Published");
+  await page.goto("/tools");
   await expect(page.getByTestId("tool-card")).toContainText("Published");
   await page.goto("/community");
   await expect(page.getByTestId("community-picture")).toHaveAttribute(
