@@ -4,17 +4,20 @@ import {
   storageNotice,
   subscribeStorageNotice,
 } from "../services/keep-data";
+import { msg, t } from "../i18n";
 import { Button } from "../ui";
 import micStyles from "./MicBlocked.module.css";
 import styles from "./ToolTrouble.module.css";
 
 /** The tool threw while starting (E-11 of professionalization pass 3). */
-export const START_ERROR_TITLE = "This tool hit a problem while starting";
-export const START_ERROR_TEXT =
-  "Part of it may be missing or not work. Press Restart tool to start it again.";
+export const START_ERROR_TITLE = msg("This tool hit a problem while starting");
+export const START_ERROR_TEXT = msg(
+  "Part of it may be missing or not work. Press Restart tool to start it again.",
+);
 /** Some instrument samples couldn't be fetched, so a synth plays in their place (E-12). */
-export const SAMPLES_FAILED_TEXT =
-  "Some instrument sounds didn't load, so a simpler sound is playing instead. Check your internet connection, then press Restart tool.";
+export const SAMPLES_FAILED_TEXT = msg(
+  "Some instrument sounds didn't load, so a simpler sound is playing instead. Check your internet connection, then press Restart tool.",
+);
 
 /**
  * Over the top of a tool that threw while it was starting, so a half-drawn tool isn't a mystery: what
@@ -31,14 +34,14 @@ export function StartError({
   return (
     <div className={styles.start} role="alert" data-testid="tool-start-error">
       <p>
-        <strong>{START_ERROR_TITLE}</strong> {START_ERROR_TEXT}
+        <strong>{t(START_ERROR_TITLE)}</strong> {t(START_ERROR_TEXT)}
       </p>
       <div className={styles.actions}>
         <Button variant="primary" size="sm" onClick={onRestart}>
-          Restart tool
+          {t("Restart tool")}
         </Button>
         <Button size="sm" onClick={onClose}>
-          Close
+          {t("Close")}
         </Button>
       </div>
     </div>
@@ -62,13 +65,13 @@ export function SamplesFailed({
       role="status"
       data-testid="tool-samples-failed"
     >
-      <p>{SAMPLES_FAILED_TEXT}</p>
+      <p>{t(SAMPLES_FAILED_TEXT)}</p>
       <div className={micStyles.actions}>
         <Button variant="primary" size="sm" onClick={onRestart}>
-          Restart tool
+          {t("Restart tool")}
         </Button>
         <Button size="sm" onClick={onClose}>
-          Close
+          {t("Close")}
         </Button>
       </div>
     </div>
@@ -94,10 +97,10 @@ export function StorageNotice() {
       role="status"
       data-testid={`tool-storage-${notice.kind}`}
     >
-      <p>{notice.text}</p>
+      <p>{t(notice.text)}</p>
       <div className={micStyles.actions}>
         <Button size="sm" onClick={dismissStorageNotice}>
-          Close
+          {t("Close")}
         </Button>
       </div>
     </div>

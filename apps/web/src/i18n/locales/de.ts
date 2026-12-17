@@ -1013,6 +1013,58 @@ const catalog: Catalog = {
   "Couldn't save your profile.": "Dein Profil konnte nicht gespeichert werden.",
   "The musicians didn't load.": "Die Musiker wurden nicht geladen.",
 
+  // sandbox/MicBlocked.tsx
+  "Open Settings": "Einstellungen öffnen",
+
+  // sandbox/ToolFrame.tsx
+  "This tool stopped responding": "Dieses Tool reagiert nicht mehr",
+  "This tool tried to leave the sandbox": "Dieses Tool hat versucht, die Sandbox zu verlassen",
+  "This tool couldn't start": "Dieses Tool konnte nicht starten",
+  "Practice Lab is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.": "Practice Lab möchte das Mikrofon verwenden. Wähle Erlauben, damit dieses Tool die Noten und Schläge hört, die du spielst. Der Ton bleibt auf diesem Gerät: Das Tool erhält nur die Noten und Schläge, nie die Aufnahme.",
+  "Your browser is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.": "Dein Browser möchte das Mikrofon verwenden. Wähle Erlauben, damit dieses Tool die Noten und Schläge hört, die du spielst. Der Ton bleibt auf diesem Gerät: Das Tool erhält nur die Noten und Schläge, nie die Aufnahme.",
+  "Reset {title}?": "{title} zurücksetzen?",
+  "The tool starts over and forgets everything it saved on this device: scores and streaks, the settings you chose, and what was due for review. Recorded takes, loops and what it keeps for you (like saved riffs or scores) stay; delete those in Settings.": "Das Tool beginnt von vorn und vergisst alles, was es auf diesem Gerät gespeichert hat: Punktestände und Serien, die gewählten Einstellungen und was zur Wiederholung anstand. Aufgenommene Takes, Loops und was es für dich aufbewahrt (etwa gespeicherte Riffs oder Noten) bleiben erhalten; lösche sie in den Einstellungen.",
+  "Reset": "Zurücksetzen",
+  "Listening to the microphone and MIDI": "Hört Mikrofon und MIDI",
+  "Listening to the microphone": "Hört das Mikrofon",
+  "Listening to MIDI": "Hört MIDI",
+  "Stop mic": "Mikrofon stoppen",
+  "Stop MIDI": "MIDI stoppen",
+  "How to use": "So geht's",
+  "Allow the microphone to record this loop. The sound stays on this device. Choose an audio interface if your guitar is plugged into one.": "Erlaube das Mikrofon, um diesen Loop aufzunehmen. Der Ton bleibt auf diesem Gerät. Wähle ein Audiointerface, wenn deine Gitarre an eines angeschlossen ist.",
+  "Clear the loop?": "Loop löschen?",
+  "Every layer of this loop will be removed. This can't be undone.": "Alle Ebenen dieses Loops werden entfernt. Das lässt sich nicht rückgängig machen.",
+  "Clear": "Löschen",
+  "Delete “{name}”?": "„{name}“ löschen?",
+  "This take will be removed from this device. This can't be undone.": "Dieser Take wird von diesem Gerät entfernt. Das lässt sich nicht rückgängig machen.",
+  "Restart tool": "Tool neu starten",
+
+  // sandbox/ToolTrouble.tsx
+  "This tool hit a problem while starting": "Dieses Tool hatte beim Start ein Problem",
+  "Part of it may be missing or not work. Press Restart tool to start it again.": "Ein Teil fehlt vielleicht oder funktioniert nicht. Tippe auf Tool neu starten, um es noch einmal zu starten.",
+  "Some instrument sounds didn't load, so a simpler sound is playing instead. Check your internet connection, then press Restart tool.": "Einige Instrumentenklänge wurden nicht geladen, deshalb ist stattdessen ein einfacherer Klang zu hören. Prüfe deine Internetverbindung und tippe dann auf Tool neu starten.",
+
+  // sandbox/TunerDialog.tsx
+  "Tuner": "Stimmgerät",
+  "The tuner couldn't be opened.": "Das Stimmgerät konnte nicht geöffnet werden.",
+
+  // sandbox/tool-bar.tsx
+  "Full screen": "Vollbild",
+  "Exit full screen": "Vollbild beenden",
+
+  // services/keep-data.ts
+  "Safari may clear recordings and progress kept on this device after seven days without a visit. To keep them, add Practice Lab to your Home Screen, or sign in so your progress is kept in your account.": "Safari kann Aufnahmen und Fortschritt, die auf diesem Gerät gespeichert sind, nach sieben Tagen ohne Besuch löschen. Damit sie erhalten bleiben, füge Practice Lab zum Home-Bildschirm hinzu oder melde dich an, damit dein Fortschritt in deinem Konto gespeichert wird.",
+  "This wasn't saved: this device's storage is full or blocked (a private window can block it). Free some space, or sign in to keep your progress in your account.": "Das wurde nicht gespeichert: Der Speicher dieses Geräts ist voll oder blockiert (ein privates Fenster kann ihn blockieren). Schaffe Platz oder melde dich an, um deinen Fortschritt in deinem Konto zu speichern.",
+
+  // services/mic-access.ts
+  "Settings › Practice Lab › Microphone": "Einstellungen › Practice Lab › Mikrofon",
+  "Practice Lab doesn't have permission to use the microphone. Turn it on in {setting}, then try again.": "Practice Lab hat keine Erlaubnis, das Mikrofon zu verwenden. Schalte es unter {setting} ein und versuche es dann erneut.",
+  "Microphone access was blocked. To turn it back on, open the site settings (the icon left of the address) and allow the microphone, then try again.": "Der Zugriff auf das Mikrofon wurde blockiert. Um ihn wieder zu aktivieren, öffne die Website-Einstellungen (das Symbol links neben der Adresse), erlaube das Mikrofon und versuche es dann erneut.",
+
+  // services/phone-sound.ts
+  "Stopped because the phone needed the sound (a call, Siri or an alarm). Start again when you're ready.": "Gestoppt, weil das Telefon den Ton brauchte (ein Anruf, Siri oder ein Wecker). Starte neu, wenn du bereit bist.",
+  "Stopped when Practice Lab left the screen: it doesn't listen in the background. Start again when you're ready.": "Gestoppt, als Practice Lab den Bildschirm verlassen hat: Im Hintergrund hört es nicht zu. Starte neu, wenn du bereit bist.",
+
   // tool/KeepScore.tsx
   "**Sign in to keep your score.** Signed out, it stays only in this browser.": "**Melde dich an, um deine Punkte zu behalten.** Abgemeldet bleiben sie nur in diesem Browser.",
 

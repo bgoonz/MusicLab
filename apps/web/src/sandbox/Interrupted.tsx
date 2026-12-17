@@ -1,4 +1,5 @@
 import { INTERRUPTED_NOTE } from "../services/phone-sound";
+import { t } from "../i18n";
 import { Button } from "../ui";
 import styles from "./MicBlocked.module.css";
 
@@ -22,10 +23,10 @@ export function Interrupted({
       role="status"
       data-testid="tool-interrupted"
     >
-      <p>{note}</p>
+      <p>{t(note)}</p>
       <div className={styles.actions}>
         <Button size="sm" onClick={onClose}>
-          Close
+          {t("Close")}
         </Button>
       </div>
     </div>

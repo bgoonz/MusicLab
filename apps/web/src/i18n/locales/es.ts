@@ -1013,6 +1013,58 @@ const catalog: Catalog = {
   "Couldn't save your profile.": "No se pudo guardar tu perfil.",
   "The musicians didn't load.": "Los músicos no se cargaron.",
 
+  // sandbox/MicBlocked.tsx
+  "Open Settings": "Abrir Ajustes",
+
+  // sandbox/ToolFrame.tsx
+  "This tool stopped responding": "Esta herramienta dejó de responder",
+  "This tool tried to leave the sandbox": "Esta herramienta intentó salir del entorno aislado",
+  "This tool couldn't start": "Esta herramienta no pudo iniciarse",
+  "Practice Lab is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.": "Practice Lab está pidiendo usar el micrófono. Elige Permitir para que esta herramienta oiga las notas y los pulsos que tocas. El sonido se queda en este dispositivo: la herramienta solo recibe las notas y los pulsos, nunca la grabación.",
+  "Your browser is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.": "Tu navegador está pidiendo usar el micrófono. Elige Permitir para que esta herramienta oiga las notas y los pulsos que tocas. El sonido se queda en este dispositivo: la herramienta solo recibe las notas y los pulsos, nunca la grabación.",
+  "Reset {title}?": "¿Restablecer {title}?",
+  "The tool starts over and forgets everything it saved on this device: scores and streaks, the settings you chose, and what was due for review. Recorded takes, loops and what it keeps for you (like saved riffs or scores) stay; delete those in Settings.": "La herramienta empieza de cero y olvida todo lo que guardó en este dispositivo: puntuaciones y rachas, los ajustes que elegiste y lo que tocaba repasar. Las tomas grabadas, los bucles y lo que guarda para ti (como riffs o partituras guardados) se conservan; bórralos en Ajustes.",
+  "Reset": "Restablecer",
+  "Listening to the microphone and MIDI": "Escuchando el micrófono y MIDI",
+  "Listening to the microphone": "Escuchando el micrófono",
+  "Listening to MIDI": "Escuchando MIDI",
+  "Stop mic": "Detener micrófono",
+  "Stop MIDI": "Detener MIDI",
+  "How to use": "Cómo se usa",
+  "Allow the microphone to record this loop. The sound stays on this device. Choose an audio interface if your guitar is plugged into one.": "Permite el micrófono para grabar este bucle. El sonido se queda en este dispositivo. Elige una interfaz de audio si tu guitarra está conectada a una.",
+  "Clear the loop?": "¿Borrar el bucle?",
+  "Every layer of this loop will be removed. This can't be undone.": "Se eliminarán todas las capas de este bucle. No se puede deshacer.",
+  "Clear": "Borrar",
+  "Delete “{name}”?": "¿Eliminar «{name}»?",
+  "This take will be removed from this device. This can't be undone.": "Esta toma se eliminará de este dispositivo. No se puede deshacer.",
+  "Restart tool": "Reiniciar herramienta",
+
+  // sandbox/ToolTrouble.tsx
+  "This tool hit a problem while starting": "Esta herramienta tuvo un problema al iniciarse",
+  "Part of it may be missing or not work. Press Restart tool to start it again.": "Puede que falte una parte o que no funcione. Pulsa Reiniciar herramienta para iniciarla de nuevo.",
+  "Some instrument sounds didn't load, so a simpler sound is playing instead. Check your internet connection, then press Restart tool.": "Algunos sonidos de instrumentos no se cargaron, así que suena uno más sencillo en su lugar. Revisa tu conexión a internet y pulsa Reiniciar herramienta.",
+
+  // sandbox/TunerDialog.tsx
+  "Tuner": "Afinador",
+  "The tuner couldn't be opened.": "No se pudo abrir el afinador.",
+
+  // sandbox/tool-bar.tsx
+  "Full screen": "Pantalla completa",
+  "Exit full screen": "Salir de pantalla completa",
+
+  // services/keep-data.ts
+  "Safari may clear recordings and progress kept on this device after seven days without a visit. To keep them, add Practice Lab to your Home Screen, or sign in so your progress is kept in your account.": "Safari puede borrar las grabaciones y el progreso guardados en este dispositivo tras siete días sin visitas. Para conservarlos, añade Practice Lab a tu pantalla de inicio o inicia sesión para que tu progreso se guarde en tu cuenta.",
+  "This wasn't saved: this device's storage is full or blocked (a private window can block it). Free some space, or sign in to keep your progress in your account.": "No se guardó: el almacenamiento de este dispositivo está lleno o bloqueado (una ventana privada puede bloquearlo). Libera espacio o inicia sesión para guardar tu progreso en tu cuenta.",
+
+  // services/mic-access.ts
+  "Settings › Practice Lab › Microphone": "Ajustes › Practice Lab › Micrófono",
+  "Practice Lab doesn't have permission to use the microphone. Turn it on in {setting}, then try again.": "Practice Lab no tiene permiso para usar el micrófono. Actívalo en {setting} y vuelve a intentarlo.",
+  "Microphone access was blocked. To turn it back on, open the site settings (the icon left of the address) and allow the microphone, then try again.": "Se bloqueó el acceso al micrófono. Para volver a activarlo, abre los ajustes del sitio (el icono a la izquierda de la dirección), permite el micrófono y vuelve a intentarlo.",
+
+  // services/phone-sound.ts
+  "Stopped because the phone needed the sound (a call, Siri or an alarm). Start again when you're ready.": "Se detuvo porque el teléfono necesitó el sonido (una llamada, Siri o una alarma). Vuelve a empezar cuando estés listo.",
+  "Stopped when Practice Lab left the screen: it doesn't listen in the background. Start again when you're ready.": "Se detuvo cuando Practice Lab salió de la pantalla: no escucha en segundo plano. Vuelve a empezar cuando estés listo.",
+
   // tool/KeepScore.tsx
   "**Sign in to keep your score.** Signed out, it stays only in this browser.": "**Inicia sesión para guardar tu puntuación.** Sin sesión, solo se queda en este navegador.",
 

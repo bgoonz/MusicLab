@@ -1,5 +1,6 @@
 import { IS_NATIVE } from "../platform";
 import { isSessionRefusal } from "./audio-session";
+import { msg, t } from "../i18n";
 
 /**
  * What to tell the musician when the microphone can't be opened, in one place for tools, the looper,
@@ -12,7 +13,7 @@ import { isSessionRefusal } from "./audio-session";
  */
 
 /** Where the app's microphone switch is, as the phone names it. */
-export const APP_MIC_SETTING = "Settings › Practice Lab › Microphone";
+export const APP_MIC_SETTING = msg("Settings › Practice Lab › Microphone");
 
 export type MicProblemKind =
   /** The musician (or the phone) said no: only the settings turn it back on. */
@@ -52,6 +53,18 @@ export function micProblemKind(error: unknown): MicProblemKind {
   if (name === "OverconstrainedError") return "unavailable";
   if (name === "NotSupportedError") return "unsupported";
   return "other";
+}
+
+/** The same words in the app's language, for what's drawn on screen (the tool itself gets micBlockedText). */
+export function micBlockedNote(native = IS_NATIVE): string {
+  return native
+    ? t(
+        "Practice Lab doesn't have permission to use the microphone. Turn it on in {setting}, then try again.",
+        { setting: t(APP_MIC_SETTING) },
+      )
+    : t(
+        "Microphone access was blocked. To turn it back on, open the site settings (the icon left of the address) and allow the microphone, then try again.",
+      );
 }
 
 /** How to turn the microphone back on, for this build. */

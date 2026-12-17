@@ -1,3 +1,4 @@
+import { msg, t } from "../i18n";
 import { createScreenAwake } from "./wake-lock";
 import { passPageKeys } from "./page-keys";
 import {
@@ -139,7 +140,7 @@ export function ToolFrameWaiting({
       }
     >
       <p className="sr-only" role="status">
-        Loading the tool…
+        {t("Loading the tool…")}
       </p>
       <div className={c("tool-frame-main")}>
         <ToolBar
@@ -231,9 +232,9 @@ const NOTHING_PLAYING: Playing = {
 };
 
 const FAILURE_TITLES: Partial<Record<SandboxStatus, string>> = {
-  unresponsive: "This tool stopped responding",
-  navigated: "This tool tried to leave the sandbox",
-  unavailable: "This tool couldn't start",
+  unresponsive: msg("This tool stopped responding"),
+  navigated: msg("This tool tried to leave the sandbox"),
+  unavailable: msg("This tool couldn't start"),
 };
 
 const MAX_CONTENT_HEIGHT = 3_000;
@@ -248,11 +249,15 @@ const LATE_SOUND_MS = 1_500;
  * This note is the whole explanation: there is no separate "Allow microphone" screen before the
  * browser's prompt (Bryan, 7 December 2026), so it names the prompt and the button to press.
  */
-const MIC_PURPOSE = `${
-  IS_NATIVE
-    ? "Practice Lab is asking to use the microphone."
-    : "Your browser is asking to use the microphone."
-} Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.`;
+function micPurpose(): string {
+  return IS_NATIVE
+    ? t(
+        "Practice Lab is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.",
+      )
+    : t(
+        "Your browser is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.",
+      );
+}
 
 /** lab.memory for a frame shown outside the app's services (kept until the page reloads). */
 let pageMemory: MemoryBackend | null = null;
@@ -935,9 +940,11 @@ export function ToolFrame({
   /** The bar's Reset: forget what the tool saved on this device and start it again from the beginning. */
   const reset = async () => {
     const ok = await confirm({
-      title: `Reset ${tool.manifest.title}?`,
-      body: "The tool starts over and forgets everything it saved on this device: scores and streaks, the settings you chose, and what was due for review. Recorded takes, loops and what it keeps for you (like saved riffs or scores) stay; delete those in Settings.",
-      action: "Reset",
+      title: t("Reset {title}?", { title: tool.manifest.title }),
+      body: t(
+        "The tool starts over and forgets everything it saved on this device: scores and streaks, the settings you chose, and what was due for review. Recorded takes, loops and what it keeps for you (like saved riffs or scores) stay; delete those in Settings.",
+      ),
+      action: t("Reset"),
       tone: "danger",
     });
     if (!ok) return;
@@ -1055,24 +1062,24 @@ export function ToolFrame({
         <StatusPill place="listening" testId="listening" dot="sm">
           <StatusPillLabel>
             {listening.microphone && listening.midi
-              ? "Listening to the microphone and MIDI"
+              ? t("Listening to the microphone and MIDI")
               : listening.microphone
-                ? "Listening to the microphone"
-                : "Listening to MIDI"}
+                ? t("Listening to the microphone")
+                : t("Listening to MIDI")}
           </StatusPillLabel>
           {listening.microphone && <LevelMeter subscribe={subscribeLevel} />}
           {listening.microphone && (
             <StatusPillButton
               onClick={() => controller.current?.stopInput("microphone")}
             >
-              Stop mic
+              {t("Stop mic")}
             </StatusPillButton>
           )}
           {listening.midi && (
             <StatusPillButton
               onClick={() => controller.current?.stopInput("midi")}
             >
-              Stop MIDI
+              {t("Stop MIDI")}
             </StatusPillButton>
           )}
         </StatusPill>
@@ -1237,7 +1244,7 @@ export function ToolFrame({
                 }
               >
                 <span className={c("tool-bar-label")}>
-                  {panel.settings ? "Settings" : "How to use"}
+                  {panel.settings ? t("Settings") : t("How to use")}
                 </span>
               </Button>
             )}
@@ -1323,7 +1330,7 @@ export function ToolFrame({
             role="status"
             data-testid="mic-purpose"
           >
-            {MIC_PURPOSE}
+            {micPurpose()}
           </p>
         )}
         {micBlocked && !askingMic && !failure && (
@@ -1348,9 +1355,9 @@ export function ToolFrame({
             role="status"
             data-testid="looper-mic-purpose"
           >
-            Allow the microphone to record this loop. The sound stays on this
-            device. Choose an audio interface if your guitar is plugged into
-            one.
+            {t(
+              "Allow the microphone to record this loop. The sound stays on this device. Choose an audio interface if your guitar is plugged into one.",
+            )}
           </p>
         )}
         {!showBar && statusPills}
@@ -1360,9 +1367,11 @@ export function ToolFrame({
             onStop={() => looper.stop()}
             onClear={() =>
               void confirm({
-                title: "Clear the loop?",
-                body: "Every layer of this loop will be removed. This can't be undone.",
-                action: "Clear",
+                title: t("Clear the loop?"),
+                body: t(
+                  "Every layer of this loop will be removed. This can't be undone.",
+                ),
+                action: t("Clear"),
                 tone: "danger",
               }).then((ok) => {
                 if (ok) looper.clear();
@@ -1389,9 +1398,11 @@ export function ToolFrame({
             version={takesVersion}
             onDelete={(take) =>
               confirm({
-                title: `Delete “${take.name}”?`,
-                body: "This take will be removed from this device. This can't be undone.",
-                action: "Delete",
+                title: t("Delete “{name}”?", { name: take.name }),
+                body: t(
+                  "This take will be removed from this device. This can't be undone.",
+                ),
+                action: t("Delete"),
                 tone: "danger",
               })
             }
@@ -1400,13 +1411,17 @@ export function ToolFrame({
         {saveDialog}
         {failure && (
           <div className={c("tool-frame-failure")} role="alert">
-            <strong>{FAILURE_TITLES[failure.status]}</strong>
+            <strong>
+              {failure.status in FAILURE_TITLES
+                ? t(FAILURE_TITLES[failure.status] as string)
+                : undefined}
+            </strong>
             {failure.reason && <p>{failure.reason}</p>}
             <Button
               variant="primary"
               onClick={() => setGeneration((value) => value + 1)}
             >
-              Restart tool
+              {t("Restart tool")}
             </Button>
           </div>
         )}
