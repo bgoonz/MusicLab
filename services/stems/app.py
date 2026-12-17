@@ -232,10 +232,14 @@ def stems_web():  # the name makes the address (…-stems-stems-web…) the Work
         async with httpx.AsyncClient(timeout=5) as client:
             for _ in range(2):
                 try:
-                    if (await client.post(report_url, content=body, headers=headers)).status_code < 500:
-                        return
+                    status = (await client.post(report_url, content=body, headers=headers)).status_code
                 except httpx.HTTPError:
-                    pass
+                    continue
+                if status < 400:
+                    return
+                if status < 500:  # refused (signature, clock, unknown ticket): retrying won't help
+                    print(f"stems: report refused by the Worker ({status}, ok={ok})")
+                    return
         print(f"stems: report for a ticket not delivered (ok={ok})")
 
     @api.post("/separate")

@@ -62,12 +62,13 @@ type D1 = {
 const used = (cutoff: string) =>
   `(outcome = 'ok' OR (outcome IS NULL AND created_at > ${cutoff}))`;
 /**
- * A song that reached the service, whatever came of it, or may still: the daily brakes and the free
- * pool count these, so a song that fails (or is dropped on purpose) over and over is still limited.
- * Only a ticket never used and never reported stops counting.
+ * Every ticket given, whatever came of it: the daily brakes and the free pool count these. A song that
+ * fails (or is dropped on purpose) over and over is still limited, and so is everything if the
+ * service's reports ever stop arriving (an old service, the Worker's address changed, D1 down): only
+ * the person's own free count (`used`) ever gives a try back. The cut-off is unused; it keeps the bind
+ * numbers the same in every statement.
  */
-const started = (cutoff: string) =>
-  `(outcome IS NOT NULL OR created_at > ${cutoff})`;
+const started = (cutoff: string) => `(${cutoff} IS NOT NULL)`;
 
 /** The stems_uses table (migration 0022): one row per ticket, kind `visitor`, `free` or `paid`. */
 export class StemsUses {
@@ -258,24 +259,30 @@ export class StemsUses {
   }
 
   /**
-   * The service's word on one ticket, recorded once. Returns the row (to settle a paid song's hold)
-   * when this report is the first, null for an unknown ticket or a repeat.
+   * The service's word on one ticket. The first report is the one kept; a repeat changes nothing.
+   * Returns the row with the kept outcome (a paid song's hold is settled from it, on a repeat too, since
+   * the ledger settles a hold once), or null for an unknown ticket.
    */
   async report(
     nonce: string,
     ok: boolean,
-  ): Promise<{ kind: string; uid: string | null } | null> {
+  ): Promise<{
+    kind: string;
+    uid: string | null;
+    outcome: "ok" | "failed";
+    first: boolean;
+  } | null> {
     const done = await this.db
       .prepare(
         "UPDATE stems_uses SET outcome = ? WHERE id = ? AND outcome IS NULL",
       )
       .bind(ok ? "ok" : "failed", nonce)
       .run();
-    if (done.meta.changes !== 1) return null;
-    return this.db
-      .prepare("SELECT kind, uid FROM stems_uses WHERE id = ?")
+    const row = await this.db
+      .prepare("SELECT kind, uid, outcome FROM stems_uses WHERE id = ?")
       .bind(nonce)
-      .first<{ kind: string; uid: string | null }>();
+      .first<{ kind: string; uid: string | null; outcome: "ok" | "failed" }>();
+    return row ? { ...row, first: done.meta.changes === 1 } : null;
   }
 }
 
@@ -342,7 +349,10 @@ export function deviceOf(value: unknown): string | null {
     : null;
 }
 
-/** The network a visitor is on: an IPv4 address, or the /64 an IPv6 address is in. */
+/**
+ * The network a visitor is on: an IPv4 address, or the /56 an IPv6 address is in (what a home is
+ * usually given, so stepping through its 256 /64s doesn't start the count again).
+ */
 export function networkOf(address: string): string {
   if (!address.includes(":")) return address;
   const [head = "", tail = ""] = address.split("::");
@@ -351,10 +361,11 @@ export function networkOf(address: string): string {
   const groups = address.includes("::")
     ? [...front, ...Array(8 - front.length - back.length).fill("0"), ...back]
     : front;
-  return groups
-    .slice(0, 4)
-    .map((g) => g.toLowerCase().replace(/^0+(?=.)/, ""))
-    .join(":");
+  const head3 = groups
+    .slice(0, 3)
+    .map((g) => (parseInt(g || "0", 16) || 0).toString(16));
+  const fourth = ((parseInt(groups[3] || "0", 16) || 0) & 0xff00).toString(16);
+  return `${head3.join(":")}:${fourth}::/56`;
 }
 
 /** The service's report is signed: hex HMAC-SHA256 of the request body with the shared secret. */

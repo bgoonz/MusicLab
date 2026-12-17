@@ -60,7 +60,7 @@ the next visit uploads nothing (and works signed out or offline). Until then not
 
 | Who | Free songs | Then |
 | --- | --- | --- |
-| Signed out | 5 per browser (a random id in localStorage) and per network (IPv4 address or IPv6 /64, 30 days); all signed-out visitors together 30 a day | "Sign in for 10 more" |
+| Signed out | 5 per browser (a random id in localStorage) and per network (IPv4 address or IPv6 /56, 30 days); all signed-out visitors together 30 a day | "Sign in for 10 more" |
 | Account | 10, once | 5 cents of credit a song (50,000 micro, a ledger hold `stems:<ticket>`), shown on the button: "Separate for 5 cents" |
 | Everyone | 2,000 free songs a month together; 20 songs a day per account, free or paid | Paid songs still go when the free pool is empty |
 
@@ -71,11 +71,17 @@ the next visit uploads nothing (and works signed out or offline). Until then not
   charge someone who saw "free".
 - Each ticket is a row in `stems_uses` (migration 0022: kind visitor/free/paid, hashed browser id and network, never
   the address). The service reports how each spent ticket ended to `POST /stems/settle` (HMAC of the body with
-  the stems secret, within 10 minutes, once per ticket): separated charges a paid song; not separated gives the free
-  try or the credit back. Only the service's report does that, never the browser. A ticket with no report stops
-  counting after 10 minutes (it was never used, or the report was lost; the hold expires uncharged).
-- Failing on purpose doesn't pay: a failed song gives the try back but still counts toward the account's 20 a day,
-  the visitors' 30 a day and the monthly pool, which are what bound the GPU cost.
+  the stems secret, within 10 minutes; the first report per ticket is kept): separated charges a paid song; not
+  separated gives the free try or the credit back. Only the service's report does that, never the browser. A
+  repeated report settles a paid hold again from the kept outcome (the ledger charges once), so a charge that failed
+  half-way is made on the service's retry. A ticket with no report gives the person's own free try back after 10
+  minutes (it was never used, or the report was lost; a paid hold expires uncharged after 15).
+- The brakes count every ticket given, whatever came of it: the account's 20 a day, the visitors' 30 a day and
+  the monthly pool. So failing on purpose doesn't run the GPU for free, and if the service's reports ever stop
+  arriving (an old service, a changed Worker address) the cost stays bounded. The service logs a report the Worker
+  refuses. Deploy the service before the Worker when both change.
+- The ticket request carries the price the musician saw (`expect: "credits", price`); a higher price today is
+  refused (409 `stems_price`), not charged.
 - Only a built-in template can start a separation from a press in it, at most one per song the musician opened
   (a song already separated isn't sent again), with the price on the player and in the tool before it. Any
   other tool gets the player's own button, so it can't upload a song or spend credit on a press of its own.

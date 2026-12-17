@@ -2981,11 +2981,18 @@ export function createFreeApp(deps: FreeAppDeps) {
       const { url, secret, uses, limits } = deps.stems;
       const input = (await c.req.json().catch(() => null)) as {
         expect?: unknown;
+        price?: unknown;
         device?: unknown;
       } | null;
-      // What the musician agreed to before sending: "credits" also allows a free song. An app from
-      // before the paywall sends nothing and is never charged.
-      const agreed = input?.expect === "credits" ? "credits" : "free";
+      // What the musician agreed to before sending: "credits" at the price they saw (which also allows
+      // a free song). An app from before the paywall sends nothing and is never charged; nor is one
+      // that saw a lower price than today's.
+      const agreed =
+        input?.expect === "credits" &&
+        typeof input.price === "number" &&
+        input.price >= limits.priceMicro
+          ? "credits"
+          : "free";
       const refuse = (code: string, status: 402 | 409 | 429) =>
         c.json({ error: stemsWords(limits, code), code }, status);
       const at = now().getTime();
@@ -3051,16 +3058,19 @@ export function createFreeApp(deps: FreeAppDeps) {
     )
       return c.json({ error: "bad report" }, 400);
     const row = await deps.stems.uses.report(input.nonce, input.ok);
-    if (!row) return c.json({ settled: false });
-    if (row.kind === "paid" && deps.ledger)
+    if (!row) return c.json({ error: "unknown ticket" }, 404);
+    // From the kept outcome, every time: a retry after a charge that failed half-way still charges.
+    if (row.kind === "paid" && deps.ledger) {
+      const ok = row.outcome === "ok";
       await deps.ledger.settle({
         id: `${STEMS_HOLD_PREFIX}${input.nonce}`,
-        costMicro: input.ok ? deps.stems.limits.priceMicro : 0,
-        ok: input.ok,
+        costMicro: ok ? deps.stems.limits.priceMicro : 0,
+        ok,
         now: at,
         late: true,
       });
-    return c.json({ settled: true });
+    }
+    return c.json({ settled: row.first });
   });
 
   const codesReady = (c: Context<Env>) =>
