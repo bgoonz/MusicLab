@@ -460,13 +460,7 @@ function createLab(host: LabHost) {
      * Staff notation (ABC) and MIDI: notation.staff, notation.render, notesToAbc, and
      * notation.toMidi(notes, { bpm, meter, instrument }) for a MIDI file to save with lab.export.
      */
-    notation: Object.freeze({
-      ...notation,
-      toMidi,
-      songScore,
-      toMusicXML,
-      toMidiTracks,
-    }),
+    notation: Object.freeze({ ...notation, toMidi, songScore, toMusicXML, toMidiTracks }),
     /**
      * Render a passage to a WAV file instead of the speakers: lab.render.wav({ seconds, bpm },
      * (sound, passage) => { … }) resolves to bytes for lab.export({ type: "wav" }). See REFERENCE.md.
