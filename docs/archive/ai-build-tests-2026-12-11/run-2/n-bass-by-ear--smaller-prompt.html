@@ -167,7 +167,11 @@
   function buildTiles() {
     $("tiles").replaceChildren(...[0, 1, 2, 3].map((i) => {
       const li = document.createElement("li");
-      li.innerHTML = `<strong>${chords()[i % 2]}</strong><small>${i < 2 ? "Hear" : "You"}</small>`;
+      const strong = document.createElement("strong");
+      strong.textContent = chords()[i % 2];
+      const small = document.createElement("small");
+      small.textContent = i < 2 ? "Hear" : "You";
+      li.append(strong, small);
       return li;
     }));
   }

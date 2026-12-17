@@ -40,7 +40,8 @@ const escape = (text: string) =>
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 
 /** The address of a page on the live site, as used in canonical links and the sitemap. */
 export const sitemapUrl = (site: string, path: string) =>

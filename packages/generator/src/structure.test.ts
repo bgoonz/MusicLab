@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { scriptBlocks, scriptType } from "./html-scan";
 import { scanScript, structureProblems } from "./structure";
 
 const TEMPLATES = fileURLToPath(
@@ -11,9 +12,9 @@ const templates = readdirSync(TEMPLATES)
   .map((file) => ({ file, html: readFileSync(TEMPLATES + file, "utf8") }));
 
 const inlineScripts = (html: string) =>
-  [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
-    .filter((m) => !/type=["']application\/lab-manifest/.test(m[1] ?? ""))
-    .map((m) => m[2] ?? "");
+  scriptBlocks(html)
+    .filter((block) => scriptType(block.attrs) !== "application/lab-manifest")
+    .map((block) => block.body);
 
 describe("structureProblems", () => {
   it("finds nothing wrong in any template (no false alarms)", () => {

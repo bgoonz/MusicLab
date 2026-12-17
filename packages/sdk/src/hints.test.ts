@@ -79,10 +79,7 @@ describe("intervals", () => {
       check("intervals (by ear, 1–24 half steps)", text);
       expect(sizeIn(text), text).toBe(Math.abs(r - p));
       expect(text).toContain(r > p ? "wider" : "narrower");
-      if (r <= 12)
-        expect(text).toContain(
-          theory.intervalName(r).replace("tritone", "tritone"),
-        );
+      if (r <= 12) expect(text).toContain(theory.intervalName(r));
     }
   });
 

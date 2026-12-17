@@ -16,21 +16,129 @@ export interface CheckResult {
 
 /** The words a person would see in a tool, plus its outside links: what the check reads. */
 export function toolText(html: string): string {
-  const links = [
-    ...html.matchAll(/\b(?:href|src)\s*=\s*["'](https?:[^"']+)["']/gi),
-  ].map((m) => m[1]!);
-  const text = html
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
+  const links = httpsLinks(html);
+  const text = decodeEntities(
+    stripTags(
+      stripComments(stripElement(stripElement(html, "script"), "style")),
+    ),
+  )
     .replace(/\s+/g, " ")
     .trim();
   return [text.slice(0, 7000), ...new Set(links)].join("\n").slice(0, 8000);
+}
+
+/** `https` links in href or src attributes. */
+function httpsLinks(html: string): string[] {
+  const links: string[] = [];
+  const lower = html.toLowerCase();
+  for (const name of ["href", "src"]) {
+    let i = 0;
+    while (i < html.length) {
+      const at = lower.indexOf(name, i);
+      if (at < 0) break;
+      const before = at === 0 ? " " : html[at - 1]!;
+      if (/[a-z0-9]/i.test(before)) {
+        i = at + name.length;
+        continue;
+      }
+      let j = at + name.length;
+      while (j < html.length && /\s/.test(html[j]!)) j++;
+      if (html[j] !== "=") {
+        i = at + name.length;
+        continue;
+      }
+      j++;
+      while (j < html.length && /\s/.test(html[j]!)) j++;
+      const quote = html[j];
+      if (quote !== '"' && quote !== "'") {
+        i = j;
+        continue;
+      }
+      const end = html.indexOf(quote, j + 1);
+      if (end < 0) break;
+      const value = html.slice(j + 1, end);
+      if (value.startsWith("http://") || value.startsWith("https://"))
+        links.push(value);
+      i = end + 1;
+    }
+  }
+  return links;
+}
+
+/** Drop one kind of element, including a close tag like `</script >` or `</SCRIPT>`. */
+function stripElement(html: string, name: string): string {
+  const lower = html.toLowerCase();
+  const open = `<${name}`;
+  const close = `</${name}`;
+  let out = "";
+  let i = 0;
+  while (i < html.length) {
+    const start = lower.indexOf(open, i);
+    if (start < 0) return out + html.slice(i);
+    if (/[a-z0-9]/i.test(lower[start + open.length] ?? "")) {
+      out += html.slice(i, start + open.length);
+      i = start + open.length;
+      continue;
+    }
+    const gt = lower.indexOf(">", start);
+    if (gt < 0) return out + html.slice(i);
+    let closeFrom = gt + 1;
+    let end = -1;
+    while (closeFrom < html.length) {
+      const endTag = lower.indexOf(close, closeFrom);
+      if (endTag < 0) break;
+      if (/[a-z0-9]/i.test(lower[endTag + close.length] ?? "")) {
+        closeFrom = endTag + close.length;
+        continue;
+      }
+      const endGt = lower.indexOf(">", endTag + close.length);
+      if (endGt < 0) break;
+      end = endGt + 1;
+      break;
+    }
+    if (end < 0) return out + html.slice(i);
+    out += html.slice(i, start) + " ";
+    i = end;
+  }
+  return out;
+}
+
+function stripComments(html: string): string {
+  let out = "";
+  let i = 0;
+  while (i < html.length) {
+    const start = html.indexOf("<!--", i);
+    if (start < 0) return out + html.slice(i);
+    const end = html.indexOf("-->", start + 4);
+    if (end < 0) return out + html.slice(start);
+    out += html.slice(i, start) + " ";
+    i = end + 3;
+  }
+  return out;
+}
+
+function stripTags(html: string): string {
+  let out = "";
+  let i = 0;
+  while (i < html.length) {
+    const lt = html.indexOf("<", i);
+    if (lt < 0) return out + html.slice(i);
+    const gt = html.indexOf(">", lt + 1);
+    if (gt < 0) return out + html.slice(lt);
+    out += html.slice(i, lt) + " ";
+    i = gt + 1;
+  }
+  return out;
+}
+
+/** One pass, so `&amp;lt;` stays `&lt;` instead of becoming `<`. */
+function decodeEntities(text: string): string {
+  return text.replace(/&(?:nbsp|amp|lt|gt);/g, (entity) => {
+    if (entity === "&nbsp;") return " ";
+    if (entity === "&amp;") return "&";
+    if (entity === "&lt;") return "<";
+    return ">";
+  });
 }
 
 export async function checkBeforePublish(

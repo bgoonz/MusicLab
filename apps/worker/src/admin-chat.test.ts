@@ -30,7 +30,7 @@ describe("the admin chat's docs bundle", () => {
       'GITHUB_TOKEN = "ghp_abcdefghijklmnopqrstuvwxyz0123"',
       "webhook whsec_abcdef0123456789",
       "Authorization: Bearer abcdefghijklmnopqrstuvwxyz0123456789",
-      "firebase apiKey AIzaSyA1234567890abcdefghijklmnopqrstuv",
+      "firebase apiKey AIzaSyA1234567890abcdefghijklmnopqr",
       "OPENROUTER_PAID_KEY (the paid key) is a secret",
     ].join("\n");
     const out = scrubSecrets(text);

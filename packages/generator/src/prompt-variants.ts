@@ -122,6 +122,21 @@ export function examplesFor(
   return chosen.sort((a, b) => a.file.localeCompare(b.file));
 }
 
+/** The inside of a `"permissions": [ ... ]` list, or null when there isn't one. */
+function permissionList(source: string): string | null {
+  const key = source.indexOf('"permissions"');
+  if (key < 0) return null;
+  let i = key + '"permissions"'.length;
+  while (i < source.length && /\s/.test(source[i]!)) i++;
+  if (source[i] !== ":") return null;
+  i++;
+  while (i < source.length && /\s/.test(source[i]!)) i++;
+  if (source[i] !== "[") return null;
+  const end = source.indexOf("]", i + 1);
+  if (end < 0) return null;
+  return source.slice(i + 1, end);
+}
+
 /**
  * What a template demonstrates, as capability ids: `lab.x` and `lab.x.y` it calls, `lab-*` elements
  * it uses and `perm:*` permissions it declares. Used to label benchmark fixtures and to score how
@@ -134,9 +149,9 @@ export function templateCapabilities(source: string): Set<string> {
     if (m[2]) caps.add(`lab.${m[1]}.${m[2]}`);
   }
   for (const m of source.matchAll(/<(lab-[a-z-]+)/g)) caps.add(m[1]!);
-  const permissions = source.match(/"permissions"\s*:\s*\[([^\]]*)\]/);
+  const permissions = permissionList(source);
   if (permissions)
-    for (const m of permissions[1]!.matchAll(/"([a-z]+)"/g))
+    for (const m of permissions.matchAll(/"([a-z]+)"/g))
       caps.add(`perm:${m[1]}`);
   return caps;
 }

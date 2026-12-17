@@ -295,8 +295,16 @@ const splitCache = new Map<string, ReferenceSection[]>();
  * Names a heading documents: `lab.x`, `lab.x.y` and `<lab-x>` in backticks; not the newer API an older
  * section points to ("(older: use `lab.video`)").
  */
+function withoutOlderNote(line: string): string {
+  const start = line.indexOf("(older");
+  if (start < 0) return line;
+  const end = line.indexOf(")", start + 6);
+  if (end < 0) return line;
+  return line.slice(0, start) + line.slice(end + 1);
+}
+
 function headingNames(line: string): string[] {
-  const heading = line.replace(/\(older[^)]*\)/, "");
+  const heading = withoutOlderNote(line);
   return [
     ...[...heading.matchAll(/`lab\.([A-Za-z]+)(?:\.([A-Za-z]+))?/g)].flatMap(
       (m) => (m[2] ? [`lab.${m[1]}`, `lab.${m[1]}.${m[2]}`] : [`lab.${m[1]}`]),

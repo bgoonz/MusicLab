@@ -26,9 +26,45 @@ const VOID = new Set([
   "wbr",
 ]);
 
+/** Drop `<script>` and `<style>` blocks, including `</script >` and uppercase tags. */
+function withoutScriptsAndStyles(html: string): string {
+  let out = html;
+  for (const name of ["script", "style"]) {
+    const lower = out.toLowerCase();
+    const open = `<${name}`;
+    const close = `</${name}`;
+    let next = "";
+    let i = 0;
+    while (i < out.length) {
+      const start = lower.indexOf(open, i);
+      if (start < 0) {
+        next += out.slice(i);
+        break;
+      }
+      const boundary = lower[start + open.length];
+      if (boundary && /[a-z0-9]/.test(boundary)) {
+        next += out.slice(i, start + open.length);
+        i = start + open.length;
+        continue;
+      }
+      const gt = lower.indexOf(">", start);
+      const endTag = gt < 0 ? -1 : lower.indexOf(close, gt + 1);
+      const endGt = endTag < 0 ? -1 : lower.indexOf(">", endTag + close.length);
+      if (gt < 0 || endTag < 0 || endGt < 0) {
+        next += out.slice(i);
+        break;
+      }
+      next += out.slice(i, start);
+      i = endGt + 1;
+    }
+    out = next;
+  }
+  return out;
+}
+
 /** Labels that sit directly in a `.lab-settings` grid, hold a select or a text field, and start with bare text. */
 function bareLabels(html: string): string[] {
-  const markup = html.replace(/<(script|style)\b[\s\S]*?<\/\1>/g, "");
+  const markup = withoutScriptsAndStyles(html);
   const open: { tag: string; settings: boolean }[] = [];
   const found: string[] = [];
   let label: { first: string | null; field: boolean; text: string } | null =
