@@ -12,6 +12,7 @@ import { checkoutMeasurement } from "./checkout-measurement-deps";
 import { Button } from "../ui";
 import { count, estimatedBuilds, money } from "./credit-math";
 import { useServices } from "./services";
+import { useResetOnReturn } from "./action";
 import { t } from "../i18n";
 import { Text } from "./RichText";
 
@@ -43,6 +44,8 @@ export function BuyCreditsButton({
 }) {
   const { auth } = useServices();
   const [busy, setBusy] = useState(false);
+  // Back from Stripe with the browser's Back button: the button works again (pass 3, W-7).
+  useResetOnReturn(() => setBusy(false));
   const [error, setError] = useState("");
   const pack = IS_NATIVE ? null : starterPack(offer);
   if (!pack) return <Link to="/settings#billing">{t("Buy credits")}</Link>;

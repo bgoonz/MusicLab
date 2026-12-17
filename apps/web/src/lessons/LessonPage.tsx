@@ -29,11 +29,18 @@ import {
   Field,
   FieldRow,
   Notice,
-  PageHeader,
   Section,
 } from "../ui";
 import styles from "./LessonPage.module.css";
 import { useConfirm } from "../app/ConfirmDialog";
+import {
+  NotFoundPage,
+  PageLoadFailed,
+  PageLoading,
+  pageRead,
+  useSlow,
+} from "../app/load";
+import { t } from "../i18n";
 
 const c = classes(styles);
 
@@ -96,8 +103,10 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
   const [draft, setDraft] = useState<LessonRecord | null>(null);
   const [toolTitles, setToolTitles] = useState<Map<string, string>>(new Map());
   const [error, setError] = useState("");
-  const [loadError, setLoadError] = useState("");
+  const [loadError, setLoadError] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
+  const retry = () => setAttempt((n) => n + 1);
+  const slow = useSlow(lesson === undefined && !loadError, attempt);
   /** The lesson as last saved, and saves waiting their turn (one at a time). */
   const saved = useRef<LessonRecord | null>(null);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -107,16 +116,15 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
     // A different lesson or account: forget the old one, and ignore a slow answer for it.
     let live = true;
     setLesson(undefined);
-    setLoadError("");
+    setLoadError(null);
     saved.current = null;
-    lessons
-      .get(lessonId)
+    pageRead(() => lessons.get(lessonId))
       .then((found) => {
         if (!live) return;
         saved.current = found;
         setLesson(found);
       })
-      .catch((e: unknown) => live && setLoadError((e as Error).message));
+      .catch((e: unknown) => live && setLoadError(e ?? new Error("No answer")));
     return () => {
       live = false;
     };
@@ -161,36 +169,17 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
     return run;
   }
 
-  if (loadError) {
+  const back = { to: "/lessons", label: t("Back to your lessons") };
+  if (loadError)
+    return <PageLoadFailed error={loadError} onRetry={retry} back={back} />;
+  if (lesson === undefined) return <PageLoading slow={slow} onRetry={retry} />;
+  if (lesson === null)
     return (
-      <main className={c("page narrow")}>
-        <PageHeader title="Couldn't load this lesson" />
-        <Notice tone="bad">{loadError}</Notice>
-        <p>
-          <button type="button" onClick={() => setAttempt((n) => n + 1)}>
-            Try again
-          </button>{" "}
-          or <Link to="/lessons">go back to your lessons</Link>.
-        </p>
-      </main>
+      <NotFoundPage
+        detail={t("This lesson may have been deleted.")}
+        back={back}
+      />
     );
-  }
-  if (lesson === undefined) return <main className={c("page")} />;
-  if (lesson === null) {
-    return (
-      <main className={c("page narrow")}>
-        <PageHeader
-          title="Lesson not found"
-          lede={
-            <>
-              It may have been deleted.{" "}
-              <Link to="/lessons">Back to your lessons</Link>.
-            </>
-          }
-        />
-      </main>
-    );
-  }
 
   const editing = draft !== null;
   const view = draft ?? lesson;

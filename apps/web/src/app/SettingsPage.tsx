@@ -52,6 +52,7 @@ import { WEB_ONLY_BETA } from "./features";
 import { MORE_NAV } from "./nav";
 import { FEEDBACK_FORM } from "./ContactForm";
 import { SignInButton } from "./SignInButton";
+import { ActionError, useSignIn, useSignOut } from "./action";
 import { Button, ButtonLink, Card, Field, Notice, PageHeader } from "../ui";
 import { BoundedNumber } from "../ui/BoundedNumber";
 import { feel } from "../services/haptics";
@@ -73,6 +74,8 @@ type Status =
 /** The musician's preferences and data: account, practice defaults, AI, appearance, export and delete. */
 export function SettingsPage() {
   const T = localize(SETTINGS);
+  const { signIn, error: signInError } = useSignIn();
+  const signingOut = useSignOut();
   const SECTIONS = Object.entries(T.nav.sections);
   const services = useServices();
   const { user, auth } = services;
@@ -390,16 +393,16 @@ export function SettingsPage() {
                       <SignInButton className={c("sign-in-button")} />
                     </>
                   ) : auth.canSignIn ? (
-                    <p>
-                      {T.account.guestBefore}{" "}
-                      <Button
-                        variant="link"
-                        onClick={() => void auth.signIn().catch(() => {})}
-                      >
-                        {T.account.signIn}
-                      </Button>{" "}
-                      {T.account.guestAfter}
-                    </p>
+                    <>
+                      <p>
+                        {T.account.guestBefore}{" "}
+                        <Button variant="link" onClick={() => void signIn()}>
+                          {T.account.signIn}
+                        </Button>{" "}
+                        {T.account.guestAfter}
+                      </p>
+                      <ActionError error={signInError} />
+                    </>
                   ) : (
                     <p className={c("muted")}>{T.account.noAccounts}</p>
                   )
@@ -424,13 +427,17 @@ export function SettingsPage() {
                       </div>
                     </div>
                     <div className={c("row")}>
-                      <Button onClick={() => void auth.signOut()}>
+                      <Button
+                        disabled={signingOut.busy}
+                        onClick={() => void signingOut.signOut()}
+                      >
                         {T.account.signOut}
                       </Button>
                       <a href="#danger" className={c("muted small")}>
                         {T.account.deleteLink}
                       </a>
                     </div>
+                    <ActionError error={signingOut.error} />
                   </>
                 )}
                 {settings.blockedPeople.length > 0 && (

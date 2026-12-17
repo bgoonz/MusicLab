@@ -1,5 +1,4 @@
-import { Sentence } from "./RichText";
-import { t } from "../i18n";
+import { PageLoadFailed, PageLoading, useSlow } from "./load";
 import {
   createContext,
   useContext,
@@ -248,23 +247,25 @@ export function ServicesProvider({
   const [account, setAccount] = useState(
     () => platform.account?.current() ?? null,
   );
-  const [accountFailed, setAccountFailed] = useState(false);
+  const [accountFailed, setAccountFailed] = useState<unknown>(null);
+  const [accountAttempt, setAccountAttempt] = useState(0);
 
   useEffect(() => {
     if (user.isGuest || !platform.account || account) return;
     let active = true;
+    setAccountFailed(null);
     void platform.account.load().then(
       (loaded) => {
         if (active) setAccount(loaded);
       },
-      () => {
-        if (active) setAccountFailed(true);
+      (error: unknown) => {
+        if (active) setAccountFailed(error ?? new Error("No answer"));
       },
     );
     return () => {
       active = false;
     };
-  }, [user.isGuest, platform.account, account]);
+  }, [user.isGuest, platform.account, account, accountAttempt]);
 
   useEffect(() => {
     let live = true;
@@ -340,11 +341,17 @@ export function ServicesProvider({
       void account.profiles.touch(user).catch(() => {});
   }, [ready, user, account]);
 
-  // Until Firebase knows whether someone is signed in, show nothing rather than the wrong library.
-  if (!ready) return null;
+  // Until Firebase knows whether someone is signed in, a sketch of the page rather than the wrong
+  // library, or nothing at all (pass 3, E-9). Retry reloads: sign-in itself has nothing to retry.
+  if (!ready) return <DatabaseStatus error={null} onRetry={reloadPage} />;
   // Signed-in reads and writes must use the account repositories as soon as pages mount.
   if (!user.isGuest && platform.account && !account)
-    return <DatabaseStatus failed={accountFailed} />;
+    return (
+      <DatabaseStatus
+        error={accountFailed}
+        onRetry={() => setAccountAttempt((n) => n + 1)}
+      />
+    );
   return (
     <ServicesContext.Provider value={services}>
       {children}
@@ -364,25 +371,23 @@ export function useServices(): Services {
   return services;
 }
 
-function DatabaseStatus({ failed }: { failed: boolean }) {
-  return (
-    <main className="page">
-      {failed ? (
-        <p role="alert">
-          <Sentence
-            text={t("Couldn't load cloud storage. {action}")}
-            action={
-              <button onClick={() => location.reload()}>{t("Reload")}</button>
-            }
-          />
-        </p>
-      ) : (
-        <p role="status" className="muted">
-          {t("Connecting to cloud storage…")}
-        </p>
-      )}
-    </main>
-  );
+const reloadPage = () => location.reload();
+
+/**
+ * Waiting for sign-in or for the account's storage: the page's sketch, with Retry once it takes long;
+ * a failure says why (offline, unreachable) with Retry, never "Connecting…" for ever (pass 3, E-9).
+ */
+function DatabaseStatus({
+  error,
+  onRetry,
+}: {
+  error: unknown;
+  onRetry: () => void;
+}) {
+  const slow = useSlow(!error);
+  // Outside the router (App.tsx), so no "back" link: Retry is the way on.
+  if (error) return <PageLoadFailed error={error} onRetry={onRetry} back={null} />;
+  return <PageLoading slow={slow} onRetry={onRetry} />;
 }
 
 /** Public routes that access Firestore directly need it even for a signed-out visitor. */
@@ -390,26 +395,34 @@ export function DatabaseRoute({ children }: { children: ReactNode }) {
   const services = useServices();
   const { db, loadDb } = services;
   const [routeDb, setRouteDb] = useState<Firestore | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<unknown>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (db || !loadDb || routeDb) return;
     let active = true;
+    setFailed(null);
     void loadDb().then(
       (loaded) => {
         if (active) setRouteDb(loaded);
       },
-      () => {
-        if (active) setFailed(true);
+      (error: unknown) => {
+        if (active) setFailed(error ?? new Error("No answer"));
       },
     );
     return () => {
       active = false;
     };
-  }, [db, loadDb, routeDb]);
+  }, [db, loadDb, routeDb, attempt]);
 
   if (db || !loadDb) return children;
-  if (!routeDb) return <DatabaseStatus failed={failed} />;
+  if (!routeDb)
+    return (
+      <DatabaseStatus
+        error={failed}
+        onRetry={() => setAttempt((n) => n + 1)}
+      />
+    );
   return (
     <ServicesContext.Provider value={{ ...services, db: routeDb }}>
       {children}

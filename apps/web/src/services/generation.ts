@@ -255,19 +255,22 @@ export const FREE_API: string = (import.meta.env.VITE_FREE_API ?? "").replace(
   "",
 );
 
-/** This user's free builds, or null when free builds aren't offered or can't be reached. */
+/**
+ * This user's free builds, or null when free builds aren't offered. A status that can't be read throws:
+ * it is never "no free builds left" (pass 3, E-8).
+ */
 export async function fetchFreeStatus(
   token: string,
 ): Promise<FreeStatus | null> {
   if (!FREE_API) return null;
-  try {
-    const response = await fetch(`${FREE_API}/free/status`, {
-      headers: { Authorization: `Bearer ${token}` },
+  const response = await fetch(`${FREE_API}/free/status`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok)
+    throw Object.assign(new Error(`Free status: HTTP ${response.status}`), {
+      code: response.status === 429 ? "resource-exhausted" : "",
     });
-    return response.ok ? ((await response.json()) as FreeStatus) : null;
-  } catch {
-    return null;
-  }
+  return (await response.json()) as FreeStatus;
 }
 
 /** What every account gets, shown before signing in; null when free AI isn't offered. */

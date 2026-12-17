@@ -60,6 +60,9 @@ import { useFullScreen } from "./useFullScreen";
 import { useRecorder } from "./useRecorder";
 import { Button, ButtonLink, Card, Notice, PageHeader } from "../ui";
 import { shouldAutoSave } from "./auto-save";
+import { ActionError, useSignOut } from "../app/action";
+import { NotFoundPage, PageLoadFailed, pageRead } from "../app/load";
+import { t } from "../i18n";
 import styles from "./Live.module.css";
 import { siteUrl } from "../platform";
 import { useStaleSync } from "./useStaleSync";
@@ -152,12 +155,18 @@ function Room({
   const onPage = view?.onPage ?? true;
   const { confirm, dialog } = useConfirm();
   const navigate = useNavigate();
-  const { lessons, auth } = useServices();
+  const { lessons } = useServices();
+  // A failed sign-out is said beside its button (pass 3, E-7).
+  const signingOut = useSignOut();
   const cleanup = useLessonCleanup();
   const aiOff = useAiOff();
   const [role, setRole] = useState<Role | null>(null);
   const [room, setRoom] = useState<LiveRoom | null>(null);
   const [problem, setProblem] = useState("");
+  // Opening the room failed (offline, unreachable): why, with Retry (pass 3, B1). Not found is its own page.
+  const [openError, setOpenError] = useState<unknown>(null);
+  const [missing, setMissing] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [session, setSession] = useState(newSessionId);
   const [claimed, setClaimed] = useState(false);
   /** Whether this person has done the pre-call check (a tab that was already in the call has). */
@@ -181,15 +190,16 @@ function Room({
   useEffect(() => {
     let live = true;
     setClaimed(false);
-    joinRoom(db, roomId, user)
+    setOpenError(null);
+    pageRead(() => joinRoom(db, roomId, user))
       .then(async (result) => {
         if (!live) return;
         if ("error" in result) {
-          setProblem(
-            result.error === "full"
-              ? "You can't join this lesson: it already has two people, it has ended, or the link has expired. Ask for a new link."
-              : "This live lesson doesn't exist. Check the link."
-          );
+          if (result.error === "full")
+            setProblem(
+              "You can't join this lesson: it already has two people, it has ended, or the link has expired. Ask for a new link."
+            );
+          else setMissing(true);
           return;
         }
         const current =
@@ -217,14 +227,12 @@ function Room({
         if (live) setClaimed(true);
       })
       .catch(
-        (e: unknown) =>
-          live &&
-          setProblem(`Couldn't open the lesson: ${(e as Error).message}`)
+        (e: unknown) => live && setOpenError(e ?? new Error("No answer"))
       );
     return () => {
       live = false;
     };
-  }, [db, roomId, user, session, takeOver, checked]);
+  }, [db, roomId, user, session, takeOver, checked, attempt]);
 
   useEffect(() => {
     if (!role) return;
@@ -544,6 +552,22 @@ function Room({
   return view?.slot ? createPortal(page, view.slot) : page;
 
   function renderPage() {
+    const back = { to: "/live", label: t("Back to live lessons") };
+    if (missing && !room)
+      return (
+        <NotFoundPage
+          detail={t("This live lesson doesn't exist. Check the link.")}
+          back={back}
+        />
+      );
+    if (openError && !room)
+      return (
+        <PageLoadFailed
+          error={openError}
+          onRetry={() => setAttempt((n) => n + 1)}
+          back={back}
+        />
+      );
     if (problem && !room) {
       return (
         <main className={c("page narrow")}>
@@ -580,7 +604,8 @@ function Room({
             <Button
               variant="primary"
               data-testid="live-elsewhere-sign-out"
-              onClick={() => void auth.signOut()}
+              disabled={signingOut.busy}
+              onClick={() => void signingOut.signOut()}
             >
               Sign out to join as someone else
             </Button>
@@ -592,6 +617,7 @@ function Room({
               Use this device instead
             </button>
           </p>
+          <ActionError error={signingOut.error} />
         </main>
       );
     }

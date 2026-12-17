@@ -18,7 +18,7 @@ import type { ToolRecord } from "../services/tools";
 import { SettingsForm } from "./SettingsForm";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
-import { Button, Card, Field, PageHeader } from "../ui";
+import { Button, Card, Field } from "../ui";
 import { BoundedNumber } from "../ui/BoundedNumber";
 import { DRILL_PLANNED_MAX_MINUTES } from "../services/drill-timer";
 import styles from "./RoutinePage.module.css";
@@ -27,6 +27,14 @@ import { unshareRoutine } from "../services/shared-routines";
 import { useConfirm } from "../app/ConfirmDialog";
 import { VideoResources } from "../videos/VideoResources";
 import { hasVideoResources } from "../services/youtube-library";
+import {
+  NotFoundPage,
+  PageLoadFailed,
+  PageLoading,
+  pageRead,
+  useSlow,
+} from "../app/load";
+import { t } from "../i18n";
 
 const c = classes(styles);
 
@@ -53,6 +61,11 @@ function RoutineDetail({ routineId }: { routineId: string }) {
   const [routine, setRoutine] = useState<RoutineRecord | null | undefined>(
     undefined,
   );
+  // A failed read says why and offers Retry, never an empty page (pass 3, B1).
+  const [loadError, setLoadError] = useState<unknown>(null);
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => setAttempt((n) => n + 1);
+  const slow = useSlow(routine === undefined && !loadError, attempt);
   const [myTools, setMyTools] = useState<ToolRecord[]>([]);
   const [loaded, setLoaded] = useState<Record<string, Tool | null | "loading">>(
     {},
@@ -65,9 +78,22 @@ function RoutineDetail({ routineId }: { routineId: string }) {
   const writes = useRef(Promise.resolve());
 
   useEffect(() => {
-    void routines.get(routineId).then(setRoutine);
-    void tools.list().then(setMyTools);
-  }, [routineId, routines, tools]);
+    let live = true;
+    setRoutine(undefined);
+    setLoadError(null);
+    pageRead(() => routines.get(routineId)).then(
+      (found) => live && setRoutine(found),
+      (error: unknown) => live && setLoadError(error ?? new Error("No answer")),
+    );
+    // Only for the drill picker: without it, the picker offers templates alone.
+    tools.list().then(
+      (list) => live && setMyTools(list),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [routineId, routines, tools, attempt]);
 
   // Each drill's tool, for its title and declared settings.
   useEffect(() => {
@@ -182,22 +208,17 @@ function RoutineDetail({ routineId }: { routineId: string }) {
     navigate("/calendar");
   }
 
-  if (routine === undefined) return <main className={c("page")} />;
-  if (routine === null) {
+  const back = { to: "/calendar", label: t("Back to the calendar") };
+  if (loadError)
+    return <PageLoadFailed error={loadError} onRetry={retry} back={back} />;
+  if (routine === undefined) return <PageLoading slow={slow} onRetry={retry} />;
+  if (routine === null)
     return (
-      <main className={c("page narrow")}>
-        <PageHeader
-          title="Routine not found"
-          lede={
-            <>
-              It may have been deleted.{" "}
-              <Link to="/calendar">Back to the calendar</Link>.
-            </>
-          }
-        />
-      </main>
+      <NotFoundPage
+        detail={t("This routine may have been deleted.")}
+        back={back}
+      />
     );
-  }
 
   return (
     <main className={c("page routine-editor")}>

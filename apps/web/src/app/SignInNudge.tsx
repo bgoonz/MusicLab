@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useServices } from "./services";
+import { useSignIn } from "./action";
 import { Button, Notice } from "../ui";
 import { t } from "../i18n";
 
@@ -13,6 +14,7 @@ const SHOWN = "practice-lab:sign-in-nudge";
 export function SignInNudge() {
   const { auth, user } = useServices();
   const [done, setDone] = useState(() => localStorage.getItem(SHOWN) === "1");
+  const { signIn, error: signInError } = useSignIn();
   if (done || !user.isGuest || !auth.canSignIn) return null;
   const retire = () => {
     localStorage.setItem(SHOWN, "1");
@@ -27,8 +29,8 @@ export function SignInNudge() {
           <Button
             variant="primary"
             onClick={() => {
-              retire();
-              void auth.signIn().catch(() => {});
+              // Retired once signed in; a failure is said here and the nudge stays (pass 3, E-6).
+              void signIn().then((done) => done && retire());
             }}
           >
             {t("Sign in")}
@@ -40,6 +42,12 @@ export function SignInNudge() {
       }
     >
       {t("Keep this on all your devices:")}
+      {signInError && (
+        <span className="error" role="alert">
+          {" "}
+          {signInError}
+        </span>
+      )}
     </Notice>
   );
 }

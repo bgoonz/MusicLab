@@ -2,6 +2,7 @@ import type { GenerateUsage, Tool } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { useServices } from "../app/services";
+import { pageRead } from "../app/load-state";
 import { templateVersionOf } from "../library/template-update";
 import {
   TEMPLATES,
@@ -27,6 +28,8 @@ export interface VersionItem {
 /** What the workshop is working on. */
 export type Subject =
   | { kind: "loading" }
+  /** The read failed (offline, storage): say why and offer Retry, never "not found" (pass 3, B1). */
+  | { kind: "failed"; error: unknown }
   | { kind: "missing" }
   | { kind: "new" }
   | { kind: "template"; template: Template; tool: Tool }
@@ -60,6 +63,8 @@ export function useToolVersions({
   const { tools } = useServices();
   const navigate = useNavigate();
   const [subject, setSubject] = useState<Subject>({ kind: "loading" });
+  // Bumped by Retry after a failed read.
+  const [attempt, setAttempt] = useState(0);
   const [versions, setVersions] = useState<VersionItem[]>([]);
   const [versionRecords, setVersionRecords] = useState<ToolVersionRecord[]>([]);
   const [versionId, setVersionId] = useState<string | null>(null);
@@ -83,13 +88,14 @@ export function useToolVersions({
       return;
     }
     let live = true;
+    if (attempt > 0) setSubject({ kind: "loading" });
     void (async () => {
       if (file) {
         const template = TEMPLATES.find(
           (t) => t.file === currentTemplate(file),
         );
         const tool = template?.tool
-          ? await loadTemplate(file).catch(() => null)
+          ? await pageRead(() => loadTemplate(file))
           : null;
         if (!live) return;
         if (!template || !tool) {
@@ -104,10 +110,9 @@ export function useToolVersions({
         return;
       }
       if (id) {
-        const [record, list] = await Promise.all([
-          tools.get(id),
-          tools.versions(id),
-        ]);
+        const [record, list] = await pageRead(() =>
+          Promise.all([tools.get(id), tools.versions(id)]),
+        );
         if (!live) return;
         if (!record || list.length === 0) {
           setVersionRecords([]);
@@ -128,11 +133,13 @@ export function useToolVersions({
       setVersionRecords([]);
       setVersionId(null);
       show(null);
-    })();
+    })().catch((error: unknown) => {
+      if (live) setSubject({ kind: "failed", error });
+    });
     return () => {
       live = false;
     };
-  }, [id, file, tools, show]);
+  }, [id, file, tools, show, attempt]);
 
   const recordsRef = useRef<ToolVersionRecord[]>(versionRecords);
   recordsRef.current = versionRecords;
@@ -252,6 +259,7 @@ export function useToolVersions({
 
   return {
     subject,
+    retry: () => setAttempt((n) => n + 1),
     versions,
     versionId,
     version,

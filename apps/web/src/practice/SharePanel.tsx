@@ -13,6 +13,7 @@ import { useConfirm } from "../app/ConfirmDialog";
 import { classes } from "../app/classes";
 import { hasVideoResources } from "../services/youtube-library";
 import { siteUrl } from "../platform";
+import { ActionError, useSignIn } from "../app/action";
 import { Button, Card, Field } from "../ui";
 
 const c = classes();
@@ -33,6 +34,7 @@ export function SharePanel({
   const [only, setOnly] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const { signIn, error: signInError } = useSignIn();
   const { confirm, dialog } = useConfirm();
 
   useEffect(() => {
@@ -53,15 +55,15 @@ export function SharePanel({
   if (!auth.canSignIn) return null;
   if (user.isGuest) {
     return (
-      <p className={c("muted small")}>
-        <Button
-          variant="link"
-          onClick={() => void auth.signIn().catch(() => {})}
-        >
-          Sign in
-        </Button>{" "}
-        to share this routine with a student.
-      </p>
+      <>
+        <p className={c("muted small")}>
+          <Button variant="link" onClick={() => void signIn()}>
+            Sign in
+          </Button>{" "}
+          to share this routine with a student.
+        </p>
+        <ActionError error={signInError} />
+      </>
     );
   }
 

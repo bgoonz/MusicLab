@@ -1,5 +1,6 @@
 import { Text } from "../app/RichText";
 import { t } from "../i18n";
+import { explainError } from "../app/load-state";
 import { useCallback } from "react";
 import { useConfirm } from "../app/ConfirmDialog";
 import { useServices } from "../app/services";
@@ -61,10 +62,7 @@ export function useDeleteTool() {
         await confirm({
           title: t("Couldn't delete it"),
           body: (
-            <p>
-              {(error as Error).message || t("Something went wrong.")}{" "}
-              {t("Check your connection and try again.")}
-            </p>
+            <p>{explainError(error)}</p>
           ),
           action: t("OK"),
           tone: "primary",

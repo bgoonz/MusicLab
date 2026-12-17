@@ -28,6 +28,15 @@ import { classes } from "../app/classes";
 import { useConfirm } from "../app/ConfirmDialog";
 import { Button, ButtonLink, Field, PageHeader } from "../ui";
 import styles from "./Profiles.module.css";
+import {
+  NotFoundPage,
+  PageLoadFailed,
+  PageLoading,
+  pageRead,
+  useSlow,
+} from "../app/load";
+import { ActionError, useAction, useSignIn } from "../app/action";
+import { t } from "../i18n";
 
 const c = classes(styles);
 
@@ -40,6 +49,13 @@ export function PostPage() {
   const [post, setPost] = useState<Post | null | undefined>(undefined);
   const [tools, setTools] = useState<PublishedTool[]>([]);
   const [comments, setComments] = useState<PostComment[]>([]);
+  // A failed read says why and offers Retry, never "not found" (pass 3, B1).
+  const [loadError, setLoadError] = useState<unknown>(null);
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => setAttempt((n) => n + 1);
+  const slow = useSlow(post === undefined && !loadError, attempt);
+  const removing = useAction();
+  const { signIn, error: signInError } = useSignIn();
   const [draft, setDraft] = useState("");
   const [replyTo, setReplyTo] = useState<string | null>(null);
   // People you blocked: their post, and their comments, are hidden from you (blocking.tsx).
@@ -60,9 +76,11 @@ export function PostPage() {
     }
     let live = true;
     // Another post opened in the same page: never show the last one's comments and tools under it.
+    setPost(undefined);
+    setLoadError(null);
     setComments([]);
     setTools([]);
-    void getPost(db, postId)
+    void pageRead(() => getPost(db, postId))
       .then(async (found) => {
         if (!live) return;
         setPost(found);
@@ -77,21 +95,22 @@ export function PostPage() {
         setComments(list);
         setTools(entries.filter((e): e is PublishedTool => Boolean(e)));
       })
-      .catch(() => live && setPost(null));
+      .catch((e: unknown) => live && setLoadError(e ?? new Error("No answer")));
     return () => {
       live = false;
     };
-  }, [db, postId, user, community]);
+  }, [db, postId, user, community, attempt]);
 
-  if (post === undefined) return <main className={c("page")} />;
+  const back = { to: "/discover", label: t("Discover musicians") };
+  if (loadError)
+    return <PageLoadFailed error={loadError} onRetry={retry} back={back} />;
+  if (post === undefined) return <PageLoading slow={slow} onRetry={retry} />;
   if (!post || !db)
     return (
-      <main className={c("page narrow")}>
-        <PageHeader
-          title="Post not found"
-          lede={<Link to="/discover">Discover</Link>}
-        />
-      </main>
+      <NotFoundPage
+        detail={t("This post may have been deleted, or it isn't public.")}
+        back={back}
+      />
     );
 
   const mine = post.uid === user.id;
@@ -155,6 +174,7 @@ export function PostPage() {
           <ButtonLink to={`/posts/${post.id}/edit`}>Edit</ButtonLink>
           <Button
             variant="danger"
+            disabled={removing.busy}
             onClick={() =>
               void confirm({
                 title: "Delete this post?",
@@ -162,16 +182,18 @@ export function PostPage() {
                 action: "Delete post",
               }).then((ok) => {
                 if (ok)
-                  void deletePost(db, post.id).then(() =>
-                    navigate(`/u/${post.username}`),
-                  );
+                  void removing.run(async () => {
+                    await deletePost(db, post.id);
+                    navigate(`/u/${post.username}`);
+                  }, t("Couldn't delete the post."));
               })
             }
           >
-            Delete
+            {removing.busy ? t("Deleting…") : "Delete"}
           </Button>
         </p>
       )}
+      {mine && <ActionError error={removing.error} />}
       {post.body.split(/\n{2,}/).map((paragraph, i) => (
         <p key={i} className={c("pre-line")}>
           {paragraph}
@@ -273,15 +295,13 @@ export function PostPage() {
           </form>
         ) : auth.canSignIn ? (
           <p>
-            <Button
-              variant="link"
-              onClick={() => void auth.signIn().catch(() => {})}
-            >
+            <Button variant="link" onClick={() => void signIn()}>
               Sign in
             </Button>{" "}
             to comment.
           </p>
         ) : null}
+        <ActionError error={signInError} />
       </section>
     </main>
   );
@@ -345,6 +365,13 @@ export function PostEditorPage() {
   const [myTools, setMyTools] = useState<PublishedTool[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState<unknown>(null);
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => setAttempt((n) => n + 1);
+  const slow = useSlow(
+    (profile === undefined || (profile !== null && !post)) && !loadError,
+    attempt,
+  );
   usePageMeta(
     postId ? "Edit post | Practice Lab" : "New post | Practice Lab",
     "",
@@ -357,7 +384,8 @@ export function PostEditorPage() {
       return;
     }
     let live = true;
-    void (async () => {
+    setLoadError(null);
+    void pageRead(async () => {
       const found = await getProfileByUid(db, user.id);
       if (!live) return;
       setProfile(found);
@@ -383,13 +411,15 @@ export function PostEditorPage() {
               updatedAt: now,
             },
       );
-    })();
+    }).catch((e: unknown) => live && setLoadError(e ?? new Error("No answer")));
     return () => {
       live = false;
     };
-  }, [db, user, postId]);
+  }, [db, user, postId, attempt]);
 
-  if (profile === undefined) return <main className={c("page")} />;
+  if (loadError) return <PageLoadFailed error={loadError} onRetry={retry} />;
+  if (profile === undefined)
+    return <PageLoading slow={slow} onRetry={retry} />;
   if (!profile)
     return (
       <main className={c("page narrow")}>
@@ -405,7 +435,7 @@ export function PostEditorPage() {
         />
       </main>
     );
-  if (!post) return <main className={c("page")} />;
+  if (!post) return <PageLoading slow={slow} onRetry={retry} />;
 
   async function save(status: Post["status"]) {
     if (!db || !post) return;

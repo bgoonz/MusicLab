@@ -4,6 +4,10 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { usePageMeta } from "../app/page-meta";
+import { NotFoundPage, loadScreen, useLoad } from "../app/load";
+import { explainActionError } from "../app/load-state";
+import { ActionError, useSignIn } from "../app/action";
+import { t } from "../i18n";
 import { TEMPLATES } from "../library/templates";
 import {
   getShared,
@@ -62,9 +66,13 @@ export function SharedRoutinePage() {
   const { shareId = "" } = useParams();
   const { db, user, auth, tools, community, routines } = useServices();
   const navigate = useNavigate();
-  const [shared, setShared] = useState<SharedRoutine | null | undefined>(
-    undefined,
+  // A failed read says why and offers Retry; it used to leave an empty page for ever (pass 3, B1).
+  const sharedLoad = useLoad<SharedRoutine | null>(
+    () => (db ? getShared(db, shareId) : Promise.resolve(null)),
+    [db, shareId],
   );
+  const shared = sharedLoad.value;
+  const { signIn, error: signInError } = useSignIn();
   const [recaps, setRecaps] = useState<SharedRecap[] | null>(null);
   // Completion codes (decision 8): each recap's code, checked by the Worker, and a box for codes sent another way.
   const [checked, setChecked] = useState<Record<string, CodeReport>>({});
@@ -72,20 +80,6 @@ export function SharedRoutinePage() {
   const [pastedResult, setPastedResult] = useState<CodeReport | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (!db) {
-      setShared(null);
-      return;
-    }
-    let live = true;
-    void getShared(db, shareId)
-      .then((found) => live && setShared(found))
-      .catch((e: unknown) => live && setError((e as Error).message));
-    return () => {
-      live = false;
-    };
-  }, [db, shareId]);
 
   async function checkPasted() {
     const result = await verifyCode(
@@ -112,23 +106,23 @@ export function SharedRoutinePage() {
           );
         }
       })
-      .catch((e: unknown) => setError((e as Error).message));
+      .catch((e: unknown) =>
+        setError(explainActionError(t("Couldn't load the recaps."), e)),
+      );
   }, [db, mine, shareId, auth]);
 
-  if (shared === undefined) return <main className={c("page")} />;
-  if (!shared) {
+  const back = { to: "/calendar", label: t("Back to the calendar") };
+  const screen = loadScreen(sharedLoad, { back });
+  if (screen) return screen;
+  if (!shared)
     return (
-      <main className={c("page narrow")}>
-        <PageHeader
-          title="Routine not found"
-          lede={
-            error ||
-            "This link doesn't lead to a shared routine. Ask whoever sent it for a new one."
-          }
-        />
-      </main>
+      <NotFoundPage
+        detail={t(
+          "This link doesn't lead to a shared routine. Ask whoever sent it for a new one.",
+        )}
+        back={back}
+      />
     );
-  }
 
   async function add() {
     if (!shared) return;
@@ -143,7 +137,7 @@ export function SharedRoutinePage() {
       });
       navigate(`/routines/${routine.id}`);
     } catch (e) {
-      setError(`Couldn't add it: ${(e as Error).message}`);
+      setError(explainActionError(t("Couldn't add it."), e));
       setBusy(false);
     }
   }
@@ -284,7 +278,7 @@ export function SharedRoutinePage() {
               Saved on this device.{" "}
               <Button
                 variant="link"
-                onClick={() => void auth.signIn().catch(() => {})}
+                onClick={() => void signIn()}
               >
                 Sign in
               </Button>{" "}
@@ -298,6 +292,7 @@ export function SharedRoutinePage() {
           {error}
         </Notice>
       )}
+      <ActionError error={signInError} />
     </main>
   );
 }

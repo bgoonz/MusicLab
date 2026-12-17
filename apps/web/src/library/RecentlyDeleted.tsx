@@ -15,6 +15,7 @@ import { savedByTool } from "../services/memory";
 import { Button, Card } from "../ui";
 import { tagFor } from "./ToolCard";
 import { timeAgo } from "./files";
+import { explainActionError } from "../app/load-state";
 import styles from "./RecentlyDeleted.module.css";
 
 const c = classes(styles);
@@ -79,10 +80,10 @@ export function RecentlyDeleted({
       onRestored?.(back);
     } catch (e) {
       setError(
-        t('Couldn\'t restore "{title}": {error}', {
-          title: record.title,
-          error: (e as Error).message,
-        }),
+        explainActionError(
+          t('Couldn\'t restore "{title}".', { title: record.title }),
+          e,
+        ),
       );
     } finally {
       setBusy(null);
@@ -113,10 +114,10 @@ export function RecentlyDeleted({
       setDeleted((list) => list.filter((t) => t.id !== record.id));
     } catch (e) {
       setError(
-        t('Couldn\'t delete "{title}": {error}', {
-          title: record.title,
-          error: (e as Error).message,
-        }),
+        explainActionError(
+          t('Couldn\'t delete "{title}".', { title: record.title }),
+          e,
+        ),
       );
     } finally {
       setBusy(null);

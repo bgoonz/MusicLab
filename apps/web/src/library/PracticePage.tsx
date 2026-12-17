@@ -33,12 +33,13 @@ import {
   relatedPages,
 } from "./seo";
 import { TEMPLATES } from "./templates";
-import { useTemplateTool } from "./useTemplate";
+import { useTemplateLoad } from "./useTemplate";
+import { LoadFailed, NotFoundPage } from "../app/load";
 import { useListedTemplates } from "./useTemplateStatus";
 import { classes } from "../app/classes";
 import { ToolAbout } from "../tool/ToolAbout";
 import { AccuracyLink } from "../accuracy/AccuracyLink";
-import { ButtonLink, PageHeader } from "../ui";
+import { ButtonLink } from "../ui";
 import styles from "./PracticePage.module.css";
 import { t } from "../i18n";
 import { Text } from "../app/RichText";
@@ -65,7 +66,11 @@ export function PracticePage() {
   const manifest = page
     ? TEMPLATES.find((t) => t.file === page.file)?.tool?.manifest
     : undefined;
-  const tool = useTemplateTool(page && manifest ? page.file : null);
+  const {
+    tool,
+    error: toolError,
+    retry: retryTool,
+  } = useTemplateLoad(page && manifest ? page.file : null);
   const { progress, analytics, user } = useServices();
   const { listed, state } = useListedTemplates();
   // A hidden template's page still opens for anyone with the link, but search engines leave it out.
@@ -113,20 +118,13 @@ export function PracticePage() {
     if (measuredFile) reportPracticeOpen(measuredFile);
   }, [measuredFile]);
 
-  if (!page || !manifest || tool === null) {
+  if (!page || !manifest || tool === null)
     return (
-      <main className={c("page narrow")}>
-        <PageHeader
-          title={t("Not found")}
-          lede={
-            <Text>
-              {t("That practice page doesn't exist. [See all tools](/).")}
-            </Text>
-          }
-        />
-      </main>
+      <NotFoundPage
+        detail={t("That practice page doesn't exist.")}
+        back={{ to: "/templates", label: t("See all tools") }}
+      />
     );
-  }
 
   const firstStep = firstPracticeStep(page, Boolean(excerpt));
   const isGapClick = page.file === "gap-click-ramp";
@@ -154,6 +152,13 @@ export function PracticePage() {
             keepScore.onActivity();
             freePlay(change, source);
           }}
+        />
+      ) : toolError ? (
+        // The page's words are here; only the tool didn't download (pass 3, E-3).
+        <LoadFailed
+          error={toolError}
+          onRetry={retryTool}
+          what={t("The tool didn't load.")}
         />
       ) : (
         <ToolFrameWaiting title={manifest.title} toolId={manifest.id} />
