@@ -327,9 +327,12 @@ export function createMedia(
       return state.stems ?? NO_STEMS;
     },
     /**
-     * Have the player ask the musician to separate the song into vocals, drums, bass and other. The
-     * song is sent to the app's service only when they agree in the player; watch lab.media.stems.status.
-     * Resolves false where separating isn't possible.
+     * Separate the song into vocals, drums, bass and other. Call it from the musician's press (a
+     * "Separate the instruments" button): the app then sends the song to its service at once. Called
+     * without a press, or when the song can't go yet (no free separations left, not enough credit), the
+     * player opens its Instruments to ask or say why. Show lab.media.stems.message beside the button:
+     * before a song is sent it says what separating costs. Watch lab.media.stems.status. Resolves
+     * false where separating isn't possible.
      */
     async separate(): Promise<boolean> {
       check();

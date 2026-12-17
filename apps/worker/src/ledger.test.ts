@@ -769,6 +769,25 @@ describe("uncharged paid builds per UTC day (E17, audit finding 2)", () => {
     expect(await l.unchargedToday("u", utcDay(noon).start)).toBe(2);
   });
 
+  it("keeps song separations apart from builds: neither a failed one nor one running counts", async () => {
+    const l = ledger();
+    await l.credit({ uid: "u", kind: "grant", amountMicro: 9_000_000, now: 1 });
+    await l.hold({ id: "stems:a", uid: "u", amountMicro: 50_000, now: noon });
+    await l.settle({ id: "stems:a", costMicro: 0, ok: false, now: noon + 1 });
+    expect(await l.unchargedToday("u", utcDay(noon).start)).toBe(0);
+    // A song at the service doesn't make a build wait.
+    await l.hold({ id: "stems:b", uid: "u", amountMicro: 50_000, now: noon });
+    expect(
+      await l.hold({
+        id: "build",
+        uid: "u",
+        amountMicro: 500_000,
+        now: noon,
+        exclusive: true,
+      }),
+    ).toEqual({ ok: true });
+  });
+
   it("charges a build that paused for credits what it cost, capped at its hold (A-2)", async () => {
     const l = ledger();
     await l.credit({ uid: "u", kind: "grant", amountMicro: 2_000_000, now: 1 });

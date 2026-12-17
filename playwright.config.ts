@@ -95,6 +95,9 @@ export default defineConfig({
         VITE_FIREBASE_API_KEY: "",
         VITE_FIREBASE_PROJECT_ID: "",
         VITE_FIREBASE_APP_ID: "",
+        // A stand-in Worker address the specs answer with page.route (song-studio.spec.ts, separating).
+        // Opt-in: without it the app keeps .env.local's address, and specs that need one skip.
+        ...(process.env.E2E_FREE_API ? { VITE_FREE_API: process.env.E2E_FREE_API } : {}),
       },
       reuseExistingServer: false,
       timeout: 60_000,

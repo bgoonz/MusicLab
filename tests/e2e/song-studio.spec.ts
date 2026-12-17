@@ -247,3 +247,120 @@ test("a separated song plays without a part and gets a drum part in its score", 
   await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 30_000 });
   await expect(frame.locator("#sheet")).toContainText("Drums");
 });
+
+/** A zip with its files stored, as the separation service answers (services/stems/app.py). */
+function storedZip(files: Record<string, Buffer>): Buffer {
+  const locals: Buffer[] = [];
+  const central: Buffer[] = [];
+  let offset = 0;
+  for (const [name, data] of Object.entries(files)) {
+    const n = Buffer.from(name);
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt32LE(data.length, 18);
+    local.writeUInt32LE(data.length, 22);
+    local.writeUInt16LE(n.length, 26);
+    const entry = Buffer.alloc(46);
+    entry.writeUInt32LE(0x02014b50, 0);
+    entry.writeUInt32LE(data.length, 20);
+    entry.writeUInt32LE(data.length, 24);
+    entry.writeUInt16LE(n.length, 28);
+    entry.writeUInt32LE(offset, 42);
+    locals.push(local, n, data);
+    central.push(entry, n);
+    offset += 30 + n.length + data.length;
+  }
+  const size = central.reduce((sum, c) => sum + c.length, 0);
+  const count = Object.keys(files).length;
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(count, 8);
+  end.writeUInt16LE(count, 10);
+  end.writeUInt32LE(size, 12);
+  end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locals, ...central, end]);
+}
+
+// One press does it (Bryan, 17 December 2026): the tool's own button sends the song, with no second
+// button in the player. The Worker's stems routes and the service are stand-ins here.
+test("one press on Separate the instruments separates the song, signed out, with the free count shown", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  const cors = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, POST",
+    "Access-Control-Allow-Headers": "authorization, content-type, x-firebase-appcheck",
+  };
+  const answer = (route: import("@playwright/test").Route, json: unknown) =>
+    route.request().method() === "OPTIONS"
+      ? route.fulfill({ status: 204, headers: cors })
+      : route.fulfill({ json, headers: cors });
+  const offered = page.waitForRequest("**/free/offer*", { timeout: 30_000 }).catch(() => null);
+  // The whole offer (the app reads all of it), with separating set up.
+  await page.route("**/free/offer*", (route) =>
+    answer(route, {
+      limit: 2,
+      tiers: [{ model: "anthropic/claude-opus-5.5", effort: "medium", builds: 2 }],
+      assists: { model: "deepseek/deepseek-v4.1-flash", effort: "medium", builds: 10 },
+      packs: [],
+      stems: { perDay: 20, visitorFree: 5, accountFree: 10, priceMicro: 50_000 },
+    }),
+  );
+  await page.route("**/free/stems/status", (route) =>
+    answer(route, { pay: "free", left: 5, of: 5, signedIn: false }),
+  );
+  const tickets: unknown[] = [];
+  await page.route("**/free/stems/ticket", (route) => {
+    if (route.request().method() === "POST") tickets.push(route.request().postDataJSON());
+    return answer(route, { url: "https://stems.test/separate", pay: "free", token: "t", expires: 0 });
+  });
+  const set = stems(43);
+  const zip = storedZip(
+    Object.fromEntries(
+      (["vocals", "drums", "bass", "other"] as const).map((name) => [
+        `${name}.wav`,
+        wav(set[name], set.rate),
+      ]),
+    ),
+  );
+  let uploads = 0;
+  await page.route("https://stems.test/**", (route) => {
+    if (route.request().method() === "OPTIONS")
+      return route.fulfill({ status: 204, headers: cors });
+    uploads += 1;
+    return route.fulfill({
+      status: 200,
+      headers: { ...cors, "Content-Type": "application/zip" },
+      body: zip,
+    });
+  });
+
+  await page.goto("/templates/song-studio/edit");
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  test.skip(
+    !(await offered),
+    "This app has no Worker address, so it offers no separating: run with E2E_FREE_API=https://free.test.",
+  );
+
+  // Before the press: what it costs, in the tool and in the player, and nothing sent.
+  const separateButton = frame.getByRole("button", { name: "Separate the instruments" });
+  await expect(separateButton).toBeVisible({ timeout: 60_000 });
+  await expect(frame.locator("#parts-status")).toHaveText(
+    "5 of 5 free separations left without an account.",
+  );
+  expect(tickets).toEqual([]);
+
+  // One press: the song goes at once, and the parts come back.
+  await separateButton.press("Enter");
+  await expect(frame.locator("#hear")).toBeVisible({ timeout: 60_000 });
+  expect(uploads).toBe(1);
+  expect(tickets).toEqual([
+    { expect: "free", device: expect.stringMatching(/^[\w-]{16,64}$/) },
+  ]);
+  await expect(page.getByTestId("media-stems-separate")).toHaveCount(0);
+});

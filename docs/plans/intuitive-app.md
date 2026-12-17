@@ -172,6 +172,23 @@ Turn the [measuring script](../archive/usability-2026-12-17-evidence/README.md) 
 on the first screen, nothing moves on Start, the tool's top edge under its limit. Correct its known mistakes first (it
 guesses the Start button; use the shared part from U3). Run it with the browser tests.
 
+### U8. One press does it (S to M, not started; Bryan, 17 December)
+
+Bryan, on Song Studio's Separate the instruments sending people to a second button in the player: "When they click
+it it should just do it. This kind of guidance should be followed everywhere." It is rule 9 of the
+[interaction standard](../interaction-standard.md#every-page). Not enforced yet: this package applies it.
+
+- Find every place where a press leads to a second button that confirms the same thing: the app's own confirm
+  dialogs (`useConfirm`, the last `window.confirm` calls U5 lists), "then press…" or "answer in…" wording in the
+  templates and the help, and the app's questions to a tool's requests (lab.export's "Save … ?", the player's).
+- Make the first press do it. What the second step said (what leaves the device, what it costs) goes on the first
+  button or the line beside it.
+- Keep U5's questions for what can't be brought back (deleting an account, bulk delete, publishing, Reset).
+  Where a tool asks with no press from the musician, the app's own button is the one press (the app can't tell
+  the request was theirs), as Song Studio's separating does since 17 December.
+- Done when a test finds no second confirming step outside those, and the interaction standard's rule 9 loses
+  its "not applied everywhere yet".
+
 ## Who builds what
 
 Bryan, 17 December: build this with something cheaper than Fable. **No Fable for any package.**

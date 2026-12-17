@@ -224,8 +224,17 @@ export interface FreeOffer {
   assists: FreeTier;
   /** Credit packs on sale to everyone, for the public pricing page; empty or missing when sales are closed. */
   packs?: { id: string; priceCents: number; creditMicro: number }[];
-  /** Song separation is set up (Song Studio stems): how many songs an account may separate a day. */
-  stems?: { perDay: number };
+  /**
+   * Song separation is set up (Song Studio stems): songs free signed out and with an account, then
+   * the credit a song takes (millionths of a dollar), and how many an account may start a day.
+   * Fields after perDay were added 17 December 2026; an older Worker sends only perDay.
+   */
+  stems?: {
+    perDay: number;
+    visitorFree?: number;
+    accountFree?: number;
+    priceMicro?: number;
+  };
 }
 
 /** A signed-in user's free AI tool builds, paid for with the app's key (apps/worker). */

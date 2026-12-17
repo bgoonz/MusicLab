@@ -65,8 +65,8 @@ export const MediaOfferSchema = AudioOfferSchema.extend({
    */
   record: z.boolean().optional(),
   /**
-   * Offer to separate the song into stems (vocals, drums, bass, other) when the app can. The player
-   * asks the musician first: the song leaves the device for that. Hosts from before it ignore this.
+   * Offer to separate the song into stems (vocals, drums, bass, other) when the app can. The song
+   * leaves the device for that, so it goes only on the musician's press. Hosts from before it ignore this.
    */
   stems: z.boolean().optional(),
   /**
@@ -263,7 +263,10 @@ export const MediaControlSchema = z.union([
     trainer: MediaTrainerSchema.nullable(),
   }),
   z.object({ action: z.literal("mirror"), mirror: z.boolean() }),
-  /** Have the player ask the musician whether to separate the song into stems. */
+  /**
+   * Separate the song into stems: at once when the musician just pressed in the tool and can (a free
+   * song, or credit with the price shown); otherwise the player opens its Instruments to ask or say why.
+   */
   z.object({ action: z.literal("separate") }),
   /** Stop the recording running in the player (open "record" or "link"); it opens in the player. */
   z.object({ action: z.literal("stop-recording") }),

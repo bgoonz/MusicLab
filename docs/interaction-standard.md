@@ -25,6 +25,16 @@ Change it only when Bryan decides, and say so in a [log](log/README.md) file.
 7. **Ask at the moment of need**: microphone, sign-in and files never before the button that needs them.
 8. **Every overlay closes the same ways**: Escape, outside click or tap, and a visible Close. A dialog with
    unsaved typing doesn't close on an outside click.
+9. **One press does it** (Bryan, 17 December 2026). A button does what its label says at once. It never leads
+   to a second button, somewhere else, that confirms the same thing ("Answer in the player: press Send the song
+   and separate it" was the example). Whatever a second step would have told, the first button or the line
+   beside it says before the press: what leaves the device ("The song is sent to…"), what it costs ("Separate
+   for 5 cents", "3 of 5 free left"). Rule 5 still holds: undo afterwards; a question first only for what can't
+   be brought back. When a tool asks the app for something with no press from the musician (so the app can't
+   tell it was their wish), the app shows its own button for it: that is the one press, not a second.
+   **Not applied everywhere yet.** Song Studio's Separate the instruments follows it (17 December). A later
+   pass finds the other two-step places in the app and the templates and fixes them; until then, new work
+   follows it and old places are changed when someone works on them.
 
 ## Every tool, top to bottom
 
