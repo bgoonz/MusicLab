@@ -335,6 +335,7 @@ export function songScore(
     0,
     ...parts.flatMap((p) => p.notes.map((n) => n.start + n.length)),
   );
+  let shift = 0;
   let bars = Math.max(
     1,
     Math.ceil(lastNote / perBar - 0.02),
@@ -351,6 +352,7 @@ export function songScore(
     for (const s of sections) if (s.bar) s.bar += 1;
     bars += 1;
     pickup = 0;
+    shift = perBar;
   }
   for (const p of parts) {
     p.notes = p.notes
@@ -379,6 +381,7 @@ export function songScore(
     chords,
     sections,
     ...(rhythm.swing ? { swing: true } : {}),
+    timeOf: (tick) => rhythm.timeOf(tick - shift),
   };
 }
 

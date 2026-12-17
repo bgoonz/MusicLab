@@ -38,6 +38,7 @@ export interface Rhythm {
   place(notes: readonly TranscribedNote[]): RhythmNote[];
   /** Seconds → ticks from the first full bar line. */
   ticksAt(time: number): number;
+  timeOf(tick: number): number;
   /** The time of every beat the rhythm was read against, and the beat the first full bar starts on. */
   beats: number[];
   firstBeat: number;
@@ -648,6 +649,11 @@ export function findRhythm(
     notes: out,
     place: (given) => place(given),
     ticksAt,
+    timeOf: (tick) => {
+      const at = tick / perBeat + firstBeat;
+      const b = Math.min(beats.length - 2, Math.max(0, Math.floor(at)));
+      return beats[b]! + (at - b) * (beats[b + 1]! - beats[b]!);
+    },
     beats,
     firstBeat,
   };

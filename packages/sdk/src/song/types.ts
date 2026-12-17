@@ -51,4 +51,6 @@ export interface SongScore {
   sections: { bar: number; label: string }[];
   /** Eighths are swung: written straight, with a swing mark. */
   swing?: boolean;
+  /** When a tick sounds in the recording, in seconds, to follow the player. */
+  timeOf?(tick: number): number;
 }
