@@ -66,10 +66,12 @@ file in [docs/resume](resume/README.md) after this chat stops or runs out of cre
 
 ## The shared checkout and worktrees
 
-- **Heavy runs go one at a time on this Mac (8 December: it ran out of memory twice).** Run the full
-  Playwright or live suite, the full root vitest, `npm run build` and every deploy through
-  `scripts/heavy.sh`, e.g. `scripts/heavy.sh pnpm exec playwright test --workers=2` or
-  `scripts/heavy.sh pnpm exec vitest run --maxWorkers=4`. A second caller waits for the first. Single spec files
+- **Heavy runs go through `scripts/heavy.sh`.** On 8 December the Mac ran out of memory twice, from heavy runs on top of
+  Xcode and other apps. One at a time was a bottleneck, so since 17 December a run starts when one of three slots is free
+  and at least 25% of memory is free (`PRACTICE_LAB_HEAVY_SLOTS`, `PRACTICE_LAB_HEAVY_MIN_FREE`). Run the full
+  Playwright or live suite, the full root vitest, `npm run build` and every deploy through it, e.g.
+  `scripts/heavy.sh pnpm exec playwright test --workers=2` or
+  `scripts/heavy.sh pnpm exec vitest run --maxWorkers=4`. Other callers wait, and say why. Single spec files
   and typecheck don't need it. A heavy.sh inside a heavy run goes straight on (`npm run checks` takes the lock
   itself, so never wrap it in heavy.sh).
 - **Tests make no sound.** Bryan uses the site while tests run. Every browser test launches muted through `tests/mute.ts` (Chromium `--mute-audio`, Firefox `media.volume_scale` 0, WebKit `MUTE_SCRIPT`). Any new `chromium.launch()`, script or config must use it too. Never play audio through the speakers from a test or script.

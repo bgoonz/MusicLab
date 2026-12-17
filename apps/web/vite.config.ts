@@ -150,6 +150,28 @@ function leaveOutOfNative(): Plugin {
     name: "practice-lab:leave-out-of-native",
     apply: () => process.env.VITE_TARGET === "native",
     enforce: "pre",
+    transform(code, id) {
+      if (!id.includes("/src/i18n/locales/") || !id.endsWith(".ts")) return;
+      // The reward forms are tree-shaken, but their offers would survive in
+      // every dictionary. scripts/i18n.ts writes one entry per line.
+      const rewardKeys = [
+        "Report the AI limit",
+        "Paid AI stopped with a spending limit.",
+        "Practice Lab is still in testing, so its AI spending",
+        "Thanks for the report! We'll add your",
+        "Share your feedback",
+        "Tell us what's confusing, broken, slow or missing",
+        "If we use your feedback, we'll add",
+        "Thanks! We read every message. If we use yours",
+      ];
+      return code
+        .split("\n")
+        .filter((line) => {
+          const entry = line.trimStart();
+          return !rewardKeys.some((key) => entry.startsWith('"' + key));
+        })
+        .join("\n");
+    },
     async resolveId(source, importer, options) {
       const resolved = await this.resolve(source, importer, {
         ...options,
