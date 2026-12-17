@@ -9,7 +9,7 @@ AAC files and keeps nothing: the upload and the stems live in a temporary folder
 
 Set up (Bryan, docs/human-tasks.md E27):
   modal secret create stems STEMS_SECRET=<same value as the Worker's STEMS_SECRET> \
-      STEMS_ORIGINS=https://practicelabmusic.com,capacitor://localhost,https://localhost
+      STEMS_ORIGINS=<deploy.json appOrigins, comma-separated>
   modal deploy services/stems/app.py
 """
 
@@ -43,7 +43,7 @@ def bake():
 image = (
     modal.Image.debian_slim(python_version="3.11")
     .apt_install("ffmpeg")
-    # UNSURE: demucs 4.0.1 wants torchaudio < 2.2 for its own loader; we decode with ffmpeg instead.
+    # demucs 4.0.1 wants torchaudio < 2.2 for its own loader; we decode with ffmpeg instead. Builds and runs (17 Dec).
     .pip_install("torch==2.1.2", "torchaudio==2.1.2", "demucs==4.0.1", "fastapi[standard]", "numpy<2")
     .env({"TORCH_HOME": "/models"})
     .run_function(bake)
@@ -158,7 +158,8 @@ class Stems:
         # Leaving the with-block deleted the upload and the stems; the zip lives only in this reply.
         return buffer.getvalue()
 
-    @modal.asgi_app()  # UNSURE: asgi_app on a method of a class
+    # Works on a class method; `modal deploy` doesn't print its URL: Cls.from_name(...)().web.get_web_url().
+    @modal.asgi_app()
     def web(self):
         from fastapi import FastAPI, HTTPException, Request
         from fastapi.middleware.cors import CORSMiddleware
