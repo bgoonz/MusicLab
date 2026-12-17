@@ -41,3 +41,10 @@ Nothing: tests, scripts and docs only.
 - Next fix: record a coarse `failure_reason` on every failed paid hold (validation, cancel, deadline, relay).
 - Gotcha for `docs/gotchas/testing.md` (held by another session when this was written): a WebKit phone
   acceptance run needs the display awake, like the e2e suite.
+
+## Later: A25 after the ads pause
+
+Bryan said on 17 December that the Google Ads campaign stays paused for the foreseeable future. The visits after
+the delivery fixes are then mostly his own, so a GA4 before/after table would be too small to read. A25 now asks
+only for the four GA4 custom dimensions (~5 min); the Growth grid and GA4 tables wait until ads restart or about
+30 builds come from other people. Build quality meanwhile rests on the server numbers and the paid test (A32).

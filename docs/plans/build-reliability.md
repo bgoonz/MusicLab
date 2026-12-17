@@ -2,8 +2,9 @@
 
 **17 December 2026 · High priority.** The guards shipped on 7 December and delivery tracking on 10 December.
 The server side is measured ([results](#server-results-17-december-2026): 1 of 19 hosted runs never settled,
-a small sample). The browser side waits for the Admin → Growth grid and the GA4 tables
-([A25](../human-tasks.md#a25)); `scripts/a25-compare.ts` turns them into the comparison. Musical usefulness:
+a small sample). The browser side waits for traffic: the Google Ads campaign is paused for the foreseeable
+future, so the Admin → Growth grid and GA4 tables ([A25](../human-tasks.md#a25)) are deferred until ads restart
+or about 30 builds come from other people; `scripts/a25-compare.ts` turns them into the comparison. Musical usefulness:
 the dry half is done ([results](#dry-run-results-17-december-2026)); a capped paid run waits for Bryan
 ([A32](../human-tasks.md#a32), [proposal](#proposal-a-capped-paid-run)).
 
@@ -31,21 +32,21 @@ run once each on 17 December at 20:37 UTC under Bryan's "Yes, read-only" (17 Dec
 orchestrator). Window: `started_at`/`created_at` from 8 December 00:00 UTC (the first full day after the
 release) to the read, so the partial 17th is in. SELECT only, 0 rows changed, aggregates only.
 
-| | Baseline (every run to 7 Dec) | 8–17 Dec |
-| --- | --- | --- |
-| Server runs (free runs + paid holds) | 37 | 19 |
-| Stranded or never settled | 7 (18.9%) | 1 of 19 = 5.3% (95% 0.9–24.6%) |
-| Free runs that failed | 2 of 20 (both timed out) | 0 of 7 (5 builds, 2 assists) |
-| Paid holds failed (charged nothing) | 1 of 17 | 4 of 12 |
-| Paid holds expired / unsettled | 4 / – | 1 / 0 |
-| Reconnect store (`run_results`) | – | 3 done, 0 unresolved |
+|                                      | Baseline (every run to 7 Dec) | 8–17 Dec                       |
+| ------------------------------------ | ----------------------------- | ------------------------------ |
+| Server runs (free runs + paid holds) | 37                            | 19                             |
+| Stranded or never settled            | 7 (18.9%)                     | 1 of 19 = 5.3% (95% 0.9–24.6%) |
+| Free runs that failed                | 2 of 20 (both timed out)      | 0 of 7 (5 builds, 2 assists)   |
+| Paid holds failed (charged nothing)  | 1 of 17                       | 4 of 12                        |
+| Paid holds expired / unsettled       | 4 / –                         | 1 / 0                          |
+| Reconnect store (`run_results`)      | –                             | 3 done, 0 unresolved           |
 
 - Small sample (19 server runs, most likely Bryan's own testing): the stranded rate fell from 19% to 5%,
   but the interval reaches 25%. Holds include live-lesson relay holds, not only builds.
 - **4 of 12 paid holds failed, and none has a `failure_reason`.** Only upstream (OpenRouter) errors record
   one, so a validation failure, a cancel, the deadline or a relay that didn't answer all look the same.
   Next fix: record a coarse reason on every failed hold, then repeat the comparison.
-- Browser denominators (counters, GA4) aren't in yet: A25. Paste them into a JSON file and run
+- Browser denominators (counters, GA4) aren't in yet: A25, deferred while ads are paused (Bryan, 17 December). Paste them into a JSON file and run
   `npx tsx scripts/a25-compare.ts --input <file>` (format at the top of the script).
 
 Step 3, reproduced locally (Worker tests on Node's SQLite with every migration, the same SQL as D1; no
@@ -77,11 +78,11 @@ key check skipped chords played as symbols, so `countin-none` no longer failed `
 **The benchmark set** (`scripts/acceptance-bench.ts --dry`): all 8 cases (the original six plus
 `pasted-image` and `mic-pitch`), 3 runs, 40 builds, graded in both browsers (80 results):
 
-| Step | Arms | Builds | Graded (2 browsers) | Grader matched its case | Probes passed |
-| --- | --- | --- | --- | --- | --- |
-| First pass | Opus 5.5 medium, Sonnet 5.5 medium | 16 | 32 | 32 | 0 (the placeholder must fail) |
-| Validation repair (first answer unusable) | Opus 5.5 low | 8 | 16 | 16 | 0 |
-| Runtime repair (fixing what the probes found) | Opus, Sonnet medium | 16 | 32 | 32 | 0 |
+| Step                                          | Arms                               | Builds | Graded (2 browsers) | Grader matched its case | Probes passed                 |
+| --------------------------------------------- | ---------------------------------- | ------ | ------------------- | ----------------------- | ----------------------------- |
+| First pass                                    | Opus 5.5 medium, Sonnet 5.5 medium | 16     | 32                  | 32                      | 0 (the placeholder must fail) |
+| Validation repair (first answer unusable)     | Opus 5.5 low                       | 8      | 16                  | 16                      | 0                             |
+| Runtime repair (fixing what the probes found) | Opus, Sonnet medium                | 16     | 32                  | 32                      | 0                             |
 
 Each case's own input reached the model (picture, lesson notes, tool to repair: checked in the messages).
 Every placeholder failed where it must (`start`; also `context`, `memory` or `preserved` by case). So the
@@ -102,13 +103,13 @@ Not run. Needs Bryan's OK and a cap ([A32](../human-tasks.md#a32)), and a sessio
 `scripts/acceptance-bench.ts` first (the paid key through `scripts/add-paid-key.sh`, `capChat` from
 `bench-plan.ts` so no call can pass the cap, live prices read before the first call).
 
-| | Pilot (suggested first) | Full |
-| --- | --- | --- |
-| Builds | 8 cases × 2 arms (Opus 5.5 medium, Sonnet 5.5 medium) × 1 = 16 | × 3 repetitions = 48 |
-| Build cost, typical / worst | $6.78 / $43.63 | $20.34 / $130.90 |
-| Runtime repairs (one per tool the probes fail) | up to 16, about $0.20–0.35 each typical | up to 48 |
-| Suggested cap | **$15** | **$40** |
-| Musician review | 16 tools, about 45 minutes, blind | 48 tools, about 2 hours |
+|                                                | Pilot (suggested first)                                        | Full                    |
+| ---------------------------------------------- | -------------------------------------------------------------- | ----------------------- |
+| Builds                                         | 8 cases × 2 arms (Opus 5.5 medium, Sonnet 5.5 medium) × 1 = 16 | × 3 repetitions = 48    |
+| Build cost, typical / worst                    | $6.78 / $43.63                                                 | $20.34 / $130.90        |
+| Runtime repairs (one per tool the probes fail) | up to 16, about $0.20–0.35 each typical                        | up to 48                |
+| Suggested cap                                  | **$15**                                                        | **$40**                 |
+| Musician review                                | 16 tools, about 45 minutes, blind                              | 48 tools, about 2 hours |
 
 Typical: one build call at 12,000 output tokens, a correction at the pilot's 25% rate, the brief on
 Sonnet, prompt sizes measured from the real dry-run prompts (`--plan`), plan-table prices from 10
