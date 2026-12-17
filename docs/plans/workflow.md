@@ -1,6 +1,6 @@
 # Multi-agent workflow
 
-Status (17 December 2026) — Local checks, isolated Playwright, compact status and timing collection implemented. The scheduling trial is opt-in until comparable runs show better throughput without increased failures.
+Status (17 December 2026) — Merged (`2faa86b6`). Clean commits reuse a matching check, each browser run has its own servers, and `npm run status` has a short view. The pacing trial stays opt-in. Not deployed.
 
 ## Work in parallel
 

@@ -37,7 +37,6 @@ delete a branch or worktree outside the [tidy rule](rules.md#the-shared-checkout
 
 | Branch | State and next step |
 | --- | --- |
-| `codex/workflow` | [Agent workflow](resume/workflow.md), local only. |
 | `codex/android-start` | [Android guest preview](../apps/mobile/README.md#android-guest-preview), local only. Rerun standard checks before merging. |
 | `claude/human-tasks-814129` | Human tasks session, active. |
 | (none: main) | **i18n second pass**: groups 1 and 2 (template descriptions; tool-page chrome) done; group 3 (template instructions) next. [Resume file](resume/i18n-pass2.md). |
@@ -78,6 +77,7 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
   saved as PDF. Separated instruments wait for [E27](human-tasks.md#e27) (its own chat); YouTube links are off
   (`videoLink`). [Feature](features/song-studio.md) · [log](log/2026-12-17-song-studio-2.md)
 - [Faster checks and deploys](log/2026-12-17-faster-checks.md) landed 17 Dec.
+- [Agent workflow](log/2026-12-17-workflow.md) landed 17 Dec: check reuse, isolated browser runs, shorter status. Not deployed.
 - **Code reuse:** [report](plans/code-reuse-2026-12-15.md), worth a session when someone is free.
 - **Agent coordination:** [plan](plans/agent-coordination.md). Edit-time claim hooks for Claude, then Cursor and Codex,
   and an optional phone alert; waits for Bryan's OK ([E26](human-tasks.md#e26)).
