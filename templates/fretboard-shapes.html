@@ -359,15 +359,6 @@
         >Stop to change these.</span
       >
     </div>
-    <div class="pick" id="pick" data-lab-settings>
-      <span class="lab-label">Practise these (at least two)</span>
-      <div
-        class="lab-chips"
-        id="pick-list"
-        role="group"
-        aria-label="Practise these"
-      ></div>
-    </div>
     <div class="lab-stats">
       <div>
         <span class="lab-label">Score</span
@@ -391,6 +382,13 @@
       <strong class="lab-readout" id="readout">?</strong>
     </div>
     <div id="neck-host"></div>
+    <div class="lab-row actions">
+      <button type="button" id="play">Play</button>
+      <button class="lab-primary" id="next" hidden>Next</button>
+      <button type="button" id="challenge" aria-pressed="false">
+        60-second challenge
+      </button>
+    </div>
     <div class="lab-feedback" id="feedback" role="status"></div>
     <div class="step" id="step">
       <span class="lab-label" id="step-label">Root</span>
@@ -403,13 +401,6 @@
       role="group"
       aria-label="Kind"
     ></div>
-    <div class="lab-row actions">
-      <button type="button" id="play">Play</button>
-      <button class="lab-primary" id="next" hidden>Next</button>
-      <button type="button" id="challenge" aria-pressed="false">
-        60-second challenge
-      </button>
-    </div>
     <details class="lab-card" id="progress" data-lab-settings>
       <summary>
         <span id="progress-title">Your intervals</span>
@@ -419,6 +410,15 @@
     </details>
     <lab-settings-section plain>
       <div class="advanced">
+        <div class="pick" id="pick">
+          <span class="lab-label">Practise these (at least two)</span>
+          <div
+            class="lab-chips"
+            id="pick-list"
+            role="group"
+            aria-label="Practise these"
+          ></div>
+        </div>
         <lab-slider
           id="maxFret"
           label="Up to fret"
@@ -1593,6 +1593,9 @@
       "change",
       changed(() => {
         chosenSets[mode] = $("set").value;
+        // Your own choice is ticked in Settings: open it.
+        if ($("set").value === "custom" && $("advanced"))
+          $("advanced").open = true;
         buildPicker();
         showAllowed();
         showProgress();

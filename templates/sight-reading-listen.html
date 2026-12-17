@@ -136,10 +136,11 @@
   :root[data-play="tunes"] #score .lab-score-active * {
     fill: var(--lab-key-lit);
   }
+  /* Two lines held for what you played, so nothing under it moves when it changes. */
   :root[data-play="tunes"] .result-row {
     display: grid;
     gap: var(--lab-space-2);
-    min-height: 92px;
+    min-height: 3em;
   }
   :root[data-play="tunes"] .actions {
     display: flex;
@@ -180,9 +181,7 @@
     :root[data-play="tunes"] lab-score {
       min-height: 120px;
     }
-    :root[data-play="tunes"] .result-row {
-      min-height: 84px;
-    }
+
   }
   /* Wait for me (wait-mode-play-along until 11 December 2026). */
   :root[data-play="wait"] .along {
@@ -626,15 +625,16 @@
         <span id="about"></span
         ><span class="lab-muted lab-num" id="tempo-info"></span>
       </div>
+      <!-- Start above the music, on the first screen; what you played shows under it. -->
+      <div class="actions">
+        <button class="lab-primary" id="start">Start</button>
+        <button id="hear">Hear it</button>
+      </div>
       <!-- No clock attribute: the tool lights the note to play itself, so a note's green shows at once. -->
       <lab-score id="score" start-bar="0"></lab-score>
       <div class="result-row">
         <div class="lab-feedback" id="feedback" role="status">
           Read it through, then press Start.
-        </div>
-        <div class="actions">
-          <button class="lab-primary" id="start">Start</button>
-          <button id="hear">Hear it</button>
         </div>
       </div>
     </div>

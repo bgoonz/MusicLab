@@ -120,6 +120,8 @@ test("fretboard intervals go to two octaves, ask only the ticked ones, and ask a
     "Fretboard Shapes",
   );
   await frame.locator("#range").selectOption("two");
+  // The ticks are in Settings (U3).
+  await frame.locator("#advanced > summary").press("Enter");
   await expect(frame.locator("#pick-list input")).toHaveCount(24);
   // Thirds in two octaves, then untick down to a minor 10th, major 10th and perfect 11th.
   await frame.locator("#set").selectOption("small");

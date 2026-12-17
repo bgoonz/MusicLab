@@ -338,6 +338,12 @@
         </div>
       </div>
       <lab-staff-input id="entry" clef="treble"></lab-staff-input>
+      <!-- Play right under the staff, on the first screen; the keys and typing box follow. -->
+      <div class="actions">
+        <button class="lab-primary" id="play">Play together</button>
+        <button id="play-line">Play one by one</button>
+        <button id="clear">Clear</button>
+      </div>
       <!-- Phones only: the keyboard and the typing box fold away here, so the staff and what it is share the screen. -->
       <details class="fold" id="more-entry" hidden>
         <summary>Piano keys, or type them</summary>
@@ -357,11 +363,6 @@
         >
       </label>
       <div class="keys-scroll" id="keys-host"></div>
-      <div class="actions">
-        <button class="lab-primary" id="play">Play together</button>
-        <button id="play-line">Play one by one</button>
-        <button id="clear">Clear</button>
-      </div>
     </section>
 
     <section class="lab-card about" aria-labelledby="about-title">
