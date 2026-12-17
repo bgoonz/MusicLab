@@ -19,7 +19,7 @@
     "deploy:app": "node scripts/deploy.mjs app",
     "deploy:sandbox": "node scripts/deploy.mjs sandbox",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "eslint apps/web/src",
+    "lint": "eslint --cache --cache-strategy content --cache-location node_modules/.cache/eslint/ apps/web/src",
     "test": "vitest run",
     "test:rules": "firebase emulators:exec --config firebase.emulators.json --only firestore --project demo-practice-lab \"vitest run apps/web/src/services/firestore-rules.test.ts\"",
     "test:tool-edit": "firebase emulators:exec --config firebase.emulators.json --only firestore,auth --project demo-practice-lab \"vitest run scripts/tool.test.ts\"",
