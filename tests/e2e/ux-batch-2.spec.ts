@@ -74,7 +74,7 @@ const phoneCases: {
   // check runs on its kept copy, in WebKit for every deck, in flashcards-webkit.spec.ts.
   {
     slug: "sing-back-intervals-melodies",
-    start: "#next",
+    start: "#start button",
     keep: ["#replay", "#skip", "#prompt"],
   },
 ];

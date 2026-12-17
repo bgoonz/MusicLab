@@ -262,6 +262,8 @@ export class ProgressRow extends LabElement {
 /** The CSS the parts add to the base stylesheet. */
 export const PARTS_CSS = `
 lab-settings-section, lab-mode-switch, lab-progress-row { display: block; }
+/* Empty once the phone's Settings panel has taken its card: no gap left behind in a flex or grid column. */
+lab-settings-section:not(:has(> *)) { display: none; }
 lab-mode-switch { display: flex; justify-content: center; }
 lab-progress-row { display: grid; gap: var(--lab-space-3); }
 lab-progress-row > details.lab-your-progress:not([open]) { justify-self: center; }
