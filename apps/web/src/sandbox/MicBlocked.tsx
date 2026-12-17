@@ -1,5 +1,6 @@
 import { IS_NATIVE } from "../platform";
-import { micBlockedText } from "../services/mic-access";
+import { micBlockedNote } from "../services/mic-access";
+import { t } from "../i18n";
 import { Button } from "../ui";
 import styles from "./MicBlocked.module.css";
 
@@ -24,7 +25,7 @@ export function MicBlocked({
 }) {
   return (
     <div className={styles.blocked} role="alert" data-testid="mic-blocked">
-      <p>{micBlockedText(native)}</p>
+      <p>{micBlockedNote(native)}</p>
       <div className={styles.actions}>
         {native && (
           <Button
@@ -33,11 +34,11 @@ export function MicBlocked({
             onClick={() => void openSettings()}
             data-testid="mic-open-settings"
           >
-            Open Settings
+            {t("Open Settings")}
           </Button>
         )}
         <Button size="sm" onClick={onClose}>
-          Close
+          {t("Close")}
         </Button>
       </div>
     </div>

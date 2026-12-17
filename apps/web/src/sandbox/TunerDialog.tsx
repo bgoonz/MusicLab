@@ -1,6 +1,7 @@
 import type { ProgressRepository } from "../services/progress";
 import type { Theme, Tool } from "@practice-lab/protocol";
 import { useEffect, useState } from "react";
+import { t } from "../i18n";
 import { Modal } from "../app/Modal";
 import { classes } from "../app/classes";
 import { loadTemplate } from "../library/templates";
@@ -43,12 +44,12 @@ export function TunerDialog({
       onClose={onClose}
     >
       <div className={c("tuner-dialog-bar")}>
-        <h2 id="tuner-dialog-title">Tuner</h2>
+        <h2 id="tuner-dialog-title">{t("Tuner")}</h2>
         <Button size="sm" onClick={onClose}>
-          Close
+          {t("Close")}
         </Button>
       </div>
-      {missing && <p>The tuner couldn't be opened.</p>}
+      {missing && <p>{t("The tuner couldn't be opened.")}</p>}
       {tool && (
         <ToolFrame
           tool={tool}

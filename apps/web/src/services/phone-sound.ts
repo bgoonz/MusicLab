@@ -9,6 +9,7 @@
  *   phone's speaker (Bryan, 11 December, decision 2 of the plan).
  */
 import { ownSessionChangeAt } from "./audio-session";
+import { msg } from "../i18n";
 
 export type PhoneSoundEvent =
   | { kind: "interruption"; began: boolean; suspended: boolean }
@@ -61,8 +62,9 @@ export function stopsTheTool(
 }
 
 /** The note a tool stopped this way shows. iOS doesn't say what took the sound, so it names the usual ones. */
-export const INTERRUPTED_NOTE =
-  "Stopped because the phone needed the sound (a call, Siri or an alarm). Start again when you're ready.";
+export const INTERRUPTED_NOTE = msg(
+  "Stopped because the phone needed the sound (a call, Siri or an alarm). Start again when you're ready.",
+);
 
 let lockScreen = false;
 
@@ -83,8 +85,9 @@ export function lockScreenSound(): boolean {
  * The note a tool that listens while it plays shows after it was stopped because the app left the screen:
  * the app plays on in the background but never listens there (phone app plan M12).
  */
-export const LEFT_SCREEN_NOTE =
-  "Stopped when Practice Lab left the screen: it doesn't listen in the background. Start again when you're ready.";
+export const LEFT_SCREEN_NOTE = msg(
+  "Stopped when Practice Lab left the screen: it doesn't listen in the background. Start again when you're ready.",
+);
 
 /**
  * When a player's pause counts as the phone's doing. WebKit on iOS can pause a playing audio or video

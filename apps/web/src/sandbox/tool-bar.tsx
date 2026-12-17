@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { classes } from "../app/classes";
+import { t } from "../i18n";
 import { Button } from "../ui";
 import styles from "./ToolFrame.module.css";
 
@@ -68,7 +69,7 @@ export function ToolBar({
           </svg>
         }
       >
-        <span className={c("tool-bar-label")}>Reset</span>
+        <span className={c("tool-bar-label")}>{t("Reset")}</span>
       </Button>
       {!fullPage && (
         <Button
@@ -90,7 +91,7 @@ export function ToolBar({
             </svg>
           }
         >
-          <span className={c("tool-bar-label")}>Full screen</span>
+          <span className={c("tool-bar-label")}>{t("Full screen")}</span>
         </Button>
       )}
       {fullPage && (
@@ -100,7 +101,7 @@ export function ToolBar({
           onClick={onExit}
           data-testid="full-page-exit"
         >
-          Exit full screen
+          {t("Exit full screen")}
         </Button>
       )}
     </div>
