@@ -16,8 +16,11 @@ Phases ship one at a time: player and import, analysis, score, then stems once B
 
 ## Next
 
-Run `scripts/heavy.sh npx tsx tests/bench/song/report.ts --notes` to get the first melody and bass note figures
-(mix against stem), then add drum-rhythm transcription and write `templates/song-studio.html`.
+Paused 10 minutes at Bryan's request (17 Dec about 00:15 UTC). Then: in `apps/web/src/sandbox/drum-hits.ts` replace
+the two `process.env` thresholds with constants (kick about 0.5, snare 0.5; sweep with the scratch script's logic:
+F per drum on mix and stem, ±50 ms), add its test, then rerun
+`scripts/heavy.sh npx tsx tests/bench/song/report.ts --notes` (stopped part way, about 30 minutes) for the melody
+and bass figures. Then merge, `npm run checks`, deploy sandbox, worker and app.
 
 ## Done
 
@@ -28,7 +31,7 @@ Run `scripts/heavy.sh npx tsx tests/bench/song/report.ts --notes` to get the fir
 
 ## Tried
 
-- none
+- Snare band at 1.8–5 kHz with a flatness test: the kit's snare lives at 160–1,500 Hz; that band scores 98 % on the stem.
 
 ## Files
 

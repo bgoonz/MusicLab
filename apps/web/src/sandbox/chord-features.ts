@@ -116,7 +116,7 @@ class FFT {
 }
 
 /** A Hann-windowed magnitude spectrum of the frame centred on `centre`, scaled so a sine of amplitude A peaks near A. */
-class Spectrum {
+export class Spectrum {
   readonly fft: FFT;
   readonly window: Float64Array;
   readonly mag: Float64Array;
