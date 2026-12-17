@@ -1,6 +1,6 @@
 ---
 status: active
-updated: 2026-12-17T14:00:00Z
+updated: 2026-12-17T21:37:00Z
 session: Main chat task orchestrator (Claude Opus 5.5), handing off because Bryan is switching Claude accounts
 branch: main
 worktree: none (main checkout, /Users/bryan/Developer/Music Tool)
@@ -17,7 +17,7 @@ deploy when they are ready unless they require human input."
 ## Next
 
 1. Read [status.md](../status.md), [human-tasks.md](../human-tasks.md), [rules.md](../rules.md) and the newest
-   files in [log/](../log/README.md). Run `npm run status` and `node scripts/resume-status.mjs`.
+   files in [log/](../log/README.md). Run `npm run status`, which includes resume files.
 2. Recreate the half-hourly check-in (it was a session-only cron and ended with the old session):
    at 13 and 43 minutes past each hour, run the prompt in "Check-in prompt" below.
 3. State at 16:15 UTC, 17 Dec (new orchestrator):
@@ -34,7 +34,7 @@ deploy when they are ready unless they require human input."
    - **Proposed:** a U5 card (Sonnet; Opus review before merge).
    - **Next:** U6, U7; the flaky `community.spec.ts:308`; audio unit tests that time out under load.
    - **Check-ins:** a session cron at :13 and :43 runs them (session-only).
-   Queue for [the intuitive app plan](../plans/intuitive-app.md#which-model-builds-each-package):
+   Queue for [the intuitive app plan](../plans/intuitive-app.md#who-builds-what):
    - Order: U1 (Sonnet, after B1 releases its claims), U3 stage A (Opus; agree `packages/sdk/src/index.ts` with
      Song Studio 2 first), U2 (Opus) beside U3 stage B, then U4 (Opus, shown to Bryan on its own branch first),
      U5 and U6 (Sonnet), then U7 (Sonnet).
@@ -45,7 +45,7 @@ deploy when they are ready unless they require human input."
 ## Check-in prompt
 
 Orchestrator check-in: take stock and move work forward. Repo at `/Users/bryan/Developer/Music Tool`.
-1. `npm run status` (live markers, worktrees, claims, locks), `node scripts/resume-status.mjs`, `docs/status.md`,
+1. `npm run status -- --brief` for changes, then `npm run status` for claim paths before assigning or editing. Check `docs/status.md`,
    the newest `docs/log/` files, and the linked sessions.
 2. The session that built the work merges and deploys it itself. The orchestrator handles only combined
    releases Bryan asks for, merges of branches whose sessions have ended, and helpers it starts. For those:
@@ -75,7 +75,6 @@ Orchestrator check-in: take stock and move work forward. Repo at `/Users/bryan/D
 
 ## Queued work (start only when Bryan says, or when the weekly usage limit has room)
 
-- [Faster checks and deploys](../plans/faster-checks.md): four speed-ups, measured before and after.
 - [Song Studio](../plans/song-studio.md) next phase: stems end to end after E27, then import from the iPhone
   share sheet (needs a new build). Import by link was left out (most sites block it): ask Bryan first.
   Its resume file: [song-studio.md](done/song-studio-2.md).
@@ -91,8 +90,8 @@ Orchestrator check-in: take stock and move work forward. Repo at `/Users/bryan/D
 - Never read `.env`, `apps/web/.env.local` or `apps/worker/.dev.vars`; copy them unread into deploy worktrees.
 - A rollback row (`node scripts/deploy.mjs row`) before every deploy; deploy only main's commit from a clean
   worktree; golden path after.
-- `pnpm run checks` takes the heavy lock itself: never wrap it in `scripts/heavy.sh` (deadlock). Other heavy
-  runs go through `scripts/heavy.sh`, one at a time. Tests are silent and headless.
+- `pnpm run checks` and `npm run test:e2e` take their own heavy slots. Other heavy runs go through
+  `scripts/heavy.sh` (three slots, 25% free memory by default). Tests are silent and headless.
 - Keep iOS 29, 37 and 38 compatible: protocol, Worker and host↔sandbox messages may only add.
 - Cheaper models (Haiku, Sonnet) for research and mechanical work, behind a check that can reject it.
 - Never delete a branch or worktree without Bryan's OK; merged ones are kept as `archive/<branch>` tags.

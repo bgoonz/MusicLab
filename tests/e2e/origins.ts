@@ -1,6 +1,6 @@
 /**
- * Where the e2e tests run the app and the sandbox. The defaults are the dev servers' own ports, so
- * `npx playwright test` reuses a running `npm run dev`. To run beside another session's servers, pick
+ * Where the e2e tests run the app and the sandbox. npm run test:e2e allocates its own ports.
+ * Direct Playwright calls refuse occupied ports. To pick a pair manually, use
  * spare ports: `E2E_APP_PORT=5273 E2E_SANDBOX_PORT=5274 npx playwright test`. playwright.config.ts
  * then starts its own pair there, with the sandbox built into its own folder (dist-e2e-<port>), so the
  * shared dev servers and their build are left alone.

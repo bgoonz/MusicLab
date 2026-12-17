@@ -33,6 +33,16 @@ trap 'rm -f "$MARK"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
+# Queue time and wall time are separate. The only command metadata kept is this category.
+case " $* " in
+  *checks.mjs*) job=checks ;;
+  *deploy.mjs*) job=deploy ;;
+  *playwright*|*e2e-run.mjs*) job=browser ;;
+  *) job=other ;;
+esac
+queued=$(date +%s)
+candidate=$(git rev-parse HEAD 2>/dev/null)
+metrics="$(dirname "$0")/workflow-metrics.mjs"
 waited=0
 said=0
 while :; do
@@ -42,13 +52,21 @@ while :; do
     why="less than $MIN_FREE% of memory is free (close Xcode or other apps to speed this up)"
     i=$((SLOTS + 1))
   fi
-  while [ "$i" -le "$SLOTS" ]; do
+  # Opt-in trial. Leave the last slot for short checks when the Mac is busy.
+  # After one minute an older job competes for every slot again.
+  limit=$SLOTS
+  if [ "${PRACTICE_LAB_HEAVY_PACED:-0}" = 1 ] && [ "$job" != checks ] && [ "$SLOTS" -gt 1 ] && [ "$waited" -lt 60 ]; then
+    limit=$((SLOTS - 1))
+    if [ "$i" = 1 ]; then why="reserving the last slot for checks for up to a minute"; fi
+  fi
+  while [ "$i" -le "$limit" ]; do
     lock=$(slot_file "$i")
-    if lockf -s -t 0 "$lock" true 2>/dev/null; then
-      lockf -k -t 0 "$lock" sh -c 'touch "$0"; exec "$@"' "$MARK" "$@"
-      code=$?
-      if [ -e "$MARK" ]; then exit "$code"; fi
-      # Another caller took this slot between the check and the lock: try the next one.
+    start=$(date +%s)
+    lockf -k -s -t 0 "$lock" sh -c 'touch "$0"; exec "$@"' "$MARK" "$@"
+    code=$?
+    if [ -e "$MARK" ]; then
+      node "$metrics" record "$job" "$candidate" "$queued" "$start" "$(date +%s)" "$i" "$code" 2>/dev/null || :
+      exit "$code"
     fi
     i=$((i + 1))
   done

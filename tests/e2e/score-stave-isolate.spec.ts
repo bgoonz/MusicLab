@@ -120,7 +120,7 @@ test("a quartet: tap a stave to show it alone while all four parts play on, then
   const firstStaves = await sheet.locator("svg g.vf-stave").count();
   await tapStave(sheet, 0);
   await expect(sheet).toHaveAttribute("isolated", "");
-  expect(await staves()).toBe(1);
+  await expect.poll(staves).toBe(1);
   expect(await sheet.locator("svg g.vf-stave").count()).toBeLessThan(
     firstStaves,
   );
@@ -146,16 +146,16 @@ test("a quartet: tap a stave to show it alone while all four parts play on, then
   // The same stave again: all four back, still playing.
   await tapStave(sheet, 0);
   await expect(sheet).not.toHaveAttribute("isolated", "");
-  expect(await staves()).toBe(4);
+  await expect.poll(staves).toBe(4);
   await expect(sheet).toHaveAttribute("playing", "");
 
   // From the Show list, then the Show all staves button.
   await sheet.locator('[data-f="show"]').selectOption({ label: "Viola" });
   await expect(sheet).toHaveAttribute("isolated", "");
-  expect(await staves()).toBe(1);
+  await expect.poll(staves).toBe(1);
   await sheet.getByRole("button", { name: "Show all staves" }).click();
   await expect(sheet).not.toHaveAttribute("isolated", "");
-  expect(await staves()).toBe(4);
+  await expect.poll(staves).toBe(4);
   await expect(sheet.locator('[data-f="show"]')).toHaveValue("all");
 
   // Kept with the score: shown alone again next time.
@@ -186,7 +186,7 @@ test("a piano grand staff: tap one hand's stave to show it alone, again to show 
   // The left hand (the second stave of the first line).
   await tapStave(sheet, 1);
   await expect(sheet).toHaveAttribute("isolated", "");
-  expect(await staves()).toBe(1);
+  await expect.poll(staves).toBe(1);
   await expect(sheet.locator('[data-f="show"]')).toHaveValue("0.1");
   // A one-part score has no "both staves" choice: that is all of it.
   await expect(sheet.locator('[data-f="show"] option')).toHaveText([
@@ -196,7 +196,7 @@ test("a piano grand staff: tap one hand's stave to show it alone, again to show 
   ]);
   await tapStave(sheet, 0);
   await expect(sheet).not.toHaveAttribute("isolated", "");
-  expect(await staves()).toBe(2);
+  await expect.poll(staves).toBe(2);
 });
 
 test("one-stave scores have nothing to isolate", async ({ page }) => {
@@ -241,10 +241,10 @@ test("a guitar part with notation and tab: either stave shows alone", async ({
   await expect(sheet).toHaveAttribute("data-staves", "2");
   await tapStave(sheet, 1);
   await expect(sheet).toHaveAttribute("isolated", "");
-  expect(await staves()).toBe(1);
+  await expect.poll(staves).toBe(1);
   await expect(sheet.locator('[data-f="show"]')).toHaveValue("0.1");
   await sheet.getByRole("button", { name: "Show all staves" }).click();
-  expect(await staves()).toBe(2);
+  await expect.poll(staves).toBe(2);
 });
 
 test("a lesson's score page: tap a stave to show it alone, Show all staves to bring the rest back", async ({

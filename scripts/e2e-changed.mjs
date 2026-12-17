@@ -186,6 +186,16 @@ function readSpecs(root) {
   );
 }
 
+// For large selections, return feedback from edited specs first. Never split
+// a filtered invocation (e.g. a shard), or discard the rest on early failure.
+export function batches(selected, changed, extra) {
+  if (selected.length < 16 || extra.length) return [selected];
+  const edits = new Set(changed);
+  const first = selected.filter((s) => edits.has(s));
+  if (!first.length || first.length === selected.length) return [selected];
+  return [first, selected.filter((s) => !edits.has(s))];
+}
+
 /** Above this many specs the run goes through heavy.sh, like the full suite. */
 const HEAVY_FROM = 4;
 
@@ -206,35 +216,59 @@ function main(argv, cwd) {
     console.log(`  ${file} → no spec names it`);
   if (result.broad.length > 0) {
     console.log(
-      `\n!!! Broad change (${result.broad.join(", ")}): it can reach every page. Run the full suite:\n!!!   scripts/heavy.sh pnpm exec playwright test --workers=2`,
+      `\n!!! Broad change (${result.broad.join(", ")}): it can reach every page. Run the full suite:\n!!!   npm run test:e2e`,
+    );
+  }
+  if (
+    result.broad.length &&
+    !own.includes("--list") &&
+    !own.includes("--focused")
+  ) {
+    if (extra.length) {
+      console.error(
+        "Use --focused before -- to explicitly select a partial browser run.",
+      );
+      return 2;
+    }
+    return (
+      spawnSync(
+        join(root, "scripts/heavy.sh"),
+        [process.execPath, join(root, "scripts/e2e-run.mjs")],
+        { cwd: root, stdio: "inherit" },
+      ).status ?? 1
     );
   }
   if (result.specs.length === 0) {
-    console.log("\nNo spec to run for this change.");
-    return 0;
+    console.log(
+      result.broad.length || result.unmatched.length
+        ? "No focused match. No browser coverage demonstrated."
+        : "No spec to run for this change.",
+    );
+    return !own.includes("--list") &&
+      (result.broad.length || result.unmatched.length)
+      ? 2
+      : 0;
   }
   console.log(
     `\n${result.specs.length} spec(s): ${result.specs.map((s) => basename(s)).join(" ")}`,
   );
   if (own.includes("--list")) return 0;
-  const command = [
-    "pnpm",
-    "exec",
-    "playwright",
-    "test",
-    ...result.specs,
-    ...extra,
-  ];
-  if (result.specs.length >= HEAVY_FROM)
-    command.unshift(join(root, "scripts/heavy.sh"));
-  console.log(`> ${command.join(" ")}`);
-  const [file, ...args] = command;
-  return (
-    spawnSync(/** @type {string} */ (file), args, {
-      cwd: root,
-      stdio: "inherit",
-    }).status ?? 1
-  );
+  let status = 0;
+  for (const batch of batches(result.specs, changed, extra)) {
+    const command = [
+      process.execPath,
+      join(root, "scripts/e2e-run.mjs"),
+      ...batch,
+      ...extra,
+    ];
+    if (batch.length >= HEAVY_FROM)
+      command.unshift(join(root, "scripts/heavy.sh"));
+    const [file, ...args] = command;
+    const run = spawnSync(file, args, { cwd: root, stdio: "inherit" });
+    if (run.signal || run.error) return 1;
+    status ||= run.status ?? 1;
+  }
+  return status;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)

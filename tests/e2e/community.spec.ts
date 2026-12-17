@@ -335,6 +335,8 @@ test("reporting uses a form, copies and originals are different actions, and lis
   await expect(page).toHaveURL(/\/t\/walk-drill-abc123\/edit$/);
   await page.goBack();
 
+  // Wait for the route to mount before reloading as a new visitor.
+  await expect(page.getByTestId("community-entry")).toBeVisible();
   // Someone else adds a copy; next time the page opens their copy instead.
   await switchPerson(page);
   await expect(page.getByTestId("community-entry")).toContainText(
@@ -342,13 +344,24 @@ test("reporting uses a form, copies and originals are different actions, and lis
   );
   await fromMenu(page, "add-to-library");
   await expect(page).toHaveURL(/\/t\/walking-bass-drill-[0-9a-f]{6}$/);
+  // URL changes before React has mounted the saved copy. The menu is shared
+  // by both routes, so check each page before interacting with it.
+  const savedPath = new URL(page.url()).pathname;
+  await expect(page.getByTestId("community-entry")).toHaveCount(0);
+  await expect(page.getByTestId("tool-menu")).toBeVisible();
   await page.goBack();
+  await expect(page.getByTestId("community-entry")).toBeVisible();
   await page.getByTestId("tool-menu").click();
   await expect(menu.getByTestId("open-copy")).toBeVisible();
   await expect(menu.getByTestId("add-to-library")).toHaveText(
     "Add another copy",
   );
-  await page.keyboard.press("Escape");
+  await menu.getByTestId("open-copy").click();
+  await expect(page).toHaveURL(savedPath);
+  await expect(page.getByTestId("community-entry")).toHaveCount(0);
+  await expect(page.getByTestId("tool-menu")).toBeVisible();
+  await page.goBack();
+  await expect(page.getByTestId("community-entry")).toBeVisible();
 
   // Reporting: a reason is required, Cancel closes the form, and sending says what happens next.
   await fromMenu(page, "report");

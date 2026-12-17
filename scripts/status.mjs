@@ -3,7 +3,7 @@
 // uncommitted changes or not, locked, last git activity), the claims (scripts/claim.mjs), every resume file in
 // every worktree (scripts/resume-status.mjs), deploy and heavy-run locks, and the checks recorded on main
 // (scripts/checks.mjs). This is the one command a session runs first.
-//   npm run status                  read only
+//   npm run status                  compact, read only. --full includes historical copies and paths
 //   npm run status -- --offline     skip the live markers
 //   npm run status -- --tidy        list worktrees that can go: merged into main, clean, unlocked, unclaimed,
 //                                   not this one, no git activity for 12 hours
@@ -125,8 +125,9 @@ function heavySlotsBusy() {
         : `/tmp/practice-lab-heavy-${i}.lock`;
     if (!existsSync(file)) continue;
     if (
-      spawnSync("lockf", ["-s", "-t", "0", file, "true"], { stdio: "ignore" })
-        .status !== 0
+      spawnSync("lockf", ["-k", "-s", "-t", "0", file, "true"], {
+        stdio: "ignore",
+      }).status !== 0
     )
       busy++;
   }
@@ -145,7 +146,10 @@ async function main(argv, cwd) {
   const here = root;
   const config = JSON.parse(readFileSync(join(root, "deploy.json"), "utf8"));
 
-  const mainHead = git(root, ["rev-parse", "--short", "main"]);
+  const full = argv.includes("--full") || argv.includes("--tidy");
+  const brief = argv.includes("--brief") && !full;
+  const commit = git(root, ["rev-parse", "main"]);
+  const mainHead = commit.slice(0, 8);
   let origin = "";
   try {
     origin = git(root, ["rev-parse", "--short", "origin/main"]);
@@ -158,11 +162,16 @@ async function main(argv, cwd) {
 
   if (!argv.includes("--offline")) {
     console.log("\nLive (deploy markers):");
-    for (const part of ["app", "sandbox", "worker"]) {
-      const url = markerUrl(part, config);
-      const live = url
-        ? await fetchLive(url)
-        : { commit: null, error: "no URL" };
+    const markers = await Promise.all(
+      ["app", "sandbox", "worker"].map(async (part) => {
+        const url = markerUrl(part, config);
+        const live = url
+          ? await fetchLive(url)
+          : { commit: null, error: "no URL" };
+        return { part, live };
+      }),
+    );
+    for (const { part, live } of markers) {
       if (!live.commit) {
         console.log(`  ${part.padEnd(8)} unknown: ${live.error}`);
         continue;
@@ -182,9 +191,10 @@ async function main(argv, cwd) {
     }
   }
 
-  const worktrees = parseWorktrees(
-    git(root, ["worktree", "list", "--porcelain"]),
-  ).map((w) => inspectWorktree(root, w, common));
+  const porcelain = git(root, ["worktree", "list", "--porcelain"]);
+  const worktrees = parseWorktrees(porcelain).map((w) =>
+    inspectWorktree(root, w, common),
+  );
   const store = openStore(sharedDir(cwd));
   prune(store);
   const claims = liveClaims(store);
@@ -206,6 +216,21 @@ async function main(argv, cwd) {
       w.path === here ? "this one" : null,
       `git ${ago(w.lastActivity)}`,
     ].filter(Boolean);
+    if (!full) {
+      if (
+        !w.merged ||
+        w.changes !== 0 ||
+        w.locked ||
+        !w.exists ||
+        w.isMain ||
+        w.path === here ||
+        claims.some((c) => c.worktree === w.path)
+      )
+        console.log(
+          "  " + (w.branch ?? w.head.slice(0, 8)) + " " + flags.join(", "),
+        );
+      continue;
+    }
     console.log(
       `  ${w.branch ?? `(detached ${w.head.slice(0, 8)})`}  ${w.path}\n      ${flags.join(", ")}`,
     );
@@ -214,14 +239,75 @@ async function main(argv, cwd) {
   console.log(
     "\nClaims (scripts/claim.mjs; follow them live with `node scripts/claim.mjs feed`):",
   );
-  for (const line of describeClaims(claims)) console.log(`  ${line}`);
-
-  console.log("\nResume files (scripts/resume-status.mjs):");
-  const porcelain = git(root, ["worktree", "list", "--porcelain"]);
-  for (const line of formatReport(
-    loadResumeRows(parseResumeWorktrees(`${porcelain}\n`)),
-  ).split("\n"))
-    console.log(`  ${line}`);
+  const rows = loadResumeRows(parseResumeWorktrees(porcelain + "\n"));
+  if (full) {
+    for (const line of describeClaims(claims)) console.log("  " + line);
+    console.log("\nResume files:");
+    console.log(formatReport(rows));
+  } else {
+    for (const group of Map.groupBy(claims, (c) => c.holder).values()) {
+      const first = group[0];
+      if (brief) {
+        console.log(
+          "  " +
+            first.branch +
+            " · " +
+            first.label +
+            " · " +
+            group.length +
+            (group.length === 1 ? " path" : " paths"),
+        );
+        continue;
+      }
+      console.log("  " + first.branch + " · " + first.label);
+      for (const [intent, items] of Map.groupBy(group, (c) => c.intent))
+        console.log(
+          "    " +
+            (intent ? intent + " → " : "") +
+            items.map((c) => c.path).join(", "),
+        );
+    }
+    console.log(
+      "\nResumes (docs/resume/<task>.md). Use npm run status -- --full for worktree paths, older copies and details.",
+    );
+    const mainPath = worktrees.find((w) => w.isMain)?.path;
+    const archived = [];
+    for (const [slug, versions] of Map.groupBy(rows, (row) => row.slug)) {
+      if (
+        mainPath &&
+        existsSync(join(mainPath, "docs/resume/done", slug + ".md")) &&
+        !existsSync(join(mainPath, "docs/resume", slug + ".md")) &&
+        versions.every(
+          (v) => v.metaBranch !== v.foundBranch && !v.issues.length,
+        )
+      ) {
+        archived.push(slug);
+        continue;
+      }
+      const newest = Math.max(...versions.map((row) => row.updatedMs));
+      for (const r of versions.filter((row) => row.updatedMs === newest)) {
+        const flags = [r.stale ? "STALE" : "", ...r.issues].filter(Boolean);
+        console.log(
+          "  " +
+            slug +
+            " [" +
+            r.status +
+            "] " +
+            (r.metaBranch || r.foundBranch || "detached") +
+            " " +
+            (flags.length
+              ? flags.join(", ") + " " + r.absPath
+              : r.next.slice(0, brief ? 48 : 95)),
+        );
+      }
+    }
+    if (archived.length)
+      console.log(
+        "  Archived on main, copies elsewhere: " + archived.join(", "),
+      );
+    if (brief)
+      console.log("  Check paths with node scripts/claim.mjs before editing.");
+  }
 
   console.log("\nLocks:");
   for (const part of PARTS) {
@@ -233,10 +319,9 @@ async function main(argv, cwd) {
   }
   console.log(`  heavy.sh: ${heavyLine()}`);
 
-  const tree = git(root, ["rev-parse", "main^{tree}"]);
   console.log(`\nChecks recorded on main (${mainHead}):`);
   for (const line of describeResults(
-    readResults(sharedDir(cwd, "checks"), tree),
+    readResults(sharedDir(cwd, "checks"), commit),
   ))
     console.log(`  ${line}`);
 

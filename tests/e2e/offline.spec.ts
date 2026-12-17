@@ -23,7 +23,7 @@ const OFFLINE = "http://offline-sandbox.test";
 const SANDBOX_DIST = join(
   import.meta.dirname,
   "../../apps/sandbox",
-  SPARE_PORTS ? `dist-e2e-${SANDBOX_PORT}` : "dist",
+  process.env.PL_E2E_ID || SPARE_PORTS ? `dist-e2e-${process.env.PL_E2E_ID ?? SANDBOX_PORT}` : "dist",
 );
 const HEADERS = offlineSandboxHeaders({
   sandboxOrigin: OFFLINE,

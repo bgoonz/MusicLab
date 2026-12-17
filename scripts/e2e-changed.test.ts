@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { namesOf, nameWordsOf, specsFor } from "./e2e-changed.mjs";
+import { batches, namesOf, nameWordsOf, specsFor } from "./e2e-changed.mjs";
 
 const specs = new Map([
   [
@@ -78,4 +78,13 @@ describe("e2e:changed maps a change to the specs it can reach", () => {
     );
     expect(r.specs).toEqual(["tests/e2e/a.spec.ts"]);
   });
+});
+
+it("schedules edited specs first without dropping tests or splitting filters", () => {
+  const all = Array.from({ length: 20 }, (_, i) => i + ".spec.ts");
+  const edits = ["18.spec.ts", "3.spec.ts"];
+  const plan = batches(all, edits, []);
+  expect(plan[0]).toEqual(["3.spec.ts", "18.spec.ts"]);
+  expect(plan.flat().sort()).toEqual([...all].sort());
+  expect(batches(all, edits, ["--shard=1/2"])).toEqual([all]);
 });
