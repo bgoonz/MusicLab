@@ -41,6 +41,7 @@ import { explainActionError } from "../app/load-state";
 import { ActionError, useSignIn } from "../app/action";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { t } from "../i18n";
+import { useLeaveWarning } from "../app/leave-warning";
 
 const c = classes(styles);
 
@@ -71,7 +72,8 @@ export function ProfilePage() {
     ]);
     return { profile: found, shelf, posts };
   }, [db, username, user.id]);
-  const profile = page.status === "loaded" ? (page.value?.profile ?? null) : undefined;
+  const profile =
+    page.status === "loaded" ? (page.value?.profile ?? null) : undefined;
   const shelf = page.value?.shelf ?? [];
   const posts = page.value?.posts ?? [];
   // A person you blocked: their profile shows only that, with Unblock (blocking.tsx).
@@ -211,8 +213,15 @@ export function EditProfilePage() {
   > | null>(null);
   const [instruments, setInstruments] = useState("");
   const [links, setLinks] = useState("");
+  // What the form held when it loaded: leaving with it changed asks first.
+  const [baseline, setBaseline] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const { dialog: leaveDialog } = useLeaveWarning(
+    form !== null &&
+      !busy &&
+      JSON.stringify({ form, instruments, links }) !== baseline,
+  );
   const [original, setOriginal] = useState<{
     username: string;
     usernameChangedAt?: number;
@@ -227,30 +236,40 @@ export function EditProfilePage() {
     if (!db || user.isGuest) return;
     let live = true;
     setLoadError(null);
-    pageRead(() => getProfileByUid(db, user.id)).then((found) => {
-      if (!live) return;
-      setOriginal(
-        found
-          ? {
-              username: found.username,
-              usernameChangedAt: found.usernameChangedAt,
-            }
-          : null,
-      );
-      const base = found ?? {
-        uid: user.id,
-        username: "",
-        displayName: user.name,
-        bio: "",
-        instruments: [],
-        level: null,
-        city: "",
-        links: [],
-      };
-      setForm(base);
-      setInstruments(base.instruments.join(", "));
-      setLinks(base.links.join("\n"));
-    }, (e: unknown) => live && setLoadError(e ?? new Error("No answer")));
+    pageRead(() => getProfileByUid(db, user.id)).then(
+      (found) => {
+        if (!live) return;
+        setOriginal(
+          found
+            ? {
+                username: found.username,
+                usernameChangedAt: found.usernameChangedAt,
+              }
+            : null,
+        );
+        const base = found ?? {
+          uid: user.id,
+          username: "",
+          displayName: user.name,
+          bio: "",
+          instruments: [],
+          level: null,
+          city: "",
+          links: [],
+        };
+        setForm(base);
+        setInstruments(base.instruments.join(", "));
+        setLinks(base.links.join("\n"));
+        setBaseline(
+          JSON.stringify({
+            form: base,
+            instruments: base.instruments.join(", "),
+            links: base.links.join("\n"),
+          }),
+        );
+      },
+      (e: unknown) => live && setLoadError(e ?? new Error("No answer")),
+    );
     return () => {
       live = false;
     };
@@ -284,8 +303,7 @@ export function EditProfilePage() {
       </main>
     );
   }
-  if (loadError)
-    return <PageLoadFailed error={loadError} onRetry={retry} />;
+  if (loadError) return <PageLoadFailed error={loadError} onRetry={retry} />;
   if (!form) return <PageLoading slow={slow} onRetry={retry} />;
 
   const nameProblem = form.username
@@ -314,6 +332,7 @@ export function EditProfilePage() {
 
   return (
     <main className={c("page narrow")}>
+      {leaveDialog}
       <PageHeader
         size="small"
         title="Your public profile"

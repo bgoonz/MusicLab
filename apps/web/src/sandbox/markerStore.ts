@@ -55,3 +55,10 @@ export function saveMarkers(key: string, markers: readonly Marker[]): void {
     // Storage full or blocked: the markers still work until the page closes.
   }
 }
+
+/** Put a removed marker back into what's saved for the recording (the Undo message); returns the new list. */
+export function restoreMarker(key: string, marker: Marker): Marker[] {
+  const next = tidyMarkers([...loadMarkers(key), marker]);
+  saveMarkers(key, next);
+  return next;
+}

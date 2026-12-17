@@ -2,7 +2,6 @@ import { useEffect, useState, type DragEvent } from "react";
 import {
   LONG_DAY_MINUTES,
   addSlot,
-  removeSlot,
   replaceSlot,
   routineMinutes,
   type CalendarDay,
@@ -11,6 +10,7 @@ import { type RoutineRecord, type SessionRecord } from "../services/routines";
 import { ROUTINE_TYPE, SLOT_TYPE } from "./drag";
 import { Menu, MenuHeading, MenuItem } from "./Menu";
 import { classes } from "../app/classes";
+import { t } from "../i18n";
 import { Icon } from "../app/icons";
 import { Button, ButtonLink } from "../ui";
 import styles from "./CalendarPage.module.css";
@@ -28,6 +28,8 @@ interface DayCardProps {
   routineById: Map<string, RoutineRecord>;
   sessions: SessionRecord[];
   onChange: (change: (day: CalendarDay) => CalendarDay) => void;
+  /** Take a planned routine off this day (with an Undo message); `index` is where it was. */
+  onRemoveSlot: (routineId: string, index: number, title: string) => void;
   onMove: (routineId: string, to: string) => void;
   /** A routine dragged here from another day. */
   onMoveHere: (routineId: string, from: string) => void;
@@ -46,12 +48,15 @@ export function DayCard({
   routineById,
   sessions,
   onChange,
+  onRemoveSlot,
   onMove,
   onMoveHere,
   onAddHere,
   onRefused,
 }: DayCardProps) {
   const [over, setOver] = useState(false);
+  const firstIndex = (routineId: string) =>
+    day.slots.findIndex((slot) => slot.routineId === routineId);
   const [note, setNote] = useState(day.note);
   const [editingNote, setEditingNote] = useState(false);
   useEffect(() => setNote(day.note), [day.note]);
@@ -188,7 +193,11 @@ export function DayCard({
                             size="sm"
                             data-testid="slot-remove"
                             onClick={() =>
-                              onChange((d) => removeSlot(d, slot.routineId))
+                              onRemoveSlot(
+                                slot.routineId,
+                                firstIndex(slot.routineId),
+                                t("Routine no longer available"),
+                              )
                             }
                           >
                             Remove
@@ -262,7 +271,11 @@ export function DayCard({
                           <MenuItem
                             danger
                             onSelect={() =>
-                              onChange((d) => removeSlot(d, slot.routineId))
+                              onRemoveSlot(
+                                slot.routineId,
+                                firstIndex(slot.routineId),
+                                title,
+                              )
                             }
                           >
                             Remove

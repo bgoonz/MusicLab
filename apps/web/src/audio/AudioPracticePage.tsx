@@ -6,6 +6,8 @@ import {
   type MouseEvent,
 } from "react";
 import { usePageMeta } from "../app/page-meta";
+import { useConfirm } from "../app/ConfirmDialog";
+import { t } from "../i18n";
 import { classes } from "../app/classes";
 import { failuresOfOneRun, micFailure } from "../services/failures";
 import { loadLatency } from "../services/latency";
@@ -76,6 +78,7 @@ export function AudioPracticePage() {
     "Loop and slow down a recording, and record takes to compare.",
     { index: false },
   );
+  const { ask, dialog } = useConfirm();
   const [file, setFile] = useState<File | null>(null);
   const [url, setUrl] = useState("");
   const [key, setKey] = useState("");
@@ -398,10 +401,19 @@ export function AudioPracticePage() {
 
   async function keepLoop() {
     if (!loop) return;
-    const name = window.prompt(
-      "Name this section",
-      `Bars at ${formatTime(loop.start)}`,
-    );
+    const name = await ask({
+      title: t("Name this section"),
+      body: (
+        <p>{t("It's kept with this recording, so you can come back to it.")}</p>
+      ),
+      action: t("Keep section"),
+      tone: "primary",
+      note: {
+        label: t("Name"),
+        initial: t("Bars at {time}", { time: formatTime(loop.start) }),
+        max: 80,
+      },
+    });
     if (name === null) return;
     await saveLoop({
       id: newId("loop"),
@@ -428,6 +440,7 @@ export function AudioPracticePage() {
 
   return (
     <main className={c("page audio-page")}>
+      {dialog}
       <PageHeader
         title="Practice with your own audio"
         lede={

@@ -19,7 +19,9 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { SANDBOX_ORIGIN } from "../config";
 import styles from "./ToolFrame.module.css";
 import { MarkerList } from "./MarkerList";
-import { loadMarkers, saveMarkers } from "./markerStore";
+import { loadMarkers, restoreMarker, saveMarkers } from "./markerStore";
+import { showUndo } from "../app/undo";
+import { t } from "../i18n";
 import { videoLayout } from "./video-layout";
 
 function playerUrl(video: Video, theme: "light" | "dark") {
@@ -125,6 +127,8 @@ export function VideoPanel({
     passes: 0,
   });
   const marks = useRef(markers);
+  const keyNow = useRef(markerKey);
+  keyNow.current = markerKey;
   marks.current = markers;
   const tell = () =>
     latest.current?.({ ...playback.current, markers: [...marks.current] });
@@ -435,14 +439,22 @@ export function VideoPanel({
               }),
             )
           }
-          onRemove={(m) =>
+          onRemove={(m) => {
             changeMarkers(
               applyMarkerControl(markers, {
                 action: "marker-remove",
                 marker: m.id,
               }),
-            )
-          }
+            );
+            const key = markerKey;
+            showUndo({
+              message: t('Removed the marker "{name}".', { name: m.name }),
+              onUndo: () => {
+                const next = restoreMarker(key, m);
+                if (key === keyNow.current) setMarkers(next);
+              },
+            });
+          }}
         />
       )}
     </section>

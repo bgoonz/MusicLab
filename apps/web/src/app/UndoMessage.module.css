@@ -1,0 +1,63 @@
+/* The Undo message (UndoMessage.tsx): bottom centre, above the saved-file note and the phone tab bar. */
+.undo-region {
+  position: fixed;
+  z-index: 62;
+  left: 50%;
+  bottom: var(--space-6);
+  translate: -50% 0;
+  width: min(480px, calc(100vw - 32px));
+  pointer-events: none;
+}
+:global(html.native-app) .undo-region {
+  bottom: calc(
+    var(--tab-bar-height) + env(safe-area-inset-bottom) + var(--space-3)
+  );
+}
+@media (min-width: 721px) {
+  :global(html.native-app) .undo-region {
+    bottom: calc(env(safe-area-inset-bottom) + var(--space-6));
+  }
+}
+.undo-message {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-pop), var(--edge);
+  color: var(--ink);
+  animation: rise var(--dur-3) var(--ease-out);
+}
+.notice {
+  border-color: var(--warn);
+}
+.text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--muted);
+}
+.close:hover {
+  background: var(--sunken);
+  color: var(--ink);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}

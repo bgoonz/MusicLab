@@ -579,6 +579,10 @@ const catalog: Catalog = {
   "Nothing yet.": "Nada todavía.",
   "Delete what {name} keeps": "Borrar lo que guarda {name}",
 
+  // app/UndoMessage.tsx
+  "Couldn't bring it back.": "No se pudo recuperar.",
+  "Undo": "Deshacer",
+
   // app/UpdateBanner.tsx
   "Practice Lab was just updated. Reload to get the new version; anything you were building carries on.": "Practice Lab se acaba de actualizar. Recarga para obtener la nueva versión; lo que estabas creando sigue en marcha.",
   "A new version of Practice Lab is available.": "Hay una nueva versión de Practice Lab.",
@@ -660,6 +664,11 @@ const catalog: Catalog = {
   "You've used all your free AI. {addKey} to keep building.": "Ya usaste toda tu IA gratis. {addKey} para seguir creando.",
   "Add your own key": "Añade tu propia clave",
 
+  // app/leave-warning.tsx
+  "Leave without saving?": "¿Salir sin guardar?",
+  "You have changes that aren't saved. If you leave now, you'll lose them.": "Tienes cambios sin guardar. Si sales ahora, los perderás.",
+  "Leave": "Salir",
+
   // app/load-state.ts
   "You're offline. Connect to the internet, then try again.": "No tienes conexión. Conéctate a internet y vuelve a intentarlo.",
   "Practice Lab couldn't be reached. Check your connection, then try again.": "No se pudo conectar con Practice Lab. Revisa tu conexión y vuelve a intentarlo.",
@@ -700,6 +709,19 @@ const catalog: Catalog = {
   "This address isn't allowed to sign in. Add it under Authentication → Settings → Authorized domains.": "Esta dirección no tiene permiso para iniciar sesión. Añádela en Authentication → Settings → Authorized domains.",
   "Sign-in didn't work. Please try again.": "No se pudo iniciar sesión. Vuelve a intentarlo.",
 
+  // audio/AudioPracticePage.tsx
+  "Name this section": "Ponle nombre a esta sección",
+  "It's kept with this recording, so you can come back to it.": "Se guarda con esta grabación para que puedas volver a ella.",
+  "Keep section": "Guardar sección",
+  "Name": "Nombre",
+  "Bars at {time}": "Compases en {time}",
+
+  // calendar/CalendarPage.tsx
+  "Removed \"{title}\" from {day}.": "Se quitó \"{title}\" del {day}.",
+
+  // calendar/DayCard.tsx
+  "Routine no longer available": "Rutina ya no disponible",
+
   // community/CommunityPage.tsx
   "Couldn't unpublish \"{title}\".": "No se pudo retirar «{title}» de la comunidad.",
   "The community didn't load.": "La comunidad no se cargó.",
@@ -723,6 +745,9 @@ const catalog: Catalog = {
 
   // community/PublishPanel.tsx
   "Couldn't publish it.": "No se pudo publicar.",
+
+  // community/Ratings.tsx
+  "Your review was deleted.": "Se borró tu reseña.",
 
   // files/FileList.tsx
   "{count} bytes": { one: "{count} byte", other: "{count} bytes" },
@@ -773,7 +798,6 @@ const catalog: Catalog = {
   "Search your files": "Buscar en tus archivos",
   "Sort": "Ordenar",
   "Newest": "Más recientes",
-  "Name": "Nombre",
   "{count} files found": { one: "{count} archivo encontrado", other: "{count} archivos encontrados" },
   "No file matches that.": "Ningún archivo coincide.",
   "Nothing saved yet": "Aún no hay nada guardado",
@@ -1006,8 +1030,12 @@ const catalog: Catalog = {
   "This routine may have been deleted.": "Puede que esta rutina se haya eliminado.",
   "Couldn't save this practice.": "No se pudo guardar esta práctica.",
   "Saving…": "Guardando…",
+  "Discard this session?": "¿Descartar esta sesión?",
+  "What you just practiced won't be saved, and it won't count toward your history or your streak.": "Lo que acabas de practicar no se guardará y no contará en tu historial ni en tu racha.",
+  "Discard": "Descartar",
 
   // practice/RoutinePage.tsx
+  "Removed \"{title}\" from the routine.": "Se quitó \"{title}\" de la rutina.",
   "Couldn't delete the routine.": "No se pudo eliminar la rutina.",
   "Add steps": "Añadir pasos",
   "Add to the routine": "Añadir a la rutina",
@@ -1042,6 +1070,9 @@ const catalog: Catalog = {
   "Couldn't save your profile.": "No se pudo guardar tu perfil.",
   "The musicians didn't load.": "Los músicos no se cargaron.",
 
+  // sandbox/MediaPanel.tsx
+  "Removed the marker \"{name}\".": "Se quitó el marcador \"{name}\".",
+
   // sandbox/MicBlocked.tsx
   "Open Settings": "Abrir Ajustes",
 
@@ -1052,7 +1083,7 @@ const catalog: Catalog = {
   "Practice Lab is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.": "Practice Lab está pidiendo usar el micrófono. Elige Permitir para que esta herramienta oiga las notas y los pulsos que tocas. El sonido se queda en este dispositivo: la herramienta solo recibe las notas y los pulsos, nunca la grabación.",
   "Your browser is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.": "Tu navegador está pidiendo usar el micrófono. Elige Permitir para que esta herramienta oiga las notas y los pulsos que tocas. El sonido se queda en este dispositivo: la herramienta solo recibe las notas y los pulsos, nunca la grabación.",
   "Reset {title}?": "¿Restablecer {title}?",
-  "The tool starts over and forgets everything it saved on this device: scores and streaks, the settings you chose, and what was due for review. Recorded takes, loops and what it keeps for you (like saved riffs or scores) stay; delete those in Settings.": "La herramienta empieza de cero y olvida todo lo que guardó en este dispositivo: puntuaciones y rachas, los ajustes que elegiste y lo que tocaba repasar. Las tomas grabadas, los bucles y lo que guarda para ti (como riffs o partituras guardados) se conservan; bórralos en Ajustes.",
+  "The tool starts over and forgets everything it saved: scores and streaks, the settings you chose, and what was due for review. Signed in, that clears it on all your devices, not just this one. Recorded takes, loops and what it keeps for you (like saved riffs or scores) stay; delete those in Settings.": "La herramienta empieza de cero y olvida todo lo que guardó: puntuaciones y rachas, los ajustes que elegiste y lo que tocaba repasar. Con la sesión iniciada, esto se borra en todos tus dispositivos, no solo en este. Las tomas grabadas, los bucles y lo que guarda para ti (como riffs o partituras guardados) se conservan; bórralos en Ajustes.",
   "Reset": "Restablecer",
   "Listening to the microphone and MIDI": "Escuchando el micrófono y MIDI",
   "Listening to the microphone": "Escuchando el micrófono",
@@ -1061,9 +1092,7 @@ const catalog: Catalog = {
   "Stop MIDI": "Detener MIDI",
   "How to use": "Cómo se usa",
   "Allow the microphone to record this loop. The sound stays on this device. Choose an audio interface if your guitar is plugged into one.": "Permite el micrófono para grabar este bucle. El sonido se queda en este dispositivo. Elige una interfaz de audio si tu guitarra está conectada a una.",
-  "Clear the loop?": "¿Borrar el bucle?",
-  "Every layer of this loop will be removed. This can't be undone.": "Se eliminarán todas las capas de este bucle. No se puede deshacer.",
-  "Clear": "Borrar",
+  "The loop was cleared.": "Se borró el bucle.",
   "Delete “{name}”?": "¿Eliminar «{name}»?",
   "This take will be removed from this device. This can't be undone.": "Esta toma se eliminará de este dispositivo. No se puede deshacer.",
   "Restart tool": "Reiniciar herramienta",
@@ -1080,6 +1109,9 @@ const catalog: Catalog = {
   // sandbox/tool-bar.tsx
   "Full screen": "Pantalla completa",
   "Exit full screen": "Salir de pantalla completa",
+
+  // services/download.ts
+  "{name} couldn't be saved.": "No se pudo guardar {name}.",
 
   // services/keep-data.ts
   "Safari may clear recordings and progress kept on this device after seven days without a visit. To keep them, add Practice Lab to your Home Screen, or sign in so your progress is kept in your account.": "Safari puede borrar las grabaciones y el progreso guardados en este dispositivo tras siete días sin visitas. Para conservarlos, añade Practice Lab a tu pantalla de inicio o inicia sesión para que tu progreso se guarde en tu cuenta.",
@@ -1173,9 +1205,9 @@ const catalog: Catalog = {
   "It moves to **Recently deleted** in your library, with its saved progress. You can restore it there for {count} days; after that it's gone for good.": "Pasa a **Borradas recientemente** en tu biblioteca, con su progreso guardado. Puedes restaurarla allí durante {count} días; después desaparece para siempre.",
   "**It's published to the community.** Deleting it takes it out of the community now. Restoring it later won't publish it again; ratings stay attached in case you do. Copies other people added stay theirs.": "**Está publicada en la comunidad.** Al borrarla, sale de la comunidad ahora mismo. Restaurarla después no la vuelve a publicar; las valoraciones se conservan por si lo haces. Las copias que otras personas añadieron siguen siendo suyas.",
   "Delete and unpublish": "Borrar y despublicar",
-  "Delete tool": "Borrar herramienta",
   "Couldn't delete it": "No se pudo borrar",
   "OK": "Aceptar",
+  "Deleted \"{title}\". It's in Recently deleted.": "Se borró \"{title}\". Está en Borradas recientemente.",
 
   // ui/DataGrid.tsx
   "Loading table…": "Cargando tabla…",

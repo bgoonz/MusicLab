@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { downloadBlob } from "./download";
+import { currentUndo } from "../app/undo";
 
 const shareFile = vi.fn(async () => true);
 vi.mock("../native/save-file", () => ({ shareFile }));
@@ -50,7 +51,11 @@ describe("saving a file", () => {
   it("clicks a download link on the website", () => {
     const { doc, clicked } = fakeDocument();
     const release = vi.fn();
-    downloadBlob("groove.mid", new Blob(["x"]), { doc, release, native: false });
+    downloadBlob("groove.mid", new Blob(["x"]), {
+      doc,
+      release,
+      native: false,
+    });
     expect(clicked).toHaveLength(1);
     expect(clicked[0]!.download).toBe("groove.mid");
     expect(clicked[0]!.href).toMatch(/^blob:/);
@@ -61,7 +66,11 @@ describe("saving a file", () => {
   it("opens the share sheet in the app instead (a blob: link does nothing in its web view)", async () => {
     const { doc, clicked } = fakeDocument();
     const blob = new Blob(["{}"], { type: "application/json" });
-    downloadBlob("practice-lab.json", blob, { doc, release: () => {}, native: true });
+    downloadBlob("practice-lab.json", blob, {
+      doc,
+      release: () => {},
+      native: true,
+    });
     await vi.waitFor(() => expect(shareFile).toHaveBeenCalledTimes(1));
     expect(shareFile).toHaveBeenCalledWith(
       "practice-lab.json",
@@ -72,18 +81,18 @@ describe("saving a file", () => {
   });
 
   it("says so when the app couldn't save it", async () => {
-    const alert = vi.fn();
-    vi.stubGlobal("window", { alert });
     shareFile.mockRejectedValueOnce(new Error("The disk is full."));
     downloadBlob("take.m4a", new Blob(["x"]), {
       doc: fakeDocument().doc,
       release: () => {},
       native: true,
     });
-    await vi.waitFor(() => expect(alert).toHaveBeenCalledTimes(1));
-    expect(alert.mock.calls[0]![0]).toBe(
-      "take.m4a couldn't be saved. The disk is full.",
-    );
+    await vi.waitFor(() => expect(currentUndo()).not.toBeNull());
+    // A message at the bottom of the screen, not a browser pop-up.
+    expect(currentUndo()).toMatchObject({
+      tone: "notice",
+      message: "take.m4a couldn't be saved. The disk is full.",
+    });
   });
 
   it("goes into My files in the app when it has one, with the folder hint", async () => {
@@ -129,7 +138,11 @@ describe("saving a file", () => {
   it("downloads at once with no folder picked, and offers the tip when it's due", () => {
     flags.tip = true;
     const { doc, clicked } = fakeDocument();
-    downloadBlob("a.csv", new Blob(["x"]), { doc, release: () => {}, native: false });
+    downloadBlob("a.csv", new Blob(["x"]), {
+      doc,
+      release: () => {},
+      native: false,
+    });
     expect(clicked).toHaveLength(1);
     expect(saveToMyFiles).not.toHaveBeenCalled();
     expect(announce).toHaveBeenCalledWith({ type: "tip", name: "a.csv" });
