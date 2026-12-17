@@ -1,6 +1,6 @@
 ---
-status: active
-updated: 2026-12-17T20:15:00Z
+status: done
+updated: 2026-12-17T21:35:00Z
 session: Bryan / Mac, desktop app (Claude Fable 5.2, Song Studio 2)
 branch: claude/song-studio-2
 worktree: .claude/worktrees/song-studio-2
@@ -15,8 +15,7 @@ saved as PDF. Design and contracts: `docs/plans/song-studio-2.md`; what it does:
 
 ## Next
 
-Review findings and the full Playwright suite (running 17 Dec, spare ports 5283/5284), fix what they show, then
-merge into main, `npm run checks`, rollback row, `node scripts/deploy.mjs release sandbox,worker,app`, check live.
+Nothing here. Live since 17 December ([log](../../log/2026-12-17-song-studio-2.md)); separated instruments are E27's.
 
 ## Done
 

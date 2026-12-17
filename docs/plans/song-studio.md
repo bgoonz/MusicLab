@@ -1,7 +1,7 @@
 # Song Studio: a template that matches or beats Moises
 
 Queued 16 December 2026 at Bryan's request. **In progress since 16 December** (Bryan took it up himself; resume file
-[song-studio](../resume/song-studio.md)). Bryan's words: "a fully featured very accurate transcription tool": import
+[song-studio](../resume/done/song-studio-2.md)). Bryan's words: "a fully featured very accurate transcription tool": import
 many ways, isolate tracks, the chord progression, the tempo, and a score. **The "no new template until the daily five
 pass their bar" conflict is settled by his request**; don't ask again. Order: import and player, analysis, score,
 then stems once he picks a route ([E27](../human-tasks.md#e27)).
