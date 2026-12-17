@@ -73,7 +73,10 @@ listed as exceptions. Live with the Worker deploy of that day (the AI builder's 
   today's offenders listed as exceptions; the list may only shrink, and U3 empties it.
 - Done when the test passes, and adding a section called "Advanced" to a clean template fails it.
 
-### U1. Quick fixes (S, start once B1 is live)
+### U1. Quick fixes (S, built 17 December, waiting for review)
+
+Built on `claude/quizzical-shtern-c31692`: see [the log](log/2026-12-17-u1-quick-fixes.md) for what changed, the
+tests and the screenshots. The list below is the brief it was built from.
 
 1. Tool page: Customize becomes a quiet button, on every page that shows it.
 2. The "?" no longer covers Export at any width (give it its own space, not a float over the row).

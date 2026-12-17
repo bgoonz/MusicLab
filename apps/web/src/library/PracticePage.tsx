@@ -108,10 +108,12 @@ export function PracticePage() {
   const settingsLink = useSettingsLink(manifest?.settings, {
     idPrefix: "practice",
   });
+  // Only once the tool has loaded: a page whose tool failed to download wasn't "opened" (U1).
+  const loadedTool = Boolean(tool);
   useEffect(() => {
-    if (page && manifest)
+    if (page && manifest && loadedTool)
       rememberOpened(user.id, `/practice/${page.slug}`, manifest.title);
-  }, [page, manifest, user.id]);
+  }, [page, manifest, loadedTool, user.id]);
   // Investigations 01/05: which arrival this is (direct landing or a link in the app), for its milestones.
   const measuredFile = page && manifest ? page.file : null;
   useEffect(() => {

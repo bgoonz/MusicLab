@@ -364,7 +364,8 @@ export function ToolPage() {
           </p>
         </div>
         <div className="row">
-          <ButtonLink to={editPath} variant="primary" data-testid="edit-tool">
+          {/* Secondary: the tool's own Start is the page's one bright button (interaction standard, rule 1). */}
+          <ButtonLink to={editPath} data-testid="edit-tool">
             {loaded.kind === "template"
               ? t("Customize")
               : aiOff

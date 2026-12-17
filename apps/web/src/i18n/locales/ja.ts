@@ -910,6 +910,7 @@ const catalog: Catalog = {
   "No templates match “{query}”.": "「{query}」に一致するテンプレートはありません。",
   "New": "新着",
   "Practiced {when}": "{when}に練習",
+  "Opened {when}": "{when}に開きました",
 
   // library/ToolCard.tsx
   "Template copy": "テンプレートのコピー",

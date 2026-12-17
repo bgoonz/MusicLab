@@ -5,6 +5,8 @@ import { shareImage, usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
 import { useUserSettings } from "../app/settings";
 import { lastOpened } from "../services/recent";
+import { lastUse } from "../services/practiced";
+import { useLastPracticed } from "./useLastPracticed";
 import { timeAgo } from "./files";
 import { templatePath } from "./practice-routes";
 import addedAt from "virtual:practice-lab-template-added";
@@ -69,6 +71,7 @@ export function TemplatesPage() {
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState(() => params.get("q") ?? "");
   const opened = useMemo(() => lastOpened(user.id), [user.id]);
+  const practiced = useLastPracticed();
   const cardsClass = settings.compactLibrary ? "cards compact" : "cards";
   // Hidden templates show only to admins (marked); deleted ones to nobody (Admin lists them).
   const { listed, state, isAdmin } = useListedTemplates();
@@ -168,6 +171,10 @@ export function TemplatesPage() {
                   opened.get(templatePath(template.file)) ?? 0,
                   opened.get(`/templates/${template.file}`) ?? 0,
                 );
+                const use = lastUse(
+                  practiced.get(`template:${template.file}`),
+                  at,
+                );
                 const title = template.tool?.manifest.title ?? template.file;
                 const image = cardImageSrc(template.file);
                 const card = (
@@ -198,9 +205,11 @@ export function TemplatesPage() {
                     <span className={c("card-description")}>
                       {template.tool?.manifest.description}
                     </span>
-                    {at ? (
+                    {use ? (
                       <span className={c("card-meta")}>
-                        {t("Practiced {when}", { when: timeAgo(at) })}
+                        {use.kind === "practiced"
+                          ? t("Practiced {when}", { when: timeAgo(use.at) })
+                          : t("Opened {when}", { when: timeAgo(use.at) })}
                       </span>
                     ) : null}
                   </Link>

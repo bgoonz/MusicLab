@@ -320,63 +320,6 @@ export function SettingsPage() {
             <div className={c("settings-sections")}>
               <Card
                 as="section"
-                id="beta"
-                className={c("settings-section")}
-                aria-labelledby="beta-title"
-                data-testid="beta-features"
-              >
-                <h2 id="beta-title">{T.beta.title}</h2>
-                <p className={c("muted small")}>
-                  {IS_NATIVE ? T.beta.introApp : T.beta.intro}
-                </p>
-                <div className={c("settings-grid")}>
-                  {BETA_FEATURES.filter(
-                    (name) =>
-                      !IS_NATIVE ||
-                      !(WEB_ONLY_BETA as readonly string[]).includes(name),
-                  ).map((name) => (
-                    <label key={name} className={c("inline")}>
-                      <input
-                        type="checkbox"
-                        checked={settings.betaFeatures.includes(name)}
-                        data-testid={`beta-${name}`}
-                        onChange={(event) => {
-                          // A switch: a tick you can feel in the app (services/haptics.ts).
-                          feel("switch");
-                          set("betaFeatures")(
-                            event.target.checked
-                              ? BETA_FEATURES.filter(
-                                  (n) =>
-                                    n === name ||
-                                    settings.betaFeatures.includes(n),
-                                )
-                              : settings.betaFeatures.filter((n) => n !== name),
-                          );
-                        }}
-                      />
-                      <span>
-                        <strong>{T.beta.features[name].label}</strong>
-                        <span className={c("muted small")}>
-                          {" "}
-                          — {T.beta.features[name].body}
-                        </span>
-                      </span>
-                    </label>
-                  ))}
-                </div>
-                {betaPages.length > 0 && (
-                  <div className="row" data-testid="beta-open">
-                    {betaPages.map((item) => (
-                      <ButtonLink key={item.to} to={item.to}>
-                        {T.beta.open(t(item.label))}
-                      </ButtonLink>
-                    ))}
-                  </div>
-                )}
-              </Card>
-
-              <Card
-                as="section"
                 id="account"
                 className={c("settings-section")}
                 aria-labelledby="account-title"
@@ -560,6 +503,101 @@ export function SettingsPage() {
                 </div>
               </Card>
 
+              <Card
+                as="section"
+                id="appearance"
+                className={c("settings-section")}
+                aria-labelledby="appearance-title"
+              >
+                <h2 id="appearance-title">{T.appearance.title}</h2>
+                <p className={c("muted small applies")}>
+                  {T.appearance.applies}
+                </p>
+                <div className={c("settings-grid")}>
+                  <Field label={T.appearance.language}>
+                    <select
+                      value={settings.language}
+                      data-testid="pref-language"
+                      onChange={(event) =>
+                        set("language")(event.target.value as LanguageChoice)
+                      }
+                    >
+                      <option value="auto">
+                        {T.appearance.languageAuto(
+                          LANGUAGE_NAMES[browserLanguage()],
+                        )}
+                      </option>
+                      {LANGUAGES.map((language) => (
+                        <option
+                          key={language}
+                          value={language}
+                          lang={LANGUAGE_TAGS[language]}
+                        >
+                          {LANGUAGE_NAMES[language]}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <fieldset className={c("choice-group")}>
+                    <legend>{T.appearance.theme}</legend>
+                    {THEME_MODES.map((mode) => (
+                      <label key={mode} className={c("inline")}>
+                        <input
+                          type="radio"
+                          name="theme"
+                          checked={settings.theme === mode}
+                          onChange={() => set("theme")(mode)}
+                        />
+                        {T.appearance.themes[mode]}
+                      </label>
+                    ))}
+                  </fieldset>
+                  <label className={c("inline")}>
+                    <input
+                      type="checkbox"
+                      checked={settings.compactLibrary}
+                      data-testid="pref-compact"
+                      onChange={(event) => {
+                        feel("switch");
+                        set("compactLibrary")(event.target.checked);
+                      }}
+                    />
+                    {T.appearance.compact}
+                  </label>
+                  <label className={c("inline")}>
+                    <input
+                      type="checkbox"
+                      checked={settings.pageTips}
+                      data-testid="pref-page-tips"
+                      onChange={(event) => {
+                        feel("switch");
+                        set("pageTips")(event.target.checked);
+                      }}
+                    />
+                    <span>
+                      {T.appearance.pageTips}
+                      {settings.pageTips && settings.hiddenTips.length > 0 && (
+                        <>
+                          {" · "}
+                          <Button
+                            variant="link"
+                            data-testid="pref-tips-reset"
+                            onClick={() => update({ hiddenTips: [] })}
+                          >
+                            {T.appearance.showHidden(
+                              settings.hiddenTips.length,
+                            )}
+                          </Button>
+                        </>
+                      )}
+                    </span>
+                  </label>
+                  <p className={c("muted small")}>
+                    <Text>{T.appearance.guides}</Text>
+                  </p>
+                </div>
+              </Card>
+
               {/* The app leaves AI out altogether, so it has nothing to set here. */}
               {!IS_NATIVE && (
                 <Card
@@ -699,101 +737,6 @@ export function SettingsPage() {
 
               <Card
                 as="section"
-                id="appearance"
-                className={c("settings-section")}
-                aria-labelledby="appearance-title"
-              >
-                <h2 id="appearance-title">{T.appearance.title}</h2>
-                <p className={c("muted small applies")}>
-                  {T.appearance.applies}
-                </p>
-                <div className={c("settings-grid")}>
-                  <Field label={T.appearance.language}>
-                    <select
-                      value={settings.language}
-                      data-testid="pref-language"
-                      onChange={(event) =>
-                        set("language")(event.target.value as LanguageChoice)
-                      }
-                    >
-                      <option value="auto">
-                        {T.appearance.languageAuto(
-                          LANGUAGE_NAMES[browserLanguage()],
-                        )}
-                      </option>
-                      {LANGUAGES.map((language) => (
-                        <option
-                          key={language}
-                          value={language}
-                          lang={LANGUAGE_TAGS[language]}
-                        >
-                          {LANGUAGE_NAMES[language]}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                  <fieldset className={c("choice-group")}>
-                    <legend>{T.appearance.theme}</legend>
-                    {THEME_MODES.map((mode) => (
-                      <label key={mode} className={c("inline")}>
-                        <input
-                          type="radio"
-                          name="theme"
-                          checked={settings.theme === mode}
-                          onChange={() => set("theme")(mode)}
-                        />
-                        {T.appearance.themes[mode]}
-                      </label>
-                    ))}
-                  </fieldset>
-                  <label className={c("inline")}>
-                    <input
-                      type="checkbox"
-                      checked={settings.compactLibrary}
-                      data-testid="pref-compact"
-                      onChange={(event) => {
-                        feel("switch");
-                        set("compactLibrary")(event.target.checked);
-                      }}
-                    />
-                    {T.appearance.compact}
-                  </label>
-                  <label className={c("inline")}>
-                    <input
-                      type="checkbox"
-                      checked={settings.pageTips}
-                      data-testid="pref-page-tips"
-                      onChange={(event) => {
-                        feel("switch");
-                        set("pageTips")(event.target.checked);
-                      }}
-                    />
-                    <span>
-                      {T.appearance.pageTips}
-                      {settings.pageTips && settings.hiddenTips.length > 0 && (
-                        <>
-                          {" · "}
-                          <Button
-                            variant="link"
-                            data-testid="pref-tips-reset"
-                            onClick={() => update({ hiddenTips: [] })}
-                          >
-                            {T.appearance.showHidden(
-                              settings.hiddenTips.length,
-                            )}
-                          </Button>
-                        </>
-                      )}
-                    </span>
-                  </label>
-                  <p className={c("muted small")}>
-                    <Text>{T.appearance.guides}</Text>
-                  </p>
-                </div>
-              </Card>
-
-              <Card
-                as="section"
                 id="timing"
                 className={c("settings-section")}
                 aria-labelledby="timing-title"
@@ -899,6 +842,63 @@ export function SettingsPage() {
                     </div>
                   )}
                 </div>
+              </Card>
+
+              <Card
+                as="section"
+                id="beta"
+                className={c("settings-section")}
+                aria-labelledby="beta-title"
+                data-testid="beta-features"
+              >
+                <h2 id="beta-title">{T.beta.title}</h2>
+                <p className={c("muted small")}>
+                  {IS_NATIVE ? T.beta.introApp : T.beta.intro}
+                </p>
+                <div className={c("settings-grid")}>
+                  {BETA_FEATURES.filter(
+                    (name) =>
+                      !IS_NATIVE ||
+                      !(WEB_ONLY_BETA as readonly string[]).includes(name),
+                  ).map((name) => (
+                    <label key={name} className={c("inline")}>
+                      <input
+                        type="checkbox"
+                        checked={settings.betaFeatures.includes(name)}
+                        data-testid={`beta-${name}`}
+                        onChange={(event) => {
+                          // A switch: a tick you can feel in the app (services/haptics.ts).
+                          feel("switch");
+                          set("betaFeatures")(
+                            event.target.checked
+                              ? BETA_FEATURES.filter(
+                                  (n) =>
+                                    n === name ||
+                                    settings.betaFeatures.includes(n),
+                                )
+                              : settings.betaFeatures.filter((n) => n !== name),
+                          );
+                        }}
+                      />
+                      <span>
+                        <strong>{T.beta.features[name].label}</strong>
+                        <span className={c("muted small")}>
+                          {" "}
+                          — {T.beta.features[name].body}
+                        </span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                {betaPages.length > 0 && (
+                  <div className="row" data-testid="beta-open">
+                    {betaPages.map((item) => (
+                      <ButtonLink key={item.to} to={item.to}>
+                        {T.beta.open(t(item.label))}
+                      </ButtonLink>
+                    ))}
+                  </div>
+                )}
               </Card>
 
               <Card

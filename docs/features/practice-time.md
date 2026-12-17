@@ -57,6 +57,13 @@ a "real practice". The browser keeps the day of the first one and the last day i
 days 2 to 7, and on days 8 to 28. Safari deletes these dates after 7 days without a visit, so a return
 after more than a week can count as a new first practice. See [the plan](../plans/professional-tool.md#what-was-built-12-december).
 
+## Where it shows (U1, 17 December)
+
+A tool card says "Practiced {when}" only from this record: the end of the latest free-play sitting for that tool
+(`services/practiced.ts`, read by `library/useLastPracticed.ts`). A tool that was only opened says "Opened {when}",
+from the list of opened tools (`services/recent.ts`), and a public practice page is added to that list only after
+its tool has loaded. The Library, Your tools and Templates cards all use `lastUse()`.
+
 ## Known limits
 
 - Two tabs playing at once add up (nothing joins them).

@@ -910,6 +910,7 @@ const catalog: Catalog = {
   "No templates match “{query}”.": "Nenhum modelo corresponde a “{query}”.",
   "New": "Novo",
   "Practiced {when}": "Praticada {when}",
+  "Opened {when}": "Aberta {when}",
 
   // library/ToolCard.tsx
   "Template copy": "Cópia de modelo",

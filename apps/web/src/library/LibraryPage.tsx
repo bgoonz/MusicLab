@@ -21,6 +21,7 @@ import { moveRecords } from "../services/records";
 import { moveDeviceMemory, savedByTool } from "../services/memory";
 import type { DrillSource } from "../services/routines";
 import { lastOpened } from "../services/recent";
+import { useLastPracticed } from "./useLastPracticed";
 import { purgeExpired, type ToolRecord } from "../services/tools";
 import {
   suggestPublished,
@@ -90,6 +91,7 @@ export function LibraryPage() {
   const [prompt, setPrompt] = useState("");
   const pictures = usePromptImages();
   const opened = useMemo(() => lastOpened(user.id), [user.id]);
+  const practiced = useLastPracticed();
 
   useEffect(() => {
     setMine(null);
@@ -427,7 +429,8 @@ export function LibraryPage() {
                   key={tool.id}
                   tool={tool}
                   source={toolSource(tool.basedOn, TEMPLATE_IDS)}
-                  lastPracticed={opened.get(`/t/${tool.id}`)}
+                  lastPracticed={practiced.get(`tool:${tool.id}`)}
+                  lastOpened={opened.get(`/t/${tool.id}`)}
                   onDeleted={() => {
                     setMine(
                       (list) => list?.filter((t) => t.id !== tool.id) ?? null,

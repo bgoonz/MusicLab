@@ -206,8 +206,13 @@ export function ModelGuide({
   );
 }
 
-const priceLabel = (m: ModelInfo | undefined) =>
-  m && m.inputPrice !== null && m.outputPrice !== null
+/** " · $in/$out" per million tokens; nothing when a price is missing or negative (OpenRouter's router models report -1). */
+export const priceLabel = (m: ModelInfo | undefined) =>
+  m &&
+  m.inputPrice !== null &&
+  m.outputPrice !== null &&
+  m.inputPrice >= 0 &&
+  m.outputPrice >= 0
     ? ` · $${m.inputPrice}/$${m.outputPrice}`
     : "";
 /** "Anthropic: Claude Opus 5.5" → "Claude Opus 5.5" (the group already says who makes it). */
