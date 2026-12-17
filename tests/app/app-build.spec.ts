@@ -538,8 +538,9 @@ test.describe("the app's own build", () => {
       expect(code, text).not.toContain(text);
   });
 
-  // M-6: a file goes to the share sheet in pieces, never as one message.
-  test("Export my data sends the file to the share sheet in pieces", async ({
+  // M-6: a file crosses the bridge in pieces, never as one message. Since My files (docs/plans/my-files.md)
+  // it goes into the app's own folder, Backups, and the toast offers Share and Show.
+  test("Export my data goes into My files in pieces, and the toast opens it", async ({
     page,
   }) => {
     await open(page, "/settings");
@@ -547,18 +548,56 @@ test.describe("the app's own build", () => {
     await expect
       .poll(async () =>
         (await nativeCalls(page))
-          .filter((call) => call.plugin === "SaveFile")
+          .filter((call) => call.plugin === "FileLibrary")
           .map((call) => call.method),
       )
       .toEqual(["begin", "append", "finish"]);
     const calls = (await nativeCalls(page)).filter(
-      (call) => call.plugin === "SaveFile",
+      (call) => call.plugin === "FileLibrary",
     );
     expect(calls[0]!.options).toMatchObject({
-      name: expect.stringMatching(/\.json$/),
+      path: ["Backups"],
+      name: expect.stringMatching(/^practice-lab-.*\.json$/),
     });
-    expect(calls[1]!.options).toMatchObject({ id: "e2e-file" });
-    expect(calls[2]!.options).toEqual({ id: "e2e-file" });
+    expect(calls[1]!.options).toMatchObject({ id: "e2e-lib-0" });
+    expect(calls[2]!.options).toEqual({ id: "e2e-lib-0" });
+    // Nothing opened the share sheet by itself.
+    expect((await nativeCalls(page)).some((call) => call.plugin === "SaveFile")).toBe(false);
+
+    const toast = page.getByTestId("saved-toast");
+    await expect(toast).toContainText("Saved to My files");
+    await toast.getByRole("button", { name: "Share" }).click();
+    await expect
+      .poll(async () =>
+        (await nativeCalls(page)).some(
+          (call) => call.plugin === "FileLibrary" && call.method === "share",
+        ),
+      )
+      .toBe(true);
+    await expect(toast).toBeVisible();
+    await toast.getByRole("button", { name: "Show" }).click();
+    await expect(page).toHaveURL(/\/files\?in=Backups&file=/);
+    await expect(page.getByTestId("file-row")).toHaveCount(1);
+    // In the app, a file is shared, not downloaded, and the page says where else it is.
+    await expect(page.getByTestId("file-share")).toBeVisible();
+    await expect(page.getByTestId("file-download")).toHaveCount(0);
+    await expect(page.getByTestId("my-files")).toContainText("Files app");
+    // My files belongs to the Library tab.
+    await expect(page.getByTestId("tab-library")).toHaveAttribute("aria-current", "true");
+  });
+
+  // My files has no tab of its own (Bryan, 16 December): a row on Library and one in Settings lead there.
+  test("Library and Settings lead to My files", async ({ page }) => {
+    await open(page, "/");
+    const row = page.getByTestId("library-my-files");
+    await expect(row).toContainText("My files");
+    await row.click();
+    await expect(page).toHaveURL(/\/files$/);
+    await expect(page.getByText("Nothing saved yet")).toBeVisible();
+    await expect(page.getByTestId("tab-library")).toHaveAttribute("aria-current", "true");
+    await page.getByTestId("tab-settings").click();
+    await page.getByTestId("settings-my-files").click();
+    await expect(page).toHaveURL(/\/files$/);
   });
 
   test("Settings shows the installed version and build", async ({ page }) => {

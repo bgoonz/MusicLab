@@ -151,6 +151,15 @@ pay for or land on.
   - **Looper silence at the end of a take.** Bryan: "it doesn't trim silence off the end of the recording which was a requested feature", then "it trims the silence off if I wait for 5 seconds... but it should do that even if I stop the recording after 3 seconds".
   - **Beat flash.** Bryan: "I don't want the screen to flash for each beat." Standard Metronome v8 defaults Flash to Off (website with the next release; the app from the build after 1.0.1). In 37: the Metronome's Settings › Flash › Off.
 
+<a id="c22"></a>
+
+- [ ] **C22. My files on the iPhone, about 5 minutes** (16 December; needs the first TestFlight build with `claude/my-files` merged). [Feature](features/my-files.md)
+  1. Library: is the **My files** row easy to see, under Start from a template? Tap it: is the page clear?
+  2. Record a take in the Looper and save it, then Settings › Your data › Export. Does a toast say **Saved to My files** each time? Does **Show** open the right file? Does **Share** open the share sheet?
+  3. Open the **Files** app › On My iPhone: is there a **Practice Lab** folder with Recordings and Backups inside? Does the take play from there?
+  4. Back in My files: rename the take, move it to another folder, delete it. Does the Files app show the same?
+  Tell a session yes or no for each, and anything that felt hard to find.
+
 <a id="c21"></a>
 
 - [ ] **C21. Headset and lock-screen Play and Stop, about 5 minutes** (16 December, pass 3 package H2; needs the sandbox and app deploy of its branch). On the website, not the app (the app has its own lock-screen controls).

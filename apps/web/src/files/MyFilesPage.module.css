@@ -1,0 +1,338 @@
+/* My files (MyFilesPage.tsx, FileList.tsx). Layout only; the look comes from the design system. */
+.files-page {
+  max-width: 960px;
+}
+.section-title {
+  font-family: var(--display);
+  font-size: var(--text-lg);
+  margin: 0 0 var(--space-3);
+}
+.summary {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-sm);
+}
+
+/* The cards before there are files: what My files does, and the folders it makes. */
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-6);
+  align-items: start;
+}
+.intro-text {
+  display: grid;
+  gap: var(--space-3);
+}
+.intro-text h2 {
+  font-family: var(--display);
+  font-size: var(--text-2xl);
+  margin: 0;
+  text-wrap: balance;
+}
+.intro-text p {
+  margin: 0;
+  text-wrap: pretty;
+  line-height: 1.55;
+}
+.intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+.layout-preview {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  display: grid;
+  gap: var(--space-2);
+  border-radius: var(--radius);
+  background: var(--sunken);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  min-width: 200px;
+}
+.layout-preview li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+@media (max-width: 640px) {
+  .intro {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The website's folder and its two buttons. */
+.folder-bar {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.folder-bar-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.folder-bar-actions {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.browser {
+  display: grid;
+  gap: var(--space-5);
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.search {
+  flex: 1 1 240px;
+}
+
+.files-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-md);
+}
+.crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.crumb [aria-current] {
+  font-weight: 600;
+}
+
+/* Folders: cards at the top of My files, rows inside a folder. */
+.folder-grid,
+.folder-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+.folder-grid {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+.folder {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs), var(--edge);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    box-shadow var(--dur-2) var(--ease-out),
+    border-color var(--dur-2) var(--ease-out);
+}
+.folder:hover {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow), var(--edge);
+}
+.folder > :last-child {
+  color: var(--subtle);
+}
+.folder-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius);
+  background: var(--sunken);
+}
+.folder-rows .folder-icon {
+  width: 32px;
+  height: 32px;
+}
+.folder-text {
+  display: grid;
+  gap: var(--space-0);
+  min-width: 0;
+}
+.folder-text strong {
+  font-family: var(--display);
+  font-size: var(--text-base);
+  overflow-wrap: anywhere;
+}
+.folder-text span {
+  font-size: var(--text-sm);
+}
+
+/* Files: a row each; a tap opens it in place. */
+.file-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+.file + .file {
+  border-top: 1px solid var(--line);
+}
+.file.open {
+  background: var(--surface-2);
+}
+.file-head {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+  text-align: left;
+  font: inherit;
+}
+.file-head:hover {
+  background: var(--sunken);
+}
+.file-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background: var(--sunken);
+}
+.file-text {
+  display: grid;
+  gap: var(--space-0);
+  min-width: 0;
+}
+.file-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.file-text > span:last-child {
+  font-size: var(--text-sm);
+}
+.chevron {
+  color: var(--subtle);
+  transition: rotate var(--dur-2) var(--ease-out);
+}
+.open .chevron {
+  rotate: 180deg;
+}
+.file-details {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0 var(--space-4) var(--space-4)
+    calc(var(--space-4) + 36px + var(--space-3));
+}
+@media (max-width: 520px) {
+  .file-details {
+    padding-left: var(--space-4);
+  }
+}
+.preview-audio {
+  width: 100%;
+  max-width: 520px;
+}
+.preview-video,
+.preview-image {
+  max-width: 100%;
+  max-height: 360px;
+  border-radius: var(--radius);
+  background: var(--sunken);
+}
+.file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.file-actions-end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+.rename {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 520px;
+}
+.rename-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.rename-field input {
+  flex: 1;
+  min-width: 0;
+}
+.rename-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.move-dialog {
+  max-width: 440px;
+  width: calc(100% - var(--space-8));
+}
+.move-dialog h2 {
+  font-size: var(--text-xl);
+  margin: 0 0 var(--space-3);
+  overflow-wrap: anywhere;
+}
+.move-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+  max-height: 50vh;
+  overflow: auto;
+}
+.move-place {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+  text-align: left;
+  font: inherit;
+}
+.move-place:hover {
+  background: var(--sunken);
+  border-color: var(--line);
+}
+.move-place.nested {
+  padding-left: calc(var(--space-3) + var(--space-6));
+}
+.move-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-4);
+}

@@ -10,6 +10,7 @@ import {
   type RecordingInfo,
 } from "../services/recordings";
 import { downloadBlob } from "../services/download";
+import { LESSONS } from "../files/layout";
 import { canRecord, canSaveToFolder, useRecorder } from "./useRecorder";
 import { Button, Card } from "../ui";
 import styles from "./Live.module.css";
@@ -59,7 +60,8 @@ export function RecordingPanel({
         `${safeFileName(
           `${new Date(info.startedAt).toISOString().slice(0, 10)} ${info.title}`
         )}.${extensionFor(info.mimeType)}`,
-        blob
+        blob,
+        { hint: { folder: "recordings", sub: LESSONS } },
       );
   }
 

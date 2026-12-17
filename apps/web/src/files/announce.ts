@@ -1,0 +1,33 @@
+import type { FileEntry } from "./store";
+
+/**
+ * What a save tells the musician (SavedToast.tsx): where the file went, that a folder couldn't take it, or,
+ * once, that a folder can keep downloads organized. Kept apart from the stores so `services/download.ts`
+ * and the toast share it without loading either.
+ */
+export type Announcement =
+  | { type: "saved"; file: FileEntry; backing: "app" | "folder"; label: string }
+  | { type: "failed"; name: string; reason: string }
+  | { type: "tip"; name: string };
+
+const listeners = new Set<(announcement: Announcement) => void>();
+
+export function announce(announcement: Announcement) {
+  for (const listener of listeners) listener(announcement);
+}
+
+export function onAnnouncement(
+  listener: (announcement: Announcement) => void,
+): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** The address of My files open at a folder, with one file picked out. */
+export function filesHref(path: readonly string[] = [], file?: string): string {
+  const query = new URLSearchParams();
+  if (path.length) query.set("in", path.join("/"));
+  if (file) query.set("file", file);
+  const text = query.toString();
+  return text ? `/files?${text}` : "/files";
+}

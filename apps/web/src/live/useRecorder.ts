@@ -8,6 +8,7 @@ import {
   startRecording,
 } from "../services/recordings";
 import { downloadBlob } from "../services/download";
+import { LESSONS } from "../files/layout";
 import { liveAudio, resumeLiveAudio } from "./audio";
 
 /**
@@ -420,7 +421,10 @@ export function useRecorder({
       } else {
         await finishRecording(s.recordingId);
         const blob = await recordingBlob(s.recordingId);
-        if (blob) downloadBlob(fileName, blob);
+        if (blob)
+          downloadBlob(fileName, blob, {
+            hint: { folder: "recordings", sub: LESSONS },
+          });
         setSaved(
           `Downloaded ${fileName}. A copy stays in this browser until you delete it.`,
         );

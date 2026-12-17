@@ -45,6 +45,8 @@ class PracticeLabViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(NativeSignInPlugin())
         // Saving files through the share sheet (SaveFilePlugin.swift): a blob: download does nothing in a web view.
         bridge?.registerPluginInstance(SaveFilePlugin())
+        // My files: everything saved, kept in the app's Documents folder, also in the Files app (FileLibraryPlugin.swift).
+        bridge?.registerPluginInstance(FileLibraryPlugin())
         bridge?.registerPluginInstance(AudioSessionPlugin())
         // The screen stays on while a tool sounds or listens (ScreenAwakePlugin.swift); the web wake lock needs iOS 18.4.
         bridge?.registerPluginInstance(ScreenAwakePlugin())

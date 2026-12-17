@@ -2,7 +2,9 @@ import {
   EXPORT_TYPES,
   formatFileSize,
   type ExportFile,
+  type ExportType,
 } from "@practice-lab/protocol";
+import type { TopFolder } from "../files/layout";
 import { downloadBlob } from "../services/download";
 
 /**
@@ -58,21 +60,35 @@ export function createExportGate(options: {
   };
 }
 
+/** The folder of My files each type a tool may save goes in, inside a folder named after the tool. */
+const EXPORT_FOLDERS: Record<ExportType, TopFolder> = {
+  midi: "sheet-music",
+  musicxml: "sheet-music",
+  abc: "sheet-music",
+  svg: "sheet-music",
+  png: "sheet-music",
+  pdf: "sheet-music",
+  csv: "notes",
+  txt: "notes",
+  wav: "recordings",
+};
+
 /**
- * Download a file from the app's own page (the sandbox can't). The link's URL is kept for a while
- * before it's released: Safari starts the download after the click returns.
+ * Save a file from the app's own page (the sandbox can't): into My files' folder for its type, inside a
+ * folder named after the tool, or the download it always was (services/download.ts).
  */
 export function downloadFile(
   file: ExportFile,
-  doc: Document = document,
-  release: (url: string) => void = (url) =>
-    window.setTimeout(() => URL.revokeObjectURL(url), 60_000),
+  options: {
+    tool?: string;
+    doc?: Document;
+    release?: (url: string) => void;
+  } = {},
 ) {
   // A copy, so the Blob owns plain memory (the bytes may be a view on a larger buffer).
-  downloadBlob(
-    file.name,
-    new Blob([file.bytes.slice()], { type: file.mime }),
-    doc,
-    release,
-  );
+  downloadBlob(file.name, new Blob([file.bytes.slice()], { type: file.mime }), {
+    hint: { folder: EXPORT_FOLDERS[file.type], sub: options.tool },
+    ...(options.doc ? { doc: options.doc } : {}),
+    ...(options.release ? { release: options.release } : {}),
+  });
 }

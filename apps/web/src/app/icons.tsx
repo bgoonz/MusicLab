@@ -48,6 +48,13 @@ const PATHS = {
   templates: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   info: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 11v5.5M12 7.5v.5",
   warning: "M12 4 2.5 20h19zM12 10v4.5M12 17.5v.5",
+  folder: "M3 6.5h6l2 2h10v11H3z",
+  file: "M6 3h9l4 4v14H6zM15 3v4h4",
+  music:
+    "M9 17.5V5.5l10-2v12M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 15.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z",
+  archive: "M3 4h18v4H3zM5 8v12h14V8M10 12h4",
+  share: "M8 9H5v11h14V9h-3M12 3v12M8 7l4-4 4 4",
+  search: "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20 20",
 } as const;
 
 export type IconName = keyof typeof PATHS;

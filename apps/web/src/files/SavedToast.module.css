@@ -1,0 +1,111 @@
+/* The note after a save (SavedToast.tsx). Bottom centre on phones, above the app's tab bar; bottom right on
+   wider screens, out of the way of the page's own controls. */
+.saved-toast {
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  bottom: var(--space-6);
+  translate: -50% 0;
+  width: min(440px, calc(100vw - 32px));
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas:
+    "mark text close"
+    "mark actions actions";
+  align-items: start;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-pop), var(--edge);
+  color: var(--ink);
+  animation: rise var(--dur-3) var(--ease-out);
+}
+.saved-toast.failed {
+  border-color: var(--warn);
+}
+@media (min-width: 721px) {
+  .saved-toast {
+    left: auto;
+    right: var(--space-6);
+    translate: none;
+  }
+}
+:global(html.native-app) .saved-toast {
+  bottom: calc(
+    var(--tab-bar-height) + env(safe-area-inset-bottom) + var(--space-3)
+  );
+}
+@media (min-width: 721px) {
+  :global(html.native-app) .saved-toast {
+    bottom: calc(env(safe-area-inset-bottom) + var(--space-6));
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: var(--toast-x, -50%) 8px;
+  }
+}
+@media (min-width: 721px) {
+  .saved-toast {
+    --toast-x: 0;
+  }
+}
+.mark {
+  grid-area: mark;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-top: var(--space-0);
+  border-radius: var(--radius);
+  background: var(--sunken);
+  color: var(--ink);
+}
+.failed .mark {
+  color: var(--warn);
+}
+.text {
+  grid-area: text;
+  display: grid;
+  gap: var(--space-0);
+  min-width: 0;
+  padding-top: var(--space-0);
+}
+.text strong {
+  font-size: var(--text-base);
+  overflow-wrap: anywhere;
+}
+.detail {
+  font-size: var(--text-sm);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding-right: var(--space-2);
+  margin-top: var(--space-1);
+}
+.close {
+  grid-area: close;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--muted);
+}
+.close:hover {
+  background: var(--sunken);
+  color: var(--ink);
+}

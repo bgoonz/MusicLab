@@ -32,6 +32,8 @@ import {
   type Take,
 } from "../services/takes";
 import { Button, Card, Notice, PageHeader, Section } from "../ui";
+import { downloadBlob } from "../services/download";
+import { YOUR_AUDIO } from "../files/layout";
 import styles from "./AudioPracticePage.module.css";
 
 const c = classes(styles);
@@ -734,13 +736,18 @@ export function AudioPracticePage() {
                       void saveTake({ ...take, note: event.target.value })
                     }
                   />
-                  <a
-                    href={takeUrl(take)}
-                    download={`take-${i + 1}.${take.blob.type.includes("mp4") ? "m4a" : "webm"}`}
-                    className={c("small")}
+                  <Button
+                    variant="link"
+                    onClick={() =>
+                      downloadBlob(
+                        `take-${i + 1}.${take.blob.type.includes("mp4") ? "m4a" : "webm"}`,
+                        take.blob,
+                        { hint: { folder: "recordings", sub: YOUR_AUDIO } },
+                      )
+                    }
                   >
-                    Download
-                  </a>
+                    Save
+                  </Button>
                   <Button
                     variant="link"
                     onClick={() =>

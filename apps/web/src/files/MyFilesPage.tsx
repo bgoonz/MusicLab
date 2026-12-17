@@ -1,0 +1,543 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router";
+import { classes } from "../app/classes";
+import { useConfirm } from "../app/ConfirmDialog";
+import { Icon } from "../app/icons";
+import { usePageMeta } from "../app/page-meta";
+import { t, tn } from "../i18n";
+import { timeAgo } from "../library/files";
+import { SearchField } from "../library/SearchField";
+import { Button, Card, EmptyState, Notice, PageHeader, Segmented } from "../ui";
+import { LoadingStatus } from "../ui/LoadingStatus";
+import { filesHref } from "./announce";
+import { FileList, sizeText } from "./FileList";
+import { FOLDERS, TOP_FOLDERS, isKnownFolder } from "./layout";
+import {
+  allowAccess,
+  chooseFolder,
+  forgetFolder,
+  type FilesState,
+  type FolderName,
+} from "./location";
+import { samePath, type FileEntry, type FileStore } from "./store";
+import { useAllFiles, useFilesState } from "./useFiles";
+import styles from "./MyFilesPage.module.css";
+
+const c = classes(styles);
+
+type Sort = "newest" | "name";
+
+/** "Documents › Practice Lab", or just the folder's name. */
+function folderText(folder: FolderName) {
+  return folder.parent ? `${folder.parent} › ${folder.name}` : folder.name;
+}
+
+/** A folder's name as the page shows it (the known ones translated). */
+const shownName = (name: string) => (isKnownFolder(name) ? t(name) : name);
+
+const startsWith = (path: readonly string[], prefix: readonly string[]) =>
+  prefix.length <= path.length &&
+  samePath(path.slice(0, prefix.length), prefix);
+
+/**
+ * My files (docs/plans/my-files.md#the-page-files): everything Practice Lab saved, by folder, with the newest
+ * first, search, and each file's own actions. In the app it is the app's folder; on the website, the folder
+ * the musician picked, or the card that picks one.
+ */
+export function MyFilesPage() {
+  usePageMeta(
+    t("My files | Practice Lab"),
+    t("Everything you save from Practice Lab, sorted into folders."),
+    { index: false },
+  );
+  const state = useFilesState();
+  return (
+    <main className={c("page files-page")} data-testid="my-files">
+      <Header state={state} />
+      <Body state={state} />
+    </main>
+  );
+}
+
+function Header({ state }: { state: FilesState }) {
+  const lede =
+    state.status === "app"
+      ? t(
+          "Everything you save from Practice Lab, sorted into folders. They're also in the Files app, under Practice Lab.",
+        )
+      : t("Everything you save from Practice Lab, sorted into folders.");
+  return <PageHeader title={t("My files")} lede={lede} />;
+}
+
+function Body({ state }: { state: FilesState }) {
+  switch (state.status) {
+    case "loading":
+      return <LoadingStatus>{t("Opening your files…")}</LoadingStatus>;
+    case "unavailable":
+      return <Unavailable why={state.why} />;
+    case "none":
+      return <ChooseFolder />;
+    case "locked":
+      return <Locked folder={state.folder} />;
+    case "app":
+      return <Browser store={state.store} />;
+    case "ready":
+      return (
+        <>
+          <FolderBar folder={state.folder} />
+          <Browser store={state.store} folder={state.folder} />
+        </>
+      );
+  }
+}
+
+/** A preview of the folders, for the cards that explain My files before there are any files. */
+function LayoutPreview() {
+  return (
+    <ul
+      className={c("layout-preview")}
+      aria-label={t("The folders Practice Lab makes")}
+    >
+      {TOP_FOLDERS.filter((id) => id !== "other").map((id) => (
+        <li key={id}>
+          <Icon name={FOLDERS[id].icon} size={18} />
+          {t(FOLDERS[id].name)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ChooseFolder() {
+  const [problem, setProblem] = useState("");
+  return (
+    <Card pad="lg" className={c("intro")} data-testid="choose-folder-card">
+      <div className={c("intro-text")}>
+        <h2>{t("Keep everything you save in a folder on this computer")}</h2>
+        <p>
+          {t(
+            "Pick a folder once: Documents works well. Practice Lab makes a Practice Lab folder inside it and sorts every take, tool file, MIDI file and backup you save into folders you can open any time in Finder or File Explorer.",
+          )}
+        </p>
+        <p className={c("muted")}>
+          {t(
+            "Until you pick one, saves go to your Downloads folder as before.",
+          )}
+        </p>
+        <div className={c("intro-actions")}>
+          <Button
+            variant="primary"
+            size="lg"
+            icon={<Icon name="folder" size={20} />}
+            data-testid="choose-folder"
+            onClick={() => {
+              setProblem("");
+              chooseFolder().catch((error: unknown) =>
+                setProblem(
+                  error instanceof Error
+                    ? error.message
+                    : t("That folder couldn't be used. Try another one."),
+                ),
+              );
+            }}
+          >
+            {t("Choose a folder")}
+          </Button>
+        </div>
+        {problem && (
+          <Notice tone="bad" role="alert">
+            {problem}
+          </Notice>
+        )}
+      </div>
+      <LayoutPreview />
+    </Card>
+  );
+}
+
+function Locked({ folder }: { folder: FolderName }) {
+  const [refused, setRefused] = useState(false);
+  return (
+    <Card pad="lg" className={c("intro")} data-testid="allow-folder-card">
+      <div className={c("intro-text")}>
+        <h2>{t("Allow access to {folder}", { folder: folder.name })}</h2>
+        <p>
+          {t(
+            "Your browser asks again after it restarts before Practice Lab can save to {folder}. Until then, saves go to your Downloads folder.",
+            { folder: folderText(folder) },
+          )}
+        </p>
+        <div className={c("intro-actions")}>
+          <Button
+            variant="primary"
+            size="lg"
+            data-testid="allow-folder"
+            onClick={() => void allowAccess().then((ok) => setRefused(!ok))}
+          >
+            {t("Allow access")}
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              void chooseFolder();
+            }}
+          >
+            {t("Choose another folder")}
+          </Button>
+        </div>
+        {refused && (
+          <Notice tone="warn" role="status">
+            {t(
+              "The browser didn't allow it. Try again, or choose another folder.",
+            )}
+          </Notice>
+        )}
+      </div>
+      <LayoutPreview />
+    </Card>
+  );
+}
+
+function Unavailable({ why }: { why: "browser" | "app" }) {
+  return (
+    <Card pad="lg" className={c("intro")} data-testid="files-unavailable">
+      <div className={c("intro-text")}>
+        {why === "browser" ? (
+          <>
+            <h2>{t("This browser saves each file to Downloads")}</h2>
+            <p>
+              {t(
+                "To keep everything you save organized in a folder you choose, open Practice Lab in Chrome or Edge on a computer. Everything else works the same here.",
+              )}
+            </p>
+          </>
+        ) : (
+          <>
+            <h2>{t("My files is coming to this app")}</h2>
+            <p>
+              {t("For now, files you save open in the share sheet, as before.")}
+            </p>
+          </>
+        )}
+      </div>
+      <LayoutPreview />
+    </Card>
+  );
+}
+
+/** The website's folder, with Change and Stop using. */
+function FolderBar({ folder }: { folder: FolderName }) {
+  const { confirm, dialog } = useConfirm();
+  return (
+    <Card
+      tone="sunken"
+      pad="sm"
+      className={c("folder-bar")}
+      data-testid="folder-bar"
+    >
+      <span className={c("folder-bar-name")}>
+        <Icon name="folder" size={18} />
+        <span>
+          <span className="sr-only">{t("Folder:")} </span>
+          {folderText(folder)}
+        </span>
+      </span>
+      <span className={c("folder-bar-actions")}>
+        <Button
+          size="sm"
+          variant="ghost"
+          data-testid="change-folder"
+          onClick={() => {
+            void chooseFolder();
+          }}
+        >
+          {t("Change folder")}
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          data-testid="forget-folder"
+          onClick={() =>
+            void confirm({
+              title: t("Stop saving to {folder}?", { folder: folder.name }),
+              body: t(
+                "The files stay in {folder} on this computer. New saves go to your Downloads folder until you choose a folder again.",
+                { folder: folderText(folder) },
+              ),
+              action: t("Stop using this folder"),
+              tone: "primary",
+            }).then((ok) => (ok ? forgetFolder() : undefined))
+          }
+        >
+          {t("Stop using")}
+        </Button>
+      </span>
+      {dialog}
+    </Card>
+  );
+}
+
+interface FolderSummary {
+  name: string;
+  path: string[];
+  icon: "folder" | (typeof FOLDERS)[keyof typeof FOLDERS]["icon"];
+  count: number;
+  latest: number;
+  bytes: number;
+}
+
+/** The folders directly inside `path` that hold files, with how many and the newest. */
+function foldersIn(
+  files: readonly FileEntry[],
+  path: readonly string[],
+): FolderSummary[] {
+  const byName = new Map<string, FolderSummary>();
+  for (const file of files) {
+    if (file.path.length <= path.length || !startsWith(file.path, path))
+      continue;
+    const name = file.path[path.length]!;
+    const key = name.toLowerCase();
+    const known =
+      path.length === 0
+        ? TOP_FOLDERS.find((id) => FOLDERS[id].name.toLowerCase() === key)
+        : undefined;
+    const summary = byName.get(key) ?? {
+      name,
+      path: [...path, name],
+      icon: known ? FOLDERS[known].icon : ("folder" as const),
+      count: 0,
+      latest: 0,
+      bytes: 0,
+    };
+    summary.count += 1;
+    summary.bytes += file.size;
+    summary.latest = Math.max(summary.latest, file.modified);
+    byName.set(key, summary);
+  }
+  const order = (name: string) => {
+    const index = TOP_FOLDERS.findIndex(
+      (id) => FOLDERS[id].name.toLowerCase() === name.toLowerCase(),
+    );
+    return path.length === 0 && index >= 0 ? index : TOP_FOLDERS.length;
+  };
+  return [...byName.values()].sort(
+    (a, b) => order(a.name) - order(b.name) || a.name.localeCompare(b.name),
+  );
+}
+
+function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
+  const [params, setParams] = useSearchParams();
+  const path = useMemo(
+    () => (params.get("in") ?? "").split("/").filter(Boolean),
+    [params],
+  );
+  const picked = params.get("file");
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<Sort>("newest");
+  const { files, error, refresh } = useAllFiles(store);
+
+  // A new folder clears the search: it was about the folder left behind.
+  useEffect(() => setQuery(""), [path]);
+
+  if (error)
+    return (
+      <Notice
+        tone="bad"
+        role="alert"
+        action={
+          store.backing === "folder" ? (
+            <Button size="sm" onClick={() => void chooseFolder()}>
+              {t("Choose a folder")}
+            </Button>
+          ) : (
+            <Button size="sm" onClick={refresh}>
+              {t("Try again")}
+            </Button>
+          )
+        }
+      >
+        {store.backing === "folder" && folder
+          ? t(
+              "Practice Lab can't open {folder} any more. It may have been moved or deleted.",
+              {
+                folder: folderText(folder),
+              },
+            )
+          : t("Your files couldn't be listed. Try again.")}
+      </Notice>
+    );
+  if (!files) return <LoadingStatus>{t("Opening your files…")}</LoadingStatus>;
+
+  const sorted = (list: FileEntry[]) =>
+    sort === "name"
+      ? [...list].sort((a, b) =>
+          a.name.localeCompare(b.name, undefined, { numeric: true }),
+        )
+      : list;
+  const total = files.reduce((sum, file) => sum + file.size, 0);
+  const searching = query.trim().length > 0;
+  const words = query.trim().toLowerCase().split(/\s+/);
+  const matches = searching
+    ? files.filter((file) => {
+        const text = [...file.path.map(shownName), file.name]
+          .join(" ")
+          .toLowerCase();
+        return words.every((word) => text.includes(word));
+      })
+    : [];
+  const here = files.filter((file) => samePath(file.path, path));
+  const folders = foldersIn(files, path);
+  const atTop = path.length === 0;
+  const props = { store, files, onChange: refresh, picked };
+
+  return (
+    <div className={c("browser")}>
+      {files.length > 0 && (
+        <div className={c("tools")}>
+          <SearchField
+            id="files-search"
+            label={t("Search your files")}
+            hideLabel
+            placeholder={t("Search your files")}
+            value={query}
+            onChange={setQuery}
+            className={c("search")}
+          />
+          <Segmented
+            label={t("Sort")}
+            value={sort}
+            onChange={setSort}
+            options={[
+              { value: "newest", label: t("Newest") },
+              { value: "name", label: t("Name") },
+            ]}
+          />
+        </div>
+      )}
+
+      {!atTop && !searching && <Crumbs path={path} />}
+
+      {searching ? (
+        <section aria-labelledby="files-results">
+          <h2 id="files-results" className={c("section-title")}>
+            {tn(matches.length, "{count} file found", "{count} files found")}
+          </h2>
+          {matches.length ? (
+            <FileList {...props} list={sorted(matches)} showPlace />
+          ) : (
+            <p className={c("muted")}>{t("No file matches that.")}</p>
+          )}
+        </section>
+      ) : atTop && files.length === 0 ? (
+        <EmptyState title={t("Nothing saved yet")}>
+          {store.backing === "app"
+            ? t(
+                "When you save a take, a tool file, a MIDI file or a backup, it comes here, sorted into folders.",
+              )
+            : t(
+                "When you save a take, a tool file, a MIDI file or a backup, it goes into this folder, sorted into folders.",
+              )}
+        </EmptyState>
+      ) : (
+        <>
+          {folders.length > 0 && (
+            <section aria-labelledby="files-folders">
+              <h2
+                id="files-folders"
+                className={atTop ? c("section-title") : "sr-only"}
+              >
+                {t("Folders")}
+              </h2>
+              <ul
+                className={c(atTop ? "folder-grid" : "folder-rows")}
+                data-testid="folder-list"
+              >
+                {folders.map((item) => (
+                  <li key={item.name}>
+                    <Link
+                      to={filesHref(item.path)}
+                      className={c("folder")}
+                      data-testid="folder"
+                    >
+                      <span className={c("folder-icon")}>
+                        <Icon name={item.icon} size={atTop ? 22 : 18} />
+                      </span>
+                      <span className={c("folder-text")}>
+                        <strong>{shownName(item.name)}</strong>
+                        <span className={c("muted")}>
+                          {tn(item.count, "{count} file", "{count} files")}
+                          {" · "}
+                          {timeAgo(item.latest)}
+                        </span>
+                      </span>
+                      <Icon name="arrow" size={16} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {atTop ? (
+            <section aria-labelledby="files-recent">
+              <h2 id="files-recent" className={c("section-title")}>
+                {t("Recent")}
+              </h2>
+              <FileList {...props} list={sorted(files.slice(0, 8))} showPlace />
+              <p className={c("muted", "summary")}>
+                {tn(files.length, "{count} file", "{count} files")}
+                {" · "}
+                {sizeText(total)}
+              </p>
+            </section>
+          ) : here.length ? (
+            <section aria-label={t("Files")}>
+              <FileList {...props} list={sorted(here)} />
+            </section>
+          ) : folders.length === 0 ? (
+            <p className={c("muted")}>{t("This folder is empty.")}</p>
+          ) : null}
+        </>
+      )}
+      {/* The search param `file` picks a file out (the toast's Show); clearing it on a new folder. */}
+      {picked &&
+        !files.some(
+          (file) => file.name === picked && samePath(file.path, path),
+        ) && (
+          <ClearPicked
+            onClear={() => {
+              params.delete("file");
+              setParams(params, { replace: true });
+            }}
+          />
+        )}
+    </div>
+  );
+}
+
+/** Clears a picked file that isn't there (deleted, or a stale link), once. */
+function ClearPicked({ onClear }: { onClear: () => void }) {
+  useEffect(onClear, [onClear]);
+  return null;
+}
+
+function Crumbs({ path }: { path: string[] }) {
+  return (
+    <nav
+      className={c("files-crumbs")}
+      aria-label={t("Folder")}
+      data-testid="files-crumbs"
+    >
+      <Link to="/files">{t("My files")}</Link>
+      {path.map((part, i) => (
+        <span key={i} className={c("crumb")}>
+          <span aria-hidden="true">›</span>
+          {i === path.length - 1 ? (
+            <span aria-current="page">{shownName(part)}</span>
+          ) : (
+            <Link to={filesHref(path.slice(0, i + 1))}>{shownName(part)}</Link>
+          )}
+        </span>
+      ))}
+    </nav>
+  );
+}
