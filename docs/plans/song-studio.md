@@ -174,3 +174,33 @@ Needs: the service itself (a small Python app for a pay-per-second GPU host, Mod
 browser's CSP `connect-src` for its address (`firebase.json`, `apps/web/hosting-csp.test.ts`), a row in
 `protected-requests.test.ts`, and from Bryan the account, a spending limit and the two secrets
 ([E27](../human-tasks.md#e27)). What stems buy, measured on the bench: see the score findings below.
+
+## Findings: the score's notes on the song bench, 16 December 2026
+
+How much of the written score is right: a note counts when its pitch is right and it starts within 70 ms of the
+true note (F-measure, after the notes are put on the sixteenth grid). "Mix" is the whole song as the app hears it
+today; "stem" is the instrument alone, which is what separation would give. Six of the eight songs (the run for the
+other two was still going).
+
+| Song | Melody, mix | Melody, stem | Bass, mix | Bass, stem |
+| --- | --- | --- | --- | --- |
+| ballad-eb-72 | 75.8% | 70.8% | 66.7% | 85.1% |
+| folk-g-104 | 42.9% | 83.8% | 45.5% | 62.4% |
+| jazzy-dm-132 | 44.2% | 86.2% | 64.5% | 83.0% |
+| pop-c-92 | 44.1% | 89.3% | 35.3% | 67.0% |
+| rock-em-120 | 24.1% | 82.7% | 32.6% | 51.3% |
+| soul-fsm-88 | 22.4% | 90.8% | 40.0% | 71.9% |
+
+Before the fix below the first five songs read: melody 10 to 24% from the mix and 28 to 82% from the stem; bass 19
+to 34% and 34 to 54%.
+
+What was wrong: the note model returns a held note as many short pieces that follow each other, with quiet blips a
+semitone or an octave away between them, and the score took every piece as a note. `joinNotes` in
+`packages/sdk/src/song/score.ts` now joins the pieces of a pitch, starts the note again where a piece is quieter
+than both neighbours (the same note played twice), drops the blips, and for low notes drops a much quieter first
+piece (the model hears a bass attack early). The bass line also ignores anything from middle C up.
+
+What it means: from a whole mix the score is a sketch (melody about a quarter to three quarters right); from
+separated tracks the melody is 71 to 91% right and the bass 51 to 85%. Stems are what make the score good, which
+agrees with the drum figures. Still wrong on stems: fast repeated bass notes (rock, eighth notes at 120) and bass
+notes heard an octave up.
