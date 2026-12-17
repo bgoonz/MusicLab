@@ -67,7 +67,12 @@ visit uploads nothing (and works signed out or offline). Until then nothing abou
 at Modal, app `practice-lab-stems` in Bryan's workspace `bryan-guner`, at
 `https://bryan-guner--practice-lab-stems-stems-web.us-east.modal.run/separate` (also `stemsOrigin` in `deploy.json`
 and the site's CSP `connect-src`). It scales to zero, waits 30 s after a song for the next one, runs at most two
-GPUs, refuses songs over 6.5 min (2 s leeway) or 60 MB, takes each ticket once and keeps nothing.
+GPUs, refuses songs over 6.5 min (2 s leeway) or 60 MB, takes each ticket once and keeps nothing. A small CPU
+front door (`stems_web`) checks everything first: the ticket's signature and expiry, that it hasn't been spent (a
+shared `modal.Dict`, `practice-lab-stems-spent`), the size, that the file is audio and its length (ffprobe). Only then
+does it call the GPU (`Stems.run`), so a fake ticket, junk or a song too long never wakes a GPU (checked live: after
+five such requests the only container running had no GPU). Big WAVs on slow connections can pass the 150 s limit
+(a 58 MB WAV took 128 s from this Mac); the front door then answers "Separating took too long" at 135 s.
 
 - Measured 17 Dec: a 36 s song about 25 s in the app; a 30 s song 15 s warm; a 6.5 min song 121 s from cold
   (Modal's web limit is 150 s); cold start about 11 s. The parts line up with the song to the sample.

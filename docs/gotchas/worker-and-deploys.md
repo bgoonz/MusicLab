@@ -5,8 +5,10 @@ The Worker, D1, Firestore rules, Stripe, Wrangler, the CSP and deploys.
 _Read this file only when you touch its area. Add a gotcha as one dated bullet in the closest file. When a test
 starts enforcing one with a clear failure message, delete its bullet. All areas: [README](README.md)._
 
-- **The stems service on Modal** (17 December, E27): `modal deploy` doesn't print the web address of an
-  `asgi_app` on a class; get it with `modal.Cls.from_name("practice-lab-stems", "Stems")().web.get_web_url()`.
+- **The stems service on Modal** (17 December, E27): the web address comes from the function's name: the front
+  door is `stems_web` so the address stays `…--practice-lab-stems-stems-web.us-east.modal.run`, which the Worker's
+  `STEMS_URL` and the CSP name. Renaming it (or moving it into a class) changes the address and breaks Separate live
+  (it did for three minutes on 17 Dec). Get it with `modal.Function.from_name("practice-lab-stems", "stems_web").get_web_url()`.
   After a redeploy a warm container of the old version can still answer for up to the 30 s idle window, so wait
   that long before testing a change. An AAC file at exactly the 6.5 min limit decodes a few hundredths of a second
   longer; the service allows 2 s over for that. The Worker's `/free/offer` is cached for 5 minutes, so the Separate
