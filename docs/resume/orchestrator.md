@@ -30,8 +30,8 @@ deploy when they are ready unless they require human input."
      - U4 home, on `claude/fervent-sanderson-6df882` (52519459): his look, plus whether routines show in the iPhone app.
      - A25: the four GA4 dimensions.
      - A32: the paid pilot, 16 builds, $15 cap.
-   - **Working:** stems-setup (E27, with Bryan).
-   - **Proposed:** a U5 card (Sonnet; Opus review before merge).
+   - **Live at 21:39 UTC:** app and Worker `f991c57f` (E27 stems). At 21:55, U4 is running its full suite before it deploys; stems-setup is waiting on Bryan's input.
+   - **Working:** stems-setup (E27, with Bryan); U5 (Sonnet).
    - **Next:** U6, U7; the flaky `community.spec.ts:308`; audio unit tests that time out under load.
    - **Check-ins:** a session cron at :13 and :43 runs them (session-only).
    Queue for [the intuitive app plan](../plans/intuitive-app.md#who-builds-what):
