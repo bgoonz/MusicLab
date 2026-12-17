@@ -128,9 +128,9 @@ diff. Song Studio and Loop a Passage wait for the Song Studio 2 session.
 - This delivers items 2.2 and 2.3 of the [professional tool plan](professional-tool.md#phase-2-finish-and-speed) and goes
   with 2.1 (the frame wave). Do not start those separately.
 
-### U4. Home that starts practice (M, built 17 December, waits for Bryan's look)
+### U4. Home that starts practice (M, live 17 December in app `8ae0f3cb`)
 
-Built on `claude/fervent-sanderson-6df882`: [the log](../log/2026-12-17-u4-home.md) has the screenshots, the press
+Built on `claude/fervent-sanderson-6df882`, shipped after Bryan's OK: [the log](../log/2026-12-17-u4-home.md) has the screenshots, the press
 counts (1, 1 and 6) and one question (routines in the iPhone app). The brief it was built from:
 
 This is item 2.6 of the professional tool plan, [home page simplification](home-page-simplification.md) and pass 3's G1,
