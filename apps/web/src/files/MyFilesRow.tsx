@@ -15,7 +15,7 @@ const c = classes(styles);
  */
 export function MyFilesRow() {
   const [count, setCount] = useState<number | null>(null);
-  // Nothing on a build without FileLibraryPlugin (the Android app): saves there stay the share sheet.
+  // Nothing on a build without FileLibraryPlugin: saves there stay the share sheet.
   const here = useMyFilesHere();
   useEffect(() => {
     if (!here) return;

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Recordings and backups in My files leave the app only when the player shares them. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="my-files/" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="my-files/" />
+    </device-transfer>
+</data-extraction-rules>

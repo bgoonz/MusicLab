@@ -1,8 +1,8 @@
 /**
- * Saving a file in the iOS app: the share sheet (apps/mobile/ios/App/App/SaveFilePlugin.swift), where the
+ * The phone apps open the share sheet through SaveFilePlugin (Swift or Java), where the
  * musician picks Save to Files, AirDrop or another app. A `blob:` download link does nothing in the app's
  * web view, so services/download.ts sends files here in the app's build. Where the plugin is missing
- * (Android for now) it falls back to the link.
+ * it falls back to the link.
  */
 import { registerPlugin } from "@capacitor/core";
 

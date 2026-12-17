@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <external-path name="my_images" path="." />
-    <cache-path name="my_cache_images" path="." />
+<paths>
+    <files-path name="library" path="my-files/" />
+    <cache-path name="shared" path="shared/" />
+    <!-- Capacitor's image picker writes captures here. -->
+    <external-files-path name="pictures" path="Pictures/" />
 </paths>

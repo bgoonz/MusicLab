@@ -11,7 +11,7 @@ bounces, a tool's MIDI, MusicXML, PDF or picture, tool files, backups and calend
 | **iPhone app** | The app's own Documents folder. The same files show in the Files app under On My iPhone › Practice Lab. | A row on Library (first screen), Settings › Your data, and the toast after every save. No tab of its own. |
 | **Website, Chrome or Edge on a computer** | A folder the musician picks once. Practice Lab makes a `Practice Lab` folder inside it. | My files in the sidebar, Settings › Your data, the toast. After three plain downloads, a one-time toast suggests picking a folder. |
 | **Website, Safari, Firefox, phones' browsers** | Nothing: saves are downloads, as before. My files says how to get the folder. | Same entry points. |
-| **Android app** | Not yet: saves open the share sheet, as before. | |
+| **Android app** | Local preview. Files stay in app-private storage and are removed on uninstall. | Library, Settings or Show after saving. Share sends a copy to another app. |
 
 The browser asks again for the folder after it restarts. The first save then asks for it, or Allow access on
 My files does. Stop using puts saves back to Downloads. The files stay on disk.

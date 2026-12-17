@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { currentPlatform } from "../sandbox/offline-sandbox";
 import { Link, useSearchParams } from "react-router";
 import { classes } from "../app/classes";
 import { useConfirm } from "../app/ConfirmDialog";
@@ -61,7 +62,7 @@ export function MyFilesPage() {
 
 function Header({ state }: { state: FilesState }) {
   const lede =
-    state.status === "app"
+    state.status === "app" && currentPlatform() !== "android"
       ? t(
           "Everything you save from Practice Lab, sorted into folders. They're also in the Files app, under Practice Lab.",
         )

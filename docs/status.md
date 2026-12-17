@@ -38,6 +38,7 @@ delete a branch or worktree outside the [tidy rule](rules.md#the-shared-checkout
 
 | Branch | State and next step |
 | --- | --- |
+| `codex/android-start` | Local only. [Android guest preview](log/2026-12-17-android-preview.md) on API 37. [Resume](resume/android.md) with standard checks, then Google sign-in and hardware testing. No Play upload. |
 | `claude/human-tasks-814129` | Human tasks session, active. |
 | `claude/song-studio-2` | **Paused 17 Dec** (worktree `.claude/worktrees/song-studio-2`, `c5c4c7ff`). Resume from [song-studio.md](resume/song-studio.md); two failing tests and the template rewrite left before it can merge. |
 | (none: main) | **Website localization, Guides pages not yet translated.** The `claude/i18n` work is merged and live (tag `archive/claude/i18n`); start the rest from main with [its resume file](resume/website-localization.md). |
