@@ -373,11 +373,12 @@ const catalog: Catalog = {
   "← All settings": "← すべての設定",
   "Want something else here? [Send feedback](/feedback).": "ほかに欲しい設定があれば[フィードバックを送ってください](/feedback)。",
   "Settings sections": "設定のセクション",
-  "Beta features": "ベータ機能",
   "Account": "アカウント",
   "Practice": "練習",
-  "AI": "AI",
   "Appearance": "表示",
+  "AI": "AI",
+  "Timing": "タイミング",
+  "Beta features": "ベータ機能",
   "Delete": "削除",
   "Blocked in the Community": "コミュニティでブロック中",
   "You don't see their tools, posts, ratings, reviews or comments. They aren't told.": "その人のツール、投稿、評価、レビュー、コメントは表示されません。相手には通知されません。",
@@ -915,6 +916,13 @@ const catalog: Catalog = {
   // library/ToolCard.tsx
   "Template copy": "テンプレートのコピー",
   "From Community": "コミュニティから",
+  "TIME": "テンポ",
+  "PLAY": "合奏",
+  "RHY": "リズム",
+  "EAR": "聴音",
+  "TECH": "技術",
+  "READ": "初見",
+  "THRY": "理論",
   "Publish \"{title}\" to the community?": "「{title}」をコミュニティに公開しますか？",
   "Anyone will be able to use and copy its current version. Your saved progress stays private.": "誰でも現在のバージョンを使ったりコピーしたりできるようになります。保存した進み具合は非公開のままです。",
   "Publish": "公開",
@@ -1103,7 +1111,6 @@ const catalog: Catalog = {
   "Technique": "テクニック",
   "Sight-reading": "初見",
   "Theory": "理論",
-  "Timing": "タイミング",
   "Pitch": "音程",
   "Chords and harmony": "コードとハーモニー",
   "Reading music": "読譜",
@@ -1273,6 +1280,84 @@ const catalog: Catalog = {
   "The built-in practice tools are free to play without an account. Free AI tool builds need an account: sign in with Google to get them, while the shared free budget lasts. Without an account you can still build with your own OpenRouter key. Signed-in musicians can buy optional credits for more hosted AI.": "内蔵の練習ツールは、アカウントなしで無料で使えます。AI によるツール作成を無料で使うにはアカウントが必要で、Google でログインすると、共有の無料予算がある間使えます。アカウントがなくても、自分の OpenRouter キーで作成できます。ログインすると、オプションのクレジットを購入して AI をさらに使えます。",
   "Where is my practice data kept?": "練習データはどこに保存されますか？",
   "As a guest, your saved tools, lessons and routines stay in this browser. Sign in with Google to sync your practice data across devices. Prompts and lesson text you choose to send to AI go to OpenRouter and the selected model.": "ゲストの場合、保存したツール、レッスン、ルーティンはこのブラウザに残ります。Google でログインすると、練習データをデバイス間で同期できます。AI に送ると決めた依頼文やレッスンのテキストは、OpenRouter と選んだモデルに送られます。",
+
+  // templates/chord-change-minute.html
+  "Count how many times you can switch cleanly between two chords in one minute. The shapes are shown on the neck or keyboard, and your best for each pair is kept so you can watch it climb.": "1分間に2つのコードの間を何回きれいに持ち替えられるか数えます。押さえ方はネックや鍵盤に表示され、組み合わせごとの自己ベストが記録されるので、伸びていく様子が見られます。",
+
+  // templates/chord-play-along.html
+  "Type a chord progression or a full chord chart with sections, repeats and endings, and a band plays it with you: loop the hard bars, take it through the keys, or drop out a part to play it yourself. Show the chord shapes on guitar, ukulele or keyboard, or the scale to improvise over.": "コード進行や、セクション・リピート・エンディング付きのコード譜を入力すると、バンドが一緒に演奏します。難しい小節をループしたり、全部の調で回したり、パートを抜いて自分で弾いたりできます。ギター、ウクレレ、鍵盤のコードの押さえ方や、アドリブ用のスケールも表示できます。",
+
+  // templates/chromatic-tuner.html
+  "Tune any instrument, from guitar to horn in F, and read each note in cents, or play long tones against a steady drone with a fifth, third or chord tuned pure. Time a long tone in tune, or map how sharp or flat and how steady you hold each note.": "ギターからF管ホルンまで、どんな楽器でもチューニングでき、各音をセント単位で読めます。純正に調律した5度、3度、コードのドローンに合わせてロングトーンを吹くこともできます。ロングトーンが音程内に保てた時間を計ったり、各音がどれだけ高い・低いか、どれだけ安定しているかを記録したりできます。",
+
+  // templates/fretboard-shapes.html
+  "Learn the guitar, bass, ukulele or banjo neck: name the note, interval or chord the marked frets make, or find a named note string by string by tapping it or playing it on your instrument.": "ギター、ベース、ウクレレ、バンジョーの指板を覚えましょう。印の付いたフレットが作る音名、音程、コードを答えたり、指定された音を弦ごとに探して、タップするか楽器で弾いて答えたりします。",
+
+  // templates/gap-click-ramp.html
+  "Three timing drills: a click that drops out for a few bars, a click that moves to the offbeats, and one phrase at three shuffled tempos. Tap or play along and see whether you rushed or dragged.": "3つのタイミングのドリル：数小節だけ消えるクリック、裏拍に移るクリック、3つのテンポをシャッフルして弾く1つのフレーズ。タップするか一緒に弾いて、走ったかもたったかを確かめます。",
+
+  // templates/groove-pads.html
+  "A 16-step drum machine to practice along with. Start from one of 14 grooves (rock, funk, disco, reggae, samba, Motown and more), edit it, add swing, and let the band drop out for a few bars to check your inner time.": "一緒に練習できる16ステップのドラムマシン。14種類のグルーヴ（ロック、ファンク、ディスコ、レゲエ、サンバ、モータウンなど）から選んで編集し、スウィングを加え、バンドを数小節だけ止めて体内のテンポを確かめられます。",
+
+  // templates/interval-ear.html
+  "Train your ear four ways: name an interval, a chord's quality, a scale or mode, or a chord progression a band loops. Each keeps your accuracy and asks the ones you miss more often.": "4つの方法で耳を鍛えます。音程、コードの種類、スケールやモード、バンドがループするコード進行を答えます。それぞれ正答率を記録し、間違えたものを多めに出題します。",
+
+  // templates/key-signature-reader.html
+  "Name the key a signature on the staff stands for, or write the signature for a key with sharps and flats in the right order and place. Major, minor or both, any clef, untimed or as a challenge.": "五線上の調号が表す調を答えたり、調に合わせてシャープやフラットを正しい順番と位置で書いたりします。長調、短調、または両方。どの音部記号でも、時間制限なしでもチャレンジでもできます。",
+
+  // templates/keyboard-shapes.html
+  "Keys light up on the piano and you name what they make: an interval, a scale or a chord. Or turn it round and build the interval or chord on the keys yourself, by tapping or on a MIDI keyboard.": "ピアノの鍵盤が光り、それが作る音程、スケール、コードを答えます。逆に、音程やコードを自分で鍵盤に作ることもできます。タップでも、MIDIキーボードでも。",
+
+  // templates/looper.html
+  "A looper like a pedal on the floor: loop to a click, or just start playing and it starts with you. Record a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.": "足元のペダルのようなルーパー。クリックに合わせてループするか、弾き始めるだけで一緒にスタートします。マイク、オーディオインターフェイス、MIDIキーボード、オーディオファイルを録音し、オーバーダブを重ね、ミックスをWAVで保存できます。",
+
+  // templates/note-reader.html
+  "Read the staff four ways: find single notes on the keyboard, a MIDI keyboard or your instrument; name an interval; name a written scale's tonic and type; or name a chord's root, quality and inversion. Any clef, untimed or against the clock.": "4つの方法で譜読みをします。単音を鍵盤、MIDIキーボード、自分の楽器で探す。音程を答える。書かれたスケールの主音と種類を答える。コードのルート、種類、転回形を答える。どの音部記号でも、時間制限なしでもタイムアタックでもできます。",
+
+  // templates/polyrhythm-trainer.html
+  "Two voices play a polyrhythm such as 3 against 2 or 4 against 3. Mute one and play it yourself, or play both with two hands, tapping or clapping into the microphone, and every note is scored early or late.": "2つの声部が3対2や4対3などのポリリズムを演奏します。片方をミュートして自分で演奏するか、両手で両方を演奏します。タップでもマイクに向けた手拍子でもよく、すべての音が早い・遅いで採点されます。",
+
+  // templates/practice-randomizer.html
+  "Roll a chord progression that moves like a song, a one-bar rhythm to play it with, and a short lick in the key. Lock any chord and roll the rest.": "曲のように進むコード進行、それを弾く1小節のリズム、その調の短いリックをランダムに作ります。好きなコードを固定して、残りだけを振り直せます。",
+
+  // templates/rhythm-reading.html
+  "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.": "リズムを読み、クリックに合わせてタップ、手拍子、または楽器で演奏します。1小節をきれいになるまで練習するか、新しい4小節のフレーズを1テイクで初見演奏します。すべての音がミリ秒単位で早い・遅いと採点され、自分のタイミングを聴き返せます。",
+
+  // templates/score-player.html
+  "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: a cursor follows the notes, and you can loop bars, slow it down, count in and mute parts, or show one stave on its own while every part plays.": "MuseScore、Sibelius、Finale、DoricoのMusicXML楽譜を開いて一緒に演奏できます。カーソルが音符を追い、小節のループ、テンポダウン、カウントイン、パートのミュート、全パートを鳴らしたまま1段だけ表示することもできます。",
+
+  // templates/sight-reading-listen.html
+  "Play from the music on your instrument or voice. Tunes: a short tune with a metronome, each note turning green as you play it right. Wait for me: the music waits until you play the right note, one hand or both, then you play it in time for a score.": "楽譜を見て楽器や声で演奏します。Tunes：メトロノーム付きの短い曲で、正しく弾けた音が緑になります。Wait for me：片手でも両手でも、正しい音を弾くまで音楽が待ってくれます。その後、テンポどおりに弾いて採点します。",
+
+  // templates/sing-back.html
+  "Hear one note, an interval or a short melody, then sing or play it back. The microphone checks every note within the tolerance you choose, shows how many cents off each one was, and the level moves up or down with you.": "1つの音、音程、短いメロディーを聴いて、歌うか弾いて返します。選んだ許容範囲でマイクが各音をチェックし、それぞれ何セントずれたかを表示します。レベルはあなたに合わせて上下します。",
+
+  // templates/song-studio.html
+  "Open a song you have, or record one, and get its tempo, key, sections and chord progression, then a written score of the melody and bass to play, loop and save as MusicXML or MIDI.": "手持ちの曲を開くか録音すると、テンポ、調、セクション、コード進行がわかり、メロディーとベースの楽譜ができます。演奏したりループしたり、MusicXMLやMIDIで保存したりできます。",
+
+  // templates/staff-paper.html
+  "Make printable manuscript paper and save it as a PDF: plain staves or staves with a clef, piano grand staves, guitar staff with tab, tab alone, or drum and percussion staves, in the page size, staff size and spacing you want.": "印刷できる五線紙を作り、PDFで保存します。無地の五線、音部記号付きの五線、ピアノの大譜表、タブ譜付きのギター譜、タブ譜のみ、ドラム・パーカッション譜を、好きな用紙サイズ、五線の大きさ、間隔で作れます。",
+
+  // templates/staff-writer.html
+  "Write notes, intervals, scales and chords on the staff, spelled the way they're written: D♯ is not E♭. A wrong answer shows the right one beside yours, and you can hear both.": "音符、音程、スケール、コードを、正しい綴りで五線に書きます。D♯はE♭ではありません。間違えると正解があなたの答えの横に表示され、両方を聴き比べられます。",
+
+  // templates/standard-metronome.html
+  "A plain, everyday metronome. Pick a tempo and a time signature from 1/4 to 12/8 (with 2/2, and 5/8 and 7/8 groupings), add eighths, triplets or sixteenths, tap a beat to accent or silence it, and load a groove pattern or save your own.": "シンプルな普段使いのメトロノーム。テンポと、1/4から12/8までの拍子（2/2、5/8と7/8のグループ分けも）を選び、8分、3連、16分を加えられます。拍をタップしてアクセントやミュートにしたり、グルーヴのパターンを読み込んだり、自分のパターンを保存したりできます。",
+
+  // templates/tab-riff-trainer.html
+  "Learn a guitar or bass riff from tab: write it, import it, or pick one, loop the bars you need, and let the speed trainer raise the tempo as it gets clean.": "タブ譜からギターやベースのリフを覚えます。書く、読み込む、選ぶのいずれかで用意し、必要な小節をループして、きれいに弾けるようになるとスピードトレーナーがテンポを上げていきます。",
+
+  // templates/theory-calculator.html
+  "Write, tap or type some notes and see what they are: the interval, the chord and its inversion, the scale, and the Roman numeral in any key, spelled properly. Or build an interval, chord, scale or numeral and see it on the staff and the keyboard. Play it to hear it.": "音符を書く、タップする、入力すると、それが何かがわかります。音程、コードと転回形、スケール、どの調でのローマ数字も、正しい綴りで表示します。逆に、音程、コード、スケール、ローマ数字を作って五線と鍵盤で見ることもできます。再生して音を確かめられます。",
+
+  // templates/trade-fours.html
+  "Trade phrases with a virtual bandmate over a backing band. Choose a difficulty and a passage length, echo its rhythm or answer with your own, and see how each trade lines up with the beat. Or play its melody back, always from the same starting note.": "バックバンドに合わせて、バーチャルなバンド仲間とフレーズを交換します。難易度とフレーズの長さを選び、相手のリズムをまねるか自分のリズムで応え、それぞれのやり取りが拍にどれだけ合っているかを確かめます。相手のメロディーを、いつも同じ開始音から弾き返すこともできます。",
+
+  // templates/video-loop-practice.html
+  "Play it, get the chords: record yourself or open a song and get a chord chart with the key and tempo. Or loop a passage of a YouTube, TikTok or Facebook video or your own recording, count clean reps, speed up each pass and mark the phrases.": "弾けばコードがわかる：自分の演奏を録音するか曲を開くと、調とテンポ付きのコード譜ができます。YouTube、TikTok、Facebookの動画や自分の録音の一部をループし、きれいに弾けた回数を数え、1回ごとに速くし、フレーズに印を付けることもできます。",
+
+  // templates/vocal-warm-ups.html
+  "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "歌う人のために：サイレン、5音のスケール、リップロールを、自分の楽な音域で、半音ずつ上がって頂点まで行き、また下りてきます。",
 };
 
 export default catalog;

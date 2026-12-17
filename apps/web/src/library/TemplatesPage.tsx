@@ -55,6 +55,7 @@ export function searchTemplates(query: string, isAdmin = false) {
         query,
         template.tool?.manifest.title ?? template.file,
         template.tool?.manifest.description,
+        template.tool ? t(template.tool.manifest.description) : undefined,
         category,
         t(category),
       ),
@@ -88,6 +89,7 @@ export function TemplatesPage() {
           query,
           entry.tool?.manifest.title ?? entry.file,
           entry.tool?.manifest.description,
+          entry.tool ? t(entry.tool.manifest.description) : undefined,
           t(group.category),
           group.category,
         ),
@@ -203,7 +205,7 @@ export function TemplatesPage() {
                       )}
                     </strong>
                     <span className={c("card-description")}>
-                      {template.tool?.manifest.description}
+                      {template.tool && t(template.tool.manifest.description)}
                     </span>
                     {use ? (
                       <span className={c("card-meta")}>

@@ -373,11 +373,12 @@ const catalog: Catalog = {
   "← All settings": "← Alle Einstellungen",
   "Want something else here? [Send feedback](/feedback).": "Fehlt dir hier etwas? [Sende Feedback](/feedback).",
   "Settings sections": "Einstellungsbereiche",
-  "Beta features": "Beta-Funktionen",
   "Account": "Konto",
   "Practice": "Üben",
-  "AI": "KI",
   "Appearance": "Darstellung",
+  "AI": "KI",
+  "Timing": "Timing",
+  "Beta features": "Beta-Funktionen",
   "Delete": "Löschen",
   "Blocked in the Community": "In der Community blockiert",
   "You don't see their tools, posts, ratings, reviews or comments. They aren't told.": "Du siehst ihre Tools, Beiträge, Bewertungen, Rezensionen und Kommentare nicht. Sie werden nicht benachrichtigt.",
@@ -915,6 +916,13 @@ const catalog: Catalog = {
   // library/ToolCard.tsx
   "Template copy": "Kopie einer Vorlage",
   "From Community": "Aus der Community",
+  "TIME": "ZEIT",
+  "PLAY": "MIT",
+  "RHY": "RHY",
+  "EAR": "OHR",
+  "TECH": "TECH",
+  "READ": "LES",
+  "THRY": "THEO",
   "Publish \"{title}\" to the community?": "„{title}“ in der Community veröffentlichen?",
   "Anyone will be able to use and copy its current version. Your saved progress stays private.": "Alle können die aktuelle Version nutzen und kopieren. Dein gespeicherter Fortschritt bleibt privat.",
   "Publish": "Veröffentlichen",
@@ -1103,7 +1111,6 @@ const catalog: Catalog = {
   "Technique": "Technik",
   "Sight-reading": "Blattspiel",
   "Theory": "Theorie",
-  "Timing": "Timing",
   "Pitch": "Tonhöhe",
   "Chords and harmony": "Akkorde und Harmonie",
   "Reading music": "Noten lesen",
@@ -1273,6 +1280,84 @@ const catalog: Catalog = {
   "The built-in practice tools are free to play without an account. Free AI tool builds need an account: sign in with Google to get them, while the shared free budget lasts. Without an account you can still build with your own OpenRouter key. Signed-in musicians can buy optional credits for more hosted AI.": "Die eingebauten Übe-Tools sind kostenlos und ohne Konto nutzbar. Für kostenlose KI-Tool-Erstellungen brauchst du ein Konto: Melde dich mit Google an, solange das gemeinsame kostenlose Budget reicht. Ohne Konto kannst du mit deinem eigenen OpenRouter-Schlüssel erstellen. Angemeldet kannst du optionale Credits für mehr KI kaufen.",
   "Where is my practice data kept?": "Wo werden meine Übedaten gespeichert?",
   "As a guest, your saved tools, lessons and routines stay in this browser. Sign in with Google to sync your practice data across devices. Prompts and lesson text you choose to send to AI go to OpenRouter and the selected model.": "Als Gast bleiben deine gespeicherten Tools, Unterrichtsnotizen und Routinen in diesem Browser. Melde dich mit Google an, um deine Übedaten zwischen Geräten zu synchronisieren. Eingaben und Unterrichtstexte, die du an die KI schickst, gehen an OpenRouter und das gewählte Modell.",
+
+  // templates/chord-change-minute.html
+  "Count how many times you can switch cleanly between two chords in one minute. The shapes are shown on the neck or keyboard, and your best for each pair is kept so you can watch it climb.": "Zähl, wie oft du in einer Minute sauber zwischen zwei Akkorden wechselst. Die Griffe werden auf dem Griffbrett oder der Tastatur gezeigt, und deine Bestleistung für jedes Paar wird gespeichert, damit du sie steigen siehst.",
+
+  // templates/chord-play-along.html
+  "Type a chord progression or a full chord chart with sections, repeats and endings, and a band plays it with you: loop the hard bars, take it through the keys, or drop out a part to play it yourself. Show the chord shapes on guitar, ukulele or keyboard, or the scale to improvise over.": "Gib eine Akkordfolge oder ein ganzes Leadsheet mit Teilen, Wiederholungen und Schlüssen ein, und eine Band spielt mit dir: Lass schwierige Takte in Schleife laufen, spiel es durch alle Tonarten oder lass eine Stimme weg und spiel sie selbst. Zeig die Akkordgriffe für Gitarre, Ukulele oder Keyboard an, oder die Tonleiter zum Improvisieren.",
+
+  // templates/chromatic-tuner.html
+  "Tune any instrument, from guitar to horn in F, and read each note in cents, or play long tones against a steady drone with a fifth, third or chord tuned pure. Time a long tone in tune, or map how sharp or flat and how steady you hold each note.": "Stimm jedes Instrument, von der Gitarre bis zum Horn in F, und lies jeden Ton in Cent ab, oder spiel lange Töne über einem gleichmäßigen Bordun mit rein gestimmter Quinte, Terz oder Akkord. Miss, wie lange du einen langen Ton sauber hältst, oder sieh, wie hoch oder tief und wie ruhig du jeden Ton hältst.",
+
+  // templates/fretboard-shapes.html
+  "Learn the guitar, bass, ukulele or banjo neck: name the note, interval or chord the marked frets make, or find a named note string by string by tapping it or playing it on your instrument.": "Lern das Griffbrett von Gitarre, Bass, Ukulele oder Banjo: Benenne den Ton, das Intervall oder den Akkord der markierten Bünde, oder finde einen genannten Ton Saite für Saite, indem du ihn antippst oder auf deinem Instrument spielst.",
+
+  // templates/gap-click-ramp.html
+  "Three timing drills: a click that drops out for a few bars, a click that moves to the offbeats, and one phrase at three shuffled tempos. Tap or play along and see whether you rushed or dragged.": "Drei Timing-Übungen: ein Klick, der für ein paar Takte aussetzt, ein Klick, der auf die Offbeats wandert, und eine Phrase in drei gemischten Tempi. Tipp oder spiel mit und sieh, ob du geeilt oder geschleppt hast.",
+
+  // templates/groove-pads.html
+  "A 16-step drum machine to practice along with. Start from one of 14 grooves (rock, funk, disco, reggae, samba, Motown and more), edit it, add swing, and let the band drop out for a few bars to check your inner time.": "Ein Drumcomputer mit 16 Schritten zum Mitüben. Fang mit einem von 14 Grooves an (Rock, Funk, Disco, Reggae, Samba, Motown und mehr), bearbeite ihn, füg Swing hinzu und lass die Band ein paar Takte aussetzen, um dein inneres Timing zu prüfen.",
+
+  // templates/interval-ear.html
+  "Train your ear four ways: name an interval, a chord's quality, a scale or mode, or a chord progression a band loops. Each keeps your accuracy and asks the ones you miss more often.": "Trainiere dein Gehör auf vier Arten: Benenne ein Intervall, das Geschlecht eines Akkords, eine Tonleiter oder einen Modus, oder eine Akkordfolge, die eine Band in Schleife spielt. Jede merkt sich deine Trefferquote und fragt öfter, was du verfehlst.",
+
+  // templates/key-signature-reader.html
+  "Name the key a signature on the staff stands for, or write the signature for a key with sharps and flats in the right order and place. Major, minor or both, any clef, untimed or as a challenge.": "Benenne die Tonart, für die eine Vorzeichnung im Notensystem steht, oder schreib die Vorzeichnung einer Tonart mit Kreuzen und Bs in der richtigen Reihenfolge und an der richtigen Stelle. Dur, Moll oder beides, jeder Schlüssel, ohne Zeitlimit oder als Challenge.",
+
+  // templates/keyboard-shapes.html
+  "Keys light up on the piano and you name what they make: an interval, a scale or a chord. Or turn it round and build the interval or chord on the keys yourself, by tapping or on a MIDI keyboard.": "Tasten leuchten auf dem Klavier auf, und du benennst, was sie ergeben: ein Intervall, eine Tonleiter oder einen Akkord. Oder umgekehrt: Bau das Intervall oder den Akkord selbst auf den Tasten, per Tippen oder auf einem MIDI-Keyboard.",
+
+  // templates/looper.html
+  "A looper like a pedal on the floor: loop to a click, or just start playing and it starts with you. Record a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.": "Ein Looper wie ein Pedal am Boden: Loop zum Klick, oder fang einfach an zu spielen, und er startet mit dir. Nimm ein Mikrofon, ein Audio-Interface, ein MIDI-Keyboard oder eine Audiodatei auf, schichte Overdubs und speichere den Mix als WAV.",
+
+  // templates/note-reader.html
+  "Read the staff four ways: find single notes on the keyboard, a MIDI keyboard or your instrument; name an interval; name a written scale's tonic and type; or name a chord's root, quality and inversion. Any clef, untimed or against the clock.": "Lies das Notensystem auf vier Arten: Finde einzelne Töne auf der Tastatur, einem MIDI-Keyboard oder deinem Instrument; benenne ein Intervall; benenne Grundton und Art einer notierten Tonleiter; oder benenne Grundton, Geschlecht und Umkehrung eines Akkords. Jeder Schlüssel, ohne Zeitlimit oder gegen die Uhr.",
+
+  // templates/polyrhythm-trainer.html
+  "Two voices play a polyrhythm such as 3 against 2 or 4 against 3. Mute one and play it yourself, or play both with two hands, tapping or clapping into the microphone, and every note is scored early or late.": "Zwei Stimmen spielen einen Polyrhythmus wie 3 gegen 2 oder 4 gegen 3. Schalte eine stumm und spiel sie selbst, oder spiel beide mit zwei Händen, per Tippen oder Klatschen ins Mikrofon, und jeder Ton wird als zu früh oder zu spät bewertet.",
+
+  // templates/practice-randomizer.html
+  "Roll a chord progression that moves like a song, a one-bar rhythm to play it with, and a short lick in the key. Lock any chord and roll the rest.": "Würfle eine Akkordfolge, die wie ein Song klingt, einen eintaktigen Rhythmus dazu und ein kurzes Lick in der Tonart. Fixiere einen beliebigen Akkord und würfle den Rest neu.",
+
+  // templates/rhythm-reading.html
+  "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.": "Lies Rhythmen und tipp, klatsch oder spiel sie zum Klick: Üb einen Takt, bis er sauber ist, oder spiel eine neue viertaktige Passage in einem Take vom Blatt. Jeder Ton wird in Millisekunden als zu früh oder zu spät bewertet, und du kannst dir dein Timing anhören.",
+
+  // templates/score-player.html
+  "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: a cursor follows the notes, and you can loop bars, slow it down, count in and mute parts, or show one stave on its own while every part plays.": "Öffne Noten als MusicXML aus MuseScore, Sibelius, Finale oder Dorico und spiel mit: Ein Cursor folgt den Noten, und du kannst Takte loopen, langsamer werden, einzählen und Stimmen stummschalten, oder ein einzelnes System zeigen, während alle Stimmen spielen.",
+
+  // templates/sight-reading-listen.html
+  "Play from the music on your instrument or voice. Tunes: a short tune with a metronome, each note turning green as you play it right. Wait for me: the music waits until you play the right note, one hand or both, then you play it in time for a score.": "Spiel vom Blatt auf deinem Instrument oder mit der Stimme. Tunes: eine kurze Melodie mit Metronom, jeder Ton wird grün, wenn du ihn richtig spielst. Wait for me: Die Musik wartet, bis du den richtigen Ton spielst, mit einer Hand oder beiden, dann spielst du sie im Takt und bekommst eine Wertung.",
+
+  // templates/sing-back.html
+  "Hear one note, an interval or a short melody, then sing or play it back. The microphone checks every note within the tolerance you choose, shows how many cents off each one was, and the level moves up or down with you.": "Hör einen Ton, ein Intervall oder eine kurze Melodie und sing oder spiel sie nach. Das Mikrofon prüft jeden Ton mit der Toleranz, die du wählst, zeigt, wie viele Cent jeder daneben lag, und das Level steigt oder sinkt mit dir.",
+
+  // templates/song-studio.html
+  "Open a song you have, or record one, and get its tempo, key, sections and chord progression, then a written score of the melody and bass to play, loop and save as MusicXML or MIDI.": "Öffne einen Song, den du hast, oder nimm einen auf, und bekomm Tempo, Tonart, Teile und Akkordfolge, dann ausgeschriebene Noten von Melodie und Bass zum Spielen, Loopen und Speichern als MusicXML oder MIDI.",
+
+  // templates/staff-paper.html
+  "Make printable manuscript paper and save it as a PDF: plain staves or staves with a clef, piano grand staves, guitar staff with tab, tab alone, or drum and percussion staves, in the page size, staff size and spacing you want.": "Erstell druckbares Notenpapier und speichere es als PDF: leere Notensysteme oder mit Schlüssel, Klaviersysteme, Gitarrensystem mit Tabulatur, nur Tabulatur, oder Systeme für Schlagzeug und Percussion, in der Seitengröße, Systemgröße und dem Abstand, die du willst.",
+
+  // templates/staff-writer.html
+  "Write notes, intervals, scales and chords on the staff, spelled the way they're written: D♯ is not E♭. A wrong answer shows the right one beside yours, and you can hear both.": "Schreib Töne, Intervalle, Tonleitern und Akkorde ins Notensystem, richtig notiert: D♯ ist nicht E♭. Eine falsche Antwort zeigt die richtige neben deiner, und du kannst dir beide anhören.",
+
+  // templates/standard-metronome.html
+  "A plain, everyday metronome. Pick a tempo and a time signature from 1/4 to 12/8 (with 2/2, and 5/8 and 7/8 groupings), add eighths, triplets or sixteenths, tap a beat to accent or silence it, and load a groove pattern or save your own.": "Ein schlichtes Metronom für jeden Tag. Wähl ein Tempo und eine Taktart von 1/4 bis 12/8 (mit 2/2 und den Gruppierungen von 5/8 und 7/8), füg Achtel, Triolen oder Sechzehntel hinzu, tipp auf einen Schlag, um ihn zu betonen oder stumm zu schalten, und lade ein Groove-Pattern oder speichere dein eigenes.",
+
+  // templates/tab-riff-trainer.html
+  "Learn a guitar or bass riff from tab: write it, import it, or pick one, loop the bars you need, and let the speed trainer raise the tempo as it gets clean.": "Lern ein Gitarren- oder Bassriff aus der Tabulatur: Schreib es, importier es oder wähl eins aus, loop die Takte, die du brauchst, und lass den Speed-Trainer das Tempo erhöhen, sobald es sauber klingt.",
+
+  // templates/theory-calculator.html
+  "Write, tap or type some notes and see what they are: the interval, the chord and its inversion, the scale, and the Roman numeral in any key, spelled properly. Or build an interval, chord, scale or numeral and see it on the staff and the keyboard. Play it to hear it.": "Schreib, tipp oder gib ein paar Töne ein und sieh, was sie sind: das Intervall, der Akkord und seine Umkehrung, die Tonleiter und die Stufe in römischen Ziffern in jeder Tonart, richtig notiert. Oder bau ein Intervall, einen Akkord, eine Tonleiter oder eine Stufe und sieh sie im Notensystem und auf der Tastatur. Spiel sie ab, um sie zu hören.",
+
+  // templates/trade-fours.html
+  "Trade phrases with a virtual bandmate over a backing band. Choose a difficulty and a passage length, echo its rhythm or answer with your own, and see how each trade lines up with the beat. Or play its melody back, always from the same starting note.": "Tausch Phrasen mit einem virtuellen Bandkollegen über einer Begleitband. Wähl einen Schwierigkeitsgrad und eine Länge, wiederhol seinen Rhythmus oder antworte mit deinem eigenen, und sieh, wie jeder Wechsel zum Schlag passt. Oder spiel seine Melodie nach, immer vom selben Anfangston aus.",
+
+  // templates/video-loop-practice.html
+  "Play it, get the chords: record yourself or open a song and get a chord chart with the key and tempo. Or loop a passage of a YouTube, TikTok or Facebook video or your own recording, count clean reps, speed up each pass and mark the phrases.": "Spiel es, bekomm die Akkorde: Nimm dich auf oder öffne einen Song und bekomm ein Akkordblatt mit Tonart und Tempo. Oder loop eine Stelle aus einem YouTube-, TikTok- oder Facebook-Video oder deiner eigenen Aufnahme, zähl saubere Wiederholungen, werde bei jedem Durchgang schneller und markiere die Phrasen.",
+
+  // templates/vocal-warm-ups.html
+  "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "Für Sängerinnen und Sänger: Sirenen, Fünftonleitern und Lippenflattern in deinem eigenen bequemen Umfang, die in Halbtonschritten bis nach oben steigen und wieder herunter.",
 };
 
 export default catalog;
