@@ -196,6 +196,14 @@ export const SETTINGS = {
 
   data: {
     title: msg("Your data"),
+    myFilesTitle: msg("My files"),
+    myFilesBodyApp: msg(
+      "Everything you save, sorted into folders: takes, tool files, MIDI and score files, and backups. They're also in the Files app.",
+    ),
+    myFilesBody: msg(
+      "Choose a folder on this computer, and everything you save goes into it, sorted into folders: takes, tool files, MIDI and score files, and backups.",
+    ),
+    myFilesButton: msg("Open My files"),
     exportTitle: msg("Export everything"),
     exportBody: msg(
       "One JSON file with every tool and version, saved progress, lessons and their scores, YouTube videos and playlists, routines, practice history and settings.",
@@ -203,6 +211,7 @@ export const SETTINGS = {
     exportButton: msg("Export"),
     exporting: msg("Exporting…"),
     exported: msg("Your export is downloading."),
+    exportedToFiles: msg("Your export is in My files, in Backups."),
     filesTitle: msg("Download your files"),
     filesBody: (count: number, size: string) =>
       tn(
@@ -214,6 +223,7 @@ export const SETTINGS = {
     filesButton: msg("Download files (.zip)"),
     zipping: msg("Gathering your files…"),
     zipped: msg("Your files are downloading."),
+    zippedToFiles: msg("Your files are in My files, in Backups."),
     importTitle: msg("Import an export"),
     importBody: msg(
       "Adds what's in the file. Tools whose id you already use come in as copies; lessons and routines you already have are skipped.",

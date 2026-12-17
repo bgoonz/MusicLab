@@ -1,0 +1,90 @@
+import { t } from "../i18n";
+
+/**
+ * My files' storage, whatever backs it (docs/plans/my-files.md#where-the-files-live): the app's Documents
+ * folder (native-store.ts) or a folder the musician picked on the website (directory-store.ts). Paths are
+ * lists of folder names from the top of My files; names are checked by every store (`checkName`).
+ */
+
+export interface FileEntry {
+  kind: "file";
+  name: string;
+  /** The folders it is in, from the top of My files. */
+  path: readonly string[];
+  size: number;
+  /** When it was last written, in milliseconds. */
+  modified: number;
+}
+
+export interface FolderEntry {
+  kind: "folder";
+  name: string;
+  path: readonly string[];
+}
+
+export type Entry = FileEntry | FolderEntry;
+
+/** A way to show or play a file: a URL, and the function that lets it go. */
+export interface OpenedFile {
+  url: string;
+  release(): void;
+}
+
+export interface FileStore {
+  /** "app": the app's own folder (also in the Files app). "folder": a folder picked on the website. */
+  readonly backing: "app" | "folder";
+  /** The folder's name, for the website ("Practice Lab"); "My files" in the app. */
+  readonly label: string;
+  /** A folder's folders and files (not deeper). A folder that isn't there lists as empty. */
+  list(path: readonly string[]): Promise<Entry[]>;
+  /** Every file in My files, at any depth. */
+  all(): Promise<FileEntry[]>;
+  /** Writes `blob` as `name` in `path`, making the folders; a name already taken gets " (2)". */
+  save(path: readonly string[], name: string, blob: Blob): Promise<FileEntry>;
+  read(file: FileEntry): Promise<Blob>;
+  /** A URL to play or show the file in the page. */
+  open(file: FileEntry): Promise<OpenedFile>;
+  /** A new name in the same folder (its extension is the caller's to keep). */
+  rename(file: FileEntry, name: string): Promise<FileEntry>;
+  move(file: FileEntry, to: readonly string[]): Promise<FileEntry>;
+  /** Deletes a file, or a folder with everything in it. */
+  remove(entry: Entry): Promise<void>;
+  /** The app's share sheet for the file; true when it was sent or saved. Missing on the website. */
+  share?(file: FileEntry): Promise<boolean>;
+}
+
+/** Thrown for a name no store accepts; the message is the musician's to read. */
+export class NameError extends Error {}
+
+/**
+ * A name a store will write: not empty, not "." or "..", no slashes or control characters. The stores call
+ * it on every name and folder they're given, so a path can never leave My files.
+ */
+export function checkName(name: string): string {
+  const trimmed = name.trim();
+  if (
+    !trimmed ||
+    trimmed === "." ||
+    trimmed === ".." ||
+    /[\\/:\u0000-\u001f\u007f]/.test(trimmed)
+  )
+    throw new NameError(t("“{name}” can't be used as a name.", { name }));
+  return trimmed;
+}
+
+export function checkPath(path: readonly string[]): string[] {
+  return path.map(checkName);
+}
+
+/** Same folder path, ignoring case (both disks the app writes to ignore it). */
+export function samePath(a: readonly string[], b: readonly string[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((part, i) => part.toLowerCase() === b[i]!.toLowerCase())
+  );
+}
+
+/** Newest first, then by name. */
+export function byNewest(a: FileEntry, b: FileEntry): number {
+  return b.modified - a.modified || a.name.localeCompare(b.name);
+}

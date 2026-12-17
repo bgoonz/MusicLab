@@ -45,6 +45,7 @@ import {
 } from "../services/live";
 import { safeFileName } from "../services/recordings";
 import { downloadBlob } from "../services/download";
+import { LESSONS } from "../files/layout";
 import { toDateKey } from "../services/calendar";
 import { CleanupStatus, useLessonCleanup } from "../lessons/useCleanup";
 import { LiveGate } from "./LivePage";
@@ -1067,7 +1068,8 @@ function Room({
                   onClick={() =>
                     downloadBlob(
                       `${safeFileName(`${lessonDate} ${lessonTitle}`)}.txt`,
-                      new Blob([text], { type: "text/plain" })
+                      new Blob([text], { type: "text/plain" }),
+                      { hint: { folder: "recordings", sub: LESSONS } },
                     )
                   }
                 >
@@ -1079,7 +1081,8 @@ function Room({
                   onClick={() =>
                     downloadBlob(
                       `${safeFileName(`${lessonDate} ${lessonTitle}`)}.vtt`,
-                      new Blob([transcriptVtt(segments)], { type: "text/vtt" })
+                      new Blob([transcriptVtt(segments)], { type: "text/vtt" }),
+                      { hint: { folder: "recordings", sub: LESSONS } },
                     )
                   }
                 >

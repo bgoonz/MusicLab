@@ -8,8 +8,9 @@
  * version. `window.__nativeEvent(plugin, eventName, data)` sends a plugin event to the page's listeners,
  * as the native side would (AudioSession's "interruption" and "routeChange", App's "appUrlOpen" for a link
  * or a home-screen shortcut). App.getLaunchUrl answers with `window.__fakeLaunchUrl` when a test sets it,
- * the link or shortcut the app was started from. Nothing here touches a real device, the network or the
- * speakers.
+ * the link or shortcut the app was started from. FileLibrary (My files) keeps its files in
+ * `window.__fakeFiles`, in memory, and hands each back as a `data:` address. Nothing here touches a real
+ * device, the network or the speakers.
  */
 export interface NativeCall {
   plugin: string;
@@ -29,6 +30,7 @@ const PLUGINS = [
   "AppLauncher",
   "AudioSession",
   "Browser",
+  "FileLibrary",
   "Haptics",
   "HomeShortcuts",
   "Keyboard",
@@ -67,6 +69,11 @@ const PROMISE_METHODS = [
   "append",
   "finish",
   "cancel",
+  "list",
+  "rename",
+  "move",
+  "remove",
+  "url",
   "setAwake",
   "setLastTool",
   "clearLastTool",
@@ -96,7 +103,72 @@ export const FAKE_CAPACITOR_SCRIPT = `(() => {
     "AudioSession.describe": () => ({}),
     "SaveFile.begin": () => ({ id: "e2e-file" }),
     "SaveFile.finish": () => ({ completed: true, activityType: "" }),
+    ...fileLibrary(),
   };
+  // My files, in memory: { path, name, data (base64), modified }.
+  function fileLibrary() {
+    const files = (window.__fakeFiles = []);
+    const writing = {};
+    let clock = Date.now();
+    const same = (a, b) => a.length === b.length && a.every((p, i) => p.toLowerCase() === b[i].toLowerCase());
+    const size = (f) => Math.floor((f.data.length * 3) / 4);
+    const free = (path, name) => {
+      const taken = new Set(files.filter((f) => same(f.path, path)).map((f) => f.name.toLowerCase()));
+      if (!taken.has(name.toLowerCase())) return name;
+      const dot = name.lastIndexOf(".");
+      const base = dot > 0 ? name.slice(0, dot) : name;
+      const ext = dot > 0 ? name.slice(dot) : "";
+      let n = 2;
+      while (taken.has((base + " (" + n + ")" + ext).toLowerCase())) n += 1;
+      return base + " (" + n + ")" + ext;
+    };
+    const find = (o) => files.find((f) => same(f.path, o.path || []) && f.name === o.name);
+    const out = (f) => ({ name: f.name, path: f.path, folder: false, size: size(f), modified: f.modified });
+    return {
+      "FileLibrary.begin": (o) => {
+        const id = "e2e-lib-" + Object.keys(writing).length;
+        writing[id] = { path: o.path || [], name: o.name, parts: [] };
+        return { id };
+      },
+      "FileLibrary.append": (o) => {
+        writing[o.id].parts.push(atob(o.data));
+        return {};
+      },
+      "FileLibrary.finish": (o) => {
+        const w = writing[o.id];
+        delete writing[o.id];
+        const file = { path: w.path, name: free(w.path, w.name), data: btoa(w.parts.join("")), modified: (clock += 1000) };
+        files.push(file);
+        return out(file);
+      },
+      "FileLibrary.list": (o) => {
+        const path = o.path || [];
+        if (o.deep) return { entries: files.filter((f) => same(f.path.slice(0, path.length), path)).map(out) };
+        const entries = files.filter((f) => same(f.path, path)).map(out);
+        const folders = new Set(files.filter((f) => f.path.length > path.length && same(f.path.slice(0, path.length), path)).map((f) => f.path[path.length]));
+        for (const name of folders) entries.push({ name, path, folder: true, size: 0, modified: 0 });
+        return { entries };
+      },
+      "FileLibrary.url": (o) => ({ url: "data:application/octet-stream;base64," + find(o).data }),
+      "FileLibrary.rename": (o) => {
+        const f = find(o);
+        f.name = free(f.path, o.to);
+        return out(f);
+      },
+      "FileLibrary.move": (o) => {
+        const f = find(o);
+        f.name = free(o.to, f.name);
+        f.path = o.to;
+        return out(f);
+      },
+      "FileLibrary.remove": (o) => {
+        const f = find(o);
+        if (f) files.splice(files.indexOf(f), 1);
+        return {};
+      },
+      "FileLibrary.share": () => ({ completed: true }),
+    };
+  }
   let callbackId = 0;
   const listeners = [];
   window.__nativeEvent = (plugin, eventName, data) => {

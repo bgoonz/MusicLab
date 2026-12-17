@@ -1,0 +1,575 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useNavigate } from "react-router";
+import { ToolFileError } from "@practice-lab/protocol";
+import { classes } from "../app/classes";
+import { useConfirm } from "../app/ConfirmDialog";
+import { Icon, type IconName } from "../app/icons";
+import { Modal } from "../app/Modal";
+import { useServices } from "../app/services";
+import { t, tn } from "../i18n";
+import { importToolFile, timeAgo } from "../library/files";
+import { TEMPLATE_IDS } from "../library/templates";
+import { downloadCopy } from "../services/download";
+import { Button, Notice } from "../ui";
+import {
+  FOLDERS,
+  LESSONS,
+  TOP_FOLDERS,
+  extensionOf,
+  isKnownFolder,
+  kindOf,
+  typeFor,
+} from "./layout";
+import { placeText } from "./SavedToast";
+import {
+  samePath,
+  type FileEntry,
+  type FileStore,
+  type OpenedFile,
+} from "./store";
+import styles from "./MyFilesPage.module.css";
+
+const c = classes(styles);
+
+const keyOf = (file: FileEntry) => [...file.path, file.name].join("/");
+
+/** Text files the browser shows safely as plain text in a new tab (never HTML or SVG: they'd run scripts). */
+const TEXT = new Set([
+  "txt",
+  "csv",
+  "json",
+  "md",
+  "abc",
+  "musicxml",
+  "tsv",
+  "vtt",
+]);
+
+const OTHER_ICONS: Record<string, IconName> = {
+  mid: "music",
+  midi: "music",
+  musicxml: "music",
+  mxl: "music",
+  abc: "music",
+  pdf: "music",
+  ics: "calendar",
+  json: "archive",
+  zip: "archive",
+  csv: "guides",
+  txt: "guides",
+  md: "guides",
+  vtt: "guides",
+};
+
+function iconFor(file: FileEntry): IconName {
+  switch (kindOf(file.name)) {
+    case "audio":
+    case "video":
+      return "audio";
+    case "image":
+      return "music";
+    case "tool":
+      return "templates";
+    default:
+      return OTHER_ICONS[extensionOf(file.name)] ?? "file";
+  }
+}
+
+/** "512 bytes", "48 KB", "3.2 MB". */
+export function sizeText(bytes: number) {
+  if (bytes < 1_000) return tn(bytes, "{count} byte", "{count} bytes");
+  if (bytes < 1_000_000)
+    return t("{count} KB", { count: Math.max(1, Math.round(bytes / 1_000)) });
+  return t("{count} MB", { count: (bytes / 1_000_000).toFixed(1) });
+}
+
+interface ListProps {
+  store: FileStore;
+  /** Every file, for the Move dialog's folders. */
+  files: readonly FileEntry[];
+  list: readonly FileEntry[];
+  onChange: () => void;
+  /** A file to open and scroll to (the toast's Show). */
+  picked: string | null;
+  /** Show each file's folder (Recent, search results). */
+  showPlace?: boolean;
+}
+
+/** Files as rows; a tap opens one in place with its preview and actions. */
+export function FileList({
+  store,
+  files,
+  list,
+  onChange,
+  picked,
+  showPlace,
+}: ListProps) {
+  const [open, setOpen] = useState<string | null>(() => {
+    const found = picked
+      ? list.find((file) => file.name === picked)
+      : undefined;
+    return found ? keyOf(found) : null;
+  });
+  return (
+    <ul className={c("file-list")} data-testid="file-list">
+      {list.map((file) => {
+        const key = keyOf(file);
+        return (
+          <FileRow
+            key={key}
+            file={file}
+            store={store}
+            files={files}
+            open={open === key}
+            scrollTo={picked === file.name && open === key}
+            showPlace={showPlace}
+            onToggle={() => setOpen(open === key ? null : key)}
+            onChange={(next) => {
+              if (next) setOpen(keyOf(next));
+              onChange();
+            }}
+          />
+        );
+      })}
+    </ul>
+  );
+}
+
+function FileRow({
+  file,
+  store,
+  files,
+  open,
+  scrollTo,
+  showPlace,
+  onToggle,
+  onChange,
+}: {
+  file: FileEntry;
+  store: FileStore;
+  files: readonly FileEntry[];
+  open: boolean;
+  scrollTo: boolean;
+  showPlace?: boolean;
+  onToggle: () => void;
+  onChange: (renamedOrMoved?: FileEntry) => void;
+}) {
+  const row = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (scrollTo) row.current?.scrollIntoView({ block: "center" });
+  }, [scrollTo]);
+  const id = `file-${keyOf(file).replace(/[^a-z0-9]+/gi, "-")}`;
+  return (
+    <li ref={row} className={c("file", open && "open")} data-testid="file-row">
+      <button
+        type="button"
+        className={c("file-head")}
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        onClick={onToggle}
+      >
+        <span className={c("file-icon")}>
+          <Icon name={iconFor(file)} size={20} />
+        </span>
+        <span className={c("file-text")}>
+          <strong className={c("file-name")}>{file.name}</strong>
+          <span className={c("muted")}>
+            {showPlace && file.path.length > 0 && `${placeText(file.path)} · `}
+            {sizeText(file.size)} · {timeAgo(file.modified)}
+          </span>
+        </span>
+        <span className={c("chevron")} aria-hidden="true">
+          <Icon name="more" size={18} />
+        </span>
+      </button>
+      {open && (
+        <FileDetails
+          id={id}
+          file={file}
+          store={store}
+          files={files}
+          onChange={onChange}
+        />
+      )}
+    </li>
+  );
+}
+
+function Preview({ file, store }: { file: FileEntry; store: FileStore }) {
+  const kind = kindOf(file.name);
+  const [opened, setOpened] = useState<OpenedFile | null>(null);
+  useEffect(() => {
+    if (kind !== "audio" && kind !== "video" && kind !== "image") return;
+    let live = true;
+    let mine: OpenedFile | null = null;
+    store.open(file).then(
+      (result) => {
+        if (live) {
+          mine = result;
+          setOpened(result);
+        } else result.release();
+      },
+      () => {},
+    );
+    return () => {
+      live = false;
+      mine?.release();
+    };
+  }, [file, store, kind]);
+  if (!opened) return null;
+  // A lesson recording is a video; a take saved as .webm is sound, which <audio> plays without a black box.
+  const asVideo =
+    kind === "video" &&
+    (file.path.some((part) => part.toLowerCase() === LESSONS.toLowerCase()) ||
+      ["mp4", "mov"].includes(extensionOf(file.name)));
+  if (kind === "image")
+    return (
+      <img className={c("preview-image")} src={opened.url} alt={file.name} />
+    );
+  if (asVideo)
+    return (
+      <video
+        className={c("preview-video")}
+        src={opened.url}
+        controls
+        playsInline
+        preload="metadata"
+      />
+    );
+  if (kind === "audio" || kind === "video")
+    return (
+      <audio
+        className={c("preview-audio")}
+        src={opened.url}
+        controls
+        preload="metadata"
+        data-testid="file-audio"
+      />
+    );
+  return null;
+}
+
+function FileDetails({
+  id,
+  file,
+  store,
+  files,
+  onChange,
+}: {
+  id: string;
+  file: FileEntry;
+  store: FileStore;
+  files: readonly FileEntry[];
+  onChange: (renamedOrMoved?: FileEntry) => void;
+}) {
+  const navigate = useNavigate();
+  const { tools } = useServices();
+  const { confirm, dialog } = useConfirm();
+  const [mode, setMode] = useState<"actions" | "rename" | "move">("actions");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  const kind = kindOf(file.name);
+  const ext = extensionOf(file.name);
+
+  async function run(work: () => Promise<void>) {
+    setBusy(true);
+    setProblem("");
+    try {
+      await work();
+    } catch (error) {
+      setProblem(
+        error instanceof ToolFileError
+          ? t("That isn't a valid tool file. {error}", { error: error.message })
+          : error instanceof Error && error.message
+            ? error.message
+            : t("That didn't work. Try again."),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const openTool = () =>
+    run(async () => {
+      const blob = await store.read(file);
+      const record = await importToolFile(
+        new File([blob], file.name, { type: "text/html" }),
+        tools,
+        TEMPLATE_IDS,
+      );
+      void navigate(`/t/${record.id}`);
+    });
+
+  const openInTab = () =>
+    run(async () => {
+      const blob = await store.read(file);
+      const type =
+        ext === "pdf" ? "application/pdf" : "text/plain;charset=utf-8";
+      const url = URL.createObjectURL(new Blob([blob], { type }));
+      window.open(url, "_blank", "noopener");
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    });
+
+  const remove = () =>
+    void confirm({
+      title: t("Delete {name}?", { name: file.name }),
+      body:
+        store.backing === "app"
+          ? t(
+              "It goes from My files and from the Files app. This can't be undone.",
+            )
+          : t(
+              "It goes from the folder on this computer. This can't be undone.",
+            ),
+      action: t("Delete"),
+    }).then((ok) => {
+      if (ok)
+        void run(async () => {
+          await store.remove(file);
+          onChange();
+        });
+    });
+
+  return (
+    <div id={id} className={c("file-details")}>
+      <Preview file={file} store={store} />
+      {mode === "rename" ? (
+        <RenameForm
+          file={file}
+          busy={busy}
+          onCancel={() => setMode("actions")}
+          onSave={(name) =>
+            void run(async () => {
+              const renamed = await store.rename(file, name);
+              setMode("actions");
+              onChange(renamed);
+            })
+          }
+        />
+      ) : (
+        <div className={c("file-actions")}>
+          {kind === "tool" && (
+            <Button
+              size="sm"
+              variant="primary"
+              disabled={busy}
+              onClick={() => void openTool()}
+            >
+              {t("Open in Library")}
+            </Button>
+          )}
+          {store.share ? (
+            <Button
+              size="sm"
+              icon={<Icon name="share" size={16} />}
+              disabled={busy}
+              data-testid="file-share"
+              onClick={() =>
+                void run(async () => void (await store.share!(file)))
+              }
+            >
+              {t("Share")}
+            </Button>
+          ) : (
+            <>
+              {(TEXT.has(ext) || ext === "pdf") && (
+                <Button
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => void openInTab()}
+                >
+                  {t("Open in a new tab")}
+                </Button>
+              )}
+              <Button
+                size="sm"
+                icon={<Icon name="download" size={16} />}
+                disabled={busy}
+                data-testid="file-download"
+                onClick={() =>
+                  void run(async () => {
+                    const blob = await store.read(file);
+                    downloadCopy(
+                      file.name,
+                      new Blob([blob], { type: typeFor(file.name) }),
+                    );
+                  })
+                }
+              >
+                {t("Download a copy")}
+              </Button>
+            </>
+          )}
+          <span className={c("file-actions-end")}>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={busy}
+              onClick={() => setMode("rename")}
+            >
+              {t("Rename")}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={busy}
+              onClick={() => setMode("move")}
+            >
+              {t("Move")}
+            </Button>
+            <Button
+              size="sm"
+              variant="danger"
+              disabled={busy}
+              data-testid="file-delete"
+              onClick={remove}
+            >
+              {t("Delete")}
+            </Button>
+          </span>
+        </div>
+      )}
+      {problem && (
+        <Notice tone="bad" role="alert">
+          {problem}
+        </Notice>
+      )}
+      {mode === "move" && (
+        <MoveDialog
+          file={file}
+          files={files}
+          onClose={() => setMode("actions")}
+          onMove={(to) =>
+            void run(async () => {
+              const moved = await store.move(file, to);
+              setMode("actions");
+              onChange(moved);
+            })
+          }
+        />
+      )}
+      {dialog}
+    </div>
+  );
+}
+
+function RenameForm({
+  file,
+  busy,
+  onCancel,
+  onSave,
+}: {
+  file: FileEntry;
+  busy: boolean;
+  onCancel: () => void;
+  onSave: (name: string) => void;
+}) {
+  const ext = extensionOf(file.name);
+  const base = ext ? file.name.slice(0, -(ext.length + 1)) : file.name;
+  const [value, setValue] = useState(base);
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const name = value.trim();
+    if (!name || name === base) return onCancel();
+    onSave(ext ? `${name}.${ext}` : name);
+  };
+  return (
+    <form className={c("rename")} onSubmit={submit}>
+      <label className="field-label" htmlFor="file-rename">
+        {t("New name")}
+      </label>
+      <span className={c("rename-field")}>
+        <input
+          id="file-rename"
+          type="text"
+          value={value}
+          maxLength={120}
+          autoFocus
+          onChange={(event) => setValue(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") onCancel();
+          }}
+        />
+        {ext && <span className={c("muted")}>.{ext}</span>}
+      </span>
+      <span className={c("rename-actions")}>
+        <Button size="sm" variant="ghost" onClick={onCancel}>
+          {t("Cancel")}
+        </Button>
+        <Button size="sm" variant="primary" type="submit" disabled={busy}>
+          {t("Save")}
+        </Button>
+      </span>
+    </form>
+  );
+}
+
+/** The folders a file can move to: every top folder, and every folder that already holds files. */
+function destinations(files: readonly FileEntry[]): string[][] {
+  const seen = new Map<string, string[]>();
+  const add = (path: string[]) => {
+    const key = path.join("/").toLowerCase();
+    if (!seen.has(key)) seen.set(key, path);
+  };
+  for (const id of TOP_FOLDERS) add([FOLDERS[id].name]);
+  for (const file of files)
+    for (let depth = 1; depth <= file.path.length; depth++)
+      add(file.path.slice(0, depth));
+  const order = (path: string[]) => {
+    const top = TOP_FOLDERS.findIndex(
+      (id) => FOLDERS[id].name.toLowerCase() === path[0]?.toLowerCase(),
+    );
+    return top < 0 ? TOP_FOLDERS.length : top;
+  };
+  return [...seen.values()].sort(
+    (a, b) => order(a) - order(b) || a.join("/").localeCompare(b.join("/")),
+  );
+}
+
+function MoveDialog({
+  file,
+  files,
+  onClose,
+  onMove,
+}: {
+  file: FileEntry;
+  files: readonly FileEntry[];
+  onClose: () => void;
+  onMove: (to: string[]) => void;
+}) {
+  const places = destinations(files).filter(
+    (path) => !samePath(path, file.path),
+  );
+  return (
+    <Modal
+      className={c("move-dialog")}
+      aria-labelledby="move-title"
+      onClose={onClose}
+    >
+      <h2 id="move-title">{t("Move {name}", { name: file.name })}</h2>
+      <ul className={c("move-list")}>
+        {places.map((path) => (
+          <li key={path.join("/")}>
+            <button
+              type="button"
+              className={c("move-place", path.length > 1 && "nested")}
+              onClick={() => onMove(path)}
+            >
+              <Icon name="folder" size={18} />
+              <span>
+                {path.length > 1
+                  ? path[path.length - 1]
+                  : isKnownFolder(path[0]!)
+                    ? t(path[0]!)
+                    : path[0]}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className={c("move-actions")}>
+        <Button onClick={onClose}>{t("Cancel")}</Button>
+      </div>
+    </Modal>
+  );
+}

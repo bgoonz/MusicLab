@@ -32,6 +32,7 @@ import { ToolMemoryPanel } from "./ToolMemory";
 import { deviceFiles } from "../services/device-files";
 import { zipBlobs } from "../library/zip";
 import { downloadBlob } from "../services/download";
+import { hasFolderFlag } from "../files/flags";
 import { useConfirm } from "./ConfirmDialog";
 import { useServices } from "./services";
 import { deletePublicProfile } from "../services/public-profiles";
@@ -61,6 +62,9 @@ import {
 } from "../i18n";
 
 const c = classes(styles);
+
+/** Whether a save goes into My files here (the app's folder, or a folder picked on the website), for the wording. */
+const savesToMyFiles = () => IS_NATIVE || hasFolderFlag();
 
 type Status =
   | { kind: "idle" }
@@ -799,6 +803,15 @@ export function SettingsPage() {
                 <h2 id="data-title">{T.data.title}</h2>
                 <div className={c("data-actions")}>
                   <div>
+                    <strong>{T.data.myFilesTitle}</strong>
+                    <p className={c("muted small")}>
+                      {IS_NATIVE ? T.data.myFilesBodyApp : T.data.myFilesBody}
+                    </p>
+                    <ButtonLink to="/files" data-testid="settings-my-files">
+                      {T.data.myFilesButton}
+                    </ButtonLink>
+                  </div>
+                  <div>
                     <strong>{T.data.exportTitle}</strong>
                     <p className={c("muted small")}>{T.data.exportBody}</p>
                     <Button
@@ -806,7 +819,9 @@ export function SettingsPage() {
                       onClick={() =>
                         void run(T.data.exporting, async () => {
                           downloadExport(await exportAll(stores));
-                          return T.data.exported;
+                          return savesToMyFiles()
+                            ? T.data.exportedToFiles
+                            : T.data.exported;
                         })
                       }
                     >
@@ -835,7 +850,9 @@ export function SettingsPage() {
                               `Practice Lab files ${new Date().toISOString().slice(0, 10)}.zip`,
                               zip,
                             );
-                            return T.data.zipped;
+                            return savesToMyFiles()
+                              ? T.data.zippedToFiles
+                              : T.data.zipped;
                           })
                         }
                       >

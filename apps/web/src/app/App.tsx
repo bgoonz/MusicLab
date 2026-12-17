@@ -52,6 +52,7 @@ import { PageHeader } from "../ui";
 import styles from "./App.module.css";
 import { UpdateBanner } from "./UpdateBanner";
 import { PaidLimitNotice } from "./PaidLimitNotice";
+import { SavedToast } from "../files/SavedToast";
 import { AnnouncementBanner } from "./AnnouncementBanner";
 import { PromotionBanner } from "./PromotionBanner";
 import { GetAppBanner } from "./GetAppBanner";
@@ -180,6 +181,10 @@ const ToolPage = lazyRoute(
   () => import("../tool/ToolPage"),
   (m) => m.ToolPage,
 );
+const MyFilesPage = lazyRoute(
+  () => import("../files/MyFilesPage"),
+  (m) => m.MyFilesPage,
+);
 const FeedbackPage = lazyRoute(
   () => import("./FeedbackPage"),
   (m) => m.FeedbackPage,
@@ -269,6 +274,7 @@ const LAZY_PAGES: [string, LazyRoute][] = [
   ["/live", LivePage],
   ["/live/:roomId", LiveRoomPage],
   ["/audio", AudioPracticePage],
+  ["/files", MyFilesPage],
   ["/t/:id", ToolPage],
   ["/t/:id/edit", WorkshopPage],
   ["/feedback", FeedbackPage],
@@ -556,6 +562,7 @@ export function App({ platform }: { platform: Platform }) {
                                   path="/tools"
                                   element={<YourToolsPage />}
                                 />
+                                <Route path="/files" element={<MyFilesPage />} />
                                 <Route path="/new" element={<WorkshopPage />} />
                                 <Route
                                   path="/history"
@@ -817,6 +824,7 @@ export function App({ platform }: { platform: Platform }) {
                         </PageErrorBoundary>
                       </div>
                       <PaidLimitNotice />
+                      <SavedToast />
                       <LiveDockHost />
                       <Help />
                       {!IS_NATIVE && <Footer />}

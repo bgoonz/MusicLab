@@ -23,6 +23,7 @@
 		A1C0DE012F00000100000031 /* OpenLinkPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE012F00000100000032 /* OpenLinkPlugin.swift */; };
 		A1C0DE012F00000100000041 /* ScreenAwakePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE012F00000100000042 /* ScreenAwakePlugin.swift */; };
 		A1C0DE012F00000100000051 /* HomeShortcutsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE012F00000100000052 /* HomeShortcutsPlugin.swift */; };
+		A1C0DE012F00000100000061 /* FileLibraryPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE012F00000100000062 /* FileLibraryPlugin.swift */; };
 		A1C0DE012F00000100000004 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1C0DE012F00000100000005 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
@@ -44,6 +45,7 @@
 		A1C0DE012F00000100000032 /* OpenLinkPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenLinkPlugin.swift; sourceTree = "<group>"; };
 		A1C0DE012F00000100000042 /* ScreenAwakePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenAwakePlugin.swift; sourceTree = "<group>"; };
 		A1C0DE012F00000100000052 /* HomeShortcutsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeShortcutsPlugin.swift; sourceTree = "<group>"; };
+		A1C0DE012F00000100000062 /* FileLibraryPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileLibraryPlugin.swift; sourceTree = "<group>"; };
 		A1C0DE012F00000100000003 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		A1C0DE012F00000100000005 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -90,6 +92,7 @@
 				A1C0DE012F00000100000032 /* OpenLinkPlugin.swift */,
 				A1C0DE012F00000100000042 /* ScreenAwakePlugin.swift */,
 				A1C0DE012F00000100000052 /* HomeShortcutsPlugin.swift */,
+				A1C0DE012F00000100000062 /* FileLibraryPlugin.swift */,
 				A1C0DE012F00000100000003 /* App.entitlements */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -192,6 +195,7 @@
 				A1C0DE012F00000100000031 /* OpenLinkPlugin.swift in Sources */,
 				A1C0DE012F00000100000041 /* ScreenAwakePlugin.swift in Sources */,
 				A1C0DE012F00000100000051 /* HomeShortcutsPlugin.swift in Sources */,
+				A1C0DE012F00000100000061 /* FileLibraryPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

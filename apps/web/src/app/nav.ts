@@ -22,6 +22,18 @@ export const MAIN_NAV: readonly NavItem[] = [
   { to: "/templates", label: msg("Templates"), icon: "templates" },
 ];
 
+/**
+ * My files (docs/plans/my-files.md): in the sidebar's main list, after MAIN_NAV, so it is always in sight on
+ * the website and on tablets. Not in MAIN_NAV, which is also the phone app's tab bar: there it is a row on
+ * Library and in Settings, and every save's toast opens it (Bryan, 16 December).
+ */
+export const FILES_NAV: NavItem = {
+  to: "/files",
+  label: msg("My files"),
+  icon: "folder",
+  testId: "nav-my-files",
+};
+
 /** The pages under More. Beta pages are listed once turned on in Settings; More links there while any are off. */
 export const MORE_NAV: readonly NavItem[] = [
   {

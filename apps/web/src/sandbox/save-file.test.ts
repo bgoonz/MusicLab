@@ -129,7 +129,7 @@ describe("downloadFile", () => {
     const created = vi
       .spyOn(URL, "createObjectURL")
       .mockReturnValue("blob:test/1");
-    downloadFile(file(), doc, release);
+    downloadFile(file(), { doc, release });
     expect(clicked).toEqual([
       { href: "blob:test/1", download: "Groove 3.csv" },
     ]);

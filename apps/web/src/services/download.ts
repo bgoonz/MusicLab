@@ -1,34 +1,78 @@
 import { IS_NATIVE } from "../platform";
+import { announce } from "../files/announce";
+import { countDownloadForTip, hasFolderFlag } from "../files/flags";
+import type { SaveHint } from "../files/layout";
 
 /**
- * Save a Blob through the browser's download prompt, under a name the app chose. The link is only
- * released after a minute: Safari starts the download after the click returns.
+ * Every save in Practice Lab goes through here (docs/plans/my-files.md). Where it goes:
  *
- * In the iOS and Android app a `blob:` download link does nothing (the web view hands it to the system,
- * which can't open it), so the app's build opens the share sheet instead (native/save-file.ts), where
- * the musician picks Save to Files, AirDrop or another app.
+ * - **My files**, when there is one: the iPhone app's own folder, or the folder the musician picked on the
+ *   website. The file lands in its folder (files/layout.ts, from `hint` or its type) and a toast says where.
+ * - Otherwise **a download** on the website, under the name the app chose. The link is only released after
+ *   a minute: Safari starts the download after the click returns.
+ * - Otherwise, in the app, **the share sheet** (native/save-file.ts): a `blob:` link does nothing in its web
+ *   view. Where neither plugin is in the app (Android for now) it falls back to the link.
+ *
+ * A save My files couldn't take (the folder was moved, the disk is full) is downloaded instead and the
+ * toast says why, so a file is never lost silently.
  */
-export function downloadBlob(
-  name: string,
-  blob: Blob,
-  doc: Document = document,
-  release: (url: string) => void = (url) =>
-    window.setTimeout(() => URL.revokeObjectURL(url), 60_000),
-  native: boolean = IS_NATIVE,
-) {
+export interface SaveOptions {
+  /** Which folder of My files: the top folder and the folder inside it (usually the tool's title). */
+  hint?: SaveHint;
+  doc?: Document;
+  release?: (url: string) => void;
+  native?: boolean;
+}
+
+export function downloadBlob(name: string, blob: Blob, options: SaveOptions = {}) {
+  const {
+    hint,
+    doc = document,
+    release = (url) => window.setTimeout(() => URL.revokeObjectURL(url), 60_000),
+    native = IS_NATIVE,
+  } = options;
   const viaLink = () => clickDownloadLink(name, blob, doc, release);
-  if (!native) {
+  // The website with no folder picked: the download it always was, right in the click.
+  if (!native && !hasFolderFlag()) {
     viaLink();
+    if (countDownloadForTip()) announce({ type: "tip", name });
     return;
   }
-  void import("../native/save-file")
-    .then(({ shareFile }) => shareFile(name, blob, viaLink))
-    .catch((error: unknown) => {
+  void (async () => {
+    try {
+      const { saveToMyFiles } = await import("../files/save");
+      if (await saveToMyFiles(name, blob, hint, native)) return;
+    } catch (error) {
+      announce({
+        type: "failed",
+        name,
+        reason: error instanceof Error ? error.message : "",
+      });
+    }
+    if (!native) {
+      viaLink();
+      return;
+    }
+    try {
+      const { shareFile } = await import("../native/save-file");
+      await shareFile(name, blob, viaLink);
+    } catch (error) {
       // Rare (out of space, a file over 512 MB): say so rather than lose the file silently.
       window.alert(
         `${name} couldn't be saved. ${error instanceof Error ? error.message : ""}`.trim(),
       );
-    });
+    }
+  })();
+}
+
+/**
+ * Always a download, never My files: "Download a copy" of a file already in My files on the website, which
+ * would otherwise be saved straight back into the same folder.
+ */
+export function downloadCopy(name: string, blob: Blob, doc: Document = document) {
+  clickDownloadLink(name, blob, doc, (url) =>
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000),
+  );
 }
 
 function clickDownloadLink(

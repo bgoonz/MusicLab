@@ -17,7 +17,7 @@ should still be very very easy to find."
 | Where My files lives in the app | **A My files row on Library, a row in Settings → Your data, and a toast after every save** ("Saved to My files › Recordings › Looper", with Share and Open). No fifth tab. |
 | What a save does in the app | **It goes straight into My files** and the toast offers Share. The share sheet opens only from Share, on the toast or later from My files (today it opens at once). |
 | How files are organized | **By kind, with a folder per tool inside where that helps**, the same in the app and in the website's folder. My files adds search and a Recent list on top. |
-| The iPhone Files app | **Yes:** the app's My files is its Documents folder, shown in Files under On My iPhone › Practice Lab Music (`UIFileSharingEnabled`, `LSSupportsOpeningDocumentsInPlace`). |
+| The iPhone Files app | **Yes:** the app's My files is its Documents folder, shown in Files under On My iPhone › Practice Lab (`UIFileSharingEnabled`, `LSSupportsOpeningDocumentsInPlace`). |
 
 ## What gets saved today
 
@@ -78,7 +78,7 @@ and the toast says why, so nothing is ever lost silently.
 
 ## The page: `/files`
 
-- **Header:** "My files". The app adds "Also in the Files app: On My iPhone › Practice Lab Music." The
+- **Header:** "My files". The app adds "Also in the Files app: On My iPhone › Practice Lab." The
   website shows the folder's name with Change folder and Stop using this folder.
 - **Website, no folder yet:** one card: "Keep everything you save in a folder on this computer", with
   Choose a folder. Until then saves are downloads.

@@ -562,7 +562,10 @@ export function ToolFrame({
           micError,
         ),
         confirm: (prompt) => confirm(prompt),
-        download: (name, blob) => downloadBlob(name, blob),
+        download: (name, blob) =>
+          downloadBlob(name, blob, {
+            hint: { folder: "recordings", sub: tool.manifest.title },
+          }),
         reference,
         onState: (state) => {
           setTakesState(state);
@@ -587,7 +590,8 @@ export function ToolFrame({
               ...exportPrompt(file, tool.manifest.title),
               tone: "primary",
             }),
-          download: (file) => downloadFile(file),
+          download: (file) =>
+          downloadFile(file, { tool: tool.manifest.title }),
           alive: () => controller.current === instance,
         }),
         onState: (state) => {
@@ -645,7 +649,8 @@ export function ToolFrame({
             ...exportPrompt(file, tool.manifest.title),
             tone: "primary",
           }),
-        download: (file) => downloadFile(file),
+        download: (file) =>
+          downloadFile(file, { tool: tool.manifest.title }),
         alive: () => controller.current === instance,
       }),
       ...(tool.manifest.permissions.includes("media")

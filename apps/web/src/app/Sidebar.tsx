@@ -6,7 +6,7 @@ import { FEEDBACK_FORM } from "./ContactForm";
 import { classes } from "./classes";
 import { isHiddenPath, useHiddenPaths, WEB_ONLY_BETA } from "./features";
 import { Icon } from "./icons";
-import { MAIN_NAV, MORE_NAV, type NavItem } from "./nav";
+import { FILES_NAV, MAIN_NAV, MORE_NAV, type NavItem } from "./nav";
 import { useUserSettings } from "./settings";
 import { useTheme } from "./theme";
 import { IS_NATIVE } from "../platform";
@@ -142,6 +142,7 @@ export function Sidebar() {
       <div className={c("menu")} id="main-menu">
         <nav className={c("nav")} aria-label={t("Main")}>
           {MAIN_NAV.map(link)}
+          {link(FILES_NAV)}
           {(more.length > 0 || betaOff) && (
             <>
               <button
