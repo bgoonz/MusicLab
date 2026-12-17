@@ -42,7 +42,7 @@ misses are nearly all half or double tempo, or a bar line off by beats, which is
 
 `packages/sdk/src/song/*.test.ts`, `tests/bench/roundtrip.test.ts`, `tests/bench/song.test.ts`, `tests/e2e/song-studio.spec.ts`.
 
-## Stems (built 17 December; off until the service is set up)
+## Stems (live 17 December 2026)
 
 With `lab.media.offer({ stems: true })` the player gets an **Instruments** section, closed by default. When the
 Worker's public offer says stems are set up (`STEMS_URL` and `STEMS_SECRET`; [E27](../human-tasks.md#e27)) and the
@@ -62,3 +62,22 @@ visit uploads nothing (and works signed out or offline). Until then nothing abou
 - Song Studio writes the melody from the vocals (from the other instruments when nobody sings), the bass from the
   bass, and a drum part from the drums. Chords stay on the whole mix (no gain measured without drums).
 - Older phone apps: every field is optional on the wire; they have no stems and behave as before.
+
+**The service** ([E27](../human-tasks.md#e27), [log](../log/2026-12-17-e27-stems.md)). Demucs htdemucs on one T4 GPU
+at Modal, app `practice-lab-stems` in Bryan's workspace `bryan-guner`, at
+`https://bryan-guner--practice-lab-stems-stems-web.us-east.modal.run/separate` (also `stemsOrigin` in `deploy.json`
+and the site's CSP `connect-src`). It scales to zero, waits 30 s after a song for the next one, runs at most two
+GPUs, refuses songs over 6.5 min (2 s leeway) or 60 MB, takes each ticket once and keeps nothing.
+
+- Measured 17 Dec: a 36 s song about 25 s in the app; a 30 s song 15 s warm; a 6.5 min song 121 s from cold
+  (Modal's web limit is 150 s); cold start about 11 s. The parts line up with the song to the sample.
+- Cost: about half a cent for a short song, about 2 cents for a typical 3 to 4 minute one (GPU time plus the 30 s
+  wait); at most about 3 cents for the longest. Modal's Starter plan gives $30 credit a month and the account's spend
+  limit is $20 a month, so the service can never cost more than $20 a month out of pocket. `STEMS_MONTHLY_MAX`
+  (2,000) at 2 cents is about $40, inside credit plus limit.
+- Change it: edit `services/stems/app.py`, `modal deploy services/stems/app.py` (the CLI is `~/.local/bin/modal`;
+  see [setup](../setup.md#stems-service-modal)). Cost: `modal billing report --for today --show-resources`.
+- Turn it off for everyone: `npx wrangler secret delete STEMS_URL` in `apps/worker` (the Worker then offers no stems);
+  `modal app stop practice-lab-stems` stops the service itself.
+- The shared secret is in Modal (secret `stems`), the Worker (`STEMS_SECRET`) and the Mac's Keychain
+  (`practice-lab-stems-secret`), so it can be set again without anyone reading it.

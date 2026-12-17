@@ -5,6 +5,12 @@ The Worker, D1, Firestore rules, Stripe, Wrangler, the CSP and deploys.
 _Read this file only when you touch its area. Add a gotcha as one dated bullet in the closest file. When a test
 starts enforcing one with a clear failure message, delete its bullet. All areas: [README](README.md)._
 
+- **The stems service on Modal** (17 December, E27): `modal deploy` doesn't print the web address of an
+  `asgi_app` on a class; get it with `modal.Cls.from_name("practice-lab-stems", "Stems")().web.get_web_url()`.
+  After a redeploy a warm container of the old version can still answer for up to the 30 s idle window, so wait
+  that long before testing a change. An AAC file at exactly the 6.5 min limit decodes a few hundredths of a second
+  longer; the service allows 2 s over for that. The Worker's `/free/offer` is cached for 5 minutes, so the Separate
+  button appears up to 5 minutes after the secrets are set.
 - **A refund set aside by hand is matched when Stripe refunds it** (15 December, bug hunt A-1, once merged): `requestRefund`'s fallback takes the credit under `refund-request:<id>`, which `refundedFor(pi)` can't see. The `charge.refunded` webhook now puts that back first (`refund-request:matched:<pi>:<cents>`, via `ledger.setAsideMicro`) and then takes what is owed. Keep the two refs in step if either changes.
 - **A broken stream doesn't mean a failed build** (9 December). Requests carry a `runId`; with one, the Worker doesn't abort on disconnect and records the outcome in `run_results`. Wrap any new AI stream in `withRecovery` (`apps/web/src/services/run-recovery.ts`) and show errors through `friendlyError`, never the raw message. Without a `runId` a disconnect still aborts, as before.
 - **Long Worker streams must be in `waitUntil` from the start (7 Dec):** Cloudflare cancels a request's unfinished promises when the browser disconnects. Settling only in `finally` stranded runs (slot or hold kept for 15 minutes, then a "busy" refusal). See [build-reliability.md](../plans/build-reliability.md).
