@@ -91,6 +91,31 @@ test("deleting a tool needs no question: Undo brings it back to the list", async
   await expect(card).toHaveCount(1);
 });
 
+test("a tool deleted from the home page's cards comes back there after Undo, without a reload", async ({
+  page,
+}) => {
+  await runTool(
+    page,
+    toolFile("home-undo-abc123", `<p>x</p>`, {
+      title: "Home Undo",
+      category: "Rhythm",
+    }),
+  );
+  await page.goto("/");
+  const card = page
+    .getByTestId("my-tools")
+    .getByTestId("tool-card")
+    .filter({ hasText: "Home Undo" });
+  await expect(card).toHaveCount(1);
+  await card.getByTestId("card-menu").click();
+  await card.getByTestId("card-delete").click();
+  await expect(card).toHaveCount(0);
+  await expect(page.getByTestId("recently-deleted-link")).toContainText("(1)");
+  await undoButton(page).click();
+  await expect(card).toHaveCount(1);
+  await expect(page.getByTestId("recently-deleted-link")).toHaveCount(0);
+});
+
 test("a routine's step goes at once and Undo puts it back in the same place", async ({
   page,
 }) => {

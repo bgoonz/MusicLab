@@ -1,4 +1,5 @@
 import { Sentence, Text } from "../app/RichText";
+import { onToolRestored } from "../tool/tool-events";
 import { continueList } from "./home/continue-list";
 import { DailyFive, HomeContinue, HomeRoutines } from "./home/HomeSections";
 import { t, tn } from "../i18n";
@@ -111,6 +112,12 @@ export function LibraryPage() {
       live = false;
     };
   }, [services.sessions]);
+
+  // Undo on a deleted tool's message puts it back: list it again.
+  useEffect(
+    () => onToolRestored(() => setMineAttempt((n) => n + 1)),
+    [],
+  );
 
   useEffect(() => {
     setMine(null);
