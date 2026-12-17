@@ -353,3 +353,58 @@ describe("a sandbox page that loaded but never said ready (mixed sandbox rollout
     expect(frame.statuses()).toEqual(["unavailable"]);
   });
 });
+
+describe("lab.media.offer after a press (Song Studio 2)", () => {
+  afterEach(cleanUp);
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const media = {
+    tool: {
+      manifest: { id: "t", title: "T", permissions: ["media"] },
+    } as unknown as Tool,
+  };
+
+  it("says whether the offer came from a press in the tool, and passes open and stop-recording on", async () => {
+    const { send, events, iframe } = fakeController(() => 0, media);
+    send({ type: "ready", sdkVersion: "1" });
+    const offer = (id: number) =>
+      send({
+        type: "request",
+        id,
+        method: "media.player",
+        params: { action: "show", offer: { open: "saved" } },
+      });
+    // As the tool loads: no press, so the panel shows as before.
+    offer(1);
+    await settle();
+    expect(events.filter((e) => e.kind === "media-offer")).toEqual([
+      {
+        kind: "media-offer",
+        offer: { open: "saved" },
+        mode: "media",
+      },
+    ]);
+    // A press in the tool: focus in its frame, the page activated.
+    (
+      globalThis.document as unknown as { activeElement: unknown }
+    ).activeElement = iframe;
+    offer(2);
+    await settle();
+    expect(events.filter((e) => e.kind === "media-offer").at(-1)).toEqual({
+      kind: "media-offer",
+      offer: { open: "saved" },
+      mode: "media",
+      pressed: true,
+    });
+    send({
+      type: "request",
+      id: 3,
+      method: "media.control",
+      params: { action: "stop-recording" },
+    });
+    await settle();
+    expect(events.at(-1)).toEqual({
+      kind: "media-control",
+      command: { action: "stop-recording" },
+    });
+  });
+});

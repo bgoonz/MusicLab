@@ -247,6 +247,10 @@ export interface LabHost {
   lockScreen?: boolean | null;
   /** The app answers lab.media.analyze (hosts from before it don't, and are never asked). */
   mediaAnalyze?: boolean | null;
+  /** The app knows lab.media.offer's `open` and `link` and can stop a recording (hosts from before it don't). */
+  mediaOpen?: boolean | null;
+  /** open "link" works in this app and browser (desktop Chrome or Edge, feature switched on). */
+  mediaLink?: boolean | null;
   /**
    * A browser: headset, remote and lock-screen Play and Stop come through `navigator.mediaSession`
    * (remote.ts). The website and downloaded tool files say so; the phone app, which has its own lock
@@ -517,6 +521,7 @@ function createLab(host: LabHost) {
       host.request,
       host.onInput,
       !!host.mediaAnalyze,
+      { open: !!host.mediaOpen, link: !!host.mediaLink },
     ),
     /**
      * Takes: the app records the musician and plays takes back, lined up with the clock or the

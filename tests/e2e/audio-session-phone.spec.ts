@@ -2,6 +2,12 @@ import { expect, test, type Frame, type Page } from "@playwright/test";
 import { songChordDemo } from "../../scripts/song-chord-demo";
 import { status, toolFrame } from "./helpers";
 
+// A press on Open opens the file chooser at once (lab.media.offer, Song Studio 2). Intercepting it keeps
+// headless Chromium from cancelling it, which would close the player before the test sets its file.
+test.beforeEach(({ page }) => {
+  page.on("filechooser", () => {});
+});
+
 /**
  * The iPhone's shared audio session, with `navigator.audioSession` mocked in the app page and in the
  * tool's frame (Chromium has none). On TestFlight 1.0 (2) every tap in a tool set it to "playback"

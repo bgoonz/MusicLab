@@ -220,7 +220,9 @@ controls musicians expect from slow-downer apps, and the tool can set all of the
 
 | API | |
 |---|---|
-| `await offer({ kind?, prompt?, start?, end?, loop?, rate?, transpose?, focus?, gap?, trainer?, mirror? })` | Show the player. `kind` is `"audio"`, `"video"` or `"any"` (default); `prompt` (≤ 200 characters) says what to open. The rest are starting settings, applied once a file is open. |
+| `await offer({ open?, link?, kind?, prompt?, start?, end?, loop?, rate?, transpose?, focus?, gap?, trainer?, mirror?, record?, stems? })` | Show the player. `kind` is `"audio"`, `"video"` or `"any"` (default); `prompt` (≤ 200 characters) says what to open. The rest are starting settings, applied once a file is open. Call it from a press in the tool and `open` happens at once, with no second button: `"file"` opens the file chooser (again, with a file already open), `"record"` starts recording the microphone (the browser asks first) and opens the recording, `"saved"` lists the musician's saved recordings (takes, Looper loops, Audio Practice takes, audio in My files; the tool never sees the list), `"link"` with `link` (a YouTube link, ≤ 300 characters) records the video's sound while YouTube's player plays it (only where `canOpenLink`). Without `open`, a press opens the file chooser when no file is open and `record` isn't set. An offer made without a press (as the tool loads) just shows the player. |
+| `canOpen`, `canOpenLink` | Whether this app does `open` (false in apps from before it: they ignore it and show the player, whose own buttons open a file) and `open: "link"` (a computer's Chrome or Edge, with the feature on; elsewhere offer `"record"` instead). |
+| `await stopRecording()` | Stop the recording running in the player (`state.recording` not null); it opens in the player. Resolves false when nothing was recording or in apps from before it. |
 | `await hide()` | Remove the player. |
 | `play()`, `pause()`, `seek(seconds)` | Control playback. `play()` starts from the loop start when outside it, and may need the musician to press Play once first. |
 | `setRange(start, end)`, `setLoop(on)`, `setGap(0–10)` | The passage in seconds, whether it repeats, and the pause before each repeat. |
@@ -232,12 +234,24 @@ controls musicians expect from slow-downer apps, and the tool can set all of the
 | `await addMarker(name?, time?)` | Add a marker at `time` (seconds; default: where it's playing) named `name` (default "Marker N"); also `addMarker({ name, time })`. Resolves to the new `{ id, time, name }`. |
 | `removeMarker(marker)`, `renameMarker(marker, name)` | A marker is the marker itself, its id or its name. |
 | `loopBetween(a, b?)` | Loop the passage between two markers (or ids, names or times in seconds), in either order; leave out `b` to loop up to the next marker (or the end). Turns looping on and jumps to the start, in one request. |
-| `state` | `{ loaded, kind: "none" \| "audio" \| "video", name, duration, time, playing, rate, start, end, loop, gap, transpose, focus, trainer, mirror, passes, markers }`. |
+| `state` | `{ loaded, kind: "none" \| "audio" \| "video", name, duration, time, playing, rate, start, end, loop, gap, transpose, focus, trainer, mirror, passes, markers, recorded?, source?, recording? }`. `recording` is `{ seconds, source: "microphone" \| "video" }` while the player records (null otherwise), so the tool can show its own state; `source` is where the open file came from: `"file"`, `"recorded"`, `"saved"` or `"link"`. A `"link"` recording is kept in memory only: the app never saves, separates or exports it, so hide your own saving and sharing for it. |
 | `peaks` | Loudest level (0–1) in each of up to 400 slices of the file, for drawing your own waveform (empty for very large files). |
 | `await transcribe({ from?, to? })` | The notes the app hears in the open file: `{ notes: [{ midi, time, duration, velocity }], seconds, truncated }`, several at once (chords too; Spotify's Basic Pitch). Leave out `from` and `to` for the passage the player loops. Times are seconds in the file. At most 90 s per call (it rejects a whole long file with no loop); the first call loads the model (a few seconds, once). Not exact on a full band mix: treat it as a guess to check by ear. Name chords with `lab.theory.chordsIn(notes)`. |
 | `onChange(listener)` | Called when a file opens, playback starts or stops, any setting changes, a pass finishes, and about ten times a second while playing. Returns an unsubscribe function. |
 
 ```js
+// One press: the file chooser opens at once (Record and Saved the same way).
+openButton.onclick = () => lab.media.offer({ open: "file", prompt: "Open the solo you're learning" });
+recordButton.onclick = () => lab.media.offer({ open: "record", record: true });
+savedButton.hidden = !lab.media.canOpen;
+savedButton.onclick = () => lab.media.offer({ open: "saved" });
+if (lab.media.canOpenLink)
+  linkButton.onclick = () => lab.media.offer({ open: "link", link: linkInput.value });
+lab.media.onChange((s) => {
+  stopButton.hidden = !s.recording;
+  stopButton.onclick = () => lab.media.stopRecording();
+});
+
 await lab.media.offer({ prompt: "Open the solo you're learning", loop: true, gap: 1,
   trainer: { from: 0.6, to: 1, step: 0.05 } });
 lab.media.onChange((s) => {

@@ -1,0 +1,170 @@
+import { describe, expect, it } from "vitest";
+import type { FileEntry, FileStore } from "../files/store";
+import {
+  extensionFor,
+  listSavedRecordings,
+  searchRecordings,
+  takeSource,
+  type SavedSources,
+} from "./saved-recordings";
+import type { Take } from "./takes";
+import type { StoredTake } from "./tool-takes";
+
+const toolTake = (over: Partial<StoredTake>): StoredTake => ({
+  id: "t1",
+  owner: "looper",
+  tool: "Bryan's Looper",
+  name: "Loop 3",
+  note: "",
+  createdAt: 3_000,
+  duration: 8,
+  startBar: null,
+  bpm: 90,
+  rate: 1,
+  refStart: null,
+  offset: 0,
+  mime: "audio/wav",
+  bytes: 4,
+  blob: new Blob(["RIFF"], { type: "audio/wav" }),
+  peaks: [],
+  data: { looper: { layer: null, layers: 2, bars: 4 } },
+  ...over,
+});
+
+const practiceTake: Take = {
+  id: "p1",
+  fileKey: "song.mp3::1::1",
+  refStart: 0,
+  rate: 1,
+  latencyCut: 0,
+  duration: 12,
+  blob: new Blob(["x"], { type: "audio/webm" }),
+  note: "Verse, cleaner\nsecond line",
+  createdAt: 2_000,
+};
+
+function store(entries: FileEntry[]): FileStore {
+  return {
+    backing: "folder",
+    label: "Practice Lab",
+    list: async () => [],
+    all: async () => entries,
+    save: async () => entries[0]!,
+    read: async () => new Blob(["mp3"], { type: "audio/mpeg" }),
+    open: async () => ({ url: "", release() {} }),
+    rename: async (f) => f,
+    move: async (f) => f,
+    remove: async () => {},
+  };
+}
+
+const file = (
+  name: string,
+  modified: number,
+  path: string[] = [],
+): FileEntry => ({
+  kind: "file",
+  name,
+  path,
+  size: 3,
+  modified,
+});
+
+describe("saved recordings", () => {
+  it("lists loops, takes and audio files newest first, with where each came from", async () => {
+    const sources: SavedSources = {
+      toolTakes: async () => [
+        toolTake({}),
+        toolTake({
+          id: "t2",
+          name: "Take 1",
+          tool: "Video Loop Practice",
+          data: null,
+          createdAt: 1_000,
+        }),
+        toolTake({
+          id: "t3",
+          name: "Loop 3 · layer 1",
+          createdAt: 3_001,
+          data: { looper: { layer: 1, layers: 2, bars: 4 } },
+        }),
+      ],
+      practiceTakes: async () => [practiceTake],
+      files: async () => ({
+        status: "ready",
+        store: store([
+          file("Lesson.m4a", 4_000, ["Lessons"]),
+          file("Chart.pdf", 5_000),
+          file("Demo.MP3", 500),
+        ]),
+      }),
+    };
+    const { recordings, files } = await listSavedRecordings(sources);
+    expect(files).toBe("ready");
+    expect(recordings.map((r) => [r.name, r.from, r.seconds])).toEqual([
+      ["Lesson.m4a", "My files › Lessons", null],
+      ["Loop 3 · layer 1", "Bryan's Looper, loop layer", 8],
+      ["Loop 3", "Bryan's Looper, loop", 8],
+      ["Verse, cleaner", "Audio Practice", 12],
+      ["Take 1", "Video Loop Practice", 8],
+      ["Demo.MP3", "My files", null],
+    ]);
+    const loop = await recordings[2]!.file();
+    expect(loop.name).toBe("Loop 3.wav");
+    expect(loop.type).toBe("audio/wav");
+    const lesson = await recordings[0]!.file();
+    expect(lesson.name).toBe("Lesson.m4a");
+  });
+
+  it("starts a take where its music starts, at its make-up gain", async () => {
+    const calls: [number, number][] = [];
+    const { recordings } = await listSavedRecordings({
+      toolTakes: async () => [
+        toolTake({ offset: 0.8, gain: 4, mime: "audio/webm", data: null }),
+      ],
+      practiceTakes: async () => [],
+      files: async () => ({ status: "none" }),
+      render: async (_blob, offset, gain) => {
+        calls.push([offset, gain]);
+        return new Blob(["wav"], { type: "audio/wav" });
+      },
+    });
+    const opened = await recordings[0]!.file();
+    expect(calls).toEqual([[0.8, 4]]);
+    expect(opened.name).toBe("Loop 3.wav");
+  });
+
+  it("keeps the stored file when it can't be decoded, and leaves out places that fail", async () => {
+    const { recordings, files } = await listSavedRecordings({
+      toolTakes: async () => [toolTake({ offset: 0.5, mime: "audio/webm" })],
+      practiceTakes: async () => {
+        throw new Error("blocked");
+      },
+      files: async () => ({ status: "locked" }),
+      render: async () => null,
+    });
+    expect(files).toBe("locked");
+    expect(recordings).toHaveLength(1);
+    const opened = await recordings[0]!.file();
+    expect(opened.type).toBe("audio/wav");
+  });
+
+  it("searches names and places, and names extensions", () => {
+    const list = [
+      { id: "a", name: "Loop 3", from: "Bryan's Looper, loop" },
+      { id: "b", name: "Lesson.m4a", from: "My files" },
+    ].map((r) => ({
+      ...r,
+      seconds: 1,
+      createdAt: 1,
+      file: async () => new File([], ""),
+    }));
+    expect(searchRecordings(list, "looper loop").map((r) => r.id)).toEqual([
+      "a",
+    ]);
+    expect(searchRecordings(list, "  ").map((r) => r.id)).toEqual(["a", "b"]);
+    expect(extensionFor("audio/mp4")).toBe("m4a");
+    expect(extensionFor("audio/webm;codecs=opus")).toBe("webm");
+    expect(takeSource({ tool: "", data: null })).toBe("A tool");
+  });
+});

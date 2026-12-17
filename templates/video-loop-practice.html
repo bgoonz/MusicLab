@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "video-loop-practice",
-    "version": 9,
+    "version": 10,
     "sdkVersion": "0",
     "title": "Loop a Passage",
     "description": "Play it, get the chords: record yourself or open a song and get a chord chart with the key and tempo. Or loop a passage of a YouTube, TikTok or Facebook video or your own recording, count clean reps, speed up each pass and mark the phrases.",
@@ -660,6 +660,11 @@
         <button id="open" class="lab-primary" type="button">
           Open a recording
         </button>
+        <button id="saved" type="button" hidden>Saved recordings</button>
+      </div>
+      <div class="lab-row" id="recording-now" hidden>
+        <span role="status" id="recording-time"></span>
+        <button id="stop-recording" type="button">Stop</button>
       </div>
       <p class="lab-muted" id="start-help">
         A song, solo or lesson from your device, audio or video. It stays on
@@ -1771,6 +1776,10 @@
       state = next;
       chordsChanged(before, next);
       $("start").hidden = next.loaded;
+      // Recording in the app's player (open "record"): its time here too, with a Stop.
+      $("recording-now").hidden = !next.recording;
+      if (next.recording)
+        $("recording-time").textContent = `Recording ${Math.floor(next.recording.seconds / 60)}:${String(Math.floor(next.recording.seconds % 60)).padStart(2, "0")}`;
       for (const id of ["work", "chords", "find", "advanced"])
         $(id).hidden = !next.loaded;
       $("guess").disabled = !next.loaded || guessing;
@@ -1848,8 +1857,10 @@
       draw();
     });
 
-    function offer() {
+    // One press: the app opens the file chooser (or starts recording, or lists saved recordings) at once.
+    function offer(open = "file") {
       lab.media.offer({
+        open,
         prompt: "Open the recording you're working on",
         kind: "any",
         loop: true,
@@ -1859,7 +1870,15 @@
         transpose: start.transpose,
       });
     }
-    $("open").addEventListener("click", offer);
+    $("open").addEventListener("click", () => offer("file"));
+    // Apps that open at once also list the musician's saved takes, loops and files (the tool never sees them).
+    if (lab.media.canOpen) {
+      $("saved").hidden = false;
+      $("saved").addEventListener("click", () => offer("saved"));
+    }
+    $("stop-recording").addEventListener("click", () =>
+      lab.media.stopRecording().catch(showError),
+    );
     // Record yourself, then the chords come by themselves: apps that can find a song's chords can also record.
     if (lab.media.canAnalyze) {
       $("record").hidden = false;
@@ -1870,6 +1889,7 @@
     $("record").addEventListener("click", () =>
       lab.media
         .offer({
+          open: "record",
           prompt: "Record yourself, then press Stop",
           kind: "any",
           loop: true,
@@ -1881,7 +1901,7 @@
         })
         .catch(showError),
     );
-    $("open-again").addEventListener("click", offer);
+    $("open-again").addEventListener("click", () => offer("file"));
     $("play").addEventListener("click", () =>
       (running ? stop() : play()).catch(showError),
     );

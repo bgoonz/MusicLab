@@ -12,6 +12,33 @@ export interface Recording {
   stop(): Promise<File>;
   /** Stop and throw it away. */
   cancel(): void;
+  /** The loudest level since the last call, 0–1, for the recording's level indicator. */
+  level(): number;
+}
+
+/** A level meter on a stream that plays nothing; `level()` is 0 where Web Audio can't. */
+export function streamLevel(stream: MediaStream): {
+  level(): number;
+  close(): void;
+} {
+  try {
+    const context = new AudioContext();
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 1024;
+    context.createMediaStreamSource(stream).connect(analyser);
+    const buffer = new Float32Array(analyser.fftSize);
+    return {
+      level() {
+        analyser.getFloatTimeDomainData(buffer);
+        let peak = 0;
+        for (const v of buffer) peak = Math.max(peak, Math.abs(v));
+        return Math.min(1, peak);
+      },
+      close: () => void context.close().catch(() => {}),
+    };
+  } catch {
+    return { level: () => 0, close() {} };
+  }
 }
 
 /** A sentence for a microphone that wouldn't open. */
@@ -47,7 +74,11 @@ export async function startRecording(now = new Date()): Promise<Recording> {
       autoGainControl: true,
     },
   });
-  const release = () => stream.getTracks().forEach((track) => track.stop());
+  const meter = streamLevel(stream);
+  const release = () => {
+    meter.close();
+    stream.getTracks().forEach((track) => track.stop());
+  };
   let recorder: MediaRecorder;
   try {
     recorder = new MediaRecorder(stream, type ? { mimeType: type } : {});
@@ -63,6 +94,7 @@ export async function startRecording(now = new Date()): Promise<Recording> {
   const two = (n: number) => String(n).padStart(2, "0");
   const stamp = `${now.getHours()}.${two(now.getMinutes())}.${two(now.getSeconds())}`;
   return {
+    level: () => meter.level(),
     stop: () =>
       new Promise<File>((resolve) => {
         recorder.onstop = () => {

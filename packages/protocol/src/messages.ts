@@ -258,6 +258,14 @@ export const InitMessage = z.object({
    */
   mediaAnalyze: z.boolean().optional(),
   /**
+   * The app knows lab.media.offer's `open` and `link`, the player's `recording` state and the
+   * "stop-recording" control (Song Studio 2). Hosts from before it leave it out and show the player as
+   * before; a phone app from before it can run a newer sandbox, so the SDK reads this, not its own age.
+   */
+  mediaOpen: z.boolean().optional(),
+  /** With mediaOpen: open "link" works here (a desktop browser that can record a tab's sound, feature on). */
+  mediaLink: z.boolean().optional(),
+  /**
    * A browser (the website): the SDK takes Play and Stop from headset, remote and lock-screen buttons through
    * `navigator.mediaSession` (sdk/src/remote.ts, pass 3 H2). The phone apps leave it out: they have their own
    * lock-screen controls (lockScreen above), and the 1.0 app knows nothing of it.

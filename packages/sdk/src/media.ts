@@ -63,6 +63,8 @@ export function createMedia(
   onInput: (listener: (event: InputEvent) => void) => void,
   /** The host answers media.analyze (its init said so). */
   canAnalyze = false,
+  /** The host knows offer `open` (its init said mediaOpen) and, of those, open "link" (mediaLink). */
+  opens: { open: boolean; link: boolean } = { open: false, link: false },
 ) {
   let state: MediaState = EMPTY;
   /** The progress listener of the analysis running now. */
@@ -88,6 +90,9 @@ export function createMedia(
                 levels: Object.freeze({ ...rest.stems.levels }),
               }),
             }
+          : {}),
+        ...(rest.recording
+          ? { recording: Object.freeze({ ...rest.recording }) }
           : {}),
         markers: freezeMarkers(rest.markers) as MediaState["markers"],
       });
@@ -118,16 +123,51 @@ export function createMedia(
   );
 
   return Object.freeze({
-    /** Ask the musician to open an audio or video file in the app's player, with optional starting settings. */
+    /**
+     * Ask the musician to open an audio or video file in the app's player, with optional starting
+     * settings. Called from a press in the tool, `open` says what happens at once: "file" opens the
+     * file chooser, "record" starts recording the microphone, "saved" lists their saved recordings,
+     * "link" (with `link`, where canOpenLink) records a YouTube video's sound. Without `open`, a press
+     * opens the file chooser when no file is open (and `record` isn't set).
+     */
     async offer(options: MediaOffer = {}): Promise<void> {
       check();
       const parsed = MediaOfferSchema.safeParse(options);
       if (!parsed.success) {
         throw new RangeError(
-          "Use seconds from 0 to 86400 (end after start), rates from 0.25 to 2 (trainer to ≥ from, step 0.01–0.5), transpose -12 to 12, a gap of 0–10 s and a prompt of at most 200 characters.",
+          'Use seconds from 0 to 86400 (end after start), rates from 0.25 to 2 (trainer to ≥ from, step 0.01–0.5), transpose -12 to 12, a gap of 0–10 s, a prompt of at most 200 characters, open "file", "record", "saved" or "link" and a link of at most 300 characters.',
         );
       }
       await request("media.player", { action: "show", offer: parsed.data });
+    },
+    /**
+     * Whether this app does lab.media.offer's `open` at once ("file", "record", "saved"; "link" only
+     * where canOpenLink). False in apps from before it: they ignore `open` and show the player, whose
+     * own buttons open a file or record.
+     */
+    get canOpen(): boolean {
+      return allowed && opens.open;
+    },
+    /**
+     * Whether offer({ open: "link", link }) records a video's sound here: a computer's Chrome or Edge,
+     * with the feature switched on. Elsewhere offer to record with the microphone instead.
+     */
+    get canOpenLink(): boolean {
+      return allowed && opens.open && opens.link;
+    },
+    /**
+     * Stop the recording running in the player (state.recording not null); it then opens in the player.
+     * Resolves false when nothing was recording or the app is from before it.
+     */
+    async stopRecording(): Promise<boolean> {
+      check();
+      if (!opens.open || !state.recording) return false;
+      try {
+        await request("media.control", { action: "stop-recording" });
+        return true;
+      } catch {
+        return false;
+      }
     },
     /** Remove the player. */
     async hide(): Promise<void> {

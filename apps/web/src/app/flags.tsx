@@ -5,6 +5,11 @@ import { useServices } from "./services";
 
 let cache: Flags = {};
 
+/** A flag as last loaded on this page (outside React); `fallback` until flags have loaded. */
+export function cachedFlag(name: string, fallback = false): boolean {
+  return name in cache ? cache[name]! : fallback;
+}
+
 /** Read a feature flag set on the admin page; `fallback` until it loads or when it isn't set. */
 export function useFlag(name: string, fallback = false): boolean {
   const { loadDb } = useServices();

@@ -3,6 +3,12 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { runTool, status, toolFile, toolFrame } from "./helpers";
 
+// A press on Open opens the file chooser at once (lab.media.offer, Song Studio 2). Intercepting it keeps
+// headless Chromium from cancelling it, which would close the player before the test sets its file.
+test.beforeEach(({ page }) => {
+  page.on("filechooser", () => {});
+});
+
 // Transcribe by Ear now also holds the Speed Trainer for Your Recordings (merged 6 December 2026).
 
 async function openTemplate(page: Page, file: string) {

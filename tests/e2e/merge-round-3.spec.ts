@@ -9,6 +9,12 @@ import {
   toolFrame,
 } from "./helpers";
 
+// A press on Open opens the file chooser at once (lab.media.offer, Song Studio 2). Intercepting it keeps
+// headless Chromium from cancelling it, which would close the player before the test sets its file.
+test.beforeEach(({ page }) => {
+  page.on("filechooser", () => {});
+});
+
 // Template reduction round 3 (docs/plans/template-reduction-3.md): tools merged into one, each old tool a
 // mode behind a switch at the top, as in round 2. For each merge: every mode is one press away, switching
 // leaves no errors and nothing of the other mode on screen, an old tool's saved progress comes into its
