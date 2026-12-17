@@ -23,13 +23,17 @@ deploy when they are ready unless they require human input."
 3. State at 16:15 UTC, 17 Dec (new orchestrator):
    - **Live:** faster checks (`bb8100c6`); B1 and I1 (app `edbdceb4`, sandbox `e4232a1e`); U0 (Worker `ca3a11a1`).
      Their chats are archived and their branches tagged `archive/<branch>`.
-   - **Also live (19:09 UTC, `9af795d5`):** U1; U3 stages A and B; i18n pass 2 group 1 (template descriptions and
-     tags); iOS Settings page (TestFlight 40). All those chats are archived and their branches tagged.
-   - **Song Studio 2:** the Fable chat started at 14:01 local from a scheduled task. It waits on Bryan's permission prompt.
-   - **Next to hand out:**
-     - U2 (one tool page, Opus); U4 (home page, Opus, shown to Bryan on its own branch); U5 and U6 (Sonnet); then U7.
-     - i18n group 2: the tool page's controls in `apps/web/src/sandbox/` ([resume](i18n-pass2.md)).
-     - Fix the flaky `community.spec.ts:308`: it fails about 1 run in 3.
+   - **Live at 21:30 UTC** (app and Worker `3ebeffa2`, sandbox `5b03f5b7`): U1, U2, U3, i18n groups 1 and 2, Song Studio 2,
+     the build-reliability dry benchmark, and the iOS Settings page (TestFlight 40). Their chats are archived and their
+     branches tagged; the app kept Song Studio 2 open.
+   - **Waiting on Bryan:**
+     - U4 home, on `claude/fervent-sanderson-6df882` (52519459): his look, plus whether routines show in the iPhone app.
+     - A25: the four GA4 dimensions.
+     - A32: the paid pilot, 16 builds, $15 cap.
+   - **Working:** stems-setup (E27, with Bryan).
+   - **Proposed:** a U5 card (Sonnet; Opus review before merge).
+   - **Next:** U6, U7; the flaky `community.spec.ts:308`; audio unit tests that time out under load.
+   - **Check-ins:** a session cron at :13 and :43 runs them (session-only).
    Queue for [the intuitive app plan](../plans/intuitive-app.md#which-model-builds-each-package):
    - Order: U1 (Sonnet, after B1 releases its claims), U3 stage A (Opus; agree `packages/sdk/src/index.ts` with
      Song Studio 2 first), U2 (Opus) beside U3 stage B, then U4 (Opus, shown to Bryan on its own branch first),
