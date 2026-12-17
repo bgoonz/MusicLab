@@ -723,7 +723,7 @@
       (status === "asking"
         ? "Answer in the player: Instruments, then Send the song and separate it."
         : status === "working"
-          ? "Separating the song… about half a minute."
+          ? "Separating the song… about a minute, up to two for a long song."
           : "");
     for (const button of $("hear").querySelectorAll("[data-stem]"))
       button.setAttribute("aria-pressed", String(stems.levels[button.dataset.stem] > 0));

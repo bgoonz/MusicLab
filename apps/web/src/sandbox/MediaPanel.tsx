@@ -1313,8 +1313,8 @@ export function MediaPanel({
                   </div>
                 ) : stemStatus === "working" ? (
                   <p role="status">
-                    Separating the song. This takes about half a minute; keep
-                    this page open.
+                    Separating the song. This takes about a minute, up to two
+                    for a long song; keep this page open.
                   </p>
                 ) : (
                   stemStatus !== "off" && (
