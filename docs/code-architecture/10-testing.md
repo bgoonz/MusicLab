@@ -1,32 +1,34 @@
 # 10. Testing
 
+What each command proves. `npm run checks` (`scripts/checks.mjs`) records a pass against the commit: typecheck, lint, the root unit tests and the Worker tests. `npm run check` is typecheck, lint, the root Vitest run and the default Playwright project. It does not run the Worker suite.
+
 ```bash
-npm run typecheck     # tsc --noEmit over the whole monorepo
+npm run typecheck
 scripts/heavy.sh npx vitest run --maxWorkers=4
 scripts/heavy.sh npx playwright test --workers=2
 ```
 
-First-time e2e setup: `npx playwright install chromium --only-shell`.
+First-time browser setup: `npx playwright install chromium --only-shell`.
 
-Playwright reuses dev servers already running on 5173 (app) and 5174 (sandbox). To run beside another
-session's servers, give it spare ports: `E2E_APP_PORT=5273 E2E_SANDBOX_PORT=5274 npx playwright test
---output <your own folder>`. It then starts its own pair, building the sandbox into
-`apps/sandbox/dist-e2e-<port>` (ignored by git) so the shared `dist` is left alone. Tests take the
-origins from `tests/e2e/origins.ts`, never a hard-coded port.
+Playwright reuses dev servers already running on 5173 (app) and 5174 (sandbox). To run beside another session, give it spare ports: `E2E_APP_PORT=5273 E2E_SANDBOX_PORT=5274 npx playwright test --output <your own folder>`. It then builds the sandbox into `apps/sandbox/dist-e2e-<port>` (gitignored) and leaves the shared `dist` alone. Origins come from `tests/e2e/origins.ts`.
 
 ## On GitHub
 
-`.github/workflows/checks.yml` runs `npm ci`, the typecheck, lint, the unit tests and the Worker tests on every
-push and pull request, on Ubuntu with the Node version in `.nvmrc`, from a clone with the whole history (the
-Library's template dates come from git, and `template-added.test.ts` fails in a one-commit clone). No browser
-tests, and no format check until `npm run format:check` passes (phone app plan W1). Sessions don't push, so a
-run follows each push Bryan asks for. The repository is public, so a session can read the latest run without signing in:
-`curl -s "https://api.github.com/repos/bgoonz/MusicLab/actions/runs?branch=main&per_page=1"` (its
-`conclusion` is `success` or `failure`; the run's page is `html_url`). The emulator tests (`npm run test:rules`,
-`npm run test:tool-edit`) skip there, as they do in a plain `npx vitest run`.
+`.github/workflows/checks.yml` runs `npm ci`, the typecheck, lint, the unit tests and the Worker tests on every push and pull request, on Ubuntu, with the Node version in `.nvmrc`, from a full clone (`fetch-depth: 0`).
 
-Linux tells file names apart by case and runs in UTC. To run the checks that way on the Mac, clone the branch
-onto a case-sensitive disk image and run them with `TZ=UTC LANG=C.UTF-8`:
+The Library's "newest template" dates come from git history (`apps/web/template-added-plugin.ts`). A one-commit clone makes every template look added at the same moment, which is why the workflow fetches the full history. The unit test feeds that parser a fake log, so it does not need the history itself.
+
+The workflow does not run browser tests. It does not run the format check until `npm run format:check` is clean. It does not run the emulator tests (`npm run test:rules`, `npm run test:tool-edit`). Those skip in a plain `npx vitest run` too.
+
+The repository is public, so a run can be read without signing in:
+
+```bash
+curl -s "https://api.github.com/repos/bgoonz/MusicLab/actions/runs?branch=main&per_page=1"
+```
+
+`conclusion` is `success` or `failure`. The run's page is `html_url`.
+
+Linux treats file names as case-sensitive and runs in UTC. To do that on this Mac, clone onto a case-sensitive disk image and set the timezone:
 
 ```bash
 hdiutil create -size 20g -type SPARSE -fs "Case-sensitive APFS" -volname ci-check <scratch>/ci.sparseimage
@@ -34,98 +36,87 @@ hdiutil attach -nobrowse -mountpoint <scratch>/ci-vol <scratch>/ci.sparseimage
 git clone --branch <branch> "/Users/bryan/Developer/Music Tool" <scratch>/ci-vol/repo
 cd <scratch>/ci-vol/repo && npm ci && export TZ=UTC LANG=C.UTF-8 LC_ALL=C.UTF-8
 npm run typecheck && npm run lint && scripts/heavy.sh npx vitest run && (cd apps/worker && npx vitest run)
-hdiutil detach <scratch>/ci-vol   # then delete the image
+hdiutil detach <scratch>/ci-vol
 ```
+
+npm may warn that a few packages' install scripts are not in `allowScripts` and still run them. If a later npm skips them, the Worker tests are the first place that fails.
 
 ## Unit tests (Vitest)
 
-`vitest.config.ts` includes `packages/**/*.test.ts`, `apps/**/*.test.ts` `templates/*.test.ts` and `scripts/*.test.ts`, in the **node** environment — there is no jsdom. Anything needing a DOM is
-tested through Playwright instead.
+`vitest.config.ts` includes `packages/**/*.test.ts`, `apps/**/*.test.ts`, `templates/*.test.ts`, `scripts/*.test.ts` and `tests/bench/*.test.ts`, in the **node** environment. There is no jsdom. Anything that needs a DOM is a Playwright test.
 
-Run the Worker suite separately in `apps/worker` with `../../scripts/heavy.sh npx vitest run`. The table names representative tests.
+The Worker suite is a second Vitest project: `cd apps/worker && npx vitest run`. `npm run checks` runs it. The root config does not.
 
-| Area | Files | What they pin down |
-|---|---|---|
-| Protocol | `protocol.test.ts`, `settings.test.ts`, `user-settings.test.ts` | Tool file round-trips, manifest validation, setting resolution, settings defaulting |
-| SDK (pure) | `position`, `patterns`, `voicings`, `excerpt`, `charts`, `bass`, `tuning`, `activity`, `input/*`, `ui/*-layout`, `ui/staff-input-model` | Bar/beat maths, patterns, voice leading, MusicXML→ABC, pitch and scoring, tuning, activity reports, element layout |
-| Generator | `generator`, `lesson`, `planner`, `help` | The retry loop, extraction, digest and planner parsing — all with a **fake `ChatModel`**, never a network call |
-| Web services | `tools`, `data`, `move`, `lessons`, `routines`, `drill-timer`, `calendar`, `community`, `analytics`, `auth`, `app-check`, `protected-requests` and more | Versioning, export/import, migration, review selection, the drill timer, App Check on demand and on every guarded request |
-| Web features | `excerpts/musicxml`, `lessons/transcript`, `library/seo`, `library/templates`, `help/snapshot`, `app/sign-in-error`, `app/tour`, `hosting-csp` | Parsing, SEO copy, manifests-first templates, the page outline, sign-in wording, tips, the CSP |
-| Sandbox | `apps/sandbox/headers.test.ts` | The CSP and the generated Cloudflare `_headers` file |
-| Worker | `app`, `store`, `ledger`, `stripe`, `upstream`, `moderation`, `codes`, `feedback` | Free and paid accounting (on `node:sqlite` standing in for D1), payments, issue formatting, rate limits |
-| Templates | `templates/templates.test.ts` | The template contract (below) |
+| Area | What it pins down |
+|---|---|
+| Protocol | Tool-file round-trip, manifest, settings, user settings defaulting |
+| SDK, pure modules | Bar and beat maths, patterns, voicings, charts, tuning, scoring, element layout |
+| Generator | The retry loop, extraction, lesson digest, planner and help, always with a fake `ChatModel` |
+| Web services | Both repository implementations, export and import, guest → account move, the drill timer, App Check on the routes that require it |
+| Sandbox headers | `apps/sandbox/headers.test.ts`: CSP, `frame-ancestors`, the offline header map |
+| Worker | Accounting, the ledger, Stripe signatures, moderation, completion codes, handoff, on an in-memory D1 (`node:sqlite`) |
+| Templates | The contract below |
+| i18n | Every `t()` / `msg()` string has a catalog entry, and the catalogs have no extras (`i18n/catalogs.test.ts`) |
+| Hosting CSP | `firebase.json` matches `deploy.json` |
 
 Two patterns worth copying:
 
-- **`fake-indexeddb`** lets the IndexedDB repositories be tested in Node exactly as they run in
-  the browser.
-- **`node:sqlite`** stands in for Cloudflare D1, because `FreeStore` only depends on a tiny
-  `D1Database` interface. The concurrency logic is tested for real, without Miniflare.
+- **`fake-indexeddb`** runs the IndexedDB repositories in Node the same way they run in the browser.
+- **`node:sqlite`** stands in for D1. `FreeStore` and the ledger depend on a small database interface, so the conditional updates are tested for real, without Miniflare.
 
 ## The template contract (`templates/templates.test.ts`)
 
-A unit suite plus `templates.spec.ts`, because templates are *three* things at once: the starter
-tools users see, the AI's examples, and the SDK's integration tests. The suite asserts for each of
-the browser specs:
+Templates are three things at once: the tools people open, the AI's examples, and the SDK's integration tests. For each HTML file the suite checks:
 
-- the manifest parses, and its `id` matches the file name;
-- no lint rule fires (no network, storage, dialogs, `eval`, external resources, `AudioContext`);
-- declared `settings` are coherent, and the tool reads `lab.settings` when `preset` is true;
-- `lab.result(...)` is reported;
-- quizzes that set `"review": true` actually consult `lab.review`.
+- the manifest parses, and `id` matches the filename;
+- `lintToolHtml` is clean (no network, storage, dialogs, `eval`, external resources, or a new `AudioContext`);
+- declared settings are coherent, and a presettable tool reads `lab.settings`;
+- the tool reports `lab.result`;
+- a tool with `"review": true` actually consults `lab.review`.
 
-This is why the AI's examples can never teach a pattern the sandbox would block.
+`templates.spec.ts` then loads every template in a browser. A pattern that passes the unit contract and throws at runtime still fails there.
 
 ## Browser tests (Playwright)
 
-`playwright.config.ts` launches Chromium with:
+| Config | Folder | What it is |
+|---|---|---|
+| `playwright.config.ts` | `tests/e2e` | Chromium against the local app and sandbox. Fake microphone. Blocks live Firestore DNS |
+| `playwright.app.config.ts` | `tests/app` | The native web bundle in WebKit at iPhone size, with a fake Capacitor bridge |
+| `playwright.live.config.ts` | `tests/live` | Live lessons against the Auth and Firestore emulators, two browsers |
+| `playwright.acceptance.config.ts` | `tests/acceptance` | The acceptance corpus |
+| `playwright.funnel.config.ts` | `tests/funnel` | The signup and pricing funnel, with a mock Worker |
+| `playwright.layout-shift.config.ts` | `tests/e2e` layout-shift specs | Shift measured against a prerendered, hosting-shaped site |
 
-```
---autoplay-policy=no-user-gesture-required   so audio can start without a click
---site-per-process                           so sandbox isolation is real in tests
---use-fake-ui-for-media-stream               no permission prompt
---use-fake-device-for-media-stream
---use-file-for-fake-audio-capture=<generated A4 bursts>
-```
+The default config launches Chromium with autoplay allowed, site-per-process (so sandbox isolation is real), and a fake microphone. At startup it synthesises a WAV of A4 in short bursts. A tuner or a pitch-match test can expect "A4, in tune" and an attack on a steady cadence.
 
-The config **synthesises a WAV file at startup**: 4 seconds of A4 (440 Hz) in 0.3 s bursts with
-0.2 s gaps. A tool listening to the microphone should therefore hear "A4, in tune" and an attack
-every half second — which makes the tuner, pitch-match and rhythm-timing tests deterministic.
-
-Two `webServer` entries start the sandbox (built, then served with real headers) and the web app,
-reusing already-running dev servers outside CI.
+The e2e folder is large. The specs that define a boundary, as opposed to one template's behavior:
 
 | Spec | Covers |
 |---|---|
-| `sandbox.spec.ts` | **The security boundary.** Hostile tools attempt fetch (app, external, the sandbox outside `/sounds/`, and a `/sounds/../` escape), XHR, WebSocket, remote images, cookies, localStorage, IndexedDB, reading the parent DOM or URL, top-level navigation, popups, WebRTC and oversized saves. Also checks samples load, self-navigation is caught, infinite loops are killed, errors are reported and storage works. |
-| `templates.spec.ts` | Every template loads with no errors or warnings, plus interaction tests for the interesting ones |
-| `generate.spec.ts` | The Workshop's generation and repair flows |
-| `library.spec.ts`, `today.spec.ts`, `calendar.spec.ts` | Library, routines, calendar and drag-and-drop |
-| `lessons.spec.ts`, `excerpts.spec.ts` | Lesson cleanup and MusicXML import |
-| `media.spec.ts`, `notation.spec.ts` | Video and media players; staff input, tab, note highway, lanes |
-| `guidance.spec.ts`, `help.spec.ts`, `resume.spec.ts` | Page tips and Guides, page help, finding your way back |
-| `input.spec.ts`, `timing.spec.ts` | Microphone/MIDI permission handling and timing accuracy |
-| `community.spec.ts`, `settings.spec.ts`, `feedback.spec.ts`, `models.spec.ts` | Those features |
-| `public.spec.ts`, `about.spec.ts` | Public pages and metadata |
-| `mobile.spec.ts` | 390 px layout, including landscape |
+| `sandbox.spec.ts` | Hostile tools: fetch, storage, parent DOM, navigation, popups, WebRTC, oversized saves, and the watchdog |
+| `templates.spec.ts` | Every template loads |
+| `generate.spec.ts` | The Workshop's generate and repair flows |
+| `sign-in-handoff.spec.ts` | The app → website code |
+| `community.spec.ts` | Publishing and ratings. Sets `practice-lab:community` to `device` so it never touches live Firestore |
+| `free-play.spec.ts`, `calendar.spec.ts`, `lessons.spec.ts` | Practice time, the planner's page, lessons |
+| `looper.spec.ts` and the other `looper-*.spec.ts` | The looper's record, overdub, seam and background behavior |
+| `narrow-320.spec.ts`, `phone-fit.spec.ts`, `iphone.spec.ts` | Small phones |
 
-`tests/e2e/helpers.ts` provides `toolFile(id, html, extra)` to build a tool file inline,
-`runTool(page, source)` to paste and run it in a fresh Workshop, and locators for the status,
-console and tool iframe.
+`tests/e2e/helpers.ts` builds a tool file inline (`toolFile`), runs it in a fresh Workshop (`runTool`), and finds the tool iframe.
 
-Notes from experience:
+Notes from the suite:
 
-- Drag tests use real mouse moves; Playwright's `dragTo` sometimes fails to start an HTML drag.
-- The community tests set `localStorage["practice-lab:community"] = "device"` so they never touch
-  Firestore.
-- Without Firebase configured the app runs fully local. In a worktree without `apps/web/.env.local`,
-  `models.spec.ts` and the "posting asks you to sign in" test in `public.spec.ts` fail, because they need it.
-- Mic timing tests can fail when many run at once; rerun them alone before blaming a change.
+- Drag tests use real mouse moves. Playwright's `dragTo` sometimes does not start an HTML drag.
+- Without `apps/web/.env.local`, specs that need Firebase (`models.spec.ts`, and the signed-in branch of `public.spec.ts`) fail. The rest of the suite runs as a guest.
+- A microphone stop immediately after a start can be lost when tests share a browser. The [app gotcha](../gotchas/app-sdk-tools.md) describes it. Rerun the spec alone before blaming a change.
+- `npm run golden-path` hits the live site. It is not part of `npm test`.
 
-## What is deliberately not tested
+## Listening benches
 
-- Tone.js scheduling accuracy beyond what `timing.spec.ts` measures — that is the library's job.
-- Signed-in Firestore paths: the e2e suite runs as a guest, so a signed-in save (the calendar, for
-  example) is not covered here.
-- Real OpenRouter calls. Generator tests always use a fake `ChatModel`; `npm run bench -- --dry`
-  does the same for the benchmark.
+`tests/bench/` holds the tuner, tap and chord benches. `npm run listen:tuner`, `listen:tap` and `listen:clock` are the long ones. They are not part of `npm test`. What they measure is in [listening bench](../features/listening-bench.md).
+
+## What is deliberately not tested here
+
+- Tone.js's sample-accurate scheduling, beyond what `timing.spec.ts` and the listening benches measure.
+- Signed-in Firestore from Playwright. The default e2e project runs as a guest. Rules are tested against the emulator (`npm run test:rules`).
+- Real OpenRouter calls. Generator tests use a fake `ChatModel`. `npm run bench` is the opt-in that spends a key.

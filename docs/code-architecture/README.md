@@ -1,38 +1,45 @@
 # Practice Lab — code architecture
 
-Start here to trace a request through the web app, sandbox, generator and Worker. The original survey was checked at `3b9bde8` on 4 December. The 10 December refresh updates the builder prompt and allowances, saved-tool changes, release procedure and testing guidance. For what is deployed, see [status.md](../status.md) and `npm run status`. For unfinished work, use the [plans index](../README.md#plans) and [proposals](../proposals/README.md).
+How the code fits together. Feature runbooks (what a person can do, and how to operate it) live in [docs/features](../README.md#features-and-runbooks). This folder is the map of the programs: where a request goes, which store holds the data, and which rule must stay true.
+
+Checked against `main` at `38a9f123` on 16 December 2026. What is deployed right now is in [status.md](../status.md) and `npm run status`.
+
+## If you are new here
+
+Read [Start here](00-start-here.md). It follows one practice session and one AI build from the page to the sandbox, the Worker and the stores. After that, open the chapter for the area you are changing.
 
 ## Read in this order
 
 | # | Document | Read it when you want to know… |
 |---|---|---|
-| 1 | [Overview](01-overview.md) | What the product is, the four deployable pieces, the four ideas that drive every design decision |
-| 2 | [Repository map](02-repository-map.md) | Where any given file lives and why |
-| 3 | [Runtime architecture](03-runtime-architecture.md) | What processes/origins exist and how a request flows end to end |
-| 4 | [Sandbox and protocol](04-sandbox-and-protocol.md) | The tool file format, the manifest, the host ↔ sandbox message protocol, the five security layers |
-| 5 | [Practice SDK](05-practice-sdk.md) | What `window.lab` gives a tool, module by module |
-| 6 | [Web app](06-web-app.md) | The React app: providers, routes, the services abstraction, each page |
-| 7 | [Data model](07-data-model.md) | Every store (IndexedDB, localStorage, Firestore, D1) and every record shape |
-| 8 | [AI generation](08-ai-generation.md) | How a prompt becomes a validated tool, the three generation paths, free-tier accounting |
-| 9 | [Build, deploy and config](09-build-deploy-and-config.md) | Build scripts, environment variables, pre-rendering, SEO, deployment targets |
-| 10 | [Testing](10-testing.md) | Unit tests, browser tests, the template contract test |
-| 11 | [Conventions and invariants](11-conventions-and-invariants.md) | The rules that must not be broken, and where to make common changes |
-| 12 | [Authentication and authorization](12-authentication-and-authorization.md) | Identity, Firestore rules, the Worker's token/App Check/role checks, signed codes, key storage |
-| 13 | [Integrated services](13-integrated-services.md) | Every outside system — Firebase, Cloudflare, OpenRouter, Stripe, GitHub, the embeds — and what each secret switches on |
+| 0 | [Start here](00-start-here.md) | The product in one sitting: the pieces, two walks through the code, the words these docs use |
+| 1 | [Overview](01-overview.md) | What the product is, the ideas every design follows, the stack |
+| 2 | [Repository map](02-repository-map.md) | Which folder holds a given job |
+| 3 | [Runtime architecture](03-runtime-architecture.md) | Which processes exist, and how each kind of request moves |
+| 4 | [Sandbox and protocol](04-sandbox-and-protocol.md) | The tool file, the five isolation layers, the host ↔ sandbox messages |
+| 5 | [Practice SDK](05-practice-sdk.md) | What `window.lab` is made of. The full API is [REFERENCE.md](../../packages/sdk/REFERENCE.md) |
+| 6 | [Web app](06-web-app.md) | The React app: boot, routes, providers, pages |
+| 7 | [Data model](07-data-model.md) | IndexedDB, localStorage, Firestore, D1, and the export file |
+| 8 | [AI generation](08-ai-generation.md) | How a prompt becomes a validated tool, and who pays |
+| 9 | [Build, deploy and config](09-build-deploy-and-config.md) | Builds, environment, pre-rendering, publishing |
+| 10 | [Testing](10-testing.md) | Unit tests, browser tests, what each command proves |
+| 11 | [Conventions and invariants](11-conventions-and-invariants.md) | Rules that must not break, and where common changes start |
+| 12 | [Authentication and authorization](12-authentication-and-authorization.md) | Who the person is, and who is allowed to read or spend |
+| 13 | [Integrated services](13-integrated-services.md) | Every outside system, and which secret turns it on |
+| 14 | [Phone app](14-phone-app.md) | The Capacitor shell, the offline sandbox, what the phone build leaves out |
+| 15 | [Languages](15-languages.md) | How the website's words are translated |
 
-Chapters 12 and 13 cut across the others: 12 is the security view of chapters 6, 7 and 8, and 13
-is the "what does this talk to" view of chapters 3 and 9.
+Chapters 12 and 13 cut across the others. 12 is the security view of the app, the stores and the Worker. 13 is the "what does this talk to" view of chapters 3 and 9. 14 and 15 are the two pieces the earlier survey did not have a home for.
 
-## Related existing docs
+## Related docs
 
-These are the authoritative, hand-written references that already existed. This folder explains
-*how the code is organised*; those explain *what the product promises*.
+This folder explains how the code is organised. These explain what the product promises, or how to work in the repository:
 
-- [`README.md`](../../README.md) — user-facing setup and feature tour
-- [`docs/proposals/README.md`](../proposals/README.md) — proposed features, ranked; [`docs/history/roadmap.md`](../history/roadmap.md) — phase history (archived)
-- [`docs/security/sandbox-security.md`](../security/sandbox-security.md) — the threat model (the source of truth for isolation)
-- [`docs/features/search-and-indexing.md`](../features/search-and-indexing.md) — Search Console runbook
-- [`docs/setup.md`](../setup.md) — setting up a new machine and publishing
-- [`packages/sdk/REFERENCE.md`](../../packages/sdk/REFERENCE.md) — the complete `lab` API, for humans *and* for the AI
-- [`templates/README.md`](../../templates/README.md) — template catalogue and authoring conventions
-- [`docs/plans/reusability-audit.md`](../history/plans/reusability-audit.md) — copies still worth sharing, and the copies to leave alone. Written 4 December 2026; no code was changed.
+- [README.md](../../README.md) — setup and a short feature tour
+- [docs/setup.md](../setup.md) — a new computer, and publishing
+- [docs/rules.md](../rules.md) — claims, commits, deploys
+- [docs/security/sandbox-security.md](../security/sandbox-security.md) — the threat model for tool isolation
+- [packages/sdk/REFERENCE.md](../../packages/sdk/REFERENCE.md) — the complete `lab` API, for people and for the AI
+- [templates/README.md](../../templates/README.md) — what each starter tool shows
+- [apps/mobile/README.md](../../apps/mobile/README.md) — how to build and run the phone projects
+- [docs/features/credits.md](../features/credits.md) — the credit ledger, packs and the two OpenRouter keys
