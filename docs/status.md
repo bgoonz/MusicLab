@@ -37,6 +37,7 @@ delete a branch or worktree outside the [tidy rule](rules.md#the-shared-checkout
 
 | Branch | State and next step |
 | --- | --- |
+| `codex/workflow` | [Agent workflow](resume/workflow.md), local only. |
 | `codex/android-start` | [Android guest preview](../apps/mobile/README.md#android-guest-preview), local only. Rerun standard checks before merging. |
 | `claude/human-tasks-814129` | Human tasks session, active. |
 | `claude/song-studio-2` | **Paused 17 Dec** (worktree `.claude/worktrees/song-studio-2`, `c5c4c7ff`). Resume from [song-studio.md](resume/song-studio.md); two failing tests and the template rewrite left before it can merge. |
@@ -81,9 +82,7 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
   (off), a jazz chart PDF and a much better score writer are committed on `claude/song-studio-2` (worktree
   `.claude/worktrees/song-studio-2`). Left: finish the writer (2 tests fail), wire it up, rewrite the template, ship.
   Start with the [resume file](resume/song-studio.md).
-- **Faster checks and deploys (done, 17 Dec):** `npm run checks` 52 s → 40 s (side by side in one lock),
-  `npm run e2e:changed` for the specs a change reaches, `deploy.mjs release sandbox,app` with one golden path:
-  [log](log/2026-12-17-faster-checks.md).
+- [Faster checks and deploys](log/2026-12-17-faster-checks.md) landed 17 Dec.
 - **Code reuse:** [report](plans/code-reuse-2026-12-15.md), worth a session when someone is free.
 - **Agent coordination:** [plan](plans/agent-coordination.md). Edit-time claim hooks for Claude, then Cursor and Codex,
   and an optional phone alert; waits for Bryan's OK ([E26](human-tasks.md#e26)).
