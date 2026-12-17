@@ -21,6 +21,8 @@
 //   --who "<label>"         who is deploying, shown to anyone who hits the lock
 // The rollback row first, in the main checkout (scripts/rollback-row.mjs reads the live commits for you):
 //   node scripts/deploy.mjs row <part[,part...]> "<what goes out>" [--notes "<…>"]
+// Several parts at once, in order, with one golden-path check after the last (scripts/deploy-release.mjs):
+//   node scripts/deploy.mjs release <part,part...> [--who "<label>"]
 import { execSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
@@ -46,6 +48,7 @@ import {
   readLock,
   releaseLock,
 } from "./deploy-guard.mjs";
+import { runRelease } from "./deploy-release.mjs";
 import { checkAfterDeploy } from "./golden-path/after-deploy.mjs";
 import { writeRollbackRow } from "./rollback-row.mjs";
 import { warmSandbox } from "./warm-sandbox.mjs";
@@ -54,10 +57,12 @@ const root = join(import.meta.dirname, "..");
 const config = JSON.parse(readFileSync(join(root, "deploy.json"), "utf8"));
 if (process.argv[2] === "row")
   process.exit(await writeRollbackRow(process.argv.slice(3), root, config));
+if (process.argv[2] === "release")
+  process.exit(runRelease(process.argv.slice(3), { root }));
 const args = parseArgs(process.argv.slice(2));
 if (args.error) {
   console.error(
-    `${args.error}\nUsage: node scripts/deploy.mjs app|rules|sandbox|worker [--check] [--rollback "<reason>"] [--allow-unknown-live] [--who "<label>"]\n       node scripts/deploy.mjs row <part[,part...]> "<what goes out>" [--notes "<…>"]`,
+    `${args.error}\nUsage: node scripts/deploy.mjs app|rules|sandbox|worker [--check] [--rollback "<reason>"] [--allow-unknown-live] [--who "<label>"]\n       node scripts/deploy.mjs release <part,part...> [--who "<label>"]\n       node scripts/deploy.mjs row <part[,part...]> "<what goes out>" [--notes "<…>"]`,
   );
   process.exit(1);
 }

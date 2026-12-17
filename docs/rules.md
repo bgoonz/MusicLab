@@ -70,7 +70,8 @@ file in [docs/resume](resume/README.md) after this chat stops or runs out of cre
   Playwright or live suite, the full root vitest, `npm run build` and every deploy through
   `scripts/heavy.sh`, e.g. `scripts/heavy.sh pnpm exec playwright test --workers=2` or
   `scripts/heavy.sh pnpm exec vitest run --maxWorkers=4`. A second caller waits for the first. Single spec files
-  and typecheck don't need it.
+  and typecheck don't need it. A heavy.sh inside a heavy run goes straight on (`npm run checks` takes the lock
+  itself, so never wrap it in heavy.sh).
 - **Tests make no sound.** Bryan uses the site while tests run. Every browser test launches muted through `tests/mute.ts` (Chromium `--mute-audio`, Firefox `media.volume_scale` 0, WebKit `MUTE_SCRIPT`). Any new `chromium.launch()`, script or config must use it too. Never play audio through the speakers from a test or script.
 - **Keep the load small.** Stop the dev servers, watchers and background runs you started once you're
   done with them, and don't leave `vite build --watch` running in a worktree you've finished with.
@@ -136,14 +137,17 @@ file in [docs/resume](resume/README.md) after this chat stops or runs out of cre
 
 ## Committing
 
-- **Check before committing:** `npm run checks` runs typecheck, lint (the two React hooks rules only; a
-  suppression needs `-- why` on its line), the unit tests (through `heavy.sh`) and the Worker tests, and
+- **Check before committing:** `npm run checks` runs typecheck, lint (the two React hooks rules only, with
+  ESLint's cache; a suppression needs `-- why` on its line), the unit tests and the Worker tests side by side
+  inside one `heavy.sh` lock (about 40 s), and
   records each result on the commit's tree in the shared git folder. A check that already passed on the
   same tree is skipped, so a reviewer or a merge that changes nothing doesn't rerun it; results count only
   from a clean worktree. `node scripts/checks.mjs list <rev>` shows what passed;
   `node scripts/checks.mjs run <name> -- <command>` records any other check (e.g.
-  `run e2e -- scripts/heavy.sh pnpm exec playwright test --workers=2`). Also run the `pnpm exec playwright test` files
-  your change touches.
+  `run e2e -- scripts/heavy.sh pnpm exec playwright test --workers=2`). Also run the browser specs your change
+  touches: **`npm run e2e:changed`** picks them from what changed since `main` (`--list` only prints the map) and
+  says when a change is broad (the SDK, the protocol, shared helpers, configs): run the full suite for those.
+  It is a guess for while you work; the full suite (about 26 minutes) still runs before every deploy.
 - **GitHub runs the same unit-level checks on every push** (`.github/workflows/checks.yml`, Bryan's choice of
   11 December): typecheck, lint, the unit tests and the Worker tests, on Linux, with no browser tests. It runs
   only when Bryan pushes, so it never replaces the checks above. Linux tells file names apart by case and runs
@@ -189,6 +193,10 @@ file in [docs/resume](resume/README.md) after this chat stops or runs out of cre
 - **Re-check what's live right before you deploy.** Run `git fetch && git log --oneline -5 origin/main main`,
   read the top of [rollback.md](rollback.md) and the live `/deploy-meta.json`. If something newer went out,
   rebuild from current `main`.
+- **Several parts at once: `node scripts/deploy.mjs release <part,part...>`** (e.g. `release sandbox,app`). It
+  deploys each in the order above, exactly as on its own, stops at the first failure, and runs the golden-path
+  check once after the last of app and sandbox instead of after each (about 2 minutes saved). One part:
+  `node scripts/deploy.mjs <part>`.
 - **Use the script:** `node scripts/deploy.mjs <app|sandbox|worker|rules>` from a clean worktree of
   `main`'s commit (`git worktree add --detach <folder outside the repo> <commit>`, then in it
   `pnpm install --frozen-lockfile --offline`: seconds from the shared store, and drop `--offline` if it misses a
@@ -211,7 +219,7 @@ file in [docs/resume](resume/README.md) after this chat stops or runs out of cre
   timed until Play is ready, played, heard and stopped. It only reads, and a test tone made in the page
   stands in for the microphone. A failure changes nothing: read its line, run `npm run golden-path` again
   (`--page`, `--browser` narrow it), and roll back only if a page is really broken. Put its summary line in
-  your log file. It adds a few minutes; `GOLDEN_PATH=0` skips it.
+  your log file. It adds about 2 minutes; `GOLDEN_PATH=0` skips it; a release runs it once.
 
 ## Retiring a template
 

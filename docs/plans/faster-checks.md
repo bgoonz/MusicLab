@@ -1,7 +1,7 @@
 # Faster checks and deploys (queued 16 December 2026)
 
-Status: **queued, not started.** Start after the [pnpm switch](../log/) merges (it edits the same `package.json`
-and `scripts/` files) and when the weekly usage limit has room. One session does all four. Measure each step
+Status: **done, 17 December 2026** ([log](../log/2026-12-17-faster-checks.md)). Built: 1 (parallel, not the
+per-package skip), 2 (ESLint cache, not oxlint), 3 and 4. One session did all four. Measure each step
 before and after, and keep a change only if it saves real time with the same safety.
 
 Why: every session runs `npm run checks`, browser tests and deploys many times a day, so minutes saved on each run add up.
