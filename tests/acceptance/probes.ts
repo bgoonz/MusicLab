@@ -5,6 +5,9 @@ import {
   type Page,
 } from "@playwright/test";
 import { openCode, status, toolFrame } from "../e2e/helpers";
+import { chordPitches, midiOf, pc } from "./music";
+
+export { chordPitches, midiOf };
 
 /**
  * Browser probes for the acceptance corpus (corpus.json, Investigation 03). A probe loads a tool's
@@ -150,6 +153,7 @@ export class Probe {
       this.ui.locator("lab-play-button button"),
       this.ui.getByRole("button", { name: /^(start|play|begin|go)\b/i }),
       this.ui.getByRole("button", { name: /\b(start|play)\b/i }),
+      this.ui.getByRole("button", { name: /^(listen|tune)\b/i }),
     ])
       if (await locator.count()) return locator.first();
     return null;
@@ -312,34 +316,9 @@ export async function reload(probe: Probe) {
   await probe.spy();
 }
 
-// --- Music helpers -------------------------------------------------------------------------------
+// --- Music helpers (music.ts) ------------------------------------------------------------------
 
-const LETTER: Record<string, number> = {
-  C: 0,
-  D: 2,
-  E: 4,
-  F: 5,
-  G: 7,
-  A: 9,
-  B: 11,
-};
-
-/** "Eb4" → 63, "F#" → pitch class only (octave 4). Null for anything else. */
-export function midiOf(name: string): number | null {
-  const m = /^([A-Ga-g])([#♯]{1,2}|[b♭]{1,2})?(-?\d)?$/.exec(name.trim());
-  if (!m) return null;
-  const accidental = m[2] ?? "";
-  const shift = [...accidental].reduce(
-    (sum, ch) => sum + (ch === "#" || ch === "♯" ? 1 : -1),
-    0,
-  );
-  const octave = m[3] === undefined ? 4 : Number(m[3]);
-  return (octave + 1) * 12 + LETTER[m[1]!.toUpperCase()]! + shift;
-}
-
-const pc = (midi: number) => ((midi % 12) + 12) % 12;
-
-/** Every pitch a recorded sound asked for, as MIDI numbers (chord symbols and frequencies skipped). */
+/** Every pitch a recorded sound asked for, as MIDI numbers (frequencies skipped). */
 export function pitchesOf(sounds: Recorded["sounds"]): number[] {
   const out: number[] = [];
   const add = (p: unknown) => {
@@ -351,7 +330,9 @@ export function pitchesOf(sounds: Recorded["sounds"]): number[] {
     }
   };
   for (const s of sounds)
-    if (s.m !== "chord" || Array.isArray(s.pitch)) add(s.pitch);
+    if (s.m === "chord" && typeof s.pitch === "string")
+      out.push(...(chordPitches(s.pitch) ?? []));
+    else add(s.pitch);
   return out;
 }
 
@@ -441,6 +422,78 @@ function countInCheck(probe: Probe, rec: Recorded, bars: unknown) {
 
 /** Play the clock at double speed, so a probe hears more bars in less time. Written tempo is kept. */
 const FAST = "lab.clock.speed = 2";
+
+/**
+ * On a phone-width page: the tool's page doesn't scroll sideways and its start control is on screen.
+ * Recorded as `fits`; desktop runs skip it, so their results stay comparable with corpus v1's.
+ */
+export async function fitsCheck(probe: Probe) {
+  const width = probe.page.viewportSize()?.width ?? 1280;
+  if (width >= 600) return;
+  const over = await probe.eval<number>(
+    "Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth",
+  );
+  const control = await probe.startControl();
+  const box = control ? await control.boundingBox() : null;
+  const reachable =
+    !control || (box !== null && box.x + box.width <= width + 1);
+  probe.check(
+    "fits",
+    over <= 1 && reachable,
+    over > 1
+      ? `The tool's page is ${over}px wider than the ${width}px screen.`
+      : reachable
+        ? `Fits a ${width}px screen.`
+        : "The start control is off the side of the screen.",
+  );
+}
+
+/**
+ * A microphone that hears a steady tone (`hz`), for the app page, where `lab.mic` listens. Silent:
+ * the tone goes only into the fake stream, never to the speakers. It replaces Chromium's fake capture
+ * file too, and works in WebKit, which has none. Says the microphone is already allowed.
+ */
+export function fakeMicrophone(hz: number) {
+  return `(() => {
+  if (window.top !== window) return;
+  const fake = async () => {
+    const context = new AudioContext();
+    const tone = context.createOscillator();
+    tone.frequency.value = ${Number(hz)};
+    const level = context.createGain();
+    level.gain.value = 0.3;
+    const out = context.createMediaStreamDestination();
+    tone.connect(level).connect(out);
+    tone.start();
+    void context.resume();
+    return out.stream;
+  };
+  Object.defineProperty(MediaDevices.prototype, "getUserMedia", { configurable: true, writable: true, value: fake });
+  const permissions = navigator.permissions;
+  if (!permissions) return;
+  const query = permissions.query.bind(permissions);
+  const granted = { state: "granted", onchange: null, addEventListener() {}, removeEventListener() {} };
+  try {
+    Object.defineProperty(permissions, "query", {
+      configurable: true,
+      value: (d) => (d && d.name === "microphone" ? Promise.resolve(granted) : query(d)),
+    });
+  } catch {}
+})();`;
+}
+
+/**
+ * "F3" → patterns for that note as a word on the page: `loose` takes "F3", "F 3" or a bare "F";
+ * `strict` needs the octave. Never "F#", "Fb" or "F4".
+ */
+function noteWords(note: string) {
+  const m = /^([A-G])([#b]?)(-?\d)$/.exec(note);
+  if (!m) return null;
+  const accidental = m[2] === "#" ? "[#♯]" : m[2] === "b" ? "[b♭]" : "";
+  const word = (octave: string) =>
+    new RegExp(`(^|[^A-Za-z])${m[1]}${accidental}${octave}(?![A-Za-z#♯♭\\d])`);
+  return { loose: word(`(?:\\s?${m[3]})?`), strict: word(`\\s?${m[3]}`) };
+}
 
 // --- The probes, one per case ---------------------------------------------------------------------
 
@@ -734,6 +787,144 @@ export const PROBES: Record<
     tempoCheck(probe, rec, want.bpm);
     keyCheck(probe, rec.sounds, want.keyPitchClasses as string[] | undefined);
     await probe.stop();
+  },
+
+  /**
+   * A chart only in the pasted picture: its title is shown, and its tempo, key and loop are played.
+   * (The picture reaches the model in the request; the probe checks what the tool made of it.)
+   */
+  async "chart-image"(probe, want) {
+    const text = (await probe.ui.locator("body").innerText()).toLowerCase();
+    const missing = ((want.mustShow as string[]) ?? []).filter(
+      (s) => !text.includes(s.toLowerCase()),
+    );
+    probe.check(
+      "context",
+      missing.length === 0,
+      missing.length
+        ? `Missing from the page: ${missing.join(", ")} (from the picture).`
+        : "The chart's title from the picture is shown.",
+    );
+    await probe.eval(FAST);
+    if (!(await probe.start())) return;
+    const bars = Number(want.bars);
+    const seconds = ((bars + 3) * 4 * 60) / (Number(want.bpm) * 2) + 4;
+    const looped = await expect
+      .poll(
+        async () => (await probe.recorded()).beats.some((b) => b.pass >= 1),
+        { timeout: seconds * 1000, intervals: [250] },
+      )
+      .toBe(true)
+      .then(
+        () => true,
+        () => false,
+      );
+    const rec = await probe.recorded();
+    tempoCheck(probe, rec, want.bpm);
+    probe.check(
+      "primary",
+      looped,
+      looped
+        ? "The chart loops."
+        : `No second pass within ${Math.round(seconds)} s.`,
+    );
+    keyCheck(probe, rec.sounds, want.keyPitchClasses as string[] | undefined);
+    await probe.stop();
+  },
+
+  /**
+   * Through a stubbed microphone that hears a steady tone (`hz`, the note `note`): the tool listens
+   * after Start, shows the note, and Stop turns the microphone off.
+   */
+  async "mic-pitch"(probe, want) {
+    const permissions = await probe.eval<string[]>(
+      "[...(lab.tool.permissions ?? [])]",
+    );
+    if (!permissions.includes("microphone")) {
+      probe.check(
+        "start",
+        false,
+        "The manifest doesn't ask for \"microphone\", so lab.mic can't start.",
+      );
+      return;
+    }
+    const words = noteWords(String(want.note));
+    const pageText = () => probe.ui.locator("body").innerText();
+    // A tuner may list note names before it hears anything: then only the note with its octave,
+    // newly on the page, counts.
+    const before = await pageText();
+    const word =
+      words && words.loose.test(before)
+        ? words.strict.test(before)
+          ? null
+          : words.strict
+        : (words?.loose ?? null);
+    const active = () => probe.eval<boolean>("lab.mic.active");
+    const control = await probe.startControl();
+    if (!control) {
+      probe.check("start", false, "No Start or Listen control.");
+      return;
+    }
+    // The first press may only ask for the microphone, as on a real device: allow a second.
+    let listening = false;
+    for (let attempt = 0; attempt < 2 && !listening; attempt++) {
+      await probe.press(control);
+      listening = await expect
+        .poll(active, { timeout: 5_000 })
+        .toBe(true)
+        .then(
+          () => true,
+          () => false,
+        );
+    }
+    probe.check(
+      "start",
+      listening,
+      listening
+        ? "The microphone is on after Start."
+        : "The microphone wasn't on within 5 s of Start (twice).",
+    );
+    if (!listening) return;
+    if (!word) {
+      probe.check(
+        "primary",
+        null,
+        words
+          ? `${String(want.note)} was on the page before listening, so it can't show what was heard: reviewer.`
+          : `Can't read the note ${String(want.note)}.`,
+      );
+    } else {
+      const shown = await expect
+        .poll(async () => word.test(await pageText()), { timeout: 5_000 })
+        .toBe(true)
+        .then(
+          () => true,
+          () => false,
+        );
+      probe.check(
+        "primary",
+        shown,
+        shown
+          ? `Shows ${String(want.note)} while hearing ${String(want.hz)} Hz.`
+          : `Doesn't show ${String(want.note)} while hearing ${String(want.hz)} Hz.`,
+      );
+    }
+    const stop = await probe.stopControl();
+    if (stop) await probe.press(stop);
+    const off = await expect
+      .poll(active, { timeout: 3_000 })
+      .toBe(false)
+      .then(
+        () => true,
+        () => false,
+      );
+    probe.check(
+      "stop",
+      off,
+      off
+        ? "Stop turned the microphone off."
+        : "The microphone was still on 3 s after Stop.",
+    );
   },
 
   /** The named defect is gone and a setting saved before the change is still used. */

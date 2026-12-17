@@ -69,7 +69,7 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
   (M6 to M11). W1 (the 247 files Prettier would change) is next for the repository; tell the orchestrator first.
 - **Professional tool:** [plan](plans/professional-tool.md), in phase order. No new template until the daily five
   pass their bar; ads and outreach stay off until a few weeks after the app is greatly improved.
-- **[Build quality](plans/build-reliability.md)** ([A25](human-tasks.md#a25)) and **[credit reconciliation](plans/credit-reconciliation.md)** ([D12](human-tasks.md#d12)) first.
+- **[Build quality](plans/build-reliability.md)**: server side and dry evaluation done 17 Dec; waits on [A25](human-tasks.md#a25), [A32](human-tasks.md#a32). **[Credit reconciliation](plans/credit-reconciliation.md)** ([D12](human-tasks.md#d12)) next.
 - **[Phone checks](plans/mobile-offline.md#physical-device-checks)** with the next build, then [first practice](plans/first-practice-and-retention.md) before outreach. [Growth inputs](human-tasks.md#growth-inputs-ai-needs-from-bryan).
 - **Cheaper AI builds:** watch Build usage for a week, then step 5 ([plan](plans/ai-build-cost-and-speed.md#status-11-december)).
 - **Auto's cost and speed figures** for Sonnet and Haiku are estimates (`pick-model.ts`); replace when `npm run bench` measures them.

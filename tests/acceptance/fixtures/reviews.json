@@ -1,0 +1,74 @@
+{
+  "about": "Hand-checked reviewer answers for corpus fixtures: the dry path for musical correctness (scripts/acceptance-review.ts). One array per reviewer, one value per line of the case's reviewer list in corpus.json, in order. `expected` is what scoring must give. Tool labels are the acceptance spec's (`<case>: <file or template>`).",
+  "answers": {
+    "numerals-memory: numerals-good.html": [
+      {
+        "reviewer": "fixture-a",
+        "items": [true, true, true]
+      }
+    ],
+    "numerals-memory: numerals-wrong.html": [
+      {
+        "reviewer": "fixture-a",
+        "items": [true, false, true],
+        "note": "G major is spelled with F natural: D F A is not V in G."
+      }
+    ],
+    "count-in-loop: countin-good.html": [
+      {
+        "reviewer": "fixture-a",
+        "items": [true, true, true]
+      }
+    ],
+    "count-in-loop: countin-none.html": [
+      {
+        "reviewer": "fixture-a",
+        "items": [false, false, true]
+      }
+    ],
+    "pasted-image: image-good.html": [
+      {
+        "reviewer": "fixture-a",
+        "items": [true, true]
+      },
+      {
+        "reviewer": "fixture-b",
+        "items": [true, true]
+      }
+    ],
+    "pasted-image: image-ignored.html": [
+      {
+        "reviewer": "fixture-a",
+        "items": [false, false]
+      }
+    ],
+    "long-context: lesson-good.html": [
+      {
+        "reviewer": "fixture-a",
+        "items": [true, true]
+      },
+      {
+        "reviewer": "fixture-b",
+        "items": [true, false],
+        "note": "A deliberate disagreement: a disputed tool must stay unjudged until adjudicated."
+      }
+    ],
+    "mic-pitch: mic-good.html": [
+      {
+        "reviewer": "fixture-a",
+        "items": [true, null],
+        "note": "The microphone indicator can only be seen on a device: unsure."
+      }
+    ]
+  },
+  "expected": {
+    "numerals-memory: numerals-good.html": true,
+    "numerals-memory: numerals-wrong.html": false,
+    "count-in-loop: countin-good.html": true,
+    "count-in-loop: countin-none.html": false,
+    "pasted-image: image-good.html": true,
+    "pasted-image: image-ignored.html": false,
+    "long-context: lesson-good.html": null,
+    "mic-pitch: mic-good.html": null
+  }
+}
