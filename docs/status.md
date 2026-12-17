@@ -73,6 +73,10 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
 - **Song Studio (live 17 Dec):** key, tempo, sections, chords and a melody-and-bass score from a song. Stems
   (Instruments, a score from each part with a drum part) are live but hidden until Bryan sets the service up
   ([E27](human-tasks.md#e27)). [Resume](resume/song-studio.md) · [log](log/2026-12-17-song-studio.md)
+- **Song Studio 2 (paused 17 Dec to save usage, not merged or deployed):** one-press open, saved recordings, YouTube links
+  (off), a jazz chart PDF and a much better score writer are committed on `claude/song-studio-2` (worktree
+  `.claude/worktrees/song-studio-2`). Left: finish the writer (2 tests fail), wire it up, rewrite the template, ship.
+  Start with the [resume file](resume/song-studio.md).
 - **Faster checks and deploys (done, 17 Dec):** `npm run checks` 52 s → 40 s (side by side in one lock),
   `npm run e2e:changed` for the specs a change reaches, `deploy.mjs release sandbox,app` with one golden path:
   [log](log/2026-12-17-faster-checks.md).
