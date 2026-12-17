@@ -1,6 +1,7 @@
 import * as Tonal from "tonal";
 import { chordChart, estimateKey } from "./chord-beats";
 import { chordTimeline } from "./chord-timeline";
+import { romanNumeral, songMap } from "./song/form";
 import { hint } from "./hints";
 import { NAMING_SYSTEMS, noteLabel, octaveName } from "./note-names";
 import { analyze, numeral, numerals } from "./numerals";
@@ -36,6 +37,13 @@ export function createTheory() {
     chordChart,
     /** The likely key of lab.media.analyze's result: `{ tonic, mode, name: "G major", confidence }`, or null. */
     chordKey: estimateKey,
+    /**
+     * A song's map from lab.media.analyze: sections (Intro, Verse, Chorus…) with their chord loops and
+     * numerals, the form, and the progression heard most: `{ key, tempo, bars, sections, form, progression, text }`.
+     */
+    songMap,
+    /** A chord symbol as a Roman numeral in a chordKey: romanNumeral("Am", key of C) → "vi". */
+    romanNumeral,
 
     /** A note in any naming system: noteLabel("Bb3", { names: "german" }) → "B3", noteLabel(61, { names: "chromatic-do", key: "A" }) → "Mi". */
     noteLabel,

@@ -403,6 +403,8 @@ function transposed(analysis: ChordAnalysis, semitones: number): ChordAnalysis {
 export interface ChartBar {
   /** When the bar starts, seconds in the file. */
   time: number;
+  /** The bar's first beat: an index into the analysis's beats. */
+  beat: number;
   /** One chord, or two when it changes on the half bar ("-" carries the previous one on). */
   chords: { text: string; alternative: string | null }[];
 }
@@ -470,8 +472,8 @@ export function chordChart(
       if (atBeat[i]) heard++;
     if ((b === start || b + 4 > lastBeat) && heard < 2) continue;
     if (first && second && first.text !== second.text)
-      bars.push({ time, chords: [entry(first), entry(second)] });
-    else bars.push({ time, chords: [entry(whole)] });
+      bars.push({ time, beat: b, chords: [entry(first), entry(second)] });
+    else bars.push({ time, beat: b, chords: [entry(whole)] });
   }
   const tempo = Math.round(analysis.tempo);
   const lines: string[] = [];

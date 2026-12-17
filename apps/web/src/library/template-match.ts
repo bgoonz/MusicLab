@@ -99,6 +99,18 @@ const SYNONYMS: Record<string, string[]> = {
     "chord identification",
     "figured bass",
   ],
+  "song-studio": [
+    "song chords",
+    "chords of a song",
+    "chord finder",
+    "find the key",
+    "song key",
+    "bpm of a song",
+    "transcribe a song",
+    "transcription",
+    "song sections",
+    "chord progression of a song",
+  ],
   "score-player": [
     "musicxml",
     "score player",

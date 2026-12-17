@@ -1,4 +1,5 @@
 import { BuildCallStore } from "./build-calls";
+import { StemsTickets } from "./stems";
 import { AdminReports } from "./admin-reports";
 import { createOpenRouterModel } from "@practice-lab/generator";
 import { createFreeApp } from "./app";
@@ -41,6 +42,9 @@ interface Env {
   STRIPE_SECRET_KEY?: string;
   STRIPE_WEBHOOK_SECRET?: string;
   PRACTICE_CODE_SECRET?: string;
+  /** Song Studio stems: the separation service's address and the shared ticket secret. */
+  STEMS_URL?: string;
+  STEMS_SECRET?: string;
   /** Optional Cloudflare Email Routing binding for the daily alert, with ALERT_TO and ALERT_FROM (docs/features/admin-alerts.md). */
   ALERT_EMAIL?: SendEmail;
   /** Resend API key and the reply-to address for the welcome email (docs/features/welcome-email.md). */
@@ -168,6 +172,16 @@ export default {
         : {}),
       ...(env.PRACTICE_CODE_SECRET
         ? { codeSecret: env.PRACTICE_CODE_SECRET }
+        : {}),
+      ...(env.STEMS_URL && env.STEMS_SECRET
+        ? {
+            stems: {
+              url: env.STEMS_URL,
+              secret: env.STEMS_SECRET,
+              tickets: new StemsTickets(env.DB),
+              limits: config.stems,
+            },
+          }
         : {}),
       verify: firebaseVerifier(config.firebaseProjectId),
       ...(env.APP_CHECK_PROJECT_NUMBER

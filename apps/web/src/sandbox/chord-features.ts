@@ -13,7 +13,7 @@ import { ANALYZE_LIMITS, type ChordAnalysis } from "@practice-lab/protocol";
  *    non-negative multiplicative updates, so a note's 3rd and 5th harmonics don't read as a fifth and
  *    a third of their own.
  * 4. Treble and bass chroma from the activations (the bass weighted to the low notes).
- * 5. An onset envelope (spectral flux) → tempo (autocorrelation, with a prior near 100 BPM) → beats
+ * 5. An onset envelope (spectral flux) → tempo (autocorrelation, with a prior near 120 BPM) → beats
  *    (Ellis's dynamic programming).
  * 6. The frames averaged beat by beat.
  *
@@ -116,7 +116,7 @@ class FFT {
 }
 
 /** A Hann-windowed magnitude spectrum of the frame centred on `centre`, scaled so a sine of amplitude A peaks near A. */
-class Spectrum {
+export class Spectrum {
   readonly fft: FFT;
   readonly window: Float64Array;
   readonly mag: Float64Array;
@@ -388,10 +388,25 @@ export async function analyseChords(
   const onsetRate = rate / onsetHop;
   const beatFrames = trackBeats(onset, onsetRate);
   const beatTimes = beatFrames.map((b) => b / onsetRate);
-  const tempo =
-    beatTimes.length > 2
-      ? 60 / median(beatTimes.slice(1).map((t, i) => t - beatTimes[i]!))
-      : 0;
+  // The tempo: a straight line through the beats (each beat is placed only to the nearest onset frame,
+  // about 12 ms, so a single gap's median rounds 150 BPM to 152), unless the gaps vary a lot (a tempo
+  // change), where the median gap is the fairer figure.
+  const gaps = beatTimes.slice(1).map((t, i) => t - beatTimes[i]!);
+  const middle = gaps.length ? median(gaps) : 0;
+  let tempo = middle ? 60 / middle : 0;
+  if (beatTimes.length > 8) {
+    const n = beatTimes.length;
+    const meanI = (n - 1) / 2;
+    const meanT = beatTimes.reduce((a, b) => a + b, 0) / n;
+    let num = 0;
+    let den = 0;
+    beatTimes.forEach((t, i) => {
+      num += (i - meanI) * (t - meanT);
+      den += (i - meanI) ** 2;
+    });
+    const slope = num / den;
+    if (slope > 0 && Math.abs(slope - middle) / middle < 0.04) tempo = 60 / slope;
+  }
   onProgress?.(0.95);
 
   // Beat by beat: the mean of the frames whose centres fall in the beat (skipping the strum's first
@@ -494,7 +509,7 @@ export function trackBeats(onset: Float32Array, onsetRate: number): number[] {
   let best = -Infinity;
   for (let lag = minLag; lag <= maxLag; lag++) {
     const bpm = (60 * onsetRate) / lag;
-    const prior = Math.exp(-0.5 * (Math.log2(bpm / 100) / 0.7) ** 2);
+    const prior = Math.exp(-0.5 * (Math.log2(bpm / 120) / 0.7) ** 2);
     const score =
       prior *
       (ac[lag]! +

@@ -313,6 +313,20 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     skills: ["reading", "piano"],
   },
   {
+    ...practiceRoute("song-studio"),
+    title: "Song Studio – Chords, Key, Tempo and a Score from a Recording",
+    searchTitle: "Song Chords, Key and Tempo Finder",
+    description:
+      "Open a song you have or record one. Get its key, tempo, sections and chord progression, loop any section, and write the melody and bass as a score.",
+    trains:
+      "Learning a song from a recording: hearing its form, playing the chords in time, and working out the tune and the bass line.",
+    firstStep:
+      "Select “Open a song”, choose a file from your device, and wait a few seconds while it listens.",
+    example:
+      "Open a song you are learning. Press Chorus to loop it and slow the player to 75%. Play the chords along with the loop, then press Write the score and compare the melody with what you hear.",
+    skills: ["harmony", "timing"],
+  },
+  {
     ...practiceRoute("practice-randomizer"),
     title: "Random Chord Progression and Rhythm",
     description:

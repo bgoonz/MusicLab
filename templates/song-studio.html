@@ -1,0 +1,432 @@
+<script type="application/lab-manifest">
+  {
+    "id": "song-studio",
+    "version": 1,
+    "sdkVersion": "0",
+    "title": "Song Studio",
+    "description": "Open a song you have, or record one, and get its tempo, key, sections and chord progression, then a written score of the melody and bass to play, loop and save as MusicXML or MIDI.",
+    "category": "Play-along",
+    "permissions": ["media", "export"],
+    "instructions": "Press Open a song and choose an audio or video file from your device (or drop it on the player), or press Record to play something yourself. The song stays on this device. Song Studio listens once and shows the key, tempo and tuning, the sections (verse, chorus…) with each one's chord loop, and the chords moving under the playhead. Press a section to loop it, slow it down in the player, and change the key with the player's Transpose: the chords follow. Press Write the score to get the melody and bass line as notation with the chords above, which you can play, loop, and save as MusicXML (for MuseScore, Sibelius, Finale or Dorico) or MIDI. Chords and notes are estimates: check them by ear.",
+    "settings": [
+      { "key": "lines", "label": "Score lines", "type": "select", "default": "both",
+        "options": [{ "value": "both", "label": "Melody and bass" }, { "value": "melody", "label": "Melody only" }, { "value": "bass", "label": "Bass only" }] }
+    ]
+  }
+</script>
+
+<style>
+  .studio {
+    display: grid;
+    gap: var(--lab-space-3);
+    min-width: 0;
+  }
+  .studio > * {
+    min-width: 0;
+  }
+  .studio h2 {
+    margin: 0 0 var(--lab-space-2);
+  }
+  .studio p {
+    margin: 0;
+  }
+  .sections {
+    display: grid;
+    gap: var(--lab-space-2);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .sections li {
+    display: grid;
+    grid-template-columns: minmax(7rem, auto) 1fr;
+    gap: var(--lab-space-2) var(--lab-space-3);
+    align-items: center;
+  }
+  .sections button {
+    min-height: 44px;
+    text-align: start;
+  }
+  .sections button[aria-pressed="true"] {
+    border-color: var(--lab-accent);
+  }
+  .loop-text {
+    font-family: var(--lab-font-mono, ui-monospace, monospace);
+    overflow-wrap: anywhere;
+  }
+  #sheet-wrap {
+    min-height: 0;
+  }
+  @media (max-width: 520px) {
+    .sections li {
+      grid-template-columns: 1fr;
+      gap: var(--lab-space-1);
+    }
+    #sheet .lab-sheet-view {
+      max-height: 260px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+  }
+</style>
+
+<div class="studio">
+  <section class="lab-card lab-stack" id="start">
+    <p id="start-help">
+      Open a song from your device, or record yourself. It stays on this device: nothing is uploaded.
+    </p>
+    <div class="lab-row">
+      <button class="lab-primary" id="open" type="button">Open a song</button>
+      <button id="record" type="button" hidden>Record</button>
+    </div>
+    <p class="lab-muted">
+      Audio or video you have: MP3, M4A, WAV, FLAC, MP4, MOV. You can also drop a file on the player.
+    </p>
+  </section>
+
+  <section class="lab-card lab-stack" id="listen" hidden>
+    <div class="lab-row">
+      <strong id="file"></strong>
+      <button id="again" type="button">Listen again</button>
+      <button id="cancel" type="button" hidden>Cancel</button>
+    </div>
+    <div class="lab-progress" id="progress" hidden aria-hidden="true"><div></div></div>
+    <p class="lab-muted" id="status" role="status"></p>
+    <div class="lab-stats" id="facts" hidden>
+      <div><span class="lab-label">Key</span><strong id="key">–</strong></div>
+      <div><span class="lab-label">Tempo</span><strong class="lab-num" id="tempo">–</strong></div>
+      <div><span class="lab-label">Tuning</span><strong class="lab-num" id="tuning">–</strong></div>
+      <div><span class="lab-label">Bars</span><strong class="lab-num" id="bars">–</strong></div>
+    </div>
+  </section>
+
+  <section class="lab-card lab-stack" id="map" hidden aria-labelledby="map-title">
+    <h2 class="lab-label" id="map-title">Chords</h2>
+    <lab-lanes id="lanes" source="media" seconds="10"></lab-lanes>
+    <p id="progression"></p>
+    <ul class="sections" id="sections" aria-label="Sections: press one to loop it"></ul>
+    <div class="lab-row" data-lab-settings>
+      <button id="whole" type="button">Play the whole song</button>
+      <button id="markers" type="button">Add the sections as markers</button>
+      <button id="copy-chart" type="button">Save the chord chart</button>
+    </div>
+  </section>
+
+  <section class="lab-card lab-stack" id="score" hidden aria-labelledby="score-title">
+    <h2 class="lab-label" id="score-title">Score</h2>
+    <p class="lab-muted" id="score-help">
+      The melody and the bass line written out on the song's bars, with the chords above. It hears best when
+      one instrument or voice leads; on a full band it is a draft to correct by ear.
+    </p>
+    <div class="lab-row">
+      <button class="lab-primary" id="write" type="button">Write the score</button>
+      <button id="cancel-score" type="button" hidden>Cancel</button>
+      <label><input id="want-melody" type="checkbox" checked /> Melody</label>
+      <label><input id="want-bass" type="checkbox" checked /> Bass</label>
+    </div>
+    <div class="lab-progress" id="score-progress" hidden aria-hidden="true"><div></div></div>
+    <p class="lab-muted" id="score-status" role="status"></p>
+    <div id="sheet-wrap" hidden>
+      <lab-sheet id="sheet" controls></lab-sheet>
+      <div class="lab-row">
+        <button id="save-xml" type="button">Save as MusicXML</button>
+        <button id="save-midi" type="button">Save as MIDI</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const LIMIT = 360; // lab.media.analyze covers six minutes
+  const PASSAGE = 30; // seconds of notes asked for at a time (the app allows 90; short keeps each wait brief)
+
+  let state = lab.media.state;
+  let current = ""; // the open file, by name and length
+  let analysis = null; // lab.media.analyze's result
+  let map = null; // lab.theory.songMap in the player's key
+  let notes = null; // every transcribed note of the analysed part
+  let score = null;
+  let listening = 0; // the request running, so a late answer from an older one is dropped
+  let writing = 0;
+  let looping = -1; // the section being looped
+
+  // A routine's preset chooses the lines; otherwise both.
+  const lines = lab.settings.preset ? lab.settings.values.lines : "both";
+  $("want-melody").checked = lines !== "bass";
+  $("want-bass").checked = lines !== "melody";
+
+  const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  const bar = (el, fraction) => el.style.setProperty("--lab-progress", `${Math.round(fraction * 100)}%`);
+
+  function offer(record) {
+    lab.media.offer({
+      prompt: record ? "Record yourself, then press Stop" : "Open a song you have",
+      kind: "any",
+      ...(record ? { record: true } : {}),
+    });
+  }
+  $("open").addEventListener("click", () => offer(false));
+  $("record").addEventListener("click", () => offer(true));
+  if (lab.media.canAnalyze) $("record").hidden = false;
+  else
+    $("start-help").textContent =
+      "This version of the app can't listen to a whole song yet. Update Practice Lab, or open Song Studio on the website.";
+
+  lab.media.onChange((next) => {
+    const before = state;
+    state = next;
+    $("start").hidden = next.loaded;
+    $("listen").hidden = !next.loaded;
+    if (!next.loaded) {
+      for (const id of ["map", "score"]) $(id).hidden = true;
+      current = "";
+      return;
+    }
+    const id = `${next.name}|${Math.round(next.duration)}`;
+    if (id !== current) {
+      current = id;
+      $("file").textContent = next.name;
+      reset();
+      listen();
+    } else if (before.transpose !== next.transpose && analysis) {
+      draw();
+      if (notes) drawScore();
+    }
+  });
+
+  function reset() {
+    analysis = map = notes = score = null;
+    looping = -1;
+    for (const id of ["map", "score", "facts", "sheet-wrap"]) $(id).hidden = true;
+    $("score-status").textContent = "";
+  }
+
+  /** Listen to the song (the first six minutes of a longer one): beats, tuning and pitch classes. */
+  async function listen() {
+    if (!state.loaded || !lab.media.canAnalyze) return;
+    const request = ++listening;
+    const to = Math.min(state.duration, LIMIT);
+    $("cancel").hidden = false;
+    $("again").hidden = true;
+    $("progress").hidden = false;
+    bar($("progress"), 0);
+    $("status").textContent = "Listening to the song…";
+    try {
+      const result = await lab.media.analyze({
+        from: 0,
+        to,
+        onProgress: (fraction) => {
+          if (request !== listening) return;
+          bar($("progress"), fraction);
+          $("status").textContent = `Listening to the song… ${Math.round(fraction * 100)}%`;
+        },
+      });
+      if (request !== listening) return;
+      analysis = result;
+      draw();
+      $("status").textContent =
+        state.duration > LIMIT
+          ? `This is the first ${LIMIT / 60} minutes: the song is longer than Song Studio listens to at once.`
+          : "Estimates from listening once: check them by ear.";
+      lab.announce(
+        `Song map ready: ${map.key ? map.key.name + ", " : ""}${map.tempo} beats a minute, ${map.sections.length} sections.`,
+      );
+      lab.result({
+        summary: `${state.name}: ${map.key ? map.key.name + ", " : ""}${map.tempo} BPM, ${map.bars.length} bars`,
+        measurements: { BPM: map.tempo, bars: map.bars.length, sections: map.sections.length },
+      });
+    } catch (error) {
+      if (request !== listening) return;
+      // The player still works: say what happened and leave the rest alone.
+      $("status").textContent = error instanceof Error ? error.message : "Couldn't listen to this song.";
+    } finally {
+      if (request === listening) {
+        $("cancel").hidden = true;
+        $("again").hidden = false;
+        $("progress").hidden = true;
+      }
+    }
+  }
+  $("again").addEventListener("click", () => {
+    reset();
+    listen();
+  });
+  $("cancel").addEventListener("click", () => {
+    listening++;
+    lab.media.cancelAnalysis();
+    $("cancel").hidden = true;
+    $("again").hidden = false;
+    $("progress").hidden = true;
+    $("status").textContent = "Stopped listening.";
+  });
+
+  /** Everything drawn from the analysis, in the key the player is transposed to. */
+  function draw() {
+    map = lab.theory.songMap(analysis, { transpose: state.transpose || 0 });
+    $("facts").hidden = false;
+    $("key").textContent = map.key ? map.key.name : "–";
+    $("tempo").textContent = map.tempo ? `${map.tempo} BPM` : "–";
+    const cents = Math.round(analysis.tuning);
+    $("tuning").textContent = Math.abs(cents) < 5 ? "A = 440" : `${cents > 0 ? "+" : "−"}${Math.abs(cents)} cents`;
+    $("bars").textContent = String(map.bars.length);
+    const has = map.bars.length > 0;
+    $("map").hidden = !has;
+    $("score").hidden = !has;
+    if (!has) {
+      $("status").textContent =
+        "No clear chords here: it may be a single melody line, drums alone, or too quiet.";
+      return;
+    }
+    const chords = [];
+    map.bars.forEach((b, i) => {
+      const next = map.bars[i + 1];
+      const end = next ? next.time : (analysis.end ?? b.time + 2);
+      b.chords.forEach((c, half) => {
+        const time = b.chords.length === 2 && half === 1 ? (b.time + end) / 2 : b.time;
+        if (chords.length && chords[chords.length - 1].text === c.text) return;
+        chords.push({ time, text: c.alternative ? `${c.text} (or ${c.alternative})` : c.text });
+      });
+    });
+    $("lanes").show([
+      { name: "Section", items: map.sections.map((s) => ({ time: s.start, end: s.end, text: s.label })) },
+      { name: "Chords", items: chords },
+    ]);
+    $("progression").textContent = map.progression
+      ? `Main progression: ${map.progression.loop.join(" – ")}${map.key ? ` (${map.progression.numerals.replaceAll(" | ", " – ")} in ${map.key.name})` : ""}`
+      : "";
+    const list = $("sections");
+    list.textContent = "";
+    map.sections.forEach((s, i) => {
+      const item = document.createElement("li");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = `${s.label} · ${clock(s.start)}`;
+      button.setAttribute("aria-pressed", String(i === looping));
+      button.setAttribute("aria-label", `Loop ${s.label} at ${clock(s.start)}, ${s.bars} bars`);
+      button.addEventListener("click", () => loopSection(i));
+      const text = document.createElement("span");
+      text.className = "loop-text";
+      text.textContent = s.text;
+      if (map.key && s.numerals) {
+        const numerals = document.createElement("span");
+        numerals.className = "lab-muted numerals";
+        numerals.textContent = s.numerals.replaceAll(" | ", " – ");
+        text.append(document.createElement("br"), numerals);
+      }
+      item.append(button, text);
+      list.append(item);
+    });
+  }
+
+  async function loopSection(i) {
+    const s = map.sections[i];
+    looping = i;
+    for (const [n, b] of [...$("sections").querySelectorAll("button")].entries())
+      b.setAttribute("aria-pressed", String(n === i));
+    await lab.media.set({ start: s.start, end: Math.min(s.end, state.duration), loop: true });
+    await lab.media.seek(s.start);
+    lab.media.play();
+  }
+  $("whole").addEventListener("click", async () => {
+    looping = -1;
+    for (const b of $("sections").querySelectorAll("button")) b.setAttribute("aria-pressed", "false");
+    await lab.media.set({ start: 0, end: state.duration, loop: false });
+  });
+  $("markers").addEventListener("click", async () => {
+    // The musician's own markers stay: the sections are added beside them.
+    const mine = (state.markers || []).filter((m) => !map.sections.some((s) => Math.abs(s.start - m.time) < 0.5));
+    const all = [...mine.map((m) => ({ time: m.time, name: m.name })), ...map.sections.map((s) => ({ time: s.start, name: s.label }))]
+      .sort((a, b) => a.time - b.time)
+      .slice(0, 100);
+    await lab.media.set({ markers: all });
+    $("status").textContent = "The sections are on the waveform as markers.";
+  });
+  $("copy-chart").addEventListener("click", async () => {
+    const head = `${state.name}\n${map.key ? map.key.name + ", " : ""}${map.tempo} BPM\n\n`;
+    const { saved, name } = await lab.export({ name: `${title()} chords`, type: "txt", data: head + map.text + "\n" });
+    $("status").textContent = saved ? `Saved ${name}.` : "Not saved.";
+  });
+
+  const title = () => (state.name || "Song").replace(/\.[a-z0-9]{2,5}$/i, "");
+
+  /** The notes of the analysed part, a minute at a time, then the score. */
+  async function write() {
+    if (!analysis || !map) return;
+    const request = ++writing;
+    const to = Math.min(state.duration, LIMIT);
+    $("write").disabled = true;
+    $("cancel-score").hidden = false;
+    $("score-progress").hidden = false;
+    bar($("score-progress"), 0);
+    $("score-status").textContent = "Hearing the notes… the first time takes a few seconds.";
+    const all = [];
+    try {
+      for (let from = 0; from < to - 1; from += PASSAGE) {
+        const part = await lab.media.transcribe({ from, to: Math.min(to, from + PASSAGE) });
+        if (request !== writing) return;
+        all.push(...part.notes);
+        const done = Math.min(1, (from + PASSAGE) / to);
+        bar($("score-progress"), done);
+        $("score-status").textContent = `Hearing the notes… ${Math.round(done * 100)}%`;
+      }
+      notes = all;
+      await drawScore();
+    } catch (error) {
+      if (request !== writing) return;
+      $("score-status").textContent =
+        error instanceof Error ? error.message : "Couldn't write the score for this song.";
+    } finally {
+      if (request === writing) {
+        $("write").disabled = false;
+        $("cancel-score").hidden = true;
+        $("score-progress").hidden = true;
+      }
+    }
+  }
+  $("write").addEventListener("click", write);
+  $("cancel-score").addEventListener("click", () => {
+    writing++;
+    $("write").disabled = false;
+    $("cancel-score").hidden = true;
+    $("score-progress").hidden = true;
+    $("score-status").textContent = "Stopped.";
+  });
+
+  /** The player's Transpose moves the notes as it moves the sound. */
+  async function drawScore() {
+    const shift = Math.round(state.transpose || 0);
+    const moved = shift ? notes.map((n) => ({ ...n, midi: Math.max(0, Math.min(127, n.midi + shift)) })) : notes;
+    score = lab.notation.songScore(moved, analysis, map, {
+      title: title(),
+      melody: $("want-melody").checked,
+      bass: $("want-bass").checked,
+    });
+    const count = score.parts.reduce((sum, p) => sum + p.notes.length, 0);
+    if (!score.parts.length || !count) {
+      $("sheet-wrap").hidden = true;
+      $("score-status").textContent = score.parts.length
+        ? "No clear notes were heard in this song."
+        : "Tick Melody or Bass to write a line.";
+      return;
+    }
+    $("sheet-wrap").hidden = false;
+    await $("sheet").load(lab.notation.toMusicXML(score));
+    $("score-status").textContent = `${score.bars} bars, ${count} notes. A draft from listening: check it by ear.`;
+    lab.announce(`Score ready: ${score.bars} bars.`);
+  }
+  for (const id of ["want-melody", "want-bass"])
+    $(id).addEventListener("change", () => {
+      if (notes) drawScore();
+    });
+
+  $("save-xml").addEventListener("click", async () => {
+    const { saved, name } = await lab.export({ name: title(), type: "musicxml", data: lab.notation.toMusicXML(score) });
+    $("score-status").textContent = saved ? `Saved ${name}.` : "Not saved.";
+  });
+  $("save-midi").addEventListener("click", async () => {
+    const data = lab.notation.toMidi({ bpm: score.tempo || 120, title: score.title, tracks: lab.notation.toMidiTracks(score) });
+    const { saved, name } = await lab.export({ name: title(), type: "midi", data });
+    $("score-status").textContent = saved ? `Saved ${name}.` : "Not saved.";
+  });
+</script>
