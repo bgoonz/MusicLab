@@ -63,7 +63,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `npx firebase emulators:start --config firebase.emulators.json --only auth,firestore --project ${PROJECT}`,
+      command: `pnpm exec firebase emulators:start --config firebase.emulators.json --only auth,firestore --project ${PROJECT}`,
       // Auth answers once both emulators are up (Firestore starts first).
       url: "http://127.0.0.1:9099",
       reuseExistingServer: !process.env.CI,
@@ -73,7 +73,7 @@ export default defineConfig({
     },
     {
       command:
-        "npm run build -w @practice-lab/sandbox -- --bypass-lock && npm run serve -w @practice-lab/sandbox",
+        "pnpm --filter @practice-lab/sandbox run build --bypass-lock && pnpm --filter @practice-lab/sandbox run serve",
       url: `${SANDBOX_ORIGIN}/run.html`,
       env: {
         SANDBOX_ORIGIN,
@@ -84,7 +84,7 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
-      command: `npm run dev -w @practice-lab/web -- --port ${PORT} --strictPort`,
+      command: `pnpm --filter @practice-lab/web run dev --port ${PORT} --strictPort`,
       url: ORIGIN,
       // Variables set here win over apps/web/.env.local, so this never touches the real project.
       env: {

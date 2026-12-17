@@ -3,7 +3,7 @@ import { KeyboardResize } from "@capacitor/keyboard";
 
 /**
  * The iOS and Android apps (docs/plans/capacitor-app.md). The app is the website's own bundle, built
- * with `npm run build -w @practice-lab/mobile` (scripts/build-prod.mjs native) and shipped inside the
+ * with `pnpm --filter @practice-lab/mobile run build` (scripts/build-prod.mjs native) and shipped inside the
  * binary: it never loads practicelabmusic.com in its web view (`server.url` is for live reload only).
  *
  * The page's origin is `capacitor://localhost` on iOS and `https://localhost` on Android. Both must be

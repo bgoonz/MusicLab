@@ -23,9 +23,10 @@ starts enforcing one with a clear failure message, delete its bullet. All areas:
 - **Cloudflare can't send the welcome email for free (9 December).** Email Routing's `send_email` binding and Cloudflare Email Sending on the Workers Free plan only reach verified destination addresses (`E_RECIPIENT_PLAN_RESTRICTED`); any recipient needs Workers Paid ($5/month). Fine for the admin alert, not for users. Mail to users goes through Resend's free plan (100/day, hard stop, no overage); see [welcome-email.md](../features/welcome-email.md).
 - **The sandbox may fetch `/scores/` as well as `/sounds/`** (10 December, branch `claude/score-library-31dcf2`): `connect-src` in `apps/sandbox/headers.mjs`, a `_headers` rule and the offline copy. Still nothing outside the sandbox origin.
 - **Vite plugins that run git must use the repository root** (9 December): `git ls-files` run from `apps/worker` lists only that folder. `repo-files-plugin.ts` uses `--full-name :/`.
-- **Wrangler is pinned** (4.170.0, a dev dependency of `apps/worker`): run `npx wrangler …`, not
-  `npx --yes wrangler@4`. Root `overrides` hold `@grpc/grpc-js`, `tar` and `ws` above their advisories; if
-  `npm install` leaves a package where it was, use `npm update <name>` rather than editing the lockfile.
+- **Wrangler is pinned** (4.170.0, a dev dependency of `apps/worker` and `apps/sandbox`): run
+  `pnpm exec wrangler …` in one of those folders, never `npx --yes wrangler@4` (it downloads whatever is newest).
+  `overrides` in `pnpm-workspace.yaml` hold `@grpc/grpc-js`, `tar` and `ws` above their advisories; to move a
+  package, use `pnpm update <name>` rather than editing the lockfile.
 - **Wrangler outside `apps/worker`** needs `--name practice-lab-free`, or it can't find the Worker.
 - **The app has a report-only CSP** (`firebase.json`). After a deploy, violations show in the browser console
   as "[Report Only]"; a new outside origin (script, frame, fetch) needs adding there and in

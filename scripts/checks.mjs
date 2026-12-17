@@ -20,15 +20,15 @@ import { git, sharedDir, topLevel } from "./shared-dir.mjs";
 
 /** The standard checks every commit needs (docs/rules.md, Committing). Run from the repository root. */
 export const STANDARD = [
-  { name: "typecheck", command: ["npm", "run", "typecheck"] },
-  { name: "lint", command: ["npm", "run", "lint"] },
+  { name: "typecheck", command: ["pnpm", "run", "typecheck"] },
+  { name: "lint", command: ["pnpm", "run", "lint"] },
   {
     name: "unit",
-    command: ["scripts/heavy.sh", "npx", "vitest", "run", "--maxWorkers=4"],
+    command: ["scripts/heavy.sh", "pnpm", "exec", "vitest", "run", "--maxWorkers=4"],
   },
   {
     name: "worker",
-    command: ["sh", "-c", "cd apps/worker && npx vitest run"],
+    command: ["sh", "-c", "cd apps/worker && pnpm exec vitest run"],
   },
 ];
 

@@ -147,12 +147,11 @@ export function build() {
       APP_ORIGINS: [APP_ORIGIN, ...EXTRA_APP_ORIGINS].join(","),
       SANDBOX_OUT_DIR: "dist-e2e-speed",
     },
-    "npm",
+    "pnpm",
+    "--filter",
+    "@practice-lab/sandbox",
     "run",
     "build",
-    "-w",
-    "@practice-lab/sandbox",
-    "--",
     "--bypass-lock",
   );
   run(
@@ -165,11 +164,11 @@ export function build() {
       VITE_FIREBASE_APP_ID: "x",
       VITE_SITE_URL: APP_ORIGIN,
     },
-    "npm",
+    "pnpm",
+    "--filter",
+    "@practice-lab/web",
     "run",
     "build",
-    "-w",
-    "@practice-lab/web",
   );
 }
 

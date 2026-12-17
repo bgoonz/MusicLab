@@ -1,6 +1,6 @@
 # The checks GitHub runs on every push (phone app plan W2; Bryan chose unit-level checks only, 11 December
 # 2026): typecheck, lint, the unit tests and the Worker's tests, the same commands as docs/rules.md#committing.
-# No browser tests. The format check joins once `npm run format:check` passes (W1). The repository is public,
+# No browser tests. The format check joins once `pnpm run format:check` passes (W1). The repository is public,
 # so GitHub's runners cost nothing. Sessions push only when Bryan asks, so a run follows each of his pushes.
 name: Checks
 
@@ -34,12 +34,14 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci --no-audit --no-fund
-      - run: npm run typecheck
-      - run: npm run lint
+      # pnpm installs this repository (17 December 2026); the version matches package.json "packageManager".
+      # Installed from npm rather than through another action, so no new third-party code runs here.
+      - run: npm install -g pnpm@12.29.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run typecheck
+      - run: pnpm run lint
       - name: Unit tests
-        run: npx vitest run
+        run: pnpm exec vitest run
       - name: Worker tests
-        run: npx vitest run
+        run: pnpm exec vitest run
         working-directory: apps/worker

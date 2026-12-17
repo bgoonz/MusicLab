@@ -29,15 +29,6 @@ export interface LegalDocument {
   updated?: string;
 }
 
-/**
- * DRAFT, waiting for the person's approval (task 33, docs/plans/page-help-chat.md): the privacy policy's
- * sentence about page help. It isn't in the policy yet. Once approved, add it to PRIVACY's "AI requests"
- * section after its first paragraph, set the privacy page's `updated` date, and delete this note; then it can be deployed
- * (page help itself stays behind its `help` feature flag until it's switched on).
- */
-export const PAGE_HELP_PRIVACY_DRAFT =
-  "When you ask page help (the **Ask about this page** box under a page's **?**) a question, your question, the earlier questions and answers in that conversation, and a text outline of the page you're on go to the Practice Lab server, which forwards them to OpenRouter like other AI requests. The outline is the page's visible text, such as its headings, buttons and messages. It leaves out what you've typed into fields, keys, email addresses, and private parts of the app such as lesson notes and transcripts, live lessons and billing details.";
-
 export const LEGAL_INTRO = legalIntro();
 
 export const TERMS: LegalDocument = {
@@ -198,6 +189,7 @@ export const PRIVACY: LegalDocument = {
             "If the server has a shared key, requests pass through the Practice Lab server, which forwards them to OpenRouter.",
           ],
         },
+        "When you ask page help (the **Ask about this page** box under a page's **?**) a question, your question, the earlier questions and answers in that conversation, and a text outline of the page you're on go to the Practice Lab server, which forwards them to OpenRouter like other AI requests. The outline is the page's visible text, such as its headings, buttons and messages. It leaves out what you've typed into fields, keys, email addresses, and private parts of the app such as lesson notes and transcripts, live lessons and billing details.",
         "How OpenRouter and the model providers keep or use data is governed by their own policies. Please check them before sending anything sensitive.",
       ],
     },

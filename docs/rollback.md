@@ -29,7 +29,7 @@ worktree (never from the shared working folder, which may hold other sessions' e
 git worktree add --detach /tmp/rollback <commit>
 ```
 
-Run `npm ci` in that checkout and provide the ignored web configuration as described in [setup](setup.md). For an approved rollback, use `scripts/heavy.sh node scripts/deploy.mjs app --rollback "<reason>"` and check the app’s `deploy-meta.json`.
+Run `pnpm install --frozen-lockfile --offline` in that checkout and provide the ignored web configuration as described in [setup](setup.md). For an approved rollback, use `scripts/heavy.sh node scripts/deploy.mjs app --rollback "<reason>"` and check the app’s `deploy-meta.json`.
 
 **Worker (Cloudflare Workers).** Use the previous Worker version in the release row. Verify `GET /deploy-meta` against its recorded commit. Rolling back code leaves applied D1 migrations in place. Check compatibility and coupling in the row before choosing a version.
 

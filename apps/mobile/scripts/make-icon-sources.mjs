@@ -1,6 +1,6 @@
 // Draws the app icon and splash sources in apps/mobile/assets from the site's logo (apps/web/public/favicon.svg),
-// for `npx @capacitor/assets generate` to turn into every iOS and Android size. Run from apps/mobile:
-//   node scripts/make-icon-sources.mjs && npx @capacitor/assets generate
+// for `pnpm exec capacitor-assets generate` to turn into every iOS and Android size. Run from apps/mobile:
+//   node scripts/make-icon-sources.mjs && pnpm exec capacitor-assets generate
 import { mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";

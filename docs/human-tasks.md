@@ -50,6 +50,17 @@ the work, using the next free id in the right section. Put only that id in the t
   5. On TestFlight 38 or later, signed in with Apple: Library › Build your own on the website. The sheet opens signed in. Then, in the sheet, sign in as another Google account and tap the link again: it asks before switching.
 
 
+<a id="a31"></a>
+
+- [x] **A31. Give the raw-deploy deny rules their pnpm twins** (~2 min, free; added 17 December; **done 17 December**, `24f77b60`). The repo
+  switched from npm to pnpm, and Claude sessions may not edit `.claude/settings.json`. In its `deny` list, next to
+  `"Bash(npx wrangler deploy*)"`, `"Bash(npx wrangler pages deploy*)"` and `"Bash(npx firebase deploy*)"`, add:
+  `"Bash(pnpm exec wrangler deploy*)"`, `"Bash(pnpm exec wrangler pages deploy*)"`, `"Bash(pnpm exec firebase deploy*)"`,
+  `"Bash(pnpm wrangler deploy*)"`, `"Bash(pnpm wrangler pages deploy*)"`, `"Bash(pnpm firebase deploy*)"`,
+  `"Bash(pnpm dlx wrangler*)"` and `"Bash(pnpm dlx firebase*)"`. Keep the `npx` ones (npx still works).
+  `node scripts/deploy.mjs` is unaffected. Nothing else in the Cloudflare or Firebase dashboards runs npm: the
+  sandbox is a Direct Upload Pages project and the Worker and Hosting deploy from `scripts/deploy.mjs`.
+
 <a id="a3"></a>
 
 - [ ] **A30. Raise the free OpenRouter key's monthly limit above $30** (~2 min; added 16 December). You chose a $30 a month free AI budget ([E3](#e3)), but the free key "MusicLab" stops at $20 a month. OpenRouter › Keys › MusicLab: set the monthly limit to about $35 (it may email a code). Then give the orchestrator your OK for the $30 cap, which a session builds and deploys. Until both are done the cap stays $15.

@@ -25,10 +25,18 @@
       "Bash(git push*)",
       "Bash(wrangler deploy*)",
       "Bash(npx wrangler deploy*)",
+      "Bash(pnpm exec wrangler deploy*)",
+      "Bash(pnpm wrangler deploy*)",
       "Bash(wrangler pages deploy*)",
       "Bash(npx wrangler pages deploy*)",
+      "Bash(pnpm exec wrangler pages deploy*)",
+      "Bash(pnpm wrangler pages deploy*)",
       "Bash(firebase deploy*)",
-      "Bash(npx firebase deploy*)"
+      "Bash(npx firebase deploy*)",
+      "Bash(pnpm exec firebase deploy*)",
+      "Bash(pnpm firebase deploy*)",
+      "Bash(pnpm dlx wrangler*)",
+      "Bash(pnpm dlx firebase*)"
     ]
   }
 }

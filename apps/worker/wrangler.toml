@@ -1,17 +1,17 @@
 # The free-builds API on Cloudflare Workers (see src/app.ts). Deploy from main with:
 #   node scripts/deploy.mjs worker
 # (it applies D1 migrations, checks nothing live is dropped, and sets DEPLOY_COMMIT for GET /deploy-meta).
-# The OpenRouter key is a secret, never in this file:
-#   npx wrangler@4 secret put OPENROUTER_API_KEY
+# The OpenRouter key is a secret, never in this file (run these in apps/worker):
+#   pnpm exec wrangler secret put OPENROUTER_API_KEY
 # Feedback issues (POST /feedback) need a GitHub token that can create issues in FEEDBACK_REPO:
-#   npx wrangler@4 secret put GITHUB_TOKEN
+#   pnpm exec wrangler secret put GITHUB_TOKEN
 name = "practice-lab-free"
 main = "dist/index.js"
 compatibility_date = "2026-11-01"
 workers_dev = true
 
 [build]
-command = "npm run build"
+command = "pnpm run build"
 
 [vars]
 FIREBASE_PROJECT_ID = "practice-lab-dev-9d0aa3"
@@ -47,7 +47,7 @@ MONTHLY_CAP_USD = "15"
 # The publish-time check's low-cost model, as model:effort (decision 7: the cheapest that does
 # the job). Unset, it uses the FREE_ASSISTS model on low effort. Charged to the budget above.
 # MODERATION_MODEL = "deepseek/deepseek-v4.1-flash:low"
-# Completion codes for shared routines need a secret: npx wrangler@4 secret put PRACTICE_CODE_SECRET
+# Completion codes for shared routines need a secret: pnpm exec wrangler secret put PRACTICE_CODE_SECRET
 # (any long random string, e.g. from `openssl rand -base64 32`).
 # Held from the budget while a build runs; the real cost is charged when it ends. A first Opus
 # build measured $0.66 on 2026-11-30, so this holds a little more than that.
@@ -109,8 +109,8 @@ UPSTREAM_LOW_USD = "20"
 UPSTREAM_STOP_USD = "5"
 # The welcome email to new accounts (src/welcome-email.ts, docs/features/welcome-email.md) sends through
 # Resend once these two secrets are set; without them it does nothing:
-#   npx wrangler@4 secret put RESEND_API_KEY
-#   npx wrangler@4 secret put WELCOME_REPLY_TO
+#   pnpm exec wrangler secret put RESEND_API_KEY
+#   pnpm exec wrangler secret put WELCOME_REPLY_TO
 # Optional: WELCOME_FROM (default "Practice Lab <welcome@practicelabmusic.com>") and WELCOME_DAILY_MAX (90).
 # IndexNow key (public by design: the site serves it at /<key>.txt, apps/web/public).
 # Sign-in links from the app to the website (src/handoff.ts): "true" only once the SIGN_IN_HANDOFF_KEY secret is set.

@@ -8,7 +8,7 @@ The Capacitor 9 wrapper around the website's own bundle. The plan, the scope and
 - `capacitor.config.ts`: app id `com.practicelabmusic.app`, name "Practice Lab Music", web assets from
   `apps/web/dist-native`, origins `capacitor://localhost` (iOS) and `https://localhost` (Android).
 - The Capacitor packages (`@capacitor/core`, `cli`, `ios`, `android` and the plugins in `package.json`).
-- `ios/` and `android/`: the native projects, made with `npx cap add ios` and `npx cap add android`
+- `ios/` and `android/`: the native projects, made with `cap add ios` and `cap add android`
   (Capacitor 9.1, Swift Package Manager on iOS). They're committed because they'll hold hand edits (Info.plist,
   the bridge and permission patches, the audio session plugin). Their own `.gitignore` files keep out the
   copied web bundle, build output and `local.properties`. Signing files and keystores are never committed.
@@ -18,18 +18,18 @@ The Capacitor 9 wrapper around the website's own bundle. The plan, the scope and
 Both build as they are (6 December: Xcode 27.2, Android Studio 2026.2, compile SDK 37):
 
 ```bash
-npm run build -w @practice-lab/mobile && npx cap sync    # from apps/mobile
+pnpm --filter @practice-lab/mobile run build && pnpm exec cap sync    # from apps/mobile
 JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" android/gradlew -p android assembleDebug
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO build
 ```
 
-Or open them in the IDEs with `npm run ios` / `npm run android`. `DEVELOPER_DIR` is only needed while
+Or open them in the IDEs with `pnpm run ios` / `pnpm run android`. `DEVELOPER_DIR` is only needed while
 `xcode-select` still points at the Command Line Tools.
 
 ## The app's web bundle
 
 ```bash
-npm run build -w @practice-lab/mobile     # = node scripts/build-prod.mjs native
+pnpm --filter @practice-lab/mobile run build     # = node scripts/build-prod.mjs native
 ```
 
 This is the website built with `VITE_TARGET=native` (`apps/web/src/platform.ts`). The difference from the
@@ -51,7 +51,7 @@ website:
   update. See [the plan](../../docs/plans/capacitor-app.md#the-reload-banner-becomes-a-version-check).
 
 It needs the Firebase web config, like the website build (`apps/web/.env.local`; sessions never open it).
-Then `npx cap sync` copies the bundle into the native projects.
+Then `pnpm exec cap sync` (in `apps/mobile`) copies the bundle into the native projects.
 
 The bundle includes `offline-sandbox/`, a copy of the sandbox and its samples (about 21 MB) that the native
 code serves when there's no network: `plsandbox://sandbox` on iOS (`CapacitorView.swift`), and
@@ -61,7 +61,7 @@ code serves when there's no network: `plsandbox://sandbox` on iOS (`CapacitorVie
 ## Testing the app's build in a browser
 
 ```bash
-scripts/heavy.sh npm run test:app     # playwright.app.config.ts, tests/app/
+scripts/heavy.sh pnpm run test:app     # playwright.app.config.ts, tests/app/
 ```
 
 This builds the app's web bundle (as above, but into `apps/web/dist-e2e-app` with a stand-in Firebase

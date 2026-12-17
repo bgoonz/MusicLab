@@ -3,18 +3,18 @@
 What each command proves. `npm run checks` (`scripts/checks.mjs`) records a pass against the commit: typecheck, lint, the root unit tests and the Worker tests. `npm run check` is typecheck, lint, the root Vitest run and the default Playwright project. It does not run the Worker suite.
 
 ```bash
-npm run typecheck
-scripts/heavy.sh npx vitest run --maxWorkers=4
-scripts/heavy.sh npx playwright test --workers=2
+pnpm run typecheck
+scripts/heavy.sh pnpm exec vitest run --maxWorkers=4
+scripts/heavy.sh pnpm exec playwright test --workers=2
 ```
 
-First-time browser setup: `npx playwright install chromium --only-shell`.
+First-time browser setup: `pnpm exec playwright install chromium --only-shell`.
 
-Playwright reuses dev servers already running on 5173 (app) and 5174 (sandbox). To run beside another session, give it spare ports: `E2E_APP_PORT=5273 E2E_SANDBOX_PORT=5274 npx playwright test --output <your own folder>`. It then builds the sandbox into `apps/sandbox/dist-e2e-<port>` (gitignored) and leaves the shared `dist` alone. Origins come from `tests/e2e/origins.ts`.
+Playwright reuses dev servers already running on 5173 (app) and 5174 (sandbox). To run beside another session, give it spare ports: `E2E_APP_PORT=5273 E2E_SANDBOX_PORT=5274 pnpm exec playwright test --output <your own folder>`. It then builds the sandbox into `apps/sandbox/dist-e2e-<port>` (gitignored) and leaves the shared `dist` alone. Origins come from `tests/e2e/origins.ts`.
 
 ## On GitHub
 
-`.github/workflows/checks.yml` runs `npm ci`, the typecheck, lint, the unit tests and the Worker tests on every push and pull request, on Ubuntu, with the Node version in `.nvmrc`, from a full clone (`fetch-depth: 0`).
+`.github/workflows/checks.yml` installs pnpm (the `packageManager` version), runs `pnpm install --frozen-lockfile`, the typecheck, lint, the unit tests and the Worker tests on every push and pull request, on Ubuntu, with the Node version in `.nvmrc`, from a full clone (`fetch-depth: 0`).
 
 The Library's "newest template" dates come from git history (`apps/web/template-added-plugin.ts`). A one-commit clone makes every template look added at the same moment, which is why the workflow fetches the full history. The unit test feeds that parser a fake log, so it does not need the history itself.
 
@@ -34,18 +34,18 @@ Linux treats file names as case-sensitive and runs in UTC. To do that on this Ma
 hdiutil create -size 20g -type SPARSE -fs "Case-sensitive APFS" -volname ci-check <scratch>/ci.sparseimage
 hdiutil attach -nobrowse -mountpoint <scratch>/ci-vol <scratch>/ci.sparseimage
 git clone --branch <branch> "/Users/bryan/Developer/Music Tool" <scratch>/ci-vol/repo
-cd <scratch>/ci-vol/repo && npm ci && export TZ=UTC LANG=C.UTF-8 LC_ALL=C.UTF-8
-npm run typecheck && npm run lint && scripts/heavy.sh npx vitest run && (cd apps/worker && npx vitest run)
+cd <scratch>/ci-vol/repo && pnpm install --frozen-lockfile && export TZ=UTC LANG=C.UTF-8 LC_ALL=C.UTF-8
+pnpm run typecheck && pnpm run lint && scripts/heavy.sh pnpm exec vitest run && (cd apps/worker && pnpm exec vitest run)
 hdiutil detach <scratch>/ci-vol
 ```
 
-npm may warn that a few packages' install scripts are not in `allowScripts` and still run them. If a later npm skips them, the Worker tests are the first place that fails.
+pnpm runs only the install scripts `allowBuilds` in `pnpm-workspace.yaml` allows (esbuild, workerd, re2); a new package that needs one stops the install with `ERR_PNPM_IGNORED_BUILDS` until it is listed there.
 
 ## Unit tests (Vitest)
 
 `vitest.config.ts` includes `packages/**/*.test.ts`, `apps/**/*.test.ts`, `templates/*.test.ts`, `scripts/*.test.ts` and `tests/bench/*.test.ts`, in the **node** environment. There is no jsdom. Anything that needs a DOM is a Playwright test.
 
-The Worker suite is a second Vitest project: `cd apps/worker && npx vitest run`. `npm run checks` runs it. The root config does not.
+The Worker suite is a second Vitest project: `cd apps/worker && pnpm exec vitest run`. `npm run checks` runs it. The root config does not.
 
 | Area | What it pins down |
 |---|---|

@@ -35,7 +35,7 @@ if (which === "all" || which === "sandbox") {
     appOrigins: config.appOrigins,
   };
   // --bypass-lock: the dev watcher (npm run dev) may be building dist/ at the same time; this writes dist-prod/.
-  run("npm run build -w @practice-lab/sandbox -- --bypass-lock", {
+  run("pnpm --filter @practice-lab/sandbox run build --bypass-lock", {
     SANDBOX_ORIGIN: origins.sandboxOrigin,
     APP_ORIGINS: origins.appOrigins.join(","),
     SANDBOX_OUT_DIR: "dist-prod",
@@ -112,7 +112,7 @@ function gitCommit() {
 
 if (which === "all" || which === "app") {
   requireFirebaseConfig();
-  run("npm run build -w @practice-lab/web", webEnv());
+  run("pnpm --filter @practice-lab/web run build", webEnv());
   // The website carries none of the app's native code (scripts/website-bundle.mjs).
   const appOnly = appOnlyCodeIn(join(root, "apps/web/dist"));
   if (appOnly.length)
@@ -122,7 +122,7 @@ if (which === "all" || which === "app") {
   // Render the public pages in headless Chromium so search engines get their text without
   // JavaScript, and write the shells firebase.json serves (shell.html, app.html, 404.html).
   run(
-    `npx tsx apps/web/prerender-snapshots.ts apps/web/dist ${JSON.stringify(config.siteUrl)}`,
+    `pnpm exec tsx apps/web/prerender-snapshots.ts apps/web/dist ${JSON.stringify(config.siteUrl)}`,
     {},
   );
   // Read by the admin dashboard and by the reload banner. `change` is the newest commit the
@@ -170,7 +170,7 @@ if (which === "native") {
     ...env
   } = webEnv();
   // A Firebase measurement ID from the environment or .env.local would still switch analytics on.
-  run("npm run build -w @practice-lab/web", {
+  run("pnpm --filter @practice-lab/web run build", {
     ...env,
     VITE_TARGET: "native",
     WEB_OUT_DIR: "dist-native",
@@ -201,7 +201,7 @@ if (which === "native") {
     (/** @type {string} */ origin) =>
       origin === "capacitor://localhost" || origin === "https://localhost",
   );
-  run("npm run build -w @practice-lab/sandbox -- --bypass-lock", {
+  run("pnpm --filter @practice-lab/sandbox run build --bypass-lock", {
     SANDBOX_ORIGIN: config.offlineSandboxOrigins.ios,
     APP_ORIGINS: appOrigins.join(","),
     SANDBOX_OUT_DIR: "dist-offline",
