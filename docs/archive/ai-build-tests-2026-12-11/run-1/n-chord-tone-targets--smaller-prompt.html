@@ -162,7 +162,11 @@
     $("tiles").replaceChildren(...chords.map((c, i) => {
       const d = document.createElement("div");
       if (i === active) d.className = "now";
-      d.innerHTML = `<strong>${pretty(c)}</strong><small>bar ${i + 1}</small>`;
+      const strong = document.createElement("strong");
+      strong.textContent = pretty(c);
+      const small = document.createElement("small");
+      small.textContent = "bar " + (i + 1);
+      d.append(strong, small);
       return d;
     }));
   }

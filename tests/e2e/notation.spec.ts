@@ -554,9 +554,10 @@ test("<lab-note-highway> drops notes onto the keys of a keyboard, coloured by re
   );
   // Each note sits over its key, the F sharp over the black key.
   const centres = (selector: string) =>
-    sandbox.evaluate(
-      `(() => { const b = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return b.left + b.width / 2; })()`,
-    ) as Promise<number>;
+    sandbox.evaluate((sel) => {
+      const box = document.querySelector(sel)!.getBoundingClientRect();
+      return box.left + box.width / 2;
+    }, selector);
   expect(
     Math.abs(
       (await centres('.lab-highway-note[data-id="a"]')) -
@@ -648,9 +649,10 @@ test("<lab-note-highway> drops notes onto the frets of a fretboard, with the fre
     frame.locator('.lab-highway-note[data-id="high"]'),
   ).toHaveAttribute("data-string", "1");
   const centre = (selector: string) =>
-    sandbox.evaluate(
-      `(() => { const b = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return b.left + b.width / 2; })()`,
-    ) as Promise<number>;
+    sandbox.evaluate((sel) => {
+      const box = document.querySelector(sel)!.getBoundingClientRect();
+      return box.left + box.width / 2;
+    }, selector);
   expect(
     Math.abs(
       (await centre('.lab-highway-note[data-id="low"]')) -

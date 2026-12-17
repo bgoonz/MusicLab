@@ -293,16 +293,20 @@ export async function drive(
     }
 
     case "transcribe": {
+      // One press opens the file chooser (lab.media.offer `open: "file"`).
+      const chooser = page.waitForEvent("filechooser", { timeout: STEP_MS });
+      // Awaited below; a failed press is the error to report, not this.
+      chooser.catch(() => {});
       await press(
         frame.getByRole("button", { name: "Open a recording" }),
         "Open a recording",
       );
-      await page
-        .getByTestId("media-panel-file")
-        .setInputFiles(
-          { name: "golden-path.wav", mimeType: "audio/wav", buffer: toneWav() },
-          { timeout: STEP_MS },
-        );
+      await (
+        await chooser
+      ).setFiles(
+        { name: "golden-path.wav", mimeType: "audio/wav", buffer: toneWav() },
+        { timeout: STEP_MS },
+      );
       const button = frame.locator("#play");
       await shows(button, "the Play button");
       await press(button, "Play");

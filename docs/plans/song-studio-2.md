@@ -1,6 +1,7 @@
 # Song Studio 2: open in one press, transcribe anything, print a real chart
 
-In progress since 17 December 2026 ([resume](../resume/song-studio.md)). Bryan tested the first release and found it
+Built 17 December 2026 ([log](../log/2026-12-17-song-studio-2.md)); item 4 waits for Bryan's service
+([E27](../human-tasks.md#e27)), item 3 is off until he switches `videoLink` on. Bryan tested the first release and found it
 lacking. His words, as requirements:
 
 1. A recording is transcribed by itself; nothing to figure out. (Cause found: a recording with no clear chords, such

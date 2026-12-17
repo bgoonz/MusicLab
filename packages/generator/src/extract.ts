@@ -4,33 +4,50 @@ import {
   parseToolFile,
   type Tool,
 } from "@practice-lab/protocol";
+import { fencedBlocks, manifestSpan } from "./html-scan";
 import { structureProblems } from "./structure";
 
-const MANIFEST =
-  /<script\s+type=["']application\/lab-manifest["']\s*>([\s\S]*?)<\/script>/i;
+function hasScriptElement(html: string): boolean {
+  const lower = html.toLowerCase();
+  let i = 0;
+  while (i < lower.length) {
+    const at = lower.indexOf("<script", i);
+    if (at < 0) return false;
+    const next = lower[at + 7];
+    if (next === undefined || next === ">" || /\s/.test(next)) return true;
+    i = at + 7;
+  }
+  return false;
+}
+
+/** Drop one trailing ``` (and ```html when `html` is set) plus the whitespace after it. */
+function withoutClosingFence(text: string, html = false): string {
+  let i = text.length;
+  while (i > 0 && /\s/.test(text[i - 1]!)) i--;
+  if (html && text.slice(i - 7, i) === "```html") return text.slice(0, i - 7);
+  return text.slice(i - 3, i) === "```" ? text.slice(0, i - 3) : text;
+}
 
 /** Pull the tool file and the short summary out of a model reply. */
 export function extractToolFile(
   reply: string,
 ): { file: string; summary: string } | null {
-  const fences = [...reply.matchAll(/```(?:html)?[^\n]*\n([\s\S]*?)```/g)];
-  const fenced = fences.find((m) => MANIFEST.test(m[1] ?? ""));
+  const fences = fencedBlocks(reply);
+  const fenced = fences.find((block) => manifestSpan(block.body));
   let file: string | undefined;
   let before = "";
   if (fenced) {
-    file = fenced[1];
+    file = fenced.body;
     before = reply.slice(0, fenced.index);
   } else {
     // No closing fence (or no fence at all): take everything from the manifest on.
-    const start = reply.search(
-      /<script\s+type=["']application\/lab-manifest["']/i,
-    );
-    if (start < 0) return null;
-    file = reply.slice(start).replace(/```\s*$/, "");
-    before = reply.slice(0, start).replace(/```(?:html)?\s*$/, "");
+    const span = manifestSpan(reply);
+    if (!span) return null;
+    file = withoutClosingFence(reply.slice(span.start));
+    before = withoutClosingFence(reply.slice(0, span.start), true);
   }
-  const summary = before
-    .replace(/```[\s\S]*$/, "")
+  const fence = before.indexOf("```");
+  const summary = (fence < 0 ? before : before.slice(0, fence))
     .trim()
     .replace(/\s+/g, " ")
     .slice(0, 400);
@@ -76,7 +93,7 @@ export type Finalized =
  * are set here rather than trusted from the model.
  */
 export function finalizeTool(file: string, base?: Tool): Finalized {
-  const match = MANIFEST.exec(file);
+  const match = manifestSpan(file);
   if (!match)
     return {
       ok: false,
@@ -88,7 +105,7 @@ export function finalizeTool(file: string, base?: Tool): Finalized {
 
   let manifest: Record<string, unknown>;
   try {
-    manifest = JSON.parse(match[1] ?? "") as Record<string, unknown>;
+    manifest = JSON.parse(match.body) as Record<string, unknown>;
   } catch (error) {
     return {
       ok: false,
@@ -103,10 +120,10 @@ export function finalizeTool(file: string, base?: Tool): Finalized {
   manifest.sdkVersion = "0";
   manifest.permissions ??= [];
 
-  const patched = file.replace(
-    match[0],
-    `<script type="application/lab-manifest">${JSON.stringify(manifest).replace(/</g, "\\u003c")}</script>`,
-  );
+  const patched =
+    file.slice(0, match.start) +
+    `<script type="application/lab-manifest">${JSON.stringify(manifest).replace(/</g, "\\u003c")}</script>` +
+    file.slice(match.end);
   let tool: Tool;
   try {
     tool = parseToolFile(patched);
@@ -120,7 +137,7 @@ export function finalizeTool(file: string, base?: Tool): Finalized {
     };
   }
   const lint = lintToolHtml(tool.html).map((problem) => problem.message);
-  if (!/<script[\s>]/i.test(tool.html))
+  if (!hasScriptElement(tool.html))
     lint.push("The tool has no <script>; it needs code to do anything.");
   const structure = structureProblems(tool.html);
   const problems = [...lint, ...structure];
