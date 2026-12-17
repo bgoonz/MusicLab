@@ -46,6 +46,7 @@ updated stays updated after a rollback, and that's harmless.
 
 | When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
 |---|---|---|---|---|---|
+| 17 Dec 16:54 UTC | U1 quick fixes: quiet Customize, a "?" that covers nothing, Practiced only from the practice record (else Opened), no negative prices, Settings order | app | `4a8bd5f2` + this row | app `edbdceb4` | Reviewed by Opus; full suite 989 passed, 1 load flake passed alone |
 | 17 Dec 16:50 UTC | U3 stage A: shared SDK tool parts (<lab-settings-section>, <lab-mode-switch>, <lab-progress-row>, <lab-play-button kind>, lab.answer, Enter for Next) and the builder's REFERENCE.md | sandbox, worker | `c797f397` + this row | sandbox `e4232a1e`, worker `ca3a11a1` | Additive only; no template changed. Also carries main's docs (U1 merged, app not deployed here). |
 | 17 Dec 15:36 UTC | U0: How a tool behaves in the SDK reference (AI builder prompt, lean core) and Admin → Docs | worker | `dc7dfdac` + this row | worker `a6b3cd47` | Text only in the generator's prompt. Also carries whatever else merged into main since a6b3cd47. |
 | 17 Dec 15:29 UTC | U0: the interaction standard in the AI builder's prompt (templates/README.md, prompt.ts) and Admin → Docs; no code paths change | worker | `e0974ded` + this row | worker `6acaccb2` | Text only: the generator's system prompt and the docs library. Also carries whatever else merged into main since the live Worker commit. |
