@@ -74,7 +74,9 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
 - **Auto's cost and speed figures** for Sonnet and Haiku are estimates (`pick-model.ts`); replace when `npm run bench` measures them.
 - **Refactor plan:** [plan](plans/refactor-plan.md). The looper move waits on the echo-cancel experiment; B after the iPhone submission. C0 measured 17 Dec ([faster loading](plans/performance-next.md#measurements-17-december-2026)): homepage 372.7 KiB, `run-*.js` 226.5 KiB Brotli. C1–C3 still open. New client libraries were turned down ([dependencies](code-architecture/16-dependencies.md)).
 - **Song Studio 2 (live 17 Dec):** open, record or pick a saved recording; it writes a lead sheet, chord chart and score,
-  saved as PDF. **Separated instruments are live** (E27, 17 Dec; [log](log/2026-12-17-e27-stems.md)); YouTube links are off
+  saved as PDF. **Separated instruments are live** (E27, 17 Dec; [log](log/2026-12-17-e27-stems.md)); **behind credits**
+  (5 free signed out, 10 per account, then 5 cents) and **one press separates**: built 17 Dec on
+  `claude/cool-spence-28c00c`, being released ([log](log/2026-12-17-stems-paywall.md)); YouTube links are off
   (`videoLink`). [Feature](features/song-studio.md) · [log](log/2026-12-17-song-studio-2.md)
 - [Faster checks and deploys](log/2026-12-17-faster-checks.md) landed 17 Dec.
 - [Agent workflow](log/2026-12-17-workflow.md) landed 17 Dec: check reuse, isolated browser runs, shorter status. Not deployed.
