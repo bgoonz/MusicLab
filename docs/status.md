@@ -10,7 +10,7 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
 
 - **Orchestrator handoff** (17 Dec, for a new account or session): [resume/orchestrator.md](resume/orchestrator.md).
 
-- **Live** (17 Dec): app, sandbox and Worker `9af795d5` (U3 stage B: the tools on the shared parts, [log](log/2026-12-17-u3-stage-b.md); with U1 and i18n pass 2 group 1); before them app `edbdceb4` (B1 load and error screens, I1 headers), sandbox and Worker `4a8bd5f2` (U3 stage A: shared SDK tool parts, [log](log/2026-12-17-u3-stage-a.md)); before them sandbox `e4232a1e`, Worker `ca3a11a1` (U0 standard in the builder); before them `6acaccb2` (**Song Studio**, [feature](features/song-studio.md); before it **My files**: every save goes into one organized folder, a folder picked on
+- **Live** (17 Dec): app `3505a779` (i18n pass 2 group 2, [log](log/2026-12-17-i18n-group2.md)); sandbox and Worker `9af795d5` (U3 stage B: the tools on the shared parts, [log](log/2026-12-17-u3-stage-b.md); with U1 and i18n pass 2 group 1); before them app `edbdceb4` (B1 load and error screens, I1 headers), sandbox and Worker `4a8bd5f2` (U3 stage A: shared SDK tool parts, [log](log/2026-12-17-u3-stage-a.md)); before them `6acaccb2` (**Song Studio**, [feature](features/song-studio.md); before it **My files**: every save goes into one organized folder, a folder picked on
   disk in Chrome and Edge, `/files`, save toast; [feature](features/my-files.md)).
   The iPhone part of My files (FileLibraryPlugin, the app's Documents folder) is in TestFlight build 39; Bryan checks [C22](human-tasks.md#c22). Each deploy and what it replaced: [rollback.md](rollback.md#deploys). `npm run status` reads the live markers.
 - **Security headers (I1, 17 Dec, live).** HSTS a year with includeSubDomains on the app and the sandbox; GA's
@@ -28,7 +28,6 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
 - **Practice.** Score catalog, sight reading by ear, the Looper's current flow and the band's recorded players
   are live. Default tempos are 70 BPM or less (16 Dec).
 - **Operations.** Daily admin alerts are on; Google Ads paused by Bryan since 10 Dec. [Admin alerts](features/admin-alerts.md)
-- **Images.** ImgBot #20 merged; GitHub `main` is `a4ec6474` (local `main` is ahead; pushing is Bryan's call).
 
 ## Work in progress
 
@@ -40,11 +39,10 @@ delete a branch or worktree outside the [tidy rule](rules.md#the-shared-checkout
 | `codex/android-start` | [Android guest preview](../apps/mobile/README.md#android-guest-preview), local only. Rerun standard checks before merging. |
 | `claude/human-tasks-814129` | Human tasks session, active. |
 | `claude/song-studio-2` | **Paused 17 Dec** (worktree `.claude/worktrees/song-studio-2`, `c5c4c7ff`). Resume from [song-studio.md](resume/song-studio.md); two failing tests and the template rewrite left before it can merge. |
-| (none: main) | **i18n second pass**: group 1 (template descriptions and badges, five languages) live in app `9af795d5`; group 2, the tool-page chrome, is next from main. [Resume file](resume/i18n-pass2.md). |
+| (none: main) | **i18n second pass**: groups 1 and 2 (template descriptions; tool-page chrome) done; group 3 (template instructions) next. [Resume file](resume/i18n-pass2.md). |
 | (none: main) | **Website localization, Guides pages not yet translated.** The `claude/i18n` work is merged and live (tag `archive/claude/i18n`); start the rest from main with [its resume file](resume/website-localization.md). |
 | `claude/phone-m1-version-check`, `claude/phone-m3-version-line`, `tmp/phone-wave1-check` | Superseded second M1 (11 Dec). Ideas worth taking: fixtures with an init for every template's manifest, `scripts/record-host-messages.ts`. Remove once Bryan says so. |
 | `claude/looper-echo-cancel-experiment`, `claude/overdub-test-hardening`, `claude/zen-shannon-e63314` | Compare with the shipped Looper before resuming. |
-| `claude/music-gen-c13cb4` | Parked; Bryan turned down the generated-track trial (10 Dec). |
 | `wip/phone-fit-wave2a-squeeze` | Superseded phone layout experiment. (The stale 7-day rules refactor is kept as tag `archive/worktree-agent-aa82337c611d2da8e`.) |
 
 143 merged branches were archived on 16 Dec as `archive/<branch>` tags ([list](archive/archived-branches-2026-12-16.md));
@@ -91,8 +89,6 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
 - **Code reuse:** [report](plans/code-reuse-2026-12-15.md), worth a session when someone is free.
 - **Agent coordination:** [plan](plans/agent-coordination.md). Edit-time claim hooks for Claude, then Cursor and Codex,
   and an optional phone alert; waits for Bryan's OK ([E26](human-tasks.md#e26)).
-- **Multi-agent token strategy:** [investigation 09](investigations/09-multi-agent-token-economics.md). Its parts that fit
-  this workflow are one bullet in [rules](rules.md#the-shared-checkout-and-worktrees) (16 Dec). Nothing else queued.
 - **Bug hunts:** E25's eleven decisions built and live ([log](log/2026-12-16-bug-hunt-e25.md)); the [unassigned list](plans/bug-hunt-2026-12-15.md) remains;
   five older ones in [E1](human-tasks.md#e1).
 - **For other owners** (template quality, 16 Dec): Looper's 1 px overflow at 320 px (the other three tools fit since

@@ -1013,6 +1013,58 @@ const catalog: Catalog = {
   "Couldn't save your profile.": "Impossible d'enregistrer votre profil.",
   "The musicians didn't load.": "Les musiciens ne se sont pas chargés.",
 
+  // sandbox/MicBlocked.tsx
+  "Open Settings": "Ouvrir les Réglages",
+
+  // sandbox/ToolFrame.tsx
+  "This tool stopped responding": "Cet outil ne répond plus",
+  "This tool tried to leave the sandbox": "Cet outil a tenté de quitter le bac à sable",
+  "This tool couldn't start": "Cet outil n'a pas pu démarrer",
+  "Practice Lab is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.": "Practice Lab demande à utiliser le micro. Choisissez Autoriser pour que cet outil entende les notes et les temps que vous jouez. Le son reste sur cet appareil\u00a0: l'outil ne reçoit que les notes et les temps, jamais l'enregistrement.",
+  "Your browser is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.": "Votre navigateur demande à utiliser le micro. Choisissez Autoriser pour que cet outil entende les notes et les temps que vous jouez. Le son reste sur cet appareil\u00a0: l'outil ne reçoit que les notes et les temps, jamais l'enregistrement.",
+  "Reset {title}?": "Réinitialiser {title}\u00a0?",
+  "The tool starts over and forgets everything it saved on this device: scores and streaks, the settings you chose, and what was due for review. Recorded takes, loops and what it keeps for you (like saved riffs or scores) stay; delete those in Settings.": "L'outil repart de zéro et oublie tout ce qu'il a enregistré sur cet appareil\u00a0: scores et séries, les réglages que vous avez choisis et ce qui était à réviser. Les prises enregistrées, les boucles et ce qu'il garde pour vous (comme les riffs ou partitions enregistrés) sont conservés\u00a0; supprimez-les dans les Réglages.",
+  "Reset": "Réinitialiser",
+  "Listening to the microphone and MIDI": "Écoute du micro et du MIDI",
+  "Listening to the microphone": "Écoute du micro",
+  "Listening to MIDI": "Écoute du MIDI",
+  "Stop mic": "Arrêter le micro",
+  "Stop MIDI": "Arrêter le MIDI",
+  "How to use": "Mode d'emploi",
+  "Allow the microphone to record this loop. The sound stays on this device. Choose an audio interface if your guitar is plugged into one.": "Autorisez le micro pour enregistrer cette boucle. Le son reste sur cet appareil. Choisissez une interface audio si votre guitare est branchée sur l'une d'elles.",
+  "Clear the loop?": "Effacer la boucle\u00a0?",
+  "Every layer of this loop will be removed. This can't be undone.": "Toutes les couches de cette boucle seront supprimées. Cette action est irréversible.",
+  "Clear": "Effacer",
+  "Delete “{name}”?": "Supprimer « {name} »\u00a0?",
+  "This take will be removed from this device. This can't be undone.": "Cette prise sera supprimée de cet appareil. Cette action est irréversible.",
+  "Restart tool": "Redémarrer l'outil",
+
+  // sandbox/ToolTrouble.tsx
+  "This tool hit a problem while starting": "Cet outil a rencontré un problème au démarrage",
+  "Part of it may be missing or not work. Press Restart tool to start it again.": "Une partie peut manquer ou ne pas fonctionner. Appuyez sur Redémarrer l'outil pour le relancer.",
+  "Some instrument sounds didn't load, so a simpler sound is playing instead. Check your internet connection, then press Restart tool.": "Certains sons d'instruments ne se sont pas chargés\u00a0; un son plus simple est joué à la place. Vérifiez votre connexion internet, puis appuyez sur Redémarrer l'outil.",
+
+  // sandbox/TunerDialog.tsx
+  "Tuner": "Accordeur",
+  "The tuner couldn't be opened.": "L'accordeur n'a pas pu être ouvert.",
+
+  // sandbox/tool-bar.tsx
+  "Full screen": "Plein écran",
+  "Exit full screen": "Quitter le plein écran",
+
+  // services/keep-data.ts
+  "Safari may clear recordings and progress kept on this device after seven days without a visit. To keep them, add Practice Lab to your Home Screen, or sign in so your progress is kept in your account.": "Safari peut effacer les enregistrements et la progression conservés sur cet appareil après sept jours sans visite. Pour les garder, ajoutez Practice Lab à votre écran d'accueil, ou connectez-vous pour que votre progression soit conservée dans votre compte.",
+  "This wasn't saved: this device's storage is full or blocked (a private window can block it). Free some space, or sign in to keep your progress in your account.": "Cela n'a pas été enregistré\u00a0: le stockage de cet appareil est plein ou bloqué (une fenêtre privée peut le bloquer). Libérez de l'espace, ou connectez-vous pour conserver votre progression dans votre compte.",
+
+  // services/mic-access.ts
+  "Settings › Practice Lab › Microphone": "Réglages › Practice Lab › Microphone",
+  "Practice Lab doesn't have permission to use the microphone. Turn it on in {setting}, then try again.": "Practice Lab n'a pas l'autorisation d'utiliser le micro. Activez-la dans {setting}, puis réessayez.",
+  "Microphone access was blocked. To turn it back on, open the site settings (the icon left of the address) and allow the microphone, then try again.": "L'accès au micro a été bloqué. Pour le réactiver, ouvrez les réglages du site (l'icône à gauche de l'adresse), autorisez le micro, puis réessayez.",
+
+  // services/phone-sound.ts
+  "Stopped because the phone needed the sound (a call, Siri or an alarm). Start again when you're ready.": "Arrêté parce que le téléphone avait besoin du son (un appel, Siri ou une alarme). Relancez quand vous êtes prêt.",
+  "Stopped when Practice Lab left the screen: it doesn't listen in the background. Start again when you're ready.": "Arrêté quand Practice Lab a quitté l'écran\u00a0: il n'écoute pas en arrière-plan. Relancez quand vous êtes prêt.",
+
   // tool/KeepScore.tsx
   "**Sign in to keep your score.** Signed out, it stays only in this browser.": "**Connectez-vous pour garder votre score.** Sans connexion, il reste uniquement dans ce navigateur.",
 

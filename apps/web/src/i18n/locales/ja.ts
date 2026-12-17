@@ -1013,6 +1013,58 @@ const catalog: Catalog = {
   "Couldn't save your profile.": "プロフィールを保存できませんでした。",
   "The musicians didn't load.": "ミュージシャンを読み込めませんでした。",
 
+  // sandbox/MicBlocked.tsx
+  "Open Settings": "設定を開く",
+
+  // sandbox/ToolFrame.tsx
+  "This tool stopped responding": "このツールが応答しなくなりました",
+  "This tool tried to leave the sandbox": "このツールがサンドボックスの外に出ようとしました",
+  "This tool couldn't start": "このツールを開始できませんでした",
+  "Practice Lab is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.": "Practice Labがマイクの使用を求めています。このツールが演奏した音と拍を聞き取れるように、「許可」を選んでください。音はこのデバイスの中にとどまり、ツールが受け取るのは音と拍だけで、録音は渡りません。",
+  "Your browser is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.": "ブラウザがマイクの使用を求めています。このツールが演奏した音と拍を聞き取れるように、「許可」を選んでください。音はこのデバイスの中にとどまり、ツールが受け取るのは音と拍だけで、録音は渡りません。",
+  "Reset {title}?": "{title}をリセットしますか？",
+  "The tool starts over and forgets everything it saved on this device: scores and streaks, the settings you chose, and what was due for review. Recorded takes, loops and what it keeps for you (like saved riffs or scores) stay; delete those in Settings.": "ツールは最初からやり直し、このデバイスに保存したすべてを忘れます。スコアや連続記録、選んだ設定、復習の予定も消えます。録音したテイク、ループ、ツールがあなたのために保管しているもの（保存したリフや楽譜など）は残ります。それらは設定から削除できます。",
+  "Reset": "リセット",
+  "Listening to the microphone and MIDI": "マイクとMIDIを聞いています",
+  "Listening to the microphone": "マイクを聞いています",
+  "Listening to MIDI": "MIDIを聞いています",
+  "Stop mic": "マイクを止める",
+  "Stop MIDI": "MIDIを止める",
+  "How to use": "使い方",
+  "Allow the microphone to record this loop. The sound stays on this device. Choose an audio interface if your guitar is plugged into one.": "このループを録音するために、マイクを許可してください。音はこのデバイスの中にとどまります。ギターをオーディオインターフェースにつないでいる場合は、そのインターフェースを選んでください。",
+  "Clear the loop?": "ループを消去しますか？",
+  "Every layer of this loop will be removed. This can't be undone.": "このループのすべてのレイヤーが削除されます。元に戻せません。",
+  "Clear": "消去",
+  "Delete “{name}”?": "「{name}」を削除しますか？",
+  "This take will be removed from this device. This can't be undone.": "このテイクはこのデバイスから削除されます。元に戻せません。",
+  "Restart tool": "ツールを再起動",
+
+  // sandbox/ToolTrouble.tsx
+  "This tool hit a problem while starting": "このツールは開始時に問題が発生しました",
+  "Part of it may be missing or not work. Press Restart tool to start it again.": "一部が欠けているか、動作しない可能性があります。「ツールを再起動」を押してもう一度開始してください。",
+  "Some instrument sounds didn't load, so a simpler sound is playing instead. Check your internet connection, then press Restart tool.": "一部の楽器の音が読み込めなかったため、代わりに簡易的な音が鳴っています。インターネット接続を確認してから、「ツールを再起動」を押してください。",
+
+  // sandbox/TunerDialog.tsx
+  "Tuner": "チューナー",
+  "The tuner couldn't be opened.": "チューナーを開けませんでした。",
+
+  // sandbox/tool-bar.tsx
+  "Full screen": "全画面",
+  "Exit full screen": "全画面を終了",
+
+  // services/keep-data.ts
+  "Safari may clear recordings and progress kept on this device after seven days without a visit. To keep them, add Practice Lab to your Home Screen, or sign in so your progress is kept in your account.": "Safariは、7日間アクセスがないと、このデバイスに保存された録音や進捗を消去することがあります。残すには、Practice Labをホーム画面に追加するか、ログインして進捗をアカウントに保存してください。",
+  "This wasn't saved: this device's storage is full or blocked (a private window can block it). Free some space, or sign in to keep your progress in your account.": "保存されませんでした。このデバイスのストレージがいっぱいか、ブロックされています（プライベートウィンドウではブロックされることがあります）。空き容量を作るか、ログインして進捗をアカウントに保存してください。",
+
+  // services/mic-access.ts
+  "Settings › Practice Lab › Microphone": "設定 › Practice Lab › マイク",
+  "Practice Lab doesn't have permission to use the microphone. Turn it on in {setting}, then try again.": "Practice Labにマイクの使用が許可されていません。{setting}でオンにしてから、もう一度お試しください。",
+  "Microphone access was blocked. To turn it back on, open the site settings (the icon left of the address) and allow the microphone, then try again.": "マイクへのアクセスがブロックされました。再びオンにするには、サイトの設定（アドレスの左にあるアイコン）を開いてマイクを許可し、もう一度お試しください。",
+
+  // services/phone-sound.ts
+  "Stopped because the phone needed the sound (a call, Siri or an alarm). Start again when you're ready.": "電話が音声を必要としたため停止しました（通話、Siri、アラームなど）。準備ができたらもう一度開始してください。",
+  "Stopped when Practice Lab left the screen: it doesn't listen in the background. Start again when you're ready.": "Practice Labが画面を離れたため停止しました。バックグラウンドでは音を聞き取りません。準備ができたらもう一度開始してください。",
+
   // tool/KeepScore.tsx
   "**Sign in to keep your score.** Signed out, it stays only in this browser.": "**ログインするとスコアを残せます。** ログインしていない場合、スコアはこのブラウザにだけ残ります。",
 

@@ -12,6 +12,8 @@
  * The notices are shown by the tool frame (`StorageNotice` in sandbox/ToolTrouble.tsx).
  */
 
+import { msg } from "../i18n";
+
 export type StorageNoticeKind = "not-kept" | "save-failed";
 
 export interface StorageNotice {
@@ -20,11 +22,13 @@ export interface StorageNotice {
 }
 
 /** Safari (not on the Home Screen) refused, or can't be asked. */
-export const NOT_KEPT_TEXT =
-  "Safari may clear recordings and progress kept on this device after seven days without a visit. To keep them, add Practice Lab to your Home Screen, or sign in so your progress is kept in your account.";
+export const NOT_KEPT_TEXT = msg(
+  "Safari may clear recordings and progress kept on this device after seven days without a visit. To keep them, add Practice Lab to your Home Screen, or sign in so your progress is kept in your account.",
+);
 /** A save the device's storage turned away. */
-export const SAVE_FAILED_TEXT =
-  "This wasn't saved: this device's storage is full or blocked (a private window can block it). Free some space, or sign in to keep your progress in your account.";
+export const SAVE_FAILED_TEXT = msg(
+  "This wasn't saved: this device's storage is full or blocked (a private window can block it). Free some space, or sign in to keep your progress in your account.",
+);
 
 /** Set once the musician has been told the browser won't keep the data, so it's said once per device. */
 export const NOT_KEPT_TOLD_KEY = "practice-lab:storage-not-kept-told";
