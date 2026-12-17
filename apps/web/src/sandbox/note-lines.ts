@@ -211,3 +211,111 @@ export function decodeLine(
   // Nothing a person plays is this short.
   return out.filter((n) => n.duration >= 0.05);
 }
+
+export interface PolyOptions {
+  onset: number;
+  frame: number;
+  /** Shortest note, in frames. */
+  shortest: number;
+}
+export const POLY: PolyOptions = { onset: 0.25, frame: 0.25, shortest: 5 };
+/** Frames a note may dip under the floor and go on. */
+const TOLERANCE = 11;
+
+/**
+ * Every note heard, several at a time: Basic Pitch's own decoder (outputToNotesPoly: notes from starts, then from
+ * what sound is left over), on flat arrays and with the leftovers sorted once. Its way rescans the whole song for
+ * every note, which takes minutes on a long one.
+ */
+export function decodePoly(
+  p: Posterior,
+  options: PolyOptions = POLY,
+  offset = 0,
+): TranscribedNote[] {
+  const T = p.length;
+  const { frames } = p;
+  // Starts the model heard, or that the sound's own rise shows.
+  const starts = new Float32Array(T * NOTES);
+  let onsetTop = 0;
+  let riseTop = 0;
+  for (let i = 0; i < T * NOTES; i++)
+    onsetTop = Math.max(onsetTop, p.onsets[i]!);
+  for (let t = 2; t < T; t++)
+    for (let n = 0; n < NOTES; n++) {
+      const i = t * NOTES + n;
+      const rise = Math.max(
+        0,
+        Math.min(
+          frames[i]! - frames[i - NOTES]!,
+          frames[i]! - frames[i - 2 * NOTES]!,
+        ),
+      );
+      starts[i] = rise;
+      riseTop = Math.max(riseTop, rise);
+    }
+  for (let i = 0; i < T * NOTES; i++)
+    starts[i] = Math.max(
+      p.onsets[i]!,
+      riseTop ? (starts[i]! * onsetTop) / riseTop : 0,
+    );
+  const left = frames.slice(0, T * NOTES);
+  const out: TranscribedNote[] = [];
+  const keep = (from: number, to: number, n: number) => {
+    let sum = 0;
+    for (let t = from; t < to; t++) sum += frames[t * NOTES + n]!;
+    const time = frameTime(from);
+    out.push({
+      midi: n + MIDI_LOW,
+      time: Math.max(0, time) + offset,
+      duration: frameTime(to) - time,
+      velocity: Math.min(1, sum / (to - from)),
+    });
+  };
+  const clear = (t: number, n: number) => {
+    left[t * NOTES + n] = 0;
+    if (n + 1 < NOTES) left[t * NOTES + n + 1] = 0;
+    if (n > 0) left[t * NOTES + n - 1] = 0;
+  };
+  for (let t = T - 2; t >= 0; t--)
+    for (let n = NOTES - 1; n >= 0; n--) {
+      const v = starts[t * NOTES + n]!;
+      if (v <= options.onset) continue;
+      if (t > 0 && starts[(t - 1) * NOTES + n]! >= v) continue;
+      if (starts[(t + 1) * NOTES + n]! >= v) continue;
+      let i = t + 1;
+      let k = 0;
+      while (i < T - 1 && k < TOLERANCE) {
+        k = left[i * NOTES + n]! < options.frame ? k + 1 : 0;
+        i++;
+      }
+      i -= k;
+      if (i - t <= options.shortest) continue;
+      for (let u = t; u < i; u++) clear(u, n);
+      keep(t, i, n);
+    }
+  const rest: number[] = [];
+  for (let i = 0; i < left.length; i++)
+    if (left[i]! > options.frame) rest.push(i);
+  rest.sort((a, b) => left[b]! - left[a]!);
+  const value = left.slice();
+  for (const at of rest) {
+    if (left[at] !== value[at]) continue; // already part of a note
+    const n = at % NOTES;
+    const mid = (at - n) / NOTES;
+    left[at] = 0;
+    const walk = (step: 1 | -1) => {
+      let i = mid + step;
+      let k = 0;
+      while (i > 0 && i < T - 1 && k < TOLERANCE) {
+        k = left[i * NOTES + n]! < options.frame ? k + 1 : 0;
+        clear(i, n);
+        i += step;
+      }
+      return i - step * (1 + k);
+    };
+    const to = walk(1);
+    const from = walk(-1);
+    if (to - from > options.shortest) keep(from, to, n);
+  }
+  return out.sort((a, b) => a.time - b.time || a.midi - b.midi);
+}
