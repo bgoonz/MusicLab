@@ -2,8 +2,6 @@ import type { Tool } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
-import { TEMPLATES, templateManifest } from "../library/templates";
-import { useListedTemplates } from "../library/useTemplateStatus";
 import {
   MAX_DRILLS,
   loadDrillTool,
@@ -11,11 +9,12 @@ import {
   sourceKey,
   totalMinutes,
   type Drill,
-  type DrillSource,
   type RoutineRecord,
 } from "../services/routines";
 import type { ToolRecord } from "../services/tools";
 import { SettingsForm } from "./SettingsForm";
+import { StepPicker, type PickedStep } from "./StepPicker";
+import { Icon } from "../app/icons";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
 import { Button, Card, Field } from "../ui";
@@ -50,8 +49,6 @@ export function RoutinePage() {
 }
 
 function RoutineDetail({ routineId }: { routineId: string }) {
-  // The drill picker leaves out templates an admin hid or deleted; drills already in the routine stay.
-  const { listed } = useListedTemplates();
   const { confirm, dialog } = useConfirm();
   usePageMeta("Routine | Practice Lab", "Edit a practice routine.", {
     index: false,
@@ -68,6 +65,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
   const retry = () => setAttempt((n) => n + 1);
   const slow = useSlow(routine === undefined && !loadError, attempt);
   const [myTools, setMyTools] = useState<ToolRecord[]>([]);
+  const [picking, setPicking] = useState(false);
   const [loaded, setLoaded] = useState<Record<string, Tool | null | "loading">>(
     {},
   );
@@ -86,7 +84,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
       (found) => live && setRoutine(found),
       (error: unknown) => live && setLoadError(error ?? new Error("No answer")),
     );
-    // Only for the drill picker: without it, the picker offers templates alone.
+    // Only for the step picker: without it, the picker offers templates alone.
     tools.list().then(
       (list) => live && setMyTools(list),
       () => {},
@@ -163,18 +161,14 @@ function RoutineDetail({ routineId }: { routineId: string }) {
       return { ...r, drills };
     });
 
-  function addDrill(value: string) {
-    if (!value) return;
-    const [kind, id] = value.split(":") as ["template" | "tool", string];
-    const source: DrillSource =
-      kind === "template" ? { kind, file: id } : { kind, id };
-    const title =
-      kind === "template"
-        ? (templateManifest(id)?.title ?? id)
-        : (myTools.find((t) => t.id === id)?.title ?? id);
+  /** Steps ticked in the step picker, added in the order they were ticked. */
+  function addSteps(steps: PickedStep[]) {
     update((r) => ({
       ...r,
-      drills: [...r.drills, newDrill(source, title)].slice(0, MAX_DRILLS),
+      drills: [
+        ...r.drills,
+        ...steps.map((step) => newDrill(step.source, step.title)),
+      ].slice(0, MAX_DRILLS),
     }));
   }
 
@@ -382,32 +376,29 @@ function RoutineDetail({ routineId }: { routineId: string }) {
         })}
       </ol>
 
-      <Field label="Add a drill" className={c("add-drill")}>
-        <select
-          data-testid="add-drill"
-          value=""
+      <div className={c("add-drill")}>
+        <Button
+          data-testid="add-steps"
+          icon={<Icon name="plus" size={16} />}
           disabled={routine.drills.length >= MAX_DRILLS}
-          onChange={(event) => addDrill(event.target.value)}
+          onClick={() => setPicking(true)}
         >
-          <option value="">Choose a tool…</option>
-          <optgroup label="Built-in tools">
-            {TEMPLATES.filter((t) => t.tool && listed(t.file)).map((t) => (
-              <option key={t.file} value={`template:${t.file}`}>
-                {t.tool!.manifest.title}
-              </option>
-            ))}
-          </optgroup>
-          {myTools.length > 0 && (
-            <optgroup label="Your tools">
-              {myTools.map((t) => (
-                <option key={t.id} value={`tool:${t.id}`}>
-                  {t.title}
-                </option>
-              ))}
-            </optgroup>
-          )}
-        </select>
-      </Field>
+          {t("Add steps")}
+        </Button>
+      </div>
+      {picking && (
+        <StepPicker
+          title={t("Add steps")}
+          action={t("Add to the routine")}
+          myTools={myTools}
+          room={MAX_DRILLS - routine.drills.length}
+          onPick={(steps) => {
+            addSteps(steps);
+            setPicking(false);
+          }}
+          onClose={() => setPicking(false)}
+        />
+      )}
       <VideoResources
         resources={routine}
         kind="routine"

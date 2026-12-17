@@ -71,7 +71,13 @@ test("routine settings reach the tool, and edits are saved", async ({
   await page.getByTestId("new-routine-name").fill("Fifths only");
   await page.getByTestId("create-routine").click();
   await expect(page.getByTestId("routine-title")).toHaveValue("Fifths only");
-  await page.getByTestId("add-drill").selectOption({ label: "Ear Trainer" });
+  // Add steps: one list where several tools can be ticked at once (U4).
+  await page.getByTestId("add-steps").click();
+  await page
+    .getByTestId("step-picker")
+    .getByRole("checkbox", { name: "Ear Trainer", exact: true })
+    .check();
+  await page.getByTestId("step-picker-add").click();
   await page.getByLabel("Open with these settings").check();
   await page.locator('select[id$="-focus"]').selectOption("perfect");
   await page.getByLabel("Direction").selectOption("down");

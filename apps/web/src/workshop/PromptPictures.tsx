@@ -7,6 +7,7 @@ import {
   type DragEvent,
 } from "react";
 import { Icon } from "../app/icons";
+import { t } from "../i18n";
 import { classes } from "../app/classes";
 import {
   addPromptImages,
@@ -85,7 +86,7 @@ export function usePromptImages(initial?: string[]): PromptImageControls {
       event.preventDefault();
       const files = imageFilesFromTransfer(event.dataTransfer);
       if (!files.length) {
-        setError("That isn't a picture.");
+        setError(t("That isn't a picture."));
         return;
       }
       add(files);
@@ -111,11 +112,11 @@ export function PromptPictures(
         <ul className={c("picture-list")}>
           {props.images.map((src, index) => (
             <li key={`${index}-${src.length}`}>
-              <img src={src} alt={`Picture ${index + 1} for the AI`} />
+              <img src={src} alt={t("Picture {number} for the AI", { number: index + 1 })} />
               <button
                 type="button"
                 className="icon-button icon-sm"
-                aria-label={`Remove picture ${index + 1}`}
+                aria-label={t("Remove picture {number}", { number: index + 1 })}
                 onClick={() => props.remove(index)}
               >
                 <Icon name="close" size={14} />
@@ -133,13 +134,13 @@ export function PromptPictures(
           onClick={() => input.current?.click()}
         >
           {props.busy
-            ? "Reading picture…"
+            ? t("Reading picture…")
             : props.images.length
-              ? "Add another picture"
-              : "Add a picture"}
+              ? t("Add another picture")
+              : t("Add a picture")}
         </button>
         <span className="muted small">
-          Paste a picture of a tool into the box. The AI can see it.
+          {t("Paste a picture of a tool into the box. The AI can see it.")}
         </span>
       </div>
       {props.error && (

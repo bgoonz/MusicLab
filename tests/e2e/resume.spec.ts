@@ -15,12 +15,8 @@ test("a first visit offers templates, and the Templates page says when each was 
     ),
   ).toBeVisible();
   await expect(page.getByText("Try an example")).toHaveCount(0);
-  await expect(
-    page.getByRole("link", { name: "Start from a template" }),
-  ).toHaveCount(1);
-  await expect(page.getByTestId("hero-prompt")).toHaveAccessibleName(
-    "What do you want to practice?",
-  );
+  // Home's way to every template is "All tools", beside the daily five (U4).
+  await expect(page.getByTestId("browse-templates")).toHaveText(/All tools/);
 
   await page.goto("/practice/interval-ear-training");
   await page.locator("main h1").first().waitFor();
