@@ -30,6 +30,7 @@ with a line saying how it ended.
 
 **In progress** (each plan's status is the first paragraph under its title, and only there; `npm run plans` lists them all with it)
 
+- [My files: every save in one organized folder](plans/my-files.md)
 - [AI search discoverability](plans/ai-search-discoverability.md)
 - [Latency and accuracy](plans/latency-and-accuracy.md)
 - [Looper: a loop that comes round perfectly](plans/looper-seamless.md)
