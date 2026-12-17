@@ -9,6 +9,8 @@ const session = (
 ): SessionRecord =>
   ({
     id,
+    ownerId: "u1",
+    updatedAt: endedAt,
     routineId: freePlay ? "" : "r1",
     routineTitle: "x",
     startedAt: endedAt - 1000,
