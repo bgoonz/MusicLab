@@ -1,4 +1,6 @@
 import { Sentence, Text } from "../app/RichText";
+import { continueList } from "./home/continue-list";
+import { DailyFive, HomeContinue, HomeRoutines } from "./home/HomeSections";
 import { t, tn } from "../i18n";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { IS_NATIVE } from "../platform";
@@ -9,7 +11,7 @@ import { useAi } from "../app/ai";
 import { AiUsage } from "../app/free-ai";
 import { shareImage, usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
-import { useAiOff, useBetaShown } from "../app/settings";
+import { useAiOff, useBetaShown, useUserSettings } from "../app/settings";
 import {
   moveDeviceLessons,
   moveDeviceProgress,
@@ -19,9 +21,9 @@ import {
 import { moveCalendarWeeks } from "../services/calendar";
 import { moveRecords } from "../services/records";
 import { moveDeviceMemory, savedByTool } from "../services/memory";
-import type { DrillSource } from "../services/routines";
-import { lastOpened } from "../services/recent";
-import { useLastPracticed } from "./useLastPracticed";
+import type { DrillSource, SessionRecord } from "../services/routines";
+import { lastOpened, recentTools } from "../services/recent";
+import { lastPracticedByTool } from "../services/practiced";
 import { purgeExpired, type ToolRecord } from "../services/tools";
 import {
   suggestPublished,
@@ -34,6 +36,7 @@ import {
   HOME_DESCRIPTION,
   HOME_TITLE,
   PAGE_ART,
+  SITE_NAME,
 } from "./site-meta";
 import { TEMPLATE_IDS, TEMPLATES } from "./templates";
 import { templatePath } from "./TemplatesPage";
@@ -41,14 +44,7 @@ import { matchTemplate } from "./template-match";
 import { useListedTemplates } from "./useTemplateStatus";
 import { byNewest, toolSource } from "./shelf";
 import { ToolCard, ToolList } from "./ToolCard";
-import {
-  Button,
-  ButtonLink,
-  Card,
-  EmptyState,
-  Notice,
-  PageHeader,
-} from "../ui";
+import { Button, ButtonLink, Card, Notice, Section } from "../ui";
 import { Icon } from "../app/icons";
 import { classes } from "../app/classes";
 import { PromptPictures, usePromptImages } from "../workshop/PromptPictures";
@@ -67,7 +63,10 @@ const HomeIntro = lazyChunk(
 
 const PREVIEW_COUNT = 5;
 
-/** Home: start a new tool, open one of yours, or browse templates. */
+/**
+ * Home starts practice (U4 of docs/plans/intuitive-app.md), top to bottom: Continue, Start practicing
+ * (the daily five), Your routines, Your tools, Build your own. The lesson story lives in its guide.
+ */
 export function LibraryPage() {
   usePageMeta(
     t(IS_NATIVE ? APP_HOME_TITLE : HOME_TITLE),
@@ -76,6 +75,7 @@ export function LibraryPage() {
   );
   const aiOff = useAiOff();
   const lessons = useBetaShown("lessons");
+  const calendarShown = useBetaShown("calendar");
   const services = useServices();
   const { tools, user, device } = services;
   const [deviceCount, setDeviceCount] = useState(0);
@@ -91,7 +91,26 @@ export function LibraryPage() {
   const [prompt, setPrompt] = useState("");
   const pictures = usePromptImages();
   const opened = useMemo(() => lastOpened(user.id), [user.id]);
-  const practiced = useLastPracticed();
+  // The practice record: "Practiced" on your tools' cards, and Continue across devices.
+  const [sessionList, setSessionList] = useState<SessionRecord[]>([]);
+  const practiced = useMemo(
+    () => lastPracticedByTool(sessionList),
+    [sessionList],
+  );
+  // "Paste lesson notes" only where Lessons is turned on (Settings → Beta features).
+  const lessonsOn =
+    useUserSettings().settings.betaFeatures.includes("lessons") && lessons;
+
+  useEffect(() => {
+    let live = true;
+    services.sessions.list().then(
+      (list) => live && setSessionList(list),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [services.sessions]);
 
   useEffect(() => {
     setMine(null);
@@ -229,128 +248,152 @@ export function LibraryPage() {
   }
 
   const preview = [...(mine ?? [])].sort(byNewest).slice(0, PREVIEW_COUNT);
-  const startFromTemplate = (
-    <ButtonLink
-      to="/templates"
-      className={c("browse")}
-      data-testid="browse-templates"
-    >
-      {t("Start from a template")}
-    </ButtonLink>
-  );
-  const firstDrill = user.isGuest && (
-    <ButtonLink
-      to={templatePath("gap-click-ramp")}
-      variant="primary"
-      className={c("browse")}
-      icon={<Icon name="play" size={16} />}
-    >
-      {t("Try a two-minute timing drill")}
-    </ButtonLink>
+  // Continue: tools opened on this device and the practice record, minus your tools that are gone.
+  const continueItems = useMemo(
+    () =>
+      continueList(recentTools(user.id), sessionList, (key) =>
+        key.startsWith("tool:") && mine !== null
+          ? mine.some((tool) => `tool:${tool.id}` === key)
+          : true,
+      ),
+    [user.id, sessionList, mine],
   );
 
   return (
     <main className={c("page library")}>
-      <section
-        className={c("build")}
-        aria-label={aiOff ? t("Practice tools") : t("Build a practice tool")}
+      <h1 className="sr-only">
+        {t("{site}: start practicing", { site: SITE_NAME })}
+      </h1>
+      <HomeContinue items={continueItems} />
+      <DailyFive firstVisit={continueItems.length === 0} />
+      {/* My files has no tab (Bryan, 16 December): its row sits here, in the app's first screen. */}
+      {IS_NATIVE && <MyFilesRow />}
+      {/* D2: routines for everyone on the website; the app keeps them behind the Calendar beta (its scope, 6 December). */}
+      {(!IS_NATIVE || calendarShown) && <HomeRoutines myTools={mine ?? []} />}
+
+      <Section
+        title={t("Your tools")}
+        headingId="mine-title"
+        className={c("home-block")}
+        action={
+          mine !== null && mine.length > 0 ? (
+            <span className={c("count")}>
+              {tn(mine.length, "{count} tool", "{count} tools")}
+            </span>
+          ) : undefined
+        }
       >
-        {aiOff ? (
-          <div className={c("hero")} data-testid="hero-no-ai">
-            <PageHeader
-              className={c("hero-intro")}
-              eyebrow={t("Practice tools")}
-              title={t("What do you want to practice?")}
-              titleId="hero-title"
-              lede={
-                <>
-                  <Text>
-                    {t(
-                      "Pick a ready-made tool, open your own, or find one in the [community](/community).",
-                    )}
-                  </Text>{" "}
-                  {lessons && (
-                    <>
-                      <Text>
-                        {t(
-                          "Had a lesson? [Keep your notes](/lessons/new) next to your practice.",
-                        )}
-                      </Text>{" "}
-                    </>
-                  )}
-                  <Sentence
-                    text={t("New here? {start}.")}
-                    start={
-                      <Link to="/guides" data-testid="hero-start">
-                        {t("See how it all fits together")}
-                      </Link>
-                    }
-                  />
-                </>
-              }
-            />
-            {firstDrill}
-            {startFromTemplate}
-            {/* My files has no tab (Bryan, 16 December): its row sits here, in the app's first screen. */}
-            {IS_NATIVE && <MyFilesRow />}
-            {IS_NATIVE && <BuildOnWebsite />}
-          </div>
+        {mineError ? (
+          <LoadFailed
+            error={mineError}
+            onRetry={() => setMineAttempt((n) => n + 1)}
+            what={t("Your tools didn't load.")}
+          />
+        ) : mine === null ? (
+          <LoadingStatus>{t("Loading your tools…")}</LoadingStatus>
+        ) : mine.length === 0 ? (
+          <p className={c("mine-empty")} data-testid="mine-empty">
+            {IS_NATIVE
+              ? t("Tools you save are kept here.")
+              : t("Tools you build, customize or import are saved here.")}
+          </p>
         ) : (
-          <div className={c("hero")}>
-            <PageHeader
-              className={c("hero-intro")}
-              eyebrow={t("Lesson → tools → routine → calendar")}
-              title={t("From lesson notes to a daily routine, in minutes.")}
-              lede={
-                <span id="hero-help">
-                  <Sentence
-                    text={t(
-                      "Paste what your teacher told you, or describe one drill. Practice Lab builds the tools, times them into a routine and puts it on your practice calendar, then recaps how it went. {howItWorks}",
-                    )}
-                    howItWorks={
-                      <Link
-                        to="/guides/lessons-to-routines"
-                        data-testid="hero-start"
-                      >
-                        {t("How it works")}
-                      </Link>
-                    }
-                  />
-                </span>
-              }
-            />
-            {firstDrill}
-            <Card
-              as="form"
-              className={c("hero-form")}
-              onSubmit={(event: FormEvent) => {
-                event.preventDefault();
-                build();
-              }}
-              onDragOver={pictures.onDragOver}
-              onDrop={pictures.onDrop}
-            >
-              <label htmlFor="hero-prompt" id="hero-title">
-                {t("What do you want to practice?")}
-              </label>
-              <textarea
-                id="hero-prompt"
-                data-testid="hero-prompt"
-                aria-describedby="hero-help"
-                rows={4}
-                value={prompt}
-                placeholder={t(
-                  "e.g. Practice switching between G, C and D chords with a countdown",
-                )}
-                onChange={(event) => setPrompt(event.target.value)}
-                onPaste={pictures.onPaste}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey) {
-                    event.preventDefault();
-                    build();
-                  }
+          <ToolList data-testid="my-tools" id="my-tools">
+            {preview.map((tool) => (
+              <ToolCard
+                key={tool.id}
+                tool={tool}
+                source={toolSource(tool.basedOn, TEMPLATE_IDS)}
+                lastPracticed={practiced.get(`tool:${tool.id}`)}
+                lastOpened={opened.get(`/t/${tool.id}`)}
+                onDeleted={() => {
+                  setMine(
+                    (list) => list?.filter((t) => t.id !== tool.id) ?? null,
+                  );
+                  setDeletedCount((n) => n + 1);
                 }}
               />
+            ))}
+          </ToolList>
+        )}
+        {(mine?.length ?? 0) > 0 || deletedCount > 0 ? (
+          <div className={c("mine-links")}>
+            {mine !== null && mine.length > 0 && (
+              <ButtonLink to="/tools" data-testid="show-more-tools">
+                {t("Go to the rest of your tools")}{" "}
+                <Icon name="arrow" size={16} />
+              </ButtonLink>
+            )}
+            {deletedCount > 0 && (
+              <Link
+                to="/tools#recently-deleted"
+                className={c("deleted-link")}
+                data-testid="recently-deleted-link"
+              >
+                {t("Recently deleted ({count}): restore a tool", {
+                  count: deletedCount,
+                })}
+              </Link>
+            )}
+          </div>
+        ) : null}
+      </Section>
+
+      {aiOff ? (
+        <p className={c("muted more-links")} data-testid="hero-no-ai">
+          <Text>
+            {t(
+              "Find more in the [community](/community), or see [how it all fits together](/guides).",
+            )}
+          </Text>
+          {lessonsOn && (
+            <>
+              {" "}
+              <Text>
+                {t(
+                  "Had a lesson? [Keep your notes](/lessons/new) next to your practice.",
+                )}
+              </Text>
+            </>
+          )}
+        </p>
+      ) : (
+        <Section
+          title={t("Build your own")}
+          headingId="build-title"
+          className={c("home-block")}
+        >
+          <Card
+            as="form"
+            className={c("hero-form")}
+            onSubmit={(event: FormEvent) => {
+              event.preventDefault();
+              build();
+            }}
+            onDragOver={pictures.onDragOver}
+            onDrop={pictures.onDrop}
+          >
+            <label htmlFor="hero-prompt" id="hero-title">
+              {t("Need something specific? Describe it, and AI builds the tool.")}
+            </label>
+            <textarea
+              id="hero-prompt"
+              data-testid="hero-prompt"
+              rows={3}
+              value={prompt}
+              placeholder={t(
+                "e.g. Practice switching between G, C and D chords with a countdown",
+              )}
+              onChange={(event) => setPrompt(event.target.value)}
+              onPaste={pictures.onPaste}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey) {
+                  event.preventDefault();
+                  build();
+                }
+              }}
+            />
+            <div className={c("hero-actions")}>
               <PromptPictures
                 images={pictures.images}
                 error={pictures.error}
@@ -358,112 +401,34 @@ export function LibraryPage() {
                 add={pictures.add}
                 remove={pictures.remove}
               />
-              <div className={c("hero-actions")}>
+              {lessonsOn && (
                 <ButtonLink
                   to="/lessons/new"
                   icon={<Icon name="lessons" size={18} />}
+                  data-testid="hero-lesson-notes"
                 >
                   {t("Paste lesson notes")}
                 </ButtonLink>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  className={c("build-button")}
-                  data-testid="hero-build"
-                  disabled={
-                    pictures.busy ||
-                    !promptWithPictures(prompt, pictures.images.length)
-                  }
-                >
-                  {t("Build tool")} <Icon name="arrow" size={18} />
-                </Button>
-              </div>
-            </Card>
-            <TemplateSuggestion
-              request={prompt}
-              onBuildAnyway={() => build()}
-            />
-            <CommunitySuggestions request={prompt} />
-            {startFromTemplate}
-            {ai.keySource === "none" && <AiUsage kind="build" compact />}
-          </div>
-        )}
-
-        <Card
-          as="aside"
-          pad="lg"
-          className={c("shelf-card")}
-          aria-labelledby="mine-title"
-        >
-          <div className={c("shelf-card-head")}>
-            <h2 id="mine-title">{t("Your tools")}</h2>
-            {mine !== null && mine.length > 0 && (
-              <span className={c("count")}>
-                {tn(mine.length, "{count} tool", "{count} tools")}
-              </span>
-            )}
-          </div>
-          {mineError ? (
-            <LoadFailed
-              error={mineError}
-              onRetry={() => setMineAttempt((n) => n + 1)}
-              what={t("Your tools didn't load.")}
-            />
-          ) : mine === null ? (
-            <LoadingStatus>{t("Loading your tools…")}</LoadingStatus>
-          ) : mine.length === 0 ? (
-            <EmptyState
-              action={
-                <ButtonLink to="/templates">{t("Open a template")}</ButtonLink>
-              }
-            >
-              {IS_NATIVE
-                ? t("Tools you save are kept here.")
-                : t("Tools you build, customize or import are saved here.")}
-            </EmptyState>
-          ) : (
-            <ToolList data-testid="my-tools" id="my-tools">
-              {preview.map((tool) => (
-                <ToolCard
-                  key={tool.id}
-                  tool={tool}
-                  source={toolSource(tool.basedOn, TEMPLATE_IDS)}
-                  lastPracticed={practiced.get(`tool:${tool.id}`)}
-                  lastOpened={opened.get(`/t/${tool.id}`)}
-                  onDeleted={() => {
-                    setMine(
-                      (list) => list?.filter((t) => t.id !== tool.id) ?? null,
-                    );
-                    setDeletedCount((n) => n + 1);
-                  }}
-                />
-              ))}
-            </ToolList>
-          )}
-          {mine !== null && mine.length > 0 && (
-            <ButtonLink
-              to="/tools"
-              className={c("show-more")}
-              data-testid="show-more-tools"
-            >
-              {t("Go to the rest of your tools")}{" "}
-              <Icon name="arrow" size={16} />
-            </ButtonLink>
-          )}
-          {deletedCount > 0 && (
-            <Link
-              to="/tools#recently-deleted"
-              className={c("deleted-link")}
-              data-testid="recently-deleted-link"
-            >
-              {t("Recently deleted ({count}): restore a tool", {
-                count: deletedCount,
-              })}
-            </Link>
-          )}
-        </Card>
-      </section>
+              )}
+              <Button
+                type="submit"
+                className={c("build-button")}
+                data-testid="hero-build"
+                disabled={
+                  pictures.busy ||
+                  !promptWithPictures(prompt, pictures.images.length)
+                }
+              >
+                {t("Build tool")} <Icon name="arrow" size={18} />
+              </Button>
+            </div>
+          </Card>
+          <TemplateSuggestion request={prompt} onBuildAnyway={() => build()} />
+          <CommunitySuggestions request={prompt} />
+          {ai.keySource === "none" && <AiUsage kind="build" compact />}
+        </Section>
+      )}
+      {IS_NATIVE && <BuildOnWebsite />}
 
       {user.isGuest && !IS_NATIVE && (
         <Suspense fallback={null}>

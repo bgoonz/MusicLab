@@ -629,6 +629,33 @@ test.describe("the app's own build", () => {
     await expect(page).toHaveURL(/\/files$/);
   });
 
+  // U4 (docs/plans/intuitive-app.md): the app's Library starts practice too. The daily five lead, the
+  // metronome bright; no builder; routines stay behind the Calendar beta in the app (scope of 6 December).
+  test("Library leads with the daily five, one press from the metronome", async ({
+    page,
+  }) => {
+    await open(page, "/");
+    const cards = page.getByTestId("daily-card");
+    await expect(cards).toHaveCount(5);
+    await expect(cards.first()).toHaveClass(/bright/);
+    await expect(cards.first()).toBeInViewport();
+    await expect(page.getByTestId("hero-prompt")).toHaveCount(0);
+    await expect(page.getByTestId("home-routines")).toHaveCount(0);
+    await expect(page.getByTestId("library-my-files")).toBeVisible();
+    await cards.first().click();
+    await expect(page).toHaveURL(/\/practice\/online-metronome$/);
+    await expect(
+      page
+        .frameLocator('iframe[data-testid="tool-iframe"]')
+        .getByRole("button", { name: "Play" }),
+    ).toBeVisible({ timeout: 20_000 });
+    // Back on Library, the metronome waits under Continue.
+    await page.getByTestId("tab-library").click();
+    await expect(page.getByTestId("continue-card").first()).toContainText(
+      "Standard Metronome",
+    );
+  });
+
   test("Settings shows the installed version and build", async ({ page }) => {
     await open(page, "/settings");
     await expect(page.getByTestId("app-version")).toHaveText(

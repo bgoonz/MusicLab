@@ -1,0 +1,95 @@
+/* The box, shadow and backdrop come from global.css (:where(dialog:modal)); this sets only width and layout. */
+.step-picker {
+  max-width: 520px;
+  width: calc(100% - var(--space-8));
+}
+.step-form {
+  display: grid;
+  gap: var(--space-3);
+}
+.step-form h2 {
+  font-size: var(--text-xl);
+  margin: 0;
+}
+.step-help {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.step-search {
+  width: 100%;
+}
+.step-list {
+  display: grid;
+  gap: var(--space-3);
+  max-height: min(52vh, 440px);
+  overflow-y: auto;
+  padding-right: var(--space-1);
+}
+.step-group {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.step-group legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--muted);
+}
+.step-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.step-choice:hover {
+  background: var(--surface-2);
+}
+.step-choice input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.step-name {
+  flex: 1;
+}
+.step-order {
+  min-width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  display: inline-grid;
+  place-items: center;
+  font-size: var(--text-sm);
+  font-family: var(--mono);
+  background: var(--ink);
+  color: var(--bg);
+}
+.step-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.step-count {
+  margin-right: auto;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+@media (max-width: 640px) {
+  .step-actions > button {
+    flex: 1 1 0;
+    min-height: 48px;
+    justify-content: center;
+  }
+  .step-count {
+    flex-basis: 100%;
+  }
+}

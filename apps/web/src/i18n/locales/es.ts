@@ -848,31 +848,22 @@ const catalog: Catalog = {
   "Moving…": "Moviendo…",
   "Moving tool {done} of {total}…": "Moviendo la herramienta {done} de {total}…",
   "Couldn't move everything: {error}": "No se pudo mover todo: {error}",
-  "Start from a template": "Empezar con una plantilla",
-  "Try a two-minute timing drill": "Prueba un ejercicio de ritmo de dos minutos",
-  "Practice tools": "Herramientas de práctica",
-  "Build a practice tool": "Crea una herramienta de práctica",
-  "What do you want to practice?": "¿Qué quieres practicar?",
-  "Pick a ready-made tool, open your own, or find one in the [community](/community).": "Elige una herramienta lista, abre una tuya o busca una en la [comunidad](/community).",
-  "Had a lesson? [Keep your notes](/lessons/new) next to your practice.": "¿Tuviste clase? [Guarda tus notas](/lessons/new) junto a tu práctica.",
-  "New here? {start}.": "¿Eres nuevo? {start}.",
-  "See how it all fits together": "Mira cómo encaja todo",
-  "Lesson → tools → routine → calendar": "Clase → herramientas → rutina → calendario",
-  "From lesson notes to a daily routine, in minutes.": "De las notas de clase a una rutina diaria, en minutos.",
-  "Paste what your teacher told you, or describe one drill. Practice Lab builds the tools, times them into a routine and puts it on your practice calendar, then recaps how it went. {howItWorks}": "Pega lo que te dijo tu profesor, o describe un ejercicio. Practice Lab crea las herramientas, les asigna tiempo en una rutina, la pone en tu calendario de práctica y luego resume cómo fue. {howItWorks}",
-  "How it works": "Cómo funciona",
-  "e.g. Practice switching between G, C and D chords with a countdown": "p. ej., Practicar cambios entre los acordes de G, C y D con cuenta atrás",
-  "Paste lesson notes": "Pegar notas de clase",
-  "Build tool": "Crear herramienta",
+  "{site}: start practicing": "{site}: empieza a practicar",
   "Your tools": "Tus herramientas",
   "{count} tools": { one: "{count} herramienta", other: "{count} herramientas" },
   "Your tools didn't load.": "Tus herramientas no se cargaron.",
   "Loading your tools…": "Cargando tus herramientas…",
-  "Open a template": "Abrir una plantilla",
   "Tools you save are kept here.": "Las herramientas que guardes se quedan aquí.",
   "Tools you build, customize or import are saved here.": "Las herramientas que crees, personalices o importes se guardan aquí.",
   "Go to the rest of your tools": "Ver el resto de tus herramientas",
   "Recently deleted ({count}): restore a tool": "Borradas recientemente ({count}): restaura una herramienta",
+  "Find more in the [community](/community), or see [how it all fits together](/guides).": "Encuentra más en la [comunidad](/community) o mira [cómo encaja todo](/guides).",
+  "Had a lesson? [Keep your notes](/lessons/new) next to your practice.": "¿Tuviste clase? [Guarda tus notas](/lessons/new) junto a tu práctica.",
+  "Build your own": "Crea la tuya",
+  "Need something specific? Describe it, and AI builds the tool.": "¿Necesitas algo concreto? Descríbelo y la IA crea la herramienta.",
+  "e.g. Practice switching between G, C and D chords with a countdown": "p. ej., Practicar cambios entre los acordes de G, C y D con cuenta atrás",
+  "Paste lesson notes": "Pegar notas de clase",
+  "Build tool": "Crear herramienta",
   "Move to my account": "Mover a mi cuenta",
   "{count} items are saved only on this device from before you signed in.": { one: "{count} elemento está guardado solo en este dispositivo, de antes de que iniciaras sesión.", other: "{count} elementos están guardados solo en este dispositivo, de antes de que iniciaras sesión." },
   "{title} already does this.": "{title} ya hace esto.",
@@ -958,6 +949,7 @@ const catalog: Catalog = {
   "One zip of every tool. Each file opens on its own, and you can import it again.": "Un zip con todas las herramientas. Cada archivo se abre por sí solo y puedes volver a importarlo.",
   "Export all": "Exportar todo",
   "No tools yet": "Aún no hay herramientas",
+  "Open a template": "Abrir una plantilla",
   "Tools you build, customize or import are kept here.": "Las herramientas que crees, personalices o importes se quedan aquí.",
   "No matches": "Sin resultados",
   "None of your tools match “{query}”. {action}": "Ninguna de tus herramientas coincide con «{query}». {action}",
@@ -973,6 +965,30 @@ const catalog: Catalog = {
   "{count} min ago": "hace {count} min",
   "{count} h ago": "hace {count} h",
   "{count} days ago": { one: "hace {count} día", other: "hace {count} días" },
+
+  // library/home/HomeSections.tsx
+  "Continue": "Continuar",
+  "Free tools that open in one press, no account needed.": "Herramientas gratis que se abren con un toque, sin cuenta.",
+  "All tools": "Todas las herramientas",
+  "Couldn't save the routine. Try again.": "No se pudo guardar la rutina. Inténtalo de nuevo.",
+  "Your routines": "Tus rutinas",
+  "A routine plays a few tools in a row, with minutes for each.": "Una rutina abre varias herramientas seguidas, con minutos para cada una.",
+  "New routine": "Nueva rutina",
+  "No routines yet.": "Aún no tienes rutinas.",
+  "Try the 10-minute warm-up": "Prueba el calentamiento de 10 minutos",
+  "{minutes} min": "{minutes} min",
+  "{count} steps": { one: "{count} paso", other: "{count} pasos" },
+  "Start {routine}": "Empezar {routine}",
+  "Start": "Empezar",
+  "New routine: pick its tools": "Nueva rutina: elige sus herramientas",
+  "Create routine": "Crear rutina",
+
+  // library/home/daily-five.ts
+  "Any tempo and time signature, with accents.": "Cualquier tempo y compás, con acentos.",
+  "Tune any instrument, or play long tones on a drone.": "Afina cualquier instrumento o toca notas largas sobre un bordón.",
+  "Type the chords; a band plays them with you.": "Escribe los acordes y una banda los toca contigo.",
+  "Loop a hard bar of a video or recording.": "Repite en bucle un compás difícil de un vídeo o una grabación.",
+  "Record a loop and play over it.": "Graba un bucle y toca encima.",
 
   // library/template-update.ts
   "{title} (old copy)": "{title} (copia anterior)",
@@ -993,6 +1009,8 @@ const catalog: Catalog = {
 
   // practice/RoutinePage.tsx
   "Couldn't delete the routine.": "No se pudo eliminar la rutina.",
+  "Add steps": "Añadir pasos",
+  "Add to the routine": "Añadir a la rutina",
 
   // practice/SharePanel.tsx
   "Couldn't share the routine.": "No se pudo compartir la rutina.",
@@ -1002,6 +1020,16 @@ const catalog: Catalog = {
   "Couldn't load the recaps.": "No se pudieron cargar los resúmenes.",
   "This link doesn't lead to a shared routine. Ask whoever sent it for a new one.": "Este enlace no lleva a una rutina compartida. Pide uno nuevo a quien te lo envió.",
   "Couldn't add it.": "No se pudo añadir.",
+
+  // practice/StepPicker.tsx
+  "Everyday tools": "Herramientas de cada día",
+  "More built-in tools": "Más herramientas incluidas",
+  "Tick the tools to practice, in the order you want them.": "Marca las herramientas que quieres practicar, en el orden que prefieras.",
+  "Find a tool": "Buscar una herramienta",
+  "Find a tool…": "Buscar una herramienta…",
+  "No tool called “{query}”.": "Ninguna herramienta se llama «{query}».",
+  "{count} tools ticked": { one: "{count} herramienta marcada", other: "{count} herramientas marcadas" },
+  "Nothing ticked yet": "Nada marcado todavía",
 
   // profiles/PostPages.tsx
   "Discover musicians": "Descubrir músicos",
@@ -1158,9 +1186,18 @@ const catalog: Catalog = {
   // ui/PageHeader.tsx
   "Breadcrumb": "Ruta de navegación",
 
+  // workshop/PromptPictures.tsx
+  "That isn't a picture.": "Eso no es una imagen.",
+  "Picture {number} for the AI": "Imagen {number} para la IA",
+  "Remove picture {number}": "Quitar imagen {number}",
+  "Reading picture…": "Leyendo imagen…",
+  "Add another picture": "Añadir otra imagen",
+  "Add a picture": "Añadir una imagen",
+  "Paste a picture of a tool into the box. The AI can see it.": "Pega una imagen de una herramienta en el cuadro. La IA puede verla.",
+
   // library/site-meta.ts
-  "Practice Lab Music · AI Builds Your Practice Tool": "Practice Lab Music · La IA crea tu herramienta de práctica",
-  "AI builds a custom music practice tool from a sentence. Turn lesson notes into a routine, or play free metronomes, ear trainers and rhythm drills.": "La IA crea una herramienta de práctica musical a tu medida a partir de una frase. Convierte tus notas de clase en una rutina, o usa gratis metrónomos, entrenadores auditivos y ejercicios de ritmo.",
+  "Practice Lab Music · Metronome, Tuner and Practice Tools": "Practice Lab Music · Metrónomo, afinador y herramientas de práctica",
+  "Start practicing in one press: a free metronome, tuner, chord play-along and looper, with no account. When nothing fits, describe a tool and AI builds it.": "Empieza a practicar con un toque: metrónomo, afinador, acompañamiento de acordes y looper gratis, sin cuenta. Si nada encaja, describe una herramienta y la IA la crea.",
   "Practice Lab Music · Music Practice Tools": "Practice Lab Music · Herramientas de práctica musical",
   "Free metronomes, ear trainers, rhythm and reading drills, plus practice tools shared by the community.": "Metrónomos, entrenadores auditivos y ejercicios de ritmo y lectura gratis, además de herramientas de práctica compartidas por la comunidad.",
   "Free Music Practice Templates · Practice Lab Music": "Plantillas gratis de práctica musical · Practice Lab Music",
