@@ -4,6 +4,7 @@ import { classes } from "../app/classes";
 import { Icon } from "../app/icons";
 import { t, tn } from "../i18n";
 import styles from "./MyFilesRow.module.css";
+import { useMyFilesHere } from "./useMyFilesHere";
 
 const c = classes(styles);
 
@@ -14,7 +15,10 @@ const c = classes(styles);
  */
 export function MyFilesRow() {
   const [count, setCount] = useState<number | null>(null);
+  // Nothing on a build without FileLibraryPlugin (the Android app): saves there stay the share sheet.
+  const here = useMyFilesHere();
   useEffect(() => {
+    if (!here) return;
     let live = true;
     void import("./location")
       .then(async ({ loadFiles, filesState }) => {
@@ -28,7 +32,8 @@ export function MyFilesRow() {
     return () => {
       live = false;
     };
-  }, []);
+  }, [here]);
+  if (!here) return null;
   return (
     <Link to="/files" className={c("row")} data-testid="library-my-files">
       <span className={c("icon")}>

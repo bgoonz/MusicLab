@@ -33,6 +33,7 @@ import { deviceFiles } from "../services/device-files";
 import { zipBlobs } from "../library/zip";
 import { downloadBlob } from "../services/download";
 import { hasFolderFlag } from "../files/flags";
+import { useMyFilesHere } from "../files/useMyFilesHere";
 import { useConfirm } from "./ConfirmDialog";
 import { useServices } from "./services";
 import { deletePublicProfile } from "../services/public-profiles";
@@ -63,9 +64,6 @@ import {
 
 const c = classes(styles);
 
-/** Whether a save goes into My files here (the app's folder, or a folder picked on the website), for the wording. */
-const savesToMyFiles = () => IS_NATIVE || hasFolderFlag();
-
 type Status =
   | { kind: "idle" }
   | { kind: "busy"; message: string }
@@ -81,6 +79,10 @@ export function SettingsPage() {
   const { settings, update } = useUserSettings();
   // The app only: "Practice Lab Music <version> (<build>)" in About.
   const appVersion = useAppVersion();
+  // My files' row and wording only where it can work (the app with FileLibraryPlugin, Chrome and Edge).
+  const filesHere = useMyFilesHere();
+  /** Whether a save goes into My files (the app's folder, or a folder picked on the website), for the wording. */
+  const savesToMyFiles = () => filesHere && (IS_NATIVE || hasFolderFlag());
   // The app's phone layout has no sidebar, so the beta pages that are on open from here. Not Live lessons,
   // which the app leaves out (it can still be on from the website).
   const betaPages = IS_NATIVE
@@ -802,15 +804,17 @@ export function SettingsPage() {
               >
                 <h2 id="data-title">{T.data.title}</h2>
                 <div className={c("data-actions")}>
-                  <div>
-                    <strong>{T.data.myFilesTitle}</strong>
-                    <p className={c("muted small")}>
-                      {IS_NATIVE ? T.data.myFilesBodyApp : T.data.myFilesBody}
-                    </p>
-                    <ButtonLink to="/files" data-testid="settings-my-files">
-                      {T.data.myFilesButton}
-                    </ButtonLink>
-                  </div>
+                  {filesHere && (
+                    <div>
+                      <strong>{T.data.myFilesTitle}</strong>
+                      <p className={c("muted small")}>
+                        {IS_NATIVE ? T.data.myFilesBodyApp : T.data.myFilesBody}
+                      </p>
+                      <ButtonLink to="/files" data-testid="settings-my-files">
+                        {T.data.myFilesButton}
+                      </ButtonLink>
+                    </div>
+                  )}
                   <div>
                     <strong>{T.data.exportTitle}</strong>
                     <p className={c("muted small")}>{T.data.exportBody}</p>
