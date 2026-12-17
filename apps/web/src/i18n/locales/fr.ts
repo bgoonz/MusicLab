@@ -1188,12 +1188,9 @@ const catalog: Catalog = {
   "Breadcrumb": "Fil d'Ariane",
 
   // workshop/ModelPicker.tsx
-  "Needs your own key": "Nécessite votre propre clé",
   "Search models": "Rechercher un modèle",
   "Use {id}": "Utiliser {id}",
   "No model matches.": "Aucun modèle ne correspond.",
-  "Show fewer models": "Afficher moins de modèles",
-  "Show all models": "Afficher tous les modèles",
 
   // workshop/PromptPictures.tsx
   "That isn't a picture.": "Ce n'est pas une image.",

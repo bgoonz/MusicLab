@@ -13,7 +13,7 @@ const c = classes(styles);
 export type PickerAccess =
   /** Free builds or free requests: Auto and the short list, no prices. */
   | "free"
-  /** Paid credits: the short list, with the full list behind "Show all models"; no prices. */
+  /** Paid credits: the short list, no prices (the Worker only runs the recommended models). */
   | "credits"
   /** The person's own key: the full list with a search box, with prices. */
   | "key";
@@ -28,15 +28,13 @@ interface Row {
   name: string;
   tag?: string;
   price: string;
-  /** Not run for credits: shown but can't be picked. */
-  locked: boolean;
 }
 
 /**
  * The one model picker (Settings, the Workshop's Options and the planner). It shows the current
  * choice, Auto by default, and a "Choose a model" button that opens a short recommended list. With
  * the person's own key the list is every model OpenRouter offers, with a search box; with credits
- * the full list is behind "Show all models". Prices appear only with the person's own key.
+ * or free builds it stays short (the Worker only runs the recommended models). Prices appear only with the person's own key.
  */
 export function ModelPicker({
   models,
@@ -57,19 +55,17 @@ export function ModelPicker({
   defaultOpen?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
-  const [all, setAll] = useState(false);
   const [query, setQuery] = useState("");
   const panelId = useId();
   const byId = new Map(models.map((m) => [m.id, m]));
   const showPrices = access === "key";
-  const full = access === "key" || (access === "credits" && all);
+  const full = access === "key";
 
   const recommended: Row[] = MODEL_GUIDE.map((g) => ({
     id: g.id,
     name: g.name,
     tag: g.tag,
     price: showPrices ? priceLabel(byId.get(g.id)) : "",
-    locked: false,
   }));
   const others: Row[] = full
     ? models
@@ -78,7 +74,6 @@ export function ModelPicker({
           id: m.id,
           name: shortName(m),
           price: showPrices ? priceLabel(m) : "",
-          locked: access === "credits",
         }))
         .sort((a, b) => a.name.localeCompare(b.name))
     : [];
@@ -107,24 +102,20 @@ export function ModelPicker({
     setQuery("");
   };
 
-  const option = (id: string, name: string, extra?: string, locked = false) => (
+  const option = (id: string, name: string, extra?: string) => (
     <li key={id}>
-      <label className={c(locked ? "option locked" : "option")}>
+      <label className={c("option")}>
         <input
           type="radio"
           name={`${testId}-model`}
           value={id}
           checked={value === id}
-          disabled={locked}
           data-testid={`${testId}-option`}
           onChange={() => pick(id)}
         />
         <span>
           <strong>{name}</strong>
           {extra && <span className={c("extra")}>{extra}</span>}
-          {locked && (
-            <span className={c("extra")}>{t("Needs your own key")}</span>
-          )}
         </span>
       </label>
     </li>
@@ -176,7 +167,6 @@ export function ModelPicker({
                 [r.tag ? t(r.tag) : "", r.price.replace(/^ · /, "")]
                   .filter(Boolean)
                   .join(" · "),
-                r.locked,
               ),
             )}
             {typedId && !rows.some((r) => r.id === typedId) && (
@@ -194,16 +184,6 @@ export function ModelPicker({
           </ul>
           {full && rows.length === 0 && !typedId && (
             <p className={c("hint")}>{t("No model matches.")}</p>
-          )}
-          {access === "credits" && (
-            <button
-              type="button"
-              className={c("link")}
-              data-testid={`${testId}-more`}
-              onClick={() => setAll(!all)}
-            >
-              {all ? t("Show fewer models") : t("Show all models")}
-            </button>
           )}
         </div>
       )}

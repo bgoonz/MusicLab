@@ -277,4 +277,40 @@ test.describe("layout shift", () => {
         LIMIT,
       );
     });
+
+  // U6: the model picker and the closed "Your own AI key" section, opened. The model list arrives
+  // from the network after the picker opens; nothing may jump when it does.
+  for (const open of [
+    {
+      path: "/settings#ai",
+      steps: async (page: Page) => {
+        await page.getByTestId("pref-model-choose").click();
+        await page.getByTestId("pref-own-key").locator("summary").first().click();
+        await page.getByTestId("pref-planner-model-choose").click();
+      },
+    },
+    {
+      path: "/new",
+      steps: async (page: Page) => {
+        await page.getByTestId("ai-options").click();
+      },
+    },
+  ])
+    test(`${open.path} with the model picker open stays under ${LIMIT}`, async ({
+      page,
+    }) => {
+      await page.goto(open.path);
+      await page.waitForLoadState("load");
+      await page.waitForTimeout(1500);
+      await open.steps(page);
+      await page.waitForTimeout(3000);
+      const shifts = await page.evaluate(
+        () =>
+          (window as unknown as { __shifts: { value: number; time: number; sources: string[] }[] })
+            .__shifts,
+      );
+      const score = cls(shifts);
+      if (REPORT) console.log(`CLS ${score.toFixed(4)} ${open.path} picker open`);
+      expect(score, `layout shift on ${open.path} with the picker open`).toBeLessThan(LIMIT);
+    });
 });

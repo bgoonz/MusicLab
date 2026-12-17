@@ -1188,12 +1188,9 @@ const catalog: Catalog = {
   "Breadcrumb": "Ruta de navegación",
 
   // workshop/ModelPicker.tsx
-  "Needs your own key": "Requiere tu propia clave",
   "Search models": "Buscar modelos",
   "Use {id}": "Usar {id}",
   "No model matches.": "Ningún modelo coincide.",
-  "Show fewer models": "Mostrar menos modelos",
-  "Show all models": "Mostrar todos los modelos",
 
   // workshop/PromptPictures.tsx
   "That isn't a picture.": "Eso no es una imagen.",

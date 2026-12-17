@@ -8,6 +8,7 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
 
 ## Current state
 
+- **U6 plain AI settings** (17 Dec): one model picker (Auto plus a short list; the full list with search and prices only with your own key) in Settings, Options and the planner, and one closed "Your own AI key" section; built and reviewed, ships after U5 ([log](log/2026-12-17-u6-plain-ai-settings.md)).
 - **Orchestrator handoff** (17 Dec, for a new account or session): [resume/orchestrator.md](resume/orchestrator.md).
 
 - **Live** (17 Dec): app `8ae0f3cb` (**U4 home**, [log](log/2026-12-17-u4-home.md)); Worker, and before it app, `f991c57f` (**E27 stems on**: the service's address in the CSP, the separating text, and Song Studio 2's Firefox file-chooser fix, [log](log/2026-12-17-e27-stems.md)); before them app and Worker `3ebeffa2`, sandbox `5b03f5b7` (**Song Studio 2**, [log](log/2026-12-17-song-studio-2.md), and U2's tool page); before them app `3505a779` (i18n pass 2 group 2, [log](log/2026-12-17-i18n-group2.md)); sandbox and Worker `9af795d5` (U3 stage B: the tools on the shared parts, [log](log/2026-12-17-u3-stage-b.md); with U1 and i18n pass 2 group 1); before them app `edbdceb4` (B1 load and error screens, I1 headers), sandbox and Worker `4a8bd5f2` (U3 stage A: shared SDK tool parts, [log](log/2026-12-17-u3-stage-a.md)); before them `6acaccb2` (**Song Studio**, [feature](features/song-studio.md); before it **My files**: every save goes into one organized folder, a folder picked on

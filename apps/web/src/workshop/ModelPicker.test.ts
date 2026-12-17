@@ -56,9 +56,9 @@ describe("ModelPicker views", () => {
     expect(out).not.toContain("Show all models");
   });
 
-  it("credits: the short list with no prices, and the full list only behind 'Show all models'", () => {
+  it("credits: the short list with no prices, no full list, no search", () => {
     const out = html("credits");
-    expect(out).toContain("Show all models");
+    expect(out).not.toContain("Show all models");
     expect(out).not.toContain("$");
     expect(out).not.toContain('type="search"');
     expect(out).not.toContain("Mistral Large 4");

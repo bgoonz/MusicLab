@@ -1188,12 +1188,9 @@ const catalog: Catalog = {
   "Breadcrumb": "パンくずリスト",
 
   // workshop/ModelPicker.tsx
-  "Needs your own key": "自分のキーが必要です",
   "Search models": "モデルを検索",
   "Use {id}": "{id} を使う",
   "No model matches.": "一致するモデルがありません。",
-  "Show fewer models": "モデルを減らす",
-  "Show all models": "すべてのモデルを表示",
 
   // workshop/PromptPictures.tsx
   "That isn't a picture.": "画像ではありません。",
