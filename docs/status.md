@@ -62,8 +62,7 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
   [interaction standard](interaction-standard.md) and `templates/interaction-standard.test.ts` (21 templates excepted).
   U3 stage A is live (17 Dec): `<lab-settings-section>`, `<lab-mode-switch>`, `<lab-progress-row>`,
   `<lab-play-button kind>`, `lab.answer`, Enter for Next ([log](log/2026-12-17-u3-stage-a.md)); stage B (moving the tools) is next.
-  U1 (quick fixes) is built on `claude/quizzical-shtern-c31692` and waits for the Opus review
-  ([log](log/2026-12-17-u1-quick-fixes.md)).
+  U1 (quick fixes) is live in app `3bb50c5f` (17 Dec, Opus-reviewed; [log](log/2026-12-17-u1-quick-fixes.md)).
 - **Professionalization pass 3:** [17 work packages](plans/professionalization-pass-3.md) for the orchestrator to hand
   out. B1 (one way to load, fail and act) is live ([log](log/2026-12-17-b1-load-fail.md)). G1, H1 and F2 wait for Bryan's decisions at the report's end (D2, D5, D6 and H1's plan).
 - **Professional phone app:** [plan](plans/professional-phone-app.md). 1.0 (29) can never be told to update, so
