@@ -20,6 +20,7 @@ const deploy = JSON.parse(read("deploy.json")) as {
   appOrigins: string[];
   sandboxOrigin: string;
   freeApi: string;
+  stemsOrigin: string;
 };
 
 const headers = hosting.headers.flatMap((rule) =>
@@ -62,6 +63,8 @@ describe("the app's Content-Security-Policy", () => {
     expect(sources("frame-src")).toContain(deploy.sandboxOrigin);
     expect(sources("connect-src")).toContain(deploy.sandboxOrigin);
     expect(sources("connect-src")).toContain(new URL(deploy.freeApi).origin);
+    // Song Studio posts a song straight to the stems service (services/stems/app.py, E27).
+    expect(sources("connect-src")).toContain(new URL(deploy.stemsOrigin).origin);
     // Google sign-in runs its helper frame on the auth domain, one of the app's hosts.
     // The iOS and Android apps' origins (capacitor://localhost, https://localhost) are also in appOrigins, so the
     // sandbox lets them frame it, but they aren't website hosts and the website never frames them.

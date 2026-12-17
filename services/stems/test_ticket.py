@@ -19,6 +19,11 @@ assert ticket_ok(make("s", 200), "s", 100)
 assert not ticket_ok(make("s", 50), "s", 100), "expired"
 assert not ticket_ok(make("other", 200), "s", 100), "wrong secret"
 assert not ticket_ok("junk", "s", 100)
+used = {}
+once = make("s", 200)
+assert ticket_ok(once, "s", 100, used)
+assert not ticket_ok(once, "s", 101, used), "a ticket works once"
+assert ticket_ok(make("s", 900), "s", 300, used) and len(used) == 1, "spent tickets are forgotten once expired"
 import sys
 if len(sys.argv) == 4:  # a real Worker token: token secret now
     assert ticket_ok(sys.argv[1], sys.argv[2], float(sys.argv[3])), "Worker token refused"
