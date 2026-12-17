@@ -15,6 +15,9 @@ This file is the one copy of the short rules; `CLAUDE.md` imports it.
 **pnpm is the installer** (since 17 December 2026): `pnpm install` in every new worktree, `pnpm add <name>
 --filter <workspace>` for a dependency. `npm run <script>` and `npx <tool>` still work; `npm install`/`npm ci` don't.
 
+**Everyday checks:** `npm run checks` (never inside heavy.sh) before committing; `npm run e2e:changed` for the
+browser specs your change reaches; the full Playwright suite before a deploy.
+
 Where things live: the resume file is a task's live state, `docs/status.md` the short overview, `docs/log/` the
 dated history, claims who holds which files.
 
@@ -24,7 +27,8 @@ template or discarded tool is kept in [docs/archive](docs/archive/README.md), ne
 
 **Who ships:** the session that built the work reviews the committed code (`git diff main...<branch>`), merges
 it into `main`, runs `npm run checks` (it records passes per commit, so nobody reruns them) and deploys with
-`node scripts/deploy.mjs <part>` after `node scripts/deploy.mjs row …` writes the rollback row, if no issues are
+`node scripts/deploy.mjs <part>` (several parts: `node scripts/deploy.mjs release sandbox,app`, one golden path)
+after `node scripts/deploy.mjs row …` writes the rollback row, if no issues are
 found (Bryan's standing OK, 9 December). If issues are found, don't deploy: fix or send back, and say what is
 held. The orchestrator runs only combined releases Bryan asks for. Live data changes, secrets, spending and
 pushing to GitHub still need Bryan's OK each time.

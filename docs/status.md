@@ -71,8 +71,9 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
 - **Song Studio (live 17 Dec):** key, tempo, sections, chords and a melody-and-bass score from a song. Stems
   (Instruments, a score from each part with a drum part) are live but hidden until Bryan sets the service up
   ([E27](human-tasks.md#e27)). [Resume](resume/song-studio.md) · [log](log/2026-12-17-song-studio.md)
-- **Faster checks and deploys (queued, 16 Dec):** parallel, cached checks; faster lint; only affected browser tests
-  during work; one golden path per release. After the pnpm switch merges: [plan](plans/faster-checks.md).
+- **Faster checks and deploys (done, 17 Dec):** `npm run checks` 52 s → 40 s (side by side in one lock),
+  `npm run e2e:changed` for the specs a change reaches, `deploy.mjs release sandbox,app` with one golden path:
+  [log](log/2026-12-17-faster-checks.md).
 - **Code reuse:** [report](plans/code-reuse-2026-12-15.md), worth a session when someone is free.
 - **Agent coordination:** [plan](plans/agent-coordination.md). Edit-time claim hooks for Claude, then Cursor and Codex,
   and an optional phone alert; waits for Bryan's OK ([E26](human-tasks.md#e26)).
