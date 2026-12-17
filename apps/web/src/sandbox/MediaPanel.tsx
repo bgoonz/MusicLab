@@ -785,9 +785,10 @@ export function MediaPanel({
           setMirror(command.mirror);
           break;
         case "separate":
-          // One press does it (Bryan, 17 December 2026): a press in the tool separates at once when
-          // the musician can (a free song, or credit with the price already shown). A tool asking by
-          // itself, or a song that can't go yet, opens the player's Instruments to show why or ask.
+          // One press does it (Bryan, 17 December 2026): a press in one of the app's own templates
+          // (ToolFrame passes `pressed` only for those) separates at once when the musician can (a
+          // free song, or credit with the price already shown). Any other tool, a tool asking by
+          // itself, or a song that can't go yet opens the player's Instruments to show why or ask.
           if (latest.current.stemStatus !== "ready-to-ask") break;
           if (pressed && canSeparate(latest.current.quote)) void separateNow();
           else setStemStatus("asking");

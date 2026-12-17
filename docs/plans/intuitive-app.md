@@ -184,8 +184,9 @@ it it should just do it. This kind of guidance should be followed everywhere." I
 - Make the first press do it. What the second step said (what leaves the device, what it costs) goes on the first
   button or the line beside it.
 - Keep U5's questions for what can't be brought back (deleting an account, bulk delete, publishing, Reset).
-  Where a tool asks with no press from the musician, the app's own button is the one press (the app can't tell
-  the request was theirs), as Song Studio's separating does since 17 December.
+  Where the app can't tell a tool's request was the musician's (no press, or a community, AI-built or edited
+  tool, whose press could have been on any button), the app's own button is the one press, as separating does
+  since 17 December: one press in the built-in templates, the player's button elsewhere.
 - Done when a test finds no second confirming step outside those, and the interaction standard's rule 9 loses
   its "not applied everywhere yet".
 

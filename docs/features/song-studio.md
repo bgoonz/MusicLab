@@ -48,10 +48,11 @@ With `lab.media.offer({ stems: true })` the player gets an **Instruments** secti
 Worker's public offer says stems are set up (`STEMS_URL` and `STEMS_SECRET`; [E27](../human-tasks.md#e27)) and the
 song is audio of at most six and a half minutes, it offers to separate the song: the musician reads that the song
 is sent to the separation service and deleted there, and what it costs, and presses the button. **One press does
-it** (Bryan, 17 December; [interaction standard](../interaction-standard.md#every-page) rule 9): a press on a tool's
-own button (Song Studio's Separate the instruments) sends the song at once. The app checks the press was real
-(`controller.ts` `#pressedInTool`, as for the file chooser); a tool asking with no press gets the player's own
-button instead. The app takes a ticket (`POST /free/stems/ticket`, App Check), posts the file straight to the
+it** (Bryan, 17 December; [interaction standard](../interaction-standard.md#every-page) rule 9): a press on a
+built-in template's own button (Song Studio's Separate the instruments, on its own page) sends the song at once.
+The app checks the press was real (`controller.ts` `#pressedInTool`, as for the file chooser); that says a press
+happened in the tool, not on which button, so community, AI-built and edited tools (and the Workshop's
+`/edit` page) get the player's own button instead (`ToolFrame.tsx`, only where `openTool` is given). The app takes a ticket (`POST /free/stems/ticket`, App Check), posts the file straight to the
 service and gets four parts back, kept in the browser's private files under the song's name, size and length, so
 the next visit uploads nothing (and works signed out or offline). Until then nothing about stems shows anywhere.
 
@@ -75,16 +76,18 @@ the next visit uploads nothing (and works signed out or offline). Until then not
   counting after 10 minutes (it was never used, or the report was lost; the hold expires uncharged).
 - Failing on purpose doesn't pay: a failed song gives the try back but still counts toward the account's 20 a day,
   the visitors' 30 a day and the monthly pool, which are what bound the GPU cost.
-- A tool can start a separation only from a real press in it, at most one per song the musician opened (a song
-  already separated isn't sent again), and the price is on the player and in the tool before it.
+- Only a built-in template can start a separation from a press in it, at most one per song the musician opened
+  (a song already separated isn't sent again), with the price on the player and in the tool before it. Any
+  other tool gets the player's own button, so it can't upload a song or spend credit on a press of its own.
 - The limits are Worker settings (`STEMS_VISITOR_FREE`, `STEMS_VISITOR_DAILY`, `STEMS_ACCOUNT_FREE`,
   `STEMS_PRICE_MICRO`, `STEMS_PER_DAY`, `STEMS_MONTHLY_MAX`; `apps/worker/src/config.ts`).
 
 - Code: `apps/web/src/sandbox/stems.ts` (ticket, upload, zip, keeping, mixing), `MediaPanel.tsx` (Instruments),
   `media-transcribe.ts` (one stem for `analyze` and `transcribe`), `apps/worker/src/stems.ts` (who pays),
   `services/stems/app.py`. Tests: `apps/worker/src/app.test.ts` ("Song Studio stems"), `stems.test.ts`,
-  `services/stems/test_ticket.py`, and `tests/e2e/song-studio.spec.ts` (one press; it runs only with
-  `E2E_FREE_API=https://free.test`, since the test app has no Worker address otherwise).
+  `services/stems/test_ticket.py`, and `tests/e2e/song-studio.spec.ts` (one press on the template's page, the
+  player's button on `/edit`; they run only with `E2E_FREE_API=https://free.test`, since the test app has no
+  Worker address otherwise).
 - Playing: the parts at their levels are mixed into one WAV that the player's own element plays; all at full is
   the original file again.
 - For tools: `lab.media.stems`, `separate()`, `setStems()`, `transcribe({ stem })`, `analyze({ stem })`;

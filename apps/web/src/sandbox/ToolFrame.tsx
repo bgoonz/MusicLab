@@ -918,12 +918,16 @@ export function ToolFrame({
         }
         if (event.kind === "media-control") {
           const id = ++commandId.current;
+          // A press separates at once only in the app's own templates, on their own pages (the
+          // ones given openTool). The press check says a press happened in the tool, not which
+          // button it was, so a community, AI-built or edited tool gets the player's own button.
+          const pressed = Boolean(event.pressed && latest.current.openTool);
           setMediaCommands((list) => [
             ...list.slice(-20),
             {
               id,
               command: event.command,
-              ...(event.pressed ? { pressed: true } : {}),
+              ...(pressed ? { pressed: true } : {}),
             },
           ]);
           return;

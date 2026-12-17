@@ -30,8 +30,9 @@ Change it only when Bryan decides, and say so in a [log](log/README.md) file.
    and separate it" was the example). Whatever a second step would have told, the first button or the line
    beside it says before the press: what leaves the device ("The song is sent to…"), what it costs ("Separate
    for 5 cents", "3 of 5 free left"). Rule 5 still holds: undo afterwards; a question first only for what can't
-   be brought back. When a tool asks the app for something with no press from the musician (so the app can't
-   tell it was their wish), the app shows its own button for it: that is the one press, not a second.
+   be brought back. When the app can't tell a tool's request was the musician's wish (no press, or a tool the
+   app didn't write: community, AI-built or edited, whose press could have been on any button), the app shows
+   its own button for it: that is the one press, not a second.
    **Not applied everywhere yet.** Song Studio's Separate the instruments follows it (17 December). A later
    pass finds the other two-step places in the app and the templates and fixes them; until then, new work
    follows it and old places are changed when someone works on them.

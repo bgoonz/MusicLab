@@ -146,7 +146,7 @@ export type SandboxEvent =
     }
   /**
    * The tool asked the app's media player to do something. `pressed` (separate only): the musician
-   * pressed in the tool just now, so the player separates at once instead of asking.
+   * pressed in the tool just now; in the app's own templates the player then separates at once.
    */
   | { kind: "media-control"; command: MediaControl; pressed?: boolean }
   /** How tall the tool's content is, in CSS pixels. */
