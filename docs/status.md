@@ -34,6 +34,7 @@ delete a branch or worktree outside the [tidy rule](rules.md#the-shared-checkout
 
 | Branch | State and next step |
 | --- | --- |
+| `claude/my-files` (worktree `my-files`, local only) | **My files** (Bryan, 16 Dec): every save goes into one organized folder, the app's own (also in the iPhone Files app) or one picked on the website (Chrome, Edge); `/files` page, save toast, Library and Settings rows. Built and tested, **not merged or deployed**. Next: review, merge, app deploy; the iPhone part needs a TestFlight build and Bryan's [C22](human-tasks.md#c22) (on the branch). [Resume](resume/my-files.md) and [plan](plans/my-files.md) on the branch; [log](log/2026-12-16-my-files.md). |
 | `codex/template-sdk-easy-wins` (local only) | Groove Pads undo and two SDK rendering improvements in a [local comparison](http://localhost:5293/.cache/template-sdk-comparison.html?view=groove). [Resume](resume/template-sdk-easy-wins.md) and [audit](log/2026-12-16-template-sdk-easy-wins.md). |
 | `claude/i18n` (worktree `i18n`) | **Website localization**, with Claude since 16 Dec. Foundation and batch 1 on the branch. Next: `docs/resume/website-localization.md` on the branch; Codex's draft is in the worktree's `.cache/i18n-codex-draft/`. |
 | `claude/laughing-jackson-34bb04` (worktree `gifted-pasteur-f1c728`) | **App-to-web sign-in**, merged and live behind `SIGN_IN_HANDOFF = "false"`. [Plan](plans/app-to-web-sign-in.md). The app's JavaScript part is in TestFlight 38. Left: Bryan's [A29](human-tasks.md#a29) steps 4 and 5. |
