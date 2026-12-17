@@ -10,6 +10,7 @@ import {
 } from "react";
 import { PageBack } from "./PageBack";
 import { ChunkBoundary, PageErrorBoundary } from "./PageErrorBoundary";
+import { NotFoundPage } from "./load";
 import { useFeature, type UnfinishedFeature } from "./features";
 import {
   BrowserRouter,
@@ -452,18 +453,10 @@ function LegacyLink() {
   return <Navigate to={legacyLink(pathname, search, hash) ?? "/"} replace />;
 }
 
+/** Any address the app doesn't have: the one Not-found page (load.tsx), kept out of search. */
 function NotFound() {
   usePageMeta(t("Not found | Practice Lab"), "", { index: false });
-  return (
-    <main className={c("page narrow")}>
-      <PageHeader
-        title={t("Not found")}
-        lede={
-          <Text>{t("That page doesn't exist. [Back to the library](/).")}</Text>
-        }
-      />
-    </main>
-  );
+  return <NotFoundPage />;
 }
 
 /**

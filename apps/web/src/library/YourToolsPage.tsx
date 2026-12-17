@@ -20,6 +20,7 @@ import { ToolCard, ToolGrid } from "./ToolCard";
 import { RecentlyDeleted } from "./RecentlyDeleted";
 import { Button, EmptyState, PageHeader } from "../ui";
 import { SearchField } from "./SearchField";
+import { LoadFailed, pageRead } from "../app/load";
 import styles from "./YourToolsPage.module.css";
 
 const c = classes(styles);
@@ -40,6 +41,8 @@ export function YourToolsPage() {
     void sweepOrphansOnce(community, user, tools).catch(() => {});
   }, [community, user, tools]);
   const [mine, setMine] = useState<ToolRecord[] | null>(null);
+  const [mineError, setMineError] = useState<unknown>(null);
+  const [mineAttempt, setMineAttempt] = useState(0);
   const [query, setQuery] = useState("");
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -53,13 +56,15 @@ export function YourToolsPage() {
   useEffect(() => {
     let active = true;
     setMine(null);
-    void tools.list().then((list) => {
-      if (active) setMine(list);
-    });
+    setMineError(null);
+    pageRead(() => tools.list()).then(
+      (list) => active && setMine(list),
+      (e: unknown) => active && setMineError(e ?? new Error("No answer")),
+    );
     return () => {
       active = false;
     };
-  }, [tools]);
+  }, [tools, mineAttempt]);
 
   const shown = (mine ?? [])
     .filter((tool) =>
@@ -210,7 +215,13 @@ export function YourToolsPage() {
         </p>
       )}
 
-      {mine === null ? (
+      {mineError ? (
+        <LoadFailed
+          error={mineError}
+          onRetry={() => setMineAttempt((n) => n + 1)}
+          what={t("Your tools didn't load.")}
+        />
+      ) : mine === null ? (
         <LoadingStatus>{t("Loading your tools…")}</LoadingStatus>
       ) : mine.length === 0 ? (
         <EmptyState

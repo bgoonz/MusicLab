@@ -16,6 +16,7 @@ import { showableImage, type ToolRecord } from "../services/tools";
 import { forgetPublishedIds, publishedIds } from "./published-ids";
 import { downloadTool, timeAgo } from "./files";
 import { classes } from "../app/classes";
+import { useSignIn } from "../app/action";
 import { Badge } from "../ui";
 import styles from "./ToolCard.module.css";
 import { useConfirm } from "../app/ConfirmDialog";
@@ -79,12 +80,13 @@ export function ToolCard({
   const { confirm, dialog } = useConfirm();
   const { deleteTool, dialog: deleteDialog } = useDeleteTool();
   const aiOff = useAiOff();
-  const { community, user, auth, tools } = useServices();
+  const { community, user, tools } = useServices();
   const navigate = useNavigate();
   const id = publishedId(user.id, tool.id);
   const [published, setPublished] = useState<boolean | null>(null);
   const [rating, setRating] = useState<RatingSummary | null>(null);
   const [state, setState] = useState<"idle" | "busy" | "error">("idle");
+  const { signIn, error: signInError } = useSignIn();
 
   useEffect(() => {
     let live = true;
@@ -115,7 +117,8 @@ export function ToolCard({
 
   async function publish() {
     if (!community.canWrite(user)) {
-      await auth.signIn().catch(() => {});
+      // A failed sign-in is said on the card, never swallowed (pass 3, E-6).
+      await signIn();
       return;
     }
     if (
@@ -277,6 +280,10 @@ export function ToolCard({
             <Badge className={c("tile-badge")} role="status">
               {t("Publishing…")}
             </Badge>
+          ) : signInError ? (
+            <Badge tone="bad" className={c("tile-badge")} role="alert">
+              {signInError}
+            </Badge>
           ) : state === "error" ? (
             <Badge tone="bad" className={c("tile-badge")} role="alert">
               {t("Couldn't publish. Try again from ⋯")}
@@ -359,6 +366,10 @@ export function ToolCard({
           ) : state === "busy" ? (
             <span className={c("published-badge")} role="status">
               {t("Publishing…")}
+            </span>
+          ) : signInError ? (
+            <span className={c("published-badge error")} role="alert">
+              {signInError}
             </span>
           ) : state === "error" ? (
             <span className={c("published-badge error")} role="alert">

@@ -20,6 +20,7 @@ import { askHelp, fetchCredits, helpAvailable } from "../services/help";
 import { classes } from "../app/classes";
 import { Button, ButtonLink, Card, IconButton } from "../ui";
 import { Answer } from "./Answer";
+import { ActionError, useSignIn } from "../app/action";
 import { toolsForHelp } from "./context";
 import { readPage } from "./snapshot";
 import {
@@ -53,6 +54,7 @@ export function HelpPanel() {
   const { settings } = useUserSettings();
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const { signIn, error: signInError } = useSignIn();
   const [credits, setCredits] = useState<{
     available: number;
     perUsd: number;
@@ -284,7 +286,7 @@ export function HelpPanel() {
             key={i}
             message={message}
             onShow={i === lastAnswer(messages) ? show : undefined}
-            signIn={() => void auth.signIn().catch(() => {})}
+            signIn={() => void signIn()}
           />
         ))}
         {busy && (
@@ -297,6 +299,7 @@ export function HelpPanel() {
         )}
       </div>
 
+      <ActionError error={signInError} />
       <form className={c("ask")} onSubmit={submit}>
         <label className="sr-only" htmlFor="help-question">
           Ask about this page

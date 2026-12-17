@@ -27,6 +27,20 @@ import { canBlock, useBlockPerson, useBlocking } from "../community/blocking";
 import { Button, ButtonLink, Field, PageHeader } from "../ui";
 import { SIGN_IN_LABEL } from "../services/sign-in-method";
 import styles from "./Profiles.module.css";
+import {
+  LoadFailed,
+  NotFoundPage,
+  PageLoadFailed,
+  PageLoading,
+  loadScreen,
+  pageRead,
+  useLoad,
+  useSlow,
+} from "../app/load";
+import { explainActionError } from "../app/load-state";
+import { ActionError, useSignIn } from "../app/action";
+import { LoadingStatus } from "../ui/LoadingStatus";
+import { t } from "../i18n";
 
 const c = classes(styles);
 
@@ -41,11 +55,25 @@ const LEVEL_NAMES: Record<Level, string> = {
 export function ProfilePage() {
   const { username = "" } = useParams();
   const { db, user } = useServices();
-  const [profile, setProfile] = useState<PublicProfile | null | undefined>(
-    undefined,
-  );
-  const [shelf, setShelf] = useState<PublishedTool[]>([]);
-  const [posts, setPosts] = useState<Post[]>([]);
+  // The profile with its shelf and posts, read together: a failure says why with Retry, and is never
+  // shown as "not found" or as an empty shelf (pass 3, B1).
+  const page = useLoad<{
+    profile: PublicProfile;
+    shelf: PublishedTool[];
+    posts: Post[];
+  } | null>(async () => {
+    if (!db) return null;
+    const found = await getProfileByUsername(db, username);
+    if (!found) return null;
+    const [shelf, posts] = await Promise.all([
+      publishedBy(db, found.uid),
+      postsBy(db, found.uid, found.uid === user.id).catch(() => []),
+    ]);
+    return { profile: found, shelf, posts };
+  }, [db, username, user.id]);
+  const profile = page.status === "loaded" ? (page.value?.profile ?? null) : undefined;
+  const shelf = page.value?.shelf ?? [];
+  const posts = page.value?.posts ?? [];
   // A person you blocked: their profile shows only that, with Unblock (blocking.tsx).
   const { isBlocked, unblock } = useBlocking();
   const { dialog: blockDialog, askToBlock } = useBlockPerson();
@@ -57,54 +85,16 @@ export function ProfilePage() {
     { index: Boolean(profile) },
   );
 
-  useEffect(() => {
-    if (!db) {
-      setProfile(null);
-      return;
-    }
-    let live = true;
-    // Another profile opened in the same page: never show the last one's shelf and posts under it.
-    setProfile(undefined);
-    setShelf([]);
-    setPosts([]);
-    void getProfileByUsername(db, username)
-      .then(async (found) => {
-        if (!live) return;
-        setProfile(found);
-        if (found) {
-          const shelf = await publishedBy(db, found.uid);
-          if (!live) return;
-          setShelf(shelf);
-          const posts = await postsBy(
-            db,
-            found.uid,
-            found.uid === user.id,
-          ).catch(() => []);
-          if (live) setPosts(posts);
-        }
-      })
-      .catch(() => live && setProfile(null));
-    return () => {
-      live = false;
-    };
-  }, [db, username, user.id]);
-
-  if (profile === undefined) return <main className={c("page")} />;
-  if (!profile) {
+  const back = { to: "/discover", label: t("Discover musicians") };
+  const screen = loadScreen(page, { back });
+  if (screen) return screen;
+  if (!profile)
     return (
-      <main className={c("page narrow")}>
-        <PageHeader
-          title="Musician not found"
-          lede={
-            <>
-              No one has the name @{username}.{" "}
-              <Link to="/discover">Discover musicians</Link>.
-            </>
-          }
-        />
-      </main>
+      <NotFoundPage
+        detail={t("No one has the name @{username}.", { username })}
+        back={back}
+      />
     );
-  }
 
   if (profile.uid !== user.id && isBlocked(profile.uid)) {
     return (
@@ -227,11 +217,17 @@ export function EditProfilePage() {
     username: string;
     usernameChangedAt?: number;
   } | null>(null);
+  const [loadError, setLoadError] = useState<unknown>(null);
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => setAttempt((n) => n + 1);
+  const slow = useSlow(!form && !loadError, attempt);
+  const { signIn, error: signInError } = useSignIn();
 
   useEffect(() => {
     if (!db || user.isGuest) return;
     let live = true;
-    void getProfileByUid(db, user.id).then((found) => {
+    setLoadError(null);
+    pageRead(() => getProfileByUid(db, user.id)).then((found) => {
       if (!live) return;
       setOriginal(
         found
@@ -254,11 +250,11 @@ export function EditProfilePage() {
       setForm(base);
       setInstruments(base.instruments.join(", "));
       setLinks(base.links.join("\n"));
-    });
+    }, (e: unknown) => live && setLoadError(e ?? new Error("No answer")));
     return () => {
       live = false;
     };
-  }, [db, user]);
+  }, [db, user, attempt]);
 
   if (!db || !auth.canSignIn) {
     return (
@@ -279,18 +275,18 @@ export function EditProfilePage() {
           title="Your profile"
           lede="Sign in to make a public profile that shows the tools you publish."
           actions={
-            <Button
-              variant="primary"
-              onClick={() => void auth.signIn().catch(() => {})}
-            >
+            <Button variant="primary" onClick={() => void signIn()}>
               {SIGN_IN_LABEL}
             </Button>
           }
         />
+        <ActionError error={signInError} />
       </main>
     );
   }
-  if (!form) return <main className={c("page")} />;
+  if (loadError)
+    return <PageLoadFailed error={loadError} onRetry={retry} />;
+  if (!form) return <PageLoading slow={slow} onRetry={retry} />;
 
   const nameProblem = form.username
     ? (usernameProblem(form.username.toLowerCase()) ??
@@ -311,7 +307,7 @@ export function EditProfilePage() {
       });
       navigate(`/u/${saved.username}`);
     } catch (e) {
-      setError((e as Error).message);
+      setError(explainActionError(t("Couldn't save your profile."), e));
       setBusy(false);
     }
   }
@@ -446,7 +442,11 @@ export function DiscoverPage() {
     "Find musicians and the practice tools they share.",
   );
   const { db, user } = useServices();
-  const [profiles, setProfiles] = useState<PublicProfile[] | null>(null);
+  const list = useLoad(
+    () => (db ? recentProfiles(db) : Promise.resolve([])),
+    [db],
+  );
+  const profiles = list.value ?? null;
   const [search, setSearch] = useState("");
   const [instrument, setInstrument] = useState("");
   const [allPosts, setPosts] = useState<Post[]>([]);
@@ -455,13 +455,7 @@ export function DiscoverPage() {
   const posts = allPosts.filter((post) => !isBlocked(post.uid));
 
   useEffect(() => {
-    if (!db) {
-      setProfiles([]);
-      return;
-    }
-    void recentProfiles(db)
-      .then(setProfiles)
-      .catch(() => setProfiles([]));
+    if (!db) return;
     void recentPosts(db)
       .then(setPosts)
       .catch(() => setPosts([]));
@@ -522,7 +516,15 @@ export function DiscoverPage() {
         </section>
       )}
       <h2>Musicians</h2>
-      {profiles === null ? null : shown.length === 0 ? (
+      {list.status === "failed" ? (
+        <LoadFailed
+          error={list.error}
+          onRetry={list.retry}
+          what={t("The musicians didn't load.")}
+        />
+      ) : profiles === null ? (
+        <LoadingStatus>{t("Loading…")}</LoadingStatus>
+      ) : shown.length === 0 ? (
         <p className={c("muted")}>No musicians match yet.</p>
       ) : (
         <div className={c("cards")} data-testid="discover-list">

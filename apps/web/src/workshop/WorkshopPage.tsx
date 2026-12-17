@@ -32,6 +32,13 @@ import styles from "./WorkshopPage.module.css";
 import { useWorkshopPresence } from "../services/build-history";
 import { SignInNudge } from "../app/SignInNudge";
 import { useDeleteTool } from "../tool/useDeleteTool";
+import {
+  NotFoundPage,
+  PageLoadFailed,
+  PageLoading,
+  useSlow,
+} from "../app/load";
+import { t } from "../i18n";
 
 const c = classes(styles);
 
@@ -133,8 +140,18 @@ export function WorkshopPage() {
     [startRun, clearTool],
   );
 
-  const { subject, version, review, save, saveEdited, keep, undo, editable } =
-    useToolVersions({ id, file, show });
+  const {
+    subject,
+    retry,
+    version,
+    review,
+    save,
+    saveEdited,
+    keep,
+    undo,
+    editable,
+  } = useToolVersions({ id, file, show });
+  const slow = useSlow(subject.kind === "loading", `${id}:${file}`);
   const [deciding, setDeciding] = useState(false);
   async function decide(action: () => Promise<void>) {
     setDeciding(true);
@@ -209,17 +226,12 @@ export function WorkshopPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ai.ready, ai.toolSource, subject.kind]);
 
-  if (subject.kind === "loading") return <main className={c("page")} />;
-  if (subject.kind === "missing") {
-    return (
-      <main className={c("page narrow")}>
-        <h1>Tool not found</h1>
-        <p className={c("muted")}>
-          It may have been deleted. <Link to="/">Back to the library</Link>.
-        </p>
-      </main>
-    );
-  }
+  if (subject.kind === "loading")
+    return <PageLoading slow={slow} onRetry={retry} />;
+  if (subject.kind === "failed")
+    return <PageLoadFailed error={subject.error} onRetry={retry} />;
+  if (subject.kind === "missing")
+    return <NotFoundPage detail={t("This tool may have been deleted.")} />;
 
   const crumbs: Crumb[] = [{ label: "Library", to: "/" }];
   if (subject.kind === "saved")

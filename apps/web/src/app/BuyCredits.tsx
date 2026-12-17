@@ -2,7 +2,8 @@ import type { FreeOffer } from "@practice-lab/protocol";
 import { useState } from "react";
 import { Link } from "react-router";
 import { IS_NATIVE } from "../platform";
-import { startCheckout } from "../services/billing";
+import { CheckoutError, startCheckout } from "../services/billing";
+import { explainError } from "./load-state";
 import { checkoutParams, reportFunnel } from "../services/funnel";
 import {
   checkoutCreated,
@@ -12,6 +13,7 @@ import { checkoutMeasurement } from "./checkout-measurement-deps";
 import { Button } from "../ui";
 import { count, estimatedBuilds, money } from "./credit-math";
 import { useServices } from "./services";
+import { useResetOnReturn } from "./action";
 import { t } from "../i18n";
 import { Text } from "./RichText";
 
@@ -43,6 +45,8 @@ export function BuyCreditsButton({
 }) {
   const { auth } = useServices();
   const [busy, setBusy] = useState(false);
+  // Back from Stripe with the browser's Back button: the button works again (pass 3, W-7).
+  useResetOnReturn(() => setBusy(false));
   const [error, setError] = useState("");
   const pack = IS_NATIVE ? null : starterPack(offer);
   if (!pack) return <Link to="/settings#billing">{t("Buy credits")}</Link>;
@@ -65,7 +69,8 @@ export function BuyCreditsButton({
       location.assign(url);
     } catch (e) {
       checkoutFailed(checkoutMeasurement(), pack.id, placement, e);
-      setError((e as Error).message);
+      // The server's own answer is already plain; a dropped connection says so, not "Load failed".
+      setError(e instanceof CheckoutError ? e.message : explainError(e));
       setBusy(false);
     }
   }

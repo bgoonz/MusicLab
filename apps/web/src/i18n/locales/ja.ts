@@ -110,8 +110,6 @@ const catalog: Catalog = {
   "Terms of use": "利用規約",
   "Privacy policy": "プライバシーポリシー",
   "Not found | Practice Lab": "ページが見つかりません | Practice Lab",
-  "Not found": "ページが見つかりません",
-  "That page doesn't exist. [Back to the library](/).": "このページは存在しません。[ライブラリに戻る](/)。",
   "Skip to content": "コンテンツへ移動",
   "Skip to the tool": "ツールへ移動",
 
@@ -205,6 +203,9 @@ const catalog: Catalog = {
   "Your {credits} unused credits are removed from your balance, and about {money} goes back to the card you paid with. The refund is based on your original charge, including any sales tax you paid.": "未使用の {credits} クレジットが残高から引かれ、約 {money} が支払いに使ったカードに戻ります。返金額は、支払った税金を含む当初の請求額に基づきます。",
   "Credits you've already used, and credits Practice Lab added for you, can't be refunded. You can buy credits again any time.": "使用済みのクレジットと、Practice Lab が追加したクレジットは返金できません。クレジットはいつでも再度購入できます。",
   "Refund now": "今すぐ返金",
+
+  // app/Credits.tsx
+  "Your credits didn't load.": "クレジットを読み込めませんでした。",
 
   // app/FeedbackPage.tsx
   "Feedback | Practice Lab": "フィードバック | Practice Lab",
@@ -581,6 +582,9 @@ const catalog: Catalog = {
   "Practice Lab was just updated. Reload to get the new version; anything you were building carries on.": "Practice Lab が更新されました。再読み込みすると新しいバージョンになります。作成中のものはそのまま続きます。",
   "A new version of Practice Lab is available.": "Practice Lab の新しいバージョンがあります。",
 
+  // app/action.tsx
+  "Couldn't sign out.": "ログアウトできませんでした。",
+
   // app/ai-progress.ts
   "Low": "低",
   "Medium": "中",
@@ -604,6 +608,7 @@ const catalog: Catalog = {
   "Add your OpenRouter key in Options.": "オプションで OpenRouter キーを追加してください。",
   "Paid credits can't cover a request right now. Buy credits in Settings › Plan & billing, or add your own OpenRouter key.": "今は有料クレジットが足りません。設定 › プランとお支払いでクレジットを購入するか、自分の OpenRouter キーを追加してください。",
   "Paid credits can't cover a request right now. Add your own OpenRouter key.": "今は有料クレジットが足りません。自分の OpenRouter キーを追加してください。",
+  "Your free AI allowance couldn't be checked. {reason}": "無料 AI の残りを確認できませんでした。{reason}",
   "Free AI is paused for your account because several of your free requests ended without a result. Add your own OpenRouter key to keep going, or send feedback if something's wrong.": "無料リクエストのいくつかが結果なしで終わったため、このアカウントの無料 AI は一時停止しています。続けるには自分の OpenRouter キーを追加するか、問題があればフィードバックを送ってください。",
   "Other people have used up this month's shared free-AI budget. It comes back on {date}. Your own free allowance does not reset. Until then, use your key or paid credits.": "今月の無料 AI 共有予算はほかの利用者によって使い切られました。{date} に戻ります。あなた自身の無料枠はリセットされません。それまでは自分のキーか有料クレジットをお使いください。",
   "You've used your {count} free tool builds and their fixes. They're once per account and don't come back. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep building.": "無料のツール作成 {count} 回とその修正を使い切りました。アカウントごとに1回限りで、戻ることはありません。作成を続けるには、設定 › プランとお支払いでクレジットを購入するか、自分の OpenRouter キーを追加してください。",
@@ -654,6 +659,22 @@ const catalog: Catalog = {
   "You've used all your free AI. {addKey} to keep building.": "無料の AI をすべて使い切りました。作成を続けるには{addKey}してください。",
   "Add your own key": "自分のキーを追加",
 
+  // app/load-state.ts
+  "You're offline. Connect to the internet, then try again.": "オフラインです。インターネットに接続してから、もう一度お試しください。",
+  "Practice Lab couldn't be reached. Check your connection, then try again.": "Practice Lab に接続できませんでした。接続を確認してから、もう一度お試しください。",
+  "You don't have access to this. It may be private, or you may need to sign in.": "これにはアクセスできません。非公開か、ログインが必要な可能性があります。",
+  "Practice Lab is busy right now. Wait a minute, then try again.": "Practice Lab は現在混み合っています。1 分ほど待ってから、もう一度お試しください。",
+  "This device's storage didn't answer. Try again; if it keeps happening, reload the page.": "この端末のストレージが応答しませんでした。もう一度お試しください。繰り返し起きる場合は、ページを再読み込みしてください。",
+  "Something went wrong on our side. Try again; if it keeps happening, reload the page.": "こちら側で問題が起きました。もう一度お試しください。繰り返し起きる場合は、ページを再読み込みしてください。",
+
+  // app/load.tsx
+  "Retry": "再試行",
+  "This is taking longer than it should. Check your connection, then press Retry.": "通常より時間がかかっています。接続を確認してから「再試行」を押してください。",
+  "This page didn't load": "このページを読み込めませんでした",
+  "Back to the library": "ライブラリに戻る",
+  "Not found": "ページが見つかりません",
+  "That page doesn't exist.": "そのページは存在しません。",
+
   // app/nav.ts
   "Community": "コミュニティ",
   "Templates": "テンプレート",
@@ -670,10 +691,6 @@ const catalog: Catalog = {
   "The email couldn't be sent.": "メールを送信できませんでした。",
   "The public issue couldn't be filed.": "公開 Issue を登録できませんでした。",
 
-  // app/services.tsx
-  "Couldn't load cloud storage. {action}": "クラウドストレージを読み込めませんでした。{action}",
-  "Connecting to cloud storage…": "クラウドストレージに接続しています…",
-
   // app/sign-in-error.ts
   "Your browser blocked the sign-in window. Allow pop-ups for this site, then press Sign in again.": "ブラウザがログイン画面をブロックしました。このサイトのポップアップを許可してから、もう一度「ログイン」を押してください。",
   "Couldn't reach Google to sign in. Check your connection and try again.": "ログインのために Google に接続できませんでした。接続を確認して、もう一度お試しください。",
@@ -681,6 +698,21 @@ const catalog: Catalog = {
   "Signing in isn't available in this version of the app yet.": "このバージョンのアプリでは、まだログインできません。",
   "This address isn't allowed to sign in. Add it under Authentication → Settings → Authorized domains.": "このアドレスはログインを許可されていません。Authentication → Settings → Authorized domains で追加してください。",
   "Sign-in didn't work. Please try again.": "ログインできませんでした。もう一度お試しください。",
+
+  // community/CommunityPage.tsx
+  "Couldn't unpublish \"{title}\".": "「{title}」の公開を取り消せませんでした。",
+  "The community didn't load.": "コミュニティを読み込めませんでした。",
+
+  // community/CommunityToolPage.tsx
+  "Couldn't unpublish it.": "公開を取り消せませんでした。",
+  "This tool isn't published any more.": "このツールはもう公開されていません。",
+  "Back to the community": "コミュニティに戻る",
+  "Couldn't add it to your library.": "ライブラリに追加できませんでした。",
+  "This tool didn't load.": "このツールを読み込めませんでした。",
+  "Loading the tool…": "ツールを読み込んでいます…",
+
+  // community/PublishPanel.tsx
+  "Couldn't publish it.": "公開できませんでした。",
 
   // files/FileList.tsx
   "{count} bytes": "{count} バイト",
@@ -785,6 +817,12 @@ const catalog: Catalog = {
   // legal/LegalPages.tsx
   "This page is in English. The English text is legally binding.": "このページは英語です。法的に有効なのは英語の文面です。",
 
+  // lessons/LessonPage.tsx
+  "Couldn't save the lesson.": "レッスンを保存できませんでした。",
+  "Back to your lessons": "レッスンに戻る",
+  "This lesson may have been deleted.": "このレッスンは削除された可能性があります。",
+  "Couldn't delete the lesson.": "レッスンを削除できませんでした。",
+
   // library/BuildOnWebsite.tsx
   "**Want a tool made just for you?** Describe a drill on practicelabmusic.com and Practice Lab builds it. Sign in with the same account and it shows up here under Your tools.": "**自分専用のツールが欲しいですか？** practicelabmusic.com でドリルを説明すると、Practice Lab が作ります。同じアカウントでログインすると、ここの「マイツール」に表示されます。",
   "Build your own on the website": "ウェブサイトで自分のツールを作る",
@@ -818,6 +856,7 @@ const catalog: Catalog = {
   "Build tool": "ツールを作成",
   "Your tools": "マイツール",
   "{count} tools": "{count} 個のツール",
+  "Your tools didn't load.": "ツールを読み込めませんでした。",
   "Loading your tools…": "ツールを読み込んでいます…",
   "Open a template": "テンプレートを開く",
   "Tools you save are kept here.": "保存したツールはここに残ります。",
@@ -834,7 +873,9 @@ const catalog: Catalog = {
   "Try one, or build your own.": "試してみるか、自分で作りましょう。",
 
   // library/PracticePage.tsx
-  "That practice page doesn't exist. [See all tools](/).": "この練習ページは存在しません。[すべてのツールを見る](/)。",
+  "That practice page doesn't exist.": "その練習ページは存在しません。",
+  "See all tools": "すべてのツールを見る",
+  "The tool didn't load.": "ツールを読み込めませんでした。",
   "What it trains": "鍛えられること",
   "Try this": "試してみよう",
   "Related practice": "関連する練習",
@@ -844,11 +885,11 @@ const catalog: Catalog = {
   "Customize with AI": "AI でカスタマイズ",
 
   // library/RecentlyDeleted.tsx
-  "Couldn't restore \"{title}\": {error}": "「{title}」を復元できませんでした：{error}",
+  "Couldn't restore \"{title}\".": "「{title}」を復元できませんでした。",
   "Delete \"{title}\" for good?": "「{title}」を完全に削除しますか？",
   "It and what it saved are deleted now, not in {count} days. This can't be undone.": "{count} 日後ではなく、今すぐツールと保存内容を削除します。元に戻せません。",
   "Delete for good": "完全に削除",
-  "Couldn't delete \"{title}\": {error}": "「{title}」を削除できませんでした：{error}",
+  "Couldn't delete \"{title}\".": "「{title}」を削除できませんでした。",
   "Recently deleted": "最近削除したもの",
   "Tools you delete wait here for {count} days, then they're gone for good. Restoring a tool doesn't publish it to the community again, even if it was published before.": "削除したツールはここで {count} 日間保管され、その後完全に消えます。復元しても、以前公開していたツールがコミュニティに再公開されることはありません。",
   "Restored {tool}. It's back in your tools. If it was published, publish it again from its page to share it.": "{tool} を復元しました。マイツールに戻っています。公開していた場合は、ツールのページから公開し直すと共有できます。",
@@ -928,6 +969,41 @@ const catalog: Catalog = {
   "Kept before updating to the latest {title}": "最新の {title} に更新する前に残したコピー",
   "Updated to the latest {title}": "最新の {title} に更新",
 
+  // live/LiveRoomPage.tsx
+  "Lost the connection to the lesson.": "レッスンとの接続が切れました。",
+  "Couldn't end the lesson.": "レッスンを終了できませんでした。",
+  "Back to live lessons": "ライブレッスンに戻る",
+  "This live lesson doesn't exist. Check the link.": "このライブレッスンは存在しません。リンクを確認してください。",
+
+  // practice/PlayRoutinePage.tsx
+  "Back to the calendar": "カレンダーに戻る",
+  "This routine may have been deleted.": "このルーティンは削除された可能性があります。",
+  "Couldn't save this practice.": "この練習を保存できませんでした。",
+  "Saving…": "保存しています…",
+
+  // practice/RoutinePage.tsx
+  "Couldn't delete the routine.": "ルーティンを削除できませんでした。",
+
+  // practice/SharePanel.tsx
+  "Couldn't share the routine.": "ルーティンを共有できませんでした。",
+  "Couldn't stop sharing.": "共有を停止できませんでした。",
+
+  // practice/SharedRoutinePage.tsx
+  "Couldn't load the recaps.": "振り返りを読み込めませんでした。",
+  "This link doesn't lead to a shared routine. Ask whoever sent it for a new one.": "このリンクは共有ルーティンにつながっていません。送ってくれた人に新しいリンクを頼んでください。",
+  "Couldn't add it.": "追加できませんでした。",
+
+  // profiles/PostPages.tsx
+  "Discover musicians": "ミュージシャンを探す",
+  "This post may have been deleted, or it isn't public.": "この投稿は削除されたか、公開されていない可能性があります。",
+  "Couldn't delete the post.": "投稿を削除できませんでした。",
+  "Couldn't save the post.": "投稿を保存できませんでした。",
+
+  // profiles/ProfilePages.tsx
+  "No one has the name @{username}.": "@{username} という名前の人はいません。",
+  "Couldn't save your profile.": "プロフィールを保存できませんでした。",
+  "The musicians didn't load.": "ミュージシャンを読み込めませんでした。",
+
   // tool/KeepScore.tsx
   "**Sign in to keep your score.** Signed out, it stays only in this browser.": "**ログインするとスコアを残せます。** ログインしていない場合、スコアはこのブラウザにだけ残ります。",
 
@@ -984,8 +1060,9 @@ const catalog: Catalog = {
   "This tool is in your library, so the link opens it only for you. To share it, publish it to the community.": "このツールはあなたのライブラリにあるため、リンクを開けるのはあなただけです。共有するにはコミュニティに公開してください。",
   "\"{title}\" is in Recently deleted": "「{title}」は最近削除したものにあります",
   "You deleted it {when}. Restore it to use it again, or find it under [Recently deleted](/tools#recently-deleted) in your library.": "{when}に削除しました。もう一度使うには復元するか、ライブラリの[最近削除したもの](/tools#recently-deleted)から探してください。",
-  "Tool not found": "ツールが見つかりません",
-  "It may have been deleted. [Back to the library](/).": "削除された可能性があります。[ライブラリに戻る](/)。",
+  "Couldn't restore it.": "復元できませんでした。",
+  "Restoring…": "復元しています…",
+  "This tool may have been deleted.": "このツールは削除された可能性があります。",
   "{category} · Template": "{category} · テンプレート",
   "{category} · saved {when}": "{category} · {when}に保存",
   "Customize on the website": "ウェブサイトでカスタマイズ",
@@ -998,8 +1075,6 @@ const catalog: Catalog = {
   "Delete and unpublish": "削除して公開を停止",
   "Delete tool": "ツールを削除",
   "Couldn't delete it": "削除できませんでした",
-  "Something went wrong.": "問題が発生しました。",
-  "Check your connection and try again.": "接続を確認して、もう一度お試しください。",
   "OK": "OK",
 
   // ui/DataGrid.tsx

@@ -110,8 +110,6 @@ const catalog: Catalog = {
   "Terms of use": "Términos de uso",
   "Privacy policy": "Política de privacidad",
   "Not found | Practice Lab": "No encontrada | Practice Lab",
-  "Not found": "Página no encontrada",
-  "That page doesn't exist. [Back to the library](/).": "Esa página no existe. [Volver a la biblioteca](/).",
   "Skip to content": "Ir al contenido",
   "Skip to the tool": "Ir a la herramienta",
 
@@ -205,6 +203,9 @@ const catalog: Catalog = {
   "Your {credits} unused credits are removed from your balance, and about {money} goes back to the card you paid with. The refund is based on your original charge, including any sales tax you paid.": "Tus {credits} créditos sin usar se quitan de tu saldo y unos {money} vuelven a la tarjeta con la que pagaste. El reembolso se basa en el cargo original, incluidos los impuestos que pagaste.",
   "Credits you've already used, and credits Practice Lab added for you, can't be refunded. You can buy credits again any time.": "Los créditos que ya usaste y los que Practice Lab te añadió no se pueden reembolsar. Puedes volver a comprar créditos cuando quieras.",
   "Refund now": "Reembolsar ahora",
+
+  // app/Credits.tsx
+  "Your credits didn't load.": "No se cargaron tus créditos.",
 
   // app/FeedbackPage.tsx
   "Feedback | Practice Lab": "Comentarios | Practice Lab",
@@ -581,6 +582,9 @@ const catalog: Catalog = {
   "Practice Lab was just updated. Reload to get the new version; anything you were building carries on.": "Practice Lab se acaba de actualizar. Recarga para obtener la nueva versión; lo que estabas creando sigue en marcha.",
   "A new version of Practice Lab is available.": "Hay una nueva versión de Practice Lab.",
 
+  // app/action.tsx
+  "Couldn't sign out.": "No se pudo cerrar la sesión.",
+
   // app/ai-progress.ts
   "Low": "Bajo",
   "Medium": "Medio",
@@ -604,6 +608,7 @@ const catalog: Catalog = {
   "Add your OpenRouter key in Options.": "Añade tu clave de OpenRouter en Opciones.",
   "Paid credits can't cover a request right now. Buy credits in Settings › Plan & billing, or add your own OpenRouter key.": "Los créditos de pago no alcanzan para una solicitud ahora mismo. Compra créditos en Ajustes › Plan y facturación, o añade tu propia clave de OpenRouter.",
   "Paid credits can't cover a request right now. Add your own OpenRouter key.": "Los créditos de pago no alcanzan para una solicitud ahora mismo. Añade tu propia clave de OpenRouter.",
+  "Your free AI allowance couldn't be checked. {reason}": "No se pudo comprobar tu IA gratuita. {reason}",
   "Free AI is paused for your account because several of your free requests ended without a result. Add your own OpenRouter key to keep going, or send feedback if something's wrong.": "La IA gratis está en pausa en tu cuenta porque varias de tus solicitudes gratuitas terminaron sin resultado. Añade tu propia clave de OpenRouter para continuar, o envía comentarios si algo va mal.",
   "Other people have used up this month's shared free-AI budget. It comes back on {date}. Your own free allowance does not reset. Until then, use your key or paid credits.": "Otras personas ya agotaron el presupuesto compartido de IA gratis de este mes. Vuelve el {date}. Tu propio cupo gratuito no se renueva. Hasta entonces, usa tu clave o créditos de pago.",
   "You've used your {count} free tool builds and their fixes. They're once per account and don't come back. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep building.": "Ya usaste tus {count} creaciones gratis de herramientas y sus correcciones. Son una vez por cuenta y no vuelven. Compra créditos en Ajustes › Plan y facturación, o añade tu propia clave de OpenRouter para seguir creando.",
@@ -654,6 +659,22 @@ const catalog: Catalog = {
   "You've used all your free AI. {addKey} to keep building.": "Ya usaste toda tu IA gratis. {addKey} para seguir creando.",
   "Add your own key": "Añade tu propia clave",
 
+  // app/load-state.ts
+  "You're offline. Connect to the internet, then try again.": "No tienes conexión. Conéctate a internet y vuelve a intentarlo.",
+  "Practice Lab couldn't be reached. Check your connection, then try again.": "No se pudo conectar con Practice Lab. Revisa tu conexión y vuelve a intentarlo.",
+  "You don't have access to this. It may be private, or you may need to sign in.": "No tienes acceso a esto. Puede que sea privado o que tengas que iniciar sesión.",
+  "Practice Lab is busy right now. Wait a minute, then try again.": "Practice Lab está muy ocupado ahora. Espera un minuto y vuelve a intentarlo.",
+  "This device's storage didn't answer. Try again; if it keeps happening, reload the page.": "El almacenamiento de este dispositivo no respondió. Vuelve a intentarlo; si sigue pasando, recarga la página.",
+  "Something went wrong on our side. Try again; if it keeps happening, reload the page.": "Algo falló de nuestro lado. Vuelve a intentarlo; si sigue pasando, recarga la página.",
+
+  // app/load.tsx
+  "Retry": "Reintentar",
+  "This is taking longer than it should. Check your connection, then press Retry.": "Esto está tardando más de lo normal. Revisa tu conexión y pulsa Reintentar.",
+  "This page didn't load": "Esta página no se cargó",
+  "Back to the library": "Volver a la biblioteca",
+  "Not found": "Página no encontrada",
+  "That page doesn't exist.": "Esa página no existe.",
+
   // app/nav.ts
   "Community": "Comunidad",
   "Templates": "Plantillas",
@@ -670,10 +691,6 @@ const catalog: Catalog = {
   "The email couldn't be sent.": "No se pudo enviar el correo.",
   "The public issue couldn't be filed.": "No se pudo registrar el issue público.",
 
-  // app/services.tsx
-  "Couldn't load cloud storage. {action}": "No se pudo cargar el almacenamiento en la nube. {action}",
-  "Connecting to cloud storage…": "Conectando con el almacenamiento en la nube…",
-
   // app/sign-in-error.ts
   "Your browser blocked the sign-in window. Allow pop-ups for this site, then press Sign in again.": "Tu navegador bloqueó la ventana de inicio de sesión. Permite las ventanas emergentes para este sitio y vuelve a pulsar Iniciar sesión.",
   "Couldn't reach Google to sign in. Check your connection and try again.": "No se pudo conectar con Google para iniciar sesión. Revisa tu conexión y vuelve a intentarlo.",
@@ -681,6 +698,21 @@ const catalog: Catalog = {
   "Signing in isn't available in this version of the app yet.": "Iniciar sesión aún no está disponible en esta versión de la app.",
   "This address isn't allowed to sign in. Add it under Authentication → Settings → Authorized domains.": "Esta dirección no tiene permiso para iniciar sesión. Añádela en Authentication → Settings → Authorized domains.",
   "Sign-in didn't work. Please try again.": "No se pudo iniciar sesión. Vuelve a intentarlo.",
+
+  // community/CommunityPage.tsx
+  "Couldn't unpublish \"{title}\".": "No se pudo retirar «{title}» de la comunidad.",
+  "The community didn't load.": "La comunidad no se cargó.",
+
+  // community/CommunityToolPage.tsx
+  "Couldn't unpublish it.": "No se pudo retirar de la comunidad.",
+  "This tool isn't published any more.": "Esta herramienta ya no está publicada.",
+  "Back to the community": "Volver a la comunidad",
+  "Couldn't add it to your library.": "No se pudo añadir a tu biblioteca.",
+  "This tool didn't load.": "Esta herramienta no se cargó.",
+  "Loading the tool…": "Cargando la herramienta…",
+
+  // community/PublishPanel.tsx
+  "Couldn't publish it.": "No se pudo publicar.",
 
   // files/FileList.tsx
   "{count} bytes": { one: "{count} byte", other: "{count} bytes" },
@@ -785,6 +817,12 @@ const catalog: Catalog = {
   // legal/LegalPages.tsx
   "This page is in English. The English text is legally binding.": "Esta página está en inglés. El texto en inglés es el que obliga.",
 
+  // lessons/LessonPage.tsx
+  "Couldn't save the lesson.": "No se pudo guardar la clase.",
+  "Back to your lessons": "Volver a tus clases",
+  "This lesson may have been deleted.": "Puede que esta clase se haya eliminado.",
+  "Couldn't delete the lesson.": "No se pudo eliminar la clase.",
+
   // library/BuildOnWebsite.tsx
   "**Want a tool made just for you?** Describe a drill on practicelabmusic.com and Practice Lab builds it. Sign in with the same account and it shows up here under Your tools.": "**¿Quieres una herramienta hecha solo para ti?** Describe un ejercicio en practicelabmusic.com y Practice Lab la crea. Inicia sesión con la misma cuenta y aparecerá aquí en Tus herramientas.",
   "Build your own on the website": "Crea la tuya en el sitio web",
@@ -818,6 +856,7 @@ const catalog: Catalog = {
   "Build tool": "Crear herramienta",
   "Your tools": "Tus herramientas",
   "{count} tools": { one: "{count} herramienta", other: "{count} herramientas" },
+  "Your tools didn't load.": "Tus herramientas no se cargaron.",
   "Loading your tools…": "Cargando tus herramientas…",
   "Open a template": "Abrir una plantilla",
   "Tools you save are kept here.": "Las herramientas que guardes se quedan aquí.",
@@ -834,7 +873,9 @@ const catalog: Catalog = {
   "Try one, or build your own.": "Prueba una, o crea la tuya.",
 
   // library/PracticePage.tsx
-  "That practice page doesn't exist. [See all tools](/).": "Esa página de práctica no existe. [Ver todas las herramientas](/).",
+  "That practice page doesn't exist.": "Esa página de práctica no existe.",
+  "See all tools": "Ver todas las herramientas",
+  "The tool didn't load.": "La herramienta no se cargó.",
   "What it trains": "Qué entrena",
   "Try this": "Prueba esto",
   "Related practice": "Práctica relacionada",
@@ -844,11 +885,11 @@ const catalog: Catalog = {
   "Customize with AI": "Personalizar con IA",
 
   // library/RecentlyDeleted.tsx
-  "Couldn't restore \"{title}\": {error}": "No se pudo restaurar \"{title}\": {error}",
+  "Couldn't restore \"{title}\".": "No se pudo restaurar «{title}».",
   "Delete \"{title}\" for good?": "¿Borrar \"{title}\" para siempre?",
   "It and what it saved are deleted now, not in {count} days. This can't be undone.": "Se borran ahora, junto con lo que guardó, no dentro de {count} días. No se puede deshacer.",
   "Delete for good": "Borrar para siempre",
-  "Couldn't delete \"{title}\": {error}": "No se pudo borrar \"{title}\": {error}",
+  "Couldn't delete \"{title}\".": "No se pudo eliminar «{title}».",
   "Recently deleted": "Borradas recientemente",
   "Tools you delete wait here for {count} days, then they're gone for good. Restoring a tool doesn't publish it to the community again, even if it was published before.": "Las herramientas que borras esperan aquí {count} días y después desaparecen para siempre. Restaurar una herramienta no la vuelve a publicar en la comunidad, aunque estuviera publicada.",
   "Restored {tool}. It's back in your tools. If it was published, publish it again from its page to share it.": "Se restauró {tool}. Volvió a tus herramientas. Si estaba publicada, vuelve a publicarla desde su página para compartirla.",
@@ -928,6 +969,41 @@ const catalog: Catalog = {
   "Kept before updating to the latest {title}": "Conservada antes de actualizar a la última {title}",
   "Updated to the latest {title}": "Actualizada a la última {title}",
 
+  // live/LiveRoomPage.tsx
+  "Lost the connection to the lesson.": "Se perdió la conexión con la clase.",
+  "Couldn't end the lesson.": "No se pudo terminar la clase.",
+  "Back to live lessons": "Volver a las clases en directo",
+  "This live lesson doesn't exist. Check the link.": "Esta clase en directo no existe. Revisa el enlace.",
+
+  // practice/PlayRoutinePage.tsx
+  "Back to the calendar": "Volver al calendario",
+  "This routine may have been deleted.": "Puede que esta rutina se haya eliminado.",
+  "Couldn't save this practice.": "No se pudo guardar esta práctica.",
+  "Saving…": "Guardando…",
+
+  // practice/RoutinePage.tsx
+  "Couldn't delete the routine.": "No se pudo eliminar la rutina.",
+
+  // practice/SharePanel.tsx
+  "Couldn't share the routine.": "No se pudo compartir la rutina.",
+  "Couldn't stop sharing.": "No se pudo dejar de compartir.",
+
+  // practice/SharedRoutinePage.tsx
+  "Couldn't load the recaps.": "No se pudieron cargar los resúmenes.",
+  "This link doesn't lead to a shared routine. Ask whoever sent it for a new one.": "Este enlace no lleva a una rutina compartida. Pide uno nuevo a quien te lo envió.",
+  "Couldn't add it.": "No se pudo añadir.",
+
+  // profiles/PostPages.tsx
+  "Discover musicians": "Descubrir músicos",
+  "This post may have been deleted, or it isn't public.": "Puede que esta publicación se haya eliminado o que no sea pública.",
+  "Couldn't delete the post.": "No se pudo eliminar la publicación.",
+  "Couldn't save the post.": "No se pudo guardar la publicación.",
+
+  // profiles/ProfilePages.tsx
+  "No one has the name @{username}.": "Nadie tiene el nombre @{username}.",
+  "Couldn't save your profile.": "No se pudo guardar tu perfil.",
+  "The musicians didn't load.": "Los músicos no se cargaron.",
+
   // tool/KeepScore.tsx
   "**Sign in to keep your score.** Signed out, it stays only in this browser.": "**Inicia sesión para guardar tu puntuación.** Sin sesión, solo se queda en este navegador.",
 
@@ -984,8 +1060,9 @@ const catalog: Catalog = {
   "This tool is in your library, so the link opens it only for you. To share it, publish it to the community.": "Esta herramienta está en tu biblioteca, así que el enlace solo la abre para ti. Para compartirla, publícala en la comunidad.",
   "\"{title}\" is in Recently deleted": "\"{title}\" está en Borradas recientemente",
   "You deleted it {when}. Restore it to use it again, or find it under [Recently deleted](/tools#recently-deleted) in your library.": "La borraste {when}. Restáurala para volver a usarla, o búscala en [Borradas recientemente](/tools#recently-deleted) en tu biblioteca.",
-  "Tool not found": "Herramienta no encontrada",
-  "It may have been deleted. [Back to the library](/).": "Puede que se haya borrado. [Volver a la biblioteca](/).",
+  "Couldn't restore it.": "No se pudo restaurar.",
+  "Restoring…": "Restaurando…",
+  "This tool may have been deleted.": "Puede que esta herramienta se haya eliminado.",
   "{category} · Template": "{category} · Plantilla",
   "{category} · saved {when}": "{category} · guardada {when}",
   "Customize on the website": "Personalizar en el sitio web",
@@ -998,8 +1075,6 @@ const catalog: Catalog = {
   "Delete and unpublish": "Borrar y despublicar",
   "Delete tool": "Borrar herramienta",
   "Couldn't delete it": "No se pudo borrar",
-  "Something went wrong.": "Algo salió mal.",
-  "Check your connection and try again.": "Revisa tu conexión y vuelve a intentarlo.",
   "OK": "Aceptar",
 
   // ui/DataGrid.tsx

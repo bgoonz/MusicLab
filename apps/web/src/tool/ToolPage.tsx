@@ -2,7 +2,7 @@ import type { Excerpt, Tool } from "@practice-lab/protocol";
 import { IS_NATIVE, siteUrl } from "../platform";
 import { useAiOff } from "../app/settings";
 import { usePassageSlot } from "../excerpts/passage-slot";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { BuildingElsewhereNotice } from "../app/BuildingElsewhereNotice";
 import { useServices } from "../app/services";
@@ -31,9 +31,18 @@ import { ToolAbout } from "./ToolAbout";
 import { AccuracyLink } from "../accuracy/AccuracyLink";
 import { t } from "../i18n";
 import { Text } from "../app/RichText";
+import {
+  NotFoundPage,
+  PageLoadFailed,
+  PageLoading,
+  pageRead,
+  useSlow,
+} from "../app/load";
+import { ActionError, useAction } from "../app/action";
 
 type Loaded =
   | { kind: "loading" }
+  | { kind: "failed"; error: unknown }
   | { kind: "missing" }
   /** One of yours in Recently deleted. */
   | { kind: "deleted"; record: ToolRecord }
@@ -56,8 +65,10 @@ export function ToolPage() {
   const { tools, progress, analytics, user } = useServices();
   const { theme } = useTheme();
   const navigate = useNavigate();
-  // Bumped to load the tool again (after restoring it from Recently deleted).
+  // Bumped to load the tool again (Retry, or after restoring it from Recently deleted).
   const [reload, setReload] = useState(0);
+  const retry = () => setReload((n) => n + 1);
+  const restoring = useAction();
   const [loaded, setLoaded] = useState<Loaded>(() => {
     // A template preloaded with the page (main.tsx) draws straight away.
     const ready = file ? loadedTemplate(file) : undefined;
@@ -65,6 +76,7 @@ export function ToolPage() {
       ? { kind: "template", tool: ready, file }
       : { kind: "loading" };
   });
+  const slow = useSlow(loaded.kind === "loading", `${id}:${file}:${reload}`);
   // For tools that use a passage of music: undefined until the picker knows which one.
   const [excerpt, setExcerpt] = useState<Excerpt | null | undefined>(undefined);
   // On the page above the tool, and under the bar in full screen.
@@ -77,9 +89,11 @@ export function ToolPage() {
     setExcerpt,
   );
 
+  const shownId = useRef<string | undefined>(undefined);
   useEffect(() => {
     let live = true;
     if (file) {
+      shownId.current = undefined;
       const ready = loadedTemplate(file);
       if (ready !== undefined)
         setLoaded(
@@ -87,15 +101,16 @@ export function ToolPage() {
         );
       else {
         setLoaded({ kind: "loading" });
-        loadTemplate(file).then(
+        // A failed download isn't "not found": say why and offer Retry (pass 3, E-3).
+        pageRead(() => loadTemplate(file)).then(
           (tool) => {
             if (live)
               setLoaded(
                 tool ? { kind: "template", tool, file } : { kind: "missing" },
               );
           },
-          () => {
-            if (live) setLoaded({ kind: "missing" });
+          (error: unknown) => {
+            if (live) setLoaded({ kind: "failed", error });
           },
         );
       }
@@ -104,20 +119,32 @@ export function ToolPage() {
       };
     }
     if (!id) return;
-    void Promise.all([
-      tools.get(id),
-      tools.current(id),
-      tools.get(id, { includeDeleted: true }),
-    ]).then(([record, version, any]) => {
-      if (!live) return;
-      setLoaded(
-        record && version
-          ? { kind: "saved", tool: version.tool, record, version }
-          : any?.deletedAt !== undefined
-            ? { kind: "deleted", record: any }
-            : { kind: "missing" },
-      );
-    });
+    // Another tool, or Retry after a failure, shows the sketch; a re-read of this one keeps it on screen.
+    const fresh = shownId.current !== id;
+    shownId.current = id;
+    setLoaded((current) =>
+      fresh || current.kind === "failed" ? { kind: "loading" } : current,
+    );
+    // A failed read used to leave an empty page for ever (pass 3, E-4).
+    pageRead(() =>
+      Promise.all([
+        tools.get(id),
+        tools.current(id),
+        tools.get(id, { includeDeleted: true }),
+      ]),
+    ).then(
+      ([record, version, any]) => {
+        if (!live) return;
+        setLoaded(
+          record && version
+            ? { kind: "saved", tool: version.tool, record, version }
+            : any?.deletedAt !== undefined
+              ? { kind: "deleted", record: any }
+              : { kind: "missing" },
+        );
+      },
+      (error: unknown) => live && setLoaded({ kind: "failed", error }),
+    );
     return () => {
       live = false;
     };
@@ -171,7 +198,10 @@ export function ToolPage() {
         : null,
   );
 
-  if (loaded.kind === "loading") return <main className="page" />;
+  if (loaded.kind === "loading")
+    return <PageLoading slow={slow} onRetry={retry} />;
+  if (loaded.kind === "failed")
+    return <PageLoadFailed error={loaded.error} onRetry={retry} />;
   if (loaded.kind === "deleted") {
     const { record } = loaded;
     return (
@@ -191,30 +221,22 @@ export function ToolPage() {
           <Button
             variant="primary"
             data-testid="restore-here"
+            disabled={restoring.busy}
             onClick={() =>
-              void tools.restore(record.id).then(() => setReload((n) => n + 1))
+              void restoring
+                .run(() => tools.restore(record.id), t("Couldn't restore it."))
+                .then((done) => done && retry())
             }
           >
-            {t("Restore")}
+            {restoring.busy ? t("Restoring…") : t("Restore")}
           </Button>
         </div>
+        <ActionError error={restoring.error} />
       </main>
     );
   }
-  if (loaded.kind === "missing") {
-    return (
-      <main className="page narrow">
-        <PageHeader
-          title={t("Tool not found")}
-          lede={
-            <Text>
-              {t("It may have been deleted. [Back to the library](/).")}
-            </Text>
-          }
-        />
-      </main>
-    );
-  }
+  if (loaded.kind === "missing")
+    return <NotFoundPage detail={t("This tool may have been deleted.")} />;
 
   const { tool } = loaded;
   const editPath =

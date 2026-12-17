@@ -36,6 +36,10 @@ import { classes } from "../app/classes";
 import { Badge, Button, ButtonLink, Card, Notice, PageHeader } from "../ui";
 import { useDeleteTool } from "../tool/useDeleteTool";
 import { useConfirm } from "../app/ConfirmDialog";
+import { NotFoundPage, explainError, pageRead } from "../app/load";
+import { explainActionError } from "../app/load-state";
+import { ActionError, useAction } from "../app/action";
+import { t } from "../i18n";
 import styles from "./CommunityToolPage.module.css";
 
 const c = classes(styles);
@@ -64,10 +68,11 @@ export function CommunityToolPage() {
     undefined,
   );
   // Reading the entry: why it failed, whether it is taking too long, and Retry's count.
-  const [loadError, setLoadError] = useState("");
+  const [loadError, setLoadError] = useState<unknown>(null);
   const [slow, setSlow] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [message, setMessage] = useState("");
+  const adding = useAction();
   const [reporting, setReporting] = useState(false);
   const [copied, setCopied] = useState(false);
   // Your own copy of this tool, if you added one before.
@@ -117,15 +122,17 @@ export function CommunityToolPage() {
   useEffect(() => {
     let live = true;
     setEntry(undefined);
-    setLoadError("");
+    setLoadError(null);
     setSlow(false);
     // Never a blank page: after LOAD_LIMIT_MS the sketch offers Retry, and the entry still shows if it comes.
     const limit = window.setTimeout(() => live && setSlow(true), LOAD_LIMIT_MS);
     // Both before the page shows, so the pre-render reads the review state with the entry.
-    void Promise.all([
-      community.get(publishedId),
-      community.underReview(publishedId).catch(() => false),
-    ])
+    void pageRead(() =>
+      Promise.all([
+        community.get(publishedId),
+        community.underReview(publishedId).catch(() => false),
+      ]),
+    )
       .then(([found, review]) => {
         if (live) {
           setReviewing(review);
@@ -134,8 +141,7 @@ export function CommunityToolPage() {
       })
       // A failed read isn't "not published any more": say so and offer Retry.
       .catch(
-        (e: unknown) =>
-          live && setLoadError((e as Error)?.message || "No answer."),
+        (e: unknown) => live && setLoadError(e ?? new Error("No answer")),
       )
       .finally(() => window.clearTimeout(limit));
     return () => {
@@ -223,7 +229,7 @@ export function CommunityToolPage() {
       await community.unpublish(entry.id);
       navigate("/community");
     } catch (e) {
-      setMessage(`Couldn't unpublish it: ${(e as Error).message}`);
+      setMessage(explainActionError(t("Couldn't unpublish it."), e));
     }
   }
 
@@ -233,7 +239,7 @@ export function CommunityToolPage() {
       await community.unpublish(entry.id);
       setEntry(null);
     } catch (e) {
-      setMessage(`Couldn't unpublish it: ${(e as Error).message}`);
+      setMessage(explainActionError(t("Couldn't unpublish it."), e));
     }
   }
 
@@ -245,21 +251,13 @@ export function CommunityToolPage() {
         onRetry={() => setAttempt((n) => n + 1)}
       />
     );
-  if (entry === null) {
+  if (entry === null)
     return (
-      <main className="page narrow">
-        <PageHeader
-          title="Not found"
-          lede={
-            <>
-              This tool isn't published any more.{" "}
-              <Link to="/community">Back to the community</Link>.
-            </>
-          }
-        />
-      </main>
+      <NotFoundPage
+        detail={t("This tool isn't published any more.")}
+        back={{ to: "/community", label: t("Back to the community") }}
+      />
     );
-  }
 
   const mine = entry.ownerId === user.id;
   const ownerLabel =
@@ -288,16 +286,19 @@ export function CommunityToolPage() {
     );
   }
 
+  /** Busy while the copy saves; a failure is said under the buttons (pass 3, E-15). */
   async function addToLibrary() {
     if (!entry) return;
-    const copy = asNewTool(entry.tool);
-    const { record } = await tools.addVersion({
-      tool: copy,
-      label: addedFromCommunityLabel(entry),
-      kind: "copied",
-      basedOn: entry.id,
-    });
-    navigate(`/t/${record.id}`);
+    await adding.run(async () => {
+      const copy = asNewTool(entry.tool);
+      const { record } = await tools.addVersion({
+        tool: copy,
+        label: addedFromCommunityLabel(entry),
+        kind: "copied",
+        basedOn: entry.id,
+      });
+      navigate(`/t/${record.id}`);
+    }, t("Couldn't add it to your library."));
   }
 
   async function report(reason: string) {
@@ -451,6 +452,7 @@ export function CommunityToolPage() {
                 size="lg"
                 data-testid="add-to-library"
                 icon={<Icon name="plus" size={18} />}
+                disabled={adding.busy}
                 onClick={() => void addToLibrary()}
               >
                 Add another copy
@@ -463,6 +465,7 @@ export function CommunityToolPage() {
               data-testid="add-to-library"
               title={COPY_NOTE}
               icon={<Icon name="plus" size={18} />}
+              disabled={adding.busy}
               onClick={() => void addToLibrary()}
             >
               Add a copy to my library
@@ -549,6 +552,7 @@ export function CommunityToolPage() {
         </>
       )}
       {message && <Notice role="status">{message}</Notice>}
+      <ActionError error={adding.error} />
       <ToolIntro
         permissions={entry.tool.manifest.permissions}
         instructions={entry.tool.manifest.instructions}
@@ -607,7 +611,7 @@ export function CommunityToolLoading({
   slow,
   onRetry,
 }: {
-  error: string;
+  error: unknown;
   slow: boolean;
   onRetry: () => void;
 }) {
@@ -615,7 +619,7 @@ export function CommunityToolLoading({
     <main className="page tool-page" data-testid="community-tool-loading">
       <p className={c("crumbs back")}>
         <Link to="/community">
-          <Icon name="arrow" size={16} /> Back to the community
+          <Icon name="arrow" size={16} /> {t("Back to the community")}
         </Link>
       </p>
       <Card pad="lg" className={c("head sketch")} aria-hidden="true">
@@ -629,18 +633,20 @@ export function CommunityToolLoading({
           data-testid="community-load-failed"
           action={
             <Button data-testid="community-load-retry" onClick={onRetry}>
-              Retry
+              {t("Retry")}
             </Button>
           }
         >
           {error
-            ? `Couldn't load this tool: ${error}`
-            : "This tool is taking a long time to load. Check your connection, then retry."}
+            ? `${t("This tool didn't load.")} ${explainError(error)}`
+            : t(
+                "This is taking longer than it should. Check your connection, then press Retry.",
+              )}
         </Notice>
       ) : null}
       <div className="tool-stage">
         <div className={c("sketch-tool")} aria-hidden="true" />
-        {!error && <LoadingStatus>Loading the tool…</LoadingStatus>}
+        {!error && <LoadingStatus>{t("Loading the tool…")}</LoadingStatus>}
       </div>
     </main>
   );
