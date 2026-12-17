@@ -1,6 +1,6 @@
 ---
 status: paused
-updated: 2026-12-17T17:15:00Z
+updated: 2026-12-17T19:20:00Z
 session: i18n pass 2 (claude/i18n-pass2)
 branch: claude/i18n-pass2
 worktree: .claude/worktrees/i18n-pass2
@@ -16,10 +16,11 @@ inventory under "Second pass".
 
 ## Next
 
-Orchestrator: review `git diff main...claude/i18n-pass2` (group 1), merge, `npm run checks`, deploy `app`. Then
-the next session starts group 2: wrap `apps/web/src/sandbox/` tool chrome (tool-bar.tsx, ToolFrame.tsx bar,
-states, dialogs, mic notices, ToolTrouble, Interrupted, MicBlocked, TunerDialog; about 60 strings) with `t()`,
-`npx tsx scripts/i18n.ts todo <file>`, translate by hand, `apply`.
+Group 1 is merged (`0d3e2246`) and goes live with U3 stage B's deploy (row `9af795d5`, `710bdfcc`); no separate
+deploy. Once `/deploy-meta.json` shows `710bdfcc` or later, open `/templates` with `locale: "de-DE"` and check
+the ZEIT badge and German descriptions. Then group 2: wrap `apps/web/src/sandbox/` tool chrome (tool-bar.tsx,
+ToolFrame.tsx bar, states, dialogs, mic notices, ToolTrouble, Interrupted, MicBlocked, TunerDialog; about 60
+strings) in a new worktree from main, `npx tsx scripts/i18n.ts todo <file>`, translate by hand, `apply`.
 
 ## English left on screen in fr/de (17 Dec), in order
 
@@ -44,7 +45,7 @@ names, admin controls. Missing:
 
 ## Tried
 
-- none
+- `community.spec.ts:308` ("open-copy" after goBack) fails about 1 run in 3, on main before this merge too: an older flaky test, not from i18n.
 
 ## Files
 
