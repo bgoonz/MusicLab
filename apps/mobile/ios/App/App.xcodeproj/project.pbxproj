@@ -25,6 +25,9 @@
 		A1C0DE012F00000100000051 /* HomeShortcutsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE012F00000100000052 /* HomeShortcutsPlugin.swift */; };
 		A1C0DE012F00000100000061 /* FileLibraryPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE012F00000100000062 /* FileLibraryPlugin.swift */; };
 		A1C0DE012F00000100000004 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1C0DE012F00000100000005 /* PrivacyInfo.xcprivacy */; };
+		A1C0DE012F00000100000071 /* NativeSettingsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE012F00000100000072 /* NativeSettingsPlugin.swift */; };
+		A1C0DE012F00000100000073 /* Settings.bundle in Resources */ = {isa = PBXBuildFile; fileRef = A1C0DE012F00000100000074 /* Settings.bundle */; };
+		A1C0DE012F00000100000075 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A1C0DE012F00000100000076 /* InfoPlist.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -48,6 +51,14 @@
 		A1C0DE012F00000100000062 /* FileLibraryPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileLibraryPlugin.swift; sourceTree = "<group>"; };
 		A1C0DE012F00000100000003 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		A1C0DE012F00000100000005 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A1C0DE012F00000100000072 /* NativeSettingsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeSettingsPlugin.swift; sourceTree = "<group>"; };
+		A1C0DE012F00000100000074 /* Settings.bundle */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.plug-in"; path = Settings.bundle; sourceTree = "<group>"; };
+		A1C0DE012F00000100000081 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A1C0DE012F00000100000082 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A1C0DE012F00000100000083 /* pt-BR */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "pt-BR"; path = pt-BR.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A1C0DE012F00000100000084 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A1C0DE012F00000100000085 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A1C0DE012F00000100000086 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -93,10 +104,13 @@
 				A1C0DE012F00000100000042 /* ScreenAwakePlugin.swift */,
 				A1C0DE012F00000100000052 /* HomeShortcutsPlugin.swift */,
 				A1C0DE012F00000100000062 /* FileLibraryPlugin.swift */,
+				A1C0DE012F00000100000072 /* NativeSettingsPlugin.swift */,
 				A1C0DE012F00000100000003 /* App.entitlements */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
 				504EC3131FED79650016851F /* Info.plist */,
+				A1C0DE012F00000100000076 /* InfoPlist.strings */,
+				A1C0DE012F00000100000074 /* Settings.bundle */,
 				A1C0DE012F00000100000005 /* PrivacyInfo.xcprivacy */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
@@ -150,6 +164,11 @@
 			knownRegions = (
 				en,
 				Base,
+				es,
+				"pt-BR",
+				fr,
+				de,
+				ja,
 			);
 			mainGroup = 504EC2FB1FED79650016851F;
 			packageReferences = (
@@ -175,6 +194,8 @@
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
 				A1C0DE012F00000100000004 /* PrivacyInfo.xcprivacy in Resources */,
+				A1C0DE012F00000100000075 /* InfoPlist.strings in Resources */,
+				A1C0DE012F00000100000073 /* Settings.bundle in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -196,6 +217,7 @@
 				A1C0DE012F00000100000041 /* ScreenAwakePlugin.swift in Sources */,
 				A1C0DE012F00000100000051 /* HomeShortcutsPlugin.swift in Sources */,
 				A1C0DE012F00000100000061 /* FileLibraryPlugin.swift in Sources */,
+				A1C0DE012F00000100000071 /* NativeSettingsPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -208,6 +230,19 @@
 				504EC3111FED79650016851F /* Base */,
 			);
 			name = LaunchScreen.storyboard;
+			sourceTree = "<group>";
+		};
+		A1C0DE012F00000100000076 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				A1C0DE012F00000100000081 /* en */,
+				A1C0DE012F00000100000082 /* es */,
+				A1C0DE012F00000100000083 /* pt-BR */,
+				A1C0DE012F00000100000084 /* fr */,
+				A1C0DE012F00000100000085 /* de */,
+				A1C0DE012F00000100000086 /* ja */,
+			);
+			name = InfoPlist.strings;
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */
@@ -327,7 +362,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 39;
+				CURRENT_PROJECT_VERSION = 40;
 				DEVELOPMENT_TEAM = 9DN5X6UGGU;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
@@ -351,7 +386,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 39;
+				CURRENT_PROJECT_VERSION = 40;
 				DEVELOPMENT_TEAM = 9DN5X6UGGU;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;

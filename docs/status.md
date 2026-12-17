@@ -17,11 +17,10 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
   hosts in the CSP. The report-only CSP sweeps clean (`scripts/csp-sweep.ts`); enforcing it is W3. [log](log/2026-12-17-i1-security.md)
 - **Tooling.** pnpm installs the repository (17 Dec): `pnpm install` in every worktree; `npm run`/`npx` still
   work. [Setup](setup.md) · [rules](rules.md#the-shared-checkout-and-worktrees)
-- **iOS.** 1.0 (29) is on the App Store. Xcode uploaded **TestFlight 1.0.2 (39)** from `5857c8e6` on
-  17 Dec at 15:50 UTC. Apple processing and internal availability are unverified. No App Store review
-  submission until Bryan tests and asks. [Build 39](log/2026-12-17-ios-build-39.md) adds My files,
-  the post-38 practice fixes and Song Studio to [build 38](log/2026-12-16-ios-build-38.md).
-  Phone checks include [C22](human-tasks.md#c22), [C20](human-tasks.md#c20), C21, languages and
+- **iOS.** 1.0 (29) is on the App Store. [**TestFlight 1.0.2 (40)**](log/2026-12-17-ios-build-40.md) (uploaded 17 Dec, from `f7442e93`) adds
+  [Settings › Practice Lab](features/ios-settings.md) (Language row, the app's settings, synced both ways) to
+  [build 39](log/2026-12-17-ios-build-39.md) (My files, Song Studio). No review submission until Bryan tests and
+  asks. Phone checks: [C23](human-tasks.md#c23), [C22](human-tasks.md#c22), [C20](human-tasks.md#c20), C21,
   [A29](human-tasks.md#a29) step 5.
 - **Builder and billing.** Signed-in accounts get two free builds (two repairs each) and ten assists; Auto
   picks the model, free requests included. Free AI: $15 for the launch period, then $15/month. The paid key:
@@ -60,8 +59,7 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
   [interaction standard](interaction-standard.md) and `templates/interaction-standard.test.ts` (21 templates excepted).
   U3 stage A is live (17 Dec): `<lab-settings-section>`, `<lab-mode-switch>`, `<lab-progress-row>`,
   `<lab-play-button kind>`, `lab.answer`, Enter for Next ([log](log/2026-12-17-u3-stage-a.md)); stage B (moving the tools) is next.
-  U1 (quick fixes) is built on `claude/quizzical-shtern-c31692` and waits for the Opus review
-  ([log](log/2026-12-17-u1-quick-fixes.md)).
+  U1 (quick fixes) is live in app `3bb50c5f` (17 Dec, Opus-reviewed; [log](log/2026-12-17-u1-quick-fixes.md)).
 - **Professionalization pass 3:** [17 work packages](plans/professionalization-pass-3.md) for the orchestrator to hand
   out. B1 (one way to load, fail and act) is live ([log](log/2026-12-17-b1-load-fail.md)). G1, H1 and F2 wait for Bryan's decisions at the report's end (D2, D5, D6 and H1's plan).
 - **Professional phone app:** [plan](plans/professional-phone-app.md). 1.0 (29) can never be told to update, so

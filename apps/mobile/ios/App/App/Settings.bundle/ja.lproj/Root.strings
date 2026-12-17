@@ -1,0 +1,33 @@
+/* Settings › Practice Lab in this language. Written by apps/mobile/scripts/ios-settings-bundle.mjs; don't edit. */
+
+"Practice" = "練習";
+"Tempo in BPM; leave it empty for each tool's own." = "テンポ（BPM）。空欄にすると各ツールの設定を使います。";
+"Usual tempo" = "いつものテンポ";
+"Clef" = "音部記号";
+"Each tool's own" = "ツールごとの設定";
+"Treble" = "ト音記号";
+"Bass" = "ヘ音記号";
+"Sound" = "音色";
+"Piano" = "ピアノ";
+"Electric piano" = "エレクトリックピアノ";
+"Organ" = "オルガン";
+"Nylon guitar" = "ナイロン弦ギター";
+"Strings" = "ストリングス";
+"Violin" = "バイオリン";
+"Flute" = "フルート";
+"Alto sax" = "アルトサックス";
+"Routine timer" = "ルーティンのタイマー";
+"Counts down to zero" = "ゼロまでカウントダウン";
+"Counts up" = "カウントアップ";
+"Appearance" = "表示";
+"Theme" = "テーマ";
+"Same as my device" = "デバイスと同じ";
+"Light" = "ライト";
+"Dark" = "ダーク";
+"Compact templates" = "テンプレートをコンパクトに表示";
+"Page tips" = "ページのヒント";
+"Beta features" = "ベータ機能";
+"Lessons" = "レッスン";
+"YouTube library" = "YouTubeライブラリ";
+"Calendar" = "カレンダー";
+"Version" = "バージョン";

@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { NATIVE_VIEWPORT, WEB_VIEWPORT } from "../web/prerender";
 import { templatePath } from "../web/src/library/practice-routes";
+import { FIELDS, SYNCED_KEY } from "../web/src/native/ios-settings";
+import { LPROJ, ROWS, settingsFiles } from "./scripts/ios-settings-bundle.mjs";
 
 /**
  * Checks on the iOS project that App Review, or a crash on a phone, would otherwise find first
@@ -112,6 +114,7 @@ describe("the Xcode project", () => {
       "OpenLinkPlugin.swift",
       "ScreenAwakePlugin.swift",
       "HomeShortcutsPlugin.swift",
+      "NativeSettingsPlugin.swift",
     ])
       expect(project, file).toContain(`/* ${file} in Sources */`);
   });
@@ -124,6 +127,7 @@ describe("the Xcode project", () => {
     expect(view).toContain("registerPluginInstance(OpenLinkPlugin())");
     expect(view).toContain("registerPluginInstance(ScreenAwakePlugin())");
     expect(view).toContain("registerPluginInstance(HomeShortcutsPlugin())");
+    expect(view).toContain("registerPluginInstance(NativeSettingsPlugin())");
     // Tools in frames never get the bridge or a device (4.7.2).
     expect(view).toContain("MainFrameGuard");
   });
@@ -442,12 +446,102 @@ describe("the Xcode project", () => {
     expect(paths).toContain("symlinks/capacitor-ios");
     for (const path of paths.filter((p) => p !== "symlinks/capacitor-ios")) {
       // After a Capacitor upgrade: run `cap sync ios` in apps/mobile and commit this file.
-      expect(path).toMatch(/^\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/node_modules\/\.pnpm\/@capacitor\+/);
+      expect(path).toMatch(
+        /^\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/node_modules\/\.pnpm\/@capacitor\+/,
+      );
       expect(
-        existsSync(new URL(`./ios/App/CapApp-SPM/${path}/Package.swift`, import.meta.url)),
+        existsSync(
+          new URL(
+            `./ios/App/CapApp-SPM/${path}/Package.swift`,
+            import.meta.url,
+          ),
+        ),
         `${path} is not installed: pnpm install, then cap sync ios`,
       ).toBe(true);
     }
+  });
+});
+
+// Bryan, 17 December: Settings › Practice Lab showed only Microphone and Cellular Data. It now has the
+// Language row (real .lproj folders) and Settings.bundle's rows, synced with the app (native/ios-settings.ts).
+describe("Settings › Practice Lab in the Settings app", () => {
+  const localizations = [
+    ...plist
+      .match(
+        /<key>CFBundleLocalizations<\/key>\s*<array>([\s\S]*?)<\/array>/,
+      )![1]!
+      .matchAll(/<string>([^<]*)<\/string>/g),
+  ].map((match) => match[1]!);
+
+  it("has an InfoPlist.strings for every language Info.plist lists, in the project (the Language row)", () => {
+    expect(localizations).toEqual(Object.values(LPROJ));
+    for (const lang of localizations) {
+      expect(
+        existsSync(
+          new URL(
+            `./ios/App/App/${lang}.lproj/InfoPlist.strings`,
+            import.meta.url,
+          ),
+        ),
+        lang,
+      ).toBe(true);
+      expect(project, lang).toContain(
+        `path = ${lang}.lproj/InfoPlist.strings;`,
+      );
+      expect(project, lang).toMatch(
+        new RegExp(`knownRegions = \\([^)]*\\b"?${lang}"?,`),
+      );
+    }
+    expect(project).toContain("/* InfoPlist.strings in Resources */,");
+  });
+
+  it("ships Settings.bundle", () => {
+    expect(project).toContain(
+      'lastKnownFileType = "wrapper.plug-in"; path = Settings.bundle;',
+    );
+    expect(project).toContain("/* Settings.bundle in Resources */,");
+  });
+
+  it("matches what scripts/ios-settings-bundle.mjs writes (run it after changing a row or a text)", () => {
+    for (const [path, contents] of Object.entries(settingsFiles()))
+      expect(read(`./ios/App/App/${path}`), path).toBe(contents);
+  });
+
+  it("translates every row and permission prompt in every language", () => {
+    for (const [path, contents] of Object.entries(settingsFiles())) {
+      if (
+        !path.endsWith(".strings") ||
+        path.startsWith("en.") ||
+        path.includes("/en.")
+      )
+        continue;
+      for (const [, key, value] of contents.matchAll(
+        /^"((?:[^"\\]|\\.)*)" = "((?:[^"\\]|\\.)*)";$/gm,
+      ))
+        if (/UsageDescription$/.test(key!))
+          expect(value, `${path} ${key}`).not.toMatch(
+            /^Practice Lab (listens|uses|saves)/,
+          );
+    }
+  });
+
+  it("syncs exactly the rows Settings.bundle has, plus Language, and the plugin allows only those keys", () => {
+    const rowKeys = ROWS.flatMap((row: { Key?: string }) =>
+      row.Key && row.Key !== "appVersion" ? [row.Key] : [],
+    );
+    const fieldKeys = FIELDS.map((field) => field.key);
+    expect(fieldKeys).toEqual([...rowKeys, "AppleLanguages"]);
+    const plugin = read("./ios/App/App/NativeSettingsPlugin.swift");
+    expect(plugin).toContain('jsName = "NativeSettings"');
+    const allowed = [
+      ...plugin
+        .match(/static let keys: Set<String> = \[([\s\S]*?)\]/)![1]!
+        .matchAll(/"([^"]+)"/g),
+    ].map((match) => match[1]);
+    expect(allowed.sort()).toEqual([...fieldKeys, SYNCED_KEY].sort());
+    // The Language row is the app's own defaults, never the phone's languages for every app.
+    expect(plugin).toContain("kCFPreferencesCurrentApplication");
+    expect(plugin).not.toContain("kCFPreferencesAnyApplication");
   });
 });
 

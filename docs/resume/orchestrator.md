@@ -23,7 +23,12 @@ deploy when they are ready unless they require human input."
 3. State at 16:15 UTC, 17 Dec (new orchestrator):
    - **Live:** faster checks (`bb8100c6`); B1 and I1 (app `edbdceb4`, sandbox `e4232a1e`); U0 (Worker `ca3a11a1`).
      Their chats are archived and their branches tagged `archive/<branch>`.
-   - **Working:** U1 (Sonnet; reports to me for an Opus review before it merges) and U3 stage A (Opus; ships itself).
+   - **Also live:** U1 (app `3bb50c5f`, Opus-reviewed); U3 stage A (sandbox and Worker `4a8bd5f2`).
+   - **Working at 17:10 UTC:**
+     - U3's chat moved on into stage B on `claude/angry-wright-67f824` (layers 1 and 2 committed, not merged).
+     - The iOS Settings chat merged its work (`c8e66c6f`, reviewed afterwards, checks pass) and uploaded
+       TestFlight 40. It is now fixing untranslated text with Bryan.
+   - **Song Studio 2:** a scheduled task resumes it at 14:01 local (EST), 17 Dec, on Fable.
    - **Paused:** Song Studio 2 on `claude/song-studio-2` (worktree kept). Resume from [song-studio.md](song-studio.md);
      it has a row in status.md's Work in progress table.
    - **Not mine:** Codex's TestFlight 39 (`codex/ios-39`, uploaded). Bryan decides whether to submit it.

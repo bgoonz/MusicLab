@@ -1,0 +1,33 @@
+/* Settings › Practice Lab in this language. Written by apps/mobile/scripts/ios-settings-bundle.mjs; don't edit. */
+
+"Practice" = "Prática";
+"Tempo in BPM; leave it empty for each tool's own." = "Tempo em BPM; deixe vazio para usar o de cada ferramenta.";
+"Usual tempo" = "Tempo habitual";
+"Clef" = "Clave";
+"Each tool's own" = "Conforme cada ferramenta";
+"Treble" = "Sol";
+"Bass" = "Fá";
+"Sound" = "Som";
+"Piano" = "Piano";
+"Electric piano" = "Piano elétrico";
+"Organ" = "Órgão";
+"Nylon guitar" = "Violão de náilon";
+"Strings" = "Cordas";
+"Violin" = "Violino";
+"Flute" = "Flauta";
+"Alto sax" = "Sax alto";
+"Routine timer" = "Timer das rotinas";
+"Counts down to zero" = "Conta regressiva até zero";
+"Counts up" = "Conta progressiva";
+"Appearance" = "Aparência";
+"Theme" = "Tema";
+"Same as my device" = "Igual ao meu dispositivo";
+"Light" = "Claro";
+"Dark" = "Escuro";
+"Compact templates" = "Modelos compactos";
+"Page tips" = "Dicas de página";
+"Beta features" = "Recursos beta";
+"Lessons" = "Aulas";
+"YouTube library" = "Biblioteca do YouTube";
+"Calendar" = "Calendário";
+"Version" = "Versão";
