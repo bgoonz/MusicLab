@@ -2,9 +2,11 @@
 
 Package U2 of the [intuitive app plan](../plans/intuitive-app.md#u2-one-tool-page-l-after-u1), built by an Opus 5.5
 session (`u2-one-tool-page`) on branch `claude/upbeat-elbakyan-61e20f`, merged into main as `6653ca80`, rollback row
-`2c0de0ef`, **Not live yet:** the app deploy was stopped during its build (nothing uploaded) because main now
-carries Song Studio 2, whose template needs the new sandbox first. The Song Studio 2 session ships sandbox, Worker
-and app together, which carries U2.
+`2c0de0ef`. **Live in app `3ebeffa2`** (17 Dec 21:08 UTC), shipped by the Song Studio 2 session with its sandbox
+`5b03f5b7` and Worker `3ebeffa2` (the new app needs that sandbox first, so this session's own app deploy was stopped
+before upload). Golden path 20 of 21: all Chromium and WebKit pass; "Loop a Passage, my recording" fails in automated
+Firefox, a Song Studio 2 issue that session is fixing. Its full suite on `3ebeffa2`: 1,004 passed, 8 failed under
+load and passed alone.
 
 ## What changed
 
