@@ -1,11 +1,18 @@
 """Song Studio stems: Demucs (htdemucs, four stems) on a pay-per-second GPU at Modal.
 
-Reviewed against Modal's docs (client 1.7.1) on 17 December 2026 before its first deploy.
-Plan: docs/plans/song-studio.md.
+Live since 17 December 2026 (E27). Feature, cost and the off switch: docs/features/song-studio.md (Stems).
 
 The app posts one song (the file as it is, at most MAX_SECONDS long) with the ticket the Worker
-signed (apps/worker/src/stems.ts). This checks the ticket, separates, answers with a zip of four
-AAC files and keeps nothing: the upload and the stems live in a temporary folder for the request.
+signed (apps/worker/src/stems.ts). Two parts, so nothing reaches the paid GPU that isn't a real,
+counted song:
+
+- `stems_web`, the front door, on a small CPU: answers the browser's CORS preflight, checks the ticket's
+  signature and expiry, spends the ticket once (a shared modal.Dict, so a second container can't take
+  it again), and checks the file's size, that it is audio and its length (ffprobe). Junk, a fake or
+  reused ticket, or a song too long never wakes a GPU.
+- `Stems.run`, on the GPU: separates and answers with a zip of four AAC files.
+
+Nothing is kept: the upload and the stems live in temporary folders for the request.
 
 Set up (Bryan, docs/human-tasks.md E27):
   modal secret create stems STEMS_SECRET=<same value as the Worker's STEMS_SECRET> \
@@ -22,7 +29,6 @@ import json
 import os
 import subprocess
 import tempfile
-import threading
 import time
 import zipfile
 
@@ -31,6 +37,9 @@ import modal
 MAX_SECONDS = 6 * 60 + 30
 MAX_BYTES = 60 * 1024 * 1024
 STEMS = ("drums", "bass", "other", "vocals")
+# The front door gives up and says so before Modal's 150 s web limit, after which a browser gets a
+# redirect it can't follow across origins.
+ANSWER_WITHIN = 140
 
 
 def bake():
@@ -40,40 +49,52 @@ def bake():
     get_model("htdemucs")
 
 
-image = (
+gpu_image = (
     modal.Image.debian_slim(python_version="3.11")
     .apt_install("ffmpeg")
     # demucs 4.0.1 wants torchaudio < 2.2 for its own loader; we decode with ffmpeg instead. Builds and runs (17 Dec).
-    .pip_install("torch==2.1.2", "torchaudio==2.1.2", "demucs==4.0.1", "fastapi[standard]", "numpy<2")
+    .pip_install("torch==2.1.2", "torchaudio==2.1.2", "demucs==4.0.1", "numpy<2")
     .env({"TORCH_HOME": "/models"})
     .run_function(bake)
 )
-app = modal.App("practice-lab-stems", image=image)
+door_image = modal.Image.debian_slim(python_version="3.11").apt_install("ffmpeg").pip_install("fastapi[standard]")
+app = modal.App("practice-lab-stems")
 
 
-def ticket_ok(token: str, secret: str, now: float, used=None) -> bool:
+def ticket_nonce(token: str, secret: str, now: float):
     """`<body>.<mac>`: body is base64url JSON { v, exp, nonce }, mac is HMAC-SHA256 of the body text.
-    With `used` (a dict of nonce to expiry), a ticket works once in this container."""
+    The ticket's nonce when the signature is right and it hasn't expired, else None."""
     try:
         body, mac = token.split(".")
         want = hmac.new(secret.encode(), body.encode(), hashlib.sha256).digest()
         got = base64.urlsafe_b64decode(mac + "=" * (-len(mac) % 4))
         if not hmac.compare_digest(want, got):
-            return False
+            return None
         claims = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
-        exp = float(claims.get("exp", 0))
-        if claims.get("v") != 1 or exp < now:
-            return False
-        if used is not None:
-            for nonce in [n for n, e in used.items() if e < now]:
-                del used[nonce]
-            nonce = str(claims.get("nonce", ""))
-            if not nonce or nonce in used:
-                return False
-            used[nonce] = exp
-        return True
+        if claims.get("v") != 1 or float(claims.get("exp", 0)) < now:
+            return None
+        nonce = claims.get("nonce")
+        return nonce if isinstance(nonce, str) and 8 <= len(nonce) <= 64 else None
     except Exception:
-        return False
+        return None
+
+
+def probe_seconds(path: str):
+    """The length of the first audio stream in seconds, or None when ffprobe finds no audio."""
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=codec_type:format=duration",
+         "-of", "json", path],
+        capture_output=True, timeout=20,
+    )
+    if out.returncode != 0:
+        return None
+    info = json.loads(out.stdout or b"{}")
+    if not info.get("streams"):
+        return None
+    try:
+        return float(info.get("format", {}).get("duration"))
+    except (TypeError, ValueError):
+        return 0.0  # audio whose container states no length: the GPU's decode measures it
 
 
 def decode(path: str, rate: int):
@@ -101,50 +122,48 @@ def encode(wave, rate: int, path: str):
 
 
 @app.cls(
+    image=gpu_image,
     gpu="T4",
     cpu=2,
     memory=8192,
-    timeout=140,  # under the 150 s after which Modal answers with a redirect a browser can't follow
+    timeout=ANSWER_WITHIN,
     scaledown_window=30,  # idle GPU time is paid: a container waits 30 s for the next song, then stops
     max_containers=2,
-    secrets=[modal.Secret.from_name("stems")],
 )
-# A few requests at once so a browser's CORS preflight is answered while a song separates; the GPU
-# itself takes one song at a time (the lock), and the autoscaler aims at one per container.
-@modal.concurrent(max_inputs=4, target_inputs=1)
 class Stems:
+    """One song at a time per container (Modal's default). Only the front door calls this."""
+
     @modal.enter()
     def load(self):
         from demucs.pretrained import get_model
 
         self.model = get_model("htdemucs").cuda().eval()
-        self.gpu = threading.Lock()
-        self.used = {}
 
-    def run(self, data: bytes) -> bytes:
-        """The zip of four stems for one song, or an HTTPException. Runs off the event loop."""
+    @modal.method()
+    def run(self, data: bytes):
+        """(200, zip) or (status, sentence to show)."""
         import torch
         from demucs.apply import apply_model
-        from fastapi import HTTPException
 
         rate = self.model.samplerate
         with tempfile.TemporaryDirectory() as folder:
             source = os.path.join(folder, "in")
             with open(source, "wb") as file:
                 file.write(data)
+            del data
             try:
                 wave = decode(source, rate)
             except Exception:
-                raise HTTPException(415, "That file could not be read as audio.")
+                return 415, "That file could not be read as audio."
             # Two seconds' leeway: an encoder's padding can put a song the app measured at the limit just over it.
             if wave.shape[1] > (MAX_SECONDS + 2) * rate:
-                raise HTTPException(413, "Songs up to six and a half minutes can be separated.")
+                return 413, "Songs up to six and a half minutes can be separated."
             if wave.shape[1] < rate // 2:
-                raise HTTPException(415, "That file has no sound to separate.")
+                return 415, "That file has no sound to separate."
             # The same normalising demucs.separate does.
             ref = wave.mean(0)
             mean, std = ref.mean(), ref.std() + 1e-8
-            with self.gpu, torch.no_grad():
+            with torch.no_grad():
                 out = apply_model(self.model, ((wave - mean) / std)[None].cuda(), split=True, overlap=0.25)[0]
             out = (out * std + mean).cpu()
             buffer = io.BytesIO()
@@ -156,40 +175,73 @@ class Stems:
                     encode(stem, rate, path)
                     archive.write(path, f"{name}.m4a")
         # Leaving the with-block deleted the upload and the stems; the zip lives only in this reply.
-        return buffer.getvalue()
+        return 200, buffer.getvalue()
 
-    # Works on a class method; `modal deploy` doesn't print its URL: Cls.from_name(...)().web.get_web_url().
-    @modal.asgi_app()
-    def web(self):
-        from fastapi import FastAPI, HTTPException, Request
-        from fastapi.middleware.cors import CORSMiddleware
-        from fastapi.responses import Response
 
-        api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-        api.add_middleware(
-            CORSMiddleware,
-            allow_origins=[o.strip() for o in os.environ["STEMS_ORIGINS"].split(",") if o.strip()],
-            allow_methods=["POST"],
-            allow_headers=["Authorization", "Content-Type"],
-            max_age=3600,
-        )
+@app.function(
+    image=door_image,
+    cpu=0.25,
+    memory=1024,
+    timeout=150,
+    scaledown_window=60,
+    max_containers=4,
+    secrets=[modal.Secret.from_name("stems")],
+)
+@modal.concurrent(max_inputs=8)
+@modal.asgi_app()
+def stems_web():  # the name makes the address (…-stems-stems-web…) the Worker and the CSP use
+    from fastapi import FastAPI, HTTPException, Request
+    from fastapi.middleware.cors import CORSMiddleware
+    from fastapi.responses import Response
 
-        @api.post("/separate")
-        async def separate(request: Request):
-            token = request.headers.get("authorization", "").removeprefix("Bearer ")
-            if not ticket_ok(token, os.environ["STEMS_SECRET"], time.time(), self.used):
-                raise HTTPException(401, "This ticket is not valid any more.")
-            try:
-                declared = int(request.headers.get("content-length", "0"))
-            except ValueError:
-                declared = 0
-            if declared > MAX_BYTES:
-                raise HTTPException(413, "The song is too large.")
-            data = await request.body()
-            if not data or len(data) > MAX_BYTES:
-                raise HTTPException(413, "The song is too large.")
-            body = await asyncio.to_thread(self.run, data)
+    # Spent tickets, shared by every container. An entry outlives the ticket's two minutes (Modal drops
+    # it after 7 idle days).
+    spent = modal.Dict.from_name("practice-lab-stems-spent", create_if_missing=True)
+
+    api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    api.add_middleware(
+        CORSMiddleware,
+        allow_origins=[o.strip() for o in os.environ["STEMS_ORIGINS"].split(",") if o.strip()],
+        allow_methods=["POST"],
+        allow_headers=["Authorization", "Content-Type"],
+        max_age=3600,
+    )
+
+    @api.post("/separate")
+    async def separate(request: Request):
+        token = request.headers.get("authorization", "").removeprefix("Bearer ")
+        nonce = ticket_nonce(token, os.environ["STEMS_SECRET"], time.time())
+        if nonce is None:
+            raise HTTPException(401, "This ticket is not valid any more.")
+        try:
+            declared = int(request.headers.get("content-length", "0"))
+        except ValueError:
+            declared = 0
+        if declared > MAX_BYTES:
+            raise HTTPException(413, "The song is too large.")
+        # Spent before the upload is read: a ticket starts one upload, whatever happens next.
+        if not await spent.put.aio(nonce, int(time.time()), skip_if_exists=True):
+            raise HTTPException(401, "This ticket is not valid any more.")
+        data = await request.body()
+        if not data or len(data) > MAX_BYTES:
+            raise HTTPException(413, "The song is too large.")
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "in")
+            with open(path, "wb") as file:
+                file.write(data)
+            seconds = await asyncio.to_thread(probe_seconds, path)
+        if seconds is None:
+            raise HTTPException(415, "That file could not be read as audio.")
+        if seconds > MAX_SECONDS + 5:
+            raise HTTPException(413, "Songs up to six and a half minutes can be separated.")
+        try:
+            status, body = await asyncio.wait_for(Stems().run.remote.aio(data), ANSWER_WITHIN - 5)
+        except asyncio.TimeoutError:
+            raise HTTPException(503, "Separating took too long. Try again in a minute.")
+        finally:
             del data
-            return Response(body, media_type="application/zip", headers={"Cache-Control": "no-store"})
+        if status != 200:
+            raise HTTPException(status, body)
+        return Response(body, media_type="application/zip", headers={"Cache-Control": "no-store"})
 
-        return api
+    return api

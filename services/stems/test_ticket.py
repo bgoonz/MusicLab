@@ -1,30 +1,32 @@
-"""The ticket check against a token made by the Worker (apps/worker/src/stems.ts): python3 services/stems/test_ticket.py"""
+"""The ticket check against a token made by the Worker (apps/worker/src/stems.ts): python3 services/stems/test_ticket.py
+Spending a ticket once is the front door's modal.Dict (checked live, see docs/log/2026-12-17-e27-stems.md)."""
 import ast, base64, hashlib, hmac, json, pathlib
 
 source = pathlib.Path(__file__).with_name("app.py").read_text()
 tree = ast.parse(source)
-fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "ticket_ok")
+fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "ticket_nonce")
 scope = {"base64": base64, "hashlib": hashlib, "hmac": hmac, "json": json}
 exec(compile(ast.Module([fn], []), "app.py", "exec"), scope)
-ticket_ok = scope["ticket_ok"]
+ticket_nonce = scope["ticket_nonce"]
+
+NONCE = "6f1c2a9e-1111-4c3b-9d7e-0a1b2c3d4e5f"
 
 
-def make(secret, exp):
-    body = base64.urlsafe_b64encode(json.dumps({"v": 1, "exp": exp, "nonce": "n"}).encode()).rstrip(b"=").decode()
+def make(secret, exp, nonce=NONCE, v=1):
+    body = base64.urlsafe_b64encode(json.dumps({"v": v, "exp": exp, "nonce": nonce}).encode()).rstrip(b"=").decode()
     mac = base64.urlsafe_b64encode(hmac.new(secret.encode(), body.encode(), hashlib.sha256).digest()).rstrip(b"=").decode()
     return f"{body}.{mac}"
 
 
-assert ticket_ok(make("s", 200), "s", 100)
-assert not ticket_ok(make("s", 50), "s", 100), "expired"
-assert not ticket_ok(make("other", 200), "s", 100), "wrong secret"
-assert not ticket_ok("junk", "s", 100)
-used = {}
-once = make("s", 200)
-assert ticket_ok(once, "s", 100, used)
-assert not ticket_ok(once, "s", 101, used), "a ticket works once"
-assert ticket_ok(make("s", 900), "s", 300, used) and len(used) == 1, "spent tickets are forgotten once expired"
+assert ticket_nonce(make("s", 200), "s", 100) == NONCE
+assert ticket_nonce(make("s", 50), "s", 100) is None, "expired"
+assert ticket_nonce(make("other", 200), "s", 100) is None, "wrong secret"
+assert ticket_nonce(make("s", 200, v=2), "s", 100) is None, "unknown version"
+assert ticket_nonce(make("s", 200, nonce=""), "s", 100) is None, "no nonce"
+assert ticket_nonce(make("s", 200, nonce=7), "s", 100) is None, "nonce not text"
+assert ticket_nonce("junk", "s", 100) is None
+assert ticket_nonce("a.b.c", "s", 100) is None
 import sys
 if len(sys.argv) == 4:  # a real Worker token: token secret now
-    assert ticket_ok(sys.argv[1], sys.argv[2], float(sys.argv[3])), "Worker token refused"
+    assert ticket_nonce(sys.argv[1], sys.argv[2], float(sys.argv[3])), "Worker token refused"
 print("ok")
