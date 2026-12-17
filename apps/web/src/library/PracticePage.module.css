@@ -1,7 +1,3 @@
-/* The action sits beside the title block; center it on that text instead of pinning it to the top. */
-.practice-head {
-  align-items: center;
-}
 .practice-copy {
   display: grid;
   gap: var(--space-5);

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Excerpt } from "@practice-lab/protocol";
 import { usePassageSlot } from "../excerpts/passage-slot";
-import { IS_NATIVE } from "../platform";
+import { IS_NATIVE, siteUrl } from "../platform";
 import { useAiOff } from "../app/settings";
 import { Link, useNavigate, useParams } from "react-router";
 import { BuildingElsewhereNotice } from "../app/BuildingElsewhereNotice";
@@ -16,6 +16,7 @@ import { Ratings } from "../community/Ratings";
 import { templateKey } from "../services/community";
 import { useTheme } from "../app/theme";
 import { ToolFrame, ToolFrameWaiting } from "../sandbox/ToolFrame";
+import { ToolBar } from "../sandbox/tool-bar";
 import type { SandboxEvent } from "../sandbox/controller";
 import { ToolIntro } from "../tool/ToolIntro";
 import { PermissionBadges } from "../tool/PermissionBadges";
@@ -37,9 +38,12 @@ import { useTemplateLoad } from "./useTemplate";
 import { LoadFailed, NotFoundPage } from "../app/load";
 import { useListedTemplates } from "./useTemplateStatus";
 import { classes } from "../app/classes";
-import { ToolAbout } from "../tool/ToolAbout";
+import { ToolPageLayout } from "../tool/ToolPageLayout";
+import type { ToolCommand } from "../tool/commands";
+import { addTemplateToTools } from "../tool/add-template";
+import { downloadTool } from "./files";
+import { ActionError, useAction } from "../app/action";
 import { AccuracyLink } from "../accuracy/AccuracyLink";
-import { ButtonLink } from "../ui";
 import styles from "./PracticePage.module.css";
 import { t } from "../i18n";
 import { Text } from "../app/RichText";
@@ -71,7 +75,8 @@ export function PracticePage() {
     error: toolError,
     retry: retryTool,
   } = useTemplateLoad(page && manifest ? page.file : null);
-  const { progress, analytics, user } = useServices();
+  const { progress, analytics, user, tools } = useServices();
+  const adding = useAction();
   const { listed, state } = useListedTemplates();
   // A hidden template's page still opens for anyone with the link, but search engines leave it out.
   const hidden = Boolean(page && state(page.file) === "hidden");
@@ -104,9 +109,10 @@ export function PracticePage() {
       ? { key: `template:${page.file}`, title: manifest.title }
       : null,
   );
-  // "Link with settings", and the settings a link opened this page with.
+  // Share, and the settings a link opened this page with.
   const settingsLink = useSettingsLink(manifest?.settings, {
     idPrefix: "practice",
+    title: manifest?.title ?? "",
   });
   // Only once the tool has loaded: a page whose tool failed to download wasn't "opened" (U1).
   const loadedTool = Boolean(tool);
@@ -131,42 +137,46 @@ export function PracticePage() {
   const firstStep = firstPracticeStep(page, Boolean(excerpt));
   const isGapClick = page.file === "gap-click-ramp";
 
-  const stage = (
-    <div className={c("tool-stage")}>
-      {tool &&
-      (!manifest.excerpt || excerpt !== undefined) &&
-      keepScore.ready ? (
-        <ToolFrame
-          tool={tool}
-          theme={theme}
-          progress={progress}
-          settings={settingsLink.settings}
-          excerpt={excerpt ?? null}
-          onFullPageSlot={passage.onFullPageSlot}
-          openTool={templateOpener("practice", page.file, navigate)}
-          onEvent={(event) => {
-            keepScore.onEvent(event);
-            if (isGapClick) onGapClickResult(event);
-            if (event.kind === "result")
-              reportPracticeResult(page.file, event.result, manifest.version);
-          }}
-          onActivity={(change, source) => {
-            keepScore.onActivity();
-            freePlay(change, source);
-          }}
-        />
-      ) : toolError ? (
-        // The page's words are here; only the tool didn't download (pass 3, E-3).
-        <LoadFailed
-          error={toolError}
-          onRetry={retryTool}
-          what={t("The tool didn't load.")}
-        />
-      ) : (
-        <ToolFrameWaiting title={manifest.title} toolId={manifest.id} />
-      )}
-    </div>
-  );
+  async function addToTools() {
+    if (!tool) return;
+    const template = tool;
+    await adding.run(async () => {
+      const record = await addTemplateToTools(tools, template);
+      navigate(`/t/${record.id}`);
+    }, t("Couldn't add it to your tools."));
+  }
+
+  const editPath = `/templates/${page.file}/edit`;
+  const commands: (ToolCommand | false)[] = [
+    IS_NATIVE
+      ? {
+          slot: "customize",
+          label: t("Customize on the website"),
+          href: siteUrl(editPath, true),
+          testId: "edit-on-website",
+        }
+      : {
+          slot: "customize",
+          label: t("Customize"),
+          to: editPath,
+          testId: "edit-tool",
+        },
+    Boolean(tool) && {
+      slot: "add",
+      label: t("Add to your tools"),
+      onSelect: () => void addToTools(),
+      disabled: adding.busy,
+      testId: "add-to-tools",
+    },
+    Boolean(tool) && {
+      slot: "export",
+      label: t("Export"),
+      onSelect: () => tool && downloadTool(tool),
+      testId: "export-tool",
+    },
+  ];
+  const skills = page.skills.map((s) => t(SKILL_NAMES[s])).join(" · ");
+
   const copy = (
     <div className={c("practice-copy")}>
       <section>
@@ -207,73 +217,90 @@ export function PracticePage() {
     </div>
   );
 
-  // The app: the tool is the whole screen; the page's words and ratings open from "About this tool".
-  if (IS_NATIVE) {
-    return (
-      <main className={c("page tool-page practice-page tool-screen")}>
-        <h1 className={c("sr-only")} data-testid="practice-title">
-          {manifest.title}
-        </h1>
-        {passage.home}
-        {settingsLink.notice}
-        {stage}
-        {keepScore.prompt}
-        <ToolAbout
-          title={manifest.title}
-          summary={page.skills.map((s) => t(SKILL_NAMES[s])).join(" · ")}
-        >
-          <p className={c("muted")}>{t(page.description)}</p>
-          <AccuracyLink file={page.file} />
-          <PermissionBadges permissions={manifest.permissions} />
-          <div className={c("row")}>{settingsLink.button}</div>
-          {settingsLink.panel}
+  return (
+    <ToolPageLayout
+      className={c("practice-page")}
+      title={manifest.title}
+      titleTestId="practice-title"
+      back={{ to: "/templates", label: t("Templates") }}
+      commands={commands}
+      share={settingsLink.share}
+      before={
+        <>
+          {!IS_NATIVE && <BuildingElsewhereNotice />}
+          <ActionError error={adding.error} />
+          {passage.home}
+          {settingsLink.notice}
+        </>
+      }
+      stage={(bar) =>
+        tool &&
+        (!manifest.excerpt || excerpt !== undefined) &&
+        keepScore.ready ? (
+          <ToolFrame
+            tool={tool}
+            theme={theme}
+            progress={progress}
+            settings={settingsLink.settings}
+            excerpt={excerpt ?? null}
+            onFullPageSlot={passage.onFullPageSlot}
+            openTool={templateOpener("practice", page.file, navigate)}
+            bar={bar}
+            onEvent={(event) => {
+              keepScore.onEvent(event);
+              if (isGapClick) onGapClickResult(event);
+              if (event.kind === "result")
+                reportPracticeResult(page.file, event.result, manifest.version);
+            }}
+            onActivity={(change, source) => {
+              keepScore.onActivity();
+              freePlay(change, source);
+            }}
+          />
+        ) : toolError ? (
+          // The page's words are here; only the tool didn't download (pass 3, E-3). The bar (and the
+          // page's h1 in it) stays.
+          <>
+            <ToolBar
+              fullPage={false}
+              lead={bar.lead}
+              tail={bar.tail({ openTuner: null })}
+              onFullScreen={() => {}}
+              onReset={() => {}}
+              failed
+            />
+            <LoadFailed
+              error={toolError}
+              onRetry={retryTool}
+              what={t("The tool didn't load.")}
+            />
+          </>
+        ) : (
+          <ToolFrameWaiting
+            title={manifest.title}
+            toolId={manifest.id}
+            bar={bar}
+          />
+        )
+      }
+      after={keepScore.prompt}
+      aboutSummary={skills}
+      about={
+        <>
           <ToolIntro
             permissions={manifest.permissions}
             firstStep={t(firstStep)}
             instructions={manifest.instructions}
           />
-          {copy}
-          <Ratings toolKey={templateKey(page.file)} />
-        </ToolAbout>
-      </main>
-    );
-  }
-
-  return (
-    <main className={c("page tool-page practice-page")}>
-      <div className={c("tool-head", "practice-head")}>
-        <div>
-          <p className={c("crumbs")}>
-            <Link to="/">Practice Lab</Link> /{" "}
-            {page.skills.map((s) => t(SKILL_NAMES[s])).join(" · ")}
-          </p>
-          {/* The tool's own short name, as in its bar and full screen; the longer search phrase stays in <title>. */}
-          <h1 data-testid="practice-title">{manifest.title}</h1>
           <p className={c("muted")}>{t(page.description)}</p>
           <AccuracyLink file={page.file} />
-          <PermissionBadges permissions={manifest.permissions} />
-        </div>
-        <div className={c("row")}>
-          {/* Secondary: the tool's own Start is the page's main action. */}
-          {settingsLink.button}
-          <ButtonLink to={`/templates/${page.file}/edit`}>
-            {aiOff ? t("Customize") : t("Customize with AI")}
-          </ButtonLink>
-        </div>
-      </div>
-      <BuildingElsewhereNotice />
-      {settingsLink.panel}
-      <ToolIntro
-        permissions={manifest.permissions}
-        firstStep={t(firstStep)}
-        instructions={manifest.instructions}
-      />
-      {passage.home}
-      {settingsLink.notice}
-      {stage}
-      {keepScore.prompt}
-      {copy}
-      <Ratings toolKey={templateKey(page.file)} />
-    </main>
+          <p className={c("muted small")}>
+            {skills} <PermissionBadges permissions={manifest.permissions} />
+          </p>
+          {copy}
+          <Ratings toolKey={templateKey(page.file)} />
+        </>
+      }
+    />
   );
 }

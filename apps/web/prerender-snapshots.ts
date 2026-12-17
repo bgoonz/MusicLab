@@ -346,6 +346,8 @@ async function snapshot(
       const root = document.getElementById("root").cloneNode(true);
       // Tool frames and scripts start when the app does; the snapshot only needs the text and links.
       root.querySelectorAll("iframe, script").forEach((element) => element.remove());
+      // A tool page holds back what is under the tool until the tool's height is known; the snapshot shows it.
+      root.querySelectorAll("[data-height-pending]").forEach((element) => element.removeAttribute("data-height-pending"));
       // Site banners depend on the visitor (what they dismissed) and on live data; the app draws them.
       root.querySelectorAll("[data-site-banner]").forEach((element) => element.remove());
       return {

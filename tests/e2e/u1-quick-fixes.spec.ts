@@ -42,28 +42,30 @@ const overlap = (
   a.y < b.y + b.height &&
   b.y < a.y + a.height;
 
-test.describe("Customize is a quiet button", () => {
-  test("on the tool page it is outlined, not the bright accent", async ({
-    page,
-  }) => {
-    await page.goto("/templates/fretboard-shapes");
-    const customize = page.getByTestId("edit-tool");
-    await expect(customize).toHaveText("Customize");
-    await expect(customize).not.toHaveClass(/primary/);
-    // The same look as Export beside it.
-    const exportButton = page.getByRole("button", { name: "Export" });
-    const look = (l: ReturnType<Page["locator"]>) =>
-      l.evaluate((e) => getComputedStyle(e).backgroundColor);
-    expect(await look(customize)).toBe(await look(exportButton));
-  });
-
-  test("on a template's public page too", async ({ page }) => {
-    await page.goto("/practice/online-looper-pedal");
-    const customize = page.getByRole("link", { name: /^Customize/ });
-    await expect(customize).toBeVisible();
-    await expect(customize).not.toHaveClass(/primary/);
-  });
+// U2 moved Customize into the bar's ⋯ menu: never a bright button now, on either page.
+test.describe("Customize is a quiet command", () => {
+  for (const path of [
+    "/templates/fretboard-shapes",
+    "/practice/online-looper-pedal",
+  ]) {
+    test(`${path}: in ⋯, not a bright button`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.locator("main .primary")).toHaveCount(0);
+      await page.getByTestId("tool-menu").click();
+      await expect(
+        page.getByTestId("tool-menu-list").getByTestId("edit-tool"),
+      ).toHaveText("Customize");
+    });
+  }
 });
+
+// The bar's buttons (U2) sit where Customize and Export were: the "?" covers none of them.
+const BAR_BUTTONS = [
+  "tool-reset",
+  "tool-full-screen",
+  "tool-share",
+  "tool-menu",
+];
 
 test.describe('The "?" covers nothing', () => {
   for (const size of SIZES) {
@@ -72,37 +74,23 @@ test.describe('The "?" covers nothing', () => {
       await page.goto("/templates/fretboard-shapes");
       const toggle = page.getByTestId("page-tip-toggle");
       await expect(toggle).toBeVisible();
-      const exportButton = page.getByRole("button", { name: "Export" });
-      await exportButton.scrollIntoViewIfNeeded();
       const tip = (await toggle.boundingBox())!;
-      // The "?" is fixed or absolute, so measure both where they sit on screen at the top of the page.
-      await page.evaluate(() => window.scrollTo(0, 0));
-      const exportBox = await exportButton.boundingBox();
-      const customize = await box(page, "edit-tool");
-      const tipTop = (await toggle.boundingBox())!;
-      for (const other of [customize, ...(exportBox ? [exportBox] : [])]) {
-        // Compare in page coordinates: the Export row may be below the fold on a phone.
+      for (const id of BAR_BUTTONS) {
         expect(
-          overlap(tipTop, other),
-          `"?" over a button at ${size.width}px`,
+          overlap(tip, await box(page, id)),
+          `"?" over ${id} at ${size.width}px`,
         ).toBe(false);
       }
-      void tip;
       await shot(page, `question-mark-${size.name}`);
     });
   }
 
-  test("the practice page keeps clear of Share and the ?", async ({ page }) => {
+  test("the practice page keeps clear of the ?", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/practice/online-looper-pedal");
     const tip = (await page.getByTestId("page-tip-toggle").boundingBox())!;
-    const share = (await page.locator(".page-share").boundingBox())!;
-    for (const button of await page.locator(".tool-head .row > *").all()) {
-      const b = await button.boundingBox();
-      if (!b) continue;
-      expect(overlap(tip, b)).toBe(false);
-      expect(overlap(share, b)).toBe(false);
-    }
+    for (const id of BAR_BUTTONS)
+      expect(overlap(tip, await box(page, id)), id).toBe(false);
   });
 });
 

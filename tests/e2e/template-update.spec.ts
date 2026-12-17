@@ -76,7 +76,7 @@ test("updating keeps the old copy alongside and the settings with both", async (
   const done = page.getByTestId("template-updated");
   await expect(done).toContainText("Updated to the latest Polyrhythm Trainer");
   await expect(page.getByTestId("tool-title")).toHaveText(TITLE);
-  await expect(page.locator(".tool-head")).toContainText(
+  await expect(page.getByTestId("tool-about-section")).toContainText(
     "Two voices play a polyrhythm",
   );
   expect(
@@ -91,7 +91,7 @@ test("updating keeps the old copy alongside and the settings with both", async (
   await expect(page.getByTestId("tool-title")).toHaveText(
     `${TITLE} (old copy)`,
   );
-  await expect(page.locator(".tool-head")).not.toContainText(
+  await expect(page.getByTestId("tool-about-section")).not.toContainText(
     "Two voices play a polyrhythm",
   );
   await expect(bar(page)).toHaveCount(0);

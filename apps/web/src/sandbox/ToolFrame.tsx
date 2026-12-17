@@ -98,7 +98,7 @@ import { offersTuner } from "./tuner-offer";
 import { retiredInto, TEMPLATE_IDS } from "../library/templates";
 import { TunerDialog } from "./TunerDialog";
 import { useFullPage } from "./full-page";
-import { ToolBar, useBackLeavesFullPage } from "./tool-bar";
+import { ToolBar, useBackLeavesFullPage, type ToolBarParts } from "./tool-bar";
 import { StatusPill, StatusPillButton, StatusPillLabel } from "./StatusPill";
 import { LevelMeter } from "./LevelMeter";
 import { Button } from "../ui";
@@ -127,8 +127,11 @@ function linkAvailableNow(): boolean {
 export function ToolFrameWaiting({
   title,
   toolId,
+  bar,
 }: {
   title: string;
+  /** A tool page's back, name, Share and ⋯, so its bar is the same from the first moment. */
+  bar?: ToolBarParts;
   /** The tool's manifest id: its remembered height (frame-height.ts). */
   toolId: string;
 }) {
@@ -143,6 +146,7 @@ export function ToolFrameWaiting({
     <div
       className={c("tool-frame")}
       data-testid="tool-frame-waiting"
+      data-height-pending={height === null || undefined}
       style={
         height
           ? ({ "--content-height": `${height}px` } as CSSProperties)
@@ -156,6 +160,8 @@ export function ToolFrameWaiting({
         <ToolBar
           fullPage={false}
           title={title}
+          lead={bar?.lead}
+          tail={bar?.tail({ openTuner: null })}
           onFullScreen={nothing}
           onReset={nothing}
         />
@@ -208,6 +214,11 @@ interface ToolFrameProps {
   countFailures?: boolean;
   /** The app's Reset and Full screen bar above the tool (default on; off inside the tuner popup). */
   toolbar?: boolean;
+  /**
+   * A tool page's parts of the bar (back, name, Share, ⋯; tool/ToolPageLayout.tsx). The tuner is then
+   * offered in ⋯ rather than as a button, and the bar stays when the tool fails, since it holds the page's h1.
+   */
+  bar?: ToolBarParts;
   /**
    * Given, full screen keeps a place under its bar for the page's passage picker (excerpts/passage-slot.tsx):
    * called with that place when full screen starts and with null when it ends.
@@ -319,6 +330,7 @@ export function ToolFrame({
   onSnapshot,
   className,
   toolbar = true,
+  bar,
   onFullPageSlot,
   openTool,
   countFailures = true,
@@ -442,6 +454,14 @@ export function ToolFrame({
   useLayoutEffect(() => {
     setContentHeight(lastHeight());
   }, [lastHeight]);
+  // Until the tool's height is known, a tool page holds back what sits under the frame (global.css,
+  // `data-height-pending`), so it appears once instead of jumping when the frame shrinks or grows (U2).
+  // A tool that never says its height lets it show after a few seconds.
+  const [heightWaitOver, setHeightWaitOver] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setHeightWaitOver(true), 4000);
+    return () => window.clearTimeout(timer);
+  }, []);
   // lab.video / lab.youtube: the video the tool offered, and its commands in order.
   const [video, setVideo] = useState<Video | null>(null);
   // The tool asked to load the player now (a link the musician just pasted or typed): no Load button.
@@ -1080,7 +1100,7 @@ export function ToolFrame({
     return () => document.removeEventListener("visibilitychange", changed);
   }, []);
 
-  const showBar = toolbar && !failure;
+  const showBar = toolbar && (!failure || Boolean(bar));
   // Drawn by the app, outside the sandbox, so a tool can't hide that it's listening or recording.
   const statusPills = !failure && (
     <>
@@ -1132,6 +1152,9 @@ export function ToolFrame({
       className={c(`tool-frame ${className ?? ""} ${fullPage.className}`)}
       data-testid="tool-frame"
       data-full-page={fullPage.on || undefined}
+      data-height-pending={
+        (contentHeight === null && !failure && !heightWaitOver) || undefined
+      }
       style={
         contentHeight
           ? ({ "--content-height": `${contentHeight}px` } as CSSProperties)
@@ -1231,53 +1254,63 @@ export function ToolFrame({
             onExit={fullPage.leave}
             onFullScreen={enterFullScreen}
             onReset={() => void reset()}
+            failed={Boolean(failure)}
+            lead={bar?.lead}
+            tail={bar?.tail({
+              openTuner:
+                offersTuner(tool) && !failure ? () => setTunerOpen(true) : null,
+            })}
+            settings={
+              panel &&
+              !failure && (
+                <Button
+                  size="sm"
+                  className={c("tool-bar-button")}
+                  onClick={() => controller.current?.sendPanel(!panel.open)}
+                  aria-haspopup="dialog"
+                  aria-expanded={panel.open}
+                  data-testid="tool-panel"
+                  icon={
+                    panel.settings ? (
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.75"
+                        strokeLinecap="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+                        <circle cx="16" cy="7" r="2" />
+                        <circle cx="10" cy="17" r="2" />
+                      </svg>
+                    ) : (
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.75"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17.5h.01" />
+                      </svg>
+                    )
+                  }
+                >
+                  <span className={c("tool-bar-label")}>
+                    {panel.settings ? t("Settings") : t("How to use")}
+                  </span>
+                </Button>
+              )
+            }
           >
             {/* In the bar's own row, so listening and recording signs never cover Reset or Full screen. */}
             <span className={c("tool-bar-status")}>{statusPills}</span>
-            {panel && (
-              <Button
-                size="sm"
-                className={c("tool-bar-button")}
-                onClick={() => controller.current?.sendPanel(!panel.open)}
-                aria-haspopup="dialog"
-                aria-expanded={panel.open}
-                data-testid="tool-panel"
-                icon={
-                  panel.settings ? (
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.75"
-                      strokeLinecap="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
-                      <circle cx="16" cy="7" r="2" />
-                      <circle cx="10" cy="17" r="2" />
-                    </svg>
-                  ) : (
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.75"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <circle cx="12" cy="12" r="9" />
-                      <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17.5h.01" />
-                    </svg>
-                  )
-                }
-              >
-                <span className={c("tool-bar-label")}>
-                  {panel.settings ? t("Settings") : t("How to use")}
-                </span>
-              </Button>
-            )}
-            {offersTuner(tool) && !fullPage.on && (
+            {/* A tool page offers it in ⋯ (tool/ToolPageLayout.tsx); lessons and routines keep the button. */}
+            {!bar && offersTuner(tool) && !fullPage.on && (
               <Button
                 size="sm"
                 className={c("tool-bar-button")}

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { runTool, toolFile, toolFrame } from "./helpers";
+import { runTool, toolFile, toolFrame, fromMenu } from "./helpers";
 
 // The community is kept on this device here, so tests never touch the shared Firestore catalog.
 test.beforeEach(async ({ page }) => {
@@ -73,7 +73,7 @@ test("publish a tool, find it in the community, and others can rate and copy it"
   await expect(page.getByTestId("reviews")).toContainText(
     "Great for swing feel.",
   );
-  await page.getByTestId("add-to-library").click();
+  await fromMenu(page, "add-to-library");
   await expect(page).toHaveURL(/\/t\/swing-eighths-drill-[0-9a-f]{6}$/);
   await expect(page.getByTestId("tool-title")).toHaveText(
     "Swing Eighths Drill",
@@ -154,7 +154,7 @@ test("deleting a published tool takes it off Community, its page says it's gone,
     localStorage.getItem("practice-lab:guest-id"),
   );
   await switchPerson(page);
-  await page.getByTestId("add-to-library").click();
+  await fromMenu(page, "add-to-library");
   await expect(page.getByTestId("tool-title")).toHaveText("Gone Drill");
   const copyUrl = page.url();
   const copier = await page.evaluate(() =>
@@ -167,7 +167,7 @@ test("deleting a published tool takes it off Community, its page says it's gone,
     owner,
   );
   await page.goto("/t/gone-drill-bb2222");
-  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await fromMenu(page, "delete-tool");
   await expect(page.getByTestId("delete-published-note")).toContainText(
     "takes it out of the community",
   );
@@ -299,7 +299,11 @@ test("tools in the library can be published straight from their card", async ({
     .filter({ hasText: "Card Drill" });
   await card.getByTestId("card-menu").click();
   await card.getByTestId("card-publish").click();
-  await page.getByTestId("confirm-ok").click();
+  // The card opens the tool page's one Publish form (U2).
+  await expect(page).toHaveURL(/\/t\/card-drill-abc123#publish$/);
+  await page.getByTestId("confirm-publish").click();
+  await expect(page.getByTestId("publish-panel")).toContainText("Published");
+  await page.goto("/");
   await expect(card.getByRole("link", { name: /Published/ })).toBeVisible();
   await card.getByRole("link", { name: /Published/ }).click();
   await expect(page.getByTestId("community-title")).toHaveText("Card Drill");
@@ -323,33 +327,36 @@ test("reporting uses a form, copies and originals are different actions, and lis
   // The publisher edits their original.
   await page.goto("/community?q=walking");
   await page.getByTestId("community-list").getByRole("link").first().click();
-  await expect(page.getByTestId("edit-original")).toHaveAttribute(
-    "href",
-    "/t/walk-drill-abc123/edit",
-  );
-  await expect(page.getByTestId("add-to-library")).toHaveCount(0);
+  const menu = page.getByTestId("tool-menu-list");
+  await page.getByTestId("tool-menu").click();
+  await expect(menu.getByTestId("edit-original")).toHaveText("Customize");
+  await expect(menu.getByTestId("add-to-library")).toHaveCount(0);
+  await menu.getByTestId("edit-original").click();
+  await expect(page).toHaveURL(/\/t\/walk-drill-abc123\/edit$/);
+  await page.goBack();
 
   // Someone else adds a copy; next time the page opens their copy instead.
   await switchPerson(page);
-  await expect(page.getByTestId("add-to-library")).toHaveAttribute(
-    "title",
-    /A copy is yours to change/,
+  await expect(page.getByTestId("community-entry")).toContainText(
+    "A copy is yours to change",
   );
-  await page.getByTestId("add-to-library").click();
+  await fromMenu(page, "add-to-library");
   await expect(page).toHaveURL(/\/t\/walking-bass-drill-[0-9a-f]{6}$/);
   await page.goBack();
-  await expect(page.getByTestId("open-copy")).toBeVisible();
-  await expect(page.getByTestId("add-to-library")).toHaveText(
+  await page.getByTestId("tool-menu").click();
+  await expect(menu.getByTestId("open-copy")).toBeVisible();
+  await expect(menu.getByTestId("add-to-library")).toHaveText(
     "Add another copy",
   );
+  await page.keyboard.press("Escape");
 
   // Reporting: a reason is required, Cancel closes the form, and sending says what happens next.
-  await page.getByTestId("report").click();
+  await fromMenu(page, "report");
   const form = page.getByTestId("report-form");
   await expect(page.getByTestId("report-send")).toBeDisabled();
   await form.getByRole("button", { name: "Cancel" }).click();
   await expect(form).toHaveCount(0);
-  await page.getByTestId("report").click();
+  await fromMenu(page, "report");
   await form.getByRole("radio", { name: "Spam or misleading" }).check();
   await page.getByTestId("report-details").fill("Same as another tool.");
   await page.getByTestId("report-send").click();
@@ -698,7 +705,7 @@ test("a reported community tool stays public but leaves search until it has been
     "max-image-preview:large",
   );
 
-  await page.getByTestId("report").click();
+  await fromMenu(page, "report");
   await page
     .getByTestId("report-form")
     .getByRole("radio", { name: "Spam or misleading" })
@@ -718,10 +725,11 @@ test("a reported community tool stays public but leaves search until it has been
     "content",
     /noindex/,
   );
+  await page.getByTestId("tool-menu").click();
   await expect(page.getByTestId("report")).toBeVisible();
 });
 
-test("Unpublish and Delete sit on their own row at opposite edges, on the card and the tool's page", async ({
+test("Unpublish and Delete sit on their own row at opposite edges on the card; Delete is last and apart in the tool page's ⋯", async ({
   page,
 }) => {
   await runTool(
@@ -774,7 +782,17 @@ test("Unpublish and Delete sit on their own row at opposite edges, on the card a
     await expect(page.getByTestId("community-title")).toHaveText(
       "Edge Check Drill",
     );
-    await opposite(page.locator("main"), "unpublish-tool");
+    // The tool page: both in ⋯, Unpublish where Publish goes and Delete last, after a rule (U2).
+    await page.getByTestId("tool-menu").click();
+    const slots = await page
+      .getByTestId("tool-menu-list")
+      .locator("[role=menuitem]")
+      .evaluateAll((items) => items.map((i) => i.getAttribute("data-testid")));
+    expect(slots.indexOf("unpublish-tool")).toBeGreaterThan(-1);
+    expect(slots.at(-1)).toBe("delete-tool");
+    await expect(page.getByTestId("tool-menu-list").locator("hr")).toHaveCount(
+      1,
+    );
     if (process.env.SHOT_DIR)
       await page
         .locator("main")

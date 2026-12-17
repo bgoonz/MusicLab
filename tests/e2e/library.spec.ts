@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { openCode, runTool, status, toolFile, toolFrame } from "./helpers";
+import {
+  openCode,
+  runTool,
+  status,
+  toolFile,
+  toolFrame,
+  fromMenu,
+} from "./helpers";
 
 // The generation API is mocked; these tests are about what gets saved and where it shows up.
 async function mockGeneration(page: Page) {
@@ -177,7 +184,7 @@ test("customizing a template by hand saves a copy and leaves the template alone"
   page,
 }) => {
   await page.goto("/templates/gap-click-ramp");
-  await page.getByTestId("edit-tool").click();
+  await fromMenu(page, "edit-tool");
   await expect(page.getByTestId("template-banner")).toBeVisible();
   await openCode(page);
   const source = page.getByTestId("source");
@@ -212,11 +219,11 @@ test("tools export to a file, import back as a new version, and can be deleted",
   await page.getByTestId("run").click();
   await expect(status(page)).toHaveText("running");
 
-  // Export from the tool page.
+  // Export from the tool page (in ⋯, U2).
   await page.goto("/t/shareable-drill");
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByRole("button", { name: "Export" }).click(),
+    fromMenu(page, "export-tool"),
   ]);
   expect(download.suggestedFilename()).toBe("shareable-drill.html");
   const path = await download.path();
@@ -252,7 +259,7 @@ test("tools export to a file, import back as a new version, and can be deleted",
 
   // Delete asks first in the app's own dialog (Cancel keeps the tool), then takes it out of every list.
   await page.goto("/t/shareable-drill");
-  await page.getByRole("button", { name: "Delete" }).click();
+  await fromMenu(page, "delete-tool");
   await expect(page.getByTestId("confirm-dialog")).toContainText(
     'Delete "Shareable Drill"?',
   );
@@ -260,7 +267,7 @@ test("tools export to a file, import back as a new version, and can be deleted",
   await page.getByTestId("confirm-cancel").click();
   await expect(page.getByTestId("confirm-dialog")).toHaveCount(0);
   await expect(page).toHaveURL(/\/t\/shareable-drill$/);
-  await page.getByRole("button", { name: "Delete" }).click();
+  await fromMenu(page, "delete-tool");
   await page.getByTestId("confirm-ok").click();
   // It waits in Recently deleted (delete-restore.spec.ts covers restoring and the 30-day purge).
   await expect(page).toHaveURL(/\/tools$/);

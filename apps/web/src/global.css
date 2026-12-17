@@ -984,6 +984,44 @@ a.button.disabled {
     font-size: var(--title-phone);
   }
 }
+/* The one tool page (tool/ToolPageLayout.tsx, U2): notices, the tool, then what it is, in that order at
+   every width (the phone ordering above was for the old title block). Its bar has the way back and Share,
+   so the page's own ← (wide screens; on phones it is the top bar's) and Share step aside. */
+.tool-page.tool-layout > * {
+  order: 0;
+}
+/* Share's panel and the ⋯ list hang from the bar, out of the box around the tool, so the box doesn't clip
+   them; the bar and the tool keep its round corners themselves. */
+.tool-page.tool-layout > .tool-stage {
+  overflow: visible;
+}
+.tool-layout > .tool-stage [data-testid="tool-bar"] {
+  border-radius: calc(var(--radius-xl) - 1px) calc(var(--radius-xl) - 1px) 0 0;
+}
+.tool-layout > .tool-stage [data-testid="tool-iframe"] {
+  border-radius: 0 0 calc(var(--radius-xl) - 1px) calc(var(--radius-xl) - 1px);
+}
+@media (max-width: 720px) {
+  .tool-layout > .tool-stage [data-testid="tool-bar"] {
+    border-radius: 11px 11px 0 0;
+  }
+  .tool-layout > .tool-stage [data-testid="tool-iframe"] {
+    border-radius: 0 0 11px 11px;
+  }
+}
+/* What sits under a tool waits until the frame knows the tool's height, so it appears once instead of
+   moving when the frame settles (layout shift, U2; ToolFrame.tsx). */
+.tool-layout:has(> .tool-stage [data-height-pending]) > .tool-stage ~ * {
+  display: none;
+}
+body:has(.tool-layout) .page-share {
+  display: none;
+}
+@media (min-width: 961px) and (min-height: 501px) {
+  body:has(.tool-layout) [data-testid="page-back"] {
+    display: none;
+  }
+}
 /* The app's tool screen (ToolPage.tsx, PracticePage.tsx in the app's build): the tool, then one row that opens
    everything else (tool/ToolAbout.tsx), in the order they're written, with less air so the tool has the room. */
 .tool-page.tool-screen > * {
