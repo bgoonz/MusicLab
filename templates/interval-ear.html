@@ -343,6 +343,11 @@
       width: 100%;
     }
   }
+  /* Next and Replay keep their places while hidden, so pressing Start (or answering) moves nothing (U3). */
+  #stage .lab-row > :is(#next, #replay)[hidden] {
+    display: inline-block !important; /* over the SDK's [hidden] rule */
+    visibility: hidden;
+  }
 </style>
 
 <div class="hear-bar">

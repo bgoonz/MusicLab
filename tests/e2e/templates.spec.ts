@@ -830,7 +830,7 @@ test("the wait-mode play-along waits for each note and chord, then scores playin
   await frame.locator("#input").selectOption("keys");
   await frame.locator("#advanced summary").press("Enter");
   await expect(frame.locator("#advanced")).not.toHaveAttribute("open", "");
-  await frame.locator("#go").press("Enter");
+  await frame.locator("#go button").press("Enter");
   await expect(frame.locator("#phase")).toHaveText("Play E4");
   await expect(frame.locator("lab-keyboard .lab-key.hint")).toHaveCount(1);
   // A wrong key from the MIDI keyboard doesn't move on.
@@ -851,7 +851,7 @@ test("the wait-mode play-along waits for each note and chord, then scores playin
 
   // Both hands: the first step is the left-hand chord with the melody note, played on the screen keys.
   await frame.locator("#hand").selectOption("both");
-  await frame.locator("#go").click();
+  await frame.locator("#go button").click();
   await expect(frame.locator("#phase")).toHaveText(
     "Play C3 + G3 + E4 together",
   );
@@ -867,7 +867,7 @@ test("the wait-mode play-along waits for each note and chord, then scores playin
     .dispatchEvent("pointerdown");
   await expect(frame.locator("#phase")).toHaveText("Play E4");
   await expect(frame.locator("#step")).toHaveText("2 / 15");
-  await frame.locator("#stop").click();
+  await frame.locator("#go button").click(); // Stop
 
   // Play in time, right hand, every note 20 ms late.
   await frame.locator("#hand").selectOption("right");
@@ -876,7 +876,7 @@ test("the wait-mode play-along waits for each note and chord, then scores playin
   await frame.locator("lab-tempo input[type=range]").fill("160");
   // By keyboard: the frame resizes as the note highway appears, and the page can scroll back under a
   // mouse click, which then lands on the page heading instead of Start.
-  await frame.locator("#go").press("Enter");
+  await frame.locator("#go button").press("Enter");
   await expect
     .poll(() => sandbox.evaluate("expected.length"), {
       timeout: 8_000,
