@@ -113,7 +113,7 @@ button.lab-correct { background: var(--lab-good); color: var(--lab-good-ink); bo
 button.lab-wrong { background: var(--lab-bad); color: var(--lab-bad-ink); border-color: transparent; }
 button.lab-correct:disabled, button.lab-wrong:disabled { opacity: 1; }
 button.lab-correct::before { content: "✓ " / "Correct: "; }
-button.lab-wrong::before { content: "✗ " / "Wrong: "; }
+button.lab-wrong::before { content: "✗ " / "Not quite: "; }
 
 input, select, textarea { font: inherit; color: var(--lab-ink); }
 input[type="text"], input[type="search"], input[type="url"], input[type="number"], select, textarea {

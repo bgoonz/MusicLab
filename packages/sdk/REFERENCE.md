@@ -37,6 +37,7 @@ own: the SDK pieces share one clock, one audio engine and one look, and they wor
 | Showing the tool over the whole window (phones too), with the app's Exit bar on top | `lab.view` | — |
 | Keyboard keys and the "?" list of them; Play and Stop from a headset, Bluetooth remote, foot switch or the lock screen | `lab.keys`, `lab.remote` | — |
 | Telling screen readers what happened; opening a YouTube, TikTok or Instagram search in a new tab | `lab.announce`, `lab.openLink` | `"video"` for `openLink` |
+| **The parts every tool has** (use them, don't hand-write them): the Start button with words, the mode switch, the Settings section, the Score / Streak / Best row, the answer words | `<lab-play-button kind>`, `<lab-mode-switch>`, `<lab-settings-section>`, `<lab-progress-row>`, `lab.answer` | — |
 
 Tools never fetch, download or embed media themselves (no network, no `<iframe>`): the app shows
 videos and files for them through `lab.video` and `lab.media`. `lab.youtube` and `lab.audio` are
@@ -1686,7 +1687,23 @@ individual beats, count-ins, or anything that changes several times a second. A 
 line can instead carry `role="status"` itself; don't do both for the same text.
 
 ```js
-lab.announce(right ? "Correct!" : `That was a ${answer}.`);
+lab.announce(right ? "Correct" : `Not quite. It's ${answer}.`);
+```
+
+## `lab.answer`: the answer words
+
+Every tool answers in the same words: "Correct", or "Not quite. It's X."; never "Wrong" or "Incorrect".
+
+| API | |
+|---|---|
+| `lab.answer.show(element, correct, answer?)` | Writes the words into a `.lab-feedback` line, colours it (`lab-good` / `lab-bad`) and tells screen readers. Returns the words. |
+| `lab.answer.text(correct, answer?)` | Just the words: `"Correct"`, `"Not quite. It's a minor 3rd."`, or `"Not quite."` with no answer. |
+| `lab.answer.result(right, total)` | A finished run: `"8 of 10 correct."`. Then the Start button says Start again (set `.playing = false`), or a button says `lab.answer.words.again`. |
+| `lab.answer.words` | `{ correct: "Correct", notQuite: "Not quite.", next: "Next", again: "Again" }`. |
+
+```js
+const ok = choice === question.answer;
+lab.answer.show(feedback, ok, question.answer); // "Not quite. It's G."
 ```
 
 Keep answer text on screen until the player moves on (Next), and mark answers with more than
@@ -1776,25 +1793,71 @@ Use it alongside `lab.review` (which brings items back across a routine's sessio
 Every Practice Lab tool works the same way, so a musician learns it once. The full rules are the app's
 [interaction standard](../../docs/interaction-standard.md); in a tool they come to this, top to bottom:
 
-- **Mode switch** first, if there is one: one of a few buttons in a `.lab-segmented` row, never a menu.
-- **One Start**, the only bright button, visible without scrolling. `<lab-play-button>` reads Play / Stop
-  when the tool makes the music; a tool that tests or listens to the musician says Start / Stop, and one
-  that keeps a recording says Record / Stop. It becomes Stop in the same spot and never becomes Next.
-- **Next** is its own button, shown after an answer. A wrong answer waits for it.
+- **Mode switch** first, if there is one: `<lab-mode-switch label="Hear" modes="Intervals, Chords">`, a
+  segmented control, never a menu.
+- **One Start**, the only bright button, visible without scrolling: `<lab-play-button kind="…">`, the icon
+  with its words. `kind="play"` (Play / Stop) when the tool makes the music; `kind="start"` (Start / Stop)
+  when it tests or listens to the musician; `kind="record"` (Record / Stop) only when a recording is kept.
+  It becomes Stop in the same spot and never becomes Next. Don't hand-write a Start button.
+- **Next** is its own `<button class="lab-next">Next</button>`, shown after an answer. A wrong answer waits
+  for it. Enter presses it.
 - **Tempo:** `<lab-tempo>` beside Start.
-- **Quick settings:** three at most on screen, the ones changed between two goes. Everything else goes in one
-  closed section named **Settings**: `<details id="advanced"><summary>Settings</summary>…</details>` (the id is
-  what moves it into the phone's Settings panel). Never "Advanced", "Options" or "Practice options".
-- **Progress:** one `.lab-stats` row (Score, Streak, Best), the rest in a closed section named **Your progress**.
-- **Answers** say "Correct" and "Not quite. It's X."; a finished run shows the result, then "Again".
-- **Keys:** Space is Start/Stop and Enter is Next (a tool that taps with Space while running stops with Escape).
+- **Quick settings:** three at most on screen, the ones changed between two goes. Everything else goes in
+  `<lab-settings-section>`, the one closed section named **Settings** (it moves into the phone's Settings
+  panel). Never "Advanced", "Options" or "Practice options".
+- **Progress:** `<lab-progress-row>` (Score, Streak, Best in one row); anything more goes inside it, and it
+  shows that in a closed section named **Your progress**.
+- **Answers** come from `lab.answer`: "Correct" and "Not quite. It's X."; a finished run shows the result
+  (`lab.answer.result(8, 10)`), then "Again".
+- **Keys:** Space is Start/Stop and Enter is Next, built in. A tool that taps with Space while running gives
+  its button `escape-stops`, and Escape stops it.
 - **Start with nothing changed** makes sound or asks the first question. The microphone is asked for by Start
   or by choosing it as the input, never on load.
+
+### The shared parts, in one quiz
+
+```html
+<lab-mode-switch label="Hear" modes="Intervals, Chords"></lab-mode-switch>
+<lab-progress-row></lab-progress-row>
+<p class="lab-readout" id="question">–</p>
+<div class="lab-choices" id="answers"></div>
+<p class="lab-feedback" id="feedback"></p>
+<div class="lab-row lab-center">
+  <lab-play-button kind="start" id="start"></lab-play-button>
+  <button class="lab-next" id="next" hidden>Next</button>
+</div>
+<lab-settings-section>
+  <label>Direction <select id="direction"><option>Up</option><option>Down</option></select></label>
+</lab-settings-section>
+<script>
+  const row = document.querySelector("lab-progress-row");
+  const start = document.getElementById("start");
+  document.querySelector("lab-mode-switch").addEventListener("change", (e) => setMode(e.detail.mode));
+  start.addEventListener("toggle", (e) => (e.detail.playing ? (row.reset(), ask()) : stop()));
+  function answered(ok, rightAnswer) {
+    row.answer(ok);
+    lab.answer.show(document.getElementById("feedback"), ok, rightAnswer);
+    document.getElementById("next").hidden = false; // Enter presses it
+  }
+  function finished() {
+    start.playing = false; // back to Start
+    document.getElementById("feedback").textContent = lab.answer.result(row.right, row.total);
+  }
+</script>
+```
+
+| Part | Attributes | API / events |
+|---|---|---|
+| `<lab-mode-switch label="Hear" modes="Intervals, Chords" value="chords" disabled>` | `modes` is a comma list of labels, or `value:Label` pairs (`"int:Intervals, chords:Chords"`); a label alone gets its value in lowercase with dashes ("Call and response" → `call-and-response`). Or put `<button value="…">` children in it instead of `modes`. The first mode is chosen unless `value` says otherwise. A segmented control with `aria-pressed`; `label` names the group for screen readers | `.value` (setting it shows a mode without an event), `.modes` → `[{ value, label }]`, `.disabled`; `change` → `{ mode }` when the musician picks another mode |
+| `<lab-settings-section open plain>` | Its children (`<label>`s with a control, as in `.lab-settings`) go in one closed card named **Settings** (`details#advanced`), laid out as a `.lab-settings` grid; `plain` keeps your own layout. On a phone the card goes into the Settings panel, as any `details#advanced` does | `.open`, `.details` (the card) |
+| `<lab-progress-row stats="score streak best" best="4">` | One `.lab-stats` row: Score as "right / total", Streak, Best (the best streak). Name others in `stats` and set them yourself. Its children (a `<lab-accuracy>`, a history list) go in a closed section named **Your progress** under the row. `best` brings back a saved best | `.answer(correct)` counts one answer (returns true for a new best), `.reset()` starts a run (the best stays), `.set(name, value)` for your own stats, `.right`, `.total`, `.streak`, `.best` (settable), `.values`, `.section`; `change` → `{ right, total, streak, best, newBest }`. Save `best` with `lab.save` if it should last |
 
 ## UI components
 
 **Shortcut keys, built in.** K starts and stops (the first visible `<lab-play-button>`, else the first
 visible `button.lab-primary`); Space does the same when no control has focus. 1–9 answer in `.lab-choices`.
+Enter presses the visible `button.lab-next` (also straight after an answer button was clicked), and Escape
+stops a running `<lab-play-button escape-stops>`.
 They also work when pressed on the app's page around the tool. A tool that uses one of these keys itself
 (Space to tap the beat) listens on `document` and calls `event.preventDefault()`; the built-in shortcut
 then leaves that key alone. **?** opens a list of every key the tool offers; name your own keys there
@@ -1851,7 +1914,7 @@ listener. Only a setting that defines the run (a timed challenge's length, a see
 what a best is filed under) is disabled while it runs, with a muted "Stop to change these." beside it.
 
 - `.lab-settings`: a grid of `<label>`s, each the label text then its `select`/`input` (checkbox labels sit inline; `.lab-wide` spans the row; `--lab-settings-min` sets the column width). A hint goes after the control as `<span class="lab-muted">`: it sits under the field (under a checkbox's words), and that field takes a row of its own, as a `<p>` does.
-- `<details class="lab-card" id="advanced"><summary>Advanced</summary>…</details>`: the folded settings card; the summary is styled and spaced for you. On a phone it goes into the Settings panel, open.
+- `<lab-settings-section>` (above) is the folded settings card. Older tools write it by hand as `<details class="lab-card" id="advanced"><summary>Settings</summary>…</details>`, which still works; the summary is styled and spaced for you. On a phone it goes into the Settings panel, open.
 - `.lab-feedback`: the line that says right or wrong, centred and bold, keeping its height while empty (add `lab-good`/`lab-bad` for colour; `lab-feedback-start` aligns it left inside a left-aligned card; `lab-quiet` makes it a plain muted status line).
 - `.lab-hint`: a muted line for `lab.theory.hint` after a wrong answer, placed after the quiz's last control so no button moves when it shows; hidden while empty.
 - `.lab-stats`: a row of numbers, each `<div><span class="lab-label">Streak</span><strong>4</strong></div>`.
@@ -1873,7 +1936,7 @@ are the colour of a lit piano key (keys stay white and black in both themes), ha
 
 | Element | Attributes | API / events |
 |---|---|---|
-| `<lab-play-button clock count-in="1" play-label="Start drone" stop-label="Stop drone">` | `clock` controls `lab.clock`; otherwise emits `toggle`. Labels name the button in each state (default Play / Stop); the label is the state, so it has no `aria-pressed`. During a count-in the button shows the beat number (1 2 3 4) | `.playing` |
+| `<lab-play-button clock kind="start" count-in="1" play-label="Start drone" stop-label="Stop drone" words escape-stops>` | `clock` controls `lab.clock`; otherwise emits `toggle` (a quiz sets `.playing = false` when its run ends). `kind` (`play`, `start` or `record`) shows the standard's words beside the icon: Play / Start / Record, then Stop; `words` shows the labels beside the icon without a kind. Without either it is the round icon button, as before. Labels name the button in each state (default Play / Stop); the label is the state, so it has no `aria-pressed`. During a count-in the button shows the beat number (1 2 3 4). `escape-stops`: Escape stops it while it runs (for a tool that taps with Space) | `.playing`; `toggle` → `{ playing }` |
 | `<lab-tempo clock min max value>` | `clock` binds to `lab.clock.bpm` | `.value`; `change` → `{ bpm }`. The number can be typed (Enter to set, Escape to undo); − and + repeat while held; tap tempo counts on press, shows a tempo from the second tap, reads down to 20 BPM, leaves one stumbled tap out and follows a change of speed. |
 | `<lab-slider label min max step value unit>` | | `.value` (number); native `input`/`change` |
 | `<lab-beats clock beats editable levels="X..-">` | `clock` lights beats automatically; during a count-in the lit dot shows its number. Each beat has a level: accent (big dot), normal, or silent (dashed ring); beat 1 is the accent by default, and `levels` sets them, one character a beat (`X` accent, `.` normal, `-` silent). With `editable` each dot is a button: tapping it goes normal → accent → silent, as on a metronome app | `.highlight(i, { dim })`, `.clear()`, `.levels` (array of 2/1/0, one per beat; set it to restore saved ones), `.level(beat)` (wraps); `change` → `{ levels, beat }`. Play the click from it: `const level = beats.level(beat); if (level) lab.sound.click(time, { accent: level === 2 })` |
