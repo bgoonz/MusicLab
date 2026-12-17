@@ -19,7 +19,7 @@ the work, using the next free id in the right section. Put only that id in the t
 
 - **Paused (10 Dec).** Bryan paused the Google Ads campaign until the product is better. Nothing to check while it's paused; [A5](#a5) waits until he turns it back on.
 - **This week.** Supply aggregate Search Console landing page/query/device data, GA4 funnel and acquisition data, Ads delivery, and Stripe totals from the windows in the [first-week queue](plans/exposure-plan.md#phased-execution). Use an authorized session or exports with customer details removed. These inputs let AI reconcile the baseline without running a paid build or transaction.
-- **At the first organic pilot.** Play the timing drill on an iPhone and Android handset, and approve the first three teacher invitations and tutorial separately. When a real participant tries the assignment, ask about the next lesson and request publishing permission separately if their words would help explain the workflow. [Teacher pilot](plans/tester-outreach.md#first-30-days-assignments-and-testimonials)
+- **At the first organic pilot.** Play the timing drill on an iPhone and Android handset, and revisit the [deferred teacher pilot](plans/tester-outreach.md#first-30-days-assignments-and-testimonials) after C8. Approve invitations and the tutorial separately. When a real participant tries the assignment, ask about the next lesson and request publishing permission separately if their words would help explain the workflow.
 
 ## Dates to know
 
@@ -101,9 +101,11 @@ the work, using the next free id in the right section. Put only that id in the t
   - Source: memory note on the GA key events.
 
 
-- [ ] **A25. Build-quality numbers and four GA4 dimensions** (~20 min, after the delivered-stage deploy; free). Investigation 03 needs aggregate counts only: the Admin → Growth by-day grid, three GA4 Explore tables, and three read-only D1 queries (the same OK as A11 covers them). The exact list and SQL are in [03-build-quality.md](investigations/03-build-quality.md#3-what-i-need-from-bryan-aggregates-only-nothing-here-has-been-read).
+<a id="a25"></a>
+
+- [ ] **A25. Build-quality numbers and four GA4 dimensions** (~20 min, tracking live since 10 December). Investigation 03 needs aggregate counts only: the Admin → Growth by-day grid, three GA4 Explore tables, and three read-only D1 queries (approved under [A11](history/completed-owner-tasks-2026-12-16.md#a11)). The exact list and SQL are in [03-build-quality.md](investigations/03-build-quality.md#3-what-i-need-from-bryan-aggregates-only-nothing-here-has-been-read).
   - In GA4 (property 566350845) › Admin › Custom definitions, add event-scoped dimensions `path`, `step`, `stage`, `next`, so the new `build_delivered` / `build_delivery_failed` events can be broken down. A session can't: it's a GA change.
-  - Source: Investigation 03 wave 1, 10 December.
+  - Source: [Build reliability](plans/build-reliability.md).
 
 
 - [ ] **A13. Narrow the GitHub feedback token** (~10 min).
@@ -226,7 +228,13 @@ pay for or land on.
   - Bluetooth and MIDI disconnects.
   - Sources: [ux-and-accessibility.md](proposals/ux-and-accessibility.md), history/pending-work-branches.md (phase 20 checklist).
 
-- [ ] **C8. First-practice study sessions** (8 × 10–15 min, investigations 01 and 05; added 10 Dec). Adult musicians new to Practice Lab, on their own iPhone or Android phone, signed out: four start on the homepage, four on the Gap Click link, plus Video Loop and Interval Ear for anyone with time left. Everything you need (links, word-for-word script, worksheet, a notes template with nothing identifying) is in the [study kit](investigations/01-05-study-kit.md). Only you can recruit and run them. Also covers the real-device checks the preflight couldn't: hearing the click on a phone speaker, mic allow and deny with the tap pad still working, and a real YouTube or TikTok clip in Video Loop. Then a session reads the worksheet against the [copy proposals](investigations/01-05-copy-proposals.md).
+<a id="c24"></a>
+
+- [ ] **C24. Offline and audio checks on real phones** (next iPhone test build, Android as available). Run the [physical device checks](plans/mobile-offline.md#physical-device-checks) for sound, mic recovery, cold launch and reconnect. Record the build and first failing step. Keep unsupported Android cases separate.
+
+<a id="c8"></a>
+
+- [ ] **C8. First-practice study sessions** (8 × 10–15 min plus optional follow-up). After [D9](#d9), recruit eight new adult musicians on their own phones. Four start on the homepage and four on Timing Trainer. Try Loop a Passage and Ear Trainer if time permits. Use the [study kit](investigations/01-05-study-kit.md) and ask willing participants about days 2–7. Share anonymous observations for the [first-practice plan](plans/first-practice-and-retention.md).
 
 ## D. Short dashboard and setup work (15–60 minutes, medium impact)
 
@@ -261,10 +269,16 @@ pay for or land on.
   - Source: [growth-and-search.md](proposals/growth-and-search.md).
 - [ ] **D8. Ask the three "Fretboard Intervals" publishers** to make their tools distinct or merge them (~15 min). The duplicates hurt search.
   - Source: [search-and-indexing.md](features/search-and-indexing.md).
+<a id="d12"></a>
+
+- [ ] **D12. Reconcile paid orders and delivered credits.** Choose a UTC window and use the [read-only plan](plans/credit-reconciliation.md) to compare Stripe, D1 and GA4. Keep raw exports local. Share only aggregated counts and discrepancies. No purchase or refund is needed.
+
+<a id="d9"></a>
+
 - [ ] **D9. Practice-page exports for investigations 01 and 05** (~30 min; added 10 Dec). Aggregate only, customer details removed:
-  - **Search Console**, last 28 days, for `/practice/metronome-with-silent-bars`, `/practice/loop-tiktok-instagram-video` and `/practice/interval-ear-training`: page × date × device clicks and impressions, then the queries for each page. In particular: do Instagram-loop searches land on the Video Loop page (its title doesn't say Instagram)?
-  - **GA4**, same 28 days: sessions by landing page, date, source/medium and device, plus `practice_start` / `practice_activated` counts.
-  - **After the investigation 01/05 branch is deployed:** register `exercise`, `entry` and `template_version` as event-scoped custom dimensions, and check one `practice_begin` / `practice_qualified` arrives in DebugView or Realtime (a tagged study or QA visit). Don't mark them key events yet.
+  - **Search Console**, last 28 days, for `/practice/metronome-with-silent-bars`, `/practice/loop-tiktok-instagram-video` and `/practice/interval-ear-training`: page × date × device clicks and impressions, then the queries for each page. In particular: do Instagram-loop searches land on the Loop a Passage page (its title doesn't say Instagram)?
+  - **GA4**, same 28 days: sessions by landing page, date, source/medium and device, plus sessions with `practice_begin` and `practice_qualified` by exercise and entry where available. Report `practice_start` / `practice_activated` separately.
+  - **Tracking live since 10 December.** Verify or register `exercise`, `entry` and `template_version` as event-scoped custom dimensions, and check each route sends one `practice_begin` and one `practice_qualified` in DebugView or Realtime (a tagged study or QA visit). Don't mark them key events yet.
   - Source: [investigation 05, measurement plan](investigations/05-practice-discovery.md#measurement-plan).
 
 
@@ -300,7 +314,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 <a id="e26"></a>
 
 - [ ] **E26. Path claims at edit time: two yeses and one choice.** (5 min.) Today, Cursor and Codex sessions, and Claude sessions too until you say yes, only meet another session's claim when they commit, after both may have edited the same file. (1) Say yes to adding the Claude hook entries from [setup](setup.md#path-claim-hook) to `.claude/settings.json`. (2) Say yes to a session building the same check for Cursor and Codex. (3) Say whether you want a phone alert when an edit is refused or a session needs you, and through which channel (ntfy's public server lets anyone who knows the topic name read it).
-  - Source: [agent-coordination.md](plans/agent-coordination.md), from the [16 December research](investigations/08-agent-coordination.md).
+  - Source: [agent-coordination.md](plans/agent-coordination.md), from the [16 December research](archive/08-agent-coordination.md).
 
 
 <a id="e1"></a>

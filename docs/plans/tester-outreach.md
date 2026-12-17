@@ -20,6 +20,12 @@ Track date, post URL, completed first practices, and any sign of people returnin
 
 ## First 30 days: assignments and testimonials
 
+**Teacher pilot deferred.** Revisit after the [first-practice study](first-practice-and-retention.md)
+and Bryan’s approval to send invitations. Use [investigation 02](../investigations/02-teacher-assignment.md#pilot-design)
+for three consenting teacher–adult learner pairs. Rehearse the guest link and optional recap first.
+Check on later-day practice and a second assignment at the next lesson. Consider another round
+if at least two pairs repeat and at least two teachers assign again. Ask separately before publishing.
+
 Use the 150 leads as a research inventory. Start with **three teacher invitations, one owned tutorial, and replies to the live posts**. The [phase plan](exposure-plan.md#phased-execution) ties each route to a completed action. AI can recheck rules, identify matches from the existing list, draft individual notes, prepare exercise assets, and summarize public or explicitly supplied feedback. Bryan approves sends, submissions and publication. Keep one row per outreach attempt, with permission status and a dated outcome.
 
 | Step                  | What to do                                                                                                                                                                                                               | What counts                                                                                                                                                                                                                                                                       |

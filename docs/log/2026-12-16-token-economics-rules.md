@@ -1,6 +1,6 @@
 # Investigation 09 adopted as one working rule (16 December 2026)
 
-Bryan asked for [investigation 09](../investigations/09-multi-agent-token-economics.md) to be put into practice
+Bryan asked for [investigation 09](../archive/09-multi-agent-token-economics.md) to be put into practice
 for the development workflow (Claude, Codex and Cursor sessions, the orchestrator, subagents). Most of the
 report is about debates, majority votes and reasoning benchmarks, which no session here runs. The parts that
 apply went into [rules.md](../rules.md#the-shared-checkout-and-worktrees) as one bullet beside the subagent

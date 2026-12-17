@@ -1,6 +1,6 @@
 /**
  * Which template examples the builder's system prompt carries (Investigation 07,
- * docs/investigations/07-token-spend.md). The examples are about 87% of the prompt, so the first
+ * docs/archive/07-token-spend.md). The examples are about 87% of the prompt, so the first
  * experiment keeps the SDK reference, the template guide and the instructions whole and changes only
  * this list.
  *
