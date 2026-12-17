@@ -1,6 +1,6 @@
 ---
 status: active
-updated: 2026-12-17T20:53:56Z
+updated: 2026-12-17T21:06:32Z
 session: Codex workflow
 branch: codex/workflow
 worktree: /Users/bryan/Developer/pl-workflow
@@ -14,24 +14,24 @@ Cut repeated verification and context reads while preserving coverage and securi
 
 ## Next
 
-In /Users/bryan/Developer/pl-workflow inspect git status, then verify the cache and browser isolation edits. Finish selection, metrics and compact status before one merge.
+Check the running full Playwright suite in /private/tmp/practice-lab-workflow.sU1JgW5a/full.log (1,017 tests). Review failures and rerun isolated, then review git diff main...codex/workflow before merging.
 
 ## Done
 
-- Audited at 5b03f5b7. A simulated dirty checkout skipped all checks. Full browser runs take about 26 minutes. Documentation appeared in 14 of 15 claim refusals.
-- Branch created. This file on main is the checkpoint. Inspect git status and git log on the worktree before continuing.
-
-- Implemented commit and command checks, atomic results and macOS deduplication. Focused checks and coordination tests passed 18/18.
-- Added per-run browser identifiers, ports and traces. Community navigation and stave assertions are under test. Implementation is still in the worktree.
+- Worktree implementation at 81bfe96a, local only. See docs/plans/workflow.md there. Bryan wants one final merge. No production changes.
+- Clean commit cache, duplicate check locks, release verification, isolated browser servers and results, timing and optional scheduling trial, compact status.
+- 40 workflow tests passed. Community copy and stave cases passed three times each. Brief status measured 4,281 bytes vs 50,294 full.
+- Optimized audio fixtures. Verified exact results for 25 pitches and eight convolutions. Branch checks passed (3,480 unit, 45 skipped, 307 Worker, lint and typecheck).
+- Full suite launched with npm run e2e:changed on the implementation before commit. Trace directory test-results/68206fc0-43a6-4164-ba4e-4aebfebcd0cd.
 
 ## Tried
 
-- Both main checks timed out on tuner and looper-echo. Both files passed 14/14 with one worker and unchanged timeouts. Recheck before merging.
+- Tuner and looper-echo originally hit timeouts under contention. No timeout increased. Full browser run has some audio failures to investigate.
 - No heavy concurrency increase. Timeouts under load need measurements first.
 
 ## Files
 
-- scripts/checks.mjs, scripts/heavy.sh, scripts/status.mjs, scripts/e2e-changed.mjs, playwright.config.ts, tests/e2e
+- git show --stat 81bfe96a for all 28 files. Main owns this handoff. Clear both the worktree claims and main label Codex workflow checkpoints on completion.
 
 ## Leave alone
 
