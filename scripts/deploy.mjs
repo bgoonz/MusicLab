@@ -1,8 +1,8 @@
 // Builds and publishes the live site from deploy.json:
 //   node scripts/deploy.mjs app       the app on Firebase Hosting (needs `firebase login`), then tells
 //                                     IndexNow which sitemap pages changed (scripts/indexnow-changes.mjs)
-//   node scripts/deploy.mjs sandbox   the sandbox and sounds on Cloudflare Pages (needs `npx wrangler login`)
-//   node scripts/deploy.mjs worker    the free-builds API on Cloudflare Workers (needs `npx wrangler login`)
+//   node scripts/deploy.mjs sandbox   the sandbox and sounds on Cloudflare Pages (needs `pnpm exec wrangler login`)
+//   node scripts/deploy.mjs worker    the free-builds API on Cloudflare Workers (needs `pnpm exec wrangler login`)
 //   node scripts/deploy.mjs rules     the Firestore security rules and indexes (needs `firebase login`)
 // Before a sandbox upload it keeps the last two deployments' hashed files (scripts/carry-sandbox-assets.mjs).
 // After a sandbox deploy it first waits until the live sandbox serves the new deployment's files
@@ -175,7 +175,7 @@ try {
 
   const checkRules = () =>
     run(
-      `npx firebase deploy --only firestore:rules --dry-run --project ${config.firebaseProject}`,
+      `pnpm exec firebase deploy --only firestore:rules --dry-run --project ${config.firebaseProject}`,
     );
 
   if (which === "app") {
@@ -195,7 +195,7 @@ try {
       );
     }
     run(
-      `npx firebase deploy --only hosting --project ${config.firebaseProject}`,
+      `pnpm exec firebase deploy --only hosting --project ${config.firebaseProject}`,
     );
     // The app is live by now, so a problem here is reported, never a failed deploy.
     try {
@@ -218,7 +218,7 @@ try {
   } else if (which === "rules") {
     checkRules();
     run(
-      `npx firebase deploy --only firestore:rules,firestore:indexes --project ${config.firebaseProject}`,
+      `pnpm exec firebase deploy --only firestore:rules,firestore:indexes --project ${config.firebaseProject}`,
     );
   } else if (which === "sandbox") {
     run("node scripts/build-prod.mjs sandbox");
@@ -248,18 +248,18 @@ try {
     // --commit-dirty: wrangler counts untracked files (a linked node_modules, the copied .env.local);
     // the preflight has already refused uncommitted changes to tracked files.
     run(
-      `npx wrangler pages deploy dist-prod --project-name ${config.pagesProject} --branch main --commit-hash ${head} --commit-dirty=true`,
+      `pnpm exec wrangler pages deploy dist-prod --project-name ${config.pagesProject} --branch main --commit-hash ${head} --commit-dirty=true`,
       join(root, "apps/sandbox"),
     );
   } else if (which === "worker") {
     // Database changes first, then the code that uses them. wrangler.toml runs the Vite build.
     run(
-      "npx wrangler d1 migrations apply practice-lab-free --remote",
+      "pnpm exec wrangler d1 migrations apply practice-lab-free --remote",
       join(root, "apps/worker"),
     );
     // DEPLOY_COMMIT is the live marker GET /deploy-meta serves.
     run(
-      `npx wrangler deploy --var DEPLOY_COMMIT:${head}`,
+      `pnpm exec wrangler deploy --var DEPLOY_COMMIT:${head}`,
       join(root, "apps/worker"),
     );
   }

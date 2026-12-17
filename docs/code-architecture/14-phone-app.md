@@ -6,7 +6,7 @@ What is live on the App Store, and which TestFlight build is current, is in [sta
 
 ## One web app, two bundles
 
-`scripts/build-prod.mjs native` builds `apps/web` with `VITE_TARGET=native` into `apps/web/dist-native`, then `npx cap sync` (from `apps/mobile`) copies that folder into the native projects. `capacitor.config.ts` sets the app id `com.practicelabmusic.app`, the display name Practice Lab Music, and `webDir: "../web/dist-native"`.
+`scripts/build-prod.mjs native` builds `apps/web` with `VITE_TARGET=native` into `apps/web/dist-native`, then `pnpm exec cap sync` (from `apps/mobile`) copies that folder into the native projects. `capacitor.config.ts` sets the app id `com.practicelabmusic.app`, the display name Practice Lab Music, and `webDir: "../web/dist-native"`.
 
 `IS_NATIVE` in `apps/web/src/platform.ts` is that env flag. Vite drops the other branch, so:
 

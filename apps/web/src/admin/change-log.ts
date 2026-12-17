@@ -36,6 +36,7 @@ const NEUTRAL = [
   /^tests\//,
   /\.test\.tsx?$/,
   /(^|\/)package-lock\.json$/,
+  /^pnpm-lock\.yaml$/,
   /^test-results\//,
 ];
 

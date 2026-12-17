@@ -79,7 +79,7 @@ Addresses live in `deploy.json`. Nothing in that file is secret: it is baked int
 |---|---|
 | Language | TypeScript, ESM only, `strict`, `noUncheckedIndexedAccess`, `verbatimModuleSyntax` |
 | Runtime | Node ≥ 22.12 (`.nvmrc` pins 26) |
-| Monorepo | npm workspaces (`apps/*`, `packages/*`) |
+| Monorepo | pnpm workspaces (`pnpm-workspace.yaml`: `apps/*`, `packages/*`) |
 | Bundler | Vite |
 | UI | React 19, `react-router`, CSS Modules (`*.module.css`) plus `global.css` |
 | Words | English in the source, catalogs for Spanish, Portuguese, French, German and Japanese ([Languages](15-languages.md)) |

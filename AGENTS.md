@@ -12,6 +12,9 @@ This file is the one copy of the short rules; `CLAUDE.md` imports it.
    session holds is refused, naming the holder: ask them or Bryan, don't work around it.
 3. Touching an area? Read its gotchas file in [docs/gotchas/](docs/gotchas/README.md), only that one.
 
+**pnpm is the installer** (since 17 December 2026): `pnpm install` in every new worktree, `pnpm add <name>
+--filter <workspace>` for a dependency. `npm run <script>` and `npx <tool>` still work; `npm install`/`npm ci` don't.
+
 Where things live: the resume file is a task's live state, `docs/status.md` the short overview, `docs/log/` the
 dated history, claims who holds which files.
 

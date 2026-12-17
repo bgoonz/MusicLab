@@ -1,0 +1,19 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Install scripts allowed to run (pnpm skips all others). esbuild and workerd fetch their platform
+# binaries; re2 is firebase-tools' native regex module. The denied ones only print or prefetch.
+allowBuilds:
+  "@firebase/util": false
+  core-js: false
+  esbuild: true
+  protobufjs: false
+  re2: true
+  workerd: true
+
+# Security floors carried over from npm's "overrides" (package.json).
+overrides:
+  "@grpc/grpc-js": ^1.14.7
+  ws: ^8.23.1
+  tar: ^8.1.1

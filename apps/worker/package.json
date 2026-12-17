@@ -5,12 +5,15 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "dev": "npx wrangler dev",
+    "dev": "wrangler dev",
     "deploy": "node ../../scripts/deploy.mjs worker"
   },
   "dependencies": {
+    "@practice-lab/generator": "workspace:*",
+    "@practice-lab/protocol": "workspace:*",
     "hono": "^4.13.24",
-    "jose": "^6.2.18"
+    "jose": "^6.2.18",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "wrangler": "4.170.0"

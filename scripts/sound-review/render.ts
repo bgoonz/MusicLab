@@ -260,7 +260,7 @@ async function main() {
     clips,
   };
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
-  execFileSync("npx", ["prettier", "--write", manifestPath], { cwd: ROOT });
+  execFileSync("pnpm", ["exec", "prettier", "--write", manifestPath], { cwd: ROOT });
 
   const flags = flagsFor(clips);
   const flagged = clips.filter((c) => flags.get(c.id)!.length);

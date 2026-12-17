@@ -431,10 +431,23 @@ describe("the Xcode project", () => {
     expect(guardian).not.toMatch(/URLSession|URLRequest|fetch\(/);
   });
 
-  it("points Swift packages at node_modules, not at a machine's cap sync symlinks", () => {
+  it("keeps the Package.swift `cap sync` writes for the installed Capacitor", () => {
+    // pnpm (17 December 2026): `cap sync` points each plugin at its real folder in node_modules/.pnpm,
+    // because it rewrites the plugin's own Package.swift relative to that folder, and Capacitor itself at
+    // the gitignored symlinks/capacitor-ios it makes. So the file is the same on every machine for one
+    // lockfile, and a build needs `cap sync ios` after `pnpm install` (it also rewrites the plugins).
     const packages = read("./ios/App/CapApp-SPM/Package.swift");
-    expect(packages).not.toContain("symlinks/");
     expect(packages).toContain('"CapacitorKeyboard"');
+    const paths = [...packages.matchAll(/path: "([^"]+)"/g)].map((m) => m[1]!);
+    expect(paths).toContain("symlinks/capacitor-ios");
+    for (const path of paths.filter((p) => p !== "symlinks/capacitor-ios")) {
+      // After a Capacitor upgrade: run `cap sync ios` in apps/mobile and commit this file.
+      expect(path).toMatch(/^\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/node_modules\/\.pnpm\/@capacitor\+/);
+      expect(
+        existsSync(new URL(`./ios/App/CapApp-SPM/${path}/Package.swift`, import.meta.url)),
+        `${path} is not installed: pnpm install, then cap sync ios`,
+      ).toBe(true);
+    }
   });
 });
 

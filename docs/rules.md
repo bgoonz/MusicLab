@@ -68,8 +68,8 @@ file in [docs/resume](resume/README.md) after this chat stops or runs out of cre
 
 - **Heavy runs go one at a time on this Mac (8 December: it ran out of memory twice).** Run the full
   Playwright or live suite, the full root vitest, `npm run build` and every deploy through
-  `scripts/heavy.sh`, e.g. `scripts/heavy.sh npx playwright test --workers=2` or
-  `scripts/heavy.sh npx vitest run --maxWorkers=4`. A second caller waits for the first. Single spec files
+  `scripts/heavy.sh`, e.g. `scripts/heavy.sh pnpm exec playwright test --workers=2` or
+  `scripts/heavy.sh pnpm exec vitest run --maxWorkers=4`. A second caller waits for the first. Single spec files
   and typecheck don't need it.
 - **Tests make no sound.** Bryan uses the site while tests run. Every browser test launches muted through `tests/mute.ts` (Chromium `--mute-audio`, Firefox `media.volume_scale` 0, WebKit `MUTE_SCRIPT`). Any new `chromium.launch()`, script or config must use it too. Never play audio through the speakers from a test or script.
 - **Keep the load small.** Stop the dev servers, watchers and background runs you started once you're
@@ -97,9 +97,12 @@ file in [docs/resume](resume/README.md) after this chat stops or runs out of cre
 - **Stage and commit only your own files, by name.** Never `git add -A`, `git add .` or `git commit -a`.
 - **Bigger work goes in a worktree on its own branch.** Merge it into `main` in the main checkout when it's
   done. status.md conflicts resolve in favour of other sessions' newer lines; log files never conflict.
-- **Run `npm ci` in a new worktree.** Without its own `node_modules`, `@practice-lab/*` imports resolve to
-  the main checkout's packages (uncommitted edits included), so tests, typecheck and builds quietly use the
-  wrong code.
+- **pnpm installs; run `pnpm install` in a new worktree** (17 December 2026; `brew install pnpm` once per
+  computer). It takes seconds from the shared store. Without its own `node_modules`, imports resolve to the
+  main checkout's (uncommitted edits included), so tests, typecheck and builds quietly use the wrong code.
+  `npm run <script>` and `npx <tool>` still work; `npm install` and `npm ci` don't. Every package imports
+  only what its own `package.json` (or the root's, for tooling) declares: add a missing one with
+  `pnpm add <name> --filter <workspace>`, never by turning on hoisting.
 - **A clean worktree has no `.env` or `apps/web/.env.local`: copy them in yourself, unread (Bryan, 10
   December).** Bryan can't see worktrees in his editor, so don't ask him to. Copy with `cp` from the main
   checkout and never open, print, grep or `cat` them:
@@ -111,10 +114,10 @@ file in [docs/resume](resume/README.md) after this chat stops or runs out of cre
   `scripts/add-paid-key.sh "<worktree>"` in his Terminal panel. It asks for the key with input hidden
   and copies `.env` into the worktree. A `!` command in the chat can't read input, so don't use one. The script
   checks the key with OpenRouter and refuses the free one before spending anything.
-- **After someone adds a dependency, run `npm install` in the main checkout.** The shared folder can fall
+- **After someone adds a dependency, run `pnpm install` in the main checkout.** The shared folder can fall
   behind the lockfile, and the app won't build.
 - **Run e2e beside another session** on your own ports:
-  `E2E_APP_PORT=5273 E2E_SANDBOX_PORT=5274 npx playwright test --output <yours>`. Reuse a dev server on
+  `E2E_APP_PORT=5273 E2E_SANDBOX_PORT=5274 pnpm exec playwright test --output <yours>`. Reuse a dev server on
   :5173 that's already running.
 
 ## Secrets, money and live data
@@ -139,7 +142,7 @@ file in [docs/resume](resume/README.md) after this chat stops or runs out of cre
   same tree is skipped, so a reviewer or a merge that changes nothing doesn't rerun it; results count only
   from a clean worktree. `node scripts/checks.mjs list <rev>` shows what passed;
   `node scripts/checks.mjs run <name> -- <command>` records any other check (e.g.
-  `run e2e -- scripts/heavy.sh npx playwright test --workers=2`). Also run the `npx playwright test` files
+  `run e2e -- scripts/heavy.sh pnpm exec playwright test --workers=2`). Also run the `pnpm exec playwright test` files
   your change touches.
 - **GitHub runs the same unit-level checks on every push** (`.github/workflows/checks.yml`, Bryan's choice of
   11 December): typecheck, lint, the unit tests and the Worker tests, on Linux, with no browser tests. It runs
@@ -187,7 +190,9 @@ file in [docs/resume](resume/README.md) after this chat stops or runs out of cre
   read the top of [rollback.md](rollback.md) and the live `/deploy-meta.json`. If something newer went out,
   rebuild from current `main`.
 - **Use the script:** `node scripts/deploy.mjs <app|sandbox|worker|rules>` from a clean worktree of
-  `main`'s commit, never `wrangler … deploy` or `firebase deploy` directly (denied to Claude sessions). It refuses uncommitted changes, a commit that
+  `main`'s commit (`git worktree add --detach <folder outside the repo> <commit>`, then in it
+  `pnpm install --frozen-lockfile --offline`: seconds from the shared store, and drop `--offline` if it misses a
+  package; copy `.env` and `apps/web/.env.local` in unread), never `wrangler … deploy` or `firebase deploy` directly (denied to Claude sessions). It refuses uncommitted changes, a commit that
   isn't on `main`, and one that doesn't contain the part's live commit (it lists what would be lost), and
   runs one deploy of a part at a time. `--check` runs only the checks. The Worker deploy applies D1
   migrations first; the app deploy compiles Firestore rules first.

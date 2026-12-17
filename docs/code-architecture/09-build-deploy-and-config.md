@@ -151,13 +151,13 @@ git worktree add --detach <a folder outside the repo> <commit>
 
 Then, in that folder:
 
-1. `npm ci`. A worktree inside the repository that reuses the main checkout's `node_modules` resolves `@practice-lab/*` to the main checkout's `packages/`, uncommitted edits included.
+1. `pnpm install --frozen-lockfile --offline` (seconds, from pnpm's shared store; drop `--offline` if a package is missing from it). A folder outside the repository also proves every import is declared: a worktree inside it falls back to the main checkout's `node_modules`, uncommitted `packages/` edits included.
 2. Provide the Firebase web config (`apps/web/.env.local` or `VITE_FIREBASE_*`). Sessions do not open that file. Without it the built app has no accounts.
 3. Run `scripts/heavy.sh node scripts/deploy.mjs <part>` for each changed part.
 
 Check `https://practicelabmusic.com/deploy-meta.json` afterwards. The sandbox and Worker markers are the ones named under [the deploy guard](#the-deploy-guard). Record the row in [rollback.md](../rollback.md).
 
-First-time sandbox setup needs a Wrangler login and `npx wrangler pages project create practice-lab-sandbox` from `apps/sandbox`. Wrangler is a dev dependency of `apps/worker`. Outside that folder, pass `--name practice-lab-free` or you will talk to the wrong Worker.
+First-time sandbox setup needs a Wrangler login and `pnpm exec wrangler pages project create practice-lab-sandbox` from `apps/sandbox`. Wrangler (pinned) is a dev dependency of `apps/worker` and `apps/sandbox`. Outside that folder, pass `--name practice-lab-free` or you will talk to the wrong Worker.
 
 ## TypeScript configuration
 

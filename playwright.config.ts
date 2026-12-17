@@ -66,7 +66,7 @@ export default defineConfig({
   webServer: [
     {
       // On spare ports the build has its own folder, so it needn't wait for the shared watcher's lock.
-      command: `npm run build -w @practice-lab/sandbox${SPARE_PORTS ? " -- --bypass-lock" : ""} && npm run serve -w @practice-lab/sandbox`,
+      command: `pnpm --filter @practice-lab/sandbox run build${SPARE_PORTS ? " --bypass-lock" : ""} && pnpm --filter @practice-lab/sandbox run serve`,
       url: `${SANDBOX_ORIGIN}/run.html`,
       // On spare ports the sandbox is built for them into its own folder, leaving the shared dist alone.
       env: SPARE_PORTS
@@ -76,7 +76,7 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
-      command: `npm run dev -w @practice-lab/web -- --port ${APP_PORT}${SPARE_PORTS ? " --bypass-lock" : ""}`,
+      command: `pnpm --filter @practice-lab/web run dev --port ${APP_PORT}${SPARE_PORTS ? " --bypass-lock" : ""}`,
       url: APP_ORIGIN,
       // Variables set here win over apps/web/.env.local. Without a Firebase config the app runs fully
       // local, in every browser (the host rule above is Chromium's only).

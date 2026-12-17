@@ -34,7 +34,7 @@ export default defineConfig({
   webServer: [
     {
       command:
-        "npm run build -w @practice-lab/sandbox -- --bypass-lock && npm run serve -w @practice-lab/sandbox",
+        "pnpm --filter @practice-lab/sandbox run build --bypass-lock && pnpm --filter @practice-lab/sandbox run serve",
       url: `${SANDBOX_ORIGIN}/run.html`,
       env: {
         SANDBOX_ORIGIN,
@@ -45,7 +45,7 @@ export default defineConfig({
       timeout: 120_000,
     },
     {
-      command: `npm run build -w @practice-lab/web && npm run preview -w @practice-lab/web -- --outDir ${OUT} --port ${PORT} --strictPort`,
+      command: `pnpm --filter @practice-lab/web run build && pnpm --filter @practice-lab/web run preview --outDir ${OUT} --port ${PORT} --strictPort`,
       url: APP_BUILD_ORIGIN,
       // Set here, these win over apps/web/.env.local: a stand-in Firebase config, so the test never
       // reaches the live project. The version check asks the live address, which each test answers itself.

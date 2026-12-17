@@ -256,5 +256,5 @@ path = ROOT / "templates" / "note-reader.html"
 path.write_text(doc)
 import subprocess  # noqa: E402
 
-subprocess.run(["npx", "prettier", "--write", str(path)], cwd=ROOT, check=True, capture_output=True)
+subprocess.run(["pnpm", "exec", "prettier", "--write", str(path)], cwd=ROOT, check=True, capture_output=True)
 print(f"templates/note-reader.html: {path.stat().st_size:,} bytes, {len(settings)} settings")

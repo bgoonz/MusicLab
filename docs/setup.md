@@ -7,7 +7,12 @@ Follow the [working rules](rules.md): don't open env files or handle sign-ins, c
 ## Setting up
 
 1. `git clone https://github.com/bgoonz/MusicLab.git`. In an existing shared checkout, fetch and compare [status.md](status.md) with `git status -sb` and `git log --oneline -15` before starting.
-2. Node 26 (`.nvmrc`; at least 22.12). Run `npm ci` in a fresh checkout or worktree.
+2. Node 26 (`.nvmrc`; at least 22.12) and pnpm (`brew install pnpm`, once per computer; the version is in
+   `package.json` `packageManager`). Run `pnpm install` in a fresh checkout or worktree. pnpm installs this
+   repository since 17 December 2026: `npm install` and `npm ci` refuse it (the `workspace:*` versions and no
+   `package-lock.json`) before writing anything, while `npm run <script>` and `npx <tool>` still work.
+   Packages live once in pnpm's shared store (`~/Library/pnpm/store`), so a worktree's install takes seconds
+   and almost no disk. Add a dependency with `pnpm add <name> --filter <workspace>` (or `-w` for the root).
 3. Copy the files git leaves out, from the old machine, by hand (never commit them):
    - `.env`: the server's OpenRouter key and settings, for `npm run dev`'s `/api` server and `npm run bench`.
    - `apps/web/.env.local`: the Firebase web config. A production build without it ships with accounts off.
@@ -15,7 +20,7 @@ Follow the [working rules](rules.md): don't open env files or handle sign-ins, c
 4. Turn on the shared git hooks once per clone: `git config core.hooksPath .githooks`. They refuse a commit
    that stages a `.env`, `.dev.vars` or key file or conflict markers, and warn when the main checkout leaves
    `main` ([guards](rules.md#guards)). It's set in the clone's own config, so every worktree of it has them.
-5. `npm run dev` starts the app on http://localhost:5173, plus the API server and the sandbox.
+5. `pnpm run dev` starts the app on http://localhost:5173, plus the API server and the sandbox.
 
 ## Checks
 

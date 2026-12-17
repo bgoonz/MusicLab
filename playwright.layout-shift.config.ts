@@ -37,7 +37,7 @@ export default defineConfig({
   webServer: [
     {
       command:
-        "npm run build -w @practice-lab/sandbox -- --bypass-lock && npm run serve -w @practice-lab/sandbox",
+        "pnpm --filter @practice-lab/sandbox run build --bypass-lock && pnpm --filter @practice-lab/sandbox run serve",
       url: `${SANDBOX_ORIGIN}/run.html`,
       env: {
         SANDBOX_ORIGIN,

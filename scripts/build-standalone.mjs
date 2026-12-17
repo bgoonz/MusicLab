@@ -36,8 +36,8 @@ if (fresh) {
   console.log("lab-standalone.js is up to date");
 } else {
   const result = spawnSync(
-    "npx",
-    ["vite", "build", "--config", "apps/web/standalone.config.ts"],
+    "pnpm",
+    ["exec", "vite", "build", "--config", "apps/web/standalone.config.ts"],
     {
       cwd: root,
       stdio: "inherit",

@@ -235,7 +235,7 @@ def retire(spec: dict) -> None:
     json.loads(read(p))
 
     subprocess.run(
-        ["npx", "prettier", "--write", "apps/web/src/library/templates.ts", "apps/web/src/library/template-match.ts",
+        ["pnpm", "exec", "prettier", "--write", "apps/web/src/library/templates.ts", "apps/web/src/library/template-match.ts",
          "apps/web/src/library/seo.ts", "apps/web/src/library/search-details.ts"],
         cwd=ROOT, check=True, capture_output=True,
     )

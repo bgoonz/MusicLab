@@ -4,11 +4,11 @@ Practice Lab turns lesson notes into routines and lets musicians build a practic
 
 ## Run locally
 
-Use the Node version in `.nvmrc` (26). From the repository root, run:
+Use the Node version in `.nvmrc` (26) and pnpm (`brew install pnpm`). From the repository root, run:
 
 ```sh
-npm ci
-npm run dev
+pnpm install
+pnpm run dev
 ```
 
 Open [the local app](http://localhost:5173). Vite proxies `/api` to the development server at `127.0.0.1:8787`. Tool pages run on `127.0.0.1:5174`. Keep the app and sandbox on their configured hosts so the browser isolates them. Account setup and optional AI configuration are in the [setup guide](docs/setup.md).

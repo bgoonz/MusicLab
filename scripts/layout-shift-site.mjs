@@ -37,7 +37,7 @@ const run = (command, env = {}) =>
 
 // Variables set here win over apps/web/.env.local, so nothing reaches a live service. The Worker
 // address goes nowhere; the test answers its price offer itself.
-run("npm run build -w @practice-lab/web", {
+run("pnpm --filter @practice-lab/web run build", {
   WEB_OUT_DIR: outDir,
   VITE_SANDBOX_ORIGIN: sandboxOrigin,
   VITE_FIREBASE_API_KEY: "",
@@ -51,7 +51,7 @@ run("npm run build -w @practice-lab/web", {
   VITE_FREE_API: "http://127.0.0.1:9",
   VITE_FORMSPREE_FORM: "test-form",
 });
-run(`npx tsx apps/web/prerender-snapshots.ts ${JSON.stringify(dist)} ${site}`, {
+run(`pnpm exec tsx apps/web/prerender-snapshots.ts ${JSON.stringify(dist)} ${site}`, {
   PRERENDER_FIREBASE_PROJECT: "",
 });
 

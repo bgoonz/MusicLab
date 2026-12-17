@@ -50,10 +50,10 @@ rl.close();
 if (answer.trim().toLowerCase() !== "yes") process.exit(0);
 
 execFileSync(
-  "npx",
+  "pnpm",
   [
-    "--yes",
-    "wrangler@4",
+    "exec",
+    "wrangler",
     "d1",
     "execute",
     "practice-lab-free",
@@ -64,5 +64,5 @@ execFileSync(
   { cwd: new URL("../apps/worker/", import.meta.url), stdio: "inherit" },
 );
 console.log(
-  `Done. Check: npx wrangler@4 d1 execute practice-lab-free --remote --command "SELECT kind, amount_micro, note, created_at FROM credit_entries WHERE uid = '${uid}' ORDER BY created_at DESC LIMIT 3"`,
+  `Done. Check (in apps/worker): pnpm exec wrangler d1 execute practice-lab-free --remote --command "SELECT kind, amount_micro, note, created_at FROM credit_entries WHERE uid = '${uid}' ORDER BY created_at DESC LIMIT 3"`,
 );

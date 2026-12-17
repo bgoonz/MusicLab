@@ -573,7 +573,7 @@ def build(
     )
     path = ROOT / "templates" / f"{out}.html"
     path.write_text(doc)
-    subprocess.run(["npx", "prettier", "--write", str(path)], cwd=ROOT, check=True, capture_output=True)
+    subprocess.run(["pnpm", "exec", "prettier", "--write", str(path)], cwd=ROOT, check=True, capture_output=True)
     size = path.stat().st_size
     assert size <= 256_000, f"{size} bytes"
     print(f"templates/{out}.html: {size:,} bytes, {len(settings)} settings")
