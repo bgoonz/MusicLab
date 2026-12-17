@@ -54,6 +54,8 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
 - **Intuitive app (planned 17 Dec):** [8 work packages](plans/intuitive-app.md) for the orchestrator to hand out. Bryan
   said yes to all five decisions; Opus 5.5 and Sonnet 5.5 build it, no Fable. U0 is live (17 Dec): the
   [interaction standard](interaction-standard.md) and `templates/interaction-standard.test.ts` (21 templates excepted).
+  U1 (quick fixes) is built on `claude/quizzical-shtern-c31692` and waits for the Opus review
+  ([log](log/2026-12-17-u1-quick-fixes.md)).
 - **Professionalization pass 3:** [17 work packages](plans/professionalization-pass-3.md) for the orchestrator to hand
   out. G1, H1 and F2 wait for Bryan's decisions at the report's end (D2, D5, D6 and H1's plan).
 - **Professional phone app:** [plan](plans/professional-phone-app.md). 1.0 (29) can never be told to update, so
