@@ -75,7 +75,11 @@ export function SavedRecordingsDialog({
     };
   }, [sources, reload]);
 
+  /** Counts presses: a recording that takes a while to get ready is dropped when something else was pressed. */
+  const pressed = useRef(0);
+
   const stopPreview = () => {
+    pressed.current++;
     audio.current?.pause();
     audio.current = null;
     if (audioUrl.current) URL.revokeObjectURL(audioUrl.current);
@@ -88,8 +92,10 @@ export function SavedRecordingsDialog({
     if (playing === item.id) return stopPreview();
     stopPreview();
     setPlaying(item.id);
+    const mine = pressed.current;
     try {
       const file = await item.file();
+      if (mine !== pressed.current) return;
       const url = URL.createObjectURL(file);
       audioUrl.current = url;
       const el = new Audio(url);
@@ -97,6 +103,7 @@ export function SavedRecordingsDialog({
       el.onended = () => stopPreview();
       await el.play();
     } catch {
+      if (mine !== pressed.current) return;
       stopPreview();
       setError(`“${item.name}” couldn't be played here.`);
     }
@@ -106,8 +113,10 @@ export function SavedRecordingsDialog({
     stopPreview();
     setBusy(item.id);
     setError("");
+    const mine = pressed.current;
     try {
-      onChoose(await item.file());
+      const file = await item.file();
+      if (mine === pressed.current) onChoose(file);
     } catch {
       setError(`“${item.name}” couldn't be opened. It may have been moved.`);
     } finally {

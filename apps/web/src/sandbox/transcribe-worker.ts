@@ -59,6 +59,8 @@ self.addEventListener("unhandledrejection", (event) => {
   });
   current = null;
   model = null;
+  // The failed job may never settle: the next one mustn't wait for it.
+  queue = Promise.resolve();
 });
 
 let queue: Promise<void> = Promise.resolve();

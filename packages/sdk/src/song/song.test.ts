@@ -310,4 +310,30 @@ describe("songScore with the musician's corrections", () => {
     ]);
     expect(s.timeOf!(96)).toBe(4);
   });
+
+  it("keeps an intro's chords and section when the tune comes in bars later", () => {
+    const analysis = analysisOf(song);
+    const map = songMap(analysis);
+    const tune = (offset: number) =>
+      Array.from({ length: (song.length - 4) * 4 }, (_, i) => ({
+        midi: [60, 64, 67, 65][i % 4]! + (Math.floor(i / 4) % 3),
+        time: 8.5 + i * 0.5 + offset,
+        duration: 0.45,
+        velocity: i % 4 ? 0.5 : 0.9,
+      }));
+    const s = songScore(tune(0), analysis, map, {
+      layout: "band",
+      bass: false,
+      melodyNotes: tune(0),
+      meter: { beats: 4, beatType: 4 },
+      tempo: 120,
+    });
+    expect(s.bars).toBe(song.length);
+    expect(s.chords[0]).toEqual({ start: 0, text: "F" });
+    expect(s.chords[1]).toEqual({ start: 96, text: "G" });
+    expect(s.parts[0]!.notes[0]!.start).toBe(4 * 48);
+    expect(s.sections[0]).toEqual({ bar: 0, label: map.sections[0]!.label });
+    expect(s.sections[1]).toEqual({ bar: 4, label: map.sections[1]!.label });
+    expect(s.timeOf!(4 * 48)).toBeCloseTo(8.5, 1);
+  });
 });

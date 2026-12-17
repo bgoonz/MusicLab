@@ -409,6 +409,8 @@
     if (late()) return;
     try {
       await hearNotes(to, late);
+      // The instruments were separated meanwhile: each line from its own part.
+      if (!late() && lab.media.stems.status === "ready" && !stemLines) await hearNotes(to, late);
     } catch (error) {
       if (late()) return;
       troubles.push(message(error, "Couldn't hear the notes."));

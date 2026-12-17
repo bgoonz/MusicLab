@@ -295,25 +295,36 @@ export function songScore(
     0,
     ...parts.flatMap((p) => p.notes.map((n) => n.start + n.length)),
   );
-  let shift = 0;
   let bars = Math.max(
     1,
     Math.ceil(lastNote / perBar - 0.02),
     Math.round(songEnd / perBar),
   );
   const { chords, sections } = harmony(map, analysis, rhythm, perBar, bars);
-  // A pickup longer than half a bar is a first bar with a rest.
-  if (pickup > perBar / 2 || chords.some((c) => c.start < 0)) {
+  // Chords before the first written note (an intro) get bars of their own; a pickup longer than half a
+  // bar is a first bar with a rest.
+  const added = Math.max(
+    pickup > perBar / 2 ? 1 : 0,
+    Math.ceil(-Math.min(0, ...chords.map((c) => c.start)) / perBar),
+  );
+  const shift = added * perBar;
+  if (added) {
     for (const p of parts) {
-      for (const n of p.notes) n.start += perBar;
-      for (const h of p.hits ?? []) h.start += perBar;
+      for (const n of p.notes) n.start += shift;
+      for (const h of p.hits ?? []) h.start += shift;
     }
-    for (const c of chords) c.start += perBar;
-    for (const s of sections) if (s.bar) s.bar += 1;
-    bars += 1;
+    for (const c of chords) c.start += shift;
+    bars += added;
     pickup = 0;
-    shift = perBar;
   }
+  const form: SongScore["sections"] = [];
+  sections.forEach((s, i) => {
+    // The first section takes in a pickup bar before it.
+    const bar = !i && s.bar <= 0 ? 0 : Math.max(0, s.bar + added);
+    // Sections that went by before anything was written: the one playing at the first bar counts.
+    if (form.at(-1)?.bar === bar) form.pop();
+    form.push({ bar, label: s.label });
+  });
   for (const p of parts) {
     p.notes = p.notes
       .filter((n) => n.start >= -pickup && n.start < bars * perBar)
@@ -339,7 +350,7 @@ export function songScore(
     bars,
     parts,
     chords,
-    sections,
+    sections: form,
     ...(rhythm.swing ? { swing: true } : {}),
     timeOf: (tick) => rhythm.timeOf(tick - shift),
   };
@@ -420,7 +431,7 @@ function drumPart(
   };
 }
 
-/** The chart's chords and sections on the score's own bars. */
+/** The chart's chords and sections on the score's own bars; those before its first note are negative. */
 function harmony(
   map: SongMap | null,
   analysis: ChordAnalysis | null,
@@ -449,11 +460,16 @@ function harmony(
       chords.push({ start, text: c.text });
     });
   });
-  // Before the first bar: the same chord from the start.
-  if (chords[0] && chords[0].start < 0 && (!chords[1] || chords[1].start > 0))
+  // Less than a bar before the first one: the same chord from the start.
+  if (
+    chords[0] &&
+    chords[0].start < 0 &&
+    chords[0].start > -perBar &&
+    (!chords[1] || chords[1].start > 0)
+  )
     chords[0].start = 0;
   for (const s of map.sections) {
-    const bar = Math.max(0, Math.round(rhythm.ticksAt(s.start) / perBar));
+    const bar = Math.round(rhythm.ticksAt(s.start) / perBar);
     if (bar < bars && (!sections.length || bar > sections.at(-1)!.bar))
       sections.push({ bar, label: s.label });
   }

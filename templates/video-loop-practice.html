@@ -1505,6 +1505,7 @@
     const canvas = $("canvas");
     let state = lab.media.state;
     let current = null; // the file open now (its name), for its notes
+    let openId = ""; // and its length too: many recordings are just called Take
     let files = {}; // saved per file name: { notes, looped, best } (markers live with the recording)
     let active = null; // the id of the marker being looped
     let passesSeen = 0; // the player's pass count already added to `looped`
@@ -1771,7 +1772,9 @@
     }
 
     lab.media.onChange((next) => {
-      const opened = next.loaded && next.name !== current;
+      const id = next.loaded ? `${next.name}|${Math.round(next.duration)}` : "";
+      const opened = next.loaded && id !== openId;
+      openId = id;
       const before = state;
       state = next;
       chordsChanged(before, next);

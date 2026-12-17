@@ -196,6 +196,78 @@ const offerLink = (page: Page) =>
     document.body.prepend(button);
   });
 
+/** The microphone, answering only when the test says so; every track it gave is kept. */
+async function slowMicrophone(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as {
+      micAsked: number;
+      micTracks: MediaStreamTrack[];
+      allowMic: () => void;
+    };
+    w.micAsked = 0;
+    w.micTracks = [];
+    const allowed = new Promise<void>((resolve) => (w.allowMic = resolve));
+    const real = MediaDevices.prototype.getUserMedia;
+    MediaDevices.prototype.getUserMedia = async function (options) {
+      w.micAsked++;
+      await allowed;
+      const stream = await real.call(this, options);
+      w.micTracks.push(...stream.getTracks());
+      return stream;
+    };
+  });
+}
+const microphone = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as {
+      micAsked: number;
+      micTracks: MediaStreamTrack[];
+    };
+    return {
+      asked: w.micAsked,
+      live: w.micTracks.filter((t) => t.readyState === "live").length,
+      given: w.micTracks.length,
+    };
+  });
+const allowMicrophone = (page: Page) =>
+  page.evaluate(() => (window as unknown as { allowMic(): void }).allowMic());
+
+test("pressing Record twice while the browser asks makes one recording", async ({
+  page,
+}) => {
+  await slowMicrophone(page);
+  const frame = await openRecording(page);
+  const record = frame.getByRole("button", { name: "Record yourself" });
+  await record.press("Enter");
+  await expect.poll(async () => (await microphone(page)).asked).toBe(1);
+  await record.press("Enter");
+  await page.waitForTimeout(300);
+  await allowMicrophone(page);
+  await expect(page.getByTestId("media-recording")).toBeVisible();
+  expect(await microphone(page)).toEqual({ asked: 1, live: 1, given: 1 });
+  await page.waitForTimeout(800);
+  await frame.locator("#stop-recording").press("Enter");
+  await expect(frame.locator("#file")).toContainText("My recording");
+  expect((await microphone(page)).live).toBe(0);
+});
+
+test("leaving the tool while the browser asks lets the microphone go", async ({
+  page,
+}) => {
+  await slowMicrophone(page);
+  const frame = await openRecording(page);
+  await frame.getByRole("button", { name: "Record yourself" }).press("Enter");
+  await expect.poll(async () => (await microphone(page)).asked).toBe(1);
+  await page
+    .getByTestId("media-panel")
+    .getByRole("button", { name: "Close" })
+    .click();
+  await expect(page.getByTestId("media-panel")).toHaveCount(0);
+  await allowMicrophone(page);
+  await expect.poll(async () => (await microphone(page)).given).toBe(1);
+  await expect.poll(async () => (await microphone(page)).live).toBe(0);
+});
+
 test("a video link falls back to the microphone where tab sound can't be recorded", async ({
   page,
 }) => {

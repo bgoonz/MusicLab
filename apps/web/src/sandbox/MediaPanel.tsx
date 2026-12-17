@@ -288,7 +288,17 @@ export function MediaPanel({
   );
   useEffect(() => () => clearTimeout(gapTimer.current), []);
   // A recording still running when the panel closes is thrown away, and the microphone let go.
-  useEffect(() => () => recorder.current?.cancel(), []);
+  // One still waiting for the permission prompt is thrown away when the answer comes (record).
+  const starting = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      recorder.current?.cancel();
+      recorder.current = null;
+    };
+  }, []);
   useEffect(() => {
     if (recordingSince === null) return;
     const timer = setInterval(() => {
@@ -302,18 +312,27 @@ export function MediaPanel({
   }, [recordingSince]);
 
   async function record() {
-    if (recorder.current) return;
+    // A second press while the browser asks for the microphone must not start a second recording.
+    if (recorder.current || starting.current) return;
+    starting.current = true;
     setError("");
     setHint("");
     setNoLink(false);
     setLinkMode(null);
     try {
-      recorder.current = await startRecording();
+      const started = await startRecording();
+      if (!mounted.current) {
+        started.cancel();
+        return;
+      }
+      recorder.current = started;
       setRecordedSeconds(0);
       setRecordingSince(Date.now());
     } catch (error) {
       recorder.current = null;
       setError(recordError(error));
+    } finally {
+      starting.current = false;
     }
   }
 
@@ -377,6 +396,8 @@ export function MediaPanel({
     try {
       // Its context is closed even when the sound can't be decoded.
       const buffer = await decodeAudio(chosen.arrayBuffer());
+      // Another file was opened meanwhile: this waveform isn't its.
+      if (opened.current !== chosen) return;
       setPeaks(
         waveformPeaks(
           Array.from({ length: buffer.numberOfChannels }, (_, i) =>

@@ -93,6 +93,12 @@ export function LinkCapture({
   const [silent, setSilent] = useState(false);
   const recording = useRef<TabRecording | null>(null);
   const loudest = useRef(0);
+  const mounted = useRef(true);
+  const latestPlayer = useRef<VideoPlayback | null>(null);
+  latestPlayer.current = player;
+  /** The video's finished passes when this recording began, and whether it has gone back to its start since. */
+  const passesBefore = useRef(0);
+  const begun = useRef(false);
   const told = useRef(onRecording);
   told.current = onRecording;
   const url = video.ok ? playerUrl(video.source, theme) : null;
@@ -119,14 +125,15 @@ export function LinkCapture({
   }, []);
 
   // Closed mid-way (the panel or the page): the recording is thrown away and the sharing ends.
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
       recording.current?.cancel();
       recording.current = null;
       told.current(null);
-    },
-    [],
-  );
+    };
+  }, []);
 
   useEffect(() => {
     const changed = () => setHidden(document.visibilityState === "hidden");
@@ -182,11 +189,12 @@ export function LinkCapture({
 
   useEffect(() => {
     if (phase.at !== "recording" || !player) return;
+    const atEnd = player.duration > 0 && player.time >= player.duration - 0.75;
+    // Watched to its end before recording: that state still says so until the player has gone back.
+    if (!atEnd) begun.current = true;
     const ended =
-      player.passes > 0 ||
-      (!player.playing &&
-        player.duration > 0 &&
-        player.time >= player.duration - 0.75);
+      player.passes > passesBefore.current ||
+      (begun.current && atEnd && !player.playing);
     if (ended) void finishRef.current();
   }, [player, phase]);
 
@@ -197,7 +205,14 @@ export function LinkCapture({
     setPhase({ at: "asking" });
     try {
       const started = await startTabRecording();
+      // Closed while the browser's own sharing dialog was open: let the tab go again.
+      if (!mounted.current) {
+        started.cancel();
+        return;
+      }
       recording.current = started;
+      passesBefore.current = latestPlayer.current?.passes ?? 0;
+      begun.current = false;
       started.onEnded(() => {
         setProblem(TAB_CAPTURE_PROBLEMS.ended);
         void finishRef.current();
