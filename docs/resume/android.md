@@ -1,6 +1,6 @@
 ---
 status: paused
-updated: 2026-12-17T16:27:53Z
+updated: 2026-12-17T16:31:22Z
 session: Codex Android
 branch: codex/android-start
 worktree: /Users/bryan/Developer/pl-android
@@ -27,7 +27,7 @@ Remove the guest-only condition and show only supported providers once the nativ
 ## Tried
 
 - Android lint's SARIF report crashed until shrinking resources alongside code in release builds.
-- Default checks timed out in the existing tuner and looper audio tests under load.
+- Default checks at 2a16e80e timed out in the tuner and looper tests. All 3,341 active tests passed with --testTimeout=30000.
 - The offline Community Playwright test timed out under load, then passed twice alone.
 
 ## Files
