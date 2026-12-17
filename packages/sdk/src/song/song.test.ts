@@ -241,3 +241,73 @@ describe("songScore", () => {
     ).toBe(-3);
   });
 });
+
+describe("songScore with the musician's corrections", () => {
+  const beat = 0.6;
+  const lengths = [1, 1, 0.5, 0.5, 1, 1, 1, 2, 1, 1, 0.5, 0.5, 1, 1, 1, 2];
+  let at = 0;
+  const notes = lengths.map((l, i) => {
+    const n = {
+      midi: 60 + (i % 5),
+      time: at * beat,
+      duration: l * beat * 0.9,
+      velocity: 0.6,
+    };
+    at += l;
+    return n;
+  });
+
+  it("needs no chords, and writes at the tempo and meter chosen", () => {
+    const heard = songScore(notes);
+    expect(heard.parts[0]!.notes.length).toBe(notes.length);
+    const doubled = songScore(notes, null, null, { tempo: heard.tempo * 2 });
+    expect(doubled.tempo).toBe(heard.tempo * 2);
+    expect(
+      songScore(notes, null, null, { meter: { beats: 3, beatType: 4 } }).meter
+        .beats,
+    ).toBe(3);
+  });
+
+  it("moves the bar line by whole beats, and four beats in 4/4 is none", () => {
+    const meter = { beats: 4, beatType: 4 } as const;
+    const first = (shift: number) => {
+      const s = songScore(notes, null, null, { meter, shift });
+      return ((s.parts[0]!.notes[0]!.start % 48) + 48) % 48;
+    };
+    expect(first(1)).toBe((first(0) + 36) % 48);
+    expect(first(4)).toBe(first(0));
+    expect(first(-1)).toBe(first(3));
+  });
+
+  it("uses the line decoded for one instrument alone", () => {
+    const solo = notes.slice(0, 12);
+    const s = songScore(notes, null, null, {
+      layout: "line",
+      lines: { solo, melody: [], bass: [] },
+    });
+    expect(s.parts).toHaveLength(1);
+    expect(s.parts[0]!.notes).toHaveLength(12);
+  });
+
+  it("writes the chords alone when no notes were heard", () => {
+    const bar = (i: number, text: string) => ({
+      time: i * 2,
+      beat: i * 4,
+      chords: [{ text, alternative: null }],
+    });
+    const map = {
+      key: null,
+      tempo: 120,
+      beatsPerBar: 4,
+      sections: [],
+      bars: [bar(0, "C"), bar(1, "C"), bar(2, "G7")],
+    } as unknown as Parameters<typeof songScore>[2];
+    const s = songScore([], null, map);
+    expect(s.bars).toBe(3);
+    expect(s.chords).toEqual([
+      { start: 0, text: "C" },
+      { start: 96, text: "G7" },
+    ]);
+    expect(s.timeOf!(96)).toBe(4);
+  });
+});

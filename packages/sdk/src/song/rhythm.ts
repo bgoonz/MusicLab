@@ -521,7 +521,10 @@ function hypotheses(
     Math.log2(
       Math.max(
         0.05,
-        Math.min((list[i + 1]?.time ?? m.time + m.length) - m.time, m.length * 1.4),
+        Math.min(
+          (list[i + 1]?.time ?? m.time + m.length) - m.time,
+          m.length * 1.4,
+        ),
       ),
     ),
   );

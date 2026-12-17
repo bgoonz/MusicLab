@@ -95,6 +95,10 @@
     overflow-wrap: anywhere;
   }
   @media (max-width: 520px) {
+    /* The page first on a phone, then what can be fixed in it. */
+    #fix {
+      order: 1;
+    }
     .sections li {
       grid-template-columns: 1fr;
       gap: var(--lab-space-1);
@@ -142,7 +146,7 @@
     <div class="lab-stats" id="facts" hidden>
       <div><span class="lab-label">Key</span><strong id="key">–</strong></div>
       <div><span class="lab-label">Tempo</span><strong class="lab-num" id="tempo">–</strong></div>
-      <div><span class="lab-label">Beats in a bar</span><strong class="lab-num" id="meter">–</strong></div>
+      <div><span class="lab-label">Meter</span><strong class="lab-num" id="meter">–</strong></div>
       <div><span class="lab-label">Bars</span><strong class="lab-num" id="bars">–</strong></div>
       <div id="tuning-box"><span class="lab-label">Tuning</span><strong class="lab-num" id="tuning">–</strong></div>
     </div>
@@ -154,15 +158,6 @@
       <button value="chart">Chords</button>
       <button value="score">Full score</button>
     </lab-mode-switch>
-    <div id="page-wrap">
-      <div class="paper" id="paper" tabindex="0" role="group" aria-label="The page"><img id="page" alt="" /></div>
-      <div class="lab-row" id="pages" hidden>
-        <button id="page-back" type="button" aria-label="Previous page">‹</button>
-        <span class="lab-num" id="page-at"></span>
-        <button id="page-on" type="button" aria-label="Next page">›</button>
-      </div>
-    </div>
-    <div id="sheet-wrap" hidden><lab-sheet id="sheet" controls></lab-sheet></div>
     <div class="lab-row">
       <button id="save-pdf" type="button">Save as PDF</button>
       <button id="save-xml" type="button">Save as MusicXML</button>
@@ -185,6 +180,15 @@
       <button id="bar-back" type="button">Bar line earlier</button>
       <button id="bar-on" type="button">Bar line later</button>
     </div>
+    <div id="page-wrap">
+      <div class="paper" id="paper" tabindex="0" role="group" aria-label="The page"><img id="page" alt="" /></div>
+      <div class="lab-row" id="pages" hidden>
+        <button id="page-back" type="button" aria-label="Previous page">‹</button>
+        <span class="lab-num" id="page-at"></span>
+        <button id="page-on" type="button" aria-label="Next page">›</button>
+      </div>
+    </div>
+    <div id="sheet-wrap" hidden><lab-sheet id="sheet" controls></lab-sheet></div>
   </section>
 
   <section class="lab-card lab-stack" id="map" hidden aria-labelledby="map-title">
@@ -524,8 +528,9 @@
     $("meter").textContent = `${score.meter.beats}/${score.meter.beatType}`;
     $("bars").textContent = String(score.bars);
     const cents = analysis ? Math.round(analysis.tuning) : 0;
-    $("tuning-box").hidden = !analysis;
-    $("tuning").textContent = Math.abs(cents) < 5 ? "A = 440" : `${cents > 0 ? "+" : "−"}${Math.abs(cents)} cents`;
+    // Only when the player must retune to play along.
+    $("tuning-box").hidden = Math.abs(cents) < 5;
+    $("tuning").textContent = `${cents > 0 ? "+" : "−"}${Math.abs(cents)} cents`;
     await show();
   }
 
@@ -615,7 +620,10 @@
     const doc = lab.pdf({ size: $("paper-size").value, title: title() });
     [...sheet.querySelectorAll(".lab-sheet-view svg")].forEach((svg, i) => {
       if (i) doc.page();
-      doc.svg(svg, { x: 0, y: 0, width: doc.width });
+      // The pages are drawn in A4's shape: whole on either paper.
+      const box = svg.getBoundingClientRect();
+      const width = Math.min(doc.width, (doc.height * box.width) / box.height);
+      doc.svg(svg, { x: (doc.width - width) / 2, y: 0, width });
     });
     sheet.layout = before;
     return doc.bytes();

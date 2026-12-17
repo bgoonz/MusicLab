@@ -352,8 +352,7 @@ function chordsAlone(
   chosen?: Meter,
 ): SongScore {
   const bars = map?.bars ?? [];
-  const meter: Meter =
-    chosen ?? { beats: map?.beatsPerBar || 4, beatType: 4 };
+  const meter: Meter = chosen ?? { beats: map?.beatsPerBar || 4, beatType: 4 };
   const perBar = barTicks(meter);
   const chords: SongScore["chords"] = [];
   bars.forEach((bar, b) =>
@@ -385,7 +384,9 @@ function chordsAlone(
             const at = tick / perBar;
             const b = Math.max(0, Math.min(bars.length - 1, Math.floor(at)));
             const from = bars[b]!.time;
-            const to = bars[b + 1]?.time ?? from + (meter.beats * 60) / (map?.tempo || 100);
+            const to =
+              bars[b + 1]?.time ??
+              from + (meter.beats * 60) / (map?.tempo || 100);
             return from + (at - b) * (to - from);
           },
         }

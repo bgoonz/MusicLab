@@ -3,9 +3,14 @@ import type { TranscribedNote } from "@practice-lab/protocol";
 import { findRhythm } from "./rhythm";
 
 /** Notes from lengths in quarters (negative is a rest), played with a seeded wobble. */
-function play(lengths: number[], bpm: number, options: { jitter?: number; legato?: number; low?: number[] } = {}) {
+function play(
+  lengths: number[],
+  bpm: number,
+  options: { jitter?: number; legato?: number; low?: number[] } = {},
+) {
   let seed = 7;
-  const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
+  const random = () =>
+    ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
   const notes: TranscribedNote[] = [];
   let at = 0;
   lengths.forEach((length, i) => {
@@ -42,14 +47,41 @@ describe("findRhythm", () => {
     expect(r.lengths).toEqual(line);
   });
   it("hears six eighths", () => {
-    const line = [1, 0.5, 1, 0.5, 0.5, 0.5, 0.5, 1.5, 1, 0.5, 1, 0.5, 0.5, 0.5, 0.5, 1.5].concat([1, 0.5, 1, 0.5, 0.5, 0.5, 0.5, 1.5]);
+    const line = [
+      1, 0.5, 1, 0.5, 0.5, 0.5, 0.5, 1.5, 1, 0.5, 1, 0.5, 0.5, 0.5, 0.5, 1.5,
+    ].concat([1, 0.5, 1, 0.5, 0.5, 0.5, 0.5, 1.5]);
     const r = written(play(line, 120, { jitter: 0.01 }));
     expect(r.meter).toEqual({ beats: 6, beatType: 8 });
     expect(r.lengths).toEqual(line);
   });
   it("keeps triplets beside eighths and sixteenths", () => {
     const t = 1 / 3;
-    const line = [1, 1, t, t, t, 1, 0.5, 0.5, 1, 0.25, 0.25, 0.25, 0.25, 1, 1, 1, t, t, t, 1, 0.5, 0.5, 1, 2];
+    const line = [
+      1,
+      1,
+      t,
+      t,
+      t,
+      1,
+      0.5,
+      0.5,
+      1,
+      0.25,
+      0.25,
+      0.25,
+      0.25,
+      1,
+      1,
+      1,
+      t,
+      t,
+      t,
+      1,
+      0.5,
+      0.5,
+      1,
+      2,
+    ];
     const r = written(play(line, 84, { jitter: 0.01 }));
     r.lengths.forEach((length, i) => expect(length).toBeCloseTo(line[i]!, 5));
   });
