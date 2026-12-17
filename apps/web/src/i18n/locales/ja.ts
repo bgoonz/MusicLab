@@ -818,8 +818,10 @@ const catalog: Catalog = {
   "This page is in English. The English text is legally binding.": "このページは英語です。法的に有効なのは英語の文面です。",
 
   // lessons/LessonPage.tsx
+  "Couldn't save the lesson.": "レッスンを保存できませんでした。",
   "Back to your lessons": "レッスンに戻る",
   "This lesson may have been deleted.": "このレッスンは削除された可能性があります。",
+  "Couldn't delete the lesson.": "レッスンを削除できませんでした。",
 
   // library/BuildOnWebsite.tsx
   "**Want a tool made just for you?** Describe a drill on practicelabmusic.com and Practice Lab builds it. Sign in with the same account and it shows up here under Your tools.": "**自分専用のツールが欲しいですか？** practicelabmusic.com でドリルを説明すると、Practice Lab が作ります。同じアカウントでログインすると、ここの「マイツール」に表示されます。",
@@ -968,6 +970,8 @@ const catalog: Catalog = {
   "Updated to the latest {title}": "最新の {title} に更新",
 
   // live/LiveRoomPage.tsx
+  "Lost the connection to the lesson.": "レッスンとの接続が切れました。",
+  "Couldn't end the lesson.": "レッスンを終了できませんでした。",
   "Back to live lessons": "ライブレッスンに戻る",
   "This live lesson doesn't exist. Check the link.": "このライブレッスンは存在しません。リンクを確認してください。",
 
@@ -976,6 +980,13 @@ const catalog: Catalog = {
   "This routine may have been deleted.": "このルーティンは削除された可能性があります。",
   "Couldn't save this practice.": "この練習を保存できませんでした。",
   "Saving…": "保存しています…",
+
+  // practice/RoutinePage.tsx
+  "Couldn't delete the routine.": "ルーティンを削除できませんでした。",
+
+  // practice/SharePanel.tsx
+  "Couldn't share the routine.": "ルーティンを共有できませんでした。",
+  "Couldn't stop sharing.": "共有を停止できませんでした。",
 
   // practice/SharedRoutinePage.tsx
   "Couldn't load the recaps.": "振り返りを読み込めませんでした。",
@@ -986,6 +997,7 @@ const catalog: Catalog = {
   "Discover musicians": "ミュージシャンを探す",
   "This post may have been deleted, or it isn't public.": "この投稿は削除されたか、公開されていない可能性があります。",
   "Couldn't delete the post.": "投稿を削除できませんでした。",
+  "Couldn't save the post.": "投稿を保存できませんでした。",
 
   // profiles/ProfilePages.tsx
   "No one has the name @{username}.": "@{username} という名前の人はいません。",

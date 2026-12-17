@@ -5,6 +5,7 @@ Browser tests, e2e ports, the emulators, CI on Linux, screenshots and benches.
 _Read this file only when you touch its area. Add a gotcha as one dated bullet in the closest file. When a test
 starts enforcing one with a clear failure message, delete its bullet. All areas: [README](README.md)._
 
+- **Forcing a page's read to fail** (17 December, pass 3 B1): in the dev server, `localStorage["test:fail-loads"]` makes every `pageRead` (`app/load-state.ts`) fail as if offline, or never answer with the value `"hang"`; remove it and press Retry. A template preloaded with the visit skips the read, so open template and practice pages by a link inside the app (`openInApp` in `tests/e2e/b1-load-fail.spec.ts`). Profiles, Discover and posts need `practice-lab:features` = `profiles`.
 - **WebKit e2e tests hang when the Mac's display is asleep** (16 December, template quality): timers and clicks stall, and 48 phone tests timed out on pages the branch never touched. Run `caffeinate -u -d -t <seconds>` beside a long run.
 - `admin-panel.spec.ts`'s change-log test reads this checkout's git history and needs a commit with a message body among the newest 25. A long run of body-less commits (one per moved file) fails it.
 - **The Firebase emulators need Java, and this Mac has none** (15 December, A1): `npm run test:rules`, `test:tool-edit` and `test:e2e:live` can't run here, and neither can a signed-in browser test. A signed-in reproduction has to be a fake in unit tests, or a real account on a device.

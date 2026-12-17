@@ -2,7 +2,8 @@ import type { FreeOffer } from "@practice-lab/protocol";
 import { useState } from "react";
 import { Link } from "react-router";
 import { IS_NATIVE } from "../platform";
-import { startCheckout } from "../services/billing";
+import { CheckoutError, startCheckout } from "../services/billing";
+import { explainError } from "./load-state";
 import { checkoutParams, reportFunnel } from "../services/funnel";
 import {
   checkoutCreated,
@@ -68,7 +69,8 @@ export function BuyCreditsButton({
       location.assign(url);
     } catch (e) {
       checkoutFailed(checkoutMeasurement(), pack.id, placement, e);
-      setError((e as Error).message);
+      // The server's own answer is already plain; a dropped connection says so, not "Load failed".
+      setError(e instanceof CheckoutError ? e.message : explainError(e));
       setBusy(false);
     }
   }

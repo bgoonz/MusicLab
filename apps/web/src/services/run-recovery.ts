@@ -33,6 +33,14 @@ export function isNetworkError(error: unknown): boolean {
   );
 }
 
+/** Like isNetworkError, but a TypeError counts only when its text is a browser's network failure (not a bug). */
+export function isNetworkFailure(error: unknown): boolean {
+  return (
+    error instanceof ConnectionLost ||
+    (error instanceof Error && NETWORK_TEXT.test(error.message))
+  );
+}
+
 /** Never show a browser's raw network text (a last guard for every message in the AI flows). */
 export function friendlyError(message: string): string {
   return NETWORK_TEXT.test(message) ? new ConnectionLost().message : message;

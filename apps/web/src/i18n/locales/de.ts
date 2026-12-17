@@ -818,8 +818,10 @@ const catalog: Catalog = {
   "This page is in English. The English text is legally binding.": "Diese Seite ist auf Englisch. Der englische Text ist rechtlich bindend.",
 
   // lessons/LessonPage.tsx
+  "Couldn't save the lesson.": "Die Unterrichtsstunde konnte nicht gespeichert werden.",
   "Back to your lessons": "Zurück zu deinen Unterrichtsstunden",
   "This lesson may have been deleted.": "Diese Unterrichtsstunde wurde vielleicht gelöscht.",
+  "Couldn't delete the lesson.": "Die Unterrichtsstunde konnte nicht gelöscht werden.",
 
   // library/BuildOnWebsite.tsx
   "**Want a tool made just for you?** Describe a drill on practicelabmusic.com and Practice Lab builds it. Sign in with the same account and it shows up here under Your tools.": "**Du willst ein Tool nur für dich?** Beschreib eine Übung auf practicelabmusic.com, und Practice Lab erstellt es. Melde dich mit demselben Konto an, dann erscheint es hier unter „Deine Tools“.",
@@ -968,6 +970,8 @@ const catalog: Catalog = {
   "Updated to the latest {title}": "Auf die neueste {title} aktualisiert",
 
   // live/LiveRoomPage.tsx
+  "Lost the connection to the lesson.": "Die Verbindung zur Unterrichtsstunde ist abgebrochen.",
+  "Couldn't end the lesson.": "Die Unterrichtsstunde konnte nicht beendet werden.",
   "Back to live lessons": "Zurück zu den Live-Stunden",
   "This live lesson doesn't exist. Check the link.": "Diese Live-Stunde gibt es nicht. Prüfe den Link.",
 
@@ -976,6 +980,13 @@ const catalog: Catalog = {
   "This routine may have been deleted.": "Diese Routine wurde vielleicht gelöscht.",
   "Couldn't save this practice.": "Diese Übungseinheit konnte nicht gespeichert werden.",
   "Saving…": "Wird gespeichert…",
+
+  // practice/RoutinePage.tsx
+  "Couldn't delete the routine.": "Die Routine konnte nicht gelöscht werden.",
+
+  // practice/SharePanel.tsx
+  "Couldn't share the routine.": "Die Routine konnte nicht geteilt werden.",
+  "Couldn't stop sharing.": "Das Teilen konnte nicht beendet werden.",
 
   // practice/SharedRoutinePage.tsx
   "Couldn't load the recaps.": "Die Rückblicke konnten nicht geladen werden.",
@@ -986,6 +997,7 @@ const catalog: Catalog = {
   "Discover musicians": "Musiker entdecken",
   "This post may have been deleted, or it isn't public.": "Dieser Beitrag wurde vielleicht gelöscht oder ist nicht öffentlich.",
   "Couldn't delete the post.": "Der Beitrag konnte nicht gelöscht werden.",
+  "Couldn't save the post.": "Der Beitrag konnte nicht gespeichert werden.",
 
   // profiles/ProfilePages.tsx
   "No one has the name @{username}.": "Niemand heißt @{username}.",

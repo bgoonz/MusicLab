@@ -25,7 +25,7 @@ import { localize } from "../i18n";
 import { BILLING } from "./Credits.messages";
 import { Text } from "./RichText";
 import styles from "./Billing.module.css";
-import { LoadFailed, useLoad } from "./load";
+import { LoadFailed, explainError, useLoad } from "./load";
 import { ActionError, useResetOnReturn, useSignIn } from "./action";
 import { Button, Card, Notice, PageHeader } from "../ui";
 import { DataGrid, type GridColumn } from "../ui/DataGrid";
@@ -68,6 +68,7 @@ import {
   lookUpOrder,
   requestCreditRefund,
   startCheckout,
+  CheckoutError,
   type RefundResult,
 } from "../services/billing";
 
@@ -127,7 +128,7 @@ export function BillingPanel() {
   const loaded = credits.status === "loaded";
   const setState = (
     change: (current: CreditsState | null) => CreditsState | null,
-  ) => credits.set(change(state));
+  ) => credits.set((current) => change(current ?? null));
   const [busy, setBusy] = useState("");
   // Back from Stripe with the browser's Back button: Buy works again, and the balance is read afresh.
   useResetOnReturn(() => {
@@ -265,7 +266,8 @@ export function BillingPanel() {
       location.assign(url);
     } catch (e) {
       checkoutFailed(checkoutMeasurement(), pack, "settings", e);
-      setError((e as Error).message);
+      // The server's own answer is already plain; a dropped connection says so, not "Load failed".
+      setError(e instanceof CheckoutError ? e.message : explainError(e));
       setBusy("");
     }
   }
@@ -373,7 +375,11 @@ export function BillingPanel() {
             {T.credits.label}
           </span>
           <strong className={c("billing-value")} data-testid="credits-balance">
-            {loaded ? count(inCredits(balance)) : T.credits.loading}
+            {loaded
+              ? count(inCredits(balance))
+              : credits.status === "failed"
+                ? "—"
+                : T.credits.loading}
           </strong>
           {loaded && (
             <p className={c("muted small")}>
@@ -475,7 +481,9 @@ export function BillingPanel() {
           </div>
         ) : (
           <p className={c("muted small")}>
-            {loaded ? T.activity.empty : T.activity.loading}
+            {credits.status === "loading"
+              ? T.activity.loading
+              : T.activity.empty}
           </p>
         )}
       </Card>

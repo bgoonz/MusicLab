@@ -157,11 +157,14 @@ export function PlayRoutinePage() {
   } | null>(null);
   const [copied, setCopied] = useState(false);
   const chimed = useRef(new Set<number>());
+  const shownRoutine = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     if (!routineId) return;
     let live = true;
-    setRoutine(undefined);
+    // Another routine shows the sketch; a re-read of this one keeps it on screen.
+    if (shownRoutine.current !== routineId) setRoutine(undefined);
+    shownRoutine.current = routineId;
     setLoadError(null);
     pageRead(() => routines.get(routineId)).then(async (found) => {
       if (!live) return;

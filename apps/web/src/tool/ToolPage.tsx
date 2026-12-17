@@ -2,7 +2,7 @@ import type { Excerpt, Tool } from "@practice-lab/protocol";
 import { IS_NATIVE, siteUrl } from "../platform";
 import { useAiOff } from "../app/settings";
 import { usePassageSlot } from "../excerpts/passage-slot";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { BuildingElsewhereNotice } from "../app/BuildingElsewhereNotice";
 import { useServices } from "../app/services";
@@ -89,9 +89,11 @@ export function ToolPage() {
     setExcerpt,
   );
 
+  const shownId = useRef<string | undefined>(undefined);
   useEffect(() => {
     let live = true;
     if (file) {
+      shownId.current = undefined;
       const ready = loadedTemplate(file);
       if (ready !== undefined)
         setLoaded(
@@ -117,7 +119,12 @@ export function ToolPage() {
       };
     }
     if (!id) return;
-    setLoaded({ kind: "loading" });
+    // Another tool, or Retry after a failure, shows the sketch; a re-read of this one keeps it on screen.
+    const fresh = shownId.current !== id;
+    shownId.current = id;
+    setLoaded((current) =>
+      fresh || current.kind === "failed" ? { kind: "loading" } : current,
+    );
     // A failed read used to leave an empty page for ever (pass 3, E-4).
     pageRead(() =>
       Promise.all([

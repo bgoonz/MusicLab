@@ -8,7 +8,10 @@ import {
   stopSharing,
   SHARE_LIMITS,
   type SharedRoutine,
+  UnpublishedToolsError,
 } from "../services/shared-routines";
+import { explainActionError } from "../app/load-state";
+import { t } from "../i18n";
 import { useConfirm } from "../app/ConfirmDialog";
 import { classes } from "../app/classes";
 import { hasVideoResources } from "../services/youtube-library";
@@ -90,7 +93,12 @@ export function SharePanel({
           await shareRoutine(db, community, user, routine, note, shared?.id),
         );
     } catch (e) {
-      setError((e as Error).message);
+      // Which tools to publish first is already plain advice; anything else says why it failed.
+      setError(
+        e instanceof UnpublishedToolsError
+          ? e.message
+          : explainActionError(t("Couldn't share the routine."), e),
+      );
     } finally {
       setBusy(false);
     }
@@ -116,7 +124,7 @@ export function SharePanel({
       setShared(null);
       setNote("");
     } catch (e) {
-      setError(`Couldn't stop sharing: ${(e as Error).message}`);
+      setError(explainActionError(t("Couldn't stop sharing."), e));
     } finally {
       setBusy(false);
     }

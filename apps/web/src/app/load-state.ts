@@ -1,4 +1,4 @@
-import { isNetworkError } from "../services/run-recovery";
+import { isNetworkFailure } from "../services/run-recovery";
 import { msg, t } from "../i18n";
 
 /**
@@ -92,7 +92,7 @@ export function explainError(
   const code = codeOf(error).replace(/^(firestore|auth|storage)\//, "");
   if (!online) return t(OFFLINE);
   if (
-    isNetworkError(error) ||
+    isNetworkFailure(error) ||
     code === "unavailable" ||
     code === "deadline-exceeded" ||
     code === "network-request-failed" ||

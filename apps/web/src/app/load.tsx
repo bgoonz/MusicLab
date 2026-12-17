@@ -36,7 +36,7 @@ export type Load<T> = LoadStatus<T> & {
   /** Read again (Retry), showing the sketch meanwhile. */
   retry: () => void;
   /** Replace the loaded value (the page changed it, or learned it is gone). */
-  set: (value: T) => void;
+  set: (value: T | ((current: T | undefined) => T)) => void;
 };
 
 /**
@@ -82,7 +82,14 @@ export function useLoad<T>(
   return {
     ...state,
     retry: () => setAttempt((n) => n + 1),
-    set: (value: T) => setState(loaded(value)),
+    set: (value) =>
+      setState((now) =>
+        loaded(
+          typeof value === "function"
+            ? (value as (current: T | undefined) => T)(now.value)
+            : value,
+        ),
+      ),
   };
 }
 

@@ -62,6 +62,7 @@ import { Button, ButtonLink, Card, Notice, PageHeader } from "../ui";
 import { shouldAutoSave } from "./auto-save";
 import { ActionError, useSignOut } from "../app/action";
 import { NotFoundPage, PageLoadFailed, pageRead } from "../app/load";
+import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
 import styles from "./Live.module.css";
 import { siteUrl } from "../platform";
@@ -240,7 +241,10 @@ function Room({
       db,
       roomId,
       (next) => next && setRoom(next),
-      (e) => setProblem(`Lost the connection to the lesson: ${e.message}`)
+      (e) =>
+        setProblem(
+          explainActionError(t("Lost the connection to the lesson."), e),
+        ),
     );
     const stopTranscript = watchTranscript(db, roomId, setSegments, () => {});
     return () => {
@@ -425,7 +429,7 @@ function Room({
         localStorage.setItem(savedKey, lesson.id);
         setLessonId(lesson.id);
       } catch (e) {
-        setSaveError(`Couldn't save the lesson: ${(e as Error).message}`);
+        setSaveError(explainActionError(t("Couldn't save the lesson."), e));
       } finally {
         setSaving(false);
       }
@@ -464,7 +468,7 @@ function Room({
     metronome.stop();
     if (role === "host") {
       await endRoom(db, roomId).catch((e: unknown) =>
-        setProblem(`Couldn't end the lesson: ${(e as Error).message}`)
+        setProblem(explainActionError(t("Couldn't end the lesson."), e))
       );
       void clearSignals(db, roomId).catch(() => {});
     } else {

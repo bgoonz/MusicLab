@@ -40,6 +40,7 @@ import {
   pageRead,
   useSlow,
 } from "../app/load";
+import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
 
 const c = classes(styles);
@@ -157,7 +158,7 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
         saved.current = next;
         return next;
       } catch (e) {
-        setError(`Couldn't save: ${(e as Error).message}`);
+        setError(explainActionError(t("Couldn't save the lesson."), e));
         return null;
       } finally {
         pending.current -= 1;
@@ -235,9 +236,7 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
         await scores.remove(score.id).catch(() => {});
       navigate("/lessons");
     } catch (e) {
-      setError(
-        `Couldn't delete the lesson: ${(e as Error).message}. Try again.`,
-      );
+      setError(explainActionError(t("Couldn't delete the lesson."), e));
     }
   }
 

@@ -26,6 +26,12 @@ describe("why a load or an action failed (pass 3, B1)", () => {
       expect(explainError(error, true)).toMatch(/couldn't be reached/);
   });
 
+  it("doesn't blame the connection for a bug's TypeError", () => {
+    expect(
+      explainError(new TypeError("x is not a function"), true),
+    ).toMatch(/on our side/);
+  });
+
   it("names a refused read as access, and a full quota as busy", () => {
     expect(explainError({ code: "permission-denied" }, true)).toMatch(
       /don't have access/,

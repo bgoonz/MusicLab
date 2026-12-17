@@ -34,6 +34,7 @@ import {
   pageRead,
   useSlow,
 } from "../app/load";
+import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
 
 const c = classes(styles);
@@ -201,7 +202,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
       await routines.remove(routine.id);
     } catch (error) {
       setDeleteError(
-        `Couldn't delete the routine: ${(error as Error).message}`,
+        explainActionError(t("Couldn't delete the routine."), error),
       );
       return;
     }

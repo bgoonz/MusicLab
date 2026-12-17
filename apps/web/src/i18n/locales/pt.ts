@@ -818,8 +818,10 @@ const catalog: Catalog = {
   "This page is in English. The English text is legally binding.": "Esta página está em inglês. O texto em inglês é o que vale.",
 
   // lessons/LessonPage.tsx
+  "Couldn't save the lesson.": "Não foi possível salvar a aula.",
   "Back to your lessons": "Voltar às suas aulas",
   "This lesson may have been deleted.": "Esta aula pode ter sido excluída.",
+  "Couldn't delete the lesson.": "Não foi possível excluir a aula.",
 
   // library/BuildOnWebsite.tsx
   "**Want a tool made just for you?** Describe a drill on practicelabmusic.com and Practice Lab builds it. Sign in with the same account and it shows up here under Your tools.": "**Quer uma ferramenta feita só para você?** Descreva um exercício em practicelabmusic.com e o Practice Lab cria. Entre com a mesma conta e ela aparece aqui em Suas ferramentas.",
@@ -968,6 +970,8 @@ const catalog: Catalog = {
   "Updated to the latest {title}": "Atualizada para a mais recente {title}",
 
   // live/LiveRoomPage.tsx
+  "Lost the connection to the lesson.": "A conexão com a aula foi perdida.",
+  "Couldn't end the lesson.": "Não foi possível encerrar a aula.",
   "Back to live lessons": "Voltar às aulas ao vivo",
   "This live lesson doesn't exist. Check the link.": "Esta aula ao vivo não existe. Verifique o link.",
 
@@ -976,6 +980,13 @@ const catalog: Catalog = {
   "This routine may have been deleted.": "Esta rotina pode ter sido excluída.",
   "Couldn't save this practice.": "Não foi possível salvar esta prática.",
   "Saving…": "Salvando…",
+
+  // practice/RoutinePage.tsx
+  "Couldn't delete the routine.": "Não foi possível excluir a rotina.",
+
+  // practice/SharePanel.tsx
+  "Couldn't share the routine.": "Não foi possível compartilhar a rotina.",
+  "Couldn't stop sharing.": "Não foi possível parar de compartilhar.",
 
   // practice/SharedRoutinePage.tsx
   "Couldn't load the recaps.": "Não foi possível carregar os resumos.",
@@ -986,6 +997,7 @@ const catalog: Catalog = {
   "Discover musicians": "Descobrir músicos",
   "This post may have been deleted, or it isn't public.": "Esta publicação pode ter sido excluída ou não é pública.",
   "Couldn't delete the post.": "Não foi possível excluir a publicação.",
+  "Couldn't save the post.": "Não foi possível salvar a publicação.",
 
   // profiles/ProfilePages.tsx
   "No one has the name @{username}.": "Ninguém tem o nome @{username}.",

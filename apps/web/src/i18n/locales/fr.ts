@@ -818,8 +818,10 @@ const catalog: Catalog = {
   "This page is in English. The English text is legally binding.": "Cette page est en anglais. Le texte anglais fait foi.",
 
   // lessons/LessonPage.tsx
+  "Couldn't save the lesson.": "Impossible d'enregistrer le cours.",
   "Back to your lessons": "Retour à vos cours",
   "This lesson may have been deleted.": "Ce cours a peut-être été supprimé.",
+  "Couldn't delete the lesson.": "Impossible de supprimer le cours.",
 
   // library/BuildOnWebsite.tsx
   "**Want a tool made just for you?** Describe a drill on practicelabmusic.com and Practice Lab builds it. Sign in with the same account and it shows up here under Your tools.": "**Envie d'un outil fait pour vous\u00a0?** Décrivez un exercice sur practicelabmusic.com et Practice Lab le crée. Connectez-vous avec le même compte et il apparaîtra ici dans Vos outils.",
@@ -968,6 +970,8 @@ const catalog: Catalog = {
   "Updated to the latest {title}": "Mise à jour vers la dernière version de {title}",
 
   // live/LiveRoomPage.tsx
+  "Lost the connection to the lesson.": "La connexion au cours a été perdue.",
+  "Couldn't end the lesson.": "Impossible de terminer le cours.",
   "Back to live lessons": "Retour aux cours en direct",
   "This live lesson doesn't exist. Check the link.": "Ce cours en direct n'existe pas. Vérifiez le lien.",
 
@@ -976,6 +980,13 @@ const catalog: Catalog = {
   "This routine may have been deleted.": "Cette routine a peut-être été supprimée.",
   "Couldn't save this practice.": "Impossible d'enregistrer cette séance.",
   "Saving…": "Enregistrement…",
+
+  // practice/RoutinePage.tsx
+  "Couldn't delete the routine.": "Impossible de supprimer la routine.",
+
+  // practice/SharePanel.tsx
+  "Couldn't share the routine.": "Impossible de partager la routine.",
+  "Couldn't stop sharing.": "Impossible d'arrêter le partage.",
 
   // practice/SharedRoutinePage.tsx
   "Couldn't load the recaps.": "Impossible de charger les bilans.",
@@ -986,6 +997,7 @@ const catalog: Catalog = {
   "Discover musicians": "Découvrir des musiciens",
   "This post may have been deleted, or it isn't public.": "Cette publication a peut-être été supprimée, ou elle n'est pas publique.",
   "Couldn't delete the post.": "Impossible de supprimer la publication.",
+  "Couldn't save the post.": "Impossible d'enregistrer la publication.",
 
   // profiles/ProfilePages.tsx
   "No one has the name @{username}.": "Personne ne s'appelle @{username}.",

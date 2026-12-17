@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { Ratings } from "../community/Ratings";
@@ -36,6 +36,7 @@ import {
   useSlow,
 } from "../app/load";
 import { ActionError, useAction, useSignIn } from "../app/action";
+import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
 
 const c = classes(styles);
@@ -69,13 +70,18 @@ export function PostPage() {
     { index: post?.status === "published" },
   );
 
+  const shownPost = useRef<string | undefined>(undefined);
   useEffect(() => {
     let live = true;
     // Another post opened in the same page: never show the last one's comments and tools under it.
-    setPost(undefined);
+    // A re-read of this one (signing in, Retry) keeps it on screen.
+    if (shownPost.current !== postId) {
+      setPost(undefined);
+      setComments([]);
+      setTools([]);
+    }
+    shownPost.current = postId;
     setLoadError(null);
-    setComments([]);
-    setTools([]);
     // Without accounts on this copy of the app there are no posts: the read answers "none".
     void pageRead(() => (db ? getPost(db, postId) : Promise.resolve(null)))
       .then(async (found) => {
@@ -447,7 +453,7 @@ export function PostEditorPage() {
       });
       navigate(`/posts/${saved.id}`);
     } catch (e) {
-      setError((e as Error).message);
+      setError(explainActionError(t("Couldn't save the post."), e));
       setBusy(false);
     }
   }
