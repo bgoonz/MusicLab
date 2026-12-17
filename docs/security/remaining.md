@@ -13,7 +13,7 @@ The release blocker and every high-priority item from 1 December are fixed in th
 
 - **Public feedback no longer publishes a key or a private path.** The Worker refuses a message that looks like a Stripe key, an OpenRouter key, a GitHub token, an AWS access key, a Slack token, a private key, or a JWT. It does not print live-room, tool, routine, lesson, settings, admin, calendar, or profile paths on the issue. Ordinary feedback still files. The email copy is unchanged.
 - **Security reports have a private door.** `security.txt` (and `/.well-known/security.txt`, which redirects to it) points at the [About page form](https://practicelabmusic.com/about#contact). That form is emailed and is not posted on GitHub. Send feedback still says the message becomes a public issue.
-- **HSTS** on the app (`max-age=15552000`, no `includeSubDomains`, no preload).
+- **HSTS** on the app and the sandbox (`max-age=31536000; includeSubDomains`, no preload; 17 December, I1).
 - **Camera** is allowed only on `/live` and `/live/**`. Microphone and MIDI stay available to the app. The sandbox already denies the camera.
 - **Profile links** stored from now on must be `https` URLs (Firestore rules). The profile page shows only those, and a bad stored value no longer throws.
 - **Page text** (`RichText`) opens only in-app paths and `http`/`https` links. A `javascript:` link would show as text.
@@ -52,7 +52,7 @@ These were left because they need a product decision, the person's account, a mi
 - **Admin access** is one email list that can read across accounts and edit the list. Still open: separate roles, an audit log, and a fresh sign-in for sensitive actions. Hiding the admin page is not the control; the rules are.
 - **Account deletion** can report success while live rooms, shared routines, recaps, comments, and likes remain. It should reauthenticate first, then run a job that retries. This changes deletion, so it was not done in passing.
 - **Analytics counters** can still be incremented by anyone, within the per-write caps in the rules. They must stay out of billing decisions.
-- **Session-only OpenRouter keys** (issue 18). Keys stay encrypted in the browser. A script on the app's own origin can still use one. That is why tool code stays in the sandbox, and why the app CSP should be enforced only after the console is clean.
+- **Session-only OpenRouter keys** (issue 18). Keys stay encrypted in the browser. A script on the app's own origin can still use one. That is why tool code stays in the sandbox, and why the app CSP should be enforced only after the console is clean. Since 17 December (I1) the swept public pages report nothing (`scripts/csp-sweep.ts`); enforcing it is phone plan W3.
 
 ### Code, left because a casual change would drop data or spend
 

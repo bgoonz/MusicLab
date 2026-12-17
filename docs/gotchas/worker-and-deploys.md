@@ -30,4 +30,6 @@ starts enforcing one with a clear failure message, delete its bullet. All areas:
 - **Wrangler outside `apps/worker`** needs `--name practice-lab-free`, or it can't find the Worker.
 - **The app has a report-only CSP** (`firebase.json`). After a deploy, violations show in the browser console
   as "[Report Only]"; a new outside origin (script, frame, fetch) needs adding there and in
-  `apps/web/hosting-csp.test.ts` before the CSP is enforced.
+  `apps/web/hosting-csp.test.ts` before the CSP is enforced. `scripts/heavy.sh npx tsx scripts/csp-sweep.ts`
+  sweeps the public pages in three browsers (`--policy firebase.json` tries this checkout's list on live
+  pages first). GA4 sends each hit to three hosts besides `*.google-analytics.com` (17 December, I1).
