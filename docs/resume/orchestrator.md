@@ -20,10 +20,13 @@ deploy when they are ready unless they require human input."
    files in [log/](../log/README.md). Run `npm run status` and `node scripts/resume-status.mjs`.
 2. Recreate the half-hourly check-in (it was a session-only cron and ended with the old session):
    at 13 and 43 minutes past each hour, run the prompt in "Check-in prompt" below.
-3. Afternoon of 17 Dec (new orchestrator):
-   - Faster checks: done (`bb8100c6`).
-   - B1 and I1: merged; B1 is releasing the app.
-   - U0: building.
+3. State at 16:15 UTC, 17 Dec (new orchestrator):
+   - **Live:** faster checks (`bb8100c6`); B1 and I1 (app `edbdceb4`, sandbox `e4232a1e`); U0 (Worker `ca3a11a1`).
+     Their chats are archived and their branches tagged `archive/<branch>`.
+   - **Working:** U1 (Sonnet; reports to me for an Opus review before it merges) and U3 stage A (Opus; ships itself).
+   - **Paused:** Song Studio 2 on `claude/song-studio-2` (worktree kept). Resume from [song-studio.md](song-studio.md);
+     it has a row in status.md's Work in progress table.
+   - **Not mine:** Codex's TestFlight 39 (`codex/ios-39`, uploaded). Bryan decides whether to submit it.
    Queue for [the intuitive app plan](../plans/intuitive-app.md#which-model-builds-each-package):
    - Order: U1 (Sonnet, after B1 releases its claims), U3 stage A (Opus; agree `packages/sdk/src/index.ts` with
      Song Studio 2 first), U2 (Opus) beside U3 stage B, then U4 (Opus, shown to Bryan on its own branch first),
