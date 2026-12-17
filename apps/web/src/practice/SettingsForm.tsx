@@ -17,6 +17,8 @@ interface SettingsFormProps {
   values: SettingValues | null;
   onChange: (values: SettingValues | null) => void;
   idPrefix: string;
+  /** Leave out the form's own "Open with these settings" box: the page has its own switch (the Share panel). */
+  toggle?: boolean;
 }
 
 /** A form for a tool's declared settings, used to preset a drill. */
@@ -25,6 +27,7 @@ export function SettingsForm({
   values,
   onChange,
   idPrefix,
+  toggle = true,
 }: SettingsFormProps) {
   const current = resolveSettings(fields, values);
   const set = (key: string, value: SettingValues[string]) =>
@@ -32,14 +35,18 @@ export function SettingsForm({
 
   return (
     <Card tone="muted" pad="sm" className={c("settings-form")}>
-      <label className={c("settings-toggle")}>
-        <input
-          type="checkbox"
-          checked={values !== null}
-          onChange={(event) => onChange(event.target.checked ? current : null)}
-        />
-        <span>Open with these settings</span>
-      </label>
+      {toggle && (
+        <label className={c("settings-toggle")}>
+          <input
+            type="checkbox"
+            checked={values !== null}
+            onChange={(event) =>
+              onChange(event.target.checked ? current : null)
+            }
+          />
+          <span>Open with these settings</span>
+        </label>
+      )}
       {values === null ? (
         <p className={c("muted small")}>
           The tool opens with the settings you last used in it.

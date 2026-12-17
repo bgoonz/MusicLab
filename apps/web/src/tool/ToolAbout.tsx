@@ -17,15 +17,25 @@ const c = classes(styles);
 export function ToolAbout({
   title,
   summary,
+  open: openProp,
+  onOpenChange,
   children,
 }: {
   /** The tool's name, the sheet's heading. */
   title: string;
   /** One short line under "About this tool": its category, say. */
   summary?: ReactNode;
+  /** Open from outside too (the ⋯ menu's "About this tool"); otherwise the row opens it. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
+  const [own, setOwn] = useState(false);
+  const open = openProp ?? own;
+  const setOpen = (next: boolean) => {
+    setOwn(next);
+    onOpenChange?.(next);
+  };
   return (
     <>
       <button

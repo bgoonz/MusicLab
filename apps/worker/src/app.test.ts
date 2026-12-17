@@ -4885,6 +4885,62 @@ describe('a request survives its stream breaking (9 December: "Load failed" on i
     ).toMatchObject({ status: "failed", code: "cancelled", charged: false });
     expect((await ledger.balance("a")).balanceMicro).toBe(5_000_000);
   });
+
+  // Build reliability, "find where builds stop" (17 December): a run stranded by a Worker that was
+  // stopped mid-run (a deploy, or the runtime ending the request) never reaches its settling code.
+  it("reports a run the Worker never finished as failed, and frees the slot for the next build", async () => {
+    let calls = 0;
+    const t = setup({
+      // The first call never answers and nothing settles it: the Worker was stopped.
+      chat: {
+        complete: (request) =>
+          ++calls === 1
+            ? new Promise(() => {})
+            : Promise.resolve({
+                text: TOOL_REPLY,
+                finishReason: "stop",
+                usage: {
+                  model: request.model,
+                  promptTokens: 10,
+                  completionTokens: 20,
+                  cachedTokens: 0,
+                  cost: 0.1,
+                },
+              }),
+      },
+      // waitUntil's promise is dropped, as when the isolate goes away.
+      waitUntil: () => {},
+    });
+    const start = new Date("2026-12-05T12:00:00Z").getTime();
+    const response = await t.request("/free/generate", {
+      user: "ann",
+      body: { mode: "create", prompt: "a drone", runId },
+    });
+    await response.body!.cancel();
+    // Within the deadline it is still running; after it, the app is told it stopped.
+    t.setClock(new Date(start + RUN_DEADLINE_MS));
+    expect(
+      await (await t.request(`/free/run/${runId}`, { user: "ann" })).json(),
+    ).toMatchObject({ status: "running" });
+    t.setClock(new Date(start + RUN_DEADLINE_MS + 61_000));
+    expect(
+      await (await t.request(`/free/run/${runId}`, { user: "ann" })).json(),
+    ).toEqual({
+      status: "failed",
+      error: "The request stopped without finishing.",
+      paid: false,
+      charged: false,
+    });
+    // Once the reclaimer's timeout has passed, the next build isn't refused as busy.
+    t.setClock(new Date(start + RUN_TIMEOUT_MS + 60_000));
+    const next = await t.request("/free/generate", {
+      user: "ann",
+      body: { mode: "create", prompt: "a drone", runId: "run-next-0123456789" },
+    });
+    expect(next.status).toBe(200);
+    const text = await next.text();
+    expect(text).toContain('"type":"tool"');
+  });
 });
 
 describe("POST /free/stems/ticket", () => {

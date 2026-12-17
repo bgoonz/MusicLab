@@ -37,6 +37,7 @@ delete a branch or worktree outside the [tidy rule](rules.md#the-shared-checkout
 
 | Branch | State and next step |
 | --- | --- |
+| `codex/workflow` | [Agent workflow](resume/workflow.md), local only. |
 | `codex/android-start` | [Android guest preview](../apps/mobile/README.md#android-guest-preview), local only. Rerun standard checks before merging. |
 | `claude/human-tasks-814129` | Human tasks session, active. |
 | `claude/song-studio-2` | **Paused 17 Dec** (worktree `.claude/worktrees/song-studio-2`, `c5c4c7ff`). Resume from [song-studio.md](resume/song-studio.md); two failing tests and the template rewrite left before it can merge. |
@@ -61,7 +62,7 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
   `9af795d5` (17 Dec): Settings everywhere, "Correct"/"Not quite. It's X.", Start then Stop with its own Next, Start
   on the first screen and moving 0 px; U0's exceptions are only named cases ([log](log/2026-12-17-u3-stage-b.md)).
   Left: mode switches and score rows in the merged tools, and Loop a Passage (waits for Song Studio 2).
-  U1 (quick fixes) is live in app `3bb50c5f` (17 Dec, Opus-reviewed; [log](log/2026-12-17-u1-quick-fixes.md)).
+  U1 is live; U2 (one tool page, [log](log/2026-12-17-u2-one-tool-page.md)) goes live with Song Studio 2.
 - **Professionalization pass 3:** [17 work packages](plans/professionalization-pass-3.md) for the orchestrator to hand
   out. B1 (one way to load, fail and act) is live ([log](log/2026-12-17-b1-load-fail.md)). G1, H1 and F2 wait for Bryan's decisions at the report's end (D2, D5, D6 and H1's plan).
 - **Professional phone app:** [plan](plans/professional-phone-app.md). 1.0 (29) can never be told to update, so
@@ -69,7 +70,7 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
   (M6 to M11). W1 (the 247 files Prettier would change) is next for the repository; tell the orchestrator first.
 - **Professional tool:** [plan](plans/professional-tool.md), in phase order. No new template until the daily five
   pass their bar; ads and outreach stay off until a few weeks after the app is greatly improved.
-- **[Build quality](plans/build-reliability.md)** ([A25](human-tasks.md#a25)) and **[credit reconciliation](plans/credit-reconciliation.md)** ([D12](human-tasks.md#d12)) first.
+- **[Build quality](plans/build-reliability.md)** waits on [A25](human-tasks.md#a25), [A32](human-tasks.md#a32); **[credits](plans/credit-reconciliation.md)** ([D12](human-tasks.md#d12)).
 - **[Phone checks](plans/mobile-offline.md#physical-device-checks)** with the next build, then [first practice](plans/first-practice-and-retention.md) before outreach. [Growth inputs](human-tasks.md#growth-inputs-ai-needs-from-bryan).
 - **Cheaper AI builds:** watch Build usage for a week, then step 5 ([plan](plans/ai-build-cost-and-speed.md#status-11-december)).
 - **Auto's cost and speed figures** for Sonnet and Haiku are estimates (`pick-model.ts`); replace when `npm run bench` measures them.
@@ -81,9 +82,7 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
   (off), a jazz chart PDF and a much better score writer are committed on `claude/song-studio-2` (worktree
   `.claude/worktrees/song-studio-2`). Left: finish the writer (2 tests fail), wire it up, rewrite the template, ship.
   Start with the [resume file](resume/song-studio.md).
-- **Faster checks and deploys (done, 17 Dec):** `npm run checks` 52 s → 40 s (side by side in one lock),
-  `npm run e2e:changed` for the specs a change reaches, `deploy.mjs release sandbox,app` with one golden path:
-  [log](log/2026-12-17-faster-checks.md).
+- [Faster checks and deploys](log/2026-12-17-faster-checks.md) landed 17 Dec.
 - **Code reuse:** [report](plans/code-reuse-2026-12-15.md), worth a session when someone is free.
 - **Agent coordination:** [plan](plans/agent-coordination.md). Edit-time claim hooks for Claude, then Cursor and Codex,
   and an optional phone alert; waits for Bryan's OK ([E26](human-tasks.md#e26)).

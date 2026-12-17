@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import { useWarmAppCheck } from "../app/useWarmAppCheck";
 import { useServices } from "../app/services";
 import { useAiOff } from "../app/settings";
@@ -37,11 +37,17 @@ export function PublishPanel({
   version,
   onChange,
   inline = false,
+  openRequest = 0,
 }: {
   record: ToolRecord;
   version: ToolVersionRecord;
   onChange?: () => void;
   inline?: boolean;
+  /**
+   * Bumped to open the form and bring it into view: the tool page's ⋯ › Publish, and a card's menu, which
+   * opens the tool page at #publish (U2: one Publish form everywhere).
+   */
+  openRequest?: number;
 }) {
   const { confirm, dialog } = useConfirm();
   const { community, user, auth, db } = useServices();
@@ -53,7 +59,17 @@ export function PublishPanel({
     undefined,
   );
   const [summary, setSummary] = useState<RatingSummary | null>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(openRequest > 0);
+  const box = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (openRequest > 0) setOpen(true);
+  }, [openRequest]);
+  // Once it has drawn (it reads whether the tool is published first), scroll it into view.
+  const drawn = published !== undefined;
+  useEffect(() => {
+    if (openRequest > 0 && drawn)
+      box.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [openRequest, drawn]);
   // Publishing runs a check on the Worker, which needs an App Check token.
   useWarmAppCheck(open && !user.isGuest);
   const [name, setName] = useState(publicName(user));
@@ -105,6 +121,7 @@ export function PublishPanel({
   if (moderation?.status === "banned") {
     return (
       <p
+        ref={box as Ref<HTMLParagraphElement>}
         className={c(frame, "small")}
         role="status"
         data-testid="publish-banned"
@@ -117,7 +134,11 @@ export function PublishPanel({
   if (!community.canWrite(user)) {
     return (
       <>
-        <p className={c(frame, "muted small")}>
+        <p
+          ref={box as Ref<HTMLParagraphElement>}
+          className={c(frame, "muted small")}
+          data-testid="publish-sign-in"
+        >
           <Button variant="link" onClick={() => void signIn()}>
             Sign in
           </Button>{" "}
@@ -211,7 +232,11 @@ export function PublishPanel({
   }
 
   return (
-    <div className={c(frame)} data-testid="publish-panel">
+    <div
+      ref={box as Ref<HTMLDivElement>}
+      className={c(frame)}
+      data-testid="publish-panel"
+    >
       {dialog}
       {published ? (
         <div className={c("row")}>

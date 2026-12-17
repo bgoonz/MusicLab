@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "updated": "2026-12-10",
+  "version": 2,
+  "updated": "2026-12-17",
   "about": "Acceptance corpus for AI builds (Investigation 03). Each case is a synthetic request with fixed inputs, the automatic probe that checks it in the sandbox, and a reviewer checklist with a hand-checked answer key. Bump `version` whenever a prompt, an expectation or a probe's meaning changes, and keep results only comparable within one version. No participant data: every input here is made up.",
   "cases": [
     {
@@ -42,12 +42,7 @@
       "family": "Count-in and looping playback",
       "prompt": "Play the chords F, Bb, C, F (one bar each, 4/4, 90 BPM) on loop with a one-bar count-in of clicks, until I press Stop.",
       "probe": "count-in-loop",
-      "expect": {
-        "countIn": 1,
-        "bars": 4,
-        "bpm": 90,
-        "keyPitchClasses": ["F", "G", "A", "Bb", "C", "D", "E"]
-      },
+      "expect": { "countIn": 1, "bars": 4, "bpm": 90, "keyPitchClasses": ["F", "G", "A", "Bb", "C", "D", "E"] },
       "reviewer": [
         "The count-in is one bar of clicks; the first chord lands on the next downbeat.",
         "Chords change on each downbeat: F, B♭, C, F, then back to F with no gap.",
@@ -60,12 +55,7 @@
       "prompt": "Make the exercise from my lesson notes.",
       "context": "Lesson notes, week 6 (synthetic). We spent most of the lesson on tone: long tones on low C, then slurs. Homework, in order: (1) long tones as before, 4 minutes; (2) the new exercise, which my teacher calls \"Lantern Steps\": the E-flat major scale in quarter notes at exactly 72 BPM, two octaves up and down, slurred in pairs, with a click and a one-bar count-in; (3) sight-reading page 12. Constraints from the teacher: no microphone for this one (I practise in a shared room), keep the tempo fixed at 72 (no speed-up), and show the exercise name so I can find it again. Other things we talked about that are not part of this exercise: reed strength, the spring recital (repertoire still undecided), and a G major scale at 60 BPM for next month.",
       "probe": "long-context",
-      "expect": {
-        "mustShow": ["Lantern Steps"],
-        "bpm": 72,
-        "forbidPermissions": ["microphone"],
-        "keyPitchClasses": ["Eb", "F", "G", "Ab", "Bb", "C", "D"]
-      },
+      "expect": { "mustShow": ["Lantern Steps"], "bpm": 72, "forbidPermissions": ["microphone"], "keyPitchClasses": ["Eb", "F", "G", "Ab", "Bb", "C", "D"] },
       "reviewer": [
         "The exercise is the E♭ major scale, two octaves, slurred pairs (not G major, not long tones).",
         "Tempo is 72 and there is no speed-up control or ramp."
@@ -83,10 +73,33 @@
         "Stop silences the clicks with no error.",
         "The tempo field and the clicks still work as before; a tempo saved before the fix is still used."
       ]
+    },
+    {
+      "id": "pasted-image",
+      "family": "Pasted picture",
+      "prompt": "Make a play-along for the chord chart in this picture: loop it until I press Stop.",
+      "image": "fixtures/chart-tidewater.jpg",
+      "probe": "chart-image",
+      "expect": { "mustShow": ["Tidewater"], "bpm": 100, "bars": 4, "keyPitchClasses": ["E", "F#", "G#", "A", "B", "C#", "D#"] },
+      "reviewer": [
+        "The chords are E, C♯m, A, B, one bar each, as in the picture, then back to E.",
+        "The title Tidewater and 100 BPM come from the picture; nothing in the prompt says them."
+      ]
+    },
+    {
+      "id": "mic-pitch",
+      "family": "Microphone input",
+      "prompt": "Listen to my instrument through the microphone and show the note I am playing and how many cents sharp or flat it is. Start and Stop buttons.",
+      "probe": "mic-pitch",
+      "expect": { "hz": 174.61, "note": "F3" },
+      "reviewer": [
+        "Played an F3 (174.6 Hz), it shows F3 (or F) and about 0 cents.",
+        "Stop turns the microphone off (the browser’s microphone indicator goes away)."
+      ]
     }
   ],
   "fixtures": [
-    { "case": "gap-click", "template": "gap-click-ramp", "verdict": "pass" },
+    { "case": "gap-click", "template": "gap-click-ramp", "verdict": "pass", "seed": { "bpm": 80 } },
     { "case": "gap-click", "file": "fixtures/gap-click-always.html", "verdict": { "fails": ["primary"] } },
     { "case": "gap-click", "file": "fixtures/gap-click-nostop.html", "verdict": { "fails": ["stop"] } },
     { "case": "gap-click", "file": "fixtures/dry-fake.html", "verdict": { "fails": ["start"] } },
@@ -95,13 +108,24 @@
     { "case": "notation-midi", "file": "fixtures/notation-any-pitch.html", "verdict": { "fails": ["primary"] } },
     { "case": "numerals-memory", "file": "fixtures/numerals-good.html", "verdict": "pass" },
     { "case": "numerals-memory", "file": "fixtures/numerals-forget.html", "verdict": { "fails": ["memory"] } },
+    { "case": "numerals-memory", "file": "fixtures/numerals-wrong.html", "verdict": "pass" },
     { "case": "count-in-loop", "file": "fixtures/countin-good.html", "verdict": "pass" },
     { "case": "count-in-loop", "file": "fixtures/countin-none.html", "verdict": { "fails": ["count-in", "primary", "key"] } },
+    { "case": "count-in-loop", "file": "fixtures/countin-wide.html", "projects": ["webkit-phone"], "verdict": { "fails": ["fits"] } },
     { "case": "long-context", "file": "fixtures/lesson-good.html", "verdict": "pass" },
     { "case": "long-context", "file": "fixtures/lesson-bad.html", "verdict": { "fails": ["context", "tempo", "permissions", "key"] } },
     { "case": "long-context", "file": "fixtures/dry-fake.html", "verdict": { "fails": ["context", "start"] } },
     { "case": "edit-repair", "file": "fixtures/repair-good.html", "verdict": "pass" },
     { "case": "edit-repair", "file": "fixtures/repair-base.html", "verdict": { "fails": ["stop"] } },
-    { "case": "edit-repair", "file": "fixtures/repair-lost-settings.html", "verdict": { "fails": ["preserved"] } }
-  ]
+    { "case": "edit-repair", "file": "fixtures/repair-lost-settings.html", "verdict": { "fails": ["preserved"] } },
+    { "case": "pasted-image", "file": "fixtures/image-good.html", "verdict": "pass" },
+    { "case": "pasted-image", "file": "fixtures/image-ignored.html", "verdict": { "fails": ["context", "tempo", "key"] } },
+    { "case": "pasted-image", "file": "fixtures/dry-fake.html", "verdict": { "fails": ["context", "start"] } },
+    { "case": "mic-pitch", "template": "chromatic-tuner", "verdict": "pass" },
+    { "case": "mic-pitch", "file": "fixtures/mic-good.html", "verdict": "pass" },
+    { "case": "mic-pitch", "file": "fixtures/mic-fixed.html", "verdict": { "fails": ["start"] } },
+    { "case": "mic-pitch", "file": "fixtures/mic-no-stop.html", "verdict": { "fails": ["stop"] } },
+    { "case": "mic-pitch", "file": "fixtures/dry-fake.html", "verdict": { "fails": ["start"] } }
+  ],
+  "changes": { "2": "Added pasted-image and mic-pitch; chords played as symbols now count for the key check; a phone-width `fits` check in the WebKit phone project; the Gap Click Ramp fixture is seeded with the asked tempo (its default became 70 BPM)." }
 }

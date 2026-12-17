@@ -89,7 +89,10 @@ tests and the screenshots. The list below is the brief it was built from.
 Files: `tool/ToolPage.tsx`, `library/PracticePage.tsx`, `workshop/ModelGuide.tsx`, `library/` cards, `app/SettingsPage.tsx`, the
 "?" in `app/PageTip.tsx`. Done when each has a test and desktop and phone screenshots are in the log.
 
-### U2. One tool page (L, after U1)
+### U2. One tool page (L, after U1; built 17 December)
+
+Built: `tool/ToolPageLayout.tsx`, merged into main `6653ca80`; goes live with the next app release (after the Song
+Studio 2 sandbox), [log](../log/2026-12-17-u2-one-tool-page.md).
 
 One component draws the frame around a tool for all four addresses; the address decides only which commands apply.
 

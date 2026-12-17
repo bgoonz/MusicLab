@@ -1,9 +1,8 @@
 import type { Excerpt, Tool } from "@practice-lab/protocol";
 import { IS_NATIVE, siteUrl } from "../platform";
-import { useAiOff } from "../app/settings";
 import { usePassageSlot } from "../excerpts/passage-slot";
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 import { BuildingElsewhereNotice } from "../app/BuildingElsewhereNotice";
 import { useServices } from "../app/services";
 import { useTheme } from "../app/theme";
@@ -23,11 +22,13 @@ import { useFreePlay } from "./use-free-play";
 import { usePageMeta } from "../app/page-meta";
 import { rememberOpened } from "../services/recent";
 import { useDeleteTool } from "./useDeleteTool";
-import { Button, ButtonLink, PageHeader } from "../ui";
+import { Button, PageHeader } from "../ui";
 import { useSettingsLink } from "./SettingsLink";
 import { templateOpener } from "./open-template";
 import { TemplateUpdateBar } from "./TemplateUpdateBar";
-import { ToolAbout } from "./ToolAbout";
+import { ToolPageLayout } from "./ToolPageLayout";
+import type { ToolCommand } from "./commands";
+import { addTemplateToTools } from "./add-template";
 import { AccuracyLink } from "../accuracy/AccuracyLink";
 import { t } from "../i18n";
 import { Text } from "../app/RichText";
@@ -57,7 +58,6 @@ type Loaded =
 /** Run a tool full size: one of yours (/t/:id) or a template (/templates/:file). */
 export function ToolPage() {
   const { deleteTool, dialog } = useDeleteTool();
-  const aiOff = useAiOff();
   usePageMeta(t("Tool | Practice Lab"), t("A practice tool in your library."), {
     index: false,
   });
@@ -69,6 +69,12 @@ export function ToolPage() {
   const [reload, setReload] = useState(0);
   const retry = () => setReload((n) => n + 1);
   const restoring = useAction();
+  const adding = useAction();
+  // Bumped by ⋯ › Publish (and an arrival at #publish, from a card's menu): the form under the tool opens.
+  const { hash } = useLocation();
+  const [publishAsk, setPublishAsk] = useState(() =>
+    hash === "#publish" ? 1 : 0,
+  );
   const [loaded, setLoaded] = useState<Loaded>(() => {
     // A template preloaded with the page (main.tsx) draws straight away.
     const ready = file ? loadedTemplate(file) : undefined;
@@ -150,13 +156,17 @@ export function ToolPage() {
     };
   }, [id, file, tools, reload]);
 
-  // "Link with settings", and the settings a link opened this page with.
+  // Share, and the settings a link opened this page with.
   const settingsLink = useSettingsLink(
     loaded.kind === "saved" || loaded.kind === "template"
       ? loaded.tool.manifest.settings
       : undefined,
     {
       idPrefix: "tool",
+      title:
+        loaded.kind === "saved" || loaded.kind === "template"
+          ? loaded.tool.manifest.title
+          : "",
       ...(loaded.kind === "saved"
         ? {
             note: t(
@@ -249,25 +259,16 @@ export function ToolPage() {
     if (await deleteTool(loaded.record)) navigate("/tools");
   }
 
-  const stage = (
-    <div className="tool-stage">
-      {(!tool.manifest.excerpt || excerpt !== undefined) && (
-        <ToolFrame
-          tool={tool}
-          theme={theme}
-          progress={progress}
-          settings={settingsLink.settings}
-          excerpt={excerpt ?? null}
-          onSnapshot={snapshot}
-          onActivity={freePlay}
-          onFullPageSlot={passage.onFullPageSlot}
-          {...(loaded.kind === "template"
-            ? { openTool: templateOpener("template", loaded.file, navigate) }
-            : {})}
-        />
-      )}
-    </div>
-  );
+  /** A template kept as it is: your own copy, opened at once (U2: no change needed first). */
+  async function addToTools() {
+    if (loaded.kind !== "template") return;
+    const template = loaded.tool;
+    await adding.run(async () => {
+      const record = await addTemplateToTools(tools, template);
+      navigate(`/t/${record.id}`);
+    }, t("Couldn't add it to your tools."));
+  }
+
   const practicePage =
     loaded.kind === "template"
       ? PRACTICE_PAGES.find((page) => page.file === loaded.file)
@@ -282,133 +283,121 @@ export function ToolPage() {
           when: timeAgo(loaded.version.createdAt),
         });
 
-  // The app: the tool is the whole screen; what the website shows around it opens from "About this tool".
-  if (IS_NATIVE) {
-    return (
-      <main className="page tool-page tool-screen">
-        {dialog}
-        <h1 className="sr-only" data-testid="tool-title">
-          {tool.manifest.title}
-        </h1>
-        {loaded.kind === "saved" && (
-          <TemplateUpdateBar
-            key={loaded.record.id}
-            record={loaded.record}
+  const commands: (ToolCommand | false)[] = [
+    // The app has no builder: changing a tool happens on the website (BuildOnWebsite.tsx says why).
+    IS_NATIVE
+      ? {
+          slot: "customize",
+          label: t("Customize on the website"),
+          href: siteUrl(editPath, true),
+          testId: "edit-on-website",
+        }
+      : {
+          slot: "customize",
+          label: t("Customize"),
+          to: editPath,
+          testId: "edit-tool",
+        },
+    loaded.kind === "template" && {
+      slot: "add",
+      label: t("Add to your tools"),
+      onSelect: () => void addToTools(),
+      disabled: adding.busy,
+      testId: "add-to-tools",
+    },
+    loaded.kind === "saved" &&
+      !IS_NATIVE && {
+        slot: "publish",
+        label: t("Publish"),
+        onSelect: () => setPublishAsk((n) => n + 1),
+        testId: "menu-publish",
+      },
+    {
+      slot: "export",
+      label: t("Export"),
+      onSelect: () => downloadTool(tool),
+      testId: "export-tool",
+    },
+    loaded.kind === "saved" && {
+      slot: "delete",
+      label: t("Delete"),
+      danger: true,
+      onSelect: () => void remove(),
+      testId: "delete-tool",
+    },
+  ];
+
+  return (
+    <ToolPageLayout
+      title={tool.manifest.title}
+      titleTestId="tool-title"
+      back={
+        loaded.kind === "template"
+          ? { to: "/templates", label: t("Templates") }
+          : { to: "/tools", label: t("Your tools") }
+      }
+      commands={commands}
+      share={settingsLink.share}
+      dialogs={dialog}
+      before={
+        <>
+          {!IS_NATIVE && <BuildingElsewhereNotice />}
+          {loaded.kind === "saved" && (
+            <TemplateUpdateBar
+              key={loaded.record.id}
+              record={loaded.record}
+              tool={tool}
+              onUpdated={() => setReload((n) => n + 1)}
+            />
+          )}
+          <ActionError error={adding.error} />
+          {passage.home}
+          {settingsLink.notice}
+        </>
+      }
+      stage={(bar) =>
+        (!tool.manifest.excerpt || excerpt !== undefined) && (
+          <ToolFrame
             tool={tool}
-            onUpdated={() => setReload((n) => n + 1)}
+            theme={theme}
+            progress={progress}
+            settings={settingsLink.settings}
+            excerpt={excerpt ?? null}
+            onSnapshot={snapshot}
+            onActivity={freePlay}
+            onFullPageSlot={passage.onFullPageSlot}
+            bar={bar}
+            {...(loaded.kind === "template"
+              ? { openTool: templateOpener("template", loaded.file, navigate) }
+              : {})}
           />
-        )}
-        {passage.home}
-        {settingsLink.notice}
-        {stage}
-        <ToolAbout title={tool.manifest.title} summary={kind}>
-          <p className="muted">{t(tool.manifest.description)}</p>
-          {loaded.kind === "template" && <AccuracyLink file={loaded.file} />}
-          <p className="muted small">
-            {kind} <PermissionBadges permissions={tool.manifest.permissions} />
-          </p>
-          <div className="row">
-            {/* The app has no builder: changing a tool happens on the website (BuildOnWebsite.tsx says why). */}
-            <ButtonLink
-              href={siteUrl(editPath, true)}
-              data-testid="edit-on-website"
-            >
-              {loaded.kind === "template"
-                ? t("Customize on the website")
-                : t("Change on the website")}
-            </ButtonLink>
-            {settingsLink.button}
-            <Button onClick={() => downloadTool(tool)}>{t("Export")}</Button>
-            {loaded.kind === "saved" && (
-              <Button
-                variant="danger"
-                data-testid="delete-tool"
-                onClick={() => void remove()}
-              >
-                {t("Delete")}
-              </Button>
-            )}
-          </div>
-          {settingsLink.panel}
+        )
+      }
+      aboutSummary={kind}
+      about={
+        <>
           <ToolIntro
             permissions={tool.manifest.permissions}
             firstStep={firstStep && t(firstStep)}
             instructions={tool.manifest.instructions}
           />
-          {loaded.kind === "template" && (
-            <Ratings toolKey={templateKey(loaded.file)} />
-          )}
-        </ToolAbout>
-      </main>
-    );
-  }
-
-  return (
-    <main className="page tool-page">
-      {dialog}
-      <div className="tool-head">
-        <div>
-          <p className="crumbs">
-            <Link to="/">{t("Library")}</Link> /{" "}
-            {loaded.kind === "template" ? (
-              t("Templates")
-            ) : (
-              <Link to="/tools">{t("Your tools")}</Link>
-            )}
-          </p>
-          <h1 data-testid="tool-title">{tool.manifest.title}</h1>
           <p className="muted">{t(tool.manifest.description)}</p>
           {loaded.kind === "template" && <AccuracyLink file={loaded.file} />}
           <p className="muted small">
             {kind} <PermissionBadges permissions={tool.manifest.permissions} />
           </p>
-        </div>
-        <div className="row">
-          {/* Secondary: the tool's own Start is the page's one bright button (interaction standard, rule 1). */}
-          <ButtonLink to={editPath} data-testid="edit-tool">
-            {loaded.kind === "template"
-              ? t("Customize")
-              : aiOff
-                ? t("Edit")
-                : t("Change with AI")}
-          </ButtonLink>
-          {settingsLink.button}
-          <Button onClick={() => downloadTool(tool)}>{t("Export")}</Button>
-          {loaded.kind === "saved" && (
-            <Button
-              variant="danger"
-              data-testid="delete-tool"
-              onClick={() => void remove()}
-            >
-              {t("Delete")}
-            </Button>
+          {loaded.kind === "saved" && !IS_NATIVE && (
+            <PublishPanel
+              record={loaded.record}
+              version={loaded.version}
+              openRequest={publishAsk}
+            />
           )}
-        </div>
-      </div>
-      <BuildingElsewhereNotice />
-      {settingsLink.panel}
-      {loaded.kind === "saved" && (
-        <TemplateUpdateBar
-          key={loaded.record.id}
-          record={loaded.record}
-          tool={tool}
-          onUpdated={() => setReload((n) => n + 1)}
-        />
-      )}
-      {loaded.kind === "saved" && (
-        <PublishPanel record={loaded.record} version={loaded.version} />
-      )}
-      <ToolIntro
-        permissions={tool.manifest.permissions}
-        firstStep={firstStep && t(firstStep)}
-        instructions={tool.manifest.instructions}
-      />
-      {passage.home}
-      {settingsLink.notice}
-      {stage}
-      {loaded.kind === "template" && (
-        <Ratings toolKey={templateKey(loaded.file)} />
-      )}
-    </main>
+          {loaded.kind === "template" && (
+            <Ratings toolKey={templateKey(loaded.file)} />
+          )}
+        </>
+      }
+    />
   );
 }

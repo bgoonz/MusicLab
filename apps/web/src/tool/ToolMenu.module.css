@@ -1,0 +1,41 @@
+/* The ⋯ menu at the end of a tool's bar (ToolMenu.tsx). The box is the shared .pop-surface. */
+.tool-menu {
+  position: relative;
+  display: inline-flex;
+}
+.tool-menu-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--space-1));
+  z-index: 30;
+  width: max-content;
+  min-width: 200px;
+  max-width: min(320px, calc(100vw - 24px));
+  display: grid;
+  padding: var(--space-1);
+}
+.tool-menu-list [role="menuitem"] {
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: var(--space-1h) var(--space-2);
+  min-height: 40px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  color: var(--ink);
+}
+.tool-menu-list [role="menuitem"]:hover:not(:disabled),
+.tool-menu-list [role="menuitem"]:focus-visible {
+  background: var(--surface-2);
+}
+.tool-menu-list [role="menuitem"]:disabled {
+  color: var(--muted);
+}
+.tool-menu-list .danger {
+  color: var(--bad);
+}
+.tool-menu-rule {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: var(--space-1) 0;
+}
