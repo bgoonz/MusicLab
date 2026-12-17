@@ -50,7 +50,8 @@ the two Worker secrets (commands below), then check the live path.
 
 ## Needs a person
 
-- Bryan, in `apps/worker`, after the CSP is live (this makes the feature visible):
+- 17 Dec: Bryan consented to a session running these for him ("I give consent to run them"). In `apps/worker`,
+  after the CSP is live (this makes the feature visible):
   `printf %s "https://bryan-guner--practice-lab-stems-stems-web.us-east.modal.run/separate" | npx wrangler secret put STEMS_URL`
   and `security find-generic-password -s practice-lab-stems-secret -w | npx wrangler secret put STEMS_SECRET`.
 
