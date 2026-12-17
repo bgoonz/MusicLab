@@ -124,6 +124,7 @@ with a line saying how it ended.
 | Doc | What it's for |
 |---|---|
 | [Design system](design-system.md) | Theme tokens, reusable components and tool styling. |
+| [Interaction standard](interaction-standard.md) | How every page and tool behaves: one bright button, Start and Settings, Undo, the words to use. |
 | [Interview guide](reference/practice-lab-music-interview-guide.pdf) | A study guide to the product, code, services, billing and policies, with practice questions. Its GitHub links predate this reorganization. |
 | [Bryan's notes](reference/bryan-notes.md) | Console links (Firebase, Search Console). |
 

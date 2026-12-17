@@ -1,6 +1,6 @@
 # Intuitive app: one way to do each thing
 
-Status: **planned 17 December 2026** (Claude Fable 5.2), nothing built. Bryan said
+Status: **planned 17 December 2026** (Claude Fable 5.2); U0 done the same day. Bryan said
 yes to all [five decisions](#decisions-for-bryan) the same day, so nothing waits on him except seeing U4 before it is merged.
 
 Bryan asked for an investigation of the whole app's usability, following principles like Apple's, so that it has
@@ -53,67 +53,19 @@ Chord-Change Minute's 13 px frets and Tab Riff's 10 px text), speed, and untrans
 
 ## The behaviour standard
 
-U0 moves this into `docs/interaction-standard.md`, which then owns it. It is drawn from Apple's Human Interface
-Guidelines (clarity, consistency, feedback, direct manipulation, forgiveness), applied to a practice tool. It
-replaces the [friction review's eight rules](friction-review.md#the-rules-were-designing-to) and keeps their content.
-
-### Every page
-
-1. **One bright button**, and it does the thing the page is for. On a tool page that is the tool's own Start, so the
-   page around it has none.
-2. **The thing comes before words about it.** One line of description at most above a tool; the rest is under
-   "How to practice".
-3. **The same command has the same name, icon and place everywhere.** Less-used commands are in one "⋯" menu, in a
-   fixed order, with Delete last and apart.
-4. **Say what is true.** "Practiced" means practice was recorded; "Opened" means opened. Never promise a hidden feature.
-5. **Undo, don't ask.** Removing something small happens at once with an Undo message. Ask first only when it can't be
-   brought back, and name what will go.
-6. **Save by itself and say so** ("Saved"). Where a person must press Save, leaving with unsaved work asks.
-7. **Ask at the moment of need**: microphone, sign-in and files never before the button that needs them.
-8. **Every overlay closes the same ways**: Escape, outside click or tap, and a visible Close. A dialog with unsaved
-   typing doesn't close on an outside click.
-
-### Every tool, top to bottom
-
-| Place | Rule |
-| --- | --- |
-| Mode switch | First, if there is one. Segmented control; never a menu. |
-| Start | One button, the only bright one, visible on arrival at 1280x800 and 375x812. **Play ▸ / Stop ■** when the app makes the music; **Start / Stop** when the musician is tested or listened to; **Record / Stop** only when a recording is kept. It becomes Stop in the same spot. It never becomes Next. |
-| Next | A separate button, shown after an answer. A wrong answer waits for it. |
-| Tempo | The shared tempo control, beside Start. |
-| Content | Staff, fretboard, chart, pads. Nothing moves when Start is pressed. |
-| Quick settings | Three at most on screen: the ones changed between two goes. |
-| Settings | Everything else, in one closed section named **Settings**, the same word the phone button already uses. No "Advanced", "Options" or "Practice options". Meters and mixing live here (Bryan, 10 December). |
-| Progress | One row (Score, Streak, Best), then one closed section named **Your progress**. |
-
-- **Answers:** "Correct" and "Not quite. It's X." A finished run ends with the result, then "Again".
-- **Keys:** Space is Start/Stop; Enter is Next. Tapping tools may use Space to tap while running, since the hands
-  are busy; Escape then stops. Looper keeps Space as its pedal. Every tool lists its keys in the "?" overlay.
-- **Microphone:** asked for by Start or by choosing the mic as input, with one shared message when refused.
-- **Start works with nothing changed**: it makes sound, or asks the first question.
-
-Tools with nothing to start (Staff Paper, Theory Calculator, Staff Writer) skip Start and keep the rest. A tool that needs
-something different says why in a comment, and the test lists it as an exception.
-
-### Words
-
-| Say | For | Not |
-| --- | --- | --- |
-| Tool | Anything you practise with | drill, exercise, practice page (except for a step inside a routine: "step") |
-| Your tools | Tools you made or kept | my library, your library |
-| Open | Go to a tool | Use, Try, Run |
-| Customize | Change a tool, with AI or by hand | Edit, Change with AI, Customize with AI (D3) |
-| Add to your tools | Keep a template or community tool | Add a copy to my library |
-| Share | Send a link, with or without your settings | Link with settings, Copy link |
-| Publish | Put it in Community | Share to community |
-| Delete / Remove | Gone / taken out of a list, still exists | either for the other |
+Moved on 17 December (U0) to [the interaction standard](../interaction-standard.md), which now owns it: every page,
+every tool from top to bottom, and the Words table. Change it there.
 
 ## Work packages
 
 Sizes: S is one sitting, M a few, L its own plan of commits. "Done" includes tests, updated feature docs and the
 five languages for every new or changed string.
 
-### U0. Write the standard down, and test it (S, start now)
+### U0. Write the standard down, and test it (S, done 17 December)
+
+Built: [the standard](../interaction-standard.md) and `templates/interaction-standard.test.ts`, with 21 templates
+listed as exceptions. Live with the Worker deploy of that day (the AI builder's prompt and Admin → Docs).
+
 
 - Create `docs/interaction-standard.md` from the section above; link it from the design system, `docs/README.md` and the
   SDK's `REFERENCE.md`, so **tools built by AI follow it too** (that needs a Worker deploy).
@@ -237,7 +189,7 @@ same check twice, move that package to Opus rather than trying again.
 | 5 | U4, U5, U6 | U5 after U2 (both touch the tool page) |
 | 6 | U7 | Needs U2 and U3 |
 
-Pass 3's F2 (one vocabulary) is covered by U0, U3 and the Words table. B1 and F1 stay as they are.
+Pass 3's F2 (one vocabulary) is covered by U0, U3 and the [Words table](../interaction-standard.md#words). B1 and F1 stay as they are.
 
 ## Decisions for Bryan
 

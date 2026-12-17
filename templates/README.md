@@ -38,6 +38,16 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
 
 ## Conventions
 
+- Behave like every other tool: [the interaction standard](../docs/interaction-standard.md#every-tool-top-to-bottom).
+  In short: one Start, the only bright button, that becomes Stop in the same spot and never Next ("Next" is
+  its own button, shown after an answer, and a wrong answer waits for it); Play/Stop when the tool makes the
+  music, Start/Stop when it tests or listens, Record/Stop only when a recording is kept; a mode switch first,
+  as a segmented control; `<lab-tempo>` beside Start; three quick settings at most on screen and the rest in
+  one closed section named **Settings** (`<details id="advanced"><summary>Settings</summary>`, never
+  "Advanced", "Options" or "Practice options"); one row of Score, Streak, Best, the rest under **Your
+  progress**; answers say "Correct" and "Not quite. It's X."; Space is Start/Stop and Enter is Next; Start with
+  nothing changed makes sound or asks the first question. `interaction-standard.test.ts` checks the Settings
+  name, these words and the one Start; older templates are listed there until they're moved over.
 - One focused job per tool, with a title and description a musician understands.
   `instructions` says how to practice with it, not how the code works.
 - Start sound only from a user action (a play button, Start, a key press).
