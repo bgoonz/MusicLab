@@ -16,18 +16,19 @@ Phases ship one at a time: player and import, analysis, score, then stems once B
 
 ## Next
 
-1. **Blocked, waiting:** the branch's only failing check is `apps/web/src/i18n/catalogs.test.ts` (six new public-page
-   texts). `apps/web/src/i18n/locales/` is claimed by the My files session; the orchestrator said to wait until My
-   files is on main and it messages this session. Then: merge main into the branch,
-   `npx tsx scripts/i18n.ts apply <file>` with the six texts (the translations are in the session scratchpad as
-   `song-studio-i18n.json`; if it is gone, `npx tsx scripts/i18n.ts todo` lists them to translate again), commit.
-2. `npm run checks` (was green except the catalogue test: typecheck, lint, worker; 136 e2e passed on spare ports).
-   Rerun `tests/e2e/song-studio.spec.ts` after the note-joining change (commit 25a719c9), not rerun yet.
-3. Review `git diff main...HEAD`, merge into main, rollback row, deploy sandbox, worker (applies migration 0021),
-   app; golden path; log file; status.md lines.
-4. After shipping: stems app side (upload with the ticket, keep stems on the device, mixer, `{ stem }` for analyze
-   and transcribe), once Bryan has done E27 and the service has run once. Drum part in the score from the drum stem.
-   Bass an octave up and fast repeated bass notes; melody from a full mix (22 to 76%).
+First release is live (17 Dec, `18f088e3`; [log](../log/2026-12-17-song-studio.md)). What is left, in order:
+
+1. **Stems, waits for Bryan ([E27](../human-tasks.md#e27)).** When he has deployed `services/stems/app.py` to Modal:
+   test it with a real song (lines marked UNSURE in the file), then build the app side from the plan's design:
+   take a ticket (`POST /free/stems/ticket`, add it to `apps/web/src/services/protected-requests.test.ts`), post the
+   file, unzip four `.m4a` stems, line them up with the original, keep them on the device, a mixer in the media
+   player, `{ stem }` for `lab.media.analyze` and `transcribe` (add-only), CSP `connect-src` for the Modal address.
+2. Drum part in the score from the drum stem (`apps/web/src/sandbox/drum-hits.ts`, not wired in).
+3. Score accuracy: bass heard an octave up, fast repeated bass notes, melody from a full mix. Notes are cached per
+   song in `.cache/listening-bench/song/<id>/*.notes.json`, so `npx tsx tests/bench/song/report.ts --notes` takes
+   seconds once they exist.
+4. Section names when verse and chorus share chords (soul-fsm-88, jazzy-dm-132).
+5. Import by link to an audio file and from the iPhone share sheet. A better share picture.
 
 ## Done
 
