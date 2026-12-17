@@ -1,0 +1,9 @@
+/* The app's name, permission prompts and quick actions in this language. Written by apps/mobile/scripts/ios-settings-bundle.mjs; don't edit. */
+
+"CFBundleDisplayName" = "Practice Lab";
+"CFBundleName" = "Practice Lab";
+"NSMicrophoneUsageDescription" = "Practice Lab te escucha mientras tienes abierta una herramienta de práctica (por ejemplo, para afinar, oír las notas que tocas o medir tus palmadas). El sonido se procesa en tu dispositivo y no se graba ni se envía a ningún sitio, salvo que elijas grabar una toma.";
+"NSCameraUsageDescription" = "Practice Lab usa la cámara solo cuando eliges grabar un video al abrir un video para una herramienta de práctica. El video se queda en tu dispositivo.";
+"NSPhotoLibraryAddUsageDescription" = "Practice Lab guarda en tu fototeca una grabación o un video que exportes solo cuando eliges Guardar en la hoja de compartir.";
+"Metronome" = "Metrónomo";
+"Tuner" = "Afinador";
