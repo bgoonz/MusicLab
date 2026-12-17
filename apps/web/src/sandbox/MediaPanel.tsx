@@ -59,6 +59,9 @@ const STEM_NAMES: Record<Stem, string> = {
   bass: "Bass",
   other: "Other instruments",
 };
+/** Nobody closes a file chooser faster than this after asking for it. */
+const CHOOSER_SHOWN_MS = 250;
+
 const VIDEO_EXTENSIONS = /\.(mp4|m4v|mov|webm|ogv)$/i;
 /** Files bigger than this play, but aren't decoded for a waveform (it would take too much memory). */
 const PEAKS_MAX_BYTES = 150 * 1024 * 1024;
@@ -786,6 +789,8 @@ export function MediaPanel({
   const handledAsk = useRef(0);
   /** The file chooser was opened for the tool's press: cancelling it with nothing open closes the panel. */
   const choosingForTool = useRef(false);
+  /** When the chooser was asked for: a "cancel" sooner than anyone could press one isn't the musician's. */
+  const chooserAt = useRef(0);
   useEffect(() => {
     if (!ask || ask.id === handledAsk.current) return;
     handledAsk.current = ask.id;
@@ -824,6 +829,7 @@ export function MediaPanel({
     if (!input) return;
     input.value = "";
     choosingForTool.current = forTool;
+    chooserAt.current = performance.now();
     input.click();
   }
   // Closing the chooser without a file: the cancel event (Chrome, Safari 16.4+, Firefox).
@@ -831,6 +837,9 @@ export function MediaPanel({
     const input = fileInput.current;
     if (!input) return;
     const cancelled = () => {
+      // A browser that didn't show its chooser says "cancel" within milliseconds: the player stays, with
+      // its own button to open a file.
+      if (performance.now() - chooserAt.current < CHOOSER_SHOWN_MS) return;
       const forTool = choosingForTool.current;
       choosingForTool.current = false;
       if (

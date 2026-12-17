@@ -1293,7 +1293,7 @@ const catalog: Catalog = {
   "Song Studio – Chords, Key, Tempo and a Score from a Recording": "Song Studio – 録音からコード、キー、テンポ、楽譜を作成",
   "Open a song you have or record one. Get its key, tempo, sections and chord progression, loop any section, and write the melody and bass as a score.": "手持ちの曲を開くか、自分で録音します。キー、テンポ、セクション、コード進行がわかり、好きなセクションをループして、メロディとベースを楽譜にできます。",
   "Learning a song from a recording: hearing its form, playing the chords in time, and working out the tune and the bass line.": "録音から曲を覚える練習：構成を聴き取り、コードをテンポに合わせて弾き、メロディとベースラインを聴き取ります。",
-  "Open a song you are learning. Press Chorus to loop it and slow the player to 75%. Play the chords along with the loop, then press Write the score and compare the melody with what you hear.": "練習中の曲を開きます。「Chorus」を押してループし、プレーヤーの速度を75%に落とします。ループに合わせてコードを弾き、「Write the score」を押して、メロディを自分の耳と比べます。",
+  "Open a song you are learning. Press Chorus to loop it and slow the player to 75%. Play the chords along with the loop, then press Lead sheet and compare the melody with what you hear.": "練習中の曲を開きます。「Chorus」を押してループし、プレーヤーの速度を75%に落とします。ループに合わせてコードを弾き、「Lead sheet」を押して、メロディを自分の耳と比べます。",
   "Select “Open a song”, choose a file from your device, and wait a few seconds while it listens.": "「Open a song」を選び、デバイスからファイルを選んで、聴き取りが終わるまで数秒待ちます。",
   "Song Chords, Key and Tempo Finder": "曲のコード・キー・テンポ検出",
   "Random Chord Progression and Rhythm": "ランダムなコード進行とリズム",
