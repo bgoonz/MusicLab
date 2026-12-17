@@ -1,15 +1,65 @@
 #!/bin/sh
-# Run a heavy command one at a time on this computer: full Playwright or live suites, the full vitest
-# run, builds and deploys. Several sessions running these at once ran the Mac out of memory (8 Dec).
-# A second caller waits here until the first finishes (up to 2 hours), then runs.
+# Run a heavy command in one of a few slots on this computer: full Playwright or live suites, the full vitest
+# run, builds and deploys. The 8 Dec crashes came from heavy runs on top of Xcode and other apps; one at a
+# time was safe but a bottleneck (17 Dec). So a run starts when a slot is free (3 by default,
+# PRACTICE_LAB_HEAVY_SLOTS) AND at least 25% of memory is free (PRACTICE_LAB_HEAVY_MIN_FREE, a percentage).
+# A caller waits here (up to 2 hours), then runs.
 #   scripts/heavy.sh pnpm exec playwright test --workers=2
 #   scripts/heavy.sh node scripts/deploy.mjs app --who "..."
-LOCK=/tmp/practice-lab-heavy.lock
-# Already inside a heavy run (npm run checks holds the lock while its four checks run): go straight on.
-# Without this, a heavy.sh inside a heavy.sh waits on its own parent for two hours.
+# Slot 1 is the old single lock file, so a worktree still on the one-slot heavy.sh shares it with this one.
+# Already inside a heavy run (npm run checks holds a slot while its four checks run): go straight on.
+# Without this, a heavy.sh inside a heavy.sh waits on its own parent.
 if [ "$PRACTICE_LAB_HEAVY_HELD" = 1 ]; then exec "$@"; fi
 export PRACTICE_LAB_HEAVY_HELD=1
-if ! lockf -s -t 0 "$LOCK" true 2>/dev/null; then
-  echo "heavy.sh: another heavy run is going on this Mac; waiting for it to finish..." >&2
-fi
-exec lockf -k -t 7200 "$LOCK" "$@"
+SLOTS=${PRACTICE_LAB_HEAVY_SLOTS:-3}
+MIN_FREE=${PRACTICE_LAB_HEAVY_MIN_FREE:-25}
+
+# macOS's own "memory free percentage" (counts reclaimable memory). Unknown means go ahead.
+mem_ok() {
+  free=$(memory_pressure -Q 2>/dev/null | sed -n 's/.*free percentage: *\([0-9]*\)%.*/\1/p')
+  [ -z "$free" ] || [ "$free" -ge "$MIN_FREE" ]
+}
+
+slot_file() {
+  dir=${PRACTICE_LAB_HEAVY_DIR:-/tmp}
+  if [ "$1" = 1 ]; then echo "$dir/practice-lab-heavy.lock"; else echo "$dir/practice-lab-heavy-$1.lock"; fi
+}
+
+# lockf exits 75 when it cannot take the lock, but the command could also exit 75. A marker file, written
+# only once the lock is held, tells the two apart.
+MARK=$(mktemp -t practice-lab-heavy) || exit 1
+rm -f "$MARK"
+trap 'rm -f "$MARK"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+waited=0
+said=0
+while :; do
+  i=1
+  why="all $SLOTS heavy slots on this Mac are busy"
+  if ! mem_ok; then
+    why="less than $MIN_FREE% of memory is free (close Xcode or other apps to speed this up)"
+    i=$((SLOTS + 1))
+  fi
+  while [ "$i" -le "$SLOTS" ]; do
+    lock=$(slot_file "$i")
+    if lockf -s -t 0 "$lock" true 2>/dev/null; then
+      lockf -k -t 0 "$lock" sh -c 'touch "$0"; exec "$@"' "$MARK" "$@"
+      code=$?
+      if [ -e "$MARK" ]; then exit "$code"; fi
+      # Another caller took this slot between the check and the lock: try the next one.
+    fi
+    i=$((i + 1))
+  done
+  if [ "$said" = 0 ]; then
+    echo "heavy.sh: $why; waiting..." >&2
+    said=1
+  fi
+  if [ "$waited" -ge 7200 ]; then
+    echo "heavy.sh: gave up after 2 hours waiting for a slot." >&2
+    exit 75
+  fi
+  sleep 5
+  waited=$((waited + 5))
+done
