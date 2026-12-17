@@ -312,7 +312,7 @@ export function createMedia(
         if (progress === listener) progress = null;
       }
     },
-    /** Stop lab.media.analyze's work; its promise rejects. */
+    /** Stop lab.media.analyze's work, and a transcribe with `lines`; their promises reject. */
     async cancelAnalysis(): Promise<void> {
       check();
       if (!canAnalyze) return;

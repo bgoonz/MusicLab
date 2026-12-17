@@ -69,6 +69,7 @@ import { isCapturing, onCaptureChange } from "../services/audio-session";
 import { lockScreenSound } from "../services/phone-sound";
 import { measureLatency } from "./calibration";
 import { InputBroker } from "./input";
+import { cancelSongTranscription } from "./transcribe";
 import { sandboxPage } from "./offline-sandbox";
 import { IS_NATIVE } from "../platform";
 import styles from "./controller.module.css";
@@ -1268,6 +1269,8 @@ export class SandboxController {
           );
         if (parsed.data.cancel) {
           analyzer.cancel();
+          // The tool stopped listening: the notes of a whole song too.
+          cancelSongTranscription();
           return respond(true, true);
         }
         const { from, to, stem } = parsed.data;

@@ -23,6 +23,8 @@ const MODEL_URL = "/models/basic-pitch/model.json";
 /** The worker running the model (transcribe-worker.ts), started the first time a tool asks. */
 let worker: Worker | null = null;
 let jobs = 0;
+/** The whole song being heard for a score, if any: minutes of work without a GPU. */
+let song: number | null = null;
 const waiting = new Map<
   number,
   {
@@ -66,13 +68,32 @@ function startWorker() {
   return started;
 }
 
+/**
+ * Stop hearing a whole song: its request fails at once, and the next one doesn't wait behind it. The
+ * worker is only ended when nothing else is waiting on it; otherwise the song's answer is dropped.
+ */
+export function cancelSongTranscription() {
+  const job = song === null ? undefined : waiting.get(song);
+  if (song !== null) waiting.delete(song);
+  song = null;
+  if (!job) return;
+  if (!waiting.size) {
+    worker?.terminate();
+    worker = null;
+  }
+  job.reject(new Error("Stopped listening."));
+}
+
 /** The notes in mono samples at SAMPLE_RATE, heard in the worker, in seconds from the samples' start. */
 function runModel(
   samples: Float32Array,
   lines: boolean,
   onProgress?: (fraction: number) => void,
 ): Promise<HeardNotes> {
+  // Another song was opened, or the same one again: only the latest is wanted.
+  if (lines) cancelSongTranscription();
   const id = ++jobs;
+  if (lines) song = id;
   const copy = samples.slice();
   return new Promise((resolve, reject) => {
     waiting.set(id, {

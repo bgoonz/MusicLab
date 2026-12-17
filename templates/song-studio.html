@@ -527,6 +527,8 @@
     $("tempo").textContent = `${score.tempo} BPM`;
     $("meter").textContent = `${score.meter.beats}/${score.meter.beatType}`;
     $("bars").textContent = String(score.bars);
+    $("half").disabled = score.tempo < 50;
+    $("double").disabled = score.tempo > 200;
     const cents = analysis ? Math.round(analysis.tuning) : 0;
     // Only when the player must retune to play along.
     $("tuning-box").hidden = Math.abs(cents) < 5;
@@ -581,8 +583,8 @@
     fix = { ...fix, ...change };
     write().then(() => score && lab.announce(`${score.tempo} beats a minute, ${score.meter.beats}/${score.meter.beatType}, ${score.bars} bars.`));
   }
-  $("half").addEventListener("click", () => score.tempo >= 50 && refit({ tempo: score.tempo / 2 }));
-  $("double").addEventListener("click", () => score.tempo <= 200 && refit({ tempo: score.tempo * 2 }));
+  $("half").addEventListener("click", () => refit({ tempo: score.tempo / 2 }));
+  $("double").addEventListener("click", () => refit({ tempo: score.tempo * 2 }));
   $("choose-meter").addEventListener("change", (event) => refit({ meter: event.target.value, shift: 0 }));
   $("bar-back").addEventListener("click", () => refit({ shift: fix.shift - 1 }));
   $("bar-on").addEventListener("click", () => refit({ shift: fix.shift + 1 }));

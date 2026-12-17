@@ -1,7 +1,7 @@
 ---
 status: active
 updated: 2026-12-17T20:15:00Z
-session: Bryan / Mac, desktop app (Claude Opus 5.5, Song Studio 2)
+session: Bryan / Mac, desktop app (Claude Fable 5.2, Song Studio 2)
 branch: claude/song-studio-2
 worktree: .claude/worktrees/song-studio-2
 ---
