@@ -174,4 +174,3 @@ test("a separated song plays without a part and gets a drum part in its score", 
   await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 30_000 });
   await expect(frame.locator("#sheet")).toContainText("Drums");
 });
-});
