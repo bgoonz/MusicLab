@@ -533,7 +533,7 @@ function TemplateSuggestion({
           text={t("{title} already does this.")}
           title={<strong>{found.tool.manifest.title}</strong>}
         />{" "}
-        {found.tool.manifest.description}
+        {t(found.tool.manifest.description)}
       </p>
       <div className={c("row suggestion-actions")}>
         <ButtonLink

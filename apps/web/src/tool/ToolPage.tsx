@@ -302,7 +302,7 @@ export function ToolPage() {
         {settingsLink.notice}
         {stage}
         <ToolAbout title={tool.manifest.title} summary={kind}>
-          <p className="muted">{tool.manifest.description}</p>
+          <p className="muted">{t(tool.manifest.description)}</p>
           {loaded.kind === "template" && <AccuracyLink file={loaded.file} />}
           <p className="muted small">
             {kind} <PermissionBadges permissions={tool.manifest.permissions} />
@@ -357,7 +357,7 @@ export function ToolPage() {
             )}
           </p>
           <h1 data-testid="tool-title">{tool.manifest.title}</h1>
-          <p className="muted">{tool.manifest.description}</p>
+          <p className="muted">{t(tool.manifest.description)}</p>
           {loaded.kind === "template" && <AccuracyLink file={loaded.file} />}
           <p className="muted small">
             {kind} <PermissionBadges permissions={tool.manifest.permissions} />

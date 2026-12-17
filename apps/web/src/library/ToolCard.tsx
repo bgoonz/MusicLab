@@ -34,19 +34,23 @@ const SOURCE_LABELS: Record<ToolSource, string | null> = {
   community: msg("From Community"),
 };
 
-/** A short label for the tool's square badge, from its category. */
+/** A short label for the tool's square badge, from its category: a capitalized abbreviation in each language. */
 const TAGS: Record<string, string> = {
-  metronome: "TIME",
-  "play-along": "PLAY",
-  rhythm: "RHY",
-  "ear training": "EAR",
-  technique: "TECH",
-  "sight-reading": "READ",
-  theory: "THRY",
+  metronome: msg("TIME"),
+  "play-along": msg("PLAY"),
+  rhythm: msg("RHY"),
+  "ear training": msg("EAR"),
+  technique: msg("TECH"),
+  "sight-reading": msg("READ"),
+  theory: msg("THRY"),
 };
-export const tagFor = (category: string | undefined) =>
-  TAGS[(category ?? "").toLowerCase()] ??
-  ((category ?? "TOOL").split(/[\s-]/)[0] ?? "TOOL").slice(0, 4).toUpperCase();
+export const tagFor = (category: string | undefined) => {
+  const tag = TAGS[(category ?? "").toLowerCase()];
+  if (tag) return t(tag);
+  return ((category ?? "TOOL").split(/[\s-]/)[0] ?? "TOOL")
+    .slice(0, 4)
+    .toUpperCase();
+};
 
 /** "Dec 2" this year, "Dec 2, 2025" before it. */
 const day = (timestamp: number) => {
@@ -260,7 +264,7 @@ export function ToolCard({
         </Link>
         <div className={c("tile-tags")}>
           {tool.category && (
-            <span className={c("tile-category")}>{tool.category}</span>
+            <span className={c("tile-category")}>{t(tool.category)}</span>
           )}
           {label && (
             <Badge
@@ -340,7 +344,7 @@ export function ToolCard({
         <span className={c("tool-text")}>
           <strong>{tool.title}</strong>
           <span className={c("tool-line")}>
-            <span className={c("clip")}>{tool.category}</span>
+            <span className={c("clip")}>{t(tool.category)}</span>
             {label && (
               <Badge className={c("source-label")} data-testid="card-source">
                 {label}
