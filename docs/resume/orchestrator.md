@@ -20,7 +20,17 @@ deploy when they are ready unless they require human input."
    files in [log/](../log/README.md). Run `npm run status` and `node scripts/resume-status.mjs`.
 2. Recreate the half-hourly check-in (it was a session-only cron and ended with the old session):
    at 13 and 43 minutes past each hour, run the prompt in "Check-in prompt" below.
-3. Nothing is in flight as of this handoff. Every chat's work is merged and live; no claims are held.
+3. Afternoon of 17 Dec (new orchestrator):
+   - Faster checks: done (`bb8100c6`).
+   - B1 and I1: merged; B1 is releasing the app.
+   - U0: building.
+   Queue for [the intuitive app plan](../plans/intuitive-app.md#which-model-builds-each-package):
+   - Order: U1 (Sonnet, after B1 releases its claims), U3 stage A (Opus; agree `packages/sdk/src/index.ts` with
+     Song Studio 2 first), U2 (Opus) beside U3 stage B, then U4 (Opus, shown to Bryan on its own branch first),
+     U5 and U6 (Sonnet), then U7 (Sonnet).
+   - Set the model on every start; no Fable. Opus reviews each Sonnet branch.
+   - Then pass 3's C2 and the Guides translation. G1 and F2 are covered by U4, U0 and U3.
+   - At most two of my chats working at once.
 
 ## Check-in prompt
 
