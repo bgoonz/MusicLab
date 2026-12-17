@@ -8,6 +8,8 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
 
 ## Current state
 
+- **Orchestrator handoff** (17 Dec, for a new account or session): [resume/orchestrator.md](resume/orchestrator.md).
+
 - **Live** (17 Dec): app, sandbox and Worker `6acaccb2` (**Song Studio**, [feature](features/song-studio.md); before it **My files**: every save goes into one organized folder, a folder picked on
   disk in Chrome and Edge, `/files`, save toast; [feature](features/my-files.md)).
   The iPhone part of My files (FileLibraryPlugin, the app's Documents folder) ships in build 39; Bryan checks [C22](human-tasks.md#c22). Each deploy and what it replaced: [rollback.md](rollback.md#deploys). `npm run status` reads the live markers.
@@ -37,15 +39,12 @@ delete a branch or worktree outside the [tidy rule](rules.md#the-shared-checkout
 
 | Branch | State and next step |
 | --- | --- |
-| `codex/template-sdk-easy-wins` (local only) | Groove Pads undo and two SDK rendering improvements in a [local comparison](http://localhost:5293/.cache/template-sdk-comparison.html?view=groove). [Resume](resume/template-sdk-easy-wins.md) and [audit](log/2026-12-16-template-sdk-easy-wins.md). |
-| `claude/i18n` (worktree `i18n`) | **Website localization**, with Claude since 16 Dec. Foundation and batch 1 on the branch. Next: `docs/resume/website-localization.md` on the branch; Codex's draft is in the worktree's `.cache/i18n-codex-draft/`. |
-| `claude/laughing-jackson-34bb04` (worktree `gifted-pasteur-f1c728`) | **App-to-web sign-in**, merged and live behind `SIGN_IN_HANDOFF = "false"`. [Plan](plans/app-to-web-sign-in.md). The app's JavaScript part is in TestFlight 38. Left: Bryan's [A29](human-tasks.md#a29) steps 4 and 5. |
 | `claude/human-tasks-814129` | Human tasks session, active. |
+| (none: main) | **Website localization, Guides pages not yet translated.** The `claude/i18n` work is merged and live (tag `archive/claude/i18n`); start the rest from main with [its resume file](resume/website-localization.md). |
 | `claude/phone-m1-version-check`, `claude/phone-m3-version-line`, `tmp/phone-wave1-check` | Superseded second M1 (11 Dec). Ideas worth taking: fixtures with an init for every template's manifest, `scripts/record-host-messages.ts`. Remove once Bryan says so. |
 | `claude/looper-echo-cancel-experiment`, `claude/overdub-test-hardening`, `claude/zen-shannon-e63314` | Compare with the shipped Looper before resuming. |
 | `claude/music-gen-c13cb4` | Parked; Bryan turned down the generated-track trial (10 Dec). |
-| `worktree-agent-aa82337c611d2da8e`, `wip/phone-fit-wave2a-squeeze` | Unmerged rules refactor (review with its owner); superseded phone layout experiment. |
-| Detached `ux-decisions-893fcf` | iPhone release checkout. Its `CapApp-SPM/Package.swift` change comes from `cap sync`; don't commit it. |
+| `wip/phone-fit-wave2a-squeeze` | Superseded phone layout experiment. (The stale 7-day rules refactor is kept as tag `archive/worktree-agent-aa82337c611d2da8e`.) |
 
 143 merged branches were archived on 16 Dec as `archive/<branch>` tags ([list](archive/archived-branches-2026-12-16.md));
 restore with `git branch <branch> archive/<branch>`. What each remaining worktree holds: [remaining worktrees](plans/remaining-worktrees.md).

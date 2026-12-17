@@ -1,9 +1,9 @@
 ---
-status: active
-updated: 2026-12-16T18:56:00Z
-session: Bryan / Mac, T3 (Grok 4.7, website localization)
-branch: claude/i18n
-worktree: .claude/worktrees/i18n
+status: paused
+updated: 2026-12-17T14:00:00Z
+session: none (Grok's session ended; its branch is merged and live, tag archive/claude/i18n)
+branch: start a new one from main
+worktree: none (removed 16 Dec)
 ---
 
 # The website in the visitor's language
@@ -14,7 +14,7 @@ Every musician-facing page shows in Spanish, Portuguese (Brazil), French, German
 
 ## Next
 
-Wrap `apps/web/src/guides/` (GuidesPage plus the guide and glossary copy). Show each musician-facing string with `t()`, and list in `apps/web/src/i18n/shared.ts` any constant the extractor cannot see. Then `npx tsx scripts/i18n.ts todo .cache/guides-todo.json`, translate es/pt/fr/de/ja by hand (glossary in `docs/plans/i18n.md`; names of in-tool buttons stay English), `npx tsx scripts/i18n.ts apply` that file, and `npx vitest run apps/web/src/i18n apps/web/src/legal`. Do not apply the Codex draft in `.cache/i18n-codex-draft/` as-is. The repo is `/Users/bryan/Developer/Music Tool` (Documents is a symlink); work in `.claude/worktrees/i18n`. Nothing here is committed yet.
+Everything below "Done" is merged into main and live since 16 Dec (release `beed63d6`). Start from main. Wrap `apps/web/src/guides/` (GuidesPage plus the guide and glossary copy). Show each musician-facing string with `t()`, and list in `apps/web/src/i18n/shared.ts` any constant the extractor cannot see. Then `npx tsx scripts/i18n.ts todo .cache/guides-todo.json`, translate es/pt/fr/de/ja by hand (glossary in `docs/plans/i18n.md`; names of in-tool buttons stay English), `npx tsx scripts/i18n.ts apply` that file, and `npx vitest run apps/web/src/i18n apps/web/src/legal`. Do not apply the Codex draft in `.cache/i18n-codex-draft/` as-is. The repo is `/Users/bryan/Developer/Music Tool` (Documents is a symlink); work in `.claude/worktrees/i18n`. Nothing here is committed yet.
 
 ## Done
 
