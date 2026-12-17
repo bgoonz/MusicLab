@@ -1207,3 +1207,40 @@ test("the tab riff trainer sets bars per line, loops the bars you tap and speeds
   });
   await frame.getByRole("button", { name: "Stop" }).click();
 });
+
+// The AI builder's one-tool Ear Trainer models the shared parts (U3): Start becomes Stop, Next is its own
+// button, the answer says "Correct" or "Not quite. It's …", and Stop gives the run's result.
+test("the AI builder's ear trainer example uses the shared Start, Next and answer words", async ({
+  page,
+}) => {
+  await runTool(
+    page,
+    readFileSync(
+      join(
+        import.meta.dirname,
+        "..",
+        "..",
+        "packages/generator/examples/interval-ear.html",
+      ),
+      "utf8",
+    ),
+  );
+  const frame = toolFrame(page);
+  const start = frame.locator("#start button");
+  await expect(start).toHaveText("Start");
+  await expect(frame.locator("#next")).toBeHidden();
+  await start.press("Enter");
+  await expect(start).toHaveText("Stop");
+  const answer = frame.locator("#choices button:not([hidden])").first();
+  await expect(answer).toBeEnabled();
+  await answer.press("Enter");
+  await expect(frame.locator("#feedback")).toHaveText(
+    /^(Correct|Not quite\. It's an? .+\.)/,
+  );
+  await expect(frame.locator("#next")).toBeVisible();
+  await frame.locator("#next").press("Enter");
+  await expect(frame.locator("#next")).toBeHidden();
+  await start.press("Enter");
+  await expect(start).toHaveText("Start");
+  await expect(frame.locator("#feedback")).toHaveText(/^[01] of 1 correct\.$/);
+});
