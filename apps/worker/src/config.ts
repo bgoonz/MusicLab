@@ -68,6 +68,8 @@ export interface FreeConfig {
    * Page help (docs/plans/page-help-chat.md): the "?" chat, paid with credits only. One fixed model
    * chosen here, a small hold per question, and a daily limit per account.
    */
+  /** Song Studio stems: tickets one account may take a day, and everyone together in 30 days. */
+  stems: { perDay: number; monthlyAll: number };
   help: {
     model: string;
     effort: FreeTier["effort"];
@@ -172,6 +174,11 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
       .split(",")
       .map((m) => m.trim())
       .filter(Boolean),
+    // Song Studio stems: each ticket is one song on the GPU service (about half a cent).
+    stems: {
+      perDay: number("STEMS_PER_DAY", 5),
+      monthlyAll: number("STEMS_MONTHLY_MAX", 2000),
+    },
     help: {
       model:
         String(env.HELP_MODEL ?? "").trim() || "anthropic/claude-haiku-5.5",

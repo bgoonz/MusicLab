@@ -1,4 +1,5 @@
 import { BuildCallStore, type BuildCallSummary } from "./build-calls";
+import { StemsTickets } from "./stems";
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import type { ChatModel, CompletionRequest } from "@practice-lab/generator";
@@ -89,6 +90,7 @@ function setup(
     payments?: PaymentRecords;
     stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch };
     codeSecret?: string;
+    stems?: { perDay: number; monthlyAll: number };
     staff?: string[];
     docs?: boolean;
     turn?: {
@@ -152,6 +154,16 @@ function setup(
     ...(options.stripe ? { stripe: options.stripe } : {}),
     ...(options.codeSecret ? { codeSecret: options.codeSecret } : {}),
     ...(options.turn ? { turn: options.turn } : {}),
+    ...(options.stems
+      ? {
+          stems: {
+            url: "https://stems.example/separate",
+            secret: "stems-secret",
+            tickets: new StemsTickets(db as never),
+            limits: options.stems,
+          },
+        }
+      : {}),
     ...(options.staff ? { staff: options.staff } : {}),
     ...(options.docs
       ? {
@@ -1818,13 +1830,17 @@ describe("buying and spending credits", () => {
   });
 
   describe("confirmed orders for Analytics (investigation 06)", () => {
-    const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+    const UUID =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
     /** Stripe as checkoutFetch, remembering the return addresses the Worker asked for. */
     const recordingStripe = () => {
       const sent: URLSearchParams[] = [];
       const fetcher = (async (_url: string, init?: RequestInit) => {
         sent.push(new URLSearchParams(String(init?.body)));
-        return Response.json({ id: "cs_1", url: "https://checkout.stripe.com/pay" });
+        return Response.json({
+          id: "cs_1",
+          url: "https://checkout.stripe.com/pay",
+        });
       }) as unknown as typeof fetch;
       return { sent, fetcher };
     };
@@ -1854,7 +1870,8 @@ describe("buying and spending credits", () => {
         cache: response.headers.get("cache-control"),
       };
     };
-    const body = (r: { text: string }) => JSON.parse(r.text) as Record<string, unknown>;
+    const body = (r: { text: string }) =>
+      JSON.parse(r.text) as Record<string, unknown>;
 
     it("gives each checkout one random order id, in both return addresses and the private record", async () => {
       const { ledger, payments } = books();
@@ -1867,7 +1884,9 @@ describe("buying and spending credits", () => {
       expect(sentToStripe.get("cancel_url")).toContain(`order=${order}`);
       // Stripe doesn't get the order id anywhere else, and Analytics never gets a Stripe id.
       expect(
-        [...sentToStripe.entries()].filter(([, v]) => v.includes(order)).map(([k]) => k),
+        [...sentToStripe.entries()]
+          .filter(([, v]) => v.includes(order))
+          .map(([k]) => k),
       ).toEqual(["success_url", "cancel_url"]);
       // A second checkout gets another id.
       expect((await start(t)).order).not.toBe(order);
@@ -1879,7 +1898,10 @@ describe("buying and spending credits", () => {
       const payments = new PaymentRecords(db);
       const ids = ["cs_1", "cs_2", "cs_3"];
       const fetcher = (async () =>
-        Response.json({ id: ids.shift(), url: "https://checkout.stripe.com/pay" })) as unknown as typeof fetch;
+        Response.json({
+          id: ids.shift(),
+          url: "https://checkout.stripe.com/pay",
+        })) as unknown as typeof fetch;
       const t = live(ledger, fetcher, payments);
       await start(t, "a", "settings");
       await start(t, "a", "<script>");
@@ -1887,7 +1909,11 @@ describe("buying and spending credits", () => {
       const rows = await db
         .prepare("SELECT id, placement FROM stripe_checkouts ORDER BY id")
         .all<{ id: string; placement: string }>();
-      expect(rows.results.map((r) => r.placement)).toEqual(["settings", "other", "other"]);
+      expect(rows.results.map((r) => r.placement)).toEqual([
+        "settings",
+        "other",
+        "other",
+      ]);
     });
 
     it("records no order when Stripe refuses to create the session", async () => {
@@ -1895,7 +1921,10 @@ describe("buying and spending credits", () => {
       const t = live(
         new CreditLedger(db),
         (async () =>
-          Response.json({ error: { message: "down" } }, { status: 500 })) as unknown as typeof fetch,
+          Response.json(
+            { error: { message: "down" } },
+            { status: 500 },
+          )) as unknown as typeof fetch,
         new PaymentRecords(db),
       );
       const response = await t.request("/free/checkout", {
@@ -1904,7 +1933,9 @@ describe("buying and spending credits", () => {
       });
       expect(response.status).toBe(502);
       expect(await response.json()).not.toHaveProperty("order");
-      const rows = await db.prepare("SELECT COUNT(*) AS n FROM stripe_checkouts").first<{ n: number }>();
+      const rows = await db
+        .prepare("SELECT COUNT(*) AS n FROM stripe_checkouts")
+        .first<{ n: number }>();
       expect(rows?.n).toBe(0);
     });
 
@@ -1924,7 +1955,12 @@ describe("buying and spending credits", () => {
       });
       await webhook(t.app, paid());
       const after = await lookup(t, order);
-      expect(body(after)).toMatchObject({ order, status: "paid", pack: "small", priceCents: 500 });
+      expect(body(after)).toMatchObject({
+        order,
+        status: "paid",
+        pack: "small",
+        priceCents: 500,
+      });
       // Never a Stripe id.
       expect(after.text).not.toMatch(/cs_|pi_/);
     });
@@ -1950,9 +1986,17 @@ describe("buying and spending credits", () => {
       await webhook(t.app, paid("evt_1"));
       await webhook(t.app, paid("evt_1"));
       // Stripe may send both events for one session; a second event id is still one purchase.
-      await webhook(t.app, { ...paid("evt_2"), type: "checkout.session.async_payment_succeeded" });
-      const answers = await Promise.all([lookup(t, order), lookup(t, order), lookup(t, order)]);
-      for (const answer of answers) expect(body(answer)).toMatchObject({ order, status: "paid" });
+      await webhook(t.app, {
+        ...paid("evt_2"),
+        type: "checkout.session.async_payment_succeeded",
+      });
+      const answers = await Promise.all([
+        lookup(t, order),
+        lookup(t, order),
+        lookup(t, order),
+      ]);
+      for (const answer of answers)
+        expect(body(answer)).toMatchObject({ order, status: "paid" });
       expect((await ledger.balance("a")).balanceMicro).toBe(2_500_000);
     });
 
@@ -1962,7 +2006,11 @@ describe("buying and spending credits", () => {
       const { order } = await start(t, "a");
       await webhook(t.app, paid());
       const other = await lookup(t, order, "b");
-      const unknown = await lookup(t, "00000000-0000-4000-8000-000000000000", "a");
+      const unknown = await lookup(
+        t,
+        "00000000-0000-4000-8000-000000000000",
+        "a",
+      );
       const malformed = await lookup(t, "cs_1", "a");
       const empty = await lookup(t, "", "a");
       for (const r of [other, unknown, malformed, empty]) {
@@ -2006,7 +2054,9 @@ describe("buying and spending credits", () => {
       await webhook(t.app, {
         id: "evt_r",
         type: "charge.refunded",
-        data: { object: { payment_intent: "pi_1", amount: 500, amount_refunded: 500 } },
+        data: {
+          object: { payment_intent: "pi_1", amount: 500, amount_refunded: 500 },
+        },
       });
       expect(body(await lookup(t, order)).status).toBe("refunded");
     });
@@ -2534,7 +2584,12 @@ describe("buying and spending credits", () => {
 
   it("still sends the tool, without a cost, when settling the charge fails", async () => {
     const ledger = new CreditLedger(d1());
-    await ledger.credit({ uid: "ann", kind: "grant", amountMicro: 2_000_000, now: 1 });
+    await ledger.credit({
+      uid: "ann",
+      kind: "grant",
+      amountMicro: 2_000_000,
+      now: 1,
+    });
     ledger.settle = async () => {
       throw new Error("D1 hiccup");
     };
@@ -2575,7 +2630,12 @@ describe("buying and spending credits", () => {
 
   it("keeps a run collectable when settling fails after its stream broke", async () => {
     const ledger = new CreditLedger(d1());
-    await ledger.credit({ uid: "ann", kind: "grant", amountMicro: 5_000_000, now: 1 });
+    await ledger.credit({
+      uid: "ann",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
     ledger.settle = async () => {
       throw new Error("D1 hiccup");
     };
@@ -3898,7 +3958,9 @@ describe("admin docs (staff only)", () => {
         expect(paths, file).toContain(`docs/${file}`);
     }
     expect(list.find((d) => d.path === "docs/rules.md")?.kind).toBe("markdown");
-    expect(docsLibrary.text("docs/rules.md")).toContain("Starting and finishing");
+    expect(docsLibrary.text("docs/rules.md")).toContain(
+      "Starting and finishing",
+    );
     expect(list.some((d) => d.kind === "pdf")).toBe(true);
     expect(titleOf("docs/x.md", "intro\n# Title here ##\n")).toBe("Title here");
     expect(titleOf("docs/x.md", "no heading")).toBe("x.md");
@@ -4609,7 +4671,10 @@ describe("Auto and free AI", () => {
     const run = await t.db
       .prepare("SELECT model, cost_micro FROM free_runs WHERE uid = 'ann'")
       .first<{ model: string; cost_micro: number }>();
-    expect(run).toEqual({ model: "anthropic/claude-opus-5.5", cost_micro: 50_000 });
+    expect(run).toEqual({
+      model: "anthropic/claude-opus-5.5",
+      cost_micro: 50_000,
+    });
 
     t.calls.length = 0;
     const lesson = await t.request("/free/lesson", {
@@ -4651,7 +4716,9 @@ describe("Auto and free AI", () => {
     // Free builds use Opus since 11 December; a tool Auto built on a cheaper model before then is
     // recorded with that model.
     await t.db
-      .prepare("UPDATE free_runs SET model = 'openai/gpt-6.2-sol' WHERE uid = 'ann'")
+      .prepare(
+        "UPDATE free_runs SET model = 'openai/gpt-6.2-sol' WHERE uid = 'ann'",
+      )
       .run();
     t.calls.length = 0;
     expect((await t.build("ann", fix(made))).status).toBe(200);
@@ -4817,5 +4884,71 @@ describe('a request survives its stream breaking (9 December: "Load failed" on i
       await (await t.request(`/free/run/${runId}`, { user: "a" })).json(),
     ).toMatchObject({ status: "failed", code: "cancelled", charged: false });
     expect((await ledger.balance("a")).balanceMicro).toBe(5_000_000);
+  });
+});
+
+describe("POST /free/stems/ticket", () => {
+  it("is not there until the service is set up", async () => {
+    const { request } = setup();
+    const response = await request("/free/stems/ticket", {
+      user: "ann",
+      body: {},
+    });
+    expect(response.status).toBe(404);
+  });
+
+  it("needs a signed-in account", async () => {
+    const { request } = setup({ stems: { perDay: 2, monthlyAll: 10 } });
+    const response = await request("/free/stems/ticket", { body: {} });
+    expect(response.status).toBe(401);
+  });
+
+  it("gives a signed ticket that names nobody, up to the daily limit", async () => {
+    const { request } = setup({ stems: { perDay: 2, monthlyAll: 10 } });
+    const first = await request("/free/stems/ticket", {
+      user: "ann",
+      body: {},
+    });
+    expect(first.status).toBe(200);
+    const ticket = (await first.json()) as {
+      url: string;
+      token: string;
+      expires: number;
+    };
+    expect(ticket.url).toBe("https://stems.example/separate");
+    const [body, mac] = ticket.token.split(".");
+    expect(mac).toMatch(/^[\w-]{43}$/);
+    const claims = JSON.parse(
+      atob(body!.replace(/-/g, "+").replace(/_/g, "/")),
+    );
+    expect(Object.keys(claims).sort()).toEqual(["exp", "nonce", "v"]);
+    expect(claims.exp).toBe(ticket.expires);
+    expect(
+      (await request("/free/stems/ticket", { user: "ann", body: {} })).status,
+    ).toBe(200);
+    const third = await request("/free/stems/ticket", {
+      user: "ann",
+      body: {},
+    });
+    expect(third.status).toBe(429);
+    expect(((await third.json()) as { code: string }).code).toBe("stems_daily");
+    // Someone else still has theirs.
+    expect(
+      (await request("/free/stems/ticket", { user: "bob", body: {} })).status,
+    ).toBe(200);
+  });
+
+  it("stops for everyone at the monthly limit", async () => {
+    const { request } = setup({ stems: { perDay: 5, monthlyAll: 2 } });
+    await request("/free/stems/ticket", { user: "ann", body: {} });
+    await request("/free/stems/ticket", { user: "bob", body: {} });
+    const response = await request("/free/stems/ticket", {
+      user: "cy",
+      body: {},
+    });
+    expect(response.status).toBe(429);
+    expect(((await response.json()) as { code: string }).code).toBe(
+      "stems_monthly",
+    );
   });
 });

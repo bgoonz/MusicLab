@@ -247,12 +247,25 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 <a id="e27"></a>
 
-- [ ] **E27. Song Studio stems: make the GPU host account and add its key** (about 15 min; chosen 16 December).
-  You chose the server route: Demucs on a pay-per-second GPU, about $5.50 per 1,000 songs, the song uploaded then
-  deleted. Open point you accepted as a risk: the weights were trained on MUSDB18 (non-commercial data) and their
-  authors haven't said whether that limits them. A session will name the host and the exact steps once the
-  separation service is written; only you can sign up, set a spending limit and paste the key.
-  [Findings](plans/song-studio.md#findings-stems-16-december-2026).
+- [ ] **E27. Song Studio stems: make the Modal account, set its spend limit, add two secrets** (about 20 min; chosen
+  16 December). You chose the server route: Demucs on a pay-per-second GPU, the song uploaded then deleted. The host
+  is [Modal](https://modal.com): a T4 GPU is $0.00015 a second (about half a cent a song) and the Starter plan lists
+  $30 of free credit a month. Open point you accepted as a risk: the weights were trained on MUSDB18
+  (non-commercial data) and their authors haven't said whether that limits them. The service
+  (`services/stems/app.py`) and the Worker's ticket route are written but **have never run**: a session has to be
+  with you for step 4.
+  1. Sign up at modal.com, then on Usage & Billing (`/settings/usage`) set a **spend limit** (suggested $20 a month).
+  2. In a terminal: `pip install modal`, then `modal setup` (opens the browser to link the computer).
+  3. Pick a long random secret (`openssl rand -hex 32`), then
+     `modal secret create stems STEMS_SECRET=<it> STEMS_ORIGINS=https://practicelabmusic.com,capacitor://localhost,https://localhost`.
+  4. `modal deploy services/stems/app.py` and tell the Song Studio session the address it prints. The session then
+     tests it, and you run `npx wrangler secret put STEMS_URL` (that address plus `/separate`) and
+     `npx wrangler secret put STEMS_SECRET` (the same secret) in `apps/worker`.
+  - Limits you can change (Worker variables): 5 songs a day per account (`STEMS_PER_DAY`) and 2,000 a month for
+    everyone (`STEMS_MONTHLY_MAX`, about $11). Until the two Worker secrets exist the route answers "not set up" and
+    nothing is spent.
+  - [Findings](plans/song-studio.md#findings-stems-16-december-2026),
+    [design](plans/song-studio.md#design-stems-on-a-server-17-december-2026-not-built).
 
 <a id="e26"></a>
 

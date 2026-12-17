@@ -152,6 +152,11 @@ is unchanged at 97.2 % major/minor, 95.1 % sevenths. Still wrong: two songs whos
 
 ## Design: stems on a server (17 December 2026, not built)
 
+Written since, never run: the Worker's ticket route (`POST /free/stems/ticket`, `apps/worker/src/stems.ts`,
+migration 0021, tested) and the service (`services/stems/app.py`; its ticket check is tested against a Worker
+token by `services/stems/test_ticket.py`). Modal answers a browser only within 150 seconds, so the service refuses
+songs over six and a half minutes rather than polling. Not written: the app side (upload, keeping stems, mixer).
+
 Bryan chose the server route. The Worker has no blob storage (D1 only) and its routes take small JSON bodies, so the
 song never goes through it:
 
@@ -179,16 +184,17 @@ browser's CSP `connect-src` for its address (`firebase.json`, `apps/web/hosting-
 
 How much of the written score is right: a note counts when its pitch is right and it starts within 70 ms of the
 true note (F-measure, after the notes are put on the sixteenth grid). "Mix" is the whole song as the app hears it
-today; "stem" is the instrument alone, which is what separation would give. Six of the eight songs (the run for the
-other two was still going).
+today; "stem" is the instrument alone, which is what separation would give.
 
 | Song | Melody, mix | Melody, stem | Bass, mix | Bass, stem |
 | --- | --- | --- | --- | --- |
 | ballad-eb-72 | 75.8% | 70.8% | 66.7% | 85.1% |
+| drive-a-150 | 25.9% | 72.0% | 14.2% | 27.6% |
 | folk-g-104 | 42.9% | 83.8% | 45.5% | 62.4% |
 | jazzy-dm-132 | 44.2% | 86.2% | 64.5% | 83.0% |
 | pop-c-92 | 44.1% | 89.3% | 35.3% | 67.0% |
 | rock-em-120 | 24.1% | 82.7% | 32.6% | 51.3% |
+| slow-bbm-80 | 70.4% | 91.0% | 73.5% | 73.1% |
 | soul-fsm-88 | 22.4% | 90.8% | 40.0% | 71.9% |
 
 Before the fix below the first five songs read: melody 10 to 24% from the mix and 28 to 82% from the stem; bass 19
@@ -201,6 +207,6 @@ than both neighbours (the same note played twice), drops the blips, and for low 
 piece (the model hears a bass attack early). The bass line also ignores anything from middle C up.
 
 What it means: from a whole mix the score is a sketch (melody about a quarter to three quarters right); from
-separated tracks the melody is 71 to 91% right and the bass 51 to 85%. Stems are what make the score good, which
+separated tracks the melody is 71 to 91% right and the bass 51 to 85% (28% on the fastest song, 150 BPM). Stems are what make the score good, which
 agrees with the drum figures. Still wrong on stems: fast repeated bass notes (rock, eighth notes at 120) and bass
 notes heard an octave up.

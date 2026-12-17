@@ -1,4 +1,5 @@
 import { reportAlert, type ReportAlertDeps } from "./report-alert";
+import { stemsToken, type StemsLimits, type StemsTickets } from "./stems";
 import type { DocsLibrary } from "./docs-library";
 import { submitIndexNow } from "./indexnow";
 import { PAID_KEY, type AdminReports } from "./admin-reports";
@@ -128,6 +129,16 @@ export interface FreeAppDeps {
      * lesson). When set, POST /free/turn needs { roomId } for a room the caller holds a seat in.
      */
     lessonRooms?: ReadLessonRoom;
+  };
+  /**
+   * Song Studio stems: the separation service's address and the secret both sides sign tickets with
+   * (STEMS_URL, STEMS_SECRET). Absent until Bryan sets the service up; the route then says so.
+   */
+  stems?: {
+    url: string;
+    secret: string;
+    tickets: StemsTickets;
+    limits: StemsLimits;
   };
   /** Paid generation credits (phase 17); absent until billing is set up. */
   ledger?: CreditLedger;
@@ -632,19 +643,23 @@ export function createFreeApp(deps: FreeAppDeps) {
 
   // A Community tool was just reported (the app filed it in Firestore): email Bryan now, within limits.
   // The body is an id and a reason of at most 500 characters: anything bigger is refused unread.
-  app.post("/free/report-alert", bodyLimit({ maxSize: 4 * 1024 }), async (c) => {
-    if (!deps.reportAlert) return c.json({ status: "skipped" });
-    const body: unknown = await c.req.json().catch(() => null);
-    const status = await reportAlert(
-      deps.reportAlert,
-      c.get("uid"),
-      body,
-      now(),
-    );
-    if (status === "invalid") return c.json({ status }, 400);
-    if (status === "limited") return c.json({ status }, 429);
-    return c.json({ status });
-  });
+  app.post(
+    "/free/report-alert",
+    bodyLimit({ maxSize: 4 * 1024 }),
+    async (c) => {
+      if (!deps.reportAlert) return c.json({ status: "skipped" });
+      const body: unknown = await c.req.json().catch(() => null);
+      const status = await reportAlert(
+        deps.reportAlert,
+        c.get("uid"),
+        body,
+        now(),
+      );
+      if (status === "invalid") return c.json({ status }, 400);
+      if (status === "limited") return c.json({ status }, 429);
+      return c.json({ status });
+    },
+  );
 
   app.get("/free/status", async (c) => {
     const { period, capMicro, resetsAt } = budgetPeriod(config, now());
@@ -967,56 +982,60 @@ export function createFreeApp(deps: FreeAppDeps) {
 
   // Refund unused credit (decision 13): on request, or because the account is being deleted. The
   // credit comes off the balance now; the refund itself is made in Stripe (see refund_requests).
-  app.post("/free/credits/refund", bodyLimit({ maxSize: SMALL_BODY_BYTES }), async (c) => {
-    if (!deps.ledger) return c.json({ error: "Credits aren't set up." }, 503);
-    const input = (await c.req.json().catch(() => null)) as {
-      reason?: unknown;
-      note?: unknown;
-    } | null;
-    const reason =
-      input?.reason === "account_deleted" ? "account_deleted" : "requested";
-    const note =
-      typeof input?.note === "string" ? input.note.trim().slice(0, 200) : "";
-    const uid = c.get("uid");
-    const why = note ? `${reason}: ${note}` : reason;
-    const { availableMicro } = await deps.ledger.balance(uid);
-    if (availableMicro <= 0)
-      return c.json(
-        { error: "There's no unused credit to refund.", code: "nothing" },
-        400,
-      );
-    // Automatic: unused purchased credit goes straight back to the cards that paid, no approval needed.
-    const auto =
-      deps.stripe?.secretKey && deps.payments
-        ? await refundToCards(uid, why)
-        : { refunds: [], refundedMicro: 0, failed: true };
-    // Anything a card refund couldn't cover (Stripe refused, or the payment was busy) is set aside
-    // and refunded by hand (refund_requests). Credit Practice Lab gave away isn't money to refund.
-    const manual = auto.failed
-      ? await deps.ledger.requestRefund({
-          uid,
-          reason: `${why} (automatic refund incomplete)`,
-          now: now().getTime(),
-        })
-      : null;
-    const refundedCents = auto.refunds.reduce((sum, r) => sum + r.cents, 0);
-    if (!refundedCents && !manual)
-      return c.json(
-        {
-          error:
-            "There's no paid credit to refund. Credits Practice Lab added for you can't be refunded.",
-          code: "nothing",
-        },
-        400,
-      );
-    return c.json({
-      amountMicro: auto.refundedMicro + (manual?.amountMicro ?? 0),
-      refundedMicro: auto.refundedMicro,
-      refundedCents,
-      currency: auto.refunds[0]?.currency ?? "usd",
-      pendingMicro: manual?.amountMicro ?? 0,
-    });
-  });
+  app.post(
+    "/free/credits/refund",
+    bodyLimit({ maxSize: SMALL_BODY_BYTES }),
+    async (c) => {
+      if (!deps.ledger) return c.json({ error: "Credits aren't set up." }, 503);
+      const input = (await c.req.json().catch(() => null)) as {
+        reason?: unknown;
+        note?: unknown;
+      } | null;
+      const reason =
+        input?.reason === "account_deleted" ? "account_deleted" : "requested";
+      const note =
+        typeof input?.note === "string" ? input.note.trim().slice(0, 200) : "";
+      const uid = c.get("uid");
+      const why = note ? `${reason}: ${note}` : reason;
+      const { availableMicro } = await deps.ledger.balance(uid);
+      if (availableMicro <= 0)
+        return c.json(
+          { error: "There's no unused credit to refund.", code: "nothing" },
+          400,
+        );
+      // Automatic: unused purchased credit goes straight back to the cards that paid, no approval needed.
+      const auto =
+        deps.stripe?.secretKey && deps.payments
+          ? await refundToCards(uid, why)
+          : { refunds: [], refundedMicro: 0, failed: true };
+      // Anything a card refund couldn't cover (Stripe refused, or the payment was busy) is set aside
+      // and refunded by hand (refund_requests). Credit Practice Lab gave away isn't money to refund.
+      const manual = auto.failed
+        ? await deps.ledger.requestRefund({
+            uid,
+            reason: `${why} (automatic refund incomplete)`,
+            now: now().getTime(),
+          })
+        : null;
+      const refundedCents = auto.refunds.reduce((sum, r) => sum + r.cents, 0);
+      if (!refundedCents && !manual)
+        return c.json(
+          {
+            error:
+              "There's no paid credit to refund. Credits Practice Lab added for you can't be refunded.",
+            code: "nothing",
+          },
+          400,
+        );
+      return c.json({
+        amountMicro: auto.refundedMicro + (manual?.amountMicro ?? 0),
+        refundedMicro: auto.refundedMicro,
+        refundedCents,
+        currency: auto.refunds[0]?.currency ?? "usd",
+        pendingMicro: manual?.amountMicro ?? 0,
+      });
+    },
+  );
 
   /**
    * Refund an account's unused paid credit to the cards that paid for it, newest purchase first, each
@@ -1154,82 +1173,87 @@ export function createFreeApp(deps: FreeAppDeps) {
   }
 
   // Start buying a credit pack: a Stripe Checkout page. Credit is added only by the verified webhook.
-  app.post("/free/checkout", bodyLimit({ maxSize: SMALL_BODY_BYTES }), async (c) => {
-    // The iOS and Android apps sell nothing (App Store and Play rules): buying credits happens on the website.
-    // A server rule, so an app build that somehow showed a Buy button still couldn't start a checkout.
-    if (NATIVE_APP_ORIGINS.includes(c.req.header("origin") ?? ""))
-      return c.json(
-        {
-          error: "Buying credits happens on the website.",
-          code: "app_purchase",
-        },
-        403,
-      );
-    if (!purchasesAreOpen(c.get("uid")))
-      return c.json(
-        { error: "Buying credits isn't open yet.", code: "billing_off" },
-        503,
-      );
-    const input = (await c.req.json().catch(() => null)) as {
-      pack?: unknown;
-      returnTo?: unknown;
-      placement?: unknown;
-    } | null;
-    // Bought from a build that ran short of credits: Stripe sends the buyer back to that Workshop
-    // page (one of these paths only, so it can't send anyone elsewhere), which offers Continue.
-    const back =
-      typeof input?.returnTo === "string" &&
-      WORKSHOP_RETURN.test(input.returnTo)
-        ? input.returnTo
-        : null;
-    const pack = config.billing.packs.find((p) => p.id === input?.pack);
-    if (!(await appChecked(c)))
-      return c.json({ error: APP_CHECK_FAILED, code: "app_check" }, 403);
-    if (!pack) return c.json({ error: "Choose one of the credit packs." }, 400);
-    const origin = c.req.header("origin")!;
-    // One random analytics order id per checkout (investigation 06): the app looks the order up by it
-    // when Stripe sends the buyer back, and sends it as GA4's transaction id once the order is paid.
-    // Not a Stripe id; Stripe never sees it.
-    const order = crypto.randomUUID();
-    try {
-      const session = await createCheckoutSession({
-        fetch: deps.stripe!.fetch ?? fetch,
-        secretKey: deps.stripe!.secretKey,
-        uid: c.get("uid"),
-        pack,
-        automaticTax: config.billing.automaticTax,
-        // `order` lets the app confirm the order (GET /free/checkout/order) before its GA4 `purchase`
-        // event. The pack and price are still there for app builds from before that (purchase-measurement.ts).
-        // Bought from a build that ran short of credits: back to that Workshop page instead of Settings.
-        successUrl: back
-          ? `${origin}${back}?credits=bought&order=${order}&pack=${encodeURIComponent(pack.id)}&cents=${pack.priceCents}`
-          : `${origin}/settings?credits=bought&order=${order}&pack=${encodeURIComponent(pack.id)}&cents=${pack.priceCents}#billing`,
-        cancelUrl: back
-          ? `${origin}${back}?credits=cancelled&order=${order}`
-          : `${origin}/settings?credits=cancelled&order=${order}#billing`,
-      });
-      // What was sold, so the payment can be checked against it when Stripe reports it paid.
-      await deps.payments!.recordCheckout(
-        {
-          id: session.id,
+  app.post(
+    "/free/checkout",
+    bodyLimit({ maxSize: SMALL_BODY_BYTES }),
+    async (c) => {
+      // The iOS and Android apps sell nothing (App Store and Play rules): buying credits happens on the website.
+      // A server rule, so an app build that somehow showed a Buy button still couldn't start a checkout.
+      if (NATIVE_APP_ORIGINS.includes(c.req.header("origin") ?? ""))
+        return c.json(
+          {
+            error: "Buying credits happens on the website.",
+            code: "app_purchase",
+          },
+          403,
+        );
+      if (!purchasesAreOpen(c.get("uid")))
+        return c.json(
+          { error: "Buying credits isn't open yet.", code: "billing_off" },
+          503,
+        );
+      const input = (await c.req.json().catch(() => null)) as {
+        pack?: unknown;
+        returnTo?: unknown;
+        placement?: unknown;
+      } | null;
+      // Bought from a build that ran short of credits: Stripe sends the buyer back to that Workshop
+      // page (one of these paths only, so it can't send anyone elsewhere), which offers Continue.
+      const back =
+        typeof input?.returnTo === "string" &&
+        WORKSHOP_RETURN.test(input.returnTo)
+          ? input.returnTo
+          : null;
+      const pack = config.billing.packs.find((p) => p.id === input?.pack);
+      if (!(await appChecked(c)))
+        return c.json({ error: APP_CHECK_FAILED, code: "app_check" }, 403);
+      if (!pack)
+        return c.json({ error: "Choose one of the credit packs." }, 400);
+      const origin = c.req.header("origin")!;
+      // One random analytics order id per checkout (investigation 06): the app looks the order up by it
+      // when Stripe sends the buyer back, and sends it as GA4's transaction id once the order is paid.
+      // Not a Stripe id; Stripe never sees it.
+      const order = crypto.randomUUID();
+      try {
+        const session = await createCheckoutSession({
+          fetch: deps.stripe!.fetch ?? fetch,
+          secretKey: deps.stripe!.secretKey,
           uid: c.get("uid"),
-          pack: pack.id,
-          creditMicro: pack.creditMicro,
-          priceCents: pack.priceCents,
-          currency: "usd",
-          analyticsId: order,
-          placement: checkoutPlacement(input?.placement),
-        },
-        now().getTime(),
-      );
-      return c.json({ url: session.url, order });
-    } catch (error) {
-      return c.json(
-        { error: `Couldn't start the payment: ${(error as Error).message}` },
-        502,
-      );
-    }
-  });
+          pack,
+          automaticTax: config.billing.automaticTax,
+          // `order` lets the app confirm the order (GET /free/checkout/order) before its GA4 `purchase`
+          // event. The pack and price are still there for app builds from before that (purchase-measurement.ts).
+          // Bought from a build that ran short of credits: back to that Workshop page instead of Settings.
+          successUrl: back
+            ? `${origin}${back}?credits=bought&order=${order}&pack=${encodeURIComponent(pack.id)}&cents=${pack.priceCents}`
+            : `${origin}/settings?credits=bought&order=${order}&pack=${encodeURIComponent(pack.id)}&cents=${pack.priceCents}#billing`,
+          cancelUrl: back
+            ? `${origin}${back}?credits=cancelled&order=${order}`
+            : `${origin}/settings?credits=cancelled&order=${order}#billing`,
+        });
+        // What was sold, so the payment can be checked against it when Stripe reports it paid.
+        await deps.payments!.recordCheckout(
+          {
+            id: session.id,
+            uid: c.get("uid"),
+            pack: pack.id,
+            creditMicro: pack.creditMicro,
+            priceCents: pack.priceCents,
+            currency: "usd",
+            analyticsId: order,
+            placement: checkoutPlacement(input?.placement),
+          },
+          now().getTime(),
+        );
+        return c.json({ url: session.url, order });
+      } catch (error) {
+        return c.json(
+          { error: `Couldn't start the payment: ${(error as Error).message}` },
+          502,
+        );
+      }
+    },
+  );
 
   /**
    * The signed-in buyer's own order, by the analytics order id from Stripe's return address
@@ -1240,12 +1264,16 @@ export function createFreeApp(deps: FreeAppDeps) {
   app.get("/free/checkout/order", async (c) => {
     c.header("Cache-Control", "no-store");
     if (!deps.payments || !deps.ledger)
-      return c.json({ error: "Billing isn't set up.", code: "billing_off" }, 503);
+      return c.json(
+        { error: "Billing isn't set up.", code: "billing_off" },
+        503,
+      );
     const found = await deps.payments.buyerOrder(
       c.get("uid"),
       c.req.query("order") ?? "",
     );
-    if (!found) return c.json({ error: "No such order.", code: "no_order" }, 404);
+    if (!found)
+      return c.json({ error: "No such order.", code: "no_order" }, 404);
     let status: "paid" | "pending" | "refunded" = found.status;
     if (found.paymentRef) {
       const credited = await deps.ledger.purchase(found.paymentRef);
@@ -1805,7 +1833,11 @@ export function createFreeApp(deps: FreeAppDeps) {
           // Ran short of the credit it could hold: stop here, keep the draft, say how to carry on.
           errorCode = CREDITS_SHORT_CODE;
           paused = error.draft;
-          outcome = { ok: false, error: CREDITS_SHORT, reason: "credits_short" };
+          outcome = {
+            ok: false,
+            error: CREDITS_SHORT,
+            reason: "credits_short",
+          };
           await send({
             type: "error",
             message: CREDITS_SHORT,
@@ -2616,7 +2648,8 @@ export function createFreeApp(deps: FreeAppDeps) {
         page?: unknown;
       } | null;
       const topic = REWARD_TOPICS.find((t) => t === input?.topic) as
-        RewardTopic | undefined;
+        | RewardTopic
+        | undefined;
       const message =
         typeof input?.message === "string" ? input.message.trim() : "";
       const page =
@@ -2833,6 +2866,43 @@ export function createFreeApp(deps: FreeAppDeps) {
   });
 
   // Completion codes for shared routines (decision 8): see codes.ts.
+  // A ticket to the stems service. The song itself goes from the app straight to that service.
+  app.post(
+    "/free/stems/ticket",
+    bodyLimit({ maxSize: 4 * 1024 }),
+    async (c) => {
+      c.header("Cache-Control", "no-store");
+      if (!deps.stems)
+        return c.json(
+          { error: "Separating a song isn't set up yet.", code: "unavailable" },
+          404,
+        );
+      if (!(await appChecked(c)))
+        return c.json({ error: APP_CHECK_FAILED, code: "app_check" }, 403);
+      const { url, secret, tickets, limits } = deps.stems;
+      const at = now().getTime();
+      const took = await tickets.take(c.get("uid"), at, limits);
+      if (took === "daily")
+        return c.json(
+          {
+            error: `You can separate ${limits.perDay} songs a day. Try again tomorrow.`,
+            code: "stems_daily",
+          },
+          429,
+        );
+      if (took === "monthly")
+        return c.json(
+          {
+            error:
+              "Song separation has reached this month's limit for everyone.",
+            code: "stems_monthly",
+          },
+          429,
+        );
+      return c.json({ url, ...(await stemsToken(secret, at)) });
+    },
+  );
+
   const codesReady = (c: Context<Env>) =>
     deps.codeSecret
       ? null
@@ -2841,84 +2911,100 @@ export function createFreeApp(deps: FreeAppDeps) {
           503,
         );
 
-  app.post("/free/practice/start", bodyLimit({ maxSize: SMALL_BODY_BYTES }), async (c) => {
-    const off = codesReady(c);
-    if (off) return off;
-    const input = (await c.req.json().catch(() => null)) as {
-      shareId?: unknown;
-    } | null;
-    const shareId =
-      typeof input?.shareId === "string" ? input.shareId.slice(0, 100) : "";
-    if (!shareId) return c.json({ error: "Which shared routine?" }, 400);
-    const token: StartToken = {
-      v: 1,
-      kind: "start",
-      uid: c.get("uid"),
-      shareId,
-      at: now().getTime(),
-    };
-    return c.json({ token: await sign(deps.codeSecret!, token) });
-  });
+  app.post(
+    "/free/practice/start",
+    bodyLimit({ maxSize: SMALL_BODY_BYTES }),
+    async (c) => {
+      const off = codesReady(c);
+      if (off) return off;
+      const input = (await c.req.json().catch(() => null)) as {
+        shareId?: unknown;
+      } | null;
+      const shareId =
+        typeof input?.shareId === "string" ? input.shareId.slice(0, 100) : "";
+      if (!shareId) return c.json({ error: "Which shared routine?" }, 400);
+      const token: StartToken = {
+        v: 1,
+        kind: "start",
+        uid: c.get("uid"),
+        shareId,
+        at: now().getTime(),
+      };
+      return c.json({ token: await sign(deps.codeSecret!, token) });
+    },
+  );
 
-  app.post("/free/practice/finish", bodyLimit({ maxSize: SMALL_BODY_BYTES }), async (c) => {
-    const off = codesReady(c);
-    if (off) return off;
-    const input = (await c.req.json().catch(() => null)) as {
-      token?: unknown;
-      seconds?: unknown;
-      title?: unknown;
-      results?: unknown;
-    } | null;
-    const start =
-      typeof input?.token === "string"
-        ? await open<StartToken>(deps.codeSecret!, input.token, "start")
-        : null;
-    const at = now().getTime();
-    if (!start || start.uid !== c.get("uid") || at - start.at > MAX_SESSION_MS)
-      return c.json(
-        {
-          error:
-            "This practice session can't be certified. Start the routine again.",
-        },
-        400,
-      );
-    // Scores are what each tool reported on the student's device: signed so they can't be edited later, not checked.
-    const results = cleanScores(input?.results);
-    const code = {
-      uid: start.uid,
-      shareId: start.shareId,
-      title: String(input?.title ?? "").slice(0, 80),
-      seconds: creditedSeconds(Number(input?.seconds) || 0, start.at, at),
-      at,
-      ...(results.length ? { results } : {}),
-    };
-    return c.json({
-      code: await signCode(deps.codeSecret!, code),
-      seconds: code.seconds,
-    });
-  });
+  app.post(
+    "/free/practice/finish",
+    bodyLimit({ maxSize: SMALL_BODY_BYTES }),
+    async (c) => {
+      const off = codesReady(c);
+      if (off) return off;
+      const input = (await c.req.json().catch(() => null)) as {
+        token?: unknown;
+        seconds?: unknown;
+        title?: unknown;
+        results?: unknown;
+      } | null;
+      const start =
+        typeof input?.token === "string"
+          ? await open<StartToken>(deps.codeSecret!, input.token, "start")
+          : null;
+      const at = now().getTime();
+      if (
+        !start ||
+        start.uid !== c.get("uid") ||
+        at - start.at > MAX_SESSION_MS
+      )
+        return c.json(
+          {
+            error:
+              "This practice session can't be certified. Start the routine again.",
+          },
+          400,
+        );
+      // Scores are what each tool reported on the student's device: signed so they can't be edited later, not checked.
+      const results = cleanScores(input?.results);
+      const code = {
+        uid: start.uid,
+        shareId: start.shareId,
+        title: String(input?.title ?? "").slice(0, 80),
+        seconds: creditedSeconds(Number(input?.seconds) || 0, start.at, at),
+        at,
+        ...(results.length ? { results } : {}),
+      };
+      return c.json({
+        code: await signCode(deps.codeSecret!, code),
+        seconds: code.seconds,
+      });
+    },
+  );
 
-  app.post("/free/practice/verify", bodyLimit({ maxSize: SMALL_BODY_BYTES }), async (c) => {
-    const off = codesReady(c);
-    if (off) return off;
-    const input = (await c.req.json().catch(() => null)) as {
-      code?: unknown;
-    } | null;
-    const code =
-      typeof input?.code === "string"
-        ? await openCode(deps.codeSecret!, input.code)
-        : null;
-    if (!code) return c.json({ valid: false });
-    return c.json({
-      valid: true,
-      shareId: code.shareId,
-      uid: code.uid,
-      title: code.title,
-      seconds: code.seconds,
-      at: code.at,
-      ...(code.results ? { results: code.results } : {}),
-    });
-  });
+  app.post(
+    "/free/practice/verify",
+    bodyLimit({ maxSize: SMALL_BODY_BYTES }),
+    async (c) => {
+      const off = codesReady(c);
+      if (off) return off;
+      const input = (await c.req.json().catch(() => null)) as {
+        code?: unknown;
+      } | null;
+      const code =
+        typeof input?.code === "string"
+          ? await openCode(deps.codeSecret!, input.code)
+          : null;
+      if (!code) return c.json({ valid: false });
+      return c.json({
+        valid: true,
+        shareId: code.shareId,
+        uid: code.uid,
+        title: code.title,
+        seconds: code.seconds,
+        at: code.at,
+        ...(code.results ? { results: code.results } : {}),
+      });
+    },
+  );
 
   // Stripe tells us about payments here (outside /free/*: no sign-in, it's verified by signature).
   // Each event is applied once: purchases by payment intent, refunds by refund event.
@@ -2930,178 +3016,186 @@ export function createFreeApp(deps: FreeAppDeps) {
    */
   // Read before any sign-in, so the body is capped (security audit, 9 December 2026); Stripe's events
   // are a few kilobytes.
-  app.post("/stripe/webhook", bodyLimit({ maxSize: WEBHOOK_BODY_BYTES }), async (c) => {
-    if (!deps.ledger || !deps.payments || !deps.stripe?.webhookSecret)
-      return c.json({ error: "Billing isn't set up." }, 503);
-    const ledger = deps.ledger;
-    const payments = deps.payments;
-    const payload = await c.req.text();
-    const ok = await verifyStripeSignature(
-      payload,
-      c.req.header("stripe-signature"),
-      deps.stripe.webhookSecret,
-      Math.floor(now().getTime() / 1000),
-    );
-    if (!ok) return c.json({ error: "Bad signature." }, 400);
-    const event = JSON.parse(payload) as {
-      id: string;
-      type: string;
-      data: { object: Record<string, unknown> };
-    };
-    if (await payments.processed(event.id))
-      return c.json({ received: true, duplicate: true });
-    const object = event.data.object;
-    const at = now().getTime();
-    const pi = object.payment_intent ? String(object.payment_intent) : null;
-    const done = async (note?: string) => {
-      await payments.markProcessed(
-        { id: event.id, type: event.type, paymentIntent: pi, note },
-        at,
+  app.post(
+    "/stripe/webhook",
+    bodyLimit({ maxSize: WEBHOOK_BODY_BYTES }),
+    async (c) => {
+      if (!deps.ledger || !deps.payments || !deps.stripe?.webhookSecret)
+        return c.json({ error: "Billing isn't set up." }, 503);
+      const ledger = deps.ledger;
+      const payments = deps.payments;
+      const payload = await c.req.text();
+      const ok = await verifyStripeSignature(
+        payload,
+        c.req.header("stripe-signature"),
+        deps.stripe.webhookSecret,
+        Math.floor(now().getTime() / 1000),
       );
-      return c.json({ received: true });
-    };
-    const retry = (why: string) => c.json({ error: why, retry: true }, 503);
-    if (pi && !(await payments.lock(pi, at)))
-      return retry("Another change to this payment is in progress.");
-    try {
-      if (
-        (event.type === "checkout.session.completed" ||
-          event.type === "checkout.session.async_payment_succeeded") &&
-        object.payment_status === "paid"
-      ) {
-        const checkout = await payments.checkout(String(object.id));
-        if (!checkout)
-          return await done("No matching checkout; no credit added.");
-        const metadata = object.metadata as
-          Record<string, unknown> | null | undefined;
-        const paidTotal = Number(object.amount_total);
-        const packPrice =
-          metadata?.[PACK_PRICE_IS_TOTAL] === "true"
-            ? paidTotal
-            : Number(object.amount_subtotal ?? object.amount_total);
+      if (!ok) return c.json({ error: "Bad signature." }, 400);
+      const event = JSON.parse(payload) as {
+        id: string;
+        type: string;
+        data: { object: Record<string, unknown> };
+      };
+      if (await payments.processed(event.id))
+        return c.json({ received: true, duplicate: true });
+      const object = event.data.object;
+      const at = now().getTime();
+      const pi = object.payment_intent ? String(object.payment_intent) : null;
+      const done = async (note?: string) => {
+        await payments.markProcessed(
+          { id: event.id, type: event.type, paymentIntent: pi, note },
+          at,
+        );
+        return c.json({ received: true });
+      };
+      const retry = (why: string) => c.json({ error: why, retry: true }, 503);
+      if (pi && !(await payments.lock(pi, at)))
+        return retry("Another change to this payment is in progress.");
+      try {
         if (
-          packPrice !== checkout.priceCents ||
-          String(object.currency ?? "").toLowerCase() !== checkout.currency
+          (event.type === "checkout.session.completed" ||
+            event.type === "checkout.session.async_payment_succeeded") &&
+          object.payment_status === "paid"
         ) {
-          return await done(
-            `Checkout reported ${packPrice} ${String(object.currency)}, expected ${checkout.priceCents} ${checkout.currency}; no credit added.`,
-          );
+          const checkout = await payments.checkout(String(object.id));
+          if (!checkout)
+            return await done("No matching checkout; no credit added.");
+          const metadata = object.metadata as
+            | Record<string, unknown>
+            | null
+            | undefined;
+          const paidTotal = Number(object.amount_total);
+          const packPrice =
+            metadata?.[PACK_PRICE_IS_TOTAL] === "true"
+              ? paidTotal
+              : Number(object.amount_subtotal ?? object.amount_total);
+          if (
+            packPrice !== checkout.priceCents ||
+            String(object.currency ?? "").toLowerCase() !== checkout.currency
+          ) {
+            return await done(
+              `Checkout reported ${packPrice} ${String(object.currency)}, expected ${checkout.priceCents} ${checkout.currency}; no credit added.`,
+            );
+          }
+          const ref = pi ?? checkout.id;
+          await ledger.credit({
+            uid: checkout.uid,
+            kind: "purchase",
+            amountMicro: checkout.creditMicro,
+            ref,
+            note: `${checkout.pack} pack, ${(packPrice / 100).toFixed(2)} ${checkout.currency.toUpperCase()}`,
+            now: at,
+          });
+          await payments.markPaid(checkout.id, ref, at);
+          return await done();
         }
-        const ref = pi ?? checkout.id;
-        await ledger.credit({
-          uid: checkout.uid,
-          kind: "purchase",
-          amountMicro: checkout.creditMicro,
-          ref,
-          note: `${checkout.pack} pack, ${(packPrice / 100).toFixed(2)} ${checkout.currency.toUpperCase()}`,
-          now: at,
-        });
-        await payments.markPaid(checkout.id, ref, at);
-        return await done();
-      }
-      if (
-        event.type === "charge.refunded" ||
-        event.type === "charge.dispute.created"
-      ) {
-        if (!pi) return await done("No payment on this event.");
-        const purchase = await ledger.purchase(pi);
-        if (!purchase)
-          return retry("The purchase for this payment isn't recorded yet.");
-        const checkout = await payments.checkoutForPayment(pi);
-        const dispute = event.type === "charge.dispute.created";
-        // A refund carries the cumulative refunded amount; a dispute, the amount disputed.
-        const paidCents = dispute
-          ? (checkout?.priceCents ?? Number(object.amount))
-          : Number(object.amount);
-        const backCents = dispute
-          ? Number(object.amount)
-          : Number(object.amount_refunded);
-        if (!(paidCents > 0 && backCents > 0))
-          return await done("Nothing refunded.");
-        const owed =
-          refundCredit(
-            purchase.amountMicro,
-            paidCents,
-            Math.min(backCents, paidCents),
-          ) - (await ledger.refundedFor(pi));
-        if (owed <= 0) return await done();
-        // A refund request already took this credit off the balance to be refunded by hand
-        // (ledger.requestRefund), under a ref refundedFor() doesn't count. This is that refund
-        // arriving: put the set-aside credit back first, so it is what gets taken below, under the
-        // payment's ref. Without this the credit was taken a second time, from granted credit or
-        // another purchase, or written up as a shortfall. Paid credit both ways (a positive refund).
-        if (!dispute) {
-          const setAside = Math.min(
-            owed,
-            await ledger.setAsideMicro(purchase.uid),
-          );
-          if (setAside > 0)
-            await ledger.credit({
+        if (
+          event.type === "charge.refunded" ||
+          event.type === "charge.dispute.created"
+        ) {
+          if (!pi) return await done("No payment on this event.");
+          const purchase = await ledger.purchase(pi);
+          if (!purchase)
+            return retry("The purchase for this payment isn't recorded yet.");
+          const checkout = await payments.checkoutForPayment(pi);
+          const dispute = event.type === "charge.dispute.created";
+          // A refund carries the cumulative refunded amount; a dispute, the amount disputed.
+          const paidCents = dispute
+            ? (checkout?.priceCents ?? Number(object.amount))
+            : Number(object.amount);
+          const backCents = dispute
+            ? Number(object.amount)
+            : Number(object.amount_refunded);
+          if (!(paidCents > 0 && backCents > 0))
+            return await done("Nothing refunded.");
+          const owed =
+            refundCredit(
+              purchase.amountMicro,
+              paidCents,
+              Math.min(backCents, paidCents),
+            ) - (await ledger.refundedFor(pi));
+          if (owed <= 0) return await done();
+          // A refund request already took this credit off the balance to be refunded by hand
+          // (ledger.requestRefund), under a ref refundedFor() doesn't count. This is that refund
+          // arriving: put the set-aside credit back first, so it is what gets taken below, under the
+          // payment's ref. Without this the credit was taken a second time, from granted credit or
+          // another purchase, or written up as a shortfall. Paid credit both ways (a positive refund).
+          if (!dispute) {
+            const setAside = Math.min(
+              owed,
+              await ledger.setAsideMicro(purchase.uid),
+            );
+            if (setAside > 0)
+              await ledger.credit({
+                uid: purchase.uid,
+                kind: "refund",
+                amountMicro: setAside,
+                ref: `refund-request:matched:${pi}:${backCents}`,
+                note: "Set-aside credit matched to its card refund",
+                now: at,
+              });
+          }
+          const { availableMicro } = await ledger.balance(purchase.uid);
+          const take = Math.min(owed, availableMicro);
+          const ref = dispute ? `${pi}:dispute` : `${pi}:${backCents}`;
+          const what = dispute
+            ? "Dispute"
+            : `Refund of ${(backCents / 100).toFixed(2)}`;
+          if (take > 0) {
+            const taken = await ledger.credit({
               uid: purchase.uid,
               kind: "refund",
-              amountMicro: setAside,
-              ref: `refund-request:matched:${pi}:${backCents}`,
-              note: "Set-aside credit matched to its card refund",
+              amountMicro: -take,
+              ref,
+              note: `${what}${take < owed ? " (credit partly used)" : ""}`,
               now: at,
             });
+            // A paid hold landed after the balance was read: try again rather than record nothing
+            // (bug hunt M). A duplicate means this refund is already taken; carry on.
+            if (!taken.ok && taken.reason === "insufficient")
+              return retry(
+                "The balance changed while taking back refunded credit.",
+              );
+          }
+          if (take < owed)
+            await payments.recordShortfall(
+              {
+                uid: purchase.uid,
+                paymentIntent: pi,
+                amountMicro: owed - take,
+                reason: `${what}: credit already spent`,
+              },
+              at,
+            );
+          return await done();
         }
-        const { availableMicro } = await ledger.balance(purchase.uid);
-        const take = Math.min(owed, availableMicro);
-        const ref = dispute ? `${pi}:dispute` : `${pi}:${backCents}`;
-        const what = dispute
-          ? "Dispute"
-          : `Refund of ${(backCents / 100).toFixed(2)}`;
-        if (take > 0) {
-          const taken = await ledger.credit({
-            uid: purchase.uid,
-            kind: "refund",
-            amountMicro: -take,
-            ref,
-            note: `${what}${take < owed ? " (credit partly used)" : ""}`,
-            now: at,
-          });
-          // A paid hold landed after the balance was read: try again rather than record nothing
-          // (bug hunt M). A duplicate means this refund is already taken; carry on.
-          if (!taken.ok && taken.reason === "insufficient")
-            return retry("The balance changed while taking back refunded credit.");
+        if (
+          event.type === "charge.dispute.closed" &&
+          object.status === "won" &&
+          pi
+        ) {
+          // The dispute was decided for us: give back the credit it took. A positive refund under the
+          // payment's "pi:" prefix, like the ":undo" entries, so refundedFor() nets the dispute to zero
+          // and a later refund (dashboard or in-app) can take this credit back.
+          const taken = await ledger.refundEntry(`${pi}:dispute`);
+          if (taken)
+            await ledger.credit({
+              uid: taken.uid,
+              kind: "refund",
+              amountMicro: -taken.amountMicro,
+              ref: `${pi}:dispute-won`,
+              note: "Dispute won; credit restored",
+              now: at,
+            });
+          return await done();
         }
-        if (take < owed)
-          await payments.recordShortfall(
-            {
-              uid: purchase.uid,
-              paymentIntent: pi,
-              amountMicro: owed - take,
-              reason: `${what}: credit already spent`,
-            },
-            at,
-          );
-        return await done();
+        return await done("Not handled.");
+      } finally {
+        if (pi) await payments.unlock(pi);
       }
-      if (
-        event.type === "charge.dispute.closed" &&
-        object.status === "won" &&
-        pi
-      ) {
-        // The dispute was decided for us: give back the credit it took. A positive refund under the
-        // payment's "pi:" prefix, like the ":undo" entries, so refundedFor() nets the dispute to zero
-        // and a later refund (dashboard or in-app) can take this credit back.
-        const taken = await ledger.refundEntry(`${pi}:dispute`);
-        if (taken)
-          await ledger.credit({
-            uid: taken.uid,
-            kind: "refund",
-            amountMicro: -taken.amountMicro,
-            ref: `${pi}:dispute-won`,
-            note: "Dispute won; credit restored",
-            now: at,
-          });
-        return await done();
-      }
-      return await done("Not handled.");
-    } finally {
-      if (pi) await payments.unlock(pi);
-    }
-  });
+    },
+  );
 
   return app;
 }
