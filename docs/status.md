@@ -12,18 +12,15 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
 
 - **Live** (17 Dec): app, sandbox and Worker `6acaccb2` (**Song Studio**, [feature](features/song-studio.md); before it **My files**: every save goes into one organized folder, a folder picked on
   disk in Chrome and Edge, `/files`, save toast; [feature](features/my-files.md)).
-  The iPhone part of My files (FileLibraryPlugin, the app's Documents folder) ships in build 39; Bryan checks [C22](human-tasks.md#c22). Each deploy and what it replaced: [rollback.md](rollback.md#deploys). `npm run status` reads the live markers.
+  The iPhone part of My files (FileLibraryPlugin, the app's Documents folder) is in TestFlight build 39; Bryan checks [C22](human-tasks.md#c22). Each deploy and what it replaced: [rollback.md](rollback.md#deploys). `npm run status` reads the live markers.
 - **Tooling.** pnpm installs the repository (17 Dec): `pnpm install` in every worktree; `npm run`/`npx` still
   work. [Setup](setup.md) · [rules](rules.md#the-shared-checkout-and-worktrees)
-- **iOS.** 1.0 (29) is released on the App Store (16 Dec, 174 countries). **TestFlight 1.0.2 (38)** from `9cb26480`
-  (uploaded 16 Dec 16:47 local, processed by 17:05, in the internal group "Me"; **not submitted for review**
-  until Bryan has tested it and says "submit"). It carries the Looper Overdub and Free trim fixes, Metronome
-  flash off, the website's five languages (the app follows the phone's language; `Info.plist` declares them)
-  and the app's part of app-to-web sign-in. **Not in 38:** bug-hunt K-2 and that batch (merged just after);
-  they go in 39, the next build. Bryan's checks on 38: [C20](human-tasks.md#c20), [A29](human-tasks.md#a29)
-  step 5, a language check; iPad check (C16) done in the Simulator ([log](log/2026-12-16-ios-build-38.md)).
-  1.0.1 (37) is superseded. An upload failing with "App Store Connect access … is required" is Bryan's Xcode
-  sign-in ([A27](human-tasks.md#a27)). Phone check waiting: C21.
+- **iOS.** 1.0 (29) is on the App Store. Xcode uploaded **TestFlight 1.0.2 (39)** from `5857c8e6` on
+  17 Dec at 15:50 UTC. Apple processing and internal availability are unverified. No App Store review
+  submission until Bryan tests and asks. [Build 39](log/2026-12-17-ios-build-39.md) adds My files,
+  the post-38 practice fixes and Song Studio to [build 38](log/2026-12-16-ios-build-38.md).
+  Phone checks include [C22](human-tasks.md#c22), [C20](human-tasks.md#c20), C21, languages and
+  [A29](human-tasks.md#a29) step 5.
 - **Builder and billing.** Signed-in accounts get two free builds (two repairs each) and ten assists; Auto
   picks the model, free requests included. Free AI: $15 for the launch period, then $15/month. The paid key:
   $300 lifetime, expires 31 May 2027 (`/health-check` tracks both). [Generation](code-architecture/08-ai-generation.md) · [Credits](features/credits.md)
