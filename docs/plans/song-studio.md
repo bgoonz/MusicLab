@@ -224,6 +224,9 @@ test puts stems where the player keeps them and checks a part can be silenced an
 0.2 points, drive-a-150 up 2.3 (96.6 to 98.9% root), jazzy-dm-132 down 3.7 (98.3 to 94.6%). Beats, bar lines and
 sections did not change. So stems feed the score (melody, bass, drums), not the chord chart.
 
-**Not known until the service runs:** whether the AAC stems come back lined up with the song in every browser (the
+**Answered on 17 December (E27 live):** the stems line up to the sample, a cold start takes about 11 s, and a
+6.5 min song takes 121 s from cold. Still open: how real separated stems (with bleed) score against the bench.
+
+**Was not known until the service ran:** whether the AAC stems come back lined up with the song in every browser (the
 encoder's lead-in), how long a cold start takes, and how real separated stems (with bleed) score next to the
 bench's perfect ones. The site's CSP `connect-src` needs the service's address before a browser may post to it.

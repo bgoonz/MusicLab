@@ -295,8 +295,9 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 <a id="e27"></a>
 
-- [ ] **E27. Song Studio stems: make the Modal account, set its spend limit, add two secrets** (about 20 min; chosen
-  16 December). You chose the server route: Demucs on a pay-per-second GPU, the song uploaded then deleted. The host
+- [x] **E27. Song Studio stems: make the Modal account, set its spend limit, add two secrets** (about 20 min; chosen
+  16 December). **Done 17 December:** account `bryan-guner`, $20 spend limit, service live and tested, both Worker
+  secrets set; separation works on the live site ([log](log/2026-12-17-e27-stems.md)). You chose the server route: Demucs on a pay-per-second GPU, the song uploaded then deleted. The host
   is [Modal](https://modal.com): a T4 GPU is $0.00015 a second (about half a cent a song) and the Starter plan lists
   $30 of free credit a month. Open point you accepted as a risk: the weights were trained on MUSDB18
   (non-commercial data) and their authors haven't said whether that limits them. The service
