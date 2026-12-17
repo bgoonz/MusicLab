@@ -362,7 +362,6 @@ export function LibraryPage() {
           title={t("Build your own")}
           headingId="build-title"
           className={c("home-block")}
-          aria-label={t("Build a practice tool")}
         >
           <Card
             as="form"

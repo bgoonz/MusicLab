@@ -860,7 +860,6 @@ const catalog: Catalog = {
   "Find more in the [community](/community), or see [how it all fits together](/guides).": "Mehr findest du in der [Community](/community), oder sieh dir an, [wie alles zusammenpasst](/guides).",
   "Had a lesson? [Keep your notes](/lessons/new) next to your practice.": "Hattest du Unterricht? [Behalte deine Notizen](/lessons/new) direkt beim Üben.",
   "Build your own": "Bau dein eigenes",
-  "Build a practice tool": "Ein Übe-Tool erstellen",
   "Need something specific? Describe it, and AI builds the tool.": "Brauchst du etwas Bestimmtes? Beschreib es, und die KI erstellt das Tool.",
   "e.g. Practice switching between G, C and D chords with a countdown": "z. B. Wechsel zwischen G-, C- und D-Akkorden mit Countdown üben",
   "Paste lesson notes": "Unterrichtsnotizen einfügen",

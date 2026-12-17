@@ -860,7 +860,6 @@ const catalog: Catalog = {
   "Find more in the [community](/community), or see [how it all fits together](/guides).": "[コミュニティ](/community)でほかのツールを探すか、[全体の仕組み](/guides)をご覧ください。",
   "Had a lesson? [Keep your notes](/lessons/new) next to your practice.": "レッスンを受けましたか？ [メモを残して](/lessons/new)練習と一緒に管理しましょう。",
   "Build your own": "自分で作る",
-  "Build a practice tool": "練習ツールを作る",
   "Need something specific? Describe it, and AI builds the tool.": "特定のものが必要ですか？説明すると、AIがツールを作ります。",
   "e.g. Practice switching between G, C and D chords with a countdown": "例：カウントダウン付きで G、C、D のコードチェンジを練習",
   "Paste lesson notes": "レッスンメモを貼り付け",
