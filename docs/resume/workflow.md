@@ -1,6 +1,6 @@
 ---
 status: active
-updated: 2026-12-17T21:17:00Z
+updated: 2026-12-17T21:20:00Z
 session: Grok workflow
 branch: codex/workflow
 worktree: /Users/bryan/Developer/pl-workflow
@@ -14,20 +14,20 @@ Cut repeated verification and context reads while preserving coverage and securi
 
 ## Next
 
-From /Users/bryan/Developer/pl-workflow, rerun these four alone with one worker: tests/e2e/ear-review.spec.ts:64, tests/e2e/friction-chords.spec.ts:212, tests/e2e/friction-chords.spec.ts:312, tests/e2e/friction-playalong.spec.ts:269. Log: /private/tmp/practice-lab-workflow.sU1JgW5a/isolated-rerun.log. Then run the browser tests the killed suite never finished.
+The remainder log is /private/tmp/practice-lab-workflow.sU1JgW5a/remainder.log. It runs the 472 browser tests the killed suite never finished (279 locations in /tmp/pl-e2e-remaining.txt). When it passes, review git diff main...codex/workflow, merge into main, and run npm run checks on the merge.
 
 ## Done
 
+- Four load failures passed alone in 34.6s (run 6b8f22ee, one worker): ear-review:64, friction-chords:212, friction-chords:312, friction-playalong:269. No timeout change.
+- Full suite 68206fc0 died at 545 of 1,017. Those 545 are not in the remainder.
 - Implementation is 81bfe96a on codex/workflow, local only. Plan: docs/plans/workflow.md. No production changes.
-- Full suite 68206fc0 died at 545 of 1,017 when the Codex session hit its usage limit. Leftover servers were on port 55349.
-- Four failures, all under load: ear-review result was null; chord check never showed listening; tab riff stayed on Stop; looper heard F2 under A4.
-- Clean-commit cache, isolated browser runs, compact status and timing are in that commit. Earlier branch checks passed (3,480 unit, 45 skipped, 307 Worker).
+- Merge-tree against main shows no conflicts. Earlier branch checks passed (3,480 unit, 45 skipped, 307 Worker).
 
 ## Tried
 
-- Do not raise timeouts. The four failures get one quiet rerun before any test change.
-- The full log has no summary because the runner died. It is not a finished result.
-- No heavy concurrency increase.
+- Do not raise timeouts. A failure that passes alone is a load flake.
+- The killed log is not a finished result. The remainder is the missing coverage.
+- No heavy concurrency increase. The remainder uses the configured two workers.
 
 ## Files
 
@@ -43,4 +43,4 @@ From /Users/bryan/Developer/pl-workflow, rerun these four alone with one worker:
 
 ## Verify
 
-- Isolated rerun of the four specs, then the unfinished browser tests, then git diff main...codex/workflow and npm run checks before the merge.
+- Remainder log ends passed, then git diff main...codex/workflow and npm run checks on the merged commit.
