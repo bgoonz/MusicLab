@@ -36,6 +36,18 @@ earlier are in [history/plans](../history/README.md#finished-plans).
 | [Bug hunt, 15 December](archive-bug-hunt-2026-12-15.md) | The 46 fixes, live in `079cd60c`. A-2 shipped after the write-up. | [plans/bug-hunt-2026-12-15.md](../plans/bug-hunt-2026-12-15.md) ([E25](../human-tasks.md#e25) and the unassigned list) |
 | [Remaining worktrees, 15 December](remaining-worktrees-2026-12-15.md) | The snapshot of the 11 worktrees that afternoon. | [plans/remaining-worktrees.md](../plans/remaining-worktrees.md) (the current list is `npm run status`) |
 
+## Investigation evidence
+
+| Evidence | Where the work continued |
+| --- | --- |
+| [10 December review](review-2026-12-10.md) | [Investigation index](../investigations/README.md) |
+| [Three-route preflight](01-05-preflight-2026-12-10.md) | [First practice and retention](../plans/first-practice-and-retention.md) |
+| [iPhone microphone inventory](ios-mic-audio-inventory-2026-12-10.md) | [Audio checklist](../plans/iphone-mic-audio-checklist.md) |
+| [07 · Builder token spend](07-token-spend.md) | [Cost and speed](../plans/ai-build-cost-and-speed.md) |
+| [08 · Agent coordination](08-agent-coordination.md) and [notes](08-agent-coordination-notes/) | [Remaining steps](../plans/agent-coordination.md) |
+| [09 · Multi-agent token economics](09-multi-agent-token-economics.md) and [notes](09-multi-agent-token-economics-notes/) | [Working rule](../rules.md#the-shared-checkout-and-worktrees) |
+| [U1 screenshots](u1-quick-fixes-shots/) | [Quick fixes and screenshots](../log/2026-12-17-u1-quick-fixes.md) |
+
 ## Archived branches
 
 A finished branch whose useful work is on `main` is archived as a tag, `archive/<branch>`, then the branch

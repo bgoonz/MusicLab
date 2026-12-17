@@ -1,6 +1,8 @@
 # The phone apps offline
 
-**Status, 10 December 2026.** The offline implementation is on main and included in the native build. Automated offline coverage passed. The remaining iPhone and Android checks are listed below.
+**17 December 2026 · High priority.** The offline implementation shipped and automated coverage passed.
+Run the [physical device checks](#physical-device-checks) with the next iPhone test build and on Android
+as the preview supports them ([C24](../human-tasks.md#c24)).
 
 Bryan asked for an app that is useful with no signal (practice rooms, basements, flights), and App Review
 tests offline behaviour (guideline 4.2, [capacitor-app.md](capacitor-app.md#offline-and-caching)). This is
@@ -38,7 +40,7 @@ option 2 from that plan: a copy of the sandbox ships inside the app, on an origi
   - Online: the live sandbox, which is newer.
   - Offline (`navigator.onLine` false): the bundled one.
   - Online but the live sandbox does not start within 8 seconds (Wi-Fi with no internet, where iOS still
-    says "online"): the tool restarts once on the bundled one.
+    says "online"): the tool restarts on the bundled one. The app remembers the failure for the session until connectivity returns.
   - The website has no bundled sandbox and is unchanged.
 - **How it updates:** with each app release (the bundle is the web build at that commit). A Community tool
   that needs a newer SDK than the app's copy shows the sandbox's normal error when offline, as planned in
@@ -74,11 +76,28 @@ needs a connection. Back online, the page comes back by itself. This also runs o
   it needs a connection; and, online with the live sandbox unreachable, a tool moves to the copy with no
   failure shown.
 
-## Not checked yet (needs a phone)
+## Physical device checks
 
-- A template running in Airplane Mode with sound, on iPhone and on Android (spike question 9 in
-  [capacitor-app.md](capacitor-app.md)).
-- That WebKit accepts the module scripts and `fetch` of samples from `plsandbox://` in an opaque-origin
-  frame with the CORS headers the handler sends.
-- The 8-second fallback on Wi-Fi without internet.
-- App size after `cap sync` (expected about +21 MB).
+Use [04’s matrix](../investigations/04-device-audio-offline.md#execution-matrix) for expected results.
+Record build, phone, OS, app or browser, audio route, connection, first failed step and recovery.
+Mark unsupported features separately. Android guest testing cannot verify signed-in sync.
+
+1. **Audio.** Compare Safari and Chrome with the installed apps. Start Silent bars on speaker,
+   hear the return and stop. Tap mode should never ask for a mic. Select mic, deny it, recover
+   with taps, grant it and retry. Switch headphones, check calibration and interrupt playback.
+   Reuse the [iPhone audio](iphone-mic-audio-checklist.md) and [interruption](iphone-interruptions-check.md)
+   checks for those steps.
+2. **Cold launch.** Load a saved tool online where available. Kill the app, enable Airplane Mode
+   with Wi-Fi off and reopen. Check a timing drill, sampled playback, a bundled score, the cached
+   tool and an online-only screen. On iOS verify that WebKit loads modules and samples from
+   `plsandbox://`. Repeat as a guest. Record installed size and bundle change after sync.
+3. **Failed connection.** On Wi-Fi without internet, time the first fallback to the bundled copy
+   (eight-second timeout). A second tool should open without another timeout. Reconnect and check
+   live playback. Test an older bundle with a compatible tool and a tool requiring a newer SDK.
+4. **Progress.** In a test environment with a disposable account, save A then B offline, kill
+   and relaunch. Confirm B, reconnect during save C and check that a second device ends on C.
+   Keep live account writes outside this check unless separately approved.
+
+Record a pass, failure or untested result for each applicable case. Treat lost progress, repeated
+fallback or a core tool that cannot play offline as a blocker for that platform’s offline claim.
+Reproduce on the same build and retest the failing sequence after a fix.

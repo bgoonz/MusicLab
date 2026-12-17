@@ -1,8 +1,8 @@
 # Status
 
-What is live, what is unfinished, and what is next. **Read this before editing; a question, research or a
-subagent can skip it.** Keep it under 10 KB (`scripts/docs-layout.test.ts` fails past that): replace a stale
-line, don't add to it. Live commits, worktrees, claims and locks come from `npm run status`, not from here.
+**Read before editing.** Questions, research and subagents can skip it. Keep this file under 10 KB
+(`scripts/coordination.test.ts`). Replace stale lines. Run `npm run status` for live commits, worktrees, claims and locks.
+[MusicLab wiki](https://github.com/bgoonz/MusicLab/wiki) for musicians and developers.
 Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run board` (http://127.0.0.1:5799). How to work: [rules.md](rules.md). Gotchas by area:
 [gotchas/](gotchas/README.md). What happened: [log/](log/README.md).
 
@@ -10,7 +10,7 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
 
 - **Orchestrator handoff** (17 Dec, for a new account or session): [resume/orchestrator.md](resume/orchestrator.md).
 
-- **Live** (17 Dec): app, sandbox and Worker `9af795d5` (U3 stage B: the tools on the shared parts, [log](log/2026-12-17-u3-stage-b.md); with U1 and i18n pass 2 group 1); before them app `edbdceb4` (B1 load and error screens, I1 headers), sandbox and Worker `4a8bd5f2` (U3 stage A: shared SDK tool parts, [log](log/2026-12-17-u3-stage-a.md)); before them sandbox `e4232a1e`, Worker `ca3a11a1` (U0 standard in the builder); before them `6acaccb2` (**Song Studio**, [feature](features/song-studio.md); before it **My files**: every save goes into one organized folder, a folder picked on
+- **Live** (17 Dec): app `3505a779` (i18n pass 2 group 2, [log](log/2026-12-17-i18n-group2.md)); sandbox and Worker `9af795d5` (U3 stage B: the tools on the shared parts, [log](log/2026-12-17-u3-stage-b.md); with U1 and i18n pass 2 group 1); before them app `edbdceb4` (B1 load and error screens, I1 headers), sandbox and Worker `4a8bd5f2` (U3 stage A: shared SDK tool parts, [log](log/2026-12-17-u3-stage-a.md)); before them `6acaccb2` (**Song Studio**, [feature](features/song-studio.md); before it **My files**: every save goes into one organized folder, a folder picked on
   disk in Chrome and Edge, `/files`, save toast; [feature](features/my-files.md)).
   The iPhone part of My files (FileLibraryPlugin, the app's Documents folder) is in TestFlight build 39; Bryan checks [C22](human-tasks.md#c22). Each deploy and what it replaced: [rollback.md](rollback.md#deploys). `npm run status` reads the live markers.
 - **Security headers (I1, 17 Dec, live).** HSTS a year with includeSubDomains on the app and the sandbox; GA's
@@ -45,8 +45,7 @@ delete a branch or worktree outside the [tidy rule](rules.md#the-shared-checkout
 | `claude/looper-echo-cancel-experiment`, `claude/overdub-test-hardening`, `claude/zen-shannon-e63314` | Compare with the shipped Looper before resuming. |
 | `wip/phone-fit-wave2a-squeeze` | Superseded phone layout experiment. (The stale 7-day rules refactor is kept as tag `archive/worktree-agent-aa82337c611d2da8e`.) |
 
-143 merged branches were archived on 16 Dec as `archive/<branch>` tags ([list](archive/archived-branches-2026-12-16.md));
-restore with `git branch <branch> archive/<branch>`. What each remaining worktree holds: [remaining worktrees](plans/remaining-worktrees.md).
+[Archived branches](archive/archived-branches-2026-12-16.md) · [Restore a branch](archive/README.md#archived-branches) · [Remaining worktrees](plans/remaining-worktrees.md)
 
 ## Open tasks
 
@@ -69,11 +68,9 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
   (M6 to M11). W1 (the 247 files Prettier would change) is next for the repository; tell the orchestrator first.
 - **Professional tool:** [plan](plans/professional-tool.md), in phase order. No new template until the daily five
   pass their bar; ads and outreach stay off until a few weeks after the app is greatly improved.
-- **Growth and reliability:** the [measurement and reliability queue](plans/exposure-plan.md#phased-execution), waiting
-  on [aggregate figures from Bryan](human-tasks.md#growth-inputs-ai-needs-from-bryan). No new spend or posting.
+- **[Build quality](plans/build-reliability.md)** ([A25](human-tasks.md#a25)) and **[credit reconciliation](plans/credit-reconciliation.md)** ([D12](human-tasks.md#d12)) first.
+- **[Phone checks](plans/mobile-offline.md#physical-device-checks)** with the next build, then [first practice](plans/first-practice-and-retention.md) before outreach. [Growth inputs](human-tasks.md#growth-inputs-ai-needs-from-bryan).
 - **Cheaper AI builds:** watch Build usage for a week, then step 5 ([plan](plans/ai-build-cost-and-speed.md#status-11-december)).
-- **Build reliability check:** compare failures since 7 Dec with the [baseline](plans/build-reliability.md); waits for
-  Bryan's OK on the D1 read ([A11](human-tasks.md#a11)).
 - **Auto's cost and speed figures** for Sonnet and Haiku are estimates (`pick-model.ts`); replace when `npm run bench` measures them.
 - **Refactor plan:** [plan](plans/refactor-plan.md). The looper move waits on the echo-cancel experiment; B after the iPhone submission. C0 measured 17 Dec ([faster loading](plans/performance-next.md#measurements-17-december-2026)): homepage 372.7 KiB, `run-*.js` 226.5 KiB Brotli. C1–C3 still open. New client libraries were turned down ([dependencies](code-architecture/16-dependencies.md)).
 - **Song Studio (live 17 Dec):** key, tempo, sections, chords and a melody-and-bass score from a song. Stems

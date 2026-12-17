@@ -1,5 +1,7 @@
 # Can we distinguish checkout drop-off from missing purchase measurement?
 
+**17 December 2026.** The [confirmed purchase release](#confirmed-purchase-release) shipped on 10 December. The earlier signal descriptions below are historical. Continue with [credit reconciliation](../plans/credit-reconciliation.md).
+
 Research investigation · 9 December 2026
 
 ## Finding and decision
@@ -50,10 +52,10 @@ Cover these fixtures before any live verification: session creation fails after 
 
 This desk investigation made no live orders, refunds, reads of private billing records, or analytics changes. The [working rules](../rules.md#secrets-money-and-live-data) require Bryan's approval for real purchases, refunds, spend and live data changes. Use local fixtures first. Owner-approved access and separate authorization for any live financial actions are prerequisites for a live validation pass.
 
-## Built, 10 December 2026 (branch `claude/inv06-credit-funnel-1710f6`, not merged or deployed)
+## Confirmed purchase release
 
-Work done from the [review](review-2026-12-10.md) (wave 2a). **`begin_checkout` is unchanged**: same moment
-(before the Worker is asked for a session), same parameters. Bryan is starring it as a GA4 key event.
+Work done from the [review](../archive/review-2026-12-10.md) (wave 2a). **`begin_checkout` is unchanged**: same moment
+(before the Worker is asked for a session), same parameters. Bryan marked it as a GA4 key event on 12 December.
 
 **New events** ([checkout-measurement.ts](../../apps/web/src/services/checkout-measurement.ts)). Each has
 only a pack id, a fixed placement word, a fixed outcome word and `release: "checkout-v1"`:
@@ -105,16 +107,16 @@ test ([build-checkout.spec.ts](../../tests/funnel/build-checkout.spec.ts)) now e
 checkout request and one `checkout_created`. Native: the apps never show a Buy button (`IS_NATIVE`), and
 the Worker refuses checkout from app origins as before. Not checked on a phone.
 
-**Reconciliation.** [06-reconciliation-plan.md](06-reconciliation-plan.md) is a read-only query plan
+**Reconciliation.** [credit reconciliation](../plans/credit-reconciliation.md) is a read-only query plan
 (D1, Stripe exports, GA4 aggregates). It was not run.
 
 ### For Bryan (only he can do these)
 
-1. **Run the reconciliation** in [06-reconciliation-plan.md](06-reconciliation-plan.md) when he wants the
+1. **Run the reconciliation** in [credit reconciliation](../plans/credit-reconciliation.md) when he wants the
    answer to "drop-off or lost measurement". It reads live billing records.
-2. **After the deploy**, check one real purchase: GA4 DebugView or Realtime should show `checkout_created`,
+2. **Only with separate approval**, check a real purchase: GA4 DebugView or Realtime should show `checkout_created`,
    `checkout_returned` and one `purchase` whose `transaction_id` is a UUID. That is a real payment, so it
    needs his OK (refund it afterwards if he likes).
 3. **Optional, his call:** star `checkout_created` or `checkout_returned` as GA4 key events. Leave
    `begin_checkout` as it is.
-4. **The user study** above (4–6 participants) still needs participants. Nothing in this branch replaces it.
+4. **The user study** above (4–6 participants) is conditional on unexplained drop-off after reconciliation and approval for recruitment.

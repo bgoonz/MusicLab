@@ -1,5 +1,7 @@
 # Does an AI build reach a usable practice tool?
 
+**17 December 2026.** Delivery events and the acceptance corpus shipped on 10 December. Continue with [build reliability](../plans/build-reliability.md). The original diagnosis below covers the earlier release.
+
 Research investigation · 9 December 2026
 
 ## Finding and decision
@@ -54,7 +56,7 @@ This investigation reviewed the repository and earlier evidence. It made no live
 
 ## Wave 1 work, 10 December 2026
 
-Built on branch `claude/inv03-build-quality-6a7432` (not merged or deployed yet). No live data was read and no
+Merged and released on 10 December (see the [release record](../rollback.md#deploys)). No live data was read and no
 paid build was run.
 
 ### 1. A delivered stage after `build_done`
@@ -109,18 +111,18 @@ pictures, phones and Safari (they run in desktop Chromium), and the microphone r
 ### 3. What I need from Bryan (aggregates only; nothing here has been read)
 
 For the post-release comparison. Window: from the 7 December reliability deploy (merge `5489268`) to the day
-asked, and separately from the day this branch deploys. Please give counts only; a cell under 5 can be given as
+asked, and separately from the 10 December delivery release. Please give counts only; a cell under 5 can be given as
 "<5".
 
 **Admin → Growth (Firestore daily counters):** per day, `gen_started`, `gen_completed`, `gen_failed`, `gen_ms`,
-`gen_cost_micro_usd`; after this deploy also `gen_delivered`, `gen_delivery_failed`. (The Analytics by-day grid
+`gen_cost_micro_usd`; from 10 December also `gen_delivered`, `gen_delivery_failed`. (The Analytics by-day grid
 shows them; a screenshot or CSV of it is enough.) These are totals: no mode, payer or path.
 
 **GA4 (Explore, event count):**
 
 1. `build_start`, `build_done`, `build_failed` by `mode` × `source`.
 2. `build_failed` by `reason`.
-3. After this deploy: `build_delivered` by `mode`, `source`, `path`, `step`; `build_delivery_failed` by `stage`,
+3. From 10 December: `build_delivered` by `mode`, `source`, `path`, `step`; `build_delivery_failed` by `stage`,
    `next`, `step`.
 4. Before step 3 works: register event-scoped custom dimensions `path`, `step`, `stage`, `next` (and confirm
    `mode`, `source`, `reason` are registered). That is a GA change, yours to make.
@@ -150,10 +152,6 @@ FROM credit_holds WHERE created_at >= :since_ms GROUP BY outcome, failure_reason
 **A paid run of the corpus (needs your OK and a cap):** 6 cases × the arms Investigation 07 wants to compare,
 graded by the probes and one musician reviewer. Not run.
 
-### What's left
+### Follow-up
 
-- Review, merge, deploy rules → app (no sandbox or Worker change), then register the GA dimensions.
-- After a week of traffic: the aggregate comparison above, then decide between recovery/accounting,
-  runtime and prompt work (the decision list in "Execution and decisions").
-- Investigation 07: add the corpus prompts to the benchmark, grade arms with `ACCEPTANCE_BENCH`.
-- Extend the corpus: a pasted-picture case, phone viewport and WebKit runs, the microphone route.
+The [reliability plan](../plans/build-reliability.md) tracks the release comparison and remaining probe coverage.

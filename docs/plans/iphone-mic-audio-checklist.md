@@ -1,13 +1,13 @@
 # iPhone microphone and sound: the checks before submission
 
-The fixes for builds 1.0 (2) through 1.0 (5) shipped. This file is the checks, run on the latest TestFlight build ([A24](../human-tasks.md#a24)), not a list of bugs to fix again. The original write-up was for 1.0 (3) to 1.0 (5) (10 December 2026).
+**17 December 2026.** Use these steps for the audio portion of the [physical device checks](mobile-offline.md#physical-device-checks). The fixes for builds 1.0 (2) through 1.0 (5) shipped. This file is the checks, run on the latest TestFlight build ([A24](../human-tasks.md#a24)), not a list of bugs to fix again. The original write-up was for 1.0 (3) to 1.0 (5) (10 December 2026).
 
 On TestFlight 1.0 (2), Bryan found two problems:
 
 - Calibration said "The microphone didn't hear the clicks… (Heard 2 of 8 clicks clearly.)"
 - Gap Click Ramp in microphone mode played no count-in and no sound.
 
-The audit is in [ios-mic-audio-inventory-2026-12-10.md](../investigations/ios-mic-audio-inventory-2026-12-10.md). This page covers what changed on branch `claude/app-final-review-9f4a59` and what to check on the phone.
+The audit is in [ios-mic-audio-inventory-2026-12-10.md](../archive/ios-mic-audio-inventory-2026-12-10.md). This page covers what changed on branch `claude/app-final-review-9f4a59` and what to check on the phone.
 
 ## No sound with the silent switch on (15 December)
 

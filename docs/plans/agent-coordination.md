@@ -1,8 +1,8 @@
-Status (16 December 2026): queued. Step 1 waits for Bryan's OK ([E26](../human-tasks.md#e26)); steps 2 and 3 for a free session after that.
-
 # Agent coordination: what is left
 
-The [agent coordination research](../investigations/08-agent-coordination.md) recommended a local path-claim
+Status (16 December 2026): queued. Step 1 waits for Bryan's OK ([E26](../human-tasks.md#e26)); steps 2 and 3 for a free session after that.
+
+The [agent coordination research](../archive/08-agent-coordination.md) recommended a local path-claim
 board: claims taken in one transaction, a hook that refuses the second writer before the edit, and a one-line feed
 a person can watch. Most of it was built on 16 December: `scripts/claim.mjs` (claims in SQLite, refusals naming the
 holder, expiry), `scripts/claim-hook.mjs` (edit-time for Claude, commit-time for every tool through
