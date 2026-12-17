@@ -1006,8 +1006,8 @@
         .querySelector(`[data-semitones="${current.interval.semitones}"]`)
         .classList.add("lab-correct");
       $("feedback").textContent = isRight
-        ? "Correct!"
-        : `That was ${/^[aeiou]/i.test(current.interval.name) ? "an" : "a"} ${current.interval.name}. Tap your answer to hear the difference.`;
+        ? lab.answer.text(true)
+        : `${lab.answer.text(false, `${/^[aeiou]/i.test(current.interval.name) ? "an" : "a"} ${current.interval.name}`)} Tap your answer to hear the difference.`;
       $("feedback").className =
         `lab-feedback ${isRight ? "lab-good" : "lab-bad"}`;
       showPairHint(() =>
@@ -1334,7 +1334,7 @@
       const chordName = `${current.root} ${current.quality.name.toLowerCase()}${current.inversion ? `, ${INVERSION_NAMES[current.inversion]}` : ""}`;
       $("feedback").textContent = right
         ? `Correct: ${chordName}.`
-        : `That was ${chordName}. Tap your answer to hear the difference.`;
+        : `${lab.answer.text(false, chordName)} Tap your answer to hear the difference.`;
       $("feedback").className =
         `lab-feedback ${right ? "lab-good" : "lab-bad"}`;
       showPairHint(() =>
@@ -1688,7 +1688,7 @@
       // The choices stay live: each now plays its own scale from the same root.
       $("feedback").textContent = right
         ? `Correct: ${current.root} ${current.scale.name.toLowerCase()}.`
-        : `That was ${current.root} ${current.scale.name.toLowerCase()}. Tap your answer to hear the difference.`;
+        : `${lab.answer.text(false, `${current.root} ${current.scale.name.toLowerCase()}`)} Tap your answer to hear the difference.`;
       $("feedback").className =
         `lab-feedback ${right ? "lab-good" : "lab-bad"}`;
       showPairHint(() =>
@@ -2305,7 +2305,10 @@
       ]
         .filter(Boolean)
         .join(", ");
-      const text = `${ok ? "Correct" : "That was " + current.schema.name}: ${loop} in ${keyName}${extra ? ", " + extra : ""}.`;
+      const heard = `${loop} in ${keyName}${extra ? ", " + extra : ""}`;
+      const text = ok
+        ? `${lab.answer.text(true)}: ${heard}.`
+        : `${lab.answer.text(false, current.schema.name)} You heard ${heard}.`;
       $("feedback").textContent = text;
       $("feedback").className = `lab-feedback ${ok ? "lab-good" : "lab-bad"}`;
       showPairHint(() =>

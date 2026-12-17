@@ -1420,7 +1420,7 @@
         }
         report();
         $("feedback").textContent =
-          `Yes, ${pretty(lab.theory.Note.pitchClass(target))}.`;
+          `Correct: ${pretty(lab.theory.Note.pitchClass(target))}.`;
         $("feedback").className = "lab-feedback lab-good";
         waiting = true;
         setTimeout(() => {

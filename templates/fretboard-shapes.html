@@ -1370,7 +1370,7 @@
       settle(
         right,
         right
-          ? `Yes: ${describe(current)}, ${where(spot)}.`
+          ? `Correct: ${describe(current)}, ${where(spot)}.`
           : `It's ${describe(current)}: ${where(spot)}.`,
       );
       // Every place this note is within the frets, so the pattern shows.
@@ -1433,7 +1433,7 @@
       settle(
         right,
         right
-          ? `Yes: ${describe(current)}, ${notes}.${also}`
+          ? `Correct: ${describe(current)}, ${notes}.${also}`
           : `It's ${said}: ${notes}.${slip}${also}`,
       );
     }
@@ -1466,7 +1466,7 @@
       $("feedback").textContent = message;
       $("feedback").className =
         `lab-feedback ${right ? "lab-good" : "lab-bad"}`;
-      lab.announce(right ? "Correct" : "Wrong");
+      lab.announce(lab.answer.text(right));
       // The answers stay: each now plays itself, to compare.
       $("step").hidden = true;
       $("roots").hidden = mode !== "notes";
@@ -2048,10 +2048,7 @@
         [...$("names").children]
           .find((b) => b.textContent === correctName)
           .classList.add("lab-correct");
-      settle(
-        right,
-        right ? `Yes, ${correctName}.` : `That was ${correctName}.`,
-      );
+      settle(right, lab.answer.text(right, correctName));
       if (!right) showPairHint(() => lab.theory.hint.note(correctName, name));
     }
 
@@ -2072,8 +2069,8 @@
       settle(
         right,
         right
-          ? `Yes, ${name} is fret ${fret} on the ${stringName(string)}.`
-          : `That's ${NAMES[midi % 12]}; ${name} is fret ${current.fret}.`,
+          ? `${lab.answer.text(true)}: ${name} is fret ${fret} on the ${stringName(string)}.`
+          : `${lab.answer.text(false, `fret ${current.fret}`)} That was ${NAMES[midi % 12]}.`,
       );
       if (!right)
         showPairHint(() =>
@@ -2111,7 +2108,7 @@
       if (reading.midi % 12 === current.midi % 12) {
         settle(
           true,
-          `Yes, ${name}${reading.midi === current.midi ? "" : " (another octave)"}: fret ${current.fret} on the ${stringName(current.string)}.`,
+          `${lab.answer.text(true)}: ${name}${reading.midi === current.midi ? "" : " (another octave)"}, fret ${current.fret} on the ${stringName(current.string)}.`,
         );
         return;
       }

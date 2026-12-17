@@ -1021,7 +1021,7 @@
     settle(
       right,
       right
-        ? `Yes: ${describe(current)}, ${spelledNotes(current)}.${also}`
+        ? `Correct: ${describe(current)}, ${spelledNotes(current)}.${also}`
         : `It's ${said}: ${spelledNotes(current)}.${slip}${also}`,
     );
   }
@@ -1046,7 +1046,7 @@
       settle(
         right,
         right
-          ? `Yes: ${nameOf(current.names[0])} up to ${nameOf(current.names[1])} is ${an(current.item.name)}.`
+          ? `Correct: ${nameOf(current.names[0])} up to ${nameOf(current.names[1])} is ${an(current.item.name)}.`
           : `That's ${heard ? an(heard) : nameOf(Note.pitchClass(playedName))}. ${an(current.item.name).replace(/^a/, "A")} up from ${nameOf(current.names[0])} is ${nameOf(current.names[1])}.`,
       );
       if ($("autoplay").checked)
@@ -1095,7 +1095,7 @@
     const nameAt = (pc) => nameOf(spelled[wanted.indexOf(pc)]);
     let message;
     if (right)
-      message = `Yes: ${describe({ ...current, inversion: 0 })} is ${spelled.map(nameOf).join(" ")}.`;
+      message = `${lab.answer.text(true)}: ${describe({ ...current, inversion: 0 })} is ${spelled.map(nameOf).join(" ")}.`;
     else {
       const parts = [];
       if (missing.length)
@@ -1108,7 +1108,7 @@
         parts.push(
           `the lowest note should be the root, ${nameOf(current.root)}`,
         );
-      message = `Not quite: ${parts.join("; ")}. ${describe({ ...current, inversion: 0 })} is ${spelled.map(nameOf).join(" ")}.`;
+      message = `${lab.answer.words.notQuite} ${parts.join("; ")}. ${describe({ ...current, inversion: 0 })} is ${spelled.map(nameOf).join(" ")}.`;
       // Show a right one, near where they played.
       const near =
         pressed[0] - ((((pressed[0] - current.rootPc) % 12) + 12) % 12);
@@ -1151,7 +1151,7 @@
         : describe({ ...current, inversion: 0 }).replace(/ \(.*\)$/, "");
     $("feedback").textContent = message;
     $("feedback").className = `lab-feedback ${right ? "lab-good" : "lab-bad"}`;
-    lab.announce(right ? "Correct" : "Wrong");
+    lab.announce(lab.answer.text(right));
     if (direction === "name" || mode === "scales") {
       $("step").hidden = true;
       $("roots").hidden = true;

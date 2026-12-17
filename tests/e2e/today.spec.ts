@@ -159,13 +159,13 @@ test("what a drill missed comes back the next time the routine runs", async ({
   for (let i = 0; i < 12; i++) {
     await answerFirst(frame);
     if (
-      (await frame.locator("#feedback").textContent())?.startsWith("That was")
+      (await frame.locator("#feedback").textContent())?.startsWith("Not quite")
     )
       break;
     await frame.getByRole("button", { name: "Next" }).press("Enter");
   }
   const missed = (await frame.locator("#feedback").textContent())!.match(
-    /That was an? (.+?)\./,
+    /Not quite\. It's an? (.+?)\./,
   )![1]!;
   await practiceOverASecond(page);
   await page.getByText("End the session now").click();
@@ -219,13 +219,13 @@ test("a brought-back interval outside the chosen set isn't asked, so it can't gi
   for (let i = 0; i < 12; i++) {
     await answerFirst(frame);
     if (
-      (await frame.locator("#feedback").textContent())?.startsWith("That was")
+      (await frame.locator("#feedback").textContent())?.startsWith("Not quite")
     )
       break;
     await frame.getByRole("button", { name: "Next" }).press("Enter");
   }
   const missed = (await frame.locator("#feedback").textContent())!.match(
-    /That was an? (.+?)\./,
+    /Not quite\. It's an? (.+?)\./,
   )![1]!;
   await practiceOverASecond(page);
   await page.getByText("End the session now").click();

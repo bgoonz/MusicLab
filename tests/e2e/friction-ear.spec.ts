@@ -89,7 +89,7 @@ test("the interval ear trainer starts on fourths, fifths and the octave, and sho
   const answer = frame.locator("#choices button:not([hidden])").first();
   await expect(answer).toBeEnabled();
   await answer.press("Enter");
-  await expect(frame.locator("#feedback")).toHaveText(/^(Correct|That was)/);
+  await expect(frame.locator("#feedback")).toHaveText(/^(Correct|Not quite)/);
 });
 
 test("the chord quality ear trainer starts on major and minor, broken, and offers the sevenths up front", async ({
@@ -123,7 +123,7 @@ test("the chord quality ear trainer starts on major and minor, broken, and offer
   await frame.locator("#start").press("Enter");
   await expect(frame.locator("#replay")).toBeVisible();
   await frame.locator("#choices button").first().press("Enter"); // a click can miss while the frame grows
-  await expect(frame.locator("#feedback")).toHaveText(/^(Correct|That was)/);
+  await expect(frame.locator("#feedback")).toHaveText(/^(Correct|Not quite)/);
   await expect(frame.locator("#choices .lab-correct")).toHaveCount(1);
 });
 
@@ -148,7 +148,7 @@ test("the scale ear trainer starts on major, Dorian and Mixolydian over a drone,
   await expect(frame.locator("#replay")).toBeVisible();
   await expect(frame.locator("#choices button").first()).toBeEnabled();
   await frame.locator("#choices button").first().press("Enter"); // a click can miss while the frame grows
-  await expect(frame.locator("#feedback")).toHaveText(/^(Correct|That was)/);
+  await expect(frame.locator("#feedback")).toHaveText(/^(Correct|Not quite)/);
 });
 
 test("the chord progression ear trainer starts on jazz with a labelled genre and its other settings under Advanced", async ({
@@ -227,7 +227,7 @@ test("the chord progression ear trainer names a progression from several genres"
     .first()
     .press("Enter");
   await expect(frame.locator("#feedback")).toContainText(
-    `That was ${pop.name}`,
+    `Not quite. It's ${pop.name}`,
   );
   // Blues is a twelve-bar or an eight-bar, not another four-chord loop.
   await frame.locator("#set").selectOption("blues");

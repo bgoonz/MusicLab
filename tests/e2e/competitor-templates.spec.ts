@@ -45,7 +45,7 @@ test("interval ear: accuracy per interval fills in, survives a reload, and compo
       hasText: new RegExp(`^${name}$`),
     })
     .click();
-  await expect(frame.locator("#feedback")).toHaveText("Correct!");
+  await expect(frame.locator("#feedback")).toHaveText("Correct");
   await expect(
     frame.locator(`#accuracy [aria-label="${name}: 1 of 1 right"]`),
   ).toBeVisible();
@@ -163,7 +163,7 @@ test("fretboard finder: Find it by tapping or playing, strings to practise, bass
   await sandbox.evaluate(
     `document.querySelector("#neck").dispatchEvent(new CustomEvent("note", { detail: { string: ${string}, fret: ${fret}, midi: tuning[${string}] + ${fret} } }))`,
   );
-  await expect(frame.locator("#feedback")).toHaveText(/^Yes, /);
+  await expect(frame.locator("#feedback")).toHaveText(/^Correct: /);
   await expect(frame.locator("#next")).toBeVisible();
 
   // Playing it: the test microphone plays A4, so ask for A on the high E string.
@@ -391,9 +391,9 @@ for (const [file, rootOf, nameOf, fixedRoot] of [
       .filter({ hasNotText: new RegExp(`^${name}$`) })
       .first()
       .click();
-    await expect(frame.locator("#feedback")).toHaveText(/^That was/);
+    await expect(frame.locator("#feedback")).toHaveText(/^Not quite/);
     await page.waitForTimeout(2_500);
-    await expect(frame.locator("#feedback")).toHaveText(/^That was/);
+    await expect(frame.locator("#feedback")).toHaveText(/^Not quite/);
     // Kept for next time.
     await page.waitForTimeout(600);
     await page.reload();

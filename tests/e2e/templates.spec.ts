@@ -110,7 +110,7 @@ for (const mode of ["chords", "scales"]) {
     await frame.locator("#start").press("Enter");
     await expect(choices.first()).toBeEnabled();
     await choices.first().press("Enter");
-    await expect(frame.locator("#feedback")).toHaveText(/^(Correct|That was)/);
+    await expect(frame.locator("#feedback")).toHaveText(/^(Correct|Not quite)/);
     await expect(frame.locator("#choices .lab-correct")).toHaveCount(1);
     await expect(frame.locator("#score")).toHaveText(/\d \/ 1/);
     // After the answer, a choice plays its own sound to compare: it doesn't count again.
@@ -371,7 +371,7 @@ test("results are announced politely and answers are marked with more than color
   await frame.locator("#start").click();
   // Same as above: the answer buttons can move as the frame grows, so press Enter rather than click.
   await frame.locator("#choices button:not([hidden])").first().press("Enter");
-  await expect(frame.locator("#feedback")).toHaveText(/^(Correct|That was)/);
+  await expect(frame.locator("#feedback")).toHaveText(/^(Correct|Not quite)/);
   const mark = await frame
     .locator("#choices .lab-correct")
     .evaluate((button) => getComputedStyle(button, "::before").content);
