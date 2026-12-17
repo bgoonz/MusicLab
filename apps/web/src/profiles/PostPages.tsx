@@ -70,21 +70,18 @@ export function PostPage() {
   );
 
   useEffect(() => {
-    if (!db) {
-      setPost(null);
-      return;
-    }
     let live = true;
     // Another post opened in the same page: never show the last one's comments and tools under it.
     setPost(undefined);
     setLoadError(null);
     setComments([]);
     setTools([]);
-    void pageRead(() => getPost(db, postId))
+    // Without accounts on this copy of the app there are no posts: the read answers "none".
+    void pageRead(() => (db ? getPost(db, postId) : Promise.resolve(null)))
       .then(async (found) => {
         if (!live) return;
         setPost(found);
-        if (!found) return;
+        if (!found || !db) return;
         const [list, entries] = await Promise.all([
           listComments(db, postId).catch(() => []),
           Promise.all(

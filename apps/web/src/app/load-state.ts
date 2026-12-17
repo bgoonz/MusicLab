@@ -34,15 +34,16 @@ export function loaded<T>(value: T): LoadStatus<T> {
 
 /**
  * Browser tests set `test:fail-loads` in localStorage to make every page's read fail as if the network
- * were down, and remove it to let Retry work. Only in the dev server (import.meta.env.DEV); a built
- * site never reads it.
+ * were down ("hang": never answer), and remove it to let Retry work. Only in the dev server
+ * (import.meta.env.DEV); a built site never reads it.
  */
 export const FAIL_LOADS_KEY = "test:fail-loads";
 
 /** Runs a page's read, or fails it at once when a browser test asks (FAIL_LOADS_KEY). */
 export function pageRead<T>(read: () => Promise<T>): Promise<T> {
-  if (import.meta.env?.DEV && forcedToFail())
-    return Promise.reject(new TypeError("Failed to fetch"));
+  const forced = import.meta.env?.DEV ? forcedFailure() : null;
+  if (forced === "hang") return new Promise<T>(() => {});
+  if (forced !== null) return Promise.reject(new TypeError("Failed to fetch"));
   try {
     return read();
   } catch (error) {
@@ -50,11 +51,11 @@ export function pageRead<T>(read: () => Promise<T>): Promise<T> {
   }
 }
 
-function forcedToFail(): boolean {
+function forcedFailure(): string | null {
   try {
-    return localStorage.getItem(FAIL_LOADS_KEY) !== null;
+    return localStorage.getItem(FAIL_LOADS_KEY);
   } catch {
-    return false;
+    return null;
   }
 }
 
