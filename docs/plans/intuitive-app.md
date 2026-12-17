@@ -189,7 +189,7 @@ same check twice, move that package to Opus rather than trying again.
 | 5 | U4, U5, U6 | U5 after U2 (both touch the tool page) |
 | 6 | U7 | Needs U2 and U3 |
 
-Pass 3's F2 (one vocabulary) is covered by U0, U3 and the Words table. B1 and F1 stay as they are.
+Pass 3's F2 (one vocabulary) is covered by U0, U3 and the [Words table](../interaction-standard.md#words). B1 and F1 stay as they are.
 
 ## Decisions for Bryan
 
