@@ -211,6 +211,26 @@ separated tracks the melody is 71 to 91% right and the bass 51 to 85% (28% on th
 agrees with the drum figures. Still wrong on stems: fast repeated bass notes (rock, eighth notes at 120) and bass
 notes heard an octave up.
 
+## Decided: stems behind credits (Bryan, 17 December 2026, not built)
+
+Bryan: "If this service costs me... It should be behind the paywall of buying credits." And: "Make sure there are no
+exploits of this system." His choices:
+
+- **Signed out: 5 free separations per device, capped.** Counted per browser and per network (either reaching 5
+  refuses), with a daily cap shared by all signed-out visitors (about 30 a day, about 60 cents). Signed-out tries can
+  always be got round (new browser, private mode, VPN), so the shared cap is what bounds abuse. App Check required.
+- **Signed in: 10 more free separations per account,** lifetime, not per day.
+- **Then 5 cents of credit a song** from the existing credit balance (packs are cost plus 40%, so about 7 cents of
+  money; a $5 pack is about 70 songs). It costs Practice Lab about 2 cents, 3 at most.
+- **Until it is built** separation stays on as it is: 5 a day per signed-in account, 2,000 a month for everyone,
+  under the $20 Modal spend limit.
+
+Exploit notes for the build: charge (or count a free try) when the ticket is given, and give it back only when the
+**service** reports a failure to the Worker (signed with the shared secret), never on the browser's word; a ticket
+names its hold, and the service already spends a ticket once (`practice-lab-stems-spent`). Keep a daily rate cap per
+account for paid use too. Paid use will meet the $20 Modal spend limit long before the 2,000 cap: raise the limit
+before paid use grows.
+
 ## Findings: stems in the app, 17 December 2026
 
 Built and tested without the service (which has never run): the player's **Instruments** (asks before the song
