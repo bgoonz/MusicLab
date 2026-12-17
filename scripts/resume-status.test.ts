@@ -167,6 +167,26 @@ describe("resume files", () => {
     expect(rows[0].duplicateNote).toContain(extraPath);
   });
 
+  it("never hides divergent handoffs stamped at the same time", () => {
+    const main = mkdtempSync(join(tmpdir(), "resume-main-"));
+    const other = mkdtempSync(join(tmpdir(), "resume-other-"));
+    writeTask(main, "ship.md", task(""));
+    writeTask(other, "ship.md", task("changed"));
+    const rows = loadResumeRows(
+      [
+        { path: main, branch: "main" },
+        { path: other, branch: "other" },
+      ],
+      NOW,
+    );
+    expect(rows).toHaveLength(2);
+    expect(
+      rows.every((row) =>
+        row.issues.some((issue: string) => issue.includes("Different contents")),
+      ),
+    ).toBe(true);
+  });
+
   it("warns when Done or Tried has grown into a diary", () => {
     const fat = task(`
 ## Extra
@@ -182,7 +202,9 @@ describe("resume files", () => {
     writeTask(root, "fat.md", fat);
     const rows = loadResumeRows([{ path: root, branch: "main" }], NOW);
     expect(
-      rows[0].warnings.some((warning: string) => warning.startsWith("Done has")),
+      rows[0].warnings.some((warning: string) =>
+        warning.startsWith("Done has"),
+      ),
     ).toBe(true);
     expect(rows[0].issues).toEqual([]);
   });

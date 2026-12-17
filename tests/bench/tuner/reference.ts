@@ -97,6 +97,27 @@ export function steadyPart(samples: Float32Array, rate: number) {
   return null;
 }
 
+// Only coefficients depend solely on stage length. Keep at most 8 MiB
+// across the powers of two through the 48 kHz bench's largest transform.
+// Each note still gets fresh data and an independent full measurement.
+const stages = new Map<number, { cos: Float64Array; sin: Float64Array }>();
+
+function twiddles(len: number) {
+  const cached = stages.get(len);
+  if (cached) return cached;
+  const angle = (-2 * Math.PI) / len;
+  const half = len >> 1;
+  const cos = new Float64Array(half);
+  const sin = new Float64Array(half);
+  for (let j = 0; j < half; j++) {
+    cos[j] = Math.cos(angle * j);
+    sin[j] = Math.sin(angle * j);
+  }
+  const table = { cos, sin };
+  if (len <= 2 ** 19) stages.set(len, table);
+  return table;
+}
+
 /** In-place radix-2 FFT (forward). Separate from the code under test on purpose. */
 function fft(re: Float64Array, im: Float64Array) {
   const n = re.length;
@@ -110,15 +131,8 @@ function fft(re: Float64Array, im: Float64Array) {
     }
   }
   for (let len = 2; len <= n; len <<= 1) {
-    const angle = (-2 * Math.PI) / len;
     const half = len >> 1;
-    // Twiddles from a table, not a running product, so a long transform stays exact.
-    const cos = new Float64Array(half);
-    const sin = new Float64Array(half);
-    for (let j = 0; j < half; j++) {
-      cos[j] = Math.cos(angle * j);
-      sin[j] = Math.sin(angle * j);
-    }
+    const { cos, sin } = twiddles(len);
     for (let i = 0; i < n; i += len)
       for (let j = 0; j < half; j++) {
         const a = i + j;
@@ -172,10 +186,12 @@ function partialFit(
   rate: number,
   guess: number,
   options: { window: number; fixedB?: number },
+  { db, size } = spectrum(segment, 4),
 ) {
-  const { db, size } = spectrum(segment, 4);
   const binHz = rate / size;
-  const top = Math.max(...db.subarray(1, Math.floor(8000 / binHz)));
+  const limit = Math.min(db.length, Math.floor(8000 / binHz));
+  let top = -Infinity;
+  for (let i = 1; i < limit; i++) top = Math.max(top, db[i]!);
   const found: Peak[] = [];
   let f0 = guess;
   let B = options.fixedB ?? 0;
@@ -205,12 +221,12 @@ function partialFit(
     for (let i = lo; i <= hi; i++) if (db[i]! > db[best]!) best = i;
     // A real partial: a local peak, not the search's edge, well above the level around it, and
     // within 60 dB of the loudest partial.
-    const around = Array.from(
-      db.subarray(
+    const around = db
+      .slice(
         Math.max(1, bin(predicted - aroundHz)),
         Math.min(db.length, bin(predicted + aroundHz) + 1),
-      ),
-    ).sort((a, b) => a - b);
+      )
+      .sort();
     const median = around[around.length >> 1]!;
     const isPeak =
       best > lo &&
@@ -295,7 +311,9 @@ export function measureReference(
   if (!part) return null;
   const segment = samples.subarray(part.start, part.end);
   // The file name is only a guide: search ±80 cents of it.
-  const fit = partialFit(segment, rate, hzOf(named), { window: 80 });
+  // The partial fit and the sub-octave check read the same long spectrum.
+  const long = spectrum(segment, 4);
+  const fit = partialFit(segment, rate, hzOf(named), { window: 80 }, long);
   if (!fit) return null;
   // With five or more partials the fit knows the string's stretch. With fewer it can't tell a
   // stretched string from a harmonic one, so the first partial's own peak is the better answer.
@@ -334,7 +352,7 @@ export function measureReference(
 
   let sum = 0;
   for (const v of segment) sum += v * v;
-  const { db, size } = spectrum(segment, 4);
+  const { db, size } = long;
   const peakNear = (target: number) => {
     const binHz = rate / size;
     const lo = Math.max(1, Math.floor((target * 2 ** (-20 / 1200)) / binHz));
@@ -351,12 +369,12 @@ export function measureReference(
   // around them, so a hammer's or a bow's noise doesn't count.
   const binHz = rate / size;
   const isLine = (target: number) => {
-    const around = Array.from(
-      db.subarray(
+    const around = db
+      .slice(
         Math.max(1, Math.floor((target * 0.8) / binHz)),
         Math.min(db.length, Math.ceil((target * 1.2) / binHz)),
-      ),
-    ).sort((a, b) => a - b);
+      )
+      .sort();
     return peakNear(target) - around[around.length >> 1]! > 10;
   };
   let harmonic = 0;

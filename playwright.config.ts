@@ -1,4 +1,5 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
 import { APP_ORIGIN, APP_PORT, SANDBOX_ORIGIN, SANDBOX_PORT, SPARE_PORTS } from "./tests/e2e/origins";
@@ -33,11 +34,20 @@ function testMicrophoneFile() {
   header.writeUInt16LE(16, 34);
   header.write("data", 36);
   header.writeUInt32LE(samples.byteLength, 40);
-  writeFileSync(path, Buffer.concat([header, Buffer.from(samples.buffer)]));
+  const tmp = path + "." + randomUUID();
+  writeFileSync(tmp, Buffer.concat([header, Buffer.from(samples.buffer)]));
+  renameSync(tmp, path);
   return path;
 }
 
+const runId = process.env.PL_E2E_ID;
+if (runId && !/^[0-9a-f-]{36}$/.test(runId)) throw Error("Invalid browser run id");
 export default defineConfig({
+  ...(runId && {
+    outputDir: `test-results/${runId}`,
+    globalSetup: fileURLToPath(new URL("./scripts/verify-servers.mjs",import.meta.url)),
+  }),
+  workers: 2,
   testDir: "tests/e2e",
   timeout: 30_000,
   expect: { timeout: 8_000 },
@@ -66,17 +76,17 @@ export default defineConfig({
   webServer: [
     {
       // On spare ports the build has its own folder, so it needn't wait for the shared watcher's lock.
-      command: `pnpm --filter @practice-lab/sandbox run build${SPARE_PORTS ? " --bypass-lock" : ""} && pnpm --filter @practice-lab/sandbox run serve`,
+      command: `pnpm --filter @practice-lab/sandbox run build${(runId || SPARE_PORTS) ? " --bypass-lock" : ""} && pnpm --filter @practice-lab/sandbox run serve`,
       url: `${SANDBOX_ORIGIN}/run.html`,
       // On spare ports the sandbox is built for them into its own folder, leaving the shared dist alone.
-      env: SPARE_PORTS
-        ? { SANDBOX_ORIGIN, APP_ORIGINS: APP_ORIGIN, SANDBOX_OUT_DIR: `dist-e2e-${SANDBOX_PORT}` }
+      env: runId || SPARE_PORTS
+        ? { SANDBOX_ORIGIN, APP_ORIGINS: APP_ORIGIN, SANDBOX_OUT_DIR: `dist-e2e-${runId ?? SANDBOX_PORT}` }
         : { SANDBOX_ORIGIN, APP_ORIGINS: APP_ORIGIN },
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       timeout: 60_000,
     },
     {
-      command: `pnpm --filter @practice-lab/web run dev --port ${APP_PORT}${SPARE_PORTS ? " --bypass-lock" : ""}`,
+      command: `pnpm --filter @practice-lab/web run dev --port ${APP_PORT}${(runId || SPARE_PORTS) ? " --bypass-lock" : ""}`,
       url: APP_ORIGIN,
       // Variables set here win over apps/web/.env.local. Without a Firebase config the app runs fully
       // local, in every browser (the host rule above is Chromium's only).
@@ -86,7 +96,7 @@ export default defineConfig({
         VITE_FIREBASE_PROJECT_ID: "",
         VITE_FIREBASE_APP_ID: "",
       },
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       timeout: 60_000,
     },
   ],

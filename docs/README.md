@@ -75,6 +75,7 @@ with a line saying how it ended.
 - [Refactor plan](plans/refactor-plan.md)
 - [Code reuse](plans/code-reuse-2026-12-15.md)
 - [Agent coordination: what is left](plans/agent-coordination.md)
+- [Multi-agent workflow and verification](plans/workflow.md)
 
 **Not started**
 

@@ -268,7 +268,11 @@ export default defineConfig({
   optimizeDeps: { include: ["@spotify/basic-pitch"] },
   // CSS Modules (*.module.css): readable scoped names like "day-card_x7f2a", unique per file.
   css: { modules: { generateScopedName: "[local]_[hash:base64:5]" } },
+  ...(process.env.PL_E2E_ID && /^[0-9a-f-]{36}$/.test(process.env.PL_E2E_ID)
+    ? { cacheDir: "node_modules/.vite-e2e-" + process.env.PL_E2E_ID }
+    : {}),
   server: {
+    ...(process.env.PL_E2E_ID && { headers: { "X-PL-Run": "app-" + process.env.PL_E2E_ID } }),
     host: "localhost",
     port: 5173,
     strictPort: true,

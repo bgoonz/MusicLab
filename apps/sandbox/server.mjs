@@ -48,6 +48,7 @@ const players = new Map(
 players.set("/score.html", scoreHeaders(origins));
 
 const server = createServer(async (request, response) => {
+  if (process.env.PL_E2E_ID) response.setHeader("X-PL-Run", "sandbox-" + process.env.PL_E2E_ID);
   if (request.method !== "GET" && request.method !== "HEAD") {
     response.writeHead(405).end();
     return;

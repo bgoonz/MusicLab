@@ -148,7 +148,13 @@ function through(x: Float64Array, h: Float64Array) {
   for (let j = 0; j < h.length; j++) {
     const g = h[j]!;
     if (!g) continue;
-    for (let i = 0; i < n; i++) e[i] = e[i]! + g * x[(((i - j) % n) + n) % n]!;
+    // Split at the wrap point. This preserves the summation order but removes
+    // two remainders from each of the billions of fixture multiplications.
+    const shift = j % n;
+    for (let i = 0; i < shift; i++)
+      e[i] = e[i]! + g * x[i + n - shift]!;
+    for (let i = shift; i < n; i++)
+      e[i] = e[i]! + g * x[i - shift]!;
   }
   return e;
 }

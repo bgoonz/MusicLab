@@ -70,7 +70,7 @@ file in [docs/resume](resume/README.md) after this chat stops or runs out of cre
   Xcode and other apps. One at a time was a bottleneck, so since 17 December a run starts when one of three slots is free
   and at least 25% of memory is free (`PRACTICE_LAB_HEAVY_SLOTS`, `PRACTICE_LAB_HEAVY_MIN_FREE`). Run the full
   Playwright or live suite, the full root vitest, `npm run build` and every deploy through it, e.g.
-  `scripts/heavy.sh pnpm exec playwright test --workers=2` or
+  `npm run test:e2e` (takes a slot and isolates its servers) or
   `scripts/heavy.sh pnpm exec vitest run --maxWorkers=4`. Other callers wait, and say why. Single spec files
   and typecheck don't need it. A heavy.sh inside a heavy run goes straight on (`npm run checks` takes the lock
   itself, so never wrap it in heavy.sh).
@@ -119,9 +119,8 @@ file in [docs/resume](resume/README.md) after this chat stops or runs out of cre
   checks the key with OpenRouter and refuses the free one before spending anything.
 - **After someone adds a dependency, run `pnpm install` in the main checkout.** The shared folder can fall
   behind the lockfile, and the app won't build.
-- **Run e2e beside another session** on your own ports:
-  `E2E_APP_PORT=5273 E2E_SANDBOX_PORT=5274 pnpm exec playwright test --output <yours>`. Reuse a dev server on
-  :5173 that's already running.
+- **Run e2e beside another session** with `npm run test:e2e -- <spec>`. It chooses its own ports,
+  verifies both servers and keeps traces in the run's own directory. Leave interactive dev servers running.
 
 ## Secrets, money and live data
 
@@ -141,15 +140,12 @@ file in [docs/resume](resume/README.md) after this chat stops or runs out of cre
 
 - **Check before committing:** `npm run checks` runs typecheck, lint (the two React hooks rules only, with
   ESLint's cache; a suppression needs `-- why` on its line), the unit tests and the Worker tests side by side
-  inside one `heavy.sh` lock (about 40 s), and
-  records each result on the commit's tree in the shared git folder. A check that already passed on the
-  same tree is skipped, so a reviewer or a merge that changes nothing doesn't rerun it; results count only
-  from a clean worktree. `node scripts/checks.mjs list <rev>` shows what passed;
-  `node scripts/checks.mjs run <name> -- <command>` records any other check (e.g.
-  `run e2e -- scripts/heavy.sh pnpm exec playwright test --workers=2`). Also run the browser specs your change
-  touches: **`npm run e2e:changed`** picks them from what changed since `main` (`--list` only prints the map) and
-  says when a change is broad (the SDK, the protocol, shared helpers, configs): run the full suite for those.
-  It is a guess for while you work; the full suite (about 26 minutes) still runs before every deploy.
+  inside one `heavy.sh` slot. Local edits always run without caching. Clean runs share matching results
+  for the exact commit, command and tool versions on this computer. `node scripts/checks.mjs list <rev>`
+  shows recorded checks. Use `node scripts/checks.mjs run <custom-name> -- <command>` for another check.
+  **`npm run e2e:changed`** selects browser specs against main (`--list` prints the map, `--base <rev>`
+  sets a pre-merge base). Broad changes run the full suite. `--focused` is for early feedback only.
+  The full suite still runs before every deploy. [Workflow and diagnostics](plans/workflow.md).
 - **GitHub runs the same unit-level checks on every push** (`.github/workflows/checks.yml`, Bryan's choice of
   11 December): typecheck, lint, the unit tests and the Worker tests, on Linux, with no browser tests. It runs
   only when Bryan pushes, so it never replaces the checks above. Linux tells file names apart by case and runs
@@ -175,8 +171,8 @@ file in [docs/resume](resume/README.md) after this chat stops or runs out of cre
      correctness, security (rules, auth, staff-only routes, what is public), anything that could hide or
      break content for everyone if it fails, secrets, and that docs and tests came with it.
   2. **Merge into `main`** and run the checks on the merged result: `npm run checks` (it skips what
-     already passed on the same tree), the rules suite when `firestore.rules` changed, and the full Playwright suite (or every spec the change can
-     reach). Rerun a failure alone; a test that passes alone repeatedly is a flake, anything else is an issue.
+     already passed on the same commit), the rules suite when `firestore.rules` changed, and the full Playwright suite.
+     `npm run checks -- release` runs standard checks and full Playwright on one clean commit. It never publishes. Rerun a failure alone; a test that passes alone repeatedly is a flake, anything else is an issue.
   3. **No issues found: deploy** (rollback row, then rules → sandbox → Worker → app, only the parts that
      changed), verify live, write your log file and status lines, and tell Bryan what went out.
   4. **Issues found: don't deploy.** Fix it yourself if it is small and clearly within the branch's intent;

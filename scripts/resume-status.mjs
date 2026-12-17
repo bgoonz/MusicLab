@@ -5,6 +5,7 @@
 //   node scripts/resume-status.mjs            print the ledger
 //   node scripts/resume-status.mjs --check    exit 1 when a file is incomplete
 //   node scripts/resume-status.mjs --self-test
+import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -191,6 +192,7 @@ function rowFrom(text, absPath, tree, now) {
     Number.isFinite(updatedMs) &&
     now - updatedMs > STALE_MS;
   return {
+    digest: createHash("sha256").update(text).digest("hex"),
     slug: basename(absPath, ".md"),
     absPath,
     foundBranch: tree.branch,
@@ -267,7 +269,20 @@ export function loadResumeRows(worktrees, now = Date.now()) {
         (row) => row.foundBranch && row.foundBranch === row.metaBranch,
       ) ?? leaders[0];
     const rest = list.filter((row) => row !== leader);
-    const twins = rest.filter((row) => row.updatedMs === leader.updatedMs);
+    const sameTime = rest.filter((row) => row.updatedMs === leader.updatedMs);
+    const twins = sameTime.filter(
+      (row) => row.digest && row.digest === leader.digest,
+    );
+    const conflicts = sameTime.filter((row) => !twins.includes(row));
+    if (conflicts.length) {
+      const warning =
+        "Different contents at the same timestamp. Compare all copies before resuming.";
+      leader.issues.push(warning);
+      for (const row of conflicts) {
+        row.issues.push(warning);
+        kept.push(row);
+      }
+    }
     const older = rest.filter((row) => row.updatedMs !== leader.updatedMs);
     const notes = [];
     if (twins.length) {
