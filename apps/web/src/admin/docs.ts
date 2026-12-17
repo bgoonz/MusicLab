@@ -30,11 +30,25 @@ export class DocsUnavailable extends Error {
 
 export const HOME_DOC = "docs/README.md";
 
+/** Drop `<...>` pairs. A `<` with no `>` stays, so prose like "a < b" is unchanged. */
+function withoutTags(text: string): string {
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    const lt = text.indexOf("<", i);
+    if (lt < 0) return out + text.slice(i);
+    const gt = text.indexOf(">", lt + 1);
+    if (gt < 0) return out + text.slice(lt);
+    out += text.slice(i, lt);
+    i = gt + 1;
+  }
+  return out;
+}
+
 /** GitHub-style heading ids, so "#open-tasks" links land on "## Open tasks". */
 export function slug(text: string): string {
-  return text
+  return withoutTags(text)
     .toLowerCase()
-    .replace(/<[^>]+>/g, "")
     .replace(/[^\p{L}\p{N}\s_-]/gu, "")
     .trim()
     .replace(/\s/g, "-");
@@ -76,8 +90,81 @@ const ALLOWED: Record<string, readonly string[]> = {
 };
 const VOID_TAGS = new Set(["br", "hr", "wbr", "img"]);
 /** Elements dropped with everything inside them (a lone opening tag is dropped on its own, below). */
-const DROP_WITH_CONTENT =
-  /<(script|style|iframe|object|applet|noscript|noembed|noframes|template|textarea|select|svg|math|title|head|xmp|video|audio|canvas)\b[^>]*>[\s\S]*?<\/\1\s*>/gi;
+const DROP_TAGS = new Set([
+  "script",
+  "style",
+  "iframe",
+  "object",
+  "applet",
+  "noscript",
+  "noembed",
+  "noframes",
+  "template",
+  "textarea",
+  "select",
+  "svg",
+  "math",
+  "title",
+  "head",
+  "xmp",
+  "video",
+  "audio",
+  "canvas",
+]);
+
+/**
+ * Remove those elements, tags and contents, including closes like `</script >` and `</SCRIPT>`.
+ * An opening tag with no close is left for the tag walk, which drops the tag and keeps the text.
+ */
+function dropDangerous(raw: string): string {
+  const lower = raw.toLowerCase();
+  let out = "";
+  let i = 0;
+  while (i < raw.length) {
+    const lt = lower.indexOf("<", i);
+    if (lt < 0) return out + raw.slice(i);
+    const nameStart = lt + 1;
+    if (!/[a-z]/i.test(raw[nameStart] ?? "")) {
+      out += raw.slice(i, nameStart);
+      i = nameStart;
+      continue;
+    }
+    let nameEnd = nameStart;
+    while (nameEnd < raw.length && /[a-z0-9]/i.test(raw[nameEnd]!)) nameEnd++;
+    const name = lower.slice(nameStart, nameEnd);
+    if (!DROP_TAGS.has(name)) {
+      out += raw.slice(i, nameEnd);
+      i = nameEnd;
+      continue;
+    }
+    const openEnd = raw.indexOf(">", nameEnd);
+    if (openEnd < 0) return out + raw.slice(i);
+    const closeNeedle = `</${name}`;
+    let closeFrom = openEnd + 1;
+    let closeEnd = -1;
+    while (closeFrom < raw.length) {
+      const close = lower.indexOf(closeNeedle, closeFrom);
+      if (close < 0) break;
+      const after = lower[close + closeNeedle.length];
+      if (after && /[a-z0-9]/i.test(after)) {
+        closeFrom = close + closeNeedle.length;
+        continue;
+      }
+      const gt = raw.indexOf(">", close + closeNeedle.length);
+      if (gt < 0) break;
+      closeEnd = gt + 1;
+      break;
+    }
+    if (closeEnd < 0) {
+      out += raw.slice(i, nameEnd);
+      i = nameEnd;
+      continue;
+    }
+    out += raw.slice(i, lt);
+    i = closeEnd;
+  }
+  return out;
+}
 /** Real HTML elements that aren't allowed: the tag goes, its text stays. Any other "<word>" is prose. */
 const OTHER_HTML = new Set(
   (
@@ -171,7 +258,7 @@ function cleanAttributes(tag: string, raw: string): string {
  * ("<lesson title>") is prose, so it shows as text, marked as a placeholder.
  */
 export function sanitizeHtml(raw: string): string {
-  const html = raw.replace(DROP_WITH_CONTENT, "");
+  const html = dropDangerous(raw);
   let out = "";
   let last = 0;
   for (const match of html.matchAll(TAG)) {
@@ -277,7 +364,6 @@ export const REPO_GROUP = "repository";
 const inDocs = (path: string) => path.startsWith("docs/");
 /** The contents folder a file is listed in. */
 const groupOf = (path: string) => (inDocs(path) ? folderOf(path) : REPO_GROUP);
-
 
 /** decodeURIComponent that leaves a malformed "%" alone instead of throwing. */
 export function safeDecode(text: string): string {
@@ -406,10 +492,19 @@ export function mentionResolver(
           return { kind: "doc", path: join(candidate, "README.md"), hash: "" };
         if (known(`${candidate}/`)) return { kind: "folder", path: candidate };
         if (repo(`${candidate}/`))
-          return { kind: "repo", path: candidate, url: githubUrl(candidate, true) };
-      } else if (known(candidate)) return { kind: "doc", path: candidate, hash };
+          return {
+            kind: "repo",
+            path: candidate,
+            url: githubUrl(candidate, true),
+          };
+      } else if (known(candidate))
+        return { kind: "doc", path: candidate, hash };
       else if (repo(candidate))
-        return { kind: "repo", path: candidate, url: githubUrl(candidate, false, line) };
+        return {
+          kind: "repo",
+          path: candidate,
+          url: githubUrl(candidate, false, line),
+        };
     }
     return null;
   };

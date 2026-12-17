@@ -9,7 +9,7 @@
 //
 // Runs fully local: no Firebase config (the community is kept on the test's device) and no catalog
 // read (PRERENDER_FIREBASE_PROJECT is empty). The sandbox must already be serving at <sandbox origin>.
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize, resolve } from "node:path";
@@ -28,8 +28,8 @@ const outDir = `dist-e2e-layout-shift-${port}`;
 const dist = resolve(root, "apps/web", outDir);
 const site = `http://localhost:${port}`;
 
-const run = (command, env = {}) =>
-  execSync(command, {
+const run = (args, env = {}) =>
+  execFileSync("pnpm", args, {
     cwd: root,
     stdio: "inherit",
     env: { ...process.env, ...env },
@@ -37,7 +37,7 @@ const run = (command, env = {}) =>
 
 // Variables set here win over apps/web/.env.local, so nothing reaches a live service. The Worker
 // address goes nowhere; the test answers its price offer itself.
-run("pnpm --filter @practice-lab/web run build", {
+run(["--filter", "@practice-lab/web", "run", "build"], {
   WEB_OUT_DIR: outDir,
   VITE_SANDBOX_ORIGIN: sandboxOrigin,
   VITE_FIREBASE_API_KEY: "",
@@ -51,7 +51,7 @@ run("pnpm --filter @practice-lab/web run build", {
   VITE_FREE_API: "http://127.0.0.1:9",
   VITE_FORMSPREE_FORM: "test-form",
 });
-run(`pnpm exec tsx apps/web/prerender-snapshots.ts ${JSON.stringify(dist)} ${site}`, {
+run(["exec", "tsx", "apps/web/prerender-snapshots.ts", dist, site], {
   PRERENDER_FIREBASE_PROJECT: "",
 });
 

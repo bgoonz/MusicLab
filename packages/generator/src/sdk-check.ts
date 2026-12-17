@@ -1,3 +1,4 @@
+import { scriptBlocks, scriptType, stripComments } from "./html-scan";
 import { SDK_ELEMENTS, SDK_NAMESPACES } from "./sdk-names";
 
 /**
@@ -164,11 +165,27 @@ export function codeOnly(source: string): string {
 /** The JavaScript in a tool's HTML, script by script. */
 function scriptsOf(html: string): string[] {
   const found: string[] = [];
-  for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
-    const type = /\btype\s*=\s*["']?([^"'\s>]*)/i.exec(m[1] ?? "")?.[1] ?? "";
-    if (JS_TYPE.test(type)) found.push(m[2] ?? "");
+  for (const block of scriptBlocks(html)) {
+    if (JS_TYPE.test(scriptType(block.attrs))) found.push(block.body);
   }
   return found;
+}
+
+/**
+ * Markup the element check reads: comments gone, and data scripts (the manifest, JSON) gone.
+ * JavaScript scripts stay, because a tool may build elements from strings in them.
+ */
+function markupOf(html: string): string {
+  const source = stripComments(html);
+  let out = "";
+  let cursor = 0;
+  for (const block of scriptBlocks(source)) {
+    out += source.slice(cursor, block.start);
+    if (JS_TYPE.test(scriptType(block.attrs)))
+      out += source.slice(block.start, block.end);
+    cursor = block.end;
+  }
+  return out + source.slice(cursor);
 }
 
 /** A script that makes its own `lab` (a variable or parameter) can't be checked against the SDK. */
@@ -265,16 +282,8 @@ export function unknownSdkNames(html: string): UnknownSdkName[] {
 
   // Elements: in the markup and in markup a script writes, but not in comments. A tool may define
   // its own lab-* element.
-  const markup = html
-    .replace(/<!--[\s\S]*?-->/g, "")
-    // Data scripts (the manifest, JSON) aren't markup: their text may mention anything.
-    .replace(
-      /<script\b([^>]*)>[\s\S]*?<\/script\s*>/gi,
-      (block, attrs: string) =>
-        JS_TYPE.test(/\btype\s*=\s*["']?([^"'\s>]*)/i.exec(attrs)?.[1] ?? "")
-          ? block
-          : "",
-    );
+  // Data scripts (the manifest, JSON) aren't markup: their text may mention anything.
+  const markup = markupOf(html);
   const own = new Set(
     [
       ...markup.matchAll(/customElements\.define\(\s*["'`](lab-[a-z0-9-]+)/g),

@@ -608,10 +608,16 @@ export function readStyle(text: string): SectionStyle {
     .split(",")
     .map((part) => part.trim())
     .filter(Boolean)) {
-    const pair = item.match(/^(groove|comping|bass)\s*=\s*(.+)$/i);
-    if (!pair) {
+    const eq = item.indexOf("=");
+    const left = (eq < 0 ? "" : item.slice(0, eq)).trim().toLowerCase();
+    const rawValue = eq < 0 ? "" : item.slice(eq + 1).trim();
+    const key =
+      rawValue && (left === "groove" || left === "comping" || left === "bass")
+        ? left
+        : "";
+    if (!key) {
       const name = Object.keys(STYLES).find(
-        (key) => key.toLowerCase() === item.toLowerCase(),
+        (styleName) => styleName.toLowerCase() === item.toLowerCase(),
       );
       if (!name)
         throw new RangeError(
@@ -620,8 +626,7 @@ export function readStyle(text: string): SectionStyle {
       result.style = name;
       continue;
     }
-    const key = pair[1]!.toLowerCase();
-    const value = pair[2]!.trim();
+    const value = rawValue;
     if (key === "groove") {
       if (value !== "off" && !GROOVES[value])
         throw new RangeError(

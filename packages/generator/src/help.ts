@@ -185,13 +185,35 @@ export function buildHelpMessages(
 
 /** Trim, and drop links that aren't site paths (the panel drops them too). */
 export function cleanAnswer(text: string): string {
-  return text
-    .trim()
-    .replace(
-      /\[([^\]]+)\]\(([^)]*)\)/g,
-      (whole, label: string, href: string) =>
-        isSitePath(href) ? whole : label,
-    );
+  const trimmed = text.trim();
+  let out = "";
+  let i = 0;
+  while (i < trimmed.length) {
+    const open = trimmed.indexOf("[", i);
+    if (open < 0) return out + trimmed.slice(i);
+    const labelEnd = trimmed.indexOf("]", open + 1);
+    if (
+      labelEnd < 0 ||
+      labelEnd === open + 1 ||
+      trimmed[labelEnd + 1] !== "("
+    ) {
+      out += trimmed.slice(i, open + 1);
+      i = open + 1;
+      continue;
+    }
+    const hrefEnd = trimmed.indexOf(")", labelEnd + 2);
+    if (hrefEnd < 0) {
+      out += trimmed.slice(i, open + 1);
+      i = open + 1;
+      continue;
+    }
+    const label = trimmed.slice(open + 1, labelEnd);
+    const href = trimmed.slice(labelEnd + 2, hrefEnd);
+    out += trimmed.slice(i, open);
+    out += isSitePath(href) ? trimmed.slice(open, hrefEnd + 1) : label;
+    i = hrefEnd + 1;
+  }
+  return out;
 }
 
 /** A path on this site: one leading slash, not "//host" or "/\\host". */

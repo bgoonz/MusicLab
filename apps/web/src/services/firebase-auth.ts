@@ -48,7 +48,7 @@ const nativeSignIn = () => import("./native-sign-in");
 
 /** How an account signs in, from its first provider: Apple or Google (the website has only Google). */
 export function accountMethod(providerIds: readonly string[]): SignInMethod {
-  return providerIds.includes("apple.com") ? "apple" : "google";
+  return providerIds.some((id) => id === "apple.com") ? "apple" : "google";
 }
 
 /**

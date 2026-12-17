@@ -83,7 +83,11 @@ export function writes(url: URL, method: string): boolean {
   if (/(^|\.)(google-analytics\.com|doubleclick\.net)$/.test(host)) return true;
   if (/(^|\.)analytics\.google\.com$/.test(host)) return true;
   if (/\/g\/collect/.test(url.pathname)) return true;
-  if (host.endsWith("cloudflareinsights.com")) return true;
+  if (
+    host === "cloudflareinsights.com" ||
+    host.endsWith(".cloudflareinsights.com")
+  )
+    return true;
   if (url.pathname.startsWith("/cdn-cgi/rum")) return true;
   if (host === "firestore.googleapis.com" && url.pathname.includes("/Write/"))
     return true;
@@ -161,7 +165,9 @@ async function main() {
         await page.mouse.wheel(0, 20_000);
         await page.waitForTimeout(2_000);
       } catch (error) {
-        console.log(`${name} ${path}: ${(error as Error).message.split("\n")[0]}`);
+        console.log(
+          `${name} ${path}: ${(error as Error).message.split("\n")[0]}`,
+        );
       }
       await context.close();
       process.stdout.write(".");
@@ -170,7 +176,8 @@ async function main() {
   }
   console.log("");
 
-  const isApp = (v: Violation) => v.frame !== "sandbox" && !v.frame.includes(sandbox);
+  const isApp = (v: Violation) =>
+    v.frame !== "sandbox" && !v.frame.includes(sandbox);
   const app = found.filter(isApp);
   const tools = found.filter((v) => !isApp(v));
   const group = (list: Violation[]) => {
@@ -181,7 +188,9 @@ async function main() {
       seen.get(key)!.add(`${v.browser} ${v.page}`);
     }
     for (const [key, where] of seen)
-      console.log(`  ${key}\n    ${[...where].slice(0, 6).join(", ")}${where.size > 6 ? ` … ${where.size} in all` : ""}`);
+      console.log(
+        `  ${key}\n    ${[...where].slice(0, 6).join(", ")}${where.size > 6 ? ` … ${where.size} in all` : ""}`,
+      );
   };
   console.log(
     `Policy: ${policy ? "candidate from --policy" : "live"}; ${pages.length} pages × ${browsers.join(", ")}`,
