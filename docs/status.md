@@ -8,7 +8,7 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
 
 ## Current state
 
-- **Live** (17 Dec): app, sandbox and Worker `18f088e3` (**Song Studio**, [feature](features/song-studio.md); before it **My files**: every save goes into one organized folder, a folder picked on
+- **Live** (17 Dec): app, sandbox and Worker `6acaccb2` (**Song Studio**, [feature](features/song-studio.md); before it **My files**: every save goes into one organized folder, a folder picked on
   disk in Chrome and Edge, `/files`, save toast; [feature](features/my-files.md)).
   The iPhone part of My files (FileLibraryPlugin, the app's Documents folder) ships in build 39; Bryan checks [C22](human-tasks.md#c22). Each deploy and what it replaced: [rollback.md](rollback.md#deploys). `npm run status` reads the live markers.
 - **Tooling.** pnpm installs the repository (17 Dec): `pnpm install` in every worktree; `npm run`/`npx` still
@@ -69,9 +69,9 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
   Bryan's OK on the D1 read ([A11](human-tasks.md#a11)).
 - **Auto's cost and speed figures** for Sonnet and Haiku are estimates (`pick-model.ts`); replace when `npm run bench` measures them.
 - **Refactor plan:** [plan](plans/refactor-plan.md). The looper move waits on the echo-cancel experiment; B after the iPhone submission; C0 unassigned.
-- **Song Studio (live 17 Dec, more to build):** key, tempo, sections, chords and a melody-and-bass score from a
-  song, with MusicXML and MIDI export. Stems wait for Bryan ([E27](human-tasks.md#e27)); the score is a sketch
-  until then. [Resume](resume/song-studio.md) · [log](log/2026-12-17-song-studio.md)
+- **Song Studio (live 17 Dec):** key, tempo, sections, chords and a melody-and-bass score from a song. Stems
+  (Instruments, a score from each part with a drum part) are live but hidden until Bryan sets the service up
+  ([E27](human-tasks.md#e27)). [Resume](resume/song-studio.md) · [log](log/2026-12-17-song-studio.md)
 - **Faster checks and deploys (queued, 16 Dec):** parallel, cached checks; faster lint; only affected browser tests
   during work; one golden path per release. After the pnpm switch merges: [plan](plans/faster-checks.md).
 - **Code reuse:** [report](plans/code-reuse-2026-12-15.md), worth a session when someone is free.
