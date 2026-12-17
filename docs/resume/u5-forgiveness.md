@@ -1,5 +1,5 @@
 ---
-status: active
+status: paused
 updated: 2026-12-17T21:50:00Z
 session: U5 forgiveness (angry-wright)
 branch: claude/wonderful-mestorf-7b50c7
@@ -14,11 +14,11 @@ Build U5 of docs/plans/intuitive-app.md: one Undo message (bottom, 8 s, stays wh
 
 ## Next
 
-Build `apps/web/src/app/undo.ts` + `UndoMessage.tsx`, mount it in App.tsx, then wire each item (see Files).
+Opus review of `git diff main...claude/wonderful-mestorf-7b50c7`, then merge, `npm run checks`, full Playwright suite, deploy (see the log). Nothing is merged or deployed.
 
 ## Done
 
-- none
+- Everything in the goal is built and committed; checks pass; e2e subset passes (see log).
 
 ## Tried
 

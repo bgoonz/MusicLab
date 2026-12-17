@@ -1,5 +1,4 @@
 import { checkApiKey } from "@practice-lab/generator";
-import { useLeaveWarning } from "./leave-warning";
 import type {
   FreeOffer,
   FreeStatus,
@@ -50,8 +49,6 @@ export function KeySettings({
     text: string;
   } | null>(null);
   const [busy, setBusy] = useState(false);
-  // A key pasted but not saved is lost on leaving.
-  const { dialog: leaveDialog } = useLeaveWarning(draft.trim() !== "" && !busy);
 
   // As a dialog, Escape closes it like the ✕ and a click outside do.
   useEffect(() => {
@@ -100,7 +97,6 @@ export function KeySettings({
 
   const content = (
     <>
-      {leaveDialog}
       {savedKey ? (
         <div className={c("key-saved")}>
           <span>
