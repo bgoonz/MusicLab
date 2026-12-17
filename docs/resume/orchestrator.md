@@ -30,8 +30,9 @@ deploy when they are ready unless they require human input."
      - U4 home, on `claude/fervent-sanderson-6df882` (52519459): his look, plus whether routines show in the iPhone app.
      - A25: the four GA4 dimensions.
      - A32: the paid pilot, 16 builds, $15 cap.
-   - **Live at 21:39 UTC:** app and Worker `f991c57f` (E27 stems). At 21:55, U4 is running its full suite before it deploys; stems-setup is waiting on Bryan's input.
-   - **Working:** stems-setup (E27, with Bryan); U5 (Sonnet).
+   - **Live at 22:10 UTC:** app `8ae0f3cb` (U4 home, golden path 21/21), Worker `f991c57f`. U4 chat archived, branch tagged. Routines show on the app's home for everyone (Bryan, 17 Dec); that change ships with U5.
+   - **Working:** U5 (Sonnet, Opus review passed), running its full suite before deploy. stems-setup waits for Bryan to sign in for the live test. U6 card proposed.
+   - **Known failures:** `templates.spec.ts:356` (Ear Trainer checkbox) is broken on main; `flashcards-webkit.spec.ts:27` is flaky.
    - **Next:** U6, U7; the flaky `community.spec.ts:308`; audio unit tests that time out under load.
    - **Check-ins:** a session cron at :13 and :43 runs them (session-only).
    Queue for [the intuitive app plan](../plans/intuitive-app.md#who-builds-what):
