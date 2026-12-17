@@ -1,5 +1,5 @@
 ---
-status: paused
+status: done
 updated: 2026-12-17T16:10:00Z
 session: u1-quick-fixes
 branch: claude/quizzical-shtern-c31692
