@@ -165,6 +165,8 @@ test("dialogs come up from the bottom as sheets on a phone", async ({
   page,
 }) => {
   await open(page, "/practice/one-minute-chord-changes");
+  // Open tuner is in the tool bar's ⋯ menu (U2).
+  await page.getByTestId("tool-menu").click();
   await page.getByTestId("open-tuner").click();
   // The sheet slides up (global.css sheet-in), so measure once it has settled.
   const dialog = page.getByRole("dialog");

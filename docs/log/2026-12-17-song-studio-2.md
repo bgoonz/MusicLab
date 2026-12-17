@@ -23,4 +23,16 @@ before). Most misses are half or double tempo or a moved bar line, hence the one
 - Loop a Passage took two recordings with the same name for one file. They still share their saved notes.
 - A slow preview in Saved recordings could start after the dialog closed.
 
-**Not tested:** a real microphone recording, Safari, an iPhone, and a real YouTube capture (stubbed in the tests).
+**Deployed** (Bryan's standing OK): sandbox `5b03f5b7` at 20:45 UTC, Worker and app `3ebeffa2` at 21:08, with U2. The
+sandbox went out early, before the second full browser run finished, because U2 had started an app deploy that
+needed it. Full suite on `3ebeffa2`: 1,004 passed, 8 failed under load and passed alone. Golden path: 20 of 21.
+
+**Firefox.** Automated Firefox sends the file input a "cancel" 3 to 13 ms after the click, which closed the player, so
+"Loop a Passage, my recording" failed there. The app now ignores a cancel within 250 ms; checked in Firefox on a local
+build, and live with the next app release (E27). Not checked in a real Firefox window.
+
+Live check of Song Studio (30-second test song): Chromium 18 s and WebKit 12 s from the press to the page, with the
+right key, tempo and meter.
+
+**Not tested:** a real microphone recording, a real iPhone, and a real YouTube capture (stubbed in the tests). The
+phone apps get this with their next build.

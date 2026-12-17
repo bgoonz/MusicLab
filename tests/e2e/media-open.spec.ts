@@ -75,11 +75,32 @@ test("cancelling the chooser with nothing open leaves no stray player", async ({
   await frame.getByRole("button", { name: "Open a recording" }).press("Enter");
   const files = await chooser;
   await expect(page.getByTestId("media-panel")).toBeVisible();
+  await page.waitForTimeout(400);
   // The browser's cancel event, as Chrome fires it when the chooser is closed.
   await files
     .element()
     .evaluate((input) => input.dispatchEvent(new Event("cancel")));
   await expect(page.getByTestId("media-panel")).toHaveCount(0);
+});
+
+test("a cancel nobody could have pressed (a chooser that never showed) keeps the player", async ({
+  page,
+}) => {
+  // As automated Firefox does: "cancel" within milliseconds of the click.
+  await page.addInitScript(() => {
+    const click = HTMLInputElement.prototype.click;
+    HTMLInputElement.prototype.click = function () {
+      click.call(this);
+      if (this.type === "file")
+        setTimeout(() => this.dispatchEvent(new Event("cancel")), 5);
+    };
+  });
+  const frame = await openRecording(page);
+  const chooser = page.waitForEvent("filechooser");
+  await frame.getByRole("button", { name: "Open a recording" }).press("Enter");
+  await chooser;
+  await page.waitForTimeout(400);
+  await expect(page.getByTestId("media-panel-open")).toBeVisible();
 });
 
 test("an offer made as the tool loads only shows the player", async ({

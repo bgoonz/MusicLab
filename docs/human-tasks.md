@@ -103,9 +103,14 @@ the work, using the next free id in the right section. Put only that id in the t
 
 <a id="a25"></a>
 
-- [ ] **A25. Build-quality numbers and four GA4 dimensions** (~20 min, tracking live since 10 December). Investigation 03 needs aggregate counts only: the Admin → Growth by-day grid, three GA4 Explore tables, and three read-only D1 queries (approved under [A11](history/completed-owner-tasks-2026-12-16.md#a11)). The exact list and SQL are in [03-build-quality.md](investigations/03-build-quality.md#3-what-i-need-from-bryan-aggregates-only-nothing-here-has-been-read).
-  - In GA4 (property 566350845) › Admin › Custom definitions, add event-scoped dimensions `path`, `step`, `stage`, `next`, so the new `build_delivered` / `build_delivery_failed` events can be broken down. A session can't: it's a GA change.
+- [ ] **A25. Four GA4 dimensions now; the build-quality tables later** (~5 min now; updated 17 December). With the Google Ads campaign paused for the foreseeable future (since 10 December), the visits after the fixes are mostly yours and a few organic ones, so a before/after table from GA4 would be too small to read. Until traffic returns, build quality is judged from the server numbers ([results](plans/build-reliability.md#server-results-17-december-2026), read on 17 December with your "Yes, read-only") and the paid test in [A32](#a32).
+  - Now: in GA4 (property 566350845) › Admin › Custom definitions, add event-scoped dimensions `path`, `step`, `stage`, `next`, so the `build_delivered` / `build_delivery_failed` events can be broken down once there is traffic. A session can't: it's a GA change.
+  - Later, once ads restart or about 30 builds have been started by people other than you: the Admin → Growth by-day grid (8 December onward), the three GA4 Explore tables listed in [03-build-quality.md](investigations/03-build-quality.md#3-what-i-need-from-bryan-aggregates-only-nothing-here-has-been-read), and which timezone they use. A session turns them into the comparison with `scripts/a25-compare.ts`.
   - Source: [Build reliability](plans/build-reliability.md).
+
+<a id="a32"></a>
+
+- [ ] **A32. Yes or no to a capped paid test of AI builds** (~2 min to decide; added 17 December). The free dry runs of the acceptance corpus are done. The next step builds the 8 test requests with real models (Opus and Sonnet) and grades them, so we learn how often a build does the musical job. Suggested: a pilot of 16 builds with a **$15 cap** (typical about $7), then maybe 48 builds with a $40 cap. Say "yes, pilot, $15 cap" (or another cap) to the orchestrator. Afterwards, about 45 minutes of blind listening to judge the 16 tools. [Proposal](plans/build-reliability.md#proposal-a-capped-paid-run).
 
 
 - [ ] **A13. Narrow the GitHub feedback token** (~10 min).

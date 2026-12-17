@@ -31,6 +31,11 @@ starts enforcing one with a clear failure message, delete its bullet. All areas:
   reuses `lab.view`'s full page (`full-page.tsx`): a fixed cover at 100dvh, plus the Fullscreen API where allowed.
   Browser Back leaves it, via one extra history entry that Exit and Escape remove again. Reset asks first, then
   clears the tool's `progress` key (only that tool's) and restarts it. Takes and loops are kept.
+  Since U2 (17 December) the tool pages pass `bar` (lead: back link + `<h1>` name; tail: Share panel + ⋯ menu)
+  from `tool/ToolPageLayout.tsx`, so the page's only title and actions are in the bar. Customize, Add to your
+  tools, Publish, Export, Open tuner, About, Report, Block and Delete are in ⋯ (`data-testid="tool-menu"`); in
+  tests open them with `fromMenu(page, "<testid>")` from `tests/e2e/helpers.ts`. Phones have no room to spare in
+  that row: anything added to the bar must keep it one 44 px row (ux-decisions.spec).
   The built-in browser pane blocks the sandbox iframe on `127.0.0.1:5174`, so tools show blank there. Use Playwright for tool content.
 - **Stop goes through `lab.sound.cancelScheduled()` (7 Dec):** sounds asked for more than 0.15 s ahead reach Web Audio
   only ~0.1 s before they're due (`packages/sdk/src/cancelable.ts`), and everything but drones plays through a music bus
@@ -51,3 +56,4 @@ starts enforcing one with a clear failure message, delete its bullet. All areas:
 - **Robots meta is never absent now (7 December, `claude/search-images-ff66df`).** Indexable pages carry `<meta name="robots" content="max-image-preview:large">`, others `noindex`, from `robotsContent` in `site-meta.ts`. Tests that checked `toHaveCount(0)` for indexable pages now check the large-preview value. Unrelated: `public.spec.ts` "signed out, you can still pick a rating…" fails on `63ee97fb` too (button says "Post review").
 - **Settings › Plan & billing** (`/settings#billing`) is its own view and holds everything about paying; the
   free-plan explanation lives there, not on the Library.
+- **A tool's press opens the file chooser itself** (`lab.media.offer({ open: "file" })`, 17 December). In Playwright, wait for `filechooser` and `setFiles` on it. With no listener headless Chromium cancels the chooser and the player closes; Firefox sends "cancel" within milliseconds even with one, which the app ignores for 250 ms.

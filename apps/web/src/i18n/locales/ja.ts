@@ -705,10 +705,19 @@ const catalog: Catalog = {
   "The community didn't load.": "コミュニティを読み込めませんでした。",
 
   // community/CommunityToolPage.tsx
+  "A copy is yours to change. The published original stays as its creator made it.": "コピーは自由に変更できます。公開された元のツールは作成者が作ったままです。",
   "Couldn't unpublish it.": "公開を取り消せませんでした。",
   "This tool isn't published any more.": "このツールはもう公開されていません。",
   "Back to the community": "コミュニティに戻る",
   "Couldn't add it to your library.": "ライブラリに追加できませんでした。",
+  "Customize": "カスタマイズ",
+  "Open in your tools": "マイツールで開く",
+  "Unpublish": "公開を取り消す",
+  "Open your copy": "自分のコピーを開く",
+  "Add another copy": "もう1つコピーを追加",
+  "Add to your tools": "マイツールに追加",
+  "Report": "報告",
+  "Block {name}": "{name}をブロック",
   "This tool didn't load.": "このツールを読み込めませんでした。",
   "Loading the tool…": "ツールを読み込んでいます…",
 
@@ -876,14 +885,14 @@ const catalog: Catalog = {
   // library/PracticePage.tsx
   "That practice page doesn't exist.": "その練習ページは存在しません。",
   "See all tools": "すべてのツールを見る",
-  "The tool didn't load.": "ツールを読み込めませんでした。",
+  "Couldn't add it to your tools.": "マイツールに追加できませんでした。",
+  "Customize on the website": "ウェブサイトでカスタマイズ",
   "What it trains": "鍛えられること",
   "Try this": "試してみよう",
   "Related practice": "関連する練習",
   "Need something different?": "ほかのものが必要ですか？",
   "Describe what you want to practice, or paste notes from a lesson, and Practice Lab builds a tool for it. [Build your own](/).": "練習したいことを説明するか、レッスンのメモを貼り付けると、Practice Lab がそのためのツールを作ります。[自分で作る](/)。",
-  "Customize": "カスタマイズ",
-  "Customize with AI": "AI でカスタマイズ",
+  "The tool didn't load.": "ツールを読み込めませんでした。",
 
   // library/RecentlyDeleted.tsx
   "Couldn't restore \"{title}\".": "「{title}」を復元できませんでした。",
@@ -923,24 +932,16 @@ const catalog: Catalog = {
   "TECH": "技術",
   "READ": "初見",
   "THRY": "理論",
-  "Publish \"{title}\" to the community?": "「{title}」をコミュニティに公開しますか？",
-  "Anyone will be able to use and copy its current version. Your saved progress stays private.": "誰でも現在のバージョンを使ったりコピーしたりできるようになります。保存した進み具合は非公開のままです。",
-  "Publish": "公開",
-  "This tool has no saved version.": "このツールには保存されたバージョンがありません。",
   "Made {date} · changed {when}": "{date} に作成 · {when}に変更",
   "Made {date}": "{date} に作成",
   "Not practiced on this device yet": "このデバイスではまだ練習していません",
   "More actions for {title}": "{title} のその他の操作",
-  "Edit": "編集",
-  "Change with AI": "AI で変更",
   "Publish to the community…": "コミュニティに公開…",
   "Open in the community": "コミュニティで開く",
   "Export tool file": "ツールファイルをエクスポート",
   "Delete…": "削除…",
   "Open it in the community": "コミュニティで開く",
   "Published": "公開中",
-  "Publishing…": "公開中…",
-  "Couldn't publish. Try again from ⋯": "公開できませんでした。⋯ からもう一度お試しください",
 
   // library/YourToolsPage.tsx
   "Your tools | Practice Lab": "マイツール | Practice Lab",
@@ -1085,11 +1086,13 @@ const catalog: Catalog = {
   "The app listens for the tool and sends it only musical events, never audio.": "アプリがツールの代わりに音を聞き、音声ではなく音楽的なイベントだけを渡します。",
 
   // tool/SettingsLink.tsx
-  "Link with settings": "設定付きリンク",
-  "Choose the settings, then copy a link. Whoever opens it starts the tool with them, and can switch back to their own.": "設定を選んでからリンクをコピーします。リンクを開いた人はその設定でツールを始められ、自分の設定に戻すこともできます。",
-  "Couldn't copy. Select the link below and copy it.": "コピーできませんでした。下のリンクを選択してコピーしてください。",
   "Use my own settings": "自分の設定を使う",
   "Opened with shared settings": "共有された設定で開いています",
+  "Link": "リンク",
+  "With my settings": "自分の設定で",
+  "Whoever opens the link starts the tool with these settings, and can switch back to their own.": "リンクを開いた人はこの設定でツールを始め、自分の設定に戻すこともできます。",
+  "Share…": "共有…",
+  "Couldn't copy. Select the link above and copy it.": "コピーできませんでした。上のリンクを選択してコピーしてください。",
 
   // tool/TemplateUpdateBar.tsx
   "Updated to the latest {title}. Your copy as it was is kept as {copy}.": "{title} を最新版に更新しました。更新前のコピーは {copy} として残しています。",
@@ -1115,6 +1118,9 @@ const catalog: Catalog = {
   "How to practice": "練習のしかた",
   "What this tool uses": "このツールが使うもの",
 
+  // tool/ToolMenu.tsx
+  "More actions": "その他の操作",
+
   // tool/ToolPage.tsx
   "Tool | Practice Lab": "ツール | Practice Lab",
   "A practice tool in your library.": "ライブラリの練習ツール。",
@@ -1126,8 +1132,13 @@ const catalog: Catalog = {
   "This tool may have been deleted.": "このツールは削除された可能性があります。",
   "{category} · Template": "{category} · テンプレート",
   "{category} · saved {when}": "{category} · {when}に保存",
-  "Customize on the website": "ウェブサイトでカスタマイズ",
-  "Change on the website": "ウェブサイトで変更",
+  "Publish": "公開",
+
+  // tool/ToolPageLayout.tsx
+  "Open tuner": "チューナーを開く",
+
+  // tool/add-template.ts
+  "Added from Templates": "テンプレートから追加",
 
   // tool/useDeleteTool.tsx
   "Delete \"{title}\"?": "「{title}」を削除しますか？",
@@ -1282,7 +1293,7 @@ const catalog: Catalog = {
   "Song Studio – Chords, Key, Tempo and a Score from a Recording": "Song Studio – 録音からコード、キー、テンポ、楽譜を作成",
   "Open a song you have or record one. Get its key, tempo, sections and chord progression, loop any section, and write the melody and bass as a score.": "手持ちの曲を開くか、自分で録音します。キー、テンポ、セクション、コード進行がわかり、好きなセクションをループして、メロディとベースを楽譜にできます。",
   "Learning a song from a recording: hearing its form, playing the chords in time, and working out the tune and the bass line.": "録音から曲を覚える練習：構成を聴き取り、コードをテンポに合わせて弾き、メロディとベースラインを聴き取ります。",
-  "Open a song you are learning. Press Chorus to loop it and slow the player to 75%. Play the chords along with the loop, then press Write the score and compare the melody with what you hear.": "練習中の曲を開きます。「Chorus」を押してループし、プレーヤーの速度を75%に落とします。ループに合わせてコードを弾き、「Write the score」を押して、メロディを自分の耳と比べます。",
+  "Open a song you are learning. Press Chorus to loop it and slow the player to 75%. Play the chords along with the loop, then press Lead sheet and compare the melody with what you hear.": "練習中の曲を開きます。「Chorus」を押してループし、プレーヤーの速度を75%に落とします。ループに合わせてコードを弾き、「Lead sheet」を押して、メロディを自分の耳と比べます。",
   "Select “Open a song”, choose a file from your device, and wait a few seconds while it listens.": "「Open a song」を選び、デバイスからファイルを選んで、聴き取りが終わるまで数秒待ちます。",
   "Song Chords, Key and Tempo Finder": "曲のコード・キー・テンポ検出",
   "Random Chord Progression and Rhythm": "ランダムなコード進行とリズム",

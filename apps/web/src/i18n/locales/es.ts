@@ -705,10 +705,19 @@ const catalog: Catalog = {
   "The community didn't load.": "La comunidad no se cargó.",
 
   // community/CommunityToolPage.tsx
+  "A copy is yours to change. The published original stays as its creator made it.": "Una copia es tuya para cambiarla. El original publicado se queda como lo hizo su creador.",
   "Couldn't unpublish it.": "No se pudo retirar de la comunidad.",
   "This tool isn't published any more.": "Esta herramienta ya no está publicada.",
   "Back to the community": "Volver a la comunidad",
   "Couldn't add it to your library.": "No se pudo añadir a tu biblioteca.",
+  "Customize": "Personalizar",
+  "Open in your tools": "Abrir en tus herramientas",
+  "Unpublish": "Retirar de la comunidad",
+  "Open your copy": "Abrir tu copia",
+  "Add another copy": "Añadir otra copia",
+  "Add to your tools": "Añadir a tus herramientas",
+  "Report": "Denunciar",
+  "Block {name}": "Bloquear a {name}",
   "This tool didn't load.": "Esta herramienta no se cargó.",
   "Loading the tool…": "Cargando la herramienta…",
 
@@ -876,14 +885,14 @@ const catalog: Catalog = {
   // library/PracticePage.tsx
   "That practice page doesn't exist.": "Esa página de práctica no existe.",
   "See all tools": "Ver todas las herramientas",
-  "The tool didn't load.": "La herramienta no se cargó.",
+  "Couldn't add it to your tools.": "No se pudo añadir a tus herramientas.",
+  "Customize on the website": "Personalizar en el sitio web",
   "What it trains": "Qué entrena",
   "Try this": "Prueba esto",
   "Related practice": "Práctica relacionada",
   "Need something different?": "¿Necesitas algo distinto?",
   "Describe what you want to practice, or paste notes from a lesson, and Practice Lab builds a tool for it. [Build your own](/).": "Describe lo que quieres practicar, o pega notas de una clase, y Practice Lab crea una herramienta para eso. [Crea la tuya](/).",
-  "Customize": "Personalizar",
-  "Customize with AI": "Personalizar con IA",
+  "The tool didn't load.": "La herramienta no se cargó.",
 
   // library/RecentlyDeleted.tsx
   "Couldn't restore \"{title}\".": "No se pudo restaurar «{title}».",
@@ -923,24 +932,16 @@ const catalog: Catalog = {
   "TECH": "TÉC",
   "READ": "LEER",
   "THRY": "TEOR",
-  "Publish \"{title}\" to the community?": "¿Publicar \"{title}\" en la comunidad?",
-  "Anyone will be able to use and copy its current version. Your saved progress stays private.": "Cualquiera podrá usar y copiar su versión actual. Tu progreso guardado sigue siendo privado.",
-  "Publish": "Publicar",
-  "This tool has no saved version.": "Esta herramienta no tiene una versión guardada.",
   "Made {date} · changed {when}": "Creada el {date} · cambiada {when}",
   "Made {date}": "Creada el {date}",
   "Not practiced on this device yet": "Aún no practicada en este dispositivo",
   "More actions for {title}": "Más acciones para {title}",
-  "Edit": "Editar",
-  "Change with AI": "Cambiar con IA",
   "Publish to the community…": "Publicar en la comunidad…",
   "Open in the community": "Abrir en la comunidad",
   "Export tool file": "Exportar archivo de herramienta",
   "Delete…": "Borrar…",
   "Open it in the community": "Ábrela en la comunidad",
   "Published": "Publicada",
-  "Publishing…": "Publicando…",
-  "Couldn't publish. Try again from ⋯": "No se pudo publicar. Vuelve a intentarlo desde ⋯",
 
   // library/YourToolsPage.tsx
   "Your tools | Practice Lab": "Tus herramientas | Practice Lab",
@@ -1085,11 +1086,13 @@ const catalog: Catalog = {
   "The app listens for the tool and sends it only musical events, never audio.": "La app escucha por la herramienta y solo le envía eventos musicales, nunca audio.",
 
   // tool/SettingsLink.tsx
-  "Link with settings": "Enlace con ajustes",
-  "Choose the settings, then copy a link. Whoever opens it starts the tool with them, and can switch back to their own.": "Elige los ajustes y copia un enlace. Quien lo abra empezará la herramienta con ellos, y podrá volver a los suyos.",
-  "Couldn't copy. Select the link below and copy it.": "No se pudo copiar. Selecciona el enlace de abajo y cópialo.",
   "Use my own settings": "Usar mis propios ajustes",
   "Opened with shared settings": "Abierta con ajustes compartidos",
+  "Link": "Enlace",
+  "With my settings": "Con mis ajustes",
+  "Whoever opens the link starts the tool with these settings, and can switch back to their own.": "Quien abra el enlace empieza la herramienta con estos ajustes y puede volver a los suyos.",
+  "Share…": "Compartir…",
+  "Couldn't copy. Select the link above and copy it.": "No se pudo copiar. Selecciona el enlace de arriba y cópialo.",
 
   // tool/TemplateUpdateBar.tsx
   "Updated to the latest {title}. Your copy as it was is kept as {copy}.": "Se actualizó a la última versión de {title}. Tu copia como estaba se guarda como {copy}.",
@@ -1115,6 +1118,9 @@ const catalog: Catalog = {
   "How to practice": "Cómo practicar",
   "What this tool uses": "Qué usa esta herramienta",
 
+  // tool/ToolMenu.tsx
+  "More actions": "Más acciones",
+
   // tool/ToolPage.tsx
   "Tool | Practice Lab": "Herramienta | Practice Lab",
   "A practice tool in your library.": "Una herramienta de práctica de tu biblioteca.",
@@ -1126,8 +1132,13 @@ const catalog: Catalog = {
   "This tool may have been deleted.": "Puede que esta herramienta se haya eliminado.",
   "{category} · Template": "{category} · Plantilla",
   "{category} · saved {when}": "{category} · guardada {when}",
-  "Customize on the website": "Personalizar en el sitio web",
-  "Change on the website": "Cambiar en el sitio web",
+  "Publish": "Publicar",
+
+  // tool/ToolPageLayout.tsx
+  "Open tuner": "Abrir afinador",
+
+  // tool/add-template.ts
+  "Added from Templates": "Añadida desde Plantillas",
 
   // tool/useDeleteTool.tsx
   "Delete \"{title}\"?": "¿Borrar \"{title}\"?",
@@ -1282,7 +1293,7 @@ const catalog: Catalog = {
   "Song Studio – Chords, Key, Tempo and a Score from a Recording": "Song Studio – acordes, tonalidad, tempo y partitura a partir de una grabación",
   "Open a song you have or record one. Get its key, tempo, sections and chord progression, loop any section, and write the melody and bass as a score.": "Abre una canción que tengas o graba una. Obtén su tonalidad, tempo, secciones y progresión de acordes, repite cualquier sección y escribe la melodía y el bajo en una partitura.",
   "Learning a song from a recording: hearing its form, playing the chords in time, and working out the tune and the bass line.": "Aprender una canción a partir de una grabación: oír su forma, tocar los acordes a tiempo y sacar la melodía y la línea de bajo.",
-  "Open a song you are learning. Press Chorus to loop it and slow the player to 75%. Play the chords along with the loop, then press Write the score and compare the melody with what you hear.": "Abre una canción que estés aprendiendo. Pulsa «Chorus» para repetirlo y baja la velocidad del reproductor al 75 %. Toca los acordes sobre el bucle, luego pulsa «Write the score» y compara la melodía con lo que oyes.",
+  "Open a song you are learning. Press Chorus to loop it and slow the player to 75%. Play the chords along with the loop, then press Lead sheet and compare the melody with what you hear.": "Abre una canción que estés aprendiendo. Pulsa «Chorus» para repetirlo y baja la velocidad del reproductor al 75 %. Toca los acordes sobre el bucle, luego pulsa «Lead sheet» y compara la melodía con lo que oyes.",
   "Select “Open a song”, choose a file from your device, and wait a few seconds while it listens.": "Elige «Open a song», selecciona un archivo de tu dispositivo y espera unos segundos mientras escucha.",
   "Song Chords, Key and Tempo Finder": "Buscador de acordes, tonalidad y tempo de canciones",
   "Random Chord Progression and Rhythm": "Progresión de acordes y ritmo al azar",

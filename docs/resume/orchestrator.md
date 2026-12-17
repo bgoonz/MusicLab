@@ -74,7 +74,7 @@ Orchestrator check-in: take stock and move work forward. Repo at `/Users/bryan/D
 - [Faster checks and deploys](../plans/faster-checks.md): four speed-ups, measured before and after.
 - [Song Studio](../plans/song-studio.md) next phase: stems end to end after E27, then import from the iPhone
   share sheet (needs a new build). Import by link was left out (most sites block it): ask Bryan first.
-  Its resume file: [song-studio.md](song-studio.md).
+  Its resume file: [song-studio.md](done/song-studio-2.md).
 - [Website localization](website-localization.md): the Guides pages are still English.
 - The pitch-engine accuracy task for Fable (tuner octave errors on low notes and with a click running; the
   listening bench is the judge): proposed to Bryan on 16 Dec, not yet queued as a plan.

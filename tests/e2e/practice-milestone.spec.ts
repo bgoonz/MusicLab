@@ -58,9 +58,10 @@ test("a related-practice link is an internal arrival; back returns to the landin
 }) => {
   await page.goto("/practice/metronome-with-silent-bars");
   expect(await historyIdx(page)).toBe(0);
+  // The innermost section with that heading (the page's "About this tool" section holds it too).
   const related = page
-    .locator("section")
-    .filter({ has: page.getByRole("heading", { name: "Related practice" }) })
+    .getByRole("heading", { name: "Related practice" })
+    .locator("xpath=..")
     .getByRole("link")
     .first();
   await related.click();

@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { runTool, toolFile } from "./helpers";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { runTool, toolFile, fromMenu } from "./helpers";
 
 // Deleting a tool from anywhere you see it asks first, moves it to Recently deleted for 30 days,
 // takes it out of the community if it was published, and can be undone from the library.
@@ -52,12 +52,19 @@ async function makeTool(page: Page, id: string, title: string) {
  * Open the delete dialog on a Community page. Under a loaded test machine the page can still be
  * settling right after it opens and the first click is lost, so click again until the dialog shows.
  */
-async function openDelete(
-  page: Page,
-  button = page.getByTestId("delete-tool"),
-) {
+async function openDelete(page: Page, button?: Locator) {
   await expect(async () => {
-    if ((await dialog(page).count()) === 0) await button.click();
+    if ((await dialog(page).count()) === 0) {
+      // On a tool page, Delete is in ⋯ (U2).
+      if (button) await button.click();
+      else if (!(await page.getByTestId("tool-menu-list").isVisible()))
+        await fromMenu(page, "delete-tool");
+      else
+        await page
+          .getByTestId("tool-menu-list")
+          .getByTestId("delete-tool")
+          .click();
+    }
     await expect(page.getByTestId("confirm-ok")).toBeVisible({
       timeout: 2_000,
     });
@@ -78,7 +85,7 @@ test("deleting from the tool page asks first, then the tool waits in Recently de
   await page.goto("/t/keeper-drill-abc123");
 
   // Cancel keeps it.
-  await page.getByTestId("delete-tool").click();
+  await fromMenu(page, "delete-tool");
   await expect(dialog(page)).toContainText('Delete "Keeper Drill"?');
   await expect(dialog(page)).toContainText("Recently deleted");
   await expect(dialog(page)).toContainText("30 days");
@@ -88,7 +95,7 @@ test("deleting from the tool page asks first, then the tool waits in Recently de
   await page.getByTestId("confirm-cancel").click();
   await expect(page).toHaveURL(/\/t\/keeper-drill-abc123$/);
 
-  await page.getByTestId("delete-tool").click();
+  await fromMenu(page, "delete-tool");
   await expect(page.getByTestId("confirm-ok")).toHaveText("Delete tool");
   await page.getByTestId("confirm-ok").click();
 
@@ -122,7 +129,7 @@ test("deleting from the tool page asks first, then the tool waits in Recently de
   await expect(page.getByTestId("tool-title")).toHaveText("Keeper Drill");
 
   // Delete again from the page, then restore from the library.
-  await page.getByTestId("delete-tool").click();
+  await fromMenu(page, "delete-tool");
   await page.getByTestId("confirm-ok").click();
   await deletedRow(page, "Keeper Drill").getByTestId("restore-tool").click();
   await expect(page.getByTestId("restored-note")).toContainText(
@@ -181,9 +188,7 @@ test("deleting from a library card and from the Workshop, and Delete now asks ag
   await page.getByTestId("confirm-ok").click();
   await expect(deletedRow(page, "Card Gone")).toHaveCount(0);
   await page.goto("/t/card-gone-abc123");
-  await expect(
-    page.getByRole("heading", { name: "Not found" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Not found" })).toBeVisible();
 });
 
 test("deleting a published tool from its Community page takes it out of the community; restoring doesn't republish", async ({
@@ -220,7 +225,7 @@ test("a published tool's card on the Community page can be deleted, and the tool
   await publish(page, "grid-gone-abc123");
 
   // The tool page's dialog mentions the community too (Cancel here).
-  await page.getByTestId("delete-tool").click();
+  await fromMenu(page, "delete-tool");
   await expect(page.getByTestId("delete-published-note")).toBeVisible();
   await page.getByTestId("confirm-cancel").click();
 
@@ -246,7 +251,7 @@ test("tools deleted 30 days ago are purged when the library loads", async ({
   await page.clock.install({ time: start });
   await makeTool(page, "old-gone-abc123", "Old Gone");
   await page.goto("/t/old-gone-abc123");
-  await page.getByTestId("delete-tool").click();
+  await fromMenu(page, "delete-tool");
   await page.getByTestId("confirm-ok").click();
   await expect(
     deletedRow(page, "Old Gone").getByTestId("days-left"),
@@ -271,7 +276,5 @@ test("tools deleted 30 days ago are purged when the library loads", async ({
   await page.goto("/tools");
   await expect(page.getByTestId("recently-deleted")).toHaveCount(0);
   await page.goto("/t/old-gone-abc123");
-  await expect(
-    page.getByRole("heading", { name: "Not found" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Not found" })).toBeVisible();
 });

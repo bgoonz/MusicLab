@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { runTool, toolFile } from "./helpers";
+import { runTool, toolFile, fromMenu } from "./helpers";
 
 // Blocking a person in the Community (App Review 1.2): their tools and reviews disappear for whoever
 // blocked them, and Settings lists them with Unblock. The community is kept on this device here, so
@@ -119,11 +119,11 @@ test("Block on a creator's tool page asks first, then hides the tool", async ({
   await expect(page.getByTestId("community-title")).toHaveText("Loud Drill");
   // Every Community tool says it fits the app's 13+ rating (App Review 4.7.5).
   await expect(page.getByTestId("age-label")).toHaveText("Rated 13+");
-  await page.getByTestId("block-owner").click();
+  await fromMenu(page, "block-owner");
   // Cancel keeps it.
   await page.getByTestId("confirm-cancel").click();
   await expect(page.getByTestId("community-title")).toHaveText("Loud Drill");
-  await page.getByTestId("block-owner").click();
+  await fromMenu(page, "block-owner");
   await page.getByTestId("confirm-ok").click();
   await expect(page.getByTestId("community-blocked")).toBeVisible();
   // Unblock from the page itself.

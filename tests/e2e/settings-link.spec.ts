@@ -36,16 +36,15 @@ test("a link with settings opens the tool with them, and you can switch back to 
     .toMatchObject({ preset: false, bpm: 70 });
   await expect(page.getByTestId("shared-settings-notice")).toHaveCount(0);
 
-  // Choose settings in the routine editor's form, then copy the link.
-  await page.getByTestId("settings-link-toggle").click();
-  const panel = page.getByTestId("settings-link-panel");
+  // Share, "With my settings", choose them in the routine editor's form, then copy the link (U2).
+  await page.getByTestId("tool-share").click();
+  const panel = page.getByTestId("share-panel");
   await expect(panel).toBeVisible();
+  await panel.getByTestId("share-with-settings").check();
   await panel.getByLabel("Starting tempo (BPM)").fill("132");
   await panel.getByLabel("Subdivide each beat").selectOption("2");
-  await panel.getByTestId("copy-settings-link").click();
-  await expect(panel.getByTestId("settings-link-status")).toHaveText(
-    "Link copied",
-  );
+  await panel.getByTestId("copy-share-link").click();
+  await expect(panel.getByTestId("share-status")).toHaveText("Link copied");
   const link = await page.evaluate(() => navigator.clipboard.readText());
   const url = new URL(link);
   expect(url.pathname).toBe("/practice/metronome-with-silent-bars");
@@ -65,11 +64,13 @@ test("a link with settings opens the tool with them, and you can switch back to 
   await expect
     .poll(() => labSettings(page), { timeout: 15_000 })
     .toMatchObject({ preset: true, bpm: 132, subdivide: "2" });
-  // The form starts from the link's settings.
-  await page.getByTestId("settings-link-toggle").click();
+  // The switch starts on, with the link's settings.
+  await page.getByTestId("tool-share").click();
+  await expect(page.getByTestId("share-with-settings")).toBeChecked();
   await expect(
-    page.getByTestId("settings-link-panel").getByLabel("Starting tempo (BPM)"),
+    page.getByTestId("share-panel").getByLabel("Starting tempo (BPM)"),
   ).toHaveValue("132");
+  await page.keyboard.press("Escape");
 
   // "Use my own settings" reloads the tool without them.
   await page.getByTestId("use-own-settings").click();
@@ -143,10 +144,11 @@ test("a community tool's page makes the link too; a tool without settings shows 
   );
   await page.goto("/t/clef-quiz-abc123");
   // Your own tool's link opens only for you; the panel says so.
-  await page.getByTestId("settings-link-toggle").click();
-  await expect(page.getByTestId("settings-link-panel")).toContainText(
+  await page.getByTestId("tool-share").click();
+  await expect(page.getByTestId("share-panel")).toContainText(
     "opens it only for you",
   );
+  await page.keyboard.press("Escape");
   await page.getByTestId("publish").click();
   await page.getByTestId("publish-name").fill("Sam");
   await page.getByTestId("confirm-publish").click();
@@ -157,13 +159,12 @@ test("a community tool's page makes the link too; a tool without settings shows 
   await page.goto("/community");
   await page.getByTestId("community-list").getByRole("link").first().click();
   await expect(page.getByTestId("community-title")).toHaveText("Clef Quiz");
-  await page.getByTestId("settings-link-toggle").click();
-  const panel = page.getByTestId("settings-link-panel");
+  await page.getByTestId("tool-share").click();
+  const panel = page.getByTestId("share-panel");
+  await panel.getByTestId("share-with-settings").check();
   await panel.getByLabel("Clef").selectOption("bass");
-  await panel.getByTestId("copy-settings-link").click();
-  await expect(panel.getByTestId("settings-link-status")).toHaveText(
-    "Link copied",
-  );
+  await panel.getByTestId("copy-share-link").click();
+  await expect(panel.getByTestId("share-status")).toHaveText("Link copied");
   const url = new URL(
     await page.evaluate(() => navigator.clipboard.readText()),
   );
@@ -181,5 +182,8 @@ test("a community tool's page makes the link too; a tool without settings shows 
   );
   await page.goto("/t/plain-abc123");
   await expect(page.getByTestId("tool-title")).toHaveText("Plain");
-  await expect(page.getByTestId("settings-link-toggle")).toHaveCount(0);
+  // Share is still there, without the switch.
+  await page.getByTestId("tool-share").click();
+  await expect(page.getByTestId("share-panel")).toBeVisible();
+  await expect(page.getByTestId("share-with-settings")).toHaveCount(0);
 });
