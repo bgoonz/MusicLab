@@ -16,7 +16,8 @@ and behind "Show all models" for credits; no prices unless own key); one closed 
 
 ## Next
 
-Wait until U5 is live (deploy-meta.json newer than 8ae0f3cb). Then: merge main, `npm run checks`, full Playwright suite via heavy.sh, merge into main, `node scripts/deploy.mjs row app ...`, deploy app, golden path, docs. Branch is at ec1c0a06 with main merged and checks passing.
+State (17 Dec, ~6 pm): branch claude/jovial-cannon-78539c with main (incl. U5, app 5bfb3f8a) merged; `npm run checks` passed. The full Playwright suite was started in the background on spare ports 5373/5374 (log: /private/tmp/claude-501/s/274216559620/scratchpad/full.log); it may have finished or died, so read the log tail. Known failures: templates.spec.ts:356, and flaky flashcards-webkit:27, community:308, delete-restore Community; rerun failures alone.
+Then: merge into main, `node scripts/deploy.mjs row app ...` (main checkout), deploy app from a clean detached worktree, golden path, update docs/status.md Live line (keep under 10 KB) and the log, report to orchestrator local_8e779a55-3356-4a23-92af-07f22e8b480e. No deploy started. Orchestrator will message to resume ~7:04 pm.
 
 ## Done
 
