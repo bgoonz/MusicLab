@@ -5,6 +5,8 @@
  * - Space does the same, unless the tool uses Space itself (tapping the beat) or a control has focus
  *   (then Space presses that control, as usual).
  * - 1–9 pick the n-th answer in the visible `.lab-choices`.
+ * - Enter presses the visible Next (`button.lab-next`), also right after an answer was clicked (U3).
+ * - Escape stops a running `<lab-play-button escape-stops>`: a tool that taps with Space while it runs (U3).
  * - ? shows (and hides) the list of every key the tool offers (keys-overlay.ts).
  *
  * The listener is on `window`, so it runs after the tool's own `document` listeners: a key the tool
@@ -53,6 +55,32 @@ export function choiceTarget(
   return null;
 }
 
+/** The Next button Enter presses: the first visible, enabled `button.lab-next`. */
+export function nextTarget(
+  root: ParentNode = document,
+): HTMLButtonElement | null {
+  for (const button of root.querySelectorAll<HTMLButtonElement>(
+    "button.lab-next",
+  )) {
+    if (shown(button) && !button.disabled) return button;
+  }
+  return null;
+}
+
+/** The Stop Escape presses: a visible, running `<lab-play-button escape-stops>`. */
+export function escapeStopTarget(
+  root: ParentNode = document,
+): HTMLButtonElement | null {
+  for (const element of root.querySelectorAll<
+    HTMLElement & { playing?: boolean }
+  >("lab-play-button[escape-stops]")) {
+    const button = element.querySelector<HTMLButtonElement>("button");
+    if (element.playing && button && shown(button) && !button.disabled)
+      return button;
+  }
+  return null;
+}
+
 let installed = false;
 
 export function installShortcuts() {
@@ -85,6 +113,14 @@ export function installShortcuts() {
       button = target?.closest(INTERACTIVE) ? null : startStopTarget();
     else if (/^[1-9]$/.test(event.key))
       button = choiceTarget(Number(event.key));
+    else if (event.key === "Enter")
+      // Enter on a focused control presses it, as usual; after an answer the focus is on that answer,
+      // so Enter there goes to Next.
+      button =
+        target?.closest(INTERACTIVE) && !target.closest(".lab-choices")
+          ? null
+          : nextTarget();
+    else if (event.key === "Escape") button = escapeStopTarget();
     if (!button) return;
     event.preventDefault();
     button.click();

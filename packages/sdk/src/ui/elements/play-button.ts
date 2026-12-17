@@ -1,4 +1,5 @@
-import { LabElement, numberAttr, emit, type Deps } from "./shared";
+import { LabElement, numberAttr, emit, escapeHtml, type Deps } from "./shared";
+import { playWords } from "../parts/model";
 
 const PLAY_ICON =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>';
@@ -68,22 +69,50 @@ export function playButton({ clock }: Pick<Deps, "clock">) {
       );
       sync();
     }
+    static get observedAttributes() {
+      return ["kind", "words", "play-label", "stop-label", "label"];
+    }
+    attributeChangedCallback() {
+      this.#render();
+    }
     #render() {
       if (!this.#button) return;
+      // kind="play" | "start" | "record" (U3): the standard's words, Play/Start/Record then Stop, shown
+      // beside the icon. `words` shows the label beside the icon with any kind (or none).
+      const kind = playWords(this.getAttribute("kind"));
+      const words = !!kind || this.hasAttribute("words");
       // play-label / stop-label name each state ("Start drone" / "Stop drone"); label names both.
+      const named =
+        this.getAttribute(this.#playing ? "stop-label" : "play-label") ??
+        this.getAttribute("label") ??
+        (kind
+          ? this.#playing
+            ? kind.stop
+            : kind.play
+          : this.#playing
+            ? "Stop"
+            : "Play");
       // Waiting for sounds: a turning ring where the icon was, and a press still stops.
-      const label = this.#loading
-        ? "Loading sounds…"
-        : (this.getAttribute(this.#playing ? "stop-label" : "play-label") ??
-          this.getAttribute("label") ??
-          (this.#playing ? "Stop" : "Play"));
-      this.#button.innerHTML = this.#loading
+      const label = this.#loading ? "Loading sounds…" : named;
+      const icon = this.#loading
         ? '<span class="lab-play-loading" aria-hidden="true"></span>'
         : this.#playing && this.#count !== null
           ? `<span class="lab-play-count" aria-hidden="true">${this.#count}</span>`
           : this.#playing
             ? STOP_ICON
             : PLAY_ICON;
+      // With words, the words stay what a press does (a press while loading stops), so the button
+      // keeps its size.
+      const text = this.#loading
+        ? (this.getAttribute("stop-label") ??
+          this.getAttribute("label") ??
+          kind?.stop ??
+          "Stop")
+        : named;
+      this.#button.innerHTML = words
+        ? `${icon}<span class="lab-play-text" aria-hidden="true">${escapeHtml(text)}</span>`
+        : icon;
+      this.#button.classList.toggle("lab-play-words", words);
       this.#button.classList.toggle(
         "counting",
         this.#playing && this.#count !== null,
