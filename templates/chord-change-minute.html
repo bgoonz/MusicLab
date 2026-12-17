@@ -236,7 +236,7 @@
       display: grid;
       place-items: center;
     }
-    /* Your last minutes: under Advanced on a phone, not between the shapes and it. */
+    /* Your last minutes: under Settings on a phone, not between the shapes and it. */
     .history-card {
       order: 1;
     }
@@ -421,8 +421,7 @@
     ></div>
   </div>
 
-  <details class="lab-card" id="advanced">
-    <summary>Advanced</summary>
+  <lab-settings-section plain>
     <div class="lab-settings">
       <label
         ><span class="lab-label">Common pairs</span>
@@ -446,12 +445,12 @@
       <lab-tempo clock min="30" max="200" value="60"></lab-tempo>
       <button type="button" id="weakest" class="lab-wide" hidden></button>
     </div>
-  </details>
+  </lab-settings-section>
 </div>
 
 <script>
   const $ = (id) => document.getElementById(id);
-  // Phones only: Instrument and Time wait under Advanced, so the minute fits one screen. Wider screens show
+  // Phones only: Instrument and Time wait under Settings, so the minute fits one screen. Wider screens show
   // them in their own card above the shapes. One copy of each control, moved.
   const phone = matchMedia("(max-width: 520px)");
   const placeChoices = () => {

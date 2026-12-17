@@ -527,7 +527,7 @@
     }
     :root[data-play="wait"]
       .along:has(> #highway:not([hidden])):not(:has(> .lab-stack > .options))
-      > :is(#keys, #midi-status, .lab-stats, #advanced) {
+      > :is(#keys, #midi-status, .lab-stats, #advanced, lab-settings-section) {
       order: 2;
     }
     :root[data-play="wait"]
@@ -812,8 +812,7 @@
     </div>
     <div class="verdict lab-feedback" id="verdict"></div>
 
-    <details class="lab-card" id="advanced">
-      <summary>Advanced</summary>
+    <lab-settings-section plain>
       <div class="options lab-settings">
         <label
           ><span class="lab-label">Play on</span>
@@ -839,7 +838,7 @@
         >
       </div>
       <lab-timing></lab-timing>
-    </details>
+    </lab-settings-section>
   </div>
 </template>
 
@@ -2206,7 +2205,7 @@
           micRefused = true;
           await connectMidi(); // a MIDI keyboard works too
           $("midi-status").textContent =
-            `${error.message} Play the keys on screen instead (or choose under Advanced).`;
+            `${error.message} Play the keys on screen instead (or choose under Settings).`;
           return;
         }
       }

@@ -7,7 +7,7 @@
     "description": "A 16-step drum machine to practice along with. Start from one of 14 grooves (rock, funk, disco, reggae, samba, Motown and more), edit it, add swing, and let the band drop out for a few bars to check your inner time.",
     "category": "Play-along",
     "permissions": ["export"],
-    "instructions": "Press play and play along; click a step to cycle it off, on or accent (your pattern saves itself). You can undo a groove load until you edit a step. Choose a drop-out to have the band go silent for a few bars: keep tapping the beat (Space or Tap the beat) and when it comes back you'll see how far you drifted. Advanced saves four bars as MIDI or audio.",
+    "instructions": "Press play and play along; click a step to cycle it off, on or accent (your pattern saves itself). You can undo a groove load until you edit a step. Choose a drop-out to have the band go silent for a few bars: keep tapping the beat (Space or Tap the beat) and when it comes back you'll see how far you drifted. Settings saves four bars as MIDI or audio.",
     "settings": [
       { "key": "groove", "label": "Groove", "type": "select", "default": "saved",
         "options": [{ "value": "saved", "label": "My saved pattern" }, { "value": "rock", "label": "Rock" }, { "value": "funk", "label": "Funk" }, { "value": "halftime", "label": "Half-time" }, { "value": "bossa", "label": "Bossa nova" }, { "value": "pop", "label": "Pop" }, { "value": "disco", "label": "Disco" }, { "value": "motown", "label": "Motown" }, { "value": "hip-hop", "label": "Hip-hop" }, { "value": "reggae", "label": "Reggae one-drop" }, { "value": "samba", "label": "Samba" }, { "value": "cha-cha", "label": "Cha-cha" }, { "value": "country", "label": "Country" }, { "value": "train", "label": "Train beat" }, { "value": "ballad", "label": "Ballad" }] },
@@ -331,8 +331,7 @@
     </div>
     <button id="tap" hidden>Tap the beat (Space)</button>
   </div>
-  <details class="lab-card" id="advanced">
-    <summary>Advanced</summary>
+  <lab-settings-section plain>
     <div class="save">
       <span class="lab-label">Export four bars</span>
       <button id="save-midi" type="button">Save MIDI</button>
@@ -340,7 +339,7 @@
       <span id="save-status" class="lab-muted" role="status"></span>
     </div>
     <lab-timing></lab-timing>
-  </details>
+  </lab-settings-section>
 </div>
 
 <script>
@@ -482,7 +481,7 @@
   lab.sound.load("drums");
   const swing = document.getElementById("swing");
   const $dropout = document.getElementById("dropout");
-  // Phones only: the drop-out picker sits beside Load a groove and Swing waits under Advanced, so the tool
+  // Phones only: the drop-out picker sits beside Load a groove and Swing waits under Settings, so the tool
   // fits one screen. Wider screens keep Swing above the groove picker and the drop-out picker in its own card
   // under the pads. One copy of each control, moved.
   const phone = matchMedia("(max-width: 520px)");

@@ -9,7 +9,7 @@
     "permissions": [
       "microphone"
     ],
-    "instructions": "Pick Shapes or Find notes at the top. Shapes: look at the marked frets (press Play to hear them) and name the note, the interval from the lower note to the higher, or the chord's root and then its kind. Tick the ones you want to practise; a shape you miss comes back soon, and there's a 60-second challenge. Find notes: Name it asks for the marked fret's name; Find it asks you to tap a named note on a string, or press Listen and play it. Choose the strings under Advanced; the strings you miss come up more often.",
+    "instructions": "Pick Shapes or Find notes at the top. Shapes: look at the marked frets (press Play to hear them) and name the note, the interval from the lower note to the higher, or the chord's root and then its kind. Tick the ones you want to practise; a shape you miss comes back soon, and there's a 60-second challenge. Find notes: Name it asks for the marked fret's name; Find it asks you to tap a named note on a string, or press Listen and play it. Choose the strings under Settings; the strings you miss come up more often.",
     "review": true,
     "settings": [
         {"key": "tool", "label": "Practise", "type": "select", "default": "shapes", "options": [{"value": "shapes", "label": "Shapes: notes, intervals, chords"}, {"value": "finder", "label": "Find notes, string by string"}]},
@@ -253,7 +253,10 @@
     :root[data-tool="finder"] .finder > * {
       grid-column: 1 / -1;
     }
-    :root[data-tool="finder"] .finder > details:not([open]) {
+    :root[data-tool="finder"] .finder > details:not([open]),
+    :root[data-tool="finder"]
+      .finder
+      > lab-settings-section:not(:has(> details[open])) {
       grid-column: auto;
       align-self: start;
     }
@@ -414,8 +417,7 @@
       </summary>
       <lab-accuracy id="accuracy"></lab-accuracy>
     </details>
-    <details class="lab-card" id="advanced">
-      <summary>Advanced</summary>
+    <lab-settings-section plain>
       <div class="advanced">
         <lab-slider
           id="maxFret"
@@ -451,7 +453,7 @@
           >
         </div>
       </div>
-    </details>
+    </lab-settings-section>
   </div>
 </template>
 
@@ -495,8 +497,7 @@
         more often</label
       >
     </details>
-    <details class="lab-card" id="advanced">
-      <summary>Advanced</summary>
+    <lab-settings-section plain>
       <div class="advanced">
         <label class="lab-row" style="gap: var(--lab-space-2)"
           ><span class="lab-label">Instrument</span>
@@ -528,7 +529,7 @@
           >
         </div>
       </div>
-    </details>
+    </lab-settings-section>
   </div>
 </template>
 
@@ -1301,7 +1302,7 @@
         answered = true;
         $("readout").textContent = "–";
         $("feedback").textContent =
-          `None of these fit in the first ${maxFret()} frets: choose more frets under Advanced, or other shapes.`;
+          `None of these fit in the first ${maxFret()} frets: choose more frets under Settings, or other shapes.`;
         for (const id of ["roots", "qualities", "step"]) $(id).hidden = true;
         return;
       }

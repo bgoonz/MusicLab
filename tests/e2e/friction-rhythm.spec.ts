@@ -28,7 +28,7 @@ async function firstScreen(
   await expect(frame.locator(primary)).toBeInViewport();
   await expect(frame.locator("details#advanced")).not.toHaveAttribute("open");
   await expect(frame.locator("details#advanced > summary")).toHaveText(
-    "Advanced",
+    "Settings",
   );
   // Every select has a label.
   const unlabelled = await sandboxFrame(page).evaluate(() =>

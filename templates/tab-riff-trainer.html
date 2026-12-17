@@ -157,7 +157,7 @@
   }
   /* Phones: the riff on one screen. Start beside its status and Tab | Neck; the riff picker beside
      Practice | Edit; the tempo in one row; then the tab or the neck (one at a time, the same height,
-     so nothing moves when it starts); the loop line; the rest under Advanced. */
+     so nothing moves when it starts); the loop line; the rest under Settings. */
   @media (max-width: 520px) {
     .riff {
       gap: 8px;
@@ -579,7 +579,7 @@
   let neck = $("neck");
 
   // Phones only: Tab | Neck shows one of them at a time, and the less-used settings move under an
-  // Advanced of their own, so the riff fits one screen. Wider screens keep the markup as written.
+  // Settings of their own, so the riff fits one screen. Wider screens keep the markup as written.
   const phone = matchMedia("(max-width: 520px)");
   let phoneParts = null;
   function showView(view) {
@@ -599,7 +599,7 @@
       more.id = "phone-more";
       // On a phone the app's Settings panel holds it (the SDK moves it there and back).
       more.dataset.labSettings = "";
-      more.innerHTML = `<summary>Advanced</summary><div class="bar-row"></div><div class="bar-row"></div>`;
+      more.innerHTML = `<summary>Settings</summary><div class="bar-row"></div><div class="bar-row"></div>`;
       phoneParts = { view, more };
     }
     const { view, more } = phoneParts;

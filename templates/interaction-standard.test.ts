@@ -69,27 +69,16 @@ const TRANSPORT_NAMES = new Set([
  * line at 0). U3 empties the list, apart from named cases with a reason.
  */
 const EXCEPTIONS: Record<string, Partial<Counts>> = {
-  "chord-change-minute.html": { settings: 1, transports: 2 }, // Start, and "Stop listening" for Check my chord
-  "chord-play-along.html": { settings: 1 },
-  "chromatic-tuner.html": { settings: 2, transports: 2 }, // Tuner and Drone: one Start per mode
-  "fretboard-shapes.html": { settings: 2, labels: 1, transports: 2 }, // no Start; "Play" hears a shape, "Listen" is the mic
-  "gap-click-ramp.html": { settings: 1, transports: 3 }, // three drills; a second, hidden <lab-play-button>
-  "groove-pads.html": { settings: 1 },
-  "interval-ear.html": { settings: 5, transports: 5, startToNext: 3 }, // four modes; Start turns into Next
-  "key-signature-reader.html": { settings: 1 },
-  "keyboard-shapes.html": { settings: 1, labels: 1 },
-  "looper.html": { settings: 1, transports: 2 }, // ▶ Play / ■ Stop beside the pedal: keeps its pedal (standard, Keys)
-  "note-reader.html": { settings: 4 },
-  "polyrhythm-trainer.html": { settings: 1 },
-  "practice-randomizer.html": { settings: 1 },
-  "rhythm-reading.html": { settings: 1, transports: 2 }, // Play, and "Start the take"
-  "sight-reading-listen.html": { settings: 1, transports: 3 }, // Tunes and Wait for me: Start each, and a Stop
-  "sing-back.html": { settings: 1 },
-  "staff-writer.html": { settings: 1 },
-  "theory-calculator.html": { settings: 1 },
-  "trade-fours.html": { settings: 1 },
-  "video-loop-practice.html": { settings: 2 },
-  "vocal-warm-ups.html": { settings: 1 },
+  "chord-change-minute.html": { transports: 2 }, // Start, and "Stop listening" for Check my chord
+  "chromatic-tuner.html": { transports: 2 }, // Tuner and Drone: one Start per mode
+  "fretboard-shapes.html": { labels: 1, transports: 2 }, // no Start; "Play" hears a shape, "Listen" is the mic
+  "gap-click-ramp.html": { transports: 3 }, // three drills; a second, hidden <lab-play-button>
+  "interval-ear.html": { transports: 5, startToNext: 3 }, // four modes; Start turns into Next
+  "keyboard-shapes.html": { labels: 1 },
+  "looper.html": { transports: 2 }, // ▶ Play / ■ Stop beside the pedal: keeps its pedal (standard, Keys)
+  "rhythm-reading.html": { transports: 2 }, // Play, and "Start the take"
+  "sight-reading-listen.html": { transports: 3 }, // Tunes and Wait for me: Start each, and a Stop
+  "video-loop-practice.html": { settings: 2 }, // waits for Song Studio 2 (it has this file open)
 };
 
 /** Lower case, without arrows, play/stop symbols, a trailing colon or ellipsis. */

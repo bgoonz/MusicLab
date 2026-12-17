@@ -10,7 +10,7 @@
       "midi",
       "microphone"
     ],
-    "instructions": "Pick Notes, Intervals, Scales or Chords at the top. Notes: play the key that matches the note; any octave counts. Intervals: count the letter names for the number, then the half steps for the quality. Scales: the first note is the tonic; where the half steps fall gives the type. Chords: stack the notes in thirds to find the root, then pick the root, quality and inversion. Keys 1–9 answer the rows. Hear plays what's on the staff. Race and Challenge time you and keep your best. Advanced has the microphone, more clefs and more options.",
+    "instructions": "Pick Notes, Intervals, Scales or Chords at the top. Notes: play the key that matches the note; any octave counts. Intervals: count the letter names for the number, then the half steps for the quality. Scales: the first note is the tonic; where the half steps fall gives the type. Chords: stack the notes in thirds to find the root, then pick the root, quality and inversion. Keys 1–9 answer the rows. Hear plays what's on the staff. Race and Challenge time you and keep your best. Settings has the microphone, more clefs and more options.",
     "review": true,
     "settings": [
         {"key": "read", "label": "Read", "type": "select", "default": "notes", "options": [{"value": "notes", "label": "Notes"}, {"value": "intervals", "label": "Intervals"}, {"value": "scales", "label": "Scales"}, {"value": "chords", "label": "Chords"}]},
@@ -654,8 +654,7 @@
       <button id="listen">Start listening</button>
     </div>
     <p class="lab-hint" id="pairHint" role="status"></p>
-    <details class="lab-card" id="advanced">
-      <summary>Advanced</summary>
+    <lab-settings-section plain>
       <div class="lab-settings">
         <label
           ><span class="lab-label">Answer with</span>
@@ -693,7 +692,7 @@
           Stop to change these.
         </p>
       </div>
-    </details>
+    </lab-settings-section>
   </div>
 </template>
 
@@ -793,8 +792,7 @@
       ></lab-accuracy>
     </details>
 
-    <details class="lab-card" id="advanced">
-      <summary>Advanced</summary>
+    <lab-settings-section plain>
       <div class="lab-settings">
         <label
           ><span class="lab-label">Answer with</span>
@@ -837,7 +835,7 @@
           more often</label
         >
       </div>
-    </details>
+    </lab-settings-section>
   </div>
 </template>
 
@@ -930,8 +928,7 @@
       ></lab-accuracy>
     </details>
 
-    <details class="lab-card" id="advanced">
-      <summary>Advanced</summary>
+    <lab-settings-section plain>
       <div class="lab-settings">
         <label
           ><span class="lab-label">Grand staff voicing</span>
@@ -982,7 +979,7 @@
           more often</label
         >
       </div>
-    </details>
+    </lab-settings-section>
   </div>
 </template>
 
@@ -1081,8 +1078,7 @@
       ></lab-accuracy>
     </details>
 
-    <details class="lab-card" id="advanced">
-      <summary>Advanced</summary>
+    <lab-settings-section plain>
       <div class="lab-settings">
         <lab-slider
           id="keyMost"
@@ -1125,7 +1121,7 @@
           more often</label
         >
       </div>
-    </details>
+    </lab-settings-section>
   </div>
 </template>
 
@@ -1166,7 +1162,7 @@
       subtree: true,
     });
     const $ = (id) => document.getElementById(id);
-    // Phones only: a smaller staff, and the MIDI button under Advanced (phones seldom have a MIDI keyboard
+    // Phones only: a smaller staff, and the MIDI button under Settings (phones seldom have a MIDI keyboard
     // plugged in). Wider screens keep the markup as written.
     {
       const phone = matchMedia("(max-width: 520px)");
@@ -1504,7 +1500,7 @@
         return true;
       } catch (error) {
         $("feedback").textContent =
-          `${error.message} Choose Keys on screen under Advanced instead.`;
+          `${error.message} Choose Keys on screen under Settings instead.`;
         $("feedback").className = "lab-feedback lab-bad";
         return false;
       }
@@ -3843,7 +3839,7 @@
       const types = pool().filter((t) => tonicsFor(t).length);
       if (!types.length) {
         $("feedback").textContent =
-          "No scale fits these settings: allow more sharps or flats under Advanced.";
+          "No scale fits these settings: allow more sharps or flats under Settings.";
         $("feedback").className = "lab-feedback lab-bad";
         return;
       }

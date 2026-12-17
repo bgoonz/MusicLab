@@ -7,7 +7,7 @@
     "description": "A looper like a pedal on the floor: loop to a click, or just start playing and it starts with you. Record a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.",
     "category": "Play-along",
     "permissions": ["record", "microphone"],
-    "instructions": "Press Record, play after the count-in, and the loop closes by itself and stops: press Play to hear it. Press Overdub to add a layer: it counts you in with the click alone, then plays the loop from the top while you record one pass, and carries on playing every layer. Or choose Free to loop from your first note (it stops by itself after 5 seconds of quiet, or press again), or By sound to start when you play and stop when you stop. Wear headphones so overdubs don't record the loop again, and say so under Advanced to keep the click on while you record. An audio interface, MIDI keyboard or audio file goes under Input.",
+    "instructions": "Press Record, play after the count-in, and the loop closes by itself and stops: press Play to hear it. Press Overdub to add a layer: it counts you in with the click alone, then plays the loop from the top while you record one pass, and carries on playing every layer. Or choose Free to loop from your first note (it stops by itself after 5 seconds of quiet, or press again), or By sound to start when you play and stop when you stop. Wear headphones so overdubs don't record the loop again, and say so under Settings to keep the click on while you record. An audio interface, MIDI keyboard or audio file goes under Input.",
     "settings": [
       { "key": "bpm", "label": "Tempo", "type": "number", "default": 70, "min": 40, "max": 240, "unit": "BPM" },
       { "key": "bars", "label": "Loop length", "type": "select", "default": "2",
@@ -432,7 +432,7 @@
   .check-row .lab-muted {
     flex-basis: 100%;
   }
-  /* Overdub timing under Advanced: the line and its Measure button together, the note under them. */
+  /* Overdub timing under Settings: the line and its Measure button together, the note under them. */
   .overdub-timing {
     display: flex;
     flex-wrap: wrap;
@@ -511,7 +511,7 @@
   }
   /* Phones: the looper on one screen. The pedal on the left with what you press next beside it (how to
      loop and the tempo before the first layer, the transport after), the layers in a box that scrolls
-     itself, the loop's tools in one sideways strip, and Input and Advanced side by side. */
+     itself, the loop's tools in one sideways strip, and Input and Settings side by side. */
   @media (max-width: 520px) {
     .looper {
       gap: 8px;
@@ -949,7 +949,7 @@
   </details>
 
   <details class="lab-card" id="more-options" data-lab-settings>
-    <summary>Advanced</summary>
+    <summary>Settings</summary>
     <div class="options lab-settings">
       <label
         ><input type="checkbox" id="countIn" /> Count in one bar
@@ -1048,7 +1048,7 @@
   const RING = 289.03;
   let recorded = 0;
   let best = 0;
-  /** Measuring this device's microphone timing (Advanced, Measure). */
+  /** Measuring this device's microphone timing (Settings, Measure). */
   let measuring = false;
   /** The wireless headphones line was shown this visit. */
   let wirelessSaid = false;
@@ -1194,7 +1194,7 @@
       ...(on(values.system) ? { systemCancel: true } : {}),
     };
   };
-  /** Under Advanced: what happened to the loop's sound in the last overdub that tried to take it out. */
+  /** Under Settings: what happened to the loop's sound in the last overdub that tried to take it out. */
   const showBleed = (state) => {
     const layer = [...state.layers].reverse().find((each) => each.bleed);
     const report = $("bleed-report");
@@ -2169,7 +2169,7 @@
     }),
   );
   // This device's microphone timing (lab.mic.latency), which lines overdubs up with the loop: shown
-  // under Advanced, and measured from here (the app plays 8 clicks and listens; `measuring` is at the top).
+  // under Settings, and measured from here (the app plays 8 clicks and listens; `measuring` is at the top).
   function showTiming() {
     const ms = Math.round(lab.mic.latency * 1000);
     $("timing").textContent = measuring

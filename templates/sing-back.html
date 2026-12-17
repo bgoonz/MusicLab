@@ -219,7 +219,7 @@
       gap: 0;
     }
     /* Only while it's in the tool: in the Settings panel it takes the panel's single column. */
-    .sing > #advanced {
+    .sing > lab-settings-section {
       grid-area: adv;
     }
   }
@@ -271,8 +271,7 @@
     </div>
   </div>
 
-  <details class="lab-card" id="advanced">
-    <summary>Advanced</summary>
+  <lab-settings-section plain>
     <div class="lab-settings">
       <label
         ><span class="lab-label">Range</span>
@@ -313,7 +312,7 @@
       <button id="hear-me" hidden>Hear me</button>
       <button id="compare" hidden>Melody, then me</button>
     </div>
-  </details>
+  </lab-settings-section>
 </div>
 
 <script>

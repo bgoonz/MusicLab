@@ -438,8 +438,7 @@
         more often</label
       >
     </details>
-    <details class="lab-card" id="advanced">
-      <summary>Advanced</summary>
+    <lab-settings-section plain>
       <div class="options">
         <label><input type="checkbox" id="fixed" /> Always start from C</label>
         <label
@@ -447,7 +446,7 @@
           right answer</label
         >
       </div>
-    </details>
+    </lab-settings-section>
   </div>
 </template>
 
@@ -507,8 +506,7 @@
         more often</label
       >
     </details>
-    <details class="lab-card" id="advanced">
-      <summary>Advanced</summary>
+    <lab-settings-section plain>
       <p class="lab-label" style="margin: 0 0 var(--lab-space-2)">
         Chord types (at least two)
       </p>
@@ -517,7 +515,7 @@
         class="lab-label"
         style="margin: var(--lab-space-4) 0 var(--lab-space-2)"
       >
-        Options
+        Questions
       </p>
       <div class="options">
         <label
@@ -529,7 +527,7 @@
           right answer</label
         >
       </div>
-    </details>
+    </lab-settings-section>
   </div>
 </template>
 
@@ -580,8 +578,7 @@
         more often</label
       >
     </details>
-    <details class="lab-card" id="advanced">
-      <summary>Advanced</summary>
+    <lab-settings-section plain>
       <div class="settings">
         <label class="field"
           ><span class="lab-label">Play the scale</span>
@@ -593,7 +590,7 @@
         <span class="lab-label">Scales and modes (at least two)</span>
         <div class="types" id="types"></div>
       </div>
-    </details>
+    </lab-settings-section>
   </div>
 </template>
 
@@ -642,8 +639,7 @@
     </div>
     <div class="lab-choices" id="choices"></div>
     <p class="lab-hint" id="pairHint" role="status"></p>
-    <details class="lab-card" id="advanced">
-      <summary>Advanced</summary>
+    <lab-settings-section plain>
       <div class="lab-settings">
         <label
           ><span class="lab-label">Where the loop starts</span>
@@ -676,7 +672,7 @@
           </select>
         </label>
       </div>
-    </details>
+    </lab-settings-section>
   </div>
 </template>
 

@@ -241,7 +241,7 @@ test("the looper opens on a filled Record pedal, the click a quiet switch, and s
   );
   await expect(frame.getByLabel("Count in one bar")).toBeHidden();
   await expect(frame.locator("#more-options")).not.toHaveAttribute("open", "");
-  await expect(frame.locator("#more-options summary")).toHaveText("Advanced");
+  await expect(frame.locator("#more-options summary")).toHaveText("Settings");
   await expect(frame.locator("#input-details")).not.toHaveAttribute("open", "");
 
   // Beats in a bar (once hidden behind a duplicate id) now changes the loop's bar.

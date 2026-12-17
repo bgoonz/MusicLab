@@ -6,7 +6,7 @@
     "title": "Chord Play-Along",
     "description": "Type a chord progression or a full chord chart with sections, repeats and endings, and a band plays it with you: loop the hard bars, take it through the keys, or drop out a part to play it yourself. Show the chord shapes on guitar, ukulele or keyboard, or the scale to improvise over.",
     "category": "Play-along",
-    "instructions": "Press Play and change on the downbeat as the next chord comes up. Type your own chords (C G Am F) or a chart with bars (| Dm7 | G7 | Cmaj7 |), or pick one from Examples. Click the first and last bar of a hard spot to loop it; Advanced has the groove, practice speed, through the keys and turning off the part you play. To improvise, pick a vamp from Examples, show the scale on a keyboard or fretboard under Advanced, and take it through all twelve keys or a random key each time. To learn the chords, show their shapes on guitar, ukulele or keyboard under Advanced: smooth voice leading picks shapes that move least, the arrows try others, and the shape follows the band.",
+    "instructions": "Press Play and change on the downbeat as the next chord comes up. Type your own chords (C G Am F) or a chart with bars (| Dm7 | G7 | Cmaj7 |), or pick one from Examples. Click the first and last bar of a hard spot to loop it; Settings has the groove, practice speed, through the keys and turning off the part you play. To improvise, pick a vamp from Examples, show the scale on a keyboard or fretboard under Settings, and take it through all twelve keys or a random key each time. To learn the chords, show their shapes on guitar, ukulele or keyboard under Settings: smooth voice leading picks shapes that move least, the arrows try others, and the shape follows the band.",
     "settings": [
       { "key": "progression", "label": "Chords or chart", "type": "text", "default": "C G Am F", "maxLength": 200, "help": "Chord symbols separated by spaces, or a chart: bars between |, [A] sections, |: repeats :|, 3/4" },
       { "key": "bpm", "label": "Tempo", "type": "number", "default": 70, "min": 40, "max": 280, "unit": "BPM" },
@@ -637,7 +637,7 @@ C G Am F</textarea>
     <span class="lab-muted lab-num" id="loop-line"></span>
     <button type="button" id="loop-off">Stop looping</button>
   </div>
-  <!-- The chord shapes (Chord Voicing Lab until 12 December 2026), shown when chosen under Advanced, under the bars so Play stays on the first screen. -->
+  <!-- The chord shapes (Chord Voicing Lab until 12 December 2026), shown when chosen under Settings, under the bars so Play stays on the first screen. -->
   <div class="lab-card" id="shape-card" hidden>
     <div class="shape-head">
       <div>
@@ -665,8 +665,7 @@ C G Am F</textarea>
     <div class="lab-bad" id="shape-missing" role="status"></div>
   </div>
 
-  <details class="lab-card" id="advanced">
-    <summary>Advanced</summary>
+  <lab-settings-section plain>
     <div class="advanced">
       <div class="group" id="loop-card" data-on="false">
         <h3>Loop the hard part</h3>
@@ -910,7 +909,7 @@ C G Am F</textarea>
         </div>
       </div>
     </div>
-  </details>
+  </lab-settings-section>
 </div>
 
 <script>
@@ -2027,7 +2026,7 @@ C G Am F</textarea>
     persist();
   });
 
-  /** Count-in (Advanced): the bars Play counts before the band comes in. */
+  /** Count-in (Settings): the bars Play counts before the band comes in. */
   const applyCountIn = () =>
     document
       .querySelector("lab-play-button")
