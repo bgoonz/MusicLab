@@ -1,8 +1,8 @@
 ---
-status: paused
-updated: 2026-12-17T01:05:00Z
-session: Bryan / Mac, T3 (Claude Opus 5.5, My files)
-branch: claude/my-files
+status: done
+updated: 2026-12-17T01:40:00Z
+session: Claude Opus 5.5, My files takeover (worktree nice-rhodes-c2d4a4)
+branch: main
 worktree: .claude/worktrees/my-files
 ---
 
@@ -16,9 +16,8 @@ the website (Chrome and Edge). A `/files` page browses, searches, plays, shares,
 
 ## Next
 
-Review `git diff main...claude/my-files`, merge into `main`, run `npm run checks` and the specs under Verify,
-then ship the app part (`node scripts/deploy.mjs row app …`, then `deploy.mjs app`). The iPhone part goes
-out with the next TestFlight build; Bryan checks it (C22).
+Done: merged into `main` (`3b935d99`) and the app deployed (`8f36af00`, 17 Dec 01:30 UTC, golden path 21/21).
+Left: the iPhone part ships in build 39 (Bryan's C22); Android is phase 3; the two shared-doc edits below.
 
 ## Done
 
