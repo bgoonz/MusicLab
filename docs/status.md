@@ -39,6 +39,7 @@ delete a branch or worktree outside the [tidy rule](rules.md#the-shared-checkout
 | Branch | State and next step |
 | --- | --- |
 | `claude/human-tasks-814129` | Human tasks session, active. |
+| `claude/song-studio-2` | **Paused 17 Dec** (worktree `.claude/worktrees/song-studio-2`, `c5c4c7ff`). Resume from [song-studio.md](resume/song-studio.md); two failing tests and the template rewrite left before it can merge. |
 | (none: main) | **Website localization, Guides pages not yet translated.** The `claude/i18n` work is merged and live (tag `archive/claude/i18n`); start the rest from main with [its resume file](resume/website-localization.md). |
 | `claude/phone-m1-version-check`, `claude/phone-m3-version-line`, `tmp/phone-wave1-check` | Superseded second M1 (11 Dec). Ideas worth taking: fixtures with an init for every template's manifest, `scripts/record-host-messages.ts`. Remove once Bryan says so. |
 | `claude/looper-echo-cancel-experiment`, `claude/overdub-test-hardening`, `claude/zen-shannon-e63314` | Compare with the shipped Looper before resuming. |
