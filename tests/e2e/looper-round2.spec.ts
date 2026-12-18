@@ -95,35 +95,12 @@ test("the ring is full exactly as a bar loop's first layer closes", async ({
   expect(middle).toBeLessThan(0.75);
 });
 
-test("By sound: the loop starts on the first note and closes when the playing stops, rounded to a bar", async ({
+test("two ways to loop: with a click, or Free (By sound was folded into Free)", async ({
   page,
 }) => {
-  test.setTimeout(60_000);
-  await page.addInitScript(CONTROLLED_MIC);
   const frame = await open(page, 120);
-  await frame.locator("#mode-sound").check({ force: true });
-  await expect(frame.locator("#snap")).toBeChecked();
-  await expect(frame.locator("#lengths")).toBeHidden();
-  await frame.locator("#pedal").click();
-  await expect(frame.locator("#status")).toHaveText("Waiting for you to play", {
-    timeout: 10_000,
-  });
-  // The room, for a second; then 2.2 s of playing (a bar at 120 is 2 s), then quiet.
-  await page.waitForTimeout(1_000);
-  await setMic(page, 0.3);
-  await expect(frame.locator("#status")).toHaveText("Recording the loop", {
-    timeout: 5_000,
-  });
-  await page.waitForTimeout(2_200);
-  await setMic(page, 0.0005);
-  // Two seconds of quiet close it, and it plays at once.
-  await expect(frame.locator("#status")).toHaveText("Playing", {
-    timeout: 8_000,
-  });
-  const state = await toolRealm(page).evaluate(() => window.lab.looper.state);
-  expect(state.bars).toBe(1);
-  expect(state.length).toBeCloseTo(2, 2);
-  expect(state.layers).toHaveLength(1);
+  await expect(frame.locator('input[name="mode"]')).toHaveCount(2);
+  await expect(frame.locator("#mode-sound")).toHaveCount(0);
 });
 
 test("on the speaker an overdub asks for a louder loop and its bleed taken out; with headphones it doesn't", async ({
@@ -184,7 +161,7 @@ test("on the speaker an overdub asks for a louder loop and its bleed taken out; 
   expect(await cleaning()).toEqual({ trim: true });
 });
 
-test("Free: starts on the first note and stops by itself after 5 s of quiet, ending where the playing did", async ({
+test("Free: starts on the first note and stops by itself after 3 s of quiet, ending where the playing did", async ({
   page,
 }) => {
   test.setTimeout(60_000);
@@ -192,7 +169,7 @@ test("Free: starts on the first note and stops by itself after 5 s of quiet, end
   const frame = await open(page, 120);
   await frame.locator("#mode-free").check({ force: true });
   await expect(frame.locator("#mode-free + span")).toContainText(
-    "stops after 5 s of quiet",
+    "stops after 3 s of quiet",
   );
   await frame.locator("#pedal").click();
   await expect(frame.locator("#status")).toHaveText("Waiting for you to play", {
@@ -203,11 +180,11 @@ test("Free: starts on the first note and stops by itself after 5 s of quiet, end
   await expect(frame.locator("#status")).toHaveText("Recording the loop", {
     timeout: 5_000,
   });
-  await expect(frame.locator("#hint")).toContainText("5 seconds of quiet");
+  await expect(frame.locator("#hint")).toContainText("3 seconds of quiet");
   await page.waitForTimeout(1_700);
   await setMic(page, 0.0005);
-  // Three seconds of quiet: still recording (Free waits for five).
-  await page.waitForTimeout(3_000);
+  // A second and a half of quiet: still recording (Free waits for three).
+  await page.waitForTimeout(1_500);
   await expect(frame.locator("#status")).toHaveText("Recording the loop");
   // Then it closes, stopped (Free doesn't play at once), the quiet at its end left out.
   await expect(frame.locator("#status")).toHaveText("Stopped", {
