@@ -8,6 +8,7 @@ import {
   SOLO,
   decodeLine,
   decodePoly,
+  loudness,
   rises,
   type Posterior,
 } from "./note-lines";
@@ -97,7 +98,11 @@ async function hear({ id, modelUrl, samples, lines }: TranscribeJob) {
     if (lines)
       result.lines = {
         solo: decodeLine(
-          { ...heard, rise: rises(samples, heard.length) },
+          {
+            ...heard,
+            rise: rises(samples, heard.length),
+            level: loudness(samples, heard.length),
+          },
           SOLO,
         ),
         melody: decodeLine(heard, MELODY),

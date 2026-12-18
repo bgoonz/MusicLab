@@ -5,6 +5,7 @@ import {
   SOLO,
   decodeLine,
   decodePoly,
+  frameTime,
   type Posterior,
 } from "./note-lines";
 
@@ -83,5 +84,57 @@ describe("decodeLine", () => {
   });
   it("keeps silence silent", () => {
     expect(decodeLine(output([], 200), SOLO)).toEqual([]);
+  });
+});
+
+// One instrument alone comes with its own loudness, row by row (transcribe-worker.ts): the sound says
+// when a note began and when it stopped, which the model gets wrong for low and for detached notes.
+describe("a line alone, fitted to its sound", () => {
+  const level = (length: number, shape: (t: number) => number) =>
+    Float32Array.from({ length }, (_, t) => shape(t));
+  /** A plucked note: at its loudest at once, 20 rows long, then damped to nothing in three. */
+  const plucked = (from: number) => (t: number) =>
+    t < from
+      ? -70
+      : t < from + 20
+        ? -0.2 * (t - from)
+        : t < from + 23
+          ? [-10, -25, -45][t - from - 20]!
+          : -70;
+
+  it("starts a plucked note where its sound jumps and ends it where the sound dies, not at the next note", () => {
+    // The model hears each note three rows late and going on until the next one starts.
+    const p = output(
+      [
+        [45, 20, 40],
+        [47, 60, 40],
+      ],
+      120,
+    );
+    const first = plucked(17);
+    const second = plucked(57);
+    const plain = decodeLine(p, SOLO);
+    expect(plain.map((n) => n.midi)).toEqual([45, 47]);
+    expect(plain[0]!.duration).toBeGreaterThan(0.4);
+    const heard = decodeLine(
+      { ...p, level: level(120, (t) => Math.max(first(t), second(t))) },
+      SOLO,
+    );
+    expect(heard.map((n) => n.midi)).toEqual([45, 47]);
+    expect(heard[0]!.time).toBeCloseTo(frameTime(17), 3);
+    expect(heard[0]!.duration).toBeGreaterThan(0.2);
+    expect(heard[0]!.duration).toBeLessThan(0.26);
+    expect(heard[1]!.time).toBeCloseTo(frameTime(57), 3);
+  });
+
+  it("leaves a bowed or blown note where the model heard it start", () => {
+    const p = output([[60, 30, 50]], 120);
+    // The bow is heard from row 24 and the note swells for ten rows more: its start is the model's.
+    const swell = level(120, (t) =>
+      t < 24 ? -70 : Math.min(0, -30 + 3 * (t - 24)),
+    );
+    expect(decodeLine({ ...p, level: swell }, SOLO)[0]!.time).toBe(
+      decodeLine(p, SOLO)[0]!.time,
+    );
   });
 });

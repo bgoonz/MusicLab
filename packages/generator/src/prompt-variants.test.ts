@@ -45,6 +45,8 @@ const LEFT_TO_THE_REFERENCE = [
   "lab.openTool",
   // A retired built-in tool's saved data, for the template that replaced it (I-9, J-7).
   "lab.carried",
+  // Full page: Song Studio only (18 December); REFERENCE.md shows it.
+  "lab.view",
 ];
 
 describe("curated examples (arm B)", () => {

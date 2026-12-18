@@ -275,16 +275,24 @@ const keys = [
     cases.flatMap((c) => c.found.flatMap((h) => Object.keys(h.evidence))),
   ),
 ].filter(
-  // Nothing here to learn these from: one line, no chords. Set by hand in rhythm.ts.
-  (k) => !/^(thick|change|chart)/.test(k),
+  // Nothing here to learn these from: one line, no chords, no drums. Set by hand in rhythm.ts.
+  (k) => !/^(thick|change|chart|kick|snare|backbeat)/.test(k),
 );
-/** Set by hand: several notes at once, a new chord and the chord chart's bars fall where bars start. */
+/**
+ * Set by hand: several notes at once, a new chord and the chord chart's bars fall where bars start; a kit's
+ * kick falls on them and its snare between (measured on the band songs, tests/bench/roundtrip/band-report.ts).
+ */
 const BY_HAND: Record<string, number> = {
   thick: 1,
   thickMiddle: 0.4,
   change: 3,
   changeMiddle: 1,
   chart: 0.8,
+  kick: 3,
+  kickMiddle: 0.5,
+  snare: -4,
+  snareMiddle: -3,
+  backbeat: 8,
 };
 const table = (list: Case[]) =>
   list

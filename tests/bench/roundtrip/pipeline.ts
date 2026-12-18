@@ -23,6 +23,7 @@ import {
   decodePoly,
   MELODY,
   NOTES,
+  loudness,
   rises,
   SOLO,
   type Posterior,
@@ -104,7 +105,10 @@ export async function hear(
     writeFileSync(hashFile, hash);
   } else stored = JSON.parse(readFileSync(files[1]!, "utf8")) as typeof stored;
   const raw = loadPosterior(clip.dir);
-  const posterior = { ...raw, rise: rises(resample(clip.audio, clip.rate, SAMPLE_RATE), raw.length) };
+  const samples = resample(clip.audio, clip.rate, SAMPLE_RATE);
+  const posterior = { ...raw, rise: rises(samples, raw.length) };
+  // As the app's worker hears one instrument alone (transcribe-worker.ts): its notes end where its sound does.
+  const alone = { ...posterior, level: loudness(samples, raw.length) };
   let analysis = stored.analysis;
   if (analysis && analysis.beats.length < 2) analysis = null;
   let map: SongMap | null = null;
@@ -124,9 +128,10 @@ export async function hear(
     posterior,
     notes: toNotes(decodePoly(posterior), 0),
     lines: {
-      solo: toNotes(decodeLine(posterior, SOLO), 0),
-      melody: toNotes(decodeLine(posterior, MELODY), 0),
-      bass: toNotes(decodeLine(posterior, BASS), 0),
+      solo: toNotes(decodeLine(alone, SOLO), 0),
+      // As the app's worker hears a whole band: from the model alone (transcribe-worker.ts).
+      melody: toNotes(decodeLine(raw, MELODY), 0),
+      bass: toNotes(decodeLine(raw, BASS), 0),
     },
     modelRan: fresh,
   };

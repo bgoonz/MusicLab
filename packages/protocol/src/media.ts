@@ -79,6 +79,13 @@ export const MediaOfferSchema = AudioOfferSchema.extend({
   open: z.enum(MEDIA_OPENS).optional(),
   /** A YouTube link, with open "link". */
   link: z.string().trim().min(1).max(MEDIA_LINK_MAX).optional(),
+  /**
+   * The tool has its own Play, position and Open buttons: once a file is open the player keeps on the
+   * page only what a tool can't show (a video's picture, the player's own messages, a recording under
+   * way, a sign-in or purchase the musician must make). Offer again without it to show every control.
+   * Hosts from before it ignore it and show the whole player.
+   */
+  compact: z.boolean().optional(),
 });
 export type MediaOffer = z.infer<typeof MediaOfferSchema>;
 

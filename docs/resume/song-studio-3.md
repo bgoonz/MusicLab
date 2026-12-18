@@ -3,27 +3,26 @@
 Written 18 December 2026 when the account ran out of usage, for the next session on the other account.
 Bryan's request and his three follow-ups are quoted in [the plan](../plans/song-studio-3.md).
 
-**Where the work is.** Worktree `.claude/worktrees/song-studio-3`, branch `claude/song-studio-3`. Everything
-is committed there, "WIP: Song Studio 3" and one commit after it (not merged, not deployed, `npm run
-checks` not run). Work
-only in that worktree. This file is the same on `main` and on the branch.
+**Where the work is.** Worktree `.claude/worktrees/song-studio-3`, branch `claude/song-studio-3`. Work only in
+that worktree.
 
 **Bryan's last word on it:** "Isn't 55% not good enough?" The benchmark score must keep going up; do not
 call the transcription done at the current number, and do not loosen the grade to raise it.
 
-## State right now
+## State right now (18 December, second session, Claude Opus 5.5)
 
-- Branch `claude/song-studio-3`, newest commit `9bf55687` or later; the worktree is clean after each
-  step. Nothing is running: no server, no test run, no subagent.
-- Claims, label "Bryan / Mac, desktop app (Claude Fable, Song Studio 3)", left in place:
-  `templates/song-studio.html`, `tests/e2e/song-studio.spec.ts`, `docs/plans/song-studio-3.md`,
-  `docs/features/song-studio.md`, `packages/protocol/src/media.ts`, `packages/sdk/REFERENCE.md`,
-  `packages/sdk/src/song/` (`score.ts`, `song.test.ts`, `rhythm.ts`, `rhythm.test.ts`),
-  `apps/web/src/sandbox/` (`MediaPanel.tsx`, `ToolFrame.tsx`, `note-lines.ts` and its test,
-  `transcribe-worker.ts`, `drum-hits.ts` and its test), `tests/bench/roundtrip/`,
-  `tests/bench/band.test.ts`, `tests/bench/song/drums-check.ts`. A new session claims them again under
-  its own label. The claim on this file was released so it could be committed on `main`.
-- In hand when this was written: step 2 below, the hi-hat line. Nothing of it is in the code yet.
+- Resumed from the handoff. Done since: the hi-hat line (`3658c2b7`, separated band score 60 to 66, held-out
+  hat F 90 to 96), main merged in (`3ad2eb43`), the bench decodes a whole band as the app does and the docs carry
+  the new numbers (`5bc5f0c1`). Song Studio's human task E29 is now **E30** (E29 was taken on main).
+- Tested on `5bc5f0c1`'s code: tsc; unit tests for sdk, protocol, templates, sandbox, bench (1,646 passed; a
+  randomizer timeout passed alone); `song-studio`, `media-open`, `usability` browser tests (79 passed, 2 skipped).
+- **Open:** (a) a Fable 5.2 subagent is reviewing `git diff main...claude/song-studio-3`; fix what it finds.
+  (b) `apps/web/src/i18n` fails until the new description and instructions are translated: the five languages
+  are written in the orchestrator's shared notes folder as `song-studio-3-i18n.json`; the i18n session holds
+  `apps/web/src/i18n/` and was asked (18 Dec) whether to apply it here with `npx tsx scripts/i18n.ts apply`.
+  (c) Then ship (step 7 below). `ToolFrame.tsx` and `packages/sdk/REFERENCE.md` claims were released to U8
+  (one press does it), which edits other lines of both: whichever merges second merges main in.
+- Claims are held by this worktree (label "… Song Studio 3").
 
 ## Next, in order
 
@@ -63,7 +62,7 @@ call the transcription done at the current number, and do not loosen the grade t
    `docs/log/2026-12-18-song-studio-3.md`; replace the Song Studio lines of `docs/status.md`; add the
    headless-WebKit gotcha below to `docs/gotchas/testing.md` (another session held that file).
 7. **Ship** under the standing OK if no issues: review `git diff main...claude/song-studio-3`, merge into
-   `main` (the six-moves session also changed `ToolFrame.module.css`; human-task ids E29 and C25 may
+   `main` (the six-moves session also changed `ToolFrame.module.css`; human-task ids E30 and C26 may
    collide), `npm run checks`, `node scripts/deploy.mjs row …`, then
    `node scripts/deploy.mjs release sandbox,worker,app` (the protocol and host changed, and the SDK).
    Phones get the new template only with a new app build. Tell the "Main Chat" orchestrator at the
@@ -107,10 +106,10 @@ silent rows at a note's end (the note's last rows are the next note's attack, so
 
 ## Needs Bryan
 
-- **E29** in [human-tasks](../human-tasks.md): run the benchmark through the real separation service
+- **E30** in [human-tasks](../human-tasks.md): run the benchmark through the real separation service
   (spends Modal credit), and whether to try Beat This! for beats (a download, measure only is advised).
   All numbers so far use perfect stems, so they are a ceiling for real songs.
-- **C25**: press Song Studio's Play on a real iPhone, in Safari and in the app. Headless WebKit ends a
+- **C26**: press Song Studio's Play on a real iPhone, in Safari and in the app. Headless WebKit ends a
   `<video>` playing an MP3 at once, so no test here can show it.
 
 ## Leave alone
