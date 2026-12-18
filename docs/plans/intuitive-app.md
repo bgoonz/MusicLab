@@ -172,6 +172,8 @@ Turn the [measuring script](../archive/usability-2026-12-17-evidence/README.md) 
 on the first screen, nothing moves on Start, the tool's top edge under its limit. Correct its known mistakes first (it
 guesses the Start button; use the shared part from U3). Run it with the browser tests.
 
+Built 17 December: `tests/e2e/usability.spec.ts`, 64 tests ([log](../log/2026-12-17-u7-keep-it-that-way.md)). It found six tools whose Start still moves something; they are listed in the spec's `MOVES_ON_START`.
+
 ## Who builds what
 
 Bryan, 17 December: build this with something cheaper than Fable. **No Fable for any package.**
