@@ -10,7 +10,7 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
 
 - **Orchestrator handoff** (17 Dec, for a new account or session): [resume/orchestrator.md](resume/orchestrator.md).
 
-- **Live** (18 Dec): app `6efc8c9d` (How to practice, Guides and Community translated); sandbox and Worker `5a0f0c83` (keys and frets sound at the press; six-moves; [log](log/2026-12-18-orchestrator-release.md)).
+- **Live** (18 Dec): sandbox, Worker and app `e6d658d6` (Looper count-in and phone mic, Note Reader on phones, `/videos` translated, tool navigation and phone swipes; [log](log/2026-12-18-orchestrator-release.md)).
   Earlier on 17–18 Dec: Build your own first on home, stems on credits, intuitive-app U2–U7, E27 stems, Song
   Studio 2, My files, Song Studio. Each deploy and what it replaced: [rollback.md](rollback.md#deploys); the
   stories are in [log/](log/README.md). My files' iPhone part is in TestFlight build 39 (Bryan checks [C22](human-tasks.md#c22)).

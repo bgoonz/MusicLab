@@ -14,3 +14,5 @@ Branch `claude/zealous-austin-7d3457`. Fixes the layout jump in Note Reader's In
 - **Not fixed, not this task**: at 320 px wide the whole tool still runs about 80 px past the first screen (phone-fit
   tests the 393 px iPhone 15 Pro only).
 - The gotcha bullet about this in `docs/gotchas/phones.md` is removed.
+
+**Live** 18 Dec 19:56 UTC in the orchestrator's combined release `e6d658d6` (sandbox, Worker, app); golden path 21/21.

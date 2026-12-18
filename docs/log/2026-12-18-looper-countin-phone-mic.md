@@ -36,3 +36,5 @@ default input stays. Nothing was checked on a real phone.
 maps written to the scratchpad with `umbrella` at
 `node_modules/.pnpm/@capacitor+ios@9.1.1_*/node_modules/@capacitor/ios/Sources/<CapacitorObjC|CapacitorObjCShims|Cordova>/include`
 make the [phones gotcha's](../gotchas/phones.md) `swiftc -typecheck` work again (it caught a planted typo).
+
+**Live** 18 Dec 19:56 UTC in the orchestrator's combined release `e6d658d6` (sandbox, Worker, app); golden path 21/21.
