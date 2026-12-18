@@ -141,21 +141,69 @@ function room(
   return h;
 }
 
-/** Circular convolution (the loop repeats), by direct sum over the filter's non-zero taps. */
+/** An in-place radix-2 FFT (the length a power of two). */
+function fft(re: Float64Array, im: Float64Array, inverse: boolean) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      [re[i], re[j]] = [re[j]!, re[i]!];
+      [im[i], im[j]] = [im[j]!, im[i]!];
+    }
+  }
+  for (let size = 2; size <= n; size <<= 1) {
+    const angle = ((inverse ? 2 : -2) * Math.PI) / size;
+    const wr = Math.cos(angle);
+    const wi = Math.sin(angle);
+    for (let start = 0; start < n; start += size) {
+      let cr = 1;
+      let ci = 0;
+      for (let k = 0; k < size / 2; k++) {
+        const a = start + k;
+        const b = a + size / 2;
+        const tr = re[b]! * cr - im[b]! * ci;
+        const ti = re[b]! * ci + im[b]! * cr;
+        re[b] = re[a]! - tr;
+        im[b] = im[a]! - ti;
+        re[a] = re[a]! + tr;
+        im[a] = im[a]! + ti;
+        const next = cr * wr - ci * wi;
+        ci = cr * wi + ci * wr;
+        cr = next;
+      }
+    }
+  }
+}
+
+/**
+ * Circular convolution (the loop repeats), through an FFT. Until 18 December this was a direct sum over
+ * the room's 13,000 taps, about a billion multiplications per scene: 0.6 s of every test on a quiet Mac
+ * and past vitest's 5 seconds under a busy one. The signal is the same to about 1e-12.
+ */
 function through(x: Float64Array, h: Float64Array) {
   const n = x.length;
-  const e = new Float64Array(n);
-  for (let j = 0; j < h.length; j++) {
-    const g = h[j]!;
-    if (!g) continue;
-    // Split at the wrap point. This preserves the summation order but removes
-    // two remainders from each of the billions of fixture multiplications.
-    const shift = j % n;
-    for (let i = 0; i < shift; i++)
-      e[i] = e[i]! + g * x[i + n - shift]!;
-    for (let i = shift; i < n; i++)
-      e[i] = e[i]! + g * x[i - shift]!;
+  let size = 1;
+  while (size < n + h.length) size <<= 1;
+  const xr = new Float64Array(size);
+  const xi = new Float64Array(size);
+  const hr = new Float64Array(size);
+  const hi = new Float64Array(size);
+  xr.set(x);
+  hr.set(h);
+  fft(xr, xi, false);
+  fft(hr, hi, false);
+  for (let k = 0; k < size; k++) {
+    const r = xr[k]! * hr[k]! - xi[k]! * hi[k]!;
+    xi[k] = xr[k]! * hi[k]! + xi[k]! * hr[k]!;
+    xr[k] = r;
   }
+  fft(xr, xi, true);
+  // The linear convolution, wrapped round the loop's length.
+  const e = new Float64Array(n);
+  for (let i = 0; i < n + h.length - 1; i++)
+    e[i % n] = e[i % n]! + xr[i]! / size;
   return e;
 }
 
@@ -195,7 +243,10 @@ function phone(p: Phone) {
   const cone = highPass(sent, rate, 450).map(
     (v) => Math.tanh(v * (1 + 0.3 * d)) / (1 + 0.3 * d) + 0.03 * d * v * v,
   );
-  const echo = through(cone, room(rate, p.delay ?? 0.045, p.level ?? 0.25, p.ring, p.reverb));
+  const echo = through(
+    cone,
+    room(rate, p.delay ?? 0.045, p.level ?? 0.25, p.ring, p.reverb),
+  );
   const r = random(3);
   const play = melody(rate, seconds, p.playing).map((v) => v + r() * 0.0006);
   const take = Float32Array.from(echo, (v, i) => v + play[i]!);
@@ -322,7 +373,10 @@ describe("the loop's bleed on a phone speaker, round 2 against round 3", () => {
       trim: false,
     });
     const seconds = (performance.now() - started) / 1000;
-    console.log(`8 s at 48 kHz: ${seconds.toFixed(2)} s`, JSON.stringify(answer.bleed));
+    console.log(
+      `8 s at 48 kHz: ${seconds.toFixed(2)} s`,
+      JSON.stringify(answer.bleed),
+    );
     expect(answer.bleed?.outcome).toBe("cancelled");
     expect(seconds).toBeLessThan(15);
   }, 60_000);

@@ -362,11 +362,15 @@ test("results are announced politely and answers are marked with more than color
   await frame.locator("#focus").selectOption("custom");
   await expect(frame.locator("#pick")).toBeVisible();
   await expect(frame.locator("#choices button:not([hidden])")).toHaveCount(3);
-  await frame
+  // The list appears as the frame grows, and a click in the new part can land on the app's <iframe>
+  // element instead ("did not change its state"): press Space on the box, as a keyboard user would.
+  const fifth = frame
     .locator("#pick label")
     .filter({ hasText: /^Perfect 5th$|^perfect 5th$/i })
-    .locator("input")
-    .uncheck();
+    .locator("input");
+  await expect(fifth).toBeChecked();
+  await fifth.press("Space");
+  await expect(fifth).not.toBeChecked();
   await expect(frame.locator("#choices button:not([hidden])")).toHaveCount(2);
   await frame.locator("#start").click();
   // Same as above: the answer buttons can move as the frame grows, so press Enter rather than click.

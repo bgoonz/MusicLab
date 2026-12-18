@@ -475,9 +475,11 @@ test("I'm wearing headphones follows the app's headphones, and on the speaker sa
   await firstLayer(page);
   const tip = page.getByTestId("looper-headphones-tip");
   await expect(tip).toBeVisible({ timeout: 5_000 });
-  await frame.locator("#more-options summary").click();
+  // Keys, not clicks: the frame grows as More options opens, and a click there can miss (testing gotchas).
+  await frame.locator("#more-options summary").press("Enter");
   await expect(frame.locator("#headphones")).not.toBeChecked();
-  await frame.locator("#headphones").check();
+  await frame.locator("#headphones").press("Space");
+  await expect(frame.locator("#headphones")).toBeChecked();
   await expect(tip).toHaveCount(0);
 });
 
