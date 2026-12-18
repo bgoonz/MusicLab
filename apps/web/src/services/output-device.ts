@@ -3,6 +3,7 @@ import {
   OUTPUT_KINDS,
   type OutputKind,
 } from "@practice-lab/sdk/calibration";
+import { msg } from "../i18n";
 import type { Output } from "@practice-lab/protocol";
 import { describeAudioSession } from "./audio-session";
 import { onPhoneSound } from "./phone-sound";
@@ -49,10 +50,10 @@ export interface OutputOffset {
 
 /** How the app's notices and settings name each kind of output (no device name known). */
 export const OUTPUT_KIND_PHRASES: Record<OutputKind, string> = {
-  speaker: "this device's speaker",
-  wired: "wired headphones",
-  bluetooth: "Bluetooth headphones",
-  unknown: "these speakers or headphones",
+  speaker: msg("this device's speaker"),
+  wired: msg("wired headphones"),
+  bluetooth: msg("Bluetooth headphones"),
+  unknown: msg("these speakers or headphones"),
 };
 
 /** Why listeners are being told: the output changed for certain, may have, or a measurement was saved. */

@@ -1301,11 +1301,103 @@ const catalog: Catalog = {
   "Couldn't save your profile.": "Não foi possível salvar seu perfil.",
   "The musicians didn't load.": "Os músicos não carregaram.",
 
+  // sandbox/LooperPanel.tsx
+  "Looper checking the input": "Looper verificando a entrada",
+  "Stop": "Parar",
+  "Looper records in a moment": "O looper grava em instantes",
+  "Looper recording": "Looper gravando",
+  "Looper overdubbing layer {layer}": "Looper sobrepondo a camada {layer}",
+  "empty": "vazio",
+  "waiting": "aguardando",
+  "recording": "gravando",
+  "overdubbing": "sobrepondo",
+  "playing": "tocando",
+  "stopped": "parado",
+  "Use headphones for clean overdubs: the speaker's sound gets into the microphone.": "Use fones de ouvido para sobreposições limpas: o som do alto-falante entra no microfone.",
+  "Loop": "Loop",
+  "{count} layers": { one: "{count} camada", other: "{count} camadas" },
+  "half speed": "metade da velocidade",
+  "reversed": "invertido",
+  "first layer in a moment": "primeira camada em instantes",
+  "recording the first layer": "gravando a primeira camada",
+  "Stop loop": "Parar loop",
+  "Clear loop": "Apagar loop",
+  "Got it": "Entendi",
+
+  // sandbox/MarkerList.tsx
+  "Markers": "Marcadores",
+  "Add marker": "Adicionar marcador",
+  "Mark the intro, verse or solo to jump and loop between them.": "Marque a introdução, a estrofe ou o solo para pular entre eles e repeti-los em loop.",
+  "New name for {name}": "Novo nome para {name}",
+  "Jump to {name} at {time}": "Pular para {name} em {time}",
+  "Loop {name} to {next}": "Repetir de {name} até {next}",
+  "Loop {name} to the end": "Repetir de {name} até o fim",
+  "Loop to {next}": "Repetir até {next}",
+  "Loop to the end": "Repetir até o fim",
+  "Rename {name}": "Renomear {name}",
+  "Remove {name}": "Remover {name}",
+
   // sandbox/MediaPanel.tsx
   "Removed the marker \"{name}\".": "O marcador \"{name}\" foi removido.",
 
   // sandbox/MicBlocked.tsx
   "Open Settings": "Abrir Ajustes",
+
+  // sandbox/MicTiming.tsx
+  "{message} (Heard {heard} of {clicks} clicks clearly.)": "{message} ({heard} de {clicks} cliques ouvidos com clareza.)",
+  "**Measuring microphone timing.** Speakers on, no headphones (the microphone has to hear the clicks), stay quiet: click {n} of {total}…": "**Medindo o atraso do microfone.** Alto-falantes ligados, sem fones (o microfone precisa ouvir os cliques), e silêncio: clique {n} de {total}…",
+  "**Measuring microphone timing.** Speakers on, no headphones, stay quiet: click {n} of {total}…": "**Medindo o atraso do microfone.** Alto-falantes ligados, sem fones, e silêncio: clique {n} de {total}…",
+  "Details": "Detalhes",
+  "Measured: {ms} ms on this device": "Medido: {ms} ms neste dispositivo",
+  "Mic timing: {ms} ms on this device": "Atraso do microfone: {ms} ms neste dispositivo",
+  "Recalibrate": "Recalibrar",
+  "**Clicks feel late?** With headphones on, use Measure in the tool's Advanced settings. (Calibrating the microphone needs speakers.)": "**Os cliques parecem atrasados?** Com fones, use “Measure” nas configurações “Advanced” da ferramenta. (Calibrar o microfone exige alto-falantes.)",
+  "**Clicks feel late?** Calibrate in 10 seconds so this tool judges your timing accurately. Speakers on, somewhere quiet.": "**Os cliques parecem atrasados?** Calibre em 10 segundos para que esta ferramenta avalie seu tempo com precisão. Alto-falantes ligados, em um lugar silencioso.",
+  "Calibrate": "Calibrar",
+
+  // sandbox/OutputTiming.tsx
+  "Speaker": "Alto-falante",
+  "Wired": "Com fio",
+  "Bluetooth": "Bluetooth",
+  "Changed speakers or headphones? Timing is measured for each. Now listening on:": "Trocou de alto-falantes ou fones? O atraso é medido para cada um. Agora ouvindo por:",
+  "No change": "Sem mudança",
+  "Sound output changed to {name}. Using its measured timing ({ms} ms).": "A saída de som mudou para {name}. Usando o atraso medido ({ms} ms).",
+  "Sound output changed to {name}. Measure its timing (10 seconds) so your playing is judged fairly.": "A saída de som mudou para {name}. Meça o atraso (10 segundos) para que sua execução seja avaliada com justiça.",
+  "Measure": "Medir",
+  "Bluetooth headphones delay the sound, often by 150 to 250 ms. Measure once (10 seconds) so your timing is judged fairly.": "Fones Bluetooth atrasam o som, muitas vezes de 150 a 250 ms. Meça uma vez (10 segundos) para que seu tempo seja avaliado com justiça.",
+  "Timing set for {name} ({ms} ms).": "Atraso ajustado para {name} ({ms} ms).",
+  "Change": "Alterar",
+
+  // sandbox/RecordInputPicker.tsx
+  "That input isn't connected. Choose another one (or the built-in microphone) and try again.": "Essa entrada não está conectada. Escolha outra (ou o microfone integrado) e tente de novo.",
+  "Default microphone": "Microfone padrão",
+  "input {number}": "entrada {number}",
+  "Recording from {input}": "Gravando de {input}",
+  "Takes are recorded from this input. For a guitar, choose your audio interface and the input it's plugged into.": "Os takes são gravados desta entrada. Para uma guitarra, escolha sua interface de áudio e a entrada em que ela está ligada.",
+  "Input device": "Dispositivo de entrada",
+  "Show inputs": "Mostrar entradas",
+  "Input channel": "Canal de entrada",
+  "All inputs, mixed": "Todas as entradas, mixadas",
+  "Input {number}": "Entrada {number}",
+  "Stop checking": "Parar de verificar",
+  "Check input": "Verificar entrada",
+  "Input level": "Nível de entrada",
+  "This input has {count} channels, so input {input} isn't there: all inputs are mixed instead.": { one: "Esta entrada tem {count} canal, então a entrada {input} não existe: todas as entradas são mixadas.", other: "Esta entrada tem {count} canais, então a entrada {input} não existe: todas as entradas são mixadas." },
+  "Too loud: turn down the gain on the interface.": "Alto demais: abaixe o ganho na interface.",
+  "Play a few notes: set the gain so the bar moves well but doesn't reach the end.": "Toque algumas notas: ajuste o ganho para a barra se mover bem sem chegar ao fim.",
+
+  // sandbox/TakesPanel.tsx
+  "That didn't work.": "Não funcionou.",
+  "Your takes": "Seus takes",
+  "({count}, kept on this device)": "({count}, guardados neste dispositivo)",
+  "Name for {name}": "Nome para {name}",
+  "{bpm} BPM": "{bpm} BPM",
+  "Play {name}": "Tocar {name}",
+  "Save {name}": "Salvar {name}",
+  "Delete {name}": "Excluir {name}",
+  "Recording starts in a moment": "A gravação começa em instantes",
+  "Listening (not kept)": "Ouvindo (não é guardado)",
+  "Recording a take": "Gravando um take",
 
   // sandbox/ToolFrame.tsx
   "This tool stopped responding": "Esta ferramenta parou de responder",
@@ -1337,6 +1429,17 @@ const catalog: Catalog = {
   "Tuner": "Afinador",
   "The tuner couldn't be opened.": "Não foi possível abrir o afinador.",
 
+  // sandbox/VideoPanel.tsx
+  "{name} practice video": "Vídeo de prática do {name}",
+  "Exit full page": "Sair da página inteira",
+  "Loading this player connects to {name}.": "Carregar este player conecta ao {name}.",
+  "Load {name} video": "Carregar vídeo do {name}",
+  "Player size": "Tamanho do player",
+  "Show the video across the whole window, with its practice controls under it": "Mostrar o vídeo na janela inteira, com os controles de prática embaixo",
+  "Full page": "Página inteira",
+  "Dismiss video": "Fechar vídeo",
+  "Marker {number}": "Marcador {number}",
+
   // sandbox/tool-bar.tsx
   "Full screen": "Tela cheia",
   "Exit full screen": "Sair da tela cheia",
@@ -1364,6 +1467,12 @@ const catalog: Catalog = {
   "Settings › Practice Lab › Microphone": "Ajustes › Practice Lab › Microfone",
   "Practice Lab doesn't have permission to use the microphone. Turn it on in {setting}, then try again.": "O Practice Lab não tem permissão para usar o microfone. Ative em {setting} e tente de novo.",
   "Microphone access was blocked. To turn it back on, open the site settings (the icon left of the address) and allow the microphone, then try again.": "O acesso ao microfone foi bloqueado. Para ativá-lo de novo, abra as configurações do site (o ícone à esquerda do endereço), permita o microfone e tente de novo.",
+
+  // services/output-device.ts
+  "this device's speaker": "o alto-falante deste dispositivo",
+  "wired headphones": "fones com fio",
+  "Bluetooth headphones": "fones Bluetooth",
+  "these speakers or headphones": "estes alto-falantes ou fones",
 
   // services/phone-sound.ts
   "Stopped because the phone needed the sound (a call, Siri or an alarm). Start again when you're ready.": "Parou porque o telefone precisou do som (uma chamada, a Siri ou um alarme). Comece de novo quando estiver pronto.",
@@ -1409,10 +1518,6 @@ const catalog: Catalog = {
   // tool/ToolAbout.tsx
   "About this tool": "Sobre esta ferramenta",
 
-  // tool/ToolPageLayout.tsx
-  "Previous tool": "Ferramenta anterior",
-  "Next tool": "Próxima ferramenta",
-
   // tool/ToolIntro.tsx
   "Microphone: the app listens on this device and passes the tool only pitch, note timing and level, never audio. Nothing is recorded or uploaded, and your browser asks first.": "Microfone: o app escuta neste dispositivo e passa para a ferramenta só a altura, o tempo das notas e o volume, nunca o áudio. Nada é gravado nem enviado, e seu navegador pergunta antes.",
   "MIDI: notes from a connected keyboard or controller go to the tool. They stay on this device, and your browser asks first.": "MIDI: as notas de um teclado ou controlador conectado vão para a ferramenta. Elas ficam neste dispositivo, e seu navegador pergunta antes.",
@@ -1442,6 +1547,8 @@ const catalog: Catalog = {
 
   // tool/ToolPageLayout.tsx
   "Open tuner": "Abrir afinador",
+  "Previous tool": "Ferramenta anterior",
+  "Next tool": "Próxima ferramenta",
 
   // tool/add-template.ts
   "Added from Templates": "Adicionada de Modelos",

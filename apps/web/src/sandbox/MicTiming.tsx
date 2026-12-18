@@ -9,6 +9,8 @@ import type { SandboxController } from "./controller";
 import { loadLatency, onLatencyChange } from "../services/latency";
 import { currentOutput, onOutputChange } from "../services/output-device";
 import { classes } from "../app/classes";
+import { t } from "../i18n";
+import { Text } from "../app/RichText";
 import { Button } from "../ui";
 import styles from "./MicTiming.module.css";
 
@@ -121,7 +123,14 @@ export function MicTiming({
           ? { kind: "done", latencyMs: result.latencyMs }
           : {
               kind: "failed",
-              message: `${result.message} (Heard ${result.heard} of ${result.clicks} clicks clearly.)`,
+              message: t(
+                "{message} (Heard {heard} of {clicks} clicks clearly.)",
+                {
+                  message: result.message,
+                  heard: result.heard,
+                  clicks: result.clicks,
+                },
+              ),
             },
       );
     } catch (error) {
@@ -156,14 +165,26 @@ export function MicTiming({
         data-testid="mic-timing"
       >
         <span>
-          <strong>Measuring microphone timing.</strong> Speakers on, no
-          headphones
-          {headphones ? " (the microphone has to hear the clicks)" : ""}, stay
-          quiet: click {Math.min(state.played + 1, CALIBRATION_CLICKS)} of{" "}
-          {CALIBRATION_CLICKS}…
+          <Text>
+            {headphones
+              ? t(
+                  "**Measuring microphone timing.** Speakers on, no headphones (the microphone has to hear the clicks), stay quiet: click {n} of {total}…",
+                  {
+                    n: Math.min(state.played + 1, CALIBRATION_CLICKS),
+                    total: CALIBRATION_CLICKS,
+                  },
+                )
+              : t(
+                  "**Measuring microphone timing.** Speakers on, no headphones, stay quiet: click {n} of {total}…",
+                  {
+                    n: Math.min(state.played + 1, CALIBRATION_CLICKS),
+                    total: CALIBRATION_CLICKS,
+                  },
+                )}
+          </Text>
         </span>
         <Button size="sm" onClick={() => controller()?.stopCalibrating()}>
-          Stop
+          {t("Stop")}
         </Button>
       </div>
     );
@@ -183,7 +204,7 @@ export function MicTiming({
         ) : null}
         <span className={c("actions")}>
           <Button size="sm" variant="primary" onClick={() => void measure()}>
-            Try again
+            {t("Try again")}
           </Button>
           {state.details ? null : (
             <Button
@@ -191,11 +212,11 @@ export function MicTiming({
               data-testid="mic-timing-show-details"
               onClick={() => void showDetails(state.message)}
             >
-              Details
+              {t("Details")}
             </Button>
           )}
           <Button size="sm" onClick={() => setState({ kind: "idle" })}>
-            Close
+            {t("Close")}
           </Button>
         </span>
       </div>
@@ -208,15 +229,18 @@ export function MicTiming({
     return (
       <div className={c("mic-timing quiet")} data-testid="mic-timing">
         <span>
-          {state.kind === "done" ? "Measured: " : "Mic timing: "}
-          {latency.latencyMs} ms on this device
+          {state.kind === "done"
+            ? t("Measured: {ms} ms on this device", { ms: latency.latencyMs })
+            : t("Mic timing: {ms} ms on this device", {
+                ms: latency.latencyMs,
+              })}
         </span>
         <Button
           variant="link"
           data-testid="mic-recalibrate"
           onClick={() => void measure()}
         >
-          Recalibrate
+          {t("Recalibrate")}
         </Button>
       </div>
     );
@@ -227,13 +251,15 @@ export function MicTiming({
     return (
       <div className={c("mic-timing prompt")} data-testid="mic-timing">
         <span>
-          <strong>Clicks feel late?</strong> With headphones on, use Measure in
-          the tool's Advanced settings. (Calibrating the microphone needs
-          speakers.)
+          <Text>
+            {t(
+              "**Clicks feel late?** With headphones on, use Measure in the tool's Advanced settings. (Calibrating the microphone needs speakers.)",
+            )}
+          </Text>
         </span>
         <span className={c("actions")}>
           <Button size="sm" data-testid="mic-later" onClick={notNow}>
-            Not now
+            {t("Not now")}
           </Button>
         </span>
       </div>
@@ -241,8 +267,11 @@ export function MicTiming({
   return (
     <div className={c("mic-timing prompt")} data-testid="mic-timing">
       <span>
-        <strong>Clicks feel late?</strong> Calibrate in 10 seconds so this tool
-        judges your timing accurately. Speakers on, somewhere quiet.
+        <Text>
+          {t(
+            "**Clicks feel late?** Calibrate in 10 seconds so this tool judges your timing accurately. Speakers on, somewhere quiet.",
+          )}
+        </Text>
       </span>
       <span className={c("actions")}>
         <Button
@@ -251,10 +280,10 @@ export function MicTiming({
           data-testid="mic-measure"
           onClick={() => void measure()}
         >
-          Calibrate
+          {t("Calibrate")}
         </Button>
         <Button size="sm" data-testid="mic-later" onClick={notNow}>
-          Not now
+          {t("Not now")}
         </Button>
       </span>
     </div>

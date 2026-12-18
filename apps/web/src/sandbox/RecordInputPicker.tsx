@@ -12,6 +12,8 @@ import {
   type OpenInput,
   type RecordInput,
 } from "../services/record-input";
+import { t, tn } from "../i18n";
+import { Sentence } from "../app/RichText";
 import { Field } from "../ui";
 import styles from "./RecordInputPicker.module.css";
 import { InputCheck } from "./input-check";
@@ -97,7 +99,9 @@ export function RecordInputPicker({
     const kind = micProblemKind(e);
     setError(
       kind === "missing" || kind === "unavailable"
-        ? "That input isn't connected. Choose another one (or the built-in microphone) and try again."
+        ? t(
+            "That input isn't connected. Choose another one (or the built-in microphone) and try again.",
+          )
         : isNoMicrophone(e)
           ? (e as Error).message
           : micProblem(e).text,
@@ -132,20 +136,24 @@ export function RecordInputPicker({
     }
   };
 
-  const summary = `${input.deviceId ? input.label : DEFAULT_RECORD_INPUT.label}${input.channel ? ` · input ${input.channel}` : ""}`;
+  const summary = `${input.deviceId ? input.label : t("Default microphone")}${input.channel ? ` · ${t("input {number}", { number: input.channel })}` : ""}`;
   const missing = input.channel > 0 && channels > 0 && input.channel > channels;
   return (
     <details className={c("record-input")} data-testid="record-input">
       <summary>
-        Recording from <strong>{summary}</strong>
+        <Sentence
+          text={t("Recording from {input}")}
+          input={<strong>{summary}</strong>}
+        />
       </summary>
       <p className={c("muted")}>
-        Takes are recorded from this input. For a guitar, choose your audio
-        interface and the input it's plugged into.
+        {t(
+          "Takes are recorded from this input. For a guitar, choose your audio interface and the input it's plugged into.",
+        )}
       </p>
       <div className={c("row")}>
         {devices ? (
-          <Field label="Input device">
+          <Field label={t("Input device")}>
             <select
               value={
                 devices.some((d) => d.id === input.deviceId)
@@ -162,7 +170,7 @@ export function RecordInputPicker({
                 });
               }}
             >
-              <option value="">Default microphone</option>
+              <option value="">{t("Default microphone")}</option>
               {devices.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.label}
@@ -176,10 +184,10 @@ export function RecordInputPicker({
             onClick={() => void showInputs()}
             disabled={busy}
           >
-            Show inputs
+            {t("Show inputs")}
           </button>
         )}
-        <Field label="Input channel">
+        <Field label={t("Input channel")}>
           <select
             value={input.channel}
             disabled={busy}
@@ -187,10 +195,10 @@ export function RecordInputPicker({
               choose({ ...input, channel: Number(event.target.value) })
             }
           >
-            <option value={0}>All inputs, mixed</option>
+            <option value={0}>{t("All inputs, mixed")}</option>
             {CHANNELS.map((n) => (
               <option key={n} value={n}>
-                Input {n}
+                {t("Input {number}", { number: n })}
               </option>
             ))}
           </select>
@@ -203,7 +211,7 @@ export function RecordInputPicker({
           disabled={busy || opening}
           aria-pressed={checking}
         >
-          {checking ? "Stop checking" : "Check input"}
+          {checking ? t("Stop checking") : t("Check input")}
         </button>
         <meter
           className={c("meter")}
@@ -213,17 +221,24 @@ export function RecordInputPicker({
           high={0.9}
           optimum={0.5}
           value={level}
-          aria-label="Input level"
+          aria-label={t("Input level")}
           data-testid="record-input-level"
         />
       </div>
       <p className={c("muted")} role="status">
         {missing
-          ? `This input has ${channels === 1 ? "1 channel" : `${channels} channels`}, so input ${input.channel} isn't there: all inputs are mixed instead.`
+          ? tn(
+              channels,
+              "This input has {count} channel, so input {input} isn't there: all inputs are mixed instead.",
+              "This input has {count} channels, so input {input} isn't there: all inputs are mixed instead.",
+              { count: channels, input: input.channel },
+            )
           : checking && level >= 0.95
-            ? "Too loud: turn down the gain on the interface."
+            ? t("Too loud: turn down the gain on the interface.")
             : checking
-              ? "Play a few notes: set the gain so the bar moves well but doesn't reach the end."
+              ? t(
+                  "Play a few notes: set the gain so the bar moves well but doesn't reach the end.",
+                )
               : ""}
       </p>
       {error && (

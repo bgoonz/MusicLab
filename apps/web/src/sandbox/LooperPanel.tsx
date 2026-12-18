@@ -3,6 +3,7 @@ import type { LooperState } from "@practice-lab/protocol";
 import { currentOutputRoute, type OutputRoute } from "../services/output-route";
 import { classes } from "../app/classes";
 import { formatTime } from "../services/takes";
+import { msg, t, tn } from "../i18n";
 import { Button } from "../ui";
 import { StatusPill, StatusPillButton, StatusPillLabel } from "./StatusPill";
 import styles from "./LooperPanel.module.css";
@@ -28,8 +29,8 @@ export function LooperRecordingIndicator({
     // Checking the input: the microphone is open, though nothing is kept.
     return (
       <StatusPill place="looper" testId="looper-recording">
-        <StatusPillLabel>Looper checking the input</StatusPillLabel>
-        <StatusPillButton onClick={onStopCheck}>Stop</StatusPillButton>
+        <StatusPillLabel>{t("Looper checking the input")}</StatusPillLabel>
+        <StatusPillButton onClick={onStopCheck}>{t("Stop")}</StatusPillButton>
       </StatusPill>
     );
   }
@@ -41,21 +42,44 @@ export function LooperRecordingIndicator({
     return null;
   const label =
     state.status === "waiting"
-      ? "Looper records in a moment"
+      ? t("Looper records in a moment")
       : state.status === "recording"
-        ? "Looper recording"
-        : `Looper overdubbing layer ${state.layers.length + 1}`;
+        ? t("Looper recording")
+        : t("Looper overdubbing layer {layer}", {
+            layer: state.layers.length + 1,
+          });
   return (
     <StatusPill place="looper" testId="looper-recording">
       <StatusPillLabel>{label}</StatusPillLabel>
-      <StatusPillButton onClick={onStop}>Stop</StatusPillButton>
+      <StatusPillButton onClick={onStop}>{t("Stop")}</StatusPillButton>
     </StatusPill>
   );
 }
 
+/** The loop's status word as shown; the status itself is the protocol's. */
+function statusLabel(status: LooperState["status"]): string {
+  switch (status) {
+    case "empty":
+      return t("empty");
+    case "waiting":
+      return t("waiting");
+    case "recording":
+      return t("recording");
+    case "overdubbing":
+      return t("overdubbing");
+    case "playing":
+      return t("playing");
+    case "stopped":
+      return t("stopped");
+    default:
+      return status;
+  }
+}
+
 const TIP_KEY = "practice-lab:looper-headphones-tip";
-export const HEADPHONES_TIP =
-  "Use headphones for clean overdubs: the speaker's sound gets into the microphone.";
+export const HEADPHONES_TIP = msg(
+  "Use headphones for clean overdubs: the speaker's sound gets into the microphone.",
+);
 
 function tipDismissed(): boolean {
   try {
@@ -118,27 +142,27 @@ export function LooperPanel({
   const layers = state.layers.length;
   return (
     <div className={c("looper-strip")} data-testid="looper-panel">
-      <strong>Loop</strong>
+      <strong>{t("Loop")}</strong>
       <span className={c("muted")}>
         {layers
-          ? `${formatTime(state.length)} · ${layers} ${layers === 1 ? "layer" : "layers"}${state.speed !== 1 ? " · half speed" : ""}${state.reverse ? " · reversed" : ""} · ${state.status}`
+          ? `${formatTime(state.length)} · ${tn(layers, "{count} layer", "{count} layers", { count: layers })}${state.speed !== 1 ? ` · ${t("half speed")}` : ""}${state.reverse ? ` · ${t("reversed")}` : ""} · ${statusLabel(state.status)}`
           : state.status === "waiting"
-            ? "first layer in a moment"
-            : "recording the first layer"}
+            ? t("first layer in a moment")
+            : t("recording the first layer")}
       </span>
       <span className={c("actions")}>
         {state.status !== "stopped" && (
           <Button size="sm" onClick={onStop}>
-            Stop loop
+            {t("Stop loop")}
           </Button>
         )}
         <Button size="sm" onClick={onClear}>
-          Clear loop
+          {t("Clear loop")}
         </Button>
       </span>
       {tip && (
         <p className={c("tip")} data-testid="looper-headphones-tip">
-          {HEADPHONES_TIP}{" "}
+          {t(HEADPHONES_TIP)}{" "}
           <Button
             variant="link"
             size="sm"
@@ -151,7 +175,7 @@ export function LooperPanel({
               }
             }}
           >
-            Got it
+            {t("Got it")}
           </Button>
         </p>
       )}

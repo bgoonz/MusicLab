@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { classes } from "../app/classes";
 import { formatTime } from "../services/takes";
 import type { TakeHost } from "./takes";
+import { t, intlLocale } from "../i18n";
 import { Button } from "../ui";
 import { StatusPill, StatusPillButton, StatusPillLabel } from "./StatusPill";
 import styles from "./TakesPanel.module.css";
@@ -49,7 +50,7 @@ export function TakesPanel({
   const run = (action: () => Promise<unknown>) => () => {
     setError("");
     action().catch((e: unknown) =>
-      setError(e instanceof Error ? e.message : "That didn't work."),
+      setError(e instanceof Error ? e.message : t("That didn't work.")),
     );
   };
   const rename = (take: TakeSummary) => {
@@ -61,9 +62,9 @@ export function TakesPanel({
   return (
     <details className={c("takes-panel")} data-testid="takes-panel" open>
       <summary>
-        Your takes{" "}
+        {t("Your takes")}{" "}
         <span className={c("muted")}>
-          ({takes.length}, kept on this device)
+          {t("({count}, kept on this device)", { count: takes.length })}
         </span>
       </summary>
       <ul className={c("takes-list")}>
@@ -73,7 +74,7 @@ export function TakesPanel({
             <li key={take.id} className={c("take-row")} data-testid="take-row">
               {editing === take.id ? (
                 <input
-                  aria-label={`Name for ${take.name}`}
+                  aria-label={t("Name for {name}", { name: take.name })}
                   value={draft}
                   maxLength={60}
                   autoFocus
@@ -89,8 +90,11 @@ export function TakesPanel({
               )}
               <span className={c("muted take-meta")}>
                 {formatTime(take.duration)}
-                {take.bpm ? ` · ${Math.round(take.bpm)} BPM` : ""} ·{" "}
-                {new Date(take.createdAt).toLocaleString(undefined, {
+                {take.bpm
+                  ? ` · ${t("{bpm} BPM", { bpm: Math.round(take.bpm) })}`
+                  : ""}{" "}
+                ·{" "}
+                {new Date(take.createdAt).toLocaleString(intlLocale(), {
                   month: "short",
                   day: "numeric",
                   hour: "numeric",
@@ -103,7 +107,7 @@ export function TakesPanel({
               <span className={c("take-actions")}>
                 {playing ? (
                   <Button size="sm" onClick={run(() => host.stop())}>
-                    Stop
+                    {t("Stop")}
                   </Button>
                 ) : (
                   <Button
@@ -112,9 +116,9 @@ export function TakesPanel({
                     disabled={
                       state.status === "recording" || state.status === "waiting"
                     }
-                    aria-label={`Play ${take.name}`}
+                    aria-label={t("Play {name}", { name: take.name })}
                   >
-                    Play
+                    {t("Play")}
                   </Button>
                 )}
                 <Button
@@ -123,16 +127,16 @@ export function TakesPanel({
                     setDraft(take.name);
                     setEditing(take.id);
                   }}
-                  aria-label={`Rename ${take.name}`}
+                  aria-label={t("Rename {name}", { name: take.name })}
                 >
-                  Rename
+                  {t("Rename")}
                 </Button>
                 <Button
                   size="sm"
                   onClick={run(() => host.download(take.id))}
-                  aria-label={`Save ${take.name}`}
+                  aria-label={t("Save {name}", { name: take.name })}
                 >
-                  Save
+                  {t("Save")}
                 </Button>
                 <Button
                   size="sm"
@@ -140,9 +144,9 @@ export function TakesPanel({
                   onClick={run(async () => {
                     if (await onDelete(take)) await host.remove(take.id);
                   })}
-                  aria-label={`Delete ${take.name}`}
+                  aria-label={t("Delete {name}", { name: take.name })}
                 >
-                  Delete
+                  {t("Delete")}
                 </Button>
               </span>
             </li>
@@ -170,16 +174,16 @@ export function RecordingIndicator({
   return (
     <StatusPill place="takes" testId="recording">
       {state.status === "waiting" ? (
-        <StatusPillLabel>Recording starts in a moment</StatusPillLabel>
+        <StatusPillLabel>{t("Recording starts in a moment")}</StatusPillLabel>
       ) : state.take === null ? (
-        <StatusPillLabel>Listening (not kept)</StatusPillLabel>
+        <StatusPillLabel>{t("Listening (not kept)")}</StatusPillLabel>
       ) : (
         <>
-          <StatusPillLabel>Recording a take</StatusPillLabel>{" "}
+          <StatusPillLabel>{t("Recording a take")}</StatusPillLabel>{" "}
           {formatTime(Math.max(0, state.time)).replace(/\.\d$/, "")}
         </>
       )}
-      <StatusPillButton onClick={onStop}>Stop</StatusPillButton>
+      <StatusPillButton onClick={onStop}>{t("Stop")}</StatusPillButton>
     </StatusPill>
   );
 }

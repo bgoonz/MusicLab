@@ -2,6 +2,7 @@ import type { Marker } from "@practice-lab/protocol";
 import { useState } from "react";
 import { classes } from "../app/classes";
 import { formatTime } from "../services/takes";
+import { t } from "../i18n";
 import styles from "./Markers.module.css";
 
 const c = classes(styles);
@@ -67,15 +68,15 @@ export function MarkerList({
     <div
       className={c("markers small")}
       role="group"
-      aria-label="Markers"
+      aria-label={t("Markers")}
       data-testid="markers"
     >
       <button type="button" onClick={onAdd} disabled={!canAdd}>
-        Add marker
+        {t("Add marker")}
       </button>
       {!markers.length && (
         <span className="muted">
-          Mark the intro, verse or solo to jump and loop between them.
+          {t("Mark the intro, verse or solo to jump and loop between them.")}
         </span>
       )}
       <ul>
@@ -88,7 +89,7 @@ export function MarkerList({
                   autoFocus
                   value={draft}
                   maxLength={60}
-                  aria-label={`New name for ${m.name}`}
+                  aria-label={t("New name for {name}", { name: m.name })}
                   onChange={(event) => setDraft(event.target.value)}
                   onBlur={() => finish(m)}
                   onKeyDown={(event) => {
@@ -102,7 +103,10 @@ export function MarkerList({
                   className={c("link marker-jump")}
                   disabled={!canJump}
                   onClick={() => onJump(m)}
-                  aria-label={`Jump to ${m.name} at ${formatTime(m.time)}`}
+                  aria-label={t("Jump to {name} at {time}", {
+                    name: m.name,
+                    time: formatTime(m.time),
+                  })}
                 >
                   {m.name} <span className="muted">{formatTime(m.time)}</span>
                 </button>
@@ -112,10 +116,21 @@ export function MarkerList({
                 className="link"
                 disabled={!canLoop}
                 onClick={() => onLoop(m)}
-                aria-label={`Loop ${m.name} to ${next ? next.name : "the end"}`}
-                title={`Loop to ${next ? next.name : "the end"}`}
+                aria-label={
+                  next
+                    ? t("Loop {name} to {next}", {
+                        name: m.name,
+                        next: next.name,
+                      })
+                    : t("Loop {name} to the end", { name: m.name })
+                }
+                title={
+                  next
+                    ? t("Loop to {next}", { next: next.name })
+                    : t("Loop to the end")
+                }
               >
-                Loop
+                {t("Loop")}
               </button>
               <button
                 type="button"
@@ -124,8 +139,8 @@ export function MarkerList({
                   setDraft(m.name);
                   setEditing(m.id);
                 }}
-                aria-label={`Rename ${m.name}`}
-                title="Rename"
+                aria-label={t("Rename {name}", { name: m.name })}
+                title={t("Rename")}
               >
                 ✎
               </button>
@@ -133,8 +148,8 @@ export function MarkerList({
                 type="button"
                 className="link"
                 onClick={() => onRemove(m)}
-                aria-label={`Remove ${m.name}`}
-                title="Remove"
+                aria-label={t("Remove {name}", { name: m.name })}
+                title={t("Remove")}
               >
                 ×
               </button>
