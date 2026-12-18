@@ -1,7 +1,6 @@
 import type { Firestore } from "firebase/firestore";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { useConfirm } from "../app/ConfirmDialog";
 import { classes } from "../app/classes";
 import { useServices } from "../app/services";
 import { useTheme } from "../app/theme";
@@ -815,7 +814,7 @@ function Score({
 
 /**
  * Keep a tool from the comparison (Bryan, 11 December: "the option to actually add them to my library if I
- * like them"): Add to my tools saves it as a copy in Your tools. Publish… does the same after asking, then
+ * like them"): Add to my tools saves it as a copy in Your tools. Publish… does the same at once, then
  * opens the usual publish panel, with the automatic check, tags and its own Publish button. Nothing is
  * published until you press that.
  */
@@ -827,7 +826,6 @@ function PublishFromComparison({
   result: PromptBenchResult;
 }) {
   const { tools, user } = useServices();
-  const { confirm, dialog } = useConfirm();
   const [saved, setSaved] = useState<{
     record: ToolRecord;
     version: ToolVersionRecord;
@@ -856,30 +854,14 @@ function PublishFromComparison({
     }
   }
 
+  // One press does it: Publish… adds the copy and opens the publish panel, whose own Publish button is
+  // the one that sends it to the community (the line beside the button says so).
   async function publish() {
-    const tool = result.tool!;
-    if (
-      !saved &&
-      !(await confirm({
-        title: `Add "${tool.manifest.title}" to your tools?`,
-        body: (
-          <p>
-            It is saved to your tools as a copy, so it can be published like any
-            tool you made. The publish panel opens next; nothing goes to the
-            community until you press Publish there.
-          </p>
-        ),
-        action: "Add to my tools",
-        tone: "primary",
-      }))
-    )
-      return;
     if (await keep()) setPublishing(true);
   }
 
   return (
     <div className={c("side-publish")}>
-      {dialog}
       {saved && (
         <span className={c("small")} data-testid="prompt-kept">
           In your tools: <Link to={`/t/${saved.record.id}`}>open it</Link>.
@@ -907,6 +889,12 @@ function PublishFromComparison({
           >
             Publish…
           </Button>
+          {!saved && (
+            <span className={c("small")}>
+              Publish… adds a copy to your tools first; nothing goes to the
+              community until you press Publish in its panel.
+            </span>
+          )}
         </span>
       )}
       {state === "error" && (

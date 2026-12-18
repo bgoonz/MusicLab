@@ -143,6 +143,7 @@ function setup(
     refuseMic?: boolean;
     answer?: boolean;
     takes?: StoredTake[];
+    onePress?: boolean;
   } = {},
 ) {
   const fake = fakeEnv(options);
@@ -164,6 +165,9 @@ function setup(
       return options.answer ?? true;
     },
     download: (name) => downloads.push(name),
+    ...(options.onePress !== undefined
+      ? { onePress: () => options.onePress! }
+      : {}),
     reference: {
       start: (at, time, rate) => {
         reference.started.push({ at, time, rate });
@@ -448,6 +452,23 @@ describe("the app's take recorder", () => {
     await expect(
       community.host.handle({ action: "peaks", id: "take-mine0001" }, false),
     ).rejects.toThrow(/no take/);
+  });
+
+  it("saves on one press in the app's own templates, and still asks a tool it didn't write", async () => {
+    const take = stored("take-mine0001", "sing-back", { name: "Verse" });
+    const own = setup({ takes: [take], onePress: true });
+    expect(await own.host.handle({ action: "save", id: take.id }, true)).toEqual(
+      { saved: true, name: "Verse.webm" },
+    );
+    expect(own.questions).toEqual([]);
+    expect(own.downloads).toEqual(["Verse.webm"]);
+    // No press just now: the app asks, even in its own template.
+    await own.host.handle({ action: "save", id: take.id }, false);
+    expect(own.questions).toEqual(["Save Verse.webm?"]);
+
+    const other = setup({ takes: [take], onePress: false });
+    await other.host.handle({ action: "save", id: take.id }, true);
+    expect(other.questions).toEqual(["Save Verse.webm?"]);
   });
 
   it("asks the musician before a tool deletes or saves a take, and backs off after Cancel", async () => {

@@ -380,6 +380,7 @@
       /></label>
       <button id="save">Save to my riffs</button>
       <button id="delete" hidden>Delete</button>
+      <button id="undo-delete" hidden>Undo</button>
     </div>
     <details>
       <summary>Edit as text</summary>
@@ -1340,26 +1341,38 @@
     persist();
     $("status").textContent = `Saved "${name}" to My riffs.`;
   });
-  // Delete asks for a second tap, so a stray tap can't lose a riff.
-  let deleting = 0;
+  // One press does it: Delete deletes at once, and Undo beside it brings the riff back for 8 seconds.
+  let undone = null;
+  let undoTimer = 0;
   $("delete").addEventListener("click", () => {
     const r = mineOf($("riff").value);
     if (!r) return;
-    if (Date.now() - deleting > 4000) {
-      deleting = Date.now();
-      $("delete").textContent = "Tap again to delete";
-      setTimeout(() => {
-        $("delete").textContent = "Delete";
-      }, 4000);
-      return;
-    }
-    deleting = 0;
-    $("delete").textContent = "Delete";
+    const at = mine.indexOf(r);
     mine = mine.filter((x) => x !== r);
     fillRiffs("custom");
     load();
     persist();
     $("status").textContent = `Deleted "${r.name}".`;
+    undone = { riff: r, at };
+    $("undo-delete").hidden = false;
+    $("undo-delete").focus();
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(() => {
+      undone = null;
+      $("undo-delete").hidden = true;
+    }, 8000);
+  });
+  $("undo-delete").addEventListener("click", () => {
+    clearTimeout(undoTimer);
+    $("undo-delete").hidden = true;
+    if (!undone) return;
+    const { riff, at } = undone;
+    undone = null;
+    mine.splice(Math.min(at, mine.length), 0, riff);
+    fillRiffs(`mine:${riff.id}`);
+    load();
+    persist();
+    $("status").textContent = `"${riff.name}" is back in My riffs.`;
   });
 
   // ---------- Practice ----------

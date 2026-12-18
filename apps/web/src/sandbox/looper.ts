@@ -183,8 +183,11 @@ export interface LooperHostOptions {
   env: LooperEnv;
   /** Where kept takes go (lab.takes' store). */
   takes: TakeStore;
-  /** Offer a WAV through the app's own "Save …?" (the lab.export gate); resolves to whether it was saved. */
-  saveFile(file: ExportFile): Promise<boolean>;
+  /**
+   * Offer a WAV through the lab.export gate; resolves to whether it was saved. `pressed`: the musician
+   * pressed in the tool just now (the app decides whether that press is enough: one press does it).
+   */
+  saveFile(file: ExportFile, pressed?: boolean): Promise<boolean>;
   /** Send the state to the tool. */
   onState?(state: LooperState): void;
   /** Takes were added (refresh the takes list). */
@@ -647,8 +650,8 @@ export class LooperHost {
         return this.transcribe(request.id);
       case "save":
         return request.check
-          ? this.saveCheck(request.name)
-          : this.save(request.name, request.passes);
+          ? this.saveCheck(request.name, activated)
+          : this.save(request.name, request.passes, activated);
       case "keep":
         if (!activated)
           throw new Error("Keep the loop from a button the musician presses.");
@@ -2079,6 +2082,7 @@ export class LooperHost {
   async save(
     name?: string,
     passes = 1,
+    pressed = false,
   ): Promise<{ saved: boolean; name: string }> {
     if (this.#recording)
       throw new Error("Finish recording before saving the loop.");
@@ -2097,7 +2101,7 @@ export class LooperHost {
     if (!prepared.ok) throw new Error(prepared.error);
     this.#busy = true;
     try {
-      const saved = await this.#o.saveFile(prepared.file);
+      const saved = await this.#o.saveFile(prepared.file, pressed);
       return { saved, name: prepared.file.name };
     } finally {
       this.#busy = false;
@@ -2109,7 +2113,10 @@ export class LooperHost {
    * take as the microphone recorded it (left) and what the speaker played (right), lined up as the
    * app lined them up. With it the clean-up can be measured, offline, on a real phone's sound.
    */
-  async saveCheck(name?: string): Promise<{ saved: boolean; name: string }> {
+  async saveCheck(
+    name?: string,
+    pressed = false,
+  ): Promise<{ saved: boolean; name: string }> {
     const check = this.#check;
     if (!check)
       throw new Error(
@@ -2130,7 +2137,7 @@ export class LooperHost {
     if (!prepared.ok) throw new Error(prepared.error);
     this.#busy = true;
     try {
-      const saved = await this.#o.saveFile(prepared.file);
+      const saved = await this.#o.saveFile(prepared.file, pressed);
       return { saved, name: prepared.file.name };
     } finally {
       this.#busy = false;

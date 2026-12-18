@@ -40,7 +40,14 @@ export function shelfDetails(item: MemoryItem, now = Date.now()): string {
  * <lab-shelf shelf="riffs">: the items a tool keeps on one lab.memory shelf, newest first, with
  * Open, Rename and Delete. Fires "open" with { item } when one is chosen; the tool loads it with
  * lab.memory(shelf).get(item). Updates itself when the tool adds, changes or removes items.
+ *
+ * One press does it (rule 9 of the interaction standard): Delete deletes at once, with Undo in the
+ * item's place for SHELF_UNDO_MS. The item is removed from the shelf when that time is up (or the shelf
+ * leaves the page), and "delete" fires then.
  */
+/** How long Undo stays in a deleted item's place. */
+export const SHELF_UNDO_MS = 8_000;
+
 export function shelf(deps: { memory: Memory }) {
   // ---------- <lab-shelf shelf="riffs" empty="…" current="mem-…" no-rename no-delete> ----------
   class ShelfElement extends LabElement {
@@ -48,7 +55,8 @@ export function shelf(deps: { memory: Memory }) {
     #items: MemoryItem[] = [];
     #loaded = false;
     #editing: string | null = null;
-    #confirming: string | null = null;
+    /** Deleted, with Undo showing: the id and its timer. */
+    #deleted = new Map<string, ReturnType<typeof setTimeout>>();
     #error = "";
     #stop: (() => void) | null = null;
 
@@ -79,11 +87,11 @@ export function shelf(deps: { memory: Memory }) {
           event.preventDefault();
           void this.#rename();
         }
-        if (event.key === "Escape" && (this.#editing || this.#confirming)) {
-          const id = this.#editing ?? this.#confirming;
-          this.#editing = this.#confirming = null;
+        if (event.key === "Escape" && this.#editing) {
+          const id = this.#editing;
+          this.#editing = null;
           this.#render();
-          if (id) this.#focus(id);
+          this.#focus(id);
         }
       });
       this.#render();
@@ -108,6 +116,8 @@ export function shelf(deps: { memory: Memory }) {
 
     disconnectedCallback() {
       super.disconnectedCallback();
+      // Leaving the page ends Undo: what was deleted goes now.
+      for (const id of [...this.#deleted.keys()]) void this.#remove(id);
       this.#stop?.();
       this.#stop = null;
     }
@@ -138,8 +148,11 @@ export function shelf(deps: { memory: Memory }) {
       this.#loaded = true;
       this.#error = "";
       if (this.#editing && !this.#item(this.#editing)) this.#editing = null;
-      if (this.#confirming && !this.#item(this.#confirming))
-        this.#confirming = null;
+      for (const [id, timer] of this.#deleted)
+        if (!this.#item(id)) {
+          clearTimeout(timer);
+          this.#deleted.delete(id);
+        }
       // A name being typed survives the list being read again.
       const typing = this.querySelector<HTMLInputElement>("input[name=name]");
       const typed = typing
@@ -182,7 +195,6 @@ export function shelf(deps: { memory: Memory }) {
       }
       if (act === "rename") {
         this.#editing = item.id;
-        this.#confirming = null;
         this.#render();
         this.querySelector<HTMLInputElement>("input")?.select();
         return;
@@ -192,31 +204,45 @@ export function shelf(deps: { memory: Memory }) {
         return;
       }
       if (act === "cancel") {
-        this.#editing = this.#confirming = null;
+        this.#editing = null;
         this.#render();
         this.#focus(item.id);
         return;
       }
       if (act === "delete") {
-        this.#confirming = item.id;
         this.#editing = null;
+        this.#deleted.set(
+          item.id,
+          setTimeout(() => void this.#remove(item.id), SHELF_UNDO_MS),
+        );
         this.#render();
         this.querySelector<HTMLButtonElement>(
-          '[data-act="really-delete"]',
+          `[data-id="${CSS.escape(item.id)}"] [data-act="undo"]`,
         )?.focus();
         return;
       }
-      if (act === "really-delete") {
-        this.#confirming = null;
-        try {
-          await deps.memory(this.shelfName).remove(item.id);
-          if (this.current === item.id) this.current = "";
-          emit(this, "delete", { item: { ...item } });
-        } catch (error) {
-          this.#error =
-            error instanceof Error ? error.message : "Couldn't delete it.";
-          this.#render();
-        }
+      if (act === "undo") {
+        clearTimeout(this.#deleted.get(item.id));
+        this.#deleted.delete(item.id);
+        this.#render();
+        this.#focus(item.id);
+      }
+    }
+
+    /** Undo's time is up: remove the item from the shelf. */
+    async #remove(id: string) {
+      clearTimeout(this.#deleted.get(id));
+      if (!this.#deleted.delete(id)) return;
+      const item = this.#item(id);
+      if (!item) return;
+      try {
+        await deps.memory(this.shelfName).remove(item.id);
+        if (this.current === item.id) this.current = "";
+        emit(this, "delete", { item: { ...item } });
+      } catch (error) {
+        this.#error =
+          error instanceof Error ? error.message : "Couldn't delete it.";
+        this.#render();
       }
     }
 
@@ -275,11 +301,10 @@ export function shelf(deps: { memory: Memory }) {
               `<button type="button" class="lab-shelf-small" data-act="save">Save</button><button type="button" class="lab-shelf-small" data-act="cancel">Cancel</button></span></li>`
             );
           }
-          if (item.id === this.#confirming) {
+          if (this.#deleted.has(item.id)) {
             return (
-              `<li class="lab-shelf-item confirming" data-id="${item.id}"><span class="lab-shelf-ask">Delete “${name}”?</span>` +
-              `<span class="lab-shelf-actions"><button type="button" class="lab-shelf-small lab-shelf-danger" data-act="really-delete">Delete</button>` +
-              `<button type="button" class="lab-shelf-small" data-act="cancel">Keep</button></span></li>`
+              `<li class="lab-shelf-item deleted" data-id="${item.id}"><span class="lab-shelf-ask" role="status">Deleted “${name}”.</span>` +
+              `<span class="lab-shelf-actions"><button type="button" class="lab-shelf-small" data-act="undo" aria-label="Undo deleting ${name}">Undo</button></span></li>`
             );
           }
           return (
