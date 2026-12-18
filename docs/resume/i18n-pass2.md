@@ -1,5 +1,5 @@
 ---
-status: active
+status: paused
 updated: 2026-12-18T20:00:00Z
 session: i18n pass 3 (claude/i18n-pass3)
 branch: claude/i18n-pass3
@@ -16,12 +16,12 @@ inventory under "Second pass".
 
 ## Next
 
-Group 4 (Community): wrapped by a Sonnet subagent, being reviewed and translated on `claude/i18n-pass3`. Then
-groups 5 and 6. Group 3 and the Guides are committed on the branch but **not deployed**: this session may not
-copy `.env` into a deploy worktree (refused), so a deploy needs Bryan's OK for that copy, or another session
-he asks. Method: wrap with `t()`, `npx tsx scripts/i18n.ts todo <file>`, translate by hand, `apply`,
-`npx vitest run apps/web/src/i18n`; `tests/e2e/languages.spec.ts` checks pages in es-ES and ja-JP.
-Groups 7 and 8: questions for Bryan in human-tasks [E29](../human-tasks.md).
+Group 5 (tool-page host panels: Takes, Markers, Looper, Media, Video, MicTiming, OutputTiming, RecordInputPicker,
+~250) once Song Studio 3 releases `sandbox/mediapanel.tsx`. When U8 (`claude/u8-one-press`) merges, run
+`npx tsx scripts/i18n.ts apply` with an empty `{}` file to drop its five unused texts. Groups 7 and 8 wait for
+Bryan ([E29](../human-tasks.md)). This session can't copy `.env` into a deploy worktree: merge into main, then ask
+the orchestrator to deploy. Method: wrap with `t()`, `npx tsx scripts/i18n.ts todo <file>`, translate by hand,
+`apply`, `npx vitest run apps/web/src/i18n`; `tests/e2e/languages.spec.ts` checks pages in es-ES and ja-JP.
 
 ## English left on screen in fr/de (17 Dec), in order
 
@@ -31,10 +31,10 @@ names, admin controls. Missing:
 1. Template descriptions, category badges, card category (done, live in app `9af795d5`).
 2. Tool-page chrome in `sandbox/`: done, live in app `3505a779` (36 new texts; the rest already existed).
 3. Template `instructions` ("How to practice", 26; `ToolIntro.tsx`): done 18 Dec, commit `edc1019d`.
-4. Community: CommunityPage, CommunityToolPage, Ratings, PublishPanel, ReportForm, blocking, RatingBadge (~190),
+4. (done 18 Dec, live in `6efc8c9d`) Community: CommunityPage, CommunityToolPage, Ratings, PublishPanel, ReportForm, blocking, RatingBadge (~190),
    INSTRUMENTS/LEVELS enums, dates without `intlLocale()`.
 5. Tool-page host panels: Takes, Markers, Looper, Media, Video, MicTiming, OutputTiming, RecordInputPicker (~250).
-6. `/videos` (YouTubeLibraryPage, ~60).
+6. (done 18 Dec, merged `b74796fc`) `/videos` (YouTubeLibraryPage and `videos/`, 114).
 7. Inside the tool iframe: SDK controls, then 285 settings labels/help/options (needs the sandbox `lang`).
 8. Pictures: card and practice-page images are English screenshots; re-shoot per language or keep.
 
