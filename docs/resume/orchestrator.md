@@ -34,7 +34,7 @@ deploy when they are ready unless they require human input."
    - **Live at 23:28 UTC:** app `69506c5f`: U5 (Undo) and U6 (plain AI settings). Both chats are archived and their branches tagged.
    - **Live 18 Dec 00:12 UTC:** app and Worker `3ee6e09c` (stems behind credits, one-press separation; Bryan approved the prices). U7 merged at `24e0ffe6` (usability spec, no deploy): intuitive-app U0 to U7 are done.
    - **18 Dec:** Bryan started "Song lab tool audit and refinement" (Fable, local_71ae9ccc) himself: Song Studio redesign, transcription accuracy, layouts. Research first; builds on `claude/song-studio-3` with claims on templates/song-studio.html. Told it no claims conflict; if U8 starts, sequence the two on song-studio.html.
-   - **Cards waiting for Bryan:** U8 one press, then the six tools that move on Start (U8 and that fix both touch templates, so not together), then test reliability (the Ear Trainer `templates.spec.ts:356`, flaky specs, audio unit timeouts).
+   - **18 Dec (Bryan: "get everything moving"):** started "Fix the six tools that move on Start" (local_a3cc4156) and "Make the flaky and broken tests reliable" (local_7a2a8f93). U8 one press waits: it sweeps all templates and Song Studio 3 holds song-studio.html, and the six-tools fix holds six templates. Start U8 after both land.
    - **Bryan's to-dos from today:** A25 (four GA4 dimensions), A32 (paid build pilot, $15 cap), A33 (raise Modal's $20 limit later).
    - **Known failures:** `templates.spec.ts:356` (Ear Trainer checkbox) is broken on main; `flashcards-webkit.spec.ts:27` is flaky.
    - **Next:** U6, U7; the flaky `community.spec.ts:308`; audio unit tests that time out under load.
