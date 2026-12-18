@@ -1597,8 +1597,6 @@
     lightBeat(-1, false);
   }
 
-  /** The click stays only while the loop plays at its own tempo, forwards, and the musician wants it. */
-
   /**
    * The audio time the musician is hearing now (lab.clock.inputTime: the clock's time less the
    * output's delay). An SDK without it: the scheduler's time less its 0.1 s look-ahead.
@@ -1608,6 +1606,8 @@
       ? lab.clock.inputTime()
       : lab.clock.now() - 0.1;
   }
+
+  /** The click stays only while the loop plays at its own tempo, forwards, and the musician wants it. */
   function syncClick() {
     const state = lab.looper.state;
     clickMode =
