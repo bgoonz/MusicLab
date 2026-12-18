@@ -1041,6 +1041,8 @@
     });
     score = written.bars && (written.chords.length || written.parts.some((p) => p.notes.length)) ? written : null;
     const looped = loopFrom >= 0 ? [barTimes[loopFrom], barTimes[loopTo]] : null;
+    // The loop is laid again on the new bars below: until then the Loop choice must not read it as gone.
+    if (looped) loopSetAt = performance.now();
     refresh();
     // The bars may have moved under a loop: it stays on the same stretch of the recording.
     if (looped && score && barTimes.length > 1) {
@@ -1492,6 +1494,9 @@
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     if ($("stage").hidden || !state.duration) return;
     if (event.target.closest && event.target.closest("input, select, textarea, [role=slider], lab-sheet, dialog")) return;
+    // A page wider than its pane scrolls sideways with the arrows when the pane has the keyboard.
+    const pane = event.target.closest && event.target.closest("#pane");
+    if (pane && pane.scrollWidth > pane.clientWidth + 1) return;
     event.preventDefault();
     seekSoon(state.time + STEPS[event.key]);
   });

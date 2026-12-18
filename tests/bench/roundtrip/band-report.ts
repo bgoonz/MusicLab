@@ -60,7 +60,7 @@ for (const piece of BAND_PIECES) {
     const heardGrade = gradeHeard(heard, source);
     for (const timing of TIMINGS) {
       const written = timing === "fixed" ? writeFixed(heard, source) : writeBand(heard, source, timing);
-      const grade = gradeBand(truth, written);
+      const grade = gradeBand(truth, written, { drumsExpected: source === "stems" });
       rows.push({ piece: piece.id, source, timing, heard: heardGrade, grade });
       save(`written-${source}-${timing.replace(" ", "-")}.musicxml`, () => toMusicXML(written.score));
       console.log(

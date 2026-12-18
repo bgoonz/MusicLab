@@ -110,7 +110,10 @@ three ways: as first heard; after the Fix timing presses (the true tempo and bea
 and on the true beats, which shows what the writer alone loses.
 
 **The grade** for a line is the F score over notes with the right pitch, in the right place in the right bar,
-with the right length: is it the same score. Drums: the right line (kick, snare, hi-hat) at the right place.
+with the right length: is it the same score. Drums: the right line (kick, snare, hi-hat) at the right place. Each
+line is graded after the whole-bar shift (up to two bars) that lines it up best; bar lines are graded on their own,
+and on 18 December allowing no shift changed only the mix on the true beats (25 to 22). Where the drums are
+attempted (separated) and no drum part is written, the drums count as 0.
 Song Studio writes three staves (tune, bass, drums) and chord symbols; a ten-stave score's other seven staves
 are not attempted, and the report says how many notes that leaves out.
 
@@ -184,7 +187,8 @@ Done in this pass:
    plain notes. Now the kick marks the first beat, the snare the beats between, and a snare on every other beat
    says how fast the beat is. Separated songs: 32 to 55 % on the bench, tempo, meter and bar lines right on
    four of four. Checked on songs that set none of it: the song bench's seven with drums are read right seven
-   of seven with it and six without (`npx tsx tests/bench/song/drums-check.ts`). The weights are set by hand;
+   of seven with it and six without (`npx tsx tests/bench/song/drums-check.ts`; later the same day seven without
+   too). The weights are set by hand;
    the result is the same with the backbeat weight from 6 to 12 and the others a quarter up or down. The
    drums set the bars even when the drum part is switched off (`drumPart: false`).
 
@@ -197,7 +201,7 @@ Done in this pass:
    heard as a hit (355 hats heard for 116 played in Maybe), and an open hat that swells was placed a sixteenth
    late. A rise now counts when it climbs at least 0.3 of the song's strong climbs from the dip before it, and is
    placed where the climb begins. Separated: 60 to 66 %; hat F on the song bench's seven drum stems (held out)
-   90 to 96. At 0.35 the band scores were a point higher but drive-a-150's quiet hats dropped out (92 to 80), so
+   90 to 96 (`drums-check.ts` prints it). At 0.35 the band scores were a point higher but drive-a-150's quiet hats dropped out (92 to 80), so
    0.3. A separate, stricter share for a rise with a kick or snare under it lost half of those hats and was
    dropped.
 

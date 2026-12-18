@@ -61,7 +61,8 @@ Three benches, all silent, all with known answers:
   `rhythm.ts` from written tunes.
 - **Eight synthetic band songs** (`tests/bench/song/`): the analysis (tempo, key, beats, chords, sections);
   `npx tsx tests/bench/song/report.ts`. `drums-check.ts` there checks that a drum kit helps the writer find the
-  bars (seven of seven songs with drums; six without the kit's evidence).
+  bars (seven of seven songs with drums, and now seven without the kit's evidence too), and that the drum detector
+  holds on stems it was not tuned on (kick 92, snare 96, hat 96 F).
 
 A separated song is written far better than an unseparated one: the drums say where the bar is and how fast the
 beat is (`rhythm.ts`: kick, snare, backbeat), and the bass is heard alone.

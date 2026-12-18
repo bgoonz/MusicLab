@@ -102,6 +102,24 @@ test("one press opens a song; it is written down by itself, and saved as a PDF",
   await expect(frame.locator("#meter")).toHaveText("3/4");
   await frame.getByRole("button", { name: "As heard" }).press("Enter");
   await expect(frame.locator("#meter")).toHaveText("4/4");
+
+  // A loop stays a loop, and says so, when a timing fix moves the bars under it.
+  await bars.nth(4).press("Enter");
+  await frame.getByLabel("Loop").selectOption("4");
+  await expect(frame.locator("#grid .bar.in-loop")).not.toHaveCount(0);
+  await page.waitForTimeout(1_000);
+  await frame.getByRole("button", { name: "Double tempo" }).press("Enter");
+  await expect(frame.locator("#tempo")).toHaveText(`${answer.bpm * 2} BPM`);
+  // Past the moment the Loop choice reads the player again.
+  await page.waitForTimeout(1_500);
+  await expect(frame.getByLabel("Loop")).toHaveValue("4");
+  await expect(frame.locator("#grid .bar.in-loop")).not.toHaveCount(0);
+  await frame.getByRole("button", { name: "As heard" }).press("Enter");
+  await expect(frame.locator("#tempo")).toHaveText(`${answer.bpm} BPM`);
+  await page.waitForTimeout(1_500);
+  await expect(frame.getByLabel("Loop")).toHaveValue("4");
+  await frame.getByLabel("Loop").selectOption("off");
+  await expect(frame.locator("#grid .bar.in-loop")).toHaveCount(0);
   await frame.getByRole("button", { name: "Fix timing" }).press("Enter");
   await expect(frame.getByRole("button", { name: "Double tempo" })).toBeHidden();
 

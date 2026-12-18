@@ -68,6 +68,9 @@ describe("the full-score bench", () => {
     // No drum part written at all: nothing for the drums, and the score is the other two lines.
     const none = gradeBand(truth, perfect(truth, (score) => void score.parts.pop()));
     expect([none.drums!.exact, none.overall]).toEqual([0, 1]);
+    // Where the drums are attempted (a separated song), a missing part counts as nothing heard.
+    const missed = gradeBand(truth, perfect(truth, (score) => void score.parts.pop()), { drumsExpected: true });
+    expect(missed.overall).toBeCloseTo(2 / 3);
   });
 
   it("names a recorded instrument for every General MIDI program", () => {

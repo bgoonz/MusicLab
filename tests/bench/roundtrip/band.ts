@@ -819,7 +819,9 @@ function gradeDrums(truth: BandTruth, written: SongScore): DrumGrade | null {
     return { f: f1(matched, est, need.length), byLine, est };
   };
   // The whole-bar shift that lines the drums up best (within a sixteenth first, so a part a sixteenth
-  // out is not lined up a bar away by chance).
+  // out is not lined up a bar away by chance), as the tune and bass are graded (metrics.ts `notation`).
+  // Bar lines are graded on their own. 18 December: with no shift allowed, every number but the mix on
+  // the true beats (25 to 22) is the same.
   let best = { shift: 0, f: -1 };
   for (let shift = -2; shift <= 2; shift++) {
     const f = count(shift, 3).f + count(shift, 0).f / 1000;
@@ -829,7 +831,11 @@ function gradeDrums(truth: BandTruth, written: SongScore): DrumGrade | null {
   return { truth: need.length, written: exact.est, exact: exact.f, near: count(best.shift, 3).f, byLine: exact.byLine };
 }
 
-export function gradeBand(truth: BandTruth, written: WrittenBand): Grade {
+/**
+ * `drumsExpected`: the drum part is attempted (a separated song with drums), so a missing one counts as
+ * 0 rather than leaving the drums out of the score.
+ */
+export function gradeBand(truth: BandTruth, written: WrittenBand, options: { drumsExpected?: boolean } = {}): Grade {
   const { score } = written;
   const melody = gradeLine(truth, score, "Lead");
   const bass = gradeLine(truth, score, "Bass");
@@ -844,7 +850,10 @@ export function gradeBand(truth: BandTruth, written: WrittenBand): Grade {
     melody,
     bass,
     drums,
-    overall: drums && wrote ? (melody.same + bass.same + drums.exact) / 3 : (melody.same + bass.same) / 2,
+    overall:
+      drums && (wrote || options.drumsExpected)
+        ? (melody.same + bass.same + drums.exact) / 3
+        : (melody.same + bass.same) / 2,
   };
 }
 

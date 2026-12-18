@@ -5,8 +5,13 @@
  * The song bench's eight songs, each with its true tune and bass (so only the rhythm reading is tested),
  * its real chord analysis, and the drum hits heard in its drum stem (apps/web/src/sandbox/drum-hits.ts).
  * Each is written twice: with the kit's evidence (rhythm.ts: kick, snare, backbeat) and without it.
- * 18 December 2026: 7 of the 7 songs with drums right with it, 6 of 7 without (pop-c-92 at double tempo).
+ * 18 December 2026: 7 of the 7 songs with drums right with it, 6 of 7 without (pop-c-92 at double tempo);
+ * later that day 7 of 7 both ways, so on these songs the kit no longer decides it (the band scores still need it).
  * The weights were set on other songs (tests/bench/roundtrip/band.ts), so this is the held-out check.
+ *
+ * It also checks the drum detector itself on the same stems: kick, snare and hat F (a hit within 50 ms of a
+ * true one; a crash counts as a hat). Its thresholds were set on the four band scores, so this is their
+ * held-out check too. 18 December: kick 92, snare 96, hat 96 (90 before a hat counted by its climb).
  */
 import { analyseChords } from "../../../apps/web/src/sandbox/chord-features";
 import { drumHits } from "../../../apps/web/src/sandbox/drum-hits";
@@ -14,6 +19,7 @@ import { SAMPLE_RATE } from "../../../apps/web/src/sandbox/transcribe";
 import { songMap } from "../../../packages/sdk/src/song/form";
 import { WEIGHTS } from "../../../packages/sdk/src/song/rhythm";
 import { songScore } from "../../../packages/sdk/src/song/score";
+import { fMeasure } from "./score";
 import { barTicks } from "../../../packages/sdk/src/song/types";
 import { resample } from "../chords/recording-path";
 import { RATE } from "../tuner/samples";
@@ -23,6 +29,7 @@ import { SONGS } from "./songs";
 const KIT = ["kick", "kickMiddle", "snare", "snareMiddle", "backbeat"];
 const learned = { ...WEIGHTS };
 const right = { with: 0, without: 0, songs: 0 };
+const detector: Record<"kick" | "snare" | "hat", number[]> = { kick: [], snare: [], hat: [] };
 
 for (const spec of SONGS) {
   const song = renderSong(spec);
@@ -35,6 +42,16 @@ for (const spec of SONGS) {
   const bass = heard(truth.tracks.bass);
   const drums = spec.drums ? drumHits(resample(song.stems.drums, RATE, SAMPLE_RATE), SAMPLE_RATE) : [];
   const cells: string[] = [];
+  if (spec.drums) {
+    const parts: string[] = [];
+    for (const drum of ["kick", "snare", "hat"] as const) {
+      const ref = truth.tracks.drums.filter((h) => h.drum === drum || (drum === "hat" && h.drum === "crash")).map((h) => h.time);
+      const f = fMeasure(drums.filter((h) => h.drum === drum).map((h) => h.time), ref, 0.05).f;
+      detector[drum].push(f);
+      parts.push(`${drum} ${(f * 100).toFixed(0)}`);
+    }
+    cells.push(`heard: ${parts.join(" ")}`);
+  }
   for (const mode of ["without", "with"] as const) {
     Object.assign(WEIGHTS, learned);
     if (mode === "without") for (const key of KIT) WEIGHTS[key] = 0;
@@ -60,4 +77,6 @@ for (const spec of SONGS) {
 }
 Object.assign(WEIGHTS, learned);
 console.log(`\nSongs with drums read right: ${right.with} of ${right.songs} with the kit's evidence, ${right.without} of ${right.songs} without it.`);
+const mean = (list: number[]) => (list.length ? (100 * list.reduce((a, b) => a + b, 0)) / list.length : 0);
+console.log(`Drum hits heard in the stems (F): kick ${mean(detector.kick).toFixed(1)}, snare ${mean(detector.snare).toFixed(1)}, hat ${mean(detector.hat).toFixed(1)}.`);
 if (right.with < right.without) process.exitCode = 1;

@@ -86,7 +86,8 @@ function fitToSound(rows: { start: number; end: number }[], level: Float32Array)
       if (level[u]! >= top - GONE) continue;
       let fell = u;
       while (fell - 1 > r.start && level[fell - 1]! - level[fell]! >= FALL) fell--;
-      r.end = Math.max(r.start + SHORTEST_ROWS - 1, fell - 1);
+      // Never longer than the model heard it: a note cut too short is still dropped as too short.
+      r.end = Math.min(r.end, Math.max(r.start + SHORTEST_ROWS - 1, fell - 1));
       break;
     }
   }
