@@ -39,8 +39,7 @@ delete a branch or worktree outside the [tidy rule](rules.md#the-shared-checkout
 | --- | --- |
 | `codex/android-start` | [Android guest preview](../apps/mobile/README.md#android-guest-preview), local only. Rerun standard checks before merging. |
 | `claude/human-tasks-814129` | Human tasks session, active. |
-| (none: main) | **i18n second pass**: groups 1 and 2 (template descriptions; tool-page chrome) done; group 3 (template instructions) next. [Resume file](resume/i18n-pass2.md). |
-| (none: main) | **Website localization, Guides pages not yet translated.** The `claude/i18n` work is merged and live (tag `archive/claude/i18n`); start the rest from main with [its resume file](resume/website-localization.md). |
+| claude/i18n-pass3 | **i18n**: groups 1 and 2 live; group 3 (How to practice) and the Guides done, not deployed yet; Community in progress; groups 7 and 8 wait for [E29](human-tasks.md). [Resume file](resume/i18n-pass2.md). |
 | `claude/phone-m1-version-check`, `claude/phone-m3-version-line`, `tmp/phone-wave1-check` | Superseded second M1 (11 Dec). Ideas worth taking: fixtures with an init for every template's manifest, `scripts/record-host-messages.ts`. Remove once Bryan says so. |
 | `claude/looper-echo-cancel-experiment`, `claude/overdub-test-hardening`, `claude/zen-shannon-e63314` | Compare with the shipped Looper before resuming. |
 | `wip/phone-fit-wave2a-squeeze` | Superseded phone layout experiment. (The stale 7-day rules refactor is kept as tag `archive/worktree-agent-aa82337c611d2da8e`.) |

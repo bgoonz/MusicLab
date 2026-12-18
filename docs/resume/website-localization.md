@@ -1,6 +1,6 @@
 ---
-status: paused
-updated: 2026-12-17T14:00:00Z
+status: done
+updated: 2026-12-18T20:00:00Z
 session: none (Grok's session ended; its branch is merged and live, tag archive/claude/i18n)
 branch: start a new one from main
 worktree: none (removed 16 Dec)
@@ -14,7 +14,8 @@ Every musician-facing page shows in Spanish, Portuguese (Brazil), French, German
 
 ## Next
 
-Everything below "Done" is merged into main and live since 16 Dec (release `beed63d6`). Start from main. Wrap `apps/web/src/guides/` (GuidesPage plus the guide and glossary copy). Show each musician-facing string with `t()`, and list in `apps/web/src/i18n/shared.ts` any constant the extractor cannot see. Then `npx tsx scripts/i18n.ts todo .cache/guides-todo.json`, translate es/pt/fr/de/ja by hand (glossary in `docs/plans/i18n.md`; names of in-tool buttons stay English), `npx tsx scripts/i18n.ts apply` that file, and `npx vitest run apps/web/src/i18n apps/web/src/legal`. Do not apply the Codex draft in `.cache/i18n-codex-draft/` as-is. The repo is `/Users/bryan/Developer/Music Tool` (Documents is a symlink); work in `.claude/worktrees/i18n`. Nothing here is committed yet.
+Nothing: the Guides were translated on `claude/i18n-pass3` (18 December, commit `da66235a`); the rest of the
+translation work continues in [i18n-pass2.md](i18n-pass2.md).
 
 ## Done
 
