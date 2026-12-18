@@ -330,8 +330,13 @@ test("tempo goes down to 30 BPM, and a phone shows no empty band under the pad b
     sandbox.evaluate(
       "document.querySelector('.ramp > .lab-stack').getBoundingClientRect().height",
     ) as Promise<number>;
-  expect(await stackHeight()).toBeLessThan(40);
-  // From the first Play, room is kept for the verdict and chart so they push nothing when they appear.
+  // U7 versus D3 (orchestrator, 18 December 2026): the room for the verdict and chart is kept from the start,
+  // so Play pushes nothing (U7: nothing moves on Start), and before the first result it shows an empty chart
+  // that says the result goes there, not an empty band (D3). The real chart stays hidden until a result.
+  expect(await stackHeight()).toBeGreaterThanOrEqual(172);
+  await expect(frame.locator(".results-waiting .chart")).toBeVisible();
+  await expect(frame.locator(".results-waiting")).toContainText("Your timing through the silent bars shows here.");
+  await expect(frame.locator("#results")).toBeHidden();
   await start(page, frame);
   expect(await stackHeight()).toBeGreaterThanOrEqual(172);
 });
