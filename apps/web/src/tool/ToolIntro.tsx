@@ -58,7 +58,7 @@ export function ToolIntro({
           {firstStep && <span className={c("first-step")}>{firstStep}</span>}
           <Icon name="more" size={18} />
         </summary>
-        {instructions && <p>{instructions}</p>}
+        {instructions && <p>{t(instructions)}</p>}
         {permissions.length > 0 && (
           <ul
             className={c("permission-notes small")}
