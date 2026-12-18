@@ -33,3 +33,9 @@ chat's full suite 1103 passed on `2b53f8cd`. Golden path 21/21. Also 18 Dec: iOS
 
 Tool-page panels (Takes, Markers, Looper strip, Video, MicTiming, OutputTiming, RecordInputPicker, output names) in
 es, pt, fr, de and ja (`1f2ca1c0`). Checks recorded on `82966b89`; e2e:changed 171/171; golden path 21/21.
+
+## Looper one Free mode and MediaPanel translations, sandbox, Worker and app `a4ca7aec` (20:26 UTC)
+
+Bryan: "Yes, deploy both". Looper: By sound folded into Free, stops after 3 s of quiet (`c11baa8b`; phones get it in
+build 41). MediaPanel in five languages, and Play/Bass/Treble given their own player context (Spanish Takes Play had
+read "Practicar"; `3d33d07d`). Checks on `f78b26ab`; reached specs 22/22.
