@@ -28,7 +28,88 @@ export interface Posterior {
   length: number;
   /** How far the sound rises at each row, dB (`rises`): for one instrument alone, where a rise is an attack. */
   rise?: Float32Array;
+  /** How loud the sound is at each row, dB (`loudness`): one instrument alone stops when its sound does. */
+  level?: Float32Array;
 }
+
+/**
+ * How loud the recording is at each row of the model's output, dB (only differences mean anything).
+ * `samples` at the model's own rate (22 050 Hz).
+ */
+export function loudness(samples: Float32Array, rows: number): Float32Array {
+  const out = new Float32Array(rows);
+  for (let t = 0; t < rows; t++) {
+    const at = Math.round(frameTime(t) * 22_050);
+    let s = 1e-7;
+    for (let j = Math.max(0, at - 128); j < at + 256 + 128; j++) {
+      const x = samples[j] ?? 0;
+      s += x * x;
+    }
+    out[t] = 10 * Math.log10(s);
+  }
+  return out;
+}
+/**
+ * One instrument alone: a note starts where its sound rises and ends where its sound dies, whatever the
+ * model made of it. Measured on four band scores (18 December, tests/bench/roundtrip/band-report.ts): the
+ * model hears a bass note 27 to 53 ms after it is struck, more than half a sixteenth in a fast song, and
+ * goes on hearing it through a short rest, so eighth notes with eighth rests came out as quarter notes.
+ * `rows` in time order, first and last row of each note; changed in place.
+ */
+function fitToSound(rows: { start: number; end: number }[], level: Float32Array) {
+  const T = level.length;
+  // Starts: the biggest jump in the sound just before the start the model heard, if there is a real one.
+  rows.forEach((r, i) => {
+    const earliest = Math.max(1, r.start - BACK, i ? rows[i - 1]!.start + SHORTEST_ROWS : 0);
+    let jump = 0;
+    let at = r.start;
+    for (let u = earliest; u <= Math.min(T - 1, r.start + 1); u++)
+      if (level[u]! - level[u - 1]! > jump) {
+        jump = level[u]! - level[u - 1]!;
+        at = u;
+      }
+    // Only a note that is struck or plucked: it is at its loudest at once. A bowed or blown note swells,
+    // and is heard to start when its pitch is there, which is where the model puts it.
+    let top = -Infinity;
+    for (let u = at; u <= Math.min(T - 1, at + ATTACK_ROWS); u++) top = Math.max(top, level[u]!);
+    let soon = -Infinity;
+    for (let u = at; u <= Math.min(T - 1, at + SOON_ROWS); u++) soon = Math.max(soon, level[u]!);
+    if (jump >= JUMP && soon >= top - STRUCK) r.start = at;
+    if (i) rows[i - 1]!.end = Math.min(rows[i - 1]!.end, r.start - 1);
+  });
+  // Ends: where the sound falls away to nothing, from the row its fall began.
+  for (const r of rows) {
+    let top = -Infinity;
+    for (let u = r.start; u <= Math.min(r.end, r.start + ATTACK_ROWS); u++)
+      top = Math.max(top, level[u]!);
+    for (let u = r.start + 2; u <= r.end; u++) {
+      if (level[u]! >= top - GONE) continue;
+      let fell = u;
+      while (fell - 1 > r.start && level[fell - 1]! - level[fell]! >= FALL) fell--;
+      // Never longer than the model heard it: a note cut too short is still dropped as too short.
+      r.end = Math.min(r.end, Math.max(r.start + SHORTEST_ROWS - 1, fell - 1));
+      break;
+    }
+  }
+}
+/** How far back the sound's own rise is looked for, rows (70 ms), and how big a jump is one, dB a row. */
+const BACK = 6;
+const JUMP = 6;
+/**
+ * A struck or plucked note is within this of its loudest, dB, this many rows after its sound jumps. Moving
+ * every start instead put bowed and blown notes too early (36 solo clips, 18 December: onset F 83.5 to
+ * 81.2; with this test 83.9, and onset-and-offset F 65 to 69).
+ */
+const STRUCK = 6;
+const SOON_ROWS = 2;
+/** A note's loudest moment is in its first rows (140 ms), unless it swells. */
+const ATTACK_ROWS = 12;
+/** The sound is gone this far under the note's loudest moment, dB: a note left to ring dies far more slowly. */
+const GONE = 35;
+/** A damped note falls at least this fast, dB a row (170 dB a second); a room's echo falls more slowly. */
+const FALL = 2;
+/** The fewest rows a note keeps (about 60 ms). */
+const SHORTEST_ROWS = 5;
 
 /**
  * How far the recording rises out of the dip before it at each row of the model's output, dB, the smaller
@@ -294,7 +375,7 @@ export function decodeLine(
   }
   let state = SILENT;
   for (let k = 0; k < K; k++) if (score[k]! > score[state]!) state = k;
-  const out: TranscribedNote[] = [];
+  const found: { start: number; end: number; midi: number; velocity: number }[] = [];
   let t = T - 1;
   while (t >= 0) {
     if (state === SILENT) {
@@ -305,17 +386,23 @@ export function decodeLine(
     const start = began[t * (K + 1) + state]!;
     let sum = 0;
     for (let u = start; u <= t; u++) sum += p.frames[u * NOTES + lo + state]!;
-    const from = frameTime(start);
-    out.push({
+    found.push({
+      start,
+      end: t,
       midi: state + lo + MIDI_LOW,
-      time: Math.max(0, from) + offset,
-      duration: frameTime(t + 1) - from,
       velocity: Math.min(1, sum / (t - start + 1)),
     });
     state = before[start * (K + 1) + state]!;
     t = start - 1;
   }
-  out.reverse();
+  found.reverse();
+  if (p.level) fitToSound(found, p.level);
+  const out: TranscribedNote[] = found.map((n) => ({
+    midi: n.midi,
+    time: Math.max(0, frameTime(n.start)) + offset,
+    duration: frameTime(n.end + 1) - frameTime(n.start),
+    velocity: n.velocity,
+  }));
   // Nothing a person plays is this short.
   return out.filter((n) => n.duration >= 0.05);
 }

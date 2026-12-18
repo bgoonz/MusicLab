@@ -157,8 +157,9 @@ pay for or land on.
   - Sources: [performance-next.md](plans/performance-next.md), [mobile-performance.md](plans/mobile-performance.md), [exposure-plan.md](plans/exposure-plan.md), [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), tasks 8, 10 and 12.
 <a id="c20"></a>
 
-- [ ] **C20. Try TestFlight 1.0.2 (39) on your iPhone** ([upload log](log/2026-12-17-ios-build-39.md)). After testing, say “submit 1.0.2 for review” if you want it submitted. The Looper checks below and [C22](#c22) can be done together.
-  - **18 December, on 1.0.2:** the Free-mode trim passes ("Yes this works") and so does the app in another language ("Yes this works"). Overdub passes too: "It works and it works with headphones too." **Every C20 check now passes; Bryan has not yet said to submit.** Two new Looper requests from the same sitting, for a session (not blockers he named): the on-screen 4, 3, 2, 1 count-in starts before the metronome's count-in ("They should be in sync"); and with headphones in, the phone's own microphone should record while the headphones only play ("The headphones should just handle playback"), with the take lined up to what he heard.
+- [x] **C20. Try TestFlight 1.0.2 (39) on your iPhone** ([upload log](log/2026-12-17-ios-build-39.md)). After testing, say “submit 1.0.2 for review” if you want it submitted. The Looper checks below and [C22](#c22) can be done together.
+  - **Done 18 December: iOS 1.0.2 (38) submitted for App Review**, "Waiting for Review", manual release after approval ([log](log/2026-12-18-ios-1-0-2-submitted.md)). Build 39's extras (My files, the old practice links) and the Looper count-in and phone-microphone changes ([C25](#c25)) follow in a later build.
+  - **18 December, on 1.0.2:** the Free-mode trim passes ("Yes this works") and so does the app in another language ("Yes this works"). Overdub passes too: "It works and it works with headphones too." **Every C20 check now passes. Bryan, 18 December: "Submit 1.0.2 now"; passed to the orchestrator to route (the Apple Store deployment session is archived). Tick this when a session confirms it is submitted.** Two new Looper requests from the same sitting, for a session (not blockers he named): the on-screen 4, 3, 2, 1 count-in starts before the metronome's count-in ("They should be in sync"); and with headphones in, the phone's own microphone should record while the headphones only play ("The headphones should just handle playback"), with the take lined up to what he heard.
   - **Both Looper faults are fixed (16 December), live on the website (app `bb008d10`) and in the iPhone app from build 1.0.2** ([log](log/2026-12-16-looper-iphone-overdub-trim.md)). **Your check on 1.0.2, then say "submit":** press Overdub (it should record, with no "phone needed the sound" note), and in Free mode end a take with a press after about 3 seconds of quiet (Play should come round straight after the last note). The trim can be tried today in Safari on the iPhone; the Overdub fault was in the app only, so it needs 1.0.2.
   - **Sitting of 16 December on 1.0.1 (37): submission on hold for 1.0.2.** Passed: sound on the first tap in the app ("Yes it does"); Community and a Community tool signed in ("the pages do not go blank"); a Looper take with Pause then Play ("It does"). Timing Trainer's Measure also passed, with AirPods ([C19](#c19)). The first tap in Safari makes sound too ("Both worked"). Every C20 check passes except the Looper's overdub, below.
   - **Looper overdub is broken, every time, even after force quitting** (blocks submitting). Bryan: "When I click overdub it gets ready to record and then says stopped because phone needed sound even though no event took place that would require it." and "the overdub is still not working even after force quitting the app." Output device not yet known.
@@ -240,6 +241,10 @@ pay for or land on.
   - Bluetooth and MIDI disconnects.
   - Sources: [ux-and-accessibility.md](proposals/ux-and-accessibility.md), history/pending-work-branches.md (phase 20 checklist).
 
+<a id="c26"></a>
+
+- [ ] **C26. Song Studio's Play on your iPhone, about 3 minutes** (18 December; the website now, the app from its next build). In Safari open Song Studio, open any song, and press the tool's big Play once. Does the song start on that first press? If a second Play button and "Press Play to start" appear instead, say so: that fallback works, but the first press should do it. Repeat in the phone app once a build has the new Song Studio. Only you can check this: the test browser's Safari engine ends this kind of file at once in a hidden player, so no machine check proves it. [Plan](plans/song-studio-3.md#checked)
+
 <a id="c24"></a>
 
 - [ ] **C24. Offline and audio checks on real phones** (next iPhone test build, Android as available). Run the [physical device checks](plans/mobile-offline.md#physical-device-checks) for sound, mic recovery, cold launch and reconnect. Record the build and first failing step. Keep unsupported Android cases separate.
@@ -308,6 +313,12 @@ pay for or land on.
 ## E. Decisions: one sitting each (5–30 minutes), product and risk
 
 Quick yes/no calls a session can act on straight away. Sessions can bring these to you as a form.
+
+<a id="e30"></a>
+
+- [ ] **E30. Song Studio accuracy: two yes/no calls** (5 min; 18 December). The new [full-score benchmark](plans/song-studio-3.md#the-benchmark-a-full-score-through-song-studio-and-back) scores a separated band song at 66 % and an unseparated one at 18 % (32 % after the Fix timing presses).
+  1. **Run the benchmark's four songs through the real separation service, once?** About six minutes of service time in all, a few cents against the $20 limit; the parts are then kept in the cache. Today's 66 % uses perfect parts, so it is a ceiling; yes tells us what a real separation scores.
+  2. **Try the Beat This! beat tracker?** It is the best open-source fix for the unseparated case (half or double tempo, wrong beats in a bar). MIT licence, 8 MB; its own README warns that some of its training recordings were copyrighted or under limited licences. (a) No. (b) Measure it on the benchmarks only, nothing shipped (recommended). (c) Measure, and ship it on the separation service if it wins.
 
 <a id="e27"></a>
 

@@ -10,7 +10,7 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
 
 - **Orchestrator handoff** (17 Dec, for a new account or session): [resume/orchestrator.md](resume/orchestrator.md).
 
-- **Live** (18 Dec): app `6efc8c9d` (How to practice, Guides and Community translated); sandbox and Worker `5a0f0c83` (keys and frets sound at the press; six-moves; [log](log/2026-12-18-orchestrator-release.md)).
+- **Live** (18 Dec): sandbox, Worker and app `e6d658d6` (Looper count-in and phone mic, Note Reader on phones, `/videos` translated, tool navigation and phone swipes; [log](log/2026-12-18-orchestrator-release.md)).
   Earlier on 17–18 Dec: Build your own first on home, stems on credits, intuitive-app U2–U7, E27 stems, Song
   Studio 2, My files, Song Studio. Each deploy and what it replaced: [rollback.md](rollback.md#deploys); the
   stories are in [log/](log/README.md). My files' iPhone part is in TestFlight build 39 (Bryan checks [C22](human-tasks.md#c22)).
@@ -19,12 +19,13 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
 - **GitHub scanning (17 Dec).** [log](log/2026-12-17-security-alerts.md). Test key shortened; CodeQL fixes.
 - **Tooling.** pnpm installs the repository (17 Dec): `pnpm install` in every worktree; `npm run`/`npx` still
   work. [Setup](setup.md) · [rules](rules.md#the-shared-checkout-and-worktrees)
-- **iOS.** 1.0 (29) is on the App Store. [**TestFlight 1.0.2 (40)**](log/2026-12-17-ios-build-40.md) (uploaded 17 Dec, from `f7442e93`) adds
+- **iOS.** 1.0 (29) is on the App Store. [**1.0.2 (38) submitted for App Review**](log/2026-12-18-ios-1-0-2-submitted.md)
+  (18 Dec, "Waiting for Review", manual release after approval). [**TestFlight 1.0.2 (40)**](log/2026-12-17-ios-build-40.md) (uploaded 17 Dec, from `f7442e93`) adds
   [Settings › Practice Lab](features/ios-settings.md) (Language row, the app's settings, synced both ways) to
-  [build 39](log/2026-12-17-ios-build-39.md) (My files, Song Studio). No review submission until Bryan tests and
+  [build 39](log/2026-12-17-ios-build-39.md) (My files, Song Studio); 39 and 40 stay in TestFlight until Bryan tests and
   asks. Phone checks: [C23](human-tasks.md#c23), [C22](human-tasks.md#c22), [C20](human-tasks.md#c20), C21,
-  [A29](human-tasks.md#a29) step 5. The next build carries the Looper's count-in and phone-mic fixes
-  ([18 Dec](log/2026-12-18-looper-countin-phone-mic.md), website with the next release).
+  [A29](human-tasks.md#a29) step 5. The next build carries the [Looper fixes](log/2026-12-18-looper-countin-phone-mic.md)
+  and [tool navigation and phone swipes](log/2026-12-18-tool-navigation.md), both live on the website.
 - **Builder and billing.** Signed-in accounts get two free builds (two repairs each) and ten assists; Auto
   picks the model, free requests included. Free AI: $15 for the launch period, then $15/month. The paid key:
   $300 lifetime, expires 31 May 2027 (`/health-check` tracks both). [Generation](code-architecture/08-ai-generation.md) · [Credits](features/credits.md)

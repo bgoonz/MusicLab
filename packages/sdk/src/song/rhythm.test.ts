@@ -85,6 +85,37 @@ describe("findRhythm", () => {
     const r = written(play(line, 84, { jitter: 0.01 }));
     r.lengths.forEach((length, i) => expect(length).toBeCloseTo(line[i]!, 5));
   });
+  it("takes the bar line and the pulse from a drum kit", () => {
+    // Eight bars of plain eighths on one note: nothing in them says where a bar starts.
+    const line = Array.from({ length: 64 }, () => 0.5);
+    const notes = play(line, 120);
+    const kit = (first: number) => {
+      const drums: { time: number; drum: string }[] = [];
+      for (let beat = 0; beat < 32; beat++) {
+        const time = 0.4 + beat * 0.5;
+        const place = (((beat - first) % 4) + 4) % 4;
+        if (place === 0) drums.push({ time, drum: "kick" });
+        if (place === 1 || place === 3) drums.push({ time, drum: "snare" });
+        drums.push({ time, drum: "hat" }, { time: time + 0.25, drum: "hat" });
+      }
+      return drums;
+    };
+    // The bar lines are where the kick is: on the first note, a beat after it, a beat before it. (Two
+    // beats after it, the kit and "a tune opens on the bar line" pull against each other.)
+    for (const first of [0, 1, 3]) {
+      const r = findRhythm(notes, { drums: kit(first) })!;
+      expect(r.meter).toEqual({ beats: 4, beatType: 4 });
+      expect(Math.abs(r.tempo - 120)).toBeLessThanOrEqual(2);
+      const fromKick = (r.timeOf(0) - (0.4 + first * 0.5)) / 2;
+      expect(Math.abs(fromKick - Math.round(fromKick))).toBeLessThan(0.02);
+    }
+    // A snare on every second beat says how fast the beat is: sixteenths at 60 are eighths at 120.
+    const slow = findRhythm(notes, { tempo: 60 })!;
+    expect(slow.tempo).toBe(60);
+    const fast = findRhythm(notes, { beats: slow.beats, drums: kit(0) })!;
+    expect(Math.abs(fast.tempo - 120)).toBeLessThanOrEqual(2);
+  });
+
   it("keeps real silences and fills small ones", () => {
     const line = [1, -1, 1, 1, 1, -1, 2, 1, 1, 1, 1, 4];
     const r = written(play(line, 96, { jitter: 0.01, legato: 0.8 }));

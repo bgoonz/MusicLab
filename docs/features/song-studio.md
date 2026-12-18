@@ -1,9 +1,13 @@
 # Song Studio
 
-A tool for learning a song from a recording the musician has: `templates/song-studio.html`. Plan and research:
-[docs/plans/song-studio.md](../plans/song-studio.md).
+A tool for learning a song from a recording the musician has: `templates/song-studio.html` (version 4). Plans and
+research: [song-studio.md](../plans/song-studio.md) (16 to 17 December) and
+[song-studio-3.md](../plans/song-studio-3.md) (the one-surface layout and the full-score benchmark, 18 December).
 
 ## What it does today
+
+One card, one thing at a time: the song's name and facts (key, tempo, beats in a bar, bars), four views, one Play
+with the song's waveform, then Speed, Key and Loop, and two panels that stay shut until pressed.
 
 - **One press in.** Open a song opens the file chooser at once; Record yourself starts the microphone and ends in a
   written page; Saved recordings lists the musician's takes, loops and audio in My files. A YouTube link (its sound
@@ -11,40 +15,68 @@ A tool for learning a song from a recording the musician has: `templates/song-st
 - **Listens by itself** (up to the first six minutes): beats and chords first, then every note, each shown as soon
   as it is ready. Either can fail without the other: a hummed tune with no chords is still written down, and chords
   alone still make a chart.
-- **The written song**, three views of one score (`lab.notation.songScore`): **Lead sheet** (melody, chords above),
-  **Chords** (a jazz chart over slashes), **Full score** (melody and bass in `<lab-sheet>`, to play and loop). Each
-  saves as PDF; MusicXML and MIDI too. The first two are drawn by `lab.notation.songChart`
-  (`packages/sdk/src/song/chart.ts`), the preview and the PDF from one drawing.
-- **Fixes in one press:** Half tempo, Double tempo, Beats in a bar, Bar line earlier or later. A recording can't
-  always say these, so the musician does, and the page is written again from the same notes.
-- **Song map** (`lab.theory.songMap`): the chords under the playhead and the sections, each with its chord loop and
-  numerals. Press a section to loop it. The player's Transpose moves the page and the names.
-- **Settings:** title, composer, what was playing, which lines, chord names (C△7 or Cmaj7), paper.
-- **Not yet:** separated tracks (Bryan chose a server model; [E27](../human-tasks.md#e27)), lyrics.
+- **Four views** of one score (`lab.notation.songScore`):
+  - **Chords** (opens first): the main progression in words, then every bar as a box with its chord under its
+    section's name. The bar that is playing is marked and kept in view; press a bar to go there (with a loop on,
+    the loop moves there).
+  - **Lead sheet:** the page as it prints, melody with chords above.
+  - **Full score:** melody, bass and (once separated) drums in `<lab-sheet>`, with Hear the written notes.
+  - **Instruments:** hear the bass, middle or treble; separate the song and choose which parts play.
+- **The app's player is folded away** (`lab.media.offer({ compact: true })`): the tool's own Play, waveform, Speed,
+  Key and Loop drive it. It comes back by itself for a video's picture, the question before a separation, an error
+  or a Play the browser wants pressed on the page; Settings has Show every player control (markers, the speed
+  trainer). The tool's Play is started in the same task as the tool's message (`ToolFrame.tsx` `playNow`), because
+  Safari counts a press only there.
+- **Loop in bars** (off, 1, 2, 4, 8 bars or this section), shaded on the waveform and the grid. **Key** names the
+  keys and moves the sound, the chords and the page together.
+- **Fix timing** (one panel): Half tempo, Double tempo, Tap the beat, Beats in a bar, Bar line earlier and later,
+  A bar starts here, As heard. A recording can't always say these, so the musician does, and the song is written
+  again at once from the same notes. **The fixes are kept for the song** and used when it is opened again. (A chord
+  a beat from a bar line is written on it, so a one-beat move shows in the notes, not the chord grid.)
+- **Save** (one panel): chord chart, lead sheet and full score as PDF (`lab.notation.songChart`, the preview and
+  the PDF from one drawing), MusicXML and MIDI.
+- **Settings:** title, composer, what was playing, which lines, chord names (C△7 or Cmaj7), Simple chords, Roman
+  numerals, Capo, paper, Listen again.
+- **One set of bars** for the grid, the loop, the sections and the pages: the written score's. The song ends with
+  the bar its last new sound starts in (a last chord ringing on is not a bar).
+- **Not yet:** lyrics; correcting one chord by pressing it; a marker that follows the song on the pages.
 
 Any failure leaves the player working: the tool shows the app's sentence and nothing else stops.
 
 ## How accurate
 
-Measured on eight synthetic band songs with known answers (`tests/bench/song/`); figures and history are in the
-[plan's findings](../plans/song-studio.md#findings-analysis-on-the-song-bench-16-december-2026). Run
-`npx tsx tests/bench/song/report.ts` (add `--notes` through `scripts/heavy.sh` for the score), and
-`npx tsx scripts/chord-accuracy.ts --engine features` for the older set of 12 real-instrument recordings.
+Three benches, all silent, all with known answers:
 
-The written score is measured by a round trip (score, audio, transcription, the same score?) in
-`tests/bench/roundtrip/`: `npx tsx tests/bench/roundtrip/report.ts` (silent; seconds once cached). On 17 December,
-notes written exactly right (pitch, place and length): 53 % on exact performances, 55 % on human-like ones, and
-67 % on written tunes held out from tuning. The pitches of single lines are heard right 96 % of the time. The
-misses are nearly all half or double tempo, or a bar line off by beats, which is what the one-press fixes are for.
-`learn.ts` fits the weights in `rhythm.ts` from written tunes.
+- **A full score, through Song Studio, and back** (`tests/bench/roundtrip/band.ts`, 18 December; Bryan's
+  benchmark). Four finished band scores with drum kits (CC0, `tests/bench/roundtrip/scores/`) are played with the
+  app's recorded instruments, heard as the template hears them and written down again; a line's grade is the share
+  of notes with the right pitch, place and length. **As opened 18 %, after the Fix timing presses 32 %, separated
+  66 %** with tempo, meter and bar lines right on four of four (the parts are perfect ones, so 66 % is a ceiling
+  until [E30](../human-tasks.md#e30)). By line when separated: tune 38 %, bass 77 %, drums 84 %.
+  `scripts/heavy.sh npx tsx tests/bench/roundtrip/band-report.ts` (minutes the first time, seconds after);
+  [results and what they say](../plans/song-studio-3.md#since-then-18-december-later).
+- **Written tunes and small pieces** (`tests/bench/roundtrip/report.ts`, 36 clips): 53 % of notes exactly right on
+  exact performances, 59 % on human-like ones; a single line's pitches are heard right 96 % of the time. The
+  misses are half or double tempo and bar lines, which Fix timing is for. `learn.ts` fits the weights in
+  `rhythm.ts` from written tunes.
+- **Eight synthetic band songs** (`tests/bench/song/`): the analysis (tempo, key, beats, chords, sections);
+  `npx tsx tests/bench/song/report.ts`. `drums-check.ts` there checks that a drum kit helps the writer find the
+  bars (seven of seven songs with drums, and now seven without the kit's evidence too), and that the drum detector
+  holds on stems it was not tuned on (kick 92, snare 96, hat 96 F).
+
+A separated song is written far better than an unseparated one: the drums say where the bar is and how fast the
+beat is (`rhythm.ts`: kick, snare, backbeat), and the bass is heard alone.
 
 ## Tests
 
-`packages/sdk/src/song/*.test.ts`, `tests/bench/roundtrip.test.ts`, `tests/bench/song.test.ts`, `tests/e2e/song-studio.spec.ts`.
+`packages/sdk/src/song/*.test.ts`, `tests/bench/roundtrip.test.ts`, `tests/bench/band.test.ts`,
+`tests/bench/song.test.ts`, `tests/e2e/song-studio.spec.ts` (one surface, follow and jump, loop, key, fix timing
+kept for the next visit, save, a phone's fit, the separation flows). Playing is checked in Chromium only: the test
+browser's WebKit ends an MP3 in a hidden `<video>` at once ([C26](../human-tasks.md#c26) for a real iPhone).
 
 ## Stems (live 17 December 2026)
 
-With `lab.media.offer({ stems: true })` the player gets an **Instruments** section, closed by default. When the
+With `lab.media.offer({ stems: true })` the player gets an **Instruments** section, closed by default. (In Song Studio the player is folded away, so its Instruments view is where this shows; the player returns for the question when the tool can't ask it itself.) When the
 Worker's public offer says stems are set up (`STEMS_URL` and `STEMS_SECRET`; [E27](../human-tasks.md#e27)) and the
 song is audio of at most six and a half minutes, it offers to separate the song: the musician reads that the song
 is sent to the separation service and deleted there, and what it costs, and presses the button. **One press does

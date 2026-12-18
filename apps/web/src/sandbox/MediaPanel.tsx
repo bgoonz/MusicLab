@@ -106,12 +106,19 @@ export function MediaPanel({
   linkAvailable = false,
   theme = "light",
   savedSources,
+  playNow,
 }: {
   offer: MediaOffer;
   /** "audio" for older lab.audio tools: audio files only. */
   mode: "audio" | "media";
   /** Commands from the tool, newest last; each is applied once. */
   commands: { id: number; command: MediaControl; pressed?: boolean }[];
+  /**
+   * The tool's Play, started straight from its message instead of on the next render: Safari counts the
+   * musician's press for about a second and only in that task, so a Play that waits can be refused. Given
+   * the command's id, it answers whether it played (false when earlier commands still wait: order first).
+   */
+  playNow?: { current: ((id: number, before: number) => boolean) | null };
   onState: (state: MediaState) => void;
   /** The file the musician opened (kept in the app, for hearing its notes). */
   onFile?: (file: File) => void;
@@ -184,6 +191,8 @@ export function MediaPanel({
   const [rate, setRate] = useState(offer.trainer?.from ?? offer.rate ?? 1);
   const [transpose, setTranspose] = useState(offer.transpose ?? 0);
   const [focus, setFocus] = useState<MediaFocus>(offer.focus ?? "full");
+  /** The browser refused a Play that didn't come from a press on this page. */
+  const [blocked, setBlocked] = useState(false);
   const [gap, setGap] = useState(offer.gap ?? 0);
   const [trainer, setTrainer] = useState<MediaTrainer | null>(
     offer.trainer ?? null,
@@ -398,6 +407,7 @@ export function MediaPanel({
     setNoLink(false);
     if (source !== "link") setLinkMode(null);
     setError("");
+    setBlocked(false);
     setHint("");
     const isVideo =
       chosen.type.startsWith("video/") ||
@@ -661,12 +671,36 @@ export function MediaPanel({
     gapTimer.current = 0;
     el.currentTime = start;
     void graph.current?.resume();
-    void el
-      .play()
-      .catch(() =>
-        setHint("Press Play to start; the browser needs a click first."),
-      );
+    void el.play().catch(() => {
+      setHint("Press Play to start; the browser needs a click first.");
+      // A tool with its own Play (compact) gets this player's Play back until one works.
+      setBlocked(true);
+    });
   }
+
+  /** Play as the tool asks: from the loop's start when outside it, from the top after the end. */
+  function playAsAsked() {
+    const el = media.current;
+    if (!el) return;
+    const d = latest.current.duration || el.duration || 0;
+    const r = latest.current.range;
+    if (r && (el.currentTime < r.start || el.currentTime >= r.end))
+      playFrom(r.start);
+    else playFrom(el.currentTime >= d ? 0 : el.currentTime);
+  }
+  useEffect(() => {
+    if (!playNow) return;
+    playNow.current = (id, before) => {
+      // A command sent before this Play and still waiting goes first: Play then takes the usual way.
+      if (!media.current || !file || applied.current < before) return false;
+      applied.current = id;
+      playAsAsked();
+      return true;
+    };
+    return () => {
+      playNow.current = null;
+    };
+  });
 
   /** The passage finished: count it, speed up if training, then repeat (after the gap) or stop. */
   function finishPass() {
@@ -757,9 +791,7 @@ export function MediaPanel({
       const r = latest.current.range;
       switch (command.action) {
         case "play":
-          if (r && (el.currentTime < r.start || el.currentTime >= r.end))
-            playFrom(r.start);
-          else playFrom(el.currentTime >= d ? 0 : el.currentTime);
+          playAsAsked();
           break;
         case "pause":
           clearTimeout(gapTimer.current);
@@ -947,9 +979,30 @@ export function MediaPanel({
   const busy = recordingSince !== null || linkMode !== null;
   const percent = (seconds: number) =>
     duration ? (100 * seconds) / duration : 0;
+  // A tool with its own Play, position and Open (offer `compact`): with a file open, only what the tool
+  // can't show stays on the page (a video's picture, messages, a recording, the musician's own press for
+  // stems), and with none of those the panel takes no room at all. The file still plays from here.
+  const tucked = Boolean(offer.compact && file && mode === "media");
+  // The browser refused the tool's Play: this player's own Play is the press it wants.
+  const needsPress = tucked && blocked;
+  const stemsNeedPlayer = offersStems && stemStatus === "asking";
+  const bare =
+    tucked &&
+    !busy &&
+    !noLink &&
+    !error &&
+    !hint &&
+    !savedOpen &&
+    !stemsNeedPlayer &&
+    file?.kind !== "video";
   return (
     <section
-      className={c("banner media-panel", dragging && "media-panel-drop")}
+      className={c(
+        "banner media-panel",
+        dragging && "media-panel-drop",
+        bare && "media-panel-bare",
+      )}
+      data-compact={tucked || undefined}
       aria-label={
         mode === "audio"
           ? "Audio player for this tool"
@@ -1042,7 +1095,7 @@ export function MediaPanel({
           )}
         </div>
       )}
-      {!busy && (
+      {!busy && !tucked && (
         <div className={c("media-actions")}>
           <button
             type="button"
@@ -1096,7 +1149,10 @@ export function MediaPanel({
       )}
       {file && (
         <>
-          <div className={c("row small")}>
+          <div
+            className={c("row small")}
+            hidden={tucked && !needsPress && !error}
+          >
             <strong className={c("media-name")}>{file.name}</strong>
             <button
               type="button"
@@ -1143,6 +1199,7 @@ export function MediaPanel({
             onPlay={() => {
               setPlaying(true);
               setHint("");
+              setBlocked(false);
             }}
             onPause={() => setPlaying(false)}
             onEnded={() => {
@@ -1164,7 +1221,7 @@ export function MediaPanel({
               )
             }
           />
-          {duration > 0 && (
+          {duration > 0 && !tucked && (
             <div
               className={c("media-wave")}
               role="slider"
@@ -1221,7 +1278,7 @@ export function MediaPanel({
               />
             </div>
           )}
-          <div className={c("row small")}>
+          <div className={c("row small")} hidden={tucked}>
             <label className={c("row")}>
               Speed
               <select
@@ -1283,7 +1340,7 @@ export function MediaPanel({
               </label>
             )}
           </div>
-          <div className={c("row small")}>
+          <div className={c("row small")} hidden={tucked}>
             <button type="button" onClick={() => mark("start")}>
               Mark A
             </button>
@@ -1343,7 +1400,7 @@ export function MediaPanel({
           </div>
           {offersStems &&
             duration > 0 &&
-            (stemStatus !== "off" || stemNote) && (
+            (tucked ? stemsNeedPlayer : stemStatus !== "off" || stemNote) && (
               <details
                 className={c("small")}
                 data-testid="media-stems"
@@ -1442,7 +1499,7 @@ export function MediaPanel({
                 )}
               </details>
             )}
-          {duration > 0 && (
+          {duration > 0 && !tucked && (
             <MarkerList
               markers={markers}
               onAdd={() => {

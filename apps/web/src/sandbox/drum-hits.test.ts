@@ -58,6 +58,29 @@ describe("drumHits", () => {
     }
   });
 
+  it("hears a ringing cymbal once, at its stroke, not at every wobble of its ring", () => {
+    // Eight strokes a second apart, each ringing for 0.8 s and wobbling in loudness eleven times a second.
+    const out = new Float32Array(9 * RATE);
+    let seed = 11;
+    const noise = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
+    const strokes = [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5];
+    for (const time of strokes) {
+      let previous = 0;
+      const start = Math.round(time * RATE);
+      for (let i = 0; i < 0.8 * RATE; i++) {
+        const t = i / RATE;
+        const white = noise();
+        const ring = Math.exp(-t * 3) * (0.75 + 0.25 * Math.sin(2 * Math.PI * 11 * t));
+        out[start + i]! += 0.3 * ring * (white - previous);
+        previous = white;
+      }
+    }
+    const hats = drumHits(out, RATE).filter((h) => h.drum === "hat").map((h) => h.time);
+    const matched = strokes.filter((t) => hats.some((f) => Math.abs(f - t) < 0.05)).length;
+    expect(matched).toBeGreaterThanOrEqual(strokes.length - 1);
+    expect(hats.length).toBeLessThanOrEqual(strokes.length + 1);
+  });
+
   it("finds nothing in silence", () => {
     expect(drumHits(new Float32Array(RATE * 3), RATE)).toEqual([]);
   });

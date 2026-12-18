@@ -20,3 +20,11 @@ Bryan: "Yes, deploy them". The i18n pass 3 session can't copy the env files, so 
 `6efc8c9d` (row) over merges `1eb00025` and `d563ac2f`: "How to practice" for 26 tools, the Guides pages and
 Community in es, pt, fr, de and ja, plus two U8 changes in Community (Block at once with Undo; the report form
 opens after a guest signs in, commit `8be558e2`). Checks recorded on `d563ac2f`; golden path 21/21.
+
+## Combined release, sandbox, Worker and app `e6d658d6` (19:56 UTC)
+
+Looper count-in on the heard click and the phone mic with headphones (`2b53f8cd`; phones need the next TestFlight
+build), Note Reader's staff keeps one height on phones (v11, `29be0535`), `/videos` translated (`b74796fc`), and
+tool navigation links with phone swipes (`969558a6`; reviewed: an optional MessagePort on init, which older
+sandboxes and hosts ignore). Checks recorded on `388d061e`; the reached specs 46/46 on `46a33ff3`; the Looper
+chat's full suite 1103 passed on `2b53f8cd`. Golden path 21/21. Also 18 Dec: iOS 1.0.2 (38) submitted for review.
