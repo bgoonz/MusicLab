@@ -159,6 +159,8 @@ the next visit uploads nothing (and works signed out or offline). Until then not
   `services/stems/test_ticket.py`, and `tests/e2e/song-studio.spec.ts` (one press on the template's page, the
   player's button on `/edit`; they run only with `E2E_FREE_API=https://free.test`, since the test app has no
   Worker address otherwise).
+- The app asks the Worker whether it can separate songs when a tool first offers it. A song that opened before
+  the answer came is looked at again when it does (`MediaPanel.tsx`), so the offer is never missing.
 - Playing: the parts at their levels are mixed into one WAV that the player's own element plays; all at full is
   the original file again, and one part alone at full is that part's own file (nothing decoded, so it plays at
   once: about 35 ms on a 3.5 minute song).

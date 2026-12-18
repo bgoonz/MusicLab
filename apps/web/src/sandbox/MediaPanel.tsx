@@ -532,6 +532,17 @@ export function MediaPanel({
     void refreshQuote();
   }
 
+  // The app learns whether it can separate songs when a tool first offers it, which can be after this
+  // song opened (a quick open, a slow connection): the song is looked at again then. It used to stay
+  // without the offer until it was opened a second time.
+  const canSeparateSongs = Boolean(separator);
+  useEffect(() => {
+    const l = latest.current;
+    if (canSeparateSongs && l.duration && l.stemStatus === "off" && !l.stemMessage)
+      void findStems(l.duration);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- findStems reads the open song from refs
+  }, [canSeparateSongs]);
+
   /** Asks the Worker what the next song costs; the note and the button follow it. */
   async function refreshQuote() {
     if (!stemsQuote) return;

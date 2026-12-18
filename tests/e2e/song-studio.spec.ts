@@ -553,7 +553,7 @@ function storedZip(files: Record<string, Buffer>): Buffer {
  * The Worker's stems routes and the separation service, stood in for: a free song signed out, a ticket, and
  * a zip of four parts. Returns the tickets asked for and how many songs were sent.
  */
-async function standInStems(page: import("@playwright/test").Page) {
+async function standInStems(page: import("@playwright/test").Page, offerAfter = 0) {
   const cors = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST",
@@ -565,15 +565,17 @@ async function standInStems(page: import("@playwright/test").Page) {
       : route.fulfill({ json, headers: cors });
   const offered = page.waitForRequest("**/free/offer*", { timeout: 30_000 }).catch(() => null);
   // The whole offer (the app reads all of it), with separating set up.
-  await page.route("**/free/offer*", (route) =>
-    answer(route, {
+  await page.route("**/free/offer*", async (route) => {
+    // A slow connection: the app hears that it can separate songs only after a while.
+    if (offerAfter) await new Promise((resolve) => setTimeout(resolve, offerAfter));
+    return answer(route, {
       limit: 2,
       tiers: [{ model: "anthropic/claude-opus-5.5", effort: "medium", builds: 2 }],
       assists: { model: "deepseek/deepseek-v4.1-flash", effort: "medium", builds: 10 },
       packs: [],
       stems: { perDay: 20, visitorFree: 5, accountFree: 10, priceMicro: 50_000 },
-    }),
-  );
+    });
+  });
   await page.route("**/free/stems/status", (route) =>
     answer(route, { pay: "free", left: 5, of: 5, signedIn: false }),
   );
@@ -657,6 +659,22 @@ test("one press on Separate the instruments separates the song, signed out, with
   await frame.getByRole("button", { name: "Show the full score" }).press("Enter");
   await expect(frame.locator("#staves")).toHaveText(/^Staves, top to bottom: .*Drums\.$/, { timeout: 30_000 });
   await expect(frame.locator("#offer")).toBeHidden();
+});
+
+// The app asks whether it can separate songs when the tool first offers it. A song that was open before the
+// answer came used to go without the offer until it was opened again.
+test("a song opened before the app knows it can separate songs still gets the offer", async ({ page }) => {
+  test.setTimeout(240_000);
+  const { offered } = await standInStems(page, 3_000);
+  await page.goto("/templates/song-studio");
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  test.skip(!(await offered), NO_WORKER);
+  // The song is open, and its chords are on the page, before the answer is.
+  await frame.getByRole("button", { name: "Instruments", exact: true }).press("Enter", { timeout: 60_000 });
+  await expect(frame.getByRole("button", { name: "Separate the instruments" })).toBeVisible({ timeout: 30_000 });
+  await expect(frame.locator("#parts-status")).toHaveText("5 of 5 free separations left without an account.");
 });
 
 // A tool the app didn't write (here the Workshop's copy, which AI can change) can't send a song on a press
