@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatPrice,
   mixStems,
   separate,
+  StemsRefusal,
+  stemsDevice,
   stemSamples,
   stemsFromZip,
+  stemsQuote,
+  type SeparateEnv,
   unzipStored,
   wavBlob,
   type StemSet,
@@ -101,11 +106,88 @@ describe("stems", () => {
     ).toBe("Bearer t");
   });
 
-  it("says why it can't: signed out, the daily limit, the service down", async () => {
+  it("asks signed out with this browser's id, and signed in with what the musician agreed to pay", async () => {
+    const bodies: unknown[] = [];
+    const tokens: (string | null)[] = [];
+    const kept = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => kept.get(k) ?? null,
+      setItem: (k: string, v: string) => void kept.set(k, v),
+    };
+    const ticket: SeparateEnv["ticket"] = async (_path, request) => {
+      bodies.push(request.body);
+      tokens.push(request.idToken);
+      return Response.json(
+        { error: "Sign in for 10 more.", code: "stems_sign_in" },
+        { status: 429 },
+      );
+    };
     const file = new Blob([bytes(1)]);
-    await expect(separate(file, { idToken: async () => null })).rejects.toThrow(
-      "Sign in",
+    const refused = await separate(file, {
+      idToken: async () => null,
+      ticket,
+      storage,
+    }).catch((e: unknown) => e);
+    expect(refused).toBeInstanceOf(StemsRefusal);
+    expect((refused as StemsRefusal).code).toBe("stems_sign_in");
+    expect((refused as Error).message).toBe("Sign in for 10 more.");
+    await separate(file, { idToken: async () => null, ticket, storage }).catch(
+      () => {},
     );
+    await separate(
+      file,
+      { idToken: async () => "id", ticket, storage },
+      { priceMicro: 50_000 },
+    ).catch(() => {});
+    const device = [...kept.values()][0]!;
+    expect(device).toMatch(/^[\w-]{16,64}$/);
+    expect(stemsDevice(storage)).toBe(device);
+    expect(bodies).toEqual([
+      { expect: "free", device },
+      { expect: "free", device },
+      { expect: "credits", price: 50_000 },
+    ]);
+    expect(tokens).toEqual([null, null, "id"]);
+  });
+
+  it("reads what the next song costs, and nothing it doesn't understand", async () => {
+    const quoteOf = (json: unknown, ok = true) =>
+      stemsQuote({
+        idToken: async () => "id",
+        ticket: async (path, request) => {
+          expect(path).toBe("/free/stems/status");
+          expect(request.body).toEqual({});
+          return Response.json(json, { status: ok ? 200 : 404 });
+        },
+      });
+    expect(
+      await quoteOf({ pay: "free", left: 3, of: 10, signedIn: true }),
+    ).toEqual({ pay: "free", left: 3, of: 10, signedIn: true });
+    expect(
+      await quoteOf({
+        pay: "credits",
+        priceMicro: 50_000,
+        availableMicro: 7,
+        poolEmpty: true,
+      }),
+    ).toEqual({
+      pay: "credits",
+      priceMicro: 50_000,
+      availableMicro: 7,
+      poolEmpty: true,
+    });
+    expect(
+      await quoteOf({ pay: "none", code: "stems_daily", error: "Tomorrow." }),
+    ).toEqual({ pay: "none", code: "stems_daily", error: "Tomorrow." });
+    expect(await quoteOf({ pay: "free" })).toBeNull();
+    expect(await quoteOf({}, false)).toBeNull();
+    expect(formatPrice(50_000)).toBe("5 cents");
+    expect(formatPrice(10_000)).toBe("1 cent");
+    expect(formatPrice(1_200_000)).toBe("$1.20");
+  });
+
+  it("says why it can't: the daily limit, the service down", async () => {
+    const file = new Blob([bytes(1)]);
     await expect(
       separate(file, {
         idToken: async () => "id",

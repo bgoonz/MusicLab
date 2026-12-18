@@ -211,7 +211,11 @@ separated tracks the melody is 71 to 91% right and the bass 51 to 85% (28% on th
 agrees with the drum figures. Still wrong on stems: fast repeated bass notes (rock, eighth notes at 120) and bass
 notes heard an octave up.
 
-## Decided: stems behind credits (Bryan, 17 December 2026, not built)
+## Decided: stems behind credits (Bryan, 17 December 2026)
+
+**Built 17 December** as decided, with the daily brake per account at 20 songs (free or paid) and failed songs
+counted toward the brakes and the free pool (so failing on purpose can't run the GPU for free). How it works:
+[feature](../features/song-studio.md#stems-live-17-december-2026); the build: [log](../log/2026-12-17-stems-paywall.md).
 
 Bryan: "If this service costs me... It should be behind the paywall of buying credits." And: "Make sure there are no
 exploits of this system." His choices:

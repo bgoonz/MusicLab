@@ -166,13 +166,31 @@ Build it on its own branch and show Bryan before it is merged.
 - The key, planner model and effort go in one closed "Your own AI key" section.
 - Same picker in the Workshop's Options and the planner.
 
-### U7. Keep it that way (S, last)
+### U7. Keep it that way (S, done 17 December)
 
 Turn the [measuring script](../archive/usability-2026-12-17-evidence/README.md) into a test: one bright button per page, Start
 on the first screen, nothing moves on Start, the tool's top edge under its limit. Correct its known mistakes first (it
 guesses the Start button; use the shared part from U3). Run it with the browser tests.
 
-Built 17 December: `tests/e2e/usability.spec.ts`, 64 tests ([log](../log/2026-12-17-u7-keep-it-that-way.md)). It found six tools whose Start still moves something; they are listed in the spec's `MOVES_ON_START`.
+**Done:** `tests/e2e/usability.spec.ts`, 64 tests ([log](../log/2026-12-17-u7-keep-it-that-way.md)). It found six tools whose Start still moves something; they are listed in the spec's `MOVES_ON_START`. Packages U0 to U7 are all complete; U8 is the one left.
+
+### U8. One press does it (S to M, not started; Bryan, 17 December)
+
+Bryan, on Song Studio's Separate the instruments sending people to a second button in the player: "When they click
+it it should just do it. This kind of guidance should be followed everywhere." It is rule 9 of the
+[interaction standard](../interaction-standard.md#every-page). Not enforced yet: this package applies it.
+
+- Find every place where a press leads to a second button that confirms the same thing: the app's own confirm
+  dialogs (`useConfirm`, the last `window.confirm` calls U5 lists), "then press…" or "answer in…" wording in the
+  templates and the help, and the app's questions to a tool's requests (lab.export's "Save … ?", the player's).
+- Make the first press do it. What the second step said (what leaves the device, what it costs) goes on the first
+  button or the line beside it.
+- Keep U5's questions for what can't be brought back (deleting an account, bulk delete, publishing, Reset).
+  Where the app can't tell a tool's request was the musician's (no press, or a community, AI-built or edited
+  tool, whose press could have been on any button), the app's own button is the one press, as separating does
+  since 17 December: one press in the built-in templates, the player's button elsewhere.
+- Done when a test finds no second confirming step outside those, and the interaction standard's rule 9 loses
+  its "not applied everywhere yet".
 
 ## Who builds what
 

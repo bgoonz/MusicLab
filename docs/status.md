@@ -10,7 +10,7 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
 
 - **Orchestrator handoff** (17 Dec, for a new account or session): [resume/orchestrator.md](resume/orchestrator.md).
 
-- **Live** (17 Dec): app `69506c5f` (**U6 plain AI settings**, [log](log/2026-12-17-u6-plain-ai-settings.md)); before it app `5bfb3f8a` (**U5 forgiveness**, [log](log/2026-12-17-u5-forgiveness.md)); before it app `8ae0f3cb` (**U4 home**, [log](log/2026-12-17-u4-home.md)); Worker, and before it app, `f991c57f` (**E27 stems on**: the service's address in the CSP, the separating text, [log](log/2026-12-17-e27-stems.md)); before them app and Worker `3ebeffa2`, sandbox `5b03f5b7` (**Song Studio 2**, [log](log/2026-12-17-song-studio-2.md), and U2's tool page); sandbox and Worker `9af795d5` (U3 stage B: the tools on the shared parts, [log](log/2026-12-17-u3-stage-b.md)); before them app `edbdceb4` (B1 load and error screens, I1 headers), sandbox and Worker `4a8bd5f2` (U3 stage A: shared SDK tool parts, [log](log/2026-12-17-u3-stage-a.md)); before them `6acaccb2` (**Song Studio**, [feature](features/song-studio.md); before it **My files**: every save goes into one organized folder, a folder picked on
+- **Live** (17 Dec): Worker and app `3ee6e09c` (**stems on credits**, below); app `69506c5f` (**U6 plain AI settings**, [log](log/2026-12-17-u6-plain-ai-settings.md)); before it U5 (`5bfb3f8a`) and U4 (`8ae0f3cb`, [log](log/2026-12-17-u4-home.md)); Worker and app `f991c57f` (**E27 stems**, [log](log/2026-12-17-e27-stems.md)); before them app and Worker `3ebeffa2`, sandbox `5b03f5b7` (**Song Studio 2**, [log](log/2026-12-17-song-studio-2.md), and U2's tool page); sandbox and Worker `9af795d5` (U3 stage B: the tools on the shared parts, [log](log/2026-12-17-u3-stage-b.md)); before them sandbox and Worker `4a8bd5f2` (U3 stage A, [log](log/2026-12-17-u3-stage-a.md)); before them `6acaccb2` (**Song Studio**, [feature](features/song-studio.md); before it **My files**: every save goes into one organized folder, a folder picked on
   disk in Chrome and Edge, `/files`, save toast; [feature](features/my-files.md)).
   The iPhone part of My files (FileLibraryPlugin, the app's Documents folder) is in TestFlight build 39; Bryan checks [C22](human-tasks.md#c22). Each deploy and what it replaced: [rollback.md](rollback.md#deploys). `npm run status` reads the live markers.
 - **Security headers (I1, 17 Dec, live).** HSTS a year with includeSubDomains on the app and the sandbox; GA's
@@ -59,9 +59,8 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
   `<lab-play-button kind>`, `lab.answer`, Enter for Next ([log](log/2026-12-17-u3-stage-a.md)). Stage B is live in
   `9af795d5` (17 Dec): Settings everywhere, "Correct"/"Not quite. It's X.", Start then Stop with its own Next, Start
   on the first screen and moving 0 px; U0's exceptions are only named cases ([log](log/2026-12-17-u3-stage-b.md)).
-  Left: mode switches and score rows in the merged tools, (Loop a Passage done with Song Studio 2).
   U1 is live; U2 (one tool page) is live in app `3ebeffa2` ([log](log/2026-12-17-u2-one-tool-page.md)); U4 (home) in app `8ae0f3cb`.
-  U5 (forgiveness: one Undo message, leave warnings, no browser pop-ups) is built on `claude/wonderful-mestorf-7b50c7`, waiting for the Opus review ([log](log/2026-12-17-u5-forgiveness.md)).
+  U5 and U6 are live. **U7 done** (17 Dec, tests only): `tests/e2e/usability.spec.ts` checks one bright button, Start on the first screen, nothing moving on Start and the tool's top edge ([log](log/2026-12-17-u7-keep-it-that-way.md)). U0 to U7 are complete; U8 (one press does it) is left. Six tools still move on Start (`MOVES_ON_START`), queued separately.
 - **Professionalization pass 3:** [17 work packages](plans/professionalization-pass-3.md) for the orchestrator to hand
   out. B1 (one way to load, fail and act) is live ([log](log/2026-12-17-b1-load-fail.md)). G1, H1 and F2 wait for Bryan's decisions at the report's end (D2, D5, D6 and H1's plan).
 - **Professional phone app:** [plan](plans/professional-phone-app.md). 1.0 (29) can never be told to update, so
@@ -75,7 +74,8 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
 - **Auto's cost and speed figures** for Sonnet and Haiku are estimates (`pick-model.ts`); replace when `npm run bench` measures them.
 - **Refactor plan:** [plan](plans/refactor-plan.md). The looper move waits on the echo-cancel experiment; B after the iPhone submission. C0 measured 17 Dec ([faster loading](plans/performance-next.md#measurements-17-december-2026)): homepage 372.7 KiB, `run-*.js` 226.5 KiB Brotli. C1–C3 still open. New client libraries were turned down ([dependencies](code-architecture/16-dependencies.md)).
 - **Song Studio 2 (live 17 Dec):** open, record or pick a saved recording; it writes a lead sheet, chord chart and score,
-  saved as PDF. **Separated instruments are live** (E27, 17 Dec; [log](log/2026-12-17-e27-stems.md)); YouTube links are off
+  saved as PDF. **Separated instruments** ([E27](log/2026-12-17-e27-stems.md)): behind credits and one press, live
+  ([log](log/2026-12-17-stems-paywall.md)). YouTube links are off
   (`videoLink`). [Feature](features/song-studio.md) · [log](log/2026-12-17-song-studio-2.md)
 - [Faster checks and deploys](log/2026-12-17-faster-checks.md) landed 17 Dec.
 - [Agent workflow](log/2026-12-17-workflow.md) landed 17 Dec: check reuse, isolated browser runs, shorter status. Not deployed.

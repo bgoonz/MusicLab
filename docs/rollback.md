@@ -46,6 +46,7 @@ updated stays updated after a rollback, and that's harmless.
 
 | When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
 |---|---|---|---|---|---|
+| 18 Dec 00:10 UTC | Stems behind credits (5 free signed out, 10 per account, then 5 cents), one press separates in built-in templates | worker, app | `dbd8cdce` + this row | worker `f991c57f`, app `69506c5f` | Service redeployed first (reports each ticket). Migration 0022 adds stems_uses. Roll back: the previous Worker and app commits; the service's reports then get 404, harmless. |
 | 17 Dec 23:26 UTC | U6 plain AI settings: one model picker (Auto + short list, full list with own key), closed 'Your own AI key' section | app | `d3c76613` + this row | app `5bfb3f8a` | No data, secrets or Worker changes. Same release carries any other app commits merged on main since 5bfb3f8a. |
 | 17 Dec 22:49 UTC | U5 forgiveness: Undo message, leave warnings, no browser pop-ups | app | `bfd8f760` + this row | app `8ae0f3cb` | App only, no data or rules change. The iPhone app's home now shows routines to everyone. Rolling back the app also drops the Undo message; nothing stored changes. |
 | 17 Dec 22:08 UTC | U4: home that starts practice (Continue, daily five, routines with a multi-tick step picker, Build your own; new home title) | app | `a912f141` + this row | app `f991c57f` | No data change. Recent tools stay in the existing practice-lab:recent localStorage key; routines use the existing store. Roll back the app alone. |

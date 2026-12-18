@@ -1,5 +1,5 @@
 import { BuildCallStore } from "./build-calls";
-import { StemsTickets } from "./stems";
+import { StemsUses } from "./stems";
 import { AdminReports } from "./admin-reports";
 import { createOpenRouterModel } from "@practice-lab/generator";
 import { createFreeApp } from "./app";
@@ -178,7 +178,7 @@ export default {
             stems: {
               url: env.STEMS_URL,
               secret: env.STEMS_SECRET,
-              tickets: new StemsTickets(env.DB),
+              uses: new StemsUses(env.DB),
               limits: config.stems,
             },
           }

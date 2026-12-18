@@ -83,27 +83,156 @@ export interface SeparateEnv {
   idToken(): Promise<string | null>;
   fetch?: typeof fetch;
   ticket?: typeof workerFetch;
+  /** Where this browser's id is kept; localStorage by default. */
+  storage?: Pick<Storage, "getItem" | "setItem"> | null;
 }
 
-/** Sends the song to the separation service and returns its stems; throws a sentence to show. */
-export async function separate(file: Blob, env: SeparateEnv): Promise<StemSet> {
+/**
+ * What separating the next song costs this person (the Worker's stems.ts, Bryan 17 December 2026):
+ * one of their free songs, credit at `priceMicro` a song, or neither for now, with the sentence why.
+ */
+export type StemsQuote =
+  | { pay: "free"; left: number; of: number; signedIn: boolean }
+  | {
+      pay: "credits";
+      priceMicro: number;
+      availableMicro: number;
+      /** The person still has free songs, but this month's free pool for everyone is used up. */
+      poolEmpty: boolean;
+    }
+  | { pay: "none"; code: string; error: string };
+
+/** The Worker's refusal, with its code: stems_sign_in, stems_pool, stems_price, credits_short… */
+export class StemsRefusal extends Error {
+  constructor(
+    message: string,
+    readonly code: string,
+  ) {
+    super(message);
+  }
+}
+
+const DEVICE_KEY = "practice-lab.stems-device";
+const DEVICE = /^[\w-]{16,64}$/;
+let pageDevice: string | null = null;
+
+function localStore(): Pick<Storage, "getItem" | "setItem"> | null {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * This browser's random id, sent only signed out: the Worker counts free songs by it and by the
+ * network, so clearing it doesn't start the count again. Kept for the page when storage is blocked.
+ */
+export function stemsDevice(
+  storage: Pick<Storage, "getItem" | "setItem"> | null = localStore(),
+): string {
+  try {
+    const kept = storage?.getItem(DEVICE_KEY);
+    if (kept && DEVICE.test(kept)) return kept;
+    if (!storage) throw new Error("no storage");
+    const made = crypto.randomUUID();
+    storage.setItem(DEVICE_KEY, made);
+    return made;
+  } catch {
+    return (pageDevice ??= crypto.randomUUID());
+  }
+}
+
+/** The Worker's answer, checked; null when it doesn't say (an older Worker, offline). */
+function readQuote(json: unknown): StemsQuote | null {
+  const q = json as Record<string, unknown> | null;
+  const n = (v: unknown) => (typeof v === "number" && v >= 0 ? v : null);
+  if (q?.pay === "free" && n(q.left) !== null && n(q.of) !== null)
+    return {
+      pay: "free",
+      left: n(q.left)!,
+      of: n(q.of)!,
+      signedIn: q.signedIn === true,
+    };
+  if (q?.pay === "credits" && n(q.priceMicro))
+    return {
+      pay: "credits",
+      priceMicro: n(q.priceMicro)!,
+      availableMicro: n(q.availableMicro) ?? 0,
+      poolEmpty: q.poolEmpty === true,
+    };
+  if (q?.pay === "none" && typeof q.code === "string")
+    return {
+      pay: "none",
+      code: q.code,
+      error:
+        typeof q.error === "string"
+          ? q.error
+          : "Separating isn't available right now.",
+    };
+  return null;
+}
+
+/** What the next song would cost, before anything is sent. Null when the Worker can't say. */
+export async function stemsQuote(
+  env: SeparateEnv,
+): Promise<StemsQuote | null> {
+  const idToken = await env.idToken().catch(() => null);
+  const ask = env.ticket ?? workerFetch;
+  const answer = await ask("/free/stems/status", {
+    idToken,
+    body: idToken ? {} : { device: stemsDevice(env.storage) },
+    appCheck: false,
+  }).catch(() => null);
+  if (!answer?.ok) return null;
+  return readQuote(await answer.json().catch(() => null));
+}
+
+/** 50,000 millionths of a dollar → "5 cents"; a dollar or more → "$1.20". */
+export function formatPrice(micro: number): string {
+  const cents = Math.round(micro / 10_000);
+  return micro < 1_000_000
+    ? `${cents} cent${cents === 1 ? "" : "s"}`
+    : `$${(micro / 1_000_000).toFixed(2)}`;
+}
+
+/**
+ * Sends the song to the separation service and returns its stems; throws a sentence to show (a
+ * StemsRefusal when the Worker said no). `pay` is what the musician saw before pressing: the price,
+ * only once it was on screen. The Worker uses a free song first either way, and refuses a higher price.
+ */
+export async function separate(
+  file: Blob,
+  env: SeparateEnv,
+  pay: "free" | { priceMicro: number } = "free",
+): Promise<StemSet> {
   if (file.size > STEMS_MAX_BYTES)
     throw new Error("This file is too large to separate (60 MB at most).");
   const idToken = await env.idToken().catch(() => null);
-  if (!idToken) throw new Error("Sign in to separate the instruments.");
   const ask = env.ticket ?? workerFetch;
   const answer = await ask("/free/stems/ticket", {
     idToken,
-    body: {},
+    body: idToken
+      ? pay === "free"
+        ? { expect: "free" }
+        : { expect: "credits", price: pay.priceMicro }
+      : { expect: "free", device: stemsDevice(env.storage) },
     appCheck: true,
   }).catch(() => null);
   const ticket = (await answer?.json().catch(() => null)) as {
     url?: string;
     token?: string;
     error?: string;
+    code?: string;
   } | null;
   if (!answer?.ok || !ticket?.url || !ticket.token)
-    throw new Error(ticket?.error ?? "Separating isn't available right now.");
+    throw new StemsRefusal(
+      ticket?.error ??
+        (idToken
+          ? "Separating isn't available right now."
+          : "Sign in to separate the instruments."),
+      ticket?.code ?? "unavailable",
+    );
   // Called on its own: a fetch taken off an object throws "Illegal invocation".
   const send = env.fetch ?? fetch;
   const response = await send(ticket.url, {

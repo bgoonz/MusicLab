@@ -26,12 +26,15 @@ export type StemLevels = z.infer<typeof StemLevelsSchema>;
 
 export const MediaStemsSchema = z.object({
   /**
-   * `off`: this app can't separate (not set up, signed out, a video, too long). `ready-to-ask`: it
-   * can, and the musician hasn't asked. `asking`: the player is showing its question. `working`:
-   * the song is at the service. `ready`: the stems are here.
+   * `off`: this app can't separate (not set up, a video, too long). `ready-to-ask`: it can, and the
+   * musician hasn't asked. `asking`: the player is showing its button (the tool asked without a press,
+   * or the song can't go yet). `working`: the song is at the service. `ready`: the stems are here.
    */
   status: z.enum(["off", "ready-to-ask", "asking", "working", "ready"]),
-  /** Why it is off or what went wrong, as a sentence to show. */
+  /**
+   * A sentence to show: why it is off, what went wrong, or before a song is sent, what it costs (free
+   * songs left, or the price in credit).
+   */
   message: z.string().max(300).optional(),
   levels: z.object({ vocals: level, drums: level, bass: level, other: level }),
 });

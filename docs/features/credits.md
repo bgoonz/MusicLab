@@ -243,6 +243,17 @@ needs an account: the Worker's `signed_out`, the builder's AI line, "How free AI
 About FAQ, the build guide and the page-help facts. Moving a guest's work into a new account is
 unchanged.
 
+## Song separation behind credits (17 December 2026)
+
+Bryan: separating songs (Song Studio stems, a paid GPU) is "behind the paywall of buying credits". Signed out, 5
+free songs per browser and network; with an account, 10 more, once; then **5 cents of credit a song** (50,000
+micro, about 7 cents of money at pack prices; it costs about 2). The hold is `stems:<ticket>`, placed when the
+ticket is given and settled only by the separation service's signed report: charged when the song was separated,
+released when it wasn't, and expired uncharged after 15 minutes if no report comes. Stems holds are left out of
+the paid-build rules (they don't make a build busy and don't count as failed builds). The button names the price
+("Separate for 5 cents"); on the phone apps there is no Buy credits link. Details:
+[Song Studio, stems](song-studio.md#stems-live-17-december-2026).
+
 ## Funnel events and inline buy button (7 December 2026)
 
 - **Funnel events** (`apps/web/src/services/funnel.ts`, Google Analytics on the live site only): `sign_up` / `login`, `build_start` / `build_done` / `build_failed` (mode, who pays: visitor, free, credits, browser or server key; a failure's code, never its message), `build_delivered` / `build_delivery_failed` (after `build_done`: the tool was saved and ran with no errors, or the fixed stage delivery stopped at, with `path` direct or reconnect and `step` first pass, automatic or manual fix; `workshop/delivery.ts`), `free_builds_used` (once a tab), `begin_checkout` (pack, price, where: `settings` or `free_builds_used`), `checkout_cancelled`, and `purchase` (`purchase-measurement.ts`). No account, email, prompt or payment detail is sent.

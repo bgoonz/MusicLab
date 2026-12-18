@@ -25,6 +25,17 @@ Change it only when Bryan decides, and say so in a [log](log/README.md) file.
 7. **Ask at the moment of need**: microphone, sign-in and files never before the button that needs them.
 8. **Every overlay closes the same ways**: Escape, outside click or tap, and a visible Close. A dialog with
    unsaved typing doesn't close on an outside click.
+9. **One press does it** (Bryan, 17 December 2026). A button does what its label says at once. It never leads
+   to a second button, somewhere else, that confirms the same thing ("Answer in the player: press Send the song
+   and separate it" was the example). Whatever a second step would have told, the first button or the line
+   beside it says before the press: what leaves the device ("The song is sent to…"), what it costs ("Separate
+   for 5 cents", "3 of 5 free left"). Rule 5 still holds: undo afterwards; a question first only for what can't
+   be brought back. When the app can't tell a tool's request was the musician's wish (no press, or a tool the
+   app didn't write: community, AI-built or edited, whose press could have been on any button), the app shows
+   its own button for it: that is the one press, not a second.
+   **Not applied everywhere yet.** Song Studio's Separate the instruments follows it (17 December). A later
+   pass finds the other two-step places in the app and the templates and fixes them; until then, new work
+   follows it and old places are changed when someone works on them.
 
 ## Every tool, top to bottom
 
@@ -90,5 +101,6 @@ control that listens or records (Check my chord, Listen, Start the take), and th
 also when it has fewer. A template that isn't listed
 fails as soon as it gains an "Advanced" section.
 
-The rest (one bright button, Start on the first screen, nothing moves on Start) needs a browser: U7 turns the
-[measuring script](archive/usability-2026-12-17-evidence/README.md) into that test.
+The rest (one bright button, Start on the first screen, nothing moves on Start) needs a browser: `tests/e2e/usability.spec.ts` checks it
+(U7, from the [measuring script](archive/usability-2026-12-17-evidence/README.md)); its `MOVES_ON_START` lists the tools
+that still move on Start.

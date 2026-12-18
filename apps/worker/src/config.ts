@@ -1,3 +1,4 @@
+import type { StemsLimits } from "./stems";
 import { EFFORTS, type Effort, type FreeTier } from "@practice-lab/protocol";
 import type { Limits } from "./store";
 import { parsePacks, type CreditPack } from "./stripe";
@@ -68,8 +69,8 @@ export interface FreeConfig {
    * Page help (docs/plans/page-help-chat.md): the "?" chat, paid with credits only. One fixed model
    * chosen here, a small hold per question, and a daily limit per account.
    */
-  /** Song Studio stems: tickets one account may take a day, and everyone together in 30 days. */
-  stems: { perDay: number; monthlyAll: number };
+  /** Song Studio stems: free tries, the price after them, and the brakes (stems.ts). */
+  stems: StemsLimits;
   help: {
     model: string;
     effort: FreeTier["effort"];
@@ -174,10 +175,15 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
       .split(",")
       .map((m) => m.trim())
       .filter(Boolean),
-    // Song Studio stems: each ticket is one song on the GPU service (about half a cent).
+    // Song Studio stems: each ticket is one song on the GPU service (about 2 cents, 3 at most). Free
+    // tries, then credits (Bryan, 17 December 2026; docs/plans/song-studio.md).
     stems: {
-      perDay: number("STEMS_PER_DAY", 5),
+      perDay: number("STEMS_PER_DAY", 20),
       monthlyAll: number("STEMS_MONTHLY_MAX", 2000),
+      visitorFree: number("STEMS_VISITOR_FREE", 5),
+      visitorDaily: number("STEMS_VISITOR_DAILY", 30),
+      accountFree: number("STEMS_ACCOUNT_FREE", 10),
+      priceMicro: number("STEMS_PRICE_MICRO", 50_000),
     },
     help: {
       model:

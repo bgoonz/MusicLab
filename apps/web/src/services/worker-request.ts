@@ -2,7 +2,10 @@ import { appCheckHeaders } from "./app-check";
 import { FREE_API } from "./generation";
 
 export interface WorkerRequest {
-  /** The signed-in person's Firebase ID token, sent as `Authorization: Bearer …`. */
+  /**
+   * The signed-in person's Firebase ID token, sent as `Authorization: Bearer …`. Null sends no
+   * Authorization: the Worker refuses that as signed out, except for the few routes open to visitors.
+   */
   idToken: string | null;
   /** A JSON body. With one, the request is a POST; without, a GET. */
   body?: unknown;
@@ -26,7 +29,7 @@ export async function workerFetch(
 ): Promise<Response> {
   const post = request.body !== undefined;
   const headers: Record<string, string> = {
-    Authorization: `Bearer ${request.idToken}`,
+    ...(request.idToken ? { Authorization: `Bearer ${request.idToken}` } : {}),
     ...(post ? { "Content-Type": "application/json" } : {}),
     ...(request.appCheck ? await appCheckHeaders() : {}),
   };

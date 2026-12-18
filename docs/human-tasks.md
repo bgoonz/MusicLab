@@ -112,6 +112,11 @@ the work, using the next free id in the right section. Put only that id in the t
 
 - [ ] **A32. Yes or no to a capped paid test of AI builds** (~2 min to decide; added 17 December). The free dry runs of the acceptance corpus are done. The next step builds the 8 test requests with real models (Opus and Sonnet) and grades them, so we learn how often a build does the musical job. Suggested: a pilot of 16 builds with a **$15 cap** (typical about $7), then maybe 48 builds with a $40 cap. Say "yes, pilot, $15 cap" (or another cap) to the orchestrator. Afterwards, about 45 minutes of blind listening to judge the 16 tools. [Proposal](plans/build-reliability.md#proposal-a-capped-paid-run).
 
+- [ ] **A33. Raise Modal's $20 spend limit once people pay for song separation** (~2 min; added 17 December).
+  Separated instruments are behind credits now: free songs are capped at about 2,000 a month, but paid songs (5 cents
+  each) also run on Modal and aren't capped by it. At about half a cent a song, $20 covers roughly 4,000 songs a
+  month; when the limit is reached, separating stops for everyone until the next month. On modal.com, Usage &
+  Billing (`/settings/usage`). [Log](log/2026-12-17-stems-paywall.md)
 
 - [ ] **A13. Narrow the GitHub feedback token** (~10 min).
   - Make it issue-creation only, on this one repository.

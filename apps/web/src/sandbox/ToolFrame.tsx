@@ -75,7 +75,12 @@ import {
   pausedByRouteLoss,
   stopsTheTool,
 } from "../services/phone-sound";
-import { separate, stemSamples, stemsAreOffered } from "./stems";
+import {
+  separate,
+  stemSamples,
+  stemsAreOffered,
+  stemsQuote,
+} from "./stems";
 import { drumHits } from "./drum-hits";
 import { IS_NATIVE } from "../platform";
 import {
@@ -480,7 +485,7 @@ export function ToolFrame({
   const offerCount = useRef(0);
   const linkAvailable = linkAvailableNow();
   const [mediaCommands, setMediaCommands] = useState<
-    { id: number; command: MediaControl }[]
+    { id: number; command: MediaControl; pressed?: boolean }[]
   >([]);
   const commandId = useRef(0);
   // lab.takes: the app's recorder and player for this tool, its state, and a counter for the list.
@@ -923,9 +928,17 @@ export function ToolFrame({
         }
         if (event.kind === "media-control") {
           const id = ++commandId.current;
+          // A press separates at once only in the app's own templates, on their own pages (the
+          // ones given openTool). The press check says a press happened in the tool, not which
+          // button it was, so a community, AI-built or edited tool gets the player's own button.
+          const pressed = Boolean(event.pressed && latest.current.openTool);
           setMediaCommands((list) => [
             ...list.slice(-20),
-            { id, command: event.command },
+            {
+              id,
+              command: event.command,
+              ...(pressed ? { pressed: true } : {}),
+            },
           ]);
           return;
         }
@@ -1186,8 +1199,15 @@ export function ToolFrame({
           }}
           {...(stemsOffered && services
             ? {
-                separator: (file: Blob) =>
-                  separate(file, { idToken: () => services.auth.idToken() }),
+                separator: (file: Blob, pay: "free" | { priceMicro: number }) =>
+                  separate(
+                    file,
+                    { idToken: () => services.auth.idToken() },
+                    pay,
+                  ),
+                stemsQuote: () =>
+                  stemsQuote({ idToken: () => services.auth.idToken() }),
+                onSignIn: () => services.auth.signIn().then(() => undefined),
               }
             : {})}
           onStems={(set) => {

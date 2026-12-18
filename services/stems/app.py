@@ -12,6 +12,10 @@ counted song:
   reused ticket, or a song too long never wakes a GPU.
 - `Stems.run`, on the GPU: separates and answers with a zip of four AAC files.
 
+Once a ticket is spent, the front door tells the Worker how it ended (`POST /stems/settle`, signed with
+the same secret): separated, so a paid song is charged, or not, so the free try or the credit comes
+back. Only this report decides that; the browser never can.
+
 Nothing is kept: the upload and the stems live in temporary folders for the request.
 
 Set up (Bryan, docs/human-tasks.md E27):
@@ -59,6 +63,16 @@ gpu_image = (
 )
 door_image = modal.Image.debian_slim(python_version="3.11").apt_install("ffmpeg").pip_install("fastapi[standard]")
 app = modal.App("practice-lab-stems")
+
+
+# Where the front door reports each spent ticket (deploy.json freeApi + /stems/settle).
+REPORT_URL = "https://practice-lab-free.bryan-guner5677.workers.dev/stems/settle"
+
+
+def signed_report(nonce: str, ok: bool, secret: str, now: float):
+    """The report on one ticket for the Worker: the JSON body and its hex HMAC-SHA256 with the secret."""
+    body = json.dumps({"nonce": nonce, "ok": ok, "at": int(now)}, separators=(",", ":"))
+    return body, hmac.new(secret.encode(), body.encode(), hashlib.sha256).hexdigest()
 
 
 def ticket_nonce(token: str, secret: str, now: float):
@@ -193,6 +207,7 @@ def stems_web():  # the name makes the address (…-stems-stems-web…) the Work
     from fastapi import FastAPI, HTTPException, Request
     from fastapi.middleware.cors import CORSMiddleware
     from fastapi.responses import Response
+    import httpx
 
     # Spent tickets, shared by every container. An entry outlives the ticket's two minutes (Modal drops
     # it after 7 idle days).
@@ -206,6 +221,26 @@ def stems_web():  # the name makes the address (…-stems-stems-web…) the Work
         allow_headers=["Authorization", "Content-Type"],
         max_age=3600,
     )
+
+    report_url = os.environ.get("STEMS_REPORT_URL", REPORT_URL)
+
+    async def tell_worker(nonce: str, ok: bool) -> None:
+        """Charge a paid song or give the try back (apps/worker/src/stems.ts). Twice at most, quickly: a
+        report that never arrives gives the song back after 10 minutes, which costs the musician nothing."""
+        body, signature = signed_report(nonce, ok, os.environ["STEMS_SECRET"], time.time())
+        headers = {"Content-Type": "application/json", "X-Stems-Signature": signature}
+        async with httpx.AsyncClient(timeout=5) as client:
+            for _ in range(2):
+                try:
+                    status = (await client.post(report_url, content=body, headers=headers)).status_code
+                except httpx.HTTPError:
+                    continue
+                if status < 400:
+                    return
+                if status < 500:  # refused (signature, clock, unknown ticket): retrying won't help
+                    print(f"stems: report refused by the Worker ({status}, ok={ok})")
+                    return
+        print(f"stems: report for a ticket not delivered (ok={ok})")
 
     @api.post("/separate")
     async def separate(request: Request):
@@ -222,26 +257,33 @@ def stems_web():  # the name makes the address (…-stems-stems-web…) the Work
         # Spent before the upload is read: a ticket starts one upload, whatever happens next.
         if not await spent.put.aio(nonce, int(time.time()), skip_if_exists=True):
             raise HTTPException(401, "This ticket is not valid any more.")
-        data = await request.body()
-        if not data or len(data) > MAX_BYTES:
-            raise HTTPException(413, "The song is too large.")
-        with tempfile.TemporaryDirectory() as folder:
-            path = os.path.join(folder, "in")
-            with open(path, "wb") as file:
-                file.write(data)
-            seconds = await asyncio.to_thread(probe_seconds, path)
-        if seconds is None:
-            raise HTTPException(415, "That file could not be read as audio.")
-        if seconds > MAX_SECONDS + 5:
-            raise HTTPException(413, "Songs up to six and a half minutes can be separated.")
+        # From here every ending is reported once: separated (before the zip goes back, so a musician
+        # who drops the connection still pays for the GPU's work) or not.
+        separated = False
         try:
-            status, body = await asyncio.wait_for(Stems().run.remote.aio(data), ANSWER_WITHIN - 5)
-        except asyncio.TimeoutError:
-            raise HTTPException(503, "Separating took too long. Try again in a minute.")
+            data = await request.body()
+            if not data or len(data) > MAX_BYTES:
+                raise HTTPException(413, "The song is too large.")
+            with tempfile.TemporaryDirectory() as folder:
+                path = os.path.join(folder, "in")
+                with open(path, "wb") as file:
+                    file.write(data)
+                seconds = await asyncio.to_thread(probe_seconds, path)
+            if seconds is None:
+                raise HTTPException(415, "That file could not be read as audio.")
+            if seconds > MAX_SECONDS + 5:
+                raise HTTPException(413, "Songs up to six and a half minutes can be separated.")
+            try:
+                status, body = await asyncio.wait_for(Stems().run.remote.aio(data), ANSWER_WITHIN - 5)
+            except asyncio.TimeoutError:
+                raise HTTPException(503, "Separating took too long. Try again in a minute.")
+            finally:
+                del data
+            if status != 200:
+                raise HTTPException(status, body)
+            separated = True
         finally:
-            del data
-        if status != 200:
-            raise HTTPException(status, body)
+            await tell_worker(nonce, separated)
         return Response(body, media_type="application/zip", headers={"Cache-Control": "no-store"})
 
     return api

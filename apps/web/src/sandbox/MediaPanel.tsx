@@ -48,7 +48,15 @@ import {
 } from "./markerStore";
 import { showUndo } from "../app/undo";
 import { t } from "../i18n";
-import { loadStems, mixStems, saveStems, type StemSet } from "./stems";
+import {
+  formatPrice,
+  loadStems,
+  mixStems,
+  saveStems,
+  type StemSet,
+  type StemsQuote,
+} from "./stems";
+import { IS_NATIVE } from "../platform";
 import styles from "./ToolFrame.module.css";
 
 const c = classes(styles);
@@ -91,6 +99,8 @@ export function MediaPanel({
   onOwnPause,
   onClose,
   separator,
+  stemsQuote,
+  onSignIn,
   onStems,
   ask,
   linkAvailable = false,
@@ -101,7 +111,7 @@ export function MediaPanel({
   /** "audio" for older lab.audio tools: audio files only. */
   mode: "audio" | "media";
   /** Commands from the tool, newest last; each is applied once. */
-  commands: { id: number; command: MediaControl }[];
+  commands: { id: number; command: MediaControl; pressed?: boolean }[];
   onState: (state: MediaState) => void;
   /** The file the musician opened (kept in the app, for hearing its notes). */
   onFile?: (file: File) => void;
@@ -113,9 +123,17 @@ export function MediaPanel({
   onClose: () => void;
   /**
    * Separates a song into stems at the app's service (stems.ts); absent where that isn't set up.
-   * Used only when the tool's offer asks for stems, and only after the musician says yes here.
+   * Used only when the tool's offer asks for stems, and only on the musician's press: the player's
+   * button, or a press in a built-in template (one press does it). `pay` is the price once it was shown.
    */
-  separator?: (file: Blob) => Promise<StemSet>;
+  separator?: (
+    file: Blob,
+    pay: "free" | { priceMicro: number },
+  ) => Promise<StemSet>;
+  /** What separating the next song costs (free songs left, or the price), shown before the press. */
+  stemsQuote?: () => Promise<StemsQuote | null>;
+  /** The app's sign-in, offered when the free songs without an account are used up. */
+  onSignIn?: () => Promise<void>;
   /** The open song's stems, or null when it has none (for lab.media.analyze and transcribe). */
   onStems?: (set: StemSet | null) => void;
   /**
@@ -185,6 +203,14 @@ export function MediaPanel({
   const [stems, setStems] = useState<StemSet | null>(null);
   const [stemStatus, setStemStatus] = useState<MediaStems["status"]>("off");
   const [stemMessage, setStemMessage] = useState("");
+  const [quote, setQuote] = useState<StemsQuote | null>(null);
+  // What the musician reads before pressing (and the tool as lab.media.stems.message): what went
+  // wrong, else what the next song costs, else nothing.
+  const stemNote =
+    stemMessage ||
+    (stemStatus === "ready-to-ask" || stemStatus === "asking"
+      ? quoteNote(quote, stemStatus === "asking")
+      : "");
   const [levels, setLevels] = useState<MediaStems["levels"]>(FULL_LEVELS);
   const [mixUrl, setMixUrl] = useState<string | null>(null);
   const swapping = useRef<{ time: number; playing: boolean } | null>(null);
@@ -209,7 +235,8 @@ export function MediaPanel({
     passes,
     markers,
     stemStatus,
-    stemMessage,
+    stemMessage: stemNote,
+    quote,
     levels,
     recordingSince,
     linkSeconds,
@@ -229,7 +256,8 @@ export function MediaPanel({
     passes,
     markers,
     stemStatus,
-    stemMessage,
+    stemMessage: stemNote,
+    quote,
     levels,
     recordingSince,
     linkSeconds,
@@ -384,6 +412,7 @@ export function MediaPanel({
     stemsChanged.current?.(null);
     setStemStatus("off");
     setStemMessage("");
+    setQuote(null);
     setLevels(FULL_LEVELS);
     setMixUrl(null);
     swapping.current = null;
@@ -486,16 +515,29 @@ export function MediaPanel({
       return;
     }
     setStemStatus("ready-to-ask");
+    void refreshQuote();
+  }
+
+  /** Asks the Worker what the next song costs; the note and the button follow it. */
+  async function refreshQuote() {
+    if (!stemsQuote) return;
+    const blob = opened.current;
+    const next = await stemsQuote().catch(() => null);
+    if (opened.current === blob) setQuote(next);
   }
 
   async function separateNow() {
     const f = latest.current.file;
     const blob = opened.current;
     if (!separator || !f || !blob) return;
+    // Credits only at the price that was on screen; the Worker uses a free song first either way.
+    const shown = latest.current.quote;
+    const pay =
+      shown?.pay === "credits" ? { priceMicro: shown.priceMicro } : "free";
     setStemStatus("working");
     setStemMessage("");
     try {
-      const set = await separator(blob);
+      const set = await separator(blob, pay);
       if (opened.current !== blob) return;
       setStems(set);
       stemsChanged.current?.(set);
@@ -509,8 +551,18 @@ export function MediaPanel({
           ? error.message
           : "The song couldn't be separated.",
       );
+      void refreshQuote();
     }
   }
+
+  // Back from buying credits or signing in in another tab: the price and the button follow.
+  useEffect(() => {
+    if (stemStatus !== "ready-to-ask" && stemStatus !== "asking") return;
+    const again = () => void refreshQuote();
+    window.addEventListener("focus", again);
+    return () => window.removeEventListener("focus", again);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refreshQuote reads the open song from a ref
+  }, [stemStatus]);
 
   // The stems at their levels become the sound the player plays; all at full is the file itself.
   useEffect(() => {
@@ -668,7 +720,7 @@ export function MediaPanel({
     passes,
     markers,
     stemStatus,
-    stemMessage,
+    stemNote,
     levels,
     recordingSince,
     recordedTick,
@@ -692,7 +744,7 @@ export function MediaPanel({
     const el = media.current;
     // Marker commands in one batch see each other (an add, then a loop to it).
     let marks = latest.current.markers;
-    for (const { id, command } of commands) {
+    for (const { id, command, pressed } of commands) {
       if (id <= applied.current) continue;
       applied.current = id;
       if (command.action === "stop-recording") {
@@ -745,9 +797,13 @@ export function MediaPanel({
           setMirror(command.mirror);
           break;
         case "separate":
-          // Only ever a question to the musician: the song is not sent until they press the button.
-          if (latest.current.stemStatus === "ready-to-ask")
-            setStemStatus("asking");
+          // One press does it (Bryan, 17 December 2026): a press in one of the app's own templates
+          // (ToolFrame passes `pressed` only for those) separates at once when the musician can (a
+          // free song, or credit with the price already shown). Any other tool, a tool asking by
+          // itself, or a song that can't go yet opens the player's Instruments to show why or ask.
+          if (latest.current.stemStatus !== "ready-to-ask") break;
+          if (pressed && canSeparate(latest.current.quote)) void separateNow();
+          else setStemStatus("asking");
           break;
         case "marker-add":
         case "marker-remove":
@@ -1287,7 +1343,7 @@ export function MediaPanel({
           </div>
           {offersStems &&
             duration > 0 &&
-            (stemStatus !== "off" || stemMessage) && (
+            (stemStatus !== "off" || stemNote) && (
               <details
                 className={c("small")}
                 data-testid="media-stems"
@@ -1342,19 +1398,46 @@ export function MediaPanel({
                         service, which deletes it as soon as the parts come
                         back. The parts are kept on this device.
                       </p>
-                      <button
-                        type="button"
-                        data-testid="media-stems-separate"
-                        onClick={() => void separateNow()}
-                      >
-                        Send the song and separate it
-                      </button>
+                      {canSeparate(quote) && (
+                        <button
+                          type="button"
+                          data-testid="media-stems-separate"
+                          onClick={() => void separateNow()}
+                        >
+                          {separateLabel(quote)}
+                        </button>
+                      )}
+                      {quote?.pay === "none" &&
+                        SIGN_IN_CODES.has(quote.code) &&
+                        onSignIn && (
+                          <button
+                            type="button"
+                            data-testid="media-stems-sign-in"
+                            onClick={() =>
+                              void onSignIn().then(refreshQuote, () => {})
+                            }
+                          >
+                            Sign in
+                          </button>
+                        )}
+                      {quote?.pay === "credits" &&
+                        !canSeparate(quote) &&
+                        !IS_NATIVE && (
+                          <a
+                            href="/settings#billing"
+                            target="_blank"
+                            rel="noopener"
+                            data-testid="media-stems-buy"
+                          >
+                            Buy credits
+                          </a>
+                        )}
                     </>
                   )
                 )}
-                {stemMessage && (
+                {stemNote && (
                   <p className={c("small")} role="status">
-                    {stemMessage}
+                    {stemNote}
                   </p>
                 )}
               </details>
@@ -1433,4 +1516,40 @@ export function MediaPanel({
       )}
     </section>
   );
+}
+
+/** Refusals that signing in answers: the free songs without an account, or today's share of them. */
+const SIGN_IN_CODES = new Set(["stems_sign_in", "stems_pool", "stems_monthly"]);
+
+/** Whether a press can send the song now. Unknown (an older Worker): try, and the Worker decides. */
+function canSeparate(quote: StemsQuote | null): boolean {
+  if (!quote) return true;
+  if (quote.pay === "free") return true;
+  if (quote.pay === "credits") return quote.availableMicro >= quote.priceMicro;
+  return false;
+}
+
+/** The player's button: it says what the press costs. */
+function separateLabel(quote: StemsQuote | null): string {
+  return quote?.pay === "credits"
+    ? `Separate for ${formatPrice(quote.priceMicro)}`
+    : "Separate the instruments";
+}
+
+/** The sentence beside the button (and the tool's lab.media.stems.message) before a song is sent. */
+function quoteNote(quote: StemsQuote | null, asking: boolean): string {
+  const press = asking
+    ? ` To send the song, press ${separateLabel(quote)} in the player's Instruments.`
+    : "";
+  if (!quote) return press.trim();
+  if (quote.pay === "none") return quote.error;
+  if (quote.pay === "free")
+    return `${quote.left} of ${quote.of} free separations left${quote.signedIn ? "" : " without an account"}.${press}`;
+  const price = formatPrice(quote.priceMicro);
+  const why = quote.poolEmpty
+    ? "Free separations have run out for everyone this month"
+    : "Your free separations are used up";
+  return quote.availableMicro >= quote.priceMicro
+    ? `${why}: each song takes ${price} of credit.${press}`
+    : `${why}: each song takes ${price} of credit, and you don't have enough.`;
 }

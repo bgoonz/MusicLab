@@ -144,8 +144,11 @@ export type SandboxEvent =
        */
       pressed?: boolean;
     }
-  /** The tool asked the app's media player to do something. */
-  | { kind: "media-control"; command: MediaControl }
+  /**
+   * The tool asked the app's media player to do something. `pressed` (separate only): the musician
+   * pressed in the tool just now; in the app's own templates the player then separates at once.
+   */
+  | { kind: "media-control"; command: MediaControl; pressed?: boolean }
   /** How tall the tool's content is, in CSS pixels. */
   | { kind: "size"; height: number }
   /** Phones: whether the tool has a settings panel for the bar's Settings button, and whether it is open (ui/panel.ts). */
@@ -1211,7 +1214,14 @@ export class SandboxController {
         ).safeParse(params);
         if (!parsed.success)
           return respond(false, undefined, `Invalid ${permission} control.`);
-        this.#options.onEvent({ kind: "media-control", command: parsed.data });
+        // Checked first, as for the player offer: Safari's activation lasts about a second.
+        const pressed =
+          parsed.data.action === "separate" && this.#pressedInTool();
+        this.#options.onEvent({
+          kind: "media-control",
+          command: parsed.data,
+          ...(pressed ? { pressed } : {}),
+        });
         return respond(true);
       }
       if (method === "media.transcribe") {
