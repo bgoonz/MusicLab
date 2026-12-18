@@ -253,3 +253,18 @@ for (const view of VIEWS) {
   });
 }
 
+
+/**
+ * U8, one press does it (rule 9): a built-in template's Save on its own page saves at once, with no "Save …?"
+ * question after it. The same template in the Workshop, where it may have been edited, still gets the app's own
+ * Save button (print-and-rows.spec.ts). The questions the app keeps are listed in apps/web/src/app/one-press.test.ts.
+ */
+test("a built-in template's Save saves on one press", async ({ page }) => {
+  await page.goto("/practice/printable-staff-paper");
+  const frame = page.frameLocator("iframe").first();
+  await expect(frame.locator("#save")).toBeVisible({ timeout: 15_000 });
+  const download = page.waitForEvent("download");
+  await frame.locator("#save").click();
+  expect((await download).suggestedFilename()).toMatch(/\.pdf$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
