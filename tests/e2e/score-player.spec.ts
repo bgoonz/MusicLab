@@ -288,7 +288,7 @@ test("every score opened is kept under Your scores with its own speed, and can b
     )
     .toBeCloseTo(0.6);
 
-  // Rename, then delete with a second press.
+  // Rename, then delete in one press (rule 9), Undo, and delete again.
   const trio = library().locator('.lab-shelf-item[aria-current="true"]');
   await trio.getByRole("button", { name: /^Rename/ }).press("Enter");
   await library().locator("input[name=name]").fill("Trio for practice");
@@ -298,14 +298,24 @@ test("every score opened is kept under Your scores with its own speed, and can b
       .locator(".lab-shelf-name")
       .filter({ hasText: "Trio for practice" }),
   ).toHaveCount(1);
+  const deleteTrio = () =>
+    library()
+      .locator(".lab-shelf-item")
+      .filter({ hasText: "Trio for practice" })
+      .getByRole("button", { name: /^Delete/ })
+      .press("Enter");
+  await deleteTrio();
+  await expect(library().locator(".lab-shelf-item")).toHaveCount(1);
   await library()
-    .locator(".lab-shelf-item")
-    .filter({ hasText: "Trio for practice" })
-    .getByRole("button", { name: /^Delete/ })
+    .getByRole("button", { name: "Undo deleting Trio for practice" })
     .press("Enter");
-  await library()
-    .getByRole("button", { name: "Delete", exact: true })
-    .press("Enter");
+  await expect(library().locator(".lab-shelf-item")).toHaveCount(2);
+  await expect(
+    library()
+      .locator(".lab-shelf-name")
+      .filter({ hasText: "Trio for practice" }),
+  ).toHaveCount(1);
+  await deleteTrio();
   await expect(library().locator(".lab-shelf-item")).toHaveCount(1);
 
   // Settings lists what the tool keeps, and can delete it.

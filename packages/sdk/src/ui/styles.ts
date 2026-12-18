@@ -305,6 +305,7 @@ lab-shelf .lab-shelf-details { font-size: var(--lab-text-xs); }
 lab-shelf .lab-shelf-actions { display: flex; gap: var(--lab-space-1); flex: none; }
 lab-shelf .lab-shelf-small { padding: var(--lab-space-1) var(--lab-space-2); font-size: var(--lab-text-sm); }
 lab-shelf .lab-shelf-danger { background: var(--lab-bad); color: var(--lab-bad-ink); border-color: transparent; }
+lab-shelf .lab-shelf-undo { display: flex; align-items: center; gap: var(--lab-space-2); margin: var(--lab-space-2) 0 0; }
 lab-shelf .lab-shelf-ask { flex: 1; min-width: 0; padding-inline-start: var(--lab-space-2); font-weight: 600; overflow-wrap: anywhere; }
 lab-shelf .lab-shelf-rename { flex: 1; display: flex; flex-wrap: wrap; gap: var(--lab-space-1); min-width: 0; }
 lab-shelf .lab-shelf-rename input { flex: 1 1 10em; min-width: 0; }
