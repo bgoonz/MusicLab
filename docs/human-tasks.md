@@ -304,10 +304,10 @@ pay for or land on.
 
 Quick yes/no calls a session can act on straight away. Sessions can bring these to you as a form.
 
-<a id="e29"></a>
+<a id="e30"></a>
 
-- [ ] **E29. Song Studio accuracy: two yes/no calls** (5 min; 18 December). The new [full-score benchmark](plans/song-studio-3.md#the-benchmark-a-full-score-through-song-studio-and-back) scores a separated band song at 55 % and an unseparated one at 17 % (31 % after the Fix timing presses).
-  1. **Run the benchmark's four songs through the real separation service, once?** About six minutes of service time in all, a few cents against the $20 limit; the parts are then kept in the cache. Today's 55 % uses perfect parts, so it is a ceiling; yes tells us what a real separation scores.
+- [ ] **E30. Song Studio accuracy: two yes/no calls** (5 min; 18 December). The new [full-score benchmark](plans/song-studio-3.md#the-benchmark-a-full-score-through-song-studio-and-back) scores a separated band song at 66 % and an unseparated one at 18 % (32 % after the Fix timing presses).
+  1. **Run the benchmark's four songs through the real separation service, once?** About six minutes of service time in all, a few cents against the $20 limit; the parts are then kept in the cache. Today's 66 % uses perfect parts, so it is a ceiling; yes tells us what a real separation scores.
   2. **Try the Beat This! beat tracker?** It is the best open-source fix for the unseparated case (half or double tempo, wrong beats in a bar). MIT licence, 8 MB; its own README warns that some of its training recordings were copyrighted or under limited licences. (a) No. (b) Measure it on the benchmarks only, nothing shipped (recommended). (c) Measure, and ship it on the separation service if it wins.
 
 <a id="e27"></a>

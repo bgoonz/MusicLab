@@ -50,13 +50,13 @@ Three benches, all silent, all with known answers:
 - **A full score, through Song Studio, and back** (`tests/bench/roundtrip/band.ts`, 18 December; Bryan's
   benchmark). Four finished band scores with drum kits (CC0, `tests/bench/roundtrip/scores/`) are played with the
   app's recorded instruments, heard as the template hears them and written down again; a line's grade is the share
-  of notes with the right pitch, place and length. **As opened 17 %, after the Fix timing presses 31 %, separated
-  55 %** with tempo, meter and bar lines right on four of four (the parts are perfect ones, so 55 % is a ceiling
-  until [E29](../human-tasks.md#e29)). By line when separated: tune 35 %, bass 68 %, drums 62 %.
+  of notes with the right pitch, place and length. **As opened 18 %, after the Fix timing presses 32 %, separated
+  66 %** with tempo, meter and bar lines right on four of four (the parts are perfect ones, so 66 % is a ceiling
+  until [E30](../human-tasks.md#e30)). By line when separated: tune 38 %, bass 77 %, drums 84 %.
   `scripts/heavy.sh npx tsx tests/bench/roundtrip/band-report.ts` (minutes the first time, seconds after);
-  [results and what they say](../plans/song-studio-3.md#first-results-18-december-2026).
+  [results and what they say](../plans/song-studio-3.md#since-then-18-december-later).
 - **Written tunes and small pieces** (`tests/bench/roundtrip/report.ts`, 36 clips): 53 % of notes exactly right on
-  exact performances, 55 % on human-like ones; a single line's pitches are heard right 96 % of the time. The
+  exact performances, 59 % on human-like ones; a single line's pitches are heard right 96 % of the time. The
   misses are half or double tempo and bar lines, which Fix timing is for. `learn.ts` fits the weights in
   `rhythm.ts` from written tunes.
 - **Eight synthetic band songs** (`tests/bench/song/`): the analysis (tempo, key, beats, chords, sections);

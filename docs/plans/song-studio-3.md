@@ -147,6 +147,22 @@ What it says:
 6. **Bars.** The count is the bar the last new sound starts in. Movin' On's last chord is held for five written
    bars, so 45 are found for 49.
 
+### Since then (18 December, later)
+
+| Piece | Separated, first results | After the three changes below |
+| --- | --- | --- |
+| Maybe | 57 | **72** |
+| Movin' On | 65 | **72** |
+| Lighthearted Battle Theme | 59 | **77** |
+| Overture 2021 | 39 | **44** |
+| All four | **55** | **66** |
+
+By line, separated: tune 38 %, bass 77 %, drums 84 % (kick 76 to 90 % heard, snare 73 to 94 %, hi-hat 64 to
+100 %). Unseparated: 18 % as opened, 32 % after Fix timing. Those are now decoded as the app's worker decodes
+a whole band (`pipeline.ts`): the bench had given the tune and bass decoder the sound's attacks, which the app
+does not, and scored 17 and 31 that way. Still not good enough: the tune is the
+weak line, and every number here comes from perfect parts.
+
 What the bench does not measure: a real separation (these parts are perfect; a real one leaks), a person's
 loose timing, a singer, 3/4, 6/8 and swing, real recordings. Lengths count in full, which is strict for a lead
 sheet.
@@ -172,6 +188,19 @@ Done in this pass:
    the result is the same with the backbeat weight from 6 to 12 and the others a quarter up or down. The
    drums set the bars even when the drum part is switched off (`drumPart: false`).
 
+5. **A lone line's notes start and end with its sound** (`fitToSound` in `note-lines.ts`). A note ends where its
+   sound falls away; a struck or plucked note starts where its sound jumps (the model hears a bass 27 to 53 ms
+   late); a bowed or blown note keeps the model's start. Separated: 55 to 59 % (Maybe's bass 53 to 86 %).
+   Moving every start, struck or not, lowered onset accuracy on the solo clips (83.5 to 81.2), so it was dropped.
+6. **Drum hits are written on their nearest sixteenth** (`drumPart` in `score.ts`). 59 to 60 %.
+7. **A hat counts by how far its band climbs** (`struck` in `drum-hits.ts`). A ringing cymbal's wobbles were each
+   heard as a hit (355 hats heard for 116 played in Maybe), and an open hat that swells was placed a sixteenth
+   late. A rise now counts when it climbs at least 0.3 of the song's strong climbs from the dip before it, and is
+   placed where the climb begins. Separated: 60 to 66 %; hat F on the song bench's seven drum stems (held out)
+   90 to 96. At 0.35 the band scores were a point higher but drive-a-150's quiet hats dropped out (92 to 80), so
+   0.3. A separate, stricter share for a rise with a kick or snare under it lost half of those hats and was
+   dropped.
+
 Tried and dropped:
 
 - **Drum hits from the unseparated mix** as the same evidence: the kick and snare detector fires on guitars
@@ -185,8 +214,8 @@ Tried and dropped:
 Next, in the order the bench says matters:
 
 1. **Run the bench through the real separation** (the four songs through the live service once, the parts
-   kept in the cache). It costs a few cents and is Bryan's call ([E29](../human-tasks.md#e29)). Until then the
-   55 % is a ceiling.
+   kept in the cache). It costs a few cents and is Bryan's call ([E30](../human-tasks.md#e30)). Until then the
+   66 % is a ceiling.
 2. **The beat on an unseparated song** (wrong on two of four). Either Beat This! (below; Bryan's decision), or
    our own tracker taught the same thing the drums teach: a pulse where the loud low and noisy hits alternate.
 3. **Bar line on beat 1 or beat 3.** When the kick is on both, the writer leans on how the tune opens; the
@@ -199,7 +228,7 @@ Next, in the order the bench says matters:
 
 | Model | For | Licence | Verdict |
 | --- | --- | --- | --- |
-| **Beat This!** (CPJKU) | Beats and bar lines | MIT code and weights; its README warns that some training files are copyrighted or under limited licences | The best single upgrade for half or double tempo and bar lines. 8 MB (small) or 78 MB; an ONNX port exists. **Bryan decides** ([E29](../human-tasks.md#e29): the training-data warning, a model download, where it runs). |
+| **Beat This!** (CPJKU) | Beats and bar lines | MIT code and weights; its README warns that some training files are copyrighted or under limited licences | The best single upgrade for half or double tempo and bar lines. 8 MB (small) or 78 MB; an ONNX port exists. **Bryan decides** ([E30](../human-tasks.md#e30): the training-data warning, a model download, where it runs). |
 | All-In-One, SongFormer | Beats, sections | Weights licence not stated | Not until the licence is. |
 | YourMT3+, MT3 | Every instrument's notes | GPL on one page, Apache on another; trained on non-commercial data | Not usable. |
 | Transkun, Kong piano | Piano notes | Code MIT/Apache; weights from MAESTRO (non-commercial) | Not usable. |

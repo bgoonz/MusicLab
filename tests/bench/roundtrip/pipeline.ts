@@ -129,8 +129,9 @@ export async function hear(
     notes: toNotes(decodePoly(posterior), 0),
     lines: {
       solo: toNotes(decodeLine(alone, SOLO), 0),
-      melody: toNotes(decodeLine(posterior, MELODY), 0),
-      bass: toNotes(decodeLine(posterior, BASS), 0),
+      // As the app's worker hears a whole band: from the model alone (transcribe-worker.ts).
+      melody: toNotes(decodeLine(raw, MELODY), 0),
+      bass: toNotes(decodeLine(raw, BASS), 0),
     },
     modelRan: fresh,
   };
