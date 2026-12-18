@@ -1,6 +1,6 @@
 ---
-status: active
-updated: 2026-12-18T10:00:00Z
+status: done
+updated: 2026-12-18T18:00:00Z
 session: six-moves (Claude Opus, cool-spence)
 branch: claude/upbeat-noyce-4d7859
 worktree: .claude/worktrees/cool-spence-28c00c
@@ -14,11 +14,11 @@ The six templates in `MOVES_ON_START` (`tests/e2e/usability.spec.ts`) keep still
 
 ## Next
 
-Measure with `USABILITY_REPORT=1 node scripts/e2e-run.mjs tests/e2e/usability.spec.ts -g "<id>"`, fix the template, drop its entry.
+Nothing: done and live (app `1dee0dcc`). Follow-up: Sing-Back on a desktop moves Settings on Next (not Start).
 
 ## Done
 
-- none
+- All six fixed, the tool bar stays one row, MOVES_ON_START empty; live 18 Dec ([log](../../log/2026-12-18-six-moves-on-start.md)).
 
 ## Tried
 

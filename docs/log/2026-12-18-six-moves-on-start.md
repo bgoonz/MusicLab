@@ -1,6 +1,8 @@
 # 18 December 2026: the six tools that moved on Start
 
 Follow-up to [U7](2026-12-17-u7-keep-it-that-way.md), by a Claude Opus 5.5 session (branch `claude/upbeat-noyce-4d7859`).
+Live in the app at `1dee0dcc` (18 December, 17:56 UTC; golden path 21/21; the sandbox was unchanged). Checks passed on
+`ab6b8b3d`; the full browser suite's six failures each passed alone (load flakes, two of them the latency bench).
 `MOVES_ON_START` in `tests/e2e/usability.spec.ts` is now empty: every tool keeps still when Start is pressed, at
 1280x800 and 375x812.
 
