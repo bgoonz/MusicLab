@@ -28,3 +28,8 @@ build), Note Reader's staff keeps one height on phones (v11, `29be0535`), `/vide
 tool navigation links with phone swipes (`969558a6`; reviewed: an optional MessagePort on init, which older
 sandboxes and hosts ignore). Checks recorded on `388d061e`; the reached specs 46/46 on `46a33ff3`; the Looper
 chat's full suite 1103 passed on `2b53f8cd`. Golden path 21/21. Also 18 Dec: iOS 1.0.2 (38) submitted for review.
+
+## Translations group 5, app `34240fbb` (20:11 UTC)
+
+Tool-page panels (Takes, Markers, Looper strip, Video, MicTiming, OutputTiming, RecordInputPicker, output names) in
+es, pt, fr, de and ja (`1f2ca1c0`). Checks recorded on `82966b89`; e2e:changed 171/171; golden path 21/21.
