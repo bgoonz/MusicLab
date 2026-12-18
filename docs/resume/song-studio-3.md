@@ -31,9 +31,8 @@ call the transcription done at the current number, and do not loosen the grade t
    beat (hat F 2 %). Idea not yet tried: count a hat only by how far the band rises out of the dip
    before it (as `rises()` in note-lines.ts does), and place it where the rise begins. Check against
    `apps/web/src/sandbox/drum-hits.test.ts` and `npx tsx tests/bench/song/drums-check.ts`.
-3. **Drum placement.** In Maybe 15 kicks heard on the fourth sixteenth of a beat are written on the third
-   (`drumPart` in `packages/sdk/src/song/score.ts` places hits with `rhythm.place`). A kit is precise:
-   try the nearest sixteenth instead.
+3. **Drum placement is done**: each hit is written on its nearest sixteenth (`drumPart` in
+   `packages/sdk/src/song/score.ts`, with a test). Band bench, separated: 59.1 to **59.9**.
 4. **Other leads**, smaller or harder: Overture's bass (only 84 of 173 notes heard within 90 ms); the
    tune from the "other" stem (pitch and place 49 to 65 %: octaves, accompaniment written in rests,
    repeated notes merged); the unseparated mix (Maybe read as 6/8, the Battle Theme at half tempo).

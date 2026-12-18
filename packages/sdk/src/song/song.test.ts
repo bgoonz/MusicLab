@@ -260,6 +260,16 @@ describe("songScore", () => {
     });
     expect(unwritten.pickup).toBe(12);
     expect(unwritten.parts.map((p) => p.name)).toEqual(["Melody"]);
+    // Each hit is written on its own sixteenth: a kick on the last sixteenth of a beat stays there.
+    const late = songScore(tune, null, null, {
+      melodyNotes: tune,
+      bass: false,
+      drums: [...drums, { drum: "kick" as const, time: first + 4.75 * beat }],
+    });
+    const kit = late.parts.find((p) => p.name === "Drums")!;
+    const kicks = kit.hits!.filter((h) => h.drums.includes("kick")).map((h) => h.start);
+    const snare = kit.hits!.find((h) => h.drums.includes("snare") && h.start > kicks[0]!)!.start;
+    expect(kicks.some((start) => (((start - snare) % 12) + 12) % 12 === 9)).toBe(true);
     // Leaving the drums out never changes how long the song is, even when the kit plays on past the tune.
     const after = [...drums, { drum: "kick" as const, time: first + 40 * beat }];
     const counted = (drumPart: boolean) =>

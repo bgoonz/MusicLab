@@ -9,6 +9,7 @@ import { findRhythm, moments, type Rhythm } from "./rhythm";
 import { joinNotes, pickLine } from "./lines";
 import {
   barTicks,
+  TICKS,
   type DrumName,
   type Meter,
   type ScoreNote,
@@ -457,16 +458,21 @@ function drumPart(
   rhythm: Rhythm,
 ): ScorePart {
   const order: DrumName[] = ["kick", "snare", "hat"];
-  const asNotes = drums.map((h) => ({
-    midi: 60,
-    time: h.time,
-    duration: 0.1,
-    velocity: h.strength ?? 0.6,
-  }));
+  // A kit is struck on the grid: each hit goes to the nearest sixteenth (or third of a swung beat, its
+  // late eighth written straight). A melody's loose notes are read a beat at a time and pulled to the
+  // simplest pattern (rhythm.place), which moved one kick in three off the last sixteenth of its beat.
+  const tickOf = (time: number) => {
+    const at = rhythm.ticksAt(time);
+    if (!rhythm.swing) return Math.round(at / 3) * 3;
+    const beat = Math.floor(at / TICKS);
+    const third = Math.round((at - beat * TICKS) / 4);
+    return beat * TICKS + (third === 2 ? 6 : third === 3 ? TICKS : third * 4);
+  };
   const at = new Map<number, Set<DrumName>>();
-  for (const r of rhythm.place(asNotes)) {
-    if (!at.has(r.start)) at.set(r.start, new Set());
-    at.get(r.start)!.add(drums[r.index]!.drum);
+  for (const hit of drums) {
+    const start = tickOf(hit.time);
+    if (!at.has(start)) at.set(start, new Set());
+    at.get(start)!.add(hit.drum);
   }
   return {
     name: "Drums",
