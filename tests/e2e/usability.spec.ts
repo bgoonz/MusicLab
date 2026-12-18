@@ -60,9 +60,6 @@ const START_OF: Record<string, string | null> = {
  * be fixed, then removed from here: the test fails for a listed tool that no longer moves, so the list can only shrink.
  */
 const MOVES_ON_START: Record<string, readonly string[]> = {
-  "chromatic-tuner": ["desktop"], // the frame's top moves 38 px: the app's tool bar wraps for the listening sign
-  "sight-reading-listen": ["desktop"], // the same wrap
-  "sing-back": ["desktop"], // the same wrap
 };
 /** Movement under this is rounding and a centred label changing width (Play to Stop), not a layout move. */
 const MOVE_TOLERANCE = 4;

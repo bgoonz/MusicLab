@@ -251,7 +251,9 @@
     <button id="replay" disabled>Hear it again</button>
     <button id="skip" disabled>Skip</button>
   </div>
-  <div class="level" id="level-line">
+  <!-- Hidden until the script knows the mode has levels (intervals, melodies), so the frame doesn't open
+       taller and shrink a moment later. -->
+  <div class="level" id="level-line" hidden>
     <strong id="level-name">Level 1</strong>
     <span class="lab-muted" id="level-info"></span>
   </div>
