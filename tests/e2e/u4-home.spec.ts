@@ -155,11 +155,14 @@ test("the routine page adds several steps at once, in the order ticked", async (
   await expect(page.getByTestId("save-state")).toHaveText("Saved");
 });
 
-test("Build your own: one line and the box; lesson notes only where Lessons is on", async ({
+test("Build your own: first on home, one line and the box; lesson notes only where Lessons is on", async ({
   page,
 }) => {
   await page.goto("/");
+  // The builder is what sets the site apart: the first section on the website's home (Bryan, 18 December).
+  await expect(page.locator("main h2").first()).toHaveText("Build your own");
   const prompt = page.getByTestId("hero-prompt");
+  await expect(prompt).toBeInViewport();
   await expect(prompt).toHaveAccessibleName(
     "Need something specific? Describe it, and AI builds the tool.",
   );
