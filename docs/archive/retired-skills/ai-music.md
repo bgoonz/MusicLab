@@ -24,7 +24,7 @@ Generated audio suits what the band can't do: a style or texture to play over, e
 
 ## If Bryan says yes: the shape
 
-Copy the stems service's shape ([song-studio.md](../../../docs/features/song-studio.md#stems-live-17-december-2026)):
+Copy the stems service's shape ([song-studio.md](../../features/song-studio.md#stems-live-17-december-2026)):
 the call goes through the Worker (key as a secret, App Check, a ticket); a per-account free allowance,
 then a ledger hold on credits; nothing shows until the Worker says it's set up; each result is cached by
 its request so the same prompt is never paid twice. It must fail soft: a failure falls back to the band

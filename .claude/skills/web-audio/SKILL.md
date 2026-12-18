@@ -1,15 +1,15 @@
 ---
 name: web-audio
 description: >-
-  Practice Lab's audio rules for writing or reviewing sound, timing or microphone code: lab.sound and
-  lab.clock in tools, Tone.js in the SDK, raw Web Audio and AudioWorklets on the app side. Use before
-  changing audio code, or to audit it ("review the audio", "why does it click").
+  Practice Lab's rules for sound, timing and microphone code (lab.sound, lab.clock, Tone.js, Web Audio,
+  AudioWorklets), and for designing a click, cue or chime. Use before changing or reviewing audio code.
 ---
 
 # Web Audio in Practice Lab
 
 Read [docs/code-architecture/05-practice-sdk.md](../../../docs/code-architecture/05-practice-sdk.md) ("One
-audio engine", "Three clocks") for the why. This file has the rules. Pick the layer first.
+audio engine", "Three clocks") for the why. This file has the rules. Pick the layer first. Designing or
+re-tuning a sound (what it should sound like): also read [references/sound-design.md](references/sound-design.md).
 
 ## 1. Which layer
 
@@ -84,4 +84,4 @@ Report `file:line — [rule-id] problem`, most serious first, with the fix. A ru
 a comment saying why (the calibration click peaks at 1 so onset detection finds it) is not a finding.
 
 Adapted from hamzabellouch/agent-skills `web-audio-api-synthesis` and dannyjpwilliams
-`ui-sound-design` (both MIT), and plyght `tonejs-skill`.
+`ui-sound-design` (both MIT), and plyght `tonejs-skill`. Works in any agent that reads Agent Skills.

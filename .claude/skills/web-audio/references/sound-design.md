@@ -1,15 +1,7 @@
----
-name: sound-design
-description: >-
-  Design or tune a short synthesized sound for Practice Lab from a plain-English description: a
-  metronome click, count-in, right/wrong-answer cue, tuner or timer chime. Also turns feedback like
-  "warmer", "snappier" or "too loud" into parameter changes.
----
-
 # Sound design
 
-Write the code by the [web-audio](../web-audio/SKILL.md) rules (layer, envelopes, cleanup). This file
-is about what the sound should be.
+What a new or changed sound should be: a click, count-in, right/wrong cue, tuner or timer chime. Write
+its code by the rules in [SKILL.md](../SKILL.md) (layer, envelopes, cleanup).
 
 ## Where the sound goes
 

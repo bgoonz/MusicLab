@@ -2,6 +2,7 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  realpathSync,
   rmSync,
   statSync,
 } from "node:fs";
@@ -41,6 +42,60 @@ const temp = () => {
 afterEach(() => {
   for (const dir of dirs.splice(0))
     rmSync(dir, { recursive: true, force: true });
+});
+
+// Agent Skills (agentskills.io): Claude Code reads .claude/skills; Codex, Cursor, Gemini CLI and Copilot
+// read .agents/skills, so each skill is linked there. Only a skill's name and description stay in every
+// session's context (the body is read when the task needs it), so the description is kept short.
+describe("agent skills", () => {
+  const skillsDir = join(root, ".claude/skills");
+  const linksDir = join(root, ".agents/skills");
+  const skills = readdirSync(skillsDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+
+  /** The frontmatter `description`, plain or folded (`>-`) over indented lines. */
+  function description(frontmatter: string) {
+    const lines = frontmatter.split("\n");
+    const at = lines.findIndex((line) => line.startsWith("description:"));
+    if (at < 0) return "";
+    const first = lines[at]!.slice("description:".length).trim();
+    const rest: string[] = [];
+    for (const line of lines.slice(at + 1)) {
+      if (!/^\s+\S/.test(line)) break;
+      rest.push(line.trim());
+    }
+    return [/^[>|]-?$/.test(first) ? "" : first, ...rest].join(" ").trim();
+  }
+
+  it.each(skills)(
+    "%s: a valid skill, linked for other agents, with a short description",
+    (name) => {
+      const text = readFileSync(join(skillsDir, name, "SKILL.md"), "utf8");
+      const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(text)?.[1] ?? "";
+      expect(frontmatter, "name must match the folder").toMatch(
+        new RegExp(`^name: ${name}$`, "m"),
+      );
+      expect(name).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+      const said = description(frontmatter);
+      expect(said.length, `${name}'s description`).toBeGreaterThan(20);
+      expect(
+        said.length,
+        `${name}'s description is in every session's context: keep it to 300 characters`,
+      ).toBeLessThanOrEqual(300);
+      expect(
+        realpathSync(join(linksDir, name)),
+        `link it: ln -s ../../.claude/skills/${name} .agents/skills/${name}`,
+      ).toBe(realpathSync(join(skillsDir, name)));
+    },
+  );
+
+  it("links only skills that exist", () => {
+    const stale = readdirSync(linksDir).filter(
+      (name) => !skills.includes(name),
+    );
+    expect(stale, "remove links to retired skills").toEqual([]);
+  });
 });
 
 describe("the docs layout (docs/status.md and the split handoff)", () => {
