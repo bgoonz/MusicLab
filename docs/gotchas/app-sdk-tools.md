@@ -43,6 +43,10 @@ starts enforcing one with a clear failure message, delete its bullet. All areas:
   only ~0.1 s before they're due (`packages/sdk/src/cancelable.ts`), and everything but drones plays through a music bus
   that Stop fades out. Code that schedules audio some other way won't be cut by Stop. An engine made inside
   `Tone.Offline` (lab.render.wav) hands everything over at once, since offline timers don't run.
+- **A sound that answers a press plays at `lab.sound.pressTime()`** (18 Dec): `Tone.now()`, `lab.clock.now()` and
+  a `lab.sound.note` with no time are the audio clock plus Tone's 0.1 s look-ahead, which a player hears as a slow
+  key. `<lab-keyboard>`, `<lab-fretboard>` and `lab.sound.hold` use `pressTime()` (clock + 10 ms). Don't move the
+  no-time default: tools that play inside a clock callback without its `time` would then sound 0.1 s early.
 - **`lab.theory.noteName` spells sharps by default** since `53a406a` (live 3 December): `noteName(61)` is
   `"C#4"`, `{ flats: true }` gives `"Db4"`. Older templates that call `Note.fromMidi` directly still get flats.
 - **Rhythm grids (7 Dec, Bryan):** in `lab.patterns.rhythm()`, `-` after `.` (or at the start) lengthens the rest; it never reaches back to the note before the rest. No template relied on the old reading. See [ux-decisions-2026-12-07.md](../archive/ux-decisions-2026-12-07.md).
