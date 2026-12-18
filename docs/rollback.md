@@ -46,6 +46,7 @@ updated stays updated after a rollback, and that's harmless.
 
 | When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
 |---|---|---|---|---|---|
+| 18 Dec 17:53 UTC | Nothing moves on Start: six tools (Chord-Change Minute, Tuner, Play It as Written, Looper, Sing-Back, Timing Trainer) and the tool bar stays one row | app | `ab6b8b3d` + this row | app `8f2afeeb` | No data change. Templates and one CSS file in the app. Roll back alone. |
 | 18 Dec 17:32 UTC | Home: Build your own first, above Continue (Bryan, 18 Dec) | app | `d04e3b1f` + this row | app `3ee6e09c` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
 | 18 Dec 17:31 UTC | Test reliability (cd37f837): keys-list race fix in the SDK; Flashcards example's C#/Cb cards get four answers | sandbox, worker | `cd37f837` + this row | sandbox `5b03f5b7`, worker `3ee6e09c` | Also out with the sandbox: the stems templates' one-press separate (9b86f28f, 6167e5bc; Worker side live since 3ee6e09c) and the media player's chooser-cancel fix (2a76e1c9). No data changes. |
 | 18 Dec 00:10 UTC | Stems behind credits (5 free signed out, 10 per account, then 5 cents), one press separates in built-in templates | worker, app | `dbd8cdce` + this row | worker `f991c57f`, app `69506c5f` | Service redeployed first (reports each ticket). Migration 0022 adds stems_uses. Roll back: the previous Worker and app commits; the service's reports then get 404, harmless. |
