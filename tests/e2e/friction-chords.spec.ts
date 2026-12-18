@@ -220,7 +220,7 @@ test("the chord-change minute hears a chord from the microphone and keeps nothin
   );
   await frame.locator("#chordA").fill("A");
   await frame.locator("#chordB").fill("D");
-  await frame.getByRole("button", { name: "Check my A chord" }).click();
+  await frame.getByRole("button", { name: "Check my A chord" }).press("Enter");
   await expect(page.getByTestId("listening")).toBeVisible();
   await expect(frame.locator("#heard")).toHaveText(/Heard A\. Listen for C# E/);
   // Another chord uses the same open microphone. The player can stop from either surface.

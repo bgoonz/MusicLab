@@ -94,7 +94,7 @@ export function fretboard({ sound }: Pick<Deps, "sound">) {
         const fret = Number(cell.dataset.fret);
         const midi = this.#midiAt(string, fret)!;
         if (this.hasAttribute("sound"))
-          sound.note(midi, "4n", undefined, {
+          sound.note(midi, "4n", sound.pressTime(), {
             instrument: (this.getAttribute("instrument") ??
               "nylon-guitar") as Instrument,
           });

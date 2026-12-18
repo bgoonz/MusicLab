@@ -9,7 +9,8 @@ import { GUIDES_FAQ } from "../app/public-faq";
 import { PAGE_ART, SITE_NAME, guideArt } from "../library/site-meta";
 import { GLOSSARY } from "./glossary";
 import { RichText, Text } from "../app/RichText";
-import { GUIDES_PAGE as T } from "./messages";
+import { GUIDES_PAGE } from "./messages";
+import { localize, t } from "../i18n";
 import { GUIDES, guideBySlug, type Guide } from "./guides";
 import styles from "./GuidesPage.module.css";
 import { Card, PageHeader, Section } from "../ui";
@@ -46,8 +47,8 @@ function GuideCards({ audience }: { audience: Guide["audience"] }) {
                 loading="lazy"
                 decoding="async"
               />
-              <strong>{guide.title}</strong>
-              <span>{guide.summary}</span>
+              <strong>{t(guide.title)}</strong>
+              <span>{t(guide.summary)}</span>
               <Icon name="arrow" size={18} />
             </Card>
           </li>
@@ -59,6 +60,7 @@ function GuideCards({ audience }: { audience: Guide["audience"] }) {
 
 /** /guides: how the site fits together, the paths through it, then every guide, musicians first. */
 export function GuidesPage() {
+  const T = localize(GUIDES_PAGE);
   const aiOff = useAiOff();
   usePageMeta(`${T.eyebrow} · ${SITE_NAME}`, T.metaDescription, {
     image: shareImage(PAGE_ART.guides),
@@ -82,11 +84,11 @@ export function GuidesPage() {
           <Section
             key={slug}
             headingId={`faq-${slug}`}
-            title={question}
-            sub={answer}
+            title={t(question)}
+            sub={t(answer)}
           >
             <p>
-              <Link to={`/guides/${slug}`}>{label}</Link>
+              <Link to={`/guides/${slug}`}>{t(label)}</Link>
             </p>
           </Section>
         ))}
@@ -101,8 +103,8 @@ export function GuidesPage() {
         <dl className={c("glossary")} data-testid="glossary">
           {GLOSSARY.map(({ term, meaning }) => (
             <Card pad="sm" key={term}>
-              <dt>{term}</dt>
-              <dd>{meaning}</dd>
+              <dt>{t(term)}</dt>
+              <dd>{t(meaning)}</dd>
             </Card>
           ))}
         </dl>
@@ -122,11 +124,12 @@ export function GuidesPage() {
 
 /** /guides/:slug: one guide, with links to the others. */
 export function GuidePage() {
+  const T = localize(GUIDES_PAGE);
   const { slug = "" } = useParams();
   const guide = guideBySlug(slug);
   usePageMeta(
-    guide ? `${guide.title} · ${SITE_NAME}` : T.notFound.metaTitle,
-    guide?.summary ?? "",
+    guide ? `${t(guide.title)} · ${SITE_NAME}` : T.notFound.metaTitle,
+    guide ? t(guide.summary) : "",
     {
       index: Boolean(guide),
       ...(guide ? { image: shareImage(guideArt(guide.slug)) } : {}),
@@ -148,27 +151,27 @@ export function GuidePage() {
   return (
     <main className={c("page narrow guide")} data-testid="guide">
       <PageHeader
-        crumbs={[{ label: "Guides", to: "/guides" }]}
-        title={guide.title}
-        lede={guide.summary}
+        crumbs={[{ label: T.eyebrow, to: "/guides" }]}
+        title={t(guide.title)}
+        lede={t(guide.summary)}
       >
         <img
           className="search-art"
           src={guideArt(guide.slug)}
-          alt={guide.title}
+          alt={t(guide.title)}
           width={1200}
           height={630}
           decoding="async"
         />
       </PageHeader>
-      <RichText blocks={guide.body} />
+      <RichText blocks={localize(guide.body)} />
       {others.length > 0 && (
-        <nav aria-label="More guides">
+        <nav aria-label={T.moreGuides}>
           <h2>{T.moreGuides}</h2>
           <ul>
             {others.map((g) => (
               <li key={g.slug}>
-                <Link to={`/guides/${g.slug}`}>{g.title}</Link>
+                <Link to={`/guides/${g.slug}`}>{t(g.title)}</Link>
               </li>
             ))}
           </ul>

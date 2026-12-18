@@ -1,6 +1,9 @@
 ---
 name: health-check
-description: On-demand daily health check for Practice Lab. Checks the live deploy markers against main, the golden-path report, public addresses, free AI spend against its $15/month cap and the paid OpenRouter key against its $300 limit and 31 May 2027 expiry, then opens every signed-in dashboard (Admin, Cloudflare, Firebase, Google Analytics, Search Console, OpenRouter, Stripe, App Store Connect, Google Ads) in Bryan's Chrome for him to sign in, reads them, and reports OK / Look / Problem per item. Use only when Bryan asks for a health check (/health-check, "daily check", "is everything healthy"). Never on a schedule. Read only.
+description: >-
+  Practice Lab's read-only health check: live deploys, golden path, AI spend and keys, and the
+  signed-in dashboards, as OK / Look / Problem. Only when Bryan asks (/health-check, "daily check",
+  "is everything healthy"); never on a schedule.
 ---
 
 # Daily health check

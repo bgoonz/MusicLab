@@ -45,10 +45,6 @@ Setting up a computer: [docs/setup.md](docs/setup.md). How the code fits togethe
 expires 31 May 2027) or free AI ($15/month). `/health-check` tracks both.
 [credits.md](docs/features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026)
 
-# Sunburst UI test
-
-When the user asks for a Sunburst UI test, a Sunburst pass, or a before-and-after AI mockup of an app page, read `.claude/skills/sunburst-ui-test/SKILL.md` and follow it. Use the script there from the project root.
-
-For a local page in Codex, reuse the dev server at `http://localhost:5173`. If it is down and `preview_start` is unavailable, use the `practice-lab` launch command from `.claude/launch.json` (`npm run dev`).
-
-Use the available subagent to review the screenshot with the prompt from the skill. Use the local image viewer to inspect the PNGs and embed them in the final reply with Markdown image links and absolute paths. If the shell sandbox blocks Chromium or the OpenRouter request, use the normal Codex approval flow for the affected command.
+**Skills** (Sunburst UI test, health check, Web Audio, Firestore rules, resuming work) live in
+`.claude/skills/<name>/SKILL.md`, linked from `.agents/skills/` for Codex, Cursor and Gemini. Read one only
+when the task needs it; a new one gets that link and a short description (`scripts/coordination.test.ts`).

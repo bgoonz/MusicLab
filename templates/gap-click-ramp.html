@@ -186,10 +186,26 @@
     :root[data-drill="gaps"] .ramp > .lab-stack {
       gap: 6px;
     }
-    /* Room for the verdict and chart, kept from the first Play on so they don't push anything when they
-       appear; before that the frame ends under the pad. */
-    :root[data-drill="gaps"] .ramp.played > .lab-stack {
+    /* Room for the verdict and chart, kept from the start so neither Play nor the first result pushes
+       anything when they appear (U7: nothing moves on Start). Before the first result the room shows the
+       empty chart and its legend, so it reads as where the result goes, not as an empty band (pass 3 D3). */
+    :root[data-drill="gaps"] .ramp > .lab-stack {
       min-height: 172px;
+    }
+    :root[data-drill="gaps"] .results-waiting {
+      display: grid;
+      gap: 6px;
+    }
+    :root[data-drill="gaps"] #results:not([hidden]) + .results-waiting {
+      display: none;
+    }
+    .results-waiting .chart {
+      opacity: 0.6;
+    }
+    .results-waiting p {
+      margin: 0;
+      text-align: center;
+      font-size: var(--lab-text-sm);
     }
     :root[data-drill="gaps"] .verdict {
       font-size: var(--lab-text-md);
@@ -206,6 +222,10 @@
       font-size: var(--lab-text-sm);
       line-height: 1.35;
     }
+  }
+  /* The empty chart that holds the result's place on a phone (gaps, below). */
+  .results-waiting {
+    display: none;
   }
   /* Offbeats (offbeat-click-ladder until 11 December 2026). */
   :root[data-drill="offbeats"] .ladder {
@@ -371,6 +391,10 @@
           <span>Shaded: silent beats</span
           ><span>Above the line: late · below: early</span>
         </div>
+      </div>
+      <div class="results-waiting">
+        <div class="chart" aria-hidden="true"></div>
+        <p class="lab-muted">Your timing through the silent bars shows here.</p>
       </div>
       <p class="lab-muted" id="summary"></p>
     </div>
@@ -604,7 +628,6 @@
       chart = $("chart"),
       summary = $("summary");
     const playButton = document.querySelector("lab-play-button");
-    const rampBox = document.querySelector(".ramp");
 
     // The tempo control's tap is for setting the tempo; the pad is for tapping the beat.
     customElements.whenDefined("lab-tempo").then(() => {
@@ -938,7 +961,6 @@
       played = [];
       pending = null;
       silentRun = 0;
-      rampBox.classList.add("played");
       verdict.textContent = "";
       showPad();
       // A saved or preset "microphone" choice starts listening with Play (a click, so the browser can ask).

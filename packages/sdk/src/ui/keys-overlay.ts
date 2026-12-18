@@ -190,9 +190,13 @@ export function showKeys() {
         hideKeys();
       }
     });
-    dialog.addEventListener("close", () => {
-      dialog?.remove();
-      dialog = null;
+    // Escape closes the dialog at once but its close event comes a task later; "?" pressed in between
+    // opens the same dialog again, so the event only tidies up a dialog that is still shut (18 December).
+    dialog.addEventListener("close", (event) => {
+      const closed = event.currentTarget as HTMLDialogElement;
+      if (closed.open) return;
+      closed.remove();
+      if (dialog === closed) dialog = null;
     });
     dialog.addEventListener("click", (event) => {
       // A click on the backdrop (outside the body) or on Close.

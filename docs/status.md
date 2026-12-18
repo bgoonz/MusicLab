@@ -10,9 +10,10 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
 
 - **Orchestrator handoff** (17 Dec, for a new account or session): [resume/orchestrator.md](resume/orchestrator.md).
 
-- **Live** (17 Dec): Worker and app `3ee6e09c` (**stems on credits**, below); app `69506c5f` (**U6 plain AI settings**, [log](log/2026-12-17-u6-plain-ai-settings.md)); before it U5 (`5bfb3f8a`) and U4 (`8ae0f3cb`, [log](log/2026-12-17-u4-home.md)); Worker and app `f991c57f` (**E27 stems**, [log](log/2026-12-17-e27-stems.md)); before them app and Worker `3ebeffa2`, sandbox `5b03f5b7` (**Song Studio 2**, [log](log/2026-12-17-song-studio-2.md), and U2's tool page); sandbox and Worker `9af795d5` (U3 stage B: the tools on the shared parts, [log](log/2026-12-17-u3-stage-b.md)); before them sandbox and Worker `4a8bd5f2` (U3 stage A, [log](log/2026-12-17-u3-stage-a.md)); before them `6acaccb2` (**Song Studio**, [feature](features/song-studio.md); before it **My files**: every save goes into one organized folder, a folder picked on
-  disk in Chrome and Edge, `/files`, save toast; [feature](features/my-files.md)).
-  The iPhone part of My files (FileLibraryPlugin, the app's Documents folder) is in TestFlight build 39; Bryan checks [C22](human-tasks.md#c22). Each deploy and what it replaced: [rollback.md](rollback.md#deploys). `npm run status` reads the live markers.
+- **Live** (18 Dec): sandbox, Worker and app `5a0f0c83` (keys and frets sound at the press; six-moves; [log](log/2026-12-18-orchestrator-release.md)).
+  Earlier on 17–18 Dec: Build your own first on home, stems on credits, intuitive-app U2–U7, E27 stems, Song
+  Studio 2, My files, Song Studio. Each deploy and what it replaced: [rollback.md](rollback.md#deploys); the
+  stories are in [log/](log/README.md). My files' iPhone part is in TestFlight build 39 (Bryan checks [C22](human-tasks.md#c22)).
 - **Security headers (I1, 17 Dec, live).** HSTS a year with includeSubDomains on the app and the sandbox; GA's
   hosts in the CSP. The report-only CSP sweeps clean (`scripts/csp-sweep.ts`); enforcing it is W3. [log](log/2026-12-17-i1-security.md)
 - **GitHub scanning (17 Dec).** [log](log/2026-12-17-security-alerts.md). Test key shortened; CodeQL fixes.
@@ -39,8 +40,7 @@ delete a branch or worktree outside the [tidy rule](rules.md#the-shared-checkout
 | --- | --- |
 | `codex/android-start` | [Android guest preview](../apps/mobile/README.md#android-guest-preview), local only. Rerun standard checks before merging. |
 | `claude/human-tasks-814129` | Human tasks session, active. |
-| (none: main) | **i18n second pass**: groups 1 and 2 (template descriptions; tool-page chrome) done; group 3 (template instructions) next. [Resume file](resume/i18n-pass2.md). |
-| (none: main) | **Website localization, Guides pages not yet translated.** The `claude/i18n` work is merged and live (tag `archive/claude/i18n`); start the rest from main with [its resume file](resume/website-localization.md). |
+| claude/i18n-pass3 | **i18n**: groups 1 and 2 live; group 3 (How to practice) and the Guides done, not deployed yet; Community in progress; groups 7 and 8 wait for [E29](human-tasks.md). [Resume file](resume/i18n-pass2.md). |
 | `claude/phone-m1-version-check`, `claude/phone-m3-version-line`, `tmp/phone-wave1-check` | Superseded second M1 (11 Dec). Ideas worth taking: fixtures with an init for every template's manifest, `scripts/record-host-messages.ts`. Remove once Bryan says so. |
 | `claude/looper-echo-cancel-experiment`, `claude/overdub-test-hardening`, `claude/zen-shannon-e63314` | Compare with the shipped Looper before resuming. |
 | `wip/phone-fit-wave2a-squeeze` | Superseded phone layout experiment. (The stale 7-day rules refactor is kept as tag `archive/worktree-agent-aa82337c611d2da8e`.) |
@@ -60,7 +60,7 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
   `9af795d5` (17 Dec): Settings everywhere, "Correct"/"Not quite. It's X.", Start then Stop with its own Next, Start
   on the first screen and moving 0 px; U0's exceptions are only named cases ([log](log/2026-12-17-u3-stage-b.md)).
   U1 is live; U2 (one tool page) is live in app `3ebeffa2` ([log](log/2026-12-17-u2-one-tool-page.md)); U4 (home) in app `8ae0f3cb`.
-  U5 and U6 are live. **U7 done** (17 Dec, tests only): `tests/e2e/usability.spec.ts` checks one bright button, Start on the first screen, nothing moving on Start and the tool's top edge ([log](log/2026-12-17-u7-keep-it-that-way.md)). U0 to U7 are complete; U8 (one press does it) is left. Six tools still move on Start (`MOVES_ON_START`), queued separately.
+  U5 and U6 are live. **U7 done** (17 Dec, tests only): `tests/e2e/usability.spec.ts` checks one bright button, Start on the first screen, nothing moving on Start and the tool's top edge ([log](log/2026-12-17-u7-keep-it-that-way.md)). U0 to U7 are complete; U8 (one press does it) is left. Since 18 Dec no tool moves on Start ([log](log/2026-12-18-six-moves-on-start.md)).
 - **Professionalization pass 3:** [17 work packages](plans/professionalization-pass-3.md) for the orchestrator to hand
   out. B1 (one way to load, fail and act) is live ([log](log/2026-12-17-b1-load-fail.md)). G1, H1 and F2 wait for Bryan's decisions at the report's end (D2, D5, D6 and H1's plan).
 - **Professional phone app:** [plan](plans/professional-phone-app.md). 1.0 (29) can never be told to update, so

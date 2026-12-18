@@ -7,6 +7,7 @@ earlier are in [history/plans](../history/README.md#finished-plans).
 | Archived                                               | What it covers                                                  | Still open in                                                 |
 | ------------------------------------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------- |
 | [Retired templates](retired-templates/README.md) | Every template taken out of the catalog, last version, importable. New retirements add theirs here. | [rules.md](../rules.md#retiring-a-template) |
+| [Retired agent skills](retired-skills/README.md) | Skills taken out of `.claude/skills/`, whole, with why. | Finished |
 | [Retired sounds](retired-sounds/README.md) | Sounds cut after a sound review (Pad, round 1), with what plays instead. | [Sound fixes, round 1](../history/plans/sound-fixes-round-1.md) shipped. A re-rate is task 1.2 of the [professional tool plan](../plans/professional-tool.md). |
 | [AI build test tools](ai-build-tests-2026-12-11/README.md) | All 61 tools from the 11 December test runs 1 and 2, as importable tool files, with Bryan's ratings. | [plans/ai-build-cost-and-speed.md](../plans/ai-build-cost-and-speed.md) |
 | [Usability investigation, working notes](usability-2026-12-17-evidence/README.md) | The three subagent notes behind the 17 December plan: app patterns, tool inventory, page measurements. | [plans/intuitive-app.md](../plans/intuitive-app.md) |

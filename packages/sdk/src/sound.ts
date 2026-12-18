@@ -248,6 +248,13 @@ export function voiceChord(symbol: string, octave = 3): string[] {
   return voiced;
 }
 
+/**
+ * How far past the audio clock a sound answering a press (a key, a fret) starts: a few render
+ * quanta, so it isn't already late when it reaches the audio thread. `Tone.now()` adds Tone's 0.1 s
+ * look-ahead, which a player hears as a slow key.
+ */
+export const PRESS_LEAD = 0.01;
+
 const clamp01 = (value: number | undefined, fallback: number) =>
   value === undefined || !Number.isFinite(value)
     ? fallback
@@ -952,8 +959,17 @@ export function createSound(
     },
 
     /**
+     * Audio time for a sound that answers a press: now, not Tone's look-ahead later. The SDK's
+     * keyboard and fretboard play at it; sound inside a clock callback uses the callback's `time`.
+     */
+    pressTime() {
+      return Tone.immediate() + PRESS_LEAD;
+    },
+
+    /**
      * Start a note that sounds until you release it, like a key held down. Returns the release
-     * function (calling it again does nothing). Stop releases held notes too.
+     * function (calling it again does nothing). Stop releases held notes too. It starts at the
+     * press, like a key.
      */
     hold(
       pitch: Pitch,
@@ -963,13 +979,16 @@ export function createSound(
       const frequency = toFrequency(pitch);
       wantNotes(options.instrument, [frequency]);
       const velocity = clamp01(options.velocity, 0.8);
-      const at = Tone.now();
+      const at = Tone.immediate() + PRESS_LEAD;
       play(at, () => instrument.triggerAttack(frequency, at, velocity));
       let released = false;
       return () => {
         if (released) return;
         released = true;
-        instrument.triggerRelease(frequency, Math.max(at + 0.02, Tone.now()));
+        instrument.triggerRelease(
+          frequency,
+          Math.max(at + 0.02, Tone.immediate() + PRESS_LEAD),
+        );
       };
     },
 

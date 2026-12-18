@@ -1,6 +1,8 @@
 ---
 name: sunburst-ui-test
-description: Screenshot one page of the app, have a subagent suggest UI improvements, then have GPT Image 2.5 Sunburst (on OpenRouter) redraw the screenshot with those suggestions applied, and show the before/after. Use when the user asks for a "sunburst UI test", a sunburst pass on a page, or an AI mockup of UI suggestions for a page. One page per run.
+description: >-
+  Before/after AI mockup of one app page: screenshot, UI suggestions from a subagent, then a redraw
+  by GPT Image 2.5 Sunburst. Use when asked for a "sunburst UI test" or pass, or an AI mockup of a page.
 ---
 
 # Sunburst UI test
@@ -60,3 +62,12 @@ node .claude/skills/sunburst-ui-test/scripts/sunburst.mjs apply --image "<run>/b
 - `SendUserFile` with `before.png` and `after.png` (display `render`), with the caption "before / after".
 - In the reply: the page and URL, the numbered suggestions, and a short note on which suggestions Sunburst applied well, missed, or garbled (text is often misspelled in generated images), plus the run folder path.
 - Then stop. Building the changes in code is a separate step that the user asks for.
+
+## In Codex
+
+- A local page: reuse the dev server at `http://localhost:5173`. If it is down and `preview_start` is
+  unavailable, run the `practice-lab` launch command from `.claude/launch.json` (`npm run dev`).
+- Use Codex's subagent for step 2, with the same prompt. Inspect the PNGs with the local image viewer and
+  embed them in the final reply as Markdown images with absolute paths (instead of `SendUserFile`).
+- If the shell sandbox blocks Chromium or the OpenRouter request, use the normal approval flow for that
+  command.

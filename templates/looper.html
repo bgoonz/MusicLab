@@ -295,6 +295,9 @@
     min-width: 92px;
     min-height: 48px;
   }
+  .transport .unseen {
+    visibility: hidden;
+  }
   /* Play and Pause share a button: one width for both, so nothing beside it moves as it changes. */
   .transport #play {
     min-width: 7.5em;
@@ -2582,9 +2585,11 @@
       (state.status === "stopped" && pausedAt === null && !overdub);
     $("undo").disabled = !has && state.status !== "waiting" && !recording;
     $("redo").disabled = !state.redo || recording;
-    // Before the first recording there is nothing to play, stop or undo: only the click switch shows.
+    // Before the first recording there is nothing to play, stop or undo: only the click switch shows. The
+    // four keep their places unseen, so the click switch and what is under it don't move on Record (U7).
     const fresh = state.status === "empty" && !state.redo;
-    for (const id of ["play", "stop", "undo", "redo"]) $(id).hidden = fresh;
+    for (const id of ["play", "stop", "undo", "redo"])
+      $(id).classList.toggle("unseen", fresh);
     $("tools").hidden = !has && !state.redo;
     $("clear").disabled = state.status === "empty" && !state.redo;
     for (const id of ["half", "reverse", "save", "keep"])

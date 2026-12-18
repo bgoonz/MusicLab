@@ -41,7 +41,8 @@ the work, using the next free id in the right section. Put only that id in the t
 
 <a id="a29"></a>
 
-- [ ] **A29. Turn on sign-in links from the app to the website** (~10 min, free; added 16 December; **wait until a session says the sign-in links code is live**). Someone signed in inside the iPhone app (Apple or Google) who taps "Build your own on the website" then arrives signed in. The Worker needs a key that can sign people in; only you can make it. [The plan](plans/app-to-web-sign-in.md#what-bryan-does).
+- [x] **A29. Turn on sign-in links from the app to the website** (~10 min, free; added 16 December; **wait until a session says the sign-in links code is live**). Someone signed in inside the iPhone app (Apple or Google) who taps "Build your own on the website" then arrives signed in. The Worker needs a key that can sign people in; only you can make it. [The plan](plans/app-to-web-sign-in.md#what-bryan-does).
+  - **Done 18 December on TestFlight 1.0.2:** sign-in links went live on 16 December (Bryan to the orchestrator: "Yes, turn them on"), and of step 5 Bryan says: "This works".
   - **16 December: steps 1 to 3 done.** The service account `practice-lab-sign-in-links` exists with no roles (a session created it in Bryan's Chrome at his request); Bryan made the JSON key and ran `wrangler secret put` himself ("Success! Uploaded secret SIGN_IN_HANDOFF_KEY"), and keeps a copy in the ignored `secrets.md`. Left: step 4 (a session sets `SIGN_IN_HANDOFF = "true"` and deploys the Worker) and step 5 (Bryan's check on TestFlight 38 or later).
   1. Google Cloud console › IAM & Admin › Service accounts, project `practice-lab-dev-9d0aa3` › Create service account, named `practice-lab-sign-in-links`. **Give it no roles**: skip both optional steps.
   2. Open it › Keys › Add key › Create new key › JSON. A file downloads (only once).
@@ -157,6 +158,7 @@ pay for or land on.
 <a id="c20"></a>
 
 - [ ] **C20. Try TestFlight 1.0.2 (39) on your iPhone** ([upload log](log/2026-12-17-ios-build-39.md)). After testing, say “submit 1.0.2 for review” if you want it submitted. The Looper checks below and [C22](#c22) can be done together.
+  - **18 December, on 1.0.2:** the Free-mode trim passes ("Yes this works") and so does the app in another language ("Yes this works"). Overdub passes too: "It works and it works with headphones too." **Every C20 check now passes; Bryan has not yet said to submit.** Two new Looper requests from the same sitting, for a session (not blockers he named): the on-screen 4, 3, 2, 1 count-in starts before the metronome's count-in ("They should be in sync"); and with headphones in, the phone's own microphone should record while the headphones only play ("The headphones should just handle playback"), with the take lined up to what he heard.
   - **Both Looper faults are fixed (16 December), live on the website (app `bb008d10`) and in the iPhone app from build 1.0.2** ([log](log/2026-12-16-looper-iphone-overdub-trim.md)). **Your check on 1.0.2, then say "submit":** press Overdub (it should record, with no "phone needed the sound" note), and in Free mode end a take with a press after about 3 seconds of quiet (Play should come round straight after the last note). The trim can be tried today in Safari on the iPhone; the Overdub fault was in the app only, so it needs 1.0.2.
   - **Sitting of 16 December on 1.0.1 (37): submission on hold for 1.0.2.** Passed: sound on the first tap in the app ("Yes it does"); Community and a Community tool signed in ("the pages do not go blank"); a Looper take with Pause then Play ("It does"). Timing Trainer's Measure also passed, with AirPods ([C19](#c19)). The first tap in Safari makes sound too ("Both worked"). Every C20 check passes except the Looper's overdub, below.
   - **Looper overdub is broken, every time, even after force quitting** (blocks submitting). Bryan: "When I click overdub it gets ready to record and then says stopped because phone needed sound even though no event took place that would require it." and "the overdub is still not working even after force quitting the app." Output device not yet known.
@@ -393,6 +395,21 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - add you to `admin/config.adminEmails` (a live Firestore write, so it needs your OK);
   - then remove the literal from the rules and the app.
   - Source: [audit finding 6](security/audit-2026-12-09.md#6-low-for-bryan-the-owners-email-address-is-in-the-code).
+- [ ] **E29. Translating inside the tools and the pictures: five questions (10 minutes).** The website's pages
+  are in five languages; what's still English is the tools themselves and their pictures
+  ([plan](plans/i18n.md#second-pass-what-is-still-english-inventory-17-december), groups 7 and 8).
+  1. **Inside the tools (group 7):** translate the tools' own buttons and settings (about 285 settings, plus
+     the SDK's built-in controls)? It means the app tells each tool the language (an optional field, so the
+     iPhone builds 29, 37 and 38 keep working), then a pass over all 26 templates. Several days of work; yes, no
+     or later?
+  2. **Tools the AI builds:** should newly built tools come out in the musician's language? That is a prompt
+     change in the Worker and the generator, and the AI's words can't be checked by hand like ours.
+  3. **Until then, button names in instructions stay English** ("press «Start»"), so they match what the tool
+     shows. Keep that, or translate them now even though the tool still says Start?
+  4. **Pictures (group 8):** the card and practice-page pictures are screenshots of the English tools.
+     Re-shoot them per language (26 × 5 pictures, a script can do it once group 7 is done), or keep English
+     pictures?
+  5. **The developer guide** stays English (its title and summary are translated). OK?
 
 
 ## F. Bigger pieces (hours to days): high impact, more effort

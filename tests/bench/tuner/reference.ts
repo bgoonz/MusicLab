@@ -147,27 +147,63 @@ function fft(re: Float64Array, im: Float64Array) {
   }
 }
 
-/** Log-magnitude spectrum of a Blackman-Harris-windowed segment, zero-padded `pad` times. */
-function spectrum(segment: Float32Array, pad: number) {
-  const n = segment.length;
-  let size = 1;
-  while (size < n * pad) size <<= 1;
-  const re = new Float64Array(size);
-  const im = new Float64Array(size);
+// The wobble's short windows all have one length per note: their window is computed once.
+const windows = new Map<number, Float64Array>();
+
+function blackmanHarris(n: number) {
+  const cached = windows.get(n);
+  if (cached) return cached;
   const a = [0.35875, 0.48829, 0.14128, 0.01168];
+  const w = new Float64Array(n);
   for (let i = 0; i < n; i++) {
     const x = (2 * Math.PI * i) / (n - 1);
-    const w =
+    w[i] =
       a[0]! -
       a[1]! * Math.cos(x) +
       a[2]! * Math.cos(2 * x) -
       a[3]! * Math.cos(3 * x);
-    re[i] = segment[i]! * w;
+  }
+  if (n <= 16_384) windows.set(n, w);
+  return w;
+}
+
+/**
+ * Log-magnitude spectrum of a Blackman-Harris-windowed segment, zero-padded `pad` times. The segment
+ * is real, so it is packed into a complex transform half the size (even samples real, odd imaginary)
+ * and the two halves are separated after: the same spectrum for half the FFT (18 December; the
+ * bench's ruler test took over 5 seconds on a busy Mac).
+ */
+function spectrum(segment: Float32Array, pad: number) {
+  const n = segment.length;
+  let size = 1;
+  while (size < n * pad) size <<= 1;
+  const half = size >> 1;
+  const re = new Float64Array(half);
+  const im = new Float64Array(half);
+  const w = blackmanHarris(n);
+  for (let i = 0; i < n; i++) {
+    if (i & 1) im[i >> 1] = segment[i]! * w[i]!;
+    else re[i >> 1] = segment[i]! * w[i]!;
   }
   fft(re, im);
-  const db = new Float64Array(size / 2);
-  for (let i = 0; i < size / 2; i++)
-    db[i] = 10 * Math.log10(re[i]! * re[i]! + im[i]! * im[i]! + 1e-30);
+  // X[k] = E[k] + e^(−2πik/size)·O[k], where E and O are the even and odd samples' spectra:
+  // E[k] = (Z[k] + conj Z[half−k]) / 2 and O[k] = (Z[k] − conj Z[half−k]) / 2i.
+  const { cos, sin } = twiddles(size);
+  const db = new Float64Array(half);
+  for (let k = 0; k < half; k++) {
+    const m = k === 0 ? 0 : half - k;
+    const ar = re[k]!;
+    const ai = im[k]!;
+    const br = re[m]!;
+    const bi = im[m]!;
+    const er = (ar + br) / 2;
+    const ei = (ai - bi) / 2;
+    const or = (ai + bi) / 2;
+    const oi = (br - ar) / 2;
+    const xr = er + cos[k]! * or - sin[k]! * oi;
+    const xi = ei + cos[k]! * oi + sin[k]! * or;
+    db[k] = 10 * Math.log10(xr * xr + xi * xi + 1e-30);
+  }
   return { db, binHz: 0 as number, size };
 }
 

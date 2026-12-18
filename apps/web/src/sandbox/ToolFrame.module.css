@@ -201,6 +201,29 @@
     white-space: nowrap;
   }
 }
+/* Wider screens: the bar stays one row whatever shows in it, so a listening or recording sign never wraps
+   it and pushes the tool down (U7: nothing moves on Start). Room is taken first from the sign's words (cut,
+   then gone; still read out), then from the tool's name (.tool-bar-lead, cut with an ellipsis); the
+   buttons keep their size. The grid gives the words a column that can shrink to nothing. */
+@media (min-width: 521px) {
+  .tool-bar {
+    flex-wrap: nowrap;
+  }
+  .tool-bar > :not(.tool-bar-lead, .tool-bar-title, .tool-bar-gap) {
+    flex-shrink: 0;
+  }
+  .tool-bar-status > * {
+    flex-shrink: 1000;
+    display: grid !important;
+    grid-auto-flow: column;
+    grid-template-columns: auto minmax(0, max-content);
+    white-space: nowrap;
+  }
+  .tool-bar-status :global(.status-pill-label) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
 /* A tool page's own parts of the bar (tool/ToolPageLayout.tsx, U2): back and the name first, Share and ⋯
    last. The name is the page's h1. */
 .tool-bar-lead {

@@ -27,6 +27,7 @@ starts enforcing one with a clear failure message, delete its bullet. All areas:
 - **K plays C while a `<lab-keyboard>` is on screen (9 December, computer-keyboard piano).** The SDK's K start/stop shortcut gives way to the piano (`computerKeys.claims` in `ui/keys.ts`); Space still starts and stops. The app now forwards K, like the other piano keys, as a `piano-key` message with its keyup (`page-keys.ts`), not as a `key` message; old `key` messages with K still work in the sandbox. A keyboard that is only a picture needs `computer-keys="off"`.
 - **`hidden` doesn't hide an element a tool styles with `display`** (`lab-keyboard` is `display: block` in the
   base stylesheet, a `.pads { display: grid }` too). New templates add `[hidden] { display: none !important; }`.
+- **Nothing moves on Start (18 December, U7):** keep a thing's place before Start rather than adding it on Start: `visibility: hidden` on a class (not `hidden`, which takes the room away), a min-height, or an unseen placeholder (Sing-Back's note card). Show what a tool hides at load in the HTML already hidden: the app grows the frame at once but shrinks it only a moment later, so a part the script hides on load makes the frame open taller and then shrink. The tool bar stays one row above 520 px (`ToolFrame.module.css`); don't give it back `flex-wrap`, or a listening sign pushes the tool down again.
 - **Every tool has the app's bar (6 December):** `sandbox/tool-bar.tsx` draws Reset and Full screen (plus Open tuner
   where offered) above every `ToolFrame`; pass `toolbar={false}` to leave it out (the tuner popup does). Full screen
   reuses `lab.view`'s full page (`full-page.tsx`): a fixed cover at 100dvh, plus the Fullscreen API where allowed.
@@ -42,6 +43,10 @@ starts enforcing one with a clear failure message, delete its bullet. All areas:
   only ~0.1 s before they're due (`packages/sdk/src/cancelable.ts`), and everything but drones plays through a music bus
   that Stop fades out. Code that schedules audio some other way won't be cut by Stop. An engine made inside
   `Tone.Offline` (lab.render.wav) hands everything over at once, since offline timers don't run.
+- **A sound that answers a press plays at `lab.sound.pressTime()`** (18 Dec): `Tone.now()`, `lab.clock.now()` and
+  a `lab.sound.note` with no time are the audio clock plus Tone's 0.1 s look-ahead, which a player hears as a slow
+  key. `<lab-keyboard>`, `<lab-fretboard>` and `lab.sound.hold` use `pressTime()` (clock + 10 ms). Don't move the
+  no-time default: tools that play inside a clock callback without its `time` would then sound 0.1 s early.
 - **`lab.theory.noteName` spells sharps by default** since `53a406a` (live 3 December): `noteName(61)` is
   `"C#4"`, `{ flats: true }` gives `"Db4"`. Older templates that call `Note.fromMidi` directly still get flats.
 - **Rhythm grids (7 Dec, Bryan):** in `lab.patterns.rhythm()`, `-` after `.` (or at the start) lengthens the rest; it never reaches back to the note before the rest. No template relied on the old reading. See [ux-decisions-2026-12-07.md](../archive/ux-decisions-2026-12-07.md).

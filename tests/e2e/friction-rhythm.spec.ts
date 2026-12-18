@@ -324,14 +324,15 @@ test("groove pads restores an edited pattern after loading a preset", async ({
   const undo = frame.getByRole("button", { name: "Undo groove load" });
 
   await expect(undo).toBeHidden();
-  await kick.click();
+  // Press, not click: under load a click can reach the frame before the app page's scroll does.
+  await kick.press("Enter");
   await expect(kick).toHaveAttribute("aria-pressed", "true");
   await picker.selectOption("funk");
   await expect(frame.locator("#groove-status")).toHaveText("Funk loaded.");
   await expect(kick).toHaveAttribute("aria-pressed", "false");
   await expect(picker).toHaveValue("");
 
-  await undo.click();
+  await undo.press("Enter");
   await expect(kick).toHaveAttribute("aria-pressed", "true");
   await expect(frame.locator("#groove-status")).toHaveText(
     "Previous pattern restored.",
@@ -545,7 +546,7 @@ test("rhythm reading offers to measure the microphone's timing and explains a fa
   await expect(frame.locator("#latency")).toHaveText(
     "Mic timing not measured on this device.",
   );
-  await frame.locator("#calibrate").click();
+  await frame.locator("#calibrate").press("Enter");
   await expect(frame.locator("#latency")).toContainText(
     "listening for 8 clicks",
   );
