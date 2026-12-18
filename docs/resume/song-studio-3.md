@@ -11,6 +11,20 @@ only in that worktree. This file is the same on `main` and on the branch.
 **Bryan's last word on it:** "Isn't 55% not good enough?" The benchmark score must keep going up; do not
 call the transcription done at the current number, and do not loosen the grade to raise it.
 
+## State right now
+
+- Branch `claude/song-studio-3`, newest commit `9bf55687` or later; the worktree is clean after each
+  step. Nothing is running: no server, no test run, no subagent.
+- Claims, label "Bryan / Mac, desktop app (Claude Fable, Song Studio 3)", left in place:
+  `templates/song-studio.html`, `tests/e2e/song-studio.spec.ts`, `docs/plans/song-studio-3.md`,
+  `docs/features/song-studio.md`, `packages/protocol/src/media.ts`, `packages/sdk/REFERENCE.md`,
+  `packages/sdk/src/song/` (`score.ts`, `song.test.ts`, `rhythm.ts`, `rhythm.test.ts`),
+  `apps/web/src/sandbox/` (`MediaPanel.tsx`, `ToolFrame.tsx`, `note-lines.ts` and its test,
+  `transcribe-worker.ts`, `drum-hits.ts` and its test), `tests/bench/roundtrip/`,
+  `tests/bench/band.test.ts`, `tests/bench/song/drums-check.ts`. A new session claims them again under
+  its own label. The claim on this file was released so it could be committed on `main`.
+- In hand when this was written: step 2 below, the hi-hat line. Nothing of it is in the code yet.
+
 ## Next, in order
 
 1. **Note fitting is finished** (`fitToSound` in `apps/web/src/sandbox/note-lines.ts`, commit after the
