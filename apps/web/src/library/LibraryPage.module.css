@@ -88,20 +88,20 @@
     gap: var(--space-8);
     padding-top: var(--space-5);
   }
+  /* First on a phone's home, so kept short: the metronome below must stay on the first screen. */
   :global(.app) .hero-form textarea {
-    min-height: 88px;
+    min-height: 72px;
     padding: var(--space-3);
   }
   .hero-actions {
-    flex-direction: column;
-    align-items: stretch;
+    flex-wrap: wrap;
     gap: var(--space-2);
   }
+  .hero-actions :global(.muted.small) {
+    display: none;
+  }
   .build-button {
-    order: -1;
-    width: 100%;
-    justify-content: center;
-    margin-left: 0;
+    flex-shrink: 0;
   }
   .hero-actions :global(.button) {
     justify-content: center;
