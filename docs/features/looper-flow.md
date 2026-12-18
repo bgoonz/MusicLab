@@ -497,3 +497,40 @@ after 3 seconds".
   knocks, the held last note) and `tests/e2e/looper-trim-end.spec.ts` (a hissy microphone and a tap; passed
   in Chromium and, under a Safari device, WebKit).
 - **Not checked:** a real phone. Bryan's check is in the next build (1.0.2).
+
+## TestFlight 1.0.2 fixes (18 December, branch `claude/looper-countin-mic-bd8ae1`)
+
+Bryan on his iPhone: "the 4,3,2,1 countin on the screen does not match the metranome. The countin on the
+screen starts first", and "If you are recording with headphones in. It should not use the headphones as the
+input device too... what you record from the phone should be correctly superimposed over where you were
+hearing it in the headphones."
+
+- **The count-in numbers change as each click is heard.** Overdub on a playing loop ("Count in, add a
+  layer") changed its 4, 3, 2, 1 on timers measured from `lab.clock.now()`, the scheduler's time, which runs
+  0.1 s ahead, and with no allowance for the output's delay: on the phone the numbers led the clicks by
+  0.1 s plus the output's delay (more on AirPods). They now wait for `lab.clock.inputTime()` (the audio time
+  being heard: measured for these speakers or headphones by Measure, else the phone's or browser's own
+  figure) to reach each click (`heardAt` in the template); the clicks are still handed over by the
+  scheduler's time. The first layer's count-in and Overdub on a stopped loop already drew on the clock's own
+  `ui()`, which allows for the same delay. `looper-overdub.spec.ts` makes up 0.25 s of output delay: the old
+  code showed "4" 0.37 s before its click was heard.
+- **With headphones in, the phone's own microphone records.** When no input is chosen and the default
+  input is a headphone's microphone (AirPods, a wired headset, "External Microphone" on a Mac), the Looper
+  opens the device's built-in one by its `deviceId` (`services/phone-mic.ts`). On an iPhone WebKit then makes
+  it the session's preferred input, and AirPods stay on full-quality playback instead of hands-free call
+  audio. Device names come only once the microphone is allowed, so a first open may get the headset's: its
+  track names it, and it is reopened on the built-in one. A chosen input (an interface, or the headset on
+  purpose) opens as chosen. The app also sets the built-in microphone itself whenever the input would be
+  Bluetooth hands-free (`AudioSessionPlugin.swift` `preferBuiltInMicrophone`, next build).
+- **The layer is placed where it was heard.** The recording's delay now adds, with headphones, their output
+  delay less what the browser reports and less the speaker's own unreported delay already in the
+  microphone's measurement (`headphoneDelay` in `services/output-device.ts`): the AirPods' Measure result,
+  else iOS's own figure for the route (the app), else nothing. Before, a layer recorded with AirPods sat late
+  by their whole delay (0.15–0.25 s).
+- **What a browser allows.** Chrome and Edge (Mac, Windows) name their inputs after the microphone is
+  allowed, so the choice works there. Safari on a Mac and on an iPhone names them too once allowed. Where no
+  name says which input is built in (Android, some Firefox setups), the default stays. Safari can't say
+  which output is in use, so on the website AirPods' delay is allowed for only once Measure was run with
+  them; the iPhone app knows the route and uses iOS's figure until then.
+- **Not checked:** a real phone (needs the next TestFlight build: the app bundles templates and the app's
+  code, and the Swift change).

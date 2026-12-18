@@ -18,6 +18,8 @@ import { PlaylistTracks } from "./VideoResources";
 import type { VideoQueue } from "./YouTubePlayer";
 import { Button, Card, EmptyState, Field, Notice, Section } from "../ui";
 import styles from "./VideoResources.module.css";
+import { t, tn } from "../i18n";
+import { Sentence } from "../app/RichText";
 
 const byTitle = (a: VideoPlaylist, b: VideoPlaylist) =>
   a.title.localeCompare(b.title);
@@ -72,7 +74,8 @@ export function PlaylistLibrary({
       return true;
     } catch (cause) {
       setError(
-        (cause as Error).message || "Couldn't update the playlist. Try again.",
+        (cause as Error).message ||
+          t("Couldn't update the playlist. Try again."),
       );
       return false;
     } finally {
@@ -90,14 +93,18 @@ export function PlaylistLibrary({
   async function remove(playlist: VideoPlaylist) {
     if (
       !(await confirm({
-        title: "Delete this playlist?",
+        title: t("Delete this playlist?"),
         body: (
           <p>
-            Delete <strong>{playlist.title}</strong> everywhere it’s linked.
-            Videos saved individually will stay available.
+            <Sentence
+              text={t(
+                "Delete {title} everywhere it’s linked. Videos saved individually will stay available.",
+              )}
+              title={<strong>{playlist.title}</strong>}
+            />
           </p>
         ),
-        action: "Delete playlist",
+        action: t("Delete playlist"),
       }))
     )
       return;
@@ -111,7 +118,7 @@ export function PlaylistLibrary({
   return (
     <Section
       className={styles.section}
-      title="Playlists"
+      title={t("Playlists")}
       headingId={heading}
       action={
         items !== null && (
@@ -120,7 +127,7 @@ export function PlaylistLibrary({
             disabled={busy}
             onClick={() => setShowCreate(!showCreate)}
           >
-            New playlist
+            {t("New playlist")}
           </Button>
         )
       }
@@ -128,19 +135,19 @@ export function PlaylistLibrary({
       {dialog}
       {loadError ? (
         <Notice tone="bad" role="alert">
-          Couldn't load your playlists.{" "}
+          {t("Couldn't load your playlists.")}{" "}
           <button type="button" onClick={() => setAttempt((n) => n + 1)}>
-            Try again
+            {t("Try again")}
           </button>
         </Notice>
       ) : items === null ? (
-        <LoadingStatus>Loading playlists…</LoadingStatus>
+        <LoadingStatus>{t("Loading playlists…")}</LoadingStatus>
       ) : (
         <>
           {showCreate && (
             <PlaylistNameForm
-              label="Playlist name"
-              action="Create playlist"
+              label={t("Playlist name")}
+              action={t("Create playlist")}
               busy={busy}
               onSave={(title) =>
                 run(async () => {
@@ -160,7 +167,7 @@ export function PlaylistLibrary({
             </Notice>
           )}
           {items.length === 0 && !showCreate && (
-            <EmptyState>No playlists yet.</EmptyState>
+            <EmptyState>{t("No playlists yet.")}</EmptyState>
           )}
           {items.length > 0 && (
             <ul className={styles["video-list"]}>
@@ -170,8 +177,11 @@ export function PlaylistLibrary({
                     <div>
                       <h3 data-help-private>{playlist.title}</h3>
                       <span className="muted small">
-                        {playlist.videos.length}{" "}
-                        {playlist.videos.length === 1 ? "video" : "videos"}
+                        {tn(
+                          playlist.videos.length,
+                          "{count} video",
+                          "{count} videos",
+                        )}
                       </span>
                     </div>
                     <div className="row wrap">
@@ -187,15 +197,15 @@ export function PlaylistLibrary({
                         }}
                       >
                         {editing === playlist.id
-                          ? "Done editing"
-                          : "Edit playlist"}
+                          ? t("Done editing")
+                          : t("Edit playlist")}
                       </button>
                       <Button
                         variant="danger"
                         disabled={busy}
                         onClick={() => void remove(playlist)}
                       >
-                        Delete playlist
+                        {t("Delete playlist")}
                       </Button>
                     </div>
                   </div>
@@ -299,8 +309,8 @@ function PlaylistEditor({
   return (
     <div className={styles["playlist-body"]}>
       <PlaylistNameForm
-        label="Rename playlist"
-        action="Save name"
+        label={t("Rename playlist")}
+        action={t("Save name")}
         title={playlist.title}
         busy={busy}
         onSave={(title) => onChange((current) => ({ ...current, title }))}
@@ -310,27 +320,32 @@ function PlaylistEditor({
           <SavedVideoPicker
             videos={savedVideos.filter(({ videoId }) => !ids.has(videoId))}
             busy={busy}
-            action="Add to playlist"
+            action={t("Add to playlist")}
             onAdd={add}
           />
           <details>
-            <summary>Paste a YouTube link</summary>
+            <summary>{t("Paste a YouTube link")}</summary>
             <VideoLinkForm busy={busy} onSave={add} />
           </details>
         </>
       ) : (
         <p className="muted">
-          This playlist holds the maximum of {PLAYLIST_VIDEO_MAX} videos.
+          {t("This playlist holds the maximum of {count} videos.", {
+            count: PLAYLIST_VIDEO_MAX,
+          })}
         </p>
       )}
       {playlist.videos.length > 0 && (
         <>
           <div>
             <button type="button" onClick={() => play(0)}>
-              Play playlist
+              {t("Play playlist")}
             </button>
           </div>
-          <ol className={styles["video-list"]} aria-label="Playlist videos">
+          <ol
+            className={styles["video-list"]}
+            aria-label={t("Playlist videos")}
+          >
             {playlist.videos.map((entry, index) => (
               <li key={entry.videoId}>
                 <div className="row wrap spread">
@@ -346,7 +361,7 @@ function PlaylistEditor({
                   <div className="row wrap">
                     <button
                       type="button"
-                      aria-label={`Move ${entry.title} up`}
+                      aria-label={t("Move {title} up", { title: entry.title })}
                       disabled={busy || index === 0}
                       onClick={() => void move(entry.videoId, -1)}
                     >
@@ -354,7 +369,9 @@ function PlaylistEditor({
                     </button>
                     <button
                       type="button"
-                      aria-label={`Move ${entry.title} down`}
+                      aria-label={t("Move {title} down", {
+                        title: entry.title,
+                      })}
                       disabled={busy || index === playlist.videos.length - 1}
                       onClick={() => void move(entry.videoId, 1)}
                     >
@@ -362,7 +379,9 @@ function PlaylistEditor({
                     </button>
                     <button
                       type="button"
-                      aria-label={`Remove ${entry.title} from playlist`}
+                      aria-label={t("Remove {title} from playlist", {
+                        title: entry.title,
+                      })}
                       disabled={busy}
                       onClick={() =>
                         void onChange((current) => ({
@@ -373,7 +392,7 @@ function PlaylistEditor({
                         }))
                       }
                     >
-                      Remove
+                      {t("Remove")}
                     </button>
                   </div>
                 </div>

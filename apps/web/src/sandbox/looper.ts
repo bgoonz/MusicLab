@@ -45,6 +45,8 @@ import {
 } from "../services/raw-mic";
 import { onCaptureChange, preferPlayback } from "../services/audio-session";
 import { inputConstraints } from "../services/record-input";
+import { openDefaultInput } from "../services/phone-mic";
+import { headphoneDelay, refreshOutput } from "../services/output-device";
 import {
   countingMicFailures,
   type MicFailureReport,
@@ -2578,6 +2580,19 @@ function cleanInWorker(job: CleanJob): Promise<CleanAnswer | null> {
 export function browserLooperEnv(
   latencyMs: () => number,
   onMicError?: MicFailureReport,
+  /**
+   * With headphones, the output delay (s) the microphone's latency and the browser's figure leave out
+   * (output-device.ts): a layer is heard that much later, so it moves back by as much.
+   */
+  outputExtra: (reported: number, micLatency: number) => Promise<number> = (
+    reported,
+    micLatency,
+  ) =>
+    // A fresh look at the route, but never more than 0.15 s: then the output as last seen.
+    Promise.race([
+      refreshOutput().catch(() => undefined),
+      new Promise((resolve) => setTimeout(resolve, 150)),
+    ]).then(() => headphoneDelay(reported, micLatency)),
 ): LooperEnv {
   const loaded = new WeakSet<object>();
   const stampOf = (context: AudioContext) => {
@@ -2666,12 +2681,29 @@ export function browserLooperEnv(
     },
     async openMic(context, onSamples, options) {
       const raw = context as unknown as AudioContext;
-      const audio = inputConstraints(options?.deviceId, options?.channel ?? 0);
-      // An overdub on the speaker may ask for the device's own echo cancelling (an iPhone's voice
-      // processing); noise suppression and gain control stay off, as they'd pump the instrument.
-      if (options?.systemCancel) audio.echoCancellation = true;
+      const audioFor = (deviceId?: string) => {
+        const audio = inputConstraints(deviceId, options?.channel ?? 0);
+        // An overdub on the speaker may ask for the device's own echo cancelling (an iPhone's voice
+        // processing); noise suppression and gain control stay off, as they'd pump the instrument.
+        if (options?.systemCancel) audio.echoCancellation = true;
+        return audio;
+      };
+      // With headphones in and no input chosen, the phone's own microphone, not the headset's
+      // (services/phone-mic.ts); a chosen input opens as chosen.
       const stream = await countingMicFailures(
-        async () => mediaDevicesOrThrow().getUserMedia({ audio }),
+        async () =>
+          options?.deviceId
+            ? mediaDevicesOrThrow().getUserMedia({
+                audio: audioFor(options.deviceId),
+              })
+            : openDefaultInput(
+                {
+                  open: (audio) =>
+                    mediaDevicesOrThrow().getUserMedia({ audio }),
+                  list: () => mediaDevicesOrThrow().enumerateDevices(),
+                },
+                audioFor,
+              ),
         onMicError,
       );
       try {
@@ -2682,6 +2714,16 @@ export function browserLooperEnv(
       } catch (error) {
         stopTracks(stream);
         throw error;
+      }
+      const outputLatency = raw.outputLatency || raw.baseLatency || 0;
+      const micLatency = latencyMs() / 1000;
+      // Looked up once the microphone is open, as opening it can move the phone's route, and before it
+      // is wired in: the recording places its first samples by this delay.
+      let extra = 0;
+      try {
+        extra = await outputExtra(outputLatency, micLatency);
+      } catch {
+        /* the speaker's figures, as before */
       }
       const source = raw.createMediaStreamSource(stream);
       const channels = Math.max(
@@ -2713,9 +2755,12 @@ export function browserLooperEnv(
       const inputLatency =
         (track?.getSettings() as { latency?: number } | undefined)?.latency ??
         0.01;
-      const outputLatency = raw.outputLatency || raw.baseLatency || 0;
       return {
-        delay: outputLatency + inputLatency + latencyMs() / 1000,
+        delay:
+          outputLatency +
+          inputLatency +
+          micLatency +
+          (Number.isFinite(extra) ? Math.max(0, Math.min(0.5, extra)) : 0),
         channels,
         stop() {
           track?.removeEventListener("ended", ended);

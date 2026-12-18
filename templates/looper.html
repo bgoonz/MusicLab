@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "looper",
-    "version": 10,
+    "version": 11,
     "sdkVersion": "0",
     "title": "Looper Pedal",
     "description": "A looper like a pedal on the floor: loop to a click, or just start playing and it starts with you. Record a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.",
@@ -1597,6 +1597,16 @@
     lightBeat(-1, false);
   }
 
+  /**
+   * The audio time the musician is hearing now (lab.clock.inputTime: the clock's time less the
+   * output's delay). An SDK without it: the scheduler's time less its 0.1 s look-ahead.
+   */
+  function heardNow() {
+    return typeof lab.clock.inputTime === "function"
+      ? lab.clock.inputTime()
+      : lab.clock.now() - 0.1;
+  }
+
   /** The click stays only while the loop plays at its own tempo, forwards, and the musician wants it. */
   function syncClick() {
     const state = lab.looper.state;
@@ -1743,28 +1753,40 @@
     };
     overdub = plan;
     Promise.resolve(lab.sound.unlock?.()).catch(() => {});
-    const later = (time, run) =>
+    const after = (ms, run) =>
       plan.timers.push(
         setTimeout(
           () => {
             if (overdub === plan) run();
           },
-          Math.max(0, (time - lab.clock.now()) * 1000),
+          Math.max(0, ms),
         ),
       );
+    // A sound is handed to the audio clock a little ahead of its time (lab.clock.now() is the
+    // scheduler's time, already ahead of what is heard).
+    const scheduleAt = (time, run) =>
+      after((time - lab.clock.now()) * 1000, run);
+    // The display changes when the sound at `time` is heard: inputTime() is the audio time being
+    // heard now, after the output's delay (measured for these speakers or headphones, else the
+    // phone's or browser's own figure). Timed from now() the numbers led the clicks by the scheduler's
+    // 0.1 s and the whole output delay (Bryan, TestFlight 1.0.2: "the countin on the screen starts first").
+    const heardAt = (time, run) =>
+      after((time - heardNow()) * 1000, run);
     if (count) {
       if (!lab.clock.running) drawBeats(count.beats);
       for (let k = 0; k < count.beats; k++) {
         const time = plan.countFrom + k * count.beat;
-        // Scheduled a little ahead, so it's on time; the display changes as it sounds.
-        later(time - 0.15, () => lab.sound.click(time, { accent: k === 0 }));
-        later(time, () => {
+        // Scheduled a little ahead, so it's on time; the display changes as it is heard.
+        scheduleAt(time - 0.15, () =>
+          lab.sound.click(time, { accent: k === 0 }),
+        );
+        heardAt(time, () => {
           plan.left = count.beats - k;
           if (!lab.clock.running) lightBeat(k, true);
           render(lab.looper.state);
         });
       }
-      later(at, () => {
+      heardAt(at, () => {
         if (!lab.clock.running) lightBeat(-1, false);
       });
     }

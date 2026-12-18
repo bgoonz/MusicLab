@@ -10,7 +10,7 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
 
 - **Orchestrator handoff** (17 Dec, for a new account or session): [resume/orchestrator.md](resume/orchestrator.md).
 
-- **Live** (18 Dec): sandbox, Worker and app `5a0f0c83` (keys and frets sound at the press; six-moves; [log](log/2026-12-18-orchestrator-release.md)).
+- **Live** (18 Dec): app `6efc8c9d` (How to practice, Guides and Community translated); sandbox and Worker `5a0f0c83` (keys and frets sound at the press; six-moves; [log](log/2026-12-18-orchestrator-release.md)).
   Earlier on 17–18 Dec: Build your own first on home, stems on credits, intuitive-app U2–U7, E27 stems, Song
   Studio 2, My files, Song Studio. Each deploy and what it replaced: [rollback.md](rollback.md#deploys); the
   stories are in [log/](log/README.md). My files' iPhone part is in TestFlight build 39 (Bryan checks [C22](human-tasks.md#c22)).
@@ -23,7 +23,8 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
   [Settings › Practice Lab](features/ios-settings.md) (Language row, the app's settings, synced both ways) to
   [build 39](log/2026-12-17-ios-build-39.md) (My files, Song Studio). No review submission until Bryan tests and
   asks. Phone checks: [C23](human-tasks.md#c23), [C22](human-tasks.md#c22), [C20](human-tasks.md#c20), C21,
-  [A29](human-tasks.md#a29) step 5.
+  [A29](human-tasks.md#a29) step 5. The next build carries the Looper's count-in and phone-mic fixes
+  ([18 Dec](log/2026-12-18-looper-countin-phone-mic.md), live on the website).
 - **Builder and billing.** Signed-in accounts get two free builds (two repairs each) and ten assists; Auto
   picks the model, free requests included. Free AI: $15 for the launch period, then $15/month. The paid key:
   $300 lifetime, expires 31 May 2027 (`/health-check` tracks both). [Generation](code-architecture/08-ai-generation.md) · [Credits](features/credits.md)
@@ -40,7 +41,7 @@ delete a branch or worktree outside the [tidy rule](rules.md#the-shared-checkout
 | --- | --- |
 | `codex/android-start` | [Android guest preview](../apps/mobile/README.md#android-guest-preview), local only. Rerun standard checks before merging. |
 | `claude/human-tasks-814129` | Human tasks session, active. |
-| claude/i18n-pass3 | **i18n**: groups 1 and 2 live; group 3 (How to practice) and the Guides done, not deployed yet; Community in progress; groups 7 and 8 wait for [E29](human-tasks.md). [Resume file](resume/i18n-pass2.md). |
+| claude/i18n-pass3 | **i18n**: groups 1–4 and the Guides live (app `6efc8c9d`); group 6 (/videos) merged, awaiting deploy; group 5 waits for Song Studio's `mediapanel.tsx`; groups 7 and 8 wait for [E29](human-tasks.md). [Resume file](resume/i18n-pass2.md). |
 | `claude/phone-m1-version-check`, `claude/phone-m3-version-line`, `tmp/phone-wave1-check` | Superseded second M1 (11 Dec). Ideas worth taking: fixtures with an init for every template's manifest, `scripts/record-host-messages.ts`. Remove once Bryan says so. |
 | `claude/looper-echo-cancel-experiment`, `claude/overdub-test-hardening`, `claude/zen-shannon-e63314` | Compare with the shipped Looper before resuming. |
 | `wip/phone-fit-wave2a-squeeze` | Superseded phone layout experiment. (The stale 7-day rules refactor is kept as tag `archive/worktree-agent-aa82337c611d2da8e`.) |

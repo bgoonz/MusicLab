@@ -22,6 +22,7 @@ import { VideoThumbnail } from "./VideoThumbnail";
 import { YouTubePlayer, type VideoQueue } from "./YouTubePlayer";
 import { Button, Card, EmptyState, Field, Notice, Section } from "../ui";
 import styles from "./VideoResources.module.css";
+import { t } from "../i18n";
 
 type Change = (current: Resources) => Resources;
 type AddMode = "saved" | "link" | "playlist";
@@ -121,7 +122,11 @@ export function VideoResources({
 
   async function save(change: Change) {
     if (!onChange || !(await onChange(change)))
-      throw new Error(`Couldn't update the ${kind}. Try again.`);
+      throw new Error(
+        kind === "lesson"
+          ? t("Couldn't update the lesson. Try again.")
+          : t("Couldn't update the routine. Try again."),
+      );
   }
 
   function saveVideo(video: VideoReference, destination: string) {
@@ -137,21 +142,36 @@ export function VideoResources({
               saved,
             ],
         );
-      }, "Video saved to the playlist.");
+      }, t("Video saved to the playlist."));
     }
-    return run(async () => {
-      if (attached.length >= RESOURCE_VIDEO_MAX)
-        throw new Error(
-          `This ${kind} can hold up to ${RESOURCE_VIDEO_MAX} videos.`,
-        );
-      if (attached.some((item) => item.videoId === video.videoId))
-        throw new Error(`This video is already on the ${kind}.`);
-      await save((current) => ({
-        ...current,
-        videos: appendVideo(current.videos ?? [], video, RESOURCE_VIDEO_MAX),
-      }));
-      if (mode === "saved") setMode(null);
-    }, `Video added to the ${kind}.`);
+    return run(
+      async () => {
+        if (attached.length >= RESOURCE_VIDEO_MAX)
+          throw new Error(
+            kind === "lesson"
+              ? t("This lesson can hold up to {count} videos.", {
+                  count: RESOURCE_VIDEO_MAX,
+                })
+              : t("This routine can hold up to {count} videos.", {
+                  count: RESOURCE_VIDEO_MAX,
+                }),
+          );
+        if (attached.some((item) => item.videoId === video.videoId))
+          throw new Error(
+            kind === "lesson"
+              ? t("This video is already on the lesson.")
+              : t("This video is already on the routine."),
+          );
+        await save((current) => ({
+          ...current,
+          videos: appendVideo(current.videos ?? [], video, RESOURCE_VIDEO_MAX),
+        }));
+        if (mode === "saved") setMode(null);
+      },
+      kind === "lesson"
+        ? t("Video added to the lesson.")
+        : t("Video added to the routine."),
+    );
   }
 
   const available = (choices ?? []).filter(({ id }) => !linked.includes(id));
@@ -161,16 +181,16 @@ export function VideoResources({
     needPlaylists && choices === null && !playlistError;
   const retry = (
     <button type="button" onClick={() => setAttempt((n) => n + 1)}>
-      Try again
+      {t("Try again")}
     </button>
   );
 
   return (
     <Section
       className={styles.section}
-      title="YouTube videos"
+      title={t("YouTube videos")}
       headingId={heading}
-      action={onChange && <Link to="/videos">YouTube library</Link>}
+      action={onChange && <Link to="/videos">{t("YouTube library")}</Link>}
     >
       {onChange && (
         <div className="row wrap">
@@ -180,7 +200,7 @@ export function VideoResources({
             disabled={busy}
             onClick={() => toggle("link")}
           >
-            Paste a YouTube link
+            {t("Paste a YouTube link")}
           </button>
           <button
             type="button"
@@ -188,7 +208,7 @@ export function VideoResources({
             disabled={busy || attached.length >= RESOURCE_VIDEO_MAX}
             onClick={() => toggle("saved")}
           >
-            Add a saved video
+            {t("Add a saved video")}
           </button>
           <button
             type="button"
@@ -196,7 +216,7 @@ export function VideoResources({
             disabled={busy || linked.length >= LINKED_PLAYLIST_MAX}
             onClick={() => toggle("playlist")}
           >
-            Link a playlist
+            {t("Link a playlist")}
           </button>
         </div>
       )}
@@ -210,16 +230,21 @@ export function VideoResources({
       )}
       {playlistError && (
         <Notice tone="bad" role="alert">
-          Couldn't load your playlists. {retry}
+          {t("Couldn't load your playlists.")} {retry}
         </Notice>
       )}
-      {waitingForPlaylists && <LoadingStatus>Loading playlists…</LoadingStatus>}
+      {waitingForPlaylists && (
+        <LoadingStatus>{t("Loading playlists…")}</LoadingStatus>
+      )}
       {mode === "link" && (
         <VideoLinkForm
           busy={busy}
           onSave={saveVideo}
           destinations={[
-            { id: "", label: `This ${kind}` },
+            {
+              id: "",
+              label: kind === "lesson" ? t("This lesson") : t("This routine"),
+            },
             ...(choices ?? []).map(({ id, title }) => ({ id, label: title })),
           ]}
         />
@@ -227,15 +252,17 @@ export function VideoResources({
       {mode === "saved" &&
         (catalogError ? (
           <Notice tone="bad" role="alert">
-            Couldn't load your saved videos. {retry}
+            {t("Couldn't load your saved videos.")} {retry}
           </Notice>
         ) : catalog === null ? (
-          <LoadingStatus>Loading your videos…</LoadingStatus>
+          <LoadingStatus>{t("Loading your videos…")}</LoadingStatus>
         ) : (
           <SavedVideoPicker
             videos={catalog.filter(({ videoId }) => !attachedIds.has(videoId))}
             busy={busy}
-            action={`Add to ${kind}`}
+            action={
+              kind === "lesson" ? t("Add to lesson") : t("Add to routine")
+            }
             onAdd={(video) => saveVideo(video, "")}
           />
         ))}
@@ -245,8 +272,8 @@ export function VideoResources({
         (available.length === 0 ? (
           <p className="muted">
             {choices.length
-              ? "All your playlists are linked here."
-              : "Create a playlist in the YouTube library first."}
+              ? t("All your playlists are linked here.")
+              : t("Create a playlist in the YouTube library first.")}
           </p>
         ) : (
           <form
@@ -254,30 +281,37 @@ export function VideoResources({
             onSubmit={(event) => {
               event.preventDefault();
               if (selectedPlaylist && !busy)
-                void run(async () => {
-                  await save((current) => {
-                    const ids = current.playlistIds ?? [];
-                    if (ids.includes(selectedPlaylist.id)) return current;
-                    if (ids.length >= LINKED_PLAYLIST_MAX)
-                      throw new Error("The playlist limit has been reached.");
-                    return {
-                      ...current,
-                      playlistIds: [...ids, selectedPlaylist.id],
-                    };
-                  });
-                  setPlaylistId("");
-                  setMode(null);
-                }, `Playlist linked to the ${kind}.`);
+                void run(
+                  async () => {
+                    await save((current) => {
+                      const ids = current.playlistIds ?? [];
+                      if (ids.includes(selectedPlaylist.id)) return current;
+                      if (ids.length >= LINKED_PLAYLIST_MAX)
+                        throw new Error(
+                          t("The playlist limit has been reached."),
+                        );
+                      return {
+                        ...current,
+                        playlistIds: [...ids, selectedPlaylist.id],
+                      };
+                    });
+                    setPlaylistId("");
+                    setMode(null);
+                  },
+                  kind === "lesson"
+                    ? t("Playlist linked to the lesson.")
+                    : t("Playlist linked to the routine."),
+                );
             }}
           >
-            <Field label="Playlist">
+            <Field label={t("Playlist")}>
               <select
                 value={selectedPlaylist?.id ?? ""}
                 onChange={(event) => setPlaylistId(event.target.value)}
                 disabled={busy}
                 data-help-private
               >
-                <option value="">Choose a playlist</option>
+                <option value="">{t("Choose a playlist")}</option>
                 {available.map(({ id, title }) => (
                   <option key={id} value={id}>
                     {title}
@@ -290,16 +324,19 @@ export function VideoResources({
               variant="primary"
               disabled={!selectedPlaylist || busy}
             >
-              Link to {kind}
+              {kind === "lesson" ? t("Link to lesson") : t("Link to routine")}
             </Button>
           </form>
         ))}
 
       {attached.length === 0 && linked.length === 0 && !mode && (
-        <EmptyState>No videos attached.</EmptyState>
+        <EmptyState>{t("No videos attached.")}</EmptyState>
       )}
       {attached.length > 0 && (
-        <ul className={styles["video-list"]} aria-label="Individual videos">
+        <ul
+          className={styles["video-list"]}
+          aria-label={t("Individual videos")}
+        >
           {attached.map((entry, index) => (
             <Card as="li" pad="sm" key={entry.videoId}>
               <div className="row wrap spread">
@@ -329,11 +366,15 @@ export function VideoResources({
                               (video) => video.videoId !== entry.videoId,
                             ),
                           })),
-                        `Video removed from the ${kind}.`,
+                        kind === "lesson"
+                          ? t("Video removed from the lesson.")
+                          : t("Video removed from the routine."),
                       )
                     }
                   >
-                    Remove from {kind}
+                    {kind === "lesson"
+                      ? t("Remove from lesson")
+                      : t("Remove from routine")}
                   </button>
                 )}
               </div>
@@ -350,14 +391,14 @@ export function VideoResources({
         </ul>
       )}
       {linked.length > 0 && choices !== null && (
-        <ul className={styles["video-list"]} aria-label="Linked playlists">
+        <ul className={styles["video-list"]} aria-label={t("Linked playlists")}>
           {linked.map((id) => {
             const playlist = choices.find((item) => item.id === id);
             return (
               <Card as="li" pad="sm" key={id}>
                 <div className={`row wrap spread ${styles["playlist-head"]}`}>
                   <h3 data-help-private>
-                    {playlist?.title ?? "Playlist unavailable"}
+                    {playlist?.title ?? t("Playlist unavailable")}
                   </h3>
                   {onChange && (
                     <button
@@ -372,11 +413,13 @@ export function VideoResources({
                                 (item) => item !== id,
                               ),
                             })),
-                          `Playlist unlinked from the ${kind}.`,
+                          kind === "lesson"
+                            ? t("Playlist unlinked from the lesson.")
+                            : t("Playlist unlinked from the routine."),
                         )
                       }
                     >
-                      Unlink playlist
+                      {t("Unlink playlist")}
                     </button>
                   )}
                 </div>
@@ -403,15 +446,15 @@ export function PlaylistTracks({
   const play = (index: number) =>
     onPlay({ videos: playlist.videos, index, title: playlist.title });
   if (playlist.videos.length === 0)
-    return <p className="muted">This playlist is empty.</p>;
+    return <p className="muted">{t("This playlist is empty.")}</p>;
   return (
     <div className={styles["playlist-body"]}>
       <div>
         <button type="button" onClick={() => play(0)}>
-          Play playlist
+          {t("Play playlist")}
         </button>
       </div>
-      <ol aria-label="Playlist videos">
+      <ol aria-label={t("Playlist videos")}>
         {playlist.videos.map((entry, index) => (
           <li key={entry.videoId}>
             <Button

@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "note-reader",
-    "version": 10,
+    "version": 11,
     "sdkVersion": "0",
     "title": "Staff Reader",
     "description": "Read the staff four ways: find single notes on the keyboard, a MIDI keyboard or your instrument; name an interval; name a written scale's tonic and type; or name a chord's root, quality and inversion. Any clef, untimed or against the clock.",
@@ -1686,11 +1686,14 @@
     const staff = $("staff");
     // Phones draw the staff a size smaller, so the notes and every answer share one screen.
     const phone = matchMedia("(max-width: 520px)");
-    const fitPhone = () =>
-      staff.setAttribute(
-        "scale",
-        !phone.matches ? "2" : $("clef").value === "grand" ? "1.1" : "1.6",
-      );
+    // The staff's height follows its notes (ledger lines, accidentals above the staff), which moved the
+    // answers between questions. On a phone the staff gets the room of the tallest case, found by drawing
+    // every interval the clefs can ask, so the controls below never move.
+    const fitPhone = () => {
+      const grand = $("clef").value === "grand";
+      staff.setAttribute("scale", !phone.matches ? "2" : grand ? "1.1" : "1.25");
+      staff.style.minHeight = !phone.matches ? "" : grand ? "194px" : "124px";
+    };
     fitPhone();
     mode.on(phone, "change", fitPhone);
     lab.sound.load("piano");
