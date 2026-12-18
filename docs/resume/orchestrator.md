@@ -1,6 +1,6 @@
 ---
 status: active
-updated: 2026-12-17T21:37:00Z
+updated: 2026-12-18T18:32:00Z
 session: Main chat task orchestrator (Claude Opus 5.5), handing off because Bryan is switching Claude accounts
 branch: main
 worktree: none (main checkout, /Users/bryan/Developer/Music Tool)
@@ -20,29 +20,35 @@ deploy when they are ready unless they require human input."
    files in [log/](../log/README.md). Run `npm run status`, which includes resume files.
 2. Recreate the half-hourly check-in (it was a session-only cron and ended with the old session):
    at 13 and 43 minutes past each hour, run the prompt in "Check-in prompt" below.
-3. State at 16:15 UTC, 17 Dec (new orchestrator):
-   - **Live:** faster checks (`bb8100c6`); B1 and I1 (app `edbdceb4`, sandbox `e4232a1e`); U0 (Worker `ca3a11a1`).
-     Their chats are archived and their branches tagged `archive/<branch>`.
-   - **Live at 21:30 UTC** (app and Worker `3ebeffa2`, sandbox `5b03f5b7`): U1, U2, U3, i18n groups 1 and 2, Song Studio 2,
-     the build-reliability dry benchmark, and the iOS Settings page (TestFlight 40). Their chats are archived and their
-     branches tagged; the app kept Song Studio 2 open.
-   - **Waiting on Bryan:**
-     - U4 home, on `claude/fervent-sanderson-6df882` (52519459): his look, plus whether routines show in the iPhone app.
-     - A25: the four GA4 dimensions.
-     - A32: the paid pilot, 16 builds, $15 cap.
-   - **Live at 22:10 UTC:** app `8ae0f3cb` (U4 home, golden path 21/21), Worker `f991c57f`. U4 chat archived, branch tagged. Routines show on the app's home for everyone (Bryan, 17 Dec); that change ships with U5.
-   - **Live at 23:28 UTC:** app `69506c5f`: U5 (Undo) and U6 (plain AI settings). Both chats are archived and their branches tagged.
-   - **Live 18 Dec 00:12 UTC:** app and Worker `3ee6e09c` (stems behind credits, one-press separation; Bryan approved the prices). U7 merged at `24e0ffe6` (usability spec, no deploy): intuitive-app U0 to U7 are done.
-   - **18 Dec:** Bryan started "Song lab tool audit and refinement" (Fable, local_71ae9ccc) himself: Song Studio redesign, transcription accuracy, layouts. Research first; builds on `claude/song-studio-3` with claims on templates/song-studio.html. Told it no claims conflict; if U8 starts, sequence the two on song-studio.html.
-   - **Live 18 Dec 17:56 UTC:** app `1dee0dcc`: six tools no longer move on Start (`MOVES_ON_START` empty; Timing Trainer phone took option A, an empty chart from the start). Chat archived, branch tagged. Next: U8 one press (card task_4c698362) can start now; tell it to leave `templates/song-studio.html` to Song Studio 3. Follow-up left: desktop Sing-Back's Settings moves on Next.
-   - **Live 18 Dec 17:34 UTC:** app `8f2afeeb`: Build your own first on home (Bryan: "Ship it"), golden path 21/21. Sandbox and Worker `2a8b008f`: test reliability (chat archived, branch tagged). Open: six-moves running its full suite before a sandbox + app release; Song Studio 3 building; card "Note Reader intervals: staff height jumps on phones" waits for Bryan; U8 after six-moves and Song Studio 3.
-   - **18 Dec check-in:** six-moves has all six tools fixed (`claude/upbeat-noyce-4d7859`, 61a808dd + a41f83e4; `MOVES_ON_START` now empty). Its specs and checks are running, then the full suite and a sandbox + app deploy. Test-reliability is working. Live is still `3ee6e09c`.
-   - **18 Dec, later:** Song Studio 3 let six-moves edit `ToolFrame.module.css` (the tool-bar section; whoever merges second rebases). Song Studio 3 also holds `ToolFrame.tsx` and `tests/bench/roundtrip/`, and is adding Bryan's full-score round-trip benchmark before it merges. Builder-first home (Bryan: "Build your own" at the top, the main differentiator) is on `claude/home-builder-top` 72ff7a1f, 23 home specs pass, waiting for Bryan's "Ship it".
-   - **18 Dec (Bryan: "get everything moving"):** started "Fix the six tools that move on Start" (local_a3cc4156) and "Make the flaky and broken tests reliable" (local_7a2a8f93). U8 one press waits: it sweeps all templates and Song Studio 3 holds song-studio.html, and the six-tools fix holds six templates. Start U8 after both land.
-   - **Bryan's to-dos from today:** A25 (four GA4 dimensions), A32 (paid build pilot, $15 cap), A33 (raise Modal's $20 limit later).
-   - **Known failures:** `templates.spec.ts:356` (Ear Trainer checkbox) is broken on main; `flashcards-webkit.spec.ts:27` is flaky.
-   - **Next:** U6, U7; the flaky `community.spec.ts:308`; audio unit tests that time out under load.
-   - **Check-ins:** a session cron at :13 and :43 runs them (session-only).
+3. **State at 18 Dec 18:32 UTC** (handoff: usage at 97% of the 5-hour cap; Bryan may switch accounts).
+   Handoffs written for the window ending 2026-12-18T20:00:00.000Z.
+   - **Live:** app `1dee0dcc` (18 Dec 17:56: six tools no longer move on Start; before it `8f2afeeb`, Build
+     your own first on home). Sandbox and Worker `2a8b008f` (test reliability). Earlier today: stems behind
+     credits (`3ee6e09c`), U4 to U7. Intuitive-app U0 to U7 are done.
+   - **Running:** only Song Studio 3 ("Song lab tool audit and refinement", Fable, local_71ae9ccc, started by
+     Bryan himself, not linked to me; message it at its session). Branch `claude/song-studio-3`: a
+     one-view-at-a-time Song Studio layout plus Bryan's full-score round-trip benchmark. It claims
+     `templates/song-studio.html`, its spec, `packages/protocol/src/media.ts` (add-only `MediaOffer.compact`),
+     `mediapanel.tsx`, `ToolFrame.tsx`, `packages/sdk/src/song/score.ts`, `tests/bench/roundtrip/` and docs. It
+     reviews, merges and deploys its own work.
+   - **No linked chats.** All of today's are archived, their branches tagged `archive/<branch>` (U2, Song Studio 2,
+     build reliability, U4, U5, U6, U7, stems, test reliability `elegant-wilbur-c002e3`, six-moves
+     `upbeat-noyce-4d7859`, home `home-builder-top`). U7's chat (local_f077c2be) was archived by Bryan.
+   - **Cards waiting for Bryan:** U8 "one press does it" (task_4c698362): can start now; tell it to leave
+     `templates/song-studio.html` to Song Studio 3. "Note Reader intervals: staff height jumps on phones"
+     (proposed by the test-reliability chat).
+   - **Follow-ups not carded:** desktop Sing-Back's Settings move on Next; `listening-latency:381` belongs in a
+     quiet run (`npm run listen:latency`).
+   - **Decisions today:** Build your own leads the website home (memory builder-first-on-home). Timing Trainer
+     phone: keep the results room from the start with an empty chart (U7 over D3). No pausing near the usage
+     cap: at 96%+ every chat writes a handoff and carries on (memory usage-cap-handoffs).
+   - **Bryan's to-dos:** A25 (four GA4 dimensions), A32 (paid build pilot, $15 cap), A33 (raise Modal's $20
+     limit later). YouTube links in Song Studio stay off until he decides.
+   - **Known failures:** none on main from today's list (test reliability fixed them); `phone-fit:112` (Note
+     Reader) fails about 1 in 15 until its layout fix.
+   - **Crons (session-only, recreate in a new session):** check-in at :13 and :43 (prompt below); usage watch
+     every 10 minutes: below 96% one line, at 96%+ once per window ask every chat for a handoff and update this
+     file.
    Queue for [the intuitive app plan](../plans/intuitive-app.md#who-builds-what):
    - Order: U1 (Sonnet, after B1 releases its claims), U3 stage A (Opus; agree `packages/sdk/src/index.ts` with
      Song Studio 2 first), U2 (Opus) beside U3 stage B, then U4 (Opus, shown to Bryan on its own branch first),
