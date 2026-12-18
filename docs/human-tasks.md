@@ -242,6 +242,15 @@ pay for or land on.
 
 - [ ] **C24. Offline and audio checks on real phones** (next iPhone test build, Android as available). Run the [physical device checks](plans/mobile-offline.md#physical-device-checks) for sound, mic recovery, cold launch and reconnect. Record the build and first failing step. Keep unsupported Android cases separate.
 
+<a id="c25"></a>
+
+- [ ] **C25. Looper count-in and the phone's microphone with headphones, about 10 minutes** (the TestFlight build after 1.0.2 (40); already live on the website). [Log](log/2026-12-18-looper-countin-phone-mic.md)
+  1. Speaker, no headphones: record a 1-bar loop, press Play, then "Count in, add a layer". Each number (4, 3, 2, 1) should change on its click, not before. Also Record with "Count in one bar" on: the same.
+  2. AirPods in: the same two count-ins. If the numbers still lead, run Measure (Timing Trainer or the Looper's Settings) with the AirPods and try again.
+  3. AirPods in: record a take, then an overdub, playing along with clear notes (claps are fine). The playback in the AirPods should stay full quality (not phone-call sound) while it records, and the new layer should sit on the beat with the first, not late.
+  4. Wired headphones with a microphone (if you have them): the same take and overdub. To tell which microphone recorded, tap the phone near its bottom microphone while recording: it should be loud in the layer; tapping the headset's microphone should be faint.
+  Say which step, if any, was wrong, and on what (speaker, AirPods, wired).
+
 <a id="c8"></a>
 
 - [ ] **C8. First-practice study sessions** (8 × 10–15 min plus optional follow-up). After [D9](#d9), recruit eight new adult musicians on their own phones. Four start on the homepage and four on Timing Trainer. Try Loop a Passage and Ear Trainer if time permits. Use the [study kit](investigations/01-05-study-kit.md) and ask willing participants about days 2–7. Share anonymous observations for the [first-practice plan](plans/first-practice-and-retention.md).

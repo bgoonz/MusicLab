@@ -351,3 +351,74 @@ describe("change notifications", () => {
     stop();
   });
 });
+
+describe("headphoneDelay: how much later a looper layer hears the loop in headphones", () => {
+  const { headphoneDelay } = output;
+  const airpods = {
+    key: "ios:BluetoothA2DPOutput:AirPods",
+    kind: "bluetooth" as const,
+    label: "AirPods",
+    guessMs: 180,
+    identified: true,
+  };
+  const entry = (
+    key: string,
+    offsetMs: number,
+    kind: "speaker" | "bluetooth" | "wired",
+  ) => ({
+    key,
+    offsetMs,
+    spreadMs: 5,
+    taps: 8,
+    kind,
+    at: new Date().toISOString(),
+  });
+
+  it("adds nothing on the speaker, where the microphone's measurement holds the delay", () => {
+    expect(
+      headphoneDelay(
+        0,
+        0.04,
+        { key: "ios:Speaker:", kind: "speaker", identified: true, guessMs: 12 },
+        [],
+      ),
+    ).toBe(0);
+    expect(
+      headphoneDelay(
+        0,
+        0.04,
+        { key: "chosen:unknown", kind: "unknown", identified: false },
+        [],
+      ),
+    ).toBe(0);
+  });
+
+  it("uses the phone's own figure for AirPods until they are measured (Safari reports none)", () => {
+    expect(headphoneDelay(0, 0, airpods, [])).toBeCloseTo(0.18);
+  });
+
+  it("prefers the AirPods' tap measurement, and takes off what the browser already reports", () => {
+    const stored = [entry(airpods.key, 210, "bluetooth")];
+    expect(headphoneDelay(0, 0, airpods, stored)).toBeCloseTo(0.21);
+    expect(headphoneDelay(0.05, 0, airpods, stored)).toBeCloseTo(0.16);
+  });
+
+  it("takes off the speaker's own delay the microphone's latency already holds, never more than that latency", () => {
+    const stored = [
+      entry(airpods.key, 210, "bluetooth"),
+      entry("ios:Speaker:", 30, "speaker"),
+    ];
+    expect(headphoneDelay(0, 0.05, airpods, stored)).toBeCloseTo(0.18);
+    // No microphone measurement: nothing of the speaker's is in it.
+    expect(headphoneDelay(0, 0, airpods, stored)).toBeCloseTo(0.21);
+  });
+
+  it("stays between 0 and half a second", () => {
+    expect(
+      headphoneDelay(0.3, 0, airpods, [entry(airpods.key, 100, "bluetooth")]),
+    ).toBe(0);
+    expect(
+      headphoneDelay(Number.NaN, Number.NaN, { ...airpods, guessMs: 500 }, []),
+    ).toBe(0.5);
+  });
+});

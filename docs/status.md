@@ -23,7 +23,8 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
   [Settings › Practice Lab](features/ios-settings.md) (Language row, the app's settings, synced both ways) to
   [build 39](log/2026-12-17-ios-build-39.md) (My files, Song Studio). No review submission until Bryan tests and
   asks. Phone checks: [C23](human-tasks.md#c23), [C22](human-tasks.md#c22), [C20](human-tasks.md#c20), C21,
-  [A29](human-tasks.md#a29) step 5.
+  [A29](human-tasks.md#a29) step 5. The next build carries the Looper's count-in and phone-mic fixes
+  ([18 Dec](log/2026-12-18-looper-countin-phone-mic.md), live on the website).
 - **Builder and billing.** Signed-in accounts get two free builds (two repairs each) and ten assists; Auto
   picks the model, free requests included. Free AI: $15 for the launch period, then $15/month. The paid key:
   $300 lifetime, expires 31 May 2027 (`/health-check` tracks both). [Generation](code-architecture/08-ai-generation.md) · [Credits](features/credits.md)
