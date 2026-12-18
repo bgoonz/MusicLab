@@ -385,6 +385,21 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - add you to `admin/config.adminEmails` (a live Firestore write, so it needs your OK);
   - then remove the literal from the rules and the app.
   - Source: [audit finding 6](security/audit-2026-12-09.md#6-low-for-bryan-the-owners-email-address-is-in-the-code).
+- [ ] **E29. Translating inside the tools and the pictures: five questions (10 minutes).** The website's pages
+  are in five languages; what's still English is the tools themselves and their pictures
+  ([plan](plans/i18n.md#second-pass-what-is-still-english-inventory-17-december), groups 7 and 8).
+  1. **Inside the tools (group 7):** translate the tools' own buttons and settings (about 285 settings, plus
+     the SDK's built-in controls)? It means the app tells each tool the language (an optional field, so the
+     iPhone builds 29, 37 and 38 keep working), then a pass over all 26 templates. Several days of work; yes, no
+     or later?
+  2. **Tools the AI builds:** should newly built tools come out in the musician's language? That is a prompt
+     change in the Worker and the generator, and the AI's words can't be checked by hand like ours.
+  3. **Until then, button names in instructions stay English** ("press «Start»"), so they match what the tool
+     shows. Keep that, or translate them now even though the tool still says Start?
+  4. **Pictures (group 8):** the card and practice-page pictures are screenshots of the English tools.
+     Re-shoot them per language (26 × 5 pictures, a script can do it once group 7 is done), or keep English
+     pictures?
+  5. **The developer guide** stays English (its title and summary are translated). OK?
 
 
 ## F. Bigger pieces (hours to days): high impact, more effort
