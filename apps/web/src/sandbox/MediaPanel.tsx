@@ -117,9 +117,12 @@ export function MediaPanel({
   /**
    * Separates a song into stems at the app's service (stems.ts); absent where that isn't set up.
    * Used only when the tool's offer asks for stems, and only on the musician's press: the player's
-   * button, or a press in the tool (one press does it). `pay` is "credits" once the price was shown.
+   * button, or a press in a built-in template (one press does it). `pay` is the price once it was shown.
    */
-  separator?: (file: Blob, pay: "free" | "credits") => Promise<StemSet>;
+  separator?: (
+    file: Blob,
+    pay: "free" | { priceMicro: number },
+  ) => Promise<StemSet>;
   /** What separating the next song costs (free songs left, or the price), shown before the press. */
   stemsQuote?: () => Promise<StemsQuote | null>;
   /** The app's sign-in, offered when the free songs without an account are used up. */
@@ -520,8 +523,10 @@ export function MediaPanel({
     const f = latest.current.file;
     const blob = opened.current;
     if (!separator || !f || !blob) return;
-    // Credits only when the price was on screen; the Worker uses a free song first either way.
-    const pay = latest.current.quote?.pay === "credits" ? "credits" : "free";
+    // Credits only at the price that was on screen; the Worker uses a free song first either way.
+    const shown = latest.current.quote;
+    const pay =
+      shown?.pay === "credits" ? { priceMicro: shown.priceMicro } : "free";
     setStemStatus("working");
     setStemMessage("");
     try {
@@ -1523,7 +1528,10 @@ function quoteNote(quote: StemsQuote | null, asking: boolean): string {
   if (quote.pay === "free")
     return `${quote.left} of ${quote.of} free separations left${quote.signedIn ? "" : " without an account"}.${press}`;
   const price = formatPrice(quote.priceMicro);
+  const why = quote.poolEmpty
+    ? "Free separations have run out for everyone this month"
+    : "Your free separations are used up";
   return quote.availableMicro >= quote.priceMicro
-    ? `Your free separations are used up: each song takes ${price} of credit.${press}`
-    : `Your free separations are used up: each song takes ${price} of credit, and you don't have enough.`;
+    ? `${why}: each song takes ${price} of credit.${press}`
+    : `${why}: each song takes ${price} of credit, and you don't have enough.`;
 }

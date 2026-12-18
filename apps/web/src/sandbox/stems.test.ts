@@ -137,7 +137,7 @@ describe("stems", () => {
     await separate(
       file,
       { idToken: async () => "id", ticket, storage },
-      "credits",
+      { priceMicro: 50_000 },
     ).catch(() => {});
     const device = [...kept.values()][0]!;
     expect(device).toMatch(/^[\w-]{16,64}$/);
@@ -145,7 +145,7 @@ describe("stems", () => {
     expect(bodies).toEqual([
       { expect: "free", device },
       { expect: "free", device },
-      { expect: "credits" },
+      { expect: "credits", price: 50_000 },
     ]);
     expect(tokens).toEqual([null, null, "id"]);
   });
@@ -164,8 +164,18 @@ describe("stems", () => {
       await quoteOf({ pay: "free", left: 3, of: 10, signedIn: true }),
     ).toEqual({ pay: "free", left: 3, of: 10, signedIn: true });
     expect(
-      await quoteOf({ pay: "credits", priceMicro: 50_000, availableMicro: 7 }),
-    ).toEqual({ pay: "credits", priceMicro: 50_000, availableMicro: 7 });
+      await quoteOf({
+        pay: "credits",
+        priceMicro: 50_000,
+        availableMicro: 7,
+        poolEmpty: true,
+      }),
+    ).toEqual({
+      pay: "credits",
+      priceMicro: 50_000,
+      availableMicro: 7,
+      poolEmpty: true,
+    });
     expect(
       await quoteOf({ pay: "none", code: "stems_daily", error: "Tomorrow." }),
     ).toEqual({ pay: "none", code: "stems_daily", error: "Tomorrow." });

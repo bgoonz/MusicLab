@@ -93,7 +93,13 @@ export interface SeparateEnv {
  */
 export type StemsQuote =
   | { pay: "free"; left: number; of: number; signedIn: boolean }
-  | { pay: "credits"; priceMicro: number; availableMicro: number }
+  | {
+      pay: "credits";
+      priceMicro: number;
+      availableMicro: number;
+      /** The person still has free songs, but this month's free pool for everyone is used up. */
+      poolEmpty: boolean;
+    }
   | { pay: "none"; code: string; error: string };
 
 /** The Worker's refusal, with its code: stems_sign_in, stems_pool, stems_price, credits_short… */
@@ -153,6 +159,7 @@ function readQuote(json: unknown): StemsQuote | null {
       pay: "credits",
       priceMicro: n(q.priceMicro)!,
       availableMicro: n(q.availableMicro) ?? 0,
+      poolEmpty: q.poolEmpty === true,
     };
   if (q?.pay === "none" && typeof q.code === "string")
     return {
@@ -191,13 +198,13 @@ export function formatPrice(micro: number): string {
 
 /**
  * Sends the song to the separation service and returns its stems; throws a sentence to show (a
- * StemsRefusal when the Worker said no). `pay` is what the musician saw before pressing: "credits"
- * only after the price was on screen. The Worker uses a free song first either way.
+ * StemsRefusal when the Worker said no). `pay` is what the musician saw before pressing: the price,
+ * only once it was on screen. The Worker uses a free song first either way, and refuses a higher price.
  */
 export async function separate(
   file: Blob,
   env: SeparateEnv,
-  pay: "free" | "credits" = "free",
+  pay: "free" | { priceMicro: number } = "free",
 ): Promise<StemSet> {
   if (file.size > STEMS_MAX_BYTES)
     throw new Error("This file is too large to separate (60 MB at most).");
@@ -206,7 +213,9 @@ export async function separate(
   const answer = await ask("/free/stems/ticket", {
     idToken,
     body: idToken
-      ? { expect: pay }
+      ? pay === "free"
+        ? { expect: "free" }
+        : { expect: "credits", price: pay.priceMicro }
       : { expect: "free", device: stemsDevice(env.storage) },
     appCheck: true,
   }).catch(() => null);

@@ -1189,7 +1189,7 @@ export function ToolFrame({
           }}
           {...(stemsOffered && services
             ? {
-                separator: (file: Blob, pay: "free" | "credits") =>
+                separator: (file: Blob, pay: "free" | { priceMicro: number }) =>
                   separate(
                     file,
                     { idToken: () => services.auth.idToken() },
