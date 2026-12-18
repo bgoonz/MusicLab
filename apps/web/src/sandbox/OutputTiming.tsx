@@ -12,6 +12,7 @@ import {
   type OutputDevice,
 } from "../services/output-device";
 import { classes } from "../app/classes";
+import { msg, t } from "../i18n";
 import { Button } from "../ui";
 // The same bar as the microphone's timing notice, under the tool.
 import styles from "./MicTiming.module.css";
@@ -42,12 +43,12 @@ function saveLater(keys: string[]) {
 
 /** The output's name where the app knows it (only the app shows it; tools never get it), else its kind. */
 const nameOf = (output: OutputDevice) =>
-  output.label ?? OUTPUT_KIND_PHRASES[output.kind];
+  output.label ?? t(OUTPUT_KIND_PHRASES[output.kind]);
 
 const KIND_BUTTONS: [Exclude<OutputKind, "unknown">, string][] = [
-  ["speaker", "Speaker"],
-  ["wired", "Wired"],
-  ["bluetooth", "Bluetooth"],
+  ["speaker", msg("Speaker")],
+  ["wired", msg("Wired")],
+  ["bluetooth", msg("Bluetooth")],
 ];
 
 /**
@@ -117,8 +118,9 @@ export function OutputTiming({
         data-testid="output-timing"
       >
         <span>
-          Changed speakers or headphones? Timing is measured for each. Now
-          listening on:
+          {t(
+            "Changed speakers or headphones? Timing is measured for each. Now listening on:",
+          )}
         </span>
         <span className={c("actions")}>
           {KIND_BUTTONS.map(([kind, label]) => (
@@ -131,7 +133,7 @@ export function OutputTiming({
                 chooseOutputKind(kind);
               }}
             >
-              {label}
+              {t(label)}
             </Button>
           ))}
           <Button
@@ -139,7 +141,7 @@ export function OutputTiming({
             data-testid="output-no-change"
             onClick={() => setAsking(false)}
           >
-            No change
+            {t("No change")}
           </Button>
         </span>
       </div>
@@ -155,15 +157,17 @@ export function OutputTiming({
           data-testid="output-timing"
         >
           <span>
-            Sound output changed to {nameOf(output)}. Using its measured timing
-            ({stored.offsetMs} ms).
+            {t(
+              "Sound output changed to {name}. Using its measured timing ({ms} ms).",
+              { name: nameOf(output), ms: stored.offsetMs },
+            )}
           </span>
           <Button
             variant="link"
             data-testid="output-dismiss"
             onClick={() => setChanged(null)}
           >
-            Dismiss
+            {t("Dismiss")}
           </Button>
         </div>
       );
@@ -174,8 +178,10 @@ export function OutputTiming({
         data-testid="output-timing"
       >
         <span>
-          Sound output changed to {nameOf(output)}. Measure its timing (10
-          seconds) so your playing is judged fairly.
+          {t(
+            "Sound output changed to {name}. Measure its timing (10 seconds) so your playing is judged fairly.",
+            { name: nameOf(output) },
+          )}
         </span>
         <span className={c("actions")}>
           <Button
@@ -184,10 +190,10 @@ export function OutputTiming({
             data-testid="output-measure"
             onClick={measure}
           >
-            Measure
+            {t("Measure")}
           </Button>
           <Button size="sm" data-testid="output-later" onClick={notNow}>
-            Not now
+            {t("Not now")}
           </Button>
         </span>
       </div>
@@ -207,8 +213,9 @@ export function OutputTiming({
         data-testid="output-timing"
       >
         <span>
-          Bluetooth headphones delay the sound, often by 150 to 250 ms. Measure
-          once (10 seconds) so your timing is judged fairly.
+          {t(
+            "Bluetooth headphones delay the sound, often by 150 to 250 ms. Measure once (10 seconds) so your timing is judged fairly.",
+          )}
         </span>
         <span className={c("actions")}>
           <Button
@@ -217,10 +224,10 @@ export function OutputTiming({
             data-testid="output-measure"
             onClick={measure}
           >
-            Measure
+            {t("Measure")}
           </Button>
           <Button size="sm" data-testid="output-later" onClick={notNow}>
-            Not now
+            {t("Not now")}
           </Button>
         </span>
       </div>
@@ -239,15 +246,17 @@ export function OutputTiming({
         data-testid="output-timing"
       >
         <span>
-          Timing set for {OUTPUT_KIND_PHRASES[output.kind]} ({stored.offsetMs}{" "}
-          ms).
+          {t("Timing set for {name} ({ms} ms).", {
+            name: t(OUTPUT_KIND_PHRASES[output.kind]),
+            ms: stored.offsetMs,
+          })}
         </span>
         <Button
           variant="link"
           data-testid="output-change"
           onClick={() => setAsking(true)}
         >
-          Change
+          {t("Change")}
         </Button>
       </div>
     );

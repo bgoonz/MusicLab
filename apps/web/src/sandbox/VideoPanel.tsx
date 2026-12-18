@@ -318,7 +318,7 @@ export function VideoPanel({
       ref={section}
       className={styles["youtube-panel"]}
       style={measured ? dimensions : undefined}
-      aria-label={`${name} practice video`}
+      aria-label={t("{name} practice video", { name })}
       data-testid="video-panel"
       data-layout={
         !player
@@ -335,7 +335,7 @@ export function VideoPanel({
       {fullPage && (
         <div className={styles["youtube-full-bar"]}>
           <span className={styles["youtube-full-title"]}>
-            {name} practice video
+            {t("{name} practice video", { name })}
           </span>
           <button
             ref={exitButton}
@@ -343,25 +343,27 @@ export function VideoPanel({
             onClick={() => setFullPage(false)}
             data-testid="video-full-page-exit"
           >
-            Exit full page
+            {t("Exit full page")}
           </button>
         </div>
       )}
       <div className={styles["youtube-actions"]} hidden={fullPage}>
         {!player && (
           <>
-            <span>Loading this player connects to {name}.</span>
+            <span>
+              {t("Loading this player connects to {name}.", { name })}
+            </span>
             <button
               type="button"
               onClick={() => setPlayer(playerUrl(video, theme))}
             >
-              Load {name} video
+              {t("Load {name} video", { name })}
             </button>
           </>
         )}
         {player && (
           <label className={styles["youtube-size"]}>
-            Player size
+            {t("Player size")}
             <input
               type="range"
               min={0}
@@ -378,14 +380,16 @@ export function VideoPanel({
             type="button"
             onClick={() => setFullPage(true)}
             data-testid="video-full-page"
-            title="Show the video across the whole window, with its practice controls under it"
+            title={t(
+              "Show the video across the whole window, with its practice controls under it",
+            )}
           >
-            Full page
+            {t("Full page")}
           </button>
         )}
         {onClose && (
           <button type="button" autoFocus={loadImmediately} onClick={onClose}>
-            Dismiss video
+            {t("Dismiss video")}
           </button>
         )}
       </div>
@@ -395,7 +399,7 @@ export function VideoPanel({
           className={styles["youtube-player"]}
           src={player}
           loading={embed ? "lazy" : undefined}
-          title={`${name} practice video`}
+          title={t("{name} practice video", { name })}
           sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
           referrerPolicy="strict-origin"
           allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
@@ -421,7 +425,9 @@ export function VideoPanel({
                   marker: {
                     id: newMarkerId(),
                     time: playback.current.time,
-                    name: `Marker ${markers.length + 1}`,
+                    name: t("Marker {number}", {
+                      number: markers.length + 1,
+                    }),
                   },
                 },
                 playback.current.duration || Infinity,

@@ -1301,11 +1301,103 @@ const catalog: Catalog = {
   "Couldn't save your profile.": "プロフィールを保存できませんでした。",
   "The musicians didn't load.": "ミュージシャンを読み込めませんでした。",
 
+  // sandbox/LooperPanel.tsx
+  "Looper checking the input": "ルーパーが入力を確認中",
+  "Stop": "停止",
+  "Looper records in a moment": "ルーパーはまもなく録音します",
+  "Looper recording": "ルーパー録音中",
+  "Looper overdubbing layer {layer}": "ルーパーがレイヤー{layer}を重ね録り中",
+  "empty": "空",
+  "waiting": "待機中",
+  "recording": "録音中",
+  "overdubbing": "重ね録り中",
+  "playing": "再生中",
+  "stopped": "停止中",
+  "Use headphones for clean overdubs: the speaker's sound gets into the microphone.": "きれいに重ね録りするにはヘッドホンを使ってください。スピーカーの音がマイクに入ります。",
+  "Loop": "ループ",
+  "{count} layers": "{count}レイヤー",
+  "half speed": "半速",
+  "reversed": "逆再生",
+  "first layer in a moment": "まもなく最初のレイヤー",
+  "recording the first layer": "最初のレイヤーを録音中",
+  "Stop loop": "ループを停止",
+  "Clear loop": "ループを消去",
+  "Got it": "了解",
+
+  // sandbox/MarkerList.tsx
+  "Markers": "マーカー",
+  "Add marker": "マーカーを追加",
+  "Mark the intro, verse or solo to jump and loop between them.": "イントロ、Aメロ、ソロなどに印を付けると、そこへジャンプしたりループしたりできます。",
+  "New name for {name}": "{name}の新しい名前",
+  "Jump to {name} at {time}": "{time}の{name}へジャンプ",
+  "Loop {name} to {next}": "{name}から{next}までループ",
+  "Loop {name} to the end": "{name}から最後までループ",
+  "Loop to {next}": "{next}までループ",
+  "Loop to the end": "最後までループ",
+  "Rename {name}": "{name}の名前を変更",
+  "Remove {name}": "{name}を削除",
+
   // sandbox/MediaPanel.tsx
   "Removed the marker \"{name}\".": "マーカー「{name}」を削除しました。",
 
   // sandbox/MicBlocked.tsx
   "Open Settings": "設定を開く",
+
+  // sandbox/MicTiming.tsx
+  "{message} (Heard {heard} of {clicks} clicks clearly.)": "{message}（{clicks}回中{heard}回のクリックをはっきり検出しました。）",
+  "**Measuring microphone timing.** Speakers on, no headphones (the microphone has to hear the clicks), stay quiet: click {n} of {total}…": "**マイクのタイミングを測定中です。** スピーカーをオンにし、ヘッドホンは外して（マイクがクリック音を聞き取る必要があります）、静かにしてください：クリック {n}/{total}…",
+  "**Measuring microphone timing.** Speakers on, no headphones, stay quiet: click {n} of {total}…": "**マイクのタイミングを測定中です。** スピーカーをオンにし、ヘッドホンは外して、静かにしてください：クリック {n}/{total}…",
+  "Details": "詳細",
+  "Measured: {ms} ms on this device": "測定結果：この端末で{ms} ms",
+  "Mic timing: {ms} ms on this device": "マイクのタイミング：この端末で{ms} ms",
+  "Recalibrate": "再調整",
+  "**Clicks feel late?** With headphones on, use Measure in the tool's Advanced settings. (Calibrating the microphone needs speakers.)": "**クリックが遅れて聞こえますか？** ヘッドホンを使う場合は、ツールの「Advanced」設定にある「Measure」を使ってください。（マイクの調整にはスピーカーが必要です。）",
+  "**Clicks feel late?** Calibrate in 10 seconds so this tool judges your timing accurately. Speakers on, somewhere quiet.": "**クリックが遅れて聞こえますか？** 10秒で調整すると、このツールがタイミングを正確に判定できます。スピーカーをオンにして、静かな場所で行ってください。",
+  "Calibrate": "調整する",
+
+  // sandbox/OutputTiming.tsx
+  "Speaker": "スピーカー",
+  "Wired": "有線",
+  "Bluetooth": "Bluetooth",
+  "Changed speakers or headphones? Timing is measured for each. Now listening on:": "スピーカーやヘッドホンを変えましたか？ タイミングはそれぞれ測定します。現在の出力先：",
+  "No change": "変更なし",
+  "Sound output changed to {name}. Using its measured timing ({ms} ms).": "音声の出力先が{name}に変わりました。測定済みのタイミング（{ms} ms）を使います。",
+  "Sound output changed to {name}. Measure its timing (10 seconds) so your playing is judged fairly.": "音声の出力先が{name}に変わりました。演奏を正しく判定できるよう、タイミングを測定してください（10秒）。",
+  "Measure": "測定",
+  "Bluetooth headphones delay the sound, often by 150 to 250 ms. Measure once (10 seconds) so your timing is judged fairly.": "Bluetooth ヘッドホンは音が遅れます（多くは150〜250 ms）。タイミングを正しく判定できるよう、一度測定してください（10秒）。",
+  "Timing set for {name} ({ms} ms).": "{name}のタイミングを設定済み（{ms} ms）。",
+  "Change": "変更",
+
+  // sandbox/RecordInputPicker.tsx
+  "That input isn't connected. Choose another one (or the built-in microphone) and try again.": "その入力は接続されていません。別の入力（または内蔵マイク）を選んで、もう一度お試しください。",
+  "Default microphone": "既定のマイク",
+  "input {number}": "入力{number}",
+  "Recording from {input}": "録音元：{input}",
+  "Takes are recorded from this input. For a guitar, choose your audio interface and the input it's plugged into.": "テイクはこの入力から録音されます。ギターの場合は、オーディオインターフェースと、ギターを接続している入力を選んでください。",
+  "Input device": "入力デバイス",
+  "Show inputs": "入力を表示",
+  "Input channel": "入力チャンネル",
+  "All inputs, mixed": "全入力をミックス",
+  "Input {number}": "入力{number}",
+  "Stop checking": "確認を停止",
+  "Check input": "入力を確認",
+  "Input level": "入力レベル",
+  "This input has {count} channels, so input {input} isn't there: all inputs are mixed instead.": "この入力は{count}チャンネルなので、入力{input}はありません。代わりに全入力をミックスします。",
+  "Too loud: turn down the gain on the interface.": "音が大きすぎます。インターフェースのゲインを下げてください。",
+  "Play a few notes: set the gain so the bar moves well but doesn't reach the end.": "いくつか音を弾いてください。バーがよく動き、端まで届かないようにゲインを合わせます。",
+
+  // sandbox/TakesPanel.tsx
+  "That didn't work.": "うまくいきませんでした。",
+  "Your takes": "あなたのテイク",
+  "({count}, kept on this device)": "（{count}件、この端末に保存）",
+  "Name for {name}": "{name}の名前",
+  "{bpm} BPM": "{bpm} BPM",
+  "Play {name}": "{name}を再生",
+  "Save {name}": "{name}を保存",
+  "Delete {name}": "{name}を削除",
+  "Recording starts in a moment": "まもなく録音を開始します",
+  "Listening (not kept)": "聞き取り中（保存しません）",
+  "Recording a take": "テイクを録音中",
 
   // sandbox/ToolFrame.tsx
   "This tool stopped responding": "このツールが応答しなくなりました",
@@ -1337,6 +1429,17 @@ const catalog: Catalog = {
   "Tuner": "チューナー",
   "The tuner couldn't be opened.": "チューナーを開けませんでした。",
 
+  // sandbox/VideoPanel.tsx
+  "{name} practice video": "{name}の練習動画",
+  "Exit full page": "全画面表示を終了",
+  "Loading this player connects to {name}.": "このプレーヤーを読み込むと{name}に接続します。",
+  "Load {name} video": "{name}の動画を読み込む",
+  "Player size": "プレーヤーのサイズ",
+  "Show the video across the whole window, with its practice controls under it": "動画をウィンドウ全体に表示し、その下に練習用の操作を表示します",
+  "Full page": "全画面",
+  "Dismiss video": "動画を閉じる",
+  "Marker {number}": "マーカー{number}",
+
   // sandbox/tool-bar.tsx
   "Full screen": "全画面",
   "Exit full screen": "全画面を終了",
@@ -1364,6 +1467,12 @@ const catalog: Catalog = {
   "Settings › Practice Lab › Microphone": "設定 › Practice Lab › マイク",
   "Practice Lab doesn't have permission to use the microphone. Turn it on in {setting}, then try again.": "Practice Labにマイクの使用が許可されていません。{setting}でオンにしてから、もう一度お試しください。",
   "Microphone access was blocked. To turn it back on, open the site settings (the icon left of the address) and allow the microphone, then try again.": "マイクへのアクセスがブロックされました。再びオンにするには、サイトの設定（アドレスの左にあるアイコン）を開いてマイクを許可し、もう一度お試しください。",
+
+  // services/output-device.ts
+  "this device's speaker": "この端末のスピーカー",
+  "wired headphones": "有線ヘッドホン",
+  "Bluetooth headphones": "Bluetooth ヘッドホン",
+  "these speakers or headphones": "このスピーカーまたはヘッドホン",
 
   // services/phone-sound.ts
   "Stopped because the phone needed the sound (a call, Siri or an alarm). Start again when you're ready.": "電話が音声を必要としたため停止しました（通話、Siri、アラームなど）。準備ができたらもう一度開始してください。",
@@ -1409,10 +1518,6 @@ const catalog: Catalog = {
   // tool/ToolAbout.tsx
   "About this tool": "このツールについて",
 
-  // tool/ToolPageLayout.tsx
-  "Previous tool": "前のツール",
-  "Next tool": "次のツール",
-
   // tool/ToolIntro.tsx
   "Microphone: the app listens on this device and passes the tool only pitch, note timing and level, never audio. Nothing is recorded or uploaded, and your browser asks first.": "マイク：アプリがこのデバイスで音を聞き、ツールには音の高さ、タイミング、音量だけを渡します。音声そのものは渡しません。録音やアップロードはされず、ブラウザが先に許可を求めます。",
   "MIDI: notes from a connected keyboard or controller go to the tool. They stay on this device, and your browser asks first.": "MIDI：接続したキーボードやコントローラーの音がツールに届きます。データはこのデバイスに残り、ブラウザが先に許可を求めます。",
@@ -1442,6 +1547,8 @@ const catalog: Catalog = {
 
   // tool/ToolPageLayout.tsx
   "Open tuner": "チューナーを開く",
+  "Previous tool": "前のツール",
+  "Next tool": "次のツール",
 
   // tool/add-template.ts
   "Added from Templates": "テンプレートから追加",
