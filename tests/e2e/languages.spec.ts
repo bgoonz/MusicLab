@@ -27,6 +27,16 @@ test.describe("Spanish browser", () => {
     ).toHaveAttribute("href", "/practice/metronome-with-silent-bars");
   });
 
+  test("Saved videos are in Spanish", async ({ page }) => {
+    await page.goto("/videos");
+    await expect(
+      page.getByRole("heading", { name: "Guardar un video" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Listas de reproducción" }),
+    ).toBeVisible();
+  });
+
   test("Community is in Spanish", async ({ page }) => {
     await page.addInitScript(() =>
       localStorage.setItem("practice-lab:community", "device"),

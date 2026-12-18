@@ -8,6 +8,7 @@ import {
   type VideoReference,
 } from "../services/youtube-library";
 import styles from "./VideoResources.module.css";
+import { t } from "../i18n";
 
 export interface VideoQueue {
   videos: VideoReference[];
@@ -62,7 +63,11 @@ export function YouTubePlayer({
     >
       {queue.title && (
         <p className="muted small" data-help-private>
-          {queue.title} · {index + 1} of {queue.videos.length}
+          {queue.title} ·{" "}
+          {t("{index} of {total}", {
+            index: index + 1,
+            total: queue.videos.length,
+          })}
         </p>
       )}
       <h2 id={heading} data-help-private>
@@ -85,14 +90,14 @@ export function YouTubePlayer({
               disabled={index === 0}
               onClick={() => setIndex(index - 1)}
             >
-              Previous video
+              {t("Previous video")}
             </button>
             <button
               type="button"
               disabled={index === queue.videos.length - 1}
               onClick={() => setIndex(index + 1)}
             >
-              Next video
+              {t("Next video")}
             </button>
             <label>
               <input
@@ -100,7 +105,7 @@ export function YouTubePlayer({
                 checked={autoAdvance}
                 onChange={(event) => setAutoAdvance(event.target.checked)}
               />{" "}
-              Auto-advance
+              {t("Auto-advance")}
             </label>
           </div>
         )}
@@ -109,7 +114,7 @@ export function YouTubePlayer({
           target="_blank"
           rel="noreferrer"
         >
-          Watch on YouTube
+          {t("Watch on YouTube")}
         </a>
       </div>
     </Modal>

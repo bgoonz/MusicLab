@@ -2,7 +2,6 @@ import { LoadingStatus } from "../ui/LoadingStatus";
 import { useLeaveWarning } from "../app/leave-warning";
 import { youtubeVideoId } from "@practice-lab/protocol";
 import { useEffect, useId, useState } from "react";
-import { Link } from "react-router";
 import { classes } from "../app/classes";
 import { useConfirm } from "../app/ConfirmDialog";
 import { usePageMeta } from "../app/page-meta";
@@ -21,6 +20,8 @@ import { VideoThumbnail } from "../videos/VideoThumbnail";
 import { YouTubePlayer, type VideoQueue } from "../videos/YouTubePlayer";
 import { Button, Card, EmptyState, Field, PageHeader } from "../ui";
 import styles from "./YouTubeLibraryPage.module.css";
+import { t } from "../i18n";
+import { Sentence, Text } from "../app/RichText";
 
 const c = classes(styles);
 const byTitle = (a: SavedVideo, b: SavedVideo) =>
@@ -28,8 +29,8 @@ const byTitle = (a: SavedVideo, b: SavedVideo) =>
 
 export function YouTubeLibraryPage() {
   usePageMeta(
-    "YouTube library | Practice Lab",
-    "Save YouTube videos and organize them for your lessons.",
+    t("YouTube library | Practice Lab"),
+    t("Save YouTube videos and organize them for your lessons."),
     { index: false },
   );
   const { user } = useServices();
@@ -59,7 +60,7 @@ function YouTubeLibrary() {
         if (active) setItems(list.sort(byTitle));
       },
       () => {
-        if (active) setLoadError("Couldn't load your video library.");
+        if (active) setLoadError(t("Couldn't load your video library."));
       },
     );
     return () => {
@@ -92,7 +93,7 @@ function YouTubeLibrary() {
       !existing &&
       (items?.some((video) => video.id === id) || (await videos.get(id)))
     ) {
-      throw new Error("This video is already in your library.");
+      throw new Error(t("This video is already in your library."));
     }
     const label =
       categories.find(
@@ -122,14 +123,18 @@ function YouTubeLibrary() {
   async function remove(video: SavedVideo) {
     if (
       !(await confirm({
-        title: "Remove saved video?",
+        title: t("Remove saved video?"),
         body: (
           <p>
-            Remove <strong>{video.title}</strong> from your library. Playlists,
-            lessons and routines keep their copies of the link.
+            <Sentence
+              text={t(
+                "Remove {title} from your library. Playlists, lessons and routines keep their copies of the link.",
+              )}
+              title={<strong>{video.title}</strong>}
+            />
           </p>
         ),
-        action: "Remove video",
+        action: t("Remove video"),
       }))
     )
       return;
@@ -147,7 +152,7 @@ function YouTubeLibrary() {
       )
         setCategoryFilter("");
     } catch {
-      setRemoveError("Couldn't remove the video. Try again.");
+      setRemoveError(t("Couldn't remove the video. Try again."));
     } finally {
       setDeleting(null);
     }
@@ -158,14 +163,16 @@ function YouTubeLibrary() {
       {dialog}
       {queue && <YouTubePlayer queue={queue} onClose={() => setQueue(null)} />}
       <PageHeader
-        crumbs={[{ label: "Library", to: "/" }]}
-        title="YouTube library"
+        crumbs={[{ label: t("Library"), to: "/" }]}
+        title={t("YouTube library")}
         lede={
           <>
-            Organize videos into playlists for your{" "}
-            <Link to="/lessons">lessons</Link> and{" "}
-            <Link to="/calendar">routines</Link>.
-            {user.isGuest && " Your library is saved on this device."}
+            <Text>
+              {t(
+                "Organize videos into playlists for your [lessons](/lessons) and [routines](/calendar).",
+              )}
+            </Text>
+            {user.isGuest && ` ${t("Your library is saved on this device.")}`}
           </>
         }
       />
@@ -176,15 +183,15 @@ function YouTubeLibrary() {
         <p role="alert" className={c("error request-error")}>
           {loadError}{" "}
           <Button size="sm" onClick={() => setAttempt((value) => value + 1)}>
-            Try again
+            {t("Try again")}
           </Button>
         </p>
       ) : items === null ? (
-        <LoadingStatus>Loading your videos…</LoadingStatus>
+        <LoadingStatus>{t("Loading your videos…")}</LoadingStatus>
       ) : (
         <>
           <Card as="section" aria-labelledby="save-video-heading">
-            <h2 id="save-video-heading">Save a video</h2>
+            <h2 id="save-video-heading">{t("Save a video")}</h2>
             <VideoForm categoriesId={categoriesId} onSave={save} />
           </Card>
           <datalist id={categoriesId} data-help-private>
@@ -198,10 +205,10 @@ function YouTubeLibrary() {
             aria-labelledby="saved-videos-heading"
           >
             <div className={c("row wrap spread")}>
-              <h2 id="saved-videos-heading">Saved videos</h2>
+              <h2 id="saved-videos-heading">{t("Saved videos")}</h2>
               {categories.length > 0 && (
                 <Field
-                  label="Filter by category"
+                  label={t("Filter by category")}
                   className={c("category-filter")}
                 >
                   <select
@@ -209,7 +216,7 @@ function YouTubeLibrary() {
                     onChange={(event) => setCategoryFilter(event.target.value)}
                     data-help-private
                   >
-                    <option value="">All categories</option>
+                    <option value="">{t("All categories")}</option>
                     {categories.map((name) => (
                       <option key={name} value={name.toLowerCase()}>
                         {name}
@@ -221,7 +228,7 @@ function YouTubeLibrary() {
             </div>
             {items.length > 0 && (
               <Field
-                label="Find a saved video"
+                label={t("Find a saved video")}
                 className={c("category-filter")}
               >
                 <input
@@ -238,9 +245,9 @@ function YouTubeLibrary() {
               </p>
             )}
             {items.length === 0 ? (
-              <EmptyState>No saved videos yet.</EmptyState>
+              <EmptyState>{t("No saved videos yet.")}</EmptyState>
             ) : shown.length === 0 ? (
-              <EmptyState>No saved videos match.</EmptyState>
+              <EmptyState>{t("No saved videos match.")}</EmptyState>
             ) : (
               <ul className={c("video-list")}>
                 {shown.map((video) => (
@@ -268,7 +275,7 @@ function YouTubeLibrary() {
                               {video.title}
                             </span>
                             <span className={c("muted small")}>
-                              {video.category || "Uncategorized"}
+                              {video.category || t("Uncategorized")}
                             </span>
                           </span>
                         </button>
@@ -277,7 +284,7 @@ function YouTubeLibrary() {
                             disabled={deleting !== null}
                             onClick={() => setEditing(video.id)}
                           >
-                            Edit
+                            {t("Edit")}
                           </Button>
                           <Button
                             aria-expanded={attaching === video.id}
@@ -287,14 +294,14 @@ function YouTubeLibrary() {
                               )
                             }
                           >
-                            Add to lesson or routine
+                            {t("Add to lesson or routine")}
                           </Button>
                           <Button
                             variant="danger"
                             disabled={deleting !== null}
                             onClick={() => void remove(video)}
                           >
-                            Remove
+                            {t("Remove")}
                           </Button>
                         </div>
                       </div>
@@ -331,7 +338,12 @@ function VideoDestination({ video }: { video: SavedVideo }) {
         if (active) setChoices(records.map(({ id, title }) => ({ id, title })));
       },
       () => {
-        if (active) setError(`Couldn't load your ${kind}s.`);
+        if (active)
+          setError(
+            kind === "lesson"
+              ? t("Couldn't load your lessons.")
+              : t("Couldn't load your routines."),
+          );
       },
     );
     return () => {
@@ -349,7 +361,7 @@ function VideoDestination({ video }: { video: SavedVideo }) {
     try {
       if (kind === "lesson") {
         const lesson = await lessons.get(id);
-        if (!lesson) throw new Error("This lesson is no longer available.");
+        if (!lesson) throw new Error(t("This lesson is no longer available."));
         await lessons.save({ ...lesson, videos: attach(lesson) });
       } else {
         await routines.update(id, (routine) => ({
@@ -360,7 +372,9 @@ function VideoDestination({ video }: { video: SavedVideo }) {
       setAdded(true);
     } catch (reason) {
       setError(
-        reason instanceof Error ? reason.message : "Couldn't attach the video.",
+        reason instanceof Error
+          ? reason.message
+          : t("Couldn't attach the video."),
       );
     } finally {
       setBusy(false);
@@ -375,7 +389,7 @@ function VideoDestination({ video }: { video: SavedVideo }) {
         void add();
       }}
     >
-      <Field label="Destination">
+      <Field label={t("Destination")}>
         <select
           value={kind}
           disabled={busy}
@@ -387,15 +401,19 @@ function VideoDestination({ video }: { video: SavedVideo }) {
             setAdded(false);
           }}
         >
-          <option value="lesson">Lesson</option>
-          <option value="routine">Practice routine</option>
+          <option value="lesson">{t("Lesson")}</option>
+          <option value="routine">{t("Practice routine")}</option>
         </select>
       </Field>
       <Field
-        label={`Choose a ${kind === "lesson" ? "lesson" : "practice routine"}`}
+        label={
+          kind === "lesson"
+            ? t("Choose a lesson")
+            : t("Choose a practice routine")
+        }
       >
         <select
-          aria-label={kind === "lesson" ? "Lesson" : "Practice routine"}
+          aria-label={kind === "lesson" ? t("Lesson") : t("Practice routine")}
           value={id}
           disabled={busy || !choices?.length}
           onChange={(event) => {
@@ -407,10 +425,12 @@ function VideoDestination({ video }: { video: SavedVideo }) {
         >
           <option value="">
             {!choices
-              ? "Loading…"
+              ? t("Loading…")
               : choices.length
-                ? "Choose…"
-                : `No saved ${kind}s`}
+                ? t("Choose…")
+                : kind === "lesson"
+                  ? t("No saved lessons")
+                  : t("No saved routines")}
           </option>
           {choices?.map(({ id, title }) => (
             <option key={id} value={id}>
@@ -420,10 +440,16 @@ function VideoDestination({ video }: { video: SavedVideo }) {
         </select>
       </Field>
       <Button type="submit" disabled={busy || !id || added}>
-        Add video
+        {t("Add video")}
       </Button>
       {error && <p role="alert">{error}</p>}
-      {added && <p role="status">Video added to the {kind}.</p>}
+      {added && (
+        <p role="status">
+          {kind === "lesson"
+            ? t("Video added to the lesson.")
+            : t("Video added to the routine.")}
+        </p>
+      )}
     </form>
   );
 }
@@ -462,11 +488,11 @@ function VideoForm({
     setError("");
     const videoId = video?.videoId ?? youtubeVideoId(url);
     if (!videoId) {
-      setError("Paste a valid YouTube video link.");
+      setError(t("Paste a valid YouTube video link."));
       return;
     }
     if (!title.trim()) {
-      setError("Enter a title for the video.");
+      setError(t("Enter a title for the video."));
       return;
     }
     setSaving(true);
@@ -477,7 +503,7 @@ function VideoForm({
       setCategory("");
     } catch (cause) {
       setError(
-        (cause as Error).message || "Couldn't save the video. Try again.",
+        (cause as Error).message || t("Couldn't save the video. Try again."),
       );
     } finally {
       setSaving(false);
@@ -487,70 +513,74 @@ function VideoForm({
   return (
     <>
       {leaveDialog}
-    <form
-      className={c("video-form")}
-      onSubmit={(event) => {
-        event.preventDefault();
-        void submit();
-      }}
-    >
-      {!video && (
-        <Field label="YouTube link">
-          <input
-            value={url}
-            onChange={(event) => setUrl(event.target.value)}
-            required
-            maxLength={2048}
-            inputMode="url"
-            disabled={saving}
-            data-help-private
-          />
-        </Field>
-      )}
-      {previewId && <VideoThumbnail videoId={previewId} />}
-      <div className={c("video-fields")}>
-        <Field label="Title">
-          <input
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            required
-            maxLength={VIDEO_TITLE_MAX}
-            disabled={saving}
-            data-help-private
-          />
-        </Field>
-        <Field label="Category (optional)">
-          <input
-            value={category}
-            onChange={(event) => setCategory(event.target.value)}
-            list={categoriesId}
-            maxLength={VIDEO_CATEGORY_MAX}
-            disabled={saving}
-            data-help-private
-          />
-        </Field>
-      </div>
-      <div className={c("row wrap")}>
-        <Button
-          type="submit"
-          variant="primary"
-          className={c("save-button")}
-          disabled={saving}
-        >
-          {saving ? "Saving…" : video ? "Save changes" : "Save video"}
-        </Button>
-        {onCancel && (
-          <Button disabled={saving} onClick={onCancel}>
-            Cancel
-          </Button>
+      <form
+        className={c("video-form")}
+        onSubmit={(event) => {
+          event.preventDefault();
+          void submit();
+        }}
+      >
+        {!video && (
+          <Field label={t("YouTube link")}>
+            <input
+              value={url}
+              onChange={(event) => setUrl(event.target.value)}
+              required
+              maxLength={2048}
+              inputMode="url"
+              disabled={saving}
+              data-help-private
+            />
+          </Field>
         )}
-      </div>
-      {error && (
-        <p role="alert" className={c("error")}>
-          {error}
-        </p>
-      )}
-    </form>
+        {previewId && <VideoThumbnail videoId={previewId} />}
+        <div className={c("video-fields")}>
+          <Field label={t("Title")}>
+            <input
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              required
+              maxLength={VIDEO_TITLE_MAX}
+              disabled={saving}
+              data-help-private
+            />
+          </Field>
+          <Field label={t("Category (optional)")}>
+            <input
+              value={category}
+              onChange={(event) => setCategory(event.target.value)}
+              list={categoriesId}
+              maxLength={VIDEO_CATEGORY_MAX}
+              disabled={saving}
+              data-help-private
+            />
+          </Field>
+        </div>
+        <div className={c("row wrap")}>
+          <Button
+            type="submit"
+            variant="primary"
+            className={c("save-button")}
+            disabled={saving}
+          >
+            {saving
+              ? t("Saving…")
+              : video
+                ? t("Save changes")
+                : t("Save video")}
+          </Button>
+          {onCancel && (
+            <Button disabled={saving} onClick={onCancel}>
+              {t("Cancel")}
+            </Button>
+          )}
+        </div>
+        {error && (
+          <p role="alert" className={c("error")}>
+            {error}
+          </p>
+        )}
+      </form>
     </>
   );
 }
