@@ -1409,6 +1409,10 @@ const catalog: Catalog = {
   // tool/ToolAbout.tsx
   "About this tool": "Über dieses Tool",
 
+  // tool/ToolPageLayout.tsx
+  "Previous tool": "Vorheriges Tool",
+  "Next tool": "Nächstes Tool",
+
   // tool/ToolIntro.tsx
   "Microphone: the app listens on this device and passes the tool only pitch, note timing and level, never audio. Nothing is recorded or uploaded, and your browser asks first.": "Mikrofon: Die App hört auf diesem Gerät zu und gibt dem Tool nur Tonhöhe, Timing der Noten und Lautstärke weiter, nie Audio. Nichts wird aufgenommen oder hochgeladen, und dein Browser fragt vorher.",
   "MIDI: notes from a connected keyboard or controller go to the tool. They stay on this device, and your browser asks first.": "MIDI: Noten von einem angeschlossenen Keyboard oder Controller gehen an das Tool. Sie bleiben auf diesem Gerät, und dein Browser fragt vorher.",

@@ -80,3 +80,52 @@
 .about-commands {
   flex-wrap: wrap;
 }
+
+/* Destinations stay below the playable surface, even when its height changes. */
+.neighbors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.neighbors a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 44px;
+  white-space: normal;
+  text-align: left;
+  justify-content: flex-start;
+}
+.neighbors a[rel="next"] {
+  justify-content: flex-end;
+  text-align: right;
+}
+.neighbors svg {
+  flex: none;
+}
+.neighbors a[rel="prev"] svg {
+  transform: scaleX(-1);
+}
+.neighbors span {
+  min-width: 0;
+}
+.neighbors small,
+.neighbors button {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.neighbors small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.neighbors strong {
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}

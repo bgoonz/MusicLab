@@ -22,7 +22,11 @@ play-and-record category can allow it; it also drags AirPods' playback to call q
 **What reaches whom.** The website gets all the web parts on the app deploy. The iPhone app bundles the
 templates and the app's code, so both fixes, and the Swift change, reach phones only in the next TestFlight
 build. No protocol, SDK or sandbox change, so 1.0 (29) and later builds keep working with the live sandbox.
-The Worker's copy of the template (AI builder source) catches up on the next Worker deploy.
+
+**Checks.** `npm run checks` on the branch and on the merge with main (2b53f8cd); the Looper and microphone
+e2e specs 86/86; the full Playwright suite on 2b53f8cd 1103 passed, 4 failed under load and passed alone
+(ear-review:64, merge-transcribe-helper:128, settings:20, listening-latency wired). Merged into main at
+2b53f8cd. Deployed in the orchestrator's combined release (sandbox, Worker, app) from main's tip.
 
 **Limits.** On the website Safari can't say which output is in use, so AirPods' delay is allowed for only
 after Measure with them. Where no input name says which is built in (Android, some Firefox setups) the
