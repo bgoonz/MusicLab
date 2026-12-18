@@ -6,7 +6,7 @@ have the full feature set and be intuitively usable in each view." Mid-task: "fi
 instruments including drums and convert that to audio, then feed it into song lab and see if it can reproduce the
 score. That should be our benchmark for this."
 
-Built on [Song Studio](song-studio.md) (16 to 17 December). Resume file: [song-studio-3](../resume/song-studio-3.md).
+Built on [Song Studio](song-studio.md) (16 to 17 December). Resume file (finished): [song-studio-3](../resume/done/song-studio-3.md).
 What the tool does now: [features/song-studio.md](../features/song-studio.md).
 
 ## What was wrong (audit, 18 December)
