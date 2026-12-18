@@ -15,6 +15,7 @@ import {
   communityKey,
   addedFromCommunityLabel,
   isFormerMember,
+  tagLabel,
   formatRating,
   rankScore,
   type CommunityCard as CardData,
@@ -35,7 +36,8 @@ import { classes } from "../app/classes";
 import { LoadFailed, pageRead } from "../app/load";
 import { explainActionError } from "../app/load-state";
 import { ActionError, useSignIn } from "../app/action";
-import { t } from "../i18n";
+import { t, tn } from "../i18n";
+import { Text } from "../app/RichText";
 import styles from "./CommunityPage.module.css";
 import { useConfirm } from "../app/ConfirmDialog";
 import { useDeleteTool } from "../tool/useDeleteTool";
@@ -64,7 +66,8 @@ export const PAGE_SIZE = 24;
 const fitOf = (tool: CardData) =>
   [tool.instrument, tool.level]
     .filter(Boolean)
-    .map((s, i) => (i === 0 ? s!.charAt(0).toUpperCase() + s!.slice(1) : s))
+    .map((s) => tagLabel(s!))
+    .map((s, i) => (i === 0 ? s.charAt(0).toUpperCase() + s.slice(1) : s))
     .join(" · ");
 
 /** Tools other musicians published: search, filter, sort; add one to your library; publish your own. */
@@ -145,8 +148,8 @@ export function CommunityPage() {
   const setSort = (value: Sort) =>
     setParam("sort", value === "new" ? "" : value);
   usePageMeta(
-    "Community tools | Practice Lab",
-    "Practice tools other musicians built and shared, rated out of 10.",
+    t("Community tools | Practice Lab"),
+    t("Practice tools other musicians built and shared, rated out of 10."),
     { image: shareImage(PAGE_ART.community) },
   );
 
@@ -298,9 +301,11 @@ export function CommunityPage() {
   async function unpublish(tool: CardData) {
     if (
       !(await confirm({
-        title: `Take "${tool.title}" out of the community?`,
-        body: <p>Ratings stay attached in case you publish it again.</p>,
-        action: "Unpublish",
+        title: t('Take "{title}" out of the community?', {
+          title: tool.title,
+        }),
+        body: <p>{t("Ratings stay attached in case you publish it again.")}</p>,
+        action: t("Unpublish"),
       }))
     )
       return;
@@ -312,7 +317,7 @@ export function CommunityPage() {
     } catch (e) {
       setUnpublishError(
         explainActionError(
-          t("Couldn't unpublish \"{title}\".", { title: tool.title }),
+          t('Couldn\'t unpublish "{title}".', { title: tool.title }),
           e,
         ),
       );
@@ -325,7 +330,9 @@ export function CommunityPage() {
   async function addToLibrary(card: CardData) {
     const entry = await community.get(card.id);
     if (!entry) {
-      setUnpublishError(`"${card.title}" isn't published any more.`);
+      setUnpublishError(
+        t('"{title}" isn\'t published any more.', { title: card.title }),
+      );
       return;
     }
     const { record } = await myTools.addVersion({
@@ -346,14 +353,14 @@ export function CommunityPage() {
       {deleteDialog}
       <PageHeader
         className={c("intro")}
-        eyebrow="Community"
-        title="Practice tools other musicians built and shared."
+        eyebrow={t("Community")}
+        title={t("Practice tools other musicians built and shared.")}
         titleId="community-title"
         lede={
           <>
-            Open one and practice, or add a copy to your library.
+            {t("Open one and practice, or add a copy to your library.")}
             {community.scope === "device" &&
-              " Accounts aren't set up here, so this catalog lives on this device."}
+              ` ${t("Accounts aren't set up here, so this catalog lives on this device.")}`}
           </>
         }
         // The app runs Community tools; publishing stays on the website (its check sends the tool to AI).
@@ -365,7 +372,7 @@ export function CommunityPage() {
               className={c("publish-link")}
               icon={<Icon name="upload" size={18} />}
             >
-              Publish one of your tools
+              {t("Publish one of your tools")}
             </ButtonLink>
           )
         }
@@ -379,26 +386,26 @@ export function CommunityPage() {
       >
         <SearchField
           id="community-search"
-          label="Search community tools"
+          label={t("Search community tools")}
           hideLabel
           landmark={false}
           size="lg"
           className={c("finder-search")}
-          placeholder="Search: intervals, swing, bass clef…"
+          placeholder={t("Search: intervals, swing, bass clef…")}
           value={search}
           data-testid="community-search"
           onChange={setSearch}
         />
         <div className={c("finder-filters")}>
-          <Field label="Category">
+          <Field label={t("Category")}>
             <select
               value={category}
               onChange={(event) => setCategory(event.target.value)}
             >
-              <option value="">All categories</option>
+              <option value="">{t("All categories")}</option>
               {CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
-                  {cat}
+                  {t(cat)}
                 </option>
               ))}
             </select>
@@ -409,44 +416,44 @@ export function CommunityPage() {
           className={c("more-filters")}
           open={Boolean(instrument || level || sort !== "new") || undefined}
         >
-          <summary>More filters</summary>
+          <summary>{t("More filters")}</summary>
           <div className={c("finder-filters")}>
-            <Field label="Instrument">
+            <Field label={t("Instrument")}>
               <select
                 value={instrument}
                 data-testid="community-instrument"
                 onChange={(event) => setParam("instrument", event.target.value)}
               >
-                <option value="">Any instrument</option>
+                <option value="">{t("Any instrument")}</option>
                 {INSTRUMENTS.map((i) => (
                   <option key={i} value={i}>
-                    {i}
+                    {tagLabel(i)}
                   </option>
                 ))}
               </select>
             </Field>
-            <Field label="Level">
+            <Field label={t("Level")}>
               <select
                 value={level}
                 data-testid="community-level"
                 onChange={(event) => setParam("level", event.target.value)}
               >
-                <option value="">Any level</option>
+                <option value="">{t("Any level")}</option>
                 {LEVELS.map((l) => (
                   <option key={l} value={l}>
-                    {l}
+                    {tagLabel(l)}
                   </option>
                 ))}
               </select>
             </Field>
-            <Field label="Sort">
+            <Field label={t("Sort")}>
               <select
                 value={sort}
                 data-testid="community-sort"
                 onChange={(event) => setSort(event.target.value as Sort)}
               >
-                <option value="new">Newest</option>
-                <option value="top">Top rated</option>
+                <option value="new">{t("Newest")}</option>
+                <option value="top">{t("Top rated")}</option>
               </select>
             </Field>
           </div>
@@ -470,7 +477,7 @@ export function CommunityPage() {
         // "Loading…" exactly: the pre-render waits for it to go (prerender-snapshots.ts).
         <div className={c("results")} data-testid="community-loading">
           <p className={c("count")} role="status">
-            Loading…
+            {t("Loading…")}
           </p>
           <SketchCards
             count={6}
@@ -483,23 +490,39 @@ export function CommunityPage() {
         <EmptyState>
           {/* The app can't publish (that stays on the website), so it doesn't ask people to. */}
           {IS_NATIVE ? (
-            "No tools here yet. Check back soon."
+            t("No tools here yet. Check back soon.")
           ) : (
-            <>
-              Nobody has published a tool yet. Open one of{" "}
-              <Link to="/">your tools</Link> and choose{" "}
-              <strong>Publish to community</strong> to be the first.
-            </>
+            <Text>
+              {t(
+                "Nobody has published a tool yet. Open one of [your tools](/) and choose **Publish to community** to be the first.",
+              )}
+            </Text>
           )}
         </EmptyState>
       ) : shown.length === 0 && tools ? (
-        <EmptyState>No tools match.</EmptyState>
+        <EmptyState>{t("No tools match.")}</EmptyState>
       ) : (
         <div className={c("results")}>
           <p className={c("count")}>
-            {shown.length} {shown.length === 1 ? "tool" : "tools"}
-            {filtered ? " match" : ""} ·{" "}
-            {sort === "top" ? "top rated first" : "newest first"}
+            {filtered
+              ? tn(
+                  shown.length,
+                  "{count} tool matches · {order}",
+                  "{count} tools match · {order}",
+                  {
+                    order:
+                      sort === "top" ? t("top rated first") : t("newest first"),
+                  },
+                )
+              : tn(
+                  shown.length,
+                  "{count} tool · {order}",
+                  "{count} tools · {order}",
+                  {
+                    order:
+                      sort === "top" ? t("top rated first") : t("newest first"),
+                  },
+                )}
           </p>
           <ul className={c("grid")} data-testid="community-list">
             {visible.map((tool) => (
@@ -526,7 +549,9 @@ export function CommunityPage() {
                 data-testid="community-more"
                 onClick={() => void showMore()}
               >
-                Show more ({shown.length - visible.length} more)
+                {t("Show more ({count} more)", {
+                  count: shown.length - visible.length,
+                })}
               </Button>
             </p>
           )}
@@ -595,7 +620,7 @@ function CommunityCard({
       <div className={c("tool-top")}>
         <div className={c("pills")}>
           <Badge>{tool.category}</Badge>
-          {mine && <Badge tone="accent">Yours</Badge>}
+          {mine && <Badge tone="accent">{t("Yours")}</Badge>}
         </div>
         <Score summary={summary} />
       </div>
@@ -607,23 +632,26 @@ function CommunityCard({
       </div>
       {fit && <p className={c("fit")}>{fit}</p>}
       <p className={c("byline")}>
-        by {mine ? "you" : tool.ownerName} · v{tool.version} ·{" "}
-        {timeAgo(tool.updatedAt)}
+        {t("by {name} · v{version} · {time}", {
+          name: mine ? t("you") : tool.ownerName,
+          version: tool.version,
+          time: timeAgo(tool.updatedAt),
+        })}
       </p>
       <div className={c("tool-actions")}>
         <ButtonLink
           to={`/community/${tool.id}`}
           variant="primary"
-          aria-label={`Open ${tool.title}`}
+          aria-label={t("Open {title}", { title: tool.title })}
           icon={<Icon name="play" size={14} />}
         >
-          Open
+          {t("Open")}
         </ButtonLink>
         {mine ? (
           <>
             {!IS_NATIVE && (
               <ButtonLink to={`/t/${tool.toolId}/edit`}>
-                Edit your original
+                {t("Edit your original")}
               </ButtonLink>
             )}
             {/* Their own row: Unpublish at the left edge, Delete at the right. */}
@@ -635,7 +663,7 @@ function CommunityCard({
                 disabled={removing}
                 onClick={onUnpublish}
               >
-                {removing ? "Unpublishing…" : "Unpublish"}
+                {removing ? t("Unpublishing…") : t("Unpublish")}
               </Button>
               {onDelete && (
                 <Button
@@ -645,7 +673,7 @@ function CommunityCard({
                   disabled={removing}
                   onClick={onDelete}
                 >
-                  Delete
+                  {t("Delete")}
                 </Button>
               )}
             </div>
@@ -656,7 +684,7 @@ function CommunityCard({
             icon={<Icon name="plus" size={16} />}
             onClick={onAdd}
           >
-            Add to my library
+            {t("Add to my library")}
           </Button>
         )}
       </div>
@@ -672,14 +700,19 @@ function Score({ summary }: { summary: RatingSummary | undefined }) {
   return (
     <span
       className={c("score")}
-      aria-label={`Rated ${formatRating(summary.average)} out of ${RATING_MAX} by ${summary.count} ${summary.count === 1 ? "person" : "people"}`}
+      aria-label={tn(
+        summary.count,
+        "Rated {rating} out of {max} by {count} person",
+        "Rated {rating} out of {max} by {count} people",
+        { rating: formatRating(summary.average), max: RATING_MAX },
+      )}
     >
       <span className={c("score-value")}>
         {formatRating(summary.average)}
         <span>/{RATING_MAX}</span>
       </span>
       <span className={c("score-count")}>
-        {summary.count} {summary.count === 1 ? "rating" : "ratings"}
+        {tn(summary.count, "{count} rating", "{count} ratings")}
       </span>
     </span>
   );
@@ -755,10 +788,11 @@ function YourPublished({
       data-testid="your-published"
     >
       <div className={c("published-head")}>
-        <h2 id="publish-title">Your published tools</h2>
+        <h2 id="publish-title">{t("Your published tools")}</h2>
         <p>
-          Share a version of a tool you built. You can update it or take it down
-          any time.
+          {t(
+            "Share a version of a tool you built. You can update it or take it down any time.",
+          )}
         </p>
       </div>
 
@@ -767,11 +801,11 @@ function YourPublished({
           <Notice
             action={
               auth.canSignIn && (
-                <Button onClick={() => void signIn()}>Sign in</Button>
+                <Button onClick={() => void signIn()}>{t("Sign in")}</Button>
               )
             }
           >
-            Sign in to publish a version of a tool you built.
+            {t("Sign in to publish a version of a tool you built.")}
           </Notice>
           <ActionError error={signInError} />
         </>
@@ -791,7 +825,7 @@ function YourPublished({
                       <div>
                         <strong>{tool.title}</strong>
                         <span className={c("byline")}>
-                          Version {tool.version}
+                          {t("Version {version}", { version: tool.version })}
                           {ratings[tool.id]?.count ? (
                             <>
                               {" · "}
@@ -800,11 +834,13 @@ function YourPublished({
                           ) : null}
                         </span>
                       </div>
-                      <Badge tone="good">Published</Badge>
+                      <Badge tone="good">{t("Published")}</Badge>
                     </div>
                     {newer && (
                       <Notice>
-                        Your library has a newer version, v{newer}.
+                        {t("Your library has a newer version, v{version}.", {
+                          version: newer,
+                        })}
                       </Notice>
                     )}
                     <div className={c("published-actions")}>
@@ -814,14 +850,16 @@ function YourPublished({
                           variant="primary"
                           size="sm"
                         >
-                          Publish v{newer} from its page
+                          {t("Publish v{version} from its page", {
+                            version: newer,
+                          })}
                         </ButtonLink>
                       )}
                       <Button size="sm" onClick={() => void copyLink(tool)}>
-                        {copied === tool.id ? "Link copied" : "Copy link"}
+                        {copied === tool.id ? t("Link copied") : t("Copy link")}
                       </Button>
                       <ButtonLink to={`/community/${tool.id}`} size="sm">
-                        View in community
+                        {t("View in community")}
                       </ButtonLink>
                       <Button
                         variant="link"
@@ -829,7 +867,9 @@ function YourPublished({
                         disabled={removing === tool.id}
                         onClick={() => onUnpublish(tool)}
                       >
-                        {removing === tool.id ? "Unpublishing…" : "Unpublish"}
+                        {removing === tool.id
+                          ? t("Unpublishing…")
+                          : t("Unpublish")}
                       </Button>
                     </div>
                   </Card>
@@ -839,29 +879,30 @@ function YourPublished({
           )}
 
           <div className={c("publish-new")}>
-            <h3>Publish a tool</h3>
+            <h3>{t("Publish a tool")}</h3>
             {records === null ? (
-              <LoadingStatus>Loading your tools…</LoadingStatus>
+              <LoadingStatus>{t("Loading your tools…")}</LoadingStatus>
             ) : unpublished.length === 0 ? (
               <p className={c("muted small")}>
                 {records.length === 0 ? (
-                  <>
-                    Build or customize a tool in your{" "}
-                    <Link to="/">library</Link> first, then publish it here.
-                  </>
+                  <Text>
+                    {t(
+                      "Build or customize a tool in your [library](/) first, then publish it here.",
+                    )}
+                  </Text>
                 ) : (
-                  "Every tool of yours is published."
+                  t("Every tool of yours is published.")
                 )}
               </p>
             ) : (
               <>
-                <Field label="Tool">
+                <Field label={t("Tool")}>
                   <select
                     value={picked}
                     data-testid="publish-pick"
                     onChange={(event) => setPicked(event.target.value)}
                   >
-                    <option value="">Choose one of your tools…</option>
+                    <option value="">{t("Choose one of your tools…")}</option>
                     {unpublished.map((record) => (
                       <option key={record.id} value={record.id}>
                         {record.title}
@@ -888,9 +929,11 @@ function YourPublished({
                     data-testid="publish-preview"
                   >
                     <h4>
-                      Preview{" "}
+                      {t("Preview")}{" "}
                       <span className={c("muted small")}>
-                        · version {version.number}, as others will see it
+                        {t("· version {version}, as others will see it", {
+                          version: version.number,
+                        })}
                       </span>
                     </h4>
                     <ToolFrame

@@ -26,6 +26,20 @@ test.describe("Spanish browser", () => {
       page.getByRole("link", { name: "Metrónomo con compases en silencio" }),
     ).toHaveAttribute("href", "/practice/metronome-with-silent-bars");
   });
+
+  test("Community is in Spanish", async ({ page }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem("practice-lab:community", "device"),
+    );
+    await page.goto("/community");
+    await expect(
+      page.getByLabel("Buscar herramientas de la comunidad"),
+    ).toBeVisible();
+    await page.getByText("Más filtros").click();
+    await expect(page.getByLabel("Nivel", { exact: true })).toContainText(
+      "intermedio",
+    );
+  });
 });
 
 test.describe("Japanese browser", () => {
@@ -43,5 +57,13 @@ test.describe("Japanese browser", () => {
     await page.goto("/guides/your-data");
     await expect(page.getByTestId("guide")).toContainText("データの行き先");
     await expect(page.getByTestId("guide")).toContainText("この端末");
+  });
+
+  test("Community is in Japanese", async ({ page }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem("practice-lab:community", "device"),
+    );
+    await page.goto("/community");
+    await expect(page.getByLabel("コミュニティのツールを検索")).toBeVisible();
   });
 });

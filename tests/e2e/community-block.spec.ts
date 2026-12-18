@@ -50,9 +50,9 @@ test("blocking a creator hides their tools and reviews, and Settings unblocks th
   // Someone else sees both, and blocks the writer from their review.
   await switchPerson(page);
   await expect(page.getByTestId("reviews")).toContainText("Mean words here.");
+  // One press blocks, and the Undo message says so.
   await page.getByTestId("block-reviewer").click();
-  await expect(page.getByTestId("confirm-dialog")).toContainText("Block");
-  await page.getByTestId("confirm-ok").click();
+  await expect(page.getByTestId("undo-text")).toContainText("Blocked");
   await expect(page.getByTestId("reviews")).toHaveCount(0);
   // The average still counts the rating; only the review text is hidden.
   await expect(page.getByTestId("rating-summary")).toContainText("2.0/10");
@@ -98,7 +98,7 @@ test("blocking a creator hides their tools and reviews, and Settings unblocks th
   await expect(page.getByTestId("reviews")).toContainText("Mean words here.");
 });
 
-test("Block on a creator's tool page asks first, then hides the tool", async ({
+test("Block on a creator's tool page hides the tool at once, and Undo brings it back", async ({
   page,
 }) => {
   await runTool(
@@ -120,11 +120,11 @@ test("Block on a creator's tool page asks first, then hides the tool", async ({
   // Every Community tool says it fits the app's 13+ rating (App Review 4.7.5).
   await expect(page.getByTestId("age-label")).toHaveText("Rated 13+");
   await fromMenu(page, "block-owner");
-  // Cancel keeps it.
-  await page.getByTestId("confirm-cancel").click();
+  await expect(page.getByTestId("community-blocked")).toBeVisible();
+  // Undo keeps it.
+  await page.getByTestId("undo-button").click();
   await expect(page.getByTestId("community-title")).toHaveText("Loud Drill");
   await fromMenu(page, "block-owner");
-  await page.getByTestId("confirm-ok").click();
   await expect(page.getByTestId("community-blocked")).toBeVisible();
   // Unblock from the page itself.
   await page.getByTestId("unblock").click();
