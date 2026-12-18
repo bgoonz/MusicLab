@@ -50,11 +50,21 @@ test.describe("Customize is a quiet command", () => {
   ]) {
     test(`${path}: in ⋯, not a bright button`, async ({ page }) => {
       await page.goto(path);
-      await expect(page.locator("main .primary")).toHaveCount(0);
-      await page.getByTestId("tool-menu").click();
+      // Checked once the bar is there: "main .primary" counted at once passed only before the page drew,
+      // and the page's one bright button is the rating form's Post review (18 December).
+      await expect(page.getByTestId("tool-bar")).toBeVisible();
       await expect(
-        page.getByTestId("tool-menu-list").getByTestId("edit-tool"),
-      ).toHaveText("Customize");
+        page.getByTestId("tool-bar").locator(".primary"),
+      ).toHaveCount(0);
+      await expect(
+        page.locator("main .primary").filter({ hasText: "Customize" }),
+      ).toHaveCount(0);
+      await page.getByTestId("tool-menu").click();
+      const customize = page
+        .getByTestId("tool-menu-list")
+        .getByTestId("edit-tool");
+      await expect(customize).toHaveText("Customize");
+      await expect(customize).not.toHaveClass(/primary/);
     });
   }
 });
