@@ -12,6 +12,12 @@ import {
   rises,
   type Posterior,
 } from "./note-lines";
+import {
+  modelPieces,
+  pieceSamples,
+  rowCount,
+  windowCount,
+} from "./model-pieces";
 
 /**
  * Basic Pitch in a worker (transcribe.ts starts it), so the page and the tool keep running while the
@@ -77,18 +83,36 @@ async function hear({ id, modelUrl, samples, lines }: TranscribeJob) {
     const frames = new Rows();
     const onsets = new Rows();
     let last = 0;
-    await model.evaluateModel(
-      samples,
-      (f, o) => {
-        frames.add(f);
-        onsets.add(o);
-      },
-      (fraction) => {
-        if (current !== id || fraction - last < 0.02) return;
-        last = fraction;
-        answer({ id, progress: Math.min(1, fraction) });
-      },
-    );
+    // Handed over as the model's library can take it (model-pieces.ts): a long song a stretch at a time,
+    // and never a number of windows it can't cut. The rows are the same as in one go.
+    const cap = rowCount(samples.length);
+    const total = Math.max(1, windowCount(samples.length));
+    const pieces = modelPieces(samples.length);
+    let done = 0;
+    for (const piece of pieces) {
+      let seen = 0;
+      let kept = 0;
+      await model.evaluateModel(
+        pieceSamples(samples, piece),
+        (f, o) => {
+          // Only the windows between the one before and the ones after, which give them their surroundings.
+          if (seen++ < piece.skip || kept >= piece.take) return;
+          kept++;
+          const room = cap - frames.length;
+          if (room <= 0) return;
+          frames.add(room < f.length ? f.slice(0, room) : f);
+          onsets.add(room < o.length ? o.slice(0, room) : o);
+        },
+        (fraction) => {
+          const so = (done + Math.min(1, fraction) * piece.take) / total;
+          if (current !== id || so - last < 0.02) return;
+          last = so;
+          answer({ id, progress: Math.min(1, so) });
+        },
+      );
+      if (current !== id) return;
+      done += piece.take;
+    }
     const heard: Posterior = {
       frames: frames.data,
       onsets: onsets.data,

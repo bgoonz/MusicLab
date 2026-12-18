@@ -1,27 +1,58 @@
 # Song Studio
 
-A tool for learning a song from a recording the musician has: `templates/song-studio.html` (version 4). Plans and
+A tool for learning a song from a recording the musician has: `templates/song-studio.html` (version 5). Plans and
 research: [song-studio.md](../plans/song-studio.md) (16 to 17 December) and
 [song-studio-3.md](../plans/song-studio-3.md) (the one-surface layout and the full-score benchmark, 18 December).
+Version 5 is the [audit of 18 December](../log/2026-12-18-song-lab-audit.md): audio in, full score out.
 
 ## What it does today
 
-One card, one thing at a time: the song's name and facts (key, tempo, beats in a bar, bars), four views, one Play
-with the song's waveform, then Speed, Key and Loop, and two panels that stay shut until pressed.
+One card: the song's name and facts (key, tempo, beats in a bar, bars), what is written (Chords, Lead sheet, Full
+score), one Play with the song's waveform, the page, then Speed, Key and Loop. **Instruments, Fix timing and Save
+are screens that take the page's place** on a press and give it back (Back, or the same button again): nothing is
+stacked under anything else.
 
 - **One press in.** Open a song opens the file chooser at once; Record yourself starts the microphone and ends in a
   written page; Saved recordings lists the musician's takes, loops and audio in My files. A YouTube link (its sound
   recorded from the tab, kept in memory only) is built but off: the `videoLink` feature waits for Bryan.
 - **Listens by itself** (up to the first six minutes): beats and chords first, then every note, each shown as soon
   as it is ready. Either can fail without the other: a hummed tune with no chords is still written down, and chords
-  alone still make a chart.
-- **Four views** of one score (`lab.notation.songScore`):
-  - **Chords** (opens first): the main progression in words, then every bar as a box with its chord under its
-    section's name. The bar that is playing is marked and kept in view; press a bar to go there (with a loop on,
-    the loop moves there).
+  alone still make a chart. When the notes can't be heard the tool says the app's own reason ("Only the chords are
+  written down. …"), on the status line and on the empty page.
+- **Songs of any length get their notes** (fixed 18 December). The note model's library couldn't cut a recording
+  whose length left one of its windows over after sixteens: about one song in sixteen, of any length, got chords
+  and no notes, with Lead sheet and Full score shut. `apps/web/src/sandbox/model-pieces.ts` puts a window of
+  silence after such a recording and hears a long one a stretch at a time; the model's answer is the same rows
+  ([gotcha](../gotchas/app-sdk-tools.md)).
+- **Audio in, full score out.** The chords show while it listens; when the notes are written the **Full score
+  opens by itself**, unless the musician has already gone somewhere (chosen a page, opened a screen, pressed Play
+  or a bar). Every page can be opened at any time: one with nothing to show yet says why ("Writing down the
+  notes…").
+- **Three pages** of one score (`lab.notation.songScore`):
+  - **Chords:** the main progression in words, then every bar as a box with its chord under its section's name.
+    The bar that is playing is marked and kept in view; press a bar to go there (with a loop on, the loop moves
+    there).
   - **Lead sheet:** the page as it prints, melody with chords above.
-  - **Full score:** melody, bass and (once separated) drums in `<lab-sheet>`, with Hear the written notes.
-  - **Instruments:** hear the bass, middle or treble; separate the song and choose which parts play.
+  - **Full score:** every line in `<lab-sheet>`, with Hear the written notes. From the whole song at once that is
+    a melody and a bass line; **above it is the one-press offer to separate the instruments**, which gives each
+    part its own staff: melody (the voice), Instruments (the other instruments, when the song is sung), bass and
+    drums.
+- **The page is as tall as the screen has room for** (320 to 640 px on a computer, from `screen.availHeight`; the
+  app sizes a tool to its content, so the tool can't ask the window). A phone keeps its own height, and Full
+  screen gives the page the whole window.
+- **Instruments** (a screen). Before a song is separated: the same offer, and Bring out (bass, middle or treble of
+  the whole song). After: each part with **Solo** (that part alone, one at a time) and **Mute** (everything but
+  it, to play it yourself), and All parts. A part alone plays its own file, so it starts at once; a mix of
+  several is made first (`stems.ts` `stemAlone`, `mixStems`). The musician stays where they are while each part
+  is written down again.
+- **Fix timing** (a screen, with the page kept under it to show each press): Half tempo, Double tempo, Tap the
+  beat, Beats in a bar, Bar line earlier and later, A bar starts here, As heard. A recording can't always say
+  these, so the musician does, and the song is written again at once from the same notes. **The fixes are kept
+  for the song** and used when it is opened again. (A chord a beat from a bar line is written on it, so a one-beat
+  move shows in the notes, not the chord grid.)
+- **Save** (a screen): full score, lead sheet and chord chart as PDF (`lab.notation.songChart`, the preview and
+  the PDF from one drawing; the full score prints from its sheet, drawn out of sight), MusicXML and MIDI, each
+  with a line saying what it is for.
 - **The app's player is folded away** (`lab.media.offer({ compact: true })`): the tool's own Play, waveform, Speed,
   Key and Loop drive it. It comes back by itself for a video's picture, the question before a separation, an error
   or a Play the browser wants pressed on the page; Settings has Show every player control (markers, the speed
@@ -29,16 +60,15 @@ with the song's waveform, then Speed, Key and Loop, and two panels that stay shu
   Safari counts a press only there.
 - **Loop in bars** (off, 1, 2, 4, 8 bars or this section), shaded on the waveform and the grid. **Key** names the
   keys and moves the sound, the chords and the page together.
-- **Fix timing** (one panel): Half tempo, Double tempo, Tap the beat, Beats in a bar, Bar line earlier and later,
-  A bar starts here, As heard. A recording can't always say these, so the musician does, and the song is written
-  again at once from the same notes. **The fixes are kept for the song** and used when it is opened again. (A chord
-  a beat from a bar line is written on it, so a one-beat move shows in the notes, not the chord grid.)
-- **Save** (one panel): chord chart, lead sheet and full score as PDF (`lab.notation.songChart`, the preview and
-  the PDF from one drawing), MusicXML and MIDI.
-- **Settings:** title, composer, what was playing, which lines, chord names (C△7 or Cmaj7), Simple chords, Roman
-  numerals, Capo, paper, Listen again.
+- **Settings:** title, composer, what was playing, which lines (melody, bass, and for a separated song the other
+  instruments and the drums), chord names (C△7 or Cmaj7), Simple chords, Roman numerals, Capo, paper, Listen
+  again.
 - **One set of bars** for the grid, the loop, the sections and the pages: the written score's. The song ends with
   the bar its last new sound starts in (a last chord ringing on is not a bar).
+- **Separating is one press, never by itself.** The app sends a song only on a press in the tool
+  (`controller.ts` `#pressedInTool`; a file chooser ends the press), with what leaves the device and what it
+  costs beside the button ([rule 9](../interaction-standard.md#every-page)). A song separated before is found on
+  the device and written from its parts with nothing pressed.
 - **Not yet:** lyrics; correcting one chord by pressing it; a marker that follows the song on the pages.
 
 Any failure leaves the player working: the tool shows the app's sentence and nothing else stops.
@@ -70,13 +100,16 @@ beat is (`rhythm.ts`: kick, snare, backbeat), and the bass is heard alone.
 ## Tests
 
 `packages/sdk/src/song/*.test.ts`, `tests/bench/roundtrip.test.ts`, `tests/bench/band.test.ts`,
-`tests/bench/song.test.ts`, `tests/e2e/song-studio.spec.ts` (one surface, follow and jump, loop, key, fix timing
-kept for the next visit, save, a phone's fit, the separation flows). Playing is checked in Chromium only: the test
+`tests/bench/song.test.ts`, `tests/e2e/song-studio.spec.ts` (the score opening by itself, the screens, follow and
+jump, loop, key, fix timing kept for the next visit, save with the full score's PDF, a phone's and a tall screen's
+fit, Solo and Mute, the four staves, staying in Instruments through a separation, a song of a length the note
+model couldn't take and one over three minutes); `apps/web/src/sandbox/model-pieces.test.ts` (the same rows in
+stretches as in one go). Playing is checked in Chromium only: the test
 browser's WebKit ends an MP3 in a hidden `<video>` at once ([C26](../human-tasks.md#c26) for a real iPhone).
 
 ## Stems (live 17 December 2026)
 
-With `lab.media.offer({ stems: true })` the player gets an **Instruments** section, closed by default. (In Song Studio the player is folded away, so its Instruments view is where this shows; the player returns for the question when the tool can't ask it itself.) When the
+With `lab.media.offer({ stems: true })` the player gets an **Instruments** section, closed by default. (In Song Studio the player is folded away, so its Instruments screen and the offer above its Full score are where this shows; the player returns for the question when the tool can't ask it itself.) When the
 Worker's public offer says stems are set up (`STEMS_URL` and `STEMS_SECRET`; [E27](../human-tasks.md#e27)) and the
 song is audio of at most six and a half minutes, it offers to separate the song: the musician reads that the song
 is sent to the separation service and deleted there, and what it costs, and presses the button. **One press does
@@ -127,11 +160,14 @@ the next visit uploads nothing (and works signed out or offline). Until then not
   player's button on `/edit`; they run only with `E2E_FREE_API=https://free.test`, since the test app has no
   Worker address otherwise).
 - Playing: the parts at their levels are mixed into one WAV that the player's own element plays; all at full is
-  the original file again.
+  the original file again, and one part alone at full is that part's own file (nothing decoded, so it plays at
+  once: about 35 ms on a 3.5 minute song).
 - For tools: `lab.media.stems`, `separate()`, `setStems()`, `transcribe({ stem })`, `analyze({ stem })`;
-  `lab.notation.songScore(..., { melodyNotes, bassNotes, drums })`.
+  `lab.notation.songScore(..., { melodyNotes, bassNotes, otherNotes, drums })`.
 - Song Studio writes the melody from the vocals (from the other instruments when nobody sings), the bass from the
-  bass, and a drum part from the drums. Chords stay on the whole mix (no gain measured without drums).
+  bass, and a drum part from the drums. When the song is sung, the other instruments get a staff of their own
+  (`songScore`'s `otherNotes`: placed on the beat the other lines and the drums set, with no say in it, so the
+  benchmark's bars and lines are unchanged). Chords stay on the whole mix (no gain measured without drums).
 - Older phone apps: every field is optional on the wire; they have no stems and behave as before.
 
 **The service** ([E27](../human-tasks.md#e27), [log](../log/2026-12-17-e27-stems.md)). Demucs htdemucs on one T4 GPU

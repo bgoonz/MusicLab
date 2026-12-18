@@ -229,6 +229,57 @@ describe("songScore", () => {
     });
   });
 
+  it("writes a separated song's other instruments as a line of their own, on the others' beat", () => {
+    const beat = analysis.beats[1]! - analysis.beats[0]!;
+    const first = analysis.beats[map.bars[0]!.beat]!;
+    const stems = {
+      melodyNotes: [{ midi: 72, time: first, duration: beat, velocity: 0.8 }],
+      bassNotes: [{ midi: 40, time: first, duration: beat, velocity: 0.8 }],
+      drums: [
+        { drum: "kick" as const, time: first },
+        { drum: "snare" as const, time: first + beat },
+      ],
+    };
+    const without = songScore([], analysis, map, stems);
+    const withOther = songScore([], analysis, map, {
+      ...stems,
+      otherNotes: [
+        { midi: 64, time: first + beat, duration: beat, velocity: 0.7 },
+        // Off the beat on purpose: it must not move the bars the other lines set.
+        { midi: 67, time: first + beat * 2.4, duration: beat / 2, velocity: 0.7 },
+      ],
+    });
+    expect(withOther.parts.map((p) => p.name)).toEqual([
+      "Melody",
+      "Instruments",
+      "Bass",
+      "Drums",
+    ]);
+    expect(withOther.parts[1]!.notes[0]).toMatchObject({ start: 12, midi: 64 });
+    // The same tempo, meter, bars and lines as without it.
+    expect(withOther.tempo).toBe(without.tempo);
+    expect(withOther.meter).toEqual(without.meter);
+    expect(withOther.bars).toBe(without.bars);
+    expect(withOther.parts[0]).toEqual(without.parts[0]);
+    expect(withOther.parts[2]).toEqual(without.parts[1]);
+    // One instrument alone has no band around it.
+    const tune = Array.from({ length: 16 }, (_, i) => ({
+      midi: 72,
+      time: first + i * beat,
+      duration: beat * 0.9,
+      velocity: 0.8,
+    }));
+    expect(
+      songScore(tune, null, null, {
+        layout: "line",
+        melodyNotes: tune,
+        otherNotes: tune,
+      }).parts.map((p) => p.name),
+    ).toEqual(["Melody"]);
+    expect(toMusicXML(withOther)).toContain("<part-name>Instruments</part-name>");
+    expect(toMidiTracks(withOther)).toHaveLength(4);
+  });
+
   it("lets a drum kit move the bar line, with or without a drum part", () => {
     // A tune of plain quarter notes from the first beat, and a kit whose kick is one beat later all through.
     const beat = analysis.beats[1]! - analysis.beats[0]!;

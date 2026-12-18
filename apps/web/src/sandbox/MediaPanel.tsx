@@ -52,7 +52,9 @@ import {
   formatPrice,
   loadStems,
   mixStems,
+  playableStem,
   saveStems,
+  stemAlone,
   type StemSet,
   type StemsQuote,
 } from "./stems";
@@ -591,16 +593,21 @@ export function MediaPanel({
       if (latest.current.file && mixUrlRef.current) swap(null);
       return;
     }
-    const timer = setTimeout(() => {
-      void mixStems(stems, levels)
-        .then((wav) => {
-          if (!stale) swap(URL.createObjectURL(wav));
-        })
-        .catch(() => {
-          if (!stale)
-            setError(t("This browser couldn't mix the separated parts."));
-        });
-    }, 250);
+    // One part alone is its own file: no mixing, so it plays at once.
+    const alone = stemAlone(levels);
+    const timer = setTimeout(
+      () => {
+        void (alone ? playableStem(stems[alone]) : mixStems(stems, levels))
+          .then((sound) => {
+            if (!stale) swap(URL.createObjectURL(sound));
+          })
+          .catch(() => {
+            if (!stale)
+              setError(t("This browser couldn't mix the separated parts."));
+          });
+      },
+      alone ? 0 : 250,
+    );
     return () => {
       stale = true;
       clearTimeout(timer);
@@ -862,7 +869,14 @@ export function MediaPanel({
             markers: mk,
             stems: sl,
           } = command.settings;
-          if (sl !== undefined) setLevels((now) => ({ ...now, ...sl }));
+          // The same levels again are the same mix: nothing to load anew (a new one would cut the sound).
+          if (sl !== undefined)
+            setLevels((now) => {
+              const next = { ...now, ...sl };
+              return STEMS.every((stem) => next[stem] === now[stem])
+                ? now
+                : next;
+            });
           if (mk !== undefined) marks = tidyMarkers(mk, d);
           if (start !== undefined || end !== undefined)
             setRange(clampLoop(start ?? r?.start ?? 0, end ?? r?.end ?? d, d));

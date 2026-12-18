@@ -243,7 +243,7 @@ pay for or land on.
 
 <a id="c26"></a>
 
-- [ ] **C26. Song Studio's Play on your iPhone, about 3 minutes** (18 December; the website now, the app from its next build). In Safari open Song Studio, open any song, and press the tool's big Play once. Does the song start on that first press? If a second Play button and "Press Play to start" appear instead, say so: that fallback works, but the first press should do it. Repeat in the phone app once a build has the new Song Studio. Only you can check this: the test browser's Safari engine ends this kind of file at once in a hidden player, so no machine check proves it. [Plan](plans/song-studio-3.md#checked)
+- [ ] **C26. Song Studio's Play on your iPhone, about 3 minutes** (18 December; the website now, the app from its next build). In Safari open Song Studio, open any song, and press the tool's big Play once. Does the song start on that first press? If a second Play button and "Press Play to start" appear instead, say so: that fallback works, but the first press should do it. Then, with a song you have separated, open Instruments and press Solo on a part while it plays: does it carry on from the same place with only that part? Repeat in the phone app once a build has the new Song Studio. Only you can check this: the test browser's Safari engine ends this kind of file at once in a hidden player, so no machine check proves it. [Plan](plans/song-studio-3.md#checked)
 
 <a id="c24"></a>
 

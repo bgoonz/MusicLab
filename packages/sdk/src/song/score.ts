@@ -46,6 +46,12 @@ export interface ScoreOptions {
    */
   melodyNotes?: readonly TranscribedNote[];
   bassNotes?: readonly TranscribedNote[];
+  /**
+   * A separated song's other instruments (guitars, keys), heard in their own stem while the melody came
+   * from the voice: written as a line of their own between the melody and the bass, named "Instruments".
+   * A band only. They are placed on the beat the other lines and the drums give; they don't set it.
+   */
+  otherNotes?: readonly TranscribedNote[];
   /** Transcription.lines whole: `solo` is used for one line alone, `melody` and `bass` for a band. */
   lines?: Transcription["lines"];
   /**
@@ -205,6 +211,8 @@ export function songScore(
     name: string;
     clef?: "treble" | "bass";
     notes: readonly TranscribedNote[];
+    /** False: placed on the pulse the other lines give, without a say in it. */
+    pulse?: boolean;
   }[] = [];
   if (layout === "line") {
     if (options.melody !== false || options.bass !== false)
@@ -238,6 +246,12 @@ export function songScore(
           options.lines?.melody ??
           pickLine(notes, "top", split),
       });
+    if (options.otherNotes?.length)
+      lines.push({
+        name: "Instruments",
+        notes: options.otherNotes,
+        pulse: false,
+      });
     if (options.bass !== false)
       lines.push({
         name: "Bass",
@@ -249,7 +263,7 @@ export function songScore(
       });
   }
   // The pulse is read from everything that is written, with drums as the steadiest of it.
-  const forPulse = lines.flatMap((l) => [...l.notes]);
+  const forPulse = lines.flatMap((l) => (l.pulse === false ? [] : [...l.notes]));
   for (const h of options.drums ?? [])
     forPulse.push({
       midi: h.drum === "kick" ? 36 : 60,

@@ -323,6 +323,23 @@ export function wavBlob(pcm: Int16Array, channels: number, rate: number): Blob {
   return new Blob([header, pcm.buffer as ArrayBuffer], { type: "audio/wav" });
 }
 
+/**
+ * The one part playing alone at full level, or null. Its own file is then what the player plays, with
+ * nothing to decode or mix, so a part is heard alone at once.
+ */
+export function stemAlone(levels: Required<StemLevels>): Stem | null {
+  const on = STEMS.filter((stem) => levels[stem] > 0);
+  return on.length === 1 && levels[on[0]!] === 1 ? on[0]! : null;
+}
+
+/** A stem as a file the player's element can open: one kept on the device has lost its type. */
+export async function playableStem(blob: Blob): Promise<Blob> {
+  if (blob.type) return blob;
+  const head = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
+  const riff = [0x52, 0x49, 0x46, 0x46].every((byte, i) => head[i] === byte);
+  return new Blob([blob], { type: riff ? "audio/wav" : "audio/mp4" });
+}
+
 type Decoded = { channels: Float32Array[]; rate: number };
 
 /** The stems mixed at `levels`, as stereo WAV. One stem is decoded at a time to keep memory down. */

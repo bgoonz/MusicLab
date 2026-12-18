@@ -7,7 +7,9 @@ instruments including drums and convert that to audio, then feed it into song la
 score. That should be our benchmark for this."
 
 Built on [Song Studio](song-studio.md) (16 to 17 December). Resume file (finished): [song-studio-3](../resume/done/song-studio-3.md).
-What the tool does now: [features/song-studio.md](../features/song-studio.md).
+What the tool does now: [features/song-studio.md](../features/song-studio.md). The layout changed again the same
+evening ([audit](../log/2026-12-18-song-lab-audit.md)): Instruments, Fix timing and Save became screens that take
+the page's place, the full score opens by itself, and a separated part plays alone.
 
 ## What was wrong (audit, 18 December)
 

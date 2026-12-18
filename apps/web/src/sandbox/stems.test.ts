@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   formatPrice,
   mixStems,
+  playableStem,
   separate,
+  stemAlone,
   StemsRefusal,
   stemsDevice,
   stemSamples,
@@ -231,6 +233,23 @@ describe("stems", () => {
     // 0.1 + 0.15 + 0.4
     expect(view.getInt16(44, true) / 32767).toBeCloseTo(0.65, 3);
     expect(wavBlob(new Int16Array(4), 2, 8000).size).toBe(52);
+  });
+
+  it("knows a part playing alone, and gives its own file a type the player can open", async () => {
+    expect(stemAlone({ vocals: 0, drums: 0, bass: 1, other: 0 })).toBe("bass");
+    // Quieter than full, two parts, or none: a mix.
+    expect(stemAlone({ vocals: 0, drums: 0, bass: 0.5, other: 0 })).toBeNull();
+    expect(stemAlone({ vocals: 1, drums: 0, bass: 1, other: 0 })).toBeNull();
+    expect(stemAlone({ vocals: 0, drums: 0, bass: 0, other: 0 })).toBeNull();
+    expect(stemAlone({ vocals: 1, drums: 1, bass: 1, other: 1 })).toBeNull();
+    // Kept on the device, a stem has no type: a WAV starts "RIFF", anything else is the service's AAC.
+    const wav = wavBlob(new Int16Array(4), 2, 8000);
+    const kept = new Blob([await wav.arrayBuffer()]);
+    expect((await playableStem(kept)).type).toBe("audio/wav");
+    expect((await playableStem(kept)).size).toBe(wav.size);
+    expect((await playableStem(new Blob(["\0\0\0 ftypM4A "]))).type).toBe("audio/mp4");
+    const typed = new Blob(["x"], { type: "audio/mp4" });
+    expect(await playableStem(typed)).toBe(typed);
   });
 
   it("gives one stem's samples, or everything but the drums, decoding each once", async () => {
