@@ -172,7 +172,7 @@ Turn the [measuring script](../archive/usability-2026-12-17-evidence/README.md) 
 on the first screen, nothing moves on Start, the tool's top edge under its limit. Correct its known mistakes first (it
 guesses the Start button; use the shared part from U3). Run it with the browser tests.
 
-**Done:** `tests/e2e/usability.spec.ts`, 64 tests ([log](../log/2026-12-17-u7-keep-it-that-way.md)). It found six tools whose Start still moves something; they are listed in the spec's `MOVES_ON_START`. Packages U0 to U7 are all complete; U8 is the one left.
+**Done:** `tests/e2e/usability.spec.ts`, 64 tests ([log](../log/2026-12-17-u7-keep-it-that-way.md)). It found six tools whose Start still moves something; they were listed in the spec's `MOVES_ON_START`, now empty ([fixed 18 December](../log/2026-12-18-six-moves-on-start.md)). Packages U0 to U7 are all complete; U8 is the one left.
 
 ### U8. One press does it (S to M, not started; Bryan, 17 December)
 

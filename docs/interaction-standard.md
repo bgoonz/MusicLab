@@ -103,4 +103,4 @@ fails as soon as it gains an "Advanced" section.
 
 The rest (one bright button, Start on the first screen, nothing moves on Start) needs a browser: `tests/e2e/usability.spec.ts` checks it
 (U7, from the [measuring script](archive/usability-2026-12-17-evidence/README.md)); its `MOVES_ON_START` lists the tools
-that still move on Start.
+that still move on Start (empty since 18 December; it may only shrink).
