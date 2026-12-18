@@ -114,7 +114,10 @@ export function LibraryPage() {
   }, [services.sessions]);
 
   // Undo on a deleted tool's message puts it back: list it again.
-  useEffect(() => onToolRestored(() => setMineAttempt((n) => n + 1)), []);
+  useEffect(
+    () => onToolRestored(() => setMineAttempt((n) => n + 1)),
+    [],
+  );
 
   useEffect(() => {
     setMine(null);
@@ -268,7 +271,7 @@ export function LibraryPage() {
       <h1 className="sr-only">
         {t("{site}: start practicing", { site: SITE_NAME })}
       </h1>
-      {/* The builder is the main thing that sets the site apart: first on home (Bryan, 18 December). */}
+      {/* The builder is what sets the site apart: first on home (Bryan, 18 December). */}
       {!aiOff && (
         <Section
           title={t("Build your own")}
@@ -286,9 +289,7 @@ export function LibraryPage() {
             onDrop={pictures.onDrop}
           >
             <label htmlFor="hero-prompt" id="hero-title">
-              {t(
-                "Need something specific? Describe it, and AI builds the tool.",
-              )}
+              {t("Need something specific? Describe it, and AI builds the tool.")}
             </label>
             <textarea
               id="hero-prompt"

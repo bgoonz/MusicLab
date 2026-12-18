@@ -37,11 +37,7 @@ async function seedRecent(
       localStorage.setItem(
         "practice-lab:recent:guest-u4",
         JSON.stringify(
-          list.map((r) => ({
-            path: r.path,
-            title: r.title,
-            at: now - r.daysAgo * day,
-          })),
+          list.map((r) => ({ path: r.path, title: r.title, at: now - r.daysAgo * day })),
         ),
       );
     },
@@ -61,10 +57,7 @@ for (const view of [
     await expect(page.getByTestId("home-continue")).toHaveCount(0);
     const cards = page.getByTestId("daily-card");
     await expect(cards).toHaveCount(5);
-    await expect(cards.first()).toHaveAttribute(
-      "data-file",
-      "standard-metronome",
-    );
+    await expect(cards.first()).toHaveAttribute("data-file", "standard-metronome");
     await expect(cards.first()).toHaveClass(/bright/);
     await expect(page.locator("[class*=bright]")).toHaveCount(1);
     await expect(cards.first()).toBeInViewport();
@@ -83,27 +76,11 @@ test("return visit: yesterday's tool is first in Continue, one press away", asyn
   page,
 }) => {
   await seedRecent(page, [
-    {
-      path: "/practice/chord-progression-play-along",
-      title: "Chord Play-Along",
-      daysAgo: 1,
-    },
+    { path: "/practice/chord-progression-play-along", title: "Chord Play-Along", daysAgo: 1 },
     { path: "/practice/chromatic-tuner", title: "Tuner and Drone", daysAgo: 2 },
-    {
-      path: "/practice/online-metronome",
-      title: "Standard Metronome",
-      daysAgo: 3,
-    },
-    {
-      path: "/practice/online-looper-pedal",
-      title: "Looper Pedal",
-      daysAgo: 4,
-    },
-    {
-      path: "/practice/interval-ear-training",
-      title: "Ear Trainer",
-      daysAgo: 5,
-    },
+    { path: "/practice/online-metronome", title: "Standard Metronome", daysAgo: 3 },
+    { path: "/practice/online-looper-pedal", title: "Looper Pedal", daysAgo: 4 },
+    { path: "/practice/interval-ear-training", title: "Ear Trainer", daysAgo: 5 },
   ]);
   await page.goto("/");
   const continued = page.getByTestId("continue-card");
@@ -114,16 +91,12 @@ test("return visit: yesterday's tool is first in Continue, one press away", asyn
   await expect(continued.last()).toContainText("Looper Pedal");
   // Continue's first card is the bright one now, not the metronome.
   await expect(continued.first()).toHaveClass(/bright/);
-  await expect(page.getByTestId("daily-card").first()).not.toHaveClass(
-    /bright/,
-  );
+  await expect(page.getByTestId("daily-card").first()).not.toHaveClass(/bright/);
 
   const presses = counter();
   await presses.press(continued.first());
   await expect(page).toHaveURL(/\/practice\/chord-progression-play-along$/);
-  await expect(
-    toolFrame(page).getByRole("button", { name: "Play" }),
-  ).toBeVisible({
+  await expect(toolFrame(page).getByRole("button", { name: "Play" })).toBeVisible({
     timeout: 15_000,
   });
   expect(presses.count).toBe(1);
@@ -137,18 +110,13 @@ test("a three-tool routine from home takes six presses, Start included", async (
   await presses.press(page.getByTestId("home-new-routine"));
   const picker = page.getByTestId("step-picker");
   for (const name of ["Standard Metronome", "Tuner and Drone", "Looper Pedal"])
-    await presses.press(
-      picker.getByRole("checkbox", { name, exact: true }),
-      "check",
-    );
+    await presses.press(picker.getByRole("checkbox", { name, exact: true }), "check");
   await expect(picker.getByRole("status")).toHaveText("3 tools ticked");
   await presses.press(page.getByTestId("step-picker-add"));
 
   await expect(page).toHaveURL(/\/routines\/routine-[\w-]+$/);
   await expect(page.getByTestId("drill")).toHaveCount(3);
-  await expect(page.getByTestId("drill").first()).toContainText(
-    "Standard Metronome",
-  );
+  await expect(page.getByTestId("drill").first()).toContainText("Standard Metronome");
   await expect(page.getByTestId("drill").last()).toContainText("Looper Pedal");
   await presses.press(page.getByTestId("play-routine"));
   await expect(page).toHaveURL(/\/play$/);
@@ -159,9 +127,7 @@ test("a three-tool routine from home takes six presses, Start included", async (
   // Back home, the routine is listed with its Start.
   await page.goto("/");
   const routines = page.getByTestId("home-routine-list");
-  await expect(routines).toContainText(
-    "Standard Metronome + Tuner and Drone + Looper Pedal",
-  );
+  await expect(routines).toContainText("Standard Metronome + Tuner and Drone + Looper Pedal");
   await expect(routines).toContainText("15 min · 3 steps");
   await expect(routines.getByRole("link", { name: /^Start / })).toBeVisible();
 });
@@ -172,28 +138,20 @@ test("the routine page adds several steps at once, in the order ticked", async (
   await page.goto("/");
   await page.getByTestId("home-new-routine").click();
   const picker = page.getByTestId("step-picker");
-  await picker
-    .getByRole("checkbox", { name: "Standard Metronome", exact: true })
-    .check();
+  await picker.getByRole("checkbox", { name: "Standard Metronome", exact: true }).check();
   await page.getByTestId("step-picker-add").click();
   await expect(page.getByTestId("drill")).toHaveCount(1);
 
   await page.getByTestId("add-steps").click();
   await picker.getByRole("searchbox").fill("ear");
-  await picker
-    .getByRole("checkbox", { name: "Ear Trainer", exact: true })
-    .check();
+  await picker.getByRole("checkbox", { name: "Ear Trainer", exact: true }).check();
   await picker.getByRole("searchbox").fill("");
-  await picker
-    .getByRole("checkbox", { name: "Chord Play-Along", exact: true })
-    .check();
+  await picker.getByRole("checkbox", { name: "Chord Play-Along", exact: true }).check();
   await page.getByTestId("step-picker-add").click();
   await expect(picker).toHaveCount(0);
   await expect(page.getByTestId("drill")).toHaveCount(3);
   await expect(page.getByTestId("drill").nth(1)).toContainText("Ear Trainer");
-  await expect(page.getByTestId("drill").nth(2)).toContainText(
-    "Chord Play-Along",
-  );
+  await expect(page.getByTestId("drill").nth(2)).toContainText("Chord Play-Along");
   await expect(page.getByTestId("save-state")).toHaveText("Saved");
 });
 
@@ -208,17 +166,11 @@ test("Build your own: first on home, one line and the box; lesson notes only whe
   await expect(prompt).toHaveAccessibleName(
     "Need something specific? Describe it, and AI builds the tool.",
   );
-  await expect(
-    page.getByRole("button", { name: "Add a picture" }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add a picture" })).toBeVisible();
   await expect(page.getByTestId("hero-lesson-notes")).toHaveCount(0);
   // The lesson story moved to its guide.
-  await expect(
-    page.getByText("From lesson notes to a daily routine"),
-  ).toHaveCount(0);
-  await expect(page).toHaveTitle(
-    "Practice Lab Music · Metronome, Tuner and Practice Tools",
-  );
+  await expect(page.getByText("From lesson notes to a daily routine")).toHaveCount(0);
+  await expect(page).toHaveTitle("Practice Lab Music · Metronome, Tuner and Practice Tools");
 
   await page.evaluate(() =>
     localStorage.setItem(
@@ -227,13 +179,8 @@ test("Build your own: first on home, one line and the box; lesson notes only whe
     ),
   );
   await page.reload();
-  await expect(page.getByTestId("hero-lesson-notes")).toHaveAttribute(
-    "href",
-    "/lessons/new",
-  );
+  await expect(page.getByTestId("hero-lesson-notes")).toHaveAttribute("href", "/lessons/new");
 
   await page.goto("/guides/lessons-to-routines");
-  await expect(page.locator("main")).toContainText(
-    "From lesson notes to a daily routine",
-  );
+  await expect(page.locator("main")).toContainText("From lesson notes to a daily routine");
 });
