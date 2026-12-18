@@ -3,6 +3,9 @@
 Every release on 17 December reran the same failing tests alone. This finds the cause of each and fixes that,
 with no added retries and no deleted tests. Branch `claude/elegant-wilbur-c002e3`.
 
+**Live** in sandbox and Worker `2a8b008f` (merge `cd37f837`, 17:32 UTC; golden path 21/21). `npm run checks`
+passed on `cd37f837`.
+
 ## Causes and fixes
 
 | Test | Cause | Fix |
