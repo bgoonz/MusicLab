@@ -10,9 +10,10 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
 
 - **Orchestrator handoff** (17 Dec, for a new account or session): [resume/orchestrator.md](resume/orchestrator.md).
 
-- **Live** (18 Dec): sandbox, Worker and app `5a0f0c83` (**keys and frets sound at the press**, six-moves on the sandbox; [log](log/2026-12-18-orchestrator-release.md)); before it app `8f2afeeb` (**Build your own first on home**, [log](log/2026-12-18-home-builder-first.md)); Worker and app `3ee6e09c` (**stems on credits**, below); app `69506c5f` (**U6 plain AI settings**, [log](log/2026-12-17-u6-plain-ai-settings.md)); U5 `5bfb3f8a`, U4 `8ae0f3cb`; Worker and app `f991c57f` (**E27 stems**, [log](log/2026-12-17-e27-stems.md)); before them app and Worker `3ebeffa2`, sandbox `5b03f5b7` (**Song Studio 2**, [log](log/2026-12-17-song-studio-2.md), and U2's tool page); sandbox and Worker `9af795d5` (U3 stage B: the tools on the shared parts, [log](log/2026-12-17-u3-stage-b.md)); before them sandbox and Worker `4a8bd5f2` (U3 stage A, [log](log/2026-12-17-u3-stage-a.md)); before them `6acaccb2` (**Song Studio**, [feature](features/song-studio.md); before it **My files**: every save goes into one organized folder, a folder picked on
-  disk in Chrome and Edge, `/files`, save toast; [feature](features/my-files.md)).
-  The iPhone part of My files (FileLibraryPlugin, the app's Documents folder) is in TestFlight build 39; Bryan checks [C22](human-tasks.md#c22). Each deploy and what it replaced: [rollback.md](rollback.md#deploys). `npm run status` reads the live markers.
+- **Live** (18 Dec): sandbox, Worker and app `5a0f0c83` (keys and frets sound at the press; six-moves; [log](log/2026-12-18-orchestrator-release.md)).
+  Earlier on 17–18 Dec: Build your own first on home, stems on credits, intuitive-app U2–U7, E27 stems, Song
+  Studio 2, My files, Song Studio. Each deploy and what it replaced: [rollback.md](rollback.md#deploys); the
+  stories are in [log/](log/README.md). My files' iPhone part is in TestFlight build 39 (Bryan checks [C22](human-tasks.md#c22)).
 - **Security headers (I1, 17 Dec, live).** HSTS a year with includeSubDomains on the app and the sandbox; GA's
   hosts in the CSP. The report-only CSP sweeps clean (`scripts/csp-sweep.ts`); enforcing it is W3. [log](log/2026-12-17-i1-security.md)
 - **GitHub scanning (17 Dec).** [log](log/2026-12-17-security-alerts.md). Test key shortened; CodeQL fixes.
