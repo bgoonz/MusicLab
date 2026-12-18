@@ -1196,7 +1196,9 @@ export class LooperHost {
       const quiet = Math.round(FREE_TAP_QUIET_S * rate);
       const ring = Math.round(SILENCE_TAIL_S * rate);
       const early =
-        before > least ? playingSpan(free.subarray(0, before), rate, gate) : null;
+        before > least
+          ? playingSpan(free.subarray(0, before), rate, gate)
+          : null;
       if (early && early.end - ring + quiet <= before) end = early.end;
     }
     // The start: not for a layer begun on its first note, which already starts there.
@@ -1869,6 +1871,42 @@ export class LooperHost {
     this.#redo = [];
     this.#reset();
     this.#emit();
+  }
+
+  /**
+   * Clear the loop but keep its layers aside, as undone layers, so the Undo message can bring the sound back
+   * (the Clear loop button; a tool's own `clear` request still throws everything away). A recording in
+   * progress is thrown away. Returns how many layers were kept, which `restoreCleared` needs.
+   */
+  clearKeeping(): number {
+    this.#loud();
+    this.#check = null;
+    if (this.#recording)
+      this.#abandon(this.#recording, "The loop was cleared.");
+    // Layers undone earlier stay gone; the ones on screen move to the end of the redo list, first layer last.
+    for (const layer of this.#redo) this.#release(layer);
+    const kept = [...this.#layers].reverse();
+    for (const layer of kept) {
+      layer.source?.stop();
+      layer.source = null;
+    }
+    this.#layers = [];
+    this.#redo = kept;
+    this.#afterRemoving();
+    return kept.length;
+  }
+
+  /** Bring back what `clearKeeping` set aside, if nothing has happened to the loop since. */
+  restoreCleared(count: number): boolean {
+    if (
+      this.#recording ||
+      this.#layers.length ||
+      count === 0 ||
+      this.#redo.length !== count
+    )
+      return false;
+    for (let i = 0; i < count; i++) this.redo();
+    return true;
   }
 
   setVolume(volume: number) {

@@ -5,7 +5,7 @@ import {
 } from "@practice-lab/protocol";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { AUTO_LABEL, ModelGuide, ModelSelect } from "../workshop/ModelGuide";
+import { ModelPicker } from "../workshop/ModelPicker";
 import { AUTO_MODEL, effortChoice, isAuto, modelAtEffort } from "./ai-progress";
 import { MODEL_GUIDE } from "../workshop/model-guide";
 import { useUserSettings } from "./settings";
@@ -46,10 +46,6 @@ export function AiOptions({
   const titleId = useId();
   const can = ai.canPay[kind];
   const choosing = ai.payer === "key" || ai.payer === "credits";
-  const shown =
-    ai.payer === "credits"
-      ? models.filter((item) => PAID_MODELS.has(item.id))
-      : models;
   // No saved model is Auto, for the planner as for tools.
   const currentModel =
     model === "planner" ? (settings.plannerModel ?? AUTO_MODEL) : ai.model;
@@ -273,18 +269,13 @@ export function AiOptions({
           {choosing && (
             <div className={c("fields")}>
               <div className={c("model-row")}>
-                <ModelSelect
-                  models={shown}
+                <ModelPicker
+                  models={models}
                   value={currentModel}
                   onChange={setCurrentModel}
                   label={model === "planner" ? t("Planner model") : t("Model")}
                   testId="ai-model"
-                  autoLabel={t(AUTO_LABEL)}
-                />
-                <ModelGuide
-                  models={shown}
-                  current={currentModel}
-                  onPick={setCurrentModel}
+                  access={ai.payer === "key" ? "key" : "credits"}
                 />
               </div>
               <label className={c("effort")}>

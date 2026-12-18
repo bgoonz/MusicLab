@@ -630,7 +630,7 @@ test.describe("the app's own build", () => {
   });
 
   // U4 (docs/plans/intuitive-app.md): the app's Library starts practice too. The daily five lead, the
-  // metronome bright; no builder; routines stay behind the Calendar beta in the app (scope of 6 December).
+  // metronome bright; no builder; routines show to everyone, in the app too (Bryan, 17 December).
   test("Library leads with the daily five, one press from the metronome", async ({
     page,
   }) => {
@@ -640,7 +640,7 @@ test.describe("the app's own build", () => {
     await expect(cards.first()).toHaveClass(/bright/);
     await expect(cards.first()).toBeInViewport();
     await expect(page.getByTestId("hero-prompt")).toHaveCount(0);
-    await expect(page.getByTestId("home-routines")).toHaveCount(0);
+    await expect(page.getByTestId("home-routines")).toBeVisible();
     await expect(page.getByTestId("library-my-files")).toBeVisible();
     await cards.first().click();
     await expect(page).toHaveURL(/\/practice\/online-metronome$/);

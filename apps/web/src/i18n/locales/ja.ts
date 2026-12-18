@@ -430,6 +430,7 @@ const catalog: Catalog = {
   "e.g. Intermediate player working on jazz standards. I read treble clef and prefer tab for guitar parts.": "例：ジャズスタンダードを練習中の中級者。ト音記号が読め、ギターパートはタブ譜が好み。",
   "Added to every tool you build and every lesson you clean up. {left} characters left.": "作成するツールと整理するレッスンのすべてに添えられます。残り {left} 文字。",
   "OpenRouter key": "OpenRouter キー",
+  "Your own AI key": "自分のAIキー",
   "Applies right away.": "すぐに反映されます。",
   "Language": "言語",
   "Same as my device ({language})": "デバイスと同じ（{language}）",
@@ -579,6 +580,10 @@ const catalog: Catalog = {
   "Nothing yet.": "まだありません。",
   "Delete what {name} keeps": "{name} が保存しているデータを削除",
 
+  // app/UndoMessage.tsx
+  "Couldn't bring it back.": "元に戻せませんでした。",
+  "Undo": "元に戻す",
+
   // app/UpdateBanner.tsx
   "Practice Lab was just updated. Reload to get the new version; anything you were building carries on.": "Practice Lab が更新されました。再読み込みすると新しいバージョンになります。作成中のものはそのまま続きます。",
   "A new version of Practice Lab is available.": "Practice Lab の新しいバージョンがあります。",
@@ -660,6 +665,11 @@ const catalog: Catalog = {
   "You've used all your free AI. {addKey} to keep building.": "無料の AI をすべて使い切りました。作成を続けるには{addKey}してください。",
   "Add your own key": "自分のキーを追加",
 
+  // app/leave-warning.tsx
+  "Leave without saving?": "保存せずに離れますか？",
+  "You have changes that aren't saved. If you leave now, you'll lose them.": "保存していない変更があります。今離れると失われます。",
+  "Leave": "離れる",
+
   // app/load-state.ts
   "You're offline. Connect to the internet, then try again.": "オフラインです。インターネットに接続してから、もう一度お試しください。",
   "Practice Lab couldn't be reached. Check your connection, then try again.": "Practice Lab に接続できませんでした。接続を確認してから、もう一度お試しください。",
@@ -700,6 +710,19 @@ const catalog: Catalog = {
   "This address isn't allowed to sign in. Add it under Authentication → Settings → Authorized domains.": "このアドレスはログインを許可されていません。Authentication → Settings → Authorized domains で追加してください。",
   "Sign-in didn't work. Please try again.": "ログインできませんでした。もう一度お試しください。",
 
+  // audio/AudioPracticePage.tsx
+  "Name this section": "このセクションに名前を付ける",
+  "It's kept with this recording, so you can come back to it.": "この録音と一緒に保存されるので、あとで戻れます。",
+  "Keep section": "セクションを保存",
+  "Name": "名前",
+  "Bars at {time}": "{time} からの小節",
+
+  // calendar/CalendarPage.tsx
+  "Removed \"{title}\" from {day}.": "「{title}」を{day}から削除しました。",
+
+  // calendar/DayCard.tsx
+  "Routine no longer available": "ルーティンは利用できなくなりました",
+
   // community/CommunityPage.tsx
   "Couldn't unpublish \"{title}\".": "「{title}」の公開を取り消せませんでした。",
   "The community didn't load.": "コミュニティを読み込めませんでした。",
@@ -723,6 +746,9 @@ const catalog: Catalog = {
 
   // community/PublishPanel.tsx
   "Couldn't publish it.": "公開できませんでした。",
+
+  // community/Ratings.tsx
+  "Your review was deleted.": "レビューを削除しました。",
 
   // files/FileList.tsx
   "{count} bytes": "{count} バイト",
@@ -773,7 +799,6 @@ const catalog: Catalog = {
   "Search your files": "ファイルを検索",
   "Sort": "並べ替え",
   "Newest": "新しい順",
-  "Name": "名前",
   "{count} files found": "{count} 件見つかりました",
   "No file matches that.": "一致するファイルはありません。",
   "Nothing saved yet": "まだ何も保存されていません",
@@ -1006,8 +1031,12 @@ const catalog: Catalog = {
   "This routine may have been deleted.": "このルーティンは削除された可能性があります。",
   "Couldn't save this practice.": "この練習を保存できませんでした。",
   "Saving…": "保存しています…",
+  "Discard this session?": "このセッションを破棄しますか？",
+  "What you just practiced won't be saved, and it won't count toward your history or your streak.": "今練習した内容は保存されず、履歴や連続記録にも含まれません。",
+  "Discard": "破棄",
 
   // practice/RoutinePage.tsx
+  "Removed \"{title}\" from the routine.": "「{title}」をルーティンから削除しました。",
   "Couldn't delete the routine.": "ルーティンを削除できませんでした。",
   "Add steps": "ステップを追加",
   "Add to the routine": "ルーティンに追加",
@@ -1042,6 +1071,9 @@ const catalog: Catalog = {
   "Couldn't save your profile.": "プロフィールを保存できませんでした。",
   "The musicians didn't load.": "ミュージシャンを読み込めませんでした。",
 
+  // sandbox/MediaPanel.tsx
+  "Removed the marker \"{name}\".": "マーカー「{name}」を削除しました。",
+
   // sandbox/MicBlocked.tsx
   "Open Settings": "設定を開く",
 
@@ -1052,7 +1084,7 @@ const catalog: Catalog = {
   "Practice Lab is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.": "Practice Labがマイクの使用を求めています。このツールが演奏した音と拍を聞き取れるように、「許可」を選んでください。音はこのデバイスの中にとどまり、ツールが受け取るのは音と拍だけで、録音は渡りません。",
   "Your browser is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.": "ブラウザがマイクの使用を求めています。このツールが演奏した音と拍を聞き取れるように、「許可」を選んでください。音はこのデバイスの中にとどまり、ツールが受け取るのは音と拍だけで、録音は渡りません。",
   "Reset {title}?": "{title}をリセットしますか？",
-  "The tool starts over and forgets everything it saved on this device: scores and streaks, the settings you chose, and what was due for review. Recorded takes, loops and what it keeps for you (like saved riffs or scores) stay; delete those in Settings.": "ツールは最初からやり直し、このデバイスに保存したすべてを忘れます。スコアや連続記録、選んだ設定、復習の予定も消えます。録音したテイク、ループ、ツールがあなたのために保管しているもの（保存したリフや楽譜など）は残ります。それらは設定から削除できます。",
+  "The tool starts over and forgets everything it saved: scores and streaks, the settings you chose, and what was due for review. Signed in, that clears it on all your devices, not just this one. Recorded takes, loops and what it keeps for you (like saved riffs or scores) stay; delete those in Settings.": "ツールは最初からやり直し、保存したすべてを忘れます。スコアや連続記録、選んだ設定、復習の予定も消えます。ログインしている場合は、このデバイスだけでなくすべてのデバイスで消えます。録音したテイク、ループ、ツールがあなたのために保管しているもの（保存したリフや楽譜など）は残ります。それらは設定から削除できます。",
   "Reset": "リセット",
   "Listening to the microphone and MIDI": "マイクとMIDIを聞いています",
   "Listening to the microphone": "マイクを聞いています",
@@ -1061,9 +1093,7 @@ const catalog: Catalog = {
   "Stop MIDI": "MIDIを止める",
   "How to use": "使い方",
   "Allow the microphone to record this loop. The sound stays on this device. Choose an audio interface if your guitar is plugged into one.": "このループを録音するために、マイクを許可してください。音はこのデバイスの中にとどまります。ギターをオーディオインターフェースにつないでいる場合は、そのインターフェースを選んでください。",
-  "Clear the loop?": "ループを消去しますか？",
-  "Every layer of this loop will be removed. This can't be undone.": "このループのすべてのレイヤーが削除されます。元に戻せません。",
-  "Clear": "消去",
+  "The loop was cleared.": "ループをクリアしました。",
   "Delete “{name}”?": "「{name}」を削除しますか？",
   "This take will be removed from this device. This can't be undone.": "このテイクはこのデバイスから削除されます。元に戻せません。",
   "Restart tool": "ツールを再起動",
@@ -1080,6 +1110,9 @@ const catalog: Catalog = {
   // sandbox/tool-bar.tsx
   "Full screen": "全画面",
   "Exit full screen": "全画面を終了",
+
+  // services/download.ts
+  "{name} couldn't be saved.": "{name} を保存できませんでした。",
 
   // services/keep-data.ts
   "Safari may clear recordings and progress kept on this device after seven days without a visit. To keep them, add Practice Lab to your Home Screen, or sign in so your progress is kept in your account.": "Safariは、7日間アクセスがないと、このデバイスに保存された録音や進捗を消去することがあります。残すには、Practice Labをホーム画面に追加するか、ログインして進捗をアカウントに保存してください。",
@@ -1173,9 +1206,9 @@ const catalog: Catalog = {
   "It moves to **Recently deleted** in your library, with its saved progress. You can restore it there for {count} days; after that it's gone for good.": "保存した進み具合とともに、ライブラリの**最近削除したもの**に移ります。{count} 日間はそこから復元でき、その後は完全に消えます。",
   "**It's published to the community.** Deleting it takes it out of the community now. Restoring it later won't publish it again; ratings stay attached in case you do. Copies other people added stay theirs.": "**コミュニティに公開中です。** 削除するとすぐにコミュニティから外れます。後で復元しても再公開はされませんが、再公開に備えて評価は残ります。ほかの人が追加したコピーはその人のものとして残ります。",
   "Delete and unpublish": "削除して公開を停止",
-  "Delete tool": "ツールを削除",
   "Couldn't delete it": "削除できませんでした",
   "OK": "OK",
+  "Deleted \"{title}\". It's in Recently deleted.": "「{title}」を削除しました。「最近削除したもの」にあります。",
 
   // ui/DataGrid.tsx
   "Loading table…": "表を読み込んでいます…",
@@ -1186,6 +1219,11 @@ const catalog: Catalog = {
   // ui/PageHeader.tsx
   "Breadcrumb": "パンくずリスト",
 
+  // workshop/ModelPicker.tsx
+  "Search models": "モデルを検索",
+  "Use {id}": "{id} を使う",
+  "No model matches.": "一致するモデルがありません。",
+
   // workshop/PromptPictures.tsx
   "That isn't a picture.": "画像ではありません。",
   "Picture {number} for the AI": "AI用の画像{number}",
@@ -1194,6 +1232,22 @@ const catalog: Catalog = {
   "Add another picture": "画像をもう1枚追加",
   "Add a picture": "画像を追加",
   "Paste a picture of a tool into the box. The AI can see it.": "ツールの画像をボックスに貼り付けてください。AIが見ることができます。",
+
+  // workshop/model-choices.ts
+  "Auto: picks a model for each request": "自動：リクエストごとにモデルを選びます",
+
+  // workshop/model-guide.ts
+  "Best quality": "最高品質",
+  "Fastest": "最速",
+  "Strong all-rounder": "万能で高性能",
+  "Cheapest": "最安",
+  "Balanced": "バランス型",
+  "Small and cheap": "小型で低価格",
+  "Premium": "プレミアム",
+  "Alternative": "代替",
+  "New · open weights": "新登場・オープンウェイト",
+  "Strong, cheap input": "高性能・入力が安い",
+  "Lower cost": "低コスト",
 
   // library/site-meta.ts
   "Practice Lab Music · Metronome, Tuner and Practice Tools": "Practice Lab Music · メトロノーム、チューナーと練習ツール",

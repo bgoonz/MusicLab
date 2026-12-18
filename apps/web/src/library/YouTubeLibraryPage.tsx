@@ -1,4 +1,5 @@
 import { LoadingStatus } from "../ui/LoadingStatus";
+import { useLeaveWarning } from "../app/leave-warning";
 import { youtubeVideoId } from "@practice-lab/protocol";
 import { useEffect, useId, useState } from "react";
 import { Link } from "react-router";
@@ -449,6 +450,13 @@ function VideoForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const previewId = video?.videoId ?? youtubeVideoId(url);
+  // Typed but not saved yet: leaving the page asks first.
+  const { dialog: leaveDialog } = useLeaveWarning(
+    !saving &&
+      (video
+        ? title !== video.title || category !== (video.category ?? "")
+        : url.trim() !== "" || title.trim() !== "" || category.trim() !== ""),
+  );
 
   async function submit() {
     setError("");
@@ -477,6 +485,8 @@ function VideoForm({
   }
 
   return (
+    <>
+      {leaveDialog}
     <form
       className={c("video-form")}
       onSubmit={(event) => {
@@ -541,5 +551,6 @@ function VideoForm({
         </p>
       )}
     </form>
+    </>
   );
 }

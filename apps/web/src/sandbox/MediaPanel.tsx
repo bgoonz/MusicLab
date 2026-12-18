@@ -40,7 +40,14 @@ import { LinkCapture } from "./LinkCapture";
 import { RecordingNow } from "./RecordingNow";
 import { SavedRecordingsDialog } from "./SavedRecordingsDialog";
 import type { SavedSources } from "../services/saved-recordings";
-import { loadMarkers, mediaMarkerKey, saveMarkers } from "./markerStore";
+import {
+  loadMarkers,
+  mediaMarkerKey,
+  restoreMarker,
+  saveMarkers,
+} from "./markerStore";
+import { showUndo } from "../app/undo";
+import { t } from "../i18n";
 import {
   formatPrice,
   loadStems,
@@ -1474,14 +1481,25 @@ export function MediaPanel({
                   }),
                 )
               }
-              onRemove={(m) =>
+              onRemove={(m) => {
                 changeMarkers(
                   applyMarkerControl(markers, {
                     action: "marker-remove",
                     marker: m.id,
                   }),
-                )
-              }
+                );
+                const key = markerKey.current;
+                if (key)
+                  showUndo({
+                    message: t('Removed the marker "{name}".', {
+                      name: m.name,
+                    }),
+                    onUndo: () => {
+                      const next = restoreMarker(key, m);
+                      if (markerKey.current === key) setMarkers(next);
+                    },
+                  });
+              }}
             />
           )}
         </>

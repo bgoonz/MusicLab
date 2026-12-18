@@ -54,6 +54,7 @@ import styles from "./App.module.css";
 import { UpdateBanner } from "./UpdateBanner";
 import { PaidLimitNotice } from "./PaidLimitNotice";
 import { SavedToast } from "../files/SavedToast";
+import { UndoMessage } from "./UndoMessage";
 import { AnnouncementBanner } from "./AnnouncementBanner";
 import { PromotionBanner } from "./PromotionBanner";
 import { GetAppBanner } from "./GetAppBanner";
@@ -555,7 +556,10 @@ export function App({ platform }: { platform: Platform }) {
                                   path="/tools"
                                   element={<YourToolsPage />}
                                 />
-                                <Route path="/files" element={<MyFilesPage />} />
+                                <Route
+                                  path="/files"
+                                  element={<MyFilesPage />}
+                                />
                                 <Route path="/new" element={<WorkshopPage />} />
                                 <Route
                                   path="/history"
@@ -818,6 +822,7 @@ export function App({ platform }: { platform: Platform }) {
                       </div>
                       <PaidLimitNotice />
                       <SavedToast />
+                      <UndoMessage />
                       <LiveDockHost />
                       <Help />
                       {!IS_NATIVE && <Footer />}

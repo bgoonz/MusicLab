@@ -257,18 +257,10 @@ test("tools export to a file, import back as a new version, and can be deleted",
     "isn't a valid tool file",
   );
 
-  // Delete asks first in the app's own dialog (Cancel keeps the tool), then takes it out of every list.
+  // Delete goes at once (an Undo message offers it back), and takes it out of every list.
   await page.goto("/t/shareable-drill");
   await fromMenu(page, "delete-tool");
-  await expect(page.getByTestId("confirm-dialog")).toContainText(
-    'Delete "Shareable Drill"?',
-  );
-  await expect(page.getByTestId("confirm-cancel")).toBeFocused();
-  await page.getByTestId("confirm-cancel").click();
   await expect(page.getByTestId("confirm-dialog")).toHaveCount(0);
-  await expect(page).toHaveURL(/\/t\/shareable-drill$/);
-  await fromMenu(page, "delete-tool");
-  await page.getByTestId("confirm-ok").click();
   // It waits in Recently deleted (delete-restore.spec.ts covers restoring and the 30-day purge).
   await expect(page).toHaveURL(/\/tools$/);
   await expect(page.getByTestId("all-tools")).not.toContainText(

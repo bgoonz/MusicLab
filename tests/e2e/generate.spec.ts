@@ -1,6 +1,12 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { status, toolFrame } from "./helpers";
 
+/** Opens a model picker and chooses one model by id (Auto plus a short list, or the full list with a key). */
+async function chooseModel(page: Page, testId: string, id: string) {
+  await page.getByTestId(`${testId}-choose`).click();
+  await page.locator(`[data-testid="${testId}-option"][value="${id}"]`).click();
+}
+
 // Generation is mocked at the network boundary: /api/* for the server path and openrouter.ai for
 // the bring-your-own-key path. No real model is called and no key is spent.
 
@@ -133,7 +139,7 @@ test("generates through the server, then repairs a tool that fails on load", asy
   await page.goto("/new");
   await page.getByTestId("ai-options").click();
   await expect(page.getByTestId("ai-key")).toHaveText("Server key");
-  await page.getByTestId("ai-model").selectOption("anthropic/claude-haiku-5.5");
+  await chooseModel(page, "ai-model", "anthropic/claude-haiku-5.5");
   await page.getByTestId("ai-effort").selectOption("low");
   await page.getByTestId("ai-prompt").fill("a tapping game");
   await page.getByTestId("ai-create").click();
@@ -173,7 +179,7 @@ test("changing a template saves your own copy, and the model is remembered", asy
   await expect(status(page)).toHaveText("running");
   await expect(page.getByTestId("template-banner")).toBeVisible();
   await page.getByTestId("ai-options").click();
-  await page.getByTestId("ai-model").selectOption("anthropic/claude-haiku-5.5");
+  await chooseModel(page, "ai-model", "anthropic/claude-haiku-5.5");
   // Options is a popover over the bar; close it to reach the button under it.
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("ai-options-panel")).toHaveCount(0);
@@ -196,7 +202,8 @@ test("changing a template saves your own copy, and the model is remembered", asy
 
   await page.reload();
   await page.getByTestId("ai-options").click();
-  await expect(page.getByTestId("ai-model")).toHaveValue(
+  await expect(page.getByTestId("ai-model")).toHaveAttribute(
+    "data-value",
     "anthropic/claude-haiku-5.5",
   );
 });
@@ -406,6 +413,7 @@ test("without a server, new tools start at medium effort, and a chosen effort is
   await page.getByTestId("ai-options").click();
   await expect(page.getByTestId("ai-effort")).toHaveValue("medium");
   await page.goto("/settings#ai");
+  await page.getByTestId("pref-own-key").locator("summary").first().click();
   const effort = page.getByTestId("pref-effort");
   await expect(effort).toHaveValue("medium");
   await effort.selectOption("high");
@@ -413,37 +421,31 @@ test("without a server, new tools start at medium effort, and a chosen effort is
   await expect(page.getByTestId("pref-effort")).toHaveValue("high");
 });
 
-test("new users start on Auto at medium, and the model guide picks a tested model", async ({
+test("new users start on Auto at medium; a key sees the full list with a search box and prices", async ({
   page,
 }) => {
   // The server's own default effort (here "high") doesn't change what users start with.
   await mockServer(page, true);
   await page.goto("/new");
   await page.getByTestId("ai-options").click();
-  await expect(page.getByTestId("ai-model")).toHaveValue("auto");
+  await expect(page.getByTestId("ai-model")).toHaveAttribute(
+    "data-value",
+    "auto",
+  );
   await expect(page.getByTestId("ai-effort")).toHaveValue("medium");
+  await page.getByTestId("ai-model-choose").click();
   // Tested models are offered even when OpenRouter's list (mocked to two models) leaves them out.
-  await expect(
-    page.getByTestId("ai-model").locator("option[value='moonshotai/kimi-k3']"),
-  ).toHaveCount(1);
-  await expect(
-    page
-      .getByTestId("ai-model")
-      .locator("option[value='deepseek/deepseek-v4.1-flash']"),
-  ).toHaveCount(1);
-
-  await page.getByTestId("model-guide-open").hover();
-  const guide = page.getByTestId("model-guide");
-  await expect(guide).toBeVisible();
-  await expect(guide).toContainText("Claude Opus 5.5");
-  await expect(guide).toContainText("$4 in · $20 out per M tokens");
-  await guide
-    .getByTestId("model-guide-item")
-    .filter({ has: page.getByText("Kimi K3", { exact: true }) })
-    .getByTestId("model-guide-use")
+  const panel = page.getByTestId("ai-model-panel");
+  await expect(panel).toContainText("Claude Opus 5.5");
+  await expect(panel).toContainText("$4/$20");
+  await expect(page.getByTestId("ai-model-search")).toBeVisible();
+  await page
+    .locator('[data-testid="ai-model-option"][value="moonshotai/kimi-k3"]')
     .click();
-  await expect(guide).toBeHidden();
-  await expect(page.getByTestId("ai-model")).toHaveValue("moonshotai/kimi-k3");
+  await expect(page.getByTestId("ai-model")).toHaveAttribute(
+    "data-value",
+    "moonshotai/kimi-k3",
+  );
 });
 
 test("a build keeps going after leaving the Workshop, says so elsewhere, and saves one version", async ({

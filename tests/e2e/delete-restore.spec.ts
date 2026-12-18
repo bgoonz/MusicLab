@@ -1,8 +1,9 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { runTool, toolFile, fromMenu } from "./helpers";
 
-// Deleting a tool from anywhere you see it asks first, moves it to Recently deleted for 30 days,
-// takes it out of the community if it was published, and can be undone from the library.
+// Deleting a tool from anywhere you see it goes at once with an Undo message (a published tool still asks
+// first, since it also leaves the community), moves it to Recently deleted for 30 days, and can be restored
+// from the library.
 
 // The community is kept on this device here, so tests never touch the shared Firestore catalog.
 test.beforeEach(async ({ page }) => {
@@ -78,26 +79,18 @@ async function publish(page: Page, id: string) {
   await expect(page.getByTestId("publish-panel")).toContainText("Published");
 }
 
-test("deleting from the tool page asks first, then the tool waits in Recently deleted and can be restored", async ({
+test("deleting from the tool page goes at once, then the tool waits in Recently deleted and can be restored", async ({
   page,
 }) => {
   await makeTool(page, "keeper-drill-abc123", "Keeper Drill");
   await page.goto("/t/keeper-drill-abc123");
 
-  // Cancel keeps it.
+  // No question for a tool that isn't published: it goes at once, with an Undo message.
   await fromMenu(page, "delete-tool");
-  await expect(dialog(page)).toContainText('Delete "Keeper Drill"?');
-  await expect(dialog(page)).toContainText("Recently deleted");
-  await expect(dialog(page)).toContainText("30 days");
-  await expect(page.getByTestId("delete-published-note")).toHaveCount(0);
-  await expect(page.getByTestId("confirm-cancel")).toBeFocused();
-  await shot(page, "modal");
-  await page.getByTestId("confirm-cancel").click();
-  await expect(page).toHaveURL(/\/t\/keeper-drill-abc123$/);
-
-  await fromMenu(page, "delete-tool");
-  await expect(page.getByTestId("confirm-ok")).toHaveText("Delete tool");
-  await page.getByTestId("confirm-ok").click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(page.getByTestId("undo-message")).toContainText(
+    'Deleted "Keeper Drill"',
+  );
 
   // Out of the list, into Recently deleted with its days left.
   await expect(page).toHaveURL(/\/tools$/);
@@ -130,7 +123,7 @@ test("deleting from the tool page asks first, then the tool waits in Recently de
 
   // Delete again from the page, then restore from the library.
   await fromMenu(page, "delete-tool");
-  await page.getByTestId("confirm-ok").click();
+  await expect(page.getByTestId("undo-message")).toBeVisible();
   await deletedRow(page, "Keeper Drill").getByTestId("restore-tool").click();
   await expect(page.getByTestId("restored-note")).toContainText(
     "Restored Keeper Drill",
@@ -146,7 +139,7 @@ test("deleting from the tool page asks first, then the tool waits in Recently de
   await expect(page.getByTestId("tool-title")).toHaveText("Keeper Drill");
 });
 
-test("deleting from a library card and from the Workshop, and Delete now asks again", async ({
+test("deleting from a library card and from the Workshop goes at once; Delete now asks again", async ({
   page,
 }) => {
   await makeTool(page, "card-gone-abc123", "Card Gone");
@@ -160,8 +153,7 @@ test("deleting from a library card and from the Workshop, and Delete now asks ag
     .filter({ hasText: "Card Gone" });
   await card.getByTestId("card-menu").click();
   await card.getByTestId("card-delete").click();
-  await expect(dialog(page)).toContainText('Delete "Card Gone"?');
-  await page.getByTestId("confirm-ok").click();
+  await expect(dialog(page)).toHaveCount(0);
   await expect(card).toHaveCount(0);
   await expect(deletedRow(page, "Card Gone")).toBeVisible();
 
@@ -172,8 +164,7 @@ test("deleting from a library card and from the Workshop, and Delete now asks ag
   // The Workshop.
   await page.goto("/t/workshop-gone-abc123/edit");
   await page.getByTestId("delete-tool").click();
-  await expect(dialog(page)).toContainText('Delete "Workshop Gone"?');
-  await page.getByTestId("confirm-ok").click();
+  await expect(dialog(page)).toHaveCount(0);
   await expect(page).toHaveURL(/\/tools$/);
   await expect(page.getByTestId("deleted-tool")).toHaveCount(2);
   await shot(page, "recently-deleted", page.getByTestId("recently-deleted"));
@@ -252,7 +243,6 @@ test("tools deleted 30 days ago are purged when the library loads", async ({
   await makeTool(page, "old-gone-abc123", "Old Gone");
   await page.goto("/t/old-gone-abc123");
   await fromMenu(page, "delete-tool");
-  await page.getByTestId("confirm-ok").click();
   await expect(
     deletedRow(page, "Old Gone").getByTestId("days-left"),
   ).toHaveText("30 days left");

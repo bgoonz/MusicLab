@@ -1,4 +1,5 @@
 import { msg, t } from "../i18n";
+import { dismissUndo, showUndo } from "../app/undo";
 import { createScreenAwake } from "./wake-lock";
 import { passPageKeys } from "./page-keys";
 import {
@@ -515,6 +516,15 @@ export function ToolFrame({
   // lab.looper: the app's looper for this tool and its state.
   const [looper, setLooper] = useState<LooperHost | null>(null);
   const [looperState, setLooperState] = useState<LooperState>(LOOPER_EMPTY);
+  // The Undo message for a cleared loop; it goes when the loop does anything else (a new layer, a recording).
+  const lastCleared = useRef<{ id: number; kept: number } | null>(null);
+  useEffect(() => {
+    const cleared = lastCleared.current;
+    if (cleared && looperState.status !== "empty") {
+      dismissUndo(cleared.id);
+      lastCleared.current = null;
+    }
+  }, [looperState.status]);
   const [askingRecord, setAskingRecord] = useState(false);
   // lab.export: the app's own "Save Groove 3.mid?" before any file reaches the musician's device.
   const { confirm, dialog: saveDialog } = useConfirm();
@@ -1001,7 +1011,7 @@ export function ToolFrame({
     const ok = await confirm({
       title: t("Reset {title}?", { title: tool.manifest.title }),
       body: t(
-        "The tool starts over and forgets everything it saved on this device: scores and streaks, the settings you chose, and what was due for review. Recorded takes, loops and what it keeps for you (like saved riffs or scores) stay; delete those in Settings.",
+        "The tool starts over and forgets everything it saved: scores and streaks, the settings you chose, and what was due for review. Signed in, that clears it on all your devices, not just this one. Recorded takes, loops and what it keeps for you (like saved riffs or scores) stay; delete those in Settings.",
       ),
       action: t("Reset"),
       tone: "danger",
@@ -1447,18 +1457,21 @@ export function ToolFrame({
           <recordKit.LooperPanel
             state={looperState}
             onStop={() => looper.stop()}
-            onClear={() =>
-              void confirm({
-                title: t("Clear the loop?"),
-                body: t(
-                  "Every layer of this loop will be removed. This can't be undone.",
-                ),
-                action: t("Clear"),
-                tone: "danger",
-              }).then((ok) => {
-                if (ok) looper.clear();
-              })
-            }
+            onClear={() => {
+              // At once, with Undo: the layers are kept aside for a few seconds (looper.clearKeeping).
+              const kept = looper.clearKeeping();
+              if (kept > 0) {
+                const id = showUndo({
+                  message: t("The loop was cleared."),
+                  onUndo: () => {
+                    if (!looper.restoreCleared(kept))
+                      throw new Error("The loop has changed since.");
+                  },
+                });
+                // Once the loop changes in any other way, the old layers can't come back: so neither does Undo.
+                lastCleared.current = { id, kept };
+              }
+            }}
           />
         )}
         {recordKit &&

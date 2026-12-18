@@ -34,15 +34,7 @@ import {
 } from "../services/drill-timer";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
-import {
-  Badge,
-  Button,
-  ButtonLink,
-  Card,
-  Field,
-  Notice,
-  PageHeader,
-} from "../ui";
+import { Badge, Button, Card, Field, Notice, PageHeader } from "../ui";
 import styles from "./PlayRoutinePage.module.css";
 import { recapFrom, sendRecap } from "../services/shared-routines";
 import {
@@ -63,6 +55,7 @@ import {
 } from "../app/load";
 import { ActionError, useAction } from "../app/action";
 import { t } from "../i18n";
+import { useConfirm } from "../app/ConfirmDialog";
 
 const c = classes(styles);
 
@@ -112,6 +105,7 @@ export function PlayRoutinePage() {
   const { theme } = useTheme();
   const { settings: preferences } = useUserSettings();
   const navigate = useNavigate();
+  const { confirm, dialog } = useConfirm();
   const [routine, setRoutine] = useState<RoutineRecord | null | undefined>(
     undefined,
   );
@@ -166,31 +160,36 @@ export function PlayRoutinePage() {
     if (shownRoutine.current !== routineId) setRoutine(undefined);
     shownRoutine.current = routineId;
     setLoadError(null);
-    pageRead(() => routines.get(routineId)).then(async (found) => {
-      if (!live) return;
-      setRoutine(found);
-      if (!found) return;
-      if (found.drills.length) analytics.count("routine_started");
-      if (found.sharedFrom && !user.isGuest && !proofStart.current) {
-        proofStart.current = auth
-          .idToken()
-          .then((token) => startPractice(FREE_API, token, found.sharedFrom!.id))
-          .catch(() => null);
-      }
-      setSeconds(found.drills.map(() => 0));
-      const [loadedTools, history] = await Promise.all([
-        Promise.all(found.drills.map((d) => loadDrillTool(d.source, tools))),
-        sessions.list(),
-      ]);
-      setReviews(
-        found.drills.map((d, i) =>
-          loadedTools[i]?.manifest.review && d.review !== false
-            ? dueReview(routineSessions(history), d.source)
-            : [],
-        ),
-      );
-      if (live) setDrillTools(loadedTools);
-    }, (error: unknown) => live && setLoadError(error ?? new Error("No answer")));
+    pageRead(() => routines.get(routineId)).then(
+      async (found) => {
+        if (!live) return;
+        setRoutine(found);
+        if (!found) return;
+        if (found.drills.length) analytics.count("routine_started");
+        if (found.sharedFrom && !user.isGuest && !proofStart.current) {
+          proofStart.current = auth
+            .idToken()
+            .then((token) =>
+              startPractice(FREE_API, token, found.sharedFrom!.id),
+            )
+            .catch(() => null);
+        }
+        setSeconds(found.drills.map(() => 0));
+        const [loadedTools, history] = await Promise.all([
+          Promise.all(found.drills.map((d) => loadDrillTool(d.source, tools))),
+          sessions.list(),
+        ]);
+        setReviews(
+          found.drills.map((d, i) =>
+            loadedTools[i]?.manifest.review && d.review !== false
+              ? dueReview(routineSessions(history), d.source)
+              : [],
+          ),
+        );
+        if (live) setDrillTools(loadedTools);
+      },
+      (error: unknown) => live && setLoadError(error ?? new Error("No answer")),
+    );
     return () => {
       live = false;
     };
@@ -400,6 +399,7 @@ export function PlayRoutinePage() {
     const totalSeconds = list.reduce((sum, o) => sum + o.seconds, 0);
     return (
       <main className={c("page recap")}>
+        {dialog}
         <PageHeader
           crumbs={[{ label: "Calendar", to: "/calendar" }]}
           title="Nice work"
@@ -539,7 +539,24 @@ export function PlayRoutinePage() {
           <Button onClick={() => setPhase("practice")}>
             Back to the drills
           </Button>
-          <ButtonLink to="/calendar">Discard</ButtonLink>
+          <Button
+            data-testid="discard-session"
+            onClick={() =>
+              void confirm({
+                title: t("Discard this session?"),
+                body: (
+                  <p>
+                    {t(
+                      "What you just practiced won't be saved, and it won't count toward your history or your streak.",
+                    )}
+                  </p>
+                ),
+                action: t("Discard"),
+              }).then((ok) => ok && navigate("/calendar"))
+            }
+          >
+            {t("Discard")}
+          </Button>
         </div>
         <ActionError error={saving.error} />
       </main>

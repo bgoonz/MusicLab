@@ -10,6 +10,7 @@ import { AiOptions } from "../app/AiOptions";
 import { AiUsage } from "../app/free-ai";
 import { useAiOff } from "../app/settings";
 import { classes } from "../app/classes";
+import { useLeaveWarning } from "../app/leave-warning";
 import { Button, Field, FieldRow, Notice, PageHeader } from "../ui";
 import styles from "./NewLessonPage.module.css";
 
@@ -53,6 +54,10 @@ export function NewLessonPage() {
   // The form is locked while cleaning up and saving, so what's shown is what gets saved, once.
   const busy = saving || cleanup.state.busy;
   const canSave = transcript.trim().length > 0 && !tooLong && !busy;
+  // A pasted transcript isn't kept until Save; leaving first asks (the lesson is saved by then if saving).
+  const { dialog: leaveDialog } = useLeaveWarning(
+    transcript.trim().length > 0 && !saving,
+  );
 
   async function save(withAi: boolean) {
     if (saving) return;
@@ -104,6 +109,7 @@ export function NewLessonPage() {
 
   return (
     <main className={c("page lesson-new")}>
+      {leaveDialog}
       <PageHeader
         crumbs={[{ label: "Lessons", to: "/lessons" }]}
         title="Add a lesson"

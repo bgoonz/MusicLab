@@ -940,7 +940,9 @@ describe("the app's looper", () => {
       frame < 2_500
         ? loud(frame)
         : frame >= 3_330 && frame < 3_370
-          ? (frame % 2 ? 0.5 : -0.5)
+          ? frame % 2
+            ? 0.5
+            : -0.5
           : room(frame);
     const { host, states } = await freeLoop(signal);
     expect(host.state.length).toBeGreaterThan(1.62);
@@ -957,7 +959,9 @@ describe("the app's looper", () => {
       frame < 2_500
         ? loud(frame)
         : frame % 300 < 20
-          ? (frame % 2 ? 0.0025 : -0.0025)
+          ? frame % 2
+            ? 0.0025
+            : -0.0025
           : still(frame);
     const { host } = await freeLoop(signal);
     expect(host.state.length).toBeGreaterThan(1.62);
@@ -1596,6 +1600,29 @@ describe("the app's looper", () => {
       redo: 0,
     });
     expect(playing(sources)).toHaveLength(0);
+  });
+
+  it("clears the loop but keeps its layers, so Undo can bring the sound back", async () => {
+    const { host, advance, sources } = setup();
+    await host.handle({ action: "record", bars: 1, bpm: 120 }, true);
+    advance(2_600);
+    await host.handle({ action: "record" }, true);
+    advance(2_400);
+    const ids = host.state.layers.map((l) => l.id);
+    expect(ids).toHaveLength(2);
+    const kept = host.clearKeeping();
+    expect(kept).toBe(2);
+    expect(host.state).toMatchObject({ status: "empty", layers: [] });
+    expect(playing(sources)).toHaveLength(0);
+    expect(host.restoreCleared(kept)).toBe(true);
+    expect(host.state.layers.map((l) => l.id)).toEqual(ids);
+    expect(host.state.redo).toBe(0);
+    expect(playing(sources)).toHaveLength(2);
+    // Once something else has happened to the loop, the old layers are not brought back.
+    expect(host.clearKeeping()).toBe(2);
+    await host.handle({ action: "clear" }, false);
+    expect(host.restoreCleared(2)).toBe(false);
+    expect(host.state.layers).toEqual([]);
   });
 
   it("plays at half speed and reversed, and won't overdub that way", async () => {
