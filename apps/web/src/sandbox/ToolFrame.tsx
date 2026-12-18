@@ -484,6 +484,12 @@ export function ToolFrame({
   } | null>(null);
   const offerCount = useRef(0);
   const linkAvailable = linkAvailableNow();
+  /** The media player's Play, callable in the same task as the tool's message (MediaPanel `playNow`). */
+  const mediaPlayNow = useRef<
+    ((id: number, before: number) => boolean) | null
+  >(null);
+  /** The newest command sent to the player (video commands share the counter, so not simply id - 1). */
+  const mediaSent = useRef(0);
   const [mediaCommands, setMediaCommands] = useState<
     { id: number; command: MediaControl; pressed?: boolean }[]
   >([]);
@@ -588,12 +594,14 @@ export function ToolFrame({
     setVideoCommands([]);
     setMediaOffer(null);
     setMediaCommands([]);
+    mediaSent.current = 0;
     setTakesState(TAKES_IDLE);
     mediaState.current = null;
     mediaFile.current = null;
     stopPlaying();
     const pushMedia = (command: MediaControl) => {
       const id = ++commandId.current;
+      mediaSent.current = id;
       setMediaCommands((list) => [...list.slice(-20), { id, command }]);
     };
     // Takes recorded or played "with the reference" start the media player at the same moment.
@@ -928,6 +936,14 @@ export function ToolFrame({
         }
         if (event.kind === "media-control") {
           const id = ++commandId.current;
+          const before = mediaSent.current;
+          mediaSent.current = id;
+          // Play starts in this task, while Safari still counts the musician's press in the tool.
+          if (
+            event.command.action === "play" &&
+            mediaPlayNow.current?.(id, before)
+          )
+            return;
           // A press separates at once only in the app's own templates, on their own pages (the
           // ones given openTool). The press check says a press happened in the tool, not which
           // button it was, so a community, AI-built or edited tool gets the player's own button.
@@ -1028,6 +1044,7 @@ export function ToolFrame({
   // The phone and the sound (phone app plan M7; services/phone-sound.ts, the app only).
   const sendMedia = (command: MediaControl) => {
     const id = ++commandId.current;
+    mediaSent.current = id;
     setMediaCommands((list) => [...list.slice(-20), { id, command }]);
   };
   const sendVideo = (command: VideoControl) => {
@@ -1193,6 +1210,7 @@ export function ToolFrame({
           linkAvailable={linkAvailable}
           theme={theme}
           commands={mediaCommands}
+          playNow={mediaPlayNow}
           onFile={(file) => {
             mediaFile.current = file;
             mediaStems.current = null;

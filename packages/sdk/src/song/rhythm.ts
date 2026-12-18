@@ -140,6 +140,16 @@ export const WEIGHTS: Record<string, number> = {
   change: 3,
   changeMiddle: 1,
   chart: 0.8,
+  // A drum kit says where the bar is: the kick is on the first beat, the snare on the beats between (2
+  // and 4 of four). And how fast the beat is: the snare is on every other beat. Set by hand on 18 December
+  // (no written tune has a kit to learn them from) and measured on eleven band songs: the four scores of
+  // tests/bench/roundtrip/band.ts, read right with a backbeat of 6 to 12, and the song bench's seven with
+  // drums (tests/bench/song/drums-check.ts), which chose none of them.
+  kick: 3,
+  kickMiddle: 0.5,
+  snare: -4,
+  snareMiddle: -3,
+  backbeat: 8,
 };
 
 /** How far (seconds) a player's onset sits from the grid, one standard deviation. */
@@ -436,6 +446,8 @@ export interface RhythmHints {
   bars?: readonly number[];
   /** Seconds where the chord changes. */
   changes?: readonly number[];
+  /** A drum kit's hits (a separated drum part): where the kick and the snare fall says where the bar is. */
+  drums?: readonly { time: number; drum: string }[];
   /** Known answers: a musician's own choice wins. */
   meter?: Meter;
   tempo?: number;
@@ -451,7 +463,7 @@ const METERS: { meter: Meter; beats: number; compound: boolean }[] = [
 ];
 
 /** Accents that are counted on every beat, not only where a note begins. */
-const ANY_BEAT = new Set(["onset", "span", "change", "chart"]);
+const ANY_BEAT = new Set(["onset", "span", "change", "chart", "kick", "snare"]);
 
 /** One way to write the notes: a pulse, how its beats divide, a meter and the beat the first bar starts on. */
 export interface Hypothesis {
@@ -511,6 +523,8 @@ function hypotheses(
     "home",
     "change",
     "chart",
+    "kick",
+    "snare",
   ])
     channels[name] = new Float64Array(n);
   const rhythm: Set<number>[] = Array.from({ length: n }, () => new Set());
@@ -566,6 +580,22 @@ function hypotheses(
     const b = t === undefined ? -1 : nearest(t);
     if (b >= 0) channels.chart![b] = 1;
   }
+  // A drum struck on the beat itself (one a sixteenth away is not on it).
+  let at = 0;
+  for (const hit of hints.drums ?? []) {
+    const channel = hit.drum === "kick" || hit.drum === "snare" ? channels[hit.drum]! : null;
+    if (!channel) continue;
+    while (at + 1 < n && Math.abs(beats[at + 1]! - hit.time) <= Math.abs(beats[at]! - hit.time)) at++;
+    while (at > 0 && Math.abs(beats[at - 1]! - hit.time) < Math.abs(beats[at]! - hit.time)) at--;
+    if (Math.abs(beats[at]! - hit.time) < period * 0.17) channel[at] = 1;
+  }
+  // The share of the snare's hits that are on a beat with another two beats on: all of them at the right
+  // pulse, few at half, double or two thirds of it.
+  const snares = (hints.drums ?? []).filter((h) => h.drum === "snare").length;
+  let paired = 0;
+  for (let b = 0; b + 2 < n; b++)
+    if (channels.snare![b] && channels.snare![b + 2]) paired++;
+  const backbeat = snares >= 8 ? Math.min(1, paired / snares) : 0;
   const alike = (shape: readonly Set<number>[], lag: number) => {
     let sum = 0;
     let count = 0;
@@ -612,6 +642,7 @@ function hypotheses(
       const evidence: Record<string, number> = {
         ...pulse.evidence,
         ...repeats,
+        backbeat,
       };
       evidence[`in${meter.meter.beats}`] = 1;
       for (const [name, channel] of Object.entries(channels)) {

@@ -47,7 +47,13 @@ export interface ScoreOptions {
   bassNotes?: readonly TranscribedNote[];
   /** Transcription.lines whole: `solo` is used for one line alone, `melody` and `bass` for a band. */
   lines?: Transcription["lines"];
+  /**
+   * A drum kit's hits (lab.media.analyze({ stem: "drums" }).drums). They are written as a drum part, and
+   * they say where the bars are: the kick on the first beat, the snare on the beats between.
+   */
   drums?: readonly { drum: DrumName; time: number; strength?: number }[];
+  /** False leaves the drum part out; the drums still set the bars. */
+  drumPart?: boolean;
   /** The musician's own corrections, over what was heard. */
   meter?: Meter;
   tempo?: number;
@@ -265,13 +271,14 @@ export function songScore(
       ...(layout === "line"
         ? {}
         : { bars: map?.bars.map((b) => b.beat) ?? [], changes }),
+      ...(options.drums?.length ? { drums: options.drums } : {}),
       ...(options.meter ? { meter: options.meter } : {}),
       ...(options.tempo ? { tempo: options.tempo } : {}),
       ...(options.shift ? { shift: options.shift } : {}),
     },
   );
   const title = options.title ?? "Song";
-  if (!rhythm) return chordsAlone(title, map, options.meter);
+  if (!rhythm) return chordsAlone(title, map, options.meter, analysis);
   const perBar = barTicks(rhythm.meter);
   let pickup = rhythm.pickup;
   const parts: ScorePart[] = lines.map((line) => {
@@ -286,18 +293,31 @@ export function songScore(
       notes: oneVoice(placed),
     };
   });
-  if (options.drums?.length) parts.push(drumPart(options.drums, rhythm));
+  // The kit counts towards the song's length whether or not its part is written, so leaving the drums
+  // out never changes the number of bars.
+  const kit = options.drums?.length ? drumPart(options.drums, rhythm) : null;
+  if (kit && options.drumPart !== false) parts.push(kit);
+  // The song ends with the bar its last sound starts in: a last note or chord ringing on past the bar
+  // line is not another bar (18 December: 11 of 12 test songs were written a bar too long).
+  const sounding = soundingBars(map, analysis);
+  const lastBar = sounding ? map!.bars[sounding - 1]! : null;
   const songEnd =
-    map?.bars.length && analysis
-      ? rhythm.ticksAt(analysis.end ?? analysis.beats.at(-1) ?? 0)
+    lastBar && analysis
+      ? rhythm.ticksAt(
+          lastBar.time +
+            (sounding > 1
+              ? lastBar.time - map!.bars[sounding - 2]!.time
+              : (analysis.end ?? lastBar.time) - lastBar.time),
+        )
       : 0;
-  const lastNote = Math.max(
+  const lastStart = Math.max(
     0,
-    ...parts.flatMap((p) => p.notes.map((n) => n.start + n.length)),
+    ...parts.flatMap((p) => p.notes.map((n) => n.start)),
+    ...(kit?.hits ?? []).map((h) => h.start),
   );
   let bars = Math.max(
     1,
-    Math.ceil(lastNote / perBar - 0.02),
+    Math.floor(lastStart / perBar) + 1,
     Math.round(songEnd / perBar),
   );
   const { chords, sections } = harmony(map, analysis, rhythm, perBar, bars);
@@ -356,13 +376,40 @@ export function songScore(
   };
 }
 
+/**
+ * How many of the map's bars the song sounds in: all of them, less a last one that is only the final chord
+ * ringing on (much quieter than the song's bars, and no new chord).
+ */
+function soundingBars(
+  map: SongMap | null,
+  analysis: ChordAnalysis | null,
+): number {
+  const bars = map?.bars ?? [];
+  if (bars.length < 3 || !analysis?.energy.length) return bars.length;
+  const per = Math.max(1, bars[1]!.beat - bars[0]!.beat);
+  const loud = (b: number) => {
+    const e = analysis.energy.slice(bars[b]!.beat, bars[b]!.beat + per);
+    return e.length ? e.reduce((sum, v) => sum + v, 0) / e.length : 0;
+  };
+  const all = bars.map((_, b) => loud(b)).sort((x, y) => x - y);
+  const usual = all[Math.floor(all.length / 2)]!;
+  const before = bars.at(-2)!.chords.at(-1)?.text;
+  const carried = bars
+    .at(-1)!
+    .chords.every((c) => c.text === before || c.text === "N.C." || c.text === "-");
+  return carried && loud(bars.length - 1) < 0.3 * usual
+    ? bars.length - 1
+    : bars.length;
+}
+
 /** No notes to write (none heard, or not listened for yet): the song map's own bars, with their chords. */
 function chordsAlone(
   title: string,
   map: SongMap | null,
   chosen?: Meter,
+  analysis: ChordAnalysis | null = null,
 ): SongScore {
-  const bars = map?.bars ?? [];
+  const bars = (map?.bars ?? []).slice(0, soundingBars(map, analysis));
   const meter: Meter = chosen ?? { beats: map?.beatsPerBar || 4, beatType: 4 };
   const perBar = barTicks(meter);
   const chords: SongScore["chords"] = [];

@@ -238,6 +238,10 @@ pay for or land on.
   - Bluetooth and MIDI disconnects.
   - Sources: [ux-and-accessibility.md](proposals/ux-and-accessibility.md), history/pending-work-branches.md (phase 20 checklist).
 
+<a id="c25"></a>
+
+- [ ] **C25. Song Studio's Play on your iPhone, about 3 minutes** (18 December; the website now, the app from its next build). In Safari open Song Studio, open any song, and press the tool's big Play once. Does the song start on that first press? If a second Play button and "Press Play to start" appear instead, say so: that fallback works, but the first press should do it. Repeat in the phone app once a build has the new Song Studio. Only you can check this: the test browser's Safari engine ends this kind of file at once in a hidden player, so no machine check proves it. [Plan](plans/song-studio-3.md#checked)
+
 <a id="c24"></a>
 
 - [ ] **C24. Offline and audio checks on real phones** (next iPhone test build, Android as available). Run the [physical device checks](plans/mobile-offline.md#physical-device-checks) for sound, mic recovery, cold launch and reconnect. Record the build and first failing step. Keep unsupported Android cases separate.
@@ -297,6 +301,12 @@ pay for or land on.
 ## E. Decisions: one sitting each (5–30 minutes), product and risk
 
 Quick yes/no calls a session can act on straight away. Sessions can bring these to you as a form.
+
+<a id="e29"></a>
+
+- [ ] **E29. Song Studio accuracy: two yes/no calls** (5 min; 18 December). The new [full-score benchmark](plans/song-studio-3.md#the-benchmark-a-full-score-through-song-studio-and-back) scores a separated band song at 55 % and an unseparated one at 17 % (31 % after the Fix timing presses).
+  1. **Run the benchmark's four songs through the real separation service, once?** About six minutes of service time in all, a few cents against the $20 limit; the parts are then kept in the cache. Today's 55 % uses perfect parts, so it is a ceiling; yes tells us what a real separation scores.
+  2. **Try the Beat This! beat tracker?** It is the best open-source fix for the unseparated case (half or double tempo, wrong beats in a bar). MIT licence, 8 MB; its own README warns that some of its training recordings were copyrighted or under limited licences. (a) No. (b) Measure it on the benchmarks only, nothing shipped (recommended). (c) Measure, and ship it on the separation service if it wins.
 
 <a id="e27"></a>
 

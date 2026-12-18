@@ -229,6 +229,44 @@ describe("songScore", () => {
     });
   });
 
+  it("lets a drum kit move the bar line, with or without a drum part", () => {
+    // A tune of plain quarter notes from the first beat, and a kit whose kick is one beat later all through.
+    const beat = analysis.beats[1]! - analysis.beats[0]!;
+    const first = analysis.beats[0]!;
+    const tune = Array.from({ length: 16 }, (_, i) => ({
+      midi: 72,
+      time: first + i * beat,
+      duration: beat * 0.9,
+      velocity: 0.8,
+    }));
+    const drums = Array.from({ length: 16 }, (_, i) => ({
+      drum: (["snare", "kick", "snare", "hat"] as const)[i % 4]!,
+      time: first + i * beat,
+    }));
+    const plain = songScore(tune, null, null, { layout: "line" });
+    expect(plain.pickup).toBe(0);
+    const led = songScore(tune, null, null, {
+      melodyNotes: tune,
+      bass: false,
+      drums,
+    });
+    expect(led.pickup).toBe(12);
+    expect(led.parts.map((p) => p.name)).toEqual(["Melody", "Drums"]);
+    const unwritten = songScore(tune, null, null, {
+      melodyNotes: tune,
+      bass: false,
+      drums,
+      drumPart: false,
+    });
+    expect(unwritten.pickup).toBe(12);
+    expect(unwritten.parts.map((p) => p.name)).toEqual(["Melody"]);
+    // Leaving the drums out never changes how long the song is, even when the kit plays on past the tune.
+    const after = [...drums, { drum: "kick" as const, time: first + 40 * beat }];
+    const counted = (drumPart: boolean) =>
+      songScore(tune, null, null, { melodyNotes: tune, bass: false, drums: after, drumPart }).bars;
+    expect(counted(false)).toBe(counted(true));
+  });
+
   it("knows key signatures", () => {
     expect(
       keyFifths({ tonic: 7, mode: "major", name: "", confidence: 1 }),
@@ -309,6 +347,31 @@ describe("songScore with the musician's corrections", () => {
       { start: 96, text: "G7" },
     ]);
     expect(s.timeOf!(96)).toBe(4);
+  });
+
+  it("does not count the last chord ringing on as a bar", () => {
+    // Eight bars, then the last chord dying away for a ninth.
+    const bars = ["C", "G", "Am", "F", "C", "G", "Am", "F", "F"];
+    const ringing = analysisOf(bars, (b) => (b === 8 ? 0.12 : 0.8));
+    const map = songMap(ringing);
+    expect(map.bars.length).toBe(9);
+    // The chords alone.
+    expect(songScore([], ringing, map).bars).toBe(8);
+    // And with notes: the last one starts in bar 8 and rings far into bar 9.
+    const tune = bars.slice(0, 8).flatMap((_, b) =>
+      [72, 74, 76, 77].map((midi, i) => ({
+        midi,
+        time: 0.5 + (b * 4 + i) * 0.5,
+        duration: b === 7 && i === 3 ? 2.2 : 0.45,
+        velocity: 0.8,
+      })),
+    );
+    const written = songScore(tune, ringing, map, { layout: "line" });
+    expect(written.bars).toBe(8);
+    expect(written.parts[0]!.notes.at(-1)).toEqual({ start: 372, length: 12, midi: 77 });
+    // A loud last bar with the same chord is a bar of the song.
+    const played = analysisOf(bars);
+    expect(songScore([], played, songMap(played)).bars).toBe(9);
   });
 
   it("keeps an intro's chords and section when the tune comes in bars later", () => {

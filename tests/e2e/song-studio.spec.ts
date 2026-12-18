@@ -3,8 +3,9 @@ import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 import { status, toolFrame } from "./helpers";
 
-// Song Studio (docs/plans/song-studio.md): open a song, get its key, tempo, sections and chords,
-// then a written score. The recording is the chord test set's 30-second strummed song.
+// Song Studio (docs/plans/song-studio.md, song-studio-3.md): open a song, get its chords bar by bar as it
+// plays, its key, tempo and sections, then a lead sheet and a score. One view at a time, with the tool's
+// own Play: the app's player is tucked away. The recording is the chord test set's 30-second strummed song.
 
 const FIXTURES = new URL("../fixtures/chords/", import.meta.url);
 
@@ -62,42 +63,136 @@ test("one press opens a song; it is written down by itself, and saved as a PDF",
   await expect(frame.locator("#key")).toHaveText("C major");
   await expect(frame.locator("#tempo")).toHaveText(`${answer.bpm} BPM`);
   await expect(frame.locator("#progression")).toContainText("Main progression: C");
-  await expect(frame.locator("#lanes")).toContainText("C");
-  const sheet = frame.locator("#page");
-  await expect(sheet).toHaveAttribute("alt", /lead sheet, page 1/);
-  expect(await sheet.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(500);
 
-  // A press fixes the tempo, and back.
+  // One surface: the app's own player takes no room, and the tool's Play is the only one.
+  await expect(page.getByTestId("media-panel")).toBeHidden();
+  await expect(frame.locator("#play button")).toBeVisible();
+
+  // The chords, a bar a box. A press on a bar goes there.
+  const bars = frame.locator("#grid .bar");
+  await expect(bars.first()).toHaveAttribute("aria-label", "Bar 1: C");
+  expect(await bars.count()).toBeGreaterThan(12);
+  await bars.nth(4).press("Enter");
+  await expect(bars.nth(4)).toHaveAttribute("aria-current", "true");
+  await expect(frame.locator("#time-now")).not.toHaveText("0:00");
+
+  // Loop two bars from the one that is playing, then the whole song again.
+  await frame.getByLabel("Loop").selectOption("2");
+  await expect(frame.locator("#grid .bar.in-loop")).toHaveCount(2);
+  await expect(bars.nth(4)).toHaveClass(/in-loop/);
+  await expect(frame.locator("#wave-loop")).toBeVisible();
+  await frame.getByLabel("Loop").selectOption("off");
+  await expect(frame.locator("#grid .bar.in-loop")).toHaveCount(0);
+  await expect(frame.locator("#wave-loop")).toBeHidden();
+
+  // Another key: the chords and the key's name follow, and back.
+  await frame.getByLabel("Key").selectOption("2");
+  await expect(frame.locator("#key")).toHaveText("D major");
+  await expect(bars.first()).toHaveAttribute("aria-label", "Bar 1: D");
+  await frame.getByLabel("Key").selectOption("0");
+  await expect(frame.locator("#key")).toHaveText("C major");
+
+  // Fix timing opens on a press. A press fixes the tempo, and back.
+  await frame.getByRole("button", { name: "Fix timing" }).press("Enter");
   await frame.getByRole("button", { name: "Double tempo" }).press("Enter");
   await expect(frame.locator("#tempo")).toHaveText(`${answer.bpm * 2} BPM`);
   await frame.getByRole("button", { name: "Half tempo" }).press("Enter");
   await expect(frame.locator("#tempo")).toHaveText(`${answer.bpm} BPM`);
   await frame.getByLabel("Beats in a bar").selectOption("3/4");
   await expect(frame.locator("#meter")).toHaveText("3/4");
-  await frame.getByLabel("Beats in a bar").selectOption("");
+  await frame.getByRole("button", { name: "As heard" }).press("Enter");
   await expect(frame.locator("#meter")).toHaveText("4/4");
+  await frame.getByRole("button", { name: "Fix timing" }).press("Enter");
+  await expect(frame.getByRole("button", { name: "Double tempo" })).toBeHidden();
 
-  // The chord chart, as a PDF.
-  await frame.getByRole("button", { name: "Chords", exact: true }).press("Enter");
-  await expect(sheet).toHaveAttribute("alt", /chord chart, page 1/);
-  await frame.getByRole("button", { name: "Save as PDF" }).press("Enter");
+  // The lead sheet, as it prints.
+  await frame.getByRole("button", { name: "Lead sheet" }).press("Enter");
+  const sheet = frame.locator("#page");
+  await expect(sheet).toHaveAttribute("alt", /lead sheet, page 1/);
+  await expect.poll(() => sheet.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(500);
+
+  // Save opens on a press, and each choice saves at once. The chord chart, as a PDF.
+  await frame.getByRole("button", { name: "Save", exact: true }).press("Enter");
+  await frame.getByRole("button", { name: "Chord chart, PDF" }).press("Enter");
   const download = page.waitForEvent("download");
   await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).press("Enter");
   const file = await download;
   expect(file.suggestedFilename()).toMatch(/chords\.pdf$/);
   expect(readFileSync((await file.path())!).subarray(0, 5).toString()).toBe("%PDF-");
+  await expect(frame.getByRole("button", { name: "MusicXML" })).toBeEnabled();
+  await expect(frame.getByRole("button", { name: "MIDI" })).toBeEnabled();
 
-  // The score to play from, and its PDF.
-  await frame.getByRole("button", { name: "Full score" }).press("Enter");
+  // The score, with its own notes to hear. (Save is still open, with its own "Full score, PDF".)
+  await frame.getByRole("button", { name: "Full score", exact: true }).press("Enter");
   await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 30_000 });
-  await expect(frame.getByRole("button", { name: "Save as MusicXML" })).toBeVisible();
-  await expect(frame.getByRole("button", { name: "Save as MIDI" })).toBeVisible();
+  await expect(frame.getByRole("button", { name: "Hear the written notes" })).toBeVisible();
 
-  // A section loops when pressed.
-  const sections = frame.locator("#sections button");
-  expect(await sections.count()).toBeGreaterThan(0);
-  await sections.first().press("Enter");
-  await expect(sections.first()).toHaveAttribute("aria-pressed", "true");
+  // Every player control is one press away in Settings, and goes away again.
+  await frame.locator("#advanced summary").press("Enter");
+  await frame.getByRole("button", { name: "Show every player control" }).press("Enter");
+  await expect(page.getByTestId("media-panel")).toBeVisible();
+  await expect(page.getByTestId("media-panel").getByRole("button", { name: "Mark A" })).toBeVisible();
+  await frame.getByRole("button", { name: "Show every player control" }).press("Enter");
+  await expect(page.getByTestId("media-panel")).toBeHidden();
+});
+
+// The timing a musician fixed is the song's own: it is there when the song is opened again.
+test("a song's timing fix is kept for the next time it is opened", async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.goto("/templates/song-studio/edit");
+  await expect(status(page)).toHaveText("running");
+  let frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  await expect(frame.locator("#status")).toContainText("Written down", { timeout: 200_000 });
+  const heard = (await frame.locator("#tempo").innerText()).replace(" BPM", "");
+  await frame.getByRole("button", { name: "Fix timing" }).press("Enter");
+  await frame.getByRole("button", { name: "Double tempo" }).press("Enter");
+  await expect(frame.locator("#tempo")).toHaveText(`${Number(heard) * 2} BPM`);
+
+  // The ways to open come back on a press, and Back returns to the song.
+  await frame.getByRole("button", { name: "Another song" }).press("Enter");
+  await expect(frame.getByRole("button", { name: "Open a song" })).toBeVisible();
+  await expect(frame.locator("#stage")).toBeHidden();
+  await frame.getByRole("button", { name: "Back to the song" }).press("Enter");
+  await expect(frame.locator("#stage")).toBeVisible();
+
+  await page.reload();
+  await expect(status(page)).toHaveText("running");
+  frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  await expect(frame.locator("#status")).toContainText("Written down", { timeout: 200_000 });
+  await expect(frame.locator("#tempo")).toHaveText(`${Number(heard) * 2} BPM`);
+});
+
+// A phone: the whole tool on one screen, and its Play in reach.
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+  test("the song, its Play and what changes between two goes fit one screen", async ({ page }) => {
+    test.setTimeout(240_000);
+    await page.goto("/templates/song-studio");
+    const frame = toolFrame(page);
+    await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+    await page.getByTestId("media-panel-file").setInputFiles(song());
+    await expect(frame.locator("#grid .bar").first()).toBeVisible({ timeout: 120_000 });
+    const size = await frame.locator("#stage").evaluate(() => {
+      const box = (id: string) => document.getElementById(id)!.getBoundingClientRect();
+      return {
+        stage: Math.round(box("stage").height),
+        wide: document.documentElement.scrollWidth - innerWidth,
+        views: [...document.querySelectorAll("#view button")].map((b) => Math.round(b.getBoundingClientRect().top)),
+      };
+    });
+    // About 520 px is a phone's screen under the app's bars; the page inside scrolls by itself.
+    expect(size.stage).toBeLessThanOrEqual(600);
+    expect(size.wide).toBeLessThanOrEqual(0);
+    // The four views sit in one row.
+    expect(new Set(size.views).size).toBe(1);
+    await expect(frame.locator("#play button")).toBeVisible();
+    await expect(frame.getByLabel("Speed")).toBeVisible();
+    await expect(frame.getByLabel("Loop")).toBeVisible();
+  });
 });
 
 test("a tune with no chords is still written down", async ({ page }) => {
@@ -110,6 +205,7 @@ test("a tune with no chords is still written down", async ({ page }) => {
     .getByTestId("media-panel-file")
     .setInputFiles({ name: "tune.wav", mimeType: "audio/wav", buffer: tune() });
   await expect(frame.locator("#status")).toContainText("Written down", { timeout: 200_000 });
+  await frame.getByRole("button", { name: "Lead sheet" }).press("Enter");
   await expect(frame.locator("#page")).toHaveAttribute("alt", /lead sheet, page 1/);
   await expect(frame.locator("#key")).toHaveText("C major");
   await expect(frame.locator("#tempo")).toHaveText(/^1(19|20|21) BPM$/);
@@ -223,9 +319,10 @@ test("a separated song plays without a part and gets a drum part in its score", 
     .setInputFiles(recording);
   await expect(frame.locator("#key")).toHaveText("C major", { timeout: 60_000 });
 
-  // The parts are there: the tool's buttons and the player's levels.
+  // The parts are there, in Instruments: the tool's own buttons (the player's levels stay tucked away).
+  await frame.getByRole("button", { name: "Instruments" }).press("Enter");
   await expect(frame.locator("#hear")).toBeVisible();
-  await expect(page.getByTestId("media-stems")).toBeAttached();
+  await expect(page.getByTestId("media-stems")).toHaveCount(0);
   const player = page.locator('[data-testid="media-panel"] video');
   const whole = await player.getAttribute("src");
   const vocals = frame.getByRole("button", { name: "Vocals" });
@@ -245,7 +342,8 @@ test("a separated song plays without a part and gets a drum part in its score", 
   await expect(frame.locator("#drums-choice")).toBeVisible();
   await frame.getByRole("button", { name: "Full score" }).press("Enter");
   await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 30_000 });
-  await expect(frame.locator("#sheet")).toContainText("Drums");
+  // Which staff is which is said above the score.
+  await expect(frame.locator("#staves")).toHaveText(/^Staves, top to bottom: .*Drums\.$/);
 });
 
 /** A zip with its files stored, as the separation service answers (services/stems/app.py). */
@@ -355,6 +453,7 @@ test("one press on Separate the instruments separates the song, signed out, with
   test.skip(!(await offered), NO_WORKER);
 
   // Before the press: what leaves the device and what it costs, in the tool, and nothing sent.
+  await frame.getByRole("button", { name: "Instruments" }).press("Enter", { timeout: 60_000 });
   const separateButton = frame.getByRole("button", { name: "Separate the instruments" });
   await expect(separateButton).toBeVisible({ timeout: 60_000 });
   await expect(frame.locator("#parts-help")).toContainText("deleted there straight after");
@@ -385,6 +484,7 @@ test("in a tool that can be changed, the player's own button sends the song", as
   await page.getByTestId("media-panel-file").setInputFiles(song());
   test.skip(!(await offered), NO_WORKER);
 
+  await frame.getByRole("button", { name: "Instruments" }).press("Enter", { timeout: 60_000 });
   await frame.getByRole("button", { name: "Separate the instruments" }).press("Enter", { timeout: 60_000 });
   const playerButton = page.getByTestId("media-stems-separate");
   await expect(playerButton).toBeVisible();

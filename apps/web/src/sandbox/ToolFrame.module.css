@@ -545,6 +545,14 @@
   gap: var(--space-2);
   margin-bottom: var(--space-2);
 }
+/* A tool with its own transport (offer `compact`): the rows it replaces go, and with nothing left to
+   show the panel takes no room. The file still plays from here. */
+.media-panel [hidden] {
+  display: none;
+}
+.media-panel-bare {
+  display: none;
+}
 .media-panel-drop {
   outline: 2px dashed var(--accent);
   outline-offset: -4px;
