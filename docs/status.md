@@ -19,9 +19,10 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
 - **GitHub scanning (17 Dec).** [log](log/2026-12-17-security-alerts.md). Test key shortened; CodeQL fixes.
 - **Tooling.** pnpm installs the repository (17 Dec): `pnpm install` in every worktree; `npm run`/`npx` still
   work. [Setup](setup.md) · [rules](rules.md#the-shared-checkout-and-worktrees)
-- **iOS.** 1.0 (29) is on the App Store. [**TestFlight 1.0.2 (40)**](log/2026-12-17-ios-build-40.md) (uploaded 17 Dec, from `f7442e93`) adds
+- **iOS.** 1.0 (29) is on the App Store. [**1.0.2 (38) submitted for App Review**](log/2026-12-18-ios-1.0.2-submitted.md)
+  (18 Dec, "Waiting for Review", manual release after approval). [**TestFlight 1.0.2 (40)**](log/2026-12-17-ios-build-40.md) (uploaded 17 Dec, from `f7442e93`) adds
   [Settings › Practice Lab](features/ios-settings.md) (Language row, the app's settings, synced both ways) to
-  [build 39](log/2026-12-17-ios-build-39.md) (My files, Song Studio). No review submission until Bryan tests and
+  [build 39](log/2026-12-17-ios-build-39.md) (My files, Song Studio); 39 and 40 stay in TestFlight until Bryan tests and
   asks. Phone checks: [C23](human-tasks.md#c23), [C22](human-tasks.md#c22), [C20](human-tasks.md#c20), C21,
   [A29](human-tasks.md#a29) step 5. The next build carries the Looper's count-in and phone-mic fixes
   ([18 Dec](log/2026-12-18-looper-countin-phone-mic.md), website with the next release).
