@@ -49,6 +49,8 @@ const UNDOCUMENTED: Record<string, string> = {
   "lab.openTool":
     "built-in templates opening their partner (Staff Reader and Writer); an AI-built tool can't",
   "lab.sound.unlock": "the SDK resumes audio on every press itself",
+  "lab.sound.pressTime":
+    "internal: <lab-keyboard> and <lab-fretboard> play a press at it; tools time sound with the clock's time",
   "lab.sound.effects": "the effects bus behind part.effects / band.effects, which are documented",
   "lab.sound.effectsReady": "as lab.sound.effects; part.effectsReady() is documented",
   "lab.voicings.STANDARD_TUNING": "a constant guitar() uses by default; tunings are documented as strings",

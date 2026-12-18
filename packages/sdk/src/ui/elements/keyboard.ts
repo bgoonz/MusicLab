@@ -163,7 +163,7 @@ export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
           }
           this.#press(played.midi);
           if (this.hasAttribute("sound"))
-            sound.note(played.midi, "4n", undefined, {
+            sound.note(played.midi, "4n", sound.pressTime(), {
               instrument: this.#instrument(),
               velocity: played.velocity,
             });
@@ -236,7 +236,9 @@ export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
       const play = (key: HTMLElement) => {
         const midi = Number(key.dataset.midi);
         if (this.hasAttribute("sound"))
-          sound.note(midi, "4n", undefined, { instrument: this.#instrument() });
+          sound.note(midi, "4n", sound.pressTime(), {
+            instrument: this.#instrument(),
+          });
         emit(this, "note", this.#detail(midi, "pointer"));
       };
       this.addEventListener("pointerdown", (event) => {
