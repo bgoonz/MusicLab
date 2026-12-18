@@ -76,6 +76,10 @@
   .notes li small {
     font-variant-numeric: tabular-nums;
   }
+  .notes li.placeholder,
+  lab-pitch-trace.waiting {
+    visibility: hidden;
+  }
   .notes li.heard {
     border-color: var(--lab-accent);
   }
@@ -252,14 +256,20 @@
     <span class="lab-muted" id="level-info"></span>
   </div>
   <div class="prompt" id="prompt">Press Start to hear the first one.</div>
-  <ol class="notes" id="notes" aria-label="Notes"></ol>
+  <!-- Before the first Start an unseen card keeps the notes' row and the pitch trace keeps its place unseen,
+       so nothing below moves when Start is pressed (U7). -->
+  <ol class="notes" id="notes" aria-label="Notes">
+    <li class="placeholder" aria-hidden="true">
+      <span class="lab-label">Note</span><strong>?</strong><small>&nbsp;</small>
+    </li>
+  </ol>
   <div class="lab-feedback" id="verdict" role="status"></div>
   <lab-pitch-trace
     id="trace"
     live
     seconds="6"
     tolerance="25"
-    hidden
+    class="waiting"
   ></lab-pitch-trace>
   <lab-staff id="staff" hidden></lab-staff>
   <div class="lab-stats" id="stats" hidden>
@@ -688,7 +698,7 @@
       current.notes.map((m) => lab.theory.noteName(m)).join(" "),
     );
     $("staff").hidden = true;
-    $("trace").hidden = false;
+    $("trace").classList.remove("waiting");
     $("verdict").textContent = skippedText;
     skippedText = "";
     drawNotes();

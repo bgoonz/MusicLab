@@ -186,9 +186,9 @@
     :root[data-drill="gaps"] .ramp > .lab-stack {
       gap: 6px;
     }
-    /* Room for the verdict and chart, kept from the first Play on so they don't push anything when they
-       appear; before that the frame ends under the pad. */
-    :root[data-drill="gaps"] .ramp.played > .lab-stack {
+    /* Room for the verdict and chart, kept from the start so neither Play nor the first result pushes
+       anything when they appear (U7: nothing moves on Start). */
+    :root[data-drill="gaps"] .ramp > .lab-stack {
       min-height: 172px;
     }
     :root[data-drill="gaps"] .verdict {
@@ -604,7 +604,6 @@
       chart = $("chart"),
       summary = $("summary");
     const playButton = document.querySelector("lab-play-button");
-    const rampBox = document.querySelector(".ramp");
 
     // The tempo control's tap is for setting the tempo; the pad is for tapping the beat.
     customElements.whenDefined("lab-tempo").then(() => {
@@ -938,7 +937,6 @@
       played = [];
       pending = null;
       silentRun = 0;
-      rampBox.classList.add("played");
       verdict.textContent = "";
       showPad();
       // A saved or preset "microphone" choice starts listening with Play (a click, so the browser can ask).

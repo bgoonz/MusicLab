@@ -60,12 +60,9 @@ const START_OF: Record<string, string | null> = {
  * be fixed, then removed from here: the test fails for a listed tool that no longer moves, so the list can only shrink.
  */
 const MOVES_ON_START: Record<string, readonly string[]> = {
-  "chord-change-minute": ["desktop"], // the chord row under Start drops 47 px
-  "chromatic-tuner": ["desktop"], // the frame's top moves 38 px
-  looper: ["desktop", "phone"], // Record shifts the click control (210 px across, 100 px down)
-  "sight-reading-listen": ["desktop"], // the frame's top moves 38 px
-  "sing-back": ["desktop", "phone"], // Settings and its controls drop 256 px; on a phone the frame grows 121 px
-  "gap-click-ramp": ["phone"], // the frame grows 172 px
+  "chromatic-tuner": ["desktop"], // the frame's top moves 38 px: the app's tool bar wraps for the listening sign
+  "sight-reading-listen": ["desktop"], // the same wrap
+  "sing-back": ["desktop"], // the same wrap
 };
 /** Movement under this is rounding and a centred label changing width (Play to Stop), not a layout move. */
 const MOVE_TOLERANCE = 4;

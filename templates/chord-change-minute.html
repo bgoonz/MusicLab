@@ -165,6 +165,16 @@
   .choices {
     --lab-settings-min: 140px;
   }
+  /* "Stop to change these." has its own cell beside the two choices from the start, kept while hidden, so
+     nothing moves when the minute begins (U7). */
+  #locked {
+    grid-column: auto;
+    align-self: center;
+    margin: 0;
+  }
+  #locked:not(.shown) {
+    visibility: hidden;
+  }
   /* Touch screens: the one-symbol button is a circle, not a wide pill. */
   @media (pointer: coarse) {
     .swap {
@@ -366,7 +376,7 @@
         <option value="120">2 minutes</option>
       </select>
     </label>
-    <p class="lab-muted lab-wide" id="locked" hidden>Stop to change these.</p>
+    <p class="lab-muted" id="locked">Stop to change these.</p>
   </div>
 
   <div class="shapes">
@@ -721,7 +731,7 @@
     $("start").textContent = on ? "Stop" : "Start";
     $("start").setAttribute("aria-pressed", String(on));
     for (const element of settingControls()) element.disabled = on;
-    $("locked").hidden = !on;
+    $("locked").classList.toggle("shown", on);
   }
 
   async function start() {
