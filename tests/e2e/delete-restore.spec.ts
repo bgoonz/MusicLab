@@ -50,26 +50,21 @@ async function makeTool(page: Page, id: string, title: string) {
 }
 
 /**
- * Open the delete dialog on a Community page. Under a loaded test machine the page can still be
- * settling right after it opens and the first click is lost, so click again until the dialog shows.
+ * Open the delete dialog on a Community page. Wait for that page first (`communityPage`): the ⋯ menu is
+ * shared with the tool page, and pressed while the tool page is still leaving it opens there and goes
+ * with it (until 18 December this retried the click, and a busy Mac still lost all 20 seconds).
  */
 async function openDelete(page: Page, button?: Locator) {
-  await expect(async () => {
-    if ((await dialog(page).count()) === 0) {
-      // On a tool page, Delete is in ⋯ (U2).
-      if (button) await button.click();
-      else if (!(await page.getByTestId("tool-menu-list").isVisible()))
-        await fromMenu(page, "delete-tool");
-      else
-        await page
-          .getByTestId("tool-menu-list")
-          .getByTestId("delete-tool")
-          .click();
-    }
-    await expect(page.getByTestId("confirm-ok")).toBeVisible({
-      timeout: 2_000,
-    });
-  }).toPass({ timeout: 20_000 });
+  // On a tool page, Delete is in ⋯ (U2).
+  if (button) await button.click();
+  else await fromMenu(page, "delete-tool");
+  await expect(page.getByTestId("confirm-ok")).toBeVisible();
+}
+
+/** The published tool's Community page has replaced the tool page. */
+async function communityPage(page: Page) {
+  await expect(page).toHaveURL(/\/community\//);
+  await expect(page.getByTestId("community-entry")).toBeVisible();
 }
 
 async function publish(page: Page, id: string) {
@@ -188,6 +183,7 @@ test("deleting a published tool from its Community page takes it out of the comm
   await makeTool(page, "shared-gone-abc123", "Shared Gone");
   await publish(page, "shared-gone-abc123");
   await page.getByTestId("view-published").click();
+  await communityPage(page);
   await openDelete(page);
   await expect(page.getByTestId("delete-published-note")).toContainText(
     "published to the community",

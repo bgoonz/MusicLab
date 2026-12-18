@@ -268,9 +268,12 @@
   function keysDeck() {
     const cards = [];
     for (const [key, n] of MAJOR_KEYS) {
-      const others = MAJOR_KEYS.filter(
-        ([, m]) => Math.abs(m - n) <= 2 && m !== n,
-      ).map(([k]) => `${SHOW(k)} major`);
+      // The keys within two accidentals; C♯ and C♭ (seven) have only two, so they reach three.
+      const within = (d) =>
+        MAJOR_KEYS.filter(([, m]) => Math.abs(m - n) <= d && m !== n);
+      const others = (within(2).length >= 3 ? within(2) : within(3)).map(
+        ([k]) => `${SHOW(k)} major`,
+      );
       cards.push({
         id: `sig-${key}`,
         prompt: `Which major key has ${signature(n)}?`,

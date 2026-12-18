@@ -241,6 +241,17 @@ test.describe('"?" lists the keys', () => {
     await expect(list).toBeVisible();
     await page.keyboard.press("?");
     await expect(list).toBeHidden();
+    // Opened again before the Escape's close event arrives (a busy Mac, or a quick hand), it stays open.
+    await page.keyboard.press("?");
+    await expect(list).toBeVisible();
+    const open = await sandboxOf(page).evaluate(async () => {
+      document.querySelector<HTMLDialogElement>(".lab-keys-dialog")!.close();
+      window.lab.keys.show();
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      return document.querySelector<HTMLDialogElement>(".lab-keys-dialog")
+        ?.open;
+    });
+    expect(open).toBe(true);
   });
 
   test("pressed on the app's page around the tool, it opens the tool's list", async ({
