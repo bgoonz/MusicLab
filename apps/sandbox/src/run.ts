@@ -3,6 +3,7 @@
 // from the tool. The sandbox attributes, CSP and the host's validation are the security boundary.
 import {
   HostToSandboxSchema,
+  listenForToolSwipe,
   LIMITS,
   SDK_VERSION,
   SNAPSHOT_MAX_CHARS,
@@ -386,6 +387,15 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
       if (started) return;
       started = true;
       hostOrigin = event.origin;
+      // Optional on tool pages. Keep the port out of the tool's window message handlers.
+      if (event.ports[0]) {
+        event.stopImmediatePropagation();
+        const port = event.ports[0];
+        listenForToolSwipe(
+          document.documentElement,
+          port.postMessage.bind(port),
+        );
+      }
       runTool(
         message.tool,
         message.theme,

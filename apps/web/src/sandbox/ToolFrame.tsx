@@ -366,13 +366,20 @@ export function ToolFrame({
       controller.current?.onLevel(listener),
     [],
   );
-  const latest = useRef({ theme, onEvent, onActivity, onSnapshot, openTool });
+  const latest = useRef({
+    theme,
+    onEvent,
+    onActivity,
+    onSnapshot,
+    openTool,
+    bar,
+  });
   // Phones: the tool's settings panel (ui/panel.ts in the SDK), opened by the bar's Settings button.
   const [panel, setPanel] = useState<{
     settings: boolean;
     open: boolean;
   } | null>(null);
-  latest.current = { theme, onEvent, onActivity, onSnapshot, openTool };
+  latest.current = { theme, onEvent, onActivity, onSnapshot, openTool, bar };
   const playing = useRef<Playing>({ ...NOTHING_PLAYING });
   // The phone took the sound (a call, Siri, an alarm; the app only), or the app left the screen while the
   // tool listened and played (M12): the tool was stopped, and the note says why.
@@ -783,6 +790,9 @@ export function ToolFrame({
           }
         : {}),
       panel: toolbar,
+      onSwipe: bar
+        ? (direction) => latest.current.bar?.swipe(direction)
+        : undefined,
       onEvent: (event) => {
         if (event.kind === "status")
           setStarting((now) =>
@@ -1175,6 +1185,13 @@ export function ToolFrame({
       className={c(`tool-frame ${className ?? ""} ${fullPage.className}`)}
       data-testid="tool-frame"
       data-full-page={fullPage.on || undefined}
+      data-swipe-blocked={
+        fullPage.on ||
+        panel?.open ||
+        ["waiting", "recording"].includes(takesState.status) ||
+        ["waiting", "recording", "overdubbing"].includes(looperState.status) ||
+        undefined
+      }
       data-height-pending={
         (contentHeight === null && !failure && !heightWaitOver) || undefined
       }

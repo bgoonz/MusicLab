@@ -14,7 +14,7 @@ import {
   RATING_MAX,
   communityKey,
   addedFromCommunityLabel,
-  isFormerMember,
+  latestPublication,
   tagLabel,
   formatRating,
   rankScore,
@@ -209,21 +209,7 @@ export function CommunityPage() {
           `${tool.title} ${tool.description} ${tool.ownerName} ${tool.category} ${tool.instrument ?? ""} ${tool.level ?? ""}`.toLowerCase();
         return words.every((word) => haystack.includes(word));
       })
-      .filter((tool, _, all) => {
-        // The same person publishing a tool again under the same title shows once: their latest.
-        // Former members' tools are each kept: they may be different people.
-        const same = (entry: typeof tool) =>
-          isFormerMember(entry)
-            ? entry.id
-            : `${entry.ownerId}\u0000${entry.title.trim().toLowerCase()}`;
-        const key = same(tool);
-        return !all.some(
-          (other) =>
-            other !== tool &&
-            same(other) === key &&
-            other.updatedAt > tool.updatedAt,
-        );
-      });
+      .filter(latestPublication);
     if (sort === "top") {
       const score = (id: string) => rankScore(ratings[id]);
       return [...matches].sort(
