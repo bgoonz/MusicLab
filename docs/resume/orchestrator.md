@@ -31,8 +31,8 @@ deploy when they are ready unless they require human input."
      - A25: the four GA4 dimensions.
      - A32: the paid pilot, 16 builds, $15 cap.
    - **Live at 22:10 UTC:** app `8ae0f3cb` (U4 home, golden path 21/21), Worker `f991c57f`. U4 chat archived, branch tagged. Routines show on the app's home for everyone (Bryan, 17 Dec); that change ships with U5.
-   - **Paused for the 5-hour cap (89%) until 7:04 pm local (00:04 UTC):** U6 and stems-setup were told to record their state; a session cron resumes them.
-   - **Working:** U5 (Sonnet, Opus review passed), running its full suite before deploy. stems-setup waits for Bryan to sign in for the live test. U6 card proposed.
+   - **Live at 23:28 UTC:** app `69506c5f`: U5 (Undo) and U6 (plain AI settings). Both chats are archived and their branches tagged.
+   - **Working:** stems-setup (one-press separation plus pricing, which Bryan approved 17 Dec). U7 card proposed.
    - **Known failures:** `templates.spec.ts:356` (Ear Trainer checkbox) is broken on main; `flashcards-webkit.spec.ts:27` is flaky.
    - **Next:** U6, U7; the flaky `community.spec.ts:308`; audio unit tests that time out under load.
    - **Check-ins:** a session cron at :13 and :43 runs them (session-only).
