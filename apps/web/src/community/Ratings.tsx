@@ -13,7 +13,7 @@ import { classes } from "../app/classes";
 import styles from "./Ratings.module.css";
 import { explainSignInError } from "../app/sign-in-error";
 import { showUndo } from "../app/undo";
-import { t } from "../i18n";
+import { intlLocale, t, tn } from "../i18n";
 import { canBlock, useBlockPerson, useBlocking } from "./blocking";
 
 // The badge has its own file so cards (on the home page) don't bring the whole ratings form with them.
@@ -33,7 +33,7 @@ function ScoreInput({
     <div
       className={c("score-input")}
       role="radiogroup"
-      aria-label={`Your rating out of ${RATING_MAX}`}
+      aria-label={t("Your rating out of {max}", { max: RATING_MAX })}
     >
       {Array.from({ length: RATING_MAX }, (_, i) => {
         const rating = i + 1;
@@ -43,7 +43,10 @@ function ScoreInput({
             type="button"
             role="radio"
             aria-checked={value === rating}
-            aria-label={`${rating} out of ${RATING_MAX}`}
+            aria-label={t("{rating} out of {max}", {
+              rating,
+              max: RATING_MAX,
+            })}
             tabIndex={
               value === rating || (value === 0 && rating === 1) ? 0 : -1
             }
@@ -196,15 +199,15 @@ export function Ratings({
       data-testid="ratings"
     >
       <div className={c("ratings-head")}>
-        <h2 id={`ratings-${toolKey}`}>Ratings and reviews</h2>
+        <h2 id={`ratings-${toolKey}`}>{t("Ratings and reviews")}</h2>
         {summary && (
           <div className={c("ratings-summary")} data-testid="rating-summary">
             <strong>{formatRating(summary.average)}</strong>
             <span className={c("summary-count")}>
               /{RATING_MAX} ·{" "}
               {summary.count === 0
-                ? "No ratings yet"
-                : `${summary.count} ${summary.count === 1 ? "rating" : "ratings"}`}
+                ? t("No ratings yet")
+                : tn(summary.count, "{count} rating", "{count} ratings")}
             </span>
           </div>
         )}
@@ -213,9 +216,8 @@ export function Ratings({
       {isOwner ? (
         <p className={c("muted small")}>
           {subject === "post"
-            ? "You wrote this post"
-            : "You published this tool"}
-          , so you can't rate it.
+            ? t("You wrote this post, so you can't rate it.")
+            : t("You published this tool, so you can't rate it.")}
         </p>
       ) : (
         <Card
@@ -229,8 +231,10 @@ export function Ratings({
         >
           <span className="field-label">
             {mine
-              ? "Your rating"
-              : `Rate this ${subject} from 1 to ${RATING_MAX}`}
+              ? t("Your rating")
+              : subject === "post"
+                ? t("Rate this post from 1 to {max}", { max: RATING_MAX })
+                : t("Rate this tool from 1 to {max}", { max: RATING_MAX })}
           </span>
           <ScoreInput
             value={rating}
@@ -239,13 +243,13 @@ export function Ratings({
               setState({ kind: "idle" });
             }}
           />
-          <Field label="Short review">
+          <Field label={t("Short review")}>
             <textarea
               id={`review-${toolKey}`}
               rows={3}
               maxLength={REVIEW_MAX_CHARS}
               value={text}
-              placeholder="What did it help you practice? (optional)"
+              placeholder={t("What did it help you practice? (optional)")}
               data-testid="review-text"
               onChange={(event) => {
                 setText(event.target.value);
@@ -261,22 +265,26 @@ export function Ratings({
               disabled={!rating || state.kind === "saving"}
             >
               {!canWrite
-                ? "Sign in to post"
+                ? t("Sign in to post")
                 : mine
-                  ? "Update review"
-                  : "Post review"}
+                  ? t("Update review")
+                  : t("Post review")}
             </Button>
             {!canWrite && (
               <span className={c("muted small")}>
-                Ratings are posted under your first name.
+                {t("Ratings are posted under your first name.")}
               </span>
             )}
             {mine && (
-              <Button onClick={() => void remove()}>Delete my review</Button>
+              <Button onClick={() => void remove()}>
+                {t("Delete my review")}
+              </Button>
             )}
             {state.kind === "saved" && (
               <span className={c("muted small")} role="status">
-                Thanks! Your review is posted as {publicName(user)}.
+                {t("Thanks! Your review is posted as {name}.", {
+                  name: publicName(user),
+                })}
               </span>
             )}
             {state.kind === "error" && (
@@ -295,7 +303,10 @@ export function Ratings({
             <li key={review.id}>
               <span
                 className={c("review-score")}
-                aria-label={`${review.rating} out of ${RATING_MAX}`}
+                aria-label={t("{rating} out of {max}", {
+                  rating: review.rating,
+                  max: RATING_MAX,
+                })}
               >
                 {review.rating}
               </span>
@@ -303,7 +314,10 @@ export function Ratings({
                 <span className={c("review-head")}>
                   <strong>{review.name}</strong>{" "}
                   <span>
-                    · {new Date(review.updatedAt).toLocaleDateString()}
+                    ·{" "}
+                    {new Date(review.updatedAt).toLocaleDateString(
+                      intlLocale(),
+                    )}
                   </span>
                   {canBlock(review.uid, user.id) && (
                     <>
@@ -314,7 +328,7 @@ export function Ratings({
                         data-testid="block-reviewer"
                         onClick={() => void askToBlock(review.uid, review.name)}
                       >
-                        Block
+                        {t("Block")}
                       </Button>
                     </>
                   )}

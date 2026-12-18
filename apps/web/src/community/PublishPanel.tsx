@@ -13,6 +13,7 @@ import {
   publicName,
   publishVersion,
   publishedId,
+  tagLabel,
   type PublishedTool,
   type RatingSummary,
 } from "../services/community";
@@ -25,6 +26,7 @@ import { useConfirm } from "../app/ConfirmDialog";
 import { ActionError, useSignIn } from "../app/action";
 import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
+import { Sentence } from "../app/RichText";
 
 const c = classes(styles);
 
@@ -126,7 +128,7 @@ export function PublishPanel({
         role="status"
         data-testid="publish-banned"
       >
-        Your account can't publish to the community. {moderation.note}
+        {t("Your account can't publish to the community.")} {moderation.note}
       </p>
     );
   }
@@ -139,10 +141,14 @@ export function PublishPanel({
           className={c(frame, "muted small")}
           data-testid="publish-sign-in"
         >
-          <Button variant="link" onClick={() => void signIn()}>
-            Sign in
-          </Button>{" "}
-          to share this tool with the community.
+          <Sentence
+            text={t("{signIn} to share this tool with the community.")}
+            signIn={
+              <Button variant="link" onClick={() => void signIn()}>
+                {t("Sign in")}
+              </Button>
+            }
+          />
         </p>
         <ActionError error={signInError} />
       </>
@@ -152,7 +158,7 @@ export function PublishPanel({
   const warning =
     moderation?.status === "warned"
       ? moderation.note ||
-        "The admins have warned your account about something you published."
+        t("The admins have warned your account about something you published.")
       : "";
 
   async function publish() {
@@ -170,7 +176,12 @@ export function PublishPanel({
       if (check?.verdict === "block") {
         setState({
           kind: "error",
-          message: `This tool can't be published: ${check.reason || "the automatic check found a problem."} Change it and try again, or use the feedback page if you think this is wrong.`,
+          message: t(
+            "This tool can't be published: {reason} Change it and try again, or use the feedback page if you think this is wrong.",
+            {
+              reason: check.reason || t("the automatic check found a problem."),
+            },
+          ),
         });
         return;
       }
@@ -209,9 +220,9 @@ export function PublishPanel({
   async function unpublish() {
     if (
       !(await confirm({
-        title: "Take this tool out of the community?",
-        body: <p>Ratings stay attached in case you publish it again.</p>,
-        action: "Unpublish",
+        title: t("Take this tool out of the community?"),
+        body: <p>{t("Ratings stay attached in case you publish it again.")}</p>,
+        action: t("Unpublish"),
       }))
     )
       return;
@@ -241,8 +252,13 @@ export function PublishPanel({
       {published ? (
         <div className={c("row")}>
           <span className={c("small")}>
-            <strong>Published</strong> (version {published.version}) as{" "}
-            {published.ownerName}
+            <Sentence
+              text={t("{published} (version {version}) as {name}", {
+                version: published.version,
+              })}
+              published={<strong>{t("Published")}</strong>}
+              name={published.ownerName}
+            />
             {summary?.count ? (
               <>
                 {" · "}
@@ -254,14 +270,16 @@ export function PublishPanel({
             to={`/community/${published.id}`}
             data-testid="view-published"
           >
-            View in community
+            {t("View in community")}
           </ButtonLink>
           {published.version !== version.number && (
             <Button
               disabled={state.kind === "busy"}
               onClick={() => void publish()}
             >
-              Publish version {version.number} instead
+              {t("Publish version {version} instead", {
+                version: version.number,
+              })}
             </Button>
           )}
           <Button
@@ -269,7 +287,7 @@ export function PublishPanel({
             disabled={state.kind === "busy"}
             onClick={() => void unpublish()}
           >
-            Unpublish
+            {t("Unpublish")}
           </Button>
         </div>
       ) : open ? (
@@ -281,10 +299,13 @@ export function PublishPanel({
           }}
         >
           <p className={c("small")}>
-            Anyone will be able to open, use and copy version {version.number}{" "}
-            of <strong>{version.tool.manifest.title}</strong>: its title,
-            description and code. Your saved progress and other versions stay
-            private.
+            <Sentence
+              text={t(
+                "Anyone will be able to open, use and copy version {version} of {title}: its title, description and code. Your saved progress and other versions stay private.",
+                { version: version.number },
+              )}
+              title={<strong>{version.tool.manifest.title}</strong>}
+            />
           </p>
           {warning && (
             <p
@@ -292,10 +313,10 @@ export function PublishPanel({
               role="status"
               data-testid="publish-warning"
             >
-              Note from the admins: {warning}
+              {t("Note from the admins: {warning}", { warning })}
             </p>
           )}
-          <Field label="Show my name as" className={c("name-field")}>
+          <Field label={t("Show my name as")} className={c("name-field")}>
             <input
               type="text"
               maxLength={40}
@@ -305,7 +326,7 @@ export function PublishPanel({
             />
           </Field>
           <FieldRow>
-            <Field label="Category">
+            <Field label={t("Category")}>
               <select
                 value={category}
                 data-testid="publish-category"
@@ -315,35 +336,35 @@ export function PublishPanel({
               >
                 {CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
-                    {cat}
+                    {t(cat)}
                   </option>
                 ))}
               </select>
             </Field>
-            <Field label="For (optional)">
+            <Field label={t("For (optional)")}>
               <select
                 value={instrument}
                 data-testid="publish-instrument"
                 onChange={(event) => setInstrument(event.target.value)}
               >
-                <option value="">Any instrument</option>
+                <option value="">{t("Any instrument")}</option>
                 {INSTRUMENTS.map((i) => (
                   <option key={i} value={i}>
-                    {i}
+                    {tagLabel(i)}
                   </option>
                 ))}
               </select>
             </Field>
-            <Field label="Level (optional)">
+            <Field label={t("Level (optional)")}>
               <select
                 value={level}
                 data-testid="publish-level"
                 onChange={(event) => setLevel(event.target.value)}
               >
-                <option value="">Any level</option>
+                <option value="">{t("Any level")}</option>
                 {LEVELS.map((l) => (
                   <option key={l} value={l}>
-                    {l}
+                    {tagLabel(l)}
                   </option>
                 ))}
               </select>
@@ -356,29 +377,30 @@ export function PublishPanel({
               data-testid="confirm-publish"
               disabled={state.kind === "busy"}
             >
-              Publish
+              {t("Publish")}
             </Button>
-            <Button onClick={() => setOpen(false)}>Cancel</Button>
+            <Button onClick={() => setOpen(false)}>{t("Cancel")}</Button>
           </div>
         </form>
       ) : inline ? (
         <Button data-testid="publish" onClick={() => setOpen(true)}>
-          Publish to community
+          {t("Publish to community")}
         </Button>
       ) : (
         <div className={c("row publish-closed")}>
           <span className={c("muted small")}>
-            Not published. Share it in the Community so other musicians can use
-            it.
+            {t(
+              "Not published. Share it in the Community so other musicians can use it.",
+            )}
           </span>
           <Button data-testid="publish" onClick={() => setOpen(true)}>
-            Publish to community
+            {t("Publish to community")}
           </Button>
         </div>
       )}
       {state.kind === "error" && (
         <p className={c("error small")} role="alert">
-          Couldn't publish: {state.message}
+          {t("Couldn't publish: {message}", { message: state.message })}
         </p>
       )}
     </div>

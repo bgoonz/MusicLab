@@ -724,31 +724,150 @@ const catalog: Catalog = {
   "Routine no longer available": "Rotina não disponível",
 
   // community/CommunityPage.tsx
+  "Community tools | Practice Lab": "Ferramentas da comunidade | Practice Lab",
+  "Practice tools other musicians built and shared, rated out of 10.": "Ferramentas de prática que outros músicos criaram e compartilharam, com notas de 0 a 10.",
+  "Take \"{title}\" out of the community?": "Tirar “{title}” da comunidade?",
+  "Ratings stay attached in case you publish it again.": "As avaliações continuam ligadas a ela, caso você publique de novo.",
+  "Unpublish": "Despublicar",
   "Couldn't unpublish \"{title}\".": "Não foi possível despublicar “{title}”.",
+  "\"{title}\" isn't published any more.": "“{title}” não está mais publicada.",
+  "Practice tools other musicians built and shared.": "Ferramentas de prática que outros músicos criaram e compartilharam.",
+  "Open one and practice, or add a copy to your library.": "Abra uma e pratique, ou adicione uma cópia à sua biblioteca.",
+  "Accounts aren't set up here, so this catalog lives on this device.": "As contas não estão configuradas aqui, então este catálogo fica neste aparelho.",
+  "Publish one of your tools": "Publique uma das suas ferramentas",
+  "Search community tools": "Buscar ferramentas da comunidade",
+  "Search: intervals, swing, bass clef…": "Buscar: intervalos, swing, clave de fá…",
+  "Category": "Categoria",
+  "All categories": "Todas as categorias",
+  "More filters": "Mais filtros",
+  "Instrument": "Instrumento",
+  "Any instrument": "Qualquer instrumento",
+  "Level": "Nível",
+  "Any level": "Qualquer nível",
+  "Sort": "Ordenar",
+  "Newest": "Mais recentes",
+  "Top rated": "Mais bem avaliadas",
   "The community didn't load.": "A comunidade não carregou.",
+  "No tools here yet. Check back soon.": "Ainda não há ferramentas aqui. Volte em breve.",
+  "Nobody has published a tool yet. Open one of [your tools](/) and choose **Publish to community** to be the first.": "Ninguém publicou uma ferramenta ainda. Abra uma das [suas ferramentas](/) e escolha **Publicar na comunidade** para ser o primeiro.",
+  "No tools match.": "Nenhuma ferramenta corresponde.",
+  "{count} tools match · {order}": { one: "{count} ferramenta corresponde · {order}", other: "{count} ferramentas correspondem · {order}" },
+  "top rated first": "mais bem avaliadas primeiro",
+  "newest first": "mais recentes primeiro",
+  "{count} tools · {order}": { one: "{count} ferramenta · {order}", other: "{count} ferramentas · {order}" },
+  "Show more ({count} more)": "Mostrar mais ({count} a mais)",
+  "Yours": "Sua",
+  "by {name} · v{version} · {time}": "de {name} · v{version} · {time}",
+  "you": "você",
+  "Open {title}": "Abrir {title}",
+  "Open": "Abrir",
+  "Edit your original": "Editar seu original",
+  "Unpublishing…": "Despublicando…",
+  "Add to my library": "Adicionar à minha biblioteca",
+  "Rated {rating} out of {max} by {count} people": { one: "Nota {rating} de {max} dada por {count} pessoa", other: "Nota {rating} de {max} dada por {count} pessoas" },
+  "{count} ratings": { one: "{count} avaliação", other: "{count} avaliações" },
+  "Your published tools": "Suas ferramentas publicadas",
+  "Share a version of a tool you built. You can update it or take it down any time.": "Compartilhe uma versão de uma ferramenta que você criou. Você pode atualizá-la ou tirá-la do ar quando quiser.",
+  "Sign in to publish a version of a tool you built.": "Entre para publicar uma versão de uma ferramenta que você criou.",
+  "Version {version}": "Versão {version}",
+  "Published": "Publicada",
+  "Your library has a newer version, v{version}.": "Sua biblioteca tem uma versão mais nova, a v{version}.",
+  "Publish v{version} from its page": "Publique a v{version} pela página dela",
+  "View in community": "Ver na comunidade",
+  "Publish a tool": "Publicar uma ferramenta",
+  "Loading your tools…": "Carregando suas ferramentas…",
+  "Build or customize a tool in your [library](/) first, then publish it here.": "Primeiro crie ou personalize uma ferramenta na sua [biblioteca](/) e depois publique aqui.",
+  "Every tool of yours is published.": "Todas as suas ferramentas estão publicadas.",
+  "Tool": "Ferramenta",
+  "Choose one of your tools…": "Escolha uma das suas ferramentas…",
+  "Preview": "Prévia",
+  "· version {version}, as others will see it": "· versão {version}, como os outros vão ver",
 
   // community/CommunityToolPage.tsx
   "A copy is yours to change. The published original stays as its creator made it.": "Uma cópia é sua para mudar. O original publicado fica como o criador o fez.",
+  "{title} | Practice Lab community": "{title} | Comunidade do Practice Lab",
+  "Practice Lab community": "Comunidade do Practice Lab",
+  "It stays in your library. Ratings stay attached in case you publish it again.": "Ela continua na sua biblioteca. As avaliações continuam ligadas a ela, caso você publique de novo.",
   "Couldn't unpublish it.": "Não foi possível despublicar.",
   "This tool isn't published any more.": "Esta ferramenta não está mais publicada.",
   "Back to the community": "Voltar à comunidade",
+  "this creator": "esta pessoa",
+  "You blocked this creator": "Você bloqueou esta pessoa",
+  "You blocked {name}, so their tools, posts and reviews are hidden from you. [Back to the community](/community).": "Você bloqueou {name}, então as ferramentas, postagens e avaliações dessa pessoa ficam ocultas para você. [Voltar à comunidade](/community).",
+  "Unblock {name}": "Desbloquear {name}",
   "Couldn't add it to your library.": "Não foi possível adicionar à sua biblioteca.",
+  "Thanks. The report went to the people who run Practice Lab; they'll review the tool.": "Obrigado. A denúncia foi para a equipe do Practice Lab; eles vão analisar a ferramenta.",
   "Customize": "Personalizar",
   "Open in your tools": "Abrir em suas ferramentas",
-  "Unpublish": "Despublicar",
   "Open your copy": "Abrir sua cópia",
   "Add another copy": "Adicionar outra cópia",
   "Add to your tools": "Adicionar às suas ferramentas",
   "Report": "Denunciar",
   "Block {name}": "Bloquear {name}",
+  "Reports come from an account, so we can follow up and stop misuse. Sign in and the report form opens. To stop seeing this creator's tools now, use Block {name}.": "As denúncias vêm de uma conta, para podermos acompanhar e impedir abusos. Entre e o formulário de denúncia abre. Para deixar de ver as ferramentas dessa pessoa agora, use “Bloquear {name}”.",
+  "by {name} · version {version} · updated {date}": "de {name} · versão {version} · atualizada em {date}",
+  "Rated 13+": "Para maiores de 13",
+  "You published this. Edit your original, then choose which version is public from its page.": "Você publicou esta. Edite seu original e depois escolha na página dele qual versão fica pública.",
+  "You published this, but its original isn't in your library any more (it was deleted). Unpublish takes it out of the community.": "Você publicou esta, mas o original não está mais na sua biblioteca (foi apagado). “Despublicar” tira a ferramenta da comunidade.",
   "This tool didn't load.": "Esta ferramenta não carregou.",
   "Loading the tool…": "Carregando a ferramenta…",
 
   // community/PublishPanel.tsx
+  "Your account can't publish to the community.": "Sua conta não pode publicar na comunidade.",
+  "{signIn} to share this tool with the community.": "{signIn} para compartilhar esta ferramenta com a comunidade.",
+  "The admins have warned your account about something you published.": "Os administradores advertiram sua conta por algo que você publicou.",
+  "This tool can't be published: {reason} Change it and try again, or use the feedback page if you think this is wrong.": "Esta ferramenta não pode ser publicada: {reason} Mude e tente de novo, ou use a página de feedback se achar que isso está errado.",
+  "the automatic check found a problem.": "a verificação automática encontrou um problema.",
   "Couldn't publish it.": "Não foi possível publicar.",
+  "Take this tool out of the community?": "Tirar esta ferramenta da comunidade?",
+  "{published} (version {version}) as {name}": "{published} (versão {version}) como {name}",
+  "Publish version {version} instead": "Publicar a versão {version} no lugar",
+  "Anyone will be able to open, use and copy version {version} of {title}: its title, description and code. Your saved progress and other versions stay private.": "Qualquer pessoa poderá abrir, usar e copiar a versão {version} de {title}: título, descrição e código. Seu progresso salvo e as outras versões continuam privados.",
+  "Note from the admins: {warning}": "Aviso dos administradores: {warning}",
+  "Show my name as": "Mostrar meu nome como",
+  "For (optional)": "Para (opcional)",
+  "Level (optional)": "Nível (opcional)",
+  "Publish": "Publicar",
+  "Publish to community": "Publicar na comunidade",
+  "Not published. Share it in the Community so other musicians can use it.": "Não publicada. Compartilhe na comunidade para que outros músicos possam usar.",
+  "Couldn't publish: {message}": "Não foi possível publicar: {message}",
 
   // community/Ratings.tsx
+  "Your rating out of {max}": "Sua nota de 0 a {max}",
+  "{rating} out of {max}": "{rating} de {max}",
   "Your review was deleted.": "Sua avaliação foi apagada.",
+  "Ratings and reviews": "Avaliações e comentários",
+  "No ratings yet": "Ainda sem avaliações",
+  "You wrote this post, so you can't rate it.": "Você escreveu esta postagem, então não pode avaliá-la.",
+  "You published this tool, so you can't rate it.": "Você publicou esta ferramenta, então não pode avaliá-la.",
+  "Your rating": "Sua nota",
+  "Rate this post from 1 to {max}": "Dê uma nota de 1 a {max} a esta postagem",
+  "Rate this tool from 1 to {max}": "Dê uma nota de 1 a {max} a esta ferramenta",
+  "Short review": "Comentário curto",
+  "What did it help you practice? (optional)": "O que ela ajudou você a praticar? (opcional)",
+  "Sign in to post": "Entre para publicar",
+  "Update review": "Atualizar comentário",
+  "Post review": "Publicar comentário",
+  "Ratings are posted under your first name.": "As avaliações são publicadas com seu primeiro nome.",
+  "Delete my review": "Apagar meu comentário",
+  "Thanks! Your review is posted as {name}.": "Obrigado! Seu comentário foi publicado como {name}.",
+  "Block": "Bloquear",
+
+  // community/ReportForm.tsx
+  "Doesn't work or is broken": "Não funciona ou está quebrada",
+  "Harmful, offensive or inappropriate": "Prejudicial, ofensiva ou inadequada",
+  "Spam or misleading": "Spam ou enganosa",
+  "Copies someone else's work": "Copia o trabalho de outra pessoa",
+  "Something else": "Outro motivo",
+  "Couldn't send the report: {message}": "Não foi possível enviar a denúncia: {message}",
+  "Report this tool": "Denunciar esta ferramenta",
+  "What's wrong?": "Qual é o problema?",
+  "Details (optional)": "Detalhes (opcional)",
+  "Reports go privately to the people who run Practice Lab, not to the publisher. If the tool breaks the rules it is taken down; the publisher isn't told who reported it.": "As denúncias vão em particular para a equipe do Practice Lab, não para quem publicou. Se a ferramenta violar as regras, ela é retirada; quem publicou não fica sabendo quem denunciou.",
+
+  // community/blocking.tsx
+  "Blocked {who}. You won't see their tools, posts, ratings, reviews or comments; they aren't told. Unblock them any time in Settings.": "{who} foi bloqueado. Você não verá as ferramentas, postagens, avaliações, comentários ou respostas dessa pessoa; ela não é avisada. Desbloqueie quando quiser em Configurações.",
+  "this person": "esta pessoa",
 
   // files/FileList.tsx
   "{count} bytes": { one: "{count} byte", other: "{count} bytes" },
@@ -797,8 +916,6 @@ const catalog: Catalog = {
   "Practice Lab can't open {folder} any more. It may have been moved or deleted.": "O Practice Lab não consegue mais abrir {folder}. Ela pode ter sido movida ou excluída.",
   "Your files couldn't be listed. Try again.": "Não foi possível listar seus arquivos. Tente de novo.",
   "Search your files": "Buscar nos seus arquivos",
-  "Sort": "Ordenar",
-  "Newest": "Mais recentes",
   "{count} files found": { one: "{count} arquivo encontrado", other: "{count} arquivos encontrados" },
   "No file matches that.": "Nenhum arquivo corresponde.",
   "Nothing saved yet": "Nada salvo ainda",
@@ -842,10 +959,80 @@ const catalog: Catalog = {
   // files/store.ts
   "“{name}” can't be used as a name.": "“{name}” não pode ser usado como nome.",
 
+  // guides/messages.ts
+  "Learn how to build a custom practice tool, turn lesson notes into timed drills, and schedule your music practice with routines and the calendar.": "Aprenda a criar uma ferramenta de prática sob medida, transformar anotações de aula em exercícios cronometrados e organizar sua prática musical com rotinas e o calendário.",
+  "How Practice Lab fits together": "Como o Practice Lab se encaixa",
+  "**Tools** are small practice exercises. A **routine** strings tools together with minutes for each, and the **calendar** plans routines across your week.": "As **ferramentas** são pequenos exercícios de prática. Uma **rotina** encadeia ferramentas com minutos para cada uma, e o **calendário** distribui as rotinas pela sua semana.",
+  " Lessons, the community and AI all feed into that plan.": " As aulas, a comunidade e a IA alimentam esse plano.",
+  " Lessons and the community feed into that plan.": " As aulas e a comunidade alimentam esse plano.",
+  "How do I use the practice tools?": "Como uso as ferramentas de prática?",
+  "Open a ready-made drill, then use these guides to plan your practice, save your work or share a tool.": "Abra um exercício pronto e use estes guias para planejar sua prática, salvar seu trabalho ou compartilhar uma ferramenta.",
+  "Words we use": "Palavras que usamos",
+  "For developers": "Para desenvolvedores",
+  "More guides": "Mais guias",
+  "Guide not found | Practice Lab": "Guia não encontrado | Practice Lab",
+  "Guide not found": "Guia não encontrado",
+  "All guides": "Todos os guias",
+  "Build a practice tool": "Crie uma ferramenta de prática",
+  "Describe what you want to work on and get a working tool in about a minute.": "Descreva no que você quer trabalhar e receba uma ferramenta funcionando em cerca de um minuto.",
+  "On the [Library](/), answer *What do you want to practice?* in a sentence: \"a metronome that drops out every fourth bar\", \"flashcards for notes on the bass clef up to two ledger lines\", \"trade fours with me over a blues in F\".": "Na [Biblioteca](/), responda *O que você quer praticar?* numa frase: \"um metrônomo que some a cada quarto compasso\", \"flashcards de notas na clave de fá até duas linhas suplementares\", \"troque de quatro comigo sobre um blues em F\".",
+  "Press **Build tool**. Free AI tool builds need an account: sign in to use the free hosted AI allowance when available. Without signing in, add your own OpenRouter key. You can buy credits in [Plan & billing](/settings#billing) or add your own OpenRouter key in [AI settings](/settings#ai). Under *Options* you can pick the model and how hard it thinks, when you pay with your own key or credits.": "Aperte **Criar ferramenta**. Criar ferramentas com IA grátis exige uma conta: entre para usar a cota gratuita de IA hospedada quando houver. Sem entrar, adicione sua própria chave da OpenRouter. Você pode comprar créditos em [Plano e cobrança](/settings#billing) ou adicionar sua própria chave da OpenRouter nas [configurações de IA](/settings#ai). Em *Opções* você escolhe o modelo e o quanto ele pensa, quando paga com sua própria chave ou com créditos.",
+  "The tool opens in the Workshop. Try it. If it isn't right, describe the change (\"make the clicks louder, add a tempo slider\") and press **Change this tool**. Then press **Keep change**, or **Undo** to go back.": "A ferramenta abre no Workshop. Experimente. Se não estiver certa, descreva a mudança (\"deixe os cliques mais altos, adicione um controle de andamento\") e aperte **Change this tool**. Depois aperte **Keep change**, ou **Desfazer** para voltar.",
+  "If a tool shows an error, it goes back to the AI for up to two automatic fixes, or press **Fix with AI** in its console.": "Se uma ferramenta mostrar um erro, ela volta para a IA para até duas correções automáticas, ou aperte **Fix with AI** no console dela.",
+  "Not sure what to ask for? Start from one of the ready-made templates (metronomes, ear training, rhythm, sight-reading, theory, play-along) and press **Customize with AI**.": "Não sabe o que pedir? Comece por um dos modelos prontos (metrônomos, percepção musical, ritmo, leitura à primeira vista, teoria, tocar junto) e aperte **Customize with AI**.",
+  "Practice with routines and the calendar": "Pratique com rotinas e o calendário",
+  "Put drills in order with timers and goals, plan them on days, and see what you did.": "Coloque exercícios em ordem com cronômetros e metas, planeje-os nos dias e veja o que você fez.",
+  "A **routine** is a list of drills. Each drill is a tool opened for a set number of minutes, with a goal and, when the tool has them, preset settings (tempo, level, which intervals).": "Uma **rotina** é uma lista de exercícios. Cada exercício é uma ferramenta aberta por um número fixo de minutos, com uma meta e, quando a ferramenta tem, configurações predefinidas (andamento, nível, quais intervalos).",
+  "On the [Calendar](/calendar), start the 10-minute warm-up, make a routine from scratch, or turn a lesson's plan into one.": "No [Calendário](/calendar), comece o aquecimento de 10 minutos, crie uma rotina do zero ou transforme o plano de uma aula numa rotina.",
+  "**Start** walks through the drills with a timer. A chime says time's up; you decide when to move on.": "**Começar** percorre os exercícios com um cronômetro. Um sino avisa quando o tempo acaba; você decide quando seguir.",
+  "The **recap** shows time spent and what each tool reported, and asks where to pick up next time. The calendar shows that note next time.": "O **resumo** mostra o tempo gasto e o que cada ferramenta registrou, e pergunta de onde continuar da próxima vez. O calendário mostra essa anotação da próxima vez.",
+  "Drag routines onto days to plan a week, or ask the practice planner (\"I have a recital in three weeks\"). Nothing changes until you accept its suggestions.": "Arraste rotinas para os dias para planejar uma semana, ou pergunte ao planejador de prática (\"tenho um recital daqui a três semanas\"). Nada muda até você aceitar as sugestões.",
+  "Quizzes remember what you missed and bring those items back in later sessions about half the time. Each drill can turn this off.": "Os testes lembram o que você errou e trazem esses itens de volta em sessões seguintes em cerca de metade das vezes. Cada exercício pode desligar isso.",
+  "How to practice with a metronome that drops out": "Como praticar com um metrônomo que some",
+  "Use silent bars to check whether you keep a steady beat, then make the gaps longer as your timing improves.": "Use compassos em silêncio para conferir se você mantém um pulso estável, e aumente as pausas conforme seu tempo melhora.",
+  "How do I set up a gap click?": "Como configuro um clique com pausas?",
+  "Open the [Metronome with Silent Bars](/practice/metronome-with-silent-bars). Begin with two bars of clicks followed by two bars of silence. If the gap feels too long, set **Clicks on** to four bars and **Silent** to one bar. Pick a comfortable tempo and repeat a short phrase or tap quarter notes through the silence.": "Abra o [Metrônomo com compassos em silêncio](/practice/metronome-with-silent-bars). Comece com dois compassos de clique seguidos de dois compassos de silêncio. Se a pausa parecer longa demais, ponha **Clicks on** em quatro compassos e **Silent** em um. Escolha um andamento confortável e repita uma frase curta ou marque semínimas durante o silêncio.",
+  "How can I tell if I rushed or slowed down?": "Como sei se corri ou atrasei?",
+  "Listen for the first click after the gap. If you expected the downbeat before it sounded, you rushed. If it sounded before you expected it, you slowed down. Keep counting through the gap and try again with the same settings.": "Preste atenção no primeiro clique depois da pausa. Se você esperava o tempo forte antes de ele soar, correu. Se ele soou antes do que você esperava, atrasou. Continue contando durante a pausa e tente de novo com as mesmas configurações.",
+  "Can I do this in two minutes?": "Dá para fazer isso em dois minutos?",
+  "Set **80 BPM**, **Clicks on** to two bars, **Silent** to two bars, and **Speed up each cycle by** to 0 BPM. Press play. After the count-in, tap or play quarter notes for the two bars of clicks and keep going through the two silent bars. Check where you land when the click returns. Repeat three times, then try the same drill with a short phrase from a song you're learning.": "Ponha **80 BPM**, **Clicks on** em dois compassos, **Silent** em dois compassos e **Speed up each cycle by** em 0 BPM. Aperte play. Depois da contagem, marque ou toque semínimas nos dois compassos de clique e continue pelos dois compassos em silêncio. Veja onde você cai quando o clique volta. Repita três vezes e depois tente o mesmo exercício com uma frase curta de uma música que você está aprendendo.",
+  "To measure how early or late you land, tap the beat on the pad (or press Space) while it plays. After each cycle the tool shows whether you rushed or dragged. Under **Advanced** you can clap into the microphone instead.": "Para medir o quanto você adianta ou atrasa, marque o pulso no pad (ou aperte a barra de espaço) enquanto ele toca. Depois de cada ciclo, a ferramenta mostra se você correu ou arrastou. Em **Advanced** você pode bater palmas no microfone.",
+  "When should I make it harder?": "Quando devo deixar mais difícil?",
+  "Once you land with the click three times in a row, add a silent bar or shorten the audible section. When you can hold the pulse through several silent bars, try setting **Speed up each cycle by** to 2 BPM to build up to your target tempo.": "Quando você cair junto com o clique três vezes seguidas, adicione um compasso em silêncio ou encurte a parte audível. Quando conseguir manter o pulso por vários compassos em silêncio, experimente pôr **Speed up each cycle by** em 2 BPM para chegar aos poucos ao seu andamento-alvo.",
+  "Save, export and share your tools": "Salve, exporte e compartilhe suas ferramentas",
+  "Files, the community library, and ratings.": "Arquivos, a biblioteca da comunidade e as avaliações.",
+  "**Saved automatically.** Every tool is saved in this browser, or in your account when you're signed in, so it's on every device.": "**Salvo automaticamente.** Cada ferramenta é salva neste navegador, ou na sua conta quando você está conectado, então ela está em todos os seus aparelhos.",
+  "**Export** a tool as one `.html` file to keep or send it. Importing a file for a tool you already have replaces that tool with the file's version.": "**Exporte** uma ferramenta como um único arquivo `.html` para guardá-la ou enviá-la. Importar o arquivo de uma ferramenta que você já tem substitui essa ferramenta pela versão do arquivo.",
+  "**Publish** a tool to the [community](/community) under a name you choose. Anyone can use it, rate it out of 10, or add a copy to their own library to change. Your saved progress stays private. After you change the tool you can publish it again, or unpublish at any time.": "**Publique** uma ferramenta na [comunidade](/community) com o nome que você escolher. Qualquer pessoa pode usá-la, dar uma nota de 0 a 10 ou adicionar uma cópia à própria biblioteca para modificá-la. Seu progresso salvo continua privado. Depois de mudar a ferramenta, você pode publicá-la de novo, ou despublicar quando quiser.",
+  "**Everything at once:** Settings → Your data exports every tool, lesson, routine and setting as one file you can import later.": "**Tudo de uma vez:** Configurações → Seus dados exporta todas as ferramentas, aulas, rotinas e configurações num só arquivo que você pode importar depois.",
+  "Turn a lesson into a routine": "Transforme uma aula numa rotina",
+  "Paste a transcript or notes; get organized notes, a practice plan, tools and a routine.": "Cole uma transcrição ou anotações; receba notas organizadas, um plano de prática, ferramentas e uma rotina.",
+  "**From lesson notes to a daily routine, in minutes.** Paste what your teacher told you, or describe one drill. Practice Lab builds the tools, times them into a routine and puts it on your practice calendar, then recaps how it went. Lessons and the calendar are in [Settings → Beta features](/settings#beta).": "**Das anotações de aula a uma rotina diária, em minutos.** Cole o que seu professor disse ou descreva um exercício. O Practice Lab cria as ferramentas, cronometra tudo numa rotina e a coloca no seu calendário de prática, depois resume como foi. As aulas e o calendário ficam em [Configurações → Recursos beta](/settings#beta).",
+  "Open [Lessons → Add a lesson](/lessons/new). Paste a transcript (from Zoom, a voice recorder or a transcription app), open a `.txt`, `.vtt` or `.srt` file, or type your own notes.": "Abra [Aulas → Add a lesson](/lessons/new). Cole uma transcrição (do Zoom, de um gravador de voz ou de um app de transcrição), abra um arquivo `.txt`, `.vtt` ou `.srt`, ou digite suas próprias anotações.",
+  "**Clean up with AI** fixes speech-to-text mistakes (\"be flat\" → B♭), drops small talk, and writes notes plus a practice plan of a few items with minutes and how to practice them.": "**Clean up with AI** corrige erros de reconhecimento de voz (\"be flat\" → B♭), tira a conversa fiada e escreve notas e um plano de prática com poucos itens, com minutos e como praticar cada um.",
+  "Each plan item links to a template that fits, or offers **Build a tool** with the lesson's context already filled in.": "Cada item do plano leva a um modelo adequado, ou oferece **Criar uma ferramenta** com o contexto da aula já preenchido.",
+  "Press **Make a practice routine** to turn the plan into a routine, then plan it on the calendar.": "Aperte **Make a practice routine** para transformar o plano numa rotina e depois planeje-a no calendário.",
+  "The original transcript stays with the lesson, so you can redo the notes later. **Redo with AI** keeps plan items you checked off or built tools for.": "A transcrição original fica com a aula, então você pode refazer as notas depois. **Redo with AI** mantém os itens do plano que você marcou como feitos ou para os quais criou ferramentas.",
+  "Where your data goes": "Para onde vão seus dados",
+  "What stays on your device, what syncs to your account, what goes to an AI provider, and how to remove it.": "O que fica no seu aparelho, o que sincroniza com sua conta, o que vai para um provedor de IA e como apagar.",
+  "On this device": "Neste aparelho",
+  "Without an account, your tools, versions, saved progress, lessons, routines and settings are stored in this browser (IndexedDB and local storage). Your OpenRouter key is always stored here only, encrypted, and is never sent to Practice Lab. Microphone timing (measured from the bar above tools that listen) is kept per device.": "Sem conta, suas ferramentas, versões, progresso salvo, aulas, rotinas e configurações ficam guardados neste navegador (IndexedDB e armazenamento local). Sua chave da OpenRouter fica sempre só aqui, criptografada, e nunca é enviada ao Practice Lab. O atraso do microfone (medido pela barra acima das ferramentas que escutam) é guardado por aparelho.",
+  "In your account": "Na sua conta",
+  "Signing in with Google moves that data into your account (Google Firestore) so it follows you to other devices. Only you can read it. Your account record holds your name and when you were last active, for the admin dashboard; no email.": "Entrar com o Google leva esses dados para sua conta (Google Firestore), para que eles acompanhem você em outros aparelhos. Só você pode lê-los. O registro da sua conta guarda seu nome e quando você esteve ativo pela última vez, para o painel de administração; sem e-mail.",
+  "Sent to an AI provider": "Enviado a um provedor de IA",
+  "When you build or change a tool, clean up a lesson, or use the planner, what you typed (and the tool or lesson involved) goes to OpenRouter and the model you chose. With your own key it goes straight from your browser; with free hosted AI it goes through Practice Lab's server, which keeps the cost, whether it worked, and the new tool's title, not what you typed.": "Quando você cria ou muda uma ferramenta, organiza uma aula ou usa o planejador, o que você digitou (e a ferramenta ou aula em questão) vai para a OpenRouter e para o modelo que você escolheu. Com sua própria chave, vai direto do seu navegador; com a IA gratuita hospedada, passa pelo servidor do Practice Lab, que guarda o custo, se funcionou e o título da nova ferramenta, não o que você digitou.",
+  "Public": "Público",
+  "Only what you publish to the community, and ratings and reviews you write, are public.": "Só é público o que você publica na comunidade e as avaliações e comentários que você escreve.",
+  "Inside tools": "Dentro das ferramentas",
+  "Tools run in a locked-down sandbox on a separate site. They can't reach the network, your account, your key or your other tools. A tool that listens gets pitch, timing and level from the app, never raw audio; MIDI notes stay on this device.": "As ferramentas rodam num ambiente isolado e fechado, em outro site. Elas não acessam a rede, sua conta, sua chave nem suas outras ferramentas. Uma ferramenta que escuta recebe do app a altura, o tempo e o volume, nunca o áudio bruto; as notas MIDI ficam neste aparelho.",
+  "Removing it": "Como apagar",
+  "[Settings → Your data](/settings) exports everything, deletes tools, lessons or routines in bulk, clears what this browser kept from before you signed in, and deletes your account with everything in it; tools you published to the Community stay up, without your name. The [privacy policy](/privacy) has the details.": "[Configurações → Seus dados](/settings) exporta tudo, apaga ferramentas, aulas ou rotinas em massa, limpa o que este navegador guardou de antes de você entrar e exclui sua conta com tudo o que há nela; as ferramentas que você publicou na comunidade continuam no ar, sem o seu nome. A [política de privacidade](/privacy) traz os detalhes.",
+  "Developer guide": "Guia para desenvolvedores",
+  "How the app, the sandbox, the SDK, storage, Firebase and OpenRouter fit together.": "Como o app, o sandbox, o SDK, o armazenamento, o Firebase e a OpenRouter se encaixam.",
+
   // history/BuildHistory.tsx
   "Your tool {title} is ready.": "Sua ferramenta {title} está pronta.",
   "Your tool is ready.": "Sua ferramenta está pronta.",
-  "Open": "Abrir",
   "A build failed: {error}": "Uma criação falhou: {error}",
   "A build failed.": "Uma criação falhou.",
 
@@ -874,21 +1061,20 @@ const catalog: Catalog = {
   "Moving tool {done} of {total}…": "Movendo a ferramenta {done} de {total}…",
   "Couldn't move everything: {error}": "Não foi possível mover tudo: {error}",
   "{site}: start practicing": "{site}: comece a praticar",
+  "Build your own": "Crie a sua",
+  "Need something specific? Describe it, and AI builds the tool.": "Precisa de algo específico? Descreva e a IA cria a ferramenta.",
+  "e.g. Practice switching between G, C and D chords with a countdown": "ex.: Praticar a troca entre os acordes G, C e D com contagem regressiva",
+  "Paste lesson notes": "Colar anotações da aula",
+  "Build tool": "Criar ferramenta",
   "Your tools": "Suas ferramentas",
   "{count} tools": { one: "{count} ferramenta", other: "{count} ferramentas" },
   "Your tools didn't load.": "Suas ferramentas não carregaram.",
-  "Loading your tools…": "Carregando suas ferramentas…",
   "Tools you save are kept here.": "As ferramentas que você salvar ficam aqui.",
   "Tools you build, customize or import are saved here.": "As ferramentas que você criar, personalizar ou importar ficam salvas aqui.",
   "Go to the rest of your tools": "Ver o resto das suas ferramentas",
   "Recently deleted ({count}): restore a tool": "Apagadas recentemente ({count}): restaure uma ferramenta",
   "Find more in the [community](/community), or see [how it all fits together](/guides).": "Encontre mais na [comunidade](/community) ou veja [como tudo se encaixa](/guides).",
   "Had a lesson? [Keep your notes](/lessons/new) next to your practice.": "Teve aula? [Guarde suas anotações](/lessons/new) junto da sua prática.",
-  "Build your own": "Crie a sua",
-  "Need something specific? Describe it, and AI builds the tool.": "Precisa de algo específico? Descreva e a IA cria a ferramenta.",
-  "e.g. Practice switching between G, C and D chords with a countdown": "ex.: Praticar a troca entre os acordes G, C e D com contagem regressiva",
-  "Paste lesson notes": "Colar anotações da aula",
-  "Build tool": "Criar ferramenta",
   "Move to my account": "Mover para minha conta",
   "{count} items are saved only on this device from before you signed in.": { one: "{count} item está salvo só neste dispositivo, de antes de você entrar.", other: "{count} itens estão salvos só neste dispositivo, de antes de você entrar." },
   "{title} already does this.": "{title} já faz isso.",
@@ -957,7 +1143,6 @@ const catalog: Catalog = {
   "Export tool file": "Exportar arquivo da ferramenta",
   "Delete…": "Apagar…",
   "Open it in the community": "Abra na comunidade",
-  "Published": "Publicada",
 
   // library/YourToolsPage.tsx
   "Your tools | Practice Lab": "Suas ferramentas | Practice Lab",
@@ -1111,6 +1296,18 @@ const catalog: Catalog = {
   "Full screen": "Tela cheia",
   "Exit full screen": "Sair da tela cheia",
 
+  // services/community.ts
+  "piano and keys": "piano e teclados",
+  "guitar": "violão e guitarra",
+  "bass": "baixo",
+  "voice": "voz",
+  "strings": "cordas",
+  "winds and brass": "sopros e metais",
+  "drums and percussion": "bateria e percussão",
+  "beginner": "iniciante",
+  "intermediate": "intermediário",
+  "advanced": "avançado",
+
   // services/download.ts
   "{name} couldn't be saved.": "Não foi possível salvar {name}.",
 
@@ -1193,7 +1390,6 @@ const catalog: Catalog = {
   "This tool may have been deleted.": "Esta ferramenta pode ter sido excluída.",
   "{category} · Template": "{category} · Modelo",
   "{category} · saved {when}": "{category} · salva {when}",
-  "Publish": "Publicar",
 
   // tool/ToolPageLayout.tsx
   "Open tuner": "Abrir afinador",
@@ -1290,7 +1486,6 @@ const catalog: Catalog = {
   "Try two bars with the click and two without at 70 BPM. Tap the pad on every beat after the count-in. If you come back early, give each beat a little more space on the next pass.": "Experimente dois compassos com clique e dois sem, a 70 BPM. Toque o pad em cada tempo depois da contagem. Se você voltar adiantado, dê um pouco mais de espaço a cada tempo na próxima vez.",
   "In Silent bars, press Play and keep tapping when the clicks stop.": "Em “Silent bars”, toque em “Play” e continue batendo quando os cliques pararem.",
   "Metronome with Silent Bars": "Metrônomo com compassos em silêncio",
-  "How to practice with a metronome that drops out": "Como praticar com um metrônomo que some",
   "Chord Progression Play-Along with Bass and Drums": "Acompanhamento de progressões de acordes com baixo e bateria",
   "Type any chord progression and play along with a band, see each chord's shape on guitar, ukulele or keyboard, or improvise over jam tracks in all 12 keys.": "Digite qualquer progressão de acordes e toque com uma banda, veja o desenho de cada acorde no violão, no ukulele ou no teclado, ou improvise sobre bases nos 12 tons.",
   "Clean chord changes in time, and improvising in every key. Seeing the next chord ahead and hearing a band keeps you changing on the downbeat; the chord shapes, chosen so your fingers move as little as possible, show a playable voicing for each chord, and the scale for each chord shows which notes to solo with.": "Trocas de acorde limpas e no tempo, e improviso em todos os tons. Ver o próximo acorde antes e ouvir uma banda ajuda você a trocar no tempo forte; os desenhos dos acordes, escolhidos para seus dedos se moverem o mínimo possível, mostram uma posição tocável para cada acorde, e a escala de cada acorde mostra quais notas usar no solo.",
@@ -1434,84 +1629,127 @@ const catalog: Catalog = {
   "The built-in practice tools are free to play without an account. Free AI tool builds need an account: sign in with Google to get them, while the shared free budget lasts. Without an account you can still build with your own OpenRouter key. Signed-in musicians can buy optional credits for more hosted AI.": "As ferramentas de prática incluídas são grátis e não pedem conta. As criações grátis com IA precisam de uma conta: entre com o Google para ganhá-las, enquanto durar o orçamento grátis compartilhado. Sem conta, você ainda pode criar com sua própria chave do OpenRouter. Quem está conectado pode comprar créditos opcionais para usar mais IA.",
   "Where is my practice data kept?": "Onde meus dados de prática ficam guardados?",
   "As a guest, your saved tools, lessons and routines stay in this browser. Sign in with Google to sync your practice data across devices. Prompts and lesson text you choose to send to AI go to OpenRouter and the selected model.": "Como visitante, suas ferramentas, aulas e rotinas salvas ficam neste navegador. Entre com o Google para sincronizar seus dados de prática entre dispositivos. Os pedidos e textos de aula que você escolher enviar à IA vão para o OpenRouter e para o modelo selecionado.",
+  "How do I turn lesson notes into a practice routine?": "Como transformo anotações de aula numa rotina de prática?",
+  "Add a lesson, paste your notes or transcript, and select Clean up with AI to create a practice plan. Select Make a practice routine to turn the plan into timed drills you can schedule on the calendar.": "Adicione uma aula, cole suas anotações ou a transcrição e escolha Clean up with AI para criar um plano de prática. Escolha Make a practice routine para transformar o plano em exercícios cronometrados que você pode agendar no calendário.",
+  "Can AI build a custom metronome drill?": "A IA consegue criar um exercício de metrônomo sob medida?",
+  "Yes. Describe the drill in the Library, such as a metronome at 80 BPM that plays for two bars and goes silent for two bars. Select Build tool, then try it in the Workshop and ask for any changes you need.": "Sim. Descreva o exercício na Biblioteca, por exemplo um metrônomo a 80 BPM que toca dois compassos e fica em silêncio por dois. Escolha Criar ferramenta, experimente no Workshop e peça as mudanças que precisar.",
+
+  // guides/glossary.ts
+  "A small practice exercise that runs in the page: a metronome, an ear trainer, a play-along.": "Um pequeno exercício de prática que roda na página: um metrônomo, um treino de percepção, um acompanhamento.",
+  "Template": "Modelo",
+  "A ready-made tool. Use it as it is, or press Customize to make your own copy.": "Uma ferramenta pronta. Use do jeito que está, ou aperte Personalizar para fazer sua própria cópia.",
+  "Routine": "Rotina",
+  "A list of tools to practice in order, with minutes for each. Plan it on the calendar.": "Uma lista de ferramentas para praticar em ordem, com minutos para cada uma. Planeje no calendário.",
+  "Drill": "Exercício",
+  "One step of a routine: a tool, how long to practice it and, if you like, a goal and preset settings.": "Um passo de uma rotina: uma ferramenta, por quanto tempo praticá-la e, se quiser, uma meta e configurações predefinidas.",
+  "Session": "Sessão",
+  "One time through a routine. It's logged on the calendar with how long each drill took.": "Uma passada por uma rotina. Fica registrada no calendário com quanto tempo durou cada exercício.",
+  "Recap": "Resumo",
+  "The summary at the end of a session: time per drill, results, and a note on where to pick up next time.": "O resumo no fim de uma sessão: tempo por exercício, resultados e uma anotação de onde continuar da próxima vez.",
 
   // templates/chord-change-minute.html
   "Count how many times you can switch cleanly between two chords in one minute. The shapes are shown on the neck or keyboard, and your best for each pair is kept so you can watch it climb.": "Conte quantas vezes você consegue trocar com limpeza entre dois acordes em um minuto. Os desenhos aparecem no braço ou no teclado, e seu recorde de cada par fica guardado para você ver ele subir.",
+  "Start with C and G: press Start, hold C through the count-in, then change to the chord shown and tap the pad (or Space) each time it rings cleanly. Only clean changes count, so don't rush; do one minute a day on each hard pair and beat yesterday's number. Not sure a shape is right? Press Check my chord under it and strum.": "Comece com C e G: aperte “Start”, segure C durante a contagem, depois mude para o acorde mostrado e toque no pad (ou na barra de espaço) cada vez que ele soar limpo. Só as trocas limpas contam, então não se apresse; faça um minuto por dia em cada par difícil e supere o número de ontem. Não tem certeza de um formato? Aperte “Check my chord” embaixo dele e toque.",
 
   // templates/chord-play-along.html
   "Type a chord progression or a full chord chart with sections, repeats and endings, and a band plays it with you: loop the hard bars, take it through the keys, or drop out a part to play it yourself. Show the chord shapes on guitar, ukulele or keyboard, or the scale to improvise over.": "Digite uma progressão de acordes ou uma cifra completa com seções, repetições e finais, e uma banda toca junto com você: repita em loop os compassos difíceis, passe por todas as tonalidades ou tire uma parte para tocá-la você mesmo. Mostre os desenhos dos acordes no violão, no ukulele ou no teclado, ou a escala para improvisar.",
+  "Press Play and change on the downbeat as the next chord comes up. Type your own chords (C G Am F) or a chart with bars (| Dm7 | G7 | Cmaj7 |), or pick one from Examples. Click the first and last bar of a hard spot to loop it; Settings has the groove, practice speed, through the keys and turning off the part you play. To improvise, pick a vamp from Examples, show the scale on a keyboard or fretboard under Settings, and take it through all twelve keys or a random key each time. To learn the chords, show their shapes on guitar, ukulele or keyboard under Settings: smooth voice leading picks shapes that move least, the arrows try others, and the shape follows the band.": "Aperte “Play” e troque no tempo forte quando o próximo acorde aparecer. Digite seus próprios acordes (C G Am F) ou uma cifra com compassos (| Dm7 | G7 | Cmaj7 |), ou escolha uma em “Examples”. Clique no primeiro e no último compasso de um trecho difícil para repeti-lo em loop; em “Settings” ficam o groove, a velocidade de prática, a passagem por todas as tonalidades e a opção de desligar a parte que você toca. Para improvisar, escolha um vamp em “Examples”, mostre a escala num teclado ou braço do instrumento em “Settings” e passe por todas as doze tonalidades ou por uma tonalidade aleatória a cada vez. Para aprender os acordes, mostre os formatos no violão, no ukulele ou no teclado em “Settings”: a condução de vozes suave escolhe os formatos que menos se movem, as setas experimentam outros e o formato acompanha a banda.",
 
   // templates/chromatic-tuner.html
   "Tune any instrument, from guitar to horn in F, and read each note in cents, or play long tones against a steady drone with a fifth, third or chord tuned pure. Time a long tone in tune, or map how sharp or flat and how steady you hold each note.": "Afine qualquer instrumento, do violão à trompa em Fá, e leia cada nota em cents, ou toque notas longas sobre um bordão fixo com uma quinta, uma terça ou um acorde afinados puros. Cronometre por quanto tempo uma nota longa fica afinada, ou veja o quanto você segura cada nota alta ou baixa, e com que estabilidade.",
+  "Pick Tuner or Drone at the top. Tuner: press Start listening and play one note; pick your instrument so the tuner locks to the nearest string, or leave it on Chromatic. Green means in tune. Turn on Hold a note to time a long tone and beat your best hold. Drone: start the drone and play long notes against it. When you're slightly out of tune you hear a slow pulsing (beating); adjust until it disappears. Added notes are tuned pure, so match your thirds to the drone. Turn on the long-tone timer to pace long tones, or Measure my notes (with headphones) to see, note by note, whether you sit sharp or flat and how steady you are. The A4 reference is shared; each keeps its own other settings.": "Escolha “Tuner” ou “Drone” no topo. “Tuner”: aperte “Start listening” e toque uma nota; escolha seu instrumento para o afinador travar na corda mais próxima, ou deixe em “Chromatic”. Verde significa afinado. Ligue “Hold a note” para cronometrar uma nota longa e bater seu recorde. “Drone”: inicie o bordão e toque notas longas sobre ele. Quando você está um pouco desafinado, ouve uma pulsação lenta (batimento); ajuste até ela sumir. As notas adicionadas são afinadas puras, então ajuste suas terças ao bordão. Ligue o cronômetro de notas longas para ditar o ritmo delas, ou “Measure my notes” (com fones) para ver, nota por nota, se você fica alto ou baixo e o quanto é estável. A referência do A4 é compartilhada; cada um mantém suas outras configurações.",
 
   // templates/fretboard-shapes.html
   "Learn the guitar, bass, ukulele or banjo neck: name the note, interval or chord the marked frets make, or find a named note string by string by tapping it or playing it on your instrument.": "Aprenda o braço do violão, do baixo, do ukulele ou do banjo: diga a nota, o intervalo ou o acorde que as casas marcadas formam, ou encontre uma nota pedida corda por corda, tocando na tela ou no seu instrumento.",
+  "Pick Shapes or Find notes at the top. Shapes: look at the marked frets (press Play to hear them) and name the note, the interval from the lower note to the higher, or the chord's root and then its kind. Tick the ones you want to practise; a shape you miss comes back soon, and there's a 60-second challenge. Find notes: Name it asks for the marked fret's name; Find it asks you to tap a named note on a string, or press Listen and play it. Choose the strings under Settings; the strings you miss come up more often.": "Escolha “Shapes” ou “Find notes” no topo. “Shapes”: olhe as casas marcadas (aperte “Play” para ouvi-las) e diga a nota, o intervalo da nota mais grave para a mais aguda, ou a fundamental do acorde e depois o tipo. Marque os que quiser praticar; um formato que você erra volta logo, e há um desafio de 60 segundos. “Find notes”: “Name it” pede o nome da casa marcada; “Find it” pede que você toque uma nota numa corda, ou aperte “Listen” e toque-a. Escolha as cordas em “Settings”; as cordas que você erra aparecem com mais frequência.",
 
   // templates/gap-click-ramp.html
   "Three timing drills: a click that drops out for a few bars, a click that moves to the offbeats, and one phrase at three shuffled tempos. Tap or play along and see whether you rushed or dragged.": "Três exercícios de tempo: um clique que some por alguns compassos, um clique que vai para os contratempos e uma frase em três andamentos embaralhados. Toque junto ou bata no ritmo e veja se você correu ou atrasou.",
+  "Pick Silent bars, Offbeats or Tempo switch at the top. Silent bars: press Play and tap the beat (or press Space) through the clicks and the silent bars; after each cycle you see whether you rushed or dragged and how far off you were when the click came back. Tap a beat dot to accent or silence it; more is under Settings, including silent bars at random. Offbeats: play quarter notes while the click moves to the &, e and a; a quiet wood click marks the beat in the first bar of each. Tempo switch: each attempt picks one of three tempos around your target and counts you in for a bar; play your phrase, then mark it Clean or Needs work. Each drill keeps its own tempo and settings.": "Escolha “Silent bars”, “Offbeats” ou “Tempo switch” no topo. “Silent bars”: aperte “Play” e marque o pulso (ou aperte a barra de espaço) durante os cliques e os compassos em silêncio; depois de cada ciclo você vê se correu ou arrastou e o quanto estava fora quando o clique voltou. Toque num ponto de tempo para acentuá-lo ou silenciá-lo; há mais em “Settings”, incluindo compassos em silêncio aleatórios. “Offbeats”: toque semínimas enquanto o clique vai para o “e”, o “i” e o “a”; um clique suave de madeira marca o tempo no primeiro compasso de cada um. “Tempo switch”: cada tentativa escolhe um de três andamentos em torno do seu alvo e faz a contagem de um compasso; toque sua frase e marque “Clean” ou “Needs work”. Cada exercício guarda seu próprio andamento e suas configurações.",
 
   // templates/groove-pads.html
   "A 16-step drum machine to practice along with. Start from one of 14 grooves (rock, funk, disco, reggae, samba, Motown and more), edit it, add swing, and let the band drop out for a few bars to check your inner time.": "Uma bateria eletrônica de 16 passos para praticar junto. Comece com um dos 14 grooves (rock, funk, disco, reggae, samba, Motown e mais), edite, adicione swing e deixe a banda parar por alguns compassos para testar seu tempo interno.",
+  "Press play and play along; click a step to cycle it off, on or accent (your pattern saves itself). You can undo a groove load until you edit a step. Choose a drop-out to have the band go silent for a few bars: keep tapping the beat (Space or Tap the beat) and when it comes back you'll see how far you drifted. Settings saves four bars as MIDI or audio.": "Aperte play e toque junto; clique num passo para alterná-lo entre desligado, ligado ou acentuado (seu padrão se salva sozinho). Você pode desfazer o carregamento de um groove até editar um passo. Escolha uma pausa para a banda ficar em silêncio por alguns compassos: continue marcando o pulso (barra de espaço ou “Tap the beat”) e, quando ela voltar, você verá o quanto se desviou. “Settings” salva quatro compassos como MIDI ou áudio.",
 
   // templates/interval-ear.html
   "Train your ear four ways: name an interval, a chord's quality, a scale or mode, or a chord progression a band loops. Each keeps your accuracy and asks the ones you miss more often.": "Treine o ouvido de quatro jeitos: diga um intervalo, o tipo de um acorde, uma escala ou um modo, ou uma progressão de acordes que uma banda repete em loop. Cada um guarda sua precisão e pergunta com mais frequência o que você erra.",
+  "Pick Intervals, Chords, Scales or Progressions at the top. Press Start (Play for Progressions), listen, and name what you hear; keys 1–9 work too, and Replay plays it again. Intervals: start with the perfect ones, going up. Chords: begin with major and minor, broken then block, then add the rest. Scales: begin with major, Dorian and Mixolydian over the drone and listen for the note that changes. Progressions: stay on one genre until you name ten in a row. Each mode keeps its own scores; the ones you miss come up more often.": "Escolha “Intervals”, “Chords”, “Scales” ou “Progressions” no topo. Aperte “Start” (“Play” em “Progressions”), ouça e diga o que você ouviu; as teclas 1–9 também funcionam, e “Replay” toca de novo. “Intervals”: comece pelos justos, ascendentes. “Chords”: comece com maior e menor, arpejados e depois em bloco, e então acrescente o resto. “Scales”: comece com maior, dórica e mixolídia sobre o bordão e ouça a nota que muda. “Progressions”: fique num gênero até acertar dez seguidas. Cada modo guarda suas próprias pontuações; as que você erra aparecem com mais frequência.",
 
   // templates/key-signature-reader.html
   "Name the key a signature on the staff stands for, or write the signature for a key with sharps and flats in the right order and place. Major, minor or both, any clef, untimed or as a challenge.": "Diga a tonalidade que uma armadura na pauta indica, ou escreva a armadura de uma tonalidade com os sustenidos e bemóis na ordem e no lugar certos. Maior, menor ou ambas, qualquer clave, sem tempo ou como desafio.",
+  "Pick Read or Write at the top. Read: name the key's tonic. Sharps: the major key is a half step above the last sharp. Flats: it's the second-to-last flat (one flat is F major). The relative minor is a minor 3rd below the major. Letters work too: type the tonic's letter, then # or - for a sharp or flat. Challenge gives you 60 seconds or 20 signatures and keeps your best. Write: tap the staff to place each sharp or flat in the order you'd write it (or type its letter), then press Check. Keys you miss come back until you know them.": "Escolha “Read” ou “Write” no topo. “Read”: diga a tônica da tonalidade. Sustenidos: a tonalidade maior fica meio tom acima do último sustenido. Bemóis: é o penúltimo bemol (um bemol é F maior). A relativa menor fica uma terça menor abaixo da maior. Letras também funcionam: digite a letra da tônica e depois # ou - para sustenido ou bemol. “Challenge” dá 60 segundos ou 20 armaduras e guarda seu recorde. “Write”: toque na pauta para colocar cada sustenido ou bemol na ordem em que você o escreveria (ou digite a letra) e aperte “Check”. As tonalidades que você erra voltam até você saber.",
 
   // templates/keyboard-shapes.html
   "Keys light up on the piano and you name what they make: an interval, a scale or a chord. Or turn it round and build the interval or chord on the keys yourself, by tapping or on a MIDI keyboard.": "Teclas do piano acendem e você diz o que elas formam: um intervalo, uma escala ou um acorde. Ou ao contrário: monte você mesmo o intervalo ou o acorde nas teclas, tocando na tela ou num teclado MIDI.",
+  "Name it: look at the lit keys (press Play to hear them), pick the root, then the kind of interval, scale or chord. Build it: press the keys for what's asked, then Check (held on a MIDI keyboard or the computer keys, a chord is checked as soon as you hold enough notes). Start with a few shapes and widen the list as they get easy; the ones you miss come back more often. Try the 60-second challenge and beat your best.": "“Name it”: olhe as teclas acesas (aperte “Play” para ouvi-las), escolha a fundamental e depois o tipo de intervalo, escala ou acorde. “Build it”: aperte as teclas do que foi pedido e depois “Check” (segurando num teclado MIDI ou nas teclas do computador, um acorde é conferido assim que você segura notas suficientes). Comece com poucos formatos e amplie a lista conforme ficarem fáceis; os que você erra voltam com mais frequência. Experimente o desafio de 60 segundos e bata seu recorde.",
 
   // templates/looper.html
   "A looper like a pedal on the floor: loop to a click, or just start playing and it starts with you. Record a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.": "Um looper como um pedal no chão: grave em loop com um clique, ou simplesmente comece a tocar e ele começa junto. Grave um microfone, uma interface de áudio, um teclado MIDI ou um arquivo de áudio, empilhe overdubs e salve a mixagem como WAV.",
+  "Press Record, play after the count-in, and the loop closes by itself and stops: press Play to hear it. Press Overdub to add a layer: it counts you in with the click alone, then plays the loop from the top while you record one pass, and carries on playing every layer. Or choose Free to loop from your first note (it stops by itself after 5 seconds of quiet, or press again), or By sound to start when you play and stop when you stop. Wear headphones so overdubs don't record the loop again, and say so under Settings to keep the click on while you record. An audio interface, MIDI keyboard or audio file goes under Input.": "Aperte “Record”, toque depois da contagem, e o loop se fecha e para sozinho: aperte “Play” para ouvi-lo. Aperte “Overdub” para adicionar uma camada: ele faz a contagem só com o clique, depois toca o loop desde o início enquanto você grava uma passada, e continua tocando todas as camadas. Ou escolha “Free” para fazer o loop a partir da sua primeira nota (ele para sozinho depois de 5 segundos de silêncio, ou aperte de novo), ou “By sound” para começar quando você toca e parar quando você para. Use fones para que os overdubs não gravem o loop de novo, e indique isso em “Settings” para manter o clique enquanto grava. Uma interface de áudio, um teclado MIDI ou um arquivo de áudio ficam em “Input”.",
 
   // templates/note-reader.html
   "Read the staff four ways: find single notes on the keyboard, a MIDI keyboard or your instrument; name an interval; name a written scale's tonic and type; or name a chord's root, quality and inversion. Any clef, untimed or against the clock.": "Leia a pauta de quatro jeitos: encontre notas soltas no teclado, num teclado MIDI ou no seu instrumento; diga um intervalo; diga a tônica e o tipo de uma escala escrita; ou diga a fundamental, o tipo e a inversão de um acorde. Qualquer clave, sem tempo ou contra o relógio.",
+  "Pick Notes, Intervals, Scales or Chords at the top. Notes: play the key that matches the note; any octave counts. Intervals: count the letter names for the number, then the half steps for the quality. Scales: the first note is the tonic; where the half steps fall gives the type. Chords: stack the notes in thirds to find the root, then pick the root, quality and inversion. Keys 1–9 answer the rows. Hear plays what's on the staff. Race and Challenge time you and keep your best. Settings has the microphone, more clefs and more options.": "Escolha “Notes”, “Intervals”, “Scales” ou “Chords” no topo. “Notes”: toque a tecla que corresponde à nota; qualquer oitava vale. “Intervals”: conte os nomes das notas para o número, depois os semitons para a qualidade. “Scales”: a primeira nota é a tônica; onde caem os semitons indica o tipo. “Chords”: empilhe as notas em terças para achar a fundamental, depois escolha a fundamental, a qualidade e a inversão. As teclas 1–9 respondem as linhas. “Hear” toca o que está na pauta. “Race” e “Challenge” cronometram você e guardam seu recorde. “Settings” tem o microfone, mais claves e mais opções.",
 
   // templates/polyrhythm-trainer.html
   "Two voices play a polyrhythm such as 3 against 2 or 4 against 3. Mute one and play it yourself, or play both with two hands, tapping or clapping into the microphone, and every note is scored early or late.": "Duas vozes tocam uma polirritmia como 3 contra 2 ou 4 contra 3. Silencie uma e toque você mesmo, ou toque as duas com as duas mãos, batendo na tela ou batendo palmas no microfone, e cada nota é avaliada como adiantada ou atrasada.",
+  "Press play and listen to one cycle of 3 against 2, then play the low voice yourself on the pad or Space while the tool plays the high one. Switch to the high voice, or both (F with your left hand for high, J with your right for low). To clap instead, choose the microphone under Settings: each clap counts for the nearest note, the tool's own notes coming back through the speaker are ignored, and headphones make it surest. Measure mic timing there once on a new device. Score 90 or more for a few cycles, then raise the tempo.": "Aperte play e ouça um ciclo de 3 contra 2, depois toque você a voz grave no pad ou na barra de espaço enquanto a ferramenta toca a aguda. Mude para a voz aguda, ou para as duas (F com a mão esquerda para a aguda, J com a direita para a grave). Para bater palmas, escolha o microfone em “Settings”: cada palma conta para a nota mais próxima, as notas da própria ferramenta que voltam pelo alto-falante são ignoradas, e com fones é mais garantido. Meça ali o atraso do microfone uma vez em cada aparelho novo. Faça 90 ou mais por alguns ciclos e depois aumente o andamento.",
 
   // templates/practice-randomizer.html
   "Roll a chord progression that moves like a song, a one-bar rhythm to play it with, and a short lick in the key. Lock any chord and roll the rest.": "Sorteie uma progressão de acordes que anda como uma música, um ritmo de um compasso para tocá-la e um lick curto na tonalidade. Trave o acorde que quiser e sorteie o resto de novo.",
+  "Press Play (or Space) and strum, clap or comp the rhythm while the chords go by; press Roll (or R) for a new progression, rhythm and lick. Tap Lock on a chord to keep it when you roll. For more of a stretch, change Chords to sevenths or a few from outside the key.": "Aperte “Play” (ou a barra de espaço) e toque, bata palmas ou acompanhe o ritmo enquanto os acordes passam; aperte “Roll” (ou R) para uma nova progressão, ritmo e lick. Toque em “Lock” num acorde para mantê-lo quando sortear de novo. Para um desafio maior, mude “Chords” para tétrades ou para alguns de fora da tonalidade.",
 
   // templates/rhythm-reading.html
   "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.": "Leia ritmos e toque, bata palmas ou bata na tela junto com o clique: pratique um compasso até ficar limpo, ou leia à primeira vista um trecho novo de quatro compassos em um só take. Cada nota é avaliada como adiantada ou atrasada em milissegundos, e você pode ouvir seu tempo de volta.",
+  "Press Play: after a bar of count-in the rhythm plays once as a warm-up. Tap along with it, then keep tapping for four bars, which are scored; tap on the pad, or Space, F or J on a computer (two hands, if you like). Each dot shows where your note landed (left is early, right is late); aim for under 30 ms average, then raise the tempo. Settings has harder levels, slower practice speeds, the microphone and one-take sight-reading, which also reads a passage you import from MusicXML above the tool.": "Aperte “Play”: depois de um compasso de contagem, o ritmo toca uma vez como aquecimento. Toque junto com ele e depois continue por quatro compassos, que são pontuados; toque no pad, ou na barra de espaço, F ou J num computador (com as duas mãos, se quiser). Cada ponto mostra onde sua nota caiu (à esquerda é adiantado, à direita é atrasado); mire em menos de 30 ms de média e depois aumente o andamento. “Settings” tem níveis mais difíceis, velocidades de prática mais lentas, o microfone e a leitura à primeira vista numa só take, que também lê um trecho que você importar de MusicXML acima da ferramenta.",
 
   // templates/score-player.html
   "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: a cursor follows the notes, and you can loop bars, slow it down, count in and mute parts, or show one stave on its own while every part plays.": "Abra uma partitura MusicXML do MuseScore, Sibelius, Finale ou Dorico e toque junto: um cursor segue as notas, e você pode repetir compassos em loop, diminuir a velocidade, contar antes de começar e silenciar partes, ou mostrar uma pauta sozinha enquanto todas as partes tocam.",
+  "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML), or Try a sample score. Press Play or the space bar; under Practice options, loop a few bars, slow them down and speed up each pass. In a score with several staves, tap one (or its name) to show it alone while every part still plays; tap it again or press Show all staves to bring the rest back. Untick a part to play it yourself, or with a MIDI keyboard tick Wait for me so the cursor waits for your notes. Every score you open is kept under Your scores (on a phone, in Settings), with its own speed, loop and stave shown, so next time it's one press away.": "Aperte “Open a score” e escolha um arquivo .musicxml ou .mxl (no MuseScore: File, Export, MusicXML), ou “Try a sample score”. Aperte “Play” ou a barra de espaço; em “Practice options”, repita alguns compassos em loop, deixe-os mais lentos e acelere a cada passada. Numa partitura com várias pautas, toque numa (ou no nome dela) para mostrá-la sozinha enquanto todas as partes continuam tocando; toque de novo ou aperte “Show all staves” para trazer o resto de volta. Desmarque uma parte para tocá-la você mesmo, ou com um teclado MIDI marque “Wait for me” para o cursor esperar suas notas. Cada partitura que você abre fica guardada em “Your scores” (no celular, em “Settings”), com sua própria velocidade, loop e pauta mostrada, então da próxima vez está a um toque.",
 
   // templates/sight-reading-listen.html
   "Play from the music on your instrument or voice. Tunes: a short tune with a metronome, each note turning green as you play it right. Wait for me: the music waits until you play the right note, one hand or both, then you play it in time for a score.": "Toque a partitura no seu instrumento ou com a voz. Tunes: uma melodia curta com metrônomo, e cada nota fica verde quando você a toca certo. Wait for me: a música espera até você tocar a nota certa, com uma mão ou as duas, e depois você toca no tempo para ganhar uma pontuação.",
+  "Pick Tunes or Wait for me at the top. Tunes: pick a tune and read it through, then press Start and play it with the metronome after a bar of count-in. Each note turns green when right, amber when early, late or in another octave, red when wrong or missed; below the pass mark it plays the passage for you, then Try again. Wait for me: press Start and play each highlighted note; the music waits for the right one while the other hand plays itself. When a hand is clean, try both, then set its mode to Play in time for a scored run. Both listen with the microphone, which hears one note at a time (headphones help; in Wait for me any note of a chord counts), or take a MIDI keyboard or the keys on screen. An excerpt from a score you imported can be the music.": "Escolha “Tunes” ou “Wait for me” no topo. “Tunes”: escolha uma melodia e leia do começo ao fim, depois aperte “Start” e toque com o metrônomo depois de um compasso de contagem. Cada nota fica verde quando certa, âmbar quando adiantada, atrasada ou em outra oitava, e vermelha quando errada ou perdida; abaixo da nota mínima, ela toca o trecho para você e depois “Try again”. “Wait for me”: aperte “Start” e toque cada nota destacada; a música espera a nota certa enquanto a outra mão toca sozinha. Quando uma mão sair limpa, tente as duas e depois mude o modo para “Play in time” para uma passada pontuada. Os dois escutam com o microfone, que ouve uma nota por vez (fones ajudam; em “Wait for me” qualquer nota de um acorde vale), ou usam um teclado MIDI ou as teclas da tela. A música pode ser um trecho de uma partitura que você importou.",
 
   // templates/sing-back.html
   "Hear one note, an interval or a short melody, then sing or play it back. The microphone checks every note within the tolerance you choose, shows how many cents off each one was, and the level moves up or down with you.": "Ouça uma nota, um intervalo ou uma melodia curta, depois cante ou toque de volta. O microfone confere cada nota dentro da tolerância que você escolher, mostra quantos cents cada uma ficou fora, e o nível sobe ou desce com você.",
+  "Pick what to sing back (start with One note) and press Start. Listen, then sing or play it back, holding each note for about half a second; any octave counts. Headphones help, so the microphone hears only you.": "Escolha o que cantar de volta (comece com “One note”) e aperte “Start”. Ouça, depois cante ou toque de volta, segurando cada nota por cerca de meio segundo; qualquer oitava vale. Fones ajudam, para que o microfone ouça só você.",
 
   // templates/song-studio.html
   "Open a song you have, or record one, and get its tempo, key, sections and chord progression, then a written score of the melody and bass to play, loop and save as MusicXML or MIDI.": "Abra uma música que você tem, ou grave uma, e veja o andamento, a tonalidade, as seções e a progressão de acordes, e depois uma partitura da melodia e do baixo para tocar, repetir em loop e salvar como MusicXML ou MIDI.",
+  "Press Open a song and choose a file, press Record yourself, or pick one of your saved recordings. Song Studio listens by itself and writes the song down. Lead sheet is the melody with the chords above; Chords is a chart to play from; Full score has the melody and bass to play and loop. Save as PDF prints it; MusicXML opens in notation programs. A computer can't always tell 60 beats a minute from 120, or where a bar starts: Half tempo, Double tempo, Beats in a bar and Bar line fix that in one press. Below are the chords as the song plays and its sections: press one to loop it. Slow the song down or change its key in the player, and the page follows the key. Settings has the title, the lines to write and the paper size. Separate the instruments, where offered, sends the song to Practice Lab's service, which deletes it straight after; then you can silence a part, and the score is written from each one. Chords and notes are estimates: check them by ear.": "Aperte “Open a song” e escolha um arquivo, aperte “Record yourself” ou escolha uma das suas gravações salvas. O Song Studio escuta sozinho e escreve a música. “Lead sheet” é a melodia com os acordes em cima; “Chords” é uma cifra para tocar; “Full score” tem a melodia e o baixo para tocar e repetir em loop. “Save as PDF” imprime; MusicXML abre em programas de notação. Um computador nem sempre distingue 60 batidas por minuto de 120, ou onde começa um compasso: “Half tempo”, “Double tempo”, “Beats in a bar” e “Bar line” resolvem isso num toque. Embaixo ficam os acordes conforme a música toca e as seções dela: toque numa para repeti-la em loop. Deixe a música mais lenta ou mude a tonalidade no player, e a página acompanha a tonalidade. “Settings” tem o título, as linhas a escrever e o tamanho do papel. “Separate the instruments”, onde houver, envia a música ao serviço do Practice Lab, que a apaga logo em seguida; aí você pode silenciar uma parte, e a partitura é escrita a partir de cada uma. Acordes e notas são estimativas: confira de ouvido.",
 
   // templates/staff-paper.html
   "Make printable manuscript paper and save it as a PDF: plain staves or staves with a clef, piano grand staves, guitar staff with tab, tab alone, or drum and percussion staves, in the page size, staff size and spacing you want.": "Crie papel pautado para imprimir e salve como PDF: pautas simples ou com clave, sistemas de piano, pauta de violão com tablatura, só tablatura, ou pautas de bateria e percussão, no tamanho de página, tamanho de pauta e espaçamento que você quiser.",
+  "Pick the paper, how many staves and how big; the preview shows the page as it will print. Add a title, name and date lines or bar lines if you like, then press Save PDF and print it at actual size (100%), not \"fit to page\".": "Escolha o papel, quantas pautas e de que tamanho; a prévia mostra a página como ela será impressa. Adicione um título, linhas para nome e data ou barras de compasso, se quiser, depois aperte “Save PDF” e imprima em tamanho real (100%), não “ajustar à página”.",
 
   // templates/staff-writer.html
   "Write notes, intervals, scales and chords on the staff, spelled the way they're written: D♯ is not E♭. A wrong answer shows the right one beside yours, and you can hear both.": "Escreva notas, intervalos, escalas e acordes na pauta, com a grafia certa: D♯ não é E♭. Uma resposta errada mostra a certa ao lado da sua, e você pode ouvir as duas.",
+  "Pick Note, Interval, Scale or Chord, read what to write, tap it onto the staff (or type letters, # and - for sharps and flats) and press Check or Enter. Spelling counts: a note that sounds right but is spelled another way is wrong. The ones you miss come back more often; Challenge times a set of questions and keeps your best.": "Escolha “Note”, “Interval”, “Scale” ou “Chord”, leia o que escrever, toque na pauta para escrever (ou digite letras, # e - para sustenidos e bemóis) e aperte “Check” ou Enter. A grafia conta: uma nota que soa certa mas está escrita de outro jeito está errada. As que você erra voltam com mais frequência; “Challenge” cronometra uma série de perguntas e guarda seu recorde.",
 
   // templates/standard-metronome.html
   "A plain, everyday metronome. Pick a tempo and a time signature from 1/4 to 12/8 (with 2/2, and 5/8 and 7/8 groupings), add eighths, triplets or sixteenths, tap a beat to accent or silence it, and load a groove pattern or save your own.": "Um metrônomo simples, para o dia a dia. Escolha um andamento e uma fórmula de compasso de 1/4 a 12/8 (com 2/2 e agrupamentos de 5/8 e 7/8), adicione colcheias, tercinas ou semicolcheias, toque em um tempo para acentuá-lo ou silenciá-lo, e carregue um padrão de groove ou salve o seu.",
+  "Set the tempo with − / +, the slider, the number or Tap tempo, then press Play. Choose the time signature and subdivision above the dots. Tap a dot to make that beat an accent, silent or normal. In 2/2 the tempo counts half notes; in 6/8, 9/8 and 12/8 it counts dotted quarters; in 3/8, 5/8 and 7/8 it counts eighths. Patterns, your own pattern, sounds, the flash, the count-in, the speed trainer, a practice timer and random silent beats are in Settings. For bars of silence, use the Timing Trainer.": "Defina o andamento com − / +, o controle deslizante, o número ou “Tap tempo”, depois aperte “Play”. Escolha a fórmula de compasso e a subdivisão acima dos pontos. Toque num ponto para deixar aquele tempo acentuado, silencioso ou normal. Em 2/2 o andamento conta mínimas; em 6/8, 9/8 e 12/8 conta semínimas pontuadas; em 3/8, 5/8 e 7/8 conta colcheias. Padrões, seu próprio padrão, sons, o flash, a contagem, o treinador de velocidade, um cronômetro de prática e tempos silenciosos aleatórios ficam em “Settings”. Para compassos em silêncio, use o Timing Trainer.",
 
   // templates/tab-riff-trainer.html
   "Learn a guitar or bass riff from tab: write it, import it, or pick one, loop the bars you need, and let the speed trainer raise the tempo as it gets clean.": "Aprenda um riff de guitarra ou baixo pela tablatura: escreva, importe ou escolha um, repita em loop os compassos que precisar e deixe o treino de velocidade subir o andamento conforme ficar limpo.",
+  "Pick a riff, open your own Guitar Pro, MusicXML or text tab file above, or write one: choose My own tab, tap the tab and type fret numbers (H, P, S, B, V, X, M and N add a hammer-on, pull-off, slide, bend, vibrato, dead note, palm mute or harmonic). Tap a bar to loop it, tap another to loop the bars between. Press Start: after a count-in each note falls onto its string and fret while the tab lights up. Turn on Speed up to add a few BPM every few loops.": "Escolha um riff, abra acima seu próprio arquivo de tablatura do Guitar Pro, MusicXML ou texto, ou escreva uma: escolha “My own tab”, toque na tablatura e digite os números das casas (H, P, S, B, V, X, M e N adicionam hammer-on, pull-off, slide, bend, vibrato, nota morta, palm mute ou harmônico). Toque num compasso para repeti-lo em loop, toque em outro para repetir os compassos entre eles. Aperte “Start”: depois da contagem, cada nota cai na sua corda e casa enquanto a tablatura acende. Ligue “Speed up” para somar alguns BPM a cada poucas voltas.",
 
   // templates/theory-calculator.html
   "Write, tap or type some notes and see what they are: the interval, the chord and its inversion, the scale, and the Roman numeral in any key, spelled properly. Or build an interval, chord, scale or numeral and see it on the staff and the keyboard. Play it to hear it.": "Escreva, toque ou digite algumas notas e veja o que elas são: o intervalo, o acorde e sua inversão, a escala e o numeral romano em qualquer tonalidade, com a grafia certa. Ou monte um intervalo, um acorde, uma escala ou um numeral e veja na pauta e no teclado. Toque para ouvir.",
+  "Tap notes onto the staff or the keyboard, or type them (C E G B♭, or with octaves: C4 E4 G4), and read what they make under What it is. Pick a key to see the chord's Roman numeral there and the keys it belongs to. Or open Build and choose an interval, chord, scale or numeral to have it written out. Play hears the notes together or one at a time. Use it to check homework, to spell a chord before you write it, or to work out a chord you found.": "Toque notas na pauta ou no teclado, ou digite-as (C E G B♭, ou com oitavas: C4 E4 G4), e leia o que elas formam em “What it is”. Escolha uma tonalidade para ver ali o numeral romano do acorde e as tonalidades a que ele pertence. Ou abra “Build” e escolha um intervalo, acorde, escala ou numeral para vê-lo escrito. “Play” toca as notas juntas ou uma de cada vez. Use para conferir o dever de casa, soletrar um acorde antes de escrevê-lo ou descobrir um acorde que você encontrou.",
 
   // templates/trade-fours.html
   "Trade phrases with a virtual bandmate over a backing band. Choose a difficulty and a passage length, echo its rhythm or answer with your own, and see how each trade lines up with the beat. Or play its melody back, always from the same starting note.": "Troque frases com um parceiro de banda virtual sobre uma base. Escolha uma dificuldade e o tamanho do trecho, repita o ritmo dele ou responda com o seu, e veja como cada troca se encaixa no tempo. Ou toque a melodia dele de volta, sempre a partir da mesma nota inicial.",
+  "Press Start: the bandmate plays a phrase over the band, then you tap, clap or play for the same number of bars, and each trade is scored. Echo copies its rhythm exactly; Answer is your own idea, kept on the grid. Difficulty runs from Easy (quarters and eighths) through syncopated eighths and sixteenths to Advanced (busy sixteenths). In Play the notes, harder levels also leap more. Passage length is 1, 2, 4 or 8 bars: start with one-bar echoes at an easy tempo, then lengthen the phrase. 4 bars is trading fours; 8 is trading eights. Play the notes: the bandmate plays a melody that always starts on the same note, and you play it back on your instrument while the microphone listens; any octave counts, and close is good enough.": "Aperte “Start”: o parceiro toca uma frase sobre a banda, depois você marca, bate palmas ou toca pelo mesmo número de compassos, e cada troca é pontuada. “Echo” copia o ritmo dele exatamente; “Answer” é uma ideia sua, encaixada na grade. A dificuldade vai de “Easy” (semínimas e colcheias), passando por colcheias e semicolcheias sincopadas, até “Advanced” (semicolcheias cheias). Em “Play the notes”, os níveis mais difíceis também saltam mais. O tamanho do trecho é de 1, 2, 4 ou 8 compassos: comece com ecos de um compasso num andamento fácil e depois aumente a frase. 4 compassos é trocar de quatro; 8 é trocar de oito. “Play the notes”: o parceiro toca uma melodia que sempre começa na mesma nota, e você a toca de volta no seu instrumento enquanto o microfone escuta; qualquer oitava vale, e chegar perto basta.",
 
   // templates/video-loop-practice.html
   "Play it, get the chords: record yourself or open a song and get a chord chart with the key and tempo. Or loop a passage of a YouTube, TikTok or Facebook video or your own recording, count clean reps, speed up each pass and mark the phrases.": "Toque e veja os acordes: grave você mesmo ou abra uma música e receba uma cifra com a tonalidade e o andamento. Ou repita em loop um trecho de um vídeo do YouTube, TikTok ou Facebook ou da sua própria gravação, conte as repetições limpas, acelere a cada passada e marque as frases.",
+  "Pick Online video or My recording at the top. My recording: press Record yourself and play, or open a song, solo or lesson from your device. When you stop recording the chords come by themselves; for a file press Find the chords. You get a chart, four bars a row, with the key and tempo; where it's unsure it says \"C or Am?\" and a tap picks the one you hear. Copy chart, or open it in Chord Play-Along. Drag across the waveform for a passage, add a marker at each phrase, and press Play to loop it slowed down; Speed up each pass gets a little faster every time. The − and + beside Loop move its start and end a little; on a computer, [ and ] set them where it is playing, the arrows skip 2 s, M adds a marker and 1 to 9 loop a phrase. Online video: paste a YouTube, TikTok or Facebook link and it loads above, or type a song and press Search YouTube. Set the passage with Mark start and Mark end and press Clean rep (or Space) each time you get it right. Each keeps its own settings.": "Escolha “Online video” ou “My recording” no topo. “My recording”: aperte “Record yourself” e toque, ou abra uma música, um solo ou uma aula do seu aparelho. Quando você para de gravar, os acordes aparecem sozinhos; para um arquivo, aperte “Find the chords”. Você recebe uma cifra, quatro compassos por linha, com a tonalidade e o andamento; onde não tem certeza, ela diz “C or Am?” e um toque escolhe o que você ouve. “Copy chart”, ou abra-a no Chord Play-Along. Arraste sobre a forma de onda para marcar um trecho, adicione um marcador em cada frase e aperte “Play” para repeti-lo em loop mais devagar; “Speed up each pass” fica um pouco mais rápido a cada volta. Os botões − e + ao lado de “Loop” movem um pouco o início e o fim; num computador, [ e ] os definem onde está tocando, as setas pulam 2 s, M adiciona um marcador e de 1 a 9 repetem uma frase. “Online video”: cole um link do YouTube, TikTok ou Facebook e ele carrega acima, ou digite uma música e aperte “Search YouTube”. Defina o trecho com “Mark start” e “Mark end” e aperte “Clean rep” (ou a barra de espaço) cada vez que acertar. Cada um guarda suas próprias configurações.",
 
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "Para cantores: sirenes, escalas de cinco notas e vibração de lábios na sua própria extensão confortável, subindo meio tom de cada vez até o topo e descendo de volta.",
+  "Set your range first: pick a voice type, choose your lowest and highest comfortable notes, or press Find my range and sing a low then a high note you can hold easily. Pick an exercise and press Start. Each step plays the key chord and the pattern, then you sing it (or sing along with the piano). The key moves up a half step each time until the pattern's top note reaches the top of your range, then comes back down. Never push: if a step feels strained, press Back or Stop.": "Defina sua extensão primeiro: escolha um tipo de voz, escolha suas notas mais grave e mais aguda confortáveis, ou aperte “Find my range” e cante uma nota grave e depois uma aguda que você sustente com facilidade. Escolha um exercício e aperte “Start”. Cada passo toca o acorde da tonalidade e o padrão, depois você canta (ou canta junto com o piano). A tonalidade sobe meio tom a cada vez até a nota mais aguda do padrão chegar ao topo da sua extensão, e então volta a descer. Nunca force: se um passo parecer tenso, aperte “Back” ou “Stop”.",
 };
 
 export default catalog;

@@ -1,16 +1,17 @@
 import { useState, type FormEvent } from "react";
 import { classes } from "../app/classes";
 import { Button, Card, Field } from "../ui";
+import { msg, t } from "../i18n";
 import styles from "./CommunityPage.module.css";
 
 const c = classes(styles);
 
 export const REPORT_REASONS = [
-  "Doesn't work or is broken",
-  "Harmful, offensive or inappropriate",
-  "Spam or misleading",
-  "Copies someone else's work",
-  "Something else",
+  msg("Doesn't work or is broken"),
+  msg("Harmful, offensive or inappropriate"),
+  msg("Spam or misleading"),
+  msg("Copies someone else's work"),
+  msg("Something else"),
 ] as const;
 
 /**
@@ -38,7 +39,11 @@ export function ReportForm({
         `${reason}${details.trim() ? `: ${details.trim()}` : ""}`.slice(0, 500),
       );
     } catch (e) {
-      setError(`Couldn't send the report: ${(e as Error).message}`);
+      setError(
+        t("Couldn't send the report: {message}", {
+          message: (e as Error).message,
+        }),
+      );
       setBusy(false);
     }
   }
@@ -54,9 +59,9 @@ export function ReportForm({
         void submit();
       }}
     >
-      <h2 id="report-title">Report this tool</h2>
+      <h2 id="report-title">{t("Report this tool")}</h2>
       <fieldset className="choice-group">
-        <legend>What's wrong?</legend>
+        <legend>{t("What's wrong?")}</legend>
         {REPORT_REASONS.map((r) => (
           <label key={r} className="inline">
             <input
@@ -66,11 +71,11 @@ export function ReportForm({
               checked={reason === r}
               onChange={() => setReason(r)}
             />{" "}
-            {r}
+            {t(r)}
           </label>
         ))}
       </fieldset>
-      <Field label="Details (optional)">
+      <Field label={t("Details (optional)")}>
         <textarea
           rows={3}
           maxLength={400}
@@ -80,9 +85,9 @@ export function ReportForm({
         />
       </Field>
       <p className="muted small">
-        Reports go privately to the people who run Practice Lab, not to the
-        publisher. If the tool breaks the rules it is taken down; the publisher
-        isn't told who reported it.
+        {t(
+          "Reports go privately to the people who run Practice Lab, not to the publisher. If the tool breaks the rules it is taken down; the publisher isn't told who reported it.",
+        )}
       </p>
       {error && (
         <p className="error" role="alert">
@@ -96,10 +101,10 @@ export function ReportForm({
           data-testid="report-send"
           disabled={!reason || busy}
         >
-          {busy ? "Sending…" : "Send report"}
+          {busy ? t("Sending…") : t("Send report")}
         </Button>
         <Button onClick={onCancel} disabled={busy}>
-          Cancel
+          {t("Cancel")}
         </Button>
       </div>
     </Card>

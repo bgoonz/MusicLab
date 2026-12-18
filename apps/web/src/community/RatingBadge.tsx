@@ -4,6 +4,7 @@ import {
   type RatingSummary,
 } from "../services/community";
 import { classes } from "../app/classes";
+import { tn } from "../i18n";
 import styles from "./Ratings.module.css";
 
 const c = classes(styles);
@@ -18,12 +19,16 @@ export function RatingBadge({
   return (
     <span
       className={c("rating-badge")}
-      aria-label={`Rated ${formatRating(summary.average)} out of ${RATING_MAX} by ${summary.count} ${summary.count === 1 ? "person" : "people"}`}
+      aria-label={tn(
+        summary.count,
+        "Rated {rating} out of {max} by {count} person",
+        "Rated {rating} out of {max} by {count} people",
+        { rating: formatRating(summary.average), max: RATING_MAX },
+      )}
     >
       <span className={c("star")}>★</span> {formatRating(summary.average)}
       <span className={c("muted")}>
-        /{RATING_MAX} · {summary.count}{" "}
-        {summary.count === 1 ? "rating" : "ratings"}
+        /{RATING_MAX} · {tn(summary.count, "{count} rating", "{count} ratings")}
       </span>
     </span>
   );
