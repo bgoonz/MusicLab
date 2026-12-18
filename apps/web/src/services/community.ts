@@ -410,6 +410,22 @@ export const FORMER_OWNER_NAME = "Former member";
 export const isFormerMember = (entry: Pick<PublishedTool, "ownerId">) =>
   entry.ownerId === FORMER_OWNER_ID;
 
+/** One card per creator and title. Former members can be different people. */
+export function latestPublication(
+  tool: CommunityCard,
+  _index: number,
+  all: CommunityCard[],
+) {
+  if (isFormerMember(tool)) return true;
+  const title = tool.title.trim().toLowerCase();
+  return !all.some(
+    (other) =>
+      other.updatedAt > tool.updatedAt &&
+      other.ownerId === tool.ownerId &&
+      other.title.trim().toLowerCase() === title,
+  );
+}
+
 /** The version label of a copy added from the community, without "by (unknown)" when there's no name. */
 export function addedFromCommunityLabel(
   entry: Pick<PublishedTool, "title" | "ownerId" | "ownerName">,

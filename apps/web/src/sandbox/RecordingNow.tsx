@@ -47,6 +47,7 @@ export function RecordingNow({
       role="group"
       aria-label={title}
       data-testid="media-recording"
+      data-swipe-blocked=""
     >
       <div className={c("media-recording-head")}>
         <span className={c("media-recording-dot")} aria-hidden="true" />

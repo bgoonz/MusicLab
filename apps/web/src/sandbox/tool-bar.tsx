@@ -1,3 +1,4 @@
+import type { ToolDirection } from "@practice-lab/protocol";
 import { useEffect, useRef, type ReactNode } from "react";
 import { classes } from "../app/classes";
 import { t } from "../i18n";
@@ -13,6 +14,7 @@ export const TOOL_BAR_LABEL = c("tool-bar-label");
 
 /** What a tool page puts into the bar (tool/ToolPageLayout.tsx, U2 of the intuitive app plan). */
 export interface ToolBarParts {
+  swipe: (direction: ToolDirection) => void;
   /** Back and the tool's name (the page's h1), first. */
   lead: ReactNode;
   /** Share and ⋯, last. The frame says whether it offers the tuner, which goes in ⋯. */

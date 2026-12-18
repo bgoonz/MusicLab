@@ -95,6 +95,9 @@ Built: `tool/ToolPageLayout.tsx`, live in app `3ebeffa2`, [log](../log/2026-12-1
 
 One component draws the frame around a tool for all four addresses; the address decides only which commands apply.
 
+- **Previous tool and Next tool** below the tool follow Templates in category order, Your tools newest edit
+  first or Community newest publication first, wrapping at the ends. On phones a quick, long swipe left
+  goes forward and right goes back. Start away from controls and the edges of the screen.
 - **Bar, always in this order:** back, name, Settings, Reset, Full screen, Share, ⋯. Phones keep today's icon bar.
 - **⋯ menu, in this order, leaving out what doesn't apply:** Customize, Add to your tools, Publish, Export, Open tuner,
   About this tool, Report, Block, Delete.
