@@ -53,6 +53,7 @@ import {
   type SandboxError,
   type Theme,
   type Tool,
+  type ToolDirection,
 } from "@practice-lab/protocol";
 import { keepDataOnDevice, tellSaveFailed } from "../services/keep-data";
 import {
@@ -189,6 +190,7 @@ export interface SandboxOptions {
   /** A passage the musician chose, given to tools that declare "excerpt": true. */
   excerpt?: Excerpt | null;
   onEvent: (event: SandboxEvent) => void;
+  onSwipe?: (direction: ToolDirection) => void;
   /**
    * lab.view: show the tool full page (true) or put it back (false). Returns whether it is now full
    * page. Without it, tools here can't go full page.
@@ -336,6 +338,7 @@ export class SandboxController {
   #sizeTimer = 0;
   #timers: number[] = [];
   #input: InputBroker | null = null;
+  #swipes?: MessagePort;
   #phone: MediaQueryList | null = null;
   /** A file the musician is being asked about; one at a time, so a tool can't queue up dialogs. */
   #exporting = false;
@@ -599,6 +602,7 @@ export class SandboxController {
   }
 
   #teardown() {
+    this.#swipes?.close();
     window.clearTimeout(this.#sizeTimer);
     this.#sizeTimer = 0;
     this.#sizeLate = null;
@@ -736,7 +740,25 @@ export class SandboxController {
   #post(message: HostToSandbox) {
     // An opaque-origin frame can only be addressed with "*". We halt the frame as soon as it
     // navigates, so messages never go to a page other than the sandbox.
-    this.#iframe.contentWindow?.postMessage(message, "*");
+    const target = this.#iframe.contentWindow;
+    if (!target) return;
+    // Transfer a private port at startup, before tool code runs. Ordinary messages from
+    // a tool cannot trigger navigation. Older sandboxes simply ignore the port.
+    if (
+      message.type === "init" &&
+      this.#options.onSwipe &&
+      navigator.maxTouchPoints > 0
+    ) {
+      const channel = new MessageChannel();
+      this.#swipes = channel.port1;
+      this.#swipes.onmessage = ({ data }: MessageEvent<unknown>) => {
+        if (data === "previous" || data === "next")
+          this.#options.onSwipe?.(data);
+      };
+      target.postMessage(message, "*", [channel.port2]);
+      return;
+    }
+    target.postMessage(message, "*");
   }
 
   #emit(event: SandboxEvent) {

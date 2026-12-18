@@ -17,6 +17,7 @@ import {
   communityKey,
   addedFromCommunityLabel,
   isFormerMember,
+  tagLabel,
   searchIndexable,
   unpublishIfGone,
   type PublishedTool,
@@ -42,7 +43,8 @@ import { useConfirm } from "../app/ConfirmDialog";
 import { NotFoundPage, explainError, pageRead } from "../app/load";
 import { explainActionError } from "../app/load-state";
 import { ActionError, useAction } from "../app/action";
-import { msg, t } from "../i18n";
+import { intlLocale, msg, t } from "../i18n";
+import { Sentence } from "../app/RichText";
 import styles from "./CommunityToolPage.module.css";
 
 const c = classes(styles);
@@ -93,8 +95,8 @@ export function CommunityToolPage() {
       : undefined;
   usePageMeta(
     entry
-      ? `${entry.title} | Practice Lab community`
-      : "Practice Lab community",
+      ? t("{title} | Practice Lab community", { title: entry.title })
+      : t("Practice Lab community"),
     entry?.description ?? "",
     { index: indexable, ...(image ? { image } : {}) },
   );
@@ -141,9 +143,7 @@ export function CommunityToolPage() {
         }
       })
       // A failed read isn't "not published any more": say so and offer Retry.
-      .catch(
-        (e: unknown) => live && setLoadError(e ?? new Error("No answer")),
-      )
+      .catch((e: unknown) => live && setLoadError(e ?? new Error("No answer")))
       .finally(() => window.clearTimeout(limit));
     return () => {
       live = false;
@@ -180,6 +180,14 @@ export function CommunityToolPage() {
   const { isBlocked, unblock } = useBlocking();
   const { dialog: blockDialog, askToBlock } = useBlockPerson();
   const [guestReport, setGuestReport] = useState(false);
+  // Once that guest has signed in, the report form opens by itself (one press does it, rule 9).
+  const canWriteNow = community.canWrite(user);
+  useEffect(() => {
+    if (guestReport && canWriteNow) {
+      setGuestReport(false);
+      setReporting(true);
+    }
+  }, [guestReport, canWriteNow]);
   const ownerToolId = entry && entry.ownerId === user.id ? entry.toolId : null;
   useEffect(() => {
     setOriginal(undefined);
@@ -215,14 +223,17 @@ export function CommunityToolPage() {
     if (!entry) return;
     if (
       !(await confirmUnpublish({
-        title: `Take "${entry.title}" out of the community?`,
+        title: t('Take "{title}" out of the community?', {
+          title: entry.title,
+        }),
         body: (
           <p>
-            It stays in your library. Ratings stay attached in case you publish
-            it again.
+            {t(
+              "It stays in your library. Ratings stay attached in case you publish it again.",
+            )}
           </p>
         ),
-        action: "Unpublish",
+        action: t("Unpublish"),
       }))
     )
       return;
@@ -261,26 +272,29 @@ export function CommunityToolPage() {
     );
 
   const mine = entry.ownerId === user.id;
-  const ownerLabel =
-    entry.ownerName && entry.ownerName !== "(unknown)"
-      ? entry.ownerName
-      : "this creator";
+  const hasOwnerName = Boolean(
+    entry.ownerName && entry.ownerName !== "(unknown)",
+  );
+  const ownerLabel = hasOwnerName ? entry.ownerName : t("this creator");
+  // What is stored in your block list stays English.
+  const ownerStored = hasOwnerName ? entry.ownerName : "this creator";
   if (!mine && isBlocked(entry.ownerId)) {
     return (
       <main className="page narrow" data-testid="community-blocked">
         <PageHeader
-          title="You blocked this creator"
+          title={t("You blocked this creator")}
           lede={
-            <>
-              You blocked {ownerLabel}, so their tools, posts and reviews are
-              hidden from you.{" "}
-              <Link to="/community">Back to the community</Link>.
-            </>
+            <Sentence
+              text={t(
+                "You blocked {name}, so their tools, posts and reviews are hidden from you. [Back to the community](/community).",
+              )}
+              name={ownerLabel}
+            />
           }
         />
         <p>
           <Button data-testid="unblock" onClick={() => unblock(entry.ownerId)}>
-            Unblock {ownerLabel}
+            {t("Unblock {name}", { name: ownerLabel })}
           </Button>
         </p>
       </main>
@@ -317,7 +331,9 @@ export function CommunityToolPage() {
     setReviewing(true);
     setReporting(false);
     setMessage(
-      "Thanks. The report went to the people who run Practice Lab; they'll review the tool.",
+      t(
+        "Thanks. The report went to the people who run Practice Lab; they'll review the tool.",
+      ),
     );
   }
 
@@ -403,7 +419,7 @@ export function CommunityToolPage() {
     canBlock(entry.ownerId, user.id) && {
       slot: "block",
       label: t("Block {name}", { name: ownerLabel }),
-      onSelect: () => void askToBlock(entry.ownerId, ownerLabel),
+      onSelect: () => void askToBlock(entry.ownerId, ownerStored),
       testId: "block-owner",
     },
     mine &&
@@ -439,9 +455,12 @@ export function CommunityToolPage() {
           {guestReport && (
             <>
               <Notice role="status" data-testid="report-sign-in">
-                Reports come from an account, so we can follow up and stop
-                misuse. Sign in, then press Report again. To stop seeing this
-                creator's tools now, use Block {ownerLabel}.
+                <Sentence
+                  text={t(
+                    "Reports come from an account, so we can follow up and stop misuse. Sign in and the report form opens. To stop seeing this creator's tools now, use Block {name}.",
+                  )}
+                  name={ownerLabel}
+                />
               </Notice>
               <SignInButton />
             </>
@@ -479,7 +498,7 @@ export function CommunityToolPage() {
         )
       }
       after={keepScore.prompt}
-      aboutSummary={[entry.category, ...tags].join(" · ")}
+      aboutSummary={[t(entry.category), ...tags.map(tagLabel)].join(" · ")}
       about={
         <>
           <ToolIntro
@@ -509,38 +528,44 @@ export function CommunityToolPage() {
             }
           >
             <div className={c("pills")}>
-              <Badge>{entry.category}</Badge>
+              <Badge>{t(entry.category)}</Badge>
               {tags.map((tag) => (
-                <Badge key={tag}>{tag}</Badge>
+                <Badge key={tag}>{tagLabel(tag)}</Badge>
               ))}
-              {mine && <Badge tone="accent">Yours</Badge>}
+              {mine && <Badge tone="accent">{t("Yours")}</Badge>}
             </div>
             <p className="lede">{entry.description}</p>
             <p className={c("byline")}>
-              by {mine ? "you" : entry.ownerName} · version {entry.version} ·
-              updated{" "}
-              <time dateTime={isoDay(entry.updatedAt)}>
-                {new Date(entry.updatedAt).toLocaleDateString()}
-              </time>
+              <Sentence
+                text={t("by {name} · version {version} · updated {date}", {
+                  version: entry.version,
+                })}
+                name={mine ? t("you") : entry.ownerName}
+                date={
+                  <time dateTime={isoDay(entry.updatedAt)}>
+                    {new Date(entry.updatedAt).toLocaleDateString(intlLocale())}
+                  </time>
+                }
+              />
             </p>
             {/* App Review 4.7.5: nothing above the app's 13+ rating may be published (Terms, The Community). */}
             <p className={c("age-label")} data-testid="age-label">
-              <Link to="/terms">Rated 13+</Link>
+              <Link to="/terms">{t("Rated 13+")}</Link>
             </p>
             <PermissionBadges permissions={entry.tool.manifest.permissions} />
-            {!mine && (
-              <p className={c("note")}>{t(COPY_NOTE)}</p>
-            )}
+            {!mine && <p className={c("note")}>{t(COPY_NOTE)}</p>}
             {mine && original !== null && (
               <p className={c("note")}>
-                You published this. Edit your original, then choose which
-                version is public from its page.
+                {t(
+                  "You published this. Edit your original, then choose which version is public from its page.",
+                )}
               </p>
             )}
             {mine && original === null && (
               <p className={c("note")} data-testid="original-gone">
-                You published this, but its original isn't in your library any
-                more (it was deleted). Unpublish takes it out of the community.
+                {t(
+                  "You published this, but its original isn't in your library any more (it was deleted). Unpublish takes it out of the community.",
+                )}
               </p>
             )}
           </Card>

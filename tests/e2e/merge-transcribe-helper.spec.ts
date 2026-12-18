@@ -172,6 +172,9 @@ test("My recording from the keyboard: [ ] set the loop, arrows and , . move, M m
   await key("=");
   await expect(frame.locator("#speed")).toHaveText("75%");
 
+  // The speed changes above also save. Start the marker setup in a fresh one-second
+  // request window so the test's own seek doesn't take the eleventh slot.
+  await page.waitForTimeout(1_001);
   // M adds a marker at the playhead; 1 loops that phrase and plays it.
   await media("lab.media.seek(2)");
   await expect.poll(() => media("lab.media.state.time")).toBe(2);

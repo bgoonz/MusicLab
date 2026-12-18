@@ -363,6 +363,60 @@ test("Overdub counts in a bar, then records from the top of the loop; the click 
   expect(during).toEqual([]);
 });
 
+// Bryan, 18 December (TestFlight 1.0.2): "the 4,3,2,1 countin on the screen does not match the
+// metronome. The countin on the screen starts first and then the countin with the metronome starts a
+// bit later." The numbers changed on a timer read from the scheduler's time (0.1 s ahead) with no
+// allowance for the output's delay. With 0.25 s of output delay made up here (lab.clock.inputTime is
+// what the musician hears), each number must change as its click is heard, not before.
+test("the overdub's count-in numbers change as each click is heard, after the output's delay", async ({
+  page,
+}) => {
+  test.setTimeout(45_000);
+  await open(page, false, 90);
+  const frame = await firstLayer(page);
+  const DELAY = 0.25;
+  await toolRealm(page).evaluate((delay) => {
+    const clock = window.lab.clock as unknown as { inputTime(): number };
+    const heard = clock.inputTime.bind(clock);
+    clock.inputTime = () => heard() - delay;
+    const shown: { left: number; at: number }[] = [];
+    (window as unknown as { __shown: typeof shown }).__shown = shown;
+    const status = document.getElementById("status")!;
+    new MutationObserver(() => {
+      const match = /Overdub in (\d)/.exec(status.textContent ?? "");
+      const left = match ? Number(match[1]) : null;
+      if (left !== null && shown.at(-1)?.left !== left)
+        shown.push({ left, at: heard() - delay });
+    }).observe(status, { childList: true, characterData: true, subtree: true });
+  }, DELAY);
+  await page.waitForTimeout(800);
+  await frame.locator("#pedal").click();
+  await expect(frame.locator("#status")).toHaveText("Overdubbing", {
+    timeout: 8_000,
+  });
+  const { clicks, overdub } = await log(page);
+  const shown = await toolRealm(page).evaluate(
+    () =>
+      (window as unknown as { __shown: { left: number; at: number }[] })
+        .__shown,
+  );
+  const beat = 60 / 90;
+  const at = overdub!.at;
+  const countIn = clicks.filter(
+    (c) => c.time >= at - 4.5 * beat && c.time < at - 0.03,
+  );
+  expect(countIn).toHaveLength(4);
+  expect(shown.map((s) => s.left)).toEqual([4, 3, 2, 1]);
+  for (const [i, { at: heardAt }] of shown.entries()) {
+    // Heard time when the number changed, against its click: not before it, and soon after.
+    const late = heardAt - countIn[i]!.time;
+    expect(late, `"${shown[i]!.left}" against its click`).toBeGreaterThan(
+      -0.03,
+    );
+    expect(late, `"${shown[i]!.left}" against its click`).toBeLessThan(0.12);
+  }
+});
+
 test("pressing again during the count-in cancels the overdub", async ({
   page,
 }) => {

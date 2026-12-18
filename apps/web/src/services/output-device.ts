@@ -266,6 +266,49 @@ export function outputForTool(): Output {
 }
 
 /**
+ * With headphones, how much later (seconds) a recording hears what was played than the stored
+ * microphone latency allows for: the headphones' output delay less what the browser reports
+ * (`reportedSeconds`, already counted) and less the speaker's own unreported delay, which the
+ * microphone measurement (`micLatencySeconds`, made on the speaker) already holds. 0 on a speaker or an output of unknown
+ * kind. The headphones' delay is their tap measurement (lab.timing), else the phone's own figure for
+ * the route (the iPhone app), else what the browser reports (so nothing is added).
+ *
+ * A looper layer recorded on the phone's microphone while the loop plays in AirPods was late by the
+ * AirPods' delay, 0.15–0.25 s (Bryan, 18 December): this is what moves it back.
+ */
+export function headphoneDelay(
+  reportedSeconds: number,
+  micLatencySeconds: number,
+  output: OutputDevice = current,
+  offsets: (OutputOffset & { key: string })[] = listOutputOffsets(),
+): number {
+  if (output.kind !== "wired" && output.kind !== "bluetooth") return 0;
+  const reported =
+    Number.isFinite(reportedSeconds) && reportedSeconds > 0
+      ? reportedSeconds
+      : 0;
+  const mine = offsets.find((entry) => entry.key === output.key);
+  const heard = mine
+    ? mine.offsetMs / 1000
+    : reported > 0
+      ? reported
+      : (output.guessMs ?? 0) / 1000;
+  // The newest speaker measurement on this device: its unreported part is in the microphone's latency.
+  const speaker = offsets.find((entry) => entry.kind === "speaker");
+  const inMicLatency = speaker
+    ? Math.max(
+        0,
+        Math.min(
+          Number.isFinite(micLatencySeconds) ? micLatencySeconds : 0,
+          speaker.offsetMs / 1000 - reported,
+        ),
+      )
+    : 0;
+  const extra = heard - reported - inMicLatency;
+  return Number.isFinite(extra) ? Math.max(0, Math.min(0.5, extra)) : 0;
+}
+
+/**
  * A named output whose name doesn't say what it is ("USB Audio Device"): once measured, it is the kind
  * the musician said it was.
  */

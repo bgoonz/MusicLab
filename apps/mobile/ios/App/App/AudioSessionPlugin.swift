@@ -15,7 +15,8 @@ import WebKit
 ///   metronome sounds even with the silent switch on and a podcast or Music keeps playing;
 /// - while a microphone is open: `.playAndRecord` in `.measurement` mode (no voice processing, so the
 ///   clicks and notes aren't cancelled as echo), out of the speaker rather than the earpiece,
-///   Bluetooth A2DP allowed, still mixing with others.
+///   Bluetooth A2DP allowed, still mixing with others, and recording from the phone's own microphone
+///   rather than Bluetooth headphones' (`preferBuiltInMicrophone`).
 ///
 /// After an interruption (a call, Siri, an alarm), a route change (headphones in or out), a media
 /// services reset, or the app coming back from the background, the wanted setting is applied again and
@@ -90,6 +91,7 @@ public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
         do {
             if capturing {
                 try session.setCategory(.playAndRecord, mode: .measurement, options: Self.captureOptions)
+                preferBuiltInMicrophone()
             } else {
                 try session.setCategory(.playback, mode: .default, options: Self.playbackOptions)
             }
@@ -186,7 +188,10 @@ public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
         guard let raw = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
               let reason = AVAudioSession.RouteChangeReason(rawValue: raw) else { return }
         if reason == .categoryChange {
-            queue.async { self.restoreIfSilenced() }
+            queue.async {
+                self.restoreIfSilenced()
+                self.preferBuiltInMicrophone()
+            }
             return
         }
         // Headphones or Bluetooth gone, or new ones in: the page keeps the sound going (a player WebKit
@@ -195,7 +200,38 @@ public class AudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
             let outputs = AVAudioSession.sharedInstance().currentRoute.outputs.map { $0.portType.rawValue }
             notifyListeners("routeChange", data: ["reason": name, "outputs": outputs.joined(separator: ", ")])
         }
-        queue.async { if !self.isApplied() { self.apply() } }
+        queue.async {
+            if !self.isApplied() { self.apply() } else { self.preferBuiltInMicrophone() }
+        }
+    }
+
+    // MARK: The phone's microphone with headphones in (Bryan, 18 December)
+
+    /// Recording with AirPods in should use the phone's microphone, with the AirPods only playing. Their
+    /// own microphone works through the hands-free profile, which is narrow and drops what plays in the
+    /// ears to call quality while it is open. Our capture options leave hands-free out, but WebKit sets
+    /// its own play-and-record category for getUserMedia, which can bring it back. So while a microphone
+    /// is open and the input is Bluetooth hands-free, the built-in microphone is made the preferred
+    /// input (the AirPods then play over A2DP). A wired headset's microphone is left to the page, which
+    /// asks for the built-in one by its device id when nothing was chosen (services/phone-mic.ts), so a
+    /// musician can still choose the headset's on purpose. Called on `queue` only.
+    private func preferBuiltInMicrophone() {
+        guard capturing else { return }
+        let session = AVAudioSession.sharedInstance()
+        let inputs = session.currentRoute.inputs.map { $0.portType }
+        guard Self.isHandsFree(inputs),
+              let builtIn = session.availableInputs?.first(where: { $0.portType == .builtInMic })
+        else { return }
+        do {
+            try session.setPreferredInput(builtIn)
+        } catch {
+            lastError = error.localizedDescription
+        }
+    }
+
+    /// Whether the route records from Bluetooth hands-free (AirPods' or another headset's microphone).
+    static func isHandsFree(_ inputs: [AVAudioSession.Port]) -> Bool {
+        inputs.contains(.bluetoothHFP)
     }
 
     // MARK: Sound with the silent switch on (Bryan, 15 December)

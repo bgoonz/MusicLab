@@ -24,6 +24,7 @@ import {
 } from "react-router";
 import { LibraryPage } from "../library/LibraryPage";
 import { TemplatesPage } from "../library/TemplatesPage";
+import { ToolRoute } from "../tool/ToolRoute";
 import { TemplateGate } from "../library/TemplateGate";
 import { practiceFile } from "../library/practice-routes";
 import { LEGACY_LINKS, legacyLink } from "./legacy-links";
@@ -630,7 +631,14 @@ export function App({ platform }: { platform: Platform }) {
                                     </Unfinished>
                                   }
                                 />
-                                <Route path="/t/:id" element={<ToolPage />} />
+                                <Route
+                                  path="/t/:id"
+                                  element={
+                                    <ToolRoute>
+                                      <ToolPage />
+                                    </ToolRoute>
+                                  }
+                                />
                                 <Route
                                   path="/t/:id/edit"
                                   element={<WorkshopPage />}
@@ -639,7 +647,9 @@ export function App({ platform }: { platform: Platform }) {
                                   path="/practice/:slug"
                                   element={
                                     <TemplateGate by="slug">
-                                      <PracticePage />
+                                      <ToolRoute>
+                                        <PracticePage />
+                                      </ToolRoute>
                                     </TemplateGate>
                                   }
                                 />
@@ -679,7 +689,11 @@ export function App({ platform }: { platform: Platform }) {
                                 />
                                 <Route
                                   path="/community/:publishedId"
-                                  element={<CommunityToolPage />}
+                                  element={
+                                    <ToolRoute>
+                                      <CommunityToolPage />
+                                    </ToolRoute>
+                                  }
                                 />
                                 <Route
                                   path="/discover"
@@ -794,7 +808,9 @@ export function App({ platform }: { platform: Platform }) {
                                   path="/templates/:file"
                                   element={
                                     <TemplateGate by="file">
-                                      <ToolPage />
+                                      <ToolRoute>
+                                        <ToolPage />
+                                      </ToolRoute>
                                     </TemplateGate>
                                   }
                                 />

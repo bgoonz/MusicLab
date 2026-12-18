@@ -244,6 +244,15 @@ pay for or land on.
 
 - [ ] **C24. Offline and audio checks on real phones** (next iPhone test build, Android as available). Run the [physical device checks](plans/mobile-offline.md#physical-device-checks) for sound, mic recovery, cold launch and reconnect. Record the build and first failing step. Keep unsupported Android cases separate.
 
+<a id="c25"></a>
+
+- [ ] **C25. Looper count-in and the phone's microphone with headphones, about 10 minutes** (the TestFlight build after 1.0.2 (40); on the website after the 18 December release). [Log](log/2026-12-18-looper-countin-phone-mic.md)
+  1. Speaker, no headphones: record a 1-bar loop, press Play, then "Count in, add a layer". Each number (4, 3, 2, 1) should change on its click, not before. Also Record with "Count in one bar" on: the same.
+  2. AirPods in: the same two count-ins. If the numbers still lead, run Measure (Timing Trainer or the Looper's Settings) with the AirPods and try again.
+  3. AirPods in: record a take, then an overdub, playing along with clear notes (claps are fine). The playback in the AirPods should stay full quality (not phone-call sound) while it records, and the new layer should sit on the beat with the first, not late.
+  4. Wired headphones with a microphone (if you have them): the same take and overdub. To tell which microphone recorded, tap the phone near its bottom microphone while recording: it should be loud in the layer; tapping the headset's microphone should be faint.
+  Say which step, if any, was wrong, and on what (speaker, AirPods, wired).
+
 <a id="c8"></a>
 
 - [ ] **C8. First-practice study sessions** (8 × 10–15 min plus optional follow-up). After [D9](#d9), recruit eight new adult musicians on their own phones. Four start on the homepage and four on Timing Trainer. Try Loop a Passage and Ear Trainer if time permits. Use the [study kit](investigations/01-05-study-kit.md) and ask willing participants about days 2–7. Share anonymous observations for the [first-practice plan](plans/first-practice-and-retention.md).
@@ -385,6 +394,21 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - add you to `admin/config.adminEmails` (a live Firestore write, so it needs your OK);
   - then remove the literal from the rules and the app.
   - Source: [audit finding 6](security/audit-2026-12-09.md#6-low-for-bryan-the-owners-email-address-is-in-the-code).
+- [ ] **E29. Translating inside the tools and the pictures: five questions (10 minutes).** The website's pages
+  are in five languages; what's still English is the tools themselves and their pictures
+  ([plan](plans/i18n.md#second-pass-what-is-still-english-inventory-17-december), groups 7 and 8).
+  1. **Inside the tools (group 7):** translate the tools' own buttons and settings (about 285 settings, plus
+     the SDK's built-in controls)? It means the app tells each tool the language (an optional field, so the
+     iPhone builds 29, 37 and 38 keep working), then a pass over all 26 templates. Several days of work; yes, no
+     or later?
+  2. **Tools the AI builds:** should newly built tools come out in the musician's language? That is a prompt
+     change in the Worker and the generator, and the AI's words can't be checked by hand like ours.
+  3. **Until then, button names in instructions stay English** ("press «Start»"), so they match what the tool
+     shows. Keep that, or translate them now even though the tool still says Start?
+  4. **Pictures (group 8):** the card and practice-page pictures are screenshots of the English tools.
+     Re-shoot them per language (26 × 5 pictures, a script can do it once group 7 is done), or keep English
+     pictures?
+  5. **The developer guide** stays English (its title and summary are translated). OK?
 
 
 ## F. Bigger pieces (hours to days): high impact, more effort

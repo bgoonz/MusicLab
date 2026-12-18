@@ -1,5 +1,14 @@
-import { useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router";
+import { listenForToolSwipe, type ToolDirection } from "@practice-lab/protocol";
+import {
+  useContext,
+  useEffect,
+  useCallback,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { ToolNeighbors } from "./ToolRoute";
+import { Link, useNavigate } from "react-router";
 import { classes } from "../app/classes";
 import { Icon } from "../app/icons";
 import { IS_NATIVE } from "../platform";
@@ -64,6 +73,30 @@ export function ToolPageLayout({
   className?: string;
   testId?: string;
 }) {
+  const page = useRef<HTMLElement>(null);
+  const neighbors = useContext(ToolNeighbors);
+  const navigate = useNavigate();
+  const swipe = useCallback(
+    (direction: ToolDirection) => {
+      if (
+        !neighbors ||
+        !matchMedia("(max-width: 720px), (max-height: 500px)").matches
+      )
+        return;
+      if (
+        document.querySelector("dialog[open]") ||
+        page.current?.querySelector("[data-swipe-blocked]")
+      )
+        return;
+      void navigate(neighbors[direction].to);
+    },
+    [navigate, neighbors],
+  );
+  useEffect(() => {
+    if (page.current && neighbors)
+      return listenForToolSwipe(page.current, swipe);
+  }, [neighbors, swipe]);
+
   const aboutRef = useRef<HTMLElement>(null);
   const [sheet, setSheet] = useState(false);
 
@@ -96,6 +129,7 @@ export function ToolPageLayout({
     ]);
 
   const bar: ToolBarParts = {
+    swipe,
     lead: (
       <>
         <Link to={back.to} className={c("tool-back")} data-testid="tool-back">
@@ -117,6 +151,7 @@ export function ToolPageLayout({
 
   return (
     <main
+      ref={page}
       className={c(
         "page tool-page tool-layout layout",
         IS_NATIVE && "tool-screen",
@@ -128,6 +163,33 @@ export function ToolPageLayout({
       {dialogs}
       {before}
       <div className="tool-stage">{stage(bar)}</div>
+      <nav className={c("neighbors")} aria-label={back.label}>
+        {(["previous", "next"] as const).map((direction) => {
+          const destination = neighbors?.[direction];
+          const previous = direction === "previous";
+          const label = previous ? t("Previous tool") : t("Next tool");
+          const arrow = <Icon name="arrow" />;
+          return destination ? (
+            <ButtonLink
+              key={direction}
+              to={destination.to}
+              rel={previous ? "prev" : "next"}
+              data-testid={direction + "-tool"}
+            >
+              {previous && arrow}
+              <span>
+                <small>{label}</small>
+                <strong>{destination.title}</strong>
+              </span>
+              {!previous && arrow}
+            </ButtonLink>
+          ) : (
+            <Button key={direction} disabled>
+              {label}
+            </Button>
+          );
+        })}
+      </nav>
       {after}
       {IS_NATIVE ? (
         <ToolAbout

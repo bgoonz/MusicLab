@@ -7,6 +7,7 @@ import {
 } from "../services/youtube-library";
 import { Button, Field, Notice } from "../ui";
 import styles from "./VideoResources.module.css";
+import { t } from "../i18n";
 
 export function VideoLinkForm({
   onSave,
@@ -30,7 +31,7 @@ export function VideoLinkForm({
     if (busy) return;
     const videoId = youtubeVideoId(link);
     if (!videoId) {
-      setError("Paste a valid YouTube video link.");
+      setError(t("Paste a valid YouTube video link."));
       return;
     }
     setError("");
@@ -47,7 +48,7 @@ export function VideoLinkForm({
 
   return (
     <form className={styles.form} onSubmit={(event) => void submit(event)}>
-      <Field label="YouTube link">
+      <Field label={t("YouTube link")}>
         <input
           value={link}
           required
@@ -59,7 +60,7 @@ export function VideoLinkForm({
         />
       </Field>
       <div className={styles.fields}>
-        <Field label="Video title (optional)">
+        <Field label={t("Video title (optional)")}>
           <input
             value={title}
             maxLength={VIDEO_TITLE_MAX}
@@ -69,7 +70,7 @@ export function VideoLinkForm({
           />
         </Field>
         {destinations && destinations.length > 1 && (
-          <Field label="Save to">
+          <Field label={t("Save to")}>
             <select
               value={selectedDestination}
               disabled={busy}
@@ -87,7 +88,7 @@ export function VideoLinkForm({
       </div>
       <div>
         <Button type="submit" variant="primary" disabled={busy}>
-          Save video link
+          {t("Save video link")}
         </Button>
       </div>
       {error && (
@@ -113,7 +114,7 @@ export function SavedVideoPicker({
   const [selected, setSelected] = useState("");
   const video = videos.find((entry) => entry.id === selected);
   if (!videos.length)
-    return <p className="muted">No other saved videos to add.</p>;
+    return <p className="muted">{t("No other saved videos to add.")}</p>;
 
   return (
     <form
@@ -123,14 +124,14 @@ export function SavedVideoPicker({
         if (video && !busy && (await onAdd(video))) setSelected("");
       }}
     >
-      <Field label="Saved video">
+      <Field label={t("Saved video")}>
         <select
           value={video?.id ?? ""}
           onChange={(event) => setSelected(event.target.value)}
           disabled={busy}
           data-help-private
         >
-          <option value="">Choose a video</option>
+          <option value="">{t("Choose a video")}</option>
           {videos.map((entry) => (
             <option key={entry.id} value={entry.id}>
               {entry.title}

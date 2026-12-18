@@ -1,8 +1,8 @@
-import { CATEGORIES, parseToolFile } from "@practice-lab/protocol";
+import { CATEGORIES, GLOSSARY, parseToolFile } from "@practice-lab/protocol";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { isTemplateAvailable } from "../../../../templates/feature-flags";
-import { ABOUT_FAQ } from "../app/public-faq";
+import { ABOUT_FAQ, GUIDES_FAQ } from "../app/public-faq";
 import {
   APP_HOME_DESCRIPTION,
   APP_HOME_TITLE,
@@ -22,7 +22,7 @@ import { PRACTICE_PAGES, SKILL_NAMES, firstPracticeStep } from "../library/seo";
  * structured data) stay English.
  *
  * The templates' manifests (templates/*.html) are listed too: the app shows a template's description with
- * `t()`, so changing one in a template means translating it again (`npx tsx scripts/i18n.ts todo`). Titles
+ * `t()`, and its instructions ("How to practice") too, so changing either in a template means translating it again (`npx tsx scripts/i18n.ts todo`). Titles
  * are tool names and stay English.
  */
 export function sharedMessages(
@@ -53,8 +53,16 @@ export function sharedMessages(
   }
   for (const faq of Object.values(ABOUT_FAQ))
     add("app/public-faq.ts", faq.question, faq.answer);
+  for (const faq of GUIDES_FAQ)
+    add("app/public-faq.ts", faq.question, faq.answer, faq.label);
+  for (const { term, meaning } of GLOSSARY)
+    add("guides/glossary.ts", term, meaning);
   for (const [file, manifest] of templateManifests())
-    add(`templates/${file}.html`, manifest.description);
+    add(
+      `templates/${file}.html`,
+      manifest.description,
+      ...(manifest.instructions ? [manifest.instructions] : []),
+    );
 }
 
 const TEMPLATES_DIR = fileURLToPath(

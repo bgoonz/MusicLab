@@ -166,8 +166,33 @@ describe("the Xcode project", () => {
     expect(plugin).toContain("routeChangeNotification");
     // And made active again when the app comes back from the background (the Looper, 1.0 (4)).
     expect(plugin).toContain("didBecomeActiveNotification");
+    // A category change only ever undoes an ambient one, and moves the input off Bluetooth hands-free
+    // (which sets no category).
     expect(plugin).toMatch(
-      /if reason == \.categoryChange \{\s*queue\.async \{ self\.restoreIfSilenced\(\) \}\s*return\s*\}/,
+      /if reason == \.categoryChange \{\s*queue\.async \{\s*self\.restoreIfSilenced\(\)\s*self\.preferBuiltInMicrophone\(\)\s*\}\s*return\s*\}/,
+    );
+  });
+
+  // Bryan, 18 December: "If you are recording with headphones in. It should not use the headphones as
+  // the input device too." AirPods' microphone (hands-free) also drops their playback to call quality.
+  it("records from the phone's microphone, not Bluetooth hands-free, while a microphone is open", () => {
+    const plugin = read("./ios/App/App/AudioSessionPlugin.swift");
+    const body = plugin.slice(
+      plugin.indexOf("private func preferBuiltInMicrophone()"),
+      plugin.indexOf("static func isHandsFree"),
+    );
+    expect(body).toContain("guard capturing else { return }");
+    expect(body).toContain("Self.isHandsFree(inputs)");
+    expect(body).toContain("$0.portType == .builtInMic");
+    expect(body).toContain("setPreferredInput(builtIn)");
+    // Only the input: never the category, so it can't take turns with WebKit's.
+    expect(body).not.toContain("setCategory");
+    expect(plugin).toMatch(/inputs\.contains\(\.bluetoothHFP\)/);
+    // Hands-free stays out of our own capture options.
+    expect(plugin).not.toMatch(/captureOptions[^\]]*\.allowBluetooth[,\]\s]/);
+    // Applied with the capture category, and again when the route or category changes.
+    expect(plugin).toMatch(
+      /setCategory\(\.playAndRecord, mode: \.measurement, options: Self\.captureOptions\)\s*preferBuiltInMicrophone\(\)/,
     );
   });
 

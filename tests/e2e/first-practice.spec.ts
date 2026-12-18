@@ -102,12 +102,20 @@ test("phone users can start a four-bar example and return to generated rhythms",
   await expect
     .poll(async () => {
       const tool = await page.getByTestId("tool-iframe").boundingBox();
+      const previous = await page.getByTestId("previous-tool").boundingBox();
+      const next = await page.getByTestId("next-tool").boundingBox();
       const hint = await help.boundingBox();
       return !!(
         tool &&
+        previous &&
+        next &&
         hint &&
-        hint.y >= tool.y + tool.height &&
-        hint.y < tool.y + tool.height + 60
+        previous.y === next.y &&
+        previous.x + previous.width <= next.x &&
+        next.y >= tool.y + tool.height &&
+        next.y < tool.y + tool.height + 24 &&
+        hint.y >= next.y + next.height &&
+        hint.y < next.y + next.height + 60
       );
     })
     .toBe(true);

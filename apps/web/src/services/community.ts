@@ -10,6 +10,7 @@ import { openDB, type IDBPDatabase } from "idb";
 import type { AppUser } from "./auth";
 import { z } from "zod";
 import { afterStartup } from "./after-startup";
+import { msg, t } from "../i18n";
 import {
   showableImage,
   type ToolRecord,
@@ -63,6 +64,24 @@ export const INSTRUMENTS = [
   "drums and percussion",
 ] as const;
 export const LEVELS = ["beginner", "intermediate", "advanced"] as const;
+
+/** What the UI shows for a stored instrument or level (the stored value stays as it is). */
+const TAG_LABELS: Record<string, string> = {
+  "piano and keys": msg("piano and keys"),
+  guitar: msg("guitar"),
+  bass: msg("bass"),
+  voice: msg("voice"),
+  strings: msg("strings"),
+  "winds and brass": msg("winds and brass"),
+  "drums and percussion": msg("drums and percussion"),
+  beginner: msg("beginner"),
+  intermediate: msg("intermediate"),
+  advanced: msg("advanced"),
+};
+export const tagLabel = (value: string): string => {
+  const english = TAG_LABELS[value];
+  return english ? t(english) : value;
+};
 
 /**
  * What a community entry must look like before the app shows it. Entries come from other people's
@@ -390,6 +409,22 @@ export const FORMER_OWNER_ID = "former-member";
 export const FORMER_OWNER_NAME = "Former member";
 export const isFormerMember = (entry: Pick<PublishedTool, "ownerId">) =>
   entry.ownerId === FORMER_OWNER_ID;
+
+/** One card per creator and title. Former members can be different people. */
+export function latestPublication(
+  tool: CommunityCard,
+  _index: number,
+  all: CommunityCard[],
+) {
+  if (isFormerMember(tool)) return true;
+  const title = tool.title.trim().toLowerCase();
+  return !all.some(
+    (other) =>
+      other.updatedAt > tool.updatedAt &&
+      other.ownerId === tool.ownerId &&
+      other.title.trim().toLowerCase() === title,
+  );
+}
 
 /** The version label of a copy added from the community, without "by (unknown)" when there's no name. */
 export function addedFromCommunityLabel(
