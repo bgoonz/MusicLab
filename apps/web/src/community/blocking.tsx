@@ -1,7 +1,8 @@
 import { useCallback, useMemo, type ReactNode } from "react";
 import { useUserSettings } from "../app/settings";
-import { useConfirm } from "../app/ConfirmDialog";
+import { showUndo } from "../app/undo";
 import { FORMER_OWNER_ID } from "../services/community";
+import { t } from "../i18n";
 
 /**
  * Blocking people in the Community (App Review 1.2 and 4.7.1: "the ability to block abusive users").
@@ -38,30 +39,29 @@ export function useBlocking() {
 export const canBlock = (uid: string | undefined, me: string) =>
   Boolean(uid) && uid !== me && uid !== FORMER_OWNER_ID;
 
-/** Asks "Block Alex?" first, then blocks. Render `dialog`; call `askToBlock` from a button. */
+/**
+ * Blocks at once and offers Undo (interaction rule 9: one press does it). `dialog` is kept for callers
+ * that render it and is always empty now; call `askToBlock` from a button.
+ */
 export function useBlockPerson(): {
   dialog: ReactNode;
   askToBlock: (uid: string, name: string) => Promise<boolean>;
 } {
-  const { block } = useBlocking();
-  const { confirm, dialog } = useConfirm();
+  const { block, unblock } = useBlocking();
   const askToBlock = useCallback(
     async (uid: string, name: string) => {
-      const who = name.trim() || "this person";
-      const ok = await confirm({
-        title: `Block ${who}?`,
-        body: (
-          <p>
-            You won't see their tools, posts, ratings, reviews or comments in
-            the Community. They aren't told. You can unblock them in Settings.
-          </p>
+      const typed = name.trim();
+      block(uid, typed || "this person");
+      showUndo({
+        message: t(
+          "Blocked {who}. You won't see their tools, posts, ratings, reviews or comments; they aren't told. Unblock them any time in Settings.",
+          { who: typed || t("this person") },
         ),
-        action: "Block",
+        onUndo: () => unblock(uid),
       });
-      if (ok) block(uid, who);
-      return ok;
+      return true;
     },
-    [block, confirm],
+    [block, unblock],
   );
-  return { dialog, askToBlock };
+  return { dialog: null, askToBlock };
 }
