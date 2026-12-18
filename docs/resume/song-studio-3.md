@@ -62,7 +62,7 @@ call the transcription done at the current number, and do not loosen the grade t
    `docs/log/2026-12-18-song-studio-3.md`; replace the Song Studio lines of `docs/status.md`; add the
    headless-WebKit gotcha below to `docs/gotchas/testing.md` (another session held that file).
 7. **Ship** under the standing OK if no issues: review `git diff main...claude/song-studio-3`, merge into
-   `main` (the six-moves session also changed `ToolFrame.module.css`; human-task ids E30 and C25 may
+   `main` (the six-moves session also changed `ToolFrame.module.css`; human-task ids E30 and C26 may
    collide), `npm run checks`, `node scripts/deploy.mjs row …`, then
    `node scripts/deploy.mjs release sandbox,worker,app` (the protocol and host changed, and the SDK).
    Phones get the new template only with a new app build. Tell the "Main Chat" orchestrator at the
@@ -109,7 +109,7 @@ silent rows at a note's end (the note's last rows are the next note's attack, so
 - **E30** in [human-tasks](../human-tasks.md): run the benchmark through the real separation service
   (spends Modal credit), and whether to try Beat This! for beats (a download, measure only is advised).
   All numbers so far use perfect stems, so they are a ceiling for real songs.
-- **C25**: press Song Studio's Play on a real iPhone, in Safari and in the app. Headless WebKit ends a
+- **C26**: press Song Studio's Play on a real iPhone, in Safari and in the app. Headless WebKit ends a
   `<video>` playing an MP3 at once, so no test here can show it.
 
 ## Leave alone

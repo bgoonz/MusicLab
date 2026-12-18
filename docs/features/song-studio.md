@@ -72,7 +72,7 @@ beat is (`rhythm.ts`: kick, snare, backbeat), and the bass is heard alone.
 `packages/sdk/src/song/*.test.ts`, `tests/bench/roundtrip.test.ts`, `tests/bench/band.test.ts`,
 `tests/bench/song.test.ts`, `tests/e2e/song-studio.spec.ts` (one surface, follow and jump, loop, key, fix timing
 kept for the next visit, save, a phone's fit, the separation flows). Playing is checked in Chromium only: the test
-browser's WebKit ends an MP3 in a hidden `<video>` at once ([C25](../human-tasks.md#c25) for a real iPhone).
+browser's WebKit ends an MP3 in a hidden `<video>` at once ([C26](../human-tasks.md#c26) for a real iPhone).
 
 ## Stems (live 17 December 2026)
 

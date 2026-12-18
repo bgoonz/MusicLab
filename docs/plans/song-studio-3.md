@@ -84,7 +84,7 @@ with the song's waveform; the view; one status line; Speed, Key and Loop; Fix ti
 - **Not checked by a machine:** playing in Safari. The test browser's WebKit ends an MP3 in a `<video>` element
   at once (the player's own Play does the same there), so only Chromium proves playback. The tool's Play is now
   started in the same task as the tool's message, because Safari counts a press only there; if a browser still
-  refuses, the player's own Play appears with a sentence. A real iPhone has to confirm it: [C25](../human-tasks.md#c25).
+  refuses, the player's own Play appears with a sentence. A real iPhone has to confirm it: [C26](../human-tasks.md#c26).
 
 ## The benchmark: a full score, through Song Studio, and back
 
