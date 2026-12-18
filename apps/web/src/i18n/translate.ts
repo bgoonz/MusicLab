@@ -41,6 +41,17 @@ export function placeholders(text: string): string[] {
   return [...new Set([...text.matchAll(PLACEHOLDER)].map((m) => m[1]!))].sort();
 }
 
+/**
+ * Separates a context from the English, gettext style: `t("player\u0004Play")` is its own catalog
+ * entry, apart from a plain `t("Play")` that means something else; English shows only "Play".
+ */
+export const CONTEXT = "\u0004";
+
+/** The English as shown: without a `context\u0004` prefix. */
+export function shownEnglish(english: string): string {
+  return english.slice(english.indexOf(CONTEXT) + 1);
+}
+
 /** The language a message is shown in: the catalog's text, else the English. */
 export function translate(
   catalog: Catalog,
@@ -50,7 +61,7 @@ export function translate(
   const hit = Object.prototype.hasOwnProperty.call(catalog, english)
     ? catalog[english]
     : undefined;
-  return format(typeof hit === "string" ? hit : english, values);
+  return format(typeof hit === "string" ? hit : shownEnglish(english), values);
 }
 
 const rules = new Map<Language, Intl.PluralRules>();
@@ -87,7 +98,7 @@ export function translatePlural(
   if (typeof hit === "string") return format(hit, all);
   if (hit)
     return format(hit[pluralCategory(language, count)] ?? hit.other, all);
-  return format(count === 1 ? one : other, all);
+  return format(shownEnglish(count === 1 ? one : other), all);
 }
 
 /**

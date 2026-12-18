@@ -47,7 +47,7 @@ import {
   saveMarkers,
 } from "./markerStore";
 import { showUndo } from "../app/undo";
-import { t } from "../i18n";
+import { msg, t, tn } from "../i18n";
 import {
   formatPrice,
   loadStems,
@@ -63,16 +63,16 @@ const c = classes(styles);
 
 const RATES = [0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 1, 1.1, 1.25];
 const FOCUS_NAMES: Record<MediaFocus, string> = {
-  full: "Full mix",
-  low: "Bass",
-  mid: "Middle",
-  high: "Treble",
+  full: msg("Full mix"),
+  low: msg("band\u0004Bass"),
+  mid: msg("Middle"),
+  high: msg("band\u0004Treble"),
 };
 const STEM_NAMES: Record<Stem, string> = {
-  vocals: "Vocals",
-  drums: "Drums",
-  bass: "Bass",
-  other: "Other instruments",
+  vocals: msg("Vocals"),
+  drums: msg("Drums"),
+  bass: msg("instrument\u0004Bass"),
+  other: msg("Other instruments"),
 };
 /** Nobody closes a file chooser faster than this after asking for it. */
 const CHOOSER_SHOWN_MS = 250;
@@ -392,7 +392,7 @@ export function MediaPanel({
     setRecordingSince(null);
     const recorded = await running.stop();
     if (!recorded.size) {
-      setError("Nothing was recorded. Check the microphone and try again.");
+      setError(t("Nothing was recorded. Check the microphone and try again."));
       return;
     }
     await open(recorded, "recorded");
@@ -413,7 +413,7 @@ export function MediaPanel({
       chosen.type.startsWith("video/") ||
       (!chosen.type && VIDEO_EXTENSIONS.test(chosen.name));
     if (mode === "audio" && isVideo) {
-      setError("This tool plays audio files. Try an MP3, M4A, WAV or OGG.");
+      setError(t("This tool plays audio files. Try an MP3, M4A, WAV or OGG."));
       return;
     }
     onFile?.(chosen);
@@ -517,11 +517,13 @@ export function MediaPanel({
     }
     if (!separator) return;
     if (f.kind === "video") {
-      setStemMessage("Videos can't be separated yet: open the song as audio.");
+      setStemMessage(
+        t("Videos can't be separated yet: open the song as audio."),
+      );
       return;
     }
     if (d > STEMS_MAX_SECONDS) {
-      setStemMessage("Songs up to six and a half minutes can be separated.");
+      setStemMessage(t("Songs up to six and a half minutes can be separated."));
       return;
     }
     setStemStatus("ready-to-ask");
@@ -559,7 +561,7 @@ export function MediaPanel({
       setStemMessage(
         error instanceof Error && error.message
           ? error.message
-          : "The song couldn't be separated.",
+          : t("The song couldn't be separated."),
       );
       void refreshQuote();
     }
@@ -596,7 +598,7 @@ export function MediaPanel({
         })
         .catch(() => {
           if (!stale)
-            setError("This browser couldn't mix the separated parts.");
+            setError(t("This browser couldn't mix the separated parts."));
         });
     }, 250);
     return () => {
@@ -632,10 +634,11 @@ export function MediaPanel({
       graph.current ??= createMediaGraph(el);
       graph.current.set({ transpose, focus });
       void graph.current.resume().then(() => {
-        if (graph.current?.suspended) setHint("Press Play to hear the change.");
+        if (graph.current?.suspended)
+          setHint(t("Press Play to hear the change."));
       });
     } catch {
-      setError("This browser can't transpose or filter this file.");
+      setError(t("This browser can't transpose or filter this file."));
     }
   }, [transpose, focus, file]);
 
@@ -672,7 +675,7 @@ export function MediaPanel({
     el.currentTime = start;
     void graph.current?.resume();
     void el.play().catch(() => {
-      setHint("Press Play to start; the browser needs a click first.");
+      setHint(t("Press Play to start; the browser needs a click first."));
       // A tool with its own Play (compact) gets this player's Play back until one works.
       setBlocked(true);
     });
@@ -851,7 +854,7 @@ export function MediaPanel({
             end,
             loop: l,
             rate: rt,
-            transpose: t,
+            transpose: tp,
             focus: f,
             gap: g,
             trainer: tr,
@@ -864,7 +867,7 @@ export function MediaPanel({
           if (start !== undefined || end !== undefined)
             setRange(clampLoop(start ?? r?.start ?? 0, end ?? r?.end ?? d, d));
           if (l !== undefined) setLoop(l);
-          if (t !== undefined) setTranspose(t);
+          if (tp !== undefined) setTranspose(tp);
           if (f !== undefined) setFocus(f);
           if (g !== undefined) setGap(g);
           if (m !== undefined) setMirror(m);
@@ -912,7 +915,7 @@ export function MediaPanel({
         } else if (offer.link) {
           setNoLink(false);
           setLinkMode(offer.link);
-        } else setError("The tool didn't give a video link.");
+        } else setError(t("The tool didn't give a video link."));
         break;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per offer; the rest is read as it is now
@@ -1005,8 +1008,8 @@ export function MediaPanel({
       data-compact={tucked || undefined}
       aria-label={
         mode === "audio"
-          ? "Audio player for this tool"
-          : "Media player for this tool"
+          ? t("Audio player for this tool")
+          : t("Media player for this tool")
       }
       data-testid="media-panel"
       onDragOver={(event) => {
@@ -1032,23 +1035,24 @@ export function MediaPanel({
           <strong className={c("small")}>
             {offer.prompt ||
               (mode === "audio"
-                ? "Open a recording to practice with"
-                : "Open a song or video to practice with")}
+                ? t("Open a recording to practice with")
+                : t("Open a song or video to practice with"))}
           </strong>
           <button type="button" className={c("link small")} onClick={onClose}>
-            Close
+            {t("Close")}
           </button>
         </div>
       )}
       {!file && !busy && (
         <p className={c("muted small")}>
-          The file stays on this device and plays here; the tool only sees where
-          it's playing.
+          {t(
+            "The file stays on this device and plays here; the tool only sees where it's playing.",
+          )}
         </p>
       )}
       {recordingSince !== null && (
         <RecordingNow
-          title="Recording"
+          title={t("Recording")}
           seconds={recordedSeconds}
           limit={RECORD_MAX_SECONDS}
           level={recorderLevel}
@@ -1080,9 +1084,9 @@ export function MediaPanel({
           data-testid="media-link-unavailable"
         >
           <p className={c("small")} role="status">
-            This browser can&apos;t record a video&apos;s sound: that works in
-            Chrome or Edge on a computer. Play the video on another device or
-            speaker and record it with the microphone instead.
+            {t(
+              "This browser can't record a video's sound: that works in Chrome or Edge on a computer. Play the video on another device or speaker and record it with the microphone instead.",
+            )}
           </p>
           {mode === "media" && (
             <button
@@ -1090,7 +1094,7 @@ export function MediaPanel({
               className={c("button primary")}
               onClick={() => void record()}
             >
-              Record with the microphone
+              {t("Record with the microphone")}
             </button>
           )}
         </div>
@@ -1104,12 +1108,12 @@ export function MediaPanel({
             onClick={() => chooseFile()}
           >
             {file
-              ? "Open another file"
+              ? t("Open another file")
               : kind === "audio"
-                ? "Open an audio file"
+                ? t("Open an audio file")
                 : kind === "video"
-                  ? "Open a video"
-                  : "Open audio or video"}
+                  ? t("Open a video")
+                  : t("Open audio or video")}
           </button>
           <button
             type="button"
@@ -1117,7 +1121,7 @@ export function MediaPanel({
             data-testid="media-panel-saved"
             onClick={() => setSavedOpen(true)}
           >
-            Saved recordings
+            {t("Saved recordings")}
           </button>
           {offer.record && mode === "media" && (
             <button
@@ -1126,15 +1130,18 @@ export function MediaPanel({
               data-testid="media-panel-record"
               onClick={() => void record()}
             >
-              {file?.recorded ? "Record again" : "Record yourself"}
+              {file?.recorded ? t("Record again") : t("Record yourself")}
             </button>
           )}
         </div>
       )}
       {!file && !busy && (
         <span className={c("muted small")}>
-          or drop a file here. MP3, M4A, WAV, OGG, FLAC
-          {kind === "audio" ? "" : ", MP4, MOV or WebM"}.
+          {kind === "audio"
+            ? t("or drop a file here. MP3, M4A, WAV, OGG, FLAC.")
+            : t(
+                "or drop a file here. MP3, M4A, WAV, OGG, FLAC, MP4, MOV or WebM.",
+              )}
         </span>
       )}
       {error && (
@@ -1167,14 +1174,16 @@ export function MediaPanel({
                 media.current?.pause();
               }}
             >
-              {playing ? "Pause" : "Play"}
+              {playing ? t("player\u0004Pause") : t("player\u0004Play")}
             </button>
             <span style={{ fontVariantNumeric: "tabular-nums" }}>
               {formatTime(time)} / {formatTime(duration)}
             </span>
             {passes > 0 && (
               <span className={c("muted")}>
-                {passes === 1 ? "1 pass" : `${passes} passes`}
+                {tn(passes, "{count} pass", "{count} passes", {
+                  count: passes,
+                })}
               </span>
             )}
             <button
@@ -1182,7 +1191,7 @@ export function MediaPanel({
               className={c("link small media-close")}
               onClick={onClose}
             >
-              Close
+              {t("Close")}
             </button>
           </div>
           <video
@@ -1217,7 +1226,13 @@ export function MediaPanel({
             }}
             onError={() =>
               setError(
-                `This browser can't play that file. Try ${kind === "audio" ? "an MP3, M4A, WAV or OGG" : "an MP3, M4A, WAV, MP4 or WebM"}.`,
+                kind === "audio"
+                  ? t(
+                      "This browser can't play that file. Try an MP3, M4A, WAV or OGG.",
+                    )
+                  : t(
+                      "This browser can't play that file. Try an MP3, M4A, WAV, MP4 or WebM.",
+                    ),
               )
             }
           />
@@ -1226,11 +1241,14 @@ export function MediaPanel({
               className={c("media-wave")}
               role="slider"
               tabIndex={0}
-              aria-label="Position"
+              aria-label={t("Position")}
               aria-valuemin={0}
               aria-valuemax={Math.round(duration)}
               aria-valuenow={Math.round(time)}
-              aria-valuetext={`${formatTime(time)} of ${formatTime(duration)}`}
+              aria-valuetext={t("{time} of {total}", {
+                time: formatTime(time),
+                total: formatTime(duration),
+              })}
               onClick={(event) => {
                 const box = event.currentTarget.getBoundingClientRect();
                 const el = media.current;
@@ -1280,7 +1298,7 @@ export function MediaPanel({
           )}
           <div className={c("row small")} hidden={tucked}>
             <label className={c("row")}>
-              Speed
+              {t("Speed")}
               <select
                 value={rate}
                 onChange={(event) => {
@@ -1299,7 +1317,7 @@ export function MediaPanel({
               </select>
             </label>
             <label className={c("row")}>
-              Transpose
+              {t("Transpose")}
               <select
                 value={transpose}
                 onChange={(event) => setTranspose(Number(event.target.value))}
@@ -1307,24 +1325,29 @@ export function MediaPanel({
                 {Array.from(
                   { length: MEDIA_TRANSPOSE * 2 + 1 },
                   (_, i) => i - MEDIA_TRANSPOSE,
-                ).map((t) => (
-                  <option key={t} value={t}>
-                    {t === 0
-                      ? "Original key"
-                      : `${t > 0 ? "+" : "−"}${Math.abs(t)} semitone${Math.abs(t) === 1 ? "" : "s"}`}
+                ).map((semi) => (
+                  <option key={semi} value={semi}>
+                    {semi === 0
+                      ? t("Original key")
+                      : tn(
+                          Math.abs(semi),
+                          "{sign}{count} semitone",
+                          "{sign}{count} semitones",
+                          { sign: semi > 0 ? "+" : "−", count: Math.abs(semi) },
+                        )}
                   </option>
                 ))}
               </select>
             </label>
             <label className={c("row")}>
-              Hear
+              {t("Hear")}
               <select
                 value={focus}
                 onChange={(event) => setFocus(event.target.value as MediaFocus)}
               >
                 {(Object.keys(FOCUS_NAMES) as MediaFocus[]).map((f) => (
                   <option key={f} value={f}>
-                    {FOCUS_NAMES[f]}
+                    {t(FOCUS_NAMES[f])}
                   </option>
                 ))}
               </select>
@@ -1336,16 +1359,16 @@ export function MediaPanel({
                   checked={mirror}
                   onChange={(event) => setMirror(event.target.checked)}
                 />{" "}
-                Mirror
+                {t("Mirror")}
               </label>
             )}
           </div>
           <div className={c("row small")} hidden={tucked}>
             <button type="button" onClick={() => mark("start")}>
-              Mark A
+              {t("Mark A")}
             </button>
             <button type="button" onClick={() => mark("end")}>
-              Mark B
+              {t("Mark B")}
             </button>
             <label className={c("row")}>
               <input
@@ -1353,21 +1376,23 @@ export function MediaPanel({
                 checked={loop}
                 onChange={(event) => setLoop(event.target.checked)}
               />{" "}
-              Loop
+              {t("Loop")}
             </label>
             <label className={c("row")}>
-              Gap
+              {t("Gap")}
               <select
                 value={gap}
                 onChange={(event) => setGap(Number(event.target.value))}
               >
                 {[0, 1, 2, 3, 5].map((g) => (
                   <option key={g} value={g}>
-                    {g ? `${g} s` : "None"}
+                    {g ? t("{seconds} s", { seconds: g }) : t("None")}
                   </option>
                 ))}
                 {![0, 1, 2, 3, 5].includes(gap) && (
-                  <option value={gap}>{gap} s</option>
+                  <option value={gap}>
+                    {t("{seconds} s", { seconds: gap })}
+                  </option>
                 )}
               </select>
             </label>
@@ -1379,21 +1404,23 @@ export function MediaPanel({
                   className={c("link")}
                   onClick={() => setRange(null)}
                 >
-                  Whole file
+                  {t("Whole file")}
                 </button>
               </span>
             )}
             {trainer && (
               <span className={c("muted")}>
-                Speed trainer: {Math.round(trainer.from * 100)}% →{" "}
-                {Math.round(trainer.to * 100)}%, +
-                {Math.round(trainer.step * 100)}% a pass{" "}
+                {t("Speed trainer: {from}% → {to}%, +{step}% a pass", {
+                  from: Math.round(trainer.from * 100),
+                  to: Math.round(trainer.to * 100),
+                  step: Math.round(trainer.step * 100),
+                })}{" "}
                 <button
                   type="button"
                   className={c("link")}
                   onClick={() => setTrainer(null)}
                 >
-                  Stop training
+                  {t("Stop training")}
                 </button>
               </span>
             )}
@@ -1410,12 +1437,12 @@ export function MediaPanel({
                   undefined
                 }
               >
-                <summary>Instruments</summary>
+                <summary>{t("Instruments")}</summary>
                 {stemStatus === "ready" ? (
                   <div className={c("row small")}>
                     {STEMS.map((stem) => (
                       <label key={stem} className={c("row")}>
-                        {STEM_NAMES[stem]}
+                        {t(STEM_NAMES[stem])}
                         <input
                           type="range"
                           min={0}
@@ -1437,23 +1464,22 @@ export function MediaPanel({
                       className={c("link")}
                       onClick={() => setLevels(FULL_LEVELS)}
                     >
-                      All at full
+                      {t("All at full")}
                     </button>
                   </div>
                 ) : stemStatus === "working" ? (
                   <p role="status">
-                    Separating the song. This takes about a minute, up to two
-                    for a long song; keep this page open.
+                    {t(
+                      "Separating the song. This takes about a minute, up to two for a long song; keep this page open.",
+                    )}
                   </p>
                 ) : (
                   stemStatus !== "off" && (
                     <>
                       <p className={c("muted")}>
-                        Separate this song into vocals, drums, bass and the
-                        other instruments, to hear or silence each one. For this
-                        the song is sent to Practice Lab&apos;s separation
-                        service, which deletes it as soon as the parts come
-                        back. The parts are kept on this device.
+                        {t(
+                          "Separate this song into vocals, drums, bass and the other instruments, to hear or silence each one. For this the song is sent to Practice Lab's separation service, which deletes it as soon as the parts come back. The parts are kept on this device.",
+                        )}
                       </p>
                       {canSeparate(quote) && (
                         <button
@@ -1474,7 +1500,7 @@ export function MediaPanel({
                               void onSignIn().then(refreshQuote, () => {})
                             }
                           >
-                            Sign in
+                            {t("Sign in")}
                           </button>
                         )}
                       {quote?.pay === "credits" &&
@@ -1486,7 +1512,7 @@ export function MediaPanel({
                             rel="noopener"
                             data-testid="media-stems-buy"
                           >
-                            Buy credits
+                            {t("Buy credits")}
                           </a>
                         )}
                     </>
@@ -1515,7 +1541,9 @@ export function MediaPanel({
                       marker: {
                         id: newMarkerId(),
                         time: at,
-                        name: `Marker ${markers.length + 1}`,
+                        name: t("Marker {number}", {
+                          number: markers.length + 1,
+                        }),
                       },
                     },
                     duration,
@@ -1589,24 +1617,52 @@ function canSeparate(quote: StemsQuote | null): boolean {
 /** The player's button: it says what the press costs. */
 function separateLabel(quote: StemsQuote | null): string {
   return quote?.pay === "credits"
-    ? `Separate for ${formatPrice(quote.priceMicro)}`
-    : "Separate the instruments";
+    ? t("Separate for {price}", { price: formatPrice(quote.priceMicro) })
+    : t("Separate the instruments");
 }
 
 /** The sentence beside the button (and the tool's lab.media.stems.message) before a song is sent. */
 function quoteNote(quote: StemsQuote | null, asking: boolean): string {
   const press = asking
-    ? ` To send the song, press ${separateLabel(quote)} in the player's Instruments.`
+    ? t("To send the song, press {button} in the player's Instruments.", {
+        button: separateLabel(quote),
+      })
     : "";
-  if (!quote) return press.trim();
+  if (!quote) return press;
   if (quote.pay === "none") return quote.error;
-  if (quote.pay === "free")
-    return `${quote.left} of ${quote.of} free separations left${quote.signedIn ? "" : " without an account"}.${press}`;
+  const after = press ? ` ${press}` : "";
+  if (quote.pay === "free") {
+    const counts = { left: quote.left, of: quote.of };
+    return (
+      (quote.signedIn
+        ? t("{left} of {of} free separations left.", counts)
+        : t(
+            "{left} of {of} free separations left without an account.",
+            counts,
+          )) + after
+    );
+  }
   const price = formatPrice(quote.priceMicro);
-  const why = quote.poolEmpty
-    ? "Free separations have run out for everyone this month"
-    : "Your free separations are used up";
-  return quote.availableMicro >= quote.priceMicro
-    ? `${why}: each song takes ${price} of credit.${press}`
-    : `${why}: each song takes ${price} of credit, and you don't have enough.`;
+  const enough = quote.availableMicro >= quote.priceMicro;
+  if (quote.poolEmpty)
+    return enough
+      ? t(
+          "Free separations have run out for everyone this month: each song takes {price} of credit.",
+          { price },
+        ) + after
+      : t(
+          "Free separations have run out for everyone this month: each song takes {price} of credit, and you don't have enough.",
+          { price },
+        );
+  return enough
+    ? t(
+        "Your free separations are used up: each song takes {price} of credit.",
+        {
+          price,
+        },
+      ) + after
+    : t(
+        "Your free separations are used up: each song takes {price} of credit, and you don't have enough.",
+        { price },
+      );
 }

@@ -19,6 +19,22 @@ describe("translate", () => {
     },
   };
 
+  it("keeps a context apart and shows English without it", () => {
+    const fr: Catalog = { Play: "S'exercer", "player\u0004Play": "Lecture" };
+    expect(translate(fr, "Play")).toBe("S'exercer");
+    expect(translate(fr, "player\u0004Play")).toBe("Lecture");
+    expect(translate({}, "player\u0004Play")).toBe("Play");
+    expect(
+      translatePlural(
+        "en",
+        {},
+        2,
+        "band\u0004{count} bar",
+        "band\u0004{count} bars",
+      ),
+    ).toBe("2 bars");
+  });
+
   it("looks the English up and falls back to it", () => {
     expect(translate(es, "Library")).toBe("Biblioteca");
     expect(translate(es, "Settings")).toBe("Settings");

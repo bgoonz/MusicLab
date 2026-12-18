@@ -118,7 +118,7 @@ export function TakesPanel({
                     }
                     aria-label={t("Play {name}", { name: take.name })}
                   >
-                    {t("Play")}
+                    {t("player\u0004Play")}
                   </Button>
                 )}
                 <Button
