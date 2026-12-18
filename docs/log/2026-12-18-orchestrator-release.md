@@ -13,3 +13,10 @@ Two finished pieces whose chats ended before deploying (Bryan: "Archive what is 
 - **Housekeeping:** pnpm and My files chats archived; 14 merged worktrees from the other account's chats removed
   (about 5 GB), branches kept as `archive/<branch>` tags. Started U8 (one press does it), the third translation
   pass, and Note Reader's staff height on phones.
+
+## Translations, app `6efc8c9d` (19:13 UTC)
+
+Bryan: "Yes, deploy them". The i18n pass 3 session can't copy the env files, so the orchestrator deployed main
+`6efc8c9d` (row) over merges `1eb00025` and `d563ac2f`: "How to practice" for 26 tools, the Guides pages and
+Community in es, pt, fr, de and ja, plus two U8 changes in Community (Block at once with Undo; the report form
+opens after a guest signs in, commit `8be558e2`). Checks recorded on `d563ac2f`; golden path 21/21.
