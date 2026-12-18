@@ -1,5 +1,5 @@
 ---
-status: paused
+status: waiting
 updated: 2026-12-18T23:10:00Z
 session: i18n pass 3 (claude/i18n-pass3)
 branch: claude/i18n-pass3
@@ -16,10 +16,8 @@ inventory under "Second pass".
 
 ## Next
 
-Group 5 is done except `sandbox/MediaPanel.tsx`: wrap it once Song Studio 3 merges and releases it (a short
-follow-up). When U8 (`claude/u8-one-press`) merges, run
-`npx tsx scripts/i18n.ts apply` with an empty `{}` file to drop its five unused texts. Groups 7 and 8 wait for
-Bryan ([E29](../human-tasks.md)). This session can't copy `.env` into a deploy worktree: merge into main, then ask
+Groups 1 to 6 are done (U8's unused texts are gone too: `apply` reports 0 unused). Groups 7 and 8 wait for
+Bryan's answers in [E29](../human-tasks.md); start there when he has answered. This session can't copy `.env` into a deploy worktree: merge into main, then ask
 the orchestrator to deploy. Method: wrap with `t()`, `npx tsx scripts/i18n.ts todo <file>`, translate by hand,
 `apply`, `npx vitest run apps/web/src/i18n`; `tests/e2e/languages.spec.ts` checks pages in es-ES and ja-JP.
 
@@ -33,7 +31,7 @@ names, admin controls. Missing:
 3. Template `instructions` ("How to practice", 26; `ToolIntro.tsx`): done 18 Dec, commit `edc1019d`.
 4. (done 18 Dec, live in `6efc8c9d`) Community: CommunityPage, CommunityToolPage, Ratings, PublishPanel, ReportForm, blocking, RatingBadge (~190),
    INSTRUMENTS/LEVELS enums, dates without `intlLocale()`.
-5. (done 18 Dec except MediaPanel) Tool-page host panels: Takes, Markers, Looper, Video, MicTiming, OutputTiming,
+5. (done 18 Dec, MediaPanel too) Tool-page host panels: Takes, Markers, Looper, Video, MicTiming, OutputTiming,
    RecordInputPicker, and the output phrases in `services/output-device.ts` (93 texts).
 6. (done 18 Dec, merged `b74796fc`) `/videos` (YouTubeLibraryPage and `videos/`, 114).
 7. Inside the tool iframe: SDK controls, then 285 settings labels/help/options (needs the sandbox `lang`).

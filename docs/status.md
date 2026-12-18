@@ -43,7 +43,7 @@ delete a branch or worktree outside the [tidy rule](rules.md#the-shared-checkout
 | --- | --- |
 | `codex/android-start` | [Android guest preview](../apps/mobile/README.md#android-guest-preview), local only. Rerun standard checks before merging. |
 | `claude/human-tasks-814129` | Human tasks session, active. |
-| claude/i18n-pass3 | **i18n**: groups 1–4 and the Guides live (app `6efc8c9d`); group 6 (/videos) in the combined release; group 5 merged for deploy except `MediaPanel` (waits for Song Studio 3); groups 7 and 8 wait for [E29](human-tasks.md). [Resume file](resume/i18n-pass2.md). |
+| claude/i18n-pass3 | **i18n**: groups 1–6 done (group 5 live in app `34240fbb`; MediaPanel and the Play/Bass/Treble context fix merged for deploy); groups 7 and 8 wait for [E29](human-tasks.md). [Resume file](resume/i18n-pass2.md). |
 | `claude/phone-m1-version-check`, `claude/phone-m3-version-line`, `tmp/phone-wave1-check` | Superseded second M1 (11 Dec). Ideas worth taking: fixtures with an init for every template's manifest, `scripts/record-host-messages.ts`. Remove once Bryan says so. |
 | `claude/looper-echo-cancel-experiment`, `claude/overdub-test-hardening`, `claude/zen-shannon-e63314` | Compare with the shipped Looper before resuming. |
 | `wip/phone-fit-wave2a-squeeze` | Superseded phone layout experiment. (The stale 7-day rules refactor is kept as tag `archive/worktree-agent-aa82337c611d2da8e`.) |
