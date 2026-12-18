@@ -40,11 +40,17 @@ class FakeHost extends FakeEl {
 
 const win = new EventTarget();
 let Keyboard: new () => FakeHost & { held: number[] };
+/** What the keyboard asked lab.sound to play: [pitch, duration, time]. */
+const played: unknown[][] = [];
+const sound = {
+  pressTime: () => 12.345,
+  note: (...args: unknown[]) => void played.push(args.slice(0, 3)),
+};
 beforeAll(async () => {
   vi.stubGlobal("HTMLElement", FakeHost);
   vi.stubGlobal("window", win);
   const { keyboard } = await import("./keyboard");
-  Keyboard = keyboard({ sound: {} as never, midi: {} as never }) as never;
+  Keyboard = keyboard({ sound: sound as never, midi: {} as never }) as never;
 });
 
 /** A pointer event on a piano key. */
@@ -69,5 +75,15 @@ describe("<lab-keyboard> fingers (bug hunt 15 December)", () => {
     expect(el.held).toEqual([60]);
     win.dispatchEvent(pointer("pointercancel", 1));
     expect(el.held).toEqual([]);
+  });
+
+  it("a pressed key sounds at the press, not Tone's look-ahead later", () => {
+    played.length = 0;
+    const el = new Keyboard();
+    el.setAttribute("sound", "");
+    (el as unknown as { build(): void }).build();
+    el.dispatchEvent(pointer("pointerdown", 3, 62));
+    win.dispatchEvent(pointer("pointerup", 3));
+    expect(played).toEqual([[62, "4n", 12.345]]);
   });
 });
