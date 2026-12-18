@@ -73,13 +73,11 @@ function fitToSound(rows: { start: number; end: number }[], level: Float32Array)
     let top = -Infinity;
     for (let u = at; u <= Math.min(T - 1, at + ATTACK_ROWS); u++) top = Math.max(top, level[u]!);
     let soon = -Infinity;
-    for (let u = at; u <= Math.min(T - 1, at + Number((globalThis as any).process?.env?.SOON ?? 2)); u++) soon = Math.max(soon, level[u]!); // EXPERIMENT
-    const struck = soon >= top - Number((globalThis as any).process?.env?.STRUCK ?? STRUCK); // EXPERIMENT
-    if (jump >= JUMP && struck && (globalThis as any).process?.env?.FIT !== "ends") r.start = at; // EXPERIMENT
+    for (let u = at; u <= Math.min(T - 1, at + SOON_ROWS); u++) soon = Math.max(soon, level[u]!);
+    if (jump >= JUMP && soon >= top - STRUCK) r.start = at;
     if (i) rows[i - 1]!.end = Math.min(rows[i - 1]!.end, r.start - 1);
   });
   // Ends: where the sound falls away to nothing, from the row its fall began.
-  if ((globalThis as any).process?.env?.FIT === "starts") return; // EXPERIMENT
   for (const r of rows) {
     let top = -Infinity;
     for (let u = r.start; u <= Math.min(r.end, r.start + ATTACK_ROWS); u++)
@@ -96,8 +94,13 @@ function fitToSound(rows: { start: number; end: number }[], level: Float32Array)
 /** How far back the sound's own rise is looked for, rows (70 ms), and how big a jump is one, dB a row. */
 const BACK = 6;
 const JUMP = 6;
-/** A struck note is within this of its loudest, dB, a row after it starts. */
+/**
+ * A struck or plucked note is within this of its loudest, dB, this many rows after its sound jumps. Moving
+ * every start instead put bowed and blown notes too early (36 solo clips, 18 December: onset F 83.5 to
+ * 81.2; with this test 83.9, and onset-and-offset F 65 to 69).
+ */
 const STRUCK = 6;
+const SOON_ROWS = 2;
 /** A note's loudest moment is in its first rows (140 ms), unless it swells. */
 const ATTACK_ROWS = 12;
 /** The sound is gone this far under the note's loudest moment, dB: a note left to ring dies far more slowly. */
@@ -392,7 +395,7 @@ export function decodeLine(
     t = start - 1;
   }
   found.reverse();
-  if (p.level && (globalThis as any).process?.env?.FIT !== "off") fitToSound(found, p.level); // EXPERIMENT
+  if (p.level) fitToSound(found, p.level);
   const out: TranscribedNote[] = found.map((n) => ({
     midi: n.midi,
     time: Math.max(0, frameTime(n.start)) + offset,

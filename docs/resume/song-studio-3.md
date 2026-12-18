@@ -4,7 +4,8 @@ Written 18 December 2026 when the account ran out of usage, for the next session
 Bryan's request and his three follow-ups are quoted in [the plan](../plans/song-studio-3.md).
 
 **Where the work is.** Worktree `.claude/worktrees/song-studio-3`, branch `claude/song-studio-3`. Everything
-is in one commit there, "WIP: Song Studio 3" (not merged, not deployed, `npm run checks` not run). Work
+is committed there, "WIP: Song Studio 3" and one commit after it (not merged, not deployed, `npm run
+checks` not run). Work
 only in that worktree. This file is the same on `main` and on the branch.
 
 **Bryan's last word on it:** "Isn't 55% not good enough?" The benchmark score must keep going up; do not
@@ -12,24 +13,16 @@ call the transcription done at the current number, and do not loosen the grade t
 
 ## Next, in order
 
-1. **Finish the note-fitting experiment** in `apps/web/src/sandbox/note-lines.ts` (`fitToSound`). Three
-   lines there end with `// EXPERIMENT` and read `process.env.FIT`, `SOON`, `STRUCK`. They must be gone
-   before anything ships: pick the constants, delete the env reads. What is known:
-   - Ends (a note stops where its sound falls away) is right in principle and lifts the band score.
-   - Starts (move a start back to the sound's jump) fixes the bass, which the model hears 27 to 53 ms
-     late, but hurts bowed and blown notes (violin, flute: onset F fell 66 to 43 on one clip). So starts
-     move only for a struck or plucked note: the loudest moment comes within `SOON` rows of the jump.
-   - Results so far. Band bench, separated, as heard: 55.0 before, **59.1** with both (Maybe 59 to 72,
-     its bass 53 to 86). Round-trip report (same-score F, all / tuned / held out): before 53/58/44 exact
-     and 55/58/48 human; ends only 53/58/44 and 50/51/48; both with no struck test 58/58/59 and
-     52/58/40; struck test on one row 53/58/44 and 55/58/48 (same as before), band still 59.1.
-   - The round-trip sets are 6 to 18 clips and one bar-line flip moves a set by 7 points, so judge by
-     the continuous columns (Onset F, Onset+offset F, Length, Place) over all 36 rows, not by the
-     headline alone. Run `FIT=off|ends|x SOON=<rows> STRUCK=<dB> scripts/heavy.sh npx tsx
-     tests/bench/roundtrip/report.ts`, then read `.cache/listening-bench/roundtrip-report.md`. A sweep
-     of `SOON` 0 to 3 was running when usage ran out; its result was not read.
-   - Then add a unit test in `apps/web/src/sandbox/note-lines.test.ts` (a plucked note before a rest
-     ends at the rest; a swelling note keeps the model's start).
+1. **Note fitting is finished** (`fitToSound` in `apps/web/src/sandbox/note-lines.ts`, commit after the
+   WIP one): the experiment lines are gone and two unit tests cover it. One instrument alone: a note
+   ends where its sound falls away; a struck or plucked note starts where its sound jumps (the model
+   hears a bass 27 to 53 ms late); a bowed or blown note keeps the model's start. Band bench,
+   separated: 55.0 to **59.1** (Maybe 59 to 72, its bass 53 to 86). Round-trip report unchanged in its
+   headline (53/58/44 exact, 55/58/48 human), onset-and-offset F up (human 65 to 69). Moving every
+   start, with no struck test, lowered onset F on the solo clips (83.5 to 81.2), so it was dropped.
+   The round-trip sets are 6 to 18 clips and one bar-line flip moves a set by 7 points: judge a change
+   there by the continuous columns (Onset F, Onset+offset F, Length, Place), not the headline alone.
+   Nothing to do here; start at 2.
 2. **Hi-hat line** (`apps/web/src/sandbox/drum-hits.ts`), the next largest loss. Found: far too many hats
    are heard (355 against 116 true in Maybe, 596 against 217 in the Battle Theme). Two causes. A
    cymbal's ring wobbles and each wobble counts as a hit; and a kick or snare alone also rises in the
@@ -88,8 +81,8 @@ call the transcription done at the current number, and do not loosen the grade t
 - Review item left: "Another song", then the same file again before it was ever played, leaves the start
   card up ("Back to the song" still works). No signal from the player tells the two apart.
 - The last Song Studio browser run had one failure, a test-only locator (`Full score` now `exact`); the
-  fix has not been run. Nothing has been run since `fitToSound` went in except tsc, the note-line and
-  bench unit tests (88 passed) and the two benches.
+  fix has not been run. Nothing has been run since `fitToSound` went in except tsc, the note-line, song
+  and bench unit tests (all passed) and the two benches.
 - `lab.export` could retry a refused request in the SDK itself, as `lab.save` and `lab.memory` do, so
   every tool gains it; only Song Studio does it now.
 
