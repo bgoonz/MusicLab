@@ -16,7 +16,7 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
 - **Security headers (I1, 17 Dec, live).** HSTS a year with includeSubDomains on the app and the sandbox; GA's
   hosts in the CSP. The report-only CSP sweeps clean (`scripts/csp-sweep.ts`); enforcing it is W3. [log](log/2026-12-17-i1-security.md)
 - **GitHub scanning (17 Dec).** [log](log/2026-12-17-security-alerts.md). Test key shortened; CodeQL fixes.
-- **Test reliability (18 Dec).** The tests that failed under load had causes, now fixed: clicks into the tool's frame (press keys), the shared ⋯ menu, a 3-answer flashcard, a keys-list race in the SDK, slow unit fixtures. The latency bench needs a quiet run; note-reader on phones is its own task. [log](log/2026-12-18-test-reliability.md)
+- **Test reliability (18 Dec):** under-load failures fixed at the cause. [log](log/2026-12-18-test-reliability.md)
 - **Tooling.** pnpm installs the repository (17 Dec): `pnpm install` in every worktree; `npm run`/`npx` still
   work. [Setup](setup.md) · [rules](rules.md#the-shared-checkout-and-worktrees)
 - **iOS.** 1.0 (29) is on the App Store. [**TestFlight 1.0.2 (40)**](log/2026-12-17-ios-build-40.md) (uploaded 17 Dec, from `f7442e93`) adds
