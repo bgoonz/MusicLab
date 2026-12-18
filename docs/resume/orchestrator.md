@@ -33,7 +33,7 @@ deploy when they are ready unless they require human input."
      reviews, merges and deploys its own work. Its handoff: `docs/resume/song-studio-3.md` (main `60a4a3b0`); branch
      at `8909861a`, not merged, checks not run. Separated-score benchmark 55 -> 59.9; Bryan wants better, so
      accuracy work goes on (hi-hat line next). Needs Bryan: E30 (benchmark through the real separation service; renumbered from E29)
-     and C25 (Play on a real iPhone).
+     and C26 (Play on a real iPhone; renumbered from C25).
    - **No linked chats.** All of today's are archived, their branches tagged `archive/<branch>` (U2, Song Studio 2,
      build reliability, U4, U5, U6, U7, stems, test reliability `elegant-wilbur-c002e3`, six-moves
      `upbeat-noyce-4d7859`, home `home-builder-top`). U7's chat (local_f077c2be) was archived by Bryan.
