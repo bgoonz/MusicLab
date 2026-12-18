@@ -14,6 +14,18 @@ test.describe("Spanish browser", () => {
     await expect(help.locator("p")).toContainText("Fija el tempo con");
     await expect(help.locator("p")).toContainText("«Tap tempo»");
   });
+
+  test("Guides are in Spanish", async ({ page }) => {
+    await page.goto("/guides");
+    await expect(page.getByTestId("glossary")).toContainText("Plantilla");
+    await page.goto("/guides/practice-with-a-gap-click");
+    await expect(page.getByTestId("guide")).toContainText(
+      "¿Cómo configuro un clic con silencios?",
+    );
+    await expect(
+      page.getByRole("link", { name: "Metrónomo con compases en silencio" }),
+    ).toHaveAttribute("href", "/practice/metronome-with-silent-bars");
+  });
 });
 
 test.describe("Japanese browser", () => {
@@ -25,5 +37,11 @@ test.describe("Japanese browser", () => {
     const help = page.getByTestId("how-to");
     await help.locator("summary").press("Enter");
     await expect(help.locator("p")).toContainText("「Tap tempo」で設定し");
+  });
+
+  test("Guides are in Japanese", async ({ page }) => {
+    await page.goto("/guides/your-data");
+    await expect(page.getByTestId("guide")).toContainText("データの行き先");
+    await expect(page.getByTestId("guide")).toContainText("この端末");
   });
 });
