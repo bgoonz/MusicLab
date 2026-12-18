@@ -28,7 +28,7 @@ Tests:
 1. **Record** (the big circle, filled when the loop is empty):
    - With a click, a bar of count-in (if Count in is on) leads into the loop's length in bars.
    - On a Free loop, Record starts it and a press closes it. **Free: starts when I play** starts on your
-     first note and also closes by itself after 5 seconds of quiet ([round 3](#round-3-10-december-branch-claudelooper-echo-after-10-9)).
+     first note and also closes by itself after 3 seconds of quiet (5 until 18 December; [round 3](#round-3-10-december-branch-claudelooper-echo-after-10-9)).
    - **When the loop closes, everything stops:** no playback, no click, no overdub. The tool sends
      `playAfter: false`.
 2. **Stopped, with a loop:**
@@ -126,8 +126,9 @@ playing, for silence trimmed off every take, for the ring to be full when record
 speaker for the loop to play louder while overdubbing, with its bleed taken out of the overdub.
 
 **The main screen (no settings sidebar):**
-- **How to loop:** three chips: With a click, Free (starts when I play), and **By sound** (starts and
-  stops with me).
+- **How to loop:** two chips since 18 December: With a click, and Free (starts when I play, stops after
+  3 s of quiet). By sound was folded into Free (Bryan: "I just want the 5 second option really. Also make
+  it 3 seconds"); a saved By sound setting opens as Free. The By sound notes below are history.
 - **With a click:** the tempo, then 1, 2, 4 or 8 bars, or **Other** (1–32 bars).
 - **By sound:** the tempo and **Round to whole bars**, on by default.
   - The app listens to the room while it waits. That is the baseline, learned all through the wait,
