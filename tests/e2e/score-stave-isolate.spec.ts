@@ -153,7 +153,7 @@ test("a quartet: tap a stave to show it alone while all four parts play on, then
   await sheet.locator('[data-f="show"]').selectOption({ label: "Viola" });
   await expect(sheet).toHaveAttribute("isolated", "");
   await expect.poll(staves).toBe(1);
-  await sheet.getByRole("button", { name: "Show all staves" }).click();
+  await sheet.getByRole("button", { name: "Show all staves" }).press("Enter");
   await expect(sheet).not.toHaveAttribute("isolated", "");
   await expect.poll(staves).toBe(4);
   await expect(sheet.locator('[data-f="show"]')).toHaveValue("all");
@@ -243,7 +243,7 @@ test("a guitar part with notation and tab: either stave shows alone", async ({
   await expect(sheet).toHaveAttribute("isolated", "");
   await expect.poll(staves).toBe(1);
   await expect(sheet.locator('[data-f="show"]')).toHaveValue("0.1");
-  await sheet.getByRole("button", { name: "Show all staves" }).click();
+  await sheet.getByRole("button", { name: "Show all staves" }).press("Enter");
   await expect.poll(staves).toBe(2);
 });
 

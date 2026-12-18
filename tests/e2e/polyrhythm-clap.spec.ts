@@ -162,19 +162,18 @@ test("claps into the microphone are scored per note, the speaker's notes and an 
   const sandbox = sandboxFrame(page);
   await fakeMicrophone(page);
   await frame.locator("#ratio").selectOption("3:2");
-  await frame.locator("details#advanced > summary").click();
-  // Advanced has just opened and the tool's frame is growing: a click then can miss (handoff, testing).
-  await expect(async () => {
-    await frame.locator("#listen-first").uncheck({ timeout: 2_000 });
-  }).toPass({ timeout: 10_000 });
+  await frame.locator("details#advanced > summary").press("Enter");
+  // Advanced has just opened and the tool's frame is growing: a click then can miss, a key can't (testing gotchas).
+  await frame.locator("#listen-first").press("Space");
+  await expect(frame.locator("#listen-first")).not.toBeChecked();
   await frame.locator("#input").selectOption("mic");
   await expect(frame.locator("#mic-timing")).toBeVisible();
   await expect(frame.locator("#latency")).toHaveText(
     "Mic timing not measured on this device.",
   );
-  await frame.locator("details#advanced > summary").click();
+  await frame.locator("details#advanced > summary").press("Enter");
   await frame.locator("lab-tempo input[type=range]").fill("80");
-  await frame.locator("lab-play-button button").click();
+  await frame.locator("lab-play-button button").press("Enter");
   await expect
     .poll(() => sandbox.evaluate("cycle"), { timeout: 10_000, intervals: [20] })
     .toBe(0);

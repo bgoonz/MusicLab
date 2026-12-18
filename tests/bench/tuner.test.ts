@@ -120,17 +120,23 @@ describe("tuner bench", () => {
       console.log(`Tuner bench report: ${join(CACHE, "tuner-report.md")}`);
   });
 
-  it("measures a note's true pitch to a hundredth of a cent (the bench's own ruler)", () => {
-    for (const [name, timbre] of Object.entries(TIMBRES))
-      for (const midi of [21, 40, 69, 96, 108]) {
-        const { samples, hz } = syntheticNote(midi, timbre, RATE, 2);
-        const ref = measureReference(samples, RATE, midi);
-        expect(ref, `${name} ${midi}`).not.toBeNull();
-        expect(Math.abs(cents(ref!.hz, hz)), `${name} ${midi}`).toBeLessThan(
-          0.01,
-        );
-      }
-  });
+  // 25 notes through the reference's long transforms: CPU work like the bench's other tests, so the
+  // same budget (half the work since 18 December, and still 3.5 s at a load average of 24).
+  it(
+    "measures a note's true pitch to a hundredth of a cent (the bench's own ruler)",
+    { timeout: LONG },
+    () => {
+      for (const [name, timbre] of Object.entries(TIMBRES))
+        for (const midi of [21, 40, 69, 96, 108]) {
+          const { samples, hz } = syntheticNote(midi, timbre, RATE, 2);
+          const ref = measureReference(samples, RATE, midi);
+          expect(ref, `${name} ${midi}`).not.toBeNull();
+          expect(Math.abs(cents(ref!.hz, hz)), `${name} ${midi}`).toBeLessThan(
+            0.01,
+          );
+        }
+    },
+  );
 
   it("made-up tones, A0 to C8", { timeout: LONG }, () => {
     // Every semitone, or every seventh (A0, E1, … and C8, the top) in a short run.

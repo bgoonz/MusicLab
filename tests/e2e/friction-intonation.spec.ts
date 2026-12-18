@@ -251,7 +251,7 @@ test("the drone plays an instrument's sound, root and fifth alike, without an er
   await tone.selectOption("cello");
   await frame.locator("#add").selectOption("fifth");
   const play = frame.locator("lab-play-button button");
-  await play.click();
+  await play.press("Enter");
   await expect(frame.locator("#orb")).toHaveClass(/playing/);
   await expect(frame.locator("#phase")).toHaveText(/^Drone playing/);
   // The cello's samples arrive and take over from the stand-in tone.

@@ -65,8 +65,9 @@ const HomeIntro = lazyChunk(
 const PREVIEW_COUNT = 5;
 
 /**
- * Home starts practice (U4 of docs/plans/intuitive-app.md), top to bottom: Continue, Start practicing
- * (the daily five), Your routines, Your tools, Build your own. The lesson story lives in its guide.
+ * Home starts practice (U4 of docs/plans/intuitive-app.md), top to bottom: Build your own (web only; Bryan,
+ * 18 December: the builder is what sets the site apart), Continue, Start practicing (the daily five), Your
+ * routines, Your tools. The lesson story lives in its guide.
  */
 export function LibraryPage() {
   usePageMeta(
@@ -270,6 +271,78 @@ export function LibraryPage() {
       <h1 className="sr-only">
         {t("{site}: start practicing", { site: SITE_NAME })}
       </h1>
+      {/* The builder is what sets the site apart: first on home (Bryan, 18 December). */}
+      {!aiOff && (
+        <Section
+          title={t("Build your own")}
+          headingId="build-title"
+          className={c("home-block")}
+        >
+          <Card
+            as="form"
+            className={c("hero-form")}
+            onSubmit={(event: FormEvent) => {
+              event.preventDefault();
+              build();
+            }}
+            onDragOver={pictures.onDragOver}
+            onDrop={pictures.onDrop}
+          >
+            <label htmlFor="hero-prompt" id="hero-title">
+              {t("Need something specific? Describe it, and AI builds the tool.")}
+            </label>
+            <textarea
+              id="hero-prompt"
+              data-testid="hero-prompt"
+              rows={3}
+              value={prompt}
+              placeholder={t(
+                "e.g. Practice switching between G, C and D chords with a countdown",
+              )}
+              onChange={(event) => setPrompt(event.target.value)}
+              onPaste={pictures.onPaste}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey) {
+                  event.preventDefault();
+                  build();
+                }
+              }}
+            />
+            <div className={c("hero-actions")}>
+              <PromptPictures
+                images={pictures.images}
+                error={pictures.error}
+                busy={pictures.busy}
+                add={pictures.add}
+                remove={pictures.remove}
+              />
+              {lessonsOn && (
+                <ButtonLink
+                  to="/lessons/new"
+                  icon={<Icon name="lessons" size={18} />}
+                  data-testid="hero-lesson-notes"
+                >
+                  {t("Paste lesson notes")}
+                </ButtonLink>
+              )}
+              <Button
+                type="submit"
+                className={c("build-button")}
+                data-testid="hero-build"
+                disabled={
+                  pictures.busy ||
+                  !promptWithPictures(prompt, pictures.images.length)
+                }
+              >
+                {t("Build tool")} <Icon name="arrow" size={18} />
+              </Button>
+            </div>
+          </Card>
+          <TemplateSuggestion request={prompt} onBuildAnyway={() => build()} />
+          <CommunitySuggestions request={prompt} />
+          {ai.keySource === "none" && <AiUsage kind="build" compact />}
+        </Section>
+      )}
       <HomeContinue items={continueItems} />
       <DailyFive firstVisit={continueItems.length === 0} />
       {/* My files has no tab (Bryan, 16 December): its row sits here, in the app's first screen. */}
@@ -345,7 +418,7 @@ export function LibraryPage() {
         ) : null}
       </Section>
 
-      {aiOff ? (
+      {aiOff && (
         <p className={c("muted more-links")} data-testid="hero-no-ai">
           <Text>
             {t(
@@ -363,76 +436,6 @@ export function LibraryPage() {
             </>
           )}
         </p>
-      ) : (
-        <Section
-          title={t("Build your own")}
-          headingId="build-title"
-          className={c("home-block")}
-        >
-          <Card
-            as="form"
-            className={c("hero-form")}
-            onSubmit={(event: FormEvent) => {
-              event.preventDefault();
-              build();
-            }}
-            onDragOver={pictures.onDragOver}
-            onDrop={pictures.onDrop}
-          >
-            <label htmlFor="hero-prompt" id="hero-title">
-              {t("Need something specific? Describe it, and AI builds the tool.")}
-            </label>
-            <textarea
-              id="hero-prompt"
-              data-testid="hero-prompt"
-              rows={3}
-              value={prompt}
-              placeholder={t(
-                "e.g. Practice switching between G, C and D chords with a countdown",
-              )}
-              onChange={(event) => setPrompt(event.target.value)}
-              onPaste={pictures.onPaste}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.shiftKey) {
-                  event.preventDefault();
-                  build();
-                }
-              }}
-            />
-            <div className={c("hero-actions")}>
-              <PromptPictures
-                images={pictures.images}
-                error={pictures.error}
-                busy={pictures.busy}
-                add={pictures.add}
-                remove={pictures.remove}
-              />
-              {lessonsOn && (
-                <ButtonLink
-                  to="/lessons/new"
-                  icon={<Icon name="lessons" size={18} />}
-                  data-testid="hero-lesson-notes"
-                >
-                  {t("Paste lesson notes")}
-                </ButtonLink>
-              )}
-              <Button
-                type="submit"
-                className={c("build-button")}
-                data-testid="hero-build"
-                disabled={
-                  pictures.busy ||
-                  !promptWithPictures(prompt, pictures.images.length)
-                }
-              >
-                {t("Build tool")} <Icon name="arrow" size={18} />
-              </Button>
-            </div>
-          </Card>
-          <TemplateSuggestion request={prompt} onBuildAnyway={() => build()} />
-          <CommunitySuggestions request={prompt} />
-          {ai.keySource === "none" && <AiUsage kind="build" compact />}
-        </Section>
       )}
       {IS_NATIVE && <BuildOnWebsite />}
 
