@@ -56,6 +56,8 @@ Each phase ships on its own and is useful without the next.
 - **Per-bar report** from `lab.score.match`: early, late, missed, extra, saved as a session so it
   joins the practice calendar and streaks.
 - Missed bars come back through `lab.review`.
+- **Loop the weakest bars slower** (live in Play It as Written, 19 December 2026: [how it
+  works](sight-reading-listen.md#loop-the-weakest-bars-19-december-2026)); Score Player and Tab Riff Trainer next.
 
 ### Sight-read mode (planned 6 December; builds on phases 2 and 5)
 
