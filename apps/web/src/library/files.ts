@@ -129,7 +129,7 @@ export function askImport(
   };
 }
 
-/** The same JSON whatever the key order, to tell whether a file holds exactly the tool you have. */
+/** Whether a file holds exactly the tool you have (whatever the key order or version number). */
 function sameTool(a: Tool, b: Tool): boolean {
   const stable = (value: unknown): unknown =>
     Array.isArray(value)
@@ -144,7 +144,12 @@ function sameTool(a: Tool, b: Tool): boolean {
               ]),
           )
         : value;
-  return JSON.stringify(stable(a)) === JSON.stringify(stable(b));
+  // The version number follows the saves, not the content.
+  const content = (tool: Tool) =>
+    JSON.stringify(
+      stable({ ...tool, manifest: { ...tool.manifest, version: 0 } }),
+    );
+  return content(a) === content(b);
 }
 
 /**

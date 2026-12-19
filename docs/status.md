@@ -65,6 +65,8 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
   U5 and U6 are live. **U7 done** (17 Dec, tests only): `tests/e2e/usability.spec.ts` checks one bright button, Start on the first screen, nothing moving on Start and the tool's top edge ([log](log/2026-12-17-u7-keep-it-that-way.md)). U0 to U7 are complete; U8 (one press does it) is left. Since 18 Dec no tool moves on Start ([log](log/2026-12-18-six-moves-on-start.md)).
 - **Professionalization pass 3:** [17 work packages](plans/professionalization-pass-3.md) for the orchestrator to hand
   out. B1 (one way to load, fail and act) is live ([log](log/2026-12-17-b1-load-fail.md)). G1, H1 and F2 wait for Bryan's decisions at the report's end (D2, D5, D6 and H1's plan).
+  D-1 to D-3 (import asks before replacing a tool, no settings write after a failed read, a routine picks up after a
+  reload) merged 19 Dec for the next app deploy ([log](log/2026-12-19-recovery.md)); D-4 to D-10 are open.
 - **Professional phone app:** [plan](plans/professional-phone-app.md). 1.0 (29) can never be told to update, so
   host↔sandbox messages, the Worker and the rules stay compatible with it. Wave 2 continues one task at a time
   (M6 to M11). W1 (the 247 files Prettier would change) is next for the repository; tell the orchestrator first.

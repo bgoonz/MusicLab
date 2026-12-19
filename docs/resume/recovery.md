@@ -1,6 +1,6 @@
 ---
 status: active
-updated: 2026-12-19T12:00:00Z
+updated: 2026-12-19T12:45:00Z
 session: recovery
 branch: claude/gifted-hawking-cb93c2
 worktree: .claude/worktrees/fervent-sanderson-6df882
@@ -17,12 +17,13 @@ switches, export round trips and late AI edits.
 
 ## Next
 
-Implement in `library/files.ts` (import asks Replace / Keep both), `app/settings.tsx` (block writes after a failed
-read), `practice/PlayRoutinePage.tsx` + `services/routine-progress.ts` (save progress as it goes).
+When the affected specs pass (recovery, library, your-tools, my-files, settings*, today, first-practice, calendar…),
+merge `claude/gifted-hawking-cb93c2` into main, run `npm run checks`, then ask the orchestrator to ship (app only).
 
 ## Done
 
-- none
+- c98fd36c: D-1 import asks, D-2 SettingsSync, D-3 routine progress, unit tests, recovery.spec.ts (4/4 pass).
+- Follow-up: same-tool check ignores version; keeping off while another routine loads; docs, log, status.
 
 ## Tried
 

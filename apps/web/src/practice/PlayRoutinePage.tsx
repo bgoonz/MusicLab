@@ -169,6 +169,8 @@ export function PlayRoutinePage() {
   useEffect(() => {
     if (!routineId) return;
     let live = true;
+    // Nothing is kept until this routine's own copy has been read.
+    keeping.current = false;
     // Another routine shows the sketch; a re-read of this one keeps it on screen.
     if (shownRoutine.current !== routineId) setRoutine(undefined);
     shownRoutine.current = routineId;
