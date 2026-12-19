@@ -1,5 +1,8 @@
 # Resume files
 
+> **Retired 19 December 2026.** The running note is now [HANDOFF.md](../../HANDOFF.md) and the rules are [AGENTS.md](../../AGENTS.md) and [rules.md](../rules.md). This file is kept until the last sessions that used it finish, then moves to docs/archive.
+
+
 A session is one chat with one model. Several sessions work on Practice Lab at once, on this Mac and on others, and none of them can see the others' conversations. A chat also ends when its credits or its context run out. The record of a task has to be a file, or the next session starts from nothing.
 
 Each task in progress has one file in this folder. Rewrite the file as the work moves so it stays short. The status command prints every file in every checkout on this machine, including work that has not been committed:

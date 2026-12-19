@@ -1,50 +1,50 @@
 # Practice Lab
 
-Several sessions (Claude, Codex, Cursor), on different accounts and computers, work on this project at once.
-This file is the one copy of the short rules; `CLAUDE.md` imports it.
+One to three agents (Claude, Codex, Cursor) work on this project at a time. This file is the short rules;
+`CLAUDE.md` imports it. The details behind each rule are in [docs/rules.md](docs/rules.md).
 
-**Before editing** (questions, research and subagents skip this):
+## Start
 
-1. Run `npm run status`. It is the one place to start: live commits, worktrees, claims, locks and every task's
-   resume file. If your task has a resume file, read that one file; then [docs/status.md](docs/status.md).
-2. Claim your files: `node scripts/claim.mjs add "<session label>" <path or dir/>... --intent "<why>"`, and start a
-   resume file for anything longer than a sitting ([docs/resume](docs/resume/README.md)). An edit to a file another
-   session holds is refused, naming the holder: ask them or Bryan, don't work around it.
-3. Touching an area? Read its gotchas file in [docs/gotchas/](docs/gotchas/README.md), only that one.
+1. Read [HANDOFF.md](HANDOFF.md). Then `git fetch` and `git log --oneline -10`: newer commits are someone
+   else's work.
+2. Add one line under **Now › Who is on what** in HANDOFF.md: who you are, the area, the branch. Pick an area
+   nobody else is on. That line is the whole coordination: there are no claims or owners.
+3. Work in your own worktree on your own branch, then `pnpm install` in it. Only if your work needs them,
+   copy `.env` and `apps/web/.env.local` in from the main checkout with `cp`, never opening them (Claude's
+   guard refuses this: give Bryan the two `cp` lines in [docs/rules.md](docs/rules.md#the-shared-checkout-and-worktrees)).
+4. Touching an area? Read its file in [docs/gotchas/](docs/gotchas/README.md), only that one.
 
-**pnpm is the installer** (since 17 December 2026): `pnpm install` in every new worktree, `pnpm add <name>
---filter <workspace>` for a dependency. `npm run <script>` and `npx <tool>` still work; `npm install`/`npm ci` don't.
+## While you work
 
-**Everyday checks:** `npm run checks` (never inside heavy.sh) before committing; `npm run e2e:changed` for the
-browser specs your change reaches; the full Playwright suite before a deploy.
+- **Git:** stage your files by name. Never `git add -A`/`.`, `git commit -a`, `git stash`, or switch, reset or
+  discard anything in the main checkout (`/Users/bryan/Developer/Music Tool`, always on `main`).
+- **Secrets:** never open `.env`, `apps/web/.env.local` or `apps/worker/.dev.vars`; never handle keys,
+  passwords or sign-ins. Bryan pastes secrets himself.
+- **The Mac:** full test suites, builds and deploys go through `scripts/heavy.sh`. Tests make no sound (every
+  browser launches muted through `tests/mute.ts`). Stop the servers you start.
+- **Checks:** `npm run checks` before committing; `npm run e2e:changed` for the browser specs you reach.
+- **pnpm installs** (`pnpm add <name> --filter <workspace>`); `npm install`/`npm ci` don't work.
 
-Where things live: the resume file is a task's live state, `docs/status.md` the short overview, `docs/log/` the
-dated history, claims who holds which files.
+## Shipping
 
-Follow [docs/rules.md](docs/rules.md). The short version: never switch the main checkout's branch; stage and
-commit only your own files, by name; don't push unless Bryan asks; never open the `.env` files; a retired
-template or discarded tool is kept in [docs/archive](docs/archive/README.md), never just deleted.
+Bryan's standing OK (9 December): when your work is finished, review your own diff (`git diff main...<branch>`),
+merge it into `main`, run `npm run checks -- release` (standard checks and the full Playwright suite), then
+`node scripts/deploy.mjs row <parts> "<what>"` and `node scripts/deploy.mjs <part>` (or `release a,b`). Found
+an issue? Don't deploy: fix it or say what is held.
 
-**Who ships:** the session that built the work reviews the committed code (`git diff main...<branch>`), merges
-it into `main`, runs `npm run checks` (it records passes per commit, so nobody reruns them) and deploys with
-`node scripts/deploy.mjs <part>` (several parts: `node scripts/deploy.mjs release sandbox,app`, one golden path)
-after `node scripts/deploy.mjs row …` writes the rollback row, if no issues are
-found (Bryan's standing OK, 9 December). If issues are found, don't deploy: fix or send back, and say what is
-held. The orchestrator runs only combined releases Bryan asks for. Live data changes, secrets, spending and
-pushing to GitHub still need Bryan's OK each time.
+**Still Bryan's OK every time:** changing live data, secrets, spending money, pushing to GitHub, deleting an
+unmerged branch, and anything that can't be undone.
 
-**When you stop:** update or finish your resume file; `node scripts/claim.mjs clear`; write one new file `docs/log/YYYY-MM-DD-<topic>.md`; replace
-the lines of `docs/status.md` your work changed; new gotchas go in their area's file.
+## When you stop
 
-Bryan's own to-do list (only he can do these, ranked): [docs/human-tasks.md](docs/human-tasks.md); tick an item
-when he finishes it, and add new human-only items there. Which doc to open for what: [docs/README.md](docs/README.md).
-Setting up a computer: [docs/setup.md](docs/setup.md). How the code fits together:
-[docs/code-architecture](docs/code-architecture/README.md).
+Update [HANDOFF.md](HANDOFF.md) in your last commit: squeeze the previous **Latest** into **Recent**, write
+yours in full (what changed, what's live, what's left, the exact next step), and remove your **Who is on
+what** line. Anything only Bryan can do goes in [docs/human-tasks.md](docs/human-tasks.md). Before deleting
+a branch, tag it `archive/<branch>`; a retired template goes to [docs/archive](docs/archive/README.md).
 
-**Paid AI key.** Remind Bryan only when a key is close to its limit: the paid OpenRouter key ($300 total,
-expires 31 May 2027) or free AI ($15/month). `/health-check` tracks both.
-[credits.md](docs/features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026)
+**Paid AI key:** remind Bryan only when the paid OpenRouter key ($300 total, expires 31 May 2027) or free AI
+($15/month) is close to its limit; `/health-check` tracks both.
 
-**Skills** (Sunburst UI test, health check, Web Audio, Firestore rules, resuming work) live in
-`.claude/skills/<name>/SKILL.md`, linked from `.agents/skills/` for Codex, Cursor and Gemini. Read one only
-when the task needs it; a new one gets that link and a short description (`scripts/coordination.test.ts`).
+Skills live in `.claude/skills/<name>/SKILL.md`, linked from `.agents/skills/`. Which doc to open for what:
+[docs/README.md](docs/README.md). Setting up a computer: [docs/setup.md](docs/setup.md). How the code fits
+together: [docs/code-architecture](docs/code-architecture/README.md).

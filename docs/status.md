@@ -1,6 +1,9 @@
 # Status
 
-**Read before editing.** Questions, research and subagents can skip it. Keep this file under 10 KB
+> **Retired 19 December 2026.** The running note is now [HANDOFF.md](../HANDOFF.md) and the rules are [AGENTS.md](../AGENTS.md) and [rules.md](rules.md). This file is kept until the last sessions that used it finish, then moves to docs/archive.
+
+
+Keep this file under 10 KB
 (`scripts/coordination.test.ts`). Replace stale lines. Run `npm run status` for live commits, worktrees, claims and locks.
 [MusicLab wiki](https://github.com/bgoonz/MusicLab/wiki) for musicians and developers.
 Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run board` (http://127.0.0.1:5799). How to work: [rules.md](rules.md). Gotchas by area:

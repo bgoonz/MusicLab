@@ -9,8 +9,10 @@ description: >-
 
 # Resume the work
 
+_Retired 19 December 2026: tasks hand off through [HANDOFF.md](../../../../HANDOFF.md) now._
+
 The file shape, the size caps and the worked example live in
-[docs/resume/README.md](../../../docs/resume/README.md). Read that file and follow it.
+[docs/resume/README.md](../../../resume/README.md). Read that file and follow it.
 The list below is only the moments, so they are not missed.
 
 1. At the start, run `npm run status` (it includes every resume file). Read the one resume file for the task you are taking. An `active` file belongs to the session named in it.
