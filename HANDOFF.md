@@ -17,18 +17,16 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 - **Live** (19 Dec): app `c52e224e`, sandbox and Worker `015a15e5`. `npm run status` reads the live markers.
   Every deploy has a row in [docs/rollback.md](docs/rollback.md).
-- **On main, not deployed yet:** adaptive practice, Score Player notes, Polyrhythm Trainer mic default (Codex
-  startup was releasing these on 19 Dec), U8 "one press does it", the Android guest preview (phone app only).
+- **On main, not deployed yet** (main `d58d2dbe`, 54 commits past the live app): adaptive practice, Score Player
+  notes, Polyrhythm Trainer mic default, Song Studio chord names, the home builder heading, U8 "one press does
+  it", the Android guest preview (phone app only). A rollback row for the chord names (sandbox, app) is written.
 - **Who is on what** (one line each; add yours before you start, remove it when you stop):
   - Codex (startup): release of rules, sandbox and app, from `pl-startup-release`.
   - Cursor (polyrhythm mic): full suite on main, then app deploy.
-  - Claude, "Desktop homepage copy cleanup": Library and prompt pictures, worktree `recursing-euclid-f666bf`.
+  - Claude, "Desktop homepage copy cleanup": home builder merged 19 Dec; worktree `recursing-euclid-f666bf`.
   - T3 Code, Song Studio release B: worktree `song-studio-b`, still editing on 19 Dec.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
-  - `claude/chord-names`: Song Studio chord names (Gm6, Cadd9, G9, F#dim7; roots by key; steadier tempo).
-    Release A, one commit on main `205cdb89`, ready to check and ship. Resume notes in its
-    `docs/resume/song-studio-chords.md`.
-  - `claude/song-studio-b`: release B on top of A (Play plays the page, one instrument written whole,
+  - `claude/song-studio-b`: Song Studio release B, on top of the chord names now on main (Play plays the page, one instrument written whole,
     Settings in groups), parked as a WIP commit `75e9ccf9` and still being edited. Decision recorded with it:
     one chord namer for the SDK (Bryan, 19 December). Not reviewed or tested.
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
@@ -72,6 +70,7 @@ read this file, and follow the short rules in [AGENTS.md](AGENTS.md) and [docs/r
 - When the Codex and Cursor releases are done: move `docs/status.md` and `docs/resume/` into `docs/archive/`,
   and strip claims and resume files from `scripts/status.mjs` (and their tests).
 
-**Next step:** once Codex's release is out, run `npm run checks -- release` on main, then
+**Next step:** the full browser suite has not run on merged main yet (Bryan chose to merge first). Once
+Codex's release is out, run `npm run checks -- release` on main, then
 `node scripts/deploy.mjs row sandbox,worker,app "U8 one press, Android guest preview code"` and
 `node scripts/deploy.mjs release sandbox,worker,app` (U8 changes the SDK, so the Worker goes too).
