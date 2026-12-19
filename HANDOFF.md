@@ -15,14 +15,12 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Now
 
-- **Live** (19 Dec): app `c52e224e`, sandbox and Worker `015a15e5`. `npm run status` reads the live markers.
+- **Live** (19 Dec): app, sandbox and Worker `ebb83871`. `npm run status` reads the live markers.
   Every deploy has a row in [docs/rollback.md](docs/rollback.md).
-- **On main, not deployed yet** (main `d58d2dbe`, 54 commits past the live app): adaptive practice, Score Player
-  notes, Polyrhythm Trainer mic default, Song Studio chord names, the home builder heading, U8 "one press does
-  it", the Android guest preview (phone app only). A rollback row for the chord names (sandbox, app) is written.
+- **On main, not deployed yet:** Song Studio release B (`cadefcd3`, `a636dbfb`) and the note-model
+  research note (`bb0b075e`). Those landed after the full suite on `ebb83871`.
 - **Who is on what** (one line each; add yours before you start, remove it when you stop):
   - Codex (startup): release of rules, sandbox and app, from `pl-startup-release`.
-  - Cursor (polyrhythm mic): full suite on main, then app deploy.
   - Claude, "Desktop homepage copy cleanup": home builder merged 19 Dec; worktree `recursing-euclid-f666bf`.
   - T3 Code, Song Studio release B: worktree `song-studio-b`, still editing on 19 Dec.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
@@ -37,43 +35,26 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Recent
 
+- 19 Dec: one handoff and short rules; U8 and the Android guest preview merged. Git has the detail.
 - 19 Dec, earlier: orchestrator era. Many parallel sessions, claims, resume files and `docs/status.md`. Its
   last state is in [docs/status.md](docs/status.md) and [docs/resume/](docs/resume/README.md) (both retired).
 
 ## Latest
 
-### 19 December 2026: one handoff, short rules, everything merged (Claude)
+### 19 December 2026: Polyrhythm Trainer starts on the microphone on a phone (Cursor)
 
-**Why:** Bryan found the coordination layer (file claims, an orchestrator session, a resume file per task,
-status.md, a log file per session, roles) more than the work needed. From now on 1 to 3 agents work at once,
-read this file, and follow the short rules in [AGENTS.md](AGENTS.md) and [docs/rules.md](docs/rules.md).
+**Why:** a phone has no keyboard, so the trainer should not open on tap-the-pad-or-keys.
 
-**What changed:**
+**What changed:** on a coarse pointer or a view 520 px wide, Polyrhythm Trainer opens on the microphone
+unless a saved How you play choice or a routine names tap. Desktop still opens on the pad. Pads name no
+keys on a phone. Also fixed the Tuner hold test, which checked Hold a note before `lab.load()` finished.
 
-- Merged into main: U8 "one press does it" and the Android guest preview (`codex/android-start`). U8's last
-  step had never landed (blocked on a claim): any tool, community and AI-built ones too, saved files on any
-  press with no question. Fixed in `ToolFrame.tsx` so only the app's own templates skip the question, with a
-  browser test (`sandbox.spec.ts`).
-- Archived as `archive/<branch>` tags: the superseded phone M1 branches, three Looper experiments, the phone
-  layout experiment, music-gen, the template-reduction handoff, and the November and July branches on GitHub.
-  Worktrees removed (tagged first): Song Studio 3, dazzling-lumiere, tool navigation, My files, Score Player
-  fixes.
-- Retired: path claims (all released; the commit hook no longer checks them), the orchestrator role, resume
-  files, `docs/status.md`, per-session log files and the resume-work skill. The scripts stay in `scripts/`
-  for now; `npm run status` still shows what is live and every worktree.
+**Live:** rules, sandbox, Worker and app `ebb83871`. Golden path 21/21. Live check: desktop opens on tap
+with the pad; a 390 px phone opens on the microphone with the pads hidden.
 
-**Left:**
+**Left:** Song Studio release B is on main and was not in this deploy. The installed phone apps keep
+their packed copy until the next build. Push is still Bryan's.
 
-- Push: main and the new `archive/*` tags are only on this Mac. Bryan runs `git push origin main --tags`
-  himself. Deleting the old branches on GitHub is his call too.
-- Deploy: everything listed under "On main, not deployed yet", after the full Playwright suite.
-- When the Codex and Cursor releases are done: move `docs/status.md` and `docs/resume/` into `docs/archive/`,
-  and strip claims and resume files from `scripts/status.mjs` (and their tests).
-
-**Tested:** the full suite on the branch just before the merge: 1,132 passed, 3 failed; the run's files
-changed midway (the branch moved to merged main), and all 3 pass on main `70cdda4d`. No clean full run on
-merged main yet.
-
-**Next step:** once Codex's release is out, run `npm run checks -- release` on main, then
-`node scripts/deploy.mjs row sandbox,worker,app "U8 one press, Android guest preview code"` and
-`node scripts/deploy.mjs release sandbox,worker,app` (U8 changes the SDK, so the Worker goes too).
+**Next step:** suite Song Studio release B on current main, then deploy sandbox, Worker and app if it
+passes. After that, the phone-default misses listed for Bryan: Timing Trainer still says Space on the
+pad, Groove Pads' drop-out pad still says Space, and Rhythm Reading / Trade Fours still open on tap.
