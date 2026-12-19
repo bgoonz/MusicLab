@@ -218,7 +218,11 @@ export function sheet({
     #engine() {
       if (this.#sheet) return this.#sheet;
       const style = getComputedStyle(this);
-      const accent = style.getPropertyValue("--lab-accent").trim() || "#2f6bff";
+      // The notes playing take the colour of the keys lit on the keyboard: the accent is the ink's own colour.
+      const accent =
+        style.getPropertyValue("--lab-key-lit").trim() ||
+        style.getPropertyValue("--lab-accent").trim() ||
+        "#2f6bff";
       const paper =
         style.getPropertyValue("--lab-surface").trim() ||
         style.getPropertyValue("--lab-bg").trim() ||

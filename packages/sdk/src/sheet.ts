@@ -1,4 +1,4 @@
-import type { OpenSheetMusicDisplay } from "opensheetmusicdisplay";
+import type { Note, OpenSheetMusicDisplay } from "opensheetmusicdisplay";
 import {
   noteSeconds,
   stepAt,
@@ -75,6 +75,8 @@ export interface SheetPosition {
   rate: number;
   /** MIDI notes that start at the cursor, every part (muted ones too). */
   notes: number[];
+  /** Index of the step (each moment a note starts, repeats unrolled) from the start of the score. */
+  step: number;
 }
 
 export interface SheetInfo {
@@ -91,7 +93,7 @@ export interface SheetOptions {
   voice: SheetVoice;
   /** Colour of the notes and text. Default near-black. */
   ink?: string;
-  /** Colour of the playing cursor. */
+  /** Colour of the notes playing (their heads, stems and flags). */
   cursor?: string;
   /** Colour of the paper in the "pages" layout. Default white. */
   paper?: string;
@@ -227,6 +229,11 @@ export function createSheet(
    */
   let stops: number[] = [];
   let stopIndex = 0;
+  /** Each step's notes as OpenSheetMusicDisplay has them (ties' later notes too), to colour while they play. */
+  let stepNotes: Note[][] = [];
+  /** The step whose notes are coloured now (-1: none), and what was coloured, to put back. */
+  let lit = -1;
+  let litNotes: { setColor(color: string, how: object): void }[] = [];
 
   // Playback state.
   let playing = false;
@@ -272,8 +279,10 @@ export function createSheet(
       cursorsOptions: [
         {
           type: 0,
+          // Kept (it walks the score) but not seen: the notes playing are coloured instead (Bryan, 19
+          // December). With one stave shown it also stayed put while notes crossing from a hidden staff played.
           color: options.cursor ?? "#2f6bff",
-          alpha: 0.35,
+          alpha: 0,
           follow: false,
         },
       ],
@@ -300,6 +309,7 @@ export function createSheet(
     drawnWidth = container.clientWidth;
     osmd.zoom = zoom * sheetScale(layout, drawnWidth);
     osmd.render();
+    relight();
     if (playing || waitState) {
       try {
         osmd.cursor.update();
@@ -329,14 +339,17 @@ export function createSheet(
       sheet.DefaultStartTempoInBpm > 0 ? sheet.DefaultStartTempoInBpm : 100;
     const cursor = view.cursor;
     const list: Step[] = [];
+    stepNotes = [];
     cursor.reset();
     const iterator = cursor.Iterator;
     while (!iterator.EndReached && list.length < MAX_STEPS) {
       const notes: Step["notes"] = [];
+      const drawn: Note[] = [];
       for (const entry of iterator.CurrentVoiceEntries ?? []) {
         if (entry.IsGrace) continue;
         for (const note of entry.Notes) {
           if (note.isRest() || !note.Pitch) continue;
+          drawn.push(note);
           const tie = note.NoteTie;
           if (tie && tie.StartNote !== note) continue;
           const length = (tie ? tie.Duration : note.Length)?.RealValue ?? 0;
@@ -354,6 +367,7 @@ export function createSheet(
         measure: iterator.CurrentMeasureIndex,
         notes,
       });
+      stepNotes.push(drawn);
       cursor.next();
     }
     cursor.reset();
@@ -381,6 +395,15 @@ export function createSheet(
 
   /** Hide every stave but the isolated ones (or show the score as loaded), as OpenSheetMusicDisplay draws it. */
   function applyVisibility(view: OpenSheetMusicDisplay) {
+    // A beam across staves (a piano run from one hand's staff to the other's) is drawn after every
+    // staff, aimed at both: with one of them hidden its stems ran up to where that staff would be,
+    // long lines over the whole score (Bryan's iPhone, 19 December). With one stave shown, each staff
+    // beams its own notes; the graphic is made again for it.
+    const crossStaff = !isolated;
+    if (view.EngravingRules.RenderCrossStaffBeams !== crossStaff) {
+      view.EngravingRules.RenderCrossStaffBeams = crossStaff;
+      view.updateGraphic();
+    }
     view.Sheet.Instruments.forEach((instrument, part) => {
       const loaded = shownAsLoaded[part];
       const partShown = !isolated || isolated.part === part;
@@ -438,9 +461,10 @@ export function createSheet(
       stopIndex++;
     }
     cursorIndex = index;
+    const lights = light(index);
     const element = cursor.cursorElement;
-    if (element && options.onMove) {
-      const box = element.getBoundingClientRect();
+    if ((lights || element) && options.onMove) {
+      const box = lights ?? element!.getBoundingClientRect();
       const outer = container.getBoundingClientRect();
       const step = steps[index];
       options.onMove(
@@ -449,6 +473,7 @@ export function createSheet(
           pass: waitState?.pass ?? segments[0]?.pass ?? 0,
           rate: waitState ? 0 : (segments[0]?.rate ?? 1),
           notes: step?.notes.map((n) => n.midi) ?? [],
+          step: index,
         },
         {
           top: box.top - outer.top,
@@ -458,6 +483,98 @@ export function createSheet(
         },
       );
     }
+  }
+
+  /** Colouring a note: its heads, stem and flag; a beam is shared, so it keeps the ink. */
+  const coloured = {
+    applyToNoteheads: true,
+    applyToStem: true,
+    applyToFlag: true,
+    applyToBeams: false,
+    applyToModifiers: false,
+    applyToLedgerLines: false,
+    applyToTies: false,
+    applyToSlurs: false,
+    applyToLyrics: false,
+  };
+
+  /** After drawing again: the coloured notes were drawn afresh in ink, so colour them again. */
+  function relight() {
+    const was = lit;
+    litNotes = [];
+    lit = -1;
+    if (was >= 0) light(was);
+  }
+
+  /** Put the ink back on the notes coloured. */
+  function unlight() {
+    const ink = options.ink ?? "#1b1d22";
+    for (const note of litNotes) {
+      try {
+        note.setColor(ink, coloured);
+      } catch {
+        /* drawn over since */
+      }
+    }
+    litNotes = [];
+    lit = -1;
+  }
+
+  /**
+   * Colour the notes of step `index` that are drawn (a hidden stave's aren't), putting the last ones back.
+   * Returns the box around them on screen, or null when none of them is drawn: then the last notes stay
+   * coloured, as they may still be sounding.
+   */
+  function light(index: number): DOMRect | null {
+    if (!osmd) return null;
+    const rules = osmd.EngravingRules;
+    const found: {
+      setColor(color: string, how: object): void;
+      getNoteheadSVGs?(): HTMLElement[];
+    }[] = [];
+    for (const note of stepNotes[index] ?? []) {
+      let graphical: ReturnType<typeof rules.GNote> | undefined;
+      try {
+        graphical = rules.GNote(note);
+      } catch {
+        graphical = undefined;
+      }
+      if (!graphical || !graphical.isVisible?.()) continue;
+      const heads = (
+        graphical as unknown as { getNoteheadSVGs?(): HTMLElement[] }
+      ).getNoteheadSVGs?.();
+      if (!heads?.some((head) => head.isConnected)) continue;
+      found.push(graphical as unknown as (typeof found)[number]);
+    }
+    if (!found.length) return null;
+    if (lit !== index) {
+      unlight();
+      const colour = options.cursor ?? "#2f6bff";
+      for (const note of found) {
+        try {
+          note.setColor(colour, coloured);
+          litNotes.push(note);
+        } catch {
+          /* not an SVG note */
+        }
+      }
+      lit = index;
+    }
+    let box: DOMRect | null = null;
+    for (const note of found) {
+      for (const head of note.getNoteheadSVGs?.() ?? []) {
+        const r = head.getBoundingClientRect();
+        box = box
+          ? new DOMRect(
+              Math.min(box.left, r.left),
+              Math.min(box.top, r.top),
+              Math.max(box.right, r.right) - Math.min(box.left, r.left),
+              Math.max(box.bottom, r.bottom) - Math.min(box.top, r.top),
+            )
+          : r;
+      }
+    }
+    return box;
   }
 
   function secondsPerBeat(measure: number, bpm: number) {
@@ -598,6 +715,7 @@ export function createSheet(
     cancelAnimationFrame(frame);
     const was = playing;
     playing = false;
+    unlight();
     if (was) {
       voice.silence?.();
       options.onStop?.();
@@ -619,6 +737,8 @@ export function createSheet(
       drawnWidth = container.clientWidth;
       view.zoom = zoom * sheetScale(layout, drawnWidth);
       view.render();
+      litNotes = [];
+      lit = -1;
       const sheet = view.Sheet;
       steps = timeSteps(collect(view));
       const parts = sheet.Instruments.map(
@@ -683,6 +803,7 @@ export function createSheet(
         options.onStop?.();
       }
       osmd?.cursor.hide();
+      unlight();
     },
     mute(part, on = true) {
       if (on) muted.add(part);
@@ -711,6 +832,7 @@ export function createSheet(
       drawnWidth = container.clientWidth;
       osmd.zoom = zoom * sheetScale(layout, drawnWidth);
       osmd.render();
+      relight();
       const showing = playing || waitState !== null;
       const at = cursorIndex;
       walkStops(osmd);
@@ -804,6 +926,7 @@ export function createSheet(
       }
       if (next < 0) {
         waitState = null;
+        unlight();
         options.onStop?.();
         return "end";
       }
