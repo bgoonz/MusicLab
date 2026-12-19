@@ -22,11 +22,9 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **Who is on what** (one line each; add yours before you start, remove it when you stop):
   - Codex (startup): release of rules, sandbox and app, from `pl-startup-release`.
   - Claude, "Desktop homepage copy cleanup": home builder merged 19 Dec; worktree `recursing-euclid-f666bf`.
-  - T3 Code, Song Studio release B: worktree `song-studio-b`, still editing on 19 Dec.
+  - T3 Code, Song Studio release B: merged into main 19 Dec (one chord namer for the SDK, Bryan's call);
+    not deployed yet.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
-  - `claude/song-studio-b`: Song Studio release B, on top of the chord names now on main (Play plays the page, one instrument written whole,
-    Settings in groups), parked as a WIP commit `75e9ccf9` and still being edited. Decision recorded with it:
-    one chord namer for the SDK (Bryan, 19 December). Not reviewed or tested.
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
 - **Waiting on Bryan:** his ranked list, [docs/human-tasks.md](docs/human-tasks.md). Top of mind: E30 and C26
