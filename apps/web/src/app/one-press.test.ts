@@ -36,9 +36,8 @@ const KEPT: { file: string; title: string; why: Why }[] = [
   { file: "app/SettingsPage.tsx", title: "T.data.clearConfirm.title", why: "can't be brought back" },
   { file: "app/ToolMemory.tsx", title: 't("Delete what {name} keeps?"', why: "can't be brought back" },
   { file: "app/leave-warning.tsx", title: 't("Leave without saving?")', why: "unsaved work" },
-  { file: "community/CommunityPage.tsx", title: '`Take "${tool.title}" out', why: "publishing" },
-  { file: "community/PublishPanel.tsx", title: '"Take this tool out', why: "publishing" },
-  { file: "community/blocking.tsx", title: "`Block ${who}?`", why: "someone else" },
+  { file: "community/CommunityPage.tsx", title: `t('Take "{title}" out`, why: "publishing" },
+  { file: "community/PublishPanel.tsx", title: 't("Take this tool out', why: "publishing" },
   { file: "excerpts/ExcerptPicker.tsx", title: '`Delete "${record.title}"?`', why: "can't be brought back" },
   { file: "files/FileList.tsx", title: 't("Delete {name}?"', why: "can't be brought back" },
   // Replaces the musician's own edits to the notes.
@@ -47,7 +46,7 @@ const KEPT: { file: string; title: string; why: Why }[] = [
   { file: "library/RecentlyDeleted.tsx", title: "t('Delete \"{title}\" for good?'", why: "can't be brought back" },
   // Takes the template away from everyone.
   { file: "library/TemplateAdminControls.tsx", title: '`Delete "${title}"?`', why: "someone else" },
-  { file: "library/YouTubeLibraryPage.tsx", title: '"Remove saved video?"', why: "can't be brought back" },
+  { file: "library/YouTubeLibraryPage.tsx", title: 't("Remove saved video?")', why: "can't be brought back" },
   { file: "live/LivePage.tsx", title: '"End the lesson?"', why: "someone else" },
   { file: "live/LiveRoomPage.tsx", title: '"End the lesson?"', why: "someone else" },
   { file: "practice/PlayRoutinePage.tsx", title: 't("Discard this session?")', why: "can't be brought back" },
@@ -57,7 +56,6 @@ const KEPT: { file: string; title: string; why: Why }[] = [
   { file: "profiles/PostPages.tsx", title: '"Delete this post?"', why: "can't be brought back" },
   // lab.export from a tool the app didn't write, or without a press (save-file.ts: one press otherwise).
   { file: "sandbox/ToolFrame.tsx", title: "exportPrompt", why: "the app's own button for a tool it didn't write" },
-  { file: "sandbox/ToolFrame.tsx", title: "exportPrompt", why: "the app's own button for a tool it didn't write" },
   { file: "sandbox/ToolFrame.tsx", title: 't("Reset {title}?"', why: "reset" },
   { file: "sandbox/ToolFrame.tsx", title: 't("Delete “{name}”?"', why: "can't be brought back" },
   { file: "sandbox/takes.ts", title: "`Delete “${take.name}”?`", why: "can't be brought back" },
@@ -65,7 +63,7 @@ const KEPT: { file: string; title: string; why: Why }[] = [
   { file: "sandbox/takes.ts", title: "`Save ${name}?`", why: "the app's own button for a tool it didn't write" },
   { file: "tool/useDeleteTool.tsx", title: "t('Delete \"{title}\"?'", why: "publishing" },
   { file: "tool/useDeleteTool.tsx", title: 't("Couldn\'t delete it")', why: "an error, not a question" },
-  { file: "videos/PlaylistLibrary.tsx", title: '"Delete this playlist?"', why: "can't be brought back" },
+  { file: "videos/PlaylistLibrary.tsx", title: 't("Delete this playlist?")', why: "can't be brought back" },
 ];
 
 const ROOT = "apps/web/src";
