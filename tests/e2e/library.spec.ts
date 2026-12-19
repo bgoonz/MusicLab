@@ -379,7 +379,7 @@ test("Your tools lists the most recently edited or created first", async ({
     )
     .toEqual(["Order Tool B", "Order Tool A"]);
 
-  // Editing A (importing a new version of it) puts A first.
+  // Editing A (importing a new version of it, answering Replace) puts A first.
   await page.getByTestId("import-file").setInputFiles({
     name: "a.html",
     mimeType: "text/html",
@@ -390,6 +390,7 @@ test("Your tools lists the most recently edited or created first", async ({
       }),
     ),
   });
+  await page.getByTestId("confirm-other").click();
   await expect(page).toHaveURL(/\/t\/order-a-aa0001$/);
   await page.goto("/tools");
   await expect
