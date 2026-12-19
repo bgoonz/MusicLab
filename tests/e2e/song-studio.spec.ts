@@ -295,6 +295,22 @@ test("one instrument, separated: written whole on two staves, its empty parts na
   const player = page.locator('[data-testid="media-panel"] video');
   const paused = () => player.evaluate((video: HTMLVideoElement) => video.paused);
   const playing = () => frame.locator("#play").evaluate((button) => (button as unknown as { playing: boolean }).playing);
+  // Stopped while its sounds still load, it stays stopped.
+  await frame.locator("#play").evaluate(() => {
+    const { sound } = (window as unknown as { lab: { sound: { load: (...names: string[]) => Promise<unknown> } } }).lab;
+    const load = sound.load;
+    sound.load = async (...names) => {
+      sound.load = load;
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      return load(...names);
+    };
+  });
+  await frame.locator("#play button").press("Enter");
+  await expect.poll(playing).toBe(true);
+  await frame.locator("#play button").press("Enter");
+  await expect.poll(playing).toBe(false);
+  await page.waitForTimeout(2500);
+  expect(await playing()).toBe(false);
   await frame.locator("#play button").press("Enter");
   await expect.poll(playing).toBe(true);
   await expect(frame.locator("#transport")).toHaveClass(/written/);
