@@ -1,8 +1,8 @@
 ---
-status: active
-updated: 2026-12-19T12:40:00Z
+status: blocked
+updated: 2026-12-19T17:55:00Z
 session: named-setups
-branch: claude/elated-gauss-0a0247
+branch: main
 worktree: .claude/worktrees/angry-wright-67f824
 ---
 
@@ -15,8 +15,9 @@ Private, media local, no sharing yet. Feature doc: [setups.md](../features/setup
 
 ## Next
 
-Run `scripts/heavy.sh npx playwright test tests/e2e/setups.spec.ts --workers=1` and fix what fails; then
-commit, merge into main, `npm run checks`, `npm run e2e:changed`, and ask the orchestrator to ship (rules + app).
+Merged into main (`b2785887`); checks, rules tests (38) and 59 reachable browser tests pass there. Waiting for
+the orchestrator to deploy `rules` then `app` (`node scripts/deploy.mjs release rules,app` after the rollback
+row), then a live check: Save setup on /practice/online-metronome, the card on the Library opens it.
 
 ## Done
 
