@@ -28,6 +28,7 @@ import { AccountCacheAuth } from "../services/account-cache";
 import { forgetAccountProgress } from "../services/offline-progress";
 import { afterStartup } from "../services/after-startup";
 import { setFailureSink } from "../services/failures";
+import { currentPlatform } from "../sandbox/offline-sandbox";
 import { IS_NATIVE } from "../platform";
 import type { createAccountStorage } from "../services/firestore";
 import {
@@ -178,16 +179,21 @@ export function createPlatform(): Platform {
     // Storage blocked (a privacy setting): the app still starts.
   }
   // Signing out or deleting the account clears its data from this browser (F-5).
-  const auth = new AccountCacheAuth(
-    () => firebase.loadAuth().then((started) => started.service),
-    {
-      settled: () => accountWritesSettled(),
-      forgetProgress: (uid, all) => void forgetAccountProgress(uid, all),
-      markForClearing: () => markAccountCacheForClearing(),
-      restart: (to) => (to ? location.replace(to) : location.reload()),
-    },
-  );
-  if (emulatorHost()) {
+  // Android has no NativeSignIn plugin yet. Keep public Community reads, but use the local guest
+  // instead of offering providers that cannot complete sign-in.
+  const guestOnly = IS_NATIVE && currentPlatform() === "android";
+  const auth = guestOnly
+    ? new LocalAuthService()
+    : new AccountCacheAuth(
+        () => firebase.loadAuth().then((started) => started.service),
+        {
+          settled: () => accountWritesSettled(),
+          forgetProgress: (uid, all) => void forgetAccountProgress(uid, all),
+          markForClearing: () => markAccountCacheForClearing(),
+          restart: (to) => (to ? location.replace(to) : location.reload()),
+        },
+      );
+  if (emulatorHost() && auth instanceof AccountCacheAuth) {
     // The live-lesson browser tests sign in as made-up people (the emulator has no Google accounts);
     // the name shown is the part of the address before the @.
     (
@@ -423,10 +429,7 @@ export function DatabaseRoute({ children }: { children: ReactNode }) {
   if (db || !loadDb) return children;
   if (!routeDb)
     return (
-      <DatabaseStatus
-        error={failed}
-        onRetry={() => setAttempt((n) => n + 1)}
-      />
+      <DatabaseStatus error={failed} onRetry={() => setAttempt((n) => n + 1)} />
     );
   return (
     <ServicesContext.Provider value={{ ...services, db: routeDb }}>

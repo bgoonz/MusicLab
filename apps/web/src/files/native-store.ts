@@ -12,8 +12,8 @@ import {
 } from "./store";
 
 /**
- * My files in the iPhone app: its Documents folder, through FileLibraryPlugin.swift. The same folder shows
- * in the Files app under On My iPhone › Practice Lab (Info.plist's UIFileSharingEnabled). Bytes go in
+ * Android keeps My files in app-private storage. The iPhone app uses Documents, also shown
+ * in the Files app under On My iPhone › Practice Lab (Info.plist's UIFileSharingEnabled). Bytes go
  * in pieces like the share sheet's (native/save-file.ts, M-6 of professionalization pass 3) and come out
  * through the web view's own file address (`Capacitor.convertFileSrc`), so a take plays without its bytes
  * crossing the bridge.
@@ -181,7 +181,7 @@ export class NativeStore implements FileStore {
   }
 }
 
-/** True when this app has FileLibraryPlugin.swift (the iPhone app; not Android yet). */
+/** True when this build includes the native file library. */
 export function hasFileLibrary(): boolean {
   return Capacitor.isPluginAvailable("FileLibrary");
 }

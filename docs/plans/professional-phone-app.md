@@ -54,7 +54,7 @@ error boundary, doc links, types and lint in order. Five small items are [listed
 
 The order is: **wave 1** (the two things for the first build, the version line, and the app-build test),
 **wave 2** (the habits, as 1.0.1), **wave 3** (what only an app can do, after App Review has approved the
-app). Android stays where it is until the iPhone app is approved.
+app). The first [Android preview](#android) follows iPhone approval.
 
 ## What is already right (don't redo it)
 
@@ -165,11 +165,13 @@ After App Review has approved the app, so a first review is not complicated by n
 
 ### Android
 
-No change of plan: [it has a project and has not been released](capacitor-app.md#whats-left). For when Bryan
-wants it, the inventory found what it lacks beside iOS: sign-in (Credential Manager), the save-file,
-open-link and audio plugins, the keyboard plugin in its Gradle settings, the camera permission, and any run
-on a real phone. M1, M3, M5, M6, M8 and M9 are web code and reach Android for free; M2 and M7 need an
-Android half. That is a plan of its own, after the iPhone app is public.
+The local guest preview (17 December) builds on the existing Capacitor app. It has the keyboard plugin,
+My files and Android sharing, a foreground screen hold (M2), and optional microphone and camera access
+from the app origin. The emulator runs Timing Trainer offline. [Build and test](../../apps/mobile/README.md#android-guest-build-17-december).
+
+Before distribution, add Credential Manager sign-in and restore the account prompts, test interruptions
+and routes (M7), and check microphone, video, MIDI, Bluetooth and long recordings on hardware.
+Play signing, console setup and testing are tracked in [F6](../human-tasks.md#f6).
 
 ## The website and the repository
 

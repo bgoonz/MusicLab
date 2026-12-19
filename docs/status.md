@@ -40,7 +40,6 @@ delete a branch or worktree outside the [tidy rule](rules.md#the-shared-checkout
 
 | Branch | State and next step |
 | --- | --- |
-| `codex/android-start` | [Android guest preview](../apps/mobile/README.md#android-guest-preview), local only. Rerun standard checks before merging. |
 | `claude/human-tasks-814129` | Human tasks session, active. |
 | claude/i18n-pass3 | **i18n**: groups 1–6 done (group 5 live in app `34240fbb`; MediaPanel and the Play/Bass/Treble context fix merged for deploy); groups 7 and 8 wait for [E29](human-tasks.md). [Resume file](resume/i18n-pass2.md). |
 | `claude/phone-m1-version-check`, `claude/phone-m3-version-line`, `tmp/phone-wave1-check` | Superseded second M1 (11 Dec). Ideas worth taking: fixtures with an init for every template's manifest, `scripts/record-host-messages.ts`. Remove once Bryan says so. |

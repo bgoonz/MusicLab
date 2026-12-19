@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { currentPlatform } from "../sandbox/offline-sandbox";
 import { useNavigate } from "react-router";
 import { ToolFileError } from "@practice-lab/protocol";
 import { classes } from "../app/classes";
@@ -316,9 +317,11 @@ function FileDetails({
       title: t("Delete {name}?", { name: file.name }),
       body:
         store.backing === "app"
-          ? t(
-              "It goes from My files and from the Files app. This can't be undone.",
-            )
+          ? currentPlatform() === "android"
+            ? t("It can't be undone.")
+            : t(
+                "It goes from My files and from the Files app. This can't be undone.",
+              )
           : t(
               "It goes from the folder on this computer. This can't be undone.",
             ),

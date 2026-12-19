@@ -73,7 +73,7 @@ read, rename, move, delete, and share or download one file. Three ways to back i
 | **iPhone app** | The app's Documents folder, through a new plugin `FileLibraryPlugin.swift` | Writes in 2 MB pieces like `SaveFilePlugin` (M-6). Reads through `Capacitor.convertFileSrc`, so a take plays and a file opens without its bytes crossing the bridge. Share opens the share sheet on the file itself. Every path is checked to stay inside Documents. Also in the Files app. |
 | **Website, Chrome and Edge on a computer** | A folder the musician picks (`showDirectoryPicker`) | The handle is kept in IndexedDB. Picking a folder not named "Practice Lab" makes a `Practice Lab` folder inside it, so picking Documents doesn't scatter folders there. After a browser restart, Chrome asks again: the first save or a visit to My files shows "Allow access to Practice Lab", one click. Rename uses `FileSystemHandle.move` where the browser has it, else copy then delete. |
 | **Website, Safari, Firefox and phones' browsers** | Nothing: saves are downloads, as today | My files says so and how to get the folder (Chrome or Edge on a computer). |
-| **Android app** | Not yet: saves stay as today | Phase 3: the same `FileStore` over the web view's private folder (`navigator.storage.getDirectory()`), or a small Kotlin plugin, decided when Android ships. |
+| **Android app** | App-private storage through `FileLibraryPlugin.java` | The same `FileStore` and chunked writes as iPhone. Share grants temporary read access to one file. |
 
 A save to the folder that fails (permission refused, disk full, the folder moved) falls back to a download
 and the toast says why, so nothing is ever lost silently.
@@ -112,7 +112,7 @@ suggests picking a folder.
    `Info.plist` keys; `files/native-store.ts`; the fake plugin in `tests/app/fake-capacitor.ts` and an
    app-build test; checked in the Simulator. Ships in the next TestFlight build (a human task for Bryan's
    phone check).
-3. **Android**, when the Android app ships.
+3. **Android** is in the local guest preview (17 December).
 4. **Afterwards:** live lessons record into My files' folder by default; the Library row once the i18n
    session's claim on `apps/web/src/library/` ends (or with its owner's OK).
 

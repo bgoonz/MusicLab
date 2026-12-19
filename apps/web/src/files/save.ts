@@ -6,7 +6,7 @@ import type { FileEntry } from "./store";
 /**
  * A save into My files (docs/plans/my-files.md), for `services/download.ts`: the file goes in its folder
  * (layout.ts) and the toast says where. Null when My files can't take it here (no folder picked, the
- * browser can't, the Android app), and the caller saves it the old way.
+ * browser can't, an older app build), and the caller saves it the old way.
  */
 export async function saveToMyFiles(
   name: string,
