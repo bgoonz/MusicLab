@@ -73,6 +73,26 @@ stacked under anything else.
 
 Any failure leaves the player working: the tool shows the app's sentence and nothing else stops.
 
+## How chords are named
+
+`lab.media.analyze` gives, per beat, the pitch classes above, in the bass and (since 19 December 2026) in the
+**middle** of the range, E2 to about C5, where a chord's own notes are played. `lab.theory.chordChart`
+(`packages/sdk/src/chord-beats.ts`):
+
+1. picks a root and a plain shape for every beat (major, minor, 7, maj7, m7, m7b5, dim, sus), changes on bar
+   lines preferred, exactly as before;
+2. then finishes each chord's name from what rang through its whole span in the middle: **6, m6, add9,
+   m(add9), 9, m9, maj9, dim7, 7sus4, aug**. A tone is named when it is strong, sounds in three beats of four,
+   and nothing else outside the chord sounds beside it. That last test is what tells a guitar holding Gm6 from
+   a tune resting on the sixth over plain Gm. A span is split where its colour changes (C, then C6); a bass
+   note struck alone before the chord stays part of the chord;
+3. spells roots as the key writes them: F#dim7 in G minor, C#m and G#m in E major (they came out as Gbdim,
+   Dbm and Abm), C#dim to Dm in C.
+
+Simple chords (Settings) takes every seventh, sixth and ninth off again. An app from before 19 December sends
+no middle, and its chords keep their plain names. The tempo is settled by how well it holds over two bars, so a
+syncopated guitar at 120 no longer reads as 123 with the bar lines drifting half a bar.
+
 ## How accurate
 
 Three benches, all silent, all with known answers:
@@ -89,6 +109,12 @@ Three benches, all silent, all with known answers:
   exact performances, 59 % on human-like ones; a single line's pitches are heard right 96 % of the time. The
   misses are half or double tempo and bar lines, which Fix timing is for. `learn.ts` fits the weights in
   `rhythm.ts` from written tunes.
+- **Chord names** (`scripts/chord-accuracy.ts --engine features`, 16 recordings with their charts in
+  `tests/fixtures/chords/`; four of them, 13 to 16, have sixths, added ninths, ninths and diminished sevenths,
+  added 19 December after Bryan's Gm6 came out as Gm). On the first twelve: root and major/minor right 97.2 % of
+  the time, sevenths 95.1 % (unchanged). On all sixteen: the whole name right 90.7 %. A plain chord given a
+  sixth or a ninth it doesn't have: 0.3 % of the time on the solo recordings, 0.6 % on the eight band songs
+  with a tune.
 - **Eight synthetic band songs** (`tests/bench/song/`): the analysis (tempo, key, beats, chords, sections);
   `npx tsx tests/bench/song/report.ts`. `drums-check.ts` there checks that a drum kit helps the writer find the
   bars (seven of seven songs with drums, and now seven without the kit's evidence too), and that the drum detector

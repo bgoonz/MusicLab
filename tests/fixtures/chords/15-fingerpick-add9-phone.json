@@ -1,0 +1,137 @@
+{
+ "file": "15-fingerpick-add9-phone.mp3",
+ "title": "Steel guitar fingerpicked in D with added ninths and sixths, phone recording",
+ "instrument": "steel-guitar",
+ "part": "fingerpick",
+ "phone": true,
+ "tuningCents": 0,
+ "bpm": 88,
+ "beatsPerBar": 4,
+ "seconds": 68.055,
+ "bars": 24,
+ "chart": "Dadd9 | A7sus4 | Bm7 | G6 | Dadd9 | A7 | G6 | D",
+ "repeat": 3,
+ "codecDelay": 0.026,
+ "chords": [
+  {
+   "time": 0.626,
+   "end": 3.353,
+   "chord": "Dadd9"
+  },
+  {
+   "time": 3.353,
+   "end": 6.081,
+   "chord": "A7sus4"
+  },
+  {
+   "time": 6.081,
+   "end": 8.808,
+   "chord": "Bm7"
+  },
+  {
+   "time": 8.808,
+   "end": 11.535,
+   "chord": "G6"
+  },
+  {
+   "time": 11.535,
+   "end": 14.262,
+   "chord": "Dadd9"
+  },
+  {
+   "time": 14.262,
+   "end": 16.99,
+   "chord": "A7"
+  },
+  {
+   "time": 16.99,
+   "end": 19.717,
+   "chord": "G6"
+  },
+  {
+   "time": 19.717,
+   "end": 22.444,
+   "chord": "D"
+  },
+  {
+   "time": 22.444,
+   "end": 25.172,
+   "chord": "Dadd9"
+  },
+  {
+   "time": 25.172,
+   "end": 27.899,
+   "chord": "A7sus4"
+  },
+  {
+   "time": 27.899,
+   "end": 30.626,
+   "chord": "Bm7"
+  },
+  {
+   "time": 30.626,
+   "end": 33.353,
+   "chord": "G6"
+  },
+  {
+   "time": 33.353,
+   "end": 36.081,
+   "chord": "Dadd9"
+  },
+  {
+   "time": 36.081,
+   "end": 38.808,
+   "chord": "A7"
+  },
+  {
+   "time": 38.808,
+   "end": 41.535,
+   "chord": "G6"
+  },
+  {
+   "time": 41.535,
+   "end": 44.262,
+   "chord": "D"
+  },
+  {
+   "time": 44.262,
+   "end": 46.99,
+   "chord": "Dadd9"
+  },
+  {
+   "time": 46.99,
+   "end": 49.717,
+   "chord": "A7sus4"
+  },
+  {
+   "time": 49.717,
+   "end": 52.444,
+   "chord": "Bm7"
+  },
+  {
+   "time": 52.444,
+   "end": 55.172,
+   "chord": "G6"
+  },
+  {
+   "time": 55.172,
+   "end": 57.899,
+   "chord": "Dadd9"
+  },
+  {
+   "time": 57.899,
+   "end": 60.626,
+   "chord": "A7"
+  },
+  {
+   "time": 60.626,
+   "end": 63.353,
+   "chord": "G6"
+  },
+  {
+   "time": 63.353,
+   "end": 66.081,
+   "chord": "D"
+  }
+ ]
+}

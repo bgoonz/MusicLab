@@ -1,0 +1,152 @@
+{
+ "file": "14-piano-sixths-ninths.mp3",
+ "title": "Piano chords in C: sixths, ninths and a passing diminished seventh",
+ "instrument": "piano",
+ "part": "piano-block",
+ "phone": false,
+ "tuningCents": 0,
+ "bpm": 92,
+ "beatsPerBar": 4,
+ "seconds": 65.209,
+ "bars": 24,
+ "chart": "C6 | Am9 | Dm9 | G9 | Cmaj9 | C#dim7 | Dm7 G7sus4 | Cadd9",
+ "repeat": 3,
+ "codecDelay": 0.026,
+ "chords": [
+  {
+   "time": 0.626,
+   "end": 3.235,
+   "chord": "C6"
+  },
+  {
+   "time": 3.235,
+   "end": 5.844,
+   "chord": "Am9"
+  },
+  {
+   "time": 5.844,
+   "end": 8.452,
+   "chord": "Dm9"
+  },
+  {
+   "time": 8.452,
+   "end": 11.061,
+   "chord": "G9"
+  },
+  {
+   "time": 11.061,
+   "end": 13.67,
+   "chord": "Cmaj9"
+  },
+  {
+   "time": 13.67,
+   "end": 16.278,
+   "chord": "C#dim7"
+  },
+  {
+   "time": 16.278,
+   "end": 17.583,
+   "chord": "Dm7"
+  },
+  {
+   "time": 17.583,
+   "end": 18.887,
+   "chord": "G7sus4"
+  },
+  {
+   "time": 18.887,
+   "end": 21.496,
+   "chord": "Cadd9"
+  },
+  {
+   "time": 21.496,
+   "end": 24.104,
+   "chord": "C6"
+  },
+  {
+   "time": 24.104,
+   "end": 26.713,
+   "chord": "Am9"
+  },
+  {
+   "time": 26.713,
+   "end": 29.322,
+   "chord": "Dm9"
+  },
+  {
+   "time": 29.322,
+   "end": 31.93,
+   "chord": "G9"
+  },
+  {
+   "time": 31.93,
+   "end": 34.539,
+   "chord": "Cmaj9"
+  },
+  {
+   "time": 34.539,
+   "end": 37.148,
+   "chord": "C#dim7"
+  },
+  {
+   "time": 37.148,
+   "end": 38.452,
+   "chord": "Dm7"
+  },
+  {
+   "time": 38.452,
+   "end": 39.757,
+   "chord": "G7sus4"
+  },
+  {
+   "time": 39.757,
+   "end": 42.365,
+   "chord": "Cadd9"
+  },
+  {
+   "time": 42.365,
+   "end": 44.974,
+   "chord": "C6"
+  },
+  {
+   "time": 44.974,
+   "end": 47.583,
+   "chord": "Am9"
+  },
+  {
+   "time": 47.583,
+   "end": 50.191,
+   "chord": "Dm9"
+  },
+  {
+   "time": 50.191,
+   "end": 52.8,
+   "chord": "G9"
+  },
+  {
+   "time": 52.8,
+   "end": 55.409,
+   "chord": "Cmaj9"
+  },
+  {
+   "time": 55.409,
+   "end": 58.017,
+   "chord": "C#dim7"
+  },
+  {
+   "time": 58.017,
+   "end": 59.322,
+   "chord": "Dm7"
+  },
+  {
+   "time": 59.322,
+   "end": 60.626,
+   "chord": "G7sus4"
+  },
+  {
+   "time": 60.626,
+   "end": 63.235,
+   "chord": "Cadd9"
+  }
+ ]
+}

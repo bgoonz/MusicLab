@@ -855,7 +855,7 @@
         <option value="jazz">C△7, C-7</option>
       </select>
     </label>
-    <label><input id="simple" type="checkbox" /> Simple chords: C for Cmaj7, Am for Am7</label>
+    <label><input id="simple" type="checkbox" /> Simple chords: C for Cmaj7 and C6, Am for Am7</label>
     <label><input id="numerals" type="checkbox" /> Roman numerals under the chords</label>
     <label>Capo
       <select id="capo">
@@ -1367,15 +1367,32 @@
   }
 
   // ---------- Chord names: plain or jazz, simpler, and as shapes under a capo ----------
-  const CHORD = /^([A-G][#b]?)(maj7|m7b5|m7|dim|m|7)?(.*)$/;
-  const SIMPLER = { 7: "", maj7: "", m7: "m", m7b5: "dim" };
-  const JAZZ = { maj7: "△7", m7b5: "ø7", m7: "-7", dim: "°", m: "-" };
+  const CHORD = /^([A-G][#b]?)([^/]*)(\/.*)?$/;
+  // Every kind of chord the app names: its simpler name, and how a jazz chart writes it.
+  const KINDS = {
+    m: ["m", "-"],
+    7: ["", "7"],
+    maj7: ["", "△7"],
+    m7: ["m", "-7"],
+    m7b5: ["dim", "ø7"],
+    dim: ["dim", "°"],
+    dim7: ["dim", "°7"],
+    6: ["", "6"],
+    m6: ["m", "-6"],
+    add9: ["", "add9"],
+    "m(add9)": ["m", "-(add9)"],
+    9: ["", "9"],
+    m9: ["m", "-9"],
+    maj9: ["", "△9"],
+    "7sus4": ["sus4", "7sus4"],
+    aug: ["aug", "+"],
+  };
   const pretty = (text) => text.replace(/([A-G])b/g, "$1♭").replace(/b(?=\d)/g, "♭").replace(/#/g, "♯");
-  /** The chord as it sounds: whole, or without its seventh and its bass note. */
+  /** The chord as it sounds: whole, or the plain chord under it (C for Cmaj7 and C6, Am for Am7) without its bass note. */
   function sounding(text) {
     if (!$("simple").checked) return text;
-    const m = CHORD.exec(text.split("/")[0]);
-    return m ? m[1] + (SIMPLER[m[2] || ""] ?? (m[2] || "")) + m[3] : text;
+    const m = CHORD.exec(text);
+    return m ? m[1] + (KINDS[m[2]]?.[0] ?? m[2]) : text;
   }
   /** The shape a guitarist plays it with under the capo. */
   const shape = (text) => {
@@ -1384,7 +1401,7 @@
   };
   /** How a chord's name is drawn on screen. */
   const face = (text) =>
-    pretty($("chord-style").value === "jazz" ? text.replace(CHORD, (all, root, kind = "", rest) => root + (JAZZ[kind] ?? kind) + rest) : text);
+    pretty($("chord-style").value === "jazz" ? text.replace(CHORD, (all, root, kind, bass = "") => root + (KINDS[kind]?.[1] ?? kind) + bass) : text);
 
   function rename() {
     if (!score) {

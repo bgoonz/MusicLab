@@ -56,7 +56,13 @@ function spell(midi: number, flats: boolean) {
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-const KINDS: [RegExp, string, string][] = [
+/** A chord's quality as MusicXML's kind and the text to show, and a degree added to it (the 9 of add9). */
+const KINDS: [RegExp, string, string, number?][] = [
+  [/^add9$/, "major", "add9", 9],
+  [/^m\(add9\)$/, "minor", "m(add9)", 9],
+  [/^maj9$/, "major-ninth", "maj9"],
+  [/^m9$/, "minor-ninth", "m9"],
+  [/^9$/, "dominant-ninth", "9"],
   [/^maj7$/, "major-seventh", "maj7"],
   [/^m7b5$/, "half-diminished", "m7b5"],
   [/^m7$/, "minor-seventh", "m7"],
@@ -86,7 +92,10 @@ function harmony(text: string, offset = 0): string {
   const bass = m[4]
     ? `<bass><bass-step>${m[4]}</bass-step>${m[5] === "#" ? "<bass-alter>1</bass-alter>" : m[5] === "b" ? "<bass-alter>-1</bass-alter>" : ""}</bass>`
     : "";
-  return `<harmony><root><root-step>${m[1]}</root-step>${alter(m[2])}</root><kind text="${esc(kind[2])}">${kind[1]}</kind>${bass}${offset ? `<offset>${offset}</offset>` : ""}</harmony>`;
+  const degree = kind[3]
+    ? `<degree><degree-value>${kind[3]}</degree-value><degree-alter>0</degree-alter><degree-type>add</degree-type></degree>`
+    : "";
+  return `<harmony><root><root-step>${m[1]}</root-step>${alter(m[2])}</root><kind text="${esc(kind[2])}">${kind[1]}</kind>${bass}${degree}${offset ? `<offset>${offset}</offset>` : ""}</harmony>`;
 }
 
 /** Where each drum sits on the five lines (the usual drum key), and its notehead. */

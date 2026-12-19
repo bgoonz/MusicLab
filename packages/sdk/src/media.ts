@@ -284,7 +284,7 @@ export function createMedia(
     },
     /**
      * What a chord chart needs from the open file, heard by the app: `{ beats, tempo, tuning, chroma,
-     * bass, energy, … }`, a beat at a time, for the passage the player loops (or the whole file) or
+     * bass, middle, energy, … }`, a beat at a time, for the passage the player loops (or the whole file) or
      * seconds `from`–`to`, up to 6 minutes. Feed it to lab.theory.chordTimeline or chordChart.
      * `onProgress(0–1)` follows the work; lab.media.cancelAnalysis() stops it (the promise rejects).
      * Rejects with a sentence to show: too short, too quiet, an unreadable file, out of memory, too long.

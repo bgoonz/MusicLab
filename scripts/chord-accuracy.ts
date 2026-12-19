@@ -7,6 +7,7 @@
  * - majmin: root and major/minor right (C7 and Cmaj7 count as C, Am7 as Am; a sus, dim or no chord
  *   against a major or minor answer is wrong). The headline number.
  * - sevenths: root and the exact quality among maj, min, 7, maj7, m7 (a C7 answer needs C7).
+ * - exact: root and the whole name (a Gm6 answer needs Gm6, a C answer must not come out as Cadd9).
  * Times are sampled every 50 ms across the written chords. "Charted" says the engine gave any chords.
  *
  * Engines:
@@ -63,17 +64,20 @@ export function parseChord(symbol: string): { root: number; quality: string } {
 
 /** A quality as maj/min, or null when it's neither (sus, dim, aug). */
 export function majmin(quality: string): "maj" | "min" | null {
-  if (["", "maj", "7", "maj7", "6", "add9", "9"].includes(quality))
+  if (["", "maj", "7", "maj7", "6", "add9", "9", "maj9"].includes(quality))
     return "maj";
-  if (["m", "min", "m7", "m6", "m9"].includes(quality)) return "min";
+  if (["m", "min", "m7", "m6", "m9", "m(add9)"].includes(quality)) return "min";
   return null;
 }
 
-/** A quality as one of maj, min, 7, maj7, m7 (sixths and add9 read as their triad), or null. */
+/** A quality as one of maj, min, 7, maj7, m7 (sixths and add9 read as their triad, ninths as their seventh), or null. */
 export function sevenths(quality: string): string | null {
   if (["", "maj", "6", "add9"].includes(quality)) return "maj";
-  if (["m", "min", "m6"].includes(quality)) return "min";
+  if (["m", "min", "m6", "m(add9)"].includes(quality)) return "min";
   if (["7", "maj7", "m7"].includes(quality)) return quality;
+  if (quality === "9") return "7";
+  if (quality === "maj9") return "maj7";
+  if (quality === "m9") return "m7";
   return null;
 }
 
@@ -82,6 +86,7 @@ export function score(answer: Answer, estimate: readonly Estimate[]) {
   let total = 0;
   let mm = 0;
   let sev = 0;
+  let exact = 0;
   const step = 0.05;
   let k = 0;
   const sorted = [...estimate].sort((a, b) => a.time - b.time);
@@ -104,9 +109,14 @@ export function score(answer: Answer, estimate: readonly Estimate[]) {
         sevenths(got.quality) === sevenths(want.quality)
       )
         sev++;
+      if (got.quality === want.quality) exact++;
     }
   }
-  return { majmin: total ? mm / total : 0, sevenths: total ? sev / total : 0 };
+  return {
+    majmin: total ? mm / total : 0,
+    sevenths: total ? sev / total : 0,
+    exact: total ? exact / total : 0,
+  };
 }
 
 /** Mono samples at 22 050 Hz, decoded by afconvert. */
@@ -219,10 +229,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   );
   const totals: Record<
     string,
-    { mm: number; sev: number; seconds: number; charted: number }
+    { mm: number; sev: number; exact: number; seconds: number; charted: number }
   > = {};
   for (const name of names)
-    totals[name] = { mm: 0, sev: 0, seconds: 0, charted: 0 };
+    totals[name] = { mm: 0, sev: 0, exact: 0, seconds: 0, charted: 0 };
   for (const file of files.sort()) {
     const answer = JSON.parse(readFileSync(FIXTURES + file, "utf8")) as Answer;
     const samples = decodeFile(FIXTURES + answer.file);
@@ -236,10 +246,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       const weight = answer.chords.at(-1)!.end - answer.chords[0]!.time;
       t.mm += result.majmin * weight;
       t.sev += result.sevenths * weight;
+      t.exact += result.exact * weight;
       t.seconds += weight;
       if (estimate.length) t.charted++;
       line.push(
-        `${name}: majmin ${(result.majmin * 100).toFixed(1)}% sevenths ${(result.sevenths * 100).toFixed(1)}% (${estimate.length} chords, ${(ms / 1000).toFixed(1)} s)`,
+        `${name}: majmin ${(result.majmin * 100).toFixed(1)}% sevenths ${(result.sevenths * 100).toFixed(1)}% exact ${(result.exact * 100).toFixed(1)}% (${estimate.length} chords, ${(ms / 1000).toFixed(1)} s)`,
       );
       if (verbose) {
         const names12 = [
@@ -270,7 +281,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   for (const name of names) {
     const t = totals[name]!;
     console.log(
-      `${name.padEnd(12)} time-weighted majmin ${((t.mm / t.seconds) * 100).toFixed(1)}%, sevenths ${((t.sev / t.seconds) * 100).toFixed(1)}%, charted ${t.charted}/${files.length}`,
+      `${name.padEnd(12)} time-weighted majmin ${((t.mm / t.seconds) * 100).toFixed(1)}%, sevenths ${((t.sev / t.seconds) * 100).toFixed(1)}%, exact ${((t.exact / t.seconds) * 100).toFixed(1)}%, charted ${t.charted}/${files.length}`,
     );
   }
 }

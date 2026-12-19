@@ -105,6 +105,12 @@ export const ChordAnalysisSchema = z.object({
   chroma: z.array(PitchClassesSchema).max(ANALYZE_LIMITS.maxBeats),
   /** For each beat: the same in the bass. */
   bass: z.array(PitchClassesSchema).max(ANALYZE_LIMITS.maxBeats),
+  /**
+   * For each beat: the same in the middle of the range, where a chord's own notes are played (E2 to
+   * about C5): what says a chord is Gm6 or Cadd9 rather than Gm or C. Added 19 December 2026; an older
+   * app leaves it out and chords keep their plain names.
+   */
+  middle: z.array(PitchClassesSchema).max(ANALYZE_LIMITS.maxBeats).optional(),
   /** For each beat: how loud, 0–1 (the recording's loud parts near 1). */
   energy: z.array(z.number().min(0).max(1)).max(ANALYZE_LIMITS.maxBeats),
   /** With `stem: "drums"`: each kick, snare and hi-hat hit heard, in time order. */

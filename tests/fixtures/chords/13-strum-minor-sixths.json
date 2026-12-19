@@ -1,0 +1,112 @@
+{
+ "file": "13-strum-minor-sixths.mp3",
+ "title": "Clean electric guitar, G minor with sixths and an added ninth",
+ "instrument": "electric-guitar",
+ "part": "strum",
+ "phone": false,
+ "tuningCents": 0,
+ "bpm": 120,
+ "beatsPerBar": 4,
+ "seconds": 66.6,
+ "bars": 32,
+ "chart": "Gm6 | Gm6 | Cm(add9) | Cm(add9) | D7 | D7 | Gm6 | Gm6 | Ebmaj7 | Ebmaj7 | Cm6 | D7 | F#dim7 | D7 | Gm6 | Gm6",
+ "repeat": 2,
+ "codecDelay": 0.026,
+ "chords": [
+  {
+   "time": 0.626,
+   "end": 4.626,
+   "chord": "Gm6"
+  },
+  {
+   "time": 4.626,
+   "end": 8.626,
+   "chord": "Cm(add9)"
+  },
+  {
+   "time": 8.626,
+   "end": 12.626,
+   "chord": "D7"
+  },
+  {
+   "time": 12.626,
+   "end": 16.626,
+   "chord": "Gm6"
+  },
+  {
+   "time": 16.626,
+   "end": 20.626,
+   "chord": "Ebmaj7"
+  },
+  {
+   "time": 20.626,
+   "end": 22.626,
+   "chord": "Cm6"
+  },
+  {
+   "time": 22.626,
+   "end": 24.626,
+   "chord": "D7"
+  },
+  {
+   "time": 24.626,
+   "end": 26.626,
+   "chord": "F#dim7"
+  },
+  {
+   "time": 26.626,
+   "end": 28.626,
+   "chord": "D7"
+  },
+  {
+   "time": 28.626,
+   "end": 36.626,
+   "chord": "Gm6"
+  },
+  {
+   "time": 36.626,
+   "end": 40.626,
+   "chord": "Cm(add9)"
+  },
+  {
+   "time": 40.626,
+   "end": 44.626,
+   "chord": "D7"
+  },
+  {
+   "time": 44.626,
+   "end": 48.626,
+   "chord": "Gm6"
+  },
+  {
+   "time": 48.626,
+   "end": 52.626,
+   "chord": "Ebmaj7"
+  },
+  {
+   "time": 52.626,
+   "end": 54.626,
+   "chord": "Cm6"
+  },
+  {
+   "time": 54.626,
+   "end": 56.626,
+   "chord": "D7"
+  },
+  {
+   "time": 56.626,
+   "end": 58.626,
+   "chord": "F#dim7"
+  },
+  {
+   "time": 58.626,
+   "end": 60.626,
+   "chord": "D7"
+  },
+  {
+   "time": 60.626,
+   "end": 64.626,
+   "chord": "Gm6"
+  }
+ ]
+}

@@ -12,14 +12,23 @@ import type { ChordAnalysis } from "@practice-lab/protocol";
  *    most elsewhere. The bar's first beat is found from a first pass: the beat (of four) where most
  *    chords change.
  * 4. Each chord keeps the runner-up and a confidence, so a chart can say "C or Am7?" where unsure.
+ * 5. Once a chord's root and span are settled, its name is finished from everything that sounded over the
+ *    span in the middle of the range (`colour`): a sixth, a ninth or a seventh that rings through it, with
+ *    nothing else beside the chord, makes Gm6, Cadd9, G9 or F#dim7. One beat is too little to tell a chord
+ *    tone from a passing note; a whole span is not.
+ * 6. Roots are spelled as the key writes them (`spell`): F#dim in G minor, C#m in E major.
  */
 
 export interface BeatChord {
   time: number;
   end: number;
-  /** The chord symbol: "Cmaj7", "Am", "G/B". */
+  /** The chord symbol: "Cmaj7", "Am", "G/B", "Gm6", "Cadd9". */
   text: string;
   root: number;
+  /**
+   * Everything after the root: "", "m", "7", "maj7", "m7", "m7b5", "dim", "sus4", "sus2", and from what
+   * rings through the chord "6", "m6", "add9", "m(add9)", "9", "m9", "maj9", "dim7", "7sus4", "aug".
+   */
   quality: string;
   bass: number | null;
   /** The first beat (index into the analysis's beats) and how many beats it lasts. */
@@ -145,10 +154,62 @@ export function estimateKey(analysis: ChordAnalysis): ChordKey | null {
 /** Flat keys spell with flats (F major, D minor, Bb…), sharp ones with sharps. */
 const FLAT_KEYS_MAJOR = new Set([5, 10, 3, 8, 1]);
 const FLAT_KEYS_MINOR = new Set([2, 7, 0, 5, 10]);
+/** A minor key's tonic as it is written: C# and G# minor (four and five sharps), not Db and Ab minor. */
+const MINOR_TONICS = [
+  "C",
+  "C#",
+  "D",
+  "Eb",
+  "E",
+  "F",
+  "F#",
+  "G",
+  "G#",
+  "A",
+  "Bb",
+  "B",
+];
 function keyName(tonic: number, mode: "major" | "minor") {
-  const flats =
-    mode === "major" ? FLAT_KEYS_MAJOR.has(tonic) : FLAT_KEYS_MINOR.has(tonic);
-  return (flats ? FLAT_NAMES : NAMES)[tonic]!;
+  if (mode === "minor") return MINOR_TONICS[tonic]!;
+  return (FLAT_KEYS_MAJOR.has(tonic) ? FLAT_NAMES : NAMES)[tonic]!;
+}
+
+const LETTERS = ["C", "D", "E", "F", "G", "A", "B"];
+const NATURALS = [0, 2, 4, 5, 7, 9, 11];
+/**
+ * The scale degree (0–6) a root is written on, by its semitones above the tonic: the scale's own notes on
+ * their own letters, and between them bII, bIII, #IV, bVI and bVII (in a minor key the raised 3rd, 6th and
+ * 7th keep their letters: B, E and F# in G minor).
+ */
+const DEGREES = [0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6];
+const MAJOR_STEPS = new Set([0, 2, 4, 5, 7, 9, 11]);
+const MINOR_STEPS = new Set([0, 2, 3, 5, 7, 8, 10]);
+
+/**
+ * A pitch class as the key writes it: its letter from its place in the key, so E major has C#m and G#m
+ * (not Dbm and Abm) and G minor has F# and Eb. `leading`: the root of a diminished chord, which leads up
+ * to the next note of the key and is written below it (C#dim to Dm in C, G#dim to Am). A spelling that
+ * would need E#, Cb or a double sign falls back to the plain name.
+ */
+function spell(pitch: number, key: ChordKey | null, leading = false): string {
+  if (!key) return NAMES[pitch]!;
+  const plain = (
+    (key.mode === "major" ? FLAT_KEYS_MAJOR : FLAT_KEYS_MINOR).has(key.tonic)
+      ? FLAT_NAMES
+      : NAMES
+  )[pitch]!;
+  const tonic = LETTERS.indexOf(keyName(key.tonic, key.mode)[0]!);
+  const step = (pitch - key.tonic + 12) % 12;
+  const steps = key.mode === "major" ? MAJOR_STEPS : MINOR_STEPS;
+  let degree = DEGREES[step]!;
+  if (leading && !steps.has(step) && steps.has((step + 1) % 12))
+    degree = (DEGREES[(step + 1) % 12]! + 6) % 7;
+  const letter = (tonic + degree) % 7;
+  const sign = ((pitch - NATURALS[letter]! + 18) % 12) - 6;
+  if (sign === 0) return LETTERS[letter]!;
+  if (Math.abs(sign) > 1) return plain;
+  const name = LETTERS[letter]! + (sign > 0 ? "#" : "b");
+  return ["E#", "B#", "Cb", "Fb"].includes(name) ? plain : name;
 }
 
 /** Pitch classes of the key's scale (minor adds the raised 7th, for V and V7). */
@@ -279,10 +340,82 @@ export function decodeBeats(analysis: ChordAnalysis): BeatDecoding {
     if (i < n && path[i] === path[start]) continue;
     const state = path[start]!;
     if (state !== NONE)
-      chords.push(named(state, start, i, scores, analysis, key, endOf(i - 1)));
+      for (const part of coloured(SHAPES[state]!, start, i, phase, analysis))
+        chords.push(
+          named(state, part, scores, analysis, key, endOf(part.to - 1)),
+        );
     start = i;
   }
   return { chords, key: tonicKey(key, chords), phase };
+}
+
+interface Part {
+  from: number;
+  to: number;
+  quality: string;
+}
+
+/**
+ * One chord's span as the stretches that share a colour: C for a bar and then C6 is two chords, Gm6 for
+ * four bars is one. The longest stretch of half bars with a colour of its own (more than the plain
+ * chord) is named, then the same on either side of it; what is left keeps the plain name, unless it is
+ * too little to judge (a bass note before the strum, a chord left ringing), which belongs to the
+ * coloured stretch beside it.
+ */
+function coloured(
+  shape: Shape,
+  from: number,
+  to: number,
+  phase: number,
+  analysis: ChordAnalysis,
+): Part[] {
+  const base = QUALITIES[shape.quality]!.suffix;
+  if (!analysis.middle) return [{ from, to, quality: base }];
+  // Half bars for a span of up to eight bars, whole bars for a longer one (a vamp), 32 at a time.
+  const every = to - from > 32 ? 4 : 2;
+  const cuts = [from];
+  for (let at = from + 1; at < to; at++)
+    if ((((at - phase) % every) + every) % every === 0) cuts.push(at);
+  cuts.push(to);
+  const split = (a: number, b: number): Part[] => {
+    if (a >= b) return [];
+    for (let length = b - a; length >= 1; length--)
+      for (let i = a; i + length <= b; i++) {
+        const quality = colour(shape, cuts[i]!, cuts[i + length]!, analysis);
+        if (quality !== null && quality !== base)
+          return [
+            ...split(a, i),
+            { from: cuts[i]!, to: cuts[i + length]!, quality },
+            ...split(i + length, b),
+          ];
+      }
+    return [{ from: cuts[a]!, to: cuts[b]!, quality: base }];
+  };
+  const parts: Part[] = [];
+  for (let a = 0; a < cuts.length - 1; a += 32)
+    parts.push(...split(a, Math.min(cuts.length - 1, a + 32)));
+  // Plain stretches with too little in them to judge join the coloured stretch beside them (the longer one).
+  const weak = parts.map(
+    (part) =>
+      part.quality === base &&
+      (evidence(shape.root, part.from, part.to, analysis)?.beats ?? 0) < 3,
+  );
+  const settled = parts.map((part, i) => {
+    if (!weak[i]) return part;
+    const sides = [parts[i - 1], parts[i + 1]].filter(
+      (side): side is Part => !!side && side.quality !== base,
+    );
+    if (!sides.length) return part;
+    sides.sort((x, y) => y.to - y.from - (x.to - x.from));
+    return { ...part, quality: sides[0]!.quality };
+  });
+  const joined: Part[] = [];
+  for (const part of settled) {
+    const last = joined.at(-1);
+    if (last && last.quality === part.quality) last.to = part.to;
+    else joined.push({ ...part });
+  }
+  return joined;
 }
 
 /**
@@ -298,9 +431,7 @@ function tonicKey(key: ChordKey | null, chords: BeatChord[]): ChordKey | null {
   const weight = (k: ChordKey) => {
     const minor = k.mode === "minor";
     const isTonic = (c: BeatChord) =>
-      c.root === k.tonic &&
-      QUALITIES.find((q) => q.suffix === c.quality)?.tones[1] ===
-        (minor ? 3 : 4);
+      c.root === k.tonic && thirdOf(c.quality) === (minor ? 3 : 4);
     let w = 0;
     for (const c of chords) if (isTonic(c)) w += c.beats;
     const total = chords.reduce((sum, c) => sum + c.beats, 0);
@@ -312,33 +443,158 @@ function tonicKey(key: ChordKey | null, chords: BeatChord[]): ChordKey | null {
   return { ...pick, name: `${keyName(pick.tonic, pick.mode)} ${pick.mode}` };
 }
 
+/** A chord's second tone, in semitones above its root: 3 for minor and diminished, 4 for major, 5 and 2 for sus. */
+function thirdOf(quality: string) {
+  if (quality.includes("sus4")) return 5;
+  if (quality.includes("sus2")) return 2;
+  return /^(m(?!aj)|dim)/.test(quality) ? 3 : 4;
+}
+
 function symbol(
-  state: number,
+  root: number,
+  quality: string,
   key: ChordKey | null,
   bass: number | null = null,
 ) {
-  const shape = SHAPES[state]!;
-  const names =
-    key &&
-    (key.mode === "major" ? FLAT_KEYS_MAJOR : FLAT_KEYS_MINOR).has(key.tonic)
-      ? FLAT_NAMES
-      : NAMES;
   return (
-    names[shape.root]! +
-    QUALITIES[shape.quality]!.suffix +
-    (bass === null ? "" : "/" + names[bass]!)
+    spell(root, key, quality.startsWith("dim")) +
+    quality +
+    (bass === null ? "" : "/" + spell(bass, key))
   );
+}
+
+/** How strongly a tone must ring, against the chord's strongest tone above its root, to be in its name. */
+const RINGS = 0.35;
+/** …and in what share of the chord's beats: a passing or sung note comes and goes. */
+const THROUGH = 0.75;
+/**
+ * …and how little anything else outside the chord may sound. A tune over plain chords dwells on the
+ * sixth and the ninth, but it moves, so other notes sound as well; a guitar holding Gm6 plays nothing
+ * but Gm6. (On eight band songs with a tune, RINGS and THROUGH alone named a ninth over one plain chord
+ * in three; with this, one in 250.)
+ */
+const CLEAN = 0.25;
+/**
+ * A seventh the beats didn't settle on. A third's third harmonic sits on the seventh above it (Bb's on
+ * F over Gm, B's on F# over G) and on a bright guitar reaches half the chord's strength, so only a
+ * seventh well clear of that is named; nothing does that to the minor seventh over a major chord (G7),
+ * which needs less.
+ */
+const CLEAR_SEVENTH = 0.6;
+const DOMINANT_SEVENTH = 0.45;
+
+/**
+ * The chord's full name from everything that sounded over its beats, in the middle of the range where
+ * chords are played (`analysis.middle`): the triad or seventh the beats agreed on, with the sixth or the
+ * ninth that rings through it (Gm6, Cadd9, G9, Cmaj9), a diminished chord's seventh (F#dim7, Bm7b5) and
+ * a suspended one's (A7sus4). Null when there is too little to go on: an analysis from an older app,
+ * beats where the root sounds alone (a bass note before the strum), or too few beats to tell a chord
+ * tone from a passing note.
+ */
+interface Evidence {
+  /** By semitones above the root: how strongly each tone sounded over the beats, and in how many. */
+  strength: Float64Array;
+  heard: Float64Array;
+  /** Beats where more than the root sounds. */
+  beats: number;
+}
+
+/** What sounded above a root over some beats, in the middle of the range; null from an older app. */
+function evidence(
+  root: number,
+  from: number,
+  to: number,
+  analysis: ChordAnalysis,
+): Evidence | null {
+  const middle = analysis.middle;
+  if (!middle) return null;
+  const strength = new Float64Array(12);
+  const heard = new Float64Array(12);
+  let beats = 0;
+  for (let i = from; i < to; i++) {
+    const energy = analysis.energy[i] ?? 0;
+    const chroma = middle[i];
+    if (energy < 0.06 || !chroma) continue;
+    let top = 0;
+    for (let s = 1; s < 12; s++) top = Math.max(top, chroma[(root + s) % 12]!);
+    if (top < 0.15) continue;
+    beats++;
+    for (let s = 1; s < 12; s++) {
+      const v = chroma[(root + s) % 12]!;
+      strength[s]! += v * energy;
+      if (v >= 0.25 * top) heard[s]! += 1;
+    }
+  }
+  return { strength, heard, beats };
+}
+
+function colour(
+  shape: Shape,
+  from: number,
+  to: number,
+  analysis: ChordAnalysis,
+): string | null {
+  const found = evidence(shape.root, from, to, analysis);
+  if (!found) return null;
+  const { strength, heard, beats } = found;
+  const base = QUALITIES[shape.quality]!.suffix;
+  let top = 0;
+  for (let s = 1; s < 12; s++) top = Math.max(top, strength[s]!);
+  if (beats < 2 || !top) return null;
+  const rings = (step: number, least = RINGS, through = THROUGH) =>
+    strength[step]! / top >= least && heard[step]! / beats >= through;
+  // A diminished or suspended chord's seventh is no tune's resting note: half its beats are enough.
+  if (base === "dim")
+    return rings(9, RINGS, 0.5) ? "dim7" : rings(10, RINGS, 0.5) ? "m7b5" : base;
+  if (base === "sus4") return rings(10, RINGS, 0.5) ? "7sus4" : base;
+  // Two beats of a sung or passing note would pass for a sixth or a ninth: those need three.
+  if (beats < 3) return null;
+  const minor = base === "m" || base === "m7";
+  if (!minor && base !== "" && base !== "7" && base !== "maj7") return base;
+  // The chord's own tones, and both sevenths: a seventh is the beats' business or a third's overtone.
+  const own = new Set([minor ? 3 : 4, 7, 10, 11]);
+  const clean = (...named: number[]) => {
+    for (let s = 1; s < 12; s++)
+      if (!own.has(s) && !named.includes(s) && strength[s]! / top >= CLEAN)
+        return false;
+    return true;
+  };
+  const both = rings(9) && rings(2) && clean(9, 2);
+  const sixth = both || (rings(9) && clean(9));
+  const ninth = both || (rings(2) && clean(2));
+  switch (base) {
+    case "m":
+      if (sixth) return "m6";
+      if (rings(10, CLEAR_SEVENTH) && clean(2)) return ninth ? "m9" : "m7";
+      return ninth ? "m(add9)" : base;
+    case "m7":
+      // A sixth as strong as the seventh: the seventh is the third's overtone, and the chord is Gm6.
+      if (sixth && strength[9]! >= 0.75 * strength[10]!) return "m6";
+      return ninth ? "m9" : base;
+    case "7":
+      return ninth ? "9" : base;
+    case "maj7":
+      if (sixth && strength[9]! >= 0.75 * strength[11]!) return "6";
+      return ninth ? "maj9" : base;
+    default:
+      // A raised fifth in place of the fifth: C E G#.
+      if (rings(8, 0.5) && strength[7]! / top < 0.2 && clean(8)) return "aug";
+      if (sixth) return "6";
+      if (rings(10, DOMINANT_SEVENTH) && clean(2)) return ninth ? "9" : "7";
+      if (rings(11, CLEAR_SEVENTH) && clean(2)) return ninth ? "maj9" : "maj7";
+      return ninth ? "add9" : base;
+  }
 }
 
 function named(
   state: number,
-  from: number,
-  to: number,
+  part: Part,
   scores: Float64Array[],
   analysis: ChordAnalysis,
   key: ChordKey | null,
   end: number,
 ): BeatChord {
+  const { from, to } = part;
   const shape = SHAPES[state]!;
   // The runner-up: the other shape with the best total over these beats (a different root or quality).
   const totals = new Float64Array(SHAPES.length);
@@ -364,7 +620,7 @@ function named(
   let low = 0;
   for (let p = 1; p < 12; p++) if (bassTotals[p]! > bassTotals[low]!) low = p;
   const sum = bassTotals.reduce((a, b) => a + b, 0);
-  const slash =
+  let slash =
     low !== shape.root &&
     shape.tones.includes(low) &&
     sum > 0 &&
@@ -372,17 +628,36 @@ function named(
     bassTotals[low]! > 2 * bassTotals[shape.root]!
       ? low
       : null;
+  let root = shape.root;
+  let quality = part.quality;
+  // A minor seventh whose bass keeps to its third and never its root is the sixth chord on that bass:
+  // Am7 over C is C6, Em7b5 over G is Gm6.
+  const third = (root + 3) % 12;
+  if (
+    (quality === "m7" || quality === "m7b5") &&
+    sum > 0 &&
+    bassTotals[third]! / sum > 0.25 &&
+    bassTotals[third]! > 2 * bassTotals[root]!
+  ) {
+    root = third;
+    quality = quality === "m7" ? "6" : "m6";
+    slash = slash === root ? null : slash;
+  }
+  const other = runner >= 0 ? SHAPES[runner]! : null;
   return {
     time: analysis.beats[from]!,
     end: Math.round(end * 1000) / 1000,
-    text: symbol(state, key, slash),
-    root: shape.root,
-    quality: QUALITIES[shape.quality]!.suffix,
+    text: symbol(root, quality, key, slash),
+    root,
+    quality,
     bass: slash,
     beat: from,
     beats,
     confidence: Math.round(confidence * 100) / 100,
-    alternative: confidence < 0.5 && runner >= 0 ? symbol(runner, key) : null,
+    alternative:
+      confidence < 0.5 && other
+        ? symbol(other.root, QUALITIES[other.quality]!.suffix, key)
+        : null,
   };
 }
 
@@ -397,6 +672,7 @@ function transposed(analysis: ChordAnalysis, semitones: number): ChordAnalysis {
     ...analysis,
     chroma: analysis.chroma.map(turn),
     bass: analysis.bass.map(turn),
+    ...(analysis.middle ? { middle: analysis.middle.map(turn) } : {}),
   };
 }
 

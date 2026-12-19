@@ -1,7 +1,13 @@
 import { chordChart } from "../../../../packages/sdk/src/chord-beats";
 import { chordTimeline } from "../../../../packages/sdk/src/chord-timeline";
 import { describe, expect, it } from "vitest";
-import { AnalysisError, analyseChords, estimateTuning } from "./chord-features";
+import {
+  AnalysisError,
+  analyseChords,
+  estimateTuning,
+  track,
+} from "./chord-features";
+import { SYNCOPATED_120 } from "./chord-features.fixture";
 
 const RATE = 22_050;
 
@@ -61,6 +67,34 @@ describe("the chord analysis (lab.media.analyze)", () => {
       "F",
     ]);
     expect(chart.text.split("\n")[0]).toBe("| C | G | Am | F |");
+  });
+
+  it("hears the sixth of Gm6 and the ninth of Cadd9 in the middle of the range, and names them", async () => {
+    // G2 Bb2 D3 G3 Bb3 E4, and C3 E3 G3 C4 D4 E4: as a guitar voices them.
+    const Gm6 = [43, 46, 50, 55, 58, 64];
+    const Cadd9 = [48, 52, 55, 60, 62, 64];
+    const D7 = [50, 54, 57, 60, 66];
+    const analysis = await analyseChords(
+      strum([Gm6, Gm6, Cadd9, D7], { bpm: 100, bars: 8 }),
+      RATE,
+    );
+    expect(analysis.middle).toHaveLength(analysis.beats.length);
+    const chart = chordChart(analysis);
+    expect(chart.text.split("\n")[0]).toBe("| Gm6 | Gm6 | Cadd9 | D7 |");
+    // The plain loop keeps its plain names: an overtone is not a ninth.
+    const plain = chordChart(await analyseChords(strum([C, G, Am, F]), RATE));
+    expect(plain.text.split("\n")[0]).toBe("| C | G | Am | F |");
+  });
+
+  it("finds 120, not 126, under a syncopated guitar played to a click", () => {
+    const { beats, period } = track(
+      Float32Array.from(SYNCOPATED_120.onset),
+      SYNCOPATED_120.rate,
+    );
+    expect((60 * SYNCOPATED_120.rate) / period).toBeCloseTo(120, 0);
+    // 36.3 seconds at 120 is 72 or 73 beats; the wrong tempo squeezed in more.
+    expect(beats.length).toBeGreaterThanOrEqual(72);
+    expect(beats.length).toBeLessThanOrEqual(74);
   });
 
   it("names the chords of a guitar tuned 35 cents flat", async () => {

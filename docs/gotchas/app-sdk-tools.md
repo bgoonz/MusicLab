@@ -64,3 +64,12 @@ starts enforcing one with a clear failure message, delete its bullet. All areas:
 - **Settings › Plan & billing** (`/settings#billing`) is its own view and holds everything about paying; the
   free-plan explanation lives there, not on the Library.
 - **A tool's press opens the file chooser itself** (`lab.media.offer({ open: "file" })`, 17 December). In Playwright, wait for `filechooser` and `setFiles` on it. With no listener headless Chromium cancels the chooser and the player closes; Firefox sends "cancel" within milliseconds even with one, which the app ignores for 250 ms.
+- **Chord names: an overtone is not a chord tone, and a tune is not a chord** (19 December). A bright
+  instrument's third harmonics read as notes a twelfth up: the fifth's is the chord's ninth, a minor third's its
+  minor seventh, a major third's its major seventh (on the electric guitar sample, half the chord's strength).
+  And a tune over plain chords rests on sixths and ninths: naming any tone that rang through a chord gave one
+  plain chord in three a ninth on the band bench. So `chord-beats.ts` names a sixth or a ninth only from
+  `analysis.middle` (E2 to C5, below most overtones), only when it sounds in three beats of four, and only when
+  no other note outside the chord sounds beside it. Measure any change on both sets: `scripts/chord-accuracy.ts
+  --engine features` (one instrument) and `tests/bench/song/report.ts` (a band with a tune). Don't taper the
+  treble chroma itself: it fixes the solo recordings and costs the band songs four points of major/minor.

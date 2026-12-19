@@ -65,7 +65,7 @@ interface BarPrint {
 function family(quality: string) {
   if (quality.startsWith("m7b5") || quality.startsWith("dim")) return "d";
   if (quality.startsWith("m") && !quality.startsWith("maj")) return "m";
-  if (quality.startsWith("sus")) return "s";
+  if (quality.includes("sus")) return "s";
   return "M";
 }
 

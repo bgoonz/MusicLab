@@ -180,6 +180,49 @@ test("one press opens a song; it is written down by itself, and saved as a PDF",
 });
 
 // The timing a musician fixed is the song's own: it is there when the song is opened again.
+test("sixths, added ninths and diminished sevenths are named, and Simple chords takes them off", async ({ page }) => {
+  // Bryan, 19 December 2026: a take that opens on Gm6 came out as Gm. The recording is a clean electric
+  // guitar: Gm6, Cm(add9), D7, Ebmaj7, Cm6 and F#dim7 (tests/fixtures/chords/13-strum-minor-sixths).
+  test.setTimeout(240_000);
+  await page.goto("/templates/song-studio/edit");
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song("13-strum-minor-sixths.mp3"));
+  await expect(frame.locator("#status")).toContainText("Written down", { timeout: 200_000 });
+  await expect(frame.locator("#key")).toHaveText("G minor");
+  await expect(frame.locator("#tempo")).toHaveText("120 BPM");
+
+  await frame.getByRole("button", { name: "Chords", exact: true }).click();
+  const bars = frame.locator("#grid .bar .chords");
+  const first = async (count: number) =>
+    (await bars.evaluateAll((list) => list.map((bar) => bar.textContent?.trim() ?? ""))).slice(0, count);
+  // The first ten bars as played, then (after the one bar of Cm6, whose sixth is voiced too high to be
+  // sure of) F♯dim7: F♯, not G♭, in G minor.
+  await expect
+    .poll(() => first(10))
+    .toEqual(["Gm6", "Gm6", "Cm(add9)", "Cm(add9)", "D7", "D7", "Gm6", "Gm6", "E♭maj7", "E♭maj7"]);
+  expect((await first(16)).slice(11)).toEqual(["D7", "F♯dim7", "D7", "Gm6", "Gm6"]);
+
+  // A jazz chart's signs, and the plain chords under them.
+  await frame.locator("#advanced summary").press("Enter");
+  await frame.locator("#chord-style").selectOption("jazz");
+  await expect.poll(() => first(4)).toEqual(["G-6", "G-6", "C-(add9)", "C-(add9)"]);
+  await expect.poll(async () => (await first(13))[12]).toBe("F♯°7");
+  await frame.locator("#chord-style").selectOption({ index: 0 });
+  await frame.locator("#simple").check();
+  await expect.poll(() => first(16)).toEqual([
+    "Gm", "Gm", "Cm", "Cm", "D", "D", "Gm", "Gm", "E♭", "E♭", "Cm", "D", "F♯dim", "D", "Gm", "Gm",
+  ]);
+  await frame.locator("#simple").uncheck();
+
+  // The lead sheet and the MusicXML carry the same names.
+  await frame.getByRole("button", { name: "Lead sheet", exact: true }).click();
+  await expect(frame.locator("#lead-view img").first()).toHaveAttribute("alt", /Gm6 Cm\(add9\) D7 Gm6 Ebmaj7 Cm\d D7 F#dim7/, {
+    timeout: 30_000,
+  });
+});
+
 test("a song's timing fix is kept for the next time it is opened", async ({ page }) => {
   test.setTimeout(300_000);
   await page.goto("/templates/song-studio/edit");

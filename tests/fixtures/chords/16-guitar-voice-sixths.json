@@ -1,0 +1,137 @@
+{
+ "file": "16-guitar-voice-sixths.mp3",
+ "title": "Nylon guitar and voice in A minor: sixths under a sung line",
+ "instrument": "nylon-guitar",
+ "part": "strum+voice",
+ "phone": false,
+ "tuningCents": 0,
+ "bpm": 104,
+ "beatsPerBar": 4,
+ "seconds": 85.677,
+ "bars": 36,
+ "chart": "Am6 | Am6 | Dm6 | Dm6 | E7 | E7 | Am | Am | F6 | G6 | C | E7",
+ "repeat": 3,
+ "codecDelay": 0.026,
+ "chords": [
+  {
+   "time": 0.626,
+   "end": 5.242,
+   "chord": "Am6"
+  },
+  {
+   "time": 5.242,
+   "end": 9.857,
+   "chord": "Dm6"
+  },
+  {
+   "time": 9.857,
+   "end": 14.472,
+   "chord": "E7"
+  },
+  {
+   "time": 14.472,
+   "end": 19.088,
+   "chord": "Am"
+  },
+  {
+   "time": 19.088,
+   "end": 21.395,
+   "chord": "F6"
+  },
+  {
+   "time": 21.395,
+   "end": 23.703,
+   "chord": "G6"
+  },
+  {
+   "time": 23.703,
+   "end": 26.011,
+   "chord": "C"
+  },
+  {
+   "time": 26.011,
+   "end": 28.318,
+   "chord": "E7"
+  },
+  {
+   "time": 28.318,
+   "end": 32.934,
+   "chord": "Am6"
+  },
+  {
+   "time": 32.934,
+   "end": 37.549,
+   "chord": "Dm6"
+  },
+  {
+   "time": 37.549,
+   "end": 42.165,
+   "chord": "E7"
+  },
+  {
+   "time": 42.165,
+   "end": 46.78,
+   "chord": "Am"
+  },
+  {
+   "time": 46.78,
+   "end": 49.088,
+   "chord": "F6"
+  },
+  {
+   "time": 49.088,
+   "end": 51.395,
+   "chord": "G6"
+  },
+  {
+   "time": 51.395,
+   "end": 53.703,
+   "chord": "C"
+  },
+  {
+   "time": 53.703,
+   "end": 56.011,
+   "chord": "E7"
+  },
+  {
+   "time": 56.011,
+   "end": 60.626,
+   "chord": "Am6"
+  },
+  {
+   "time": 60.626,
+   "end": 65.242,
+   "chord": "Dm6"
+  },
+  {
+   "time": 65.242,
+   "end": 69.857,
+   "chord": "E7"
+  },
+  {
+   "time": 69.857,
+   "end": 74.472,
+   "chord": "Am"
+  },
+  {
+   "time": 74.472,
+   "end": 76.78,
+   "chord": "F6"
+  },
+  {
+   "time": 76.78,
+   "end": 79.088,
+   "chord": "G6"
+  },
+  {
+   "time": 79.088,
+   "end": 81.395,
+   "chord": "C"
+  },
+  {
+   "time": 81.395,
+   "end": 83.703,
+   "chord": "E7"
+  }
+ ]
+}

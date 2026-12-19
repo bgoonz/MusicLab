@@ -176,6 +176,49 @@ export const FIXTURES: FixtureSpec[] = [
     repeat: 6,
     seed: 12,
   },
+  // Sixths, added ninths, ninths and diminished sevenths (19 December 2026: Bryan's Gm6 came out as Gm).
+  {
+    id: "13-strum-minor-sixths",
+    title: "Clean electric guitar, G minor with sixths and an added ninth",
+    part: "strum",
+    instrument: "electric-guitar",
+    bpm: 120,
+    chart:
+      "Gm6 | Gm6 | Cm(add9) | Cm(add9) | D7 | D7 | Gm6 | Gm6 | Ebmaj7 | Ebmaj7 | Cm6 | D7 | F#dim7 | D7 | Gm6 | Gm6",
+    repeat: 2,
+    seed: 13,
+  },
+  {
+    id: "14-piano-sixths-ninths",
+    title: "Piano chords in C: sixths, ninths and a passing diminished seventh",
+    part: "piano-block",
+    instrument: "piano",
+    bpm: 92,
+    chart: "C6 | Am9 | Dm9 | G9 | Cmaj9 | C#dim7 | Dm7 G7sus4 | Cadd9",
+    repeat: 3,
+    seed: 14,
+  },
+  {
+    id: "15-fingerpick-add9-phone",
+    title: "Steel guitar fingerpicked in D with added ninths and sixths, phone recording",
+    part: "fingerpick",
+    instrument: "steel-guitar",
+    bpm: 88,
+    chart: "Dadd9 | A7sus4 | Bm7 | G6 | Dadd9 | A7 | G6 | D",
+    repeat: 3,
+    phone: true,
+    seed: 15,
+  },
+  {
+    id: "16-guitar-voice-sixths",
+    title: "Nylon guitar and voice in A minor: sixths under a sung line",
+    part: "strum+voice",
+    instrument: "nylon-guitar",
+    bpm: 104,
+    chart: "Am6 | Am6 | Dm6 | Dm6 | E7 | E7 | Am | Am | F6 | G6 | C | E7",
+    repeat: 3,
+    seed: 16,
+  },
 ];
 
 // ---------- the instruments: the app's samples, pitched like the SDK does ----------
@@ -263,12 +306,31 @@ function tones(symbol: string): number[] {
 }
 
 /** A guitar-like voicing: the root low (E2–D#3), then chord tones upward, six strings at most. */
-function guitarVoicing(symbol: string): number[] {
+export function guitarVoicing(symbol: string): number[] {
   const t = tones(symbol);
   const bass = 40 + ((t[0]! - 4 + 12) % 12);
   const notes = [bass];
   for (let next = bass + 1; notes.length < 6 && next < 72; next++)
     if (t.includes(next % 12) && next - notes.at(-1)! >= 3) notes.push(next);
+  // A sixth or a ninth can fall between two strings: it takes the place of the highest doubled note, as
+  // on a guitar (Gm6 as G2 Bb2 D3 G3 Bb3 E4, Cm(add9) as C3 Eb3 G3 C4 D4 G4).
+  for (const tone of t) {
+    if (notes.some((m) => m % 12 === tone)) continue;
+    const doubled = (m: number) =>
+      m !== bass && notes.filter((o) => o % 12 === m % 12).length > 1;
+    for (const at of notes.filter(doubled).sort((x, y) => y - x)) {
+      const others = notes.filter((m) => m !== at);
+      const places = [at - 6, at - 5, at - 4, at - 3, at - 2, at - 1, at + 1, at + 2, at + 3, at + 4, at + 5]
+        .filter((m) => m % 12 === tone && m > bass && m < 72)
+        .filter((m) => others.every((o) => Math.abs(o - m) >= 2))
+        .sort((x, y) => Math.abs(x - at) - Math.abs(y - at));
+      if (places.length) {
+        notes[notes.indexOf(at)] = places[0]!;
+        notes.sort((x, y) => x - y);
+        break;
+      }
+    }
+  }
   return notes;
 }
 

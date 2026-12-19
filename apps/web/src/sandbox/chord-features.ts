@@ -53,6 +53,13 @@ const NOTES = NOTE_HIGH - NOTE_LOW + 1;
 /** Bins below this come from the long window (finer in frequency), the rest from the short one. */
 const SPLIT = 57;
 const PARTIALS = 8;
+/**
+ * The middle chroma: notes in full up to E4 (a guitar's top string), fading out by C5. Above that are
+ * mostly a bright instrument's overtones, which read as notes of their own (a fifth's third harmonic is
+ * the chord's ninth, a third's is its seventh), and the top of a tune.
+ */
+const MIDDLE_FULL = 64;
+const MIDDLE_END = 72;
 const ITERATIONS = 30;
 
 // ---------- FFT ----------
@@ -305,6 +312,7 @@ export async function analyseChords(
   const frameCount = Math.ceil(samples.length / hop);
   const treble = new Float32Array(frameCount * 12);
   const bass = new Float32Array(frameCount * 12);
+  const mid = new Float32Array(frameCount * 12);
   const level = new Float32Array(frameCount);
   const onsetCount = Math.ceil(samples.length / onsetHop);
   const onset = new Float32Array(onsetCount);
@@ -359,11 +367,21 @@ export async function analyseChords(
         const midi = n + NOTE_LOW;
         const a = h[n]!;
         if (!a) continue;
-        // Treble: everything from E2 up, fading below; bass: the low notes, fading out by C4.
+        // Treble: everything from E2 up, fading below; bass: the low notes, fading out by C4; the
+        // middle: where a chord's own notes are played, E2 to E4, fading out by C5.
         const t = midi < 40 ? 0.3 : midi > 84 ? 0.5 : 1;
         const b = midi <= 47 ? 1 : midi >= 60 ? 0 : (60 - midi) / 13;
+        const m =
+          midi < 40
+            ? 0.3
+            : midi <= MIDDLE_FULL
+              ? 1
+              : midi >= MIDDLE_END
+                ? 0
+                : (MIDDLE_END - midi) / (MIDDLE_END - MIDDLE_FULL);
         treble[f * 12 + (midi % 12)]! += a * t;
         if (b) bass[f * 12 + (midi % 12)]! += a * b;
+        if (m) mid[f * 12 + (midi % 12)]! += a * m;
       }
     }
     // Onsets for the same stretch: log-magnitude spectral flux.
@@ -386,8 +404,8 @@ export async function analyseChords(
 
   const frameSeconds = hop / rate;
   const onsetRate = rate / onsetHop;
-  const beatFrames = trackBeats(onset, onsetRate);
-  const beatTimes = beatFrames.map((b) => b / onsetRate);
+  const tracked = track(onset, onsetRate);
+  const beatTimes = tracked.beats.map((b) => b / onsetRate);
   // The tempo: a straight line through the beats (each beat is placed only to the nearest onset frame,
   // about 12 ms, so a single gap's median rounds 150 BPM to 152), unless the gaps vary a lot (a tempo
   // change), where the median gap is the fairer figure.
@@ -407,6 +425,11 @@ export async function analyseChords(
     const slope = num / den;
     if (slope > 0 && Math.abs(slope - middle) / middle < 0.04) tempo = 60 / slope;
   }
+  // Where the beats found and the whole recording's pulse differ a little (under 2 %), a beat slipped:
+  // one placed on an off-beat strum half way through reads 120 as 121. The pulse is the surer of the two.
+  const steady = tracked.period ? (60 * onsetRate) / tracked.period : 0;
+  const apart = tempo && steady ? Math.abs(steady - tempo) / tempo : 0;
+  if (apart > 0.004 && apart < 0.02) tempo = steady;
   onProgress?.(0.95);
 
   // Beat by beat: the mean of the frames whose centres fall in the beat (skipping the strum's first
@@ -421,6 +444,7 @@ export async function analyseChords(
     beats: [],
     chroma: [],
     bass: [],
+    middle: [],
     energy: [],
   };
   const period = tempo ? 60 / tempo : 0.5;
@@ -430,6 +454,7 @@ export async function analyseChords(
     if (to <= from) continue;
     const t = new Float64Array(12);
     const b = new Float64Array(12);
+    const m = new Float64Array(12);
     let e = 0;
     let count = 0;
     const skip = Math.min(0.06, (to - from) / 3);
@@ -441,6 +466,7 @@ export async function analyseChords(
       for (let c = 0; c < 12; c++) {
         t[c]! += treble[f * 12 + c]!;
         b[c]! += bass[f * 12 + c]!;
+        m[c]! += mid[f * 12 + c]!;
       }
       e += level[f]!;
       count++;
@@ -448,6 +474,7 @@ export async function analyseChords(
     out.beats.push(round(from + offset, 3));
     out.chroma.push(normalise(t));
     out.bass.push(normalise(b));
+    out.middle!.push(normalise(m));
     out.energy.push(round(count ? Math.min(1, e / count / levelTop) : 0, 3));
   }
   if (beatTimes.length)
@@ -476,11 +503,21 @@ function median(values: number[]) {
 
 /**
  * Beat positions (in onset frames): the tempo from the onset envelope's autocorrelation, weighted
- * towards 100 BPM, then Ellis's dynamic programming for beats that sit on onsets at about that spacing.
+ * towards 120 BPM and then settled to a fraction of a frame by how well it holds over two bars, then
+ * Ellis's dynamic programming for beats that sit on onsets at about that spacing.
  */
 export function trackBeats(onset: Float32Array, onsetRate: number): number[] {
+  return track(onset, onsetRate).beats;
+}
+
+/** The beats, and the beat's length in onset frames (0 when none was found). */
+export function track(
+  onset: Float32Array,
+  onsetRate: number,
+): { beats: number[]; period: number } {
+  const none = { beats: [], period: 0 };
   const n = onset.length;
-  if (n < onsetRate * 2) return [];
+  if (n < onsetRate * 2) return none;
   // Remove the slow trend (a moving mean of about 0.4 s) and normalise.
   const span = Math.round(onsetRate * 0.2);
   const env = new Float64Array(n);
@@ -520,8 +557,45 @@ export function trackBeats(onset: Float32Array, onsetRate: number): number[] {
       bestLag = lag;
     }
   }
-  if (!bestLag) return [];
-  const period = bestLag;
+  if (!bestLag) return none;
+  // That lag is a whole number of onset frames (12 ms), and one beat's evidence is a broad hump: a
+  // syncopated guitar at 120 BPM scores as well at 126. Two, three, four, six and eight beats on, a wrong
+  // period has drifted off the onsets and the right one hasn't: the best period within 6 % by all of them.
+  const multiple = new Map<number, number>();
+  const at = (lag: number) => {
+    const whole = Math.floor(lag);
+    if (whole + 1 >= n / 2) return 0;
+    const of = (k: number) => {
+      let value = multiple.get(k);
+      if (value === undefined) {
+        let s = 0;
+        for (let i = k; i < n; i++) s += env[i]! * env[i - k]!;
+        value = s / (n - k);
+        multiple.set(k, value);
+      }
+      return value;
+    };
+    const part = lag - whole;
+    return of(whole) * (1 - part) + of(whole + 1) * part;
+  };
+  const held = (p: number) =>
+    at(p) + at(2 * p) + at(3 * p) + at(4 * p) + at(6 * p) + at(8 * p);
+  const step = 0.05;
+  let period = bestLag;
+  let fit = -Infinity;
+  for (let p = bestLag * 0.94; p <= bestLag * 1.06; p += step) {
+    const score = held(p);
+    if (score > fit) {
+      fit = score;
+      period = p;
+    }
+  }
+  // Between two steps: the top of the curve through the best one and its neighbours.
+  const before = held(period - step);
+  const after = held(period + step);
+  const bend = before - 2 * fit + after;
+  if (bend < 0)
+    period += Math.max(-1, Math.min(1, (0.5 * (before - after)) / bend)) * step;
 
   // Ellis 2007: each frame's best score is its onset strength plus the best earlier beat about a period before.
   const tightness = 400;
@@ -547,7 +621,7 @@ export function trackBeats(onset: Float32Array, onsetRate: number): number[] {
   }
   // The best end within the last period, then back.
   let end = n - 1;
-  for (let i = Math.max(0, n - period); i < n; i++)
+  for (let i = Math.max(0, Math.round(n - period)); i < n; i++)
     if (cumulative[i]! > cumulative[end]!) end = i;
   const beats: number[] = [];
   for (let i = end; i >= 0; i = back[i]!) {
@@ -560,5 +634,5 @@ export function trackBeats(onset: Float32Array, onsetRate: number): number[] {
     beats.unshift(beats[0]! - period);
   while (beats.length && beats.at(-1)! + period < n)
     beats.push(beats.at(-1)! + period);
-  return beats;
+  return { beats: beats.map((beat) => Math.round(beat)), period };
 }
