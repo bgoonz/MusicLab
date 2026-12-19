@@ -324,28 +324,28 @@ export function LibraryPage() {
               {t("Build your own music tool")}
             </label>
             <div className={c("prompt-box")}>
-            <textarea
-              id="hero-prompt"
-              data-testid="hero-prompt"
-              rows={3}
-              value={prompt}
-              placeholder={t(
-                "e.g. Practice switching between G, C and D chords with a countdown",
-              )}
-              onChange={(event) => setPrompt(event.target.value)}
-              onPaste={pictures.onPaste}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.shiftKey) {
-                  event.preventDefault();
-                  build();
-                }
-              }}
-            />
-            <PictureCamera
-              images={pictures.images}
-              busy={pictures.busy}
-              add={pictures.add}
-            />
+              <textarea
+                id="hero-prompt"
+                data-testid="hero-prompt"
+                rows={3}
+                value={prompt}
+                placeholder={t(
+                  "e.g. Practice switching between G, C and D chords with a countdown",
+                )}
+                onChange={(event) => setPrompt(event.target.value)}
+                onPaste={pictures.onPaste}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.shiftKey) {
+                    event.preventDefault();
+                    build();
+                  }
+                }}
+              />
+              <PictureCamera
+                images={pictures.images}
+                busy={pictures.busy}
+                add={pictures.add}
+              />
             </div>
             <PromptPictureList
               images={pictures.images}

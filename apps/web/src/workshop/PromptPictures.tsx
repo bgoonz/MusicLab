@@ -133,7 +133,10 @@ function PictureList(
         <ul className={c("picture-list")}>
           {props.images.map((src, index) => (
             <li key={`${index}-${src.length}`}>
-              <img src={src} alt={t("Picture {number} for the AI", { number: index + 1 })} />
+              <img
+                src={src}
+                alt={t("Picture {number} for the AI", { number: index + 1 })}
+              />
               <button
                 type="button"
                 className="icon-button icon-sm"
