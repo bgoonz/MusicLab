@@ -1239,6 +1239,14 @@ const catalog: Catalog = {
   "New routine: pick its tools": "Nueva rutina: elige sus herramientas",
   "Create routine": "Crear rutina",
 
+  // library/home/YourSetups.tsx
+  "Removed \"{name}\".": "Se quitó «{name}».",
+  "Couldn't remove the setup. Try again.": "No se pudo quitar la configuración. Inténtalo de nuevo.",
+  "Your setups": "Tus configuraciones",
+  "{count} setups": { one: "{count} configuración", other: "{count} configuraciones" },
+  "{tool} · saved {when}": "{tool} · guardada {when}",
+  "Remove \"{name}\"": "Quitar «{name}»",
+
   // library/home/daily-five.ts
   "Any tempo and time signature, with accents.": "Cualquier tempo y compás, con acentos.",
   "Tune any instrument, or play long tones on a drone.": "Afina cualquier instrumento o toca notas largas sobre un bordón.",
@@ -1565,6 +1573,16 @@ const catalog: Catalog = {
   "The app asks you before saving each file, and names the file and its kind.": "La app te pregunta antes de guardar cada archivo e indica su nombre y tipo.",
   "The app records and shows a red indicator while it does; takes stay on this device.": "La app graba y muestra un indicador rojo mientras lo hace; las tomas se quedan en este dispositivo.",
   "The app listens for the tool and sends it only musical events, never audio.": "La app escucha por la herramienta y solo le envía eventos musicales, nunca audio.",
+
+  // tool/SaveSetup.tsx
+  "Saved \"{name}\" in your Library.": "«{name}» se guardó en tu biblioteca.",
+  "Couldn't save the setup: {why}": "No se pudo guardar la configuración: {why}",
+  "Save setup": "Guardar configuración",
+  "That setup isn't in your Library any more, so the tool opened as you last left it.": "Esa configuración ya no está en tu biblioteca, así que la herramienta se abrió como la dejaste.",
+  "Couldn't rename the setup: {why}": "No se pudo cambiar el nombre de la configuración: {why}",
+  "Open the tool without it": "Abrir la herramienta sin ella",
+  "Setup": "Configuración",
+  "Setup name": "Nombre de la configuración",
 
   // tool/SettingsLink.tsx
   "Use my own settings": "Usar mis propios ajustes",

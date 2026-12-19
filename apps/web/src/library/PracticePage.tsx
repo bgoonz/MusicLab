@@ -24,6 +24,7 @@ import { useCountOpened } from "../tool/useCountOpened";
 import { useKeepScore } from "../tool/KeepScore";
 import { useFreePlay } from "../tool/use-free-play";
 import { useSettingsLink } from "../tool/SettingsLink";
+import { useToolSetup } from "../tool/SaveSetup";
 import { templateOpener } from "../tool/open-template";
 import { shareImage, usePageMeta } from "../app/page-meta";
 import {
@@ -75,7 +76,7 @@ export function PracticePage() {
     error: toolError,
     retry: retryTool,
   } = useTemplateLoad(page && manifest ? page.file : null);
-  const { progress, analytics, user, tools } = useServices();
+  const { analytics, user, tools } = useServices();
   const adding = useAction();
   const { listed, state } = useListedTemplates();
   // A hidden template's page still opens for anyone with the link, but search engines leave it out.
@@ -101,8 +102,6 @@ export function PracticePage() {
     },
   );
   useCountOpened(Boolean(tool), analytics);
-  // Signed out, a finished score asks to sign in rather than staying on the device without a word.
-  const keepScore = useKeepScore(manifest?.id ?? null);
   // Time the tool sounds is kept as practice (a session record, signed in or not).
   const freePlay = useFreePlay(
     page && manifest
@@ -114,6 +113,15 @@ export function PracticePage() {
     idPrefix: "practice",
     title: manifest?.title ?? "",
   });
+  // A named setup (?setup=<id>): the template in that setup's own saved state; ⋯ › Save setup makes one.
+  const toolSetup = useToolSetup(
+    page && manifest
+      ? { ref: { kind: "template", file: page.file }, title: manifest.title }
+      : null,
+    settingsLink.settings,
+  );
+  // Signed out, a finished score asks to sign in rather than staying on the device without a word.
+  const keepScore = useKeepScore(toolSetup.storageKey ?? manifest?.id ?? null);
   // Only once the tool has loaded: a page whose tool failed to download wasn't "opened" (U1).
   const loadedTool = Boolean(tool);
   useEffect(() => {
@@ -168,6 +176,7 @@ export function PracticePage() {
       disabled: adding.busy,
       testId: "add-to-tools",
     },
+    Boolean(tool) && toolSetup.command,
     Boolean(tool) && {
       slot: "export",
       label: t("Export"),
@@ -231,17 +240,24 @@ export function PracticePage() {
           <ActionError error={adding.error} />
           {passage.home}
           {settingsLink.notice}
+          {toolSetup.notice}
         </>
       }
       stage={(bar) =>
         tool &&
         (!manifest.excerpt || excerpt !== undefined) &&
-        keepScore.ready ? (
+        keepScore.ready &&
+        !toolSetup.waiting ? (
           <ToolFrame
+            // Each setup is its own start: its saved state, its key.
+            key={toolSetup.setup?.id ?? "own"}
             tool={tool}
             theme={theme}
-            progress={progress}
-            settings={settingsLink.settings}
+            progress={toolSetup.progress}
+            {...(toolSetup.storageKey
+              ? { storageKey: toolSetup.storageKey }
+              : {})}
+            settings={toolSetup.settings}
             excerpt={excerpt ?? null}
             onFullPageSlot={passage.onFullPageSlot}
             openTool={templateOpener("practice", page.file, navigate)}

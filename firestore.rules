@@ -246,6 +246,34 @@ service cloud.firestore {
         && request.resource.data.updatedAt is int;
     }
 
+    // Named setups (apps/web/src/services/setups.ts): a name for one tool's saved state, which lives in
+    // progress/setup:<id>. Private to the owner. A setup stays with the tool it was saved from.
+    match /users/{uid}/setups/{id} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['id', 'ownerId', 'name', 'tool', 'toolTitle', 'settings', 'createdAt', 'updatedAt'])
+        && id.matches('^setup-[0-9a-f]{32}$') && request.resource.data.id == id
+        && request.resource.data.ownerId == uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
+        && request.resource.data.toolTitle is string && request.resource.data.toolTitle.size() <= 120
+        && setupToolOk(request.resource.data.tool)
+        && (request.resource.data.settings == null
+          || (request.resource.data.settings is map && request.resource.data.settings.size() <= 40))
+        && request.resource.data.createdAt is int
+        && request.resource.data.updatedAt is int
+        && (resource == null
+          || (resource.data.tool == request.resource.data.tool && resource.data.createdAt == request.resource.data.createdAt));
+    }
+
+    function setupToolOk(tool) {
+      return tool is map
+        && ((tool.keys().hasOnly(['kind', 'file']) && tool.kind == 'template'
+            && tool.file is string && tool.file.size() > 0 && tool.file.size() <= 120)
+          || (tool.keys().hasOnly(['kind', 'id']) && tool.kind == 'saved'
+            && tool.id is string && tool.id.size() > 0 && tool.id.size() <= 200));
+    }
+
     // Live lessons (prototype): a one-to-one call between a host and one guest. Anyone signed in
     // with the link can open the room and take the empty guest seat; after that only the two of
     // them can read or change it. The call itself is peer to peer; this holds the handshake

@@ -32,6 +32,7 @@ import {
 import type { EditableRecords, OwnedRecord } from "./records";
 import type { SettingsRepository } from "./user-settings";
 import type { ProgressRepository } from "./progress";
+import type { SetupRecord } from "./setups";
 import type { MemoryRepository, StoredMemoryRecord } from "./memory";
 import type { MemoryRecord } from "@practice-lab/protocol";
 import {
@@ -534,6 +535,7 @@ export function createAccountStorage(db: Firestore) {
         excerpts: new FirestoreRecords<ExcerptRecord>(db, uid, "excerpts"),
         videos: new FirestoreRecords<SavedVideo>(db, uid, "videos"),
         playlists: new FirestoreRecords<VideoPlaylist>(db, uid, "playlists"),
+        setups: new FirestoreRecords<SetupRecord>(db, uid, "setups"),
         settings: new FirestoreSettingsRepository(db, uid),
       };
     },

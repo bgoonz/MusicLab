@@ -50,6 +50,7 @@ import {
 import type { RoutineRecord, SessionRecord } from "../services/routines";
 import type { CalendarWeek } from "../services/calendar";
 import type { ExcerptRecord } from "../services/excerpts";
+import type { SetupRecord, SetupRepository } from "../services/setups";
 import type { ScoreRecord } from "../services/scores";
 import type { SavedVideo, VideoPlaylist } from "../services/youtube-library";
 import {
@@ -97,6 +98,8 @@ export interface Services {
   scores: RecordRepository<ScoreRecord>;
   videos: RecordRepository<SavedVideo>;
   playlists: EditableRecords<VideoPlaylist>;
+  /** Named setups of tools (services/setups.ts): private, with the account or on this device. */
+  setups: SetupRepository;
   settings: SettingsRepository;
   /** Published tools and ratings, shared with everyone (or on this device without accounts). */
   community: CommunityRepository;
@@ -121,6 +124,7 @@ export interface Services {
     excerpts: RecordRepository<ExcerptRecord>;
     videos: RecordRepository<SavedVideo>;
     playlists: EditableRecords<VideoPlaylist>;
+    setups: SetupRepository;
     /** The guest's lesson scores (re-owned by the account when lessons are moved). */
     scores: RecordRepository<ScoreRecord>;
     settings: SettingsRepository;
@@ -301,6 +305,7 @@ export function ServicesProvider({
       ) as RecordRepository<ExcerptRecord>,
       videos: new IndexedDbRecords<SavedVideo>(guest.id, "videos"),
       playlists: new IndexedDbRecords<VideoPlaylist>(guest.id, "playlists"),
+      setups: new IndexedDbRecords<SetupRecord>(guest.id, "setups"),
       scores: new IndexedDbRecords<ScoreRecord>(
         guest.id,
         "scores",

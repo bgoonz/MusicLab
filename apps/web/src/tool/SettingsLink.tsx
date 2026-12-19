@@ -20,6 +20,7 @@ import {
   encodeSettings,
   withSettingsParam,
 } from "./settings-link";
+import { SETUP_PARAM } from "../services/setups";
 import styles from "./SettingsLink.module.css";
 
 const c = classes(styles);
@@ -108,9 +109,13 @@ export function SharePanel({
   const [status, setStatus] = useState<"" | "copied" | "failed">("");
   const list = fields ? [...fields] : [];
 
+  // A setup is private (docs/features/setups.md): the link never names one, only the tool.
+  const search = new URLSearchParams(location.search);
+  search.delete(SETUP_PARAM);
+  const query = search.toString();
   const link = siteUrl(
     withSettingsParam(
-      `${location.pathname}${location.search}`,
+      `${location.pathname}${query ? `?${query}` : ""}`,
       values === null || !list.length ? null : encodeSettings(list, values),
     ),
   );

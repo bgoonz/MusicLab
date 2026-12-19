@@ -397,6 +397,110 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
     });
   });
 
+  describe("users/{uid}/setups (named setups)", () => {
+    const SETUP = `setup-${"0a".repeat(16)}`;
+    const setup = (overrides: Record<string, unknown> = {}) => ({
+      id: SETUP,
+      ownerId: OWNER,
+      name: "Étude 3 · 7/8 at 100",
+      tool: { kind: "template", file: "standard-metronome" },
+      toolTitle: "Metronome",
+      settings: null,
+      createdAt: 1_765_000_000_000,
+      updatedAt: 1_765_000_000_000,
+      ...overrides,
+    });
+    const ref = (db: Firestore, id = SETUP, uid = OWNER) =>
+      doc(db, "users", uid, "setups", id);
+
+    it("the owner saves, renames, clears a link's settings, lists and deletes their own", async () => {
+      await setDoc(ref(alice), setup({ settings: { bpm: 100, beats: 7 } }));
+      await updateDoc(ref(alice), {
+        name: "Étude 3",
+        updatedAt: 1_765_000_000_500,
+      });
+      await updateDoc(ref(alice), {
+        settings: null,
+        updatedAt: 1_765_000_000_600,
+      });
+      await setDoc(
+        ref(alice, `setup-${"1b".repeat(16)}`),
+        setup({
+          id: `setup-${"1b".repeat(16)}`,
+          tool: { kind: "saved", id: "tool-abc" },
+        }),
+      );
+      expect(
+        (await getDocs(collection(alice, "users", OWNER, "setups"))).size,
+      ).toBe(2);
+      await deleteDoc(ref(alice));
+      expect((await getDoc(ref(alice))).exists()).toBe(false);
+    });
+
+    it("nobody else reads, lists, writes or deletes them, and a guest can't either", async () => {
+      await setDoc(ref(alice), setup());
+      for (const db of [bob, guest]) {
+        await denied(getDoc(ref(db)));
+        await denied(getDocs(collection(db, "users", OWNER, "setups")));
+        await denied(setDoc(ref(db), setup({ name: "Mine now" })));
+        await denied(deleteDoc(ref(db)));
+      }
+      await denied(setDoc(ref(bob, SETUP, OTHER), setup({ ownerId: OWNER })));
+      expect((await getDoc(ref(alice))).data()).toEqual(setup());
+    });
+
+    it("refuses another shape: ids, extra fields, long names, bad tools, big settings", async () => {
+      for (const id of [
+        "setup-short",
+        `setup-${"AB".repeat(16)}`,
+        `x-${"0a".repeat(16)}`,
+      ])
+        await denied(setDoc(ref(alice, id), setup({ id })));
+      await denied(
+        setDoc(ref(alice), setup({ id: `setup-${"1b".repeat(16)}` })),
+      );
+      await denied(setDoc(ref(alice), setup({ extra: "x" })));
+      await denied(setDoc(ref(alice), setup({ name: "" })));
+      await denied(setDoc(ref(alice), setup({ name: "x".repeat(81) })));
+      await denied(setDoc(ref(alice), setup({ toolTitle: "x".repeat(121) })));
+      await denied(
+        setDoc(ref(alice), setup({ tool: { kind: "community", id: "x" } })),
+      );
+      await denied(
+        setDoc(
+          ref(alice),
+          setup({ tool: { kind: "template", file: "a", id: "b" } }),
+        ),
+      );
+      await denied(setDoc(ref(alice), setup({ tool: "standard-metronome" })));
+      await denied(setDoc(ref(alice), setup({ settings: "bpm=100" })));
+      await denied(
+        setDoc(
+          ref(alice),
+          setup({
+            settings: Object.fromEntries(
+              Array.from({ length: 41 }, (_, i) => [`k${i}`, i]),
+            ),
+          }),
+        ),
+      );
+      await denied(setDoc(ref(alice), setup({ createdAt: "today" })));
+    });
+
+    it("a saved setup stays with its tool and its first date", async () => {
+      await setDoc(ref(alice), setup());
+      await denied(
+        updateDoc(ref(alice), {
+          tool: { kind: "template", file: "chromatic-tuner" },
+        }),
+      );
+      await denied(updateDoc(ref(alice), { createdAt: 1 }));
+      await denied(
+        setDoc(ref(alice), setup({ tool: { kind: "saved", id: "tool-abc" } })),
+      );
+    });
+  });
+
   describe("community entries after their publisher deletes the account", () => {
     const ENTRY = "alice-drill-abc";
     const entry = (overrides: Record<string, unknown> = {}) => ({

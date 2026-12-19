@@ -1239,6 +1239,14 @@ const catalog: Catalog = {
   "New routine: pick its tools": "Neue Routine: wähle die Tools",
   "Create routine": "Routine erstellen",
 
+  // library/home/YourSetups.tsx
+  "Removed \"{name}\".": "„{name}“ entfernt.",
+  "Couldn't remove the setup. Try again.": "Das Setup konnte nicht entfernt werden. Versuch es noch einmal.",
+  "Your setups": "Deine Setups",
+  "{count} setups": { one: "{count} Setup", other: "{count} Setups" },
+  "{tool} · saved {when}": "{tool} · gespeichert {when}",
+  "Remove \"{name}\"": "„{name}“ entfernen",
+
   // library/home/daily-five.ts
   "Any tempo and time signature, with accents.": "Jedes Tempo und jede Taktart, mit Akzenten.",
   "Tune any instrument, or play long tones on a drone.": "Stimm jedes Instrument, oder spiel lange Töne zu einem Bordun.",
@@ -1565,6 +1573,16 @@ const catalog: Catalog = {
   "The app asks you before saving each file, and names the file and its kind.": "Die App fragt vor jedem Speichern und nennt Dateiname und -art.",
   "The app records and shows a red indicator while it does; takes stay on this device.": "Die App nimmt auf und zeigt dabei eine rote Anzeige; Takes bleiben auf diesem Gerät.",
   "The app listens for the tool and sends it only musical events, never audio.": "Die App hört für das Tool zu und schickt ihm nur musikalische Ereignisse, nie Audio.",
+
+  // tool/SaveSetup.tsx
+  "Saved \"{name}\" in your Library.": "„{name}“ ist in deiner Bibliothek gespeichert.",
+  "Couldn't save the setup: {why}": "Das Setup konnte nicht gespeichert werden: {why}",
+  "Save setup": "Setup speichern",
+  "That setup isn't in your Library any more, so the tool opened as you last left it.": "Dieses Setup ist nicht mehr in deiner Bibliothek, darum öffnet sich das Tool so, wie du es verlassen hast.",
+  "Couldn't rename the setup: {why}": "Das Setup konnte nicht umbenannt werden: {why}",
+  "Open the tool without it": "Tool ohne Setup öffnen",
+  "Setup": "Setup",
+  "Setup name": "Name des Setups",
 
   // tool/SettingsLink.tsx
   "Use my own settings": "Meine eigenen Einstellungen verwenden",
