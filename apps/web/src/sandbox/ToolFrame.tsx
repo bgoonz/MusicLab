@@ -10,6 +10,7 @@ import {
   type MemoryBackend,
   type LooperState,
   type Excerpt,
+  type ExportFile,
   type ReviewItem,
   type InputSource,
   type MediaControl,
@@ -638,6 +639,24 @@ export function ToolFrame({
     let loop: LooperHost | null = null;
     let disposed = false;
     let shrinkTimer: number | undefined;
+    // One press does it (rule 9) only in the app's own templates, on their own pages (the ones given
+    // openTool): their Save button already said what it saves. The press check says a press happened in
+    // the tool, not which button it was, so a community, AI-built or edited tool still gets the app's own
+    // Save button, as media-control does below.
+    const onePress = () => Boolean(latest.current.openTool);
+    const saveGate = () => {
+      const gate = createExportGate({
+        confirm: (file) =>
+          confirm({
+            ...exportPrompt(file, tool.manifest.title),
+            tone: "primary",
+          }),
+        download: (file) => downloadFile(file, { tool: tool.manifest.title }),
+        alive: () => controller.current === instance,
+      });
+      return (file: ExportFile, pressed = false) =>
+        gate(file, pressed && onePress());
+    };
     const createRecorders = (kit: RecordKit) => {
       takes = new kit.TakeHost({
         owner: storageKey ?? tool.manifest.id,
@@ -654,6 +673,7 @@ export function ToolFrame({
             hint: { folder: "recordings", sub: tool.manifest.title },
           }),
         reference,
+        onePress,
         onState: (state) => {
           setTakesState(state);
           controller.current?.sendTakesState(state);
@@ -671,15 +691,7 @@ export function ToolFrame({
         onAsking: (asking) => setAskingRecord(asking),
         outputRoute: kit.currentOutput,
         takes: kit.deviceTakeStore,
-        saveFile: createExportGate({
-          confirm: (file) =>
-            confirm({
-              ...exportPrompt(file, tool.manifest.title),
-              tone: "primary",
-            }),
-          download: (file) => downloadFile(file, { tool: tool.manifest.title }),
-          alive: () => controller.current === instance,
-        }),
+        saveFile: saveGate(),
         onState: (state) => {
           setLooperState(state);
           controller.current?.sendLooperState(state);
@@ -729,15 +741,7 @@ export function ToolFrame({
         : null,
       excerpt: excerptKey ? (JSON.parse(excerptKey) as Excerpt) : null,
       defaults: JSON.parse(defaultsKey) as SettingValues,
-      saveFile: createExportGate({
-        confirm: (file) =>
-          confirm({
-            ...exportPrompt(file, tool.manifest.title),
-            tone: "primary",
-          }),
-        download: (file) => downloadFile(file, { tool: tool.manifest.title }),
-        alive: () => controller.current === instance,
-      }),
+      saveFile: saveGate(),
       ...(tool.manifest.permissions.includes("media") && linkAvailableNow()
         ? { mediaLink: true }
         : {}),

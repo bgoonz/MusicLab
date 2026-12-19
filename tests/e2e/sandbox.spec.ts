@@ -392,6 +392,36 @@ test("saving a file needs the export permission, an allowed type and the musicia
   );
 });
 
+test("a press in a tool that isn't a built-in template still gets the app's Save question", async ({
+  page,
+}) => {
+  // One press does it only in the app's own templates (ToolFrame's onePress): the press check says a
+  // press happened in the tool, not which button it was, so a run, community or AI-built tool asks.
+  await runTool(
+    page,
+    toolFile(
+      "export-press",
+      `
+    <button id="save">Save</button>
+    <script>
+      document.getElementById("save").addEventListener("click", () => {
+        lab.export({ name: "press", type: "txt", data: "hi" });
+      });
+    </script>`,
+      { permissions: ["export"] },
+    ),
+  );
+  let downloaded = false;
+  page.on("download", () => (downloaded = true));
+  await toolFrame(page).locator("#save").click();
+  const dialog = page.getByTestId("confirm-dialog");
+  await expect(dialog.getByRole("heading")).toHaveText("Save press.txt?");
+  expect(downloaded).toBe(false);
+  await page.getByTestId("confirm-cancel").click();
+  await expect(dialog).toHaveCount(0);
+  expect(downloaded).toBe(false);
+});
+
 test("persists saved progress between runs", async ({ page }) => {
   const counter = toolFile(
     "counter",
