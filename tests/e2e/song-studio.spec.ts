@@ -168,7 +168,9 @@ test("one press opens a song; it is written down by itself, and saved as a PDF",
   await expect(frame.getByRole("button", { name: "Full score, PDF" })).toBeHidden();
   await frame.getByRole("button", { name: "Full score", exact: true }).press("Enter");
   await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 30_000 });
-  await expect(frame.getByRole("button", { name: "Hear the written notes" })).toBeVisible();
+  // On the score Play plays the recording until the musician says What is written.
+  await expect(frame.locator('#source [data-source="recording"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(frame.getByRole("button", { name: "What is written" })).toBeVisible();
 
   // Every player control is one press away in Settings, and goes away again.
   await frame.locator("#advanced summary").press("Enter");
@@ -221,6 +223,99 @@ test("sixths, added ninths and diminished sevenths are named, and Simple chords 
   await expect(frame.locator("#lead-view img").first()).toHaveAttribute("alt", /Gm6 Cm\(add9\) D7 Gm6 Ebmaj7 Cm\d D7 F#dim7/, {
     timeout: 30_000,
   });
+});
+
+test("one instrument, separated: written whole on two staves, its empty parts named, and Play on the lead sheet plays the chart", async ({
+  page,
+}) => {
+  // Bryan, 19 December 2026: one guitar came back from the separation as "bass" (its low strings) and
+  // "other", and the score was a line picked out of each: stray notes. And Play on the lead sheet played
+  // the recording, not the page.
+  test.setTimeout(300_000);
+  const recording = song("13-strum-minor-sixths.mp3");
+  const rate = 22_050;
+  const seconds = 67;
+  const quiet = new Float32Array(seconds * rate);
+  const half = (hz: number) =>
+    Float32Array.from({ length: seconds * rate }, (_, i) => 0.3 * Math.sin((2 * Math.PI * hz * i) / rate));
+  const parts = { vocals: quiet, drums: quiet, bass: half(98), other: half(294) };
+  await page.goto("/templates/song-studio/edit");
+  await expect(status(page)).toHaveText("running");
+  await page.evaluate(
+    async ({ files, size }) => {
+      const root = await navigator.storage.getDirectory();
+      const all = await root.getDirectoryHandle("stems", { create: true });
+      for (const length of [65, 66, 67, 68]) {
+        const dir = await all.getDirectoryHandle(`file_13-strum-minor-sixths.mp3_${size}_${length}`, { create: true });
+        for (const [name, base64] of Object.entries(files)) {
+          const bytes = Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(0));
+          const writer = await (await dir.getFileHandle(name, { create: true })).createWritable();
+          await writer.write(new Blob([bytes], { type: "audio/wav" }));
+          await writer.close();
+        }
+      }
+    },
+    {
+      size: recording.buffer.length,
+      files: Object.fromEntries(
+        (["vocals", "drums", "bass", "other"] as const).map((name) => [name, wav(parts[name], rate).toString("base64")]),
+      ),
+    },
+  );
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(recording);
+  await expect(frame.locator("#status")).toContainText("Written down as one instrument", { timeout: 240_000 });
+
+  // The full score opens by itself: everything heard, on two staves, with the chords over it.
+  await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 30_000 });
+  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Upper staff, Lower staff.");
+  // It can still be written as a band, on the page itself, and put back.
+  await frame.locator("#layout").selectOption("band");
+  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Melody, Bass.");
+  await frame.locator("#layout").selectOption("auto");
+  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Upper staff, Lower staff.");
+
+  // Instruments says what the separation found: nothing sung, no drums, and why the guitar is in two.
+  await frame.getByRole("button", { name: "Instruments", exact: true }).press("Enter");
+  await expect(frame.locator("#one-note")).toContainText("No drums and no voice were heard");
+  const part = (stem: string) => frame.locator(`.track[data-stem="${stem}"]`);
+  await expect(part("vocals")).toContainText("Nothing heard");
+  await expect(part("drums")).toContainText("Nothing heard");
+  await expect(frame.getByRole("button", { name: "Solo vocals" })).toBeDisabled();
+  await expect(frame.getByRole("button", { name: "Solo bass" })).toBeEnabled();
+  await expect(part("other")).toContainText("guitars, keys and the rest");
+  await expect(part("other").locator(".nothing")).toBeHidden();
+  await frame.getByRole("button", { name: "Back", exact: true }).press("Enter");
+
+  // The lead sheet: Play plays what is on it, and the recording stays still.
+  await frame.getByRole("button", { name: "Lead sheet", exact: true }).press("Enter");
+  await expect(frame.locator("#lead-view img").first()).toBeVisible({ timeout: 30_000 });
+  await expect(frame.locator('#source [data-source="written"]')).toHaveAttribute("aria-pressed", "true");
+  const player = page.locator('[data-testid="media-panel"] video');
+  const paused = () => player.evaluate((video: HTMLVideoElement) => video.paused);
+  const playing = () => frame.locator("#play").evaluate((button) => (button as unknown as { playing: boolean }).playing);
+  await frame.locator("#play button").press("Enter");
+  await expect.poll(playing).toBe(true);
+  await expect(frame.locator("#transport")).toHaveClass(/written/);
+  expect(await paused()).toBe(true);
+  await frame.locator("#play button").press("Enter");
+  await expect.poll(playing).toBe(false);
+
+  // The recording is one press away, and then Play plays it.
+  await frame.getByRole("button", { name: "The recording" }).press("Enter");
+  await expect(frame.locator("#status")).toHaveText("Play now plays the recording.");
+  await expect(frame.locator("#transport")).not.toHaveClass(/written/);
+  await frame.locator("#play button").press("Enter");
+  await expect.poll(paused).toBe(false);
+  await frame.locator("#play button").press("Enter");
+  await expect.poll(paused).toBe(true);
+
+  // Settings: three named groups, and the two staves by the names they have on the page.
+  await frame.locator("#advanced summary").press("Enter");
+  await expect(frame.locator("#advanced h3")).toHaveText(["The page", "Chords", "Staves in the score"]);
+  await expect(frame.locator("#melody-name")).toHaveText("Upper staff");
+  await expect(frame.locator("#bass-name")).toHaveText("Lower staff");
 });
 
 test("a song's timing fix is kept for the next time it is opened", async ({ page }) => {

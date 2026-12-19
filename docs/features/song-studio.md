@@ -33,16 +33,41 @@ stacked under anything else.
     The bar that is playing is marked and kept in view; press a bar to go there (with a loop on, the loop moves
     there).
   - **Lead sheet:** the page as it prints, melody with chords above.
-  - **Full score:** every line in `<lab-sheet>`, with Hear the written notes. From the whole song at once that is
-    a melody and a bass line; **above it is the one-press offer to separate the instruments**, which gives each
-    part its own staff: melody (the voice), Instruments (the other instruments, when the song is sung), bass and
-    drums.
+  - **Full score:** every line in `<lab-sheet>`. From the whole song at once that is a melody and a bass line;
+    **above it is the one-press offer to separate the instruments**, which gives each part its own staff: melody
+    (the voice), Instruments (the other instruments, when the song is sung), bass and drums.
+  - **Play plays the page or the recording** (19 December; Bryan: "it shouldn't play back the original audio").
+    Over the lead sheet and the full score a switch says what Play plays: **What is written** or **The
+    recording**. The lead sheet starts on What is written: its tune on a piano over its chords, each struck on
+    its bar, at the written tempo and the player's speed (`playChart`, through `lab.sound`). The full score starts
+    on the recording and plays its staves as written when asked. While the page plays, the recording's waveform
+    is dimmed; leaving the page stops it.
+  - **Written as** sits beside it: Work it out, One line, One instrument playing chords, Piano, A band. It was
+    in Settings, where nobody found it.
+- **One instrument is written whole** (19 December). A separation knows voice, drums, bass and everything else,
+  so one guitar came back as "bass" (its low strings, louder than the rest) and "other", and the score was a
+  line picked out of each half: stray notes. Each separated part now says how loud it is against the recording
+  (`level` on `lab.media.transcribe({ stem })` and `analyze({ stem })`). When the voice and the drums are both
+  under 3 % (about 30 dB down) the song is one instrument: the whole recording is transcribed once and written
+  on two staves (`songScore`'s `layout: "chords"`, staves "Upper staff" and "Lower staff"), and the status says
+  so. Before a separation the tool can't tell one chord instrument from a band by its notes, so that stays a
+  band until the musician chooses One instrument under Written as.
+- **A chord instrument is written as chords** (`packages/sdk/src/song/reduce.ts`, 19 December). The note model
+  hears a strummed chord as dozens of short pieces with repeats and overtones among them (569 notes in Bryan's
+  36 seconds); one by one on a staff they read as noise. So each half bar is weighed: a pitch that sounds for a
+  quarter of it, and a third as long as the longest one, is in its chord; three or more are a chord, written
+  once and held for as long as the same pitches last (tied over bar lines); a half bar with only the chord's own
+  notes (its bass struck alone first, or left ringing) belongs to it; fewer than three is a line, which keeps
+  its own notes (a run between two chords). Bryan's take comes out as Gm6 held two bars, Cm with its ninth, D,
+  the run down, Gm6 four bars, and so on: 116 signs on the page. Middle C and above go on the upper staff.
 - **The page is as tall as the screen has room for** (320 to 640 px on a computer, from `screen.availHeight`; the
   app sizes a tool to its content, so the tool can't ask the window). A phone keeps its own height, and Full
   screen gives the page the whole window.
 - **Instruments** (a screen). Before a song is separated: the same offer, and Bring out (bass, middle or treble of
   the whole song). After: each part with **Solo** (that part alone, one at a time) and **Mute** (everything but
-  it, to play it yourself), and All parts. A part alone plays its own file, so it starts at once; a mix of
+  it, to play it yourself), and All parts. A part with nothing in it says **Nothing heard** and can't be
+  pressed; Other instruments says what it holds (guitars, keys and the rest); and a song that is one instrument
+  says why its guitar is in two (there is no guitar part: [the model has four](#stems-live-17-december-2026)). A part alone plays its own file, so it starts at once; a mix of
   several is made first (`stems.ts` `stemAlone`, `mixStems`). The musician stays where they are while each part
   is written down again.
 - **Fix timing** (a screen, with the page kept under it to show each press): Half tempo, Double tempo, Tap the
@@ -60,9 +85,10 @@ stacked under anything else.
   Safari counts a press only there.
 - **Loop in bars** (off, 1, 2, 4, 8 bars or this section), shaded on the waveform and the grid. **Key** names the
   keys and moves the sound, the chords and the page together.
-- **Settings:** title, composer, what was playing, which lines (melody, bass, and for a separated song the other
-  instruments and the drums), chord names (C△7 or Cmaj7), Simple chords, Roman numerals, Capo, paper, Listen
-  again.
+- **Settings**, in three named groups (19 December; it was one run of fields): The page (title, composer,
+  paper), Chords (names as C△7 or Cmaj7, capo, Simple chords, Roman numerals), Staves in the score (melody and
+  bass, or the two staves of one instrument; for a separated song the other instruments and the drums), then
+  Listen again and Show every player control.
 - **One set of bars** for the grid, the loop, the sections and the pages: the written score's. The song ends with
   the bar its last new sound starts in (a last chord ringing on is not a bar).
 - **Separating is one press, never by itself.** The app sends a song only on a press in the tool
@@ -88,6 +114,14 @@ Any failure leaves the player working: the tool shows the app's sentence and not
    note struck alone before the chord stays part of the chord;
 3. spells roots as the key writes them: F#dim7 in G minor, C#m and G#m in E major (they came out as Gbdim,
    Dbm and Abm), C#dim to Dm in C.
+
+The chord types, their tones, the spelling and the symbol are one module, `packages/sdk/src/chord-names.ts`,
+shared by all three of the SDK's chord namers since 19 December: `chordChart` (above), `chordTimeline(notes)`
+(chords from transcribed notes, `chord-timeline.ts`) and `chordsIn` (what a group of notes struck together
+is; it now answers `symbol`, "C", beside tonal's own `names`, "CM"). Each engine keeps its own weights: they
+were tuned on different recordings. A tool writes a chord in another key with `lab.theory.chordSymbol(root,
+quality, { key, bass, transpose })` instead of a table of its own (the Looper, Loop a Passage and the Transcribe
+Helper example each had one).
 
 Simple chords (Settings) takes every seventh, sixth and ninth off again. An app from before 19 December sends
 no middle, and its chords keep their plain names. The tempo is settled by how well it holds over two bars, so a

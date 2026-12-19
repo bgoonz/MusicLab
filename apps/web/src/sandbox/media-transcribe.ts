@@ -17,6 +17,21 @@ export type StemReader = () =>
 export const NO_STEMS_MESSAGE = "Separate the instruments first.";
 
 /**
+ * How loud a separated part is against the whole recording: 1 as loud, 0.01 forty decibels under it.
+ * A recording of one guitar comes back with its `vocals` and `drums` near 0.003.
+ */
+export function partLevel(part: Float32Array, whole: Float32Array): number {
+  const power = (samples: Float32Array) => {
+    let sum = 0;
+    for (let i = 0; i < samples.length; i++) sum += samples[i]! * samples[i]!;
+    return samples.length ? sum / samples.length : 0;
+  };
+  const all = power(whole);
+  if (!all) return 0;
+  return Math.min(16, Math.round(Math.sqrt(power(part) / all) * 1000) / 1000);
+}
+
+/**
  * lab.media.transcribe on the app's side: the notes in the file open in the media player (the
  * musician's own recording or video), heard by Basic Pitch (transcribe.ts). The file is decoded
  * once and kept while it stays open; the tool gets only the notes.
@@ -46,6 +61,17 @@ export function createMediaTranscriber(
   stems: StemReader = () => null,
 ) {
   let decoded: { file: Blob; samples: Promise<Float32Array> } | null = null;
+  /** The open file's own samples, decoded once. */
+  const mix = (open: Blob) => {
+    if (decoded?.file !== open) {
+      const samples = env.decode(open);
+      decoded = { file: open, samples };
+      samples.catch(() => {
+        if (decoded?.samples === samples) decoded = null;
+      });
+    }
+    return decoded.samples;
+  };
   return async function transcribe(
     range: {
       from?: number;
@@ -91,18 +117,14 @@ export function createMediaTranscriber(
       } catch {
         throw new Error("This browser can't read the separated sound.");
       }
-      return env.transcribe(part, options);
-    }
-    if (decoded?.file !== open) {
-      const samples = env.decode(open);
-      decoded = { file: open, samples };
-      samples.catch(() => {
-        if (decoded?.samples === samples) decoded = null;
-      });
+      const heard = await env.transcribe(part, options);
+      // How much of the recording this part is: a part with nothing in it says so.
+      const whole = await mix(open).catch(() => null);
+      return whole ? { ...heard, level: partLevel(part, whole) } : heard;
     }
     let samples: Float32Array;
     try {
-      samples = await decoded.samples;
+      samples = await mix(open);
     } catch {
       throw new Error("This browser can't read the sound in this file.");
     }
@@ -194,8 +216,13 @@ export function createMediaAnalyser(
         );
       }
       if (mine !== generation) throw new Error(CANCELLED_MESSAGE);
-      if (range.stem !== "drums" || !env.drums)
-        return env.analyse(samples, { from, to }, onProgress);
+      // A separated part also says how much of the recording it is.
+      const mix = read ? await env.decode(open).catch(() => null) : null;
+      const level = mix ? { level: partLevel(samples, mix) } : {};
+      if (range.stem !== "drums" || !env.drums) {
+        const heard = env.analyse(samples, { from, to }, onProgress);
+        return mix ? { ...(await heard), ...level } : heard;
+      }
       // A drum stem: its hits, and the beats when they can be found (drums alone have no chords).
       const rate = samples.length / Math.max(player.duration, 1e-6);
       const part = samples.subarray(
@@ -222,7 +249,7 @@ export function createMediaAnalyser(
             energy: [],
           } satisfies ChordAnalysis;
         });
-      return { ...analysis, drums };
+      return { ...analysis, drums, ...level };
     },
   };
 }

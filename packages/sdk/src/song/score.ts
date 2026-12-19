@@ -7,6 +7,7 @@ import type { SongMap } from "./form";
 import { keyOfNotes } from "./key";
 import { findRhythm, moments, type Rhythm } from "./rhythm";
 import { joinNotes, pickLine } from "./lines";
+import { reduceChords } from "./reduce";
 import {
   barTicks,
   TICKS,
@@ -20,13 +21,14 @@ import {
 export type { DrumName, ScoreNote, ScorePart, SongScore } from "./types";
 export { keyOfNotes } from "./key";
 export { joinNotes, pickLine } from "./lines";
+export { reduceChords } from "./reduce";
 
 /**
  * A score from a song (Song Studio): the notes the app heard, read as rhythm (rhythm.ts) and written out as
  * parts. It needs no chords and no beats from the audio: a tune hummed on its own still gives a score.
  */
 
-export type Layout = "auto" | "line" | "piano" | "band";
+export type Layout = "auto" | "line" | "piano" | "chords" | "band";
 
 export interface ScoreOptions {
   title?: string;
@@ -34,8 +36,11 @@ export interface ScoreOptions {
   melody?: boolean;
   bass?: boolean;
   /**
-   * What was recorded. "line": one voice or instrument playing single notes. "piano": one instrument playing
-   * chords, on two staves. "band": a melody and a bass line picked from everything. "auto" decides.
+   * What was recorded. "line": one voice or instrument playing single notes. "piano" and "chords": one
+   * instrument playing chords, everything heard on two staves (named for a pianist's hands, or "Upper
+   * staff" and "Lower staff" for a guitar or anything else). "band": a melody and a bass line picked from
+   * everything. "auto" decides between a line and a band; it can't tell one chord instrument from a band
+   * by its notes, so say "chords" when you know (a separated song with no drums and no voice).
    */
   layout?: Layout;
   /** The MIDI note that parts melody from bass, default 55 (G3): the bass line stays under it. */
@@ -223,17 +228,17 @@ export function songScore(
           options.lines?.solo ??
           pickLine(notes, "top", 0),
       });
-  } else if (layout === "piano") {
+  } else if (layout === "piano" || layout === "chords") {
     const [right, left] = splitHands(heard);
     if (options.melody !== false)
       lines.push({
-        name: "Right hand",
+        name: layout === "piano" ? "Right hand" : "Upper staff",
         clef: "treble",
         notes: right.map((i) => heard[i]!),
       });
     if (options.bass !== false)
       lines.push({
-        name: "Left hand",
+        name: layout === "piano" ? "Left hand" : "Lower staff",
         clef: "bass",
         notes: left.map((i) => heard[i]!),
       });
@@ -296,12 +301,18 @@ export function songScore(
   if (!rhythm) return chordsAlone(title, map, options.meter, analysis);
   const perBar = barTicks(rhythm.meter);
   let pickup = rhythm.pickup;
+  // One instrument playing chords: each chord once, held as long as it lasts, and the runs between them
+  // (reduce.ts). The upper staff takes middle C and above.
+  const reduced =
+    layout === "chords" ? reduceChords(heard, rhythm) : null;
   const parts: ScorePart[] = lines.map((line) => {
-    const placed = rhythm.place(line.notes).map((r) => ({
-      start: r.start,
-      length: r.length,
-      midi: line.notes[r.index]!.midi,
-    }));
+    const placed = reduced
+      ? reduced.filter((n) => (line.clef === "treble") === n.midi >= 60)
+      : rhythm.place(line.notes).map((r) => ({
+          start: r.start,
+          length: r.length,
+          midi: line.notes[r.index]!.midi,
+        }));
     return {
       name: line.name,
       clef: line.clef ?? clefFor(line.notes),
@@ -325,9 +336,13 @@ export function songScore(
               : (analysis.end ?? lastBar.time) - lastBar.time),
         )
       : 0;
+  // A held chord is written once at its start, so it counts to its end: the song is not over where its
+  // last chord begins.
   const lastStart = Math.max(
     0,
-    ...parts.flatMap((p) => p.notes.map((n) => n.start)),
+    ...parts.flatMap((p) =>
+      p.notes.map((n) => (reduced ? n.start + n.length - 1 : n.start)),
+    ),
     ...(kit?.hits ?? []).map((h) => h.start),
   );
   let bars = Math.max(

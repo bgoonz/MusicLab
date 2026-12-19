@@ -65,6 +65,28 @@ describe("lab.media.transcribe on the app's side", () => {
     expect(decode).toHaveBeenCalledTimes(1);
   });
 
+  it("says how loud a separated part is against the whole recording: an empty part is near nothing", async () => {
+    // One guitar, separated: nothing under vocals, the low strings under bass.
+    const whole = Float32Array.from({ length: 4000 }, (_, i) => 0.5 * Math.sin(i / 7));
+    const parts = {
+      vocals: Float32Array.from(whole, (v) => v * 0.001),
+      bass: Float32Array.from(whole, (v) => v * 0.7),
+    };
+    const run = createMediaTranscriber(
+      () => new Blob(["x"]),
+      () => player({ start: 0, end: 10 }),
+      {
+        decode: async () => whole,
+        transcribe: async () => ({ notes: [], seconds: 10, truncated: false }),
+      },
+      () => async (stem) => parts[stem as "vocals" | "bass"],
+    );
+    expect((await run({ stem: "vocals" })).level).toBeCloseTo(0.001, 3);
+    expect((await run({ stem: "bass" })).level).toBeCloseTo(0.7, 2);
+    // The whole recording has no level: it is the measure.
+    expect((await run({})).level).toBeUndefined();
+  });
+
   it("decodes again when another file opens", async () => {
     const t = setup(player({ start: 0, end: 10 }));
     await t.run({});

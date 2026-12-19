@@ -460,4 +460,57 @@ describe("songScore with the musician's corrections", () => {
     expect(s.sections[1]).toEqual({ bar: 4, label: map.sections[1]!.label });
     expect(s.timeOf!(4 * 48)).toBeCloseTo(8.5, 1);
   });
+
+  it("writes one instrument playing chords as held chords with the runs between, not as stray notes", () => {
+    // A guitar as a note model hears it: Gm6 (G2 E3 Bb3 D4) for two bars, its bass struck alone first and
+    // the chord in short broken pieces; a run of single notes; then Cm (C3 Eb3 G3) for two bars. 120 BPM.
+    const pieces = (midi: number, from: number, to: number, velocity = 0.6) =>
+      Array.from({ length: Math.round((to - from) / 0.25) }, (_, i) => ({
+        midi,
+        time: from + i * 0.25,
+        duration: 0.2,
+        velocity,
+      }));
+    const notes = [
+      { midi: 43, time: 1, duration: 3.9, velocity: 0.8 },
+      ...[52, 58, 62].flatMap((midi) => pieces(midi, 1.5, 5)),
+      // An overtone and a scrape: brief and soft.
+      { midi: 91, time: 2, duration: 0.08, velocity: 0.2 },
+      { midi: 44, time: 3, duration: 0.07, velocity: 0.25 },
+      // The run, a note every half beat, then the next chord.
+      ...[63, 62, 60, 58].map((midi, i) => ({ midi, time: 5 + i * 0.25, duration: 0.24, velocity: 0.7 })),
+      ...[48, 51, 55].flatMap((midi) => pieces(midi, 6, 10)),
+    ].sort((a, b) => a.time - b.time);
+    const options = { meter: { beats: 4, beatType: 4 as const }, tempo: 120 };
+    const whole = songScore(notes, null, null, { ...options, layout: "chords" });
+    expect(whole.parts.map((p) => p.name)).toEqual(["Upper staff", "Lower staff"]);
+    const [upper, lower] = whole.parts as [(typeof whole.parts)[0], (typeof whole.parts)[0]];
+    const at = (part: typeof upper, start: number) =>
+      part.notes.filter((n) => n.start === start).map((n) => n.midi);
+    // Gm6 once, held for its two bars: three notes below middle C and the D above it.
+    const first = lower.notes[0]!.start;
+    expect(at(lower, first)).toEqual([43, 52, 58]);
+    expect(lower.notes.filter((n) => n.start === first).every((n) => n.length >= 72)).toBe(true);
+    expect(upper.notes.some((n) => n.midi === 62 && n.length >= 48)).toBe(true);
+    // The run keeps its own notes, in order.
+    const run = [...upper.notes, ...lower.notes]
+      .filter((n) => n.length <= 12)
+      .sort((a, b) => a.start - b.start)
+      .map((n) => n.midi);
+    expect(run).toEqual([63, 62, 60, 58]);
+    // Then Cm, held; and the overtone and the scrape are nowhere.
+    expect(lower.notes.some((n) => n.midi === 48 && n.length >= 48)).toBe(true);
+    const written = new Set([...upper.notes, ...lower.notes].map((n) => n.midi));
+    expect(written.has(91)).toBe(false);
+    expect(written.has(44)).toBe(false);
+    // Far fewer signs on the page than pieces heard.
+    expect(upper.notes.length + lower.notes.length).toBeLessThan(notes.length / 3);
+    // As a band it is a top line and a bottom line, and a pianist's own names stay for the piano layout.
+    const band = songScore(notes, null, null, { ...options, layout: "band" });
+    expect(band.parts.map((p) => p.name)).toEqual(["Melody", "Bass"]);
+    expect(songScore(notes, null, null, { ...options, layout: "piano" }).parts.map((p) => p.name)).toEqual([
+      "Right hand",
+      "Left hand",
+    ]);
+  });
 });

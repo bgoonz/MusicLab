@@ -50,6 +50,12 @@ export const TranscriptionSchema = z.object({
   seconds: z.number().min(0).max(86_400),
   /** True when the notes were cut at maxNotes. */
   truncated: z.boolean(),
+  /**
+   * With `stem`: how loud that part is against the whole recording (1 as loud, 0.01 forty decibels
+   * under it). A part under about 0.03 holds nothing: a song with no singer has an empty `vocals`.
+   * Added 19 December 2026; older apps leave it out.
+   */
+  level: z.number().min(0).max(16).optional(),
 });
 export type Transcription = z.infer<typeof TranscriptionSchema>;
 
@@ -115,6 +121,8 @@ export const ChordAnalysisSchema = z.object({
   energy: z.array(z.number().min(0).max(1)).max(ANALYZE_LIMITS.maxBeats),
   /** With `stem: "drums"`: each kick, snare and hi-hat hit heard, in time order. */
   drums: z.array(DrumHitSchema).max(DRUM_HITS_MAX).optional(),
+  /** With `stem`: how loud that part is against the whole recording, as in a transcription. */
+  level: z.number().min(0).max(16).optional(),
 });
 export type ChordAnalysis = z.infer<typeof ChordAnalysisSchema>;
 

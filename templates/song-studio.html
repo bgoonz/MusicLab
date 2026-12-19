@@ -212,6 +212,29 @@
   .pane-tools .grow {
     flex: 1;
   }
+  .pane-tools {
+    flex-wrap: wrap;
+  }
+  .pane-tools .lab-chips button:not([aria-pressed="true"]) {
+    background: var(--lab-surface);
+  }
+  .written-as {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--lab-space-2);
+    color: var(--lab-muted);
+    font-size: var(--lab-text-sm);
+    background: var(--lab-bg);
+    border-radius: var(--lab-radius-sm);
+  }
+  .written-as select {
+    max-width: 15rem;
+  }
+  /* While Play plays what is written, the recording's own line is not what moves. */
+  .transport.written .scrub {
+    opacity: 0.35;
+    pointer-events: none;
+  }
   .pane-tools button {
     box-shadow: var(--lab-shadow-sm);
   }
@@ -286,6 +309,62 @@
   .track.silent > span {
     color: var(--lab-muted);
     font-weight: 400;
+  }
+  .track small {
+    font-weight: 400;
+    color: var(--lab-muted);
+  }
+  .track .nothing,
+  .track.empty .what {
+    display: none;
+  }
+  /* A part the separation found nothing in: said, and not offered to hear. */
+  .track.empty .nothing {
+    display: inline;
+  }
+  .track.empty {
+    background: transparent;
+    border-style: dashed;
+  }
+  .track.empty > span {
+    color: var(--lab-muted);
+    font-weight: 400;
+  }
+
+  /* Settings: three short groups, each with its name, then what can be done. */
+  .sets {
+    display: grid;
+    gap: var(--lab-space-5);
+    --lab-settings-min: 190px;
+  }
+  .set {
+    display: grid;
+    gap: var(--lab-space-2);
+    max-width: 46rem;
+  }
+  .set h3 {
+    margin: 0;
+    font-size: var(--lab-text-base);
+    font-weight: 650;
+  }
+  .set .lab-settings {
+    align-items: end;
+  }
+  .set p {
+    margin: 0;
+  }
+  .checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lab-space-2) var(--lab-space-6);
+  }
+  .checks label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--lab-space-2);
+  }
+  .set-actions {
+    justify-content: flex-start;
   }
 
   /* Which staff is which, above the full score. */
@@ -646,7 +725,7 @@
       <button id="save-toggle" type="button" aria-pressed="false">Save</button>
     </div>
 
-    <div class="transport">
+    <div class="transport" id="transport">
       <lab-play-button id="play" kind="play"></lab-play-button>
       <div class="scrub">
         <div class="wave" id="wave" role="slider" tabindex="0" aria-label="Place in the song" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0">
@@ -721,25 +800,30 @@
 
         <div class="side" id="parts-view" hidden>
           <div class="side" id="mixer" hidden>
+            <p id="one-note" hidden>
+              No drums and no voice were heard, so this is written as one instrument. A separation only knows
+              voice, drums, bass and everything else: a guitar or a piano alone comes back in two halves, its
+              low notes under Bass and the rest under Other instruments.
+            </p>
             <p class="lab-muted" id="mixer-help">Solo plays one part alone. Mute leaves a part out, so you can play it yourself.</p>
             <div class="tracks" id="hear" role="group" aria-label="Which instruments play">
               <div class="track" data-stem="vocals">
-                <span>Vocals</span>
+                <span>Vocals<small class="nothing"> Nothing heard</small></span>
                 <button type="button" data-solo aria-pressed="false" aria-label="Solo vocals">Solo</button>
                 <button type="button" data-mute aria-pressed="false" aria-label="Mute vocals">Mute</button>
               </div>
               <div class="track" data-stem="drums">
-                <span>Drums</span>
+                <span>Drums<small class="nothing"> Nothing heard</small></span>
                 <button type="button" data-solo aria-pressed="false" aria-label="Solo drums">Solo</button>
                 <button type="button" data-mute aria-pressed="false" aria-label="Mute drums">Mute</button>
               </div>
               <div class="track" data-stem="bass">
-                <span>Bass</span>
+                <span>Bass<small class="nothing"> Nothing heard</small></span>
                 <button type="button" data-solo aria-pressed="false" aria-label="Solo bass">Solo</button>
                 <button type="button" data-mute aria-pressed="false" aria-label="Mute bass">Mute</button>
               </div>
               <div class="track" data-stem="other">
-                <span>Other<span class="more"> instruments</span></span>
+                <span>Other<span class="more"> instruments</span><small class="what"> guitars, keys and the rest</small><small class="nothing"> Nothing heard</small></span>
                 <button type="button" data-solo aria-pressed="false" aria-label="Solo other instruments">Solo</button>
                 <button type="button" data-mute aria-pressed="false" aria-label="Mute other instruments">Mute</button>
               </div>
@@ -763,7 +847,20 @@
         </div>
 
         <div class="pane-tools" id="pane-tools" hidden>
-          <button id="hear-score" type="button" aria-pressed="false">Hear the written notes</button>
+          <span class="lab-muted" id="source-label">Play plays</span>
+          <div class="lab-chips" id="source" role="group" aria-labelledby="source-label">
+            <button type="button" data-source="written" aria-pressed="false">What is written</button>
+            <button type="button" data-source="recording" aria-pressed="true">The recording</button>
+          </div>
+          <label class="written-as">Written as
+            <select id="layout">
+              <option value="auto">Work it out</option>
+              <option value="line">One line: a voice, a tune</option>
+              <option value="chords">One instrument playing chords</option>
+              <option value="piano">Piano, two hands</option>
+              <option value="band">A band, or a singer with chords</option>
+            </select>
+          </label>
           <span class="grow"></span>
           <button id="smaller" type="button" aria-label="Smaller">−</button>
           <button id="larger" type="button" aria-label="Larger">+</button>
@@ -834,51 +931,62 @@
     </div>
   </section>
 
-  <lab-settings-section id="more">
-    <label>Title <input id="title" type="text" maxlength="80" autocomplete="off" /></label>
-    <label>Composer <input id="composer" type="text" maxlength="60" autocomplete="off" /></label>
-    <label>What was playing
-      <select id="layout">
-        <option value="auto">Work it out</option>
-        <option value="line">One voice or instrument</option>
-        <option value="piano">Piano, two hands</option>
-        <option value="band">A band, or a singer with chords</option>
-      </select>
-    </label>
-    <label><input id="want-melody" type="checkbox" checked /> Melody</label>
-    <label><input id="want-bass" type="checkbox" checked /> Bass</label>
-    <label id="other-choice" hidden><input id="want-other" type="checkbox" checked /> Other instruments</label>
-    <label id="drums-choice" hidden><input id="want-drums" type="checkbox" checked /> Drums</label>
-    <label>Chord names
-      <select id="chord-style">
-        <option value="text">Cmaj7, Cm7</option>
-        <option value="jazz">C△7, C-7</option>
-      </select>
-    </label>
-    <label><input id="simple" type="checkbox" /> Simple chords: C for Cmaj7 and C6, Am for Am7</label>
-    <label><input id="numerals" type="checkbox" /> Roman numerals under the chords</label>
-    <label>Capo
-      <select id="capo">
-        <option value="0">None</option>
-        <option value="1">Fret 1</option>
-        <option value="2">Fret 2</option>
-        <option value="3">Fret 3</option>
-        <option value="4">Fret 4</option>
-        <option value="5">Fret 5</option>
-        <option value="6">Fret 6</option>
-        <option value="7">Fret 7</option>
-      </select>
-      <span class="lab-muted">The chords are named as the shapes you play.</span>
-    </label>
-    <label>Paper
-      <select id="paper-size">
-        <option value="letter">Letter</option>
-        <option value="a4">A4</option>
-      </select>
-    </label>
-    <button id="again" type="button">Listen again</button>
-    <button id="player" type="button" aria-pressed="false">Show every player control</button>
-    <button id="markers" type="button" hidden>Add the sections as markers</button>
+  <lab-settings-section id="more" plain>
+    <div class="sets">
+      <section class="set" aria-labelledby="set-page">
+        <h3 id="set-page">The page</h3>
+        <div class="lab-settings">
+          <label><span class="lab-label">Title</span> <input id="title" type="text" maxlength="80" autocomplete="off" /></label>
+          <label><span class="lab-label">Composer</span> <input id="composer" type="text" maxlength="60" autocomplete="off" /></label>
+          <label><span class="lab-label">Paper</span>
+            <select id="paper-size">
+              <option value="letter">Letter</option>
+              <option value="a4">A4</option>
+            </select>
+          </label>
+        </div>
+      </section>
+      <section class="set" aria-labelledby="set-chords">
+        <h3 id="set-chords">Chords</h3>
+        <div class="lab-settings">
+          <label><span class="lab-label">Chord names</span>
+            <select id="chord-style">
+              <option value="text">Cmaj7, Cm7</option>
+              <option value="jazz">C△7, C-7</option>
+            </select>
+          </label>
+          <label><span class="lab-label">Capo</span>
+            <select id="capo">
+              <option value="0">None</option>
+              <option value="1">Fret 1</option>
+              <option value="2">Fret 2</option>
+              <option value="3">Fret 3</option>
+              <option value="4">Fret 4</option>
+              <option value="5">Fret 5</option>
+              <option value="6">Fret 6</option>
+              <option value="7">Fret 7</option>
+            </select>
+          </label>
+          <label><input id="simple" type="checkbox" /> Simple chords: C for Cmaj7 and C6</label>
+          <label><input id="numerals" type="checkbox" /> Roman numerals</label>
+        </div>
+        <p class="lab-muted">With a capo the chords are named as the shapes you play.</p>
+      </section>
+      <section class="set" aria-labelledby="set-staves">
+        <h3 id="set-staves">Staves in the score</h3>
+        <div class="checks">
+          <label><input id="want-melody" type="checkbox" checked /> <span id="melody-name">Melody</span></label>
+          <label><input id="want-bass" type="checkbox" checked /> <span id="bass-name">Bass</span></label>
+          <label id="other-choice" hidden><input id="want-other" type="checkbox" checked /> Other instruments</label>
+          <label id="drums-choice" hidden><input id="want-drums" type="checkbox" checked /> Drums</label>
+        </div>
+      </section>
+      <div class="lab-row set-actions">
+        <button id="again" type="button">Listen again</button>
+        <button id="player" type="button" aria-pressed="false">Show every player control</button>
+        <button id="markers" type="button" hidden>Add the sections as markers</button>
+      </div>
+    </div>
   </lab-settings-section>
 </div>
 
@@ -900,6 +1008,10 @@
   let notes = null; // every note heard, or null before that
   let lines = null; // the same sound as single lines { solo, melody, bass }, from apps that have them
   let stemLines = null; // from a separated song: { melody, other, bass, drums }, each from its own stem
+  let single = false; // a separated song with no drums and no voice: one instrument, written whole
+  let partLevels = {}; // a separated song's parts, how loud each is against the whole (0–1), as far as known
+  const QUIET = 0.03; // a part under this holds nothing (about 30 dB under the recording)
+  const hearWritten = { lead: true, score: false }; // on each written page: Play plays the page, or the recording
   let score = null; // the song as heard, with the musician's timing fixes
   let shown = null; // the same with its chords named as this musician wants them (simple, under a capo)
   let version = 0; // counts every rewrite, so a view knows whether it shows the latest
@@ -1088,6 +1200,8 @@
   /** Nothing is written yet. `place`: and the musician is back at the start, on the chords. */
   function reset(place = true) {
     analysis = map = notes = lines = stemLines = score = shown = null;
+    single = false;
+    partLevels = {};
     analysed = false;
     version++;
     stopped = false;
@@ -1167,7 +1281,7 @@
     try {
       await hearNotes(to, late, keep ? 0 : 0.3);
       // The instruments were separated meanwhile: each line from its own part.
-      if (!late() && lab.media.stems.status === "ready" && !stemLines) await hearNotes(to, late, 0.3);
+      if (!late() && lab.media.stems.status === "ready" && !stemLines && !single) await hearNotes(to, late, 0.3);
     } catch (error) {
       if (late()) return;
       noteTrouble = message(error, "Couldn't hear the notes.");
@@ -1191,24 +1305,48 @@
       stemLines = null;
       return;
     }
-    // A separated song: the melody from the voice (or the other instruments when nobody sings), the
-    // bass from the bass, the drums from the drums.
+    // A separated song. First who is there: the voice and the drums each say how much of the recording
+    // they are.
     const part = {};
-    const names = ["vocals", "other", "bass"];
-    for (const [i, stem] of names.entries()) {
+    const hearPart = async (stem, from, share) => {
       const text = `Writing down the ${PARTS[stem]}…`;
-      progress(at(i / 4), text);
-      const heard = await lab.media.transcribe({ from: 0, to, stem, lines: true, onProgress: step(i / 4, 1 / 4, text) });
-      if (late()) return;
+      progress(at(from), text);
+      const heard = await lab.media.transcribe({ from: 0, to, stem, lines: true, onProgress: step(from, share, text) });
+      if (typeof heard.level === "number") partLevels[stem] = heard.level;
       part[stem] = heard.lines ? heard.lines.solo : heard.notes;
-    }
-    progress(at(3 / 4), "Writing down the drums…");
+    };
+    partLevels = {};
+    single = false;
+    await hearPart("vocals", 0, 1 / 4);
+    if (late()) return;
+    progress(at(1 / 4), "Writing down the drums…");
     let drums = [];
     try {
-      drums = (await lab.media.analyze({ from: 0, to, stem: "drums" })).drums || [];
+      const kit = await lab.media.analyze({ from: 0, to, stem: "drums" });
+      drums = kit.drums || [];
+      if (typeof kit.level === "number") partLevels.drums = kit.level;
     } catch {
       // No drum part then; the rest of the score stands.
     }
+    if (late()) return;
+    if (partLevels.vocals < QUIET && partLevels.drums < QUIET) {
+      // No voice and no drums: one instrument. A separation splits a guitar or a piano alone in two (its
+      // low notes go to "bass"), and a line picked out of each half is a handful of stray notes. So the
+      // whole recording is written together, every note of it.
+      single = true;
+      const text = "Writing down the notes…";
+      progress(at(1 / 3), text);
+      const heard = await lab.media.transcribe({ from: 0, to, lines: true, onProgress: step(1 / 3, 2 / 3, text) });
+      if (late()) return;
+      notes = heard.notes;
+      lines = heard.lines || null;
+      stemLines = null;
+      return;
+    }
+    // The melody from the voice (or the other instruments when nobody sings), the bass from the bass.
+    await hearPart("other", 1 / 3, 1 / 3);
+    if (late()) return;
+    await hearPart("bass", 2 / 3, 1 / 3);
     if (late()) return;
     // A sung song has many more notes in the voice than a few stray ones. The other instruments then get
     // a staff of their own, when they play more than a few notes.
@@ -1244,9 +1382,11 @@
           ? noteTrouble
             ? `Only the chords are written down. ${noteTrouble}`
             : "Only the chords were clear enough to write down."
-          : stemLines
-            ? "Written down, each instrument from its own part: check it by ear."
-            : "Written down from listening: check it by ear.",
+          : single
+            ? "Written down as one instrument (no drums and no voice were heard): check it by ear."
+            : stemLines
+              ? "Written down, each instrument from its own part: check it by ear."
+              : "Written down from listening: check it by ear.",
         state.duration > LIMIT ? `This is the first ${LIMIT / 60} minutes.` : "",
       ].join(" ").trim(),
     );
@@ -1290,7 +1430,8 @@
     const [beats, beatType] = fix.meter.split("/").map(Number);
     const written = lab.notation.songScore(moved(notes) || [], analysis, map, {
       title: title(),
-      layout: $("layout").value,
+      // One instrument found by the separation is written as one, unless the musician says otherwise.
+      layout: single && $("layout").value === "auto" ? "chords" : $("layout").value,
       melody: $("want-melody").checked,
       bass: $("want-bass").checked,
       ...(fix.tempo ? { tempo: fix.tempo } : {}),
@@ -1309,6 +1450,10 @@
         : {}),
     });
     score = written.bars && (written.chords.length || written.parts.some((p) => p.notes.length)) ? written : null;
+    // The two staves, by the names they have on the page.
+    const laid = single && $("layout").value === "auto" ? "chords" : $("layout").value;
+    $("melody-name").textContent = laid === "chords" ? "Upper staff" : laid === "piano" ? "Right hand" : "Melody";
+    $("bass-name").textContent = laid === "chords" ? "Lower staff" : laid === "piano" ? "Left hand" : "Bass";
     const looped = loopFrom >= 0 ? [barTimes[loopFrom], barTimes[loopTo]] : null;
     // The loop is laid again on the new bars below: until then the Loop choice must not read it as gone.
     if (looped) loopSetAt = performance.now();
@@ -1499,9 +1644,10 @@
     $("pending").hidden = !page || view === "chords" || noted;
     if (!$("pending").hidden) $("pending").textContent = pendingText();
     $("pane-tools").hidden = !!screen || view === "chords" || !noted;
-    $("hear-score").hidden = view !== "score";
     drawOffer();
-    if (screen || view !== "score") stopScore();
+    // What is written stops playing when its page is left.
+    if (screen || (chart && view !== "lead") || ($("sheet").playing && view !== "score")) stopScore();
+    else drawSource();
     if (page && view === "chords") drawGrid();
     if (!page || !score || !noted || view === "chords" || drawn[view] === version) return;
     try {
@@ -1590,28 +1736,107 @@
     $("lead-view").style.setProperty("--zoom", String(leadZoom));
   }
 
-  // The written notes, played as written, to check them against the recording.
+  // ---------- What is written, played: the lead sheet as its tune over its chords, the score as its staves ----------
+  /** On this page Play plays what is written on it (not the recording). */
+  const writtenHere = () => !screen && (view === "lead" || view === "score") && pitched() && hearWritten[view];
+  let chart = null; // the lead sheet playing: { timer }
+  const playingWritten = () => !!chart || !!$("sheet").playing;
+  function drawSource() {
+    const written = writtenHere();
+    for (const button of $("source").querySelectorAll("button"))
+      button.setAttribute("aria-pressed", String((button.dataset.source === "written") === written));
+    $("transport").classList.toggle("written", written || playingWritten());
+    $("play").playing = state.playing || playingWritten();
+  }
   function stopScore() {
     if ($("sheet").playing) $("sheet").stop();
-    hearing(false);
+    if (chart) {
+      clearInterval(chart.timer);
+      chart = null;
+      lab.sound.cancelScheduled();
+    }
+    drawSource();
   }
-  function hearing(on) {
-    $("hear-score").setAttribute("aria-pressed", String(on));
-    $("hear-score").textContent = on ? "Stop the written notes" : "Hear the written notes";
+  /**
+   * The lead sheet as a player reads it: the tune on a piano, and under it each chord struck on its bar
+   * (and again on every bar it lasts), at the written tempo and at the player's speed.
+   */
+  async function playChart() {
+    const tune = shown.parts.find((part) => part.notes.length && part.name !== "Drums");
+    const rate = state.rate > 0 ? state.rate : 1;
+    const tick = 60 / ((score.tempo || 120) * 12 * rate); // seconds in a tick: 12 ticks to a quarter note
+    const bar = perBar();
+    const end = score.bars * bar;
+    const first = Math.min(0, ...(tune ? tune.notes.map((note) => note.start) : [0]));
+    const events = [];
+    for (const note of tune ? tune.notes : [])
+      events.push({ at: note.start, play: (time) => lab.sound.note(note.midi, Math.max(0.08, note.length * tick), time, { velocity: 0.85 }) });
+    shown.chords.forEach((chord, i) => {
+      const name = /^[A-G]/.test(chord.text) ? chord.text.split("/")[0] : "";
+      if (!name) return;
+      const until = Math.min(end, shown.chords[i + 1] ? shown.chords[i + 1].start : end);
+      // Struck where it is written, then on each bar line while it lasts.
+      for (let at = chord.start; at < until; at = (Math.floor(at / bar) + 1) * bar) {
+        const length = Math.min(until, (Math.floor(at / bar) + 1) * bar) - at;
+        events.push({
+          at,
+          play: (time) => lab.sound.chord(name, Math.max(0.2, length * tick * 0.95), time, { octave: 3, instrument: "electric-piano", velocity: 0.5 }),
+        });
+      }
+    });
+    if (!events.length) return;
+    events.sort((x, y) => x.at - y.at);
+    await lab.sound.load("piano", "electric-piano").catch(quiet);
+    const start = lab.clock.now() + 0.15;
+    let next = 0;
+    const run = { timer: 0 };
+    // A few seconds are handed to the sound at a time, so Stop is heard at once.
+    const feed = () => {
+      if (chart !== run) return;
+      const now = lab.clock.now();
+      while (next < events.length && start + (events[next].at - first) * tick < now + 1.5) {
+        const event = events[next++];
+        event.play(Math.max(now + 0.02, start + (event.at - first) * tick));
+      }
+      if (next >= events.length && now > start + (end - first) * tick + 0.5) stopScore();
+    };
+    chart = run;
+    run.timer = setInterval(feed, 250);
+    feed();
   }
-  $("hear-score").addEventListener("click", async () => {
-    const sheet = $("sheet");
-    if (sheet.playing) return stopScore();
+  /** Play, on a written page set to play what is written. */
+  async function playWritten() {
     if (state.playing) await lab.media.pause().catch(quiet);
-    hearing(true);
     try {
-      await sheet.play();
+      if (view === "lead") await playChart();
+      else {
+        const playing = $("sheet").play();
+        drawSource();
+        await playing;
+      }
     } catch (error) {
-      hearing(false);
+      stopScore();
       say(message(error, "Couldn't play the written notes."));
     }
+    drawSource();
+  }
+  $("sheet").addEventListener("stop", () => drawSource());
+  $("source").addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button || (view !== "lead" && view !== "score")) return;
+    stopScore();
+    if (state.playing) lab.media.pause().catch(quiet);
+    hearWritten[view] = button.dataset.source === "written";
+    settled = true;
+    drawSource();
+    say(
+      hearWritten[view]
+        ? view === "lead"
+          ? "Play now plays the lead sheet: its tune over its chords."
+          : "Play now plays the score as written."
+        : "Play now plays the recording.",
+    );
   });
-  $("sheet").addEventListener("stop", () => hearing(false));
 
   // ---------- The chords, bar by bar ----------
   function drawGrid() {
@@ -2095,8 +2320,13 @@
       off.clear();
       for (const stem of Object.keys(PARTS)) if (!(stems.levels[stem] > 0)) off.add(stem);
     }
+    $("one-note").hidden = !single;
     for (const track of $("hear").querySelectorAll(".track")) {
       const stem = track.dataset.stem;
+      // A part with nothing in it says so, and isn't offered to hear.
+      const empty = partLevels[stem] < QUIET;
+      track.classList.toggle("empty", empty);
+      for (const button of track.querySelectorAll("button")) button.disabled = empty;
       track.classList.toggle("silent", !plays(stem));
       track.querySelector("[data-solo]").setAttribute("aria-pressed", String(alone === stem));
       track.querySelector("[data-mute]").setAttribute("aria-pressed", String(off.has(stem)));
@@ -2197,7 +2427,7 @@
           // Separated: a range brought out of the whole song is no longer wanted, and each line is
           // written again from its own part. The page stays where the musician is.
           if (next.focus && next.focus !== "full") lab.media.setFocus("full").catch(quiet);
-          if (!stemLines) listen(true);
+          if (!stemLines && !single) listen(true);
         }
       }
       drawParts();
@@ -2206,13 +2436,16 @@
         write();
       }
     }
-    $("play").playing = next.playing;
     if (next.playing && !before.playing) stopScore();
+    $("play").playing = next.playing || playingWritten();
     follow();
   });
   $("play").addEventListener("toggle", (event) => {
     touched = 0;
     settled = true;
+    // On a written page set to it, Play plays the page: the lead sheet's tune and chords, or the score.
+    if (playingWritten()) return stopScore();
+    if (event.detail.playing && writtenHere()) return void playWritten();
     (event.detail.playing ? lab.media.play() : lab.media.pause()).catch((error) => {
       $("play").playing = state.playing;
       say(message(error, "Couldn't play it here."));
