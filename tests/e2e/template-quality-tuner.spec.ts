@@ -19,6 +19,9 @@ async function openTuner(page: Page) {
       await details.locator("summary").click();
     await expect(details).toHaveAttribute("open", "", { timeout: 1_000 });
   }).toPass();
+  // lab.load() writes the saved Hold a note and A4 after the first paint. Checking either before
+  // that lands lets the load undo the choice (the hold then never starts, or the preset is lost).
+  await sandboxFrame(page).evaluate(() => window.lab.load());
   return frame;
 }
 
