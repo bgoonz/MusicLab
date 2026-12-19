@@ -27,7 +27,11 @@ import { moveDeviceMemory, savedByTool } from "../services/memory";
 import type { DrillSource, SessionRecord } from "../services/routines";
 import { lastOpened, recentTools } from "../services/recent";
 import { lastPracticedByTool } from "../services/practiced";
-import { purgeExpired, type ToolRecord } from "../services/tools";
+import {
+  listLibrary,
+  remainingDeleted,
+  type ToolRecord,
+} from "../services/tools";
 import {
   suggestPublished,
   sweepOrphansOnce,
@@ -121,24 +125,36 @@ export function LibraryPage() {
   useEffect(() => {
     setMine(null);
     setMineError(null);
-    pageRead(() => tools.list()).then(setMine, (e: unknown) =>
-      setMineError(e ?? new Error("No answer")),
+    let active = true;
+    setDeletedCount(0);
+    pageRead(() => listLibrary(tools)).then(
+      (library) => {
+        if (!active) return;
+        setMine(library.active);
+        if (library.deleted.length)
+          void remainingDeleted(
+            tools,
+            savedByTool(
+              services.progress,
+              services.memory,
+              services.memoryFiles,
+            ),
+            library.deleted,
+          ).then(
+            (list) => {
+              if (active) setDeletedCount((count) => count + list.length);
+            },
+            () => {},
+          );
+      },
+      (e: unknown) => {
+        if (active) setMineError(e ?? new Error("No answer"));
+      },
     );
-    void purgeExpired(
-      tools,
-      savedByTool(services.progress, services.memory, services.memoryFiles),
-    )
-      .catch(() => 0)
-      .then(() => tools.listDeleted())
-      .then(
-        (list) => setDeletedCount(list.length),
-        () => setDeletedCount(0),
-      );
     // Your community entries whose tool is gone leave the community (once per app load).
     void sweepOrphansOnce(services.community, user, tools).catch(() => {});
     // Signed in: tools still on this device from guest use can be moved into the account.
     if (!user.isGuest) {
-      let active = true;
       void Promise.all([
         device.tools.list(),
         device.lessons.list(),
@@ -161,10 +177,10 @@ export function LibraryPage() {
             lists.reduce((count, list) => count + list.length, progress),
           );
       });
-      return () => {
-        active = false;
-      };
     } else setDeviceCount(0);
+    return () => {
+      active = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the other services are rebuilt together with the ones listed
   }, [tools, user.isGuest, device, mineAttempt]);
 

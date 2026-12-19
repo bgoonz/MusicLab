@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { afterFirstTool } from "../services/after-startup";
 import { Button, Card, Field } from "../ui";
 import { useServices } from "../app/services";
 import {
@@ -118,18 +119,21 @@ export function Ratings({
   useEffect(() => {
     let live = true;
     setSummary(null);
-    void refresh()
-      .then((list) => {
-        if (!live) return;
-        // A rating picked before signing in stays until there's a saved one to show instead.
-        const own = list.find((r) => r.uid === user.id);
-        if (own) {
-          setRating(own.rating);
-          setText(own.text);
-        }
-      })
-      .catch(() => live && setSummary({ average: null, count: 0 }));
+    const cancel = afterFirstTool(() => {
+      void refresh()
+        .then((list) => {
+          if (!live) return;
+          // A rating picked before signing in stays until there's a saved one to show instead.
+          const own = list.find((r) => r.uid === user.id);
+          if (own) {
+            setRating(own.rating);
+            setText(own.text);
+          }
+        })
+        .catch(() => live && setSummary({ average: null, count: 0 }));
+    });
     return () => {
+      cancel();
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh is rebuilt each render; reload for another tool or account only

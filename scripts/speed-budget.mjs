@@ -56,3 +56,21 @@ export function judgeReady(pages, budgetMs = READY_BUDGET_MS) {
   });
   return { budgetMs, results, ok: results.every((result) => result.ok) };
 }
+
+/**
+ * Catch the idle Firestore bundle competing with the frame again, or a broken repeat-visit cache.
+ * Limits based on the seven practice routes on 19 Dec. Independent of the 2.5 s product goal.
+ * @param {{readyMs: number | null, transferBytes: number}[]} runs
+ * @param {boolean} warm
+ */
+export function judgeTransfer(runs, warm) {
+  const limitKiB = warm ? 32 : 820;
+  return {
+    limitKiB,
+    ok:
+      runs.length > 0 &&
+      runs.every(
+        (run) => run.readyMs !== null && run.transferBytes <= limitKiB * KIB,
+      ),
+  };
+}

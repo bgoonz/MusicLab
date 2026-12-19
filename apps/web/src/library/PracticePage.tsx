@@ -12,6 +12,7 @@ import {
   reportPracticeResult,
 } from "../services/firebase";
 import { useServices } from "../app/services";
+import { firstToolFinished } from "../services/after-startup";
 import { Ratings } from "../community/Ratings";
 import { templateKey } from "../services/community";
 import { useTheme } from "../app/theme";
@@ -124,6 +125,10 @@ export function PracticePage() {
   const keepScore = useKeepScore(toolSetup.storageKey ?? manifest?.id ?? null);
   // Only once the tool has loaded: a page whose tool failed to download wasn't "opened" (U1).
   const loadedTool = Boolean(tool);
+  useEffect(() => {
+    if (toolError || !page || !manifest || tool === null) firstToolFinished();
+  }, [toolError, page, manifest, tool]);
+  useEffect(() => firstToolFinished, []);
   useEffect(() => {
     if (page && manifest && loadedTool)
       rememberOpened(user.id, `/practice/${page.slug}`, manifest.title);
@@ -263,6 +268,8 @@ export function PracticePage() {
             openTool={templateOpener("practice", page.file, navigate)}
             bar={bar}
             onEvent={(event) => {
+              if (event.kind === "status" && event.status !== "booting")
+                firstToolFinished();
               keepScore.onEvent(event);
               if (isGapClick) onGapClickResult(event);
               if (event.kind === "result")

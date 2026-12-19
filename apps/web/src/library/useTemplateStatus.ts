@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { useIsAdmin } from "../admin/access";
 import { useServices } from "../app/services";
-import { afterStartup } from "../services/after-startup";
+import { afterFirstTool, afterStartup } from "../services/after-startup";
 import {
   currentTemplateStatus,
   followTemplateStatus,
@@ -14,17 +14,14 @@ import {
 } from "./template-status";
 
 /**
- * The live status. `eager` opens the database right away (a template's own page, which may have to
+ * The live status. `eager` skips the idle wait (a template's own page, which may have to
  * send the visitor on); otherwise it waits until the page has loaded, like the banners.
  */
 export function useTemplateStatus(eager = false): TemplateStatus {
   const { loadDb } = useServices();
   useEffect(() => {
     if (!loadDb || templateStatusStarted()) return;
-    if (eager) {
-      void followTemplateStatus(loadDb);
-      return;
-    }
+    if (eager) return afterFirstTool(() => void followTemplateStatus(loadDb));
     return afterStartup(() => void followTemplateStatus(loadDb));
   }, [loadDb, eager]);
   return useSyncExternalStore(

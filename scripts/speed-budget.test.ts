@@ -4,6 +4,7 @@ import {
   READY_BUDGET_MS,
   judgeHomeJs,
   judgeReady,
+  judgeTransfer,
   median,
 } from "./speed-budget.mjs";
 
@@ -74,4 +75,18 @@ describe("time to ready budget", () => {
     );
     expect(judgeReady([{ page: "tuner", runs: [null] }]).ok).toBe(false);
   });
+});
+
+it("checks each transfer, including cache misses on a warm visit and missing first actions", () => {
+  const run = { readyMs: 5000, transferBytes: kib(800) };
+  expect(judgeTransfer([run], false).ok).toBe(true);
+  expect(
+    judgeTransfer([run, { ...run, transferBytes: kib(930) }], false).ok,
+  ).toBe(false);
+  expect(judgeTransfer([run], true).ok).toBe(false);
+  expect(judgeTransfer([{ ...run, transferBytes: kib(5) }], true).ok).toBe(
+    true,
+  );
+  expect(judgeTransfer([{ ...run, readyMs: null }], false).ok).toBe(false);
+  expect(judgeTransfer([], false).ok).toBe(false);
 });

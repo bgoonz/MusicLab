@@ -8,7 +8,7 @@ import { classes } from "../app/classes";
 import {
   DELETED_KEEP_DAYS,
   daysLeft,
-  purgeExpired,
+  remainingDeleted,
   type ToolRecord,
 } from "../services/tools";
 import { savedByTool } from "../services/memory";
@@ -52,17 +52,17 @@ export function RecentlyDeleted({
 
   useEffect(() => {
     let live = true;
-    void purgeExpired(tools, savedByTool(progress, memory, memoryFiles))
-      .catch(() => 0)
-      .then(() => tools.listDeleted())
-      .then(
-        (list) => {
-          if (live) setDeleted(list);
-        },
-        () => {
-          if (live) setDeleted([]);
-        },
-      );
+    void remainingDeleted(
+      tools,
+      savedByTool(progress, memory, memoryFiles),
+    ).then(
+      (list) => {
+        if (live) setDeleted(list);
+      },
+      () => {
+        if (live) setDeleted([]);
+      },
+    );
     return () => {
       live = false;
     };

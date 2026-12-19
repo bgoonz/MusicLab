@@ -132,8 +132,8 @@ export interface NewVersion {
 }
 
 export interface ToolRepository {
-  /** The owner's tools, most recently changed first; deleted tools are left out. */
-  list(): Promise<ToolRecord[]>;
+  /** The owner's tools, most recently changed first; deleted tools are left out by default. */
+  list(options?: { includeDeleted?: boolean }): Promise<ToolRecord[]>;
   /** The deleted tools waiting in Recently deleted, most recently deleted first. */
   listDeleted(): Promise<ToolRecord[]>;
   /**
@@ -181,23 +181,39 @@ export interface ToolRepository {
   remove(toolId: string): Promise<void>;
 }
 
-/**
- * Delete for good every tool deleted 30 or more days ago, and what it saved. Runs when the library
- * loads (there is no server job: guests' tools live only in the browser). Returns how many went.
- */
-export async function purgeExpired(
+/** Both sections come from the same owner query. Active tools can render before cleanup finishes. */
+export async function listLibrary(tools: ToolRepository) {
+  const records = await tools.list({ includeDeleted: true });
+  return {
+    active: records.filter((record) => record.deletedAt === undefined),
+    deleted: records
+      .filter((record) => record.deletedAt !== undefined)
+      .sort((a, b) => b.deletedAt! - a.deletedAt!),
+  };
+}
+
+/** Purge tools deleted at least 30 days ago and return the ones still available to restore. */
+export async function remainingDeleted(
   tools: ToolRepository,
   progress?: { clear(toolId: string): Promise<void> },
+  deleted?: ToolRecord[],
   now = Date.now(),
-): Promise<number> {
-  let purged = 0;
-  for (const record of await tools.listDeleted()) {
-    if (!expired(record, now)) continue;
-    await tools.remove(record.id);
-    await progress?.clear(record.id).catch(() => {});
-    purged += 1;
+): Promise<ToolRecord[]> {
+  const remaining: ToolRecord[] = [];
+  try {
+    for (const record of deleted ?? (await tools.listDeleted())) {
+      if (!expired(record, now)) {
+        remaining.push(record);
+        continue;
+      }
+      await tools.remove(record.id);
+      await progress?.clear(record.id).catch(() => {});
+    }
+  } catch {
+    // A partial purge may have removed some records. Show what's actually left.
+    return tools.listDeleted();
   }
-  return purged;
+  return remaining;
 }
 
 interface Schema extends DBSchema {
@@ -236,9 +252,9 @@ export class IndexedDbToolRepository implements ToolRepository {
     return (await this.#db).getAllFromIndex("tools", "byOwner", this.ownerId);
   }
 
-  async list() {
+  async list({ includeDeleted = false } = {}) {
     return (await this.#all())
-      .filter((t) => t.deletedAt === undefined)
+      .filter((t) => includeDeleted || t.deletedAt === undefined)
       .sort((a, b) => b.updatedAt - a.updatedAt);
   }
 

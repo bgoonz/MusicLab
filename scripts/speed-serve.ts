@@ -186,18 +186,27 @@ export async function checkBuilt() {
 
 /** The app and the sandbox, served with the hosts' headers. Close them when done. */
 export async function startServers(): Promise<Server[]> {
+  // Mirror Firebase Hosting and the sandbox _headers for repeat visits.
+  const immutable = "public, max-age=31536000, immutable";
   const origins = { sandboxOrigin: SANDBOX_ORIGIN, appOrigins: [APP_ORIGIN] };
   return [
     await serve(APP_DIST, APP_PORT, {
       fallback: "/index.html",
-      headers: () => ({ "Cache-Control": "no-cache" }),
+      headers: (path) => ({
+        "Cache-Control": path.startsWith("/assets/") ? immutable : "no-cache",
+      }),
     }),
     await serve(SANDBOX_DIST, SANDBOX_PORT, {
       extensionless: true,
       headers: (path) =>
         path === "/run.html" || path === "/run"
           ? documentHeaders(origins)
-          : assetHeaders(),
+          : {
+              ...assetHeaders(),
+              "Cache-Control": /^\/(assets|sounds)\//.test(path)
+                ? immutable
+                : "no-cache",
+            },
     }),
   ];
 }

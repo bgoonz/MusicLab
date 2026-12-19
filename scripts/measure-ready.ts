@@ -14,13 +14,17 @@
  *
  *   scripts/heavy.sh npx tsx scripts/measure-ready.ts [--runs 3] [--page <path-part>] [--no-build] [--report-only]
  *
+ * --warm first opens the same page in a separate tab in the same context, then measures a
+ * repeat visit with the HTTP cache intact. --trace lists local resources by completion time.
+ * --transfer-only checks bytes through readiness independently of the longer-term time goal.
+ *
  * The build step makes the two production builds into their own folders (the app into
  * apps/web/dist-e2e-speed, the sandbox into apps/sandbox/dist-e2e-speed), so it never replaces the
  * apps/web/dist that deploys and other checks use. Ports: SPEED_APP_PORT (5455) and SPEED_SANDBOX_PORT (5456).
  */
 import { chromium, devices, type Browser } from "@playwright/test";
 import { CHROMIUM_MUTE } from "../tests/mute";
-import { READY_BUDGET_MS, judgeReady } from "./speed-budget.mjs";
+import { READY_BUDGET_MS, judgeReady, judgeTransfer } from "./speed-budget.mjs";
 import { DAILY_FIVE, readyAt, type DailyPage } from "./daily-five";
 import {
   APP_ORIGIN,
@@ -35,22 +39,44 @@ import {
 async function oneRun(
   browser: Browser,
   page: DailyPage,
-  { inspect = false, throttle = true } = {},
+  { inspect = false, throttle = true, warm = false, trace = false } = {},
 ): Promise<{
   readyMs: number | null;
   fcpMs: number | null;
-  transferKiB: number;
+  transferBytes: number;
 }> {
   const context = await browser.newContext({
     ...devices["Pixel 7"],
     serviceWorkers: "block",
   });
   try {
+    if (warm) {
+      const first = await context.newPage();
+      await first.goto(APP_ORIGIN + page.path);
+      if (
+        (await readyAt(await toolFrame(first, 30_000), page.ready, 30_000)) ===
+        null
+      )
+        throw new Error("Could not warm " + page.name);
+      await first.close();
+    }
     const tab = await context.newPage();
     const cdp = await context.newCDPSession(tab);
     await cdp.send("Network.enable");
+    const resources = new Map<string, string>();
+    const start = Date.now();
+    if (trace)
+      cdp.on("Network.responseReceived", ({ requestId, response }) => {
+        resources.set(requestId, new URL(response.url).pathname);
+      });
     let transferred = 0;
     cdp.on("Network.loadingFinished", (event) => {
+      if (trace)
+        console.log(
+          Date.now() - start,
+          event.encodedDataLength,
+          resources.get(event.requestId),
+        );
       transferred += event.encodedDataLength;
     });
     if (throttle) {
@@ -67,6 +93,7 @@ async function oneRun(
     await tab.goto(APP_ORIGIN + page.path, { waitUntil: "commit" });
     const frame = await toolFrame(tab, 30_000);
     const ready = await readyAt(frame, page.ready, 30_000);
+    const transferBytes = transferred;
     if (inspect) {
       await tab.waitForTimeout(1500);
       console.log(
@@ -88,7 +115,7 @@ async function oneRun(
     return {
       readyMs: ready === null ? null : Math.round(ready - origin),
       fcpMs: fcp === null ? null : Math.round(fcp),
-      transferKiB: Math.round(transferred / 1024),
+      transferBytes,
     };
   } finally {
     await context.close();
@@ -102,8 +129,15 @@ async function main() {
     return at >= 0 ? args[at + 1] : undefined;
   };
   const runs = Number(flag("--runs") ?? 3);
+  if (!Number.isSafeInteger(runs) || runs < 1)
+    throw new Error("--runs needs a positive integer");
   const only = flag("--page");
+  const pages = DAILY_FIVE.filter((p) => !only || p.path.includes(only));
+  if (!pages.length) throw new Error("No practice page matches " + only);
+  const transferOnly = args.includes("--transfer-only");
   const reportOnly = args.includes("--report-only");
+  const warm = args.includes("--warm");
+  const trace = args.includes("--trace");
   const inspect = args.includes("--inspect");
   // For comparison only: the same load with no slowdown (the verdict is then meaningless).
   const throttle = !args.includes("--no-throttle");
@@ -121,7 +155,7 @@ async function main() {
     ],
   });
   try {
-    const pages = DAILY_FIVE.filter((p) => !only || p.path.includes(only));
+    let transferOk = true;
     const measured: {
       page: string;
       runs: (number | null)[];
@@ -130,19 +164,28 @@ async function main() {
     for (const page of pages) {
       const results = [];
       for (let i = 0; i < runs; i += 1)
-        results.push(await oneRun(browser, page, { inspect, throttle }));
+        results.push(
+          await oneRun(browser, page, { inspect, throttle, warm, trace }),
+        );
+      const transfer = judgeTransfer(results, warm);
+      if (!transfer.ok) {
+        transferOk = false;
+        console.log(
+          `OVER: ${page.name} never ready or exceeded ${transfer.limitKiB} KiB through readiness.`,
+        );
+      }
       measured.push({
         page: page.name,
         runs: results.map((r) => r.readyMs),
         fcp: results.map((r) => r.fcpMs),
       });
       console.log(
-        `${page.name.padEnd(22)} ready ${results.map((r) => (r.readyMs === null ? "never" : `${r.readyMs} ms`)).join(", ")}   (first paint ${results.map((r) => r.fcpMs ?? "-").join(", ")} ms; ${results.map((r) => r.transferKiB).join(", ")} KiB transferred)`,
+        `${page.name.padEnd(22)} ready ${results.map((r) => (r.readyMs === null ? "never" : `${r.readyMs} ms`)).join(", ")}   (first paint ${results.map((r) => r.fcpMs ?? "-").join(", ")} ms; ${results.map((r) => Math.round(r.transferBytes / 1024)).join(", ")} KiB transferred)`,
       );
     }
     const verdict = judgeReady(measured, READY_BUDGET_MS);
     console.log(
-      `\nTime to ready on a slowed phone (Pixel 7, ${PHONE_PROFILE.cpuRate}x CPU, Slow 4G, cold cache), median of ${runs}:`,
+      `\nTime to ready on a slowed phone (Pixel 7, ${PHONE_PROFILE.cpuRate}x CPU, Slow 4G, ${warm ? "warm" : "cold"} cache), median of ${runs}:`,
     );
     for (const result of verdict.results)
       console.log(
@@ -151,9 +194,16 @@ async function main() {
     console.log(
       verdict.ok
         ? `PASS: every page is ready within ${READY_BUDGET_MS} ms.`
-        : `${reportOnly ? "OVER" : "FAIL"}: a page passes the ${READY_BUDGET_MS} ms budget.`,
+        : `${reportOnly || transferOnly ? "OVER" : "FAIL"}: a page passes the ${READY_BUDGET_MS} ms budget.`,
     );
-    if (!verdict.ok && !reportOnly) process.exitCode = 1;
+    if (transferOnly)
+      console.log(
+        transferOk
+          ? "PASS: ready within the transfer limit."
+          : "OVER: startup transfer limit.",
+      );
+    if (!reportOnly && !(transferOnly ? transferOk : verdict.ok))
+      process.exitCode = 1;
   } finally {
     await browser.close();
     for (const server of servers) server.close();

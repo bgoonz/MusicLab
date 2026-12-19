@@ -7,7 +7,7 @@ import {
   asNewTool,
   daysLeft,
   expired,
-  purgeExpired,
+  remainingDeleted,
   reviewBase,
 } from "./tools";
 
@@ -323,16 +323,17 @@ describe("Recently deleted (IndexedDB)", () => {
     await tools.trash("recent", now - 29 * DAY);
     const cleared: string[] = [];
     expect(
-      await purgeExpired(
+      await remainingDeleted(
         tools,
         {
           clear: async (id) => {
             cleared.push(id);
           },
         },
+        undefined,
         now,
       ),
-    ).toBe(1);
+    ).toMatchObject([{ id: "recent" }]);
     expect(cleared).toEqual(["old"]);
     expect(await tools.get("old", { includeDeleted: true })).toBeNull();
     expect(await tools.versions("old")).toEqual([]);

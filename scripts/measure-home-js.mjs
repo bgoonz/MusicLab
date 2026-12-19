@@ -11,6 +11,7 @@
 import { readFile, stat } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import { brotliCompressSync } from "node:zlib";
+import { CHROMIUM_MUTE } from "../tests/mute.ts";
 import { chromium } from "@playwright/test";
 import { HOME_JS_BUDGET_KIB, judgeHomeJs } from "./speed-budget.mjs";
 
@@ -33,7 +34,7 @@ if (!(await stat(resolve(dist, "index.html")).catch(() => null))) {
   process.exit(2);
 }
 const origin = "https://test.invalid";
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: [CHROMIUM_MUTE] });
 let judged;
 let entry = null;
 try {

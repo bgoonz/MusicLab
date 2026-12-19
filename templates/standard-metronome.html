@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "standard-metronome",
-    "version": 9,
+    "version": 10,
     "sdkVersion": "0",
     "title": "Standard Metronome",
     "description": "A plain, everyday metronome. Pick a tempo and a time signature from 1/4 to 12/8 (with 2/2, and 5/8 and 7/8 groupings), add eighths, triplets or sixteenths, tap a beat to accent or silence it, and load a groove pattern or save your own.",
@@ -802,11 +802,13 @@
   });
   const save = () => lab.save(preferences());
 
-  // The sampled clicks come from the drum kit; load it when one is chosen.
+  // Load just the selected click, including both woodblocks for accents.
   // The count-in clicks with the same sound as the beat.
   const useSound = () => {
-    if (["woodblock", "claves", "rim"].includes(sound.value))
-      lab.sound.load("drums");
+    if (sound.value === "woodblock")
+      lab.sound.loadDrums(["woodblock-high", "woodblock-low"]);
+    else if (sound.value === "claves" || sound.value === "rim")
+      lab.sound.loadDrums([sound.value]);
     lab.clock.countInClick = { sound: sound.value };
   };
   const useCountIn = () => playButton.setAttribute("count-in", countIn.value);

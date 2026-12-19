@@ -8,6 +8,7 @@ import { parseToolFile } from "@practice-lab/protocol";
 const store = new Map<string, Record<string, unknown>>();
 const DELETE = Symbol("deleteField");
 let auto = 0;
+const reads = vi.fn();
 
 type Ref = { path: string; id: string };
 type Col = { col: string };
@@ -44,6 +45,7 @@ vi.mock("firebase/firestore", () => {
     query: (col: Col, order?: Query["order"]): Query => ({ ...col, order }),
     getDoc: async (ref: Ref) => snap(ref),
     getDocs: async (q: Query) => {
+      reads(q.col);
       const prefix = `${q.col}/`;
       let docs = [...store.keys()]
         .filter(
@@ -94,7 +96,7 @@ vi.mock("firebase/firestore", () => {
 });
 
 const { FirestoreToolRepository } = await import("./firestore");
-const { purgeExpired } = await import("./tools");
+const { listLibrary, remainingDeleted } = await import("./tools");
 
 const tool = (id: string, title = "Drill") =>
   parseToolFile(
@@ -106,6 +108,37 @@ const DAY = 86_400_000;
 describe("Recently deleted (Firestore)", () => {
   beforeEach(() => store.clear());
   const repo = () => new FirestoreToolRepository({} as never, "uid-1");
+
+  it("uses one collection read for the active tools, deleted count and expiry check", async () => {
+    const tools = repo();
+    for (const id of ["first", "second", "third"]) {
+      await tools.addVersion({ tool: tool(id), label: "v1", kind: "created" });
+    }
+    await tools.trash("first", 2 * DAY);
+    await tools.trash("third", DAY);
+    reads.mockClear();
+    const { active, deleted } = await listLibrary(tools);
+    expect(active.map((t) => t.id)).toEqual(["second"]);
+    expect(
+      await remainingDeleted(tools, undefined, deleted, 3 * DAY),
+    ).toMatchObject([{ id: "first" }, { id: "third" }]);
+    expect(reads).toHaveBeenCalledTimes(1);
+    expect(reads).toHaveBeenCalledWith("users/uid-1/tools");
+  });
+
+  it("rechecks what can be restored after a failed purge", async () => {
+    const tools = repo();
+    await tools.addVersion({
+      tool: tool("expired"),
+      label: "v1",
+      kind: "created",
+    });
+    await tools.trash("expired", DAY);
+    vi.spyOn(tools, "remove").mockRejectedValueOnce(new Error("offline"));
+    expect(
+      await remainingDeleted(tools, undefined, undefined, 32 * DAY),
+    ).toMatchObject([{ id: "expired" }]);
+  });
 
   it("soft deletes with deletedAt, leaves the version alone, and restores", async () => {
     const tools = repo();
@@ -174,7 +207,9 @@ describe("Recently deleted (Firestore)", () => {
     });
     await tools.trash("old-one", now - 31 * DAY);
     await tools.trash("new-one", now - DAY);
-    expect(await purgeExpired(tools, undefined, now)).toBe(1);
+    expect(
+      await remainingDeleted(tools, undefined, undefined, now),
+    ).toMatchObject([{ id: "new-one" }]);
     expect([...store.keys()].some((p) => p.includes("old-one"))).toBe(false);
     expect((await tools.listDeleted()).map((t) => t.id)).toEqual(["new-one"]);
   });

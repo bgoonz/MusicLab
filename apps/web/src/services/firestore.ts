@@ -75,8 +75,11 @@ export class FirestoreToolRepository implements ToolRepository {
   }
 
   // Firestore can't query for a missing field, so deleted tools are filtered here (an account has few).
-  async list() {
-    return (await this.#all()).filter((t) => t.deletedAt === undefined);
+  async list({ includeDeleted = false } = {}) {
+    const records = await this.#all();
+    return includeDeleted
+      ? records
+      : records.filter((t) => t.deletedAt === undefined);
   }
 
   async getFromServer(id: string) {

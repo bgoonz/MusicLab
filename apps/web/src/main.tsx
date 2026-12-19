@@ -10,6 +10,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App, preloadPage } from "./app/App";
 import { createPlatform } from "./app/services";
+import { holdForFirstTool } from "./services/after-startup";
 import { IS_NATIVE } from "./platform";
 import { recoverFromStaleChunk } from "./app/chunk-recovery";
 import { installCaptureTracking } from "./services/audio-session";
@@ -32,6 +33,14 @@ window.addEventListener("vite:preloadError", () => {
 installCaptureTracking();
 
 const platform = createPlatform();
+if (
+  !IS_NATIVE &&
+  platform.loadDb &&
+  platform.auth.isReady() &&
+  platform.auth.currentUser().isGuest &&
+  /^\/practice\/[^/]+\/?$/.test(location.pathname)
+)
+  holdForFirstTool();
 
 // The iOS and Android app only (a build-time constant, so the website's bundle has none of this).
 const native = IS_NATIVE
