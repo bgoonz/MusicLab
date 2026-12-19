@@ -57,7 +57,13 @@ Each phase ships on its own and is useful without the next.
   joins the practice calendar and streaks.
 - Missed bars come back through `lab.review`.
 - **Loop the weakest bars slower** (live in Play It as Written, 19 December 2026: [how it
-  works](sight-reading-listen.md#loop-the-weakest-bars-19-december-2026)); Score Player and Tab Riff Trainer next.
+  works](sight-reading-listen.md#loop-the-weakest-bars-19-december-2026)). In Score Player (19 December, MIDI
+  only): after a Wait for me run with wrong notes, **Loop bar N, waiting for you** loops the bar with the most
+  wrong notes (and its worse neighbour) in Wait for me; two clean passes in a row play it in time from 70% of the
+  chosen speed, 5% faster each pass up to it, then one pass at that speed and back to the whole piece. The
+  practice options are left as they were. Template-only (`drill-math` block, `templates/score-player.test.ts`,
+  `tests/e2e/score-player-loop.spec.ts`). Tab Riff Trainer doesn't listen to the player at all, so it needs
+  its own listening first.
 
 ### Sight-read mode (planned 6 December; builds on phases 2 and 5)
 
