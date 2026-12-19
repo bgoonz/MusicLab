@@ -31,6 +31,11 @@ export const EXPORT_MAX_COOLDOWN_MS = 60_000;
 /**
  * Ask, then download only on Save. One question at a time is the controller's job; this adds the
  * pause after Cancel. `alive` says whether the tool that asked is still open when the answer comes.
+ *
+ * One press does it (rule 9 of docs/interaction-standard.md): `onePress` says the request came from the
+ * musician's press in one of the app's own templates, whose Save button already said what it saves, so
+ * the file is saved at once with no question. Any other tool (community, AI-built or edited, whose
+ * press could have been on any button) still gets the app's own Save button: that is the one press.
  */
 export function createExportGate(options: {
   confirm: (file: ExportFile) => Promise<boolean>;
@@ -41,7 +46,13 @@ export function createExportGate(options: {
   const now = options.now ?? (() => performance.now());
   let cancelledAt = -Infinity;
   let declines = 0;
-  return async (file: ExportFile): Promise<boolean> => {
+  return async (file: ExportFile, onePress = false): Promise<boolean> => {
+    if (onePress) {
+      if (options.alive && !options.alive()) return false;
+      declines = 0;
+      options.download(file);
+      return true;
+    }
     const wait = Math.min(
       EXPORT_MAX_COOLDOWN_MS,
       EXPORT_COOLDOWN_MS * 2 ** Math.max(0, declines - 1),

@@ -210,11 +210,12 @@ export interface SandboxOptions {
    */
   panel?: boolean;
   /**
-   * Offer a file the tool asked to save (lab.export), already checked and safely named. The app shows
-   * its own confirmation and downloads the file only if the musician says Save; resolves to whether
-   * it was saved. Without it, a tool can't save files here.
+   * Offer a file the tool asked to save (lab.export), already checked and safely named; resolves to
+   * whether it was saved. `pressed`: the musician pressed in the tool just now. The app saves at once
+   * where that press is enough (its own templates: one press does it) and otherwise shows its own Save
+   * button. Without it, a tool can't save files here.
    */
-  saveFile?: (file: ExportFile) => Promise<boolean>;
+  saveFile?: (file: ExportFile, pressed: boolean) => Promise<boolean>;
   /**
    * The app's take recorder for this tool (lab.takes, "record" permission). `activated` says the
    * musician pressed something just now; recording only starts then. Without it, no takes here.
@@ -1317,7 +1318,9 @@ export class SandboxController {
         return respond(true, analysis);
       }
       if (method === "file.export") {
-        // Needs "export" in the manifest, and the app asks the musician about every file in its own dialog.
+        // Checked before anything else runs: the press's activation lasts about a second in Safari.
+        const pressed = this.#pressedInTool();
+        // Needs "export" in the manifest; the app decides whether the press saves at once (saveFile).
         if (!this.#options.tool.manifest.permissions.includes("export")) {
           return respond(
             false,
@@ -1341,7 +1344,7 @@ export class SandboxController {
           );
         this.#exporting = true;
         try {
-          const saved = await this.#options.saveFile(prepared.file);
+          const saved = await this.#options.saveFile(prepared.file, pressed);
           const result: ExportResult = {
             saved: saved && this.#status !== "stopped",
             name: prepared.file.name,

@@ -33,9 +33,10 @@ Change it only when Bryan decides, and say so in a [log](log/README.md) file.
    be brought back. When the app can't tell a tool's request was the musician's wish (no press, or a tool the
    app didn't write: community, AI-built or edited, whose press could have been on any button), the app shows
    its own button for it: that is the one press, not a second.
-   **Not applied everywhere yet.** Song Studio's Separate the instruments follows it (17 December). A later
-   pass finds the other two-step places in the app and the templates and fixes them; until then, new work
-   follows it and old places are changed when someone works on them.
+   Applied everywhere since 18 December (U8): a built-in template's Save (lab.export, a take, the loop)
+   saves on its press; `<lab-shelf>` and the riff trainer delete at once with Undo. The questions the app
+   still asks, each with its reason, are listed in `apps/web/src/app/one-press.test.ts`; a new one fails
+   there until it is one press or has its reason.
 
 ## Every tool, top to bottom
 

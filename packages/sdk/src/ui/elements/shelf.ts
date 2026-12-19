@@ -40,7 +40,14 @@ export function shelfDetails(item: MemoryItem, now = Date.now()): string {
  * <lab-shelf shelf="riffs">: the items a tool keeps on one lab.memory shelf, newest first, with
  * Open, Rename and Delete. Fires "open" with { item } when one is chosen; the tool loads it with
  * lab.memory(shelf).get(item). Updates itself when the tool adds, changes or removes items.
+ *
+ * One press does it (rule 9 of the interaction standard): Delete deletes at once and fires "delete";
+ * for SHELF_UNDO_MS an Undo line puts it back (its name, data and file, as a new item). Only an item
+ * whose file is on another device, which Undo couldn't bring back, asks first (rule 5).
  */
+/** How long Undo stays in a deleted item's place. */
+export const SHELF_UNDO_MS = 8_000;
+
 export function shelf(deps: { memory: Memory }) {
   // ---------- <lab-shelf shelf="riffs" empty="…" current="mem-…" no-rename no-delete> ----------
   class ShelfElement extends LabElement {
@@ -48,7 +55,16 @@ export function shelf(deps: { memory: Memory }) {
     #items: MemoryItem[] = [];
     #loaded = false;
     #editing: string | null = null;
-    #confirming: string | null = null;
+    /** The item deleted last, kept for Undo until its timer runs out. */
+    #undo: {
+      item: MemoryItem;
+      data: unknown;
+      file: File | null;
+      wasCurrent: boolean;
+      timer: ReturnType<typeof setTimeout>;
+    } | null = null;
+    /** An item whose file is on another device: asked about before it goes (it can't come back). */
+    #asking: string | null = null;
     #error = "";
     #stop: (() => void) | null = null;
 
@@ -79,11 +95,11 @@ export function shelf(deps: { memory: Memory }) {
           event.preventDefault();
           void this.#rename();
         }
-        if (event.key === "Escape" && (this.#editing || this.#confirming)) {
-          const id = this.#editing ?? this.#confirming;
-          this.#editing = this.#confirming = null;
+        if (event.key === "Escape" && (this.#editing || this.#asking)) {
+          const id = (this.#editing ?? this.#asking)!;
+          this.#editing = this.#asking = null;
           this.#render();
-          if (id) this.#focus(id);
+          this.#focus(id);
         }
       });
       this.#render();
@@ -108,6 +124,8 @@ export function shelf(deps: { memory: Memory }) {
 
     disconnectedCallback() {
       super.disconnectedCallback();
+      if (this.#undo) clearTimeout(this.#undo.timer);
+      this.#undo = null;
       this.#stop?.();
       this.#stop = null;
     }
@@ -138,8 +156,7 @@ export function shelf(deps: { memory: Memory }) {
       this.#loaded = true;
       this.#error = "";
       if (this.#editing && !this.#item(this.#editing)) this.#editing = null;
-      if (this.#confirming && !this.#item(this.#confirming))
-        this.#confirming = null;
+      if (this.#asking && !this.#item(this.#asking)) this.#asking = null;
       // A name being typed survives the list being read again.
       const typing = this.querySelector<HTMLInputElement>("input[name=name]");
       const typed = typing
@@ -174,6 +191,10 @@ export function shelf(deps: { memory: Memory }) {
       const id = button.closest<HTMLElement>("[data-id]")?.dataset.id;
       const item = this.#item(id);
       const act = button.dataset.act;
+      if (act === "undo") {
+        void this.#putBack();
+        return;
+      }
       if (!item) return;
       if (act === "open") {
         this.current = item.id;
@@ -182,7 +203,7 @@ export function shelf(deps: { memory: Memory }) {
       }
       if (act === "rename") {
         this.#editing = item.id;
-        this.#confirming = null;
+        this.#asking = null;
         this.#render();
         this.querySelector<HTMLInputElement>("input")?.select();
         return;
@@ -192,31 +213,76 @@ export function shelf(deps: { memory: Memory }) {
         return;
       }
       if (act === "cancel") {
-        this.#editing = this.#confirming = null;
+        this.#editing = this.#asking = null;
         this.#render();
         this.#focus(item.id);
         return;
       }
-      if (act === "delete") {
-        this.#confirming = item.id;
+      if (act === "delete" && item.file && !item.file.here) {
+        this.#asking = item.id;
         this.#editing = null;
         this.#render();
         this.querySelector<HTMLButtonElement>(
-          '[data-act="really-delete"]',
+          '[data-act="delete-for-good"]',
         )?.focus();
         return;
       }
-      if (act === "really-delete") {
-        this.#confirming = null;
-        try {
-          await deps.memory(this.shelfName).remove(item.id);
-          if (this.current === item.id) this.current = "";
-          emit(this, "delete", { item: { ...item } });
-        } catch (error) {
-          this.#error =
-            error instanceof Error ? error.message : "Couldn't delete it.";
-          this.#render();
-        }
+      if (act === "delete" || act === "delete-for-good") {
+        this.#asking = this.#editing = null;
+        await this.#delete(item);
+      }
+    }
+
+    /** Delete at once, keeping what Undo needs to put it back. */
+    async #delete(item: MemoryItem) {
+      const shelf = deps.memory(this.shelfName);
+      try {
+        const kept = item.file?.here
+          ? await Promise.all([shelf.get(item.id), shelf.file(item.id)])
+          : ([await shelf.get(item.id), null] as const);
+        await shelf.remove(item.id);
+        const wasCurrent = this.current === item.id;
+        if (wasCurrent) this.current = "";
+        if (this.#undo) clearTimeout(this.#undo.timer);
+        this.#undo = {
+          item,
+          data: kept[0]?.data,
+          file: kept[1],
+          wasCurrent,
+          timer: setTimeout(() => {
+            this.#undo = null;
+            this.#render();
+          }, SHELF_UNDO_MS),
+        };
+        emit(this, "delete", { item: { ...item } });
+        this.#render();
+        this.querySelector<HTMLButtonElement>('[data-act="undo"]')?.focus();
+      } catch (error) {
+        this.#error =
+          error instanceof Error ? error.message : "Couldn't delete it.";
+        this.#render();
+      }
+    }
+
+    /** Undo: the deleted item back on the shelf, as a new item with its name, data and file. */
+    async #putBack() {
+      const undo = this.#undo;
+      if (!undo) return;
+      clearTimeout(undo.timer);
+      this.#undo = null;
+      try {
+        const added = await deps.memory(this.shelfName).add({
+          name: undo.item.name,
+          ...(undo.data === undefined ? {} : { data: undo.data }),
+          ...(undo.file ? { file: undo.file } : {}),
+        });
+        if (undo.wasCurrent) this.current = added.id;
+        await this.refresh();
+        this.#focus(added.id);
+      } catch (error) {
+        this.#error =
+          error instanceof Error ? error.message : "Couldn't put it back.";
+        this.#render();
       }
     }
 
@@ -256,8 +322,13 @@ export function shelf(deps: { memory: Memory }) {
         this.innerHTML = error;
         return;
       }
+      const deleted = this.#undo ? escapeHtml(this.#undo.item.name) : "";
+      const undo = this.#undo
+        ? `<p class="lab-shelf-undo" role="status"><span>Deleted “${deleted}”.</span> ` +
+          `<button type="button" class="lab-shelf-small" data-act="undo" aria-label="Undo deleting ${deleted}">Undo</button></p>`
+        : "";
       if (!this.#items.length) {
-        this.innerHTML = `<p class="lab-muted lab-shelf-empty">${escapeHtml(this.getAttribute("empty") ?? "Nothing kept yet.")}</p>${error}`;
+        this.innerHTML = `<p class="lab-muted lab-shelf-empty">${escapeHtml(this.getAttribute("empty") ?? "Nothing kept yet.")}</p>${undo}${error}`;
         return;
       }
       const rename = !this.hasAttribute("no-rename");
@@ -275,10 +346,10 @@ export function shelf(deps: { memory: Memory }) {
               `<button type="button" class="lab-shelf-small" data-act="save">Save</button><button type="button" class="lab-shelf-small" data-act="cancel">Cancel</button></span></li>`
             );
           }
-          if (item.id === this.#confirming) {
+          if (item.id === this.#asking) {
             return (
-              `<li class="lab-shelf-item confirming" data-id="${item.id}"><span class="lab-shelf-ask">Delete “${name}”?</span>` +
-              `<span class="lab-shelf-actions"><button type="button" class="lab-shelf-small lab-shelf-danger" data-act="really-delete">Delete</button>` +
+              `<li class="lab-shelf-item asking" data-id="${item.id}"><span class="lab-shelf-ask">“${name}”'s file is on another device, so it can't be brought back.</span>` +
+              `<span class="lab-shelf-actions"><button type="button" class="lab-shelf-small lab-shelf-danger" data-act="delete-for-good">Delete for good</button>` +
               `<button type="button" class="lab-shelf-small" data-act="cancel">Keep</button></span></li>`
             );
           }
@@ -297,7 +368,7 @@ export function shelf(deps: { memory: Memory }) {
           );
         })
         .join("");
-      this.innerHTML = `<ul class="lab-shelf-list">${rows}</ul>${error}`;
+      this.innerHTML = `<ul class="lab-shelf-list">${rows}</ul>${undo}${error}`;
     }
   }
   return ShelfElement;

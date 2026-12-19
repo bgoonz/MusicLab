@@ -6,7 +6,6 @@ import {
   type MouseEvent,
 } from "react";
 import { usePageMeta } from "../app/page-meta";
-import { useConfirm } from "../app/ConfirmDialog";
 import { t } from "../i18n";
 import { classes } from "../app/classes";
 import { failuresOfOneRun, micFailure } from "../services/failures";
@@ -78,7 +77,7 @@ export function AudioPracticePage() {
     "Loop and slow down a recording, and record takes to compare.",
     { index: false },
   );
-  const { ask, dialog } = useConfirm();
+  const [sectionName, setSectionName] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [url, setUrl] = useState("");
   const [key, setKey] = useState("");
@@ -399,26 +398,18 @@ export function AudioPracticePage() {
     session.current.end();
   }
 
+  // One press does it: the name is typed beside Save this section (or left as "Bars at 0:12"), so the
+  // press saves at once instead of opening a dialog with a second Keep button.
   async function keepLoop() {
     if (!loop) return;
-    const name = await ask({
-      title: t("Name this section"),
-      body: (
-        <p>{t("It's kept with this recording, so you can come back to it.")}</p>
-      ),
-      action: t("Keep section"),
-      tone: "primary",
-      note: {
-        label: t("Name"),
-        initial: t("Bars at {time}", { time: formatTime(loop.start) }),
-        max: 80,
-      },
-    });
-    if (name === null) return;
+    const name =
+      sectionName.trim() ||
+      t("Bars at {time}", { time: formatTime(loop.start) });
+    setSectionName("");
     await saveLoop({
       id: newId("loop"),
       fileKey: key,
-      name: name.trim().slice(0, 80) || "Section",
+      name: name.slice(0, 80),
       start: loop.start,
       end: loop.end,
       rate,
@@ -440,7 +431,6 @@ export function AudioPracticePage() {
 
   return (
     <main className={c("page audio-page")}>
-      {dialog}
       <PageHeader
         title="Practice with your own audio"
         lede={
@@ -586,6 +576,20 @@ export function AudioPracticePage() {
           {loop && (
             <p className={c("small")}>
               Loop: {formatTime(loop.start)} – {formatTime(loop.end)}{" "}
+              <input
+                type="text"
+                aria-label={t("Name")}
+                data-testid="section-name"
+                placeholder={t("Bars at {time}", {
+                  time: formatTime(loop.start),
+                })}
+                maxLength={80}
+                value={sectionName}
+                onChange={(event) => setSectionName(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") void keepLoop();
+                }}
+              />{" "}
               <Button variant="link" onClick={() => void keepLoop()}>
                 Save this section
               </Button>

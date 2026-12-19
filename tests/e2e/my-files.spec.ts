@@ -130,8 +130,9 @@ test("the folder is remembered, and Stop using goes back to downloads", async ({
     "Documents › Practice Lab",
   );
 
+  // One press (rule 9): it stops at once and says where new saves go.
   await page.getByTestId("forget-folder").click();
-  await page.getByTestId("confirm-ok").click();
+  await expect(page.getByText("New saves go to your Downloads folder")).toBeVisible();
   await expect(page.getByTestId("choose-folder-card")).toBeVisible();
 
   await page.goto("/settings");
