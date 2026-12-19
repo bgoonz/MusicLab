@@ -1,3 +1,4 @@
+import { currentPlatform } from "../sandbox/offline-sandbox";
 import { Text } from "../app/RichText";
 import { t } from "../i18n";
 import { siteUrl } from "../platform";
@@ -20,6 +21,8 @@ export const WEBSITE_BUILD_PATH = "/?from=app";
 
 /** The card on the app's Library: build your own tool on the website. */
 export function BuildOnWebsite() {
+  // The Android preview cannot sync a tool from an account yet.
+  if (currentPlatform() === "android") return null;
   return (
     <div className={c("build-on-website")} data-testid="build-on-website">
       <p>

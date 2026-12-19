@@ -1,6 +1,6 @@
 /**
- * Keeping the screen on in the iPhone app (apps/mobile/ios/App/App/ScreenAwakePlugin.swift): the app's page
- * tells iOS to hold off Auto-Lock while a tool sounds or listens, and sandbox/wake-lock.ts decides when.
+ * ScreenAwakePlugin on iOS and Android. The app's page
+ * holds off Auto-Lock while a tool sounds or listens, and sandbox/wake-lock.ts decides when.
  * The web Screen Wake Lock API works in a web view only from iOS 18.4, and the app supports iOS 16, so
  * below 18.4 the phone used to dim and lock mid-practice. Only the app's shell loads this (IS_NATIVE),
  * so the website never ships the plugin.

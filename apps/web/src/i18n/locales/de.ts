@@ -711,11 +711,8 @@ const catalog: Catalog = {
   "Sign-in didn't work. Please try again.": "Die Anmeldung hat nicht geklappt. Bitte versuch es erneut.",
 
   // audio/AudioPracticePage.tsx
-  "Name this section": "Gib diesem Abschnitt einen Namen",
-  "It's kept with this recording, so you can come back to it.": "Er wird mit dieser Aufnahme gespeichert, damit du später darauf zurückkommen kannst.",
-  "Keep section": "Abschnitt behalten",
-  "Name": "Name",
   "Bars at {time}": "Takte bei {time}",
+  "Name": "Name",
 
   // calendar/CalendarPage.tsx
   "Removed \"{title}\" from {day}.": "„{title}“ wurde von {day} entfernt.",
@@ -908,9 +905,7 @@ const catalog: Catalog = {
   "For now, files you save open in the share sheet, as before.": "Vorerst öffnen sich gespeicherte Dateien wie bisher im Teilen-Menü.",
   "Folder:": "Ordner:",
   "Change folder": "Ordner ändern",
-  "Stop saving to {folder}?": "Nicht mehr in {folder} speichern?",
   "The files stay in {folder} on this computer. New saves go to your Downloads folder until you choose a folder again.": "Die Dateien bleiben in {folder} auf diesem Computer. Neues landet in deinem Downloads-Ordner, bis du wieder einen Ordner wählst.",
-  "Stop using this folder": "Diesen Ordner nicht mehr verwenden",
   "Stop using": "Nicht mehr verwenden",
   "Try again": "Erneut versuchen",
   "Practice Lab can't open {folder} any more. It may have been moved or deleted.": "Practice Lab kann {folder} nicht mehr öffnen. Vielleicht wurde der Ordner verschoben oder gelöscht.",

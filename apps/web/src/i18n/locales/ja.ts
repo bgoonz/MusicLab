@@ -711,11 +711,8 @@ const catalog: Catalog = {
   "Sign-in didn't work. Please try again.": "ログインできませんでした。もう一度お試しください。",
 
   // audio/AudioPracticePage.tsx
-  "Name this section": "このセクションに名前を付ける",
-  "It's kept with this recording, so you can come back to it.": "この録音と一緒に保存されるので、あとで戻れます。",
-  "Keep section": "セクションを保存",
-  "Name": "名前",
   "Bars at {time}": "{time} からの小節",
+  "Name": "名前",
 
   // calendar/CalendarPage.tsx
   "Removed \"{title}\" from {day}.": "「{title}」を{day}から削除しました。",
@@ -908,9 +905,7 @@ const catalog: Catalog = {
   "For now, files you save open in the share sheet, as before.": "今のところ、保存したファイルはこれまでどおり共有シートで開きます。",
   "Folder:": "フォルダ：",
   "Change folder": "フォルダを変更",
-  "Stop saving to {folder}?": "{folder} への保存をやめますか？",
   "The files stay in {folder} on this computer. New saves go to your Downloads folder until you choose a folder again.": "ファイルはこのコンピュータの {folder} に残ります。もう一度フォルダを選ぶまで、新しく保存したものは「ダウンロード」に入ります。",
-  "Stop using this folder": "このフォルダの使用をやめる",
   "Stop using": "使用をやめる",
   "Try again": "もう一度試す",
   "Practice Lab can't open {folder} any more. It may have been moved or deleted.": "Practice Lab は {folder} を開けなくなりました。移動または削除された可能性があります。",

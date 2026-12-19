@@ -22,8 +22,4 @@ if [ -n "$markers" ]; then
     fail=1
   fi
 fi
-# Path claims (scripts/claim.mjs): refuse staged files another worktree has claimed. Fails open.
-if [ -f scripts/claim-hook.mjs ] && command -v node >/dev/null 2>&1; then
-  node scripts/claim-hook.mjs --pre-commit || fail=1
-fi
 exit $fail

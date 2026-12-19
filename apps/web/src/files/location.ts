@@ -8,12 +8,12 @@ import type { FileStore } from "./store";
  * Where My files is on this device (docs/plans/my-files.md#where-the-files-live), as one state the page,
  * the Settings row and every save read:
  *
- * - "app": the iPhone app's own folder (native-store.ts).
+ * - "app": the phone app's own folder (native-store.ts).
  * - "none": the website in Chrome or Edge, before a folder is picked; saves are downloads.
  * - "locked": a folder was picked, but the browser wants the musician's OK again (after a restart). The first
  *   save asks for it, or Allow access on My files.
  * - "ready": saves go into the picked folder.
- * - "unavailable": nothing can hold the files here (Safari, Firefox, phones' browsers, the Android app);
+ * - "unavailable": nothing can hold the files here (Safari, Firefox, phones' browsers, older app builds);
  *   saves are downloads or the share sheet, as before.
  */
 export type FilesState =

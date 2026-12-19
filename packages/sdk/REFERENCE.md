@@ -1539,7 +1539,9 @@ and scrolls in its own box:
 A tool can hand the musician a file it made: a MIDI file of a groove, a WAV of a backing track, a
 chart, a practice log. Declare `"export"` in the manifest `permissions`. The app asks "Save
 *Groove 3.mid*?" every time, so call it from a button the musician pressed, never on load or in a
-loop (after a Cancel the app waits a little longer before it will ask again).
+loop (after a Cancel the app waits a little longer before it will ask again). The app's own built-in
+templates, on their own pages, save at once on that press instead; every other tool, yours included,
+gets the question.
 
 ```js
 const { saved, name } = await lab.export({ name: "Groove 3", type: "midi", data: lab.notation.toMidi(groove, { bpm: 96 }) });

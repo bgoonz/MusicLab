@@ -177,11 +177,12 @@ guesses the Start button; use the shared part from U3). Run it with the browser 
 
 **Done:** `tests/e2e/usability.spec.ts`, 64 tests ([log](../log/2026-12-17-u7-keep-it-that-way.md)). It found six tools whose Start still moves something; they were listed in the spec's `MOVES_ON_START`, now empty ([fixed 18 December](../log/2026-12-18-six-moves-on-start.md)). Packages U0 to U7 are all complete; U8 is the one left.
 
-### U8. One press does it (S to M, not started; Bryan, 17 December)
+### U8. One press does it (S to M, done 18 December; [log](../log/2026-12-18-u8-one-press.md))
 
 Bryan, on Song Studio's Separate the instruments sending people to a second button in the player: "When they click
 it it should just do it. This kind of guidance should be followed everywhere." It is rule 9 of the
-[interaction standard](../interaction-standard.md#every-page). Not enforced yet: this package applies it.
+[interaction standard](../interaction-standard.md#every-page). Applied 18 December; `apps/web/src/app/one-press.test.ts`
+keeps it.
 
 - Find every place where a press leads to a second button that confirms the same thing: the app's own confirm
   dialogs (`useConfirm`, the last `window.confirm` calls U5 lists), "then press…" or "answer in…" wording in the

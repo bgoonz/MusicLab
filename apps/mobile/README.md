@@ -46,6 +46,31 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project ios
 Or open them in the IDEs with `pnpm run ios` / `pnpm run android`. `DEVELOPER_DIR` is only needed while
 `xcode-select` still points at the Command Line Tools.
 
+## Android guest build (17 December)
+
+From the repository root after pnpm install, with the Firebase web configuration in place on this Mac:
+
+```bash
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+scripts/heavy.sh pnpm --filter @practice-lab/mobile run build
+(cd apps/mobile && pnpm exec cap sync android)
+scripts/heavy.sh apps/mobile/android/gradlew -p apps/mobile/android --max-workers=2 \
+  :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
+```
+
+The installable preview is `android/app/build/outputs/apk/debug/app-debug.apk` under this folder.
+The release APK is unsigned. No Play account or release key is needed for local work. With only a
+disposable emulator connected, run the bridge tests with
+`scripts/heavy.sh apps/mobile/android/gradlew -p apps/mobile/android :app:connectedDebugAndroidTest`.
+Use a muted emulator (`-no-audio`). Check Timing Trainer in airplane mode. During Play,
+`adb shell dumpsys window` should show Practice Lab holding the screen on, then release it after Stop.
+
+Android starts in guest mode. Practice data and My files stay on this installation. Share important
+files before uninstalling or clearing data. FileLibraryPlugin uses private storage and shares a single
+read-only URI through FileProvider. ScreenAwakePlugin follows the same playback and listening signals
+as iOS. PracticeWebView refuses legacy JavaScript interfaces because tools run in embedded frames.
+
 ## The app's web bundle
 
 ```bash

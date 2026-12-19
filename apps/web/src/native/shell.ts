@@ -9,7 +9,7 @@
  * - The splash screen stays up until the first page has drawn.
  * - Taps you can feel (haptics.ts, services/haptics.ts): the tab bar, switches, a routine step done, a
  *   destructive action confirmed, and an action that failed. Nothing else.
- * - On iOS the screen stays on while a tool sounds or listens, natively (screen-awake.ts).
+ * - The screen stays on while a tool sounds or listens, natively (screen-awake.ts).
  * - On iOS a call, Siri or an alarm stops the running tool and says why; headphones going away leave the
  *   sound playing on the speaker (audio-session.ts, services/phone-sound.ts).
  * - On iOS a tool's sound plays on with the screen locked or another app in front, and the lock screen names
@@ -61,11 +61,14 @@ export function startNativeShell(options: NativeShellOptions = {}): void {
     listenForPhoneSound(reportPhoneSound);
     // A tool's sound plays on with the screen locked, named on the lock screen, whose Pause stops it (M12).
     setLockScreenSound(true);
-    // The screen stays on natively while a tool sounds or listens: the web wake lock needs iOS 18.4.
-    setNativeScreenAwake(nativeScreenAwake());
     // The home-screen shortcut to the last tool opened (M13); Metronome and Tuner are in Info.plist.
     setOpenedListener(nativeLastTool());
   }
+  if (
+    Capacitor.getPlatform() === "ios" ||
+    Capacitor.isPluginAvailable("ScreenAwake")
+  )
+    setNativeScreenAwake(nativeScreenAwake());
   openOtherSitesInBrowser(options.idToken);
   setNativeHaptics(nativeHaptics());
   tabHaptics();
@@ -86,9 +89,11 @@ function followTheme() {
     void SystemBars.setStyle({
       style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light,
     }).catch(() => {});
-    void Keyboard.setStyle({
-      style: dark ? KeyboardStyle.Dark : KeyboardStyle.Light,
-    }).catch(() => {});
+    // Android uses the system keyboard theme and rejects setStyle.
+    if (Capacitor.getPlatform() === "ios")
+      void Keyboard.setStyle({
+        style: dark ? KeyboardStyle.Dark : KeyboardStyle.Light,
+      }).catch(() => {});
   };
   apply();
   new MutationObserver(apply).observe(root, {

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
+import { currentPlatform } from "../sandbox/offline-sandbox";
 import { Link, useSearchParams } from "react-router";
 import { classes } from "../app/classes";
-import { useConfirm } from "../app/ConfirmDialog";
 import { Icon } from "../app/icons";
 import { usePageMeta } from "../app/page-meta";
+import { showNotice } from "../app/undo";
 import { t, tn } from "../i18n";
 import { timeAgo } from "../library/files";
 import { SearchField } from "../library/SearchField";
@@ -61,7 +62,7 @@ export function MyFilesPage() {
 
 function Header({ state }: { state: FilesState }) {
   const lede =
-    state.status === "app"
+    state.status === "app" && currentPlatform() !== "android"
       ? t(
           "Everything you save from Practice Lab, sorted into folders. They're also in the Files app, under Practice Lab.",
         )
@@ -227,7 +228,6 @@ function Unavailable({ why }: { why: "browser" | "app" }) {
 
 /** The website's folder, with Change and Stop using. */
 function FolderBar({ folder }: { folder: FolderName }) {
-  const { confirm, dialog } = useConfirm();
   return (
     <Card
       tone="sunken"
@@ -257,22 +257,23 @@ function FolderBar({ folder }: { folder: FolderName }) {
           size="sm"
           variant="ghost"
           data-testid="forget-folder"
-          onClick={() =>
-            void confirm({
-              title: t("Stop saving to {folder}?", { folder: folder.name }),
-              body: t(
-                "The files stay in {folder} on this computer. New saves go to your Downloads folder until you choose a folder again.",
-                { folder: folderText(folder) },
+          // One press does it: nothing is lost (the files stay, Change folder picks it again), so it
+          // stops at once and says what happens next.
+          onClick={() => {
+            const text = folderText(folder);
+            void forgetFolder().then(() =>
+              showNotice(
+                t(
+                  "The files stay in {folder} on this computer. New saves go to your Downloads folder until you choose a folder again.",
+                  { folder: text },
+                ),
               ),
-              action: t("Stop using this folder"),
-              tone: "primary",
-            }).then((ok) => (ok ? forgetFolder() : undefined))
-          }
+            );
+          }}
         >
           {t("Stop using")}
         </Button>
       </span>
-      {dialog}
     </Card>
   );
 }

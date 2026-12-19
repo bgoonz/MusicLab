@@ -350,20 +350,7 @@ function Room({
   const startRecording = useCallback(
     async (mode: "folder" | "browser") => {
       setRecordError("");
-      if (
-        !(await confirm({
-          title: "Start recording?",
-          body: (
-            <p>
-              The other person will see that you're recording, but they can't
-              stop it. Ask them before you start.
-            </p>
-          ),
-          action: "Start recording",
-          tone: "primary",
-        }))
-      )
-        return;
+      // One press does it: the line beside the button says the other person sees it and should be asked.
       try {
         await setRecordingBy(db, roomId, user.name);
       } catch {
@@ -374,7 +361,7 @@ function Room({
       }
       await recorder.start(mode);
     },
-    [db, roomId, user.name, recorder, confirm]
+    [db, roomId, user.name, recorder]
   );
   const wasRecording = useRef(false);
   useEffect(() => {

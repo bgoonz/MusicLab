@@ -102,6 +102,11 @@ export interface TakeHostOptions {
     tone: "primary" | "danger";
   }): Promise<boolean>;
   download(name: string, blob: Blob): void;
+  /**
+   * One press does it: true when a press in this tool is the musician's own wish (one of the app's own
+   * templates on its page), so Save after a press saves at once. Absent: the app asks first.
+   */
+  onePress?(): boolean;
   reference?: TakeReference;
   onChange?(): void;
   /** Send the state to the tool. */
@@ -256,6 +261,11 @@ export class TakeHost {
       case "save": {
         const take = await this.#visible(request.id);
         const name = this.fileName(take);
+        // One press does it: the template's own Save button already said what it saves.
+        if (activated && this.#o.onePress?.()) {
+          this.#o.download(name, take.blob);
+          return { saved: true, name };
+        }
         const ok = await this.#ask({
           title: `Save ${name}?`,
           body: `“${this.#o.toolTitle}” wants to save your take (${Math.round(take.bytes / 1_000) || 1} KB) to your device.`,

@@ -43,6 +43,18 @@ describe("createExportGate", () => {
     expect(download).not.toHaveBeenCalled();
   });
 
+  it("saves at once on one press, without asking (rule 9)", async () => {
+    const download = vi.fn();
+    const confirm = vi.fn(async () => false);
+    const gate = createExportGate({ confirm, download });
+    expect(await gate(file(), true)).toBe(true);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(download).toHaveBeenCalledOnce();
+    // Without the press, it asks.
+    expect(await gate(file())).toBe(false);
+    expect(confirm).toHaveBeenCalledOnce();
+  });
+
   it("doesn't download for a tool that closed while asking", async () => {
     const download = vi.fn();
     const gate = createExportGate({

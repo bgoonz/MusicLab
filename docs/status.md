@@ -1,6 +1,9 @@
 # Status
 
-**Read before editing.** Questions, research and subagents can skip it. Keep this file under 10 KB
+> **Retired 19 December 2026.** The running note is now [HANDOFF.md](../HANDOFF.md) and the rules are [AGENTS.md](../AGENTS.md) and [rules.md](rules.md). This file is kept until the last sessions that used it finish, then moves to docs/archive.
+
+
+Keep this file under 10 KB
 (`scripts/coordination.test.ts`). Replace stale lines. Run `npm run status` for live commits, worktrees, claims and locks.
 [MusicLab wiki](https://github.com/bgoonz/MusicLab/wiki) for musicians and developers.
 Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run board` (http://127.0.0.1:5799). How to work: [rules.md](rules.md). Gotchas by area:
@@ -40,7 +43,6 @@ delete a branch or worktree outside the [tidy rule](rules.md#the-shared-checkout
 
 | Branch | State and next step |
 | --- | --- |
-| `codex/android-start` | [Android guest preview](../apps/mobile/README.md#android-guest-preview), local only. Rerun standard checks before merging. |
 | `claude/human-tasks-814129` | Human tasks session, active. |
 | claude/i18n-pass3 | **i18n**: groups 1–6 done (group 5 live in app `34240fbb`; MediaPanel and the Play/Bass/Treble context fix merged for deploy); groups 7 and 8 wait for [E29](human-tasks.md). [Resume file](resume/i18n-pass2.md). |
 | `claude/phone-m1-version-check`, `claude/phone-m3-version-line`, `tmp/phone-wave1-check` | Superseded second M1 (11 Dec). Ideas worth taking: fixtures with an init for every template's manifest, `scripts/record-host-messages.ts`. Remove once Bryan says so. |

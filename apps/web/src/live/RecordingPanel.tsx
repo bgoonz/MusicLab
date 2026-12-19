@@ -111,8 +111,8 @@ export function RecordingPanel({
             {canSaveToFolder()
               ? "Records both of you into one video. With a folder, every few seconds of video is written to your computer as you go, so nothing is lost if the browser closes."
               : "Records both of you into one video, saved in this browser every few seconds and downloaded when you stop."}{" "}
-            The other person sees that you're recording; check that they're OK
-            with it.
+            The other person sees that you're recording, but can't stop it: ask
+            them before you start.
           </p>
         </>
       ) : (
