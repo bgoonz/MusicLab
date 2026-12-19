@@ -62,8 +62,12 @@ Each phase ships on its own and is useful without the next.
   wrong notes (and its worse neighbour) in Wait for me; two clean passes in a row play it in time from 70% of the
   chosen speed, 5% faster each pass up to it, then one pass at that speed and back to the whole piece. The
   practice options are left as they were. Template-only (`drill-math` block, `templates/score-player.test.ts`,
-  `tests/e2e/score-player-loop.spec.ts`). Tab Riff Trainer doesn't listen to the player at all, so it needs
-  its own listening first.
+  `tests/e2e/score-player-loop.spec.ts`).
+- **Follow-up: Tab Riff Trainer** (its own task, agreed with the orchestrator 19 December; start after rank 1,
+  Codex's microphone detector, lands). The trainer doesn't listen to the player at all, so first it needs to
+  listen to and score guitar and bass takes (microphone and MIDI, against the tab's notes and frets, with fast
+  notes and chords in mind). Then the same weak-bar loop: the worst bar slower, faster after clean takes, back
+  to the whole riff, using its existing bar loop and Speed up.
 
 ### Sight-read mode (planned 6 December; builds on phases 2 and 5)
 

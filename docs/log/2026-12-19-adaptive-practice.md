@@ -23,5 +23,6 @@ orchestrator.
   Tests: `templates/score-player.test.ts`, `tests/e2e/score-player-loop.spec.ts`; the existing Score Player,
   stave and lesson-score specs (11) pass.
 - **Tab Riff Trainer: not done.** It has no microphone or MIDI input, so there is no take to find weak bars
-  in; it needs listening for guitar and bass first (after Codex's detector work). Told the orchestrator.
+  in; it needs listening for guitar and bass first. The orchestrator agreed to make it its own follow-up after
+  Codex's rank 1 lands ([score-player.md](../plans/score-player.md#phase-5-practising-against-it)).
 - **Also not done:** misses into `lab.review`; no real instrument check.
