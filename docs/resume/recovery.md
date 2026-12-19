@@ -1,6 +1,6 @@
 ---
-status: active
-updated: 2026-12-19T12:45:00Z
+status: blocked
+updated: 2026-12-19T12:40:00Z
 session: recovery
 branch: claude/gifted-hawking-cb93c2
 worktree: .claude/worktrees/fervent-sanderson-6df882
@@ -17,13 +17,14 @@ switches, export round trips and late AI edits.
 
 ## Next
 
-When the affected specs pass (recovery, library, your-tools, my-files, settings*, today, first-practice, calendar…),
-merge `claude/gifted-hawking-cb93c2` into main, run `npm run checks`, then ask the orchestrator to ship (app only).
+Orchestrator: deploy the app from main `7b18b413` or later (`node scripts/deploy.mjs row …`, then `app`), after the
+full Playwright suite. Then move this file to `docs/resume/done/`.
 
 ## Done
 
 - c98fd36c: D-1 import asks, D-2 SettingsSync, D-3 routine progress, unit tests, recovery.spec.ts (4/4 pass).
 - Follow-up: same-tool check ignores version; keeping off while another routine loads; docs, log, status.
+- Merged into main; `npm run checks` passed on 7b18b413; 92 affected specs passed (library.spec updated to answer Replace).
 
 ## Tried
 
