@@ -1,13 +1,13 @@
 <script type="application/lab-manifest">
   {
     "id": "score-player",
-    "version": 9,
+    "version": 10,
     "sdkVersion": "0",
     "title": "Score Player",
     "description": "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: a cursor follows the notes, and you can loop bars, slow it down, count in and mute parts, or show one stave on its own while every part plays.",
     "category": "Play-along",
     "permissions": ["midi"],
-    "instructions": "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML), or Try a sample score. Press Play or the space bar; under Practice options, loop a few bars, slow them down and speed up each pass. In a score with several staves, tap one (or its name) to show it alone while every part still plays; tap it again or press Show all staves to bring the rest back. Untick a part to play it yourself, or with a MIDI keyboard tick Wait for me so the cursor waits for your notes. Every score you open is kept under Your scores (on a phone, in Settings), with its own speed, loop and stave shown, so next time it's one press away.",
+    "instructions": "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML), or Try a sample score. Press Play or the space bar; under Practice options, loop a few bars, slow them down and speed up each pass. In a score with several staves, tap one (or its name) to show it alone while every part still plays; tap it again or press Show all staves to bring the rest back. Untick a part to play it yourself, or with a MIDI keyboard tick Wait for me so the cursor waits for your notes; after a run with wrong notes, Loop bar… waits on the bars you slipped on until they're clean twice, then plays them in time from 70%, faster each pass up to your speed, and goes back to the whole piece. Every score you open is kept under Your scores (on a phone, in Settings), with its own speed, loop and stave shown, so next time it's one press away.",
     "settings": [
       { "key": "speed", "label": "Speed", "type": "number", "default": 100, "min": 25, "max": 200, "unit": "%" },
       { "key": "loop", "label": "Loop", "type": "select", "default": "off",
@@ -36,6 +36,19 @@
   .note {
     margin: 0;
   }
+  .drill {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lab-space-2);
+    align-items: center;
+  }
+  .drill[hidden],
+  .drill [hidden] {
+    display: none;
+  }
+  .drill button {
+    min-height: 44px;
+  }
   #library h2 {
     margin: 0 0 var(--lab-space-2);
   }
@@ -60,6 +73,12 @@
 <div class="player">
   <lab-sheet id="sheet" controls picker wait></lab-sheet>
   <p class="lab-muted" id="staveHint" hidden></p>
+  <!-- After a Wait for me run with wrong notes: loop the weakest bars until clean, then in time. -->
+  <div class="drill" id="drill" hidden>
+    <span id="drillNote" role="status"></span>
+    <button id="loopWeak" type="button" hidden></button>
+    <button id="wholePiece" type="button" hidden>Back to the whole piece</button>
+  </div>
   <div class="lab-row" id="starter">
     <span class="lab-muted">No file to hand?</span>
     <button id="sample" type="button">Try a sample score</button>
@@ -315,6 +334,173 @@
     keys.clear();
     persist();
     report(event.detail);
+    afterRun(event.detail);
+  });
+
+  /* drill-math:start */
+  // Adaptive practice (plan rank 2, 19 December 2026). Pure, tested in score-player.test.ts.
+  const DRILL = { clean: 2, slower: 0.7, ramp: 0.05 };
+  /**
+   * The bars (from 1) to loop after a Wait for me run, or null: the bar with the most wrong notes,
+   * joined by the worse of its neighbours if that had wrong notes too, never every bar played.
+   */
+  function weakestBars(wrong, first, last) {
+    let worst = -1;
+    for (let bar = first; bar <= last; bar++)
+      if ((wrong.get(bar) ?? 0) > (wrong.get(worst) ?? 0)) worst = bar;
+    if (worst < 0 || last - first < 1) return null;
+    const before = worst > first ? (wrong.get(worst - 1) ?? 0) : 0;
+    const after = worst < last ? (wrong.get(worst + 1) ?? 0) : 0;
+    let from = worst,
+      to = worst;
+    if (after > 0 && after >= before) to = worst + 1;
+    else if (before > 0) from = worst - 1;
+    if (from === first && to === last) return { from: worst, to: worst };
+    return { from, to };
+  }
+  /** After a pass of the loop in Wait for me: { drill, step } where step is "again" or "in time". */
+  function waitPass(drill, clean) {
+    const next = { ...drill, clean: clean ? drill.clean + 1 : 0, passes: drill.passes + 1 };
+    return { drill: next, step: next.clean >= DRILL.clean ? "in time" : "again" };
+  }
+  /** In time: start at 70% of the musician's speed (in 5% steps, at least 25%), up to their speed. */
+  function timeRates(target) {
+    const start = Math.max(0.25, Math.round((target * DRILL.slower) / 0.05) * 0.05);
+    return { rate: Math.min(target, Number(start.toFixed(2))), rampTo: target };
+  }
+  /* drill-math:end */
+
+  // ---- Looping the weakest bars ----
+  const $ = (id) => document.getElementById(id);
+  let wrongBars = new Map(); // bar → wrong notes in this Wait for me run (or this pass of the loop)
+  let drill = null; // { from, to, phase: "wait" | "time", clean, passes, pass, target, top }
+  let offer = null; // { from, to }
+  let switching = false; // the loop is stopping on purpose, to start its next phase
+  const barLabel = (b) =>
+    b.from === b.to ? `bar ${b.from}` : `bars ${b.from}–${b.to}`;
+  const capital = (text) => text[0].toUpperCase() + text.slice(1);
+  function showDrill(text) {
+    $("drill").hidden = false;
+    $("drillNote").textContent = text;
+    $("loopWeak").hidden = drill !== null || !offer;
+    if (offer && !drill)
+      $("loopWeak").textContent = `Loop ${barLabel(offer)}, waiting for you`;
+    $("wholePiece").hidden = drill === null;
+    if (text) lab.announce(text);
+  }
+  function hideDrill() {
+    drill = offer = null;
+    $("drill").hidden = true;
+  }
+  sheet.addEventListener("played", (event) => {
+    if (event.detail.result !== "wrong") return;
+    const bar = Number(sheet.dataset.bar);
+    if (bar) wrongBars.set(bar, (wrongBars.get(bar) ?? 0) + 1);
+  });
+  sheet.addEventListener("load", () => {
+    wrongBars = new Map();
+    hideDrill();
+  });
+  sheet.addEventListener("move", (event) => {
+    const { pass, rate } = event.detail;
+    if (!drill || pass <= drill.pass) return;
+    if (drill.phase === "wait") {
+      const { drill: next, step } = waitPass(drill, wrongBars.size === 0);
+      drill = { ...next, pass };
+      wrongBars = new Map();
+      if (step === "in time") return void startInTime();
+      showDrill(
+        next.clean
+          ? `Clean (${next.clean} of ${DRILL.clean}). Again.`
+          : `Not clean yet. Again, waiting for you.`,
+      );
+      return;
+    }
+    // In time: a whole pass at the musician's speed, then back to the whole piece.
+    if (drill.top !== null && pass > drill.top) return void finishDrill();
+    if (rate >= drill.target - 1e-6 && drill.top === null) drill.top = pass;
+    drill.pass = pass;
+  });
+  async function startWaitLoop(bars) {
+    if (sheet.playing) {
+      switching = true;
+      sheet.stop();
+      switching = false;
+    }
+    drill = {
+      ...bars,
+      phase: "wait",
+      clean: 0,
+      passes: 0,
+      pass: 0,
+      target: sheet.options.rate ?? 1,
+      top: null,
+    };
+    wrongBars = new Map();
+    const ok = await sheet.wait({ from: bars.from, to: bars.to, loop: true });
+    if (!ok) {
+      drill = null;
+      return showDrill("Wait for me needs a MIDI keyboard.");
+    }
+    showDrill(
+      `Looping ${barLabel(bars)}, waiting for you. Two clean passes in a row and it plays them in time.`,
+    );
+  }
+  async function startInTime() {
+    switching = true;
+    sheet.stop();
+    switching = false;
+    const { rate, rampTo } = timeRates(drill.target);
+    drill = { ...drill, phase: "time", pass: 0, top: null };
+    await sheet.play({
+      from: drill.from,
+      to: drill.to,
+      loop: true,
+      countIn: 1,
+      rate,
+      ramp: DRILL.ramp,
+      rampTo,
+    });
+    showDrill(
+      `Clean twice. Now in time: ${capital(barLabel(drill))} from ${Math.round(rate * 100)}%, faster each pass up to ${Math.round(rampTo * 100)}%.`,
+    );
+  }
+  function finishDrill() {
+    const done = drill;
+    switching = true;
+    sheet.stop();
+    switching = false;
+    drill = offer = null;
+    showDrill(
+      `${capital(barLabel(done))} in time at ${Math.round(done.target * 100)}%. Back to the whole piece: press Play.`,
+    );
+  }
+  /** A run stopped: the next step of the loop, or the offer of one after a Wait for me run. */
+  function afterRun(detail) {
+    if (switching) return;
+    if (drill) {
+      // Stopped by hand: the loop ends, and can start again.
+      offer = { from: drill.from, to: drill.to };
+      drill = null;
+      return showDrill("");
+    }
+    if (detail?.right === undefined) return;
+    const range = sheet.options;
+    const first = range.from ?? 1;
+    const last = range.to ?? sheet.info?.bars ?? first;
+    offer = weakestBars(wrongBars, first, last);
+    wrongBars = new Map();
+    if (offer) showDrill("");
+    else $("drill").hidden = true;
+  }
+  $("loopWeak").addEventListener("click", () => {
+    if (offer) startWaitLoop(offer);
+  });
+  $("wholePiece").addEventListener("click", () => {
+    switching = true;
+    if (sheet.playing) sheet.stop();
+    switching = false;
+    hideDrill();
   });
 
   // Which kept score was open and the layout, for next time; the open score's speed and loop go with it.

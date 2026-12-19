@@ -17,5 +17,12 @@ orchestrator.
   clean pairs speed it up, a miss then the retry, back to the whole piece). `tests/e2e/adaptive-practice.spec.ts`:
   the real flow with a faked microphone, silent and headless. The existing Play It as Written, score-library and
   excerpt specs (26) pass. Checks and the full suite: see the release row in [rollback.md](../rollback.md).
-- **Not done.** Score Player and Tab Riff Trainer (the plan's next step); misses into `lab.review`; no real
-  instrument check.
+- **Score Player** (template version 10, MIDI only, template-only): after a Wait for me run with wrong notes,
+  **Loop bar N, waiting for you** loops the weakest bar in Wait for me; two clean passes in a row play it in
+  time from 70%, 5% faster each pass, then back to the whole piece. [How it works](../plans/score-player.md#phase-5-practising-against-it).
+  Tests: `templates/score-player.test.ts`, `tests/e2e/score-player-loop.spec.ts`; the existing Score Player,
+  stave and lesson-score specs (11) pass.
+- **Tab Riff Trainer: not done.** It has no microphone or MIDI input, so there is no take to find weak bars
+  in; it needs listening for guitar and bass first. The orchestrator agreed to make it its own follow-up after
+  Codex's rank 1 lands ([score-player.md](../plans/score-player.md#phase-5-practising-against-it)).
+- **Also not done:** misses into `lab.review`; no real instrument check.
