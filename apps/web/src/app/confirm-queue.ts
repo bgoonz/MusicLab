@@ -2,7 +2,7 @@
 export interface PendingQuestion<T> {
   id: number;
   request: T;
-  resolve: (ok: boolean, note: string) => void;
+  resolve: (ok: boolean, note: string, other: boolean) => void;
 }
 
 /**
@@ -27,21 +27,27 @@ export class ConfirmQueue<T> {
   }
 
   /** Ask; `resolve` is called once, with the answer (false if the page goes away first). */
-  add(request: T, resolve: (ok: boolean, note: string) => void) {
+  add(
+    request: T,
+    resolve: (ok: boolean, note: string, other: boolean) => void,
+  ) {
     if (this.#closed) {
-      resolve(false, "");
+      resolve(false, "", false);
       return;
     }
     this.#items.push({ id: this.#nextId++, request, resolve });
     if (this.#items.length === 1) this.#onChange(this.current);
   }
 
-  /** Answer the question shown (only if it is still `id`, when given), then show the next. */
-  close(ok: boolean, note = "", id?: number) {
+  /**
+   * Answer the question shown (only if it is still `id`, when given), then show the next. `other` is
+   * the second choice of a question that offers two (useConfirm's `choose`).
+   */
+  close(ok: boolean, note = "", id?: number, other = false) {
     if (id !== undefined && this.current?.id !== id) return;
     const answered = this.#items.shift();
     if (!answered) return;
-    answered.resolve(ok, note);
+    answered.resolve(ok, note, other);
     this.#onChange(this.current);
   }
 
@@ -55,6 +61,6 @@ export class ConfirmQueue<T> {
     this.#closed = true;
     const waiting = this.#items;
     this.#items = [];
-    for (const item of waiting) item.resolve(false, "");
+    for (const item of waiting) item.resolve(false, "", false);
   }
 }

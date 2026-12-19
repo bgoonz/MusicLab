@@ -1214,9 +1214,14 @@ const catalog: Catalog = {
   // library/files.ts
   "The tool player didn't load. Try the export again.": "O player da ferramenta não carregou. Tente exportar de novo.",
   "There are no tools to export.": "Não há ferramentas para exportar.",
+  "You already have {title}": "Você já tem {title}",
+  "This file is a version of one of your tools. Keep both adds it as a new tool; Replace puts it in place of yours.": "Este arquivo é uma versão de uma das suas ferramentas. Manter as duas a adiciona como uma ferramenta nova; Substituir a coloca no lugar da sua.",
+  "Keep both": "Manter as duas",
+  "Replace": "Substituir",
   "That file is too large to be a tool file.": "Esse arquivo é grande demais para ser um arquivo de ferramenta.",
   "Imported {name}": "Importado: {name}",
   "Imported from {name}": "Importado de {name}",
+  "Replaced {title} with the file.": "{title} foi substituída pelo arquivo.",
   "just now": "agora mesmo",
   "{count} min ago": "há {count} min",
   "{count} h ago": "há {count} h",
@@ -1258,9 +1263,12 @@ const catalog: Catalog = {
   "This live lesson doesn't exist. Check the link.": "Esta aula ao vivo não existe. Verifique o link.",
 
   // practice/PlayRoutinePage.tsx
+  "This device's storage is full, so this practice can't be picked up again after a reload. Save it when you finish.": "O armazenamento deste dispositivo está cheio, então esta prática não poderá ser retomada depois de recarregar a página. Salve quando terminar.",
   "Back to the calendar": "Voltar ao calendário",
   "This routine may have been deleted.": "Esta rotina pode ter sido excluída.",
   "Couldn't save this practice.": "Não foi possível salvar esta prática.",
+  "Picked up where you left off.": "Continuando de onde você parou.",
+  "Start over": "Recomeçar",
   "Discard this session?": "Descartar esta sessão?",
   "What you just practiced won't be saved, and it won't count toward your history or your streak.": "O que você acabou de praticar não será salvo e não contará no seu histórico nem na sua sequência.",
   "Discard": "Descartar",

@@ -229,7 +229,8 @@ test("tools export to a file, import back as a new version, and can be deleted",
   const path = await download.path();
   expect(readFileSync(path, "utf8")).toContain('"title": "Shareable Drill"');
 
-  // Importing a file for a tool you already have replaces it: still one version, nothing to review.
+  // Importing the file of a tool exactly as you have it just opens it: still one version, nothing to review
+  // (a different file of it asks first: recovery.spec.ts).
   await page.goto("/tools");
   await page.getByTestId("import-file").setInputFiles(path);
   await expect(page).toHaveURL(/\/t\/shareable-drill$/);

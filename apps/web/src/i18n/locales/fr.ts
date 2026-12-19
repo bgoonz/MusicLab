@@ -1214,9 +1214,14 @@ const catalog: Catalog = {
   // library/files.ts
   "The tool player didn't load. Try the export again.": "Le lecteur de l'outil ne s'est pas chargé. Réessayez l'export.",
   "There are no tools to export.": "Il n'y a aucun outil à exporter.",
+  "You already have {title}": "Vous avez déjà {title}",
+  "This file is a version of one of your tools. Keep both adds it as a new tool; Replace puts it in place of yours.": "Ce fichier est une version de l’un de vos outils. Garder les deux l’ajoute comme nouvel outil ; Remplacer le met à la place du vôtre.",
+  "Keep both": "Garder les deux",
+  "Replace": "Remplacer",
   "That file is too large to be a tool file.": "Ce fichier est trop volumineux pour être un fichier d'outil.",
   "Imported {name}": "Importé\u00a0: {name}",
   "Imported from {name}": "Importé depuis {name}",
+  "Replaced {title} with the file.": "{title} a été remplacé par le fichier.",
   "just now": "à l'instant",
   "{count} min ago": "il y a {count}\u00a0min",
   "{count} h ago": "il y a {count}\u00a0h",
@@ -1258,9 +1263,12 @@ const catalog: Catalog = {
   "This live lesson doesn't exist. Check the link.": "Ce cours en direct n'existe pas. Vérifiez le lien.",
 
   // practice/PlayRoutinePage.tsx
+  "This device's storage is full, so this practice can't be picked up again after a reload. Save it when you finish.": "Le stockage de cet appareil est plein : cette séance ne pourra pas être reprise après un rechargement. Enregistrez-la quand vous aurez fini.",
   "Back to the calendar": "Retour au calendrier",
   "This routine may have been deleted.": "Cette routine a peut-être été supprimée.",
   "Couldn't save this practice.": "Impossible d'enregistrer cette séance.",
+  "Picked up where you left off.": "Reprise là où vous vous étiez arrêté.",
+  "Start over": "Recommencer",
   "Discard this session?": "Abandonner cette séance\u00a0?",
   "What you just practiced won't be saved, and it won't count toward your history or your streak.": "Ce que vous venez de travailler ne sera pas enregistré et ne comptera ni dans votre historique ni dans votre série.",
   "Discard": "Abandonner",
