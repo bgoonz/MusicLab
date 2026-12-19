@@ -7,7 +7,7 @@ import { Icon, type IconName } from "../app/icons";
 import { Modal } from "../app/Modal";
 import { useServices } from "../app/services";
 import { t, tn } from "../i18n";
-import { importToolFile, timeAgo } from "../library/files";
+import { askImport, importToolFile, timeAgo } from "../library/files";
 import { TEMPLATE_IDS } from "../library/templates";
 import { downloadCopy } from "../services/download";
 import { Button, Notice } from "../ui";
@@ -264,7 +264,7 @@ function FileDetails({
 }) {
   const navigate = useNavigate();
   const { tools } = useServices();
-  const { confirm, dialog } = useConfirm();
+  const { confirm, choose, dialog } = useConfirm();
   const [mode, setMode] = useState<"actions" | "rename" | "move">("actions");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
@@ -296,8 +296,9 @@ function FileDetails({
         new File([blob], file.name, { type: "text/html" }),
         tools,
         TEMPLATE_IDS,
+        askImport(choose),
       );
-      void navigate(`/t/${record.id}`);
+      if (record) void navigate(`/t/${record.id}`);
     });
 
   const openInTab = () =>

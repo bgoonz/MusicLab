@@ -56,6 +56,13 @@ import {
 import { ActionError, useAction } from "../app/action";
 import { t } from "../i18n";
 import { useConfirm } from "../app/ConfirmDialog";
+import { showNotice } from "../app/undo";
+import {
+  clearRoutineProgress,
+  loadRoutineProgress,
+  saveRoutineProgress,
+  type RoutineProgress,
+} from "../services/routine-progress";
 
 const c = classes(styles);
 
@@ -152,10 +159,18 @@ export function PlayRoutinePage() {
   const [copied, setCopied] = useState(false);
   const chimed = useRef(new Set<number>());
   const shownRoutine = useRef<string | undefined>(undefined);
+  // The routine in progress is kept on this device as it goes (D-3): a reload picks it up again.
+  // `keeping` is off until the kept copy has been read, and again once the session is saved or discarded.
+  const keeping = useRef(false);
+  const owner = useRef(user.id);
+  const toldFull = useRef(false);
+  const [restored, setRestored] = useState(false);
 
   useEffect(() => {
     if (!routineId) return;
     let live = true;
+    // Nothing is kept until this routine's own copy has been read.
+    keeping.current = false;
     // Another routine shows the sketch; a re-read of this one keeps it on screen.
     if (shownRoutine.current !== routineId) setRoutine(undefined);
     shownRoutine.current = routineId;
@@ -165,7 +180,9 @@ export function PlayRoutinePage() {
         if (!live) return;
         setRoutine(found);
         if (!found) return;
-        if (found.drills.length) analytics.count("routine_started");
+        owner.current = user.id;
+        const kept = loadRoutineProgress(user.id, found);
+        if (found.drills.length && !kept) analytics.count("routine_started");
         if (found.sharedFrom && !user.isGuest && !proofStart.current) {
           proofStart.current = auth
             .idToken()
@@ -175,6 +192,22 @@ export function PlayRoutinePage() {
             .catch(() => null);
         }
         setSeconds(found.drills.map(() => 0));
+        if (kept) {
+          setIndex(kept.index);
+          setSeconds(kept.seconds);
+          setResults(kept.results);
+          setSkipped(new Set(kept.skipped));
+          setPhase(kept.phase);
+          setPickUp(kept.pickUp);
+          startedAt.current = kept.startedAt;
+          // A drill whose time was already up doesn't chime again.
+          kept.seconds.forEach((value, i) => {
+            if (value >= (found.drills[i]?.minutes ?? 0) * 60)
+              chimed.current.add(i);
+          });
+          setRestored(true);
+        }
+        keeping.current = true;
         const [loadedTools, history] = await Promise.all([
           Promise.all(found.drills.map((d) => loadDrillTool(d.source, tools))),
           sessions.list(),
@@ -283,6 +316,74 @@ export function PlayRoutinePage() {
     }
   }, [timeUp, index, phase]);
 
+  const keep = useRef(() => {});
+  keep.current = () => {
+    if (!keeping.current || !routine) return;
+    const progress: RoutineProgress = {
+      v: 1,
+      routineId: routine.id,
+      drillIds: routine.drills.map((d) => d.id),
+      index,
+      seconds,
+      results,
+      skipped: [...skipped],
+      phase,
+      pickUp,
+      startedAt: startedAt.current,
+      savedAt: Date.now(),
+    };
+    // A full or blocked store: say so once, and practice goes on (it just won't survive a reload).
+    if (!saveRoutineProgress(owner.current, progress) && !toldFull.current) {
+      toldFull.current = true;
+      showNotice(
+        t(
+          "This device's storage is full, so this practice can't be picked up again after a reload. Save it when you finish.",
+        ),
+      );
+    }
+  };
+  // At each step at once; the running time every few seconds and when the page is hidden or closed.
+  useEffect(() => {
+    keep.current();
+  }, [routine, index, results, skipped, phase, pickUp]);
+  useEffect(() => {
+    const every = window.setInterval(() => keep.current(), 5000);
+    const onHide = () => keep.current();
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") keep.current();
+    };
+    window.addEventListener("pagehide", onHide);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearInterval(every);
+      window.removeEventListener("pagehide", onHide);
+      document.removeEventListener("visibilitychange", onVisibility);
+      onHide();
+    };
+  }, []);
+
+  /** The session is saved or thrown away: nothing more to pick up. */
+  function forget() {
+    keeping.current = false;
+    if (routine) clearRoutineProgress(owner.current, routine.id);
+  }
+
+  /** Start over: the picked-up session goes, and the routine starts again from the first drill. */
+  function startOver() {
+    if (!routine) return;
+    clearRoutineProgress(owner.current, routine.id);
+    setIndex(0);
+    setSeconds(routine.drills.map(() => 0));
+    setResults({});
+    setSkipped(new Set());
+    setPhase("practice");
+    setPickUp("");
+    setTimer(READY_TIMER);
+    startedAt.current = Date.now();
+    chimed.current.clear();
+    setRestored(false);
+  }
+
   const back = { to: "/calendar", label: t("Back to the calendar") };
   if (loadError)
     return <PageLoadFailed error={loadError} onRetry={retry} back={back} />;
@@ -386,6 +487,7 @@ export function PlayRoutinePage() {
           ...(proof ? { proof: proof.code } : {}),
         }).catch(() => {});
       }
+      forget();
       analytics.count("session_completed");
       if (session.drills.reduce((sum, o) => sum + o.seconds, 0) >= 60)
         analytics.practiced();
@@ -406,6 +508,14 @@ export function PlayRoutinePage() {
           lede={`${routine.title}: ${formatSeconds(totalSeconds)} of practice.`}
         />
         <SignInNudge />
+        {restored && (
+          <Notice role="status" data-testid="practice-restored">
+            {t("Picked up where you left off.")}{" "}
+            <Button variant="link" data-testid="start-over" onClick={startOver}>
+              {t("Start over")}
+            </Button>
+          </Notice>
+        )}
         <ol className={c("recap-list")} data-testid="recap">
           {list.map((o) => (
             <Card
@@ -552,7 +662,11 @@ export function PlayRoutinePage() {
                   </p>
                 ),
                 action: t("Discard"),
-              }).then((ok) => ok && navigate("/calendar"))
+              }).then((ok) => {
+                if (!ok) return;
+                forget();
+                navigate("/calendar");
+              })
             }
           >
             {t("Discard")}
@@ -643,6 +757,14 @@ export function PlayRoutinePage() {
           </div>
         </div>
       </div>
+      {restored && (
+        <Notice role="status" data-testid="practice-restored">
+          {t("Picked up where you left off.")}{" "}
+          <Button variant="link" data-testid="start-over" onClick={startOver}>
+            {t("Start over")}
+          </Button>
+        </Notice>
+      )}
       <div className={c("drill-progress")} aria-hidden="true">
         {routine.drills.map((d, i) => (
           <span

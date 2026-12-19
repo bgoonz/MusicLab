@@ -1214,9 +1214,14 @@ const catalog: Catalog = {
   // library/files.ts
   "The tool player didn't load. Try the export again.": "ツールのプレーヤーを読み込めませんでした。もう一度エクスポートしてください。",
   "There are no tools to export.": "エクスポートするツールがありません。",
+  "You already have {title}": "{title} はすでにあります",
+  "This file is a version of one of your tools. Keep both adds it as a new tool; Replace puts it in place of yours.": "このファイルはあなたのツールの別バージョンです。「両方残す」は新しいツールとして追加し、「置き換える」はあなたのツールと入れ替えます。",
+  "Keep both": "両方残す",
+  "Replace": "置き換える",
   "That file is too large to be a tool file.": "ツールファイルにしては大きすぎます。",
   "Imported {name}": "読み込み: {name}",
   "Imported from {name}": "{name} から読み込み",
+  "Replaced {title} with the file.": "{title} をファイルで置き換えました。",
   "just now": "たった今",
   "{count} min ago": "{count}分前",
   "{count} h ago": "{count}時間前",
@@ -1258,9 +1263,12 @@ const catalog: Catalog = {
   "This live lesson doesn't exist. Check the link.": "このライブレッスンは存在しません。リンクを確認してください。",
 
   // practice/PlayRoutinePage.tsx
+  "This device's storage is full, so this practice can't be picked up again after a reload. Save it when you finish.": "この端末の保存領域がいっぱいのため、再読み込みするとこの練習の続きから再開できません。終わったら保存してください。",
   "Back to the calendar": "カレンダーに戻る",
   "This routine may have been deleted.": "このルーティンは削除された可能性があります。",
   "Couldn't save this practice.": "この練習を保存できませんでした。",
+  "Picked up where you left off.": "前回の続きから再開しました。",
+  "Start over": "最初からやり直す",
   "Discard this session?": "このセッションを破棄しますか？",
   "What you just practiced won't be saved, and it won't count toward your history or your streak.": "今練習した内容は保存されず、履歴や連続記録にも含まれません。",
   "Discard": "破棄",

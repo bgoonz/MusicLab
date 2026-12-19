@@ -13,7 +13,8 @@ import { lastOpened } from "../services/recent";
 import { useLastPracticed } from "./useLastPracticed";
 import { sweepOrphansOnce } from "../services/community";
 import type { ToolRecord } from "../services/tools";
-import { downloadAllTools, importToolFile } from "./files";
+import { askImport, downloadAllTools, importToolFile } from "./files";
+import { useConfirm } from "../app/ConfirmDialog";
 import { matchesQuery } from "./TemplatesPage";
 import { TEMPLATE_IDS } from "./templates";
 import { byNewest, toolSource } from "./shelf";
@@ -38,6 +39,7 @@ export function YourToolsPage() {
   );
   const navigate = useNavigate();
   const { tools, user, community } = useServices();
+  const { choose, dialog } = useConfirm();
   // Your community entries whose tool is gone leave the community (once per app load).
   useEffect(() => {
     void sweepOrphansOnce(community, user, tools).catch(() => {});
@@ -89,8 +91,13 @@ export function YourToolsPage() {
     if (!file) return;
     setImportError("");
     try {
-      const record = await importToolFile(file, tools, TEMPLATE_IDS);
-      navigate(`/t/${record.id}`);
+      const record = await importToolFile(
+        file,
+        tools,
+        TEMPLATE_IDS,
+        askImport(choose),
+      );
+      if (record) navigate(`/t/${record.id}`);
     } catch (error) {
       setImportError(
         error instanceof ToolFileError
@@ -139,6 +146,7 @@ export function YourToolsPage() {
 
   return (
     <main className={c("page tools-page")}>
+      {dialog}
       <PageHeader
         className={c("head")}
         crumbs={[{ label: t("Library"), to: "/" }, { label: t("Your tools") }]}

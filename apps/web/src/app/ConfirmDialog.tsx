@@ -27,6 +27,8 @@ export interface ConfirmRequest {
   tone?: "danger" | "primary";
   /** A text box for a note that goes with the action (a warning shown to a publisher); `ask` returns it. */
   note?: { label: string; initial?: string; max?: number };
+  /** A second choice beside the action (e.g. "Replace" beside "Keep both"); `choose` tells which. */
+  other?: string;
 }
 
 /**
@@ -61,14 +63,25 @@ export function useConfirm() {
     [queue],
   );
 
+  /** A question with two choices: "action", "other", or null for Cancel. */
+  const choose = useCallback(
+    (next: ConfirmRequest & { other: string }) =>
+      new Promise<"action" | "other" | null>((resolve) =>
+        queue.add(next, (ok, _note, other) =>
+          resolve(ok ? (other ? "other" : "action") : null),
+        ),
+      ),
+    [queue],
+  );
+
   const dialog = shown ? (
     <ConfirmDialog
       key={shown.id}
       request={shown.request}
-      onClose={(ok, note) => queue.close(ok, note, shown.id)}
+      onClose={(ok, note, other) => queue.close(ok, note, shown.id, other)}
     />
   ) : null;
-  return { confirm, ask, dialog };
+  return { confirm, ask, choose, dialog };
 }
 
 function ConfirmDialog({
@@ -76,7 +89,7 @@ function ConfirmDialog({
   onClose,
 }: {
   request: ConfirmRequest;
-  onClose: (ok: boolean, note?: string) => void;
+  onClose: (ok: boolean, note?: string, other?: boolean) => void;
 }) {
   const cancelButton = useRef<HTMLButtonElement>(null);
   const [typed, setTyped] = useState("");
@@ -147,6 +160,16 @@ function ConfirmDialog({
           >
             {t("Cancel")}
           </button>
+          {request.other && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => onClose(true, note, true)}
+              data-testid="confirm-other"
+            >
+              {request.other}
+            </Button>
+          )}
           <Button
             type="submit"
             variant={request.tone ?? "danger"}

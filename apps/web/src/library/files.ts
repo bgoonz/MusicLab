@@ -1,7 +1,7 @@
 import { intlLocale, msg, t, tn } from "../i18n";
 import { parseToolFile, type Tool } from "@practice-lab/protocol";
 import { downloadBlob } from "../services/download";
-import { showNotice } from "../app/undo";
+import { showNotice, showUndo } from "../app/undo";
 import {
   asNewTool,
   type ToolRecord,
@@ -101,15 +101,69 @@ export async function downloadAllTools(
   );
 }
 
+/** How to bring in a file whose tool you already have: replace yours, add it beside, or not at all. */
+export type ImportChoice = "replace" | "copy" | null;
+
+/** The question `importToolFile` asks, worded for `useConfirm().choose`. */
+export function importQuestion(existing: ToolRecord) {
+  return {
+    title: t("You already have {title}", { title: existing.title }),
+    body: t(
+      "This file is a version of one of your tools. Keep both adds it as a new tool; Replace puts it in place of yours.",
+    ),
+    action: t("Keep both"),
+    tone: "primary" as const,
+    other: t("Replace"),
+  };
+}
+
+/** `choose` for importToolFile, from useConfirm's `choose`. */
+export function askImport(
+  choose: (
+    question: ReturnType<typeof importQuestion>,
+  ) => Promise<"action" | "other" | null>,
+) {
+  return async (existing: ToolRecord): Promise<ImportChoice> => {
+    const answer = await choose(importQuestion(existing));
+    return answer === "action" ? "copy" : answer === "other" ? "replace" : null;
+  };
+}
+
+/** Whether a file holds exactly the tool you have (whatever the key order or version number). */
+function sameTool(a: Tool, b: Tool): boolean {
+  const stable = (value: unknown): unknown =>
+    Array.isArray(value)
+      ? value.map(stable)
+      : value && typeof value === "object"
+        ? Object.fromEntries(
+            Object.keys(value as object)
+              .sort()
+              .map((key) => [
+                key,
+                stable((value as Record<string, unknown>)[key]),
+              ]),
+          )
+        : value;
+  // The version number follows the saves, not the content.
+  const content = (tool: Tool) =>
+    JSON.stringify(
+      stable({ ...tool, manifest: { ...tool.manifest, version: 0 } }),
+    );
+  return content(a) === content(b);
+}
+
 /**
- * Add a tool file to the library. A file whose id is already one of your tools replaces it (a tool
- * keeps one version); anything else is saved as a new tool.
+ * Add a tool file to the library (D-1, pass 3). A file of a tool you don't have is saved as it is.
+ * A file of one of your tools never replaces it unasked: the same tool just opens it; a different
+ * one asks `choose` (Replace, with an Undo that puts yours back, or Keep both). With no `choose`,
+ * or a tool in Recently deleted or a template, it comes in as a new tool. Null when cancelled.
  */
 export async function importToolFile(
   file: File,
   tools: ToolRepository,
   templateIds: ReadonlySet<string>,
-): Promise<ToolRecord> {
+  choose?: (existing: ToolRecord) => Promise<ImportChoice>,
+): Promise<ToolRecord | null> {
   if (file.size > EXPORTED_TOOL_BYTES)
     throw new Error(t("That file is too large to be a tool file."));
   const text = await file.text();
@@ -117,24 +171,58 @@ export async function importToolFile(
     throw new Error(t("That file is too large to be a tool file."));
   }
   const parsed = parseToolFile(text);
-  const found = await tools.get(parsed.manifest.id, { includeDeleted: true });
+  const found = templateIds.has(parsed.manifest.id)
+    ? null
+    : await tools.get(parsed.manifest.id, { includeDeleted: true });
   // A tool in Recently deleted stays there untouched: the file comes in as a new tool.
   const existing = found && found.deletedAt === undefined ? found : null;
+  const before = existing ? await tools.current(existing.id) : null;
+  if (existing && before && sameTool(before.tool, parsed)) return existing;
+  const choice: ImportChoice = existing
+    ? choose
+      ? await choose(existing)
+      : "copy"
+    : null;
+  if (existing && choice === null) return null;
+  const replacing = existing !== null && choice === "replace";
   // Never import under a template's id, so a copy can't be confused with the original.
   const tool =
-    templateIds.has(parsed.manifest.id) || (found && !existing)
+    templateIds.has(parsed.manifest.id) || (found && !replacing)
       ? asNewTool(parsed)
       : parsed;
   const { record, version } = await tools.addVersion({
     tool,
-    label: existing
+    label: replacing
       ? t("Imported {name}", { name: file.name })
       : t("Imported from {name}", { name: file.name }),
     kind: "imported",
   });
-  return existing
-    ? (await tools.keepOnly(record.id, version.id)).record
-    : record;
+  if (!replacing) return record;
+  const kept = (await tools.keepOnly(record.id, version.id)).record;
+  if (before) {
+    showUndo({
+      message: t("Replaced {title} with the file.", { title: existing.title }),
+      onUndo: async () => {
+        // Something saved to the tool since (an AI change finishing late) stays: yours comes back beside it.
+        const now = await tools.current(kept.id);
+        if (now?.id !== version.id) {
+          await tools.addVersion({
+            tool: asNewTool(before.tool),
+            label: before.label,
+            kind: before.kind,
+          });
+          return;
+        }
+        const back = await tools.addVersion({
+          tool: before.tool,
+          label: before.label,
+          kind: before.kind,
+        });
+        await tools.keepOnly(back.record.id, back.version.id);
+      },
+    });
+  }
+  return kept;
 }
 
 /** "just now", "5 min ago", "3 h ago", "2 days ago", or a date. */

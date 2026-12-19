@@ -1214,9 +1214,14 @@ const catalog: Catalog = {
   // library/files.ts
   "The tool player didn't load. Try the export again.": "No se cargó el reproductor de la herramienta. Vuelve a intentar la exportación.",
   "There are no tools to export.": "No hay herramientas para exportar.",
+  "You already have {title}": "Ya tienes {title}",
+  "This file is a version of one of your tools. Keep both adds it as a new tool; Replace puts it in place of yours.": "Este archivo es una versión de una de tus herramientas. Conservar ambas la añade como herramienta nueva; Reemplazar la pone en lugar de la tuya.",
+  "Keep both": "Conservar ambas",
+  "Replace": "Reemplazar",
   "That file is too large to be a tool file.": "Ese archivo es demasiado grande para ser un archivo de herramienta.",
   "Imported {name}": "Importado: {name}",
   "Imported from {name}": "Importado desde {name}",
+  "Replaced {title} with the file.": "{title} se reemplazó con el archivo.",
   "just now": "justo ahora",
   "{count} min ago": "hace {count} min",
   "{count} h ago": "hace {count} h",
@@ -1258,9 +1263,12 @@ const catalog: Catalog = {
   "This live lesson doesn't exist. Check the link.": "Esta clase en directo no existe. Revisa el enlace.",
 
   // practice/PlayRoutinePage.tsx
+  "This device's storage is full, so this practice can't be picked up again after a reload. Save it when you finish.": "El almacenamiento de este dispositivo está lleno, así que esta práctica no se podrá retomar si recargas la página. Guárdala cuando termines.",
   "Back to the calendar": "Volver al calendario",
   "This routine may have been deleted.": "Puede que esta rutina se haya eliminado.",
   "Couldn't save this practice.": "No se pudo guardar esta práctica.",
+  "Picked up where you left off.": "Seguimos donde lo dejaste.",
+  "Start over": "Empezar de nuevo",
   "Discard this session?": "¿Descartar esta sesión?",
   "What you just practiced won't be saved, and it won't count toward your history or your streak.": "Lo que acabas de practicar no se guardará y no contará en tu historial ni en tu racha.",
   "Discard": "Descartar",

@@ -9,6 +9,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -18,6 +19,16 @@ import { useServices } from "./services";
 import { IS_NATIVE } from "../platform";
 import { WEB_ONLY_BETA } from "./features";
 import { LanguageProvider } from "./language";
+import { SettingsSync } from "./settings-sync";
+
+/** This device's settings from before the settings page, or the defaults (never throws in private mode). */
+function startingSettings(): UserSettings {
+  try {
+    return parseUserSettings(legacySettings());
+  } catch {
+    return DEFAULT_USER_SETTINGS;
+  }
+}
 
 interface SettingsContextValue {
   settings: UserSettings;
@@ -37,65 +48,73 @@ const TEXT_FIELDS = new Set<string>([
 
 /**
  * The musician's preferences for every page. Signed in, they live in the account; the first time
- * an account has none, it starts from this device's settings.
+ * an account has none, it starts from this device's settings. A failed read never leads to a write
+ * (SettingsSync, D-2).
  */
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const { settings: repository, device, user } = useServices();
-  const [settings, setSettings] = useState<UserSettings>(() =>
-    parseUserSettings(legacySettings()),
-  );
+  const [settings, setSettings] = useState<UserSettings>(startingSettings);
   const [loaded, setLoaded] = useState(false);
   const pending = useRef<number | null>(null);
   const latest = useRef(settings);
-
-  useEffect(() => {
-    let live = true;
-    setLoaded(false);
-    void (async () => {
-      let stored = await repository.load().catch(() => null);
-      if (!stored && !user.isGuest) stored = await device.settings.load();
-      const next = stored ?? parseUserSettings(legacySettings());
-      if (!live) return;
-      latest.current = next;
-      setSettings(next);
-      setLoaded(true);
-    })();
-    return () => {
-      live = false;
-    };
-  }, [repository, device, user.isGuest]);
+  // One per account (repository): a change made just before a switch is saved where it was made.
+  const sync = useMemo(
+    () =>
+      new SettingsSync({
+        repository,
+        fallback: async () =>
+          (user.isGuest ? null : await device.settings.load()) ?? null,
+        defaults: startingSettings,
+        initial: latest.current,
+        onChange: (next) => {
+          latest.current = next;
+          setSettings(next);
+        },
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the guest flag changes with the repository
+    [repository, device],
+  );
 
   const flush = useCallback(() => {
     if (pending.current) window.clearTimeout(pending.current);
     pending.current = null;
-    void repository.save(latest.current).catch(() => {});
-  }, [repository]);
+    void sync.save();
+  }, [sync]);
 
   const update = useCallback(
     (change: Partial<UserSettings>) => {
-      const next = parseUserSettings({ ...latest.current, ...change });
-      latest.current = next;
-      setSettings(next);
+      sync.update(change);
       // Typing in a text field shouldn't write on every key; every other choice saves right away.
       const typing = Object.keys(change).every((key) => TEXT_FIELDS.has(key));
       if (!typing) return flush();
       if (pending.current) window.clearTimeout(pending.current);
       pending.current = window.setTimeout(flush, 400);
     },
-    [flush],
+    [sync, flush],
   );
 
-  // Don't lose a half-typed change when the page is closed or the app navigates away.
+  // Read this account's settings. Don't lose a half-typed change when the page is closed, the app
+  // navigates away or the account changes (the old account's sync saves it, then stops).
   useEffect(() => {
+    sync.open();
+    setLoaded(false);
+    let live = true;
+    void sync.load().finally(() => live && setLoaded(true));
     const onHide = () => {
       if (pending.current) flush();
     };
+    // Back online after a failed read: read again, so the changes made meanwhile reach the account.
+    const online = () => void (sync.writable ? null : sync.load());
     window.addEventListener("pagehide", onHide);
+    window.addEventListener("online", online);
     return () => {
+      live = false;
       window.removeEventListener("pagehide", onHide);
+      window.removeEventListener("online", online);
       onHide();
+      sync.dispose();
     };
-  }, [flush]);
+  }, [flush, sync]);
 
   // The iPhone app: Settings › Practice Lab in the Settings app follows these settings and the other way
   // round (native/ios-settings.ts). The website never loads it.

@@ -1,0 +1,115 @@
+import type { SessionResult } from "@practice-lab/protocol";
+
+/**
+ * A routine in progress, kept on this device as it goes (D-3, pass 3), so a reload, a crash or the
+ * phone closing the app picks up at the same drill with the same time. Only this device's own
+ * storage: it's cleared when the session is saved or discarded, and too old a copy is ignored.
+ */
+export interface RoutineProgress {
+  v: 1;
+  routineId: string;
+  /** The routine's drills when this was saved: a routine edited since starts again. */
+  drillIds: string[];
+  index: number;
+  seconds: number[];
+  results: Record<string, SessionResult>;
+  skipped: string[];
+  phase: "practice" | "recap";
+  pickUp: string;
+  startedAt: number;
+  savedAt: number;
+}
+
+/** A session left longer than this starts fresh. */
+export const PROGRESS_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+
+const key = (ownerId: string, routineId: string) =>
+  `practice-lab:routine-progress:${ownerId}:${routineId}`;
+
+/** Keep the progress. False when the store refused it (full, or blocked in private mode); never throws. */
+export function saveRoutineProgress(
+  ownerId: string,
+  progress: RoutineProgress,
+  storage: Storage | undefined = globalThis.localStorage,
+): boolean {
+  try {
+    storage!.setItem(
+      key(ownerId, progress.routineId),
+      JSON.stringify(progress),
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The progress kept for this routine, or null (none, too old, another set of drills, unreadable). */
+export function loadRoutineProgress(
+  ownerId: string,
+  routine: { id: string; drills: { id: string }[] },
+  now = Date.now(),
+  storage: Storage | undefined = globalThis.localStorage,
+): RoutineProgress | null {
+  let raw: string | null;
+  try {
+    raw = storage!.getItem(key(ownerId, routine.id));
+  } catch {
+    return null;
+  }
+  if (!raw) return null;
+  try {
+    const saved = JSON.parse(raw) as Partial<RoutineProgress>;
+    const drillIds = routine.drills.map((d) => d.id);
+    if (
+      saved.v !== 1 ||
+      saved.routineId !== routine.id ||
+      typeof saved.savedAt !== "number" ||
+      now - saved.savedAt > PROGRESS_MAX_AGE_MS ||
+      now < saved.savedAt - 60_000 ||
+      !Array.isArray(saved.drillIds) ||
+      saved.drillIds.join("\n") !== drillIds.join("\n") ||
+      !Array.isArray(saved.seconds) ||
+      saved.seconds.length !== drillIds.length ||
+      !saved.seconds.every((s) => typeof s === "number" && s >= 0) ||
+      typeof saved.index !== "number" ||
+      saved.index < 0 ||
+      saved.index >= drillIds.length
+    )
+      return null;
+    // Nothing practiced yet: nothing to pick up.
+    if (saved.phase !== "recap" && saved.seconds.every((s) => s < 1))
+      return null;
+    return {
+      v: 1,
+      routineId: routine.id,
+      drillIds,
+      index: Math.floor(saved.index),
+      seconds: saved.seconds,
+      results:
+        saved.results && typeof saved.results === "object" ? saved.results : {},
+      skipped: Array.isArray(saved.skipped)
+        ? saved.skipped.filter((id) => drillIds.includes(id))
+        : [],
+      phase: saved.phase === "recap" ? "recap" : "practice",
+      pickUp: typeof saved.pickUp === "string" ? saved.pickUp : "",
+      startedAt:
+        typeof saved.startedAt === "number" ? saved.startedAt : saved.savedAt,
+      savedAt: saved.savedAt,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Forget the progress (saved, discarded, or Start over). */
+export function clearRoutineProgress(
+  ownerId: string,
+  routineId: string,
+  storage: Storage | undefined = globalThis.localStorage,
+) {
+  try {
+    storage!.removeItem(key(ownerId, routineId));
+  } catch {
+    // Nothing to do: an unreadable store has nothing to pick up either.
+  }
+}

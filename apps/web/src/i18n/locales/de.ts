@@ -1214,9 +1214,14 @@ const catalog: Catalog = {
   // library/files.ts
   "The tool player didn't load. Try the export again.": "Der Tool-Player wurde nicht geladen. Versuch den Export erneut.",
   "There are no tools to export.": "Es gibt keine Tools zum Exportieren.",
+  "You already have {title}": "Du hast {title} schon",
+  "This file is a version of one of your tools. Keep both adds it as a new tool; Replace puts it in place of yours.": "Diese Datei ist eine Version eines deiner Tools. „Beide behalten“ fügt sie als neues Tool hinzu; „Ersetzen“ setzt sie an die Stelle deines Tools.",
+  "Keep both": "Beide behalten",
+  "Replace": "Ersetzen",
   "That file is too large to be a tool file.": "Diese Datei ist zu groß für eine Tool-Datei.",
   "Imported {name}": "Importiert: {name}",
   "Imported from {name}": "Importiert aus {name}",
+  "Replaced {title} with the file.": "{title} wurde durch die Datei ersetzt.",
   "just now": "gerade eben",
   "{count} min ago": "vor {count} Min.",
   "{count} h ago": "vor {count} Std.",
@@ -1258,9 +1263,12 @@ const catalog: Catalog = {
   "This live lesson doesn't exist. Check the link.": "Diese Live-Stunde gibt es nicht. Prüfe den Link.",
 
   // practice/PlayRoutinePage.tsx
+  "This device's storage is full, so this practice can't be picked up again after a reload. Save it when you finish.": "Der Speicher dieses Geräts ist voll, deshalb lässt sich diese Übungseinheit nach einem Neuladen nicht fortsetzen. Speichere sie, wenn du fertig bist.",
   "Back to the calendar": "Zurück zum Kalender",
   "This routine may have been deleted.": "Diese Routine wurde vielleicht gelöscht.",
   "Couldn't save this practice.": "Diese Übungseinheit konnte nicht gespeichert werden.",
+  "Picked up where you left off.": "Weiter, wo du aufgehört hast.",
+  "Start over": "Neu anfangen",
   "Discard this session?": "Diese Sitzung verwerfen?",
   "What you just practiced won't be saved, and it won't count toward your history or your streak.": "Was du gerade geübt hast, wird nicht gespeichert und zählt weder für deinen Verlauf noch für deine Serie.",
   "Discard": "Verwerfen",

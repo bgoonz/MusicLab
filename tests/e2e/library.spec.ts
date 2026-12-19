@@ -229,7 +229,8 @@ test("tools export to a file, import back as a new version, and can be deleted",
   const path = await download.path();
   expect(readFileSync(path, "utf8")).toContain('"title": "Shareable Drill"');
 
-  // Importing a file for a tool you already have replaces it: still one version, nothing to review.
+  // Importing the file of a tool exactly as you have it just opens it: still one version, nothing to review
+  // (a different file of it asks first: recovery.spec.ts).
   await page.goto("/tools");
   await page.getByTestId("import-file").setInputFiles(path);
   await expect(page).toHaveURL(/\/t\/shareable-drill$/);
@@ -378,7 +379,7 @@ test("Your tools lists the most recently edited or created first", async ({
     )
     .toEqual(["Order Tool B", "Order Tool A"]);
 
-  // Editing A (importing a new version of it) puts A first.
+  // Editing A (importing a new version of it, answering Replace) puts A first.
   await page.getByTestId("import-file").setInputFiles({
     name: "a.html",
     mimeType: "text/html",
@@ -389,6 +390,7 @@ test("Your tools lists the most recently edited or created first", async ({
       }),
     ),
   });
+  await page.getByTestId("confirm-other").click();
   await expect(page).toHaveURL(/\/t\/order-a-aa0001$/);
   await page.goto("/tools");
   await expect
