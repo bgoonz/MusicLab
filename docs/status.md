@@ -31,9 +31,7 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
   $300 lifetime, expires 31 May 2027 (`/health-check` tracks both). [Generation](code-architecture/08-ai-generation.md) · [Credits](features/credits.md)
 - **Practice.** Score catalog, sight reading by ear, the Looper's current flow and the band's recorded players
   are live. Default tempos are 70 BPM or less (16 Dec).
-- **Named setups** (19 Dec, merged; ships with the rules and the app): ⋯ › Save setup on a tool page, Your
-  setups on the Library, each setup's state kept apart; private, no sharing yet. [Feature](features/setups.md) ·
-  [log](log/2026-12-19-named-setups.md)
+- **Named setups** (19 Dec): ⋯ › Save setup, Your setups on the Library. [Feature](features/setups.md)
 - **Operations.** Daily admin alerts are on; Google Ads paused by Bryan since 10 Dec. [Admin alerts](features/admin-alerts.md)
 
 ## Work in progress
