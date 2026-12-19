@@ -33,7 +33,7 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
   are live. Default tempos are 70 BPM or less (16 Dec).
   **Adaptive practice** (19 Dec, `18c052e2`, awaits the app deploy): Play It as Written and Score Player loop
   weak bars slower, faster after clean takes ([log](log/2026-12-19-adaptive-practice.md)).
-- **Operations.** Daily admin alerts are on; Google Ads paused by Bryan since 10 Dec. [Admin alerts](features/admin-alerts.md)
+- **Operations.** Alerts on; Ads paused 10 Dec. Spend: [spend.md](spend.md). [Admin alerts](features/admin-alerts.md)
 
 ## Work in progress
 

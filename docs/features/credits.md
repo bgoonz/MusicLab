@@ -1,5 +1,7 @@
 # Paid generation credits: ledger rules
 
+Every source that can charge the owners, including free AI, Modal, ads and renewals, is listed in [spend.md](../spend.md). This file is the credit ledger.
+
 Credits are live on the website. Signed-in users buy packs through Stripe Checkout and see their balance through `GET /free/credits`. The Worker records purchases, reserves credit for paid AI requests and settles each request against the ledger.
 
 - `POST /free/checkout {pack}` → Stripe Checkout URL (only when `BILLING_LIVE` is `true` and both Stripe secrets are set).

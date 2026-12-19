@@ -10,6 +10,7 @@ Which file to open for what. Every kind of document has one home.
 | What a session did | [log/](log/README.md), one file per session |
 | A task a session already started, including one paused when credits ran out | [resume/](resume/README.md). Run `node scripts/resume-status.mjs` and open that one file. |
 | What only Bryan can do (dashboards, secrets, decisions, real-device tests, outreach), ranked | [human-tasks.md](human-tasks.md). Add the item there when the work needs him. A resume file stores the id only. |
+| What can charge the owners or maintainers | [spend.md](spend.md): usage, renewals, fees, free-plan cliffs, paused ads, and commands that spend. |
 | How to work here: claims, committing, deploying | [rules.md](rules.md) |
 | What was live before each deploy, and how to roll back | [rollback.md](rollback.md). `node scripts/deploy.mjs row …` adds the row before a deploy. |
 | How to set up a computer and publish | [setup.md](setup.md) |
@@ -100,6 +101,7 @@ with a line saying how it ended.
 | Doc | What it's for |
 |---|---|
 | [Credits](features/credits.md) | The credit ledger, packs, refunds, tax, App Check, feedback rewards, the paid TURN relay, and the two OpenRouter keys. |
+| [Spend](spend.md) | Every source that can charge owners or maintainers: caps, dashboards, paused ads, and free plans that bill if they change. |
 | [Live lessons](features/live-lessons.md) | The video lesson room: calls, transcripts, recording, relay, and who can start and pay. |
 | [Looper flow](features/looper-flow.md) | Layer recording, count-in, playback, overdub and the speaker echo checks. |
 | [Search and indexing](features/search-and-indexing.md) | Public pages, Search Console, Bing, sitemaps, and checking a deploy. |
