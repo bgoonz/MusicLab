@@ -51,8 +51,7 @@ delete a branch or worktree outside the [tidy rule](rules.md#the-shared-checkout
 
 ## Open tasks
 
-Claim one (`node scripts/claim.mjs add …`, and a [resume file](resume/README.md) for anything longer than a
-sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-tasks.md).
+Claim work before editing and [record longer tasks](resume/README.md). Bryan’s ranked list is in [human-tasks.md](human-tasks.md).
 
 - **Intuitive app (planned 17 Dec):** [8 work packages](plans/intuitive-app.md) for the orchestrator to hand out. Bryan
   said yes to all five decisions; Opus 5.5 and Sonnet 5.5 build it, no Fable. U0 is live (17 Dec): the
@@ -68,8 +67,7 @@ sitting) before starting it. Bryan's own list, ranked: [human-tasks.md](human-ta
 - **Professional phone app:** [plan](plans/professional-phone-app.md). 1.0 (29) can never be told to update, so
   host↔sandbox messages, the Worker and the rules stay compatible with it. Wave 2 continues one task at a time
   (M6 to M11). W1 (the 247 files Prettier would change) is next for the repository; tell the orchestrator first.
-- **Professional tool:** [plan](plans/professional-tool.md), in phase order. No new template until the daily five
-  pass their bar; ads and outreach stay off until a few weeks after the app is greatly improved.
+- **[Professional tool](plans/professional-tool.md):** no new template until the daily five pass. Outreach and ads stay paused. [Practice improvements](plans/practice-improvements.md) start with microphone rhythm detection.
 - **[Build quality](plans/build-reliability.md)** waits on [A25](human-tasks.md#a25), [A32](human-tasks.md#a32); **[credits](plans/credit-reconciliation.md)** ([D12](human-tasks.md#d12)).
 - **[Phone checks](plans/mobile-offline.md#physical-device-checks)** with the next build, then [first practice](plans/first-practice-and-retention.md) before outreach. [Growth inputs](human-tasks.md#growth-inputs-ai-needs-from-bryan).
 - **Cheaper AI builds:** watch Build usage for a week, then step 5 ([plan](plans/ai-build-cost-and-speed.md#status-11-december)).
