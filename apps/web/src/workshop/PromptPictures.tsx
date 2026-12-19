@@ -5,6 +5,7 @@ import {
   useState,
   type ClipboardEvent,
   type DragEvent,
+  type RefObject,
 } from "react";
 import { Icon } from "../app/icons";
 import { t } from "../i18n";
@@ -97,22 +98,45 @@ export function usePromptImages(initial?: string[]): PromptImageControls {
   return { images, error, busy, add, remove, onPaste, onDragOver, onDrop };
 }
 
-/** Thumbnails for pictures the build will send, plus a button for people who can't paste. */
-export function PromptPictures(
-  props: Pick<
-    PromptImageControls,
-    "images" | "error" | "busy" | "add" | "remove"
-  >,
-) {
-  const input = useRef<HTMLInputElement>(null);
-  const full = props.images.length >= PROMPT_IMAGE_LIMITS.maxCount;
+/** The pictures' file picker, for people who can't paste or drag. */
+function PictureInput({
+  input,
+  add,
+}: {
+  input: RefObject<HTMLInputElement | null>;
+  add: (files: File[]) => void;
+}) {
   return (
-    <div className={c("pictures")}>
+    <input
+      ref={input}
+      type="file"
+      accept="image/jpeg,image/png,image/webp,image/gif"
+      multiple
+      hidden
+      data-testid="picture-file"
+      onChange={(event) => {
+        const files = [...(event.target.files ?? [])];
+        event.target.value = "";
+        if (files.length) add(files);
+      }}
+    />
+  );
+}
+
+/** Thumbnails for the pictures the build will send, and why a picture was refused. */
+function PictureList(
+  props: Pick<PromptImageControls, "images" | "error" | "remove">,
+) {
+  return (
+    <>
       {props.images.length > 0 && (
         <ul className={c("picture-list")}>
           {props.images.map((src, index) => (
             <li key={`${index}-${src.length}`}>
-              <img src={src} alt={t("Picture {number} for the AI", { number: index + 1 })} />
+              <img
+                src={src}
+                alt={t("Picture {number} for the AI", { number: index + 1 })}
+              />
               <button
                 type="button"
                 className="icon-button icon-sm"
@@ -125,6 +149,71 @@ export function PromptPictures(
           ))}
         </ul>
       )}
+      {props.error && (
+        <p className="small error" role="alert">
+          {props.error}
+        </p>
+      )}
+    </>
+  );
+}
+
+/**
+ * The home builder's camera: a small button in the box's bottom-right corner (Bryan, 19 December:
+ * no "Add a picture" row or paste hint). Pasting and dropping still work on the box itself.
+ */
+export function PictureCamera(
+  props: Pick<PromptImageControls, "images" | "busy" | "add">,
+) {
+  const input = useRef<HTMLInputElement>(null);
+  const full = props.images.length >= PROMPT_IMAGE_LIMITS.maxCount;
+  const label = props.busy
+    ? t("Reading picture…")
+    : props.images.length
+      ? t("Add another picture")
+      : t("Add a picture");
+  return (
+    <>
+      <button
+        type="button"
+        className={`icon-button ${c("camera")}`}
+        data-testid="add-picture"
+        aria-label={label}
+        title={label}
+        disabled={props.busy || full}
+        onClick={() => input.current?.click()}
+      >
+        <Icon name="camera" size={20} />
+      </button>
+      <PictureInput input={input} add={props.add} />
+    </>
+  );
+}
+
+/** The pictures under the home builder's box: thumbnails and errors, no button (that is PictureCamera). */
+export function PromptPictureList(
+  props: Pick<PromptImageControls, "images" | "error" | "remove">,
+) {
+  if (!props.images.length && !props.error) return null;
+  return (
+    <div className={c("pictures")}>
+      <PictureList {...props} />
+    </div>
+  );
+}
+
+/** Thumbnails for pictures the build will send, plus a button for people who can't paste. */
+export function PromptPictures(
+  props: Pick<
+    PromptImageControls,
+    "images" | "error" | "busy" | "add" | "remove"
+  >,
+) {
+  const input = useRef<HTMLInputElement>(null);
+  const full = props.images.length >= PROMPT_IMAGE_LIMITS.maxCount;
+  return (
+    <div className={c("pictures")}>
+      <PictureList images={props.images} error="" remove={props.remove} />
       <div className={c("picture-row")}>
         <button
           type="button"
@@ -143,24 +232,8 @@ export function PromptPictures(
           {t("Paste a picture of a tool into the box. The AI can see it.")}
         </span>
       </div>
-      {props.error && (
-        <p className="small error" role="alert">
-          {props.error}
-        </p>
-      )}
-      <input
-        ref={input}
-        type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif"
-        multiple
-        hidden
-        data-testid="picture-file"
-        onChange={(event) => {
-          const files = [...(event.target.files ?? [])];
-          event.target.value = "";
-          if (files.length) props.add(files);
-        }}
-      />
+      <PictureList images={[]} error={props.error} remove={props.remove} />
+      <PictureInput input={input} add={props.add} />
     </div>
   );
 }

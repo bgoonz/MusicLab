@@ -4,6 +4,7 @@
 }
 .home-section :global(.ui-section-head) h2 {
   font-size: var(--text-2xl);
+  letter-spacing: -0.02em;
 }
 .see-all {
   display: inline-flex;
@@ -13,7 +14,7 @@
   font-weight: 600;
 }
 
-/* "Bright" is the page's one filled control (interaction standard, rule 1). */
+/* "Bright" marks a first visit's first card. The page's one bright button is Build tool (LibraryPage). */
 .continue-card.bright,
 .daily-card.bright {
   background: var(--accent);
@@ -87,7 +88,7 @@
   min-height: 148px;
   padding: var(--space-4);
   border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   background: var(--surface);
   color: var(--ink);
   text-decoration: none;
@@ -110,7 +111,30 @@
   background: var(--sunken);
 }
 .bright .daily-icon {
-  background: color-mix(in srgb, var(--accent-ink) 16%, transparent);
+  background: var(--highlight);
+  color: var(--highlight-ink);
+}
+/* The first-visit card glows marigold from its corner (Bryan's mockup, 19 December). */
+.daily-card.bright {
+  background:
+    radial-gradient(
+      120% 90% at 100% 100%,
+      color-mix(in srgb, var(--highlight) 45%, transparent),
+      transparent 60%
+    ),
+    var(--panel);
+  border-color: var(--panel);
+  color: var(--panel-ink);
+}
+.daily-card.bright:hover {
+  background:
+    radial-gradient(
+      120% 90% at 100% 100%,
+      color-mix(in srgb, var(--highlight) 60%, transparent),
+      transparent 60%
+    ),
+    var(--panel);
+  border-color: var(--panel);
 }
 .daily-blurb {
   font-size: var(--text-sm);
