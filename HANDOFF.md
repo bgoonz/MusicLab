@@ -70,7 +70,10 @@ read this file, and follow the short rules in [AGENTS.md](AGENTS.md) and [docs/r
 - When the Codex and Cursor releases are done: move `docs/status.md` and `docs/resume/` into `docs/archive/`,
   and strip claims and resume files from `scripts/status.mjs` (and their tests).
 
-**Next step:** the full browser suite has not run on merged main yet (Bryan chose to merge first). Once
-Codex's release is out, run `npm run checks -- release` on main, then
+**Tested:** the full suite on the branch just before the merge: 1,132 passed, 3 failed; the run's files
+changed midway (the branch moved to merged main), and all 3 pass on main `70cdda4d`. No clean full run on
+merged main yet.
+
+**Next step:** once Codex's release is out, run `npm run checks -- release` on main, then
 `node scripts/deploy.mjs row sandbox,worker,app "U8 one press, Android guest preview code"` and
 `node scripts/deploy.mjs release sandbox,worker,app` (U8 changes the SDK, so the Worker goes too).
