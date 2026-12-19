@@ -237,7 +237,7 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "Hear two voices play 3 against 2, 4 against 3 or 5 against 4, then play one voice or both hands yourself. Every note is scored early or late.",
     trains:
       "Feeling two pulses at once and keeping each hand independent. Seeing where both voices land on the shared grid makes the pattern easy to learn, and the scoring shows which voice drifts.",
-    firstStep: "Press Play, listen for one cycle, then tap the low part.",
+    firstStep: "Press Play, listen for one cycle, then play the low part.",
     example:
       "For 3 against 2, count six equal pulses. Tap the low part on 1 and 4 while the high part plays on 1, 3 and 5. Listen for both parts landing together on 1.",
     skills: ["rhythm", "timing"],
