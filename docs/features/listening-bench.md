@@ -23,9 +23,9 @@ the SDK or the app, and they make no sound. First baseline: 11 December 2026, br
 - Latency settings: `LISTEN_SECONDS` (each play phase after the count-in, default 12) and `LISTEN_OUTPUTS`
   (comma list, to run fewer). `npm run accuracy:data` turns the 60 s run and the tuner's full run into
   `apps/web/src/accuracy/accuracy-data.json`, the public accuracy page's numbers (below).
-- The benches fail only when they are broken themselves (the tuner's reference isn't exact, a condition gave
+- The tuner, clock and chord benches fail only when they are broken themselves (the tuner's reference isn't exact, a condition gave
   no readings, no click was asked for or heard). Misses against the targets are marked in the reports. The
-  latency bench is the exception: it asserts the timing feature's own stated tolerance (below).
+  latency bench checks the timing feature’s tolerance. The [tap bench](#tap-results-19-december-2026) also checks accuracy when recorded sounds can be decoded.
 
 ## Tuner bench
 
@@ -435,6 +435,33 @@ scored.
 In the first 10-minute run, stopped before the bench kept raw timings, one Standard Metronome attack came
 2.6 ms early: exactly 128 samples, one audio block. It did not happen again in the 12 runs above, so it is
 not explained; the bench now lists any attack more than 1 ms early and keeps the audio around it.
+
+### Tap results, 19 December 2026
+
+The shared detector hears quieter beginnings, requires a larger rise above room noise and checks for a
+new attack before counting a ringing sound again. A bright attack can follow a fading, less bright
+click even when the new attack is quieter. The detector still reports the click itself. Each exercise
+decides how to score it. Timing Trainer, Rhythm Reading and Trade Fours pass microphone attacks on
+to their timing logic. Polyrhythm Trainer also compares them with its own notes.
+
+Full run against the same seeded inputs and matcher as the [original run](#tap). Each pair is before → after.
+Timing is the 95th percentile absolute error among matched hits.
+
+| Simulated condition | Expected hits | Found | Extra attacks | Timing (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Quiet | 3,024 | 100% → 100% | 639 → 4 | 18.79 → 3.90 |
+| Noise | 3,024 | 75.2% → 74.1% | 500 → 35 | 8.96 → 8.92 |
+| With a click | 2,160 | 71.8% → 86.1% | 230 → 19 | 23.81 → 8.87 |
+| Phone filter | 3,024 | 96.8% → 100% | 678 → 30 | 18.92 → 3.38 |
+
+The quietest hits over a click improved from 54.4% to 79.2%. In noise the stricter floor lost some
+quiet hits (25.7% → 22.4%) while removing 465 extra attacks overall. Both louder levels in noise
+still had 100% recall. Timing with noise or a click remains above 5 ms. The recorded clap's quiet
+lead-in still causes late readings. These are simulated signals, with no physical microphone or speaker.
+
+A backing-click-only control expects exactly one onset per click. With a decoder the tests also set
+regression limits for each condition, allowing 12 ms in noise and over a click until those meet the
+5 ms goal. The separate clap tests cover repeated hits 80 ms apart at 44.1, 48 and 96 kHz.
 
 ### Tap
 

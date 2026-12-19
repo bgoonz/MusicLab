@@ -3,8 +3,7 @@
  * onset detector, as the app's microphone worklet runs it, quiet, in a noisy room, over a running
  * metronome and through a phone microphone stand-in.
  *
- * It measures; it doesn't judge. The tests fail only when the bench itself is broken (an attack isn't
- * where it says it is, or a condition gave no onsets). The report goes to
+ * Check recall, extra attacks and timing separately. The report goes to
  * `.cache/listening-bench/tap-report.md`.
  *
  * Short by default, so it runs with the other tests (24 taps a case). The full run is one command:
@@ -102,6 +101,25 @@ describe("tap bench", () => {
     }
   });
 
+  it("reports one attack per backing click with no player", () => {
+    const played = track({
+      attack: ATTACKS[0]!,
+      condition: "click running",
+      level: 0,
+      taps: TAPS,
+      seed: 17,
+    });
+    const found = detectAll(
+      new OnsetDetector({ sampleRate: RATE }),
+      played.audio,
+      RATE,
+    );
+    expect(found).toHaveLength(played.clicks.length);
+    found.forEach((hit, i) =>
+      expect(Math.abs(hit.time - played.clicks[i]!)).toBeLessThan(0.005),
+    );
+  });
+
   it(
     "clicks and claps at known offsets, under each condition",
     { timeout: LONG },
@@ -114,12 +132,25 @@ describe("tap bench", () => {
           for (const level of LEVELS) cells.push(run(attack, condition, level));
         }
       }
-      for (const condition of CONDITIONS)
-        expect(
-          summarize(cells.filter((c) => c.condition === condition))
-            .foundPercent,
-          condition,
-        ).toBeGreaterThan(0);
+      // The full kit needs a local decoder. Keep the synthetic-only smoke test everywhere.
+      for (const condition of CONDITIONS) {
+        const result = summarize(
+          cells.filter((c) => c.condition === condition),
+        );
+        expect(result.foundPercent, condition).toBeGreaterThan(0);
+        if (!canDecode()) continue;
+        const noisy = condition === "noisy room";
+        const click = condition === "click running";
+        expect(result.foundPercent, condition).toBeGreaterThanOrEqual(
+          noisy ? 72 : click ? 82 : 99,
+        );
+        expect(result.extra / result.taps, condition).toBeLessThan(
+          noisy ? 0.05 : 0.03,
+        );
+        expect(result.p95, condition).toBeLessThan(
+          noisy || click ? 0.012 : 0.005,
+        );
+      }
     },
   );
 });

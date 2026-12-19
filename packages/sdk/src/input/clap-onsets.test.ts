@@ -97,6 +97,31 @@ const FLOORS: [number, number, number, number][] = [
 ];
 
 describe("clap onsets", () => {
+  it.each([44100, 48000, 96000])(
+    "keeps alternating loud and soft hits 80 ms apart at %i Hz",
+    (sampleRate) => {
+      const claps = Array.from({ length: 6 }, (_, i) => ({
+        time: 0.3 + i * 0.08,
+        level: i % 2 ? 0.2 : 0.4,
+      }));
+      const audio = clapAudio({
+        sampleRate,
+        seconds: 1.5,
+        claps,
+        noise: 0.002,
+      });
+      const hits = detectAll(
+        new OnsetDetector({ sampleRate }),
+        audio,
+        sampleRate,
+      );
+      expect(hits).toHaveLength(claps.length);
+      hits.forEach((hit, i) =>
+        expect(Math.abs(hit.time - claps[i]!.time)).toBeLessThan(0.005),
+      );
+    },
+  );
+
   for (const [bpm, noise, speaker, floor] of FLOORS)
     it(`${bpm} BPM, room noise ${noise}, speaker ${speaker}: finds ${floor}% or more of the claps, on time, and nothing else`, () => {
       const { rate, stray, worst } = condition(bpm, noise, speaker);

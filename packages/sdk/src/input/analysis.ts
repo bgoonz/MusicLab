@@ -131,10 +131,11 @@ export class OnsetDetector {
   }) {
     this.sampleRate = options.sampleRate;
     this.ratio = options.ratio ?? 2.5;
-    this.minLevel = options.minLevel ?? 0.02;
+    // Let a soft lead-in through in quiet. In a noisy room the measured floor dominates.
+    this.minLevel = options.minLevel ?? 0.006;
     // Long enough for a clap's two palms (a flam), short enough for a clap 50 ms after the tool's note.
     this.refractory = options.refractory ?? 0.04;
-    this.floorRatio = options.floorRatio ?? 4;
+    this.floorRatio = options.floorRatio ?? 4.75;
     this.highFloorRatio = options.highFloorRatio ?? 2;
     this.highCut = options.highCut ?? 2000;
     this.highRatio = options.highRatio ?? 2;
@@ -167,6 +168,8 @@ export class OnsetDetector {
       const time = startTime + offset / this.sampleRate;
       const seconds = (end - offset) / this.sampleRate;
       const release = Math.exp(-seconds / 0.01);
+      const previous = this.envelope;
+      const previousHigh = this.envelopeHigh;
       this.envelope = Math.max(level, this.envelope * release);
       this.envelopeHigh = Math.max(levelHigh, this.envelopeHigh * release);
 
@@ -196,28 +199,37 @@ export class OnsetDetector {
         this.slowHigh * this.highRatio,
         this.floorHigh * this.highFloorRatio,
       );
-      // Soon after an attack, a new one has to stand well above where the last one's tail would be
-      // (a 30 ms decay), so a clap's ragged tail isn't taken for another.
-      const fade = Math.exp(-(time - this.lastOnset) / 0.03) * 2;
+      // Ringing percussion can swell again around 50 ms. Require a hit as strong as the
+      // first at that point, easing off quickly for faster passages. A sharp rise out of a
+      // dip (three times the preceding envelope) can still be a distinct, softer note.
+      const since = time - this.lastOnset;
+      const fade = Math.exp((0.05 - since) / 0.016);
       const rose =
         (this.armed &&
           this.envelope > threshold &&
-          this.envelope > this.lastPeak * fade) ||
+          (this.envelope > this.lastPeak * fade || level > previous * 3)) ||
         (this.armedHigh &&
           this.envelopeHigh > thresholdHigh &&
-          this.envelopeHigh > this.lastPeakHigh * fade);
+          (this.envelopeHigh > this.lastPeakHigh * fade ||
+            levelHigh > previousHigh * 3));
       // Re-armed only well under the threshold, so a decaying note hovering at it doesn't chatter.
       if (this.envelope > threshold) this.armed = false;
       else if (this.envelope < threshold * 0.5) this.armed = true;
       if (this.envelopeHigh > thresholdHigh) this.armedHigh = false;
       else if (this.envelopeHigh < thresholdHigh * 0.5) this.armedHigh = true;
-      // A clap landing just after a dull note (the tool's marimba on a shared beat) is its own
-      // attack: the top band jumps far above the note's, so it fires again before the refractory ends.
-      const since = time - this.lastOnset;
+      // Only a dull first attack can give way early to a brighter one. Otherwise the
+      // main burst of a clap can look like a second hit after its quiet lead-in.
+      // A soft clap after a metronome click may never exceed the click's peak, so
+      // also listen for a fresh rise in treble once the click has died down.
+      const freshTreble =
+        previousHigh < this.lastPeakHigh * 0.4 &&
+        levelHigh > previousHigh * 2 &&
+        levelHigh > level * 0.3;
       const jump =
         since > 0.008 &&
         this.envelopeHigh > thresholdHigh &&
-        this.envelopeHigh > this.lastPeakHigh * 3;
+        this.lastPeakHigh < this.lastPeak * 0.27 &&
+        (this.envelopeHigh > this.lastPeakHigh * 3 || freshTreble);
       if (
         ((rose && since > this.refractory) || jump) &&
         !this.pending &&
