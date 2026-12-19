@@ -154,6 +154,11 @@ Three benches, all silent, all with known answers:
   bars (seven of seven songs with drums, and now seven without the kit's evidence too), and that the drum detector
   holds on stems it was not tuned on (kick 92, snare 96, hat 96 F).
 
+**Other note models** were measured on 19 December ([report](../proposals/note-models.md)): Basic Pitch is the
+weakest of six on almost every task; a bass model on the separated bass part and a guitar model for one guitar
+are the swaps worth making, on the existing service, once their licences are settled
+([E31](../human-tasks.md#e31)).
+
 A separated song is written far better than an unseparated one: the drums say where the bar is and how fast the
 beat is (`rhythm.ts`: kick, snare, backbeat), and the bass is heard alone.
 

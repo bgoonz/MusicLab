@@ -243,7 +243,7 @@ pay for or land on.
 
 <a id="c26"></a>
 
-- [ ] **C26. Song Studio's Play on your iPhone, about 3 minutes** (18 December; the website now, the app from its next build). In Safari open Song Studio, open any song, and press the tool's big Play once. Does the song start on that first press? If a second Play button and "Press Play to start" appear instead, say so: that fallback works, but the first press should do it. Then, with a song you have separated, open Instruments and press Solo on a part while it plays: does it carry on from the same place with only that part? Repeat in the phone app once a build has the new Song Studio. Only you can check this: the test browser's Safari engine ends this kind of file at once in a hidden player, so no machine check proves it. [Plan](plans/song-studio-3.md#checked)
+- [ ] **C26. Song Studio's Play on your iPhone, about 3 minutes** (18 December; the website now, the app from its next build). In Safari open Song Studio, open any song, and press the tool's big Play once. Does the song start on that first press? If a second Play button and "Press Play to start" appear instead, say so: that fallback works, but the first press should do it. Then, with a song you have separated, open Instruments and press Solo on a part while it plays: does it carry on from the same place with only that part? Then open Lead sheet and press Play: the chart should play (a piano: the tune over its chords), not your recording. Repeat in the phone app once a build has the new Song Studio. Only you can check this: the test browser's Safari engine ends this kind of file at once in a hidden player, so no machine check proves it. [Plan](plans/song-studio-3.md#checked)
 
 <a id="c24"></a>
 
@@ -319,6 +319,13 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 - [ ] **E30. Song Studio accuracy: two yes/no calls** (5 min; 18 December). The new [full-score benchmark](plans/song-studio-3.md#the-benchmark-a-full-score-through-song-studio-and-back) scores a separated band song at 66 % and an unseparated one at 18 % (32 % after the Fix timing presses).
   1. **Run the benchmark's four songs through the real separation service, once?** About six minutes of service time in all, a few cents against the $20 limit; the parts are then kept in the cache. Today's 66 % uses perfect parts, so it is a ceiling; yes tells us what a real separation scores.
   2. **Try the Beat This! beat tracker?** It is the best open-source fix for the unseparated case (half or double tempo, wrong beats in a bar). MIT licence, 8 MB; its own README warns that some of its training recordings were copyrighted or under limited licences. (a) No. (b) Measure it on the benchmarks only, nothing shipped (recommended). (c) Measure, and ship it on the separation service if it wins.
+
+<a id="e31"></a>
+
+- [ ] **E31. Better note models for Song Studio: which, if any** (10 min; 19 December). Six models were run on your Mac against known answers ([report](proposals/note-models.md)). Basic Pitch, the one in the browser today, was the weakest on almost everything. The gains are swaps of single parts on the Modal service you already have, about 1 to 3.5 cents more a song; nothing needs a rework. The catch is licences: the guitar and bass models say MIT but were trained on YouTube performances matched to commercial scores, and their authors say further use "may require express permission".
+  1. **A bass model on the separated bass part** (notes right 32 % → 74 %, the biggest gain measured). (a) No. (b) Measure it on the full-score benchmark only (recommended). (c) Measure and ship if it wins.
+  2. **A guitar model for a recording of one guitar** (on your take: 11 wrong-pitch notes against Basic Pitch's 34). Same three choices.
+  3. **A guitar part in Instruments.** The separation knows voice, drums, bass and everything else. A six-part model adds guitar and piano; its piano part is poor and "everything else" gets worse. (a) Leave it at four (recommended until a better six-part model is tested). (b) Test the six-part model on the benchmark.
 
 <a id="e27"></a>
 
