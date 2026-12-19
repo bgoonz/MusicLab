@@ -1,6 +1,6 @@
 # Refactor plan (11 December 2026)
 
-Status: **decided 11 December, A-group in progress** (see Decisions for Bryan).
+The A group is in progress (see Decisions for Bryan). [C1 shipped on 19 December](performance-next.md#practice-startup-on-19-december-2026).
 
 It starts from a written review of the codebase (11 December) and checks each of its claims against
 `main` at `31011f0d`. It replaces the order and line counts in [large-modules.md](large-modules.md) and
@@ -180,11 +180,10 @@ one free build. Risk is high: money, quotas and staff-only routes.
 run `node scripts/measure-home-js.mjs`, and add the table to that file. Until this exists, nobody should
 choose what to cut.
 
-**C1.** Without a `sideEffects` field the bundler has to keep any module it can't prove is pure, which is
-one way a prompt builder or the guide text can follow an unrelated import into the shell. Try
-`"sideEffects": ["./src/zod-config.ts"]` on protocol (that file configures Zod when imported) and `false`
-on generator. Keep it only if the entry shrinks and the tests pass. This is cheaper than subpath exports
-and should come first; subpath exports are the follow-up if it does little.
+**C1.** Commit `82665112` marks the generator package side-effect free and preserves
+`./src/zod-config.ts` in the protocol package. The homepage entry went from 223.7 to 194.5 KiB Brotli
+in the [startup comparison](performance-next.md#practice-startup-on-19-december-2026). The production
+app and sandbox still set Zod's `jitless` option for the content security policy.
 
 **C2.** As measured on 5 December: about 15 KiB Brotli off the homepage entry and again off the
 sandbox's preload, with every iframe message still validated. One pass, with the protocol tests as the

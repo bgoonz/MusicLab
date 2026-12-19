@@ -6,6 +6,80 @@ Written 5 December 2026. Continues the [mobile performance plan](mobile-performa
 open fallback-font LCP on `/` and loading Firestore on demand. Sizes below are from local builds with a
 stand-in Firebase config.
 
+## Practice startup on 19 December 2026
+
+The web release `ebb83871` includes startup work from `82665112`. First visits improved on all seven
+entry points. The 2.5 s cold-start and 300 KiB homepage goals remain open.
+
+### What a musician waits for
+
+The table gives median milliseconds over three visits per entry point. Each cold visit used a new browser
+context. Each repeat visit opened the same address in a new tab with the HTTP cache primed. Tests used
+local production builds, a stand-in Firebase configuration and the slowed Pixel 7 profile below.
+They exclude live third-party services and service workers.
+
+- **Before** used `078f582b`. **Startup** used the startup changes on `912c5131`, before the later merges.
+  Across these builds, the first action became available 705–857 ms sooner. Completed transfers through
+  that action fell from 911–950 KiB to 726–765 KiB.
+- **Released** used the exact web release revision, including other changes. Machine load varied between
+  runs. Use the startup comparison to assess this change in isolation.
+
+| Practice entry | Before cold | Startup cold | Released cold | Released repeat |
+| --- | ---: | ---: | ---: | ---: |
+| Standard Metronome | 5905 | 5146 | 4948 | 758 |
+| Tuner and Drone, tuner | 5955 | 5198 | 4978 | 844 |
+| Tuner and Drone, drone | 5957 | 5234 | 5006 | 868 |
+| Chord Play-Along | 6046 | 5341 | 5037 | 884 |
+| Loop a Passage, online video | 6025 | 5228 | 5029 | 849 |
+| Loop a Passage, my recording | 6087 | 5230 | 5093 | 850 |
+| Looper Pedal | 6196 | 5385 | 5208 | 809 |
+
+The repeat-visit cache already worked well. Alternating the two comparison builds in six passes gave
+medians of 976 ms before and 972 ms after across 21 visits each. Both transferred about 5 KiB per visit.
+There was no clear repeat-visit speedup.
+
+### What changed
+
+- The bundler can drop unused generator and protocol code. The protocol package retains Zod's
+  `jitless` configuration for the sandbox content security policy. The homepage entry went from
+  223.7 to 194.5 KiB Brotli. Including idle scripts, the homepage went from 380.9 to 351.2 KiB.
+  The released build measured 194.9 KiB for the entry and 351.6 KiB overall.
+- On a direct guest visit, the tool loads before ratings, live catalog updates and idle work compete
+  for bandwidth. Cached visibility applies immediately. Background requests resume when the frame
+  runs, fails or the visitor leaves, with a six-second fallback. Signed-in and native startup keep their
+  previous scheduling.
+- Standard Metronome loads only the selected sampled click, including both woodblocks for accents.
+  Browser tests check the files requested and that playback starts on the first press.
+- The Library reads the owner's tools once for active tools, the deleted count and expiry cleanup.
+  Recently deleted also reuses its first read. A failed purge fetches the remaining records again.
+
+### Reproduce the comparison
+
+```bash
+scripts/heavy.sh npm run speed:ready -- --transfer-only
+scripts/heavy.sh npm run speed:ready -- --no-build --warm
+npm run speed:home -- --report-only
+```
+
+The local hosts mirror immutable asset and sound caching. Use `--trace` to list resource completions.
+`--transfer-only` fails if any first action never becomes ready or a run exceeds 820 KiB cold or
+32 KiB warm. These limits catch a returning Firestore download or a broken cache. The default time
+check still enforces 2.5 seconds.
+
+### What still blocks 2.5 seconds
+
+The slowed connection can deliver at most 512 KiB in 2.5 seconds, even before allowing for latency
+and CPU work. The release transferred 728–767 KiB cold and 5 KiB on repeat visits. Cutting at least
+216–255 KiB per cold visit will take more than deferring samples.
+
+With the timing server's Brotli quality 6, the app entry (218,756 bytes) and sandbox runtime
+(273,797 bytes) alone use 481 KiB. This compression setting differs from the homepage check above,
+which uses the default Brotli quality. The runtime source map attributes about 18 KiB of uncompressed
+code to the PDF writer, 14 KiB to hints and 10 KiB to the randomizer. Even removing all three would
+leave most of the gap. Compare a smaller shell for direct practice links with a split of optional SDK
+code. Test first-press sound and indirect SDK calls before choosing either approach. For the homepage,
+investigate the 142 KiB idle Firestore download while keeping announcements and catalog changes current.
+
 ## Speed as a test (11 December, task 0.9 of the [professional tool plan](professional-tool.md))
 
 Two checks fail when a budget is passed. Both use a production build with a stand-in Firebase config and refuse
@@ -33,7 +107,7 @@ npm run speed:home                      # reads that app build (apps/web/dist-e2
 - Neither is in `scripts/deploy.mjs` yet: both fail today, which would stop every deploy. Wire them in when
   task 2.5 (meet the speed budget) brings them under, or into the golden-path check (0.6).
 
-**Today (11 December, `main` `7b000e8e` plus this branch, one Mac, so read it as a baseline, not as a phone):**
+**Earlier baseline (11 December, `main` `7b000e8e` plus this branch, one Mac, so read it as a baseline, not as a phone):**
 
 | Check                                      | Result          | Budget  |
 | ------------------------------------------ | --------------- | ------- |
