@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "sight-reading-listen",
-    "version": 10,
+    "version": 11,
     "sdkVersion": "0",
     "title": "Play It as Written",
     "description": "Play from the music on your instrument or voice. Tunes: a short tune with a metronome, each note turning green as you play it right. Wait for me: the music waits until you play the right note, one hand or both, then you play it in time for a score.",
@@ -11,7 +11,7 @@
       "midi"
     ],
     "excerpt": true,
-    "instructions": "Pick Tunes or Wait for me at the top. Tunes: pick a tune and read it through, then press Start and play it with the metronome after a bar of count-in. Each note turns green when right, amber when early, late or in another octave, red when wrong or missed; below the pass mark it plays the passage for you, then Try again. Wait for me: press Start and play each highlighted note; the music waits for the right one while the other hand plays itself. When a hand is clean, try both, then set its mode to Play in time for a scored run. Both listen with the microphone, which hears one note at a time (headphones help; in Wait for me any note of a chord counts), or take a MIDI keyboard or the keys on screen. An excerpt from a score you imported can be the music.",
+    "instructions": "Pick Tunes or Wait for me at the top. Tunes: pick a tune and read it through, then press Start and play it with the metronome after a bar of count-in. Each note turns green when right, amber when early, late or in another octave, red when wrong or missed; below the pass mark it plays the passage for you, then Try again. After a take with the beat, Loop bar… plays the bars you slipped on slower: two clean takes in a row speed it up, and clean at your own speed it goes back to the whole piece. Wait for me: press Start and play each highlighted note; the music waits for the right one while the other hand plays itself. When a hand is clean, try both, then set its mode to Play in time for a scored run. Both listen with the microphone, which hears one note at a time (headphones help; in Wait for me any note of a chord counts), or take a MIDI keyboard or the keys on screen. An excerpt from a score you imported can be the music.",
     "settings": [
         {"key": "play", "label": "Play", "type": "select", "default": "tunes", "options": [{"value": "tunes", "label": "Tunes"}, {"value": "wait", "label": "Wait for me"}]},
         {"key": "input", "label": "How you play", "type": "select", "default": "mic", "options": [{"value": "mic", "label": "My instrument or voice (microphone)"}, {"value": "midi", "label": "MIDI keyboard"}, {"value": "keys", "label": "Keys on screen"}]},
@@ -141,6 +141,13 @@
     display: grid;
     gap: var(--lab-space-2);
     min-height: 3em;
+  }
+  :root[data-play="tunes"] #loop {
+    justify-self: start;
+    min-height: 44px;
+  }
+  :root[data-play="tunes"] #loop[hidden] {
+    display: none;
   }
   :root[data-play="tunes"] .actions {
     display: flex;
@@ -638,6 +645,8 @@
         <div class="lab-feedback" id="feedback" role="status">
           Read it through, then press Start.
         </div>
+        <!-- After a take: loop the weakest bars slower, speeding up as they come clean. -->
+        <button id="loop" hidden></button>
       </div>
     </div>
     <lab-keyboard
@@ -1011,6 +1020,9 @@
       liveTimer = 0;
     let lastResult = null; // the last judgement, for anyone inspecting the tool
     let echo = null; // how loud the click comes back through the microphone, per unit of velocity
+    let drill = null; // the bars being looped slower (drillStart), or null for the whole passage
+    let whole = null; // { from, to }: what was shown before the loop, to go back to
+    let offer = null; // { from, to }: the loop offered after the last take
 
     /* live-marks:start */
     // Pure helpers (tested in sight-reading-listen.test.ts): the metronome kept out of the judging, and
@@ -1209,6 +1221,11 @@
 
     for (const [key, el] of Object.entries(setting))
       el.addEventListener("change", () => {
+        if (drill && (key === "timing" || key === "speed")) endDrill();
+        else if (key === "timing" || key === "speed") {
+          offer = null;
+          $("loop").hidden = true;
+        }
         if (key === "input") showInput();
         if (key === "speed") showTempo();
         lab.save(preferences());
@@ -1231,6 +1248,7 @@
     function choose() {
       stopListening();
       stopReplay();
+      drill = whole = null;
       const id = $("tune").value;
       $("dropped").textContent = "";
       if (id === "excerpt" && lab.excerpt) passage = lab.excerpt;
@@ -1278,6 +1296,7 @@
     }
 
     function setBars() {
+      drill = whole = null;
       const a = Math.max(
         1,
         Math.min(passage.bars, Number($("from").value) || 1),
@@ -1322,14 +1341,84 @@
         : fromLibrary
           ? `${fromLibrary.level[0].toUpperCase()}${fromLibrary.level.slice(1)} · ${fromLibrary.composer}`
           : `${passage.part || "Melody"}${passage.bars > MAX_BARS ? ` · bars ${from + 1}–${to + 1}` : ""}`;
+      if (drill) $("about").textContent = `Looping ${barLabel(drill)}`;
       showTempo();
       $("feedback").textContent = "Read it through, then press Start.";
       $("feedback").className = "lab-feedback";
       $("start").removeAttribute("play-label");
+      offer = null;
+      $("loop").hidden = !drill;
+      $("loop").textContent = "Back to the whole piece";
+    }
+
+    // ---- Looping the weakest bars ------------------------------------------------------------
+
+    const barLabel = (bars) =>
+      bars.from === bars.to
+        ? `bar ${bars.from + 1}`
+        : `bars ${bars.from + 1}–${bars.to + 1}`;
+    function beginDrill(bars) {
+      stopListening();
+      stopReplay();
+      whole = { from, to };
+      drill = drillStart(bars, Number(setting.speed.value));
+      from = bars.from;
+      to = bars.to;
+      show();
+      $("feedback").textContent =
+        `Looping ${barLabel(drill)} at ${drill.speed}% speed. Two clean takes in a row speed it up.`;
+      lab.announce($("feedback").textContent);
+      startButton().focus();
+    }
+    function endDrill() {
+      stopListening();
+      stopReplay();
+      if (whole) ({ from, to } = whole);
+      drill = whole = null;
+      show();
+    }
+    $("loop").addEventListener("click", () => {
+      if (drill) endDrill();
+      else if (offer) beginDrill(offer);
+    });
+    /** After a take: the loop's next step, or the offer of one. Returns the feedback to show, if new. */
+    function afterTake(result, hint) {
+      if (drill) {
+        const where = barLabel(drill);
+        const { drill: next, step } = drillNext(drill, result.passed);
+        drill = next;
+        if (step === "done") {
+          endDrill();
+          $("feedback").className = "lab-feedback lab-good";
+          return `${where[0].toUpperCase()}${where.slice(1)} clean at ${next.target}%. Back to the whole piece: press Start.`;
+        }
+        showTempo();
+        $("loop").hidden = false;
+        if (step === "faster")
+          return `Clean twice. ${where[0].toUpperCase()}${where.slice(1)} now at ${drill.speed}%.`;
+        if (step === "slower")
+          return `${result.percent}%.${hint} Two misses in a row, so ${where} slows to ${drill.speed}%.`;
+        return result.passed
+          ? `Clean at ${drill.speed}% (${drill.clean} of ${DRILL.clean}). Again.`
+          : `${result.percent}%.${hint} Listen, then again at ${drill.speed}%.`;
+      }
+      offer = weakestBars(
+        result.results,
+        (i) => passage.notes[written[i].index].measure,
+        from,
+        to,
+      );
+      $("loop").hidden = !offer;
+      if (offer) {
+        const speed = drillStart(offer, Number(setting.speed.value)).speed;
+        $("loop").textContent = `Loop ${barLabel(offer)} at ${speed}%`;
+      }
+      return null;
     }
 
     function showTempo() {
-      lab.clock.speed = Number(setting.speed.value) / 100;
+      lab.clock.speed =
+        (drill ? drill.speed : Number(setting.speed.value)) / 100;
       $("tempo-info").textContent =
         `${Math.round(lab.clock.bpm * lab.clock.speed)} BPM`;
     }
@@ -1665,8 +1754,16 @@
         $("feedback").className = "lab-feedback lab-bad";
         if (!missedTunes.includes(title)) missedTunes.push(title);
       }
+      const looping = Boolean(drill);
+      if (timed && notes.length) {
+        const text = afterTake(result, hint);
+        if (text) $("feedback").textContent = text;
+      }
       lab.announce($("feedback").textContent);
-      $("start").setAttribute("play-label", "Try again");
+      $("start").setAttribute(
+        "play-label",
+        drill ? "Again" : looping ? "Start" : "Try again",
+      );
       startButton().focus();
       // Wrong: play the passage for them, then let them try again.
       if (!result.passed && notes.length) replaySoon = setTimeout(hear, 700);
@@ -1689,6 +1786,72 @@
       return "";
     }
     /* slip-math:end */
+
+    /* drill-math:start */
+    // Adaptive practice (plan rank 2, 19 December 2026): after a take with the beat, the weakest bars
+    // loop slower; two clean takes in a row raise the speed a step, two misses in a row lower it, and a
+    // clean pair at the musician's own speed sends them back to the whole piece. Pure, tested in
+    // sight-reading-listen.test.ts.
+    const DRILL = { clean: 2, misses: 2, step: 10, slowest: 40, slower: 0.7 };
+    const TROUBLE = { missed: 1, wrong: 1, octave: 0.5, early: 0.5, late: 0.5 };
+    /**
+     * The bars (passage measure indexes) to loop after a take, or null when none had a slip: the bar
+     * with the most trouble (a missed or wrong note counts 1, another octave or off the beat ½), joined
+     * by the worse of its neighbours if that had trouble too. Never the whole of what was played.
+     */
+    function weakestBars(results, measureOf, first, last) {
+      const trouble = new Map();
+      for (const r of results) {
+        const weight = TROUBLE[r.verdict] ?? 0;
+        if (!weight) continue;
+        const bar = measureOf(r.index);
+        trouble.set(bar, (trouble.get(bar) ?? 0) + weight);
+      }
+      let worst = -1;
+      for (let bar = first; bar <= last; bar++)
+        if ((trouble.get(bar) ?? 0) > (trouble.get(worst) ?? 0)) worst = bar;
+      if (worst < 0 || last - first < 1) return null;
+      const before = worst > first ? (trouble.get(worst - 1) ?? 0) : 0;
+      const after = worst < last ? (trouble.get(worst + 1) ?? 0) : 0;
+      let from = worst,
+        to = worst;
+      if (after > 0 && after >= before) to = worst + 1;
+      else if (before > 0) from = worst - 1;
+      if (from === first && to === last) return { from: worst, to: worst };
+      return { from, to };
+    }
+    /** A loop's starting state: 70% of the musician's speed in steps of 5, never under 40%. */
+    function drillStart(bars, target) {
+      const speed = Math.min(
+        target,
+        Math.max(DRILL.slowest, Math.round((target * DRILL.slower) / 5) * 5),
+      );
+      return { ...bars, target, speed, clean: 0, misses: 0, takes: 0 };
+    }
+    /**
+     * After a take on the loop: { drill, step } where step is "again" (same speed), "faster",
+     * "slower" or "done" (clean at the musician's own speed: back to the whole piece).
+     */
+    function drillNext(drill, clean) {
+      const next = { ...drill, takes: drill.takes + 1 };
+      if (clean) {
+        next.clean += 1;
+        next.misses = 0;
+        if (next.clean < DRILL.clean) return { drill: next, step: "again" };
+        if (next.speed >= next.target) return { drill: next, step: "done" };
+        next.speed = Math.min(next.target, next.speed + DRILL.step);
+        next.clean = 0;
+        return { drill: next, step: "faster" };
+      }
+      next.clean = 0;
+      next.misses += 1;
+      if (next.misses < DRILL.misses || next.speed <= DRILL.slowest)
+        return { drill: next, step: "again" };
+      next.speed = Math.max(DRILL.slowest, next.speed - DRILL.step);
+      next.misses = 0;
+      return { drill: next, step: "slower" };
+    }
+    /* drill-math:end */
     /** A slip in a few words: "F4 for F♯4, a half step flat: check the key signature". */
     function slipText(r) {
       const want = written[r.index].pitch;
@@ -1722,6 +1885,7 @@
           "last score": result.percent,
           "notes right": result.right,
           tries,
+          ...(drill ? { "loop speed": drill.speed } : {}),
         },
       });
     }
@@ -1776,6 +1940,8 @@
     __mode.expose = {
       written: () => written,
       lastResult: () => lastResult,
+      drill: () => drill,
+      loopOffer: () => offer,
       clicks: () => clicks,
       firstBeat: () => firstBeat,
     };
@@ -3052,6 +3218,8 @@
   for (const name of [
     "written",
     "lastResult",
+    "drill",
+    "loopOffer",
     "clicks",
     "firstBeat",
     "steps",

@@ -4,6 +4,18 @@ Play It as Written is live (first release `c05c0148`, 10 December 2026; the v2 p
 
 Wait-Mode Play-Along joined this tool as Wait for me in [template reduction round 2](../history/plans/template-reduction-2.md) (task 6, live 11 December).
 
+## Loop the weakest bars (19 December 2026)
+
+Adaptive practice, rank 2 of [practice improvements](practice-improvements.md). After a Tunes take with the beat,
+**Loop bar N at 70%** appears under the result: the bar with the most trouble (a missed or wrong note counts 1,
+another octave or off the beat ½), with its worse neighbour if that slipped too, never the whole passage. It loops
+at 70% of the chosen speed (steps of 5, not under 40%). Two clean takes in a row (at the pass mark) raise it 10
+points; two misses in a row lower it 10; clean twice at the chosen speed goes back to the whole piece. **Back to the
+whole piece** leaves at any time, as do changing the tune, bars, timing or speed. Free timing has no loop (speed
+means nothing there). Pure helpers in the `drill-math` block, a scripted miss / clean / retry run in
+`sight-reading-listen.test.ts`, the real flow in `tests/e2e/adaptive-practice.spec.ts`. Score Player and Tab Riff
+Trainer come next.
+
 ## Needs a real instrument
 
 - Thresholds against real sound: piano (decay, repeated notes), guitar (fast decay), flute and violin (soft attacks, slurs, vibrato), voice (scoops), low cello/bass notes (long YIN periods, 170 ms frame).

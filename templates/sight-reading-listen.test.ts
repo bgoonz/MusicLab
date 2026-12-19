@@ -98,3 +98,84 @@ describe("Play It as Written: first run", () => {
     expect(source).toMatch(/\n {4}reads: "C",\n/);
   });
 });
+
+// Adaptive practice: after a take with the beat the weakest bars loop slower, speed up after clean
+// repeats and hand back to the whole piece (plan rank 2, 19 December 2026).
+const drillBlock = /\/\* drill-math:start \*\/([\s\S]*?)\/\* drill-math:end \*\//.exec(source)?.[1];
+type Bars = { from: number; to: number };
+type Drill = Bars & { target: number; speed: number; clean: number; misses: number; takes: number };
+describe("Play It as Written: looping the weakest bars", () => {
+  const { weakestBars, drillStart, drillNext } = new Function(
+    `${drillBlock}; return { weakestBars, drillStart, drillNext };`,
+  )() as {
+    weakestBars: (
+      results: { index: number; verdict: string }[],
+      measureOf: (index: number) => number,
+      first: number,
+      last: number,
+    ) => Bars | null;
+    drillStart: (bars: Bars, target: number) => Drill;
+    drillNext: (drill: Drill, clean: boolean) => { drill: Drill; step: string };
+  };
+  // Eight bars of four notes: note i is in bar floor(i / 4).
+  const take = (slips: Record<number, string>) =>
+    Array.from({ length: 32 }, (_, index) => ({ index, verdict: slips[index] ?? "right" }));
+  const bar = (index: number) => Math.floor(index / 4);
+
+  it("finds the bar with the most trouble, with its worse neighbour", () => {
+    expect(drillBlock).toBeDefined();
+    expect(weakestBars(take({}), bar, 0, 7)).toBeNull();
+    expect(weakestBars(take({ 9: "wrong" }), bar, 0, 7)).toEqual({ from: 2, to: 2 });
+    // Bar 3 is worst (two misses); bar 2 (a late note) beats bar 4 (nothing).
+    expect(weakestBars(take({ 9: "late", 12: "missed", 13: "missed" }), bar, 0, 7)).toEqual({ from: 2, to: 3 });
+    // A tie between neighbours takes the bar after.
+    expect(weakestBars(take({ 8: "octave", 12: "wrong", 16: "early" }), bar, 0, 7)).toEqual({ from: 3, to: 4 });
+    // Only the bars that were played: a slip outside them doesn't count.
+    expect(weakestBars(take({ 1: "wrong", 20: "wrong", 21: "wrong" }), bar, 4, 7)).toEqual({ from: 5, to: 5 });
+    // Never the whole of what was played, and nothing to loop in a single bar.
+    expect(weakestBars(take({ 0: "wrong", 4: "wrong" }), bar, 0, 1)).toEqual({ from: 0, to: 0 });
+    expect(weakestBars(take({ 0: "wrong" }), bar, 0, 0)).toBeNull();
+  });
+
+  it("starts at 70% of the musician's speed, in steps of 5, never under 40%", () => {
+    expect(drillStart({ from: 2, to: 3 }, 100)).toMatchObject({ from: 2, to: 3, target: 100, speed: 70 });
+    expect(drillStart({ from: 0, to: 0 }, 85).speed).toBe(60);
+    expect(drillStart({ from: 0, to: 0 }, 50).speed).toBe(40);
+    expect(drillStart({ from: 0, to: 0 }, 40).speed).toBe(40);
+  });
+
+  it("runs a scripted session: misses, clean passes, a retry, then back to the whole piece", () => {
+    let drill = drillStart({ from: 2, to: 3 }, 100);
+    const steps: string[] = [];
+    const speeds: number[] = [];
+    // miss, miss (slows), clean, clean (faster), miss, clean (the retry), clean (faster) ...
+    const script = [false, false, true, true, false, true, true, true, true, true, true, true, true];
+    for (const clean of script) {
+      const next = drillNext(drill, clean);
+      drill = next.drill;
+      steps.push(next.step);
+      speeds.push(drill.speed);
+      if (next.step === "done") break;
+    }
+    expect(steps).toEqual([
+      "again", "slower", // two misses at 70%: down to 60%
+      "again", "faster", // two clean at 60%: 70%
+      "again", "again", "faster", // a miss, then the retry and one more clean: 80%
+      "again", "faster", // 90%
+      "again", "faster", // 100%, the musician's own speed
+      "again", "done", // clean twice there: back to the whole piece
+    ]);
+    expect(speeds).toEqual([70, 60, 60, 70, 70, 70, 80, 80, 90, 90, 100, 100, 100]);
+    expect(drill.takes).toBe(13);
+  });
+
+  it("doesn't slow below 40% or speed past the musician's speed", () => {
+    let drill = drillStart({ from: 0, to: 0 }, 50); // 40%
+    for (let i = 0; i < 6; i++) drill = drillNext(drill, false).drill;
+    expect(drill.speed).toBe(40);
+    drill = drillNext(drill, true).drill;
+    const { drill: up, step } = drillNext(drill, true);
+    expect([up.speed, step]).toEqual([50, "faster"]);
+    expect(drillNext(drillNext(up, true).drill, true).step).toBe("done");
+  });
+});
