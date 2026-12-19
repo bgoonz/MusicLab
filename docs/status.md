@@ -31,8 +31,9 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
   $300 lifetime, expires 31 May 2027 (`/health-check` tracks both). [Generation](code-architecture/08-ai-generation.md) · [Credits](features/credits.md)
 - **Practice.** Score catalog, sight reading by ear, the Looper's current flow and the band's recorded players
   are live. Default tempos are 70 BPM or less (16 Dec).
-  **Adaptive practice** (19 Dec, merged `18cd030e`, waiting for the orchestrator's deploy): Play It as Written
-  loops the weakest bars slower and speeds them up after clean takes ([log](log/2026-12-19-adaptive-practice.md)).
+  **Adaptive practice** (19 Dec, merged `18c052e2`, app part, waiting for the orchestrator's deploy): Play It as
+  Written and Score Player (MIDI) loop the weakest bars slower and speed them up after clean takes; Tab Riff
+  Trainer is a follow-up after rank 1 ([log](log/2026-12-19-adaptive-practice.md)).
 - **Operations.** Daily admin alerts are on; Google Ads paused by Bryan since 10 Dec. [Admin alerts](features/admin-alerts.md)
 
 ## Work in progress

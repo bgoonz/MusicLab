@@ -16,7 +16,8 @@ orchestrator.
 - **Tests.** `sight-reading-listen.test.ts`: the weakest-bar choice and a scripted session (two misses slow it,
   clean pairs speed it up, a miss then the retry, back to the whole piece). `tests/e2e/adaptive-practice.spec.ts`:
   the real flow with a faked microphone, silent and headless. The existing Play It as Written, score-library and
-  excerpt specs (26) pass. Checks and the full suite: see the release row in [rollback.md](../rollback.md).
+  excerpt specs (26) pass. On `18c052e2` (both tools merged): `npm run checks` passed, and the 19 browser specs
+  the two templates reach passed (233 tests). The full suite is the orchestrator's run before its app deploy.
 - **Score Player** (template version 10, MIDI only, template-only): after a Wait for me run with wrong notes,
   **Loop bar N, waiting for you** loops the weakest bar in Wait for me; two clean passes in a row play it in
   time from 70%, 5% faster each pass, then back to the whole piece. [How it works](../plans/score-player.md#phase-5-practising-against-it).
