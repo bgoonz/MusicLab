@@ -21,6 +21,10 @@ stave shown.
 - **Tests.** `tests/e2e/score-player-cursor.spec.ts` (WebKit, iPhone 13 size, silent): no line taller than 2.5
   staves with one stave shown; at 200% over bars 1–4, every step in order, a coloured note at each, every drawn
   note coloured at its turn, in the lit-key colour, the box fully transparent, ink back after Stop; with all
-  staves and with one. `npm run checks` passed.
+  staves and with one. `npm run checks` passed on the branch and on `main` after the merge (`f4726369`). Full
+  Playwright suite: 1125 passed, 8 skipped, 2 failed under load (polyrhythm Speed up when clean, latency bench
+  bluetooth-150), both passed alone with one worker.
+- **Shipping:** the orchestrator deploys sandbox, Worker and app after Codex's release of `main`, writing the
+  rollback row then, and sets up TestFlight build 42 with Bryan (he copies `apps/web/.env.local`).
 - **Not changed:** `templates/score-player.html` (its phone scroll still reads the transparent cursor's
   position, which is right for the line). The iPhone app shows this only from the next TestFlight build.

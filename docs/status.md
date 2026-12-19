@@ -33,6 +33,8 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
   are live. Default tempos are 70 BPM or less (16 Dec).
   **Adaptive practice** (19 Dec, `18c052e2`, awaits the app deploy): Play It as Written and Score Player loop
   weak bars slower, faster after clean takes ([log](log/2026-12-19-adaptive-practice.md)).
+  **Score Player notes** (19 Dec, `f4726369`, awaits the sandbox deploy and TestFlight 42): the notes playing
+  turn blue instead of a box, no stray lines with one stave shown ([log](log/2026-12-19-score-player-notes.md)).
 - **Operations.** Alerts on; Ads paused 10 Dec. Spend: [spend.md](spend.md). [Admin alerts](features/admin-alerts.md)
 
 ## Work in progress

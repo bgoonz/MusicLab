@@ -1,6 +1,6 @@
 ---
-status: active
-updated: 2026-12-19T19:20:00Z
+status: done
+updated: 2026-12-19T20:40:00Z
 session: score-player-fixes
 branch: claude/score-player-fixes
 worktree: .claude/worktrees/score-player-fixes
@@ -14,7 +14,7 @@ Bryan's iPhone report (19 Dec): long vertical lines over the score (one stave sh
 
 ## Next
 
-Wait for `npm run e2e:changed` to pass, merge `claude/score-player-fixes` into main, and ask the orchestrator to deploy sandbox (full Playwright suite first: SDK change).
+Nothing here: the orchestrator deploys `f4726369` and builds TestFlight 42.
 
 ## Done
 
