@@ -1,4 +1,4 @@
-import type { ChordKey } from "../chord-beats";
+import { keyName, type ChordKey } from "../chord-names";
 
 /** Krumhansl–Kessler profiles, for a key from written notes alone. */
 const MAJOR = [
@@ -7,35 +7,6 @@ const MAJOR = [
 const MINOR = [
   6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17,
 ];
-const KEY_NAMES = [
-  "C",
-  "Db",
-  "D",
-  "Eb",
-  "E",
-  "F",
-  "F#",
-  "G",
-  "Ab",
-  "A",
-  "Bb",
-  "B",
-];
-const MINOR_NAMES = [
-  "C",
-  "C#",
-  "D",
-  "Eb",
-  "E",
-  "F",
-  "F#",
-  "G",
-  "G#",
-  "A",
-  "Bb",
-  "B",
-];
-
 /** The key of written notes: how long each pitch class lasts, and the note the tune ends on. */
 export function keyOfNotes(
   notes: readonly { midi: number; length: number }[],
@@ -67,7 +38,7 @@ export function keyOfNotes(
   return {
     tonic: best.tonic,
     mode: best.mode,
-    name: `${(best.mode === "major" ? KEY_NAMES : MINOR_NAMES)[best.tonic]!} ${best.mode}`,
+    name: `${keyName(best.tonic, best.mode)} ${best.mode}`,
     confidence: Math.max(0, Math.min(1, (best.r - list[1]!.r) * 5)),
   };
 }

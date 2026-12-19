@@ -2011,29 +2011,9 @@
     });
 
     // ---------- the chord chart (merged from Song Chord Map, 10 December 2026) ----------
-    const CHORD_ROOTS = [
-      "C",
-      "Db",
-      "D",
-      "Eb",
-      "E",
-      "F",
-      "F#",
-      "G",
-      "Ab",
-      "A",
-      "Bb",
-      "B",
-    ];
     /** A change's symbol in the player's key: chordTimeline gives the root, quality and bass apart. */
     function chordName(item) {
-      const shift = (pc) =>
-        CHORD_ROOTS[(((pc + (state.transpose || 0)) % 12) + 12) % 12];
-      return (
-        shift(item.root) +
-        item.quality +
-        (item.bass === null ? "" : "/" + shift(item.bass))
-      );
+      return lab.theory.chordSymbol(item.root, item.quality, { bass: item.bass, transpose: state.transpose || 0 });
     }
     function drawChords() {
       playingChord = -1;
@@ -2365,7 +2345,7 @@
           // Mostly single notes: a melody, so list them in order. Mostly chords: name them.
           if (chords.length * 2 >= groups.length) {
             guessText = groups
-              .map((g) => g.names[0] ?? g.midi.map(name).join("+"))
+              .map((g) => g.symbol ?? g.midi.map(name).join("+"))
               .join(" ");
           } else {
             guessText = clear

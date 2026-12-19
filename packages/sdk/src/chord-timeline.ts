@@ -1,5 +1,11 @@
 import type { ChordAnalysis, TranscribedNote } from "@practice-lab/protocol";
 import { decodeBeats, type BeatChord } from "./chord-beats";
+import {
+  ROOT_NAMES,
+  chordSymbol,
+  chordTones,
+  type ChordKey,
+} from "./chord-names";
 
 /**
  * A practice chart from Basic Pitch notes: chords over time, with gaps for rests and melody.
@@ -7,7 +13,8 @@ import { decodeBeats, type BeatChord } from "./chord-beats";
  * 1. Every 0.1 s, a pitch-class profile: how strongly each of the 12 pitch classes rings (so a
  *    staggered strum counts together and a passing note counts less), and the bass note.
  * 2. Each profile is compared (cosine) with chord templates: triads, sevenths, sixths, sus,
- *    add9, diminished and augmented, on every root. A bass on the root earns a small bonus;
+ *    add9, diminished and augmented, on every root (the types and their names are chord-names.ts's,
+ *    shared with the SDK's other chord namers). A bass on the root earns a small bonus;
  *    richer chords pay a small price so a passing note doesn't turn C into Cmaj7.
  * 3. Viterbi smoothing picks the best path through time, paying for every change of chord,
  *    so a chord holds through a decaying strum and a quick passing note.
@@ -27,40 +34,35 @@ export interface ChordTimelineItem {
   bass: number | null;
 }
 
-/** Pitch-class names for chord symbols (sharps only where a flat would read oddly). */
-export const CHORD_ROOT_NAMES = [
-  "C",
-  "Db",
-  "D",
-  "Eb",
-  "E",
-  "F",
-  "F#",
-  "G",
-  "Ab",
-  "A",
-  "Bb",
-  "B",
-] as const;
+/** Pitch-class names when no key is known (chord-names.ts's): kept under this name for tools that used it. */
+export const CHORD_ROOT_NAMES = ROOT_NAMES;
 
-/** Chord shapes: intervals above the root, the fifth's weight, and how much less likely it is than a triad. */
-const QUALITIES: { suffix: string; tones: number[]; prior: number }[] = [
-  { suffix: "", tones: [0, 4, 7], prior: 0 },
-  { suffix: "m", tones: [0, 3, 7], prior: 0 },
-  { suffix: "7", tones: [0, 4, 7, 10], prior: 0.03 },
-  { suffix: "maj7", tones: [0, 4, 7, 11], prior: 0.03 },
-  { suffix: "m7", tones: [0, 3, 7, 10], prior: 0.03 },
-  { suffix: "m7b5", tones: [0, 3, 6, 10], prior: 0.04 },
-  { suffix: "dim", tones: [0, 3, 6], prior: 0.04 },
-  { suffix: "dim7", tones: [0, 3, 6, 9], prior: 0.06 },
-  { suffix: "aug", tones: [0, 4, 8], prior: 0.05 },
-  { suffix: "sus2", tones: [0, 2, 7], prior: 0.04 },
-  { suffix: "sus4", tones: [0, 5, 7], prior: 0.03 },
-  { suffix: "7sus4", tones: [0, 5, 7, 10], prior: 0.05 },
-  { suffix: "6", tones: [0, 4, 7, 9], prior: 0.05 },
-  { suffix: "m6", tones: [0, 3, 7, 9], prior: 0.05 },
-  { suffix: "add9", tones: [0, 2, 4, 7], prior: 0.05 },
+/**
+ * The shapes a moment is scored against, and how much less likely each is than a triad. The types and
+ * their tones are chord-names.ts's; the list and the weights are this engine's own.
+ */
+const PRIORS: [suffix: string, prior: number][] = [
+  ["", 0],
+  ["m", 0],
+  ["7", 0.03],
+  ["maj7", 0.03],
+  ["m7", 0.03],
+  ["m7b5", 0.04],
+  ["dim", 0.04],
+  ["dim7", 0.06],
+  ["aug", 0.05],
+  ["sus2", 0.04],
+  ["sus4", 0.03],
+  ["7sus4", 0.05],
+  ["6", 0.05],
+  ["m6", 0.05],
+  ["add9", 0.05],
 ];
+const QUALITIES = PRIORS.map(([suffix, prior]) => ({
+  suffix,
+  tones: chordTones(suffix),
+  prior,
+}));
 
 interface Template {
   root: number;
@@ -215,21 +217,32 @@ function viterbi(frames: Frame[]): number[] {
 export function chordTimeline(input: ChordAnalysis): BeatChord[];
 export function chordTimeline(
   input: readonly TranscribedNote[],
+  options?: TimelineOptions,
 ): ChordTimelineItem[];
 export function chordTimeline(
   input: readonly TranscribedNote[] | ChordAnalysis,
+  options?: TimelineOptions,
 ): ChordTimelineItem[];
 export function chordTimeline(
   input: readonly TranscribedNote[] | ChordAnalysis,
+  options: TimelineOptions = {},
 ): ChordTimelineItem[] {
   if (!Array.isArray(input)) {
     const analysis = input as ChordAnalysis;
     return Array.isArray(analysis?.beats) ? decodeBeats(analysis).chords : [];
   }
-  return fromNotes(input);
+  return fromNotes(input, options.key ?? null);
 }
 
-function fromNotes(notes: readonly TranscribedNote[]): ChordTimelineItem[] {
+export interface TimelineOptions {
+  /** With notes: the key to spell the chords in (lab.theory.chordKey); none gives the plain names. */
+  key?: ChordKey | null;
+}
+
+function fromNotes(
+  notes: readonly TranscribedNote[],
+  key: ChordKey | null,
+): ChordTimelineItem[] {
   const all = frames(notes);
   if (!all.length) return [];
   const path = viterbi(all);
@@ -240,7 +253,13 @@ function fromNotes(notes: readonly TranscribedNote[]): ChordTimelineItem[] {
     const state = path[start]!;
     if (state < TEMPLATES.length && (i - start) * STEP > 0.3)
       chart.push(
-        named(TEMPLATES[state]!, all.slice(start, i), start * STEP, i * STEP),
+        named(
+          TEMPLATES[state]!,
+          all.slice(start, i),
+          start * STEP,
+          i * STEP,
+          key,
+        ),
       );
     start = i;
   }
@@ -265,6 +284,7 @@ function named(
   span: Frame[],
   time: number,
   end: number,
+  key: ChordKey | null,
 ): ChordTimelineItem {
   const parts = splitByBass(span);
   const bass = parts.bass;
@@ -293,10 +313,7 @@ function named(
     )
       quality = quality === "6" ? "" : "m";
   }
-  const text =
-    CHORD_ROOT_NAMES[template.root] +
-    quality +
-    (slash === null ? "" : "/" + CHORD_ROOT_NAMES[slash]);
+  const text = chordSymbol(template.root, quality, { key, bass: slash });
   return {
     time: Math.round(time * 10) / 10,
     end: Math.round(end * 10) / 10,

@@ -53,6 +53,9 @@ describe("chordsIn", () => {
     ]);
     expect(groups[0]!.names[0]).toBe("CM");
     expect(groups[1]!.names[0]).toBe("CM/E");
+    // The same chords as the rest of the SDK writes them; tonal's names stay for tools that compare them.
+    expect(groups[0]!.symbol).toBe("C");
+    expect(groups[1]!.symbol).toBe("C/E");
     expect(groups[2]!.names).toEqual([]);
   });
 });

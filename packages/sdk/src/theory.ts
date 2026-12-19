@@ -1,5 +1,11 @@
 import * as Tonal from "tonal";
 import { chordChart, estimateKey } from "./chord-beats";
+import {
+  CHORD_TYPES,
+  chordOf,
+  chordSymbol,
+  type ChordKey,
+} from "./chord-names";
 import { chordTimeline } from "./chord-timeline";
 import { romanNumeral, songMap } from "./song/form";
 import { hint } from "./hints";
@@ -37,6 +43,15 @@ export function createTheory() {
     chordChart,
     /** The likely key of lab.media.analyze's result: `{ tonic, mode, name: "G major", confidence }`, or null. */
     chordKey: estimateKey,
+    /**
+     * A chord symbol from its parts, as every chord namer here writes it: chordSymbol(7, "m6") → "Gm6";
+     * chordSymbol(6, "dim7", { key }) → "F#dim7" in G minor; chordSymbol(2, "", { bass: 6 }) → "D/F#".
+     * `root` and `bass` are pitch classes (0 = C), `quality` a suffix from `chordTypes`, `key` a chordKey
+     * (or a chart's `key`) to spell in, `transpose` semitones to move it first.
+     */
+    chordSymbol,
+    /** Every chord type the chord namers know: [{ suffix: "m7", tones: [0, 3, 7, 10] }, …]. */
+    chordTypes: CHORD_TYPES,
     /**
      * A song's map from lab.media.analyze: sections (Intro, Verse, Chorus…) with their chord loops and
      * numerals, the form, and the progression heard most: `{ key, tempo, bars, sections, form, progression, text }`.
@@ -109,12 +124,15 @@ export function createTheory() {
     /**
      * Notes that start together, named as chords: from lab.takes.transcribe or lab.looper.transcribe
      * ({ midi, time, velocity }). Notes starting within `window` seconds of the first are one group;
-     * quieter than `minVelocity` are left out (overtones a recording adds). → [{ time, midi, names }],
-     * `names` from tonal's Chord.detect, best first, the lowest note as the bass ([] for a single note).
+     * quieter than `minVelocity` are left out (overtones a recording adds). → [{ time, midi, symbol,
+     * names }]. `symbol` is the chord as the rest of the SDK writes it ("C", "Am7", "C/E", "Gm6"), spelled
+     * in `key` when one is given, or null when the notes are no chord it names (a single note, an
+     * interval). `names` are tonal's Chord.detect guesses, best first, in tonal's own spelling ("CM",
+     * "CM/E"): kept for tools that compare them.
      */
     chordsIn(
       notes: readonly { midi: number; time: number; velocity?: number }[],
-      options: { window?: number; minVelocity?: number } = {},
+      options: { window?: number; minVelocity?: number; key?: ChordKey | null } = {},
     ) {
       const window = options.window ?? 0.12;
       const minVelocity = options.minVelocity ?? 0.25;
@@ -122,12 +140,23 @@ export function createTheory() {
         .filter((n) => (n.velocity ?? 1) >= minVelocity)
         .slice()
         .sort((a, b) => a.time - b.time);
-      const groups: { time: number; midi: number[]; names: string[] }[] = [];
+      const groups: {
+        time: number;
+        midi: number[];
+        symbol: string | null;
+        names: string[];
+      }[] = [];
       for (const note of heard) {
         const last = groups[groups.length - 1];
         if (last && note.time - last.time <= window) {
           if (!last.midi.includes(note.midi)) last.midi.push(note.midi);
-        } else groups.push({ time: note.time, midi: [note.midi], names: [] });
+        } else
+          groups.push({
+            time: note.time,
+            midi: [note.midi],
+            symbol: null,
+            names: [],
+          });
       }
       for (const group of groups) {
         group.midi.sort((a, b) => a - b);
@@ -139,6 +168,13 @@ export function createTheory() {
           ),
         ];
         group.names = classes.length > 1 ? Tonal.Chord.detect(classes) : [];
+        const chord = chordOf(group.midi, group.midi[0]);
+        group.symbol = chord
+          ? chordSymbol(chord.root, chord.quality, {
+              key: options.key ?? null,
+              bass: chord.bass,
+            })
+          : null;
       }
       return groups;
     },

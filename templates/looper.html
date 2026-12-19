@@ -2737,7 +2737,8 @@
         $("heard-chords").textContent =
           "No clear notes in the loop. Try a layer with less noise, or louder.";
       } else {
-        const name = (g) => g.names[0] ?? lab.theory.noteName(g.midi[0]);
+        // The chord as the app writes it (C, Am7, C/E); notes that are no chord it names, by their names.
+        const name = (g) => g.symbol ?? g.midi.map((midi) => lab.theory.noteName(midi)).join("+");
         $("heard-chords").textContent = groups
           .map((g) => `${g.time.toFixed(1)}s ${name(g)}`)
           .join(" · ");

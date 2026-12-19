@@ -1,4 +1,11 @@
 import { describe, expect, it } from "vitest";
+import {
+  CHORD_TYPES,
+  chordOf,
+  chordSymbol,
+  chordTones,
+  type ChordKey,
+} from "./chord-names";
 import { chordTimeline } from "./chord-timeline";
 
 /** A strummed chord: low string first, 30 ms apart, ringing for `duration`. */
@@ -139,5 +146,63 @@ describe("chordTimeline", () => {
         ]),
       ),
     ).toEqual(["C", "Am"]);
+  });
+});
+
+describe("one way to name a chord (chord-names.ts)", () => {
+  const G_MINOR: ChordKey = { tonic: 7, mode: "minor", name: "G minor", confidence: 1 };
+  const E_MAJOR: ChordKey = { tonic: 4, mode: "major", name: "E major", confidence: 1 };
+
+  it("writes a symbol from its parts, spelled as the key writes it", () => {
+    expect(chordSymbol(7, "m6")).toBe("Gm6");
+    expect(chordSymbol(6, "dim7")).toBe("F#dim7");
+    expect(chordSymbol(6, "dim7", { key: G_MINOR })).toBe("F#dim7");
+    expect(chordSymbol(6, "", { key: { ...G_MINOR, tonic: 3, mode: "major" } })).toBe("Gb");
+    expect(chordSymbol(1, "m", { key: E_MAJOR })).toBe("C#m");
+    expect(chordSymbol(1, "m")).toBe("Dbm");
+    expect(chordSymbol(2, "", { bass: 6, key: G_MINOR })).toBe("D/F#");
+    // Moved to another key: the notes move, and the spelling is the new key's.
+    expect(chordSymbol(9, "m7", { transpose: 3 })).toBe("Cm7");
+    expect(chordSymbol(0, "", { bass: 4, transpose: -1, key: { ...E_MAJOR, tonic: 11 } })).toBe("B/D#");
+  });
+
+  it("has one list of chord types, and every namer's types are in it", () => {
+    const suffixes = CHORD_TYPES.map((type) => type.suffix);
+    expect(new Set(suffixes).size).toBe(suffixes.length);
+    for (const type of CHORD_TYPES) {
+      expect(type.tones[0]).toBe(0);
+      expect(chordTones(type.suffix)).toBe(type.tones);
+    }
+    expect(() => chordTones("11")).toThrow(RangeError);
+    // What the note engine and the beat engine can answer.
+    const notes = (midis: number[]) =>
+      Array.from({ length: 4 }, (_, i) => midis.map((midi) => ({ midi, time: i * 0.5, duration: 0.5, velocity: 0.8 }))).flat();
+    for (const [midis, text] of [
+      [[48, 52, 55, 57], "C6"],
+      [[43, 46, 50, 52], "Gm6"],
+      [[48, 52, 55, 62], "Cadd9"],
+      [[48, 51, 54, 57], "Cdim7"],
+    ] as const) {
+      const [chord] = chordTimeline(notes([...midis]));
+      expect(chord!.text).toBe(text);
+      expect(suffixes).toContain(chord!.quality);
+    }
+  });
+
+  it("spells note-based chords in a key when one is given", () => {
+    const strum = (midis: number[], at: number) =>
+      Array.from({ length: 4 }, (_, i) => midis.map((midi) => ({ midi, time: at + i * 0.5, duration: 0.5, velocity: 0.8 }))).flat();
+    const notes = [...strum([52, 56, 59, 64], 0), ...strum([49, 52, 56, 61], 2), ...strum([45, 49, 52, 57], 4)];
+    expect(chordTimeline(notes).map((c) => c.text)).toEqual(["E", "Dbm", "A"]);
+    expect(chordTimeline(notes, { key: E_MAJOR }).map((c) => c.text)).toEqual(["E", "C#m", "A"]);
+  });
+
+  it("names exactly the notes it is given: the lowest as the root when a chord stands on it", () => {
+    expect(chordOf([0, 4, 7], 0)).toEqual({ root: 0, quality: "", bass: null });
+    expect(chordOf([60, 64, 67, 69], 60)).toEqual({ root: 0, quality: "6", bass: null });
+    expect(chordOf([57, 60, 64, 67], 57)).toEqual({ root: 9, quality: "m7", bass: null });
+    expect(chordOf([64, 67, 72], 64)).toEqual({ root: 0, quality: "", bass: 4 });
+    expect(chordOf([0, 7])).toBeNull();
+    expect(chordOf([0, 1, 2])).toBeNull();
   });
 });

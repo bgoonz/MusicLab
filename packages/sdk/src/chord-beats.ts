@@ -1,4 +1,13 @@
 import type { ChordAnalysis } from "@practice-lab/protocol";
+import {
+  chordSymbol,
+  chordTones,
+  keyName,
+  thirdOf,
+  type ChordKey,
+} from "./chord-names";
+
+export type { ChordKey } from "./chord-names";
 
 /**
  * Chords from the app's beat analysis (lab.media.analyze), one decision a beat, changes on beats
@@ -16,7 +25,9 @@ import type { ChordAnalysis } from "@practice-lab/protocol";
  *    span in the middle of the range (`colour`): a sixth, a ninth or a seventh that rings through it, with
  *    nothing else beside the chord, makes Gm6, Cadd9, G9 or F#dim7. One beat is too little to tell a chord
  *    tone from a passing note; a whole span is not.
- * 6. Roots are spelled as the key writes them (`spell`): F#dim in G minor, C#m in E major.
+ * 6. Roots are spelled as the key writes them: F#dim in G minor, C#m in E major. The chord types, their
+ *    tones and the spelling are chord-names.ts's, shared with the SDK's other chord namers; the weights
+ *    here are this engine's own.
  */
 
 export interface BeatChord {
@@ -40,43 +51,23 @@ export interface BeatChord {
   alternative: string | null;
 }
 
-export interface ChordKey {
-  /** Pitch class of the tonic, 0 = C. */
-  tonic: number;
-  mode: "major" | "minor";
-  /** "G major". */
-  name: string;
-  /** 0–1: how far ahead of the next key it was. */
-  confidence: number;
-}
-
-const NAMES = ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
-const FLAT_NAMES = [
-  "C",
-  "Db",
-  "D",
-  "Eb",
-  "E",
-  "F",
-  "Gb",
-  "G",
-  "Ab",
-  "A",
-  "Bb",
-  "B",
+/** The shapes a beat is scored against, and how much less likely each is than a triad. */
+const PRIORS: [suffix: string, prior: number][] = [
+  ["", 0],
+  ["m", 0],
+  ["7", 0.035],
+  ["maj7", 0.06],
+  ["m7", 0.035],
+  ["m7b5", 0.06],
+  ["dim", 0.06],
+  ["sus4", 0.08],
+  ["sus2", 0.1],
 ];
-
-const QUALITIES: { suffix: string; tones: number[]; prior: number }[] = [
-  { suffix: "", tones: [0, 4, 7], prior: 0 },
-  { suffix: "m", tones: [0, 3, 7], prior: 0 },
-  { suffix: "7", tones: [0, 4, 7, 10], prior: 0.035 },
-  { suffix: "maj7", tones: [0, 4, 7, 11], prior: 0.06 },
-  { suffix: "m7", tones: [0, 3, 7, 10], prior: 0.035 },
-  { suffix: "m7b5", tones: [0, 3, 6, 10], prior: 0.06 },
-  { suffix: "dim", tones: [0, 3, 6], prior: 0.06 },
-  { suffix: "sus4", tones: [0, 5, 7], prior: 0.08 },
-  { suffix: "sus2", tones: [0, 2, 7], prior: 0.1 },
-];
+const QUALITIES = PRIORS.map(([suffix, prior]) => ({
+  suffix,
+  tones: [...chordTones(suffix)],
+  prior,
+}));
 
 interface Shape {
   root: number;
@@ -149,67 +140,6 @@ export function estimateKey(analysis: ChordAnalysis): ChordKey | null {
     name: `${keyName(best.tonic, best.mode)} ${best.mode}`,
     confidence: Math.max(0, Math.min(1, (best.r - next.r) * 5)),
   };
-}
-
-/** Flat keys spell with flats (F major, D minor, Bb…), sharp ones with sharps. */
-const FLAT_KEYS_MAJOR = new Set([5, 10, 3, 8, 1]);
-const FLAT_KEYS_MINOR = new Set([2, 7, 0, 5, 10]);
-/** A minor key's tonic as it is written: C# and G# minor (four and five sharps), not Db and Ab minor. */
-const MINOR_TONICS = [
-  "C",
-  "C#",
-  "D",
-  "Eb",
-  "E",
-  "F",
-  "F#",
-  "G",
-  "G#",
-  "A",
-  "Bb",
-  "B",
-];
-function keyName(tonic: number, mode: "major" | "minor") {
-  if (mode === "minor") return MINOR_TONICS[tonic]!;
-  return (FLAT_KEYS_MAJOR.has(tonic) ? FLAT_NAMES : NAMES)[tonic]!;
-}
-
-const LETTERS = ["C", "D", "E", "F", "G", "A", "B"];
-const NATURALS = [0, 2, 4, 5, 7, 9, 11];
-/**
- * The scale degree (0–6) a root is written on, by its semitones above the tonic: the scale's own notes on
- * their own letters, and between them bII, bIII, #IV, bVI and bVII (in a minor key the raised 3rd, 6th and
- * 7th keep their letters: B, E and F# in G minor).
- */
-const DEGREES = [0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6];
-const MAJOR_STEPS = new Set([0, 2, 4, 5, 7, 9, 11]);
-const MINOR_STEPS = new Set([0, 2, 3, 5, 7, 8, 10]);
-
-/**
- * A pitch class as the key writes it: its letter from its place in the key, so E major has C#m and G#m
- * (not Dbm and Abm) and G minor has F# and Eb. `leading`: the root of a diminished chord, which leads up
- * to the next note of the key and is written below it (C#dim to Dm in C, G#dim to Am). A spelling that
- * would need E#, Cb or a double sign falls back to the plain name.
- */
-function spell(pitch: number, key: ChordKey | null, leading = false): string {
-  if (!key) return NAMES[pitch]!;
-  const plain = (
-    (key.mode === "major" ? FLAT_KEYS_MAJOR : FLAT_KEYS_MINOR).has(key.tonic)
-      ? FLAT_NAMES
-      : NAMES
-  )[pitch]!;
-  const tonic = LETTERS.indexOf(keyName(key.tonic, key.mode)[0]!);
-  const step = (pitch - key.tonic + 12) % 12;
-  const steps = key.mode === "major" ? MAJOR_STEPS : MINOR_STEPS;
-  let degree = DEGREES[step]!;
-  if (leading && !steps.has(step) && steps.has((step + 1) % 12))
-    degree = (DEGREES[(step + 1) % 12]! + 6) % 7;
-  const letter = (tonic + degree) % 7;
-  const sign = ((pitch - NATURALS[letter]! + 18) % 12) - 6;
-  if (sign === 0) return LETTERS[letter]!;
-  if (Math.abs(sign) > 1) return plain;
-  const name = LETTERS[letter]! + (sign > 0 ? "#" : "b");
-  return ["E#", "B#", "Cb", "Fb"].includes(name) ? plain : name;
 }
 
 /** Pitch classes of the key's scale (minor adds the raised 7th, for V and V7). */
@@ -443,26 +373,6 @@ function tonicKey(key: ChordKey | null, chords: BeatChord[]): ChordKey | null {
   return { ...pick, name: `${keyName(pick.tonic, pick.mode)} ${pick.mode}` };
 }
 
-/** A chord's second tone, in semitones above its root: 3 for minor and diminished, 4 for major, 5 and 2 for sus. */
-function thirdOf(quality: string) {
-  if (quality.includes("sus4")) return 5;
-  if (quality.includes("sus2")) return 2;
-  return /^(m(?!aj)|dim)/.test(quality) ? 3 : 4;
-}
-
-function symbol(
-  root: number,
-  quality: string,
-  key: ChordKey | null,
-  bass: number | null = null,
-) {
-  return (
-    spell(root, key, quality.startsWith("dim")) +
-    quality +
-    (bass === null ? "" : "/" + spell(bass, key))
-  );
-}
-
 /** How strongly a tone must ring, against the chord's strongest tone above its root, to be in its name. */
 const RINGS = 0.35;
 /** …and in what share of the chord's beats: a passing or sung note comes and goes. */
@@ -605,7 +515,7 @@ function named(
     for (let p = 0; p < 12; p++) bassTotals[p]! += analysis.bass[i]![p]! * e;
   }
   // Only a real alternative counts: another root, or another third (Am for C, not C7 or Cmaj7).
-  const family = (s: number) => QUALITIES[SHAPES[s]!.quality]!.tones[1];
+  const family = (s: number) => thirdOf(QUALITIES[SHAPES[s]!.quality]!.suffix);
   let runner = -1;
   for (let s = 0; s < SHAPES.length; s++)
     if (
@@ -647,7 +557,7 @@ function named(
   return {
     time: analysis.beats[from]!,
     end: Math.round(end * 1000) / 1000,
-    text: symbol(root, quality, key, slash),
+    text: chordSymbol(root, quality, { key, bass: slash }),
     root,
     quality,
     bass: slash,
@@ -656,7 +566,7 @@ function named(
     confidence: Math.round(confidence * 100) / 100,
     alternative:
       confidence < 0.5 && other
-        ? symbol(other.root, QUALITIES[other.quality]!.suffix, key)
+        ? chordSymbol(other.root, QUALITIES[other.quality]!.suffix, { key })
         : null,
   };
 }
