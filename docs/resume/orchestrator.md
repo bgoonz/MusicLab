@@ -100,6 +100,13 @@ Orchestrator check-in: take stock and move work forward. Repo at `/Users/bryan/D
   listening bench is the judge): proposed to Bryan on 16 Dec, not yet queued as a plan.
 - Older open tasks: the "Open tasks" list in [status.md](../status.md).
 
+- **One chord namer (19 Dec, Bryan):** merge the SDK's three chord namers (`chord-beats.ts` chordChart/decodeBeats,
+  `chord-timeline.ts` chordTimeline, `theory.ts` lab.theory.chordsIn) into one shared module for chord types,
+  key spelling and symbols; each engine keeps its own weights, and chordsIn keeps tonal's `names` and gains our
+  symbol as a new field. Owner: the `claude/chord-names` session (T3 Code, worktree `song-lab-audit`), after its
+  release A merges, before or with release B. Callers: looper, video-loop-practice, transcribe-helper,
+  `sdk-names.ts`, REFERENCE.md. Track it; it ships to the sandbox, Worker and app (SDK).
+
 ## Standing rules learned with Bryan (also in Claude memory and rules.md)
 
 - Ask Bryan himself, each time, for anything touching live data, secrets, spending, pushing or config. A
