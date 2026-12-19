@@ -10,10 +10,8 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
 
 - **Orchestrator handoff** (17 Dec, for a new account or session): [resume/orchestrator.md](resume/orchestrator.md).
 
-- **Live** (18 Dec): sandbox and Worker `015a15e5`, app `c52e224e`, **Song Studio 5** ([log](log/2026-12-18-song-lab-audit.md)); before it `a4ca7aec` (Looper one Free mode, MediaPanel translated), app `34240fbb` (panels translated), `e177b24c` (Song Studio 3), `e6d658d6` ([log](log/2026-12-18-orchestrator-release.md)).
-  Earlier on 17–18 Dec: Build your own first on home, stems on credits, intuitive-app U2–U7, E27 stems, Song
-  Studio 2, My files, Song Studio. Each deploy and what it replaced: [rollback.md](rollback.md#deploys); the
-  stories are in [log/](log/README.md). My files' iPhone part is in TestFlight build 39 (Bryan checks [C22](human-tasks.md#c22)).
+- **Live** (18 Dec): sandbox and Worker `015a15e5`, app `c52e224e`, **Song Studio 5** ([log](log/2026-12-18-song-lab-audit.md)).
+  Each deploy: [rollback.md](rollback.md#deploys). Stories: [log/](log/README.md). My files' iPhone part is in TestFlight build 39 ([C22](human-tasks.md#c22)).
 - **Security headers (I1, 17 Dec, live).** HSTS a year with includeSubDomains on the app and the sandbox; GA's
   hosts in the CSP. The report-only CSP sweeps clean (`scripts/csp-sweep.ts`); enforcing it is W3. [log](log/2026-12-17-i1-security.md)
 - **GitHub scanning (17 Dec).** [log](log/2026-12-17-security-alerts.md). Test key shortened; CodeQL fixes.
@@ -31,10 +29,8 @@ Who is changing what: `node scripts/claim.mjs`, or watch it live with `npm run b
   $300 lifetime, expires 31 May 2027 (`/health-check` tracks both). [Generation](code-architecture/08-ai-generation.md) · [Credits](features/credits.md)
 - **Practice.** Score catalog, sight reading by ear, the Looper's current flow and the band's recorded players
   are live. Default tempos are 70 BPM or less (16 Dec).
-  **Adaptive practice** (19 Dec, `18c052e2`, awaits the app deploy): Play It as Written and Score Player loop
-  weak bars slower, faster after clean takes ([log](log/2026-12-19-adaptive-practice.md)).
-  **Score Player notes** (19 Dec, `f4726369`, awaits the sandbox deploy and TestFlight 42): the notes playing
-  turn blue instead of a box, no stray lines with one stave shown ([log](log/2026-12-19-score-player-notes.md)).
+  **Awaiting deploy** (19 Dec): adaptive practice (`18c052e2`), Score Player notes (`f4726369`), Polyrhythm
+  Trainer microphone default on phones (`9db74314`).
 - **Operations.** Alerts on; Ads paused 10 Dec. Spend: [spend.md](spend.md). [Admin alerts](features/admin-alerts.md)
 
 ## Work in progress
