@@ -21,8 +21,9 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
   research note (`bb0b075e`). Those landed after the full suite on `ebb83871`.
 - **Who is on what** (one line each; add yours before you start, remove it when you stop):
   - Claude, "Desktop homepage copy cleanup": home builder merged 19 Dec; worktree `recursing-euclid-f666bf`.
-  - T3 Code, Song Studio release B: merged into main 19 Dec (one chord namer for the SDK, Bryan's call);
-    not deployed yet.
+  - T3 Code, Song Studio release B: **deploying sandbox, Worker and app now** (19 Dec, about 00:00 UTC on the
+    20th; Bryan said yes). Release checks on `bb0b075e`, the same code as main: 1,141 passed, none failed,
+    rules tests pass. Nobody else needs to release it.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
