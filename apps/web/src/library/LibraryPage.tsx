@@ -54,7 +54,11 @@ import { ToolCard, ToolList } from "./ToolCard";
 import { Button, ButtonLink, Card, Notice, Section } from "../ui";
 import { Icon } from "../app/icons";
 import { classes } from "../app/classes";
-import { PromptPictures, usePromptImages } from "../workshop/PromptPictures";
+import {
+  PictureCamera,
+  PromptPictureList,
+  usePromptImages,
+} from "../workshop/PromptPictures";
 import { promptWithPictures } from "../workshop/prompt-images";
 import styles from "./LibraryPage.module.css";
 import { BuildOnWebsite } from "./BuildOnWebsite";
@@ -298,10 +302,11 @@ export function LibraryPage() {
       <h1 className="sr-only">
         {t("{site}: start practicing", { site: SITE_NAME })}
       </h1>
-      {/* The builder is what sets the site apart: first on home (Bryan, 18 December). */}
+      {/* The builder is what sets the site apart: first on home (Bryan, 18 December). The heading names
+          the section, the label the box; no picture hint or sign-in note (Bryan, 19 December: Build asks to sign in). */}
       {!aiOff && (
         <Section
-          title={t("Build your own")}
+          title={t("Build")}
           headingId="build-title"
           className={c("home-block")}
         >
@@ -316,10 +321,9 @@ export function LibraryPage() {
             onDrop={pictures.onDrop}
           >
             <label htmlFor="hero-prompt" id="hero-title">
-              {t(
-                "Need something specific? Describe it, and AI builds the tool.",
-              )}
+              {t("Build your own music tool")}
             </label>
+            <div className={c("prompt-box")}>
             <textarea
               id="hero-prompt"
               data-testid="hero-prompt"
@@ -337,14 +341,18 @@ export function LibraryPage() {
                 }
               }}
             />
+            <PictureCamera
+              images={pictures.images}
+              busy={pictures.busy}
+              add={pictures.add}
+            />
+            </div>
+            <PromptPictureList
+              images={pictures.images}
+              error={pictures.error}
+              remove={pictures.remove}
+            />
             <div className={c("hero-actions")}>
-              <PromptPictures
-                images={pictures.images}
-                error={pictures.error}
-                busy={pictures.busy}
-                add={pictures.add}
-                remove={pictures.remove}
-              />
               {lessonsOn && (
                 <ButtonLink
                   to="/lessons/new"
@@ -369,7 +377,9 @@ export function LibraryPage() {
           </Card>
           <TemplateSuggestion request={prompt} onBuildAnyway={() => build()} />
           <CommunitySuggestions request={prompt} />
-          {ai.keySource === "none" && <AiUsage kind="build" compact />}
+          {ai.keySource === "none" && !user.isGuest && (
+            <AiUsage kind="build" compact />
+          )}
         </Section>
       )}
       <HomeContinue items={continueItems} />

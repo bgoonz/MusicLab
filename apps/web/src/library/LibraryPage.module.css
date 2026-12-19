@@ -2,12 +2,39 @@
 .library {
   gap: var(--space-10);
   max-width: 1080px;
+  position: relative;
+  isolation: isolate;
+}
+/* A warm marigold glow behind the top of home (Bryan's mockup, 19 December). */
+.library::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: calc(-1 * var(--space-10));
+  right: 0;
+  width: min(720px, 70%);
+  height: 480px;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--highlight) 42%, transparent),
+    transparent
+  );
+  pointer-events: none;
+}
+:root[data-theme="dark"] .library::before {
+  opacity: 0.35;
 }
 .home-block {
   margin: 0;
 }
 .home-block :global(.ui-section-head) h2 {
   font-size: var(--text-2xl);
+  letter-spacing: -0.02em;
+}
+/* Build leads the page: the biggest heading on it. */
+.home-block:first-of-type :global(.ui-section-head) h2 {
+  font-size: 34px;
+  letter-spacing: -0.03em;
 }
 
 /* Build your own: one line, the box, then Add a picture, Paste lesson notes and Build tool. */
@@ -15,18 +42,39 @@
   margin: 0;
   display: grid;
   gap: var(--space-3);
+  padding: var(--space-6);
+  border-radius: var(--radius-xl);
+  border-color: transparent;
+  box-shadow: var(--shadow), var(--edge);
 }
 .hero-form label {
-  font-weight: 600;
-  font-size: var(--text-base);
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: var(--text-xl);
+  letter-spacing: -0.01em;
 }
 :global(.app) .hero-form textarea {
   width: 100%;
-  min-height: 96px;
+  min-height: 168px;
   resize: vertical;
   font-size: var(--text-lg);
   line-height: 1.5;
   padding: var(--space-4);
+  background: var(--sunken);
+  border-radius: var(--radius-lg);
+}
+/* The camera (PictureCamera) sits in the box's bottom-right corner; the text keeps clear of it. */
+.prompt-box {
+  position: relative;
+}
+:global(.app) .prompt-box textarea {
+  display: block;
+  padding-right: calc(var(--space-4) + 40px);
+}
+.prompt-box > :global(.icon-button) {
+  position: absolute;
+  right: var(--space-4);
+  bottom: var(--space-3);
 }
 .hero-actions {
   display: flex;
@@ -39,6 +87,25 @@
   align-items: center;
   gap: var(--space-2);
   margin-left: auto;
+}
+/* The mockup's marigold key; ink on marigold reads at about 11:1. */
+:global(.app) .build-button {
+  background: var(--highlight);
+  color: var(--highlight-ink);
+  border-color: transparent;
+  font-weight: 700;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    0 1px 2px rgb(22 24 29 / 0.18),
+    0 6px 16px -8px color-mix(in srgb, var(--highlight) 80%, transparent);
+}
+:global(.app) .build-button:hover:not(:disabled) {
+  background: var(--highlight-hover);
+  border-color: transparent;
+}
+:global(.app) .build-button:disabled {
+  opacity: 0.55;
+  box-shadow: none;
 }
 
 /* The app's pointer to the website's builder (BuildOnWebsite.tsx). */

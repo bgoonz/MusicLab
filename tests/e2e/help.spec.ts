@@ -58,7 +58,7 @@ test("What's shared shows the page outline: controls yes, typed text no", async 
   await page.goto("/");
   await page
     .getByRole("textbox", {
-      name: "Need something specific? Describe it, and AI builds the tool.",
+      name: "Build your own music tool",
     })
     .fill("my secret practice idea sk-or-v1-abcdef123456");
   await page.getByTestId("page-tip-toggle").click();

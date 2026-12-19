@@ -30,7 +30,8 @@ Use the type tokens, never raw px, for text: in the iPhone app they follow the p
 
 Warm paper, near-black ink as the accent, and the logo's marigold (`--highlight`) as the **only** colour. Marigold
 marks where you are and what to read: the picked sidebar item, a page eyebrow's leading tick, a notice's left strip,
-selected text. Never use it for text or for something you press (it is 1.6:1 on white). Cards rest on the paper
+selected text. Never use it for text (it is 1.6:1 on white). It may fill a page's one bright button, with
+`--highlight-ink` text (about 11:1), as home's Build tool does (Bryan's mockup, 19 December 2026). Cards rest on the paper
 (`--shadow-xs`, `--edge`) and lift on hover; the primary button is a key (a lit top edge and a short shadow) and is a
 quiet outline when disabled; buttons sink 1px when pressed (`translate`, not `transform`). Headings use
 `text-wrap: balance` and text uses `pretty`. Empty states carry a blank stave, the one drawn motif. Proposal and
