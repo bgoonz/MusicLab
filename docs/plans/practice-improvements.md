@@ -1,6 +1,6 @@
 # Practice improvements for returning musicians
 
-19 December 2026. Microphone rhythm detection is in testing. The [listening bench](../features/listening-bench.md#tap-bench) tracks progress. The other nine items are proposals ranked by expected benefit and effort. The suggested delivery order is rhythm detection, recovery, then adaptive practice. Keep the current home layout and work within the existing tools.
+19 December 2026. The first microphone changes merged at `0c2a9b95` and await the combined app release. [Measured results](../features/listening-bench.md#tap-results-19-december-2026) meet the 5 ms timing goal in quiet and through a simulated phone filter. Noise and a running click still need work. Other sessions merged initial work on [adaptive practice](../log/2026-12-19-adaptive-practice.md), [named setups](../features/setups.md) and [recovery](../log/2026-12-19-recovery.md). The rankings below reflect expected benefit and effort.
 
 ## 1. Hear the musician accurately
 

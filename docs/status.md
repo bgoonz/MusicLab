@@ -70,7 +70,7 @@ Claim work before editing and [record longer tasks](resume/README.md). Bryan’s
 - **Professional phone app:** [plan](plans/professional-phone-app.md). 1.0 (29) can never be told to update, so
   host↔sandbox messages, the Worker and the rules stay compatible with it. Wave 2 continues one task at a time
   (M6 to M11). W1 (the 247 files Prettier would change) is next for the repository; tell the orchestrator first.
-- **[Professional tool](plans/professional-tool.md):** no new template until the daily five pass. Outreach and ads stay paused. [Practice improvements](plans/practice-improvements.md): rhythm detection first; [setups](features/setups.md) merged.
+- **[Professional tool](plans/professional-tool.md):** no new template until the daily five pass. Outreach and ads stay paused. [Practice improvements](plans/practice-improvements.md): rhythm input and [setups](features/setups.md) merged.
 - **[Build quality](plans/build-reliability.md)** waits on [A25](human-tasks.md#a25), [A32](human-tasks.md#a32); **[credits](plans/credit-reconciliation.md)** ([D12](human-tasks.md#d12)).
 - **[Phone checks](plans/mobile-offline.md#physical-device-checks)** with the next build, then [first practice](plans/first-practice-and-retention.md) before outreach. [Growth inputs](human-tasks.md#growth-inputs-ai-needs-from-bryan).
 - **Cheaper AI builds:** watch Build usage for a week, then step 5 ([plan](plans/ai-build-cost-and-speed.md#status-11-december)).
