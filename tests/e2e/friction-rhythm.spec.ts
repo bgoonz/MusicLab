@@ -290,6 +290,38 @@ test("polyrhythm has no horizontal overflow at 390px", async ({ page }) => {
   await noOverflowAt390(page, "polyrhythm-trainer", "Polyrhythm Trainer");
 });
 
+test.describe("polyrhythm on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  test("starts on the microphone, and the pads name no keys", async ({
+    page,
+  }) => {
+    const frame = await openTemplate(
+      page,
+      "polyrhythm-trainer",
+      "Polyrhythm Trainer",
+    );
+    await expect(frame.locator("#input")).toHaveValue("mic");
+    await expect(frame.locator("#pads")).toBeHidden();
+    await expect(frame.locator("#pad-b")).toBeHidden();
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await frame.locator("#input").selectOption("tap");
+    await expect(frame.locator("#pad-b")).toBeVisible();
+    await expect(frame.locator("#pad-b")).toHaveText("Low voice");
+    await expect(frame.locator("#pad-b")).not.toContainText("Space");
+  });
+  test("a saved tap choice stays on the pad", async ({ page }) => {
+    await openTemplate(page, "polyrhythm-trainer", "Polyrhythm Trainer");
+    const sandbox = sandboxFrame(page);
+    await sandbox.evaluate(
+      "lab.save({ ratio: '3:2', bpm: 60, play: 'b', input: 'tap', inputChosen: true, guide: false, listenFirst: true, best: {} })",
+    );
+    await page.reload();
+    await expect(status(page)).toHaveText("running");
+    await expect(toolFrame(page).locator("#input")).toHaveValue("tap");
+    await expect(toolFrame(page).locator("#pad-b")).toBeVisible();
+  });
+});
+
 // ---------- Groove Pads ----------
 
 test("groove pads first screen: Play up top, Tap tempo named, no drop-out pad until a drop-out is chosen", async ({
