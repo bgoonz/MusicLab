@@ -1244,6 +1244,14 @@ const catalog: Catalog = {
   "New routine: pick its tools": "Nouvelle routine\u00a0: choisissez ses outils",
   "Create routine": "Créer la routine",
 
+  // library/home/YourSetups.tsx
+  "Removed \"{name}\".": "« {name} » supprimé.",
+  "Couldn't remove the setup. Try again.": "Impossible de supprimer la configuration. Réessayez.",
+  "Your setups": "Vos configurations",
+  "{count} setups": { one: "{count} configuration", other: "{count} configurations" },
+  "{tool} · saved {when}": "{tool} · enregistrée {when}",
+  "Remove \"{name}\"": "Supprimer « {name} »",
+
   // library/home/daily-five.ts
   "Any tempo and time signature, with accents.": "Tous les tempos et toutes les mesures, avec accents.",
   "Tune any instrument, or play long tones on a drone.": "Accordez n'importe quel instrument, ou jouez des sons filés sur un bourdon.",
@@ -1573,6 +1581,16 @@ const catalog: Catalog = {
   "The app asks you before saving each file, and names the file and its kind.": "L'app vous demande avant d'enregistrer chaque fichier, et indique son nom et son type.",
   "The app records and shows a red indicator while it does; takes stay on this device.": "L'app enregistre et affiche un indicateur rouge pendant ce temps\u00a0; les prises restent sur cet appareil.",
   "The app listens for the tool and sends it only musical events, never audio.": "L'app écoute pour l'outil et ne lui transmet que des événements musicaux, jamais l'audio.",
+
+  // tool/SaveSetup.tsx
+  "Saved \"{name}\" in your Library.": "« {name} » est enregistré dans votre bibliothèque.",
+  "Couldn't save the setup: {why}": "Impossible d'enregistrer la configuration : {why}",
+  "Save setup": "Enregistrer la configuration",
+  "That setup isn't in your Library any more, so the tool opened as you last left it.": "Cette configuration n'est plus dans votre bibliothèque : l'outil s'ouvre tel que vous l'avez laissé.",
+  "Couldn't rename the setup: {why}": "Impossible de renommer la configuration : {why}",
+  "Open the tool without it": "Ouvrir l'outil sans elle",
+  "Setup": "Configuration",
+  "Setup name": "Nom de la configuration",
 
   // tool/SettingsLink.tsx
   "Use my own settings": "Utiliser mes propres réglages",

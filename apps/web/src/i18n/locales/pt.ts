@@ -1244,6 +1244,14 @@ const catalog: Catalog = {
   "New routine: pick its tools": "Nova rotina: escolha as ferramentas",
   "Create routine": "Criar rotina",
 
+  // library/home/YourSetups.tsx
+  "Removed \"{name}\".": "\"{name}\" removido.",
+  "Couldn't remove the setup. Try again.": "Não foi possível remover a configuração. Tente de novo.",
+  "Your setups": "Suas configurações",
+  "{count} setups": { one: "{count} configuração", other: "{count} configurações" },
+  "{tool} · saved {when}": "{tool} · salva {when}",
+  "Remove \"{name}\"": "Remover \"{name}\"",
+
   // library/home/daily-five.ts
   "Any tempo and time signature, with accents.": "Qualquer andamento e fórmula de compasso, com acentos.",
   "Tune any instrument, or play long tones on a drone.": "Afine qualquer instrumento ou toque notas longas sobre um bordão.",
@@ -1573,6 +1581,16 @@ const catalog: Catalog = {
   "The app asks you before saving each file, and names the file and its kind.": "O app pergunta antes de salvar cada arquivo e informa o nome e o tipo.",
   "The app records and shows a red indicator while it does; takes stay on this device.": "O app grava e mostra um indicador vermelho enquanto isso; os takes ficam neste dispositivo.",
   "The app listens for the tool and sends it only musical events, never audio.": "O app escuta pela ferramenta e só envia eventos musicais, nunca áudio.",
+
+  // tool/SaveSetup.tsx
+  "Saved \"{name}\" in your Library.": "\"{name}\" foi salvo na sua biblioteca.",
+  "Couldn't save the setup: {why}": "Não foi possível salvar a configuração: {why}",
+  "Save setup": "Salvar configuração",
+  "That setup isn't in your Library any more, so the tool opened as you last left it.": "Essa configuração não está mais na sua biblioteca, então a ferramenta abriu como você a deixou.",
+  "Couldn't rename the setup: {why}": "Não foi possível renomear a configuração: {why}",
+  "Open the tool without it": "Abrir a ferramenta sem ela",
+  "Setup": "Configuração",
+  "Setup name": "Nome da configuração",
 
   // tool/SettingsLink.tsx
   "Use my own settings": "Usar minhas configurações",

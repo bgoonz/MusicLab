@@ -18,6 +18,12 @@ import type { ProgressRepository } from "./progress";
 import type { RecordRepository } from "./records";
 import type { RoutineRecord, SessionRecord } from "./routines";
 import type { ScoreRecord } from "./scores";
+import {
+  cleanSetupName,
+  isSetupId,
+  setupKey,
+  type SetupRecord,
+} from "./setups";
 import { SCORE_FILE_LIMITS } from "../excerpts/musicxml";
 import {
   newToolId,
@@ -62,6 +68,8 @@ export interface DataStores {
   memory?: MemoryRepository;
   /** Files tools keep with lab.memory, on this device. */
   memoryFiles?: MemoryFileStore;
+  /** Named setups of tools (their state is in progress, under setup:<id>). */
+  setups?: RecordRepository<SetupRecord>;
 }
 
 export const EXPORT_FORMAT = "practice-lab-export";
@@ -86,6 +94,8 @@ export interface DataExport {
   memory?: MemoryRecord[];
   /** Score files attached to lessons, without their owner (older exports don't have them). */
   scores?: Omit<ScoreRecord, "ownerId">[];
+  /** Named setups, without their owner (older exports don't have them). */
+  setups?: Omit<SetupRecord, "ownerId">[];
   settings: UserSettings | null;
 }
 
@@ -127,12 +137,21 @@ export async function exportAll(stores: DataStores): Promise<DataExport> {
   const scores = ((await stores.scores?.list()) ?? []).map(
     ({ ownerId: _owner, ...record }) => record,
   );
+  // A setup of a tool in Recently deleted goes with it, as its progress does.
+  const setups = ((await stores.setups?.list()) ?? [])
+    .filter((s) => s.tool.kind !== "saved" || !deleted.has(s.tool.id))
+    .map(({ ownerId: _owner, ...record }) => record);
+  const kept = new Set(setups.map((s) => setupKey(s.id)));
   return {
     format: EXPORT_FORMAT,
     version: 1,
     exportedAt: new Date().toISOString(),
     tools,
-    progress: progress.filter((p) => !deleted.has(p.toolId)),
+    progress: progress.filter(
+      (p) =>
+        !deleted.has(p.toolId) &&
+        (!p.toolId.startsWith("setup:") || kept.has(p.toolId)),
+    ),
     lessons,
     routines,
     sessions,
@@ -142,6 +161,7 @@ export async function exportAll(stores: DataStores): Promise<DataExport> {
     playlists,
     memory,
     scores,
+    setups,
     settings,
   };
 }
@@ -161,6 +181,7 @@ export interface ImportCounts {
   weeks: number;
   videos: number;
   playlists: number;
+  setups: number;
   skipped: number;
 }
 
@@ -179,6 +200,7 @@ export const RESTORE_LIMITS = {
   progress: 2_000,
   memory: 20_000,
   scores: 5_000,
+  setups: 2_000,
 };
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -322,6 +344,32 @@ function validateExport(data: DataExport) {
     )
   )
     fail("a lesson score is incomplete");
+  if (
+    !list(data.setups ?? [], "setups", RESTORE_LIMITS.setups).every(
+      isExportedSetup,
+    )
+  )
+    fail("a setup is incomplete");
+}
+
+/** A setup as exported: its own id, a name and the tool it belongs to. */
+function isExportedSetup(
+  value: unknown,
+): value is Omit<SetupRecord, "ownerId"> {
+  if (!isObject(value)) return false;
+  const { id, name, tool, toolTitle, settings, createdAt } = value;
+  return (
+    typeof id === "string" &&
+    isSetupId(id) &&
+    typeof name === "string" &&
+    cleanSetupName(name).length > 0 &&
+    typeof toolTitle === "string" &&
+    typeof createdAt === "number" &&
+    (settings === null || isObject(settings)) &&
+    isObject(tool) &&
+    ((tool.kind === "template" && isId(tool.file)) ||
+      (tool.kind === "saved" && isId(tool.id)))
+  );
 }
 
 /** A lesson score as exported: MusicXML text within the size an upload may have. */
@@ -393,6 +441,7 @@ export function parseExport(text: string): DataExport {
     playlists: data.playlists ?? [],
     memory: Array.isArray(data.memory) ? data.memory : [],
     scores: Array.isArray(data.scores) ? data.scores : [],
+    setups: Array.isArray(data.setups) ? data.setups : [],
     settings: data.settings ? parseUserSettings(data.settings) : null,
   };
   validateExport(parsed);
@@ -412,6 +461,7 @@ export async function importAll(
     weeks: 0,
     videos: 0,
     playlists: 0,
+    setups: 0,
     skipped: 0,
   };
   const renamed = new Map<string, string>();
@@ -450,6 +500,29 @@ export async function importAll(
 
   const follow = (toolId: string | null) =>
     toolId && renamed.has(toolId) ? renamed.get(toolId)! : toolId;
+  // Setups after progress (which brought their state, under setup:<id>); one already here is kept.
+  if (stores.setups) {
+    for (const setup of data.setups ?? []) {
+      if (await stores.setups.get(setup.id)) {
+        counts.skipped += 1;
+        continue;
+      }
+      await stores.setups.save({
+        id: setup.id,
+        ownerId: "",
+        updatedAt: Date.now(),
+        createdAt: setup.createdAt,
+        name: cleanSetupName(setup.name),
+        tool:
+          setup.tool.kind === "saved"
+            ? { kind: "saved", id: follow(setup.tool.id)! }
+            : { kind: "template", file: setup.tool.file },
+        toolTitle: setup.toolTitle.slice(0, 120),
+        settings: setup.settings ?? null,
+      });
+      counts.setups += 1;
+    }
+  }
   const cleanVideos = ({ videos }: VideoResources) =>
     videos ? { videos: videos.map(toVideoReference) } : {};
   if (stores.playlists) {
@@ -610,7 +683,10 @@ export async function importAll(
  * community first.
  */
 export async function deleteAllTools(
-  stores: Pick<DataStores, "tools" | "progress" | "memory" | "memoryFiles">,
+  stores: Pick<
+    DataStores,
+    "tools" | "progress" | "memory" | "memoryFiles" | "setups"
+  >,
   account?: { repository: CommunityRepository; uid: string },
 ) {
   for (const tool of [
@@ -621,6 +697,9 @@ export async function deleteAllTools(
     await stores.tools.remove(tool.id);
   }
   await stores.progress.clearAll();
+  // Setups are named states of tools: with every saved state gone, so are they.
+  for (const setup of (await stores.setups?.list()) ?? [])
+    await stores.setups!.remove(setup.id);
   for (const item of (await stores.memory?.list()) ?? [])
     await stores.memory!.remove(item.id);
   for (const file of (await stores.memoryFiles?.list()) ?? [])

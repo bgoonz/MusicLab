@@ -2,6 +2,8 @@ import { Sentence, Text } from "../app/RichText";
 import { onToolRestored } from "../tool/tool-events";
 import { continueList } from "./home/continue-list";
 import { DailyFive, HomeContinue, HomeRoutines } from "./home/HomeSections";
+import { YourSetups } from "./home/YourSetups";
+import type { SetupRecord } from "../services/setups";
 import { t, tn } from "../i18n";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { IS_NATIVE } from "../platform";
@@ -114,10 +116,7 @@ export function LibraryPage() {
   }, [services.sessions]);
 
   // Undo on a deleted tool's message puts it back: list it again.
-  useEffect(
-    () => onToolRestored(() => setMineAttempt((n) => n + 1)),
-    [],
-  );
+  useEffect(() => onToolRestored(() => setMineAttempt((n) => n + 1)), []);
 
   useEffect(() => {
     setMine(null);
@@ -219,6 +218,18 @@ export function LibraryPage() {
       }));
       await moveCalendarWeeks(device.calendar, services.calendar);
       await moveRecords(device.excerpts, services.excerpts);
+      // Setups (their state moved with the rest of the progress, under setup:<id>).
+      await moveRecords(
+        device.setups,
+        services.setups,
+        (setup): SetupRecord =>
+          setup.tool.kind === "saved" && renamed.has(setup.tool.id)
+            ? {
+                ...setup,
+                tool: { kind: "saved", id: renamed.get(setup.tool.id)! },
+              }
+            : setup,
+      );
       // What tools kept with lab.memory: items into the account, files handed to it on this device.
       await moveDeviceMemory(
         { records: device.memory, files: device.memoryFiles },
@@ -289,7 +300,9 @@ export function LibraryPage() {
             onDrop={pictures.onDrop}
           >
             <label htmlFor="hero-prompt" id="hero-title">
-              {t("Need something specific? Describe it, and AI builds the tool.")}
+              {t(
+                "Need something specific? Describe it, and AI builds the tool.",
+              )}
             </label>
             <textarea
               id="hero-prompt"
@@ -349,6 +362,8 @@ export function LibraryPage() {
       {IS_NATIVE && <MyFilesRow />}
       {/* D2: routines for everyone, in the app too (Bryan, 17 December: "Show to everyone"). */}
       <HomeRoutines myTools={mine ?? []} />
+      {/* Named setups (docs/features/setups.md): only once there is one. */}
+      <YourSetups myTools={mine} />
 
       <Section
         title={t("Your tools")}

@@ -1244,6 +1244,14 @@ const catalog: Catalog = {
   "New routine: pick its tools": "新しいルーティン：ツールを選ぶ",
   "Create routine": "ルーティンを作成",
 
+  // library/home/YourSetups.tsx
+  "Removed \"{name}\".": "「{name}」を削除しました。",
+  "Couldn't remove the setup. Try again.": "セットアップを削除できませんでした。もう一度お試しください。",
+  "Your setups": "あなたのセットアップ",
+  "{count} setups": "{count} 件のセットアップ",
+  "{tool} · saved {when}": "{tool} · {when}に保存",
+  "Remove \"{name}\"": "「{name}」を削除",
+
   // library/home/daily-five.ts
   "Any tempo and time signature, with accents.": "どんなテンポ・拍子にも対応、アクセント付き。",
   "Tune any instrument, or play long tones on a drone.": "どんな楽器もチューニング。ドローンに合わせてロングトーンも。",
@@ -1573,6 +1581,16 @@ const catalog: Catalog = {
   "The app asks you before saving each file, and names the file and its kind.": "アプリはファイルを保存する前に毎回確認し、ファイル名と種類を示します。",
   "The app records and shows a red indicator while it does; takes stay on this device.": "録音中は赤い表示が出ます。テイクはこのデバイスに残ります。",
   "The app listens for the tool and sends it only musical events, never audio.": "アプリがツールの代わりに音を聞き、音声ではなく音楽的なイベントだけを渡します。",
+
+  // tool/SaveSetup.tsx
+  "Saved \"{name}\" in your Library.": "「{name}」をライブラリに保存しました。",
+  "Couldn't save the setup: {why}": "セットアップを保存できませんでした：{why}",
+  "Save setup": "セットアップを保存",
+  "That setup isn't in your Library any more, so the tool opened as you last left it.": "そのセットアップはライブラリにもうないため、ツールは前回の状態で開きました。",
+  "Couldn't rename the setup: {why}": "セットアップの名前を変更できませんでした：{why}",
+  "Open the tool without it": "セットアップなしでツールを開く",
+  "Setup": "セットアップ",
+  "Setup name": "セットアップ名",
 
   // tool/SettingsLink.tsx
   "Use my own settings": "自分の設定を使う",

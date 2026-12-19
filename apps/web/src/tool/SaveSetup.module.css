@@ -1,0 +1,17 @@
+/* The setup notice above a tool (SaveSetup.tsx): "Setup" and its name, editable in place. */
+.setup-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.setup-name > span {
+  font-weight: 600;
+}
+.setup-name > input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: 24rem;
+  min-height: 36px;
+}

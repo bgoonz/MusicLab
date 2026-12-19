@@ -1,0 +1,33 @@
+/* Your setups on the Library (YourSetups.tsx): Continue's cards, each with a remove button at its end. */
+.count {
+  font-family: var(--mono);
+  font-size: var(--text-sm);
+  color: var(--subtle);
+}
+.setup-item {
+  position: relative;
+  min-width: 0;
+}
+.setup-card {
+  padding-right: calc(var(--space-4) + 36px);
+  height: 100%;
+}
+.setup-remove {
+  position: absolute;
+  top: 50%;
+  right: var(--space-2);
+  transform: translateY(-50%);
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.setup-remove:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}

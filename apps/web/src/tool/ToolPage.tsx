@@ -24,6 +24,7 @@ import { rememberOpened } from "../services/recent";
 import { useDeleteTool } from "./useDeleteTool";
 import { Button, PageHeader } from "../ui";
 import { useSettingsLink } from "./SettingsLink";
+import { useToolSetup } from "./SaveSetup";
 import { templateOpener } from "./open-template";
 import { TemplateUpdateBar } from "./TemplateUpdateBar";
 import { ToolPageLayout } from "./ToolPageLayout";
@@ -62,7 +63,7 @@ export function ToolPage() {
     index: false,
   });
   const { id, file } = useParams();
-  const { tools, progress, analytics, user } = useServices();
+  const { tools, analytics, user } = useServices();
   const { theme } = useTheme();
   const navigate = useNavigate();
   // Bumped to load the tool again (Retry, or after restoring it from Recently deleted).
@@ -175,6 +176,22 @@ export function ToolPage() {
           }
         : {}),
     },
+  );
+
+  // A named setup (?setup=<id>): the tool in that setup's own saved state; ⋯ › Save setup makes one.
+  const toolSetup = useToolSetup(
+    loaded.kind === "saved"
+      ? {
+          ref: { kind: "saved", id: loaded.record.id },
+          title: loaded.record.title,
+        }
+      : loaded.kind === "template"
+        ? {
+            ref: { kind: "template", file: loaded.file },
+            title: loaded.tool.manifest.title,
+          }
+        : null,
+    settingsLink.settings,
   );
 
   // A tool built with AI that has no picture of this version yet gets one while it runs.
@@ -305,6 +322,7 @@ export function ToolPage() {
       disabled: adding.busy,
       testId: "add-to-tools",
     },
+    toolSetup.command,
     loaded.kind === "saved" &&
       !IS_NATIVE && {
         slot: "publish",
@@ -353,15 +371,22 @@ export function ToolPage() {
           <ActionError error={adding.error} />
           {passage.home}
           {settingsLink.notice}
+          {toolSetup.notice}
         </>
       }
       stage={(bar) =>
-        (!tool.manifest.excerpt || excerpt !== undefined) && (
+        (!tool.manifest.excerpt || excerpt !== undefined) &&
+        !toolSetup.waiting && (
           <ToolFrame
+            // Each setup is its own start: its saved state, its key.
+            key={toolSetup.setup?.id ?? "own"}
             tool={tool}
             theme={theme}
-            progress={progress}
-            settings={settingsLink.settings}
+            progress={toolSetup.progress}
+            {...(toolSetup.storageKey
+              ? { storageKey: toolSetup.storageKey }
+              : {})}
+            settings={toolSetup.settings}
             excerpt={excerpt ?? null}
             onSnapshot={snapshot}
             onActivity={freePlay}
