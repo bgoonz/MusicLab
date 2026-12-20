@@ -85,6 +85,35 @@ item 1 is live.
 
 ## Latest
 
+### 20 December 2026 UTC — Release checks run only the browser specs a change can reach (Claude, branch `claude/release-affected-tests-ef24d3`)
+
+**Not merged or deployed.** Commits `667e0297` and the handoff on `claude/release-affected-tests-ef24d3`
+(worktree `.claude/worktrees/guitar-chord-voicing-logic-ccff45`). The orchestrator reviews and merges it.
+
+**What changed:** `npm run checks -- release` still runs typecheck, lint, unit and Worker tests, then asks
+`scripts/release-select.mjs` for a plan. Baseline: the nearest ancestor with a passing `browser-full`. The
+files changed since then map to specs by e2e:changed's name match, by the files that import them up to the
+app's frame, by the addresses of the router's pages among those (from `App.tsx`'s `<Route>`s), by the specs
+that walk `templates/` (any template change), and to `languages.spec.ts` for a translation. It runs those as
+`browser-affected` (spec list and baseline in the record), never as `browser-full`. Full suite instead, with
+every reason printed: last full pass over 24 h old, 150 commits back or 3 affected releases ago, other test
+tools, a foundation (packages, sandbox, `main.tsx`/`App.tsx` and everything every page loads at startup,
+`ui`, i18n code, configs, helpers, lockfile, build and check scripts), an unmapped file, or `--full`.
+`node scripts/checks.mjs plan [--base <rev>]` prints the plan. `deploy.mjs` never read check results, so it
+needed no change. Rules: [docs/rules.md](docs/rules.md#deploying).
+
+**Measured** (replays; tables in the side-session notes, `release-affected-tests.md`): of the last eight
+releases, two would run affected: the card fix (60 of 159 specs, 37% of the suite's time) and Song Studio
+Stop (5 specs, 20%). Six still run full (SDK or protocol, `main.tsx`, Sidebar). Of 39 merges into `main`
+since 17 Dec: 15 affected (docs-only ones run nothing), mean 66% of the full time. Known real failures
+(flashcards quiz, SDK keys dialog, template refactor's phone-fit) all land in full runs. A trial on throwaway
+commits with a temporary results folder ran the whole flow: standard checks, then 1 spec, recorded as
+`browser-affected`; the fourth release asked for full.
+
+**Left / next step:** the orchestrator merges, then the first release after it runs full (this change
+touches the check scripts), which becomes the first baseline. Only `browser-full` from `checks.mjs` counts:
+hand-run shards (`run browser-full-1of3`) don't.
+
 ### 20 December 2026 — Mic on every AI prompt; Customize with AI in the tool bar (Claude)
 
 Bryan asked for both. Branch `claude/voice-input`, worktree `~/Developer/pl-voice-input`. **Not merged or
