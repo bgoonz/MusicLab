@@ -399,6 +399,15 @@ function pulse(list: readonly Moment[], period: number): number[] {
 }
 
 /**
+ * Carrying known beats on: how much of the way a beat goes to the notes around it, and how much of that
+ * the pace takes up. Following harder (0.6, 0.12, as pulse() does) lost the click on 3.4% of GuitarSet's
+ * beats with 16 of them known, a loose soloist pulling the beat about; more gently (0.3, 0.03) a song that
+ * slows 15% is lost every time. At these, 2.0% and one run in 135 (20 December 2026).
+ */
+const FOLLOW = 0.4;
+const TURN = 0.1;
+
+/**
  * Known beats carried on past their ends, when they cover only part of the notes (a stretch the musician
  * tapped). The known stretch first says where this player's notes sit in a beat (on it, halfway, late as
  * a swung eighth, on the sixteenths, each with the player's own lean); then each next beat is expected
@@ -465,9 +474,9 @@ function carry(list: readonly Moment[], known: readonly number[]): number[] {
         pull += w * d;
         weight += w;
       }
-      const shift = weight > 0.05 ? (pull / weight) * 0.6 : 0;
+      const shift = weight > 0.05 ? (pull / weight) * FOLLOW : 0;
       t += shift;
-      step += way * shift * 0.12;
+      step += way * shift * TURN;
       step = Math.min(period * 1.15, Math.max(period * 0.87, step));
       if (way > 0) beats.push(t);
       else beats.unshift(t);
