@@ -32,10 +32,15 @@ import {
 } from "../../../packages/sdk/src/song/score";
 import { barTicks } from "../../../packages/sdk/src/song/types";
 import {
+  beatF,
+  beatThis,
   compOptions,
   DEFAULT_STRUCK,
   hear,
   manifest,
+  muscriptorRun,
+  muscriptorScore,
+  noteMetrics,
   parseStruck,
   struckName,
   feel,
@@ -54,13 +59,27 @@ import { CACHE, STYLE_NAME, audioPath, readTruth, type Truth } from "./clips";
 process.env.KNOWN_GRID = "1";
 const HERE = import.meta.dirname;
 
-type Sys = "oracle" | "basic-pitch" | "guitar-gaps" | "dettato" | "yourmt3";
+type Sys =
+  | "oracle"
+  | "basic-pitch"
+  | "guitar-gaps"
+  | "dettato"
+  | "yourmt3"
+  | "muscriptor-small"
+  | "muscriptor-medium";
+/** MuScriptor sizes with all 24 clips cached (E1 is small; medium joins as E1m when it was run). */
+const MSIZES = (["small", "medium"] as const).filter((z) =>
+  manifest.run.every((c) =>
+    existsSync(join(CACHE, `muscriptor-${z}`, `${c.id}.json`)),
+  ),
+);
 const SYS: Sys[] = [
   "oracle",
   "basic-pitch",
   "guitar-gaps",
   "dettato",
   "yourmt3",
+  ...MSIZES.map((z) => `muscriptor-${z}` as Sys),
 ];
 const SNAME: Record<Sys, string> = {
   oracle: "O",
@@ -68,6 +87,8 @@ const SNAME: Record<Sys, string> = {
   "guitar-gaps": "B",
   dettato: "C",
   yourmt3: "D",
+  "muscriptor-small": "E1",
+  "muscriptor-medium": "E1m",
 };
 type Variant = "chords+strums" | "piano" | "line";
 type Options = Parameters<typeof songScore>[3];
@@ -767,15 +788,37 @@ interface Agg {
   aFixWritten: number;
 }
 const agg = new Map<string, Agg>();
+/** Fixed-origin page and attack scores per clip: `${clip}|${system key}|${grid}`. */
+const clipPages = new Map<
+  string,
+  {
+    truthN: number;
+    attackN: number;
+    hit: number;
+    written: number;
+    aHit: number;
+    aWritten: number;
+  }
+>();
 const addAgg = (
   pi: number,
-  system: Sys,
+  system: string,
   mode: "comp" | "solo",
   grid: "truth" | "own",
   page: ReturnType<typeof pageMetrics> | null,
   truthN: number,
   attackN: number,
+  clip = "",
 ) => {
+  if (pi === 0 && clip)
+    clipPages.set(`${clip}|${system}|${grid}`, {
+      truthN,
+      attackN,
+      hit: page?.fixed.hit ?? 0,
+      written: page?.fixed.written ?? 0,
+      aHit: page?.fixed.attackHit ?? 0,
+      aWritten: page?.fixed.attackWritten ?? 0,
+    });
   const k = `${pi}|${system}|${mode}|${grid}`;
   const c = agg.get(k) ?? {
     truthN: 0,
@@ -822,6 +865,14 @@ interface ClipFix {
   failed: boolean;
 }
 const clipFix: ClipFix[] = [];
+const mFailed: string[] = [];
+const e3Info: {
+  clip: string;
+  size: string;
+  meter: number | null;
+  fixedOffset: number;
+  fixedTick: number;
+}[] = [];
 const ownFailed: string[] = [];
 for (const [pi, poly] of polys.entries()) {
   for (const { clip, truth, h: h0, rawTicks, med } of loaded) {
@@ -861,6 +912,7 @@ for (const [pi, poly] of polys.entries()) {
             page,
             truth.notes.length,
             attackN,
+            clip.id,
           );
           // The same, with the app's own beats (no known grid).
           let own: ReturnType<typeof pageMetrics> | null = null;
@@ -879,6 +931,7 @@ for (const [pi, poly] of polys.entries()) {
             own,
             truth.notes.length,
             attackN,
+            clip.id,
           );
           if (pi === 0 && system === "basic-pitch")
             for (const [grid, pg] of [
@@ -1030,6 +1083,61 @@ for (const [pi, poly] of polys.entries()) {
         all.push(o);
       }
     }
+    if (pi === 0)
+      for (const size of MSIZES) {
+        // E2: its notes through our writer with ITS OWN grid (regularised Beat This! beats, bar lines from its
+        // fitted meter and first downbeat) as the known grid. E3: its own quantised MIDI as the page, no writer.
+        const sys = `muscriptor-${size}` as Sys;
+        const run = muscriptorRun(clip.id, size)!;
+        const options: Options = comp
+          ? compOptions(h, sys, poly)
+          : { layout: "line" };
+        let page2: ReturnType<typeof pageMetrics> | null = null;
+        try {
+          const sc = write(
+            h.notes[sys]!,
+            h,
+            "beat-this",
+            truth,
+            {
+              beats: run.beats,
+              downbeats: run.downbeats,
+            },
+            options,
+          );
+          if (sc) page2 = pageMetrics(truth, sc, clip.style, comp);
+        } catch {
+          page2 = null;
+        }
+        if (!page2) mFailed.push(`${clip.id} E2 ${size}`);
+        const sc3 = muscriptorScore(clip.id, size);
+        const page3 = sc3 ? pageMetrics(truth, sc3, clip.style, comp) : null;
+        if (!page3) mFailed.push(`${clip.id} E3 ${size}`);
+        else
+          e3Info.push({
+            clip: clip.id,
+            size,
+            meter: run.meter,
+            fixedOffset: page3.fixedOffset,
+            fixedTick: page3.fixedTick,
+          });
+        const sp2 = spellings(truth);
+        const attackN2 = truthAttacks(truth, sp2.raw).length;
+        for (const [key, pg] of [
+          [`${sys}:grid`, page2],
+          [`${sys}:page`, page3],
+        ] as const)
+          addAgg(
+            0,
+            key,
+            clip.mode,
+            "truth",
+            pg,
+            truth.notes.length,
+            attackN2,
+            clip.id,
+          );
+      }
     console.log(`${pname(poly)}`, clip.id, "done");
   }
 }
@@ -1157,9 +1265,26 @@ const SROWS: { s: Sys; pi: number; label: string }[] = [
   { s: "guitar-gaps", pi: 0, label: "B guitar-gaps" },
   { s: "dettato", pi: 0, label: "C Dettato" },
   { s: "yourmt3", pi: 0, label: "D YourMT3+" },
+  ...MSIZES.flatMap((z) => [
+    {
+      s: `muscriptor-${z}` as Sys,
+      pi: 0,
+      label: `E1${z === "small" ? "" : "m"} MuScriptor ${z}, our writer`,
+    },
+    {
+      s: `muscriptor-${z}:grid` as Sys,
+      pi: 0,
+      label: `E2${z === "small" ? "" : "m"} MuScriptor ${z}, our writer, its own grid`,
+    },
+    {
+      s: `muscriptor-${z}:page` as Sys,
+      pi: 0,
+      label: `E3${z === "small" ? "" : "m"} MuScriptor ${z}, its own page`,
+    },
+  ]),
 ];
 const aggOf = (pi: number, s: Sys, m: "comp" | "solo", g: "truth" | "own") =>
-  agg.get(`${pi}|${s}|${m}|${g}`)!;
+  agg.get(`${pi}|${s}|${m}|${g}`);
 const scoresOf = (c: Agg) => ({
   best: rpf(c.bestHit, c.truthN, c.bestWritten),
   fixed: rpf(c.fixHit, c.truthN, c.fixWritten),
@@ -1182,8 +1307,9 @@ const topCompact = table(
   ],
   SROWS.flatMap((r) =>
     (["comp", "solo"] as const).map((m) => {
-      const t = scoresOf(aggOf(r.pi, r.s, m, "truth"));
-      const o = scoresOf(aggOf(r.pi, r.s, m, "own"));
+      const t = scoresOf(aggOf(r.pi, r.s, m, "truth")!);
+      const oa = aggOf(r.pi, r.s, m, "own");
+      const o = oa ? scoresOf(oa) : null;
       return [
         r.label,
         m,
@@ -1193,9 +1319,9 @@ const topCompact = table(
         pct(t.aFixed.r),
         pct(t.aFixed.p),
         pct(t.aFixed.f),
-        pct(o.best.f),
-        pct(o.fixed.f),
-        pct(o.aFixed.f),
+        o ? pct(o.best.f) : "–",
+        o ? pct(o.fixed.f) : "–",
+        o ? pct(o.aFixed.f) : "–",
       ];
     }),
   ),
@@ -1212,17 +1338,20 @@ const fullTable = (g: "truth" | "own") =>
       "attacks fixed R / P / F1 %",
     ],
     SROWS.flatMap((r) =>
-      (["comp", "solo"] as const).map((m) => {
+      (["comp", "solo"] as const).flatMap((m) => {
         const c = aggOf(r.pi, r.s, m, g);
+        if (!c) return [];
         const x = scoresOf(c);
         return [
-          r.label,
-          m,
-          `${c.truthN} / ${c.attackN}`,
-          cell3(x.best),
-          cell3(x.fixed),
-          cell3(x.aBest),
-          cell3(x.aFixed),
+          [
+            r.label,
+            m,
+            `${c.truthN} / ${c.attackN}`,
+            cell3(x.best),
+            cell3(x.fixed),
+            cell3(x.aBest),
+            cell3(x.aFixed),
+          ],
         ];
       }),
     ),
@@ -1772,6 +1901,151 @@ for (const m of ["comp", "solo"] as const) {
       `### ${c.id} (${m}; O right ${pct(o.rightShare, 0)}%, ${info.kind}${info.swing ? " swing" : ""}, written ${info.tempo} ${info.meter} vs truth ${info.truthTempo} ${info.truthMeter}, offset ${o.offset} beats)\n\nTicks are 12 to a quarter; each cell \`tick:pitches\` (MIDI); bars are the truth's from its first downbeat, written positions after the offset.\n\n\`\`\`\n${pick ? sketchOf(o, truth, pick) : "(no window)"}\n\`\`\``,
     );
   }
+}
+
+// MuScriptor (E): raw notes, beats, runtime and per clip (private reference; see muscriptor.md)
+if (MSIZES.length) {
+  const modes = [
+    ["all", (m: string) => m === m],
+    ["comp", (m: string) => m === "comp"],
+    ["solo", (m: string) => m === "solo"],
+  ] as const;
+  const noteSys: [Sys, string][] = SYS.filter((x) => x !== "oracle").map(
+    (x) => [x, SNAME[x]] as [Sys, string],
+  );
+  const noteBody = noteSys.flatMap(([sys, name]) =>
+    modes.map(([g, f]) => {
+      const ms = loaded
+        .filter((l) => f(l.clip.mode))
+        .map((l) => noteMetrics(l.truth, l.h.notes[sys]!));
+      return [
+        name,
+        g,
+        ms.length,
+        pct(mean(ms.map((m) => m.p))),
+        pct(mean(ms.map((m) => m.r))),
+        pct(mean(ms.map((m) => m.f1))),
+        `${Math.round(mean(ms.map((m) => m.est)))}/${Math.round(mean(ms.map((m) => m.ref)))}`,
+      ];
+    }),
+  );
+  const rawNotes = `## Raw notes (onset within 50 ms, exact pitch, ends ignored; mean over clips)\n\n${table(["System", "Clips", "n", "P %", "R %", "F1 %", "Notes est/ref per clip"], noteBody)}\n\nA is the app's recall-first decode (\`notes\`), not its struck decode. E1 is MuScriptor${MSIZES.includes("medium") ? " (E1m: medium)" : ""}, all notes it wrote (guitar plus ${loaded.reduce((t, l) => t + (muscriptorRun(l.clip.id, "small")?.notes.filter((n) => n.instrument === "drums").length ?? 0), 0)} drum hits over the 24 clips).`;
+  // Beats
+  const bsrc = (
+    name: string,
+    f: (l: Loaded) => { b: number[]; d: number[] } | null,
+  ) =>
+    modes.map(([g, m]) => {
+      const rs = loaded
+        .filter((l) => m(l.clip.mode))
+        .map((l) => ({ l, x: f(l) }))
+        .filter((r) => r.x);
+      return [
+        name,
+        g,
+        rs.length,
+        pct(mean(rs.map((r) => beatF(r.l.truth.beats, r.x!.b))), 1),
+        pct(mean(rs.map((r) => beatF(r.l.truth.downbeats, r.x!.d))), 1),
+      ];
+    });
+  const beatBody = [
+    ...bsrc("app analysis", (l) =>
+      l.h.analysis
+        ? { b: l.h.analysis.beats, d: l.h.map?.bars.map((b) => b.time) ?? [] }
+        : null,
+    ),
+    ...bsrc("Beat This! final0 (cached)", (l) => {
+      const b = beatThis(l.clip.id);
+      return b ? { b: b.beats, d: b.downbeats } : null;
+    }),
+    ...MSIZES.flatMap((z) => [
+      ...bsrc(
+        `E${z === "small" ? "" : "m"} MuScriptor ${z}, Beat This! beats as it ran them`,
+        (l) => {
+          const r = muscriptorRun(l.clip.id, z)!;
+          return { b: r.raw_beats, d: r.raw_downbeats };
+        },
+      ),
+      ...bsrc(
+        `E${z === "small" ? "" : "m"} MuScriptor ${z}, its own grid (E2)`,
+        (l) => {
+          const r = muscriptorRun(l.clip.id, z)!;
+          return { b: r.beats, d: r.downbeats };
+        },
+      ),
+    ]),
+  ];
+  const same = (a: number[], b: number[]) =>
+    a.length === b.length && a.every((t, i) => Math.abs(t - b[i]!) < 0.0015);
+  const meterNote = MSIZES.map((z) => {
+    const rs = loaded.map((l) => ({ l, r: muscriptorRun(l.clip.id, z)! }));
+    const ratio = (x: (typeof rs)[number]) => x.r.tempo.bpm / x.l.truth.tempo;
+    return `- ${z}: its own grid's meter found on ${rs.filter((x) => x.r.meter).length} of ${rs.length} clips (a bar line every N beats from its first downbeat; no meter = the beat model's own downbeats, and its MIDI has no time signature); its tempo within 4% of the truth's on ${rs.filter((x) => Math.abs(ratio(x) - 1) <= 0.04).length}, half or double on ${rs.filter((x) => Math.abs(ratio(x) - 0.5) <= 0.03 || Math.abs(ratio(x) - 2) <= 0.06).length}; MIDI not quantised (no beat subdivision found) on ${rs.filter((x) => x.r.tempo.beat_subdivision == null).length} clips.`;
+  });
+  const agreeLines = MSIZES.map((z) => {
+    const rs = loaded.map((l) => ({
+      c: beatThis(l.clip.id)!,
+      r: muscriptorRun(l.clip.id, z)!,
+    }));
+    return `- ${z}: its raw Beat This! beats equal the cached \`beat-this-final0\` beats (same count, each within 1.5 ms) on ${rs.filter((x) => same(x.c.beats, x.r.raw_beats)).length} of ${rs.length} clips, its raw downbeats on ${rs.filter((x) => same(x.c.downbeats, x.r.raw_downbeats)).length}; beat F of raw against cached ${pct(mean(rs.map((x) => beatF(x.c.beats, x.r.raw_beats))), 1)}%, of its own grid against cached ${pct(mean(rs.map((x) => beatF(x.c.beats, x.r.beats))), 1)}% (downbeat F: ${pct(mean(rs.map((x) => beatF(x.c.downbeats, x.r.raw_downbeats))), 1)}% raw, ${pct(mean(rs.map((x) => beatF(x.c.downbeats, x.r.downbeats))), 1)}% own grid).`;
+  });
+  const beatBlock = `## Beat sources with MuScriptor (F at ±70 ms, no 5 s trim; mean over clips)\n\n${table(["Source", "Clips", "n", "Beat F %", "Downbeat F %"], beatBody)}\n\n${agreeLines.join("\n")}\n${meterNote.join("\n")}`;
+  // Runtime
+  const rt = MSIZES.map((z) => {
+    const rs = loaded.map((l) => muscriptorRun(l.clip.id, z)!);
+    const audio = rs.reduce((t, r) => t + r.audio_secs, 0);
+    const secs = rs.reduce((t, r) => t + r.secs, 0);
+    return [
+      z,
+      rs.length,
+      mean(rs.map((r) => r.secs)).toFixed(1),
+      (secs / audio).toFixed(3),
+      ((secs / audio) * 60).toFixed(1),
+      rs[0]!.secs > 0 ? "mps" : "",
+    ];
+  });
+  const rtBlock = `## MuScriptor runtime on this Mac (Apple MPS, fp16; notes plus Beat This! twice; the model is loaded once and not counted)\n\n${table(["Size", "Clips", "Mean s per clip", "s per audio s", "s per audio minute", "device"], rt)}`;
+  // Per clip
+  const fixF = (key: string, att = false) => {
+    const c = clipPages.get(key);
+    if (!c) return "–";
+    const f = att
+      ? (2 * c.aHit) / (c.attackN + c.aWritten)
+      : (2 * c.hit) / (c.truthN + c.written);
+    return pct(f, 0);
+  };
+  const cols = (k: string, g: string) => [
+    fixF(`${k}|${g}`),
+    fixF(`${k}|${g}`, true),
+  ];
+  const perClip = loaded.map((l) => {
+    const id = l.clip.id;
+    const r = muscriptorRun(id, "small")!;
+    return [
+      id,
+      `${l.truth.tempo} / ${Math.round(r.tempo.bpm)}`,
+      r.meter ?? "–",
+      ...cols(`${id}|basic-pitch`, "truth"),
+      ...cols(`${id}|muscriptor-small`, "truth"),
+      ...cols(`${id}|muscriptor-small:grid`, "truth"),
+      ...cols(`${id}|muscriptor-small:page`, "truth"),
+      ...cols(`${id}|basic-pitch`, "own"),
+      ...cols(`${id}|muscriptor-small`, "own"),
+    ];
+  });
+  const clipBlock = `## MuScriptor small per clip: page fixed F1 / attacks fixed F1 (%)\n\n${table(["Clip", "Tempo truth / its", "Meter", "A truth page", "A truth att.", "E1 truth page", "E1 truth att.", "E2 page", "E2 att.", "E3 page", "E3 att.", "A own page", "A own att.", "E1 own page", "E1 own att."], perClip)}\n\nA = Basic Pitch with struck ${pname(polys[0]!)}. Truth = the true beats as the known grid; own = the app's own beats as hints. E2 and E3 use MuScriptor's grid and page, not the truth's, and have no own-beats column.`;
+  const failBlock = mFailed.length
+    ? `\n\nNo score for: ${mFailed.join(", ")} (counted as nothing written).`
+    : "";
+  const e3Block = `### E3: how its own page was aligned to the truth\n\nIts quantised MIDI (480 ticks a quarter, mapped to our 12 by tick x 12/480) has bar 1 at MIDI tick 0 and writes empty leading bars so the notes start at tick >= 0. A tick maps to the recording through its tempo map and the \`muscriptor:bar_offset\` marker (recording time = playback time minus that offset). As for our scores, the fixed origin is the written tick at the truth's first downbeat time, rounded to a whole beat (the offset is minus that). Its bars come from its time signature; where it found no meter it writes none and 4/4 is assumed here. Per clip, the whole-beat offset (and the unrounded written tick) at the truth's first downbeat: ${e3Info
+    .filter((e) => e.size === "small")
+    .map((e) => `${e.clip} ${e.fixedOffset} (${e.fixedTick.toFixed(1)})`)
+    .join(", ")}.`;
+  md.splice(
+    1,
+    0,
+    `${rawNotes}\n\n${beatBlock}\n\n${rtBlock}\n\n${clipBlock}${failBlock}\n\n${e3Block}`,
+  );
 }
 
 // Taps: how much do a few taps buy (O and A with struck 0.6/0.4; see taps.ts)

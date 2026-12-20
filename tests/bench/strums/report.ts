@@ -4,6 +4,12 @@
  *   scripts/heavy.sh pnpm exec tsx tests/bench/strums/report.ts [--only=<clip id>] [--fresh]   (model runs: heavy)
  *   npx tsx tests/bench/strums/report.ts [--struck=none,0.5:0.3,0.6:0.4,0.7:0.4]       (from the cached model output)
  *   npx tsx tests/bench/strums/report.ts --assemble                                    (cells -> report.md)
+ *   npx tsx tests/bench/strums/report.ts --wav                                         (the 14 clips as WAVs, for MuScriptor)
+ *   npx tsx tests/bench/strums/report.ts --struck=muscriptor                           (MuScriptor small's notes as struck)
+ *
+ * The cell `muscriptor` (private measurement, tests/bench/guitarset/muscriptor.md): `lines.struck` is the notes
+ * MuScriptor small wrote for the clip, read from ~/.cache/practice-lab-strum-bench/muscriptor-small/<id>.json
+ * (run_models.py muscriptor-small on the WAVs `--wav` writes, through scripts/heavy.sh); `notes` stay the app's decode.
  *
  * A run is one "cell": a setting of `lines.struck`, the sure attacks Song Studio will send beside `notes` (the
  * app's own recall-first decode, always the same here). `none` = no struck notes (an old host); `onset:frame` =
@@ -75,7 +81,7 @@ const STRUCK = (
   process.argv.find((a) => a.startsWith("--struck="))?.slice(9) ?? "0.6:0.4"
 ).split(",");
 const decodeOf = (v: string) => {
-  if (v === "none") return null;
+  if (v === "none" || v === "muscriptor") return null;
   const [onset, frame] = v.split(":").map(Number);
   if (!Number.isFinite(onset) || !Number.isFinite(frame))
     throw new Error(`--struck: "${v}" is not none or onset:frame`);
@@ -624,9 +630,22 @@ async function run(clip: Clip, setting: string): Promise<Row> {
   const meter = { beats: spec.beats, beatType: 4 as const };
   // The sure attacks the app will send as lines.struck: the same output decoded again, or none.
   const decode = decodeOf(setting);
-  const struck = decode
-    ? toNotes(decodePoly(heard.posterior, decode), 0)
-    : null;
+  const struck =
+    setting === "muscriptor"
+      ? toNotes(
+          (
+            JSON.parse(
+              readFileSync(
+                join(CACHE, "muscriptor-small", `${spec.id}.json`),
+                "utf8",
+              ),
+            ) as { notes: TranscribedNote[] }
+          ).notes,
+          0,
+        )
+      : decode
+        ? toNotes(decodePoly(heard.posterior, decode), 0)
+        : null;
   const base = {
     title: spec.id,
     layout: "chords" as const,
@@ -1012,9 +1031,13 @@ interface CellFile {
 }
 
 /** Columns, in order: the setting of lines.struck. */
-const COLUMNS = ["none", "0.5:0.3", "0.6:0.4", "0.7:0.4"];
+const COLUMNS = ["none", "0.5:0.3", "0.6:0.4", "0.7:0.4", "muscriptor"];
 const label = (v: string) =>
-  v === "none" ? "no struck" : `struck ${v.replace(":", "/")}`;
+  v === "none"
+    ? "no struck"
+    : v === "muscriptor"
+      ? "MuScriptor notes as struck"
+      : `struck ${v.replace(":", "/")}`;
 const KIND_NAME: Record<StrokeKind, string> = {
   down: "whole downstroke",
   up: "upstroke / some strings",
@@ -1425,5 +1448,40 @@ async function assemble() {
   );
 }
 
-if (assembling) await assemble();
+/** The clips as 32-bit float mono WAVs, the input of run_models.py muscriptor-small (and a jobs file beside them). */
+function writeWavs() {
+  const dir = join(CACHE, "wav");
+  mkdirSync(dir, { recursive: true });
+  const jobs: [string, string][] = [];
+  for (const spec of CLIPS) {
+    const { audio } = renderClip(spec);
+    const head = Buffer.alloc(44);
+    head.write("RIFF", 0, "ascii");
+    head.writeUInt32LE(36 + audio.length * 4, 4);
+    head.write("WAVEfmt ", 8, "ascii");
+    head.writeUInt32LE(16, 16);
+    head.writeUInt16LE(3, 20);
+    head.writeUInt16LE(1, 22);
+    head.writeUInt32LE(RATE, 24);
+    head.writeUInt32LE(RATE * 4, 28);
+    head.writeUInt16LE(4, 32);
+    head.writeUInt16LE(32, 34);
+    head.write("data", 36, "ascii");
+    head.writeUInt32LE(audio.length * 4, 40);
+    const path = join(dir, `${spec.id}.wav`);
+    writeFileSync(
+      path,
+      Buffer.concat([
+        head,
+        Buffer.from(audio.buffer, audio.byteOffset, audio.byteLength),
+      ]),
+    );
+    jobs.push([spec.id, path]);
+  }
+  writeFileSync(join(dir, "jobs.json"), JSON.stringify(jobs));
+  console.log(`${jobs.length} WAVs in ${dir}`);
+}
+
+if (process.argv.includes("--wav")) writeWavs();
+else if (assembling) await assemble();
 else for (const setting of STRUCK) await main(setting);

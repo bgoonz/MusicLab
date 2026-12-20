@@ -5,7 +5,9 @@
 <system>: guitar-gaps (xavriley/midi-transcription-models, the hf_midi_transcription guitar checkpoint),
 dettato (pip `dettato`, pitched part only: the audio goes in at 16 kHz so its drum model is skipped),
 beat-this-final0 / beat-this-small0 (Beat This!, dbn=False), muscriptor-small|medium|large (pip `muscriptor`,
-GATED weights: needs `hf auth login` after accepting the conditions; see muscriptor.md; private measurement only).
+GATED weights: needs `hf auth login` after accepting the conditions; see muscriptor.md; private measurement only),
+muscriptor-requantize (no model: reads each existing <id>.quantized.mid in <out dir> with mido into the clip's
+JSON as `quantized`; run with the muscriptor env's python).
 <jobs.json>: [[id, wav path], ...].
 Writes <out dir>/<id>.json: {"notes": [{midi,time,duration,velocity}], ...} or {"beats", "downbeats"},
 with the seconds the model took ("secs") and the audio's length ("audio_secs"). Skips clips already done.
@@ -17,6 +19,51 @@ system, jobs_file, out = sys.argv[1], sys.argv[2], sys.argv[3]
 device = sys.argv[4] if len(sys.argv) > 4 else "cpu"
 jobs = json.load(open(jobs_file))
 os.makedirs(out, exist_ok=True)
+
+
+def read_quantized(path):
+    """MuScriptor's own written page, read back from its quantised MIDI (ticks as written, 480 a quarter).
+
+    Notes as [midi, start tick, end tick] (drum channel 9 left out), the time signature, every set_tempo as
+    [tick, microseconds per quarter], and the bar offset marker: the recording's time is the playback time of a
+    tick minus offset_s (tick 0 is bar 1 beat 1 and may lie before the audio starts).
+    """
+    import mido
+    mid = mido.MidiFile(path)
+    notes, tempos, sig, offset = [], {}, None, 0.0
+    for tr in mid.tracks:
+        t, open_ = 0, {}
+        for m in tr:
+            t += m.time
+            if m.type == "time_signature" and sig is None:
+                sig = [m.numerator, m.denominator]
+            elif m.type == "set_tempo":
+                tempos[t] = m.tempo
+            elif m.type == "marker" and m.text.startswith("muscriptor:bar_offset="):
+                offset = float(m.text.split("=", 1)[1])
+            elif m.type in ("note_on", "note_off") and getattr(m, "channel", 0) != 9:
+                key = (m.channel, m.note)
+                if m.type == "note_on" and m.velocity > 0:
+                    open_.setdefault(key, []).append(t)
+                elif open_.get(key):
+                    notes.append([m.note, open_[key].pop(0), t])
+    notes.sort(key=lambda n: (n[1], n[0]))
+    return {"ticks_per_beat": mid.ticks_per_beat, "time_signature": sig, "tempos": sorted(tempos.items()),
+            "offset_s": offset, "notes": notes}
+
+
+if system == "muscriptor-requantize":
+    for k, _ in jobs:
+        j, q = os.path.join(out, k + ".json"), os.path.join(out, k + ".quantized.mid")
+        if not (os.path.exists(j) and os.path.exists(q)):
+            print("missing", k)
+            continue
+        r = json.load(open(j))
+        r["quantized"] = read_quantized(q)
+        json.dump(r, open(j, "w"))
+        print(k, len(r["quantized"]["notes"]), r["quantized"]["time_signature"])
+    sys.exit(0)
+
 todo = [(k, p) for k, p in jobs if not os.path.exists(os.path.join(out, k + ".json"))]
 if not todo:
     sys.exit(0)
@@ -125,17 +172,28 @@ elif system.startswith("muscriptor-"):
             from beat_this.inference import Audio2Beats
             wav = model._load_wav(path, None)
             raw_b, raw_d = Audio2Beats(checkpoint_path=str(download_if_necessary(BEAT_CHECKPOINT_URL)),
-                                       device="cpu", dbn=False)(wav.mean(dim=0).numpy(), 16000)
+                                       device="cpu", dbn=False)(wav.detach().cpu().mean(dim=0).numpy(), 16000)
             onsets = [e.start_time for e in events if isinstance(e, NoteStartEvent)]
             g = grid.with_onset_delay(onsets)
-            r.update(beats=[float(b) for b in raw_b], downbeats=[float(d) for d in raw_d],
-                     regular_beats=[float(b) for b in g.beats], meter=g.beats_per_bar,
+            # Its grid: the regularised beats (missed beats put back, extras dropped) and, with the fitted meter,
+            # a bar line every `beats_per_bar` beats from the beat nearest the first downbeat. Meter unknown: the
+            # tracker's own downbeats. `raw_*` = Beat This! final0 as detected, what our beat-this-final0 system is.
+            gb = np.asarray(g.beats, dtype=float)
+            if g.beats_per_bar:
+                k0 = int(np.abs(gb - g.first_downbeat).argmin())
+                gd = gb[k0 % g.beats_per_bar::g.beats_per_bar]
+            else:
+                gd = np.asarray(raw_d, dtype=float)
+            r.update(beats=[float(b) for b in gb], downbeats=[float(d) for d in gd],
+                     raw_beats=[float(b) for b in raw_b], raw_downbeats=[float(d) for d in raw_d],
+                     meter=g.beats_per_bar,
                      tempo={"bpm": g.bpm, "steady": g.steady, "first_downbeat": g.first_downbeat,
                             "onset_delay": g.onset_delay, "beat_subdivision": g.beat_subdivision})
         if key:
             for suffix, opts in (("raw", ExportOptions()), ("quantized", ExportOptions(quantize=True))):
                 data = model.events_to_midi_bytes(iter(events), beat_grid=g if grid is not None else None, export=opts)
                 open(os.path.join(out, f"{key}.{suffix}.mid"), "wb").write(data)
+            r["quantized"] = read_quantized(os.path.join(out, f"{key}.quantized.mid"))
         return r
 else:
     sys.exit(f"unknown system {system}")

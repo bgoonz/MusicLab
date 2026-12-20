@@ -187,6 +187,8 @@ const SYSTEMS = [
   "guitar-gaps",
   "dettato",
   "yourmt3",
+  "muscriptor-small",
+  "muscriptor-medium",
   "oracle",
 ] as const;
 type System = (typeof SYSTEMS)[number];
@@ -195,6 +197,8 @@ const LABEL: Record<System, string> = {
   "guitar-gaps": "B guitar-gaps",
   dettato: "C Dettato",
   yourmt3: "D YourMT3+",
+  "muscriptor-small": "E1 MuScriptor small",
+  "muscriptor-medium": "E1 MuScriptor medium",
   oracle: "O truth notes",
 };
 
@@ -273,7 +277,7 @@ interface Grid {
   beats: number[];
   downbeats: number[];
 }
-function beatThis(
+export function beatThis(
   id: string,
   which = "final0",
 ): (Grid & { secs: number }) | null {
@@ -285,6 +289,111 @@ function beatThis(
     secs: number;
   };
   return { beats: r.beats, downbeats: r.downbeats, secs: r.secs };
+}
+
+// ---------- MuScriptor (private reference, never in the product; see muscriptor.md) ----------
+/** What run_models.py writes per clip for `muscriptor-<size>` (and `muscriptor-requantize`). */
+export interface MuscriptorRun {
+  notes: (TranscribedNote & { instrument?: string })[];
+  /** Its own grid: Beat This! final0's beats with missed beats put back, bar lines from its fitted meter and first downbeat. */
+  beats: number[];
+  downbeats: number[];
+  /** Beat This! final0 as the beat model returned it (what MuScriptor starts from). */
+  raw_beats: number[];
+  raw_downbeats: number[];
+  meter: number | null;
+  tempo: {
+    bpm: number;
+    steady: boolean;
+    first_downbeat: number;
+    onset_delay: number;
+    beat_subdivision: number | null;
+  };
+  secs: number;
+  audio_secs: number;
+  /** Its quantised MIDI read back: 480 ticks a quarter, notes [midi, start, end], tempo map, bar offset marker. */
+  quantized?: {
+    ticks_per_beat: number;
+    time_signature: [number, number] | null;
+    tempos: [number, number][];
+    offset_s: number;
+    notes: [number, number, number][];
+  };
+}
+export function muscriptorRun(
+  id: string,
+  size = "small",
+): MuscriptorRun | null {
+  const f = join(CACHE, `muscriptor-${size}`, `${id}.json`);
+  return existsSync(f)
+    ? (JSON.parse(readFileSync(f, "utf8")) as MuscriptorRun)
+    : null;
+}
+/**
+ * MuScriptor's own written page as a score, with no writer of ours: its quantised MIDI, ticks mapped from its
+ * 480 a quarter to our 12, bar 1 = MIDI tick 0 (the leading bars it adds are empty), the meter from its time
+ * signature (none is written when it did not find the meter: 4/4 here). `tickAt` maps a recording time onto
+ * its ticks through the MIDI tempo map and the bar offset marker (recording time = playback time - offset_s),
+ * so `pageMetrics` finds its first bar line against the truth's first downbeat as it does for our scores.
+ */
+export function muscriptorScore(id: string, size = "small"): SongScore | null {
+  const q = muscriptorRun(id, size)?.quantized;
+  if (!q) return null;
+  const k = 12 / q.ticks_per_beat;
+  const [num, den] = q.time_signature ?? [4, 4];
+  const tempos = [...q.tempos].sort((a, b) => a[0] - b[0]);
+  if (!tempos.length || tempos[0]![0] !== 0)
+    tempos.unshift([0, tempos[0]?.[1] ?? 500000]);
+  const secPerTick = (i: number) => tempos[i]![1] / 1e6 / q.ticks_per_beat;
+  /** Playback seconds at a MIDI tick (480 a quarter). */
+  const secAt = (tick: number) => {
+    let sec = 0;
+    for (let i = 0; i < tempos.length; i++) {
+      const from = tempos[i]![0];
+      const to = i + 1 < tempos.length ? tempos[i + 1]![0] : Infinity;
+      if (tick <= from) break;
+      sec += (Math.min(tick, to) - from) * secPerTick(i);
+      if (tick <= to) break;
+    }
+    return sec;
+  };
+  /** The MIDI tick (a fraction) playing at a playback second; before tick 0 it runs on backwards. */
+  const tickAtSec = (playback: number) => {
+    let sec = 0;
+    for (let i = 0; i < tempos.length; i++) {
+      const from = tempos[i]![0];
+      const to = i + 1 < tempos.length ? tempos[i + 1]![0] : Infinity;
+      const span = (to - from) * secPerTick(i);
+      if (playback < sec + span || to === Infinity)
+        return from + (playback - sec) / secPerTick(i);
+      sec += span;
+    }
+    return 0;
+  };
+  return {
+    title: id,
+    key: null,
+    tempo: 60e6 / tempos[0]![1],
+    meter: { beats: num, beatType: den as 4 | 8 },
+    pickup: 0,
+    bars: Math.ceil(
+      Math.max(0, ...q.notes.map((n) => n[1])) / q.ticks_per_beat / num,
+    ),
+    parts: [
+      {
+        notes: q.notes.map(([midi, start, end]) => ({
+          start: Math.round(start * k),
+          length: Math.max(1, Math.round((end - start) * k)),
+          midi,
+          time: secAt(start) - q.offset_s,
+        })),
+      },
+    ],
+    chords: [],
+    sections: [],
+    tickAt: (t: number) => tickAtSec(t + q.offset_s) * k,
+    timeOf: (tick: number) => secAt(tick / k) - q.offset_s,
+  } as unknown as SongScore;
 }
 
 /**
@@ -411,7 +520,7 @@ interface NoteMetrics {
   est: number;
   ref: number;
 }
-function noteMetrics(truth: Truth, est: TranscribedNote[]): NoteMetrics {
+export function noteMetrics(truth: Truth, est: TranscribedNote[]): NoteMetrics {
   const exact = matchNotes(truth.notes, est, (m) => m);
   const pc = matchNotes(truth.notes, est, (m) => ((m % 12) + 12) % 12);
   // Spurious: no truth note of the same pitch class sounding at its onset (from 50 ms before its start to its end).
