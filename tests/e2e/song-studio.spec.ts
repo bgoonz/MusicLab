@@ -5,7 +5,7 @@ import { status, toolFrame } from "./helpers";
 
 // Song Studio (docs/plans/song-studio.md, song-studio-3.md): open a song, get its chords bar by bar as it
 // plays, its key, tempo and sections, then a lead sheet and a score. One page, with the tool's own Play
-// (the app's player is tucked away); Instruments, Fix timing and Save are screens that take the page's
+// (the app's player is tucked away); Stems, Fix timing and Save are screens that take the page's
 // place and give it back. The recording is the chord test set's 30-second strummed song.
 
 const FIXTURES = new URL("../fixtures/chords/", import.meta.url);
@@ -71,7 +71,8 @@ test("one press opens a song; it is written down by itself, and saved as a PDF",
 
   // Audio in, full score out: the score is on the page by itself, with nothing pressed.
   await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 30_000 });
-  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Melody, Bass.");
+  // A lone strummed guitar (nothing under D2) is worked out as one instrument.
+  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Upper staff, Lower staff.");
 
   // The chords, a bar a box. A press on a bar goes there.
   await frame.getByRole("button", { name: "Chords" }).press("Enter");
@@ -97,7 +98,6 @@ test("one press opens a song; it is written down by itself, and saved as a PDF",
   await expect(bars.first()).toHaveAttribute("aria-label", "Bar 1: D");
   await frame.getByLabel("Key").selectOption("0");
   await expect(frame.locator("#key")).toHaveText("C major");
-
   // Fix timing takes the page's place on a press, and keeps the written song under it to show each fix.
   // A press fixes the tempo, and back.
   await frame.getByRole("button", { name: "Fix timing" }).press("Enter");
@@ -165,6 +165,7 @@ test("one press opens a song; it is written down by itself, and saved as a PDF",
 
   // Back gives the page back. The score, with its own notes to hear.
   await frame.getByRole("button", { name: "Back", exact: true }).press("Enter");
+
   await expect(frame.getByRole("button", { name: "Full score, PDF" })).toBeHidden();
   await frame.getByRole("button", { name: "Full score", exact: true }).press("Enter");
   await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 30_000 });
@@ -238,7 +239,12 @@ test("one instrument, separated: written whole on two staves, its empty parts na
   const quiet = new Float32Array(seconds * rate);
   const half = (hz: number) =>
     Float32Array.from({ length: seconds * rate }, (_, i) => 0.3 * Math.sin((2 * Math.PI * hz * i) / rate));
-  const parts = { vocals: quiet, drums: quiet, bass: half(98), other: half(294) };
+  const parts = {
+    vocals: quiet,
+    drums: quiet,
+    bass: half(98),
+    other: half(294),
+  };
   await page.goto("/templates/song-studio/edit");
   await expect(status(page)).toHaveText("running");
   await page.evaluate(
@@ -264,20 +270,25 @@ test("one instrument, separated: written whole on two staves, its empty parts na
   );
   const frame = toolFrame(page);
   await frame.getByRole("button", { name: "Open a song" }).press("Enter");
-  await page.getByTestId("media-panel-file").setInputFiles(recording);
+  await page
+    .getByTestId("media-panel-file")
+    .setInputFiles(recording);
   await expect(frame.locator("#status")).toContainText("Written down as one instrument", { timeout: 240_000 });
 
   // The full score opens by itself: everything heard, on two staves, with the chords over it.
   await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 30_000 });
   await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Upper staff, Lower staff.");
+
   // It can still be written as a band, on the page itself, and put back.
   await frame.locator("#layout").selectOption("band");
   await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Melody, Bass.");
   await frame.locator("#layout").selectOption("auto");
   await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Upper staff, Lower staff.");
 
-  // Instruments says what the separation found: nothing sung, no drums, and why the guitar is in two.
-  await frame.getByRole("button", { name: "Instruments", exact: true }).press("Enter");
+  // Stems says what the separation found: nothing sung, no drums, and (four parts) why the guitar is in two.
+  await frame
+    .getByRole("button", { name: "Stems", exact: true })
+    .press("Enter");
   await expect(frame.locator("#one-note")).toContainText("No drums and no voice were heard");
   const part = (stem: string) => frame.locator(`.track[data-stem="${stem}"]`);
   await expect(part("vocals")).toContainText("Nothing heard");
@@ -309,6 +320,7 @@ test("one instrument, separated: written whole on two staves, its empty parts na
   await expect.poll(playing).toBe(true);
   await frame.locator("#play button").press("Enter");
   await expect.poll(playing).toBe(false);
+
   await page.waitForTimeout(2500);
   expect(await playing()).toBe(false);
   await frame.locator("#play button").press("Enter");
@@ -334,6 +346,58 @@ test("one instrument, separated: written whole on two staves, its empty parts na
   await expect(frame.locator("#bass-name")).toHaveText("Lower staff");
 });
 
+test("a lone strummed guitar, worked out: one instrument on two staves, strums tied, and the lead sheet plays only chords", async ({
+  page,
+}) => {
+  // Bryan, 20 December 2026: Written as left on "Work it out" writes a recording of one chordal instrument
+  // with nothing under D2 as one instrument, each strum written and notes ringing as long as they were heard.
+  test.setTimeout(300_000);
+  await page.goto("/templates/song-studio/edit");
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song("13-strum-minor-sixths.mp3"));
+  await expect(frame.locator("#status")).toContainText("Written down", { timeout: 200_000 });
+  await expect(frame.locator("#layout")).toHaveValue("auto");
+
+  await frame.getByRole("button", { name: "Full score", exact: true }).press("Enter");
+  await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 30_000 });
+  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Upper staff, Lower staff.");
+  await expect(frame.locator("#strums-choice")).toBeVisible();
+  await expect(frame.locator("#strums")).toHaveValue("each");
+  await expect(frame.locator('#source [data-source="written"]')).toHaveAttribute("aria-pressed", "true");
+  // A note held under others is tied: read from the MusicXML the Save screen gives.
+  await frame.getByRole("button", { name: "Save", exact: true }).press("Enter");
+  await frame.getByRole("button", { name: "MusicXML" }).press("Enter");
+  const download = page.waitForEvent("download");
+  await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).press("Enter");
+  const xml = readFileSync((await (await download).path())!, "utf8");
+  expect(xml).toContain('<tie type="start"/>');
+  await frame.getByRole("button", { name: "Back", exact: true }).press("Enter");
+
+  // The lead sheet: Play on What is written starts, and schedules no tune notes.
+  await frame.getByRole("button", { name: "Lead sheet", exact: true }).press("Enter");
+  await expect(frame.locator("#lead-view img").first()).toBeVisible({ timeout: 30_000 });
+  await expect(frame.locator('#source [data-source="written"]')).toHaveAttribute("aria-pressed", "true");
+  await frame.locator("#play").evaluate(() => {
+    const w = window as unknown as { notesScheduled: number; lab: { sound: { note?: (...a: unknown[]) => unknown } } };
+    w.notesScheduled = 0;
+    const note = w.lab.sound.note;
+    if (typeof note === "function")
+      w.lab.sound.note = (...args) => {
+        w.notesScheduled++;
+        return note.apply(w.lab.sound, args);
+      };
+  });
+  await frame.locator("#play button").press("Enter");
+  await expect
+    .poll(() => frame.locator("#play").evaluate((button) => (button as unknown as { playing: boolean }).playing))
+    .toBe(true);
+  await page.waitForTimeout(1500);
+  expect(await frame.locator("#play").evaluate(() => (window as unknown as { notesScheduled: number }).notesScheduled)).toBe(0);
+  await frame.locator("#play button").press("Enter");
+});
+
 test("a song's timing fix is kept for the next time it is opened", async ({ page }) => {
   test.setTimeout(300_000);
   await page.goto("/templates/song-studio/edit");
@@ -346,7 +410,6 @@ test("a song's timing fix is kept for the next time it is opened", async ({ page
   await frame.getByRole("button", { name: "Fix timing" }).press("Enter");
   await frame.getByRole("button", { name: "Double tempo" }).press("Enter");
   await expect(frame.locator("#tempo")).toHaveText(`${Number(heard) * 2} BPM`);
-
   // The ways to open come back on a press, and Back returns to the song.
   await frame.getByRole("button", { name: "Another song" }).press("Enter");
   await expect(frame.getByRole("button", { name: "Open a song" })).toBeVisible();
@@ -361,7 +424,6 @@ test("a song's timing fix is kept for the next time it is opened", async ({ page
   await expect(frame.locator("#stage")).toBeVisible({ timeout: 60_000 });
   await expect(frame.locator("#status")).toContainText("Written down", { timeout: 200_000 });
   await expect(frame.locator("#tempo")).toHaveText(`${Number(heard) * 2} BPM`);
-
   await page.reload();
   await expect(status(page)).toHaveText("running");
   frame = toolFrame(page);
@@ -408,6 +470,7 @@ test("tapping along with the song gives its beats; a marked bar holds, and the t
     /^8 beats tapped, \d+ beats a minute\. The rest of the song follows from your taps\.$/,
   );
   expect(Math.abs((await tempo()) - heard)).toBeLessThanOrEqual(3);
+
   // The taps are seconds of the recording, a beat apart.
   const taps = (await frame.locator("body").evaluate("fix.taps")) as number[];
   expect(taps).toHaveLength(8);
@@ -448,20 +511,29 @@ test("tapping along with the song gives its beats; a marked bar holds, and the t
 // A phone: the whole tool on one screen, and its Play in reach.
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 375, height: 812 } });
-  test("the song, its Play and what changes between two goes fit one screen", async ({ page }) => {
+  test("the song, its Play and what changes between two goes fit one screen", async ({
+    page,
+  }) => {
     test.setTimeout(240_000);
     await page.goto("/templates/song-studio");
     const frame = toolFrame(page);
     await frame.getByRole("button", { name: "Open a song" }).press("Enter");
     await page.getByTestId("media-panel-file").setInputFiles(song());
-    await expect(frame.locator("#grid .bar").first()).toBeVisible({ timeout: 120_000 });
+    await expect(frame.locator("#grid .bar").first()).toBeVisible({
+      timeout: 120_000,
+    });
     const size = await frame.locator("#stage").evaluate(() => {
-      const box = (id: string) => document.getElementById(id)!.getBoundingClientRect();
+      const box = (id: string) =>
+        document.getElementById(id)!.getBoundingClientRect();
       return {
         stage: Math.round(box("stage").height),
         wide: document.documentElement.scrollWidth - innerWidth,
-        views: [...document.querySelectorAll("#view button")].map((b) => Math.round(b.getBoundingClientRect().top)),
-        go: [...document.querySelectorAll("#go button")].map((b) => Math.round(b.getBoundingClientRect().top)),
+        views: [...document.querySelectorAll("#view button")].map((b) =>
+          Math.round(b.getBoundingClientRect().top),
+        ),
+        go: [...document.querySelectorAll("#go button")].map((b) =>
+          Math.round(b.getBoundingClientRect().top),
+        ),
       };
     });
     // About 520 px is a phone's screen under the app's bars; the page inside scrolls by itself.
@@ -472,8 +544,10 @@ test.describe("on a phone", () => {
     expect(size.views).toHaveLength(3);
     expect(new Set(size.go).size).toBe(1);
     await expect(frame.locator("#play button")).toBeVisible();
-    for (const name of ["Instruments", "Fix timing", "Save"])
-      await expect(frame.getByRole("button", { name, exact: true })).toBeVisible();
+    for (const name of ["Stems", "Fix timing", "Save"])
+      await expect(
+        frame.getByRole("button", { name, exact: true }),
+      ).toBeVisible();
     await expect(frame.getByLabel("Speed")).toBeVisible();
     await expect(frame.getByLabel("Loop")).toBeVisible();
   });
@@ -555,13 +629,22 @@ function stems(seconds: number, band = false) {
   const rate = 22_050;
   const n = Math.round(seconds * rate);
   const beat = 60 / 96;
-  const tone = (out: Float32Array, at: number, length: number, hz: number, gain: number) => {
+  const tone = (
+    out: Float32Array,
+    at: number,
+    length: number,
+    hz: number,
+    gain: number,
+  ) => {
     for (let i = 0; i < length * rate; i++) {
       const t = i / rate;
       const k = Math.round(at * rate) + i;
       if (k >= n) break;
       const fade = Math.min(1, t / 0.01, (length - t) / 0.03);
-      out[k]! += gain * fade * (Math.sin(2 * Math.PI * hz * t) + 0.3 * Math.sin(4 * Math.PI * hz * t));
+      out[k]! +=
+        gain *
+        fade *
+        (Math.sin(2 * Math.PI * hz * t) + 0.3 * Math.sin(4 * Math.PI * hz * t));
     }
   };
   const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
@@ -570,15 +653,22 @@ function stems(seconds: number, band = false) {
   const drums = new Float32Array(n);
   const other = new Float32Array(n);
   let seed = 1;
-  const noise = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
+  const noise = () =>
+    ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
   for (let b = 0; b * beat < seconds - 1; b++) {
     const at = b * beat;
     tone(vocals, at, beat * 0.9, hz([72, 74, 76, 79][b % 4]!), 0.3);
-    if (b % 4 === 0) tone(bass, at, beat * 3.8, hz([36, 43, 45, 41][(b / 4) % 4]!), 0.4);
+    if (b % 4 === 0)
+      tone(bass, at, beat * 3.8, hz([36, 43, 45, 41][(b / 4) % 4]!), 0.4);
     // The chord's notes one at a time, an eighth each, an octave under the voice.
     if (band)
       for (const [i, eighth] of [0, beat / 2].entries()) {
-        const chord = [[60, 64], [55, 59], [57, 60], [53, 57]][Math.floor(b / 4) % 4]!;
+        const chord = [
+          [60, 64],
+          [55, 59],
+          [57, 60],
+          [53, 57],
+        ][Math.floor(b / 4) % 4]!;
         tone(other, at + eighth, beat * 0.45, hz(chord[(b + i) % 2]!), 0.3);
       }
     // Kick on 1 and 3, snare on 2 and 4, a hat on every eighth.
@@ -586,8 +676,13 @@ function stems(seconds: number, band = false) {
       const k = Math.round(at * rate) + i;
       if (k >= n) break;
       const t = i / rate;
-      if (b % 2 === 0) drums[k]! += 0.8 * Math.exp(-t * 30) * Math.sin(2 * Math.PI * 60 * t);
-      else drums[k]! += 0.5 * Math.exp(-t * 35) * Math.sin(2 * Math.PI * 400 * t + 3 * noise());
+      if (b % 2 === 0)
+        drums[k]! += 0.8 * Math.exp(-t * 30) * Math.sin(2 * Math.PI * 60 * t);
+      else
+        drums[k]! +=
+          0.5 *
+          Math.exp(-t * 35) *
+          Math.sin(2 * Math.PI * 400 * t + 3 * noise());
     }
     for (const eighth of [0, beat / 2]) {
       let last = 0;
@@ -601,6 +696,68 @@ function stems(seconds: number, band = false) {
     }
   }
   return { vocals, bass, drums, other, rate };
+}
+
+/**
+ * The same song as the six-source service gives it (20 December 2026): the four, and guitar (the broken
+ * chords), piano (a held note a bar) and the rest (nothing), with other the three added.
+ */
+function sevenStems(seconds: number) {
+  const set = stems(seconds, true);
+  const n = set.other.length;
+  const beat = 60 / 96;
+  const guitar = set.other;
+  const piano = new Float32Array(n);
+  for (let b = 0; b * beat < seconds - 1; b += 4)
+    for (let i = 0; i < beat * 2 * set.rate; i++) {
+      const k = Math.round(b * beat * set.rate) + i;
+      if (k >= n) break;
+      const t = i / set.rate;
+      piano[k]! += 0.2 * Math.exp(-t * 1.5) * Math.sin(2 * Math.PI * 392 * t);
+    }
+  const rest = new Float32Array(n);
+  const other = Float32Array.from(guitar, (x, i) => x + piano[i]!);
+  return { ...set, other, guitar, piano, rest };
+}
+
+/** Parts kept as the player keeps them, under the song's key (its name, size and length in seconds). */
+async function keepStems(
+  page: import("@playwright/test").Page,
+  song: { name: string; buffer: Buffer },
+  seconds: number[],
+  files: Record<string, Buffer>,
+) {
+  await page.evaluate(
+    async ({ name, size, lengths, files }) => {
+      const root = await navigator.storage.getDirectory();
+      const all = await root.getDirectoryHandle("stems", { create: true });
+      for (const length of lengths) {
+        const dir = await all.getDirectoryHandle(
+          `file_${name}_${size}_${length}`,
+          { create: true },
+        );
+        for (const [part, base64] of Object.entries(files)) {
+          const bytes = Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(0));
+          const writer = await (
+            await dir.getFileHandle(part, { create: true })
+          ).createWritable();
+          await writer.write(new Blob([bytes], { type: "audio/wav" }));
+          await writer.close();
+        }
+      }
+    },
+    {
+      name: song.name,
+      size: song.buffer.length,
+      lengths: seconds,
+      files: Object.fromEntries(
+        Object.entries(files).map(([part, data]) => [
+          part,
+          data.toString("base64"),
+        ]),
+      ),
+    },
+  );
 }
 
 test("a separated song plays one part alone or without one, and gets a drum part in its score", async ({ page }) => {
@@ -641,11 +798,15 @@ test("a separated song plays one part alone or without one, and gets a drum part
   await page
     .getByTestId("media-panel-file")
     .setInputFiles(recording);
-  await expect(frame.locator("#key")).toHaveText("C major", { timeout: 60_000 });
+  await expect(frame.locator("#key")).toHaveText("C major", {
+    timeout: 60_000,
+  });
 
-  // The parts are there, in Instruments: the tool's own buttons (the player's levels stay tucked away),
+  // The parts are there, in Stems: the tool's own buttons (the player's levels stay tucked away),
   // and no offer to separate a song that is separated.
-  await frame.getByRole("button", { name: "Instruments", exact: true }).press("Enter");
+  await frame
+    .getByRole("button", { name: "Stems", exact: true })
+    .press("Enter");
   await expect(frame.locator("#hear")).toBeVisible();
   await expect(frame.locator("#offer")).toBeHidden();
   await expect(page.getByTestId("media-stems")).toHaveCount(0);
@@ -693,7 +854,38 @@ test("a separated song plays one part alone or without one, and gets a drum part
   await expect(muteVocals).toHaveAttribute("aria-pressed", "false");
   await expect.poll(() => player.getAttribute("src"), { timeout: 30_000 }).toBe(whole);
 
-  // The score: each line from its own part, and a drum part. The musician is still in Instruments.
+  // A set kept from before guitar and piano had parts of their own: the four tracks, each with its waveform.
+  await expect(frame.locator("#hear .track")).toHaveCount(4);
+  expect(
+    await frame
+      .locator("#hear .track")
+      .evaluateAll((rows) =>
+        rows.map((row) => (row as HTMLElement).dataset.stem),
+      ),
+  ).toEqual(["vocals", "drums", "bass", "other"]);
+  await expect
+    .poll(() =>
+      frame
+        .locator("#hear .track path")
+        .evaluateAll((paths) =>
+          paths.map((path) => (path.getAttribute("d") ?? "").length > 0),
+        ),
+    )
+    .toEqual([true, true, true, true]);
+  // Save keeps a part as a file. In a tool that can be changed (here the Workshop's copy) the app asks first.
+  await frame.getByRole("button", { name: "Save bass" }).press("Enter");
+  const download = page.waitForEvent("download");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Save", exact: true })
+    .press("Enter");
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("01-strum-pop-c - Bass.wav");
+  expect(readFileSync((await file.path())!).length).toBe(
+    wav(set.bass, set.rate).length,
+  );
+
+  // The score: each line from its own part, and a drum part. The musician is still in Stems.
   await expect(frame.locator("#status")).toContainText("Written down, each instrument", { timeout: 200_000 });
   await expect(frame.locator("#hear")).toBeVisible();
   await frame.locator("#advanced summary").press("Enter");
@@ -774,7 +966,6 @@ test("the page as chosen: each strum or held, kept for the song, no parts a sepa
   await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 30_000 });
   await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Melody, Instruments, Bass, Drums.");
   await expect(frame.locator("#strums-choice")).toBeHidden();
-
   // The written page plays swung eighths swung: the offbeat at two thirds of the beat.
   expect(
     await frame.locator("#sheet").evaluate(() => {
@@ -804,8 +995,10 @@ test("the page as chosen: each strum or held, kept for the song, no parts a sepa
   // drums or other part from the separation. The parts stay there to hear.
   await frame.locator("#layout").selectOption("chords");
   await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Upper staff, Lower staff.");
+
   await expect(frame.locator("#status")).toContainText("Written down from listening", { timeout: 200_000 });
   await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Upper staff, Lower staff.");
+
   // Each strum is written, by default; Held writes each chord once, at once.
   await expect(frame.locator("#strums-choice")).toBeVisible();
   await expect(frame.locator("#strums")).toHaveValue("each");
@@ -864,21 +1057,39 @@ for (const [seconds, what] of [
     const set = stems(Math.ceil(seconds) + 1, true);
     const mix = new Float32Array(Math.round(seconds * set.rate));
     for (let i = 0; i < mix.length; i++)
-      mix[i] = 0.6 * (set.vocals[i]! + set.bass[i]! + set.drums[i]! + set.other[i]!);
+      mix[i] =
+        0.6 * (set.vocals[i]! + set.bass[i]! + set.drums[i]! + set.other[i]!);
     await page.goto("/templates/song-studio");
     const frame = toolFrame(page);
     await frame.getByRole("button", { name: "Open a song" }).press("Enter");
     await page
       .getByTestId("media-panel-file")
-      .setInputFiles({ name: "a-song.wav", mimeType: "audio/wav", buffer: wav(mix, set.rate) });
-    await expect(frame.locator("#status")).toContainText("Written down from listening", { timeout: 400_000 });
+      .setInputFiles({
+        name: "a-song.wav",
+        mimeType: "audio/wav",
+        buffer: wav(mix, set.rate),
+      });
+    await expect(frame.locator("#status")).toContainText(
+      "Written down from listening",
+      { timeout: 400_000 },
+    );
     // The whole song, 4/4 at 96 beats a minute, and a score with notes in it.
-    const bars = Number((await frame.locator("#bars").innerText()).replace(/ bars?$/, ""));
+    const bars = Number(
+      (await frame.locator("#bars").innerText()).replace(/ bars?$/, ""),
+    );
     expect(bars).toBeGreaterThan(seconds / 2.5 - 3);
-    await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 60_000 });
-    await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Melody, Bass.");
-    await frame.getByRole("button", { name: "Save", exact: true }).press("Enter");
-    await expect(frame.getByRole("button", { name: "MIDI, as written" })).toBeEnabled();
+    await expect(frame.locator("#sheet svg").first()).toBeVisible({
+      timeout: 60_000,
+    });
+    await expect(frame.locator("#staves")).toHaveText(
+      "Staves, top to bottom: Melody, Bass.",
+    );
+    await frame
+      .getByRole("button", { name: "Save", exact: true })
+      .press("Enter");
+    await expect(
+      frame.getByRole("button", { name: "MIDI, as written" }),
+    ).toBeEnabled();
   });
 
 /** A zip with its files stored, as the separation service answers (services/stems/app.py). */
@@ -917,29 +1128,48 @@ function storedZip(files: Record<string, Buffer>): Buffer {
 
 /**
  * The Worker's stems routes and the separation service, stood in for: a free song signed out, a ticket, and
- * a zip of four parts. Returns the tickets asked for and how many songs were sent.
+ * a zip of seven parts (or four). Returns the tickets asked for, how many songs were sent, and the parts.
  */
-async function standInStems(page: import("@playwright/test").Page, offerAfter = 0) {
+async function standInStems(
+  page: import("@playwright/test").Page,
+  offerAfter = 0,
+  parts: 4 | 7 = 7,
+) {
   const cors = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST",
-    "Access-Control-Allow-Headers": "authorization, content-type, x-firebase-appcheck",
+    "Access-Control-Allow-Headers":
+      "authorization, content-type, x-firebase-appcheck",
   };
   const answer = (route: import("@playwright/test").Route, json: unknown) =>
     route.request().method() === "OPTIONS"
       ? route.fulfill({ status: 204, headers: cors })
       : route.fulfill({ json, headers: cors });
-  const offered = page.waitForRequest("**/free/offer*", { timeout: 30_000 }).catch(() => null);
+  const offered = page
+    .waitForRequest("**/free/offer*", { timeout: 30_000 })
+    .catch(() => null);
   // The whole offer (the app reads all of it), with separating set up.
   await page.route("**/free/offer*", async (route) => {
     // A slow connection: the app hears that it can separate songs only after a while.
-    if (offerAfter) await new Promise((resolve) => setTimeout(resolve, offerAfter));
+    if (offerAfter)
+      await new Promise((resolve) => setTimeout(resolve, offerAfter));
     return answer(route, {
       limit: 2,
-      tiers: [{ model: "anthropic/claude-opus-5.5", effort: "medium", builds: 2 }],
-      assists: { model: "deepseek/deepseek-v4.1-flash", effort: "medium", builds: 10 },
+      tiers: [
+        { model: "anthropic/claude-opus-5.5", effort: "medium", builds: 2 },
+      ],
+      assists: {
+        model: "deepseek/deepseek-v4.1-flash",
+        effort: "medium",
+        builds: 10,
+      },
       packs: [],
-      stems: { perDay: 20, visitorFree: 5, accountFree: 10, priceMicro: 50_000 },
+      stems: {
+        perDay: 20,
+        visitorFree: 5,
+        accountFree: 10,
+        priceMicro: 50_000,
+      },
     });
   });
   await page.route("**/free/stems/status", (route) =>
@@ -947,16 +1177,32 @@ async function standInStems(page: import("@playwright/test").Page, offerAfter = 
   );
   const sent = { tickets: [] as unknown[], uploads: 0 };
   await page.route("**/free/stems/ticket", (route) => {
-    if (route.request().method() === "POST") sent.tickets.push(route.request().postDataJSON());
-    return answer(route, { url: "https://stems.test/separate", pay: "free", token: "t", expires: 0 });
+    if (route.request().method() === "POST")
+      sent.tickets.push(route.request().postDataJSON());
+    return answer(route, {
+      url: "https://stems.test/separate",
+      pay: "free",
+      token: "t",
+      expires: 0,
+    });
   });
-  const set = stems(43);
+  // Seven parts, as the six-source service sends them; four, as a service from before (or rolled back) does.
+  const set = sevenStems(43);
+  const names =
+    parts === 7
+      ? ([
+          "vocals",
+          "drums",
+          "bass",
+          "other",
+          "guitar",
+          "piano",
+          "rest",
+        ] as const)
+      : (["vocals", "drums", "bass", "other"] as const);
   const zip = storedZip(
     Object.fromEntries(
-      (["vocals", "drums", "bass", "other"] as const).map((name) => [
-        `${name}.wav`,
-        wav(set[name], set.rate),
-      ]),
+      names.map((name) => [`${name}.wav`, wav(set[name], set.rate)]),
     ),
   );
   await page.route("https://stems.test/**", (route) => {
@@ -969,7 +1215,7 @@ async function standInStems(page: import("@playwright/test").Page, offerAfter = 
       body: zip,
     });
   });
-  return { offered, sent };
+  return { offered, sent, set };
 }
 
 const NO_WORKER =
@@ -993,18 +1239,18 @@ test("one press on Separate the instruments separates the song, signed out, with
   // separate is on the score's own page, where a fuller score is wanted.
   await expect(frame.locator("#status")).toContainText("Written down", { timeout: 200_000 });
   await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 30_000 });
-  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Melody, Bass.");
+  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Upper staff, Lower staff.");
   const separateButton = frame.getByRole("button", { name: "Separate the instruments" });
   await expect(separateButton).toBeVisible({ timeout: 60_000 });
 
   // Before the press: what leaves the device and what it costs, in the tool, and nothing sent. The same
-  // offer is in Instruments.
-  await frame.getByRole("button", { name: "Instruments", exact: true }).press("Enter");
+  // offer is in Stems.
+  await frame
+    .getByRole("button", { name: "Stems", exact: true })
+    .press("Enter");
   await expect(separateButton).toBeVisible();
   await expect(frame.locator("#parts-help")).toContainText("deleted there straight after");
-  await expect(frame.locator("#parts-status")).toHaveText(
-    "5 of 5 free separations left without an account.",
-  );
+  await expect(frame.locator("#parts-status")).toHaveText("5 of 5 free separations left without an account.");
   expect(sent.tickets).toEqual([]);
 
   // One press: the song goes at once, and the parts come back.
@@ -1016,11 +1262,13 @@ test("one press on Separate the instruments separates the song, signed out, with
   ]);
   await expect(page.getByTestId("media-stems-separate")).toHaveCount(0);
 
-  // The musician stays in Instruments while each part is written down again (they used to be thrown back
+  // The musician stays in Stems while each part is written down again (they used to be thrown back
   // to Chords, away from the parts they had just asked for), and the score gains its drum staff.
   await expect(frame.locator("#status")).toContainText("Written down, each instrument", { timeout: 200_000 });
   await expect(frame.locator("#hear")).toBeVisible();
-  await expect(frame.getByRole("button", { name: "Instruments", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    frame.getByRole("button", { name: "Stems", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await expect(frame.locator("#offer")).toBeHidden();
   await frame.getByRole("button", { name: "Show the full score" }).press("Enter");
   await expect(frame.locator("#staves")).toHaveText(/^Staves, top to bottom: .*Drums\.$/, { timeout: 30_000 });
@@ -1037,8 +1285,11 @@ test("a song opened before the app knows it can separate songs still gets the of
   await frame.getByRole("button", { name: "Open a song" }).press("Enter");
   await page.getByTestId("media-panel-file").setInputFiles(song());
   test.skip(!(await offered), NO_WORKER);
+
   // The song is open, and its chords are on the page, before the answer is.
-  await frame.getByRole("button", { name: "Instruments", exact: true }).press("Enter", { timeout: 60_000 });
+  await frame
+    .getByRole("button", { name: "Stems", exact: true })
+    .press("Enter", { timeout: 60_000 });
   await expect(frame.getByRole("button", { name: "Separate the instruments" })).toBeVisible({ timeout: 30_000 });
   await expect(frame.locator("#parts-status")).toHaveText("5 of 5 free separations left without an account.");
 });
@@ -1047,7 +1298,8 @@ test("a song opened before the app knows it can separate songs still gets the of
 // of its own: the player opens its Instruments, and its own button is the one press.
 test("in a tool that can be changed, the player's own button sends the song", async ({ page }) => {
   test.setTimeout(240_000);
-  const { offered, sent } = await standInStems(page);
+  // A service from before guitar and piano (or rolled back to it): four parts, and four tracks.
+  const { offered, sent } = await standInStems(page, 0, 4);
   await page.goto("/templates/song-studio/edit");
   await expect(status(page)).toHaveText("running");
   const frame = toolFrame(page);
@@ -1055,7 +1307,9 @@ test("in a tool that can be changed, the player's own button sends the song", as
   await page.getByTestId("media-panel-file").setInputFiles(song());
   test.skip(!(await offered), NO_WORKER);
 
-  await frame.getByRole("button", { name: "Instruments", exact: true }).press("Enter", { timeout: 60_000 });
+  await frame
+    .getByRole("button", { name: "Stems", exact: true })
+    .press("Enter", { timeout: 60_000 });
   await frame.getByRole("button", { name: "Separate the instruments" }).press("Enter", { timeout: 60_000 });
   const playerButton = page.getByTestId("media-stems-separate");
   await expect(playerButton).toBeVisible();
@@ -1067,4 +1321,287 @@ test("in a tool that can be changed, the player's own button sends the song", as
   await playerButton.click();
   await expect(frame.locator("#hear")).toBeVisible({ timeout: 60_000 });
   expect(sent.uploads).toBe(1);
+  await expect(frame.locator("#hear .track")).toHaveCount(4);
+  await expect(frame.locator('.track[data-stem="other"]')).toContainText(
+    "guitars, keys and the rest",
+  );
+});
+
+// Bryan, 20 December 2026: "a button that takes me to a screen where I can look at the audio file broken up
+// into stems, one for guitar, one for bass, one for piano ... I don't want that to get confused with the
+// existing functionality." One screen, Stems, in place of Instruments.
+test("Stems: one press splits the song into six tracks, each heard alone, left out or saved", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  const { offered, sent, set } = await standInStems(page);
+  await page.goto("/templates/song-studio");
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  test.skip(!(await offered), NO_WORKER);
+
+  // Before separating: what the screen is, what it costs and what leaves the device, and Bring out below.
+  const stemsButton = frame.getByRole("button", { name: "Stems", exact: true });
+  await stemsButton.press("Enter", { timeout: 60_000 });
+  await expect(stemsButton).toHaveAttribute("aria-pressed", "true");
+  await expect(frame.locator("#screen-title")).toHaveText("Stems");
+  await expect(frame.locator("#parts-help")).toContainText(
+    "Split the recording into its instruments: vocals, drums, bass, guitar, piano and the rest.",
+  );
+  await expect(frame.locator("#parts-help")).toContainText("deleted there straight after");
+  await expect(frame.locator("#parts-status")).toHaveText(
+    "5 of 5 free separations left without an account.",
+    {
+      timeout: 30_000,
+    },
+  );
+  await expect(frame.getByRole("heading", { name: "Bring out" })).toBeVisible();
+  await expect(frame.getByRole("group", { name: "Bring out" })).toBeVisible();
+  expect(sent.tickets).toEqual([]);
+
+  // One press: the song goes, and six tracks come back in order, Other instruments last.
+  await frame
+    .getByRole("button", { name: "Separate the instruments" })
+    .press("Enter");
+  const tracks = frame.locator("#hear .track");
+  await expect(tracks).toHaveCount(6, { timeout: 60_000 });
+  expect(sent.uploads).toBe(1);
+  expect(
+    await tracks.evaluateAll((rows) =>
+      rows.map((row) => (row as HTMLElement).dataset.stem),
+    ),
+  ).toEqual(["vocals", "drums", "bass", "guitar", "piano", "rest"]);
+  await expect(tracks.locator("> span")).toHaveText([
+    /^Vocals/,
+    /^Drums/,
+    /^Bass/,
+    /^Guitar/,
+    /^Piano/,
+    /^Other instruments/,
+  ]);
+  await expect(frame.getByRole("heading", { name: "Bring out" })).toBeHidden();
+  // Each with its own waveform, and the place in the song on every one.
+  await expect
+    .poll(() =>
+      tracks
+        .locator("path")
+        .evaluateAll((paths) =>
+          paths.map((path) => (path.getAttribute("d") ?? "").length > 0),
+        ),
+    )
+    .toEqual([true, true, true, true, true, true]);
+  await expect(tracks.locator(".wave-head")).toHaveCount(6);
+  // A part with nothing in it says so, and can't be pressed.
+  const rest = frame.locator('.track[data-stem="rest"]');
+  await expect(rest).toContainText("Nothing heard", { timeout: 30_000 });
+  await expect(
+    frame.getByRole("button", { name: "Solo other instruments" }),
+  ).toBeDisabled();
+  await expect(
+    frame.getByRole("button", { name: "Save other instruments" }),
+  ).toBeDisabled();
+  await expect(
+    frame.locator('.track[data-stem="guitar"] .nothing'),
+  ).toBeHidden();
+
+  const player = page.locator('[data-testid="media-panel"] video');
+  const whole = await player.getAttribute("src");
+  const playing = () =>
+    player.evaluate(async (el: HTMLVideoElement) => (await (await fetch(el.src)).blob()).size);
+
+  // Solo on Guitar plays the guitar's own file, at once.
+  const soloGuitar = frame.getByRole("button", { name: "Solo guitar" });
+  await soloGuitar.press("Enter");
+  await expect(soloGuitar).toHaveAttribute("aria-pressed", "true");
+  await expect(frame.locator("#hearing")).toHaveText(
+    "Playing the guitar alone.",
+  );
+  await expect
+    .poll(playing, { timeout: 30_000 })
+    .toBe(wav(set.guitar, set.rate).length);
+  const alone = await player.getAttribute("src");
+  // Mute on Guitar: the whole song without it, mixed from the other parts.
+  const muteGuitar = frame.getByRole("button", { name: "Mute guitar" });
+  await muteGuitar.press("Enter");
+  await expect(muteGuitar).toHaveAttribute("aria-pressed", "true");
+  await expect(soloGuitar).toHaveAttribute("aria-pressed", "false");
+  await expect(frame.locator("#hearing")).toHaveText(
+    "Playing everything but the guitar.",
+  );
+  await expect
+    .poll(() => player.getAttribute("src"), { timeout: 30_000 })
+    .not.toBe(alone);
+  expect(await player.getAttribute("src")).not.toBe(whole);
+  await expect
+    .poll(() => player.evaluate((el: HTMLVideoElement) => Math.round(el.duration)))
+    .toBeGreaterThan(40);
+  await expect(frame.locator('.track[data-stem="guitar"]')).toHaveClass(
+    /silent/,
+  );
+
+  // All parts: the recording itself again.
+  await frame.getByRole("button", { name: "All parts" }).press("Enter");
+  await expect(muteGuitar).toHaveAttribute("aria-pressed", "false");
+  await expect.poll(() => player.getAttribute("src"), { timeout: 30_000 }).toBe(whole);
+
+  await expect(frame.locator("#hearing")).toHaveText("Playing every part.");
+  // A press on a track's waveform goes to that place in the song.
+  const box = (await frame
+    .locator('.track[data-stem="piano"] .wave')
+    .boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect
+    .poll(() =>
+      player.evaluate((el: HTMLVideoElement) => el.currentTime / el.duration),
+    )
+    .toBeGreaterThan(0.4);
+
+  // Save: the guitar's own file, named for the song and the part, at once (the app's own template).
+  const download = page.waitForEvent("download");
+  await frame.getByRole("button", { name: "Save guitar" }).press("Enter");
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("01-strum-pop-c - Guitar.wav");
+  expect(readFileSync((await file.path())!).length).toBe(
+    wav(set.guitar, set.rate).length,
+  );
+  await expect(frame.locator("#status")).toHaveText(
+    "Saving the guitar as a file.",
+  );
+});
+
+// Bryan's live performance may be one he records here: a take gets the same screen and the same offer.
+test("a recorded take gets Stems and the offer to separate it", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  const { offered } = await standInStems(page);
+  await page.goto("/templates/song-studio");
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Record yourself" }).press("Enter");
+  await expect(frame.locator("#recording-now")).toBeVisible({
+    timeout: 30_000,
+  });
+  await page.waitForTimeout(2500);
+  await frame.locator("#stop-recording").press("Enter");
+  test.skip(!(await offered), NO_WORKER);
+
+  await frame
+    .getByRole("button", { name: "Stems", exact: true })
+    .press("Enter", { timeout: 60_000 });
+  await expect(frame.getByRole("button", { name: "Separate the instruments" })).toBeVisible({ timeout: 30_000 });
+  await expect(frame.locator("#parts-status")).toHaveText("5 of 5 free separations left without an account.");
+});
+
+// Where the app can't separate at all, the screen says so instead of showing nothing.
+test("Stems says when separating isn't available here, and Bring out still works", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  // An app whose Worker offers no separating (or none at all, without E2E_FREE_API).
+  await page.route("**/free/offer*", (route) =>
+    route.fulfill({
+      json: { limit: 2, tiers: [], packs: [] },
+      headers: { "Access-Control-Allow-Origin": "*" },
+    }),
+  );
+  await page.goto("/templates/song-studio");
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  await expect(frame.locator("#key")).toHaveText("C major", {
+    timeout: 60_000,
+  });
+  await frame
+    .getByRole("button", { name: "Stems", exact: true })
+    .press("Enter");
+  await expect(frame.locator("#parts-status")).toHaveText(
+    "Separating isn't available here.",
+  );
+  await expect(frame.locator("#parts-help")).toContainText(
+    "Split the recording into its instruments",
+  );
+  await expect(frame.locator("#parts-help")).not.toContainText("sent to");
+  await expect(
+    frame.getByRole("button", { name: "Separate the instruments" }),
+  ).toBeHidden();
+  const treble = frame
+    .getByRole("group", { name: "Bring out" })
+    .getByRole("button", { name: "Treble" });
+  await treble.press("Enter");
+  await expect(treble).toHaveAttribute("aria-pressed", "true");
+});
+
+// A phone: six tracks, each its name and buttons on a line and its waveform under them, nothing wider than
+// the screen. A kept set: no Worker needed.
+test.describe("Stems on a phone", () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+  test("six tracks fit the screen", async ({ page }) => {
+    test.setTimeout(240_000);
+    const recording = song();
+    const set = sevenStems(43);
+    await page.goto("/templates/song-studio");
+    await keepStems(
+      page,
+      { name: "01-strum-pop-c.mp3", buffer: recording.buffer },
+      [42, 43, 44],
+      Object.fromEntries(
+        (
+          [
+            "vocals",
+            "drums",
+            "bass",
+            "other",
+            "guitar",
+            "piano",
+            "rest",
+          ] as const
+        ).map((name) => [name, wav(set[name], set.rate)]),
+      ),
+    );
+    const frame = toolFrame(page);
+    await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+    await page.getByTestId("media-panel-file").setInputFiles(recording);
+    await expect(frame.locator("#key")).toHaveText("C major", {
+      timeout: 60_000,
+    });
+    await frame
+      .getByRole("button", { name: "Stems", exact: true })
+      .press("Enter");
+    const tracks = frame.locator("#hear .track");
+    await expect(tracks).toHaveCount(6);
+    await expect(frame.locator("#offer")).toBeHidden();
+    const fit = await frame.locator("#hear").evaluate(() => {
+      const top = (el: Element) => el.getBoundingClientRect();
+      // As tall as the screen's own buttons (All parts, under the tracks).
+      const screenButton = top(document.getElementById("hear-all")!).height;
+      return {
+        wide: document.documentElement.scrollWidth - innerWidth,
+        rows: [...document.querySelectorAll("#hear .track")].map((row) => ({
+          over: row.scrollWidth - row.clientWidth,
+          // The waveform under the name and the buttons.
+          stacked:
+            top(row.querySelector(".wave")!).top >=
+            top(row.querySelector("span")!).bottom - 1,
+          waveWide: top(row.querySelector(".wave")!).width,
+          buttons: [...row.querySelectorAll("button")].map(
+            (b) =>
+              [Math.round(top(b).height), Math.round(screenButton)] as [
+                number,
+                number,
+              ],
+          ),
+        })),
+      };
+    });
+    expect(fit.wide).toBeLessThanOrEqual(0);
+    for (const row of fit.rows) {
+      expect(row.over).toBeLessThanOrEqual(0);
+      expect(row.stacked).toBe(true);
+      expect(row.waveWide).toBeGreaterThan(200);
+      expect(row.buttons).toHaveLength(3);
+      for (const [height, screenButton] of row.buttons)
+        expect(height).toBeGreaterThanOrEqual(screenButton - 1);
+    }
+  });
 });
