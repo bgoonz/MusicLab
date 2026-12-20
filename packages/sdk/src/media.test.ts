@@ -557,3 +557,132 @@ describe("lab.media opens (Song Studio 2)", () => {
     await expect(old.stopRecording()).resolves.toBe(false);
   });
 });
+
+describe("lab.media's separated parts (20 December 2026)", () => {
+  const base: MediaState = {
+    loaded: true,
+    name: "song.mp3",
+    duration: 60,
+    time: 0,
+    playing: false,
+    rate: 1,
+    start: 0,
+    end: 60,
+    loop: false,
+    kind: "audio",
+    transpose: 0,
+    focus: "full",
+    gap: 0,
+    trainer: null,
+    mirror: false,
+    passes: 0,
+    markers: [],
+  };
+  const levels = { vocals: 1, drums: 1, bass: 1, other: 1 };
+  function host(answer: unknown = true) {
+    const requests: [string, unknown][] = [];
+    let listener: (event: InputEvent) => void = () => {};
+    const api = createMedia(
+      true,
+      async (method, params) => {
+        requests.push([method, params]);
+        return answer;
+      },
+      (l) => {
+        listener = l;
+      },
+    );
+    return {
+      api,
+      requests,
+      emit: (state: MediaState) => listener({ kind: "media", state }),
+    };
+  }
+
+  it("lists the parts with their levels, keeps each part's waveform, and saves a part on request", async () => {
+    const { api, requests, emit } = host();
+    emit({
+      ...base,
+      peaks: [0.5],
+      stems: {
+        status: "ready",
+        levels,
+        parts: [
+          { name: "vocals", level: 0.4 },
+          { name: "drums" },
+          { name: "bass", level: 0.3 },
+          { name: "other", level: 0.6 },
+          { name: "guitar", level: 0.5 },
+          { name: "piano", level: 0.001 },
+          { name: "rest", level: 0.2 },
+        ],
+      },
+      stemPeaks: { guitar: [0.1, 0.9], piano: [0, 0] },
+    });
+    expect(api.stems.parts?.map((part) => part.name)).toEqual([
+      "vocals",
+      "drums",
+      "bass",
+      "other",
+      "guitar",
+      "piano",
+      "rest",
+    ]);
+    expect(api.stems.parts?.[5]).toEqual({ name: "piano", level: 0.001 });
+    expect(api.stemPeaks("guitar")).toEqual([0.1, 0.9]);
+    expect(api.stemPeaks("vocals")).toEqual([]);
+    // The waveforms come once; later states without them keep them.
+    emit({
+      ...base,
+      time: 3,
+      stems: { status: "ready", levels, parts: [{ name: "guitar" }] },
+    });
+    expect(api.stemPeaks("guitar")).toEqual([0.1, 0.9]);
+    // Saving goes to the app, which answers whether it took the press.
+    expect(await api.saveStem("guitar")).toBe(true);
+    expect(requests).toEqual([
+      ["media.control", { action: "save-stem", stem: "guitar" }],
+    ]);
+    // A part the song hasn't got is never asked for.
+    emit({
+      ...base,
+      stems: { status: "ready", levels, parts: [{ name: "vocals" }] },
+    });
+    expect(await api.saveStem("piano")).toBe(false);
+    expect(requests).toHaveLength(1);
+    // Another song: its parts' waveforms are not the last one's.
+    emit({ ...base, name: "other.mp3", peaks: [0.2], stems: { status: "ready-to-ask", levels } });
+    expect(api.stemPeaks("guitar")).toEqual([]);
+  });
+
+  it("an app from before parts: four levels, nothing to save, no waveforms", async () => {
+    const { api, requests, emit } = host();
+    emit({ ...base, stems: { status: "ready", levels } });
+    expect(api.stems.parts).toBeUndefined();
+    expect(api.stemPeaks("vocals")).toEqual([]);
+    expect(await api.saveStem("vocals")).toBe(false);
+    expect(requests).toEqual([]);
+    // Not separated at all (an older app has no stems): the same.
+    const old = host();
+    old.emit(base);
+    expect(old.api.stems.status).toBe("off");
+    expect(await old.api.saveStem("guitar")).toBe(false);
+  });
+
+  it("says false when the app didn't take the press", async () => {
+    const { api, emit } = host(false);
+    emit({
+      ...base,
+      stems: { status: "ready", levels, parts: [{ name: "drums" }] },
+    });
+    expect(await api.saveStem("drums")).toBe(false);
+  });
+
+  it("sends a piece of other's level with the rest", async () => {
+    const { api, requests } = host(undefined);
+    await api.setStems({ guitar: 0 });
+    expect(requests).toEqual([
+      ["media.control", { action: "set", settings: { stems: { guitar: 0 } } }],
+    ]);
+  });
+});

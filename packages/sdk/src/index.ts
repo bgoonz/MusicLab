@@ -272,6 +272,8 @@ export interface LabHost {
   mediaLink?: boolean | null;
   /** lab.media.transcribe takes `lines` and sends progress (hosts from before it hear 90 s at a time). */
   mediaLines?: boolean | null;
+  /** lab.media.transcribe takes `instruments` (MuScriptor: the app's service, or a developer's computer). */
+  mediaParts?: boolean | null;
   /** The page's passage picker takes a file from the tool (lab.reading.pickPassage). */
   pickPassage?: boolean | null;
   /**
@@ -556,6 +558,7 @@ function createLab(host: LabHost) {
       !!host.mediaAnalyze,
       { open: !!host.mediaOpen, link: !!host.mediaLink },
       !!host.mediaLines,
+      !!host.mediaParts,
     ),
     /**
      * Takes: the app records the musician and plays takes back, lined up with the clock or the

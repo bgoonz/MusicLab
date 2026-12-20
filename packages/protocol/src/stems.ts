@@ -10,19 +10,48 @@ import { z } from "zod";
 export const STEMS = ["vocals", "drums", "bass", "other"] as const;
 export type Stem = (typeof STEMS)[number];
 
+/**
+ * The finer pieces of `other` (20 December 2026, the six-source model): guitar, piano and the rest. A
+ * song separated by the service since then has them beside the four; one kept from before, or from a
+ * rolled-back service, has only the four. guitar + piano + rest is `other`.
+ */
+export const FINE_STEMS = ["guitar", "piano", "rest"] as const;
+export type FineStem = (typeof FINE_STEMS)[number];
+/** Every part a separated song can have, the four that make the whole first. */
+export const STEM_PARTS = [...STEMS, ...FINE_STEMS] as const;
+export type StemPart = (typeof STEM_PARTS)[number];
+
 /** What lab.media.analyze and transcribe can listen to instead of the whole mix. */
 export const STEM_SOURCES = [...STEMS, "no-drums"] as const;
 export type StemSource = (typeof STEM_SOURCES)[number];
 
 const level = z.number().min(0).max(1);
-/** How loud each stem plays, 0 (silent) to 1; a stem left out keeps its level. */
+/**
+ * How loud each stem plays, 0 (silent) to 1; a stem left out keeps its level. `guitar`, `piano` and
+ * `rest` are pieces of `other`: each plays at `other` times its own level, so `{ guitar: 0 }` is the
+ * whole song without the guitar. Hosts from before them drop them, and play `other` whole.
+ */
 export const StemLevelsSchema = z.object({
   vocals: level.optional(),
   drums: level.optional(),
   bass: level.optional(),
   other: level.optional(),
+  guitar: level.optional(),
+  piano: level.optional(),
+  rest: level.optional(),
 });
 export type StemLevels = z.infer<typeof StemLevelsSchema>;
+
+/** The most waveform points a part has (the same as the whole song's, AUDIO_PEAKS). */
+export const STEM_PEAKS = 400;
+
+/** One part of a separated song: its name, and how loud it is against the whole recording once known. */
+export const StemPartInfoSchema = z.object({
+  name: z.enum(STEM_PARTS),
+  /** 1 as loud as the recording, 0.01 forty decibels under it; under about 0.03 nothing is in it. */
+  level: z.number().min(0).max(16).optional(),
+});
+export type StemPartInfo = z.infer<typeof StemPartInfoSchema>;
 
 export const MediaStemsSchema = z.object({
   /**
@@ -36,7 +65,21 @@ export const MediaStemsSchema = z.object({
    * songs left, or the price in credit).
    */
   message: z.string().max(300).optional(),
-  levels: z.object({ vocals: level, drums: level, bass: level, other: level }),
+  levels: z.object({
+    vocals: level,
+    drums: level,
+    bass: level,
+    other: level,
+    guitar: level.optional(),
+    piano: level.optional(),
+    rest: level.optional(),
+  }),
+  /**
+   * With status "ready": the parts this song has (the four, or seven with guitar, piano and rest), in
+   * that order. Hosts that send it also answer the "save-stem" control and send each part's waveform
+   * (MediaState.stemPeaks); hosts from before it leave it out.
+   */
+  parts: z.array(StemPartInfoSchema).max(STEM_PARTS.length).optional(),
 });
 export type MediaStems = z.infer<typeof MediaStemsSchema>;
 
@@ -45,6 +88,9 @@ export const FULL_LEVELS = Object.freeze({
   drums: 1,
   bass: 1,
   other: 1,
+  guitar: 1,
+  piano: 1,
+  rest: 1,
 });
 
 /** Songs longer than this can't be separated (the service answers within two and a half minutes). */

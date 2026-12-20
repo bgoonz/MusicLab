@@ -150,7 +150,7 @@ export const TERMS: LegalDocument = {
 };
 
 export const PRIVACY: LegalDocument = {
-  updated: "19 December 2026",
+  updated: "20 December 2026",
   meta: {
     title: "Privacy policy | Practice Lab",
     description:
@@ -173,7 +173,8 @@ export const PRIVACY: LegalDocument = {
             "**Usage counts:** the live site records anonymous daily totals, such as how many visits came from search, how many tools were opened, how many practice sessions were finished, how often a tool shows an error, a sound doesn't start or the microphone can't be opened, and how many people come back to practice in the days and weeks after their first practice. To count people coming back, your browser keeps two dates on your device (the day you first practiced and the last day it counted you); they are not sent to us and are not tied to an account. These counts have no account ids, email addresses or text.",
             "**Google Analytics:** the live web app uses Google Analytics for site measurement. It collects usage data such as pages viewed, referral information, and browser and device information. For the public silent-bar metronome, we also measure whether the drill starts and whether it completes a cycle with an audible and a silent part. When you buy a credit pack, we record that a pack was bought and its price, without your name, email or payment details. Google Analytics is linked to our Google Ads account so we can see which of our ads lead to practice or a purchase; we don't use it for personalized advertising. The iPhone and iPad app doesn't use Google Analytics or our daily usage counts.",
             "**Cloudflare Web Analytics:** the live website also counts page views with Cloudflare Web Analytics. It does not use cookies and does not tie a visit to an account. It sees the page address, the referring page, and browser and device information. The iPhone and iPad app doesn't load it.",
-            "**Microphone and recordings:** tools that listen to you (a tuner, tap-along timing, takes) process the sound on your device. Recordings you make are saved only on your device. Neither is sent to us.",
+            "**Microphone and recordings:** tools that listen to you (a tuner, tap-along timing, takes) process the sound on your device. Recordings you make are saved only on your device. Neither is sent to us, unless you ask Song Studio to work on a recording (next point).",
+            "**Song Studio:** a song you open in Song Studio is played and analysed on your device. If you ask it to separate the instruments, or to write each instrument apart (Notes by MuScriptor), that recording is sent to our processing service (Modal) for that one job. The service keeps no copy: the recording is deleted when the job is done, and the result waits only until your browser collects it. To count free songs, our server records when each song was sent, with your account ID or, without an account, scrambled IDs for your browser and your network; nothing about the song itself.",
             "**Live lessons (beta, on the website only):** a live lesson's room (who is in it, and the details needed to connect the call) and its transcript are stored in the database so both people can see them. The call itself goes directly between the two browsers where it can, and otherwise through a Cloudflare relay that passes it along without storing it. If you turn on the transcript in Chrome, your browser sends the audio to Google's speech recognition service to turn it into text. Recordings you make stay on your device.",
           ],
         },
@@ -211,6 +212,7 @@ export const PRIVACY: LegalDocument = {
             "**Stripe:** payments for credit packs. Stripe collects your card details and billing address directly; we never see your card number.",
             "**Cloudflare:** runs the server that handles free AI, credits and payments, the relay for live-lesson calls, and cookie-free page counts on the website (Cloudflare Web Analytics).",
             "**OpenRouter** and the AI model providers it routes to: AI requests, as described above.",
+            "**Modal:** runs the processing service that separates a song's instruments and writes each instrument apart in Song Studio, on the recording you ask it to work on, as described above.",
             "**Formspree:** feedback messages.",
             "**Resend:** sends the one welcome email to a new account's address.",
             "**GitHub:** feedback messages, without your email, as public issues.",
@@ -256,7 +258,7 @@ export const PRIVACY: LegalDocument = {
     {
       heading: "Where data is processed",
       body: [
-        "Google, Cloudflare and OpenRouter may process data in countries other than your own. Their own terms describe how they protect it.",
+        "Google, Cloudflare, OpenRouter and Modal (in the United States) may process data in countries other than your own. Their own terms describe how they protect it.",
       ],
     },
     {

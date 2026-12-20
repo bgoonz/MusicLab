@@ -8,7 +8,7 @@ Version 5 is the [audit of 18 December](../log/2026-12-18-song-lab-audit.md): au
 ## What it does today
 
 One card: the song's name and facts (key, tempo, beats in a bar, bars), what is written (Chords, Lead sheet, Full
-score), one Play with the song's waveform, the page, then Speed, Key and Loop. **Instruments, Fix timing and Save
+score), one Play with the song's waveform, the page, then Speed, Key and Loop. **Stems, Fix timing and Save
 are screens that take the page's place** on a press and give it back (Back, or the same button again): nothing is
 stacked under anything else.
 
@@ -38,9 +38,10 @@ stacked under anything else.
     (the voice), Instruments (the other instruments, when the song is sung), bass and drums.
   - **Play plays the page or the recording** (19 December; Bryan: "it shouldn't play back the original audio").
     Over the lead sheet and the full score a switch says what Play plays: **What is written** or **The
-    recording**. The lead sheet starts on What is written: its tune on a piano over its chords, each struck on
-    its bar, at the written tempo and the player's speed (`playChart`, through `lab.sound`). The full score starts
-    on the recording and plays its staves as written when asked. While the page plays, the recording's waveform
+    recording**. Both pages start on What is written (20 December; Bryan: "I want what is written to be the
+    default"). The lead sheet plays its chords only (Bryan, 20 December: "it should just play the chords"): each
+    chord on an electric piano, struck on its bar and again on each bar line while it lasts, at the written tempo
+    and the player's speed (`playChart`, through `lab.sound`). The full score plays its staves as written. While the page plays, the recording's waveform
     is dimmed; leaving the page stops it. A swung song is written in straight eighths and the lead sheet plays
     them swung, the offbeat at two thirds of the beat (`writtenSeconds`, 19 December). The full score's own
     player (`<lab-sheet>`, `packages/sdk/src/sheet-timing.ts` `timeSteps`) still plays them straight: it reads
@@ -48,8 +49,10 @@ stacked under anything else.
   - **Written as** sits beside it: Work it out, One line, One instrument playing chords, Piano, A band. It was
     in Settings, where nobody found it. **The musician's choice is kept for the song and wins** (19 December):
     One line, One instrument and Piano are written from the whole recording, and a separation (now, later or
-    from an earlier visit) adds no staff to them; its parts are still there to hear in Instruments. Work it
-    out and A band take the separated parts again. The staves chosen in Settings are kept for the song too.
+    from an earlier visit) adds no staff to them; its parts are still there to hear in Stems. Work it
+    out and A band take the separated parts again. Work it out also tells one instrument playing chords from a
+    band by whether anything sounds under a guitar's lowest note (D2); the score's `layout` ("line", "piano",
+    "chords" or "band") says what was written, and the staff names follow it. The staves chosen in Settings are kept for the song too.
   - **Chords written** sits beside it when the page is one instrument playing chords: **Each strum** (the
     default: the chord written again each time it is struck, its rests too; `songScore`'s `strums`) or **Held**
     (each chord once, held as long as it lasts). Kept for the song; a change writes the page again at once and
@@ -70,16 +73,31 @@ stacked under anything else.
   notes (its bass struck alone first, or left ringing) belongs to it; fewer than three is a line, which keeps
   its own notes (a run between two chords). Bryan's take comes out as Gm6 held two bars, Cm with its ninth, D,
   the run down, Gm6 four bars, and so on: 116 signs on the page. Middle C and above go on the upper staff.
+- **Notes ring as long as they were heard** (20 December; Bryan: sustained chords with a few moving notes came out
+  as two choppy lines). On one instrument's staves a note lasts as long as the model heard it ring, up to where
+  its pitch is struck again, and the page ties it under the notes that move (`packages/sdk/src/song/ring.ts`,
+  `musicxml.ts` `chordsOf`). The lead sheet's tune is the top of what is played (`score.lead`, `topLine`).
 - **The page is as tall as the screen has room for** (320 to 640 px on a computer, from `screen.availHeight`; the
   app sizes a tool to its content, so the tool can't ask the window). A phone keeps its own height, and Full
   screen gives the page the whole window.
-- **Instruments** (a screen). Before a song is separated: the same offer, and Bring out (bass, middle or treble of
-  the whole song). After: each part with **Solo** (that part alone, one at a time) and **Mute** (everything but
-  it, to play it yourself), and All parts. A part with nothing in it says **Nothing heard** and can't be
-  pressed; Other instruments says what it holds (guitars, keys and the rest); and a song that is one instrument
-  says why its guitar is in two (there is no guitar part: [the model has four](#stems-live-17-december-2026)). A part alone plays its own file, so it starts at once; a mix of
-  several is made first (`stems.ts` `stemAlone`, `mixStems`). The musician stays where they are while each part
-  is written down again.
+- **Stems** (a screen; it was Instruments until 20 December. Bryan: "a button that takes me to a screen where I
+  can look at the audio file broken up into stems, one for guitar, one for bass, one for piano ... I don't want
+  that to get confused with the existing functionality"). Before a song is separated: what the screen is ("Split
+  the recording into its instruments: vocals, drums, bass, guitar, piano and the rest ..."), the one-press offer
+  with its price and what leaves the device, every reason it can't (a video, over six and a half minutes, the free
+  songs used up), and where the app can't separate at all, "Separating isn't available here." Under it, **Bring
+  out** (bass, middle or treble of the whole song, no separating needed). While it works, the same sentence as
+  above the score. After: **a track per part**, Vocals, Drums, Bass, Guitar, Piano and Other instruments (a song
+  separated before 20 December, or by a rolled-back service: Vocals, Drums, Bass and Other instruments, "guitars,
+  keys and the rest"). Each track has its own **waveform** (a press or drag on it goes to that place in the song;
+  the place in the song shows on every track), **Solo** (that part alone, one at a time), **Mute** (everything but
+  it, to play it yourself; muting Guitar plays vocals, drums, bass, piano and the rest) and **Save** (that part's
+  own file, "Song - Guitar.m4a", at once). A part with nothing in it says **Nothing heard** and can't be pressed.
+  Then All parts and Show the full score. Play, Speed, Key and Loop drive what is heard. A song that is one
+  instrument says so; with a four-part set it also says why its guitar is in two. A part alone plays its own
+  file, so it starts at once; a mix of several is made first (`stems.ts` `stemAlone`, `mixStems`). The musician
+  stays where they are while each part is written down again. On a phone each track's name and buttons share a
+  line and the waveform goes under them. A recorded take gets the same screen and offer.
 - **Fix timing** (a screen, with the page kept under it to show each press): Half tempo, Double tempo, Tap the
   beat, Beats in a bar, Bar line earlier and later, A bar starts here, As heard. A recording can't always say
   these, so the musician does, and the song is written again at once from the same notes. **The fixes are kept
@@ -188,7 +206,10 @@ beat is (`rhythm.ts`: kick, snare, backbeat), and the bass is heard alone.
 `packages/sdk/src/song/*.test.ts`, `tests/bench/roundtrip.test.ts`, `tests/bench/band.test.ts`,
 `tests/bench/song.test.ts`, `tests/e2e/song-studio.spec.ts` (the score opening by itself, the screens, follow and
 jump, loop, key, fix timing kept for the next visit, save with the full score's PDF, a phone's and a tall screen's
-fit, Solo and Mute, the four staves, staying in Instruments through a separation, a song of a length the note
+fit, Solo and Mute, the four staves, staying in Stems through a separation, Stems' six tracks (offer, one
+press, a waveform each, Solo and Mute on Guitar, All parts, Save downloading "Song - Guitar", Nothing heard, a
+press on a track's waveform), four tracks from a kept four-part set and from a four-file service (Save asking first
+on `/edit`), six tracks on a phone, a recorded take's offer, the sentence where separating isn't available, a song of a length the note
 model couldn't take and one over three minutes, and the page as chosen: each strum or held, kept for the next
 visit, no staff from the separated parts on one instrument's page, both MIDI files' meter, and nothing sent); `apps/web/src/sandbox/model-pieces.test.ts` (the same rows in
 stretches as in one go). Playing is checked in Chromium only: the test
@@ -196,7 +217,7 @@ browser's WebKit ends an MP3 in a hidden `<video>` at once ([C26](../human-tasks
 
 ## Stems (live 17 December 2026)
 
-With `lab.media.offer({ stems: true })` the player gets an **Instruments** section, closed by default. (In Song Studio the player is folded away, so its Instruments screen and the offer above its Full score are where this shows; the player returns for the question when the tool can't ask it itself.) When the
+With `lab.media.offer({ stems: true })` the player gets an **Instruments** section, closed by default, with a slider for each of the four parts (not the finer three). (In Song Studio the player is folded away, so its Stems screen and the offer above its Full score are where this shows; the player returns for the question when the tool can't ask it itself.) When the
 Worker's public offer says stems are set up (`STEMS_URL` and `STEMS_SECRET`; [E27](../human-tasks.md#e27)) and the
 song is audio of at most six and a half minutes, it offers to separate the song: the musician reads that the song
 is sent to the separation service and deleted there, and what it costs, and presses the button. **One press does
@@ -205,8 +226,8 @@ built-in template's own button (Song Studio's Separate the instruments, on its o
 The app checks the press was real (`controller.ts` `#pressedInTool`, as for the file chooser); that says a press
 happened in the tool, not on which button, so community, AI-built and edited tools (and the Workshop's
 `/edit` page) get the player's own button instead (`ToolFrame.tsx`, only where `openTool` is given). The app takes a ticket (`POST /free/stems/ticket`, App Check), posts the file straight to the
-service and gets four parts back, kept in the browser's private files under the song's name, size and length, so
-the next visit uploads nothing (and works signed out or offline). Until then nothing about stems shows anywhere.
+service and gets the parts back (seven since 20 December, below), kept in the browser's private files under the
+song's name, size and length, so the next visit uploads nothing (and works signed out or offline). Until then nothing about stems shows anywhere.
 
 **Who pays** (Bryan, 17 December 2026, [plan](../plans/song-studio.md#decided-stems-behind-credits-bryan-17-december-2026)):
 
@@ -242,8 +263,10 @@ the next visit uploads nothing (and works signed out or offline). Until then not
 
 - Code: `apps/web/src/sandbox/stems.ts` (ticket, upload, zip, keeping, mixing), `MediaPanel.tsx` (Instruments),
   `media-transcribe.ts` (one stem for `analyze` and `transcribe`), `apps/worker/src/stems.ts` (who pays),
-  `services/stems/app.py`. Tests: `apps/worker/src/app.test.ts` ("Song Studio stems"), `stems.test.ts`,
-  `services/stems/test_ticket.py`, and `tests/e2e/song-studio.spec.ts` (one press on the template's page, the
+  `services/stems/app.py`. Tests: `apps/worker/src/app.test.ts` ("Song Studio stems"), `stems.test.ts` (seven
+  files, four, a missing one of the four; a piece of other left out is the whole less it; waveforms and levels;
+  the saved file's name), `packages/protocol/src/media.test.ts`, `packages/sdk/src/media.test.ts`,
+  `services/stems/test_ticket.py` (which files the zip holds), and `tests/e2e/song-studio.spec.ts` (one press on the template's page, the
   player's button on `/edit`; they run only with `E2E_FREE_API=https://free.test`, since the test app has no
   Worker address otherwise).
 - The app asks the Worker whether it can separate songs when a tool first offers it. A song that opened before
@@ -251,8 +274,13 @@ the next visit uploads nothing (and works signed out or offline). Until then not
 - Playing: the parts at their levels are mixed into one WAV that the player's own element plays; all at full is
   the original file again, and one part alone at full is that part's own file (nothing decoded, so it plays at
   once: about 35 ms on a 3.5 minute song).
-- For tools: `lab.media.stems`, `separate()`, `setStems()`, `transcribe({ stem })`, `analyze({ stem })`;
-  `lab.notation.songScore(..., { melodyNotes, bassNotes, otherNotes, drums })`.
+- For tools: `lab.media.stems` (with `parts: [{ name, level? }]` once separated), `separate()`, `setStems()`
+  (guitar, piano and rest play at other × their own level), `stemPeaks(part)` (a part's waveform, shaped like
+  `peaks`, worked out once per song in the app from the kept files), `saveStem(part)` (that part's own file to the
+  device: only from a press in the tool, with "export"; at once in the app's own templates, after the app's own
+  question in any other tool; on the phone apps through the share sheet, as every save), `transcribe({ stem })`,
+  `analyze({ stem })`; `lab.notation.songScore(..., { melodyNotes, bassNotes, otherNotes, drums })`. An app from
+  before `parts` gives four parts, no waveforms and no Save, and Song Studio shows four tracks without Save.
 - Song Studio writes the melody from the vocals (from the other instruments when nobody sings), the bass from the
   bass, and a drum part from the drums. When the song is sung, the other instruments get a staff of their own
   (`songScore`'s `otherNotes`: placed on the beat the other lines and the drums set, with no say in it, so the
@@ -261,7 +289,32 @@ the next visit uploads nothing (and works signed out or offline). Until then not
   arriving then doesn't write the page again or stop what plays.
 - Older phone apps: every field is optional on the wire; they have no stems and behave as before.
 
-**The service** ([E27](../human-tasks.md#e27), [log](../log/2026-12-17-e27-stems.md)). Demucs htdemucs on one T4 GPU
+**Six parts** (Bryan, 20 December 2026: "one for guitar, one for bass, one for piano, one for each of the
+instruments"). The service runs Demucs `htdemucs_6s` (drums, bass, other, vocals, guitar, piano) and sends seven
+files: `vocals`, `drums`, `bass` and `other` as always, where `other` is the model's guitar + piano + other
+added before encoding (so the four still make the whole song, and transcription and older apps read exactly the
+names they know), and `guitar`, `piano` and `rest` (the model's "other"). The app takes the three only when all
+are there; a set kept from before, or from a rolled-back service, has four and opens and plays as before. Kept
+sets store all seven. Song Studio's score still comes from the four (the melody from `vocals`, the other
+instruments from `other`), now the six-part model's. The model's authors say its **piano part is weak** ("not
+working great at the moment", the Demucs README), and [E31](../human-tasks.md#e31) noted its "everything else" is worse than the four-part
+model's; how its vocals, bass and drums score on the full-score benchmark against the four-part model's is not
+measured yet. The seven AAC files are encoded side by side (the GPU container has 4 CPUs for it).
+
+- Not measured before deploying: the six-part model's time on a 6.5 minute song against the front door's 135 s
+  (the four-part model took 121 s from cold, and three more files are encoded, in parallel), the zip's size (worked out,
+  not measured: 160 kbit/s AAC is 1.2 MB a minute a file, so seven files are about 29 MB for a 3.5 minute song
+  and 55 MB for 6.5 minutes, against 17 and 31 MB with four; that is the download back to the musician and what
+  the browser keeps), and the parts' quality on real songs.
+- Deploy and check (Bryan): `~/.local/bin/modal deploy services/stems/app.py` (rebuilds the image with the new
+  weights: a few minutes), then `python3 services/stems/test_ticket.py`; separate a 6.5 minute song on the live
+  site (or in Song Studio on a preview) and read the time in `~/.local/bin/modal app logs practice-lab-stems`;
+  cost with `~/.local/bin/modal billing report --for today --show-resources`. Too slow: lower `overlap` in
+  `Stems.run` (0.25 to 0.1) or go back with `git revert` of the service commit and deploy again; the app handles
+  both four and seven files.
+
+**The service** ([E27](../human-tasks.md#e27), [log](../log/2026-12-17-e27-stems.md)). Demucs htdemucs (htdemucs_6s
+since 20 December, once deployed) on one T4 GPU
 at Modal, app `practice-lab-stems` in Bryan's workspace `bryan-guner`, at
 `https://bryan-guner--practice-lab-stems-stems-web.us-east.modal.run/separate` (also `stemsOrigin` in `deploy.json`
 and the site's CSP `connect-src`). It scales to zero, waits 30 s after a song for the next one, runs at most two
@@ -286,3 +339,46 @@ five such requests the only container running had no GPU). Big WAVs on slow conn
   `modal app stop practice-lab-stems` stops the service itself.
 - The shared secret is in Modal (secret `stems`), the Worker (`STEMS_SECRET`) and the Mac's Keychain
   (`practice-lab-stems-secret`), so it can be set again without anyone reading it.
+
+## Notes by MuScriptor: the instruments named (live 20 December 2026)
+
+Bryan, 20 December 2026: Song Studio to use whatever did best on the benchmarks, keeping the separation for
+hearing and practising each part. On the eight band songs that was MuScriptor medium told the song's instruments:
+whole-mix note F1 0.73 (Basic Pitch 0.41), the bass part 0.94 and the melody 0.75, with nothing separated
+([tests/bench/band/README.md](../../tests/bench/band/README.md)). On one guitar alone the usual way did as well
+or better ([../../tests/bench/guitarset/muscriptor.md](../../tests/bench/guitarset/muscriptor.md)), so it is used
+for a band only.
+
+MuScriptor's weights are CC BY-NC 4.0. Kyutai gave Practice Lab permission on 20 December 2026, a plain yes with no
+conditions (Bryan); the page credits "Notes by MuScriptor (Kyutai, Mirelo)" anyway. The service, its cost and the
+off switch: [services/transcription/README.md](../../services/transcription/README.md). The separation is
+unchanged: it gives the sound of each part (Stems: Solo, Mute, Save, slowed down); MuScriptor gives only notes.
+
+- **Who gets it:** everyone, signed in or not, free up to a monthly budget (`NOTES_MONTHLY_MAX` songs, the Worker's
+  `notes.ts`), with brakes: songs a day for everyone together, per account or browser, and per network. When the
+  Worker says no, the song is written the usual way and the status says why. A development build can use MuScriptor
+  on the developer's own computer instead (`localStorage["practice-lab:local-parts"]`, `local-parts.ts`).
+- **Asked as a song opens:** "What's playing in this song?" lists the instruments; **Write it down** has MuScriptor
+  write them, **Not sure: the usual way** (or Escape) doesn't. The beat and chords are found meanwhile; the notes
+  wait for the answer. Asked once a song (kept with it); Settings' **Instruments in the song** changes it after.
+- **The score:** a part per instrument named, written as that instrument's part is (`song/instruments.ts`): top
+  to bottom the tune, guitars, keys, bass, drums; a guitar and a bass guitar an octave above how they sound, a
+  keyboard on two staves, a guitar's line over what rings under it as two voices, the drums' hands over the kick.
+  Each part names its instrument in the MusicXML (General MIDI program and MusicXML sound), so MuseScore opens it
+  as that instrument. Settings' **Staves in the score** lists the instruments to leave out. Swung sixteenths are
+  written straight with a "Swung 16ths" mark.
+- **Played as written:** each part on the app's own sound for its instrument, the drums on the sampled kit
+  (`sheet-sounds.ts`, for any MusicXML). Tapping a staff shows it alone and plays it alone (as written; from the
+  recording, its separated part when the song is separated).
+- **On the wire** (all optional): `TranscribeRange.instruments` (MuScriptor's group names,
+  `MEDIA_PART_INSTRUMENTS`); `Transcription.parts`, `drums` and `grid`; init `mediaParts`, said when the Worker's
+  public offer has `notes` (asked as the app loads) or the developer's switch is on. `media-transcribe.ts` sends the
+  decoded whole song (mono, 22,050 Hz) as one WAV; `hosted-parts.ts` takes a ticket, sends it, and asks after the
+  job every few seconds.
+- **Not done yet:** its own beat grid for the bars, a tab from its guitar part, staccato marks, and real-recording
+  benchmarks.
+- Tests: `apps/web/src/sandbox/hosted-parts.test.ts`, `local-parts.test.ts`, `media-transcribe.test.ts`,
+  `packages/sdk/src/song/song.test.ts` (the named parts, beams, voices, octaves, swung sixteenths),
+  `packages/sdk/src/sheet-sounds.test.ts`, the Worker's `app.test.ts` ("Song Studio notes"), and four in
+  `tests/e2e/song-studio.spec.ts` (the service with a stand-in Worker, run with `E2E_FREE_API`; the developer's
+  switch; the dialog, staves and a staff tapped; and no trace of it when off).

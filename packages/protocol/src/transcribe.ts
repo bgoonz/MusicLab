@@ -32,6 +32,58 @@ const SongNotesSchema = z
   .array(TranscribedNoteSchema)
   .max(TRANSCRIBE_LIMITS.songNotes);
 
+/**
+ * The instruments lab.media.transcribe's `instruments` takes: MuScriptor's instrument groups
+ * (services/transcription/README.md). Only an app whose init says `mediaParts` answers them, and today that is
+ * a development build on a developer's computer: MuScriptor's weights are CC BY-NC 4.0 and permission is asked,
+ * not given (20 December 2026).
+ */
+export const MEDIA_PART_INSTRUMENTS = [
+  "acoustic_piano",
+  "electric_piano",
+  "chromatic_percussion",
+  "organ",
+  "acoustic_guitar",
+  "clean_electric_guitar",
+  "distorted_electric_guitar",
+  "acoustic_bass",
+  "electric_bass",
+  "violin",
+  "viola",
+  "cello",
+  "contrabass",
+  "orchestral_harp",
+  "timpani",
+  "string_ensemble",
+  "synth_strings",
+  "voice",
+  "orchestra_hit",
+  "trumpet",
+  "trombone",
+  "tuba",
+  "french_horn",
+  "brass_section",
+  "soprano_and_alto_sax",
+  "tenor_sax",
+  "baritone_sax",
+  "oboe",
+  "english_horn",
+  "bassoon",
+  "clarinet",
+  "flutes",
+  "synth_lead",
+  "synth_pad",
+  "drums",
+] as const;
+export type MediaPartInstrument = (typeof MEDIA_PART_INSTRUMENTS)[number];
+
+/** One instrument's notes, as the model labelled them (`instrument` may name one it wasn't told of). */
+export const TranscribedPartSchema = z.object({
+  instrument: z.string().min(1).max(40),
+  notes: SongNotesSchema,
+});
+export type TranscribedPart = z.infer<typeof TranscribedPartSchema>;
+
 export const TranscriptionSchema = z.object({
   notes: SongNotesSchema,
   /**
@@ -62,6 +114,21 @@ export const TranscriptionSchema = z.object({
    * Added 19 December 2026; older apps leave it out.
    */
   level: z.number().min(0).max(16).optional(),
+  /**
+   * Asked for with `instruments` (an app whose init says `mediaParts`): each instrument's notes on their own,
+   * in the order named, and the drums' hits. `notes` then holds every pitched note together. Added
+   * 20 December 2026; every other app leaves these out.
+   */
+  parts: z.array(TranscribedPartSchema).max(48).optional(),
+  drums: z.array(DrumHitSchema).max(DRUM_HITS_MAX).optional(),
+  /** The beats and bar lines the same model found, seconds in the file (none when it found none). */
+  grid: z
+    .object({
+      beats: z.array(z.number().min(0).max(86_400)).max(4000),
+      downbeats: z.array(z.number().min(0).max(86_400)).max(4000),
+      meter: z.number().int().min(1).max(16).nullable(),
+    })
+    .optional(),
 });
 export type Transcription = z.infer<typeof TranscriptionSchema>;
 
@@ -74,6 +141,11 @@ export const TranscribeRangeSchema = z
     stem: z.enum(STEM_SOURCES).optional(),
     /** Also answer `lines`, and hear up to a whole song at once (lab.media only). */
     lines: z.boolean().optional(),
+    /**
+     * The instruments in the recording: answer each one's notes apart (`parts`), up to a whole song at once.
+     * Only where the app's init says `mediaParts` (lab.media only).
+     */
+    instruments: z.array(z.enum(MEDIA_PART_INSTRUMENTS)).max(16).optional(),
   })
   .refine(
     ({ from, to }) => from === undefined || to === undefined || to > from,

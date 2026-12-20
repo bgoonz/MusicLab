@@ -7,7 +7,7 @@
     "description": "Open a song you have, or record one, and get it written down: its chords bar by bar, a lead sheet and a full score, with its key, tempo and sections. Separate the instruments to hear any part alone. Slow it down, loop any bars, change the key, and save as PDF, MusicXML or MIDI.",
     "category": "Play-along",
     "permissions": ["media", "export"],
-    "instructions": "Press Open a song and choose a file, press Record yourself, or pick a saved recording. Song Studio listens and writes the song down: the chords first, then the notes, and the full score opens when it is ready. Chords follows the song bar by bar: press a bar to jump there. Lead sheet is the melody with the chords above. For a full score with every instrument on its own staff, drums too, press Separate the instruments; in Instruments, Solo then plays one part alone and Mute leaves one out. Speed slows the song without changing its pitch, Key moves it to another key, and Loop repeats the bars from the one you press. A computer can't always tell 60 beats a minute from 120, or where a bar starts: Fix timing corrects that in one press, and the fix is kept for that song. Save gives a PDF, MusicXML or MIDI. Settings has the title, simpler chord names, a capo, the paper size and every player control. Chords and notes are estimates: check them by ear.",
+    "instructions": "Press Open a song and choose a file, press Record yourself, or pick a saved recording. Song Studio listens and writes the song down: the chords first, then the notes, and the full score opens when it is ready. Chords follows the song bar by bar: press a bar to jump there. Lead sheet is the melody with the chords above. For a full score with every instrument on its own staff, drums too, press Separate the instruments; in Stems each instrument has its own track to Solo, Mute or Save. Speed slows the song without changing its pitch, Key moves it to another key, and Loop repeats the bars from the one you press. A computer can't always tell 60 beats a minute from 120, or where a bar starts: Fix timing corrects that in one press, and the fix is kept for that song. Save gives a PDF, MusicXML or MIDI. Settings has the title, simpler chord names, a capo, the paper size and every player control. Chords and notes are estimates: check them by ear.",
     "settings": [
       { "key": "lines", "label": "Score lines", "type": "select", "default": "both",
         "options": [{ "value": "both", "label": "Melody and bass" }, { "value": "melody", "label": "Melody only" }, { "value": "bass", "label": "Bass only" }] }
@@ -41,7 +41,7 @@
   }
 
   /* One song, one surface. The page in the middle is the only thing that changes: the written song, or a
-     screen that takes its place (Instruments, Fix timing, Save) and gives it back. */
+     screen that takes its place (Stems, Fix timing, Save) and gives it back. */
   .stage {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -291,17 +291,26 @@
     border-bottom: 1px solid var(--lab-line);
   }
 
-  /* Each separated part: its name, alone, or left out. */
+  /* Stems: each separated part a track of its own, with its name, its waveform, and Solo, Mute and Save. */
+  #parts-view {
+    justify-items: stretch;
+  }
+  #parts-view h3 {
+    margin: 0;
+    font-size: var(--lab-text-base);
+    font-weight: 650;
+  }
   .tracks {
     display: grid;
     gap: var(--lab-space-2);
-    width: min(100%, 30rem);
+    width: 100%;
   }
   .track {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr) auto;
+    grid-template-areas: "name wave buttons";
     align-items: center;
-    gap: var(--lab-space-2);
+    gap: var(--lab-space-2) var(--lab-space-3);
     padding: var(--lab-space-2) var(--lab-space-2) var(--lab-space-2)
       var(--lab-space-3);
     border: 1px solid var(--lab-line);
@@ -309,9 +318,25 @@
     background: var(--lab-surface);
     font-weight: 600;
   }
+  .track > span {
+    grid-area: name;
+    min-width: 0;
+  }
+  .track .wave {
+    grid-area: wave;
+  }
+  .track-buttons {
+    grid-area: buttons;
+    flex-wrap: nowrap;
+    gap: var(--lab-space-1h);
+  }
   .track.silent > span {
     color: var(--lab-muted);
     font-weight: 400;
+  }
+  .track.silent .wave path,
+  .track.empty .wave path {
+    opacity: 0.25;
   }
   .track small {
     font-weight: 400;
@@ -368,6 +393,32 @@
   }
   .set-actions {
     justify-content: flex-start;
+  }
+
+  /* Asked when a song is opened, where MuScriptor runs: the instruments in it. */
+  .ask-instruments {
+    max-width: min(40rem, calc(100vw - 2rem));
+    border: 1px solid var(--lab-line);
+    border-radius: var(--lab-radius);
+    padding: var(--lab-space-5);
+    background: var(--lab-surface);
+    color: inherit;
+    box-shadow: var(--lab-shadow-pop);
+  }
+  .ask-instruments::backdrop {
+    background: rgb(0 0 0 / 0.35);
+  }
+  .ask-instruments h2 {
+    margin: 0 0 var(--lab-space-2);
+    font-size: var(--lab-text-lg, 1.15rem);
+  }
+  .ask-instruments p {
+    margin: 0 0 var(--lab-space-4);
+  }
+  .ask-instruments .lab-row {
+    margin-top: var(--lab-space-5);
+    gap: var(--lab-space-2);
+    flex-wrap: wrap;
   }
 
   /* Which staff is which, above the full score. */
@@ -632,25 +683,22 @@
     #parts-ask button {
       width: 100%;
     }
-    /* The parts side by side, as on a mixing desk: all four on the page at once. */
-    .tracks {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      width: 100%;
-    }
+    /* A narrow screen: each part's name and buttons on a line, its waveform under them. */
     .track {
-      grid-template-columns: minmax(0, 1fr);
-      justify-items: stretch;
-      gap: var(--lab-space-1);
-      padding: var(--lab-space-1);
-      font-size: var(--lab-text-sm);
-      text-align: center;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        "name buttons"
+        "wave wave";
+      padding: var(--lab-space-1h) var(--lab-space-2);
     }
-    .track .more {
+    .track small {
       display: none;
     }
+    .track.empty .nothing {
+      display: inline;
+    }
     .track button {
-      min-width: 0;
-      padding-inline: 0;
+      padding-inline: var(--lab-space-2);
     }
     #mixer {
       gap: var(--lab-space-2);
@@ -740,7 +788,7 @@
     </div>
     <div class="go" id="go" role="group" aria-label="More for this song">
       <button id="parts-toggle" type="button" aria-pressed="false">
-        Instruments
+        Stems
       </button>
       <button id="fix-toggle" type="button" aria-pressed="false">
         Fix timing
@@ -853,7 +901,7 @@
           <p class="lab-muted" id="save-status" role="status"></p>
         </div>
 
-        <!-- One press from a full score: above the score and in Instruments, until the song is separated. -->
+        <!-- One press from a full score: above the score and in Stems, until the song is separated. -->
         <div class="offer" id="offer" hidden>
           <div class="offer-text">
             <strong>Every instrument on its own</strong>
@@ -871,102 +919,26 @@
           <div class="side" id="mixer" hidden>
             <p id="one-note" hidden>
               No drums and no voice were heard, so this is written as one
-              instrument. A separation only knows voice, drums, bass and
-              everything else: a guitar or a piano alone comes back in two
-              halves, its low notes under Bass and the rest under Other
-              instruments.
+              instrument.<span id="one-note-four">
+                A separation of this song only knows voice, drums, bass and
+                everything else: a guitar or a piano alone comes back in two
+                halves, its low notes under Bass and the rest under Other
+                instruments.</span
+              >
             </p>
             <p class="lab-muted" id="mixer-help">
               Solo plays one part alone. Mute leaves a part out, so you can play
-              it yourself.
+              it yourself.<span id="save-help">
+                Save keeps a part as a file.</span
+              >
             </p>
+            <!-- One track per part, written by drawTracks: the four parts, or seven with guitar and piano. -->
             <div
               class="tracks"
               id="hear"
               role="group"
-              aria-label="Which instruments play"
-            >
-              <div class="track" data-stem="vocals">
-                <span>Vocals<small class="nothing"> Nothing heard</small></span>
-                <button
-                  type="button"
-                  data-solo
-                  aria-pressed="false"
-                  aria-label="Solo vocals"
-                >
-                  Solo
-                </button>
-                <button
-                  type="button"
-                  data-mute
-                  aria-pressed="false"
-                  aria-label="Mute vocals"
-                >
-                  Mute
-                </button>
-              </div>
-              <div class="track" data-stem="drums">
-                <span>Drums<small class="nothing"> Nothing heard</small></span>
-                <button
-                  type="button"
-                  data-solo
-                  aria-pressed="false"
-                  aria-label="Solo drums"
-                >
-                  Solo
-                </button>
-                <button
-                  type="button"
-                  data-mute
-                  aria-pressed="false"
-                  aria-label="Mute drums"
-                >
-                  Mute
-                </button>
-              </div>
-              <div class="track" data-stem="bass">
-                <span>Bass<small class="nothing"> Nothing heard</small></span>
-                <button
-                  type="button"
-                  data-solo
-                  aria-pressed="false"
-                  aria-label="Solo bass"
-                >
-                  Solo
-                </button>
-                <button
-                  type="button"
-                  data-mute
-                  aria-pressed="false"
-                  aria-label="Mute bass"
-                >
-                  Mute
-                </button>
-              </div>
-              <div class="track" data-stem="other">
-                <span
-                  >Other<span class="more"> instruments</span
-                  ><small class="what"> guitars, keys and the rest</small
-                  ><small class="nothing"> Nothing heard</small></span
-                >
-                <button
-                  type="button"
-                  data-solo
-                  aria-pressed="false"
-                  aria-label="Solo other instruments"
-                >
-                  Solo
-                </button>
-                <button
-                  type="button"
-                  data-mute
-                  aria-pressed="false"
-                  aria-label="Mute other instruments"
-                >
-                  Mute
-                </button>
-              </div>
-            </div>
+              aria-label="The parts of the song"
+            ></div>
             <div class="lab-row">
               <button type="button" id="hear-all">All parts</button>
               <button type="button" id="to-score">Show the full score</button>
@@ -974,7 +946,7 @@
             <p class="lab-muted" id="hearing" role="status"></p>
           </div>
           <div class="side" id="range">
-            <span class="lab-label" id="focus-label">Bring out</span>
+            <h3 id="focus-label">Bring out</h3>
             <div
               class="lab-chips"
               id="focus"
@@ -995,7 +967,8 @@
               </button>
             </div>
             <p class="lab-muted">
-              Makes the low, middle or high sounds of the whole song stand out.
+              Makes the low, middle or high sounds of the whole song stand out,
+              without separating it.
             </p>
           </div>
         </div>
@@ -1008,10 +981,10 @@
             role="group"
             aria-labelledby="source-label"
           >
-            <button type="button" data-source="written" aria-pressed="false">
+            <button type="button" data-source="written" aria-pressed="true">
               What is written
             </button>
-            <button type="button" data-source="recording" aria-pressed="true">
+            <button type="button" data-source="recording" aria-pressed="false">
               The recording
             </button>
           </div>
@@ -1184,6 +1157,8 @@
             ><input id="want-drums" type="checkbox" checked /> Drums</label
           >
         </div>
+        <!-- The instruments named in the song: a staff each, written or left out (drawNamedStaves). -->
+        <div class="checks" id="named-staves" hidden></div>
       </section>
       <div class="lab-row set-actions">
         <button id="again" type="button">Listen again</button>
@@ -1364,13 +1339,16 @@
   // </tap-helpers>
   const METERS = ["", "4/4", "3/4", "2/4", "6/8"];
   /** The screens that take the page's place, by their buttons' names. */
-  const SCREENS = { parts: "Instruments", fix: "Fix timing", save: "Save" };
+  const SCREENS = { parts: "Stems", fix: "Fix timing", save: "Save" };
   /** A separated song's parts, as a sentence names them. */
   const PARTS = {
     vocals: "vocals",
     drums: "drums",
     bass: "bass",
     other: "other instruments",
+    guitar: "guitar",
+    piano: "piano",
+    rest: "other instruments",
   };
 
   let state = lab.media.state;
@@ -1384,8 +1362,269 @@
   let whole = null; // the whole recording's notes { notes, lines }, once heard: what one instrument is written from
   let single = false; // a separated song with no drums and no voice: one instrument, written whole
   let partLevels = {}; // a separated song's parts, how loud each is against the whole (0–1), as far as known
+  let namedHeard = ""; // the instruments MuScriptor wrote stemLines for (their names joined), or ""
+  let partsTrouble = ""; // why MuScriptor didn't write the instruments named, said beside the page written instead
+
+  // ---------- The instruments in the song: MuScriptor writes each apart ----------
+  // Where the app can (lab.media.canHearParts): its MuScriptor service, free for everyone up to a monthly budget,
+  // or MuScriptor on a developer's own computer (services/transcription/README.md). Kyutai gave permission to
+  // use its weights on 20 December 2026; the page credits it. On the eight band songs it wrote the bass part at
+  // 94% and the melody at 75% with the instruments named (tests/bench/band/README.md); with one instrument
+  // alone the usual way did as well, so it is for a band.
+  const INSTRUMENTS = [
+    ["voice", "Voice"],
+    ["acoustic_piano", "Piano"],
+    ["electric_piano", "Electric piano"],
+    ["organ", "Organ"],
+    ["acoustic_guitar", "Acoustic guitar"],
+    ["clean_electric_guitar", "Electric guitar, clean"],
+    ["distorted_electric_guitar", "Electric guitar, distorted"],
+    ["electric_bass", "Bass guitar"],
+    ["acoustic_bass", "Double bass"],
+    ["drums", "Drums"],
+    ["violin", "Violin"],
+    ["cello", "Cello"],
+    ["string_ensemble", "Strings"],
+    ["flutes", "Flute"],
+    ["clarinet", "Clarinet"],
+    ["soprano_and_alto_sax", "Alto or soprano sax"],
+    ["tenor_sax", "Tenor sax"],
+    ["trumpet", "Trumpet"],
+    ["trombone", "Trombone"],
+    ["chromatic_percussion", "Vibraphone, marimba, bells"],
+    ["synth_lead", "Synth lead"],
+    ["synth_pad", "Synth pad"],
+  ];
+  const BASSES = ["electric_bass", "acoustic_bass", "contrabass"];
+  /** Who carries the tune, first found first: the voice, then the instruments that usually play a line. */
+  const LEADS = [
+    "voice",
+    "flutes",
+    "soprano_and_alto_sax",
+    "tenor_sax",
+    "trumpet",
+    "clarinet",
+    "violin",
+    "synth_lead",
+    "trombone",
+    "chromatic_percussion",
+    "cello",
+  ];
+  const canName = !!lab.media.canHearParts;
+  let namedTimer = 0;
+  /** The instruments ticked, in the list's order. */
+  const named = () =>
+    canName
+      ? INSTRUMENTS.map(([id]) => id).filter(
+          (id) => $(`heard-${id}`) && $(`heard-${id}`).checked,
+        )
+      : [];
+  /** A band to write apart: two pitched instruments, or one with drums. One instrument alone: the usual way. */
+  const namedBand = () => {
+    const all = named();
+    const pitched = all.filter((id) => id !== "drums");
+    return pitched.length >= 2 ||
+      (pitched.length === 1 && all.includes("drums"))
+      ? all
+      : null;
+  };
+  if (canName) {
+    // Made here, not in the page: where the app can't, there is no trace of it.
+    const set = document.createElement("section");
+    set.className = "set";
+    set.setAttribute("aria-labelledby", "set-heard-title");
+    set.innerHTML =
+      '<h3 id="set-heard-title">Instruments in the song</h3>' +
+      '<p class="lab-muted">Each instrument you tick is written on its own staff. Tick none for the usual way. ' +
+      "Notes by MuScriptor (Kyutai, Mirelo).</p>" +
+      '<div class="checks" id="heard-instruments"></div>';
+    document.querySelector(".set-actions").before(set);
+    for (const [id, name] of INSTRUMENTS) {
+      const label = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.id = `heard-${id}`;
+      label.append(box, ` ${name}`);
+      $("heard-instruments").append(label);
+      // Ticked several at once: written again once, a moment after the last.
+      box.addEventListener("change", () => {
+        clearTimeout(namedTimer);
+        namedTimer = setTimeout(() => {
+          keep();
+          // Written again from the instruments now named (or the usual way when they make no band); the
+          // chords stay.
+          if (current && state.loaded) listen(true);
+        }, 700);
+      });
+    }
+  }
+  /**
+   * Asked as a song is opened, where MuScriptor runs (Bryan, 20 December 2026: naming the instruments makes
+   * the notes far more accurate, so it is asked first, not left in Settings). The answer ticks Settings'
+   * list, and listen() waits for it before writing the notes, so they are written once, the right way; the
+   * beat and chords are found meanwhile. Not asked again for a song answered before.
+   */
+  let asking = null; // the question up: a promise of the answer
+  const askedSongs = new Set(); // songs whose instruments were asked (kept with each song)
+  function askInstruments() {
+    if (!canName) return Promise.resolve();
+    let dialog = $("ask-instruments");
+    if (!dialog) {
+      dialog = document.createElement("dialog");
+      dialog.id = "ask-instruments";
+      dialog.className = "ask-instruments";
+      dialog.setAttribute("aria-labelledby", "ask-instruments-title");
+      dialog.innerHTML =
+        '<h2 id="ask-instruments-title">What\'s playing in this song?</h2>' +
+        '<p class="lab-muted">Tick every instrument you hear. Each is written on its own staff, and ' +
+        "knowing them makes the notes much more accurate. Notes by MuScriptor (Kyutai, Mirelo).</p>" +
+        '<div class="checks" id="ask-list"></div>' +
+        '<div class="lab-row"><button type="button" class="lab-primary" id="ask-write">Write it down</button>' +
+        '<button type="button" id="ask-skip">Not sure: the usual way</button></div>';
+      document.body.append(dialog);
+      for (const [id, name] of INSTRUMENTS) {
+        const label = document.createElement("label");
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.id = `ask-${id}`;
+        label.append(box, ` ${name}`);
+        $("ask-list").append(label);
+      }
+    }
+    for (const [id] of INSTRUMENTS)
+      $(`ask-${id}`).checked = $(`heard-${id}`).checked;
+    return new Promise((resolve) => {
+      const done = (write) => {
+        for (const [id] of INSTRUMENTS)
+          $(`heard-${id}`).checked = write && $(`ask-${id}`).checked;
+        if (current) askedSongs.add(current);
+        keep();
+        $("ask-write").onclick = $("ask-skip").onclick = dialog.oncancel = null;
+        if (dialog.open) dialog.close();
+        resolve();
+      };
+      $("ask-write").onclick = () => done(true);
+      $("ask-skip").onclick = () => done(false);
+      // Escape: the usual way.
+      dialog.oncancel = (event) => {
+        event.preventDefault();
+        done(false);
+      };
+      dialog.showModal();
+    });
+  }
+  /** The instruments named whose staves are left out of the score (Settings, Staves in the score). */
+  const namedOff = new Set();
+  /** Settings' staves when the instruments are named: one per instrument, as the score has them. */
+  function drawNamedStaves() {
+    const list =
+      !chosenOne() && stemLines && stemLines.instruments?.length
+        ? stemLines.instruments
+        : null;
+    const box = $("named-staves");
+    box.hidden = !list;
+    for (const id of ["want-melody", "want-bass"])
+      $(id).closest("label").hidden = !!list;
+    if (!list) return;
+    const names = new Map(INSTRUMENTS);
+    const key = list.map((i) => i.id).join(",");
+    if (box.dataset.list !== key) {
+      box.dataset.list = key;
+      box.textContent = "";
+      for (const { id } of list) {
+        const label = document.createElement("label");
+        const check = document.createElement("input");
+        check.type = "checkbox";
+        check.dataset.instrument = id;
+        label.append(check, ` ${names.get(id) || id}`);
+        box.append(label);
+      }
+    }
+    const boxes = [...box.querySelectorAll("input")];
+    for (const check of boxes)
+      check.checked = !namedOff.has(check.dataset.instrument);
+    // One staff is always written.
+    const on = boxes.filter((check) => check.checked);
+    for (const check of boxes)
+      check.disabled = on.length === 1 && check.checked;
+  }
+  $("named-staves").addEventListener("change", (event) => {
+    const id = event.target.dataset.instrument;
+    if (!id) return;
+    if (event.target.checked) namedOff.delete(id);
+    else namedOff.add(id);
+    drawNamedStaves();
+    keep();
+    write();
+  });
+
+  // ---------- A staff tapped on the score: shown alone, and heard alone ----------
+  /** The separated part an instrument's staff is heard in (the six-part separation has guitar and piano). */
+  const STEM_OF = {
+    voice: "vocals",
+    acoustic_piano: "piano",
+    electric_piano: "piano",
+    acoustic_guitar: "guitar",
+    clean_electric_guitar: "guitar",
+    distorted_electric_guitar: "guitar",
+    electric_bass: "bass",
+    acoustic_bass: "bass",
+    contrabass: "bass",
+  };
+  function stemFor(part) {
+    if (!part) return "";
+    if (part.clef === "percussion") return "drums";
+    const fine = hasFine();
+    if (part.instrument) {
+      const stem = STEM_OF[part.instrument];
+      if (stem === "guitar" || stem === "piano") return fine ? stem : "other";
+      return stem || (fine ? "rest" : "other");
+    }
+    return (
+      { Bass: "bass", Instruments: "other", Drums: "drums" }[part.name] || ""
+    );
+  }
+  let soloFromSheet = false; // the part playing alone was chosen by tapping its staff
+  /**
+   * Every part heard but the one shown alone (<lab-sheet> fires "isolate"): played as written, the others
+   * are silent; played from a separated recording, its part plays alone.
+   */
+  function hearIsolated(isolated) {
+    const parts = (shown && shown.parts) || [];
+    parts.forEach((_, i) =>
+      $("sheet").mute(i, !!isolated && i !== isolated.part),
+    );
+    const stems = lab.media.stems;
+    if (!isolated) {
+      if (soloFromSheet) {
+        soloFromSheet = false;
+        alone = "";
+        if (stems.status === "ready") mix();
+      }
+      return;
+    }
+    const part = parts[isolated.part];
+    if (!part) return;
+    const stem = stemFor(part);
+    const separated =
+      stems.status === "ready" && stem && trackNames().includes(stem);
+    if (separated) {
+      alone = stem;
+      soloFromSheet = true;
+      mix();
+    }
+    say(
+      hearWritten.score || separated
+        ? `Showing and playing the ${part.name} alone. Tap its staff again for every part.`
+        : `Showing the ${part.name} alone. To hear it alone, play what is written, or separate the instruments.`,
+    );
+  }
+  $("sheet").addEventListener("isolate", (event) =>
+    hearIsolated(event.detail.isolated),
+  );
+
   const QUIET = 0.03; // a part under this holds nothing (about 30 dB under the recording)
-  const hearWritten = { lead: true, score: false }; // on each written page: Play plays the page, or the recording
+  const hearWritten = { lead: true, score: true }; // on each written page: Play plays what is written (the default), or the recording
   let score = null; // the song as heard, with the musician's timing fixes
   let shown = null; // the same with its chords named as this musician wants them (simple, under a capo)
   let version = 0; // counts every rewrite, so a view knows whether it shows the latest
@@ -1526,6 +1765,13 @@
           other: $("want-other").checked,
           drums: $("want-drums").checked,
         },
+        ...(canName
+          ? {
+              instruments: named(),
+              asked: askedSongs.has(current),
+              instrumentsOff: [...namedOff],
+            }
+          : {}),
         at: Date.now(),
       };
       const newest = Object.keys(saved.songs).sort(
@@ -1579,6 +1825,14 @@
       for (const [name, id] of Object.entries(STAVES))
         if (typeof mine.staves[name] === "boolean")
           $(id).checked = mine.staves[name];
+    if (canName && Array.isArray(mine.instruments))
+      for (const [id] of INSTRUMENTS)
+        $(`heard-${id}`).checked = mine.instruments.includes(id);
+    if (mine.asked === true) askedSongs.add(current);
+    namedOff.clear();
+    if (Array.isArray(mine.instrumentsOff))
+      for (const id of mine.instrumentsOff)
+        if (typeof id === "string") namedOff.add(id);
     $("file").textContent = title();
     return true;
   }
@@ -1596,6 +1850,8 @@
     $("want-melody").checked = wanted !== "bass";
     $("want-bass").checked = wanted !== "melody";
     $("want-other").checked = $("want-drums").checked = true;
+    for (const [id] of canName ? INSTRUMENTS : [])
+      $(`heard-${id}`).checked = false;
   }
   /**
    * The page written again for how it is to be laid out. One instrument chosen is written from the whole
@@ -1687,6 +1943,7 @@
   function reset(place = true) {
     analysis = map = notes = lines = stemLines = whole = score = shown = null;
     single = false;
+    namedHeard = "";
     partLevels = {};
     analysed = false;
     version++;
@@ -1744,6 +2001,7 @@
     const troubles = [];
     stopped = false;
     noteTrouble = "";
+    partsTrouble = "";
     busy(true);
     if (!keep) {
       progress(0, "Listening…");
@@ -1768,11 +2026,17 @@
     }
     if (late()) return;
     draw();
+    // The instruments in the song, asked as it opened: the notes are written for the answer.
+    if (asking) {
+      progress(0.3, "Which instruments are playing? Waiting for your answer…");
+      await asking;
+      if (late()) return;
+    }
     try {
-      await hearNotes(to, late, keep ? 0 : 0.3);
+      await hearNotes(to, late, keep ? 0 : 0.3, troubles);
       // The instruments were separated meanwhile (each line from its own part), or the musician chose
       // another page meanwhile that needs other notes.
-      if (!late() && hearAgain()) await hearNotes(to, late, 0.3);
+      if (!late() && hearAgain()) await hearNotes(to, late, 0.3, troubles);
     } catch (error) {
       if (late()) return;
       noteTrouble = message(error, "Couldn't hear the notes.");
@@ -1783,14 +2047,84 @@
     await finish(troubles);
   }
 
+  /**
+   * The parts MuScriptor wrote: each instrument on its own (`instruments`, a part each on the page, written as
+   * that instrument's part is), and, for an app from before songScore's `instruments`, the page's old lines:
+   * the tune, the bass, the rest, and the drums.
+   */
+  function namedLines(heard) {
+    const byName = new Map(
+      (heard.parts || []).map((p) => [p.instrument, p.notes]),
+    );
+    const has = (id) => (byName.get(id) || []).length >= 8;
+    const melodyFrom = LEADS.find(has);
+    const bass = [];
+    const other = [];
+    for (const [id, list] of byName) {
+      if (id === melodyFrom) continue;
+      (BASSES.includes(id) ? bass : other).push(...list);
+    }
+    const byTime = (a, b) => a.time - b.time || a.midi - b.midi;
+    return {
+      melody: melodyFrom ? byName.get(melodyFrom) : [],
+      bass: bass.sort(byTime),
+      other: other.sort(byTime),
+      drums: heard.drums || [],
+      instruments: [...byName.keys()]
+        .filter((id) => id !== "drums" && has(id))
+        .map((id) => ({ id, notes: byName.get(id) })),
+    };
+  }
+
+  /** The song written from the instruments named, by MuScriptor: true when it is, false to go the usual way. */
+  async function hearNamed(band, to, late, at, troubles) {
+    const key = band.join(",");
+    if (namedHeard === key && stemLines) return true;
+    progress(at(0), "Writing down each instrument (MuScriptor)…");
+    let heard;
+    try {
+      heard = await lab.media.transcribe({ from: 0, to, instruments: band });
+    } catch (error) {
+      if (late()) return true;
+      partsTrouble = `${message(error, "MuScriptor couldn't write it.")} Written the usual way instead.`;
+      troubles.push(partsTrouble);
+      return false;
+    }
+    if (late()) return true;
+    const parted = namedLines(heard);
+    if (!parted.melody.length && !parted.bass.length && !parted.other.length) {
+      partsTrouble =
+        "MuScriptor heard no notes of the instruments named. Written the usual way instead.";
+      troubles.push(partsTrouble);
+      return false;
+    }
+    single = false;
+    stemLines = parted;
+    namedHeard = key;
+    notes = [...parted.melody, ...parted.bass];
+    lines = null;
+    return true;
+  }
+
   /** The notes: the whole song in one go, or each separated part on its own. `base`: how far the bar is. */
-  async function hearNotes(to, late, base) {
+  async function hearNotes(to, late, base, troubles = []) {
     const at = (fraction) => base + (1 - base) * fraction;
     const step = (from, share, text) => (f) =>
       late() || progress(at(from + share * f), text);
+    // The instruments named: MuScriptor writes the band apart, separated or not (no separation needed).
+    const band = chosenOne() ? null : namedBand();
+    if (band && (await hearNamed(band, to, late, at, troubles))) return;
+    namedHeard = "";
     // Not separated, or the musician chose one instrument's page: the whole recording at once. (A separated
     // song's parts are kept for a band page; listening to them is untouched.)
     const separated = lab.media.stems.status === "ready";
+    if ((!separated || chosenOne()) && whole) {
+      // Heard already (the instruments named were unticked): the same notes, written again.
+      notes = whole.notes;
+      lines = whole.lines;
+      if (!separated) stemLines = null;
+      return;
+    }
     if (!separated || chosenOne()) {
       progress(at(0), "Writing down the notes…");
       const heard = await lab.media.transcribe({
@@ -1899,9 +2233,12 @@
             : "Only the chords were clear enough to write down."
           : single
             ? "Written down as one instrument (no drums and no voice were heard): check it by ear."
-            : stemLines && !chosenOne()
-              ? "Written down, each instrument from its own part: check it by ear."
-              : "Written down from listening: check it by ear.",
+            : namedHeard && stemLines && !chosenOne()
+              ? "Written down by MuScriptor, each instrument named on its own staff: check it by ear."
+              : stemLines && !chosenOne()
+                ? "Written down, each instrument from its own part: check it by ear."
+                : "Written down from listening: check it by ear.",
+        partsTrouble,
         state.duration > LIMIT
           ? `This is the first ${LIMIT / 60} minutes.`
           : "",
@@ -1981,7 +2318,7 @@
       title: title(),
       layout: laid,
       // One instrument's chords: written again at each strum, or once and held.
-      ...(laid === "chords" ? { strums: $("strums").value !== "held" } : {}),
+      strums: $("strums").value !== "held",
       melody: $("want-melody").checked,
       bass: $("want-bass").checked,
       // Beats the musician tapped along with the song are known beats: the rest of the song follows them, and
@@ -2010,6 +2347,14 @@
             },
           }
         : {}),
+      // The instruments named: a part each, those of the staves left ticked in Settings.
+      ...(stemmed && stemLines.instruments
+        ? {
+            instruments: stemLines.instruments
+              .filter((i) => !namedOff.has(i.id))
+              .map((i) => ({ id: i.id, notes: moved(i.notes) })),
+          }
+        : {}),
       ...(stemmed
         ? {
             melodyNotes: moved(stemLines.melody),
@@ -2028,20 +2373,17 @@
       (written.chords.length || written.parts.some((p) => p.notes.length))
         ? written
         : null;
-    // The two staves, by the names they have on the page.
-    $("strums-choice").hidden = laid !== "chords";
+    // The two staves, by the names they have on the page: as written (an older SDK says nothing: as asked).
+    const as = (written && written.layout) || laid;
+    $("strums-choice").hidden = as !== "chords";
     $("melody-name").textContent =
-      laid === "chords"
+      as === "chords"
         ? "Upper staff"
-        : laid === "piano"
+        : as === "piano"
           ? "Right hand"
           : "Melody";
     $("bass-name").textContent =
-      laid === "chords"
-        ? "Lower staff"
-        : laid === "piano"
-          ? "Left hand"
-          : "Bass";
+      as === "chords" ? "Lower staff" : as === "piano" ? "Left hand" : "Bass";
     const looped =
       loopFrom >= 0 ? [barTimes[loopFrom], barTimes[loopTo]] : null;
     // The loop is laid again on the new bars below: until then the Loop choice must not read it as gone.
@@ -2353,8 +2695,10 @@
     await loading;
     if (at !== version) return;
     drawn.score = at;
+    hearIsolated(null);
     $("staves").hidden = names.length < 2;
-    $("staves").textContent = `Staves, top to bottom: ${names.join(", ")}.`;
+    $("staves").textContent =
+      `Staves, top to bottom: ${names.join(", ")}. Tap a staff to see and hear it alone.`;
   }
   /** The printed page: the chord chart or the lead sheet. */
   const paper = (kind) => {
@@ -2409,7 +2753,7 @@
     $("lead-view").style.setProperty("--zoom", String(leadZoom));
   }
 
-  // ---------- What is written, played: the lead sheet as its tune over its chords, the score as its staves ----------
+  // ---------- What is written, played: the lead sheet as its chords, the score as its staves ----------
   /** On this page Play plays what is written on it (not the recording). */
   const writtenHere = () =>
     !screen &&
@@ -2438,38 +2782,21 @@
     drawSource();
   }
   /**
-   * The lead sheet as a player reads it: the tune on a piano, and under it each chord struck on its bar
-   * (and again on every bar it lasts), at the written tempo and at the player's speed.
+   * The lead sheet as a player reads it: just its chords, each struck on its bar (and again on every bar
+   * it lasts), at the written tempo and at the player's speed. The tune is not played.
    */
   async function playChart() {
-    const tune = shown.parts.find(
-      (part) => part.notes.length && part.name !== "Drums",
-    );
     const rate = state.rate > 0 ? state.rate : 1;
     const tick = 60 / ((score.tempo || 120) * 12 * rate); // seconds in a tick: 12 ticks to a quarter note
     const bar = perBar();
     const end = score.bars * bar;
-    const first = Math.min(
-      0,
-      ...(tune ? tune.notes.map((note) => note.start) : [0]),
-    );
+    const first = 0;
     // Seconds from the first sound to a tick, and between two ticks: swung eighths played swung.
     const swing = !!score.swing && score.meter.beatType === 4;
     const when = (at) =>
       writtenSeconds(at, tick, swing) - writtenSeconds(first, tick, swing);
     const lasts = (at, length) => when(at + length) - when(at);
     const events = [];
-    for (const note of tune ? tune.notes : [])
-      events.push({
-        at: note.start,
-        play: (time) =>
-          lab.sound.note(
-            note.midi,
-            Math.max(0.08, lasts(note.start, note.length)),
-            time,
-            { velocity: 0.85 },
-          ),
-      });
     shown.chords.forEach((chord, i) => {
       const name = /^[A-G]/.test(chord.text) ? chord.text.split("/")[0] : "";
       if (!name) return;
@@ -2502,7 +2829,7 @@
     const run = { timer: 0 };
     chart = run;
     drawSource();
-    await lab.sound.load("piano", "electric-piano").catch(quiet);
+    await lab.sound.load("electric-piano").catch(quiet);
     if (chart !== run) return;
     const start = lab.clock.now() + 0.15;
     let next = 0;
@@ -2550,7 +2877,7 @@
     say(
       hearWritten[view]
         ? view === "lead"
-          ? "Play now plays the lead sheet: its tune over its chords."
+          ? "Play now plays the lead sheet's chords."
           : "Play now plays the score as written."
         : "Play now plays the recording.",
     );
@@ -2776,12 +3103,16 @@
     if (seen === waveSeen) return;
     waveSeen = seen;
     $("wave-svg").setAttribute("viewBox", `0 0 ${Math.max(1, n)} 100`);
+    $("wave-path").setAttribute("d", wavePath(peaks));
+  }
+  /** A waveform's bars, one a point, as an SVG path 100 high (the song's, and each separated part's). */
+  function wavePath(peaks) {
     let d = "";
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < peaks.length; i++) {
       const tall = Math.max(3, Math.min(1, peaks[i]) * 94);
       d += `M${i} ${(50 - tall / 2).toFixed(1)}h.7v${tall.toFixed(1)}h-.7z`;
     }
-    $("wave-path").setAttribute("d", d);
+    return d;
   }
   /** A seek now, and at most one more every 130 ms while a finger drags. */
   function seekSoon(time) {
@@ -2798,13 +3129,15 @@
     };
     send();
   }
-  function drag(event) {
-    const box = $("wave").getBoundingClientRect();
+  /** A press or drag on a waveform (the song's, or a separated part's): every waveform's line moves with it. */
+  function drag(event, wave = $("wave")) {
+    const box = wave.getBoundingClientRect();
     const at = Math.max(
       0,
       Math.min(1, (event.clientX - box.left) / Math.max(1, box.width)),
     );
-    $("wave-head").style.left = `${at * 100}%`;
+    for (const head of document.querySelectorAll(".wave-head"))
+      head.style.left = `${at * 100}%`;
     seekSoon(at * (state.duration || 0));
   }
   $("wave").addEventListener("pointerdown", (event) => {
@@ -2826,7 +3159,9 @@
     PageDown: -15,
     PageUp: 15,
   };
-  $("wave").addEventListener("keydown", (event) => {
+  $("wave").addEventListener("keydown", (event) => waveKey(event));
+  /** The arrows, Home and End on a waveform. */
+  function waveKey(event) {
     if (!state.duration || event.metaKey || event.ctrlKey || event.altKey)
       return;
     const to =
@@ -2841,7 +3176,7 @@
     event.preventDefault();
     event.stopPropagation();
     seekSoon(to);
-  });
+  }
   // Left and right arrows go back and forward wherever the keyboard is, as in a video player.
   document.addEventListener("keydown", (event) => {
     if (
@@ -3334,29 +3669,204 @@
     return doc.bytes();
   }
 
-  // ---------- Instruments: a separated song's parts, alone or left out ----------
-  /** The offer to separate, above the full score and in Instruments, until the song is separated. */
+  // ---------- Stems: a separated song's parts, each a track to hear alone, leave out or save ----------
+  /** The four parts that make the whole song, and the three pieces of "other" a newer separation adds. */
+  const MIXED = ["vocals", "drums", "bass", "other"];
+  const FINE = ["guitar", "piano", "rest"];
+  /** Each track's name, as its row shows it. */
+  const TRACK_NAMES = {
+    vocals: "Vocals",
+    drums: "Drums",
+    bass: "Bass",
+    other: "Other instruments",
+    guitar: "Guitar",
+    piano: "Piano",
+    rest: "Other instruments",
+  };
+  /** The parts the app lists for this song (apps from before `parts` have the four). */
+  function partList() {
+    const parts = lab.media.stems.parts;
+    return Array.isArray(parts) && parts.length
+      ? parts
+      : MIXED.map((name) => ({ name }));
+  }
+  /** Whether this song's separation has guitar, piano and the rest. */
+  const hasFine = () =>
+    FINE.every((name) => partList().some((part) => part.name === name));
+  /** The tracks shown, in order: the four, or with guitar and piano the parts of "other" in its place. */
+  const trackNames = () =>
+    hasFine()
+      ? ["vocals", "drums", "bass", "guitar", "piano", "rest"]
+      : MIXED.filter((name) => partList().some((part) => part.name === name));
+  /** How loud a part is against the whole recording, as far as the app or the listening has said. */
+  function partLevel(name) {
+    const listed = partList().find((part) => part.name === name);
+    return listed && typeof listed.level === "number"
+      ? listed.level
+      : partLevels[name];
+  }
+  /** The app saves a part as a file (apps from before it don't). */
+  const canSavePart = () =>
+    typeof lab.media.saveStem === "function" &&
+    Array.isArray(lab.media.stems.parts);
+
+  /** The offer to separate, above the full score and in Stems, until the song is separated. */
   function drawOffer() {
     const stems = lab.media.stems;
     const status = stems.status;
-    const here = screen === "parts" || (!screen && view === "score");
+    const inStems = screen === "parts";
+    const here = inStems || (!screen && view === "score");
     const canAsk = status === "ready-to-ask" || status === "asking";
+    // In Stems the screen always says what it is and why it can't, when it can't (no service here).
     $("offer").hidden =
-      !here || status === "ready" || (status === "off" && !stems.message);
+      !here ||
+      status === "ready" ||
+      (status === "off" && !stems.message && !inStems);
     $("parts-ask").hidden = !canAsk;
-    $("parts-help").hidden = status === "off";
+    $("parts-help").hidden = status === "off" && !inStems;
     $("parts-help").textContent =
       status === "working"
         ? "Separating the song… about a minute, up to two for a long song. Then each part is written down by itself."
-        : "Vocals, drums, bass and the other instruments each get a staff of their own in the score, and you can hear any part alone. The song is sent to Practice Lab's separation service for this and deleted there straight after.";
+        : inStems
+          ? `Split the recording into its instruments: vocals, drums, bass, guitar, piano and the rest. Each gets its own track to hear alone, mute or save.${status === "off" ? "" : " The song is sent to Practice Lab's separation service for this and deleted there straight after."}`
+          : "Vocals, drums, bass and the other instruments each get a staff of their own in the score, and you can hear any part alone. The song is sent to Practice Lab's separation service for this and deleted there straight after.";
     $("parts-status").textContent =
       stems.message ||
       (status === "asking"
         ? "Press Separate the instruments in the app's player, above the tool."
-        : "");
+        : status === "off" && inStems
+          ? "Separating isn't available here."
+          : "");
     $("parts-status").hidden = !$("parts-status").textContent;
   }
-  /** Instruments: the parts of a separated song, or until then a range of the whole song to bring out. */
+
+  let tracksFor = ""; // the tracks written, by their names
+  /** One track a part, written again only when the parts change. */
+  function drawTracks() {
+    const names = trackNames();
+    const save = canSavePart();
+    const key = `${names.join()}|${save}`;
+    if (key === tracksFor) return;
+    tracksFor = key;
+    const box = $("hear");
+    box.textContent = "";
+    for (const name of names) {
+      const label = TRACK_NAMES[name];
+      const lower = label.toLowerCase();
+      const track = document.createElement("div");
+      track.className = "track";
+      track.dataset.stem = name;
+      track.setAttribute("role", "group");
+      track.setAttribute("aria-label", label);
+      const title = document.createElement("span");
+      title.textContent = label;
+      if (name === "other") {
+        const what = document.createElement("small");
+        what.className = "what";
+        what.textContent = " guitars, keys and the rest";
+        title.append(what);
+      }
+      const nothing = document.createElement("small");
+      nothing.className = "nothing";
+      nothing.textContent = " Nothing heard";
+      title.append(nothing);
+      // Its waveform: a press or a drag goes to that place in the song, as on the song's own.
+      const wave = document.createElement("div");
+      wave.className = "wave";
+      wave.setAttribute("role", "slider");
+      wave.tabIndex = 0;
+      wave.setAttribute("aria-label", `Place in the song, ${lower}`);
+      wave.setAttribute("aria-valuemin", "0");
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 1 100");
+      svg.setAttribute("preserveAspectRatio", "none");
+      svg.setAttribute("aria-hidden", "true");
+      svg.append(
+        document.createElementNS("http://www.w3.org/2000/svg", "path"),
+      );
+      const head = document.createElement("div");
+      head.className = "wave-head";
+      wave.append(svg, head);
+      const buttons = document.createElement("div");
+      // A row of buttons as the page's others are (on a phone, each a thumb's size).
+      buttons.className = "lab-row track-buttons";
+      for (const [what, text] of [
+        ["solo", "Solo"],
+        ["mute", "Mute"],
+        ...(save ? [["save", "Save"]] : []),
+      ]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset[what] = "";
+        button.textContent = text;
+        button.setAttribute("aria-label", `${text} ${lower}`);
+        if (what !== "save") button.setAttribute("aria-pressed", "false");
+        buttons.append(button);
+      }
+      track.append(title, wave, buttons);
+      box.append(track);
+    }
+  }
+  /** Each track's waveform from the app (apps from before it draw none), redrawn when it changes. */
+  function drawTrackWaves() {
+    const peaksOf =
+      typeof lab.media.stemPeaks === "function"
+        ? (name) => lab.media.stemPeaks(name) || []
+        : () => [];
+    for (const track of $("hear").querySelectorAll(".track")) {
+      const peaks = peaksOf(track.dataset.stem);
+      const n = peaks.length;
+      const seen = `${current}:${n}:${peaks[0]}:${peaks[n >> 1]}`;
+      if (track.dataset.drawn === seen) continue;
+      track.dataset.drawn = seen;
+      track
+        .querySelector("svg")
+        .setAttribute("viewBox", `0 0 ${Math.max(1, n)} 100`);
+      track.querySelector("path").setAttribute("d", wavePath(peaks));
+    }
+  }
+  /** Where the song is, on every track's waveform as on the song's. */
+  function drawTrackHeads() {
+    const length = state.duration || 0;
+    const at = `${length ? Math.min(100, ((state.time || 0) / length) * 100) : 0}%`;
+    for (const wave of $("hear").querySelectorAll(".wave")) {
+      if (!dragging) wave.querySelector(".wave-head").style.left = at;
+      wave.setAttribute("aria-valuemax", String(Math.round(length)));
+      wave.setAttribute("aria-valuenow", String(Math.round(state.time || 0)));
+      wave.setAttribute(
+        "aria-valuetext",
+        `${clock(state.time || 0)} of ${clock(length)}`,
+      );
+    }
+  }
+
+  /** What each track plays as the musician chose: one alone, or all but those left out. */
+  const plays = (name) => (alone ? name === alone : !off.has(name));
+  /**
+   * The levels for the player. Guitar, piano and the rest are pieces of "other": each plays at other times
+   * its own level, so one of them alone is other at full with the other two silent, and one left out is the
+   * whole song without it.
+   */
+  function chosenLevels() {
+    const fine = hasFine();
+    const levels = {};
+    if (alone && FINE.includes(alone)) {
+      for (const name of MIXED) levels[name] = name === "other" ? 1 : 0;
+      for (const name of FINE) levels[name] = name === alone ? 1 : 0;
+      return levels;
+    }
+    for (const name of MIXED) levels[name] = plays(name) ? 1 : 0;
+    if (fine)
+      for (const name of FINE) levels[name] = alone ? 1 : plays(name) ? 1 : 0;
+    return levels;
+  }
+  /** How loud a track plays at the player's levels. */
+  function trackGain(levels, name) {
+    if (!FINE.includes(name)) return levels[name];
+    return (levels.other ?? 1) * (levels[name] ?? 1);
+  }
+
+  /** Stems: the parts of a separated song, or until then the offer and a range of the whole song to bring out. */
   function drawParts() {
     const stems = lab.media.stems;
     const ready = stems.status === "ready";
@@ -3364,44 +3874,57 @@
     $("mixer").hidden = !ready;
     $("range").hidden = ready;
     // One instrument chosen has no drum or other staff to leave out.
-    $("drums-choice").hidden = !ready || chosenOne();
+    const parted = ready || !!namedHeard;
+    drawNamedStaves();
+    $("drums-choice").hidden = !parted || chosenOne();
     $("other-choice").hidden =
-      !ready || chosenOne() || !stemLines || !stemLines.other.length;
+      !parted ||
+      chosenOne() ||
+      !stemLines ||
+      !stemLines.other.length ||
+      !!stemLines.instruments?.length;
     if (!ready) return;
-    // The player's own levels, when they were set somewhere else (its Instruments, with every control shown).
-    const plays = (stem) => (alone ? stem === alone : !off.has(stem));
+    drawTracks();
+    drawTrackWaves();
+    $("save-help").hidden = !canSavePart();
+    drawTrackHeads();
+    const names = trackNames();
+    // The player's own levels, when they were set somewhere else (the player's Instruments, with every
+    // control shown).
     if (
       performance.now() - mixedAt > 900 &&
-      Object.keys(PARTS).some((stem) => stems.levels[stem] > 0 !== plays(stem))
+      names.some((name) => trackGain(stems.levels, name) > 0 !== plays(name))
     ) {
       alone = "";
       off.clear();
-      for (const stem of Object.keys(PARTS))
-        if (!(stems.levels[stem] > 0)) off.add(stem);
+      for (const name of names)
+        if (!(trackGain(stems.levels, name) > 0)) off.add(name);
     }
+    // One instrument alone: with a guitar part there is nothing more to say about two halves.
     $("one-note").hidden = !single;
+    $("one-note-four").hidden = hasFine();
     for (const track of $("hear").querySelectorAll(".track")) {
-      const stem = track.dataset.stem;
-      // A part with nothing in it says so, and isn't offered to hear.
-      const empty = partLevels[stem] < QUIET;
+      const name = track.dataset.stem;
+      // A part with nothing in it says so, and isn't offered to hear or save.
+      const empty = partLevel(name) < QUIET;
       track.classList.toggle("empty", empty);
       for (const button of track.querySelectorAll("button"))
         button.disabled = empty;
-      track.classList.toggle("silent", !plays(stem));
+      track.classList.toggle("silent", !plays(name));
       track
         .querySelector("[data-solo]")
-        .setAttribute("aria-pressed", String(alone === stem));
+        .setAttribute("aria-pressed", String(alone === name));
       track
         .querySelector("[data-mute]")
-        .setAttribute("aria-pressed", String(off.has(stem)));
+        .setAttribute("aria-pressed", String(off.has(name)));
     }
-    const out = Object.keys(PARTS).filter((stem) => !plays(stem));
+    const out = names.filter((name) => !plays(name));
     $("hearing").textContent = alone
       ? `Playing the ${PARTS[alone]} alone.`
-      : out.length === 4
+      : out.length === names.length
         ? "Every part is muted."
         : out.length
-          ? `Playing everything but the ${out.map((stem) => PARTS[stem]).join(" and the ")}.`
+          ? `Playing everything but the ${out.map((name) => PARTS[name]).join(" and the ")}.`
           : "Playing every part.";
     $("hear-all").disabled = !alone && !out.length;
     $("to-score").hidden = !pitched();
@@ -3410,12 +3933,10 @@
   function mix() {
     mixedAt = performance.now();
     settled = true;
-    const levels = {};
-    for (const stem of Object.keys(PARTS))
-      levels[stem] = (alone ? stem === alone : !off.has(stem)) ? 1 : 0;
+    const levels = chosenLevels();
     // A part muted while another plays alone changes nothing yet: the player isn't asked for the same mix.
     const now = lab.media.stems.levels;
-    if (Object.keys(PARTS).some((stem) => now[stem] !== levels[stem]))
+    if (Object.keys(levels).some((name) => (now[name] ?? 1) !== levels[name]))
       Promise.resolve(lab.media.setStems(levels)).catch((error) =>
         say(message(error, "Couldn't change the parts.")),
       );
@@ -3429,16 +3950,26 @@
         "Separating isn't available for this song here.";
     $("parts-status").hidden = !$("parts-status").textContent;
   });
-  $("hear").addEventListener("click", (event) => {
+  $("hear").addEventListener("click", async (event) => {
     const button = event.target.closest("button");
     if (!button) return;
-    const stem = button.closest(".track").dataset.stem;
-    if ("solo" in button.dataset) alone = alone === stem ? "" : stem;
+    const name = button.closest(".track").dataset.stem;
+    if ("save" in button.dataset) {
+      // The app saves the part's own file, named for the song and the part.
+      const saved = await lab.media.saveStem(name).catch(() => false);
+      say(
+        saved
+          ? `Saving the ${PARTS[name]} as a file.`
+          : "This part couldn't be saved here.",
+      );
+      return;
+    }
+    if ("solo" in button.dataset) alone = alone === name ? "" : name;
     else {
       // Muting the part that plays alone ends the solo: everything else then plays without it.
-      if (alone === stem) alone = "";
-      if (off.has(stem)) off.delete(stem);
-      else off.add(stem);
+      if (alone === name) alone = "";
+      if (off.has(name)) off.delete(name);
+      else off.add(name);
     }
     mix();
   });
@@ -3446,6 +3977,26 @@
     alone = "";
     off.clear();
     mix();
+  });
+  // A press or a drag on a track's waveform goes to that place in the song, as on the song's own.
+  $("hear").addEventListener("pointerdown", (event) => {
+    const wave = event.target.closest(".wave");
+    if (!wave || !state.duration) return;
+    dragging = true;
+    touched = 0;
+    settled = true;
+    wave.setPointerCapture(event.pointerId);
+    drag(event, wave);
+  });
+  $("hear").addEventListener("pointermove", (event) => {
+    const wave = event.target.closest(".wave");
+    if (dragging && wave) drag(event, wave);
+  });
+  for (const type of ["pointerup", "pointercancel"])
+    $("hear").addEventListener(type, () => (dragging = false));
+  $("hear").addEventListener("keydown", (event) => {
+    if (!event.target.closest(".wave")) return;
+    waveKey(event);
   });
 
   // ---------- The player: heard last, once everything above exists ----------
@@ -3485,8 +4036,13 @@
       alone = "";
       off.clear();
       pageAsNew();
+      namedOff.clear();
       recall();
       place();
+      asking =
+        canName && !askedSongs.has(current)
+          ? askInstruments().finally(() => (asking = null))
+          : null;
       listen();
       drawParts();
     } else {

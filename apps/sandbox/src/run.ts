@@ -286,6 +286,7 @@ function runTool(
   mediaOpen?: boolean,
   mediaLink?: boolean,
   mediaLines?: boolean,
+  mediaParts?: boolean,
   pickPassage?: boolean,
 ) {
   applyTheme(theme);
@@ -313,6 +314,7 @@ function runTool(
     mediaOpen,
     mediaLink,
     mediaLines,
+    mediaParts,
     pickPassage,
   });
 
@@ -416,6 +418,7 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
         message.mediaOpen,
         message.mediaLink,
         message.mediaLines,
+        message.mediaParts,
         message.pickPassage,
       );
       break;

@@ -1,5 +1,6 @@
 import { BuildCallStore, type BuildCallSummary } from "./build-calls";
-import { StemsUses, type StemsLimits } from "./stems";
+import { NotesUses, notesKey, type NotesLimits } from "./notes";
+import { StemsUses, stemsToken, type StemsLimits } from "./stems";
 import { PictureUses, type DrawOutcome, type PictureRequest } from "./picture";
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
@@ -93,6 +94,7 @@ function setup(
     stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch };
     codeSecret?: string;
     stems?: Partial<StemsLimits>;
+    notes?: Partial<NotesLimits>;
     draw?: (request: PictureRequest, paid: boolean) => Promise<DrawOutcome>;
     staff?: string[];
     docs?: boolean;
@@ -164,6 +166,16 @@ function setup(
             secret: "stems-secret",
             uses: new StemsUses(db as never),
             limits: { ...STEMS_LIMITS, ...options.stems },
+          },
+        }
+      : {}),
+    ...(options.notes
+      ? {
+          notes: {
+            url: "https://notes.example/transcribe",
+            secret: "stems-secret",
+            uses: new NotesUses(db as never),
+            limits: { ...NOTES_LIMITS, ...options.notes },
           },
         }
       : {}),
@@ -4958,6 +4970,214 @@ const STEMS_LIMITS: StemsLimits = {
   accountFree: 10,
   priceMicro: 50_000,
 };
+
+const NOTES_LIMITS: NotesLimits = {
+  monthly: 2000,
+  daily: 200,
+  perDay: 3,
+  networkDaily: 5,
+};
+
+describe("Song Studio notes: MuScriptor free for everyone up to the month's budget", () => {
+  // Bryan, 20 December 2026: free, signed in or not, until the month's budget is spent; then the usual way.
+  const DEVICE = "device-0123456789abcdef";
+  const nonceOf = (token: string) =>
+    JSON.parse(atob(token.split(".")[0]!.replace(/-/g, "+").replace(/_/g, "/")))
+      .nonce as string;
+  function notes(limits: Partial<NotesLimits> = {}) {
+    const t = setup({ notes: limits });
+    const call = (
+      path: string,
+      init: { user?: string; body?: unknown; ip?: string } = {},
+    ) =>
+      t.app.request(path, {
+        method: "POST",
+        headers: {
+          Origin: APP,
+          "Content-Type": "application/json",
+          ...(init.user ? { Authorization: `Bearer good-${init.user}` } : {}),
+          "CF-Connecting-IP": init.ip ?? "203.0.113.7",
+        },
+        body: JSON.stringify(init.body ?? {}),
+      });
+    const ticket = async (init: Parameters<typeof call>[1] = {}) => {
+      const response = await call("/free/notes/ticket", init);
+      return {
+        status: response.status,
+        json: (await response.json()) as Record<string, unknown>,
+      };
+    };
+    const status = async (init: Parameters<typeof call>[1] = {}) =>
+      (await (await call("/free/notes/status", init)).json()) as Record<
+        string,
+        unknown
+      >;
+    const report = async (body: object, key?: string) => {
+      const text = JSON.stringify(body);
+      const sign = async (secret: string, message: string) => {
+        const k = await crypto.subtle.importKey(
+          "raw",
+          new TextEncoder().encode(secret),
+          { name: "HMAC", hash: "SHA-256" },
+          false,
+          ["sign"],
+        );
+        return [
+          ...new Uint8Array(
+            await crypto.subtle.sign(
+              "HMAC",
+              k,
+              new TextEncoder().encode(message),
+            ),
+          ),
+        ]
+          .map((b) => b.toString(16).padStart(2, "0"))
+          .join("");
+      };
+      return t.app.request("/notes/settle", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Notes-Signature": await sign(
+            key ?? (await notesKey("stems-secret")),
+            text,
+          ),
+        },
+        body: text,
+      });
+    };
+    return { ...t, call, ticket, status, report };
+  }
+
+  it("is not offered until the service is set up, and says so in the public offer once it is", async () => {
+    const off = setup();
+    expect(
+      (await off.request("/free/notes/ticket", { body: { device: DEVICE } }))
+        .status,
+    ).toBe(404);
+    expect(
+      (
+        (await (await off.app.request("/free/offer")).json()) as Record<
+          string,
+          unknown
+        >
+      ).notes,
+    ).toBeUndefined();
+    const t = notes();
+    expect(
+      (
+        (await (await t.app.request("/free/offer")).json()) as Record<
+          string,
+          unknown
+        >
+      ).notes,
+    ).toEqual({
+      perDay: 3,
+    });
+    // A budget of 0 turns it off.
+    const zero = notes({ monthly: 0 });
+    expect(
+      (
+        (await (await zero.app.request("/free/offer")).json()) as Record<
+          string,
+          unknown
+        >
+      ).notes,
+    ).toBeUndefined();
+  });
+
+  it("gives a ticket signed out and signed in, under its own key: not the separation service's", async () => {
+    const t = notes();
+    expect(await t.status({ body: { device: DEVICE } })).toEqual({
+      offered: true,
+    });
+    const visitor = await t.ticket({ body: { device: DEVICE } });
+    expect(visitor.status).toBe(200);
+    expect(visitor.json.url).toBe("https://notes.example/transcribe");
+    const account = await t.ticket({ user: "ann" });
+    expect(account.status).toBe(200);
+    // Signed with the notes key: a separation ticket made with the raw secret would differ.
+    const nonce = nonceOf(String(account.json.token));
+    const asStems = await stemsToken("stems-secret", t.now(), nonce);
+    expect(String(account.json.token).split(".")[0]).toBe(
+      asStems.token.split(".")[0],
+    );
+    expect(String(account.json.token)).not.toBe(asStems.token);
+    const asNotes = await stemsToken(
+      await notesKey("stems-secret"),
+      t.now(),
+      nonce,
+    );
+    expect(String(account.json.token)).toBe(asNotes.token);
+  });
+
+  it("stops one browser after its songs for the day, and one network too", async () => {
+    const t = notes();
+    for (let i = 0; i < 3; i++)
+      expect((await t.ticket({ body: { device: DEVICE } })).status).toBe(200);
+    const fourth = await t.ticket({ body: { device: DEVICE } });
+    expect(fourth.status).toBe(429);
+    expect(fourth.json.code).toBe("notes_daily");
+    expect(String(fourth.json.error)).toContain("3 songs a day");
+    expect(await t.status({ body: { device: DEVICE } })).toMatchObject({
+      offered: false,
+      code: "notes_daily",
+    });
+    // Another browser on the same network: two more, then the network's brake.
+    const other = "device-fedcba9876543210";
+    for (let i = 0; i < 2; i++)
+      expect((await t.ticket({ body: { device: other } })).status).toBe(200);
+    expect((await t.ticket({ body: { device: other } })).json.code).toBe(
+      "notes_network",
+    );
+    // A browser elsewhere is untouched; an account is counted by itself.
+    expect(
+      (await t.ticket({ body: { device: other }, ip: "198.51.100.9" })).status,
+    ).toBe(200);
+    expect((await t.ticket({ user: "ann" })).status).toBe(200);
+  });
+
+  it("stops everyone once the month's budget or the day's is spent", async () => {
+    const t = notes({ monthly: 4, perDay: 10, networkDaily: 10 });
+    for (let i = 0; i < 4; i++)
+      expect((await t.ticket({ user: `u${i}` })).status).toBe(200);
+    const over = await t.ticket({ user: "zed" });
+    expect(over.json.code).toBe("notes_monthly");
+    expect(await t.status({ body: { device: DEVICE } })).toMatchObject({
+      offered: false,
+      code: "notes_monthly",
+    });
+    const day = notes({ daily: 2 });
+    for (let i = 0; i < 2; i++)
+      expect((await day.ticket({ user: `u${i}` })).status).toBe(200);
+    expect((await day.ticket({ user: "zed" })).json.code).toBe(
+      "notes_daily_all",
+    );
+  });
+
+  it("makes the same ticket key as the service (services/transcription/test_ticket.py)", async () => {
+    expect(await notesKey("stems-secret")).toBe(
+      "c0b78a26d33d40fda90cbe3f9334568b2fb75ad6ed471c5437f2b31e4660115b",
+    );
+  });
+
+  it("takes the service's signed report once, and refuses one signed with the separation key", async () => {
+    const t = notes();
+    const got = await t.ticket({ user: "ann" });
+    const nonce = nonceOf(String(got.json.token));
+    const at = Math.floor(t.now() / 1000);
+    expect(
+      (await t.report({ nonce, ok: true, at }, "stems-secret")).status,
+    ).toBe(401);
+    expect((await t.report({ nonce, ok: true, at })).status).toBe(200);
+    expect(
+      (await t.report({ nonce: "nobody-at-all", ok: true, at })).status,
+    ).toBe(404);
+    expect((await t.report({ nonce, ok: true, at: at - 3600 })).status).toBe(
+      400,
+    );
+  });
+});
 
 describe("Song Studio stems: free tries, then credits", () => {
   const DEVICE = "device-0123456789abcdef";

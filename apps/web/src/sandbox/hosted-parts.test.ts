@@ -1,0 +1,137 @@
+import { describe, expect, it } from "vitest";
+import { createHostedParts, NOTES_WAIT_MS } from "./hosted-parts";
+
+/** MuScriptor on the app's service (20 December 2026): a ticket, the song as a job, and the job asked after. */
+describe("createHostedParts", () => {
+  const samples = new Float32Array(22_050 * 4);
+  const range = {
+    from: 1,
+    to: 3,
+    instruments: ["electric_bass", "drums", "not_an_instrument"],
+  };
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { "Content-Type": "application/json" },
+    });
+  const answer = {
+    notes: [
+      { midi: 40, time: 0.5, duration: 0.4, instrument: "electric_bass" },
+    ],
+    drums: [{ drum: "kick", time: 0.5, strength: 1 }],
+    beats: [0.5, 1],
+    downbeats: [0.5],
+    meter: 4,
+  };
+
+  function setup(
+    options: {
+      ticket?: Response;
+      start?: Response;
+      replies?: Response[];
+    } = {},
+  ) {
+    const asked: { path: string; body: unknown }[] = [];
+    const sent: { url: string; init: RequestInit }[] = [];
+    const replies = [
+      ...(options.replies ?? [json({ pending: true }, 202), json(answer)]),
+    ];
+    let clock = 0;
+    const hear = createHostedParts({
+      idToken: async () => null,
+      storage: null,
+      ticket: (async (path: string, init: { body: unknown }) => {
+        asked.push({ path, body: init.body });
+        return (
+          options.ticket ??
+          json({ url: "https://notes.test/transcribe", token: "t.k" })
+        );
+      }) as never,
+      fetch: (async (url: string, init: RequestInit) => {
+        sent.push({ url, init });
+        if (init.method === "POST")
+          return (
+            options.start ?? json({ job: "job-0123456789abcdefghij" }, 202)
+          );
+        return replies.shift() ?? json({ pending: true }, 202);
+      }) as never,
+      wait: async (ms) => {
+        clock += ms;
+      },
+      now: () => clock,
+    });
+    return { hear, asked, sent };
+  }
+
+  it("asks the Worker for a ticket, sends the passage with the instruments named, and waits for the job", async () => {
+    const t = setup();
+    const heard = await t.hear(samples, 22_050, range);
+    expect(t.asked).toEqual([
+      { path: "/free/notes/ticket", body: { device: expect.any(String) } },
+    ]);
+    const [post, first, second] = t.sent;
+    expect(post!.url).toBe(
+      "https://notes.test/transcribe?instruments=electric_bass%2Cdrums",
+    );
+    expect(post!.init.headers).toMatchObject({
+      Authorization: "Bearer t.k",
+      "Content-Type": "audio/wav",
+    });
+    // Two seconds of mono 16-bit audio, as a WAV.
+    expect((post!.init.body as Blob).size).toBe(44 + 2 * 22_050 * 2);
+    expect(first!.url).toBe(
+      "https://notes.test/transcribe/job-0123456789abcdefghij",
+    );
+    expect(second!.init.method).toBe("GET");
+    // In the file's timeline: the passage started a second in.
+    expect(heard.parts).toEqual([
+      {
+        instrument: "electric_bass",
+        notes: [{ midi: 40, time: 1.5, duration: 0.4, velocity: 0.8 }],
+      },
+    ]);
+    expect(heard.drums).toEqual([{ drum: "kick", time: 1.5, strength: 1 }]);
+    expect(heard.meter).toBe(4);
+  });
+
+  it("says why when the Worker gives no ticket (the month's budget spent), and sends nothing", async () => {
+    const t = setup({
+      ticket: json(
+        {
+          error:
+            "Writing each instrument apart is used up for everyone this month.",
+          code: "notes_monthly",
+        },
+        429,
+      ),
+    });
+    await expect(t.hear(samples, 22_050, range)).rejects.toThrow(
+      "used up for everyone this month",
+    );
+    expect(t.sent).toEqual([]);
+  });
+
+  it("says what the service said when it couldn't write the song", async () => {
+    const refused = setup({
+      start: json({ detail: "The song is too large." }, 413),
+    });
+    await expect(refused.hear(samples, 22_050, range)).rejects.toThrow(
+      "The song is too large.",
+    );
+    const failed = setup({
+      replies: [json({ detail: "That file could not be read as audio." }, 415)],
+    });
+    await expect(failed.hear(samples, 22_050, range)).rejects.toThrow(
+      "could not be read as audio",
+    );
+  });
+
+  it("gives up after a while on a job that never ends", async () => {
+    const t = setup({ replies: [] });
+    await expect(t.hear(samples, 22_050, range)).rejects.toThrow(
+      "took too long",
+    );
+    const asks = t.sent.filter((s) => s.init.method === "GET").length;
+    expect(asks).toBeGreaterThan(NOTES_WAIT_MS / 4000);
+  });
+});

@@ -34,6 +34,9 @@ import { barTicks, type ScoreNote } from "./types";
  *    beat.
  * 7. Each strum lasts until the next, or until its strings stop sounding (a rest). A chord in which no
  *    strum was heard is still written held, as without `strums`.
+ * 8. A sure note over a chord that is not one of the chord's own (a passing note of a tune over held
+ *    strings, a bass note on its way to the next chord) is written as a line's note is (20 December
+ *    2026: Bryan's take lost the A under its C minor and the C in its tune).
  */
 
 /** A pitch is in a half bar's chord when it sounds for this share of it… */
@@ -350,9 +353,18 @@ export function reduceChords(
   // The lines between the chords: their own notes, on the beat, each ending by the next chord.
   for (const placed of rhythm.place(notes)) {
     const w = Math.floor(placed.start / span) - first;
-    if (w < 0 || w >= windows.length || windows[w]!.chord) continue;
+    if (w < 0 || w >= windows.length) continue;
     const note = notes[placed.index]!;
     if (inStrum.has(note)) continue;
+    // Over a chord: a note that is not the chord's own is a line moving over it (a tune's passing note,
+    // a bass note walking to the next chord), written when its attack is sure. The chord's own notes
+    // were written with its strums.
+    const chord = windows[w]!.chord;
+    if (
+      chord &&
+      (!options.sure || !options.strums || chord.includes(note.midi))
+    )
+      continue;
     if (
       note.velocity < 0.6 * usual ||
       (note.duration < LINE_SECONDS && note.velocity < usual)

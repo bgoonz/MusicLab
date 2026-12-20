@@ -9,6 +9,7 @@ import {
   type Transcription,
 } from "@practice-lab/protocol";
 import { CANCELLED_MESSAGE, MEMORY_MESSAGE } from "./chord-analysis";
+import type { HeardParts } from "./local-parts";
 
 /** Mono samples of a stem of the open song, or null when it isn't separated (stems.ts). */
 export type StemReader = () =>
@@ -52,7 +53,21 @@ export interface MediaTranscribeEnv {
       onProgress?: (fraction: number) => void;
     },
   ): Promise<Transcription>;
+  /**
+   * Each named instrument's notes apart (local-parts.ts: MuScriptor on this computer, development only), from
+   * mono samples at `rate`. Left out everywhere else, and then `instruments` is refused.
+   */
+  parts?: (
+    samples: Float32Array,
+    rate: number,
+    range: { from: number; to: number; instruments: readonly string[] },
+  ) => Promise<HeardParts>;
+  /** The rate `decode` gives (Basic Pitch's). */
+  rate?: number;
 }
+
+export const NO_PARTS_MESSAGE =
+  "Writing each instrument apart isn't available here.";
 
 export function createMediaTranscriber(
   file: () => Blob | null,
@@ -78,6 +93,7 @@ export function createMediaTranscriber(
       to?: number;
       stem?: StemSource;
       lines?: boolean;
+      instruments?: readonly string[];
     },
     onProgress?: (fraction: number) => void,
   ): Promise<Transcription> {
@@ -97,6 +113,41 @@ export function createMediaTranscriber(
       ...(range.lines ? { lines: true } : {}),
       ...(onProgress ? { onProgress } : {}),
     };
+    if (range.instruments) {
+      if (!env.parts) throw new Error(NO_PARTS_MESSAGE);
+      if (to - from > TRANSCRIBE_LIMITS.songSeconds)
+        throw new Error(
+          `Choose a passage of up to ${TRANSCRIBE_LIMITS.songSeconds / 60} minutes first.`,
+        );
+      let samples: Float32Array;
+      try {
+        samples = await mix(open);
+      } catch {
+        throw new Error("This browser can't read the sound in this file.");
+      }
+      onProgress?.(0);
+      const heard = await env.parts(samples, env.rate ?? 22_050, {
+        from,
+        to,
+        instruments: range.instruments,
+      });
+      onProgress?.(1);
+      const all = heard.parts
+        .flatMap((part) => part.notes)
+        .sort((a, b) => a.time - b.time || a.midi - b.midi);
+      return {
+        notes: all.slice(0, TRANSCRIBE_LIMITS.songNotes),
+        seconds: heard.seconds,
+        truncated: all.length > TRANSCRIBE_LIMITS.songNotes,
+        parts: heard.parts,
+        drums: heard.drums,
+        grid: {
+          beats: heard.beats.slice(0, 4000),
+          downbeats: heard.downbeats.slice(0, 4000),
+          meter: heard.meter,
+        },
+      };
+    }
     if (
       !range.lines &&
       to - from > TRANSCRIBE_LIMITS.maxSeconds &&
