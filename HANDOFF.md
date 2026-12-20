@@ -19,7 +19,6 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **Who is on what** (one line each; add yours before you start, remove it when you stop). All paused on 19 Dec,
   about 22:20 local, when Bryan switched Claude accounts. State and order are in
   [Pick up here](#pick-up-here-19-december-2026-2220-local).
-  - Claude Opus (side session, 20 Dec): the four tool bugs test trim round 2 found, plus Polyrhythm Tap and Staff Reader phone fit; branch `claude/trim-tool-bugs`, worktree `~/Developer/pl-trim-bugs`.
   - Orchestrator (Claude Opus, main chat, 20 Dec): everything finished is live (`62f462fd`). The Song Studio stems stack was merged by the Song Studio session (`0f163762`) and is live on `7145e705`.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
@@ -56,6 +55,7 @@ item 1 is live.
 
 ## Recent
 
+- 20 Dec — Test-trim tool bugs (Timing Trainer listener leak, Loop a Passage keyboard resize loop, Rhythm Reading 1 px) and Polyrhythm Tap / Staff Reader phone fit, live on `7145e705`. Next: Song Studio's test cut. Detail in `c47090dd`.
 - 20 Dec — Song Studio: Notes by MuScriptor live on `7145e705` (merged `0f163762`; Modal `practice-lab-notes`, free with caps, off switch `NOTES_MONTHLY_MAX`). Waiting for Bryan's live test; BS-RoFormer separation left uncommitted on `claude/muscriptor-local`. Detail in `9ea7e802`.
 - 20 Dec — Bryan's decisions on section E of the task list, written under each item in
   [docs/human-tasks.md](docs/human-tasks.md); eight items queued for their own branches. Detail in `4e040510`.
@@ -96,8 +96,8 @@ item 1 is live.
 ### 20 December 2026 — My files as the hub (Claude Opus, side session)
 
 Branch `claude/my-files-hub` (worktree `~/Developer/pl-my-files`): feature `28f86dc6`, full release checks
-passed on `af89c7a5`; main merged in again for `npm run land -- sandbox,app`. Parts: **sandbox and app**; no
-Worker, no data.
+passed on `af89c7a5`; landed with `npm run land -- sandbox,worker,app` (the Worker ships too: it uses the
+protocol and the SDK names, so the AI builder knows `lab.files`). No data or migration.
 
 - **My files page:** Add files and drag-and-drop onto the page (each file goes to the folder for its kind,
   `placeAdded` in `files/layout.ts`) or onto a folder card (into that folder); New folder (inline name form,
@@ -113,7 +113,7 @@ Worker, no data.
 - **Phones:** the native apps and phone browsers without the folder API keep today's behaviour (no chooser).
 - **Checks:** `npm run checks -- release` on `af89c7a5` passed (full suite, 1053 + 3 flaky under load that
   passed alone). Screenshots and notes in the orchestrator's notes folder (`my-files-hub.md`, `my-files-shots/`).
-- **Rollback:** revert the merge of `claude/my-files-hub` and redeploy sandbox and app (code only).
+- **Rollback:** revert the merge of `claude/my-files-hub` and redeploy sandbox, Worker and app (code only).
 - **Next:** after `land` deploys, check live on desktop Chrome with a folder picked: Add files and drop on
   /files, a new folder, Score Player's file button listing only score files, a Groove Pads MIDI save landing in
   My files. Not yet tried by hand in Safari.
