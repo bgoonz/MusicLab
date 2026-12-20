@@ -44,6 +44,7 @@ and deploy. Don't start a release while another is testing: at load 400 the suit
 2. **Page-reload fix** (`779be262`, main `f7aa7357` merged in, app only). Leaving a page while its code downloads no
    longer reloads it. The release checks were started at 22:14: read them with
    `node scripts/checks.mjs list 779be262`. A browser part showing "FAILED … 0s" never finished: run it again.
+   Standard checks passed. Limit: iOS Safari before 26.2 can still reload falsely.
 3. **Your tools link** (`8b12503e`, T3 Code): a link beside Build on the Library in place of the sidebar entry. Its
    test state isn't known here; ask T3 Code or run the suite.
 4. **Song Studio transcription** (`23683037` plus uncommitted files in its worktree: commit those by name first).
