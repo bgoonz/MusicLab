@@ -39,6 +39,7 @@ const LEFT_TO_THE_REFERENCE = [
   "lab.pdf",
   "lab.voicings",
   // Checking the output's timing: the app does it by itself, so few tools need them; REFERENCE.md shows both.
+  // (lab.timing also places Song Studio's taps in the recording, 20 December.)
   "lab-timing",
   "lab.timing",
   // Built-in templates only (Staff Reader and Writer open each other); not in the reference either.
@@ -48,8 +49,6 @@ const LEFT_TO_THE_REFERENCE = [
   "lab.carried",
   // Full page: Song Studio only (18 December); REFERENCE.md shows it.
   "lab.view",
-  // Song Studio only (20 December): a tap's place in the recording, less the output's delay; REFERENCE.md shows it.
-  "lab.timing",
 ];
 
 describe("curated examples (arm B)", () => {
