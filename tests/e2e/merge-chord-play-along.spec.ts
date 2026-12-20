@@ -546,7 +546,7 @@ test("pressing notes builds the progression: the next chord, its kind, extension
   await press("B");
   await press("Flat");
   await frame.getByLabel("Extension").selectOption({ label: "maj7 (B♭maj7)" });
-  await frame.getByLabel("Bass note").selectOption({ label: "D in the bass" });
+  await frame.getByLabel("Bass note").selectOption({ label: "Bass: D" });
   await expect(cells).toHaveText(["Dm7", "G7b9", "Bbmaj7/D"]);
   await expect(frame.locator("#progression")).toHaveValue("Dm7 G7b9 Bbmaj7/D");
   expect(await sandbox.evaluate("band.chordAt(2)")).toBe("Bbmaj7/D");

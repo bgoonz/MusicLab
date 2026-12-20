@@ -291,13 +291,21 @@
       padding-inline: 8px;
       font-size: var(--lab-text-sm);
     }
+    /* Band and Show in two equal columns; Ready-made under them, its name beside its menu. */
     .setup.lab-settings {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 6px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 8px;
     }
     .setup.lab-settings > label {
       gap: 2px;
       grid-column: auto;
+    }
+    .setup.lab-settings > label:has(#examples) {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      gap: 10px;
     }
     .setup select {
       min-width: 0;
@@ -327,12 +335,18 @@
       min-height: 44px;
       font-size: 13px;
     }
+    /* The extension gets a little more room than the bass note ("Bass: D"), so neither is cut off. */
     .more {
-      gap: 6px;
+      grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr) auto;
+      gap: 4px;
     }
-    .more select,
+    .more select {
+      padding-inline: 8px 22px;
+      background-position: right 6px center;
+    }
     .more button {
       padding-inline: 8px;
+      font-size: var(--lab-text-sm);
     }
     /* A whole chart scrolls inside the box rather than growing it. */
     #progression {
@@ -2129,8 +2143,8 @@ C G Am F</textarea
     const bass = parts?.bass ?? "";
     const notes = [...new Set([...own, ...rest, ...(bass ? [bass] : [])])];
     $("slash").replaceChildren(
-      option("", "Root in the bass"),
-      ...notes.map((note) => option(note, `${SHOW(note)} in the bass`)),
+      option("", "Bass: root"),
+      ...notes.map((note) => option(note, `Bass: ${SHOW(note)}`)),
     );
     $("slash").value = bass;
     $("slash").disabled = !token;

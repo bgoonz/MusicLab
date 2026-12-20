@@ -203,7 +203,10 @@
   @media (max-width: 520px) {
     .poly,
     .act {
-      gap: 10px;
+      gap: 8px;
+    }
+    .head {
+      gap: 8px;
     }
     .top.lab-card,
     .rows.lab-card,
@@ -214,22 +217,26 @@
     }
     .setup {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
+      gap: 6px 8px;
     }
     .setup label {
-      gap: 2px;
+      gap: 0;
     }
     .setup select {
       padding-left: 0.6em;
       padding-right: 1.7em;
       background-position: right 0.55em center;
     }
+    /* The three switches two to a row, in smaller type: each still a 44px tap target. */
     .options {
-      flex-direction: column;
-      gap: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0 8px;
     }
     .options label {
-      min-height: 40px;
+      min-height: 44px;
+      font-size: var(--lab-text-sm);
+      line-height: 1.25;
     }
     .top {
       gap: 10px;
@@ -289,10 +296,11 @@
     }
     .row > .lab-label {
       letter-spacing: 0.02em;
-      line-height: 1.2;
+      line-height: 1.05;
+      font-size: 11px;
     }
     .track {
-      height: 24px;
+      height: 22px;
     }
     .dot {
       width: 18px;
@@ -323,7 +331,7 @@
     /* Room for the longest messages, kept from the start. */
     .feedback {
       gap: 2px;
-      min-height: 92px;
+      min-height: 76px;
       align-content: start;
     }
     .feedback #state {
