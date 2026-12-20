@@ -5,6 +5,7 @@ import {
   FULL_LEVELS,
   STEMS,
   STEMS_MAX_SECONDS,
+  STEM_PARTS,
   applyMarkerControl,
   markerLoop,
   newMarkerId,
@@ -17,6 +18,7 @@ import {
   type MediaStems,
   type MediaTrainer,
   type Stem,
+  type StemPart,
 } from "@practice-lab/protocol";
 import {
   useCallback,
@@ -50,11 +52,17 @@ import { showUndo } from "../app/undo";
 import { msg, t, tn } from "../i18n";
 import {
   formatPrice,
+  hasFineStems,
   loadStems,
+  meanPower,
   mixStems,
   playableStem,
   saveStems,
   stemAlone,
+  stemFile,
+  stemParts,
+  stemPictures,
+  stemsAtFull,
   type StemSet,
   type StemsQuote,
 } from "./stems";
@@ -104,6 +112,7 @@ export function MediaPanel({
   stemsQuote,
   onSignIn,
   onStems,
+  onSaveStem,
   ask,
   linkAvailable = false,
   theme = "light",
@@ -145,6 +154,11 @@ export function MediaPanel({
   onSignIn?: () => Promise<void>;
   /** The open song's stems, or null when it has none (for lab.media.analyze and transcribe). */
   onStems?: (set: StemSet | null) => void;
+  /**
+   * Save one separated part as a file (the tool's "save-stem", only ever from a press in the tool).
+   * `onePress`: the press was in one of the app's own templates, so it saves at once.
+   */
+  onSaveStem?: (name: string, blob: Blob, onePress: boolean) => void;
   /**
    * The tool's latest offer, numbered: `pressed` when it came from a press in the tool, so the panel may
    * do the offer's `open` at once (the file chooser, recording, saved recordings, a link).
@@ -223,6 +237,14 @@ export function MediaPanel({
       ? quoteNote(quote, stemStatus === "asking")
       : "");
   const [levels, setLevels] = useState<MediaStems["levels"]>(FULL_LEVELS);
+  /** Each part's waveform and how loud it is against the whole, once worked out (stemPictures). */
+  const [pictures, setPictures] = useState<{
+    peaks: Partial<Record<StemPart, number[]>>;
+    levels: Partial<Record<StemPart, number>>;
+  } | null>(null);
+  /** The open recording's mean power, from decoding it for its waveform: what a part's level is against. */
+  const wholePower = useRef<number | null>(null);
+  const sentPictures = useRef<object | null>(null);
   const [mixUrl, setMixUrl] = useState<string | null>(null);
   const swapping = useRef<{ time: number; playing: boolean } | null>(null);
   const stemsChanged = useRef(onStems);
@@ -251,6 +273,8 @@ export function MediaPanel({
     levels,
     recordingSince,
     linkSeconds,
+    stems,
+    pictures,
   });
   latest.current = {
     file,
@@ -272,6 +296,8 @@ export function MediaPanel({
     levels,
     recordingSince,
     linkSeconds,
+    stems,
+    pictures,
   };
   const kind = mode === "audio" ? "audio" : (offer.kind ?? "any");
 
@@ -314,15 +340,39 @@ export function MediaPanel({
               status: l.stemStatus,
               ...(l.stemMessage ? { message: l.stemMessage } : {}),
               levels: l.levels,
+              // The parts this song has, each with its level once known (and with them: save-stem
+              // and stemPeaks are answered here).
+              ...(l.stemStatus === "ready" && l.stems
+                ? {
+                    parts: stemParts(l.stems).map((name) => ({
+                      name,
+                      ...(l.pictures?.levels[name] !== undefined
+                        ? { level: l.pictures.levels[name] }
+                        : {}),
+                    })),
+                  }
+                : {}),
             },
           }
         : {}),
     };
+    // Each part's waveform goes once, as the song's does: the tool keeps it.
+    const pictured =
+      mode === "media" &&
+      l.pictures &&
+      sentPictures.current !== l.pictures &&
+      Object.keys(l.pictures.peaks).length
+        ? l.pictures
+        : null;
+    if (pictured) sentPictures.current = pictured;
+    const extra = {
+      ...(pictured ? { stemPeaks: pictured.peaks } : {}),
+    };
     if (!sentPeaks.current && l.peaks.length) {
       sentPeaks.current = true;
-      return { ...base, peaks: l.peaks };
+      return { ...base, ...extra, peaks: l.peaks };
     }
-    return base;
+    return { ...base, ...extra };
   };
   const report = () => onState(state());
 
@@ -426,6 +476,9 @@ export function MediaPanel({
     setStemMessage("");
     setQuote(null);
     setLevels(FULL_LEVELS);
+    setPictures(null);
+    wholePower.current = null;
+    sentPictures.current = null;
     setMixUrl(null);
     swapping.current = null;
     setFile({
@@ -449,13 +502,12 @@ export function MediaPanel({
       const buffer = await decodeAudio(chosen.arrayBuffer());
       // Another file was opened meanwhile: this waveform isn't its.
       if (opened.current !== chosen) return;
+      const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) =>
+        buffer.getChannelData(i),
+      );
+      wholePower.current = meanPower(channels);
       setPeaks(
-        waveformPeaks(
-          Array.from({ length: buffer.numberOfChannels }, (_, i) =>
-            buffer.getChannelData(i),
-          ),
-          AUDIO_PEAKS,
-        ).map((p) => Math.min(1, p)),
+        waveformPeaks(channels, AUDIO_PEAKS).map((p) => Math.min(1, p)),
       );
     } catch {
       // Some videos' sound can't be decoded here; they still play, just without a waveform.
@@ -589,10 +641,29 @@ export function MediaPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refreshQuote reads the open song from a ref
   }, [stemStatus]);
 
+  // Each part's waveform and level, worked out once for the song's stems (off the page's way: one
+  // part decoded at a time, after the sound has started).
+  useEffect(() => {
+    if (!stems) return;
+    let stale = false;
+    const timer = setTimeout(() => {
+      void stemPictures(stems, () => wholePower.current)
+        .then((made) => {
+          if (!stale) setPictures(made);
+        })
+        .catch(() => {});
+    }, 0);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [stems]);
+
   // The stems at their levels become the sound the player plays; all at full is the file itself.
   useEffect(() => {
     if (!stems) return;
-    const full = STEMS.every((stem) => levels[stem] === 1);
+    const fine = hasFineStems(stems);
+    const full = stemsAtFull(levels, fine);
     let stale = false;
     const swap = (next: string | null) => {
       const el = media.current;
@@ -605,10 +676,10 @@ export function MediaPanel({
       return;
     }
     // One part alone is its own file: no mixing, so it plays at once.
-    const alone = stemAlone(levels);
+    const alone = stemAlone(levels, fine);
     const timer = setTimeout(
       () => {
-        void (alone ? playableStem(stems[alone]) : mixStems(stems, levels))
+        void (alone ? playableStem(stems[alone]!) : mixStems(stems, levels))
           .then((sound) => {
             if (!stale) swap(URL.createObjectURL(sound));
           })
@@ -777,6 +848,7 @@ export function MediaPanel({
     stemStatus,
     stemNote,
     levels,
+    pictures,
     recordingSince,
     recordedTick,
     linkTick,
@@ -858,6 +930,22 @@ export function MediaPanel({
           if (pressed && canSeparate(latest.current.quote)) void separateNow();
           else setStemStatus("asking");
           break;
+        case "save-stem": {
+          // Only ever from a press in the tool (the controller drops it otherwise); `pressed` here says
+          // the press was in one of the app's own templates, which saves at once.
+          const set = latest.current.stems;
+          const blob = set?.[command.stem];
+          if (!blob || !onSaveStem || !latest.current.file) break;
+          const song = latest.current.file.name;
+          void stemFile(song, command.stem, blob)
+            .then((saved) =>
+              onSaveStem(saved.name, saved.blob, Boolean(pressed)),
+            )
+            .catch(() =>
+              setError(t("This part couldn't be saved. Try again.")),
+            );
+          break;
+        }
         case "marker-add":
         case "marker-remove":
         case "marker-rename":
@@ -884,7 +972,7 @@ export function MediaPanel({
           if (sl !== undefined)
             setLevels((now) => {
               const next = { ...now, ...sl };
-              return STEMS.every((stem) => next[stem] === now[stem])
+              return STEM_PARTS.every((stem) => next[stem] === now[stem])
                 ? now
                 : next;
             });

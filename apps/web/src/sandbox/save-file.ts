@@ -21,6 +21,15 @@ export function exportPrompt(file: ExportFile, toolTitle: string) {
   };
 }
 
+/** The same question for one separated part of a song (lab.media.saveStem) from a tool the app didn't write. */
+export function stemSavePrompt(name: string, bytes: number, toolTitle: string) {
+  return {
+    title: `Save ${name}?`,
+    body: `“${toolTitle}” wants to save an audio file (${formatFileSize(bytes)}) to your device.`,
+    action: "Save",
+  };
+}
+
 /**
  * After the musician cancels, the tool can't ask again for this long, so it can't nag in a loop. Each
  * Cancel in a row doubles the wait, up to EXPORT_MAX_COOLDOWN_MS; a Save resets it.

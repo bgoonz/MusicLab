@@ -11,6 +11,7 @@ import {
   type MediaState,
   type MediaStems,
   type StemLevels,
+  type StemPart,
   type StemSource,
   type MediaTrainer,
   type ChordAnalysis,
@@ -78,6 +79,8 @@ export function createMedia(
   /** And of the transcription. */
   let heard: ((fraction: number) => void) | null = null;
   let peaks: readonly number[] = [];
+  /** Each separated part's waveform, kept as the song's is (sent once). */
+  let stemPeaks: Readonly<Partial<Record<StemPart, readonly number[]>>> = {};
   const listeners = new Set<(state: MediaState) => void>();
   if (allowed) {
     onInput((event) => {
@@ -90,8 +93,23 @@ export function createMedia(
         return;
       }
       if (event.kind !== "media") return;
-      if (event.state.peaks) peaks = Object.freeze([...event.state.peaks]);
-      const { peaks: _peaks, ...rest } = event.state;
+      if (event.state.peaks) {
+        peaks = Object.freeze([...event.state.peaks]);
+        // A new song's waveform: the last song's parts are not its.
+        stemPeaks = {};
+      }
+      if (event.state.stemPeaks)
+        stemPeaks = Object.freeze(
+          Object.fromEntries(
+            Object.entries(event.state.stemPeaks).map(([name, list]) => [
+              name,
+              Object.freeze([...(list ?? [])]),
+            ]),
+          ),
+        );
+      // Not separated (another song, or none): no parts' waveforms.
+      if (event.state.stems?.status !== "ready") stemPeaks = {};
+      const { peaks: _peaks, stemPeaks: _stemPeaks, ...rest } = event.state;
       state = Object.freeze({
         ...rest,
         trainer: rest.trainer ? Object.freeze({ ...rest.trainer }) : null,
@@ -100,6 +118,15 @@ export function createMedia(
               stems: Object.freeze({
                 ...rest.stems,
                 levels: Object.freeze({ ...rest.stems.levels }),
+                ...(rest.stems.parts
+                  ? {
+                      parts: Object.freeze(
+                        rest.stems.parts.map((part) =>
+                          Object.freeze({ ...part }),
+                        ),
+                      ) as MediaStems["parts"],
+                    }
+                  : {}),
               }),
             }
           : {}),
@@ -320,9 +347,13 @@ export function createMedia(
       await request("media.analyze", { cancel: true });
     },
     /**
-     * The open song's stems: `{ status, message?, levels }`. `status` is "off" (this app or song can't
-     * be separated; older apps always), "ready-to-ask", "asking", "working" or "ready". Offer them with
-     * lab.media.offer({ stems: true }).
+     * The open song's stems: `{ status, message?, levels, parts? }`. `status` is "off" (this app or song
+     * can't be separated; older apps always), "ready-to-ask", "asking", "working" or "ready". Offer them
+     * with lab.media.offer({ stems: true }). With "ready", `parts` lists the parts this song has, each
+     * `{ name, level? }`: "vocals", "drums", "bass", "other", and for a song separated since 20 December
+     * 2026 also "guitar", "piano" and "rest" (the pieces of "other"). `level` is how loud the part is
+     * against the whole recording once the app has worked it out (under about 0.03: nothing in it). Apps
+     * from before it leave `parts` out: they have the four, without stemPeaks or saveStem.
      */
     get stems(): MediaStems {
       return state.stems ?? NO_STEMS;
@@ -347,9 +378,39 @@ export function createMedia(
         return false;
       }
     },
-    /** How loud each stem plays, 0–1: `setStems({ vocals: 0 })` silences the voice. */
+    /**
+     * How loud each stem plays, 0–1: `setStems({ vocals: 0 })` silences the voice. "guitar", "piano" and
+     * "rest" are pieces of "other" (each plays at other × its own level): `{ guitar: 0 }` is the song
+     * without its guitar, and `{ vocals: 0, drums: 0, bass: 0, other: 1, guitar: 1, piano: 0, rest: 0 }`
+     * the guitar alone. One part alone at full plays that part's own file, at once.
+     */
     setStems: (levels: StemLevels) =>
       control({ action: "set", settings: { stems: levels } }),
+    /**
+     * One separated part's waveform, as lab.media.peaks is the whole song's (loudest level 0–1 per slice);
+     * empty until the app has drawn it, and in apps from before it.
+     */
+    stemPeaks(stem: StemPart): readonly number[] {
+      return stemPeaks[stem] ?? [];
+    },
+    /**
+     * Save one separated part to the musician's device, as the app keeps it (an .m4a named "<song> -
+     * Guitar"). Call it from the musician's press (a Save button); needs "export" in the manifest
+     * permissions. Resolves false when it can't: no press, not separated, no such part, or an app from
+     * before it (lab.media.stems.parts missing).
+     */
+    async saveStem(stem: StemPart): Promise<boolean> {
+      check();
+      if (!state.stems?.parts?.some((part) => part.name === stem)) return false;
+      try {
+        return (
+          (await request("media.control", { action: "save-stem", stem })) ===
+          true
+        );
+      } catch {
+        return false;
+      }
+    },
     /** The player's latest state. */
     get state(): MediaState {
       return state;

@@ -1,21 +1,41 @@
 import {
+  AUDIO_PEAKS,
+  FINE_STEMS,
   STEMS,
   STEMS_MAX_BYTES,
+  STEM_PARTS,
+  type FineStem,
   type Stem,
   type StemLevels,
+  type StemPart,
   type StemSource,
 } from "@practice-lab/protocol";
 import { decodeAudio } from "../services/decode-audio";
+import { waveformPeaks } from "../services/takes";
 import { fetchFreeOffer } from "../services/generation";
 import { workerFetch } from "../services/worker-request";
 
 /**
  * Stems for the media player (docs/plans/song-studio.md). The musician's song goes to the separation
- * service once, with a ticket from the Worker; the four stems come back as one zip and are kept on
- * this device, so the next visit uploads nothing. Everything here fails soft: without stems the
- * player plays the file as before.
+ * service once, with a ticket from the Worker; the stems come back as one zip and are kept on this
+ * device, so the next visit uploads nothing. Everything here fails soft: without stems the player
+ * plays the file as before.
+ *
+ * A set always has the four that make the whole song (vocals, drums, bass, other). One separated since
+ * 20 December 2026 also has guitar, piano and rest, the pieces of `other`; one kept from before, or from
+ * a rolled-back service, has only the four, and plays and opens the same.
  */
-export type StemSet = Record<Stem, Blob>;
+export type StemSet = Record<Stem, Blob> & Partial<Record<FineStem, Blob>>;
+
+/** Whether a set has the finer pieces of `other` (all three: a set with some of them uses none). */
+export function hasFineStems(set: Partial<Record<StemPart, Blob>>): boolean {
+  return FINE_STEMS.every((stem) => Boolean(set[stem]));
+}
+
+/** The parts a set has, in the order they are shown: the four, or seven. */
+export function stemParts(set: StemSet): readonly StemPart[] {
+  return hasFineStems(set) ? STEM_PARTS : STEMS;
+}
 
 /** The files in a zip written without compression (the service stores AAC, which doesn't shrink). */
 export function unzipStored(bytes: ArrayBuffer): Map<string, Uint8Array> {
@@ -57,16 +77,27 @@ export function unzipStored(bytes: ArrayBuffer): Map<string, Uint8Array> {
   return files;
 }
 
-/** The four stems in the service's zip (`drums.m4a` …), or an error when one is missing. */
+/**
+ * The stems in the service's zip (`drums.m4a` …): the four, which must all be there, and guitar, piano
+ * and rest when the service sent all three (a service from before, or rolled back, sends only the four).
+ */
 export function stemsFromZip(bytes: ArrayBuffer): StemSet {
   const files = unzipStored(bytes);
   const set = {} as StemSet;
-  for (const stem of STEMS) {
+  const take = (stem: StemPart) => {
     const name = [...files.keys()].find((n) => n.startsWith(`${stem}.`));
-    if (!name) throw new Error(`no ${stem}`);
+    if (!name) return null;
     const type = name.endsWith(".wav") ? "audio/wav" : "audio/mp4";
-    set[stem] = new Blob([files.get(name)!.slice()], { type });
+    return new Blob([files.get(name)!.slice()], { type });
+  };
+  for (const stem of STEMS) {
+    const blob = take(stem);
+    if (!blob) throw new Error(`no ${stem}`);
+    set[stem] = blob;
   }
+  const fine = FINE_STEMS.map(take);
+  if (fine.every(Boolean))
+    FINE_STEMS.forEach((stem, i) => (set[stem] = fine[i]!));
   return set;
 }
 
@@ -272,10 +303,10 @@ async function folder(key: string, create: boolean) {
 export async function saveStems(key: string, set: StemSet): Promise<void> {
   try {
     const dir = await folder(key, true);
-    for (const stem of STEMS) {
+    for (const stem of stemParts(set)) {
       const handle = await dir.getFileHandle(stem, { create: true });
       const writer = await handle.createWritable();
-      await writer.write(set[stem]);
+      await writer.write(set[stem]!);
       await writer.close();
     }
   } catch {
@@ -292,6 +323,18 @@ export async function loadStems(key: string): Promise<StemSet | null> {
       if (!file.size) return null;
       set[stem] = file;
     }
+    // The finer parts, when this song was separated with them (all three, or none are used).
+    const fine = await Promise.all(
+      FINE_STEMS.map((stem) =>
+        dir
+          .getFileHandle(stem)
+          .then((handle) => handle.getFile())
+          .then((file) => (file.size ? file : null))
+          .catch(() => null),
+      ),
+    );
+    if (fine.every(Boolean))
+      FINE_STEMS.forEach((stem, i) => (set[stem] = fine[i]!));
     return set;
   } catch {
     return null;
@@ -324,12 +367,43 @@ export function wavBlob(pcm: Int16Array, channels: number, rate: number): Blob {
 }
 
 /**
- * The one part playing alone at full level, or null. Its own file is then what the player plays, with
- * nothing to decode or mix, so a part is heard alone at once.
+ * The files that make the sound at `levels`, each with its gain. `other` plays whole unless one of its
+ * pieces (guitar, piano, rest) is set apart from it and the set has them: then the three pieces play
+ * instead, each at `other` times its own level. A level left out is full.
  */
-export function stemAlone(levels: Required<StemLevels>): Stem | null {
-  const on = STEMS.filter((stem) => levels[stem] > 0);
-  return on.length === 1 && levels[on[0]!] === 1 ? on[0]! : null;
+export function stemGains(
+  levels: StemLevels,
+  fine: boolean,
+): [StemPart, number][] {
+  const at = (stem: StemPart) => levels[stem] ?? 1;
+  const gains: [StemPart, number][] = [
+    ["vocals", at("vocals")],
+    ["drums", at("drums")],
+    ["bass", at("bass")],
+  ];
+  if (fine && FINE_STEMS.some((stem) => at(stem) !== 1))
+    for (const stem of FINE_STEMS)
+      gains.push([stem, at("other") * at(stem)]);
+  else gains.push(["other", at("other")]);
+  return gains;
+}
+
+/** Every part at full: the player plays the recording itself. */
+export function stemsAtFull(levels: StemLevels, fine: boolean): boolean {
+  const gains = stemGains(levels, fine);
+  return gains.length === STEMS.length && gains.every(([, gain]) => gain === 1);
+}
+
+/**
+ * The one part playing alone at full level, or null. Its own file is then what the player plays, with
+ * nothing to decode or mix, so a part is heard alone at once. `fine`: the set has guitar, piano and rest.
+ */
+export function stemAlone(
+  levels: StemLevels,
+  fine = false,
+): StemPart | null {
+  const on = stemGains(levels, fine).filter(([, gain]) => gain > 0);
+  return on.length === 1 && on[0]![1] === 1 ? on[0]![0] : null;
 }
 
 /** A stem as a file the player's element can open: one kept on the device has lost its type. */
@@ -345,7 +419,7 @@ type Decoded = { channels: Float32Array[]; rate: number };
 /** The stems mixed at `levels`, as stereo WAV. One stem is decoded at a time to keep memory down. */
 export async function mixStems(
   set: StemSet,
-  levels: Required<StemLevels>,
+  levels: StemLevels,
   decode: (blob: Blob) => Promise<Decoded> = async (blob) => {
     const buffer = await decodeAudio(blob.arrayBuffer());
     return {
@@ -358,10 +432,9 @@ export async function mixStems(
 ): Promise<Blob> {
   let sum: Float32Array | null = null;
   let rate = 44_100;
-  for (const stem of STEMS) {
-    const gain = levels[stem];
+  for (const [stem, gain] of stemGains(levels, hasFineStems(set))) {
     if (gain <= 0 && sum) continue;
-    const decoded = await decode(set[stem]);
+    const decoded = await decode(set[stem]!);
     rate = decoded.rate;
     const left = decoded.channels[0]!;
     const right = decoded.channels[1] ?? left;
@@ -378,6 +451,90 @@ export async function mixStems(
   for (let i = 0; i < mixed.length; i++)
     pcm[i] = Math.max(-32768, Math.min(32767, Math.round(mixed[i]! * 32767)));
   return wavBlob(pcm, 2, rate);
+}
+
+const power = (channels: Float32Array[]) => {
+  let sum = 0;
+  let count = 0;
+  for (const channel of channels) {
+    for (let i = 0; i < channel.length; i++) sum += channel[i]! * channel[i]!;
+    count += channel.length;
+  }
+  return count ? sum / count : 0;
+};
+
+/** The mean power of a recording's samples, every channel (for partLevels' `whole`). */
+export const meanPower = power;
+
+/**
+ * Each part's waveform (the same points as the whole song's) and how loud it is against the whole
+ * recording (1 as loud, 0.01 forty decibels under it), as lab.media.transcribe({ stem }) says it.
+ * `whole` gives the recording's mean power, asked once the parts are done (the recording is decoded
+ * for its own waveform meanwhile); unknown (a file too big to decode), the four parts' powers added
+ * stand in for it. One part is decoded at a time to keep memory down; `each` hears every part
+ * as soon as it is done. A part that can't be decoded is left out.
+ */
+export async function stemPictures(
+  set: StemSet,
+  whole: () => number | null,
+  decode: (blob: Blob) => Promise<Float32Array[]> = async (blob) => {
+    const buffer = await decodeAudio(blob.arrayBuffer());
+    return Array.from({ length: buffer.numberOfChannels }, (_, i) =>
+      buffer.getChannelData(i),
+    );
+  },
+  points = AUDIO_PEAKS,
+): Promise<{
+  peaks: Partial<Record<StemPart, number[]>>;
+  levels: Partial<Record<StemPart, number>>;
+}> {
+  const peaks: Partial<Record<StemPart, number[]>> = {};
+  const powers: Partial<Record<StemPart, number>> = {};
+  for (const stem of stemParts(set)) {
+    try {
+      const channels = await decode(set[stem]!);
+      peaks[stem] = waveformPeaks(channels, points).map(
+        (p) => Math.round(Math.min(1, p) * 1000) / 1000,
+      );
+      powers[stem] = power(channels);
+    } catch {
+      // Not decodable here: no waveform or level for it, and the rest still come.
+    }
+  }
+  const all =
+    whole() ?? STEMS.reduce((sum, stem) => sum + (powers[stem] ?? 0), 0);
+  const levels: Partial<Record<StemPart, number>> = {};
+  if (all > 0)
+    for (const [stem, p] of Object.entries(powers) as [StemPart, number][])
+      levels[stem] = Math.min(16, Math.round(Math.sqrt(p / all) * 1000) / 1000);
+  return { peaks, levels };
+}
+
+/** "Song - Guitar.m4a": a part saved by itself, named for the song and the part. */
+export const STEM_FILE_NAMES: Record<StemPart, string> = {
+  vocals: "Vocals",
+  drums: "Drums",
+  bass: "Bass",
+  other: "Other instruments",
+  guitar: "Guitar",
+  piano: "Piano",
+  rest: "Other instruments",
+};
+export async function stemFile(
+  song: string,
+  stem: StemPart,
+  blob: Blob,
+): Promise<{ name: string; blob: Blob }> {
+  const sound = await playableStem(blob);
+  const extension = sound.type === "audio/wav" ? "wav" : "m4a";
+  const base =
+    song
+      .replace(/\.[a-z0-9]{2,5}$/i, "")
+      .replace(/[\u0000-\u001f<>:"/\\|?*]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 80) || "Song";
+  return { name: `${base} - ${STEM_FILE_NAMES[stem]}.${extension}`, blob: sound };
 }
 
 /**

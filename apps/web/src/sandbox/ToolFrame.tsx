@@ -97,7 +97,12 @@ import {
 } from "../services/failures";
 import { useConfirm } from "../app/ConfirmDialog";
 import { downloadBlob } from "../services/download";
-import { createExportGate, downloadFile, exportPrompt } from "./save-file";
+import {
+  createExportGate,
+  downloadFile,
+  exportPrompt,
+  stemSavePrompt,
+} from "./save-file";
 import type { TakeHost, TakeReference } from "./takes";
 import type { LooperHost } from "./looper";
 import { loadLatency } from "../services/latency";
@@ -1255,6 +1260,21 @@ export function ToolFrame({
                   monoSamples(await blob.arrayBuffer()),
                 )
               : null;
+          }}
+          onSaveStem={(name, blob, onePress) => {
+            // A part of the song, saved where recordings go. One press in the app's own templates; any
+            // other tool's press gets the app's own question first, as lab.export does.
+            const save = () =>
+              downloadBlob(name, blob, {
+                hint: { folder: "recordings", sub: tool.manifest.title },
+              });
+            if (onePress) return save();
+            void confirm({
+              ...stemSavePrompt(name, blob.size, tool.manifest.title),
+              tone: "primary",
+            }).then((ok) => {
+              if (ok) save();
+            });
           }}
           onOwnPause={() => {
             mediaOwnPauseAt.current = performance.now();

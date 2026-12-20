@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
   formatPrice,
+  hasFineStems,
   mixStems,
   playableStem,
   separate,
   stemAlone,
+  stemFile,
+  stemGains,
+  stemParts,
+  stemPictures,
+  stemsAtFull,
   StemsRefusal,
   stemsDevice,
   stemSamples,
@@ -82,6 +88,58 @@ describe("stems", () => {
   it("needs all four stems", () => {
     expect(stemsFromZip(zip()).other.size).toBe(3);
     expect(() => stemsFromZip(storedZip({ "drums.m4a": bytes(1) }))).toThrow();
+  });
+
+  // The six-source service (20 December 2026): the four as before, and the three pieces of `other`.
+  const seven = () =>
+    storedZip({
+      "vocals.m4a": bytes(7),
+      "drums.m4a": bytes(1, 2),
+      "bass.m4a": bytes(3),
+      "other.m4a": bytes(4, 5, 6),
+      "guitar.m4a": bytes(8),
+      "piano.m4a": bytes(9, 9),
+      "rest.m4a": bytes(10, 10, 10, 10),
+    });
+
+  it("takes guitar, piano and the rest when the service sent them, and still opens four", () => {
+    const set = stemsFromZip(seven());
+    expect(hasFineStems(set)).toBe(true);
+    expect(stemParts(set)).toEqual([
+      "vocals",
+      "drums",
+      "bass",
+      "other",
+      "guitar",
+      "piano",
+      "rest",
+    ]);
+    expect(set.piano!.size).toBe(2);
+    expect(set.rest!.size).toBe(4);
+    expect(set.guitar!.type).toBe("audio/mp4");
+    // A set from before (or a rolled-back service): the four, and nothing finer.
+    const four = stemsFromZip(zip());
+    expect(hasFineStems(four)).toBe(false);
+    expect(stemParts(four)).toEqual(["vocals", "drums", "bass", "other"]);
+    expect(four.guitar).toBeUndefined();
+    // Some of the pieces but not all: none are used, so a part is never missing from the mix.
+    const files = unzipStored(seven());
+    files.delete("piano.m4a");
+    const partial = stemsFromZip(
+      storedZip(Object.fromEntries([...files].map(([n, d]) => [n, d.slice()]))),
+    );
+    expect(hasFineStems(partial)).toBe(false);
+    expect(partial.guitar).toBeUndefined();
+    // Missing one of the four still fails, whatever else is there.
+    const without = unzipStored(seven());
+    without.delete("bass.m4a");
+    expect(() =>
+      stemsFromZip(
+        storedZip(
+          Object.fromEntries([...without].map(([n, d]) => [n, d.slice()])),
+        ),
+      ),
+    ).toThrow("no bass");
   });
 
   it("takes a ticket, posts the song to the service and returns the stems", async () => {
@@ -217,6 +275,15 @@ describe("stems", () => {
     other: new Blob(["o"]),
   } as StemSet;
   const value = { v: 0.1, d: 0.2, b: 0.3, o: 0.4 } as Record<string, number>;
+  const FULL = {
+    vocals: 1,
+    drums: 1,
+    bass: 1,
+    other: 1,
+    guitar: 1,
+    piano: 1,
+    rest: 1,
+  };
 
   it("mixes the stems at their levels into a WAV", async () => {
     const wav = await mixStems(
@@ -250,6 +317,148 @@ describe("stems", () => {
     expect((await playableStem(new Blob(["\0\0\0 ftypM4A "]))).type).toBe("audio/mp4");
     const typed = new Blob(["x"], { type: "audio/mp4" });
     expect(await playableStem(typed)).toBe(typed);
+  });
+
+  const fineSet = {
+    ...set,
+    guitar: new Blob(["g"]),
+    piano: new Blob(["p"]),
+    rest: new Blob(["r"]),
+  } as StemSet;
+  // The pieces of `other` add up to it: 0.4 = 0.25 + 0.1 + 0.05.
+  const fineValue = { ...value, g: 0.25, p: 0.1, r: 0.05 } as Record<
+    string,
+    number
+  >;
+  const fineDecode = async (blob: Blob) => {
+    const x = fineValue[await blob.text()]!;
+    return { rate: 8000, channels: [new Float32Array([x, x])] };
+  };
+  const firstSample = async (wav: Blob) =>
+    new DataView(await wav.arrayBuffer()).getInt16(44, true) / 32767;
+
+  it("plays the pieces of other only when one of them is set apart", () => {
+    // All at full: the recording itself, with or without the pieces.
+    expect(stemsAtFull({ ...FULL }, true)).toBe(true);
+    expect(stemsAtFull({ ...FULL }, false)).toBe(true);
+    expect(stemGains({ ...FULL }, true).map(([n]) => n)).toEqual([
+      "vocals",
+      "drums",
+      "bass",
+      "other",
+    ]);
+    // The guitar left out: the three pieces instead of other, the guitar silent.
+    expect(stemGains({ ...FULL, guitar: 0 }, true)).toEqual([
+      ["vocals", 1],
+      ["drums", 1],
+      ["bass", 1],
+      ["guitar", 0],
+      ["piano", 1],
+      ["rest", 1],
+    ]);
+    expect(stemsAtFull({ ...FULL, guitar: 0 }, true)).toBe(false);
+    // A set without the pieces ignores them: other plays whole.
+    expect(stemGains({ ...FULL, guitar: 0 }, false).at(-1)).toEqual([
+      "other",
+      1,
+    ]);
+    expect(stemsAtFull({ ...FULL, guitar: 0 }, false)).toBe(true);
+  });
+
+  it("knows a piece of other playing alone: its own file", () => {
+    const guitarAlone = {
+      vocals: 0,
+      drums: 0,
+      bass: 0,
+      other: 1,
+      guitar: 1,
+      piano: 0,
+      rest: 0,
+    };
+    expect(stemAlone(guitarAlone, true)).toBe("guitar");
+    // Without the pieces, the same levels are other alone.
+    expect(stemAlone(guitarAlone, false)).toBe("other");
+    // Other alone with every piece at full is other's own file, as before.
+    expect(stemAlone({ vocals: 0, drums: 0, bass: 0, other: 1 }, true)).toBe(
+      "other",
+    );
+    expect(stemAlone({ ...guitarAlone, piano: 1 }, true)).toBeNull();
+  });
+
+  it("leaves one piece of other out: the whole song less that piece", async () => {
+    const whole = await firstSample(await mixStems(fineSet, FULL, fineDecode));
+    // 0.1 + 0.2 + 0.3 + 0.4
+    expect(whole).toBeCloseTo(1, 3);
+    for (const [stem, part] of [
+      ["guitar", 0.25],
+      ["piano", 0.1],
+      ["rest", 0.05],
+    ] as const) {
+      const without = await firstSample(
+        await mixStems(fineSet, { ...FULL, [stem]: 0 }, fineDecode),
+      );
+      expect(without).toBeCloseTo(whole - part, 3);
+    }
+    // A set without the pieces plays other whole, whatever the pieces' levels say.
+    expect(
+      await firstSample(await mixStems(set, { ...FULL, guitar: 0 }, fineDecode)),
+    ).toBeCloseTo(1, 3);
+  });
+
+  it("draws each part's waveform and says how loud it is against the whole", async () => {
+    const decoded = (x: number) => [new Float32Array(800).fill(x)];
+    const made = await stemPictures(
+      fineSet,
+      () => 1,
+      async (blob) => decoded(fineValue[await blob.text()]!),
+      4,
+    );
+    expect(Object.keys(made.peaks)).toEqual([
+      "vocals",
+      "drums",
+      "bass",
+      "other",
+      "guitar",
+      "piano",
+      "rest",
+    ]);
+    expect(made.peaks.guitar).toEqual([0.25, 0.25, 0.25, 0.25]);
+    // A constant 0.25 against a whole of power 1: a quarter as loud.
+    expect(made.levels.guitar).toBeCloseTo(0.25, 3);
+    expect(made.levels.rest).toBeCloseTo(0.05, 3);
+    // A silent part says so (under 0.03), and a part that can't be decoded is left out.
+    const silent = await stemPictures(
+      set,
+      () => null,
+      async (blob) => {
+        const text = await blob.text();
+        if (text === "d") throw new Error("not audio");
+        return decoded(text === "v" ? 0 : fineValue[text]!);
+      },
+      4,
+    );
+    expect(silent.levels.vocals).toBe(0);
+    expect(silent.peaks.drums).toBeUndefined();
+    expect(Object.keys(silent.peaks)).toEqual(["vocals", "bass", "other"]);
+    // No whole given: the four parts' powers added stand in for it.
+    expect(silent.levels.other).toBeCloseTo(0.4 / Math.sqrt(0.3 ** 2 + 0.4 ** 2), 3);
+  });
+
+  it("names a saved part for the song and the part", async () => {
+    const aac = new Blob(["\0\0\0 ftypM4A "]);
+    expect((await stemFile("My Song.mp3", "guitar", aac)).name).toBe(
+      "My Song - Guitar.m4a",
+    );
+    expect((await stemFile("Take 1", "rest", aac)).name).toBe(
+      "Take 1 - Other instruments.m4a",
+    );
+    expect((await stemFile('a/b:c?.wav', "piano", aac)).name).toBe(
+      "a b c - Piano.m4a",
+    );
+    const wav = new Blob([await wavBlob(new Int16Array(4), 2, 8000).arrayBuffer()]);
+    const saved = await stemFile("Song", "vocals", wav);
+    expect(saved.name).toBe("Song - Vocals.wav");
+    expect(saved.blob.type).toBe("audio/wav");
   });
 
   it("gives one stem's samples, or everything but the drums, decoding each once", async () => {
