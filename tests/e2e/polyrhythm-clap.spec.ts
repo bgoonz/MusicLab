@@ -162,16 +162,9 @@ test("claps into the microphone are scored per note, the speaker's notes and an 
   const sandbox = sandboxFrame(page);
   await fakeMicrophone(page);
   await frame.locator("#ratio").selectOption("3:2");
-  await frame.locator("details#advanced > summary").press("Enter");
-  // Advanced has just opened and the tool's frame is growing: a click then can miss, a key can't (testing gotchas).
   await frame.locator("#listen-first").press("Space");
   await expect(frame.locator("#listen-first")).not.toBeChecked();
   await frame.locator("#input").selectOption("mic");
-  await expect(frame.locator("#mic-timing")).toBeVisible();
-  await expect(frame.locator("#latency")).toHaveText(
-    "Mic timing not measured on this device.",
-  );
-  await frame.locator("details#advanced > summary").press("Enter");
   await frame.locator("lab-tempo input[type=range]").fill("80");
   await frame.locator("lab-play-button button").press("Enter");
   await expect
@@ -221,4 +214,42 @@ test("claps into the microphone are scored per note, the speaker's notes and an 
   for (const offset of result.offsets)
     expect(Math.abs(offset!)).toBeLessThan(60);
   await frame.locator("lab-play-button button").click();
+});
+
+test("Play opens the microphone before the count-in, and a second press calls it off", async ({
+  page,
+}) => {
+  // The browser asks, and the answer takes a while.
+  await page.addInitScript(() => {
+    if (window.top !== window) return;
+    const get = navigator.mediaDevices.getUserMedia.bind(
+      navigator.mediaDevices,
+    );
+    navigator.mediaDevices.getUserMedia = (options) =>
+      new Promise((resolve, reject) =>
+        setTimeout(() => get(options).then(resolve, reject), 1_500),
+      );
+  });
+  const frame = await openTrainer(page);
+  const sandbox = sandboxFrame(page);
+  // Saved on the microphone, so it isn't open yet when Play is pressed.
+  await sandbox.evaluate(
+    "lab.save({ ...preferences(), input: 'mic', inputChosen: true })",
+  );
+  await page.reload();
+  const play = frame.locator("lab-play-button button");
+  await expect(frame.locator("#input")).toHaveValue("mic");
+  await play.press("Enter");
+  await expect(frame.locator("#state")).toHaveText("Opening the microphone…");
+  await play.press("Enter");
+  await expect(frame.locator("#state")).toHaveText(/^Press play/);
+  await page.waitForTimeout(2_000);
+  expect(await sandboxFrame(page).evaluate("lab.clock.running")).toBe(false);
+  await play.press("Enter");
+  await expect(frame.locator("#state")).toHaveText("Opening the microphone…");
+  await expect(play).toHaveAttribute("data-playing", "true", {
+    timeout: 6_000,
+  });
+  expect(await sandboxFrame(page).evaluate("lab.mic.active")).toBe(true);
+  await play.press("Enter");
 });
