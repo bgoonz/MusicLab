@@ -428,7 +428,7 @@ test.describe("Play It as Written with Wait for me (Wait-Mode Play-Along until 1
     await choose(page, "wait");
     await expect(frame.locator("#go")).toHaveText("Start");
     await expect(frame.locator("#phase")).toHaveText(
-      /^\d+ steps, each waiting for you\.$/,
+      "Press Start and play each note as it lights.",
     );
     await choose(page, "tunes");
     await expect(frame.locator("#score svg").first()).toBeVisible();
@@ -472,7 +472,7 @@ test.describe("Play It as Written with Wait for me (Wait-Mode Play-Along until 1
     const frame = await open(page, "sight-reading-listen");
     await choose(page, "wait");
     await expect(frame.locator("#hand")).toHaveValue("left");
-    await expect(frame.locator("#best")).toHaveText("87% clean");
+    await expect(frame.locator("#best")).toHaveText("87%");
   });
 
   test("the old address opens Wait for me", async ({ page }) => {

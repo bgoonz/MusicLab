@@ -853,7 +853,7 @@ test("the wait-mode play-along waits for each note and chord, then scores playin
   // Played on MIDI and the keys on screen here (the microphone is the default: wait-mode-mic.spec.ts).
   // Pressed, not clicked: the frame shrinks as Advanced closes, and a click can miss.
   await frame.locator("#advanced summary").press("Enter");
-  await frame.locator("#input").selectOption("keys");
+  await frame.locator("#input").selectOption("midi");
   await frame.locator("#advanced summary").press("Enter");
   await expect(frame.locator("#advanced")).not.toHaveAttribute("open", "");
   await frame.locator("#go button").press("Enter");
@@ -870,10 +870,10 @@ test("the wait-mode play-along waits for each note and chord, then scores playin
   )) as number[];
   await playMidi(page, melody);
   await expect(frame.locator("#verdict")).toHaveText(
-    /^14 of 15 right first try \(93%\), 1 wrong note, \d+ s\. A new best! Try both hands next, or play it in time\.$/,
+    /^14 of 15 right first try \(93%\), 1 wrong note, \d+ s\. A new best! Try both hands next\.$/,
   );
   await expect(frame.locator("#rh .lab-score-good")).not.toHaveCount(0);
-  await expect(frame.locator("#best")).toHaveText("93% clean");
+  await expect(frame.locator("#best")).toHaveText("93%");
 
   // Both hands: the first step is the left-hand chord with the melody note, played on the screen keys.
   await frame.locator("#hand").selectOption("both");
@@ -898,10 +898,11 @@ test("the wait-mode play-along waits for each note and chord, then scores playin
   // Play in time, right hand, every note 20 ms late.
   await frame.locator("#hand").selectOption("right");
   await frame.locator("#mode").selectOption("time");
-  await expect(frame.locator("lab-note-highway")).toBeVisible();
+  await expect(frame.locator("lab-keyboard")).toBeHidden(); // nobody plays in time on a screen
+  await sandbox.evaluate(
+    "Object.defineProperty(lab.midi, 'inputs', { get: () => ['Test keyboard'], configurable: true })",
+  );
   await frame.locator("lab-tempo input[type=range]").fill("160");
-  // By keyboard: the frame resizes as the note highway appears, and the page can scroll back under a
-  // mouse click, which then lands on the page heading instead of Start.
   await frame.locator("#go button").press("Enter");
   await expect
     .poll(() => sandbox.evaluate("expected.length"), {

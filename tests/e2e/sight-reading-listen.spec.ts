@@ -82,7 +82,7 @@ test("every built-in tune draws one score note per written note", async ({
   const sandbox = sandboxFrame(page);
   // Built-in tunes only: the score library's melodies come in an optgroup (score-library.spec.ts).
   const ids = await frame
-    .locator("#tune > option")
+    .locator('#tune optgroup:not([label="Library"]) option')
     .evaluateAll((options) =>
       options.map((o) => (o as HTMLOptionElement).value),
     );
@@ -188,16 +188,16 @@ test("a B♭ instrument is judged at the pitch it reads, Hear it plays what it s
   await openSettings(frame);
   await frame.locator("#timing").selectOption("free");
   await frame.locator("#reads").selectOption("Bb");
-  await frame.locator("#pass").selectOption("100"); // one slip fails the take, so the hint shows
   await frame.locator("#start button").press("Enter");
-  // A B♭ clarinet reading Ode to Joy sounds a tone lower; the third note (F) a half step flat on top.
+  // A B♭ clarinet reading Ode to Joy sounds a tone lower; every F a half step flat on top, enough to
+  // fail the take so the hint shows.
   await play(
     page,
-    ODE.map((m, i) => [m - 2 - (i === 2 ? 1 : 0), 0.2]),
+    ODE.map((m, i) => [m - 2 - (m === 65 || i === 3 ? 1 : 0), 0.2]),
   );
   await frame.locator("#start button").press("Enter");
   await expect(frame.locator("#feedback")).toHaveText(
-    /^\d+%: 29 of 30 right, 1 wrong\. First slip: E4 for F4, a half step flat: check the key signature\. Here's how it goes\.$/,
+    /^83%: 25 of 30 right, 5 wrong\. First slip: E4 for F4, a half step flat: check the key signature\. Here's how it goes\.$/,
     { timeout: 8_000 },
   );
   // Hear it: each written note a tone lower, at the clarinet's sounding pitch.
@@ -324,13 +324,15 @@ test("fits a 375px phone: the tune, Start, the score and the result row on the f
   await expect(frameElement).toBeVisible({ timeout: 15_000 });
   const frame = toolFrame(page);
   await expect(frame.locator("#score svg").first()).toBeVisible();
-  for (const id of ["#tune", "#start", "#score", "#feedback", "#hear", "#next"])
+  for (const id of ["#tune", "#speed", "#start", "#hear", "#score", "#feedback", "#input", "#timing"])
     await expect(frame.locator(id)).toBeVisible();
+  const box = (await frameElement.boundingBox())!;
+  expect(box.y + box.height, "the tool's bottom edge").toBeLessThanOrEqual(812);
   await expect(frame.locator("#advanced")).toBeHidden(); // in the Settings panel
-  // The Tunes / Wait for me switch in the Settings panel: 44 px tall tap targets.
+  // The Tunes / Wait for me switch on the screen: 44 px tall tap targets.
   expect(
     await sandboxFrame(page).evaluate(() =>
-      [...document.querySelectorAll(".play-copy button")].map(
+      [...document.querySelectorAll("#play-switch button")].map(
         (b) => getComputedStyle(b).minHeight,
       ),
     ),
@@ -346,4 +348,62 @@ test("fits a 375px phone: the tune, Start, the score and the result row on the f
       "document.documentElement.scrollWidth - document.documentElement.clientWidth",
     ),
   ).toBeLessThanOrEqual(0);
+});
+
+test("the keys on screen are there at your own pace, never with the beat", async ({
+  page,
+}) => {
+  const frame = await open(page);
+  const keys = frame.locator("#keys");
+  await expect(frame.locator("#timing")).toHaveValue("beat");
+  await expect(keys).toBeHidden();
+  // Choosing the keys turns the beat off, and choosing the beat puts the keys away.
+  await frame.locator("#input").selectOption("keys");
+  await expect(frame.locator("#timing")).toHaveValue("free");
+  await expect(keys).toBeVisible();
+  await frame.locator("#timing").selectOption("beat");
+  await expect(frame.locator("#input")).toHaveValue("mic");
+  await expect(keys).toBeHidden();
+});
+
+test("with no microphone, one press plays the tune on the keys on screen", async ({
+  page,
+}) => {
+  const frame = await open(page);
+  const sandbox = sandboxFrame(page);
+  await sandbox.evaluate(
+    "lab.mic.start = async () => { throw new Error('The microphone is blocked.'); }",
+  );
+  await frame.locator("#start button").press("Enter");
+  await expect(frame.locator("#feedback")).toHaveText(
+    "The microphone is blocked. You can play it on screen instead, at your own pace.",
+  );
+  await expect(frame.locator("#start button")).toHaveText("Start");
+  await frame.locator("#use-keys").press("Enter");
+  await expect(frame.locator("#start button")).toHaveText("Done");
+  await expect(frame.locator("#use-keys")).toBeHidden();
+  await expect(frame.locator("#input")).toHaveValue("keys");
+  // Rhythm doesn't count: the right notes in order, however uneven.
+  for (const midi of ODE)
+    await frame
+      .locator(`#keys .lab-key[data-midi="${midi}"]`)
+      .dispatchEvent("pointerdown");
+  await expect(frame.locator("#feedback")).toHaveText(
+    /^Well played: 100%\. 30 of 30 right\./,
+    { timeout: 8_000 },
+  );
+});
+
+test("a saved or linked choice of the keys with the beat opens at your own pace, and dropped settings are ignored", async ({
+  page,
+}) => {
+  const settings = Buffer.from(
+    JSON.stringify({ input: "keys", timing: "beat", speed: 85, pass: 100, cents: "25" }),
+  ).toString("base64url");
+  await page.goto(`/practice/sight-reading-practice?settings=${settings}`);
+  const frame = toolFrame(page);
+  await expect(frame.locator("#input")).toHaveValue("keys", { timeout: 20_000 });
+  await expect(frame.locator("#timing")).toHaveValue("free");
+  await expect(frame.locator("#speed")).toHaveValue("85");
+  await expect(frame.locator("#keys")).toBeVisible();
 });

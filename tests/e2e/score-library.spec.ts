@@ -80,7 +80,8 @@ test("Play It as Written lists library melodies and opens one", async ({
   // The built-in tunes' own ABC copies aren't listed twice.
   await expect(tune.locator('option[value^="lib:pl-"]')).toHaveCount(0);
   await tune.selectOption("lib:bach-cello-suite-1-menuet-2-abc");
-  await expect(frame.locator("#about")).toContainText("Bach", {
+  await expect(frame.locator("#tune option:checked")).toContainText("Bach");
+  await expect(frame.locator("#about")).toHaveText(/^Bars 1–16 of \d+\./, {
     timeout: 10_000,
   });
   await expect(frame.locator("#score svg").first()).toBeVisible();
