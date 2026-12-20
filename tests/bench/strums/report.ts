@@ -2,13 +2,14 @@
  * Strum bench: how well the written score finds where a guitar or piano is strummed again.
  *
  *   scripts/heavy.sh pnpm exec tsx tests/bench/strums/report.ts [--only=<clip id>] [--fresh]   (model runs: heavy)
- *   [POLY=onset,frame] [WRITER=now|before] npx tsx tests/bench/strums/report.ts       (from the cached model output)
+ *   npx tsx tests/bench/strums/report.ts [--struck=none,0.5:0.3,0.6:0.4,0.7:0.4]       (from the cached model output)
  *   npx tsx tests/bench/strums/report.ts --assemble                                    (cells -> report.md)
  *
- * A run is one "cell": the writer in this checkout (named by WRITER, default "now"; a detached checkout of the
- * commit before a writer change is "before") and one decode of the cached Basic Pitch output (POLY, default
- * the app's `POLY`). It writes its numbers to ~/.cache/practice-lab-strum-bench/cells/<writer>-<poly>.json;
- * `--assemble` reads every cell and writes report.md.
+ * A run is one "cell": a setting of `lines.struck`, the sure attacks Song Studio will send beside `notes` (the
+ * app's own recall-first decode, always the same here). `none` = no struck notes (an old host); `onset:frame` =
+ * the cached Basic Pitch output decoded again with those thresholds (shortest 5). Each cell writes its numbers
+ * to ~/.cache/practice-lab-strum-bench/cells/struck-<setting>.json; `--assemble` reads every cell and writes
+ * report.md. Default setting 0.6:0.4 (the one the app will send).
  *
  * Question (19 Dec 2026, `songScore(..., { layout: "chords", strums: true })`): strings ring through a
  * re-strum, so Basic Pitch may hear held notes with no new onset, `joinNotes` may join the pieces, and the
@@ -70,8 +71,16 @@ import { CLIPS, RATE, renderClip, type Clip, type TruthAttack } from "./render";
 const HERE = fileURLToPath(new URL("./", import.meta.url));
 const CACHE = join(homedir(), ".cache", "practice-lab-strum-bench") + "/";
 const CELLS = join(CACHE, "cells") + "/";
-const WRITER = process.env.WRITER ?? "now";
-const POLY = process.env.POLY ?? "app";
+const STRUCK = (
+  process.argv.find((a) => a.startsWith("--struck="))?.slice(9) ?? "0.6:0.4"
+).split(",");
+const decodeOf = (v: string) => {
+  if (v === "none") return null;
+  const [onset, frame] = v.split(":").map(Number);
+  if (!Number.isFinite(onset) || !Number.isFinite(frame))
+    throw new Error(`--struck: "${v}" is not none or onset:frame`);
+  return { onset: onset!, frame: frame!, shortest: 5 };
+};
 const assembling = process.argv.includes("--assemble");
 const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7);
 const fresh = process.argv.includes("--fresh");
@@ -84,6 +93,7 @@ interface Heard {
   analysis: ChordAnalysis | null;
   map: SongMap | null;
   modelRan: boolean;
+  posterior: Posterior;
 }
 
 async function listen(clip: Clip): Promise<Heard> {
@@ -158,16 +168,13 @@ async function listen(clip: Clip): Promise<Heard> {
     }
   }
   // As transcribe-worker.ts: decodePoly of the model's frames and onsets, then the app's toNotes.
-  // POLY=onset,frame decodes the same output with other thresholds (as the GuitarSet bench's `hear`).
-  const decoded =
-    POLY === "app"
-      ? decodePoly(posterior)
-      : decodePoly(posterior, {
-          onset: Number(POLY.split(",")[0]),
-          frame: Number(POLY.split(",")[1]),
-          shortest: 5,
-        });
-  return { raw: toNotes(decoded, 0), analysis, map, modelRan: ran };
+  return {
+    raw: toNotes(decodePoly(posterior), 0),
+    analysis,
+    map,
+    modelRan: ran,
+    posterior,
+  };
 }
 
 // ---------- written attacks ----------
@@ -610,12 +617,23 @@ function modal(xs: readonly number[]) {
   return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0;
 }
 
-async function run(clip: Clip): Promise<Row> {
+async function run(clip: Clip, setting: string): Promise<Row> {
   const heard = await listen(clip);
   const { raw, analysis, map } = heard;
   const { spec } = clip;
   const meter = { beats: spec.beats, beatType: 4 as const };
-  const base = { title: spec.id, layout: "chords" as const };
+  // The sure attacks the app will send as lines.struck: the same output decoded again, or none.
+  const decode = decodeOf(setting);
+  const struck = decode
+    ? toNotes(decodePoly(heard.posterior, decode), 0)
+    : null;
+  const base = {
+    title: spec.id,
+    layout: "chords" as const,
+    ...(struck ? { lines: { solo: [], melody: [], bass: [], struck } } : {}),
+  };
+  // What the writer reads: the struck notes when it has them.
+  const src = struck ?? raw;
   const strummed = songScore(raw, analysis, map, { ...base, strums: true });
   const given = songScore(raw, analysis, map, {
     ...base,
@@ -623,7 +641,11 @@ async function run(clip: Clip): Promise<Row> {
     meter,
     tempo: spec.bpm,
   });
-  const held = songScore(raw, analysis, map, { ...base, strums: false });
+  const held = songScore(raw, analysis, map, {
+    title: spec.id,
+    layout: "chords",
+    strums: false,
+  });
   const notesOf = (s: ReturnType<typeof songScore>) =>
     s.parts.flatMap((p) => p.notes as ScoreNote[]);
   const timeOf = (s: ReturnType<typeof songScore>) =>
@@ -666,7 +688,7 @@ async function run(clip: Clip): Promise<Row> {
   const meterOk =
     strummed.meter.beats === spec.beats && strummed.meter.beatType === 4;
   // (a) No joinNotes: the rhythm as songScore finds it (from the joined notes), reduceChords on the raw ones.
-  const joined = joinNotes(raw);
+  const joined = joinNotes(src);
   const changes =
     map?.bars.flatMap((b, i) =>
       i && b.chords[0]?.text !== map.bars[i - 1]!.chords.at(-1)?.text
@@ -685,8 +707,12 @@ async function run(clip: Clip): Promise<Row> {
     ? score(
         attacks,
         struckOnly(
-          attacksOf(reduceChords(raw, rhythm, { strums: true }), (tick) =>
-            rhythm.timeOf(tick),
+          attacksOf(
+            reduceChords(src, rhythm, {
+              strums: true,
+              ...(struck ? { sure: true } : {}),
+            }),
+            (tick) => rhythm.timeOf(tick),
           ),
         ),
       )
@@ -772,7 +798,7 @@ async function run(clip: Clip): Promise<Row> {
     noStrums,
     withHeld,
     raw: rawTally,
-    oracle: { raw: evidence(raw), joined: evidence(joined) },
+    oracle: { raw: evidence(src), joined: evidence(joined) },
     audio: {
       all,
       chord: inChord,
@@ -798,12 +824,12 @@ function prf(tp: number, det: number, truth: number) {
   return { p, r, f: f1(p, r) };
 }
 
-async function main() {
+async function main(setting: string) {
   const rows: Row[] = [];
   for (const spec of CLIPS) {
     if (only && spec.id !== only) continue;
     const started = Date.now();
-    const row = await run(renderClip(spec));
+    const row = await run(renderClip(spec), setting);
     rows.push(row);
     console.log(
       `${spec.id.padEnd(30)} ${row.heard.modelRan ? "model " : "cached"} strums ${row.main.tp}/${row.main.truth} det ${row.main.detected} ${((Date.now() - started) / 1000).toFixed(1)}s`,
@@ -963,12 +989,11 @@ async function main() {
     );
   }
   mkdirSync(CELLS, { recursive: true });
-  const name = `${WRITER}-${POLY}`;
+  const name = `struck-${setting.replace(":", "_")}`;
   writeFileSync(
     join(CELLS, `${name}.json`),
     JSON.stringify({
-      writer: WRITER,
-      poly: POLY,
+      setting,
       clips: rows.map((r) => r.cell),
       legacy: out,
     }),
@@ -981,23 +1006,15 @@ async function main() {
 // ---------- the report: every cell side by side ----------
 
 interface CellFile {
-  writer: string;
-  poly: string;
+  setting: string;
   clips: ClipCell[];
   legacy: string[];
 }
 
-/** Columns, in order: [writer, poly]. */
-const COLUMNS: [string, string][] = [
-  ["before", "app"],
-  ["before", "0.7,0.4"],
-  ["now", "app"],
-  ["now", "0.5,0.3"],
-  ["now", "0.6,0.4"],
-  ["now", "0.7,0.4"],
-];
-const label = ([w, p]: [string, string]) =>
-  `${w === "now" ? "writer now" : "writer before"}, ${p === "app" ? "app decode (0.25,0.25)" : `decode ${p}`}`;
+/** Columns, in order: the setting of lines.struck. */
+const COLUMNS = ["none", "0.5:0.3", "0.6:0.4", "0.7:0.4"];
+const label = (v: string) =>
+  v === "none" ? "no struck" : `struck ${v.replace(":", "/")}`;
 const KIND_NAME: Record<StrokeKind, string> = {
   down: "whole downstroke",
   up: "upstroke / some strings",
@@ -1067,9 +1084,9 @@ async function assemble() {
         f.slice(0, -5),
         JSON.parse(readFileSync(join(CELLS, f), "utf8")) as CellFile,
       );
-  const key = ([w, p]: [string, string]) => `${w}-${p}`;
+  const key = (v: string) => `struck-${v.replace(":", "_")}`;
   const present = COLUMNS.filter((c) => cells.has(key(c)));
-  const clipsOf = (c: [string, string]) => cells.get(key(c))!.clips;
+  const clipsOf = (c: string) => cells.get(key(c))!.clips;
   const families = ["guitar strummed", "guitar picked/bass-chuck", "piano"];
   const out: string[] = [];
   const line = (x = "") => out.push(x);
@@ -1087,15 +1104,15 @@ async function assemble() {
   line();
   line(
     `Generated by tests/bench/strums/report.ts (\`--assemble\`) from ${present.length} cells. 14 clips rendered from the app's samples with known attack times ` +
-      "(12 guitar, 2 piano; strings ringing through the next stroke), Basic Pitch run once and cached, decoded with other thresholds, " +
-      '`songScore(..., { layout: "chords", strums: true })` read back. A written attack is a start tick at which notes start across both staves, with a played time ' +
+      "(12 guitar, 2 piano; strings ringing through the next stroke), Basic Pitch run once and cached, `notes` the app's own decode, " +
+      '`songScore(..., { layout: "chords", strums: true, lines: { struck } })` read back. A cell is a setting of `struck`, the sure attacks a host sends ' +
+      "(`none`: an old host sends none; `0.6/0.4`: the cached output decoded again at onset 0.6, frame 0.4, shortest 5). A written attack is a start tick at which notes start across both staves, with a played time " +
       "(a chord written held has none and is left out). A truth stroke is found when a written attack's played time is within +-60 ms of the middle of the strings' starts, " +
-      "one-to-one, nearest first. **Writer before** is `reduce.ts` and `rhythm.ts` of commit `9236e7dc~1`; **writer now** is `9236e7dc`. " +
-      "No meter or tempo given: the app's chord analysis and song map are. Stroke kinds: whole downstroke (every string of the shape), upstroke / some strings " +
+      "one-to-one, nearest first. No meter or tempo given: the app's chord analysis and song map are. Stroke kinds: whole downstroke (every string of the shape), upstroke / some strings " +
       "(an upstroke, or a downstroke of the top 3-4 strings), single picked note (1 or 2 strings), muted stroke (a dead stroke: a written attack on it is ignored, neither credit nor penalty).",
   );
   line();
-  line("## 1. The 2 x 2 (and the middle thresholds), all strikes");
+  line("## 1. No struck notes against the sure attacks, all strikes");
   line();
   line(
     "Strikes = whole downstrokes + upstrokes + single notes (muted ones apart). Precision = written attacks on a strike / written attacks not on a muted stroke. " +
@@ -1226,8 +1243,8 @@ async function assemble() {
     }
   }
   // ---- losses and additions, now writer: strict against app decode ----
-  const appCell: [string, string] = ["now", "app"];
-  const strictCell: [string, string] = ["now", "0.7,0.4"];
+  const appCell = "none";
+  const strictCell = "0.6:0.4";
   if (cells.has(key(appCell)) && cells.has(key(strictCell))) {
     const app = clipsOf(appCell);
     const strict = clipsOf(strictCell);
@@ -1249,11 +1266,11 @@ async function assemble() {
       );
     line();
     line(
-      "## 4. What the strict decode (0.7, 0.4) loses and the app decode (0.25, 0.25) adds, writer now",
+      "## 4. What the sure attacks (struck 0.6/0.4) lose and what no struck notes add",
     );
     line();
     line(
-      "| stroke kind | truth | found by app decode | found by strict | lost by strict (found by app, not by strict) | found only by strict |",
+      "| stroke kind | truth | found with no struck | found with struck | lost with struck (found with none, not with struck) | found only with struck |",
     );
     line("|---|---|---|---|---|---|");
     for (const k of KINDS) {
@@ -1275,7 +1292,7 @@ async function assemble() {
     const falseStrict = sumSizes(strict, ["1", "2", "3"]).false;
     line();
     line(
-      `False attacks: ${falseApp} with the app decode, ${falseStrict} with the strict one. ${extra.length} of the app decode's false attacks are at times where the strict decode writes nothing within 60 ms ` +
+      `False attacks: ${falseApp} with no struck, ${falseStrict} with struck 0.6/0.4. ${extra.length} of the no-struck false attacks are at times where struck writes nothing within 60 ms ` +
         `(by size: ${["1", "2", "3"].map((z) => `${z === "3" ? "3+" : z} pitch${z === "1" ? "" : "es"}: ${extra.filter((e) => Math.min(3, e.w.pitches.length) === Number(z)).length}`).join(", ")}).`,
     );
     line();
@@ -1292,7 +1309,7 @@ async function assemble() {
       return out2;
     };
     line();
-    line("### Strokes the strict decode loses (the app decode found them)");
+    line("### Strokes the struck notes lose (no struck found them)");
     for (const k of ["down", "up", "single", "muted"] as StrokeKind[]) {
       const list = pick(lost(k), 4);
       if (!list.length) continue;
@@ -1300,15 +1317,13 @@ async function assemble() {
       line(`**${KIND_NAME[k]}** (${lost(k).length} lost)`);
       for (const { c, ci, t, i } of list) {
         line(
-          `- strict: ${barText(strict[ci]!, t.bar, t.tick, (x) => x === strict[ci]!.truth[i])}`,
+          `- struck: ${barText(strict[ci]!, t.bar, t.tick, (x) => x === strict[ci]!.truth[i])}`,
         );
-        line(`  - app decode: ${barText(c, t.bar, t.tick, (x) => x === t)}`);
+        line(`  - no struck: ${barText(c, t.bar, t.tick, (x) => x === t)}`);
       }
     }
     line();
-    line(
-      "### False attacks the app decode adds (the strict decode writes nothing there)",
-    );
+    line("### False attacks no struck adds (struck writes nothing there)");
     for (const z of [3, 2, 1]) {
       const list = pick(
         extra.filter((e) => Math.min(3, e.w.pitches.length) === z),
@@ -1321,18 +1336,18 @@ async function assemble() {
       );
       for (const { c, w } of list) {
         const ci = app.indexOf(c);
-        line(`- app decode: ${barText(c, w.bar, w.tick, (t) => !t.found)}`);
+        line(`- no struck: ${barText(c, w.bar, w.tick, (t) => !t.found)}`);
         line(
-          `  - strict: ${barText(strict[ci]!, w.bar, w.tick, (t) => !t.found)}`,
+          `  - struck: ${barText(strict[ci]!, w.bar, w.tick, (t) => !t.found)}`,
         );
       }
     }
     for (const [cell, title] of [
-      [appCell, "app decode"],
-      [strictCell, "strict decode"],
+      [appCell, "no struck"],
+      [strictCell, "struck 0.6/0.4"],
     ] as const) {
       line();
-      line(`### Typical failures that remain, writer now, ${title}`);
+      line(`### Typical failures that remain, ${title}`);
       const clips = clipsOf(cell);
       const missed = (k: StrokeKind) =>
         clips.flatMap((c) =>
@@ -1364,25 +1379,25 @@ async function assemble() {
     }
   }
   // ---- reproduction of the old numbers, and the old detail ----
-  const old = cells.get(key(["before", "app"]));
-  const now = cells.get(key(["now", "app"]));
+  const old = cells.get(key("none"));
+  const now = cells.get(key("0.6:0.4"));
   line();
   line("## 5. The old report's numbers");
   line();
   line(
-    "The previous report scored only written attacks of 2 or more pitches as strums (singles apart): 480 truth strums, 562 detected, 437 found, recall 91 %, precision 78 %, F1 84 %. " +
-      "The detail below (per clip, ablations) is that same scoring, writer now, app decode; the cell `writer before, app decode` re-runs it with the old writer.",
+    "The first report scored only written attacks of 2 or more pitches as strums (singles apart): 480 truth strums, 562 detected, 437 found, recall 91 %, precision 78 %, F1 84 %, with the app decode and the writer before struck notes existed. " +
+      "The cell `no struck` is the writer with no struck notes (an old host): it should reproduce those numbers, and the first row below is that scoring for it. The per-clip detail (section 6) is for struck 0.6/0.4.",
   );
   const overall = (f?: CellFile) =>
     f?.legacy.find((l) => l.startsWith("| strums:true, app-like"));
   line();
   line(
-    "| writer | old-style overall row (truth strums, detected, TP, recall %, precision %, F1 %) |",
+    "| cell | old-style overall row (truth strums, detected, TP, recall %, precision %, F1 %) |",
   );
   line("|---|---|");
   if (old)
     line(
-      `| before | ${overall(old)
+      `| no struck | ${overall(old)
         ?.split("|")
         .slice(2, 8)
         .map((x) => x.trim())
@@ -1390,7 +1405,7 @@ async function assemble() {
     );
   if (now)
     line(
-      `| now | ${overall(now)
+      `| struck 0.6/0.4 | ${overall(now)
         ?.split("|")
         .slice(2, 8)
         .map((x) => x.trim())
@@ -1399,7 +1414,7 @@ async function assemble() {
   if (now) {
     line();
     line(
-      "## 6. Per clip, ablations and the audio onsets (old scoring, writer now, app decode)",
+      "## 6. Per clip, ablations and the audio onsets (old scoring, struck 0.6/0.4)",
     );
     line();
     for (const l of now.legacy.slice(2)) line(l);
@@ -1411,4 +1426,4 @@ async function assemble() {
 }
 
 if (assembling) await assemble();
-else await main();
+else for (const setting of STRUCK) await main(setting);

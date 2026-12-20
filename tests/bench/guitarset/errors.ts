@@ -3,9 +3,13 @@
  * grid (ScoreOptions.grid; bench.ts `write` with KNOWN_GRID=1).
  *
  *   npx tsx tests/bench/guitarset/errors.ts                       # writes errors.md (reads only caches; never runs a model)
- *   npx tsx tests/bench/guitarset/errors.ts --poly=,0.7:0.4       # also hears system A with POLY=0.7,0.4 ("" = the app's decode)
+ *   npx tsx tests/bench/guitarset/errors.ts --struck=0.6:0.4,none  # system A's struck notes (lines.struck): one column group per value
  *
- * Sources: O (the truth notes), A (Basic Pitch, from the cache, decoded as each --poly value says), B, C, D.
+ * --struck: `none` = no struck notes (an old host), `onset:frame` = Basic Pitch decoded with those settings
+ * (shortest 5); default 0.6:0.4, the first value is the one the detailed sections are for. A's `notes` stay the
+ * app's own decode; O, B, C, D send their own notes as struck (precise sources).
+ *
+ * Sources: O (the truth notes), A (Basic Pitch, from the cache), B, C, D.
  * Every truth note lands in exactly one bucket (see errors.md). The `right` bucket is bench.ts's own page
  * metric (same bar, same accepted tick, same MIDI, after the same whole-beat offset); this file recomputes it
  * on its own and fails loudly when the two ever disagree (best shift and fixed origin both).
@@ -28,8 +32,12 @@ import {
 } from "../../../packages/sdk/src/song/score";
 import { barTicks } from "../../../packages/sdk/src/song/types";
 import {
+  compOptions,
+  DEFAULT_STRUCK,
   hear,
   manifest,
+  parseStruck,
+  struckName,
   feel,
   pageMetrics,
   spellings,
@@ -40,6 +48,7 @@ import {
   write,
   type Heard,
 } from "./bench";
+import { runTaps, tapsBlock, type TapClip } from "./taps";
 import { CACHE, STYLE_NAME, audioPath, readTruth, type Truth } from "./clips";
 
 process.env.KNOWN_GRID = "1";
@@ -689,18 +698,10 @@ const clipInfo = new Map<
   }
 >();
 
-// --poly=,0.7:0.4 : one run per value; "" = the app's decode, "0.7:0.4" = POLY=0.7,0.4 (Basic Pitch only).
-const argPoly = process.argv.find((a) => a.startsWith("--poly="));
-const polys = argPoly ? argPoly.slice("--poly=".length).split(",") : [""];
-// The first value is the one the detailed sections are for.
-const polyEnv = (v: string) => v.replace(":", ",");
-const setPoly = (v: string) => {
-  if (v) process.env.POLY = polyEnv(v);
-  else delete process.env.POLY;
-};
-const pname = (v: string) =>
-  v ? `strict ${v.replace(":", "/")}` : "app decode";
-setPoly(polys[0]!);
+// --struck=0.6:0.4,none : one run per value (system A's lines.struck); the first is the one the details are for.
+const argStruck = process.argv.find((a) => a.startsWith("--struck="));
+const polys = parseStruck(argStruck?.slice("--struck=".length));
+const pname = struckName;
 interface Loaded {
   clip: (typeof clips)[number];
   truth: Truth;
@@ -823,12 +824,10 @@ interface ClipFix {
 const clipFix: ClipFix[] = [];
 const ownFailed: string[] = [];
 for (const [pi, poly] of polys.entries()) {
-  setPoly(poly);
   for (const { clip, truth, h: h0, rawTicks, med } of loaded) {
     const comp = clip.mode === "comp";
-    // Another decode: only system A changes, so only A is heard and written again.
-    const h = pi === 0 ? h0 : await hear(clip.id, audioPath(clip.id));
-    if (pi > 0) h.notes.oracle = h0.notes.oracle!;
+    // Another struck decode: only system A changes, so only A is written again.
+    const h = h0;
     const sp = spellings(truth);
     const attackN = truthAttacks(truth, sp.raw).length;
     const variants: Variant[] = !comp
@@ -841,7 +840,7 @@ for (const [pi, poly] of polys.entries()) {
       for (const variant of variants) {
         const options: Options =
           variant === "chords+strums"
-            ? { layout: "chords", strums: true }
+            ? compOptions(h, system, poly)
             : variant === "piano"
               ? { layout: "piano" }
               : {
@@ -905,14 +904,19 @@ for (const [pi, poly] of polys.entries()) {
               });
         }
         if (pi > 0) continue;
+        // What the writer reads in the strum layout: the struck notes when it has them.
+        const read =
+          variant === "chords+strums" && options?.lines?.struck
+            ? options.lines.struck
+            : notes;
         const o = analyse(
           clip,
           system,
           variant,
           truth,
           h,
-          notes,
-          joinNotes(notes),
+          read,
+          joinNotes(read),
           options,
           score,
           page,
@@ -924,7 +928,7 @@ for (const [pi, poly] of polys.entries()) {
           truth,
           system,
           variant,
-          notes,
+          read,
           options,
           score,
           o.written,
@@ -994,10 +998,17 @@ for (const [pi, poly] of polys.entries()) {
           // The shifted run: notes handed to the writer moved by minus the clip's median offset.
           const sh = (list: TranscribedNote[]) =>
             list.map((n) => ({ ...n, time: n.time - med / 1000 }));
-          const sOptions: Options = options?.lines?.solo
+          const sOptions: Options = options?.lines
             ? {
                 ...options,
-                lines: { solo: sh(options.lines.solo), melody: [], bass: [] },
+                lines: {
+                  solo: sh(options.lines.solo),
+                  melody: [],
+                  bass: [],
+                  ...(options.lines.struck
+                    ? { struck: sh(options.lines.struck) }
+                    : {}),
+                },
               }
             : options;
           const sScore = write(sh(notes), h, "truth", truth, null, sOptions);
@@ -1019,7 +1030,7 @@ for (const [pi, poly] of polys.entries()) {
         all.push(o);
       }
     }
-    console.log(`poly ${pname(poly)}`, clip.id, "done");
+    console.log(`${pname(poly)}`, clip.id, "done");
   }
 }
 
@@ -1290,7 +1301,7 @@ const feelRows = loaded.map(({ clip, truth }) => {
   ];
 });
 md.push(
-  `# Where the GuitarSet page errors go (true beats as the known grid)\n\n${topCompact}\n\nR / P / F1 in %, summed over the 24 clips (comp: chords + strums, solo: line); F1 from the summed recall and precision. **page** = a note is right when a written note of its pitch sits at its (bar, tick); **attacks** = pitch ignored: a truth attack (truth onsets within 45 ms of the group's first onset are one attack, its tick is the one most of its notes were assigned) is right when a written tick is there; attack precision = right attacks / distinct written ticks in the bars the truth covers (a held chord's start counts as a written attack in comp). **fixed** = the written score's bars are used as they are (whole-beat offset from the score's own time map, see below); **best shift** = the best of the whole-beat offsets -8 to 8, which forgives a score whose bars are shifted. The left block gives the writer the true beats and downbeats as a known grid; the **own beats** block gives it the app's own analysis and map as hints (no known grid). Rows for system A are each decode (A in solo mode is the app's \`decodeLine\`, which \`POLY\` does not change, so its solo rows repeat); the strict one is \`POLY=onset,frame\`.\n\n## How the scores are made\n\n**Acceptable spellings.** In a clip whose measured feel is triplet, a truth note at tick 8 of a beat in which NO truth note sits at tick 4 is a swung eighth: a written note of its pitch at tick 6 OR tick 8 counts (still one written note per truth note). A truth note at tick 8 in a beat that has a truth note at tick 4 is a real triplet: only tick 8. Straight-feel clips: only the truth tick. This no longer depends on whether the writer marked the score swing; the marking is reported on its own (table below).\n\n**Fixed origin.** The written score counts ticks from its first full bar line (\`pickup\` ticks before it are negative); the truth counts them from its first downbeat (truth tick 0 = \`truth.beats[barBeats[0]]\`). \`score.tickAt(t)\` gives the written tick (a fraction) that second \`t\` falls on, shifts for pickups and intros included. With T = \`tickAt(time of the truth's first downbeat)\`, the fixed offset is minus T rounded to a whole beat of 12 ticks (clamped to -8 to 8 beats, as the search is), i.e. written tick + offset x 12 = truth tick, with written bar 1 beat 1 = the truth's if T is 0. Offset 0 in this sense means the written bar 1 beat 1 is the truth's first downbeat; a score that starts a bar or a beat early or late is scored as shifted, which best shift forgives. The per-clip table shows both offsets.\n\n## Page scores, truth grid (known beats)\n\n${fullTable("truth")}\n\n## Page scores, the app's own beats (hints, no known grid)\n\n${fullTable("own")}${ownFailed.length ? `\n\nThe writer gave no score for: ${ownFailed.join(", ")} (counted as nothing written).` : ""}\n\n## System A per clip: fixed against best shift (${pname(polys[0]!)})\n\nOwn beats:\n\n${table(CLIPFIX_HEAD, clipFixRows("own"))}\n\nTruth grid:\n\n${table(CLIPFIX_HEAD, clipFixRows("truth"))}\n\n## Swung eighths: where they were written, and the swing mark (truth grid)\n\nOnly triplet-feel clips. The swung eighths are the truth notes at tick 8 of a beat with no tick 4; of those that were right, how many sit at written tick 6 and how many at tick 8 (best shift). The mark is a property of the score: how many of the triplet-feel clips the writer marked swing.\n\n${table(["Source, mode", "triplet-feel clips (of all)", "marked swing", "swung eighths in the truth", "right at tick 6", "right at tick 8", "not right"], swingRows)}\n\n` +
+  `# Where the GuitarSet page errors go (true beats as the known grid)\n\n${topCompact}\n\nR / P / F1 in %, summed over the 24 clips (comp: chords + strums, solo: line); F1 from the summed recall and precision. **page** = a note is right when a written note of its pitch sits at its (bar, tick); **attacks** = pitch ignored: a truth attack (truth onsets within 45 ms of the group's first onset are one attack, its tick is the one most of its notes were assigned) is right when a written tick is there; attack precision = right attacks / distinct written ticks in the bars the truth covers (a held chord's start counts as a written attack in comp). **fixed** = the written score's bars are used as they are (whole-beat offset from the score's own time map, see below); **best shift** = the best of the whole-beat offsets -8 to 8, which forgives a score whose bars are shifted. The left block gives the writer the true beats and downbeats as a known grid; the **own beats** block gives it the app's own analysis and map as hints (no known grid). Rows for system A are one per struck setting (\`--struck=\`; \`lines.struck\` is what Song Studio writes a strum from, \`none\` = an old host that sends none); A in solo mode is the app's \`decodeLine\`, which that setting does not change, so its solo rows repeat. A's \`notes\` are the app's own decode; B, C, D and O send their own notes as struck.\n\n## How the scores are made\n\n**Acceptable spellings.** In a clip whose measured feel is triplet, a truth note at tick 8 of a beat in which NO truth note sits at tick 4 is a swung eighth: a written note of its pitch at tick 6 OR tick 8 counts (still one written note per truth note). A truth note at tick 8 in a beat that has a truth note at tick 4 is a real triplet: only tick 8. Straight-feel clips: only the truth tick. This no longer depends on whether the writer marked the score swing; the marking is reported on its own (table below).\n\n**Fixed origin.** The written score counts ticks from its first full bar line (\`pickup\` ticks before it are negative); the truth counts them from its first downbeat (truth tick 0 = \`truth.beats[barBeats[0]]\`). \`score.tickAt(t)\` gives the written tick (a fraction) that second \`t\` falls on, shifts for pickups and intros included. With T = \`tickAt(time of the truth's first downbeat)\`, the fixed offset is minus T rounded to a whole beat of 12 ticks (clamped to -8 to 8 beats, as the search is), i.e. written tick + offset x 12 = truth tick, with written bar 1 beat 1 = the truth's if T is 0. Offset 0 in this sense means the written bar 1 beat 1 is the truth's first downbeat; a score that starts a bar or a beat early or late is scored as shifted, which best shift forgives. The per-clip table shows both offsets.\n\n## Page scores, truth grid (known beats)\n\n${fullTable("truth")}\n\n## Page scores, the app's own beats (hints, no known grid)\n\n${fullTable("own")}${ownFailed.length ? `\n\nThe writer gave no score for: ${ownFailed.join(", ")} (counted as nothing written).` : ""}\n\n## System A per clip: fixed against best shift (${pname(polys[0]!)})\n\nOwn beats:\n\n${table(CLIPFIX_HEAD, clipFixRows("own"))}\n\nTruth grid:\n\n${table(CLIPFIX_HEAD, clipFixRows("truth"))}\n\n## Swung eighths: where they were written, and the swing mark (truth grid)\n\nOnly triplet-feel clips. The swung eighths are the truth notes at tick 8 of a beat with no tick 4; of those that were right, how many sit at written tick 6 and how many at tick 8 (best shift). The mark is a property of the score: how many of the triplet-feel clips the writer marked swing.\n\n${table(["Source, mode", "triplet-feel clips (of all)", "marked swing", "swung eighths in the truth", "right at tick 6", "right at tick 8", "not right"], swingRows)}\n\n` +
     `## The truth's feel per clip (measured, not assumed from the style)\n\nFor each truth onset, x = its fraction of its beat; for a common lean L (-60 to +60 ms, 5 ms steps, subtracted from every onset) the mean distance in ms to the nearest of the straight set {0, 1/4, 1/2, 3/4, 1} and the triplet set {0, 1/3, 2/3, 1}, over onsets whose nearest position in both sets is not the beat itself; each set takes its best L. Triplet feel = triplet error / straight error < 1.2 and at least 5 onsets counted (counted: at the best straight lean / at the best triplet lean). \"unclear\" = ratio from 1.0 to 1.8. The lean is not applied to the truth ticks.\n\n${table(["Clip", "Mode", "Style", "Tempo", "Counted (s / t)", "Straight err ms @ lean ms", "Triplet err ms @ lean ms", "Ratio", "Verdict", "Flag", "Old (style) assumption", "Verdict changed"], feelRows)}\n\n## Summary\n\n${summary.join("\n")}\n\nShares are of all truth notes; the first of the two column groups below counts every note, the second only notes whose truth tick is not a coin flip. Generated by tests/bench/guitarset/errors.ts from the caches; nothing was run through a model.`,
 );
 
@@ -1761,6 +1772,45 @@ for (const m of ["comp", "solo"] as const) {
       `### ${c.id} (${m}; O right ${pct(o.rightShare, 0)}%, ${info.kind}${info.swing ? " swing" : ""}, written ${info.tempo} ${info.meter} vs truth ${info.truthTempo} ${info.truthMeter}, offset ${o.offset} beats)\n\nTicks are 12 to a quarter; each cell \`tick:pitches\` (MIDI); bars are the truth's from its first downbeat, written positions after the offset.\n\n\`\`\`\n${pick ? sketchOf(o, truth, pick) : "(no window)"}\n\`\`\``,
     );
   }
+}
+
+// Taps: how much do a few taps buy (O and A with struck 0.6/0.4; see taps.ts)
+{
+  const tapClips: TapClip[] = loaded.map(({ clip, truth, h }) => ({
+    clip,
+    truth,
+    h,
+  }));
+  const lineOptions = (c: TapClip, system: Sys): Options =>
+    system === "basic-pitch" && c.h.solo
+      ? { layout: "line", lines: { solo: c.h.solo, melody: [], bass: [] } }
+      : { layout: "line" };
+  const systemOf = (system: Sys, name: string) => ({
+    name,
+    notes: (c: TapClip) => c.h.notes[system]!,
+    options: (c: TapClip): Options =>
+      c.clip.mode === "comp"
+        ? compOptions(
+            c.h,
+            system,
+            system === "basic-pitch" ? DEFAULT_STRUCK : null,
+          )
+        : lineOptions(c, system),
+  });
+  const run = runTaps(
+    tapClips,
+    [systemOf("oracle", "O"), systemOf("basic-pitch", "A")],
+    (m) => console.log(m),
+  );
+  md.splice(
+    1,
+    0,
+    tapsBlock(
+      tapClips,
+      [systemOf("oracle", "O"), systemOf("basic-pitch", "A")],
+      run,
+    ),
+  );
 }
 
 // Notes on the checks

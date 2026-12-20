@@ -107,6 +107,55 @@ export interface Heard {
   notes: Record<string, TranscribedNote[]>;
   solo: TranscribedNote[] | undefined; // Basic Pitch's decodeLine(SOLO), as lab.media.transcribe({lines}) gives
   secs: Record<string, number>;
+  /** Basic Pitch decoded again for the sure attacks (lines.struck), as the app will send them. */
+  decodeStruck: (spec: StruckSpec) => TranscribedNote[];
+}
+
+/** Decode settings of system A's struck notes (`lines.struck`): the recall-first app decode is `notes`, not this. */
+export interface StruckSpec {
+  onset: number;
+  frame: number;
+}
+/** The default for the benches: the strict decode the app will send as `lines.struck`. */
+export const DEFAULT_STRUCK: StruckSpec = { onset: 0.6, frame: 0.4 };
+/** `none` (an old host sends no struck notes) or `onset:frame`; null stands for none. */
+export function parseStruck(arg: string | undefined): (StruckSpec | null)[] {
+  if (!arg) return [DEFAULT_STRUCK];
+  return arg.split(",").map((v) => {
+    if (v === "none") return null;
+    const [onset, frame] = v.split(":").map(Number);
+    if (!Number.isFinite(onset) || !Number.isFinite(frame))
+      throw new Error(`--struck: "${v}" is not none or onset:frame`);
+    return { onset: onset!, frame: frame! };
+  });
+}
+export const struckName = (v: StruckSpec | null) =>
+  v ? `struck ${v.onset}/${v.frame}` : "no struck";
+
+/**
+ * Options for the comp layout the way the app will send them. System A: `lines.struck` is Basic Pitch decoded
+ * at `spec` (none: no struck, as an old host); the others' notes are precise sources, so they are their own
+ * struck notes.
+ */
+export function compOptions(
+  h: Heard,
+  system: string,
+  spec: StruckSpec | null,
+  strums = true,
+): Parameters<typeof songScore>[3] {
+  const struck =
+    system === "basic-pitch"
+      ? spec
+        ? h.decodeStruck(spec)
+        : null
+      : h.notes[system];
+  return {
+    layout: "chords",
+    strums,
+    ...(struck && strums
+      ? { lines: { solo: [], melody: [], bass: [], struck } }
+      : {}),
+  };
 }
 
 function savePosterior(path: string, p: Posterior) {
@@ -192,16 +241,7 @@ export async function hear(id: string, wav: string): Promise<Heard> {
   const posterior = { ...raw, rise: rises(samples, raw.length) };
   const alone = { ...posterior, level: loudness(samples, raw.length) };
   const notes: Record<string, TranscribedNote[]> = {
-    "basic-pitch": toNotes(
-      process.env.POLY
-        ? decodePoly(posterior, {
-            onset: Number(process.env.POLY.split(",")[0]),
-            frame: Number(process.env.POLY.split(",")[1]),
-            shortest: 5,
-          })
-        : decodePoly(posterior),
-      0,
-    ),
+    "basic-pitch": toNotes(decodePoly(posterior), 0),
   };
   const secs: Record<string, number> = {
     "basic-pitch": (JSON.parse(readFileSync(tFile, "utf8")) as { secs: number })
@@ -223,6 +263,8 @@ export async function hear(id: string, wav: string): Promise<Heard> {
     notes,
     solo: toNotes(decodeLine(alone, SOLO), 0),
     secs,
+    decodeStruck: (spec) =>
+      toNotes(decodePoly(posterior, { ...spec, shortest: 5 }), 0),
   };
 }
 
@@ -296,7 +338,11 @@ export function withGrid(
 
 // ---------- metrics ----------
 /** Beat F-measure at ±70 ms (mir_eval.beat.f_measure, but without its 5 s trim: the clips are 12-40 s). */
-function beatF(ref: readonly number[], est: readonly number[], tol = 0.07) {
+export function beatF(
+  ref: readonly number[],
+  est: readonly number[],
+  tol = 0.07,
+) {
   if (!ref.length || !est.length) return 0;
   let i = 0,
     j = 0,
@@ -897,8 +943,8 @@ async function main() {
       });
       const variants: [string, Parameters<typeof songScore>[3]][] = comp
         ? [
-            ["chords+strums", { layout: "chords", strums: true }],
-            ["chords held", { layout: "chords", strums: false }],
+            ["chords+strums", compOptions(h, system, DEFAULT_STRUCK)],
+            ["chords held", compOptions(h, system, DEFAULT_STRUCK, false)],
           ]
         : [
             [
@@ -946,9 +992,8 @@ async function main() {
       const notes = h.notes[system];
       if (!notes) continue;
       const score = songScore(notes, h.analysis, h.map, {
+        ...compOptions(h, system, DEFAULT_STRUCK),
         title: `Guitar take (${LABEL[system]})`,
-        layout: "chords",
-        strums: true,
       });
       writeFileSync(join(dir, `${system}.musicxml`), toMusicXML(score));
       takeOut.push(

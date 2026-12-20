@@ -1,6 +1,6 @@
 # GuitarSet through the score writer
 
-Generated 2026-12-20T01:20 by tests/bench/guitarset/bench.ts on 24 clips (manifest.json; 12 comp, 12 solo). Truth: the GuitarSet JAMS (hexaphonic pickup notes, click-track beats). Higher is better except spurious.
+Generated 2026-12-20T02:14 by tests/bench/guitarset/bench.ts on 24 clips (manifest.json; 12 comp, 12 solo). Truth: the GuitarSet JAMS (hexaphonic pickup notes, click-track beats). Higher is better except spurious.
 
 
 ## Notes (onset ±50 ms, exact pitch, ends ignored; mean over clips)
@@ -53,14 +53,14 @@ App downbeats = the song map's bar times (`songMap(analysis).bars`).
 
 | System | Beat hints | Clips | n | Tempo ±4% | Half/double | Meter right | Bar lines on a true downbeat % | Bar phase 0 (clips) | Written beats F % |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| A Basic Pitch (app) | own | all | 24 | 17 | 3 | 23 | 33 | 10 | 51 |
-| A Basic Pitch (app) | own | comp | 12 | 9 | 2 | 11 | 44 | 5 | 59 |
+| A Basic Pitch (app) | own | all | 24 | 16 | 3 | 24 | 33 | 11 | 52 |
+| A Basic Pitch (app) | own | comp | 12 | 8 | 2 | 12 | 45 | 6 | 60 |
 | A Basic Pitch (app) | own | solo | 12 | 8 | 1 | 12 | 22 | 5 | 43 |
-| A Basic Pitch (app) | beat-this | all | 24 | 19 | 2 | 23 | 38 | 13 | 57 |
-| A Basic Pitch (app) | beat-this | comp | 12 | 11 | 1 | 12 | 68 | 8 | 78 |
+| A Basic Pitch (app) | beat-this | all | 24 | 18 | 3 | 23 | 41 | 14 | 56 |
+| A Basic Pitch (app) | beat-this | comp | 12 | 10 | 2 | 12 | 72 | 9 | 75 |
 | A Basic Pitch (app) | beat-this | solo | 12 | 8 | 1 | 11 | 9 | 5 | 37 |
-| A Basic Pitch (app) | truth | all | 24 | 22 | 0 | 22 | 58 | 15 | 76 |
-| A Basic Pitch (app) | truth | comp | 12 | 12 | 0 | 12 | 75 | 9 | 83 |
+| A Basic Pitch (app) | truth | all | 24 | 21 | 1 | 22 | 54 | 15 | 70 |
+| A Basic Pitch (app) | truth | comp | 12 | 11 | 1 | 12 | 66 | 9 | 71 |
 | A Basic Pitch (app) | truth | solo | 12 | 10 | 0 | 10 | 41 | 6 | 70 |
 | B guitar-gaps | own | all | 24 | 17 | 3 | 22 | 23 | 9 | 55 |
 | B guitar-gaps | own | comp | 12 | 9 | 2 | 11 | 38 | 6 | 69 |
@@ -105,36 +105,36 @@ App downbeats = the song map's bar times (`songMap(analysis).bars`).
 
 | System | Clips | Layout | n | Own beats % | Beat This! % | Truth beats % | Best offsets (beats), own |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| A Basic Pitch (app) | all | chords+strums | 12 | 41 | 47 | 51 | -3 0 7 3 0 2 4 0 0 1 -6 0 |
-| A Basic Pitch (app) | all | chords held | 12 | 19 | 22 | 24 | 0 0 7 2 0 2 3 0 1 1 -7 0 |
-| A Basic Pitch (app) | all | line | 12 | 30 | 29 | 52 | 3 7 2 -4 2 1 -1 0 -1 0 -8 -1 |
-| A Basic Pitch (app) | comp | chords+strums | 12 | 41 | 47 | 51 | -3 0 7 3 0 2 4 0 0 1 -6 0 |
-| A Basic Pitch (app) | comp | chords held | 12 | 19 | 22 | 24 | 0 0 7 2 0 2 3 0 1 1 -7 0 |
-| A Basic Pitch (app) | solo | line | 12 | 30 | 29 | 52 | 3 7 2 -4 2 1 -1 0 -1 0 -8 -1 |
-| B guitar-gaps | all | chords+strums | 12 | 37 | 45 | 51 | -1 0 7 1 0 2 4 7 0 1 -6 0 |
+| A Basic Pitch (app) | all | chords+strums | 12 | 38 | 50 | 47 | -1 0 4 -1 0 2 -5 0 0 7 -7 0 |
+| A Basic Pitch (app) | all | chords held | 12 | 19 | 24 | 26 | 0 0 7 2 0 2 -7 0 1 1 -7 0 |
+| A Basic Pitch (app) | all | line | 12 | 30 | 29 | 53 | 3 7 2 -4 2 1 -1 0 -1 0 -8 -8 |
+| A Basic Pitch (app) | comp | chords+strums | 12 | 38 | 50 | 47 | -1 0 4 -1 0 2 -5 0 0 7 -7 0 |
+| A Basic Pitch (app) | comp | chords held | 12 | 19 | 24 | 26 | 0 0 7 2 0 2 -7 0 1 1 -7 0 |
+| A Basic Pitch (app) | solo | line | 12 | 30 | 29 | 53 | 3 7 2 -4 2 1 -1 0 -1 0 -8 -8 |
+| B guitar-gaps | all | chords+strums | 12 | 48 | 58 | 69 | -1 0 6 1 0 2 4 6 0 1 -8 0 |
 | B guitar-gaps | all | chords held | 12 | 17 | 20 | 22 | 0 1 7 1 0 2 5 1 1 1 -7 1 |
-| B guitar-gaps | all | line | 12 | 21 | 15 | 35 | 4 -5 2 -6 -7 1 -1 1 -1 1 -4 -8 |
-| B guitar-gaps | comp | chords+strums | 12 | 37 | 45 | 51 | -1 0 7 1 0 2 4 7 0 1 -6 0 |
+| B guitar-gaps | all | line | 12 | 21 | 16 | 37 | 4 -5 2 -6 -7 1 -1 1 -1 1 -4 -5 |
+| B guitar-gaps | comp | chords+strums | 12 | 48 | 58 | 69 | -1 0 6 1 0 2 4 6 0 1 -8 0 |
 | B guitar-gaps | comp | chords held | 12 | 17 | 20 | 22 | 0 1 7 1 0 2 5 1 1 1 -7 1 |
-| B guitar-gaps | solo | line | 12 | 21 | 15 | 35 | 4 -5 2 -6 -7 1 -1 1 -1 1 -4 -8 |
-| C Dettato | all | chords+strums | 12 | 43 | 48 | 53 | -1 0 1 -1 0 2 -4 0 0 0 0 0 |
-| C Dettato | all | chords held | 12 | 21 | 23 | 26 | 0 3 7 0 0 3 -3 0 0 1 0 -2 |
-| C Dettato | all | line | 12 | 25 | 25 | 41 | 4 -5 2 -3 2 1 -1 0 -1 2 -2 -8 |
-| C Dettato | comp | chords+strums | 12 | 43 | 48 | 53 | -1 0 1 -1 0 2 -4 0 0 0 0 0 |
-| C Dettato | comp | chords held | 12 | 21 | 23 | 26 | 0 3 7 0 0 3 -3 0 0 1 0 -2 |
-| C Dettato | solo | line | 12 | 25 | 25 | 41 | 4 -5 2 -3 2 1 -1 0 -1 2 -2 -8 |
-| D YourMT3+ | all | chords+strums | 12 | 29 | 44 | 53 | 2 0 6 0 0 1 -3 7 0 6 4 0 |
-| D YourMT3+ | all | chords held | 12 | 14 | 21 | 25 | 0 0 7 2 0 2 -3 8 1 7 -6 -2 |
-| D YourMT3+ | all | line | 12 | 21 | 27 | 43 | 4 -5 2 -4 2 1 -1 0 -1 0 -2 -8 |
-| D YourMT3+ | comp | chords+strums | 12 | 29 | 44 | 53 | 2 0 6 0 0 1 -3 7 0 6 4 0 |
-| D YourMT3+ | comp | chords held | 12 | 14 | 21 | 25 | 0 0 7 2 0 2 -3 8 1 7 -6 -2 |
-| D YourMT3+ | solo | line | 12 | 21 | 27 | 43 | 4 -5 2 -4 2 1 -1 0 -1 0 -2 -8 |
-| O truth notes | all | chords+strums | 12 | 43 | 51 | 58 | -1 0 7 0 0 0 -4 0 0 1 -4 0 |
-| O truth notes | all | chords held | 12 | 24 | 27 | 29 | 0 0 7 2 0 0 -3 0 1 1 0 -2 |
-| O truth notes | all | line | 12 | 28 | 25 | 53 | 4 8 2 -4 0 1 -1 0 -1 1 -2 -8 |
-| O truth notes | comp | chords+strums | 12 | 43 | 51 | 58 | -1 0 7 0 0 0 -4 0 0 1 -4 0 |
-| O truth notes | comp | chords held | 12 | 24 | 27 | 29 | 0 0 7 2 0 0 -3 0 1 1 0 -2 |
-| O truth notes | solo | line | 12 | 28 | 25 | 53 | 4 8 2 -4 0 1 -1 0 -1 1 -2 -8 |
+| B guitar-gaps | solo | line | 12 | 21 | 16 | 37 | 4 -5 2 -6 -7 1 -1 1 -1 1 -4 -5 |
+| C Dettato | all | chords+strums | 12 | 59 | 66 | 76 | -1 0 1 -1 0 2 -3 0 0 0 0 0 |
+| C Dettato | all | chords held | 12 | 21 | 24 | 28 | 0 3 7 0 0 3 -3 0 0 1 0 -2 |
+| C Dettato | all | line | 12 | 26 | 26 | 43 | 4 -5 2 -3 2 1 -1 0 -1 2 -3 -5 |
+| C Dettato | comp | chords+strums | 12 | 59 | 66 | 76 | -1 0 1 -1 0 2 -3 0 0 0 0 0 |
+| C Dettato | comp | chords held | 12 | 21 | 24 | 28 | 0 3 7 0 0 3 -3 0 0 1 0 -2 |
+| C Dettato | solo | line | 12 | 26 | 26 | 43 | 4 -5 2 -3 2 1 -1 0 -1 2 -3 -5 |
+| D YourMT3+ | all | chords+strums | 12 | 40 | 59 | 70 | 2 0 7 -1 0 1 -3 7 0 7 -6 0 |
+| D YourMT3+ | all | chords held | 12 | 15 | 22 | 25 | 0 0 7 2 0 2 -3 8 1 7 -6 -2 |
+| D YourMT3+ | all | line | 12 | 22 | 27 | 44 | 4 -5 2 -4 2 1 -1 0 -1 0 -2 -5 |
+| D YourMT3+ | comp | chords+strums | 12 | 40 | 59 | 70 | 2 0 7 -1 0 1 -3 7 0 7 -6 0 |
+| D YourMT3+ | comp | chords held | 12 | 15 | 22 | 25 | 0 0 7 2 0 2 -3 8 1 7 -6 -2 |
+| D YourMT3+ | solo | line | 12 | 22 | 27 | 44 | 4 -5 2 -4 2 1 -1 0 -1 0 -2 -5 |
+| O truth notes | all | chords+strums | 12 | 57 | 69 | 81 | -1 0 7 0 0 0 -4 0 0 1 -4 0 |
+| O truth notes | all | chords held | 12 | 24 | 27 | 30 | 0 0 7 2 0 0 -3 0 1 1 0 -2 |
+| O truth notes | all | line | 12 | 28 | 26 | 55 | 4 8 2 -4 0 1 -1 0 -1 1 -4 -5 |
+| O truth notes | comp | chords+strums | 12 | 57 | 69 | 81 | -1 0 7 0 0 0 -4 0 0 1 -4 0 |
+| O truth notes | comp | chords held | 12 | 24 | 27 | 30 | 0 0 7 2 0 0 -3 0 1 1 0 -2 |
+| O truth notes | solo | line | 12 | 28 | 26 | 55 | 4 8 2 -4 0 1 -1 0 -1 1 -4 -5 |
 
 Truth notes are placed on the truth beat grid at the nearest sixteenth (Jazz: nearest triplet eighth, its late eighth counted as the straight eighth when the score is marked swing). The written score's ticks are shifted by the whole-beat offset (−8…8) that matches most notes, then (bar, tick in bar, MIDI) must agree exactly, each written note used once.
 
@@ -144,36 +144,36 @@ Truth strum = ≥2 note onsets within 50 ms; 740 strums and 427 single attacks o
 
 | System | Beat hints | Layout | Recall ±60 ms % | Precision % | On the right sixteenth % | Written/true per clip |
 | --- | --- | --- | --- | --- | --- | --- |
-| A Basic Pitch (app) | own | chords+strums | 65 | 79 | 50 | 51/62 |
+| A Basic Pitch (app) | own | chords+strums | 65 | 89 | 45 | 44/62 |
 | A Basic Pitch (app) | own | chords held | 9 | 71 | 23 | 5/62 |
-| A Basic Pitch (app) | beat-this | chords+strums | 67 | 78 | 56 | 54/62 |
+| A Basic Pitch (app) | beat-this | chords+strums | 67 | 89 | 57 | 46/62 |
 | A Basic Pitch (app) | beat-this | chords held | 10 | 79 | 29 | 6/62 |
-| A Basic Pitch (app) | truth | chords+strums | 68 | 78 | 59 | 55/62 |
-| A Basic Pitch (app) | truth | chords held | 10 | 88 | 30 | 6/62 |
-| B guitar-gaps | own | chords+strums | 54 | 98 | 43 | 35/62 |
+| A Basic Pitch (app) | truth | chords+strums | 68 | 89 | 53 | 46/62 |
+| A Basic Pitch (app) | truth | chords held | 10 | 88 | 32 | 6/62 |
+| B guitar-gaps | own | chords+strums | 75 | 94 | 57 | 49/62 |
 | B guitar-gaps | own | chords held | 1 | 42 | 23 | 1/62 |
-| B guitar-gaps | beat-this | chords+strums | 57 | 98 | 48 | 36/62 |
+| B guitar-gaps | beat-this | chords+strums | 75 | 94 | 62 | 49/62 |
 | B guitar-gaps | beat-this | chords held | 2 | 50 | 26 | 1/62 |
-| B guitar-gaps | truth | chords+strums | 57 | 98 | 55 | 37/62 |
+| B guitar-gaps | truth | chords+strums | 75 | 94 | 71 | 49/62 |
 | B guitar-gaps | truth | chords held | 2 | 50 | 28 | 1/62 |
-| C Dettato | own | chords+strums | 56 | 88 | 46 | 39/62 |
+| C Dettato | own | chords+strums | 77 | 86 | 64 | 56/62 |
 | C Dettato | own | chords held | 11 | 73 | 28 | 8/62 |
-| C Dettato | beat-this | chords+strums | 58 | 89 | 51 | 40/62 |
-| C Dettato | beat-this | chords held | 12 | 75 | 29 | 9/62 |
-| C Dettato | truth | chords+strums | 60 | 89 | 55 | 41/62 |
-| C Dettato | truth | chords held | 12 | 73 | 31 | 8/62 |
-| D YourMT3+ | own | chords+strums | 55 | 95 | 36 | 34/62 |
-| D YourMT3+ | own | chords held | 11 | 59 | 23 | 5/62 |
-| D YourMT3+ | beat-this | chords+strums | 59 | 93 | 48 | 37/62 |
+| C Dettato | beat-this | chords+strums | 78 | 86 | 70 | 56/62 |
+| C Dettato | beat-this | chords held | 12 | 75 | 30 | 9/62 |
+| C Dettato | truth | chords+strums | 79 | 86 | 78 | 57/62 |
+| C Dettato | truth | chords held | 12 | 73 | 33 | 8/62 |
+| D YourMT3+ | own | chords+strums | 81 | 93 | 53 | 53/62 |
+| D YourMT3+ | own | chords held | 11 | 59 | 24 | 5/62 |
+| D YourMT3+ | beat-this | chords+strums | 81 | 93 | 65 | 54/62 |
 | D YourMT3+ | beat-this | chords held | 10 | 56 | 28 | 5/62 |
-| D YourMT3+ | truth | chords+strums | 59 | 94 | 56 | 37/62 |
+| D YourMT3+ | truth | chords+strums | 81 | 93 | 74 | 54/62 |
 | D YourMT3+ | truth | chords held | 9 | 58 | 32 | 5/62 |
-| O truth notes | own | chords+strums | 58 | 98 | 45 | 36/62 |
+| O truth notes | own | chords+strums | 87 | 99 | 66 | 54/62 |
 | O truth notes | own | chords held | 13 | 89 | 31 | 7/62 |
-| O truth notes | beat-this | chords+strums | 60 | 97 | 50 | 37/62 |
+| O truth notes | beat-this | chords+strums | 87 | 98 | 73 | 54/62 |
 | O truth notes | beat-this | chords held | 12 | 80 | 32 | 7/62 |
-| O truth notes | truth | chords+strums | 60 | 97 | 55 | 38/62 |
-| O truth notes | truth | chords held | 12 | 86 | 34 | 7/62 |
+| O truth notes | truth | chords+strums | 87 | 98 | 82 | 55/62 |
+| O truth notes | truth | chords held | 12 | 86 | 35 | 7/62 |
 
 ## Runtime on this Mac
 
@@ -190,66 +190,66 @@ A: TensorFlow.js CPU backend in Node (a browser uses WebGL). B: CPU. C, D: Apple
 
 | Clip | System | Note F1 | Chroma F1 | Spurious | Tempo, meter (own) | Bar lines on downbeat | Page own | Page Beat This! | Page truth | Strum recall/sixteenth (own) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 00_BN1-129-Eb_comp | basic-pitch | 47 | 47 | 12 | 129 4/4 | 0 | 25 | 24 | 24 | 83/48 |
-| 00_BN1-129-Eb_comp | guitar-gaps | 90 | 90 | 2 | 129 4/4 | 0 | 16 | 16 | 56 | 66/31 |
-| 00_BN1-129-Eb_comp | dettato | 90 | 90 | 8 | 129 4/4 | 0 | 17 | 17 | 53 | 66/31 |
-| 00_BN1-129-Eb_comp | yourmt3 | 91 | 91 | 3 | 129 4/4 | 0 | 15 | 15 | 59 | 66/24 |
-| 00_BN1-129-Eb_comp | oracle | 100 | 100 | 0 | 129 4/4 | 0 | 14 | 18 | 53 | 55/28 |
-| 01_BN2-131-B_comp | basic-pitch | 62 | 64 | 14 | 131 4/4 | 94 | 67 | 66 | 66 | 75/73 |
-| 01_BN2-131-B_comp | guitar-gaps | 77 | 78 | 15 | 131 4/4 | 100 | 65 | 65 | 65 | 71/73 |
-| 01_BN2-131-B_comp | dettato | 68 | 69 | 27 | 131 4/4 | 100 | 60 | 60 | 60 | 63/62 |
-| 01_BN2-131-B_comp | yourmt3 | 89 | 89 | 7 | 132 4/4 | 100 | 55 | 55 | 55 | 56/56 |
-| 01_BN2-131-B_comp | oracle | 100 | 100 | 0 | 131 4/4 | 100 | 59 | 59 | 59 | 57/57 |
-| 02_BN3-154-E_comp | basic-pitch | 56 | 58 | 13 | 77 4/4 | 0 | 9 | 52 | 52 | 33/20 |
-| 02_BN3-154-E_comp | guitar-gaps | 74 | 74 | 4 | 116 4/4 | 33 | 16 | 48 | 48 | 48/33 |
-| 02_BN3-154-E_comp | dettato | 79 | 81 | 13 | 97 4/4 | 10 | 11 | 54 | 54 | 44/24 |
-| 02_BN3-154-E_comp | yourmt3 | 81 | 82 | 6 | 77 4/4 | 0 | 7 | 54 | 54 | 31/11 |
-| 02_BN3-154-E_comp | oracle | 100 | 100 | 0 | 116 4/4 | 33 | 13 | 57 | 57 | 44/21 |
-| 03_Funk1-114-Ab_comp | basic-pitch | 57 | 58 | 22 | 113 4/4 | 0 | 22 | 22 | 22 | 60/30 |
-| 03_Funk1-114-Ab_comp | guitar-gaps | 78 | 79 | 8 | 114 4/4 | 0 | 54 | 54 | 55 | 54/52 |
-| 03_Funk1-114-Ab_comp | dettato | 79 | 79 | 28 | 114 4/4 | 0 | 67 | 60 | 60 | 64/62 |
-| 03_Funk1-114-Ab_comp | yourmt3 | 87 | 87 | 8 | 114 4/4 | 0 | 26 | 26 | 26 | 70/36 |
-| 03_Funk1-114-Ab_comp | oracle | 100 | 100 | 0 | 114 4/4 | 0 | 26 | 26 | 26 | 68/34 |
-| 04_Funk3-98-A_comp | basic-pitch | 56 | 58 | 25 | 98 4/4 | 100 | 54 | 52 | 54 | 62/62 |
-| 04_Funk3-98-A_comp | guitar-gaps | 82 | 83 | 13 | 98 4/4 | 100 | 62 | 62 | 62 | 66/65 |
-| 04_Funk3-98-A_comp | dettato | 72 | 72 | 35 | 98 4/4 | 100 | 70 | 72 | 70 | 79/78 |
-| 04_Funk3-98-A_comp | yourmt3 | 87 | 87 | 9 | 98 4/4 | 100 | 54 | 54 | 54 | 62/57 |
-| 04_Funk3-98-A_comp | oracle | 100 | 100 | 0 | 98 4/4 | 100 | 61 | 64 | 63 | 64/56 |
-| 05_Jazz1-130-D_comp | basic-pitch | 62 | 63 | 22 | 129 4/4 | 0 | 31 | 44 | 44 | 73/30 |
-| 05_Jazz1-130-D_comp | guitar-gaps | 86 | 87 | 2 | 129 4/4 | 0 | 27 | 66 | 66 | 62/27 |
-| 05_Jazz1-130-D_comp | dettato | 89 | 89 | 13 | 129 4/4 | 0 | 33 | 44 | 43 | 76/32 |
-| 05_Jazz1-130-D_comp | yourmt3 | 96 | 96 | 2 | 129 4/4 | 0 | 20 | 86 | 86 | 59/19 |
-| 05_Jazz1-130-D_comp | oracle | 100 | 100 | 0 | 130 4/4 | 100 | 89 | 89 | 89 | 86/86 |
-| 00_Jazz2-187-F#_comp | basic-pitch | 61 | 62 | 15 | 96 4/4 | 11 | 6 | 6 | 44 | 48/14 |
-| 00_Jazz2-187-F#_comp | guitar-gaps | 79 | 81 | 7 | 92 4/4 | 0 | 8 | 8 | 48 | 52/17 |
-| 00_Jazz2-187-F#_comp | dettato | 88 | 88 | 8 | 93 4/4 | 0 | 7 | 11 | 45 | 52/15 |
-| 00_Jazz2-187-F#_comp | yourmt3 | 86 | 86 | 4 | 93 4/4 | 0 | 13 | 10 | 73 | 66/25 |
-| 00_Jazz2-187-F#_comp | oracle | 100 | 100 | 0 | 93 4/4 | 0 | 9 | 10 | 69 | 65/12 |
-| 01_Jazz3-150-C_comp | basic-pitch | 65 | 66 | 20 | 150 4/4 | 100 | 49 | 48 | 48 | 50/46 |
-| 01_Jazz3-150-C_comp | guitar-gaps | 81 | 81 | 17 | 75 4/4 | 0 | 19 | 19 | 19 | 61/37 |
-| 01_Jazz3-150-C_comp | dettato | 69 | 70 | 35 | 150 4/4 | 100 | 58 | 58 | 58 | 52/52 |
-| 01_Jazz3-150-C_comp | yourmt3 | 89 | 89 | 7 | 75 4/4 | 0 | 13 | 65 | 65 | 76/35 |
-| 01_Jazz3-150-C_comp | oracle | 100 | 100 | 0 | 150 4/4 | 100 | 60 | 60 | 60 | 67/63 |
-| 02_Rock2-85-F_comp | basic-pitch | 47 | 48 | 10 | 85 4/4 | 100 | 63 | 63 | 63 | 72/72 |
-| 02_Rock2-85-F_comp | guitar-gaps | 77 | 77 | 4 | 85 4/4 | 100 | 38 | 38 | 38 | 31/31 |
-| 02_Rock2-85-F_comp | dettato | 85 | 85 | 7 | 85 4/4 | 100 | 45 | 45 | 45 | 45/47 |
-| 02_Rock2-85-F_comp | yourmt3 | 87 | 88 | 4 | 85 4/4 | 100 | 45 | 45 | 45 | 42/43 |
-| 02_Rock2-85-F_comp | oracle | 100 | 100 | 0 | 85 4/4 | 100 | 47 | 49 | 49 | 37/39 |
-| 03_Rock3-117-Bb_comp | basic-pitch | 56 | 58 | 9 | 117 4/4 | 0 | 64 | 64 | 64 | 67/70 |
-| 03_Rock3-117-Bb_comp | guitar-gaps | 85 | 86 | 5 | 117 4/4 | 0 | 50 | 48 | 48 | 42/46 |
-| 03_Rock3-117-Bb_comp | dettato | 89 | 89 | 7 | 117 4/4 | 100 | 45 | 45 | 45 | 39/39 |
-| 03_Rock3-117-Bb_comp | yourmt3 | 91 | 91 | 1 | 59 4/4 | 0 | 12 | 12 | 12 | 31/22 |
-| 03_Rock3-117-Bb_comp | oracle | 100 | 100 | 0 | 117 4/4 | 0 | 54 | 55 | 55 | 45/45 |
-| 04_SS1-100-C#_comp | basic-pitch | 38 | 39 | 7 | 124 3/4 | 20 | 24 | 52 | 53 | 68/43 |
-| 04_SS1-100-C#_comp | guitar-gaps | 91 | 91 | 5 | 100 6/8 | 25 | 12 | 33 | 33 | 4/7 |
-| 04_SS1-100-C#_comp | dettato | 90 | 90 | 11 | 100 4/4 | 92 | 28 | 28 | 28 | 7/18 |
-| 04_SS1-100-C#_comp | yourmt3 | 93 | 93 | 4 | 200 4/4 | 50 | 9 | 29 | 29 | 7/14 |
-| 04_SS1-100-C#_comp | oracle | 100 | 100 | 0 | 200 4/4 | 50 | 8 | 38 | 38 | 21/7 |
-| 05_SS2-107-Ab_comp | basic-pitch | 48 | 49 | 10 | 107 4/4 | 100 | 75 | 75 | 76 | 90/90 |
-| 05_SS2-107-Ab_comp | guitar-gaps | 95 | 95 | 6 | 107 4/4 | 100 | 78 | 78 | 78 | 94/94 |
-| 05_SS2-107-Ab_comp | dettato | 92 | 92 | 12 | 107 4/4 | 100 | 76 | 77 | 77 | 90/90 |
-| 05_SS2-107-Ab_comp | yourmt3 | 96 | 96 | 3 | 107 4/4 | 100 | 82 | 82 | 82 | 90/90 |
-| 05_SS2-107-Ab_comp | oracle | 100 | 100 | 0 | 107 4/4 | 100 | 81 | 82 | 82 | 88/88 |
+| 00_BN1-129-Eb_comp | basic-pitch | 47 | 47 | 12 | 129 4/4 | 0 | 14 | 14 | 14 | 66/31 |
+| 00_BN1-129-Eb_comp | guitar-gaps | 90 | 90 | 2 | 129 4/4 | 0 | 19 | 19 | 80 | 79/31 |
+| 00_BN1-129-Eb_comp | dettato | 90 | 90 | 8 | 129 4/4 | 0 | 20 | 20 | 80 | 83/38 |
+| 00_BN1-129-Eb_comp | yourmt3 | 91 | 91 | 3 | 129 4/4 | 0 | 18 | 17 | 81 | 97/38 |
+| 00_BN1-129-Eb_comp | oracle | 100 | 100 | 0 | 129 4/4 | 0 | 17 | 20 | 86 | 83/31 |
+| 01_BN2-131-B_comp | basic-pitch | 62 | 64 | 14 | 131 4/4 | 100 | 70 | 70 | 70 | 78/78 |
+| 01_BN2-131-B_comp | guitar-gaps | 77 | 78 | 15 | 131 4/4 | 100 | 75 | 75 | 75 | 81/81 |
+| 01_BN2-131-B_comp | dettato | 68 | 69 | 27 | 131 4/4 | 100 | 77 | 77 | 77 | 81/79 |
+| 01_BN2-131-B_comp | yourmt3 | 89 | 89 | 7 | 132 4/4 | 100 | 83 | 83 | 83 | 94/90 |
+| 01_BN2-131-B_comp | oracle | 100 | 100 | 0 | 131 4/4 | 100 | 87 | 87 | 87 | 95/92 |
+| 02_BN3-154-E_comp | basic-pitch | 56 | 58 | 13 | 100 4/4 | 9 | 8 | 53 | 53 | 59/19 |
+| 02_BN3-154-E_comp | guitar-gaps | 74 | 74 | 4 | 116 4/4 | 33 | 19 | 64 | 64 | 76/36 |
+| 02_BN3-154-E_comp | dettato | 79 | 81 | 13 | 97 4/4 | 10 | 12 | 70 | 70 | 76/34 |
+| 02_BN3-154-E_comp | yourmt3 | 81 | 82 | 6 | 77 4/4 | 0 | 10 | 75 | 76 | 81/30 |
+| 02_BN3-154-E_comp | oracle | 100 | 100 | 0 | 116 4/4 | 33 | 17 | 85 | 85 | 85/39 |
+| 03_Funk1-114-Ab_comp | basic-pitch | 57 | 58 | 22 | 114 4/4 | 0 | 22 | 22 | 22 | 64/30 |
+| 03_Funk1-114-Ab_comp | guitar-gaps | 78 | 79 | 8 | 114 4/4 | 0 | 65 | 65 | 66 | 70/68 |
+| 03_Funk1-114-Ab_comp | dettato | 79 | 79 | 28 | 114 4/4 | 0 | 84 | 80 | 80 | 86/84 |
+| 03_Funk1-114-Ab_comp | yourmt3 | 87 | 87 | 8 | 114 4/4 | 0 | 26 | 26 | 26 | 82/36 |
+| 03_Funk1-114-Ab_comp | oracle | 100 | 100 | 0 | 114 4/4 | 0 | 28 | 28 | 28 | 86/40 |
+| 04_Funk3-98-A_comp | basic-pitch | 56 | 58 | 25 | 98 4/4 | 100 | 60 | 60 | 60 | 70/70 |
+| 04_Funk3-98-A_comp | guitar-gaps | 82 | 83 | 13 | 98 4/4 | 100 | 71 | 71 | 71 | 80/78 |
+| 04_Funk3-98-A_comp | dettato | 72 | 72 | 35 | 98 4/4 | 100 | 76 | 76 | 76 | 89/87 |
+| 04_Funk3-98-A_comp | yourmt3 | 87 | 87 | 9 | 98 4/4 | 100 | 72 | 73 | 72 | 86/82 |
+| 04_Funk3-98-A_comp | oracle | 100 | 100 | 0 | 98 4/4 | 100 | 78 | 80 | 81 | 87/82 |
+| 05_Jazz1-130-D_comp | basic-pitch | 62 | 63 | 22 | 129 4/4 | 0 | 44 | 77 | 79 | 81/46 |
+| 05_Jazz1-130-D_comp | guitar-gaps | 86 | 87 | 2 | 129 4/4 | 0 | 50 | 78 | 78 | 81/57 |
+| 05_Jazz1-130-D_comp | dettato | 89 | 89 | 13 | 129 4/4 | 0 | 57 | 84 | 84 | 84/62 |
+| 05_Jazz1-130-D_comp | yourmt3 | 96 | 96 | 2 | 129 4/4 | 0 | 52 | 89 | 89 | 78/51 |
+| 05_Jazz1-130-D_comp | oracle | 100 | 100 | 0 | 130 4/4 | 100 | 93 | 93 | 93 | 95/95 |
+| 00_Jazz2-187-F#_comp | basic-pitch | 61 | 62 | 15 | 93 4/4 | 0 | 7 | 9 | 42 | 37/17 |
+| 00_Jazz2-187-F#_comp | guitar-gaps | 79 | 81 | 7 | 92 4/4 | 0 | 10 | 8 | 69 | 71/31 |
+| 00_Jazz2-187-F#_comp | dettato | 88 | 88 | 8 | 93 4/4 | 0 | 9 | 13 | 70 | 80/31 |
+| 00_Jazz2-187-F#_comp | yourmt3 | 86 | 86 | 4 | 93 4/4 | 0 | 15 | 12 | 78 | 83/38 |
+| 00_Jazz2-187-F#_comp | oracle | 100 | 100 | 0 | 93 4/4 | 0 | 12 | 13 | 90 | 91/32 |
+| 01_Jazz3-150-C_comp | basic-pitch | 65 | 66 | 20 | 150 4/4 | 100 | 61 | 61 | 61 | 52/52 |
+| 01_Jazz3-150-C_comp | guitar-gaps | 81 | 81 | 17 | 75 4/4 | 0 | 23 | 23 | 23 | 80/41 |
+| 01_Jazz3-150-C_comp | dettato | 69 | 70 | 35 | 150 4/4 | 100 | 66 | 66 | 66 | 65/65 |
+| 01_Jazz3-150-C_comp | yourmt3 | 89 | 89 | 7 | 75 4/4 | 0 | 17 | 75 | 75 | 78/35 |
+| 01_Jazz3-150-C_comp | oracle | 100 | 100 | 0 | 150 4/4 | 100 | 81 | 81 | 81 | 91/89 |
+| 02_Rock2-85-F_comp | basic-pitch | 47 | 48 | 10 | 85 4/4 | 100 | 59 | 60 | 60 | 60/61 |
+| 02_Rock2-85-F_comp | guitar-gaps | 77 | 77 | 4 | 85 4/4 | 100 | 56 | 56 | 56 | 42/42 |
+| 02_Rock2-85-F_comp | dettato | 85 | 85 | 7 | 85 4/4 | 100 | 62 | 62 | 62 | 61/61 |
+| 02_Rock2-85-F_comp | yourmt3 | 87 | 88 | 4 | 85 4/4 | 100 | 70 | 70 | 70 | 65/65 |
+| 02_Rock2-85-F_comp | oracle | 100 | 100 | 0 | 85 4/4 | 100 | 82 | 83 | 83 | 76/76 |
+| 03_Rock3-117-Bb_comp | basic-pitch | 56 | 58 | 9 | 59 4/4 | 0 | 17 | 17 | 16 | 64/37 |
+| 03_Rock3-117-Bb_comp | guitar-gaps | 85 | 86 | 5 | 117 4/4 | 0 | 76 | 75 | 75 | 77/77 |
+| 03_Rock3-117-Bb_comp | dettato | 89 | 89 | 7 | 117 4/4 | 100 | 75 | 75 | 75 | 70/71 |
+| 03_Rock3-117-Bb_comp | yourmt3 | 91 | 91 | 1 | 59 4/4 | 0 | 17 | 17 | 17 | 66/37 |
+| 03_Rock3-117-Bb_comp | oracle | 100 | 100 | 0 | 117 4/4 | 0 | 85 | 84 | 84 | 81/81 |
+| 04_SS1-100-C#_comp | basic-pitch | 38 | 39 | 7 | 133 4/4 | 25 | 17 | 78 | 78 | 64/11 |
+| 04_SS1-100-C#_comp | guitar-gaps | 91 | 91 | 5 | 100 6/8 | 25 | 25 | 75 | 75 | 61/46 |
+| 04_SS1-100-C#_comp | dettato | 90 | 90 | 11 | 100 4/4 | 92 | 81 | 81 | 81 | 54/54 |
+| 04_SS1-100-C#_comp | yourmt3 | 93 | 93 | 4 | 200 4/4 | 50 | 14 | 82 | 82 | 57/36 |
+| 04_SS1-100-C#_comp | oracle | 100 | 100 | 0 | 200 4/4 | 50 | 16 | 84 | 84 | 75/32 |
+| 05_SS2-107-Ab_comp | basic-pitch | 48 | 49 | 10 | 107 4/4 | 100 | 77 | 77 | 14 | 86/86 |
+| 05_SS2-107-Ab_comp | guitar-gaps | 95 | 95 | 6 | 107 4/4 | 100 | 92 | 92 | 92 | 100/100 |
+| 05_SS2-107-Ab_comp | dettato | 92 | 92 | 12 | 107 4/4 | 100 | 90 | 91 | 91 | 100/100 |
+| 05_SS2-107-Ab_comp | yourmt3 | 96 | 96 | 3 | 107 4/4 | 100 | 89 | 89 | 89 | 98/98 |
+| 05_SS2-107-Ab_comp | oracle | 100 | 100 | 0 | 107 4/4 | 100 | 91 | 91 | 91 | 100/100 |
 | 03_BN1-147-Gb_solo | basic-pitch | 69 | 69 | 12 | 147 4/4 | 0 | 17 | 17 | 17 |  |
 | 03_BN1-147-Gb_solo | guitar-gaps | 95 | 95 | 6 | 147 4/4 | 0 | 19 | 13 | 83 |  |
 | 03_BN1-147-Gb_solo | dettato | 89 | 89 | 10 | 147 4/4 | 0 | 19 | 19 | 83 |  |
@@ -275,16 +275,16 @@ A: TensorFlow.js CPU backend in Node (a browser uses WebGL). B: CPU. C, D: Apple
 | 01_Funk3-112-C#_solo | dettato | 87 | 87 | 14 | 112 4/4 | 0 | 64 | 64 | 64 |  |
 | 01_Funk3-112-C#_solo | yourmt3 | 88 | 88 | 12 | 112 4/4 | 0 | 66 | 60 | 66 |  |
 | 01_Funk3-112-C#_solo | oracle | 100 | 100 | 0 | 112 4/4 | 94 | 73 | 73 | 73 |  |
-| 02_Jazz1-200-B_solo | basic-pitch | 56 | 56 | 27 | 100 4/4 | 0 | 21 | 21 | 83 |  |
-| 02_Jazz1-200-B_solo | guitar-gaps | 94 | 94 | 3 | 100 4/4 | 0 | 21 | 21 | 69 |  |
-| 02_Jazz1-200-B_solo | dettato | 97 | 97 | 7 | 100 4/4 | 0 | 21 | 21 | 86 |  |
-| 02_Jazz1-200-B_solo | yourmt3 | 98 | 98 | 2 | 100 4/4 | 0 | 21 | 21 | 79 |  |
-| 02_Jazz1-200-B_solo | oracle | 100 | 100 | 0 | 100 4/4 | 0 | 21 | 21 | 81 |  |
-| 03_Jazz3-137-Eb_solo | basic-pitch | 69 | 70 | 10 | 137 4/4 | 0 | 4 | 93 | 93 |  |
-| 03_Jazz3-137-Eb_solo | guitar-gaps | 98 | 98 | 1 | 136 4/4 | 0 | 4 | 24 | 24 |  |
-| 03_Jazz3-137-Eb_solo | dettato | 99 | 99 | 0 | 137 4/4 | 0 | 4 | 22 | 22 |  |
-| 03_Jazz3-137-Eb_solo | yourmt3 | 99 | 99 | 0 | 137 4/4 | 0 | 4 | 93 | 93 |  |
-| 03_Jazz3-137-Eb_solo | oracle | 100 | 100 | 0 | 137 4/4 | 0 | 4 | 23 | 23 |  |
+| 02_Jazz1-200-B_solo | basic-pitch | 56 | 56 | 27 | 100 4/4 | 0 | 26 | 26 | 90 |  |
+| 02_Jazz1-200-B_solo | guitar-gaps | 94 | 94 | 3 | 100 4/4 | 0 | 21 | 21 | 74 |  |
+| 02_Jazz1-200-B_solo | dettato | 97 | 97 | 7 | 100 4/4 | 0 | 26 | 26 | 95 |  |
+| 02_Jazz1-200-B_solo | yourmt3 | 98 | 98 | 2 | 100 4/4 | 0 | 24 | 24 | 88 |  |
+| 02_Jazz1-200-B_solo | oracle | 100 | 100 | 0 | 100 4/4 | 0 | 24 | 24 | 90 |  |
+| 03_Jazz3-137-Eb_solo | basic-pitch | 69 | 70 | 10 | 137 4/4 | 0 | 7 | 92 | 92 |  |
+| 03_Jazz3-137-Eb_solo | guitar-gaps | 98 | 98 | 1 | 136 4/4 | 0 | 7 | 38 | 38 |  |
+| 03_Jazz3-137-Eb_solo | dettato | 99 | 99 | 0 | 137 4/4 | 0 | 7 | 35 | 35 |  |
+| 03_Jazz3-137-Eb_solo | yourmt3 | 99 | 99 | 0 | 137 4/4 | 0 | 7 | 92 | 92 |  |
+| 03_Jazz3-137-Eb_solo | oracle | 100 | 100 | 0 | 137 4/4 | 0 | 7 | 37 | 37 |  |
 | 04_Rock1-90-C#_solo | basic-pitch | 45 | 45 | 34 | 90 4/4 | 100 | 82 | 23 | 84 |  |
 | 04_Rock1-90-C#_solo | guitar-gaps | 89 | 89 | 9 | 90 4/4 | 0 | 72 | 18 | 70 |  |
 | 04_Rock1-90-C#_solo | dettato | 87 | 87 | 15 | 90 4/4 | 92 | 74 | 74 | 74 |  |
@@ -300,16 +300,16 @@ A: TensorFlow.js CPU backend in Node (a browser uses WebGL). B: CPU. C, D: Apple
 | 00_Rock3-148-C_solo | dettato | 83 | 83 | 17 | 148 4/4 | 0 | 29 | 6 | 29 |  |
 | 00_Rock3-148-C_solo | yourmt3 | 88 | 88 | 10 | 148 4/4 | 94 | 33 | 35 | 35 |  |
 | 00_Rock3-148-C_solo | oracle | 100 | 100 | 0 | 148 4/4 | 0 | 34 | 34 | 34 |  |
-| 01_SS2-88-F_solo | basic-pitch | 61 | 62 | 28 | 133 4/4 | 8 | 9 | 8 | 6 |  |
-| 01_SS2-88-F_solo | guitar-gaps | 92 | 92 | 8 | 132 4/4 | 25 | 6 | 6 | 5 |  |
-| 01_SS2-88-F_solo | dettato | 89 | 89 | 15 | 133 4/4 | 0 | 6 | 5 | 6 |  |
-| 01_SS2-88-F_solo | yourmt3 | 93 | 93 | 4 | 133 4/4 | 4 | 6 | 17 | 5 |  |
-| 01_SS2-88-F_solo | oracle | 100 | 100 | 0 | 131 4/4 | 8 | 8 | 5 | 5 |  |
-| 02_SS3-84-Bb_solo | basic-pitch | 64 | 64 | 16 | 126 4/4 | 33 | 9 | 9 | 5 |  |
-| 02_SS3-84-Bb_solo | guitar-gaps | 96 | 96 | 1 | 126 4/4 | 33 | 7 | 4 | 4 |  |
-| 02_SS3-84-Bb_solo | dettato | 96 | 96 | 4 | 126 4/4 | 33 | 7 | 7 | 5 |  |
-| 02_SS3-84-Bb_solo | yourmt3 | 96 | 96 | 4 | 126 4/4 | 33 | 7 | 4 | 4 |  |
-| 02_SS3-84-Bb_solo | oracle | 100 | 100 | 0 | 126 4/4 | 33 | 7 | 7 | 5 |  |
+| 01_SS2-88-F_solo | basic-pitch | 61 | 62 | 28 | 133 4/4 | 8 | 7 | 5 | 5 |  |
+| 01_SS2-88-F_solo | guitar-gaps | 92 | 92 | 8 | 132 4/4 | 25 | 6 | 6 | 4 |  |
+| 01_SS2-88-F_solo | dettato | 89 | 89 | 15 | 133 4/4 | 0 | 6 | 5 | 4 |  |
+| 01_SS2-88-F_solo | yourmt3 | 93 | 93 | 4 | 133 4/4 | 4 | 6 | 15 | 3 |  |
+| 01_SS2-88-F_solo | oracle | 100 | 100 | 0 | 131 4/4 | 8 | 6 | 4 | 3 |  |
+| 02_SS3-84-Bb_solo | basic-pitch | 64 | 64 | 16 | 126 4/4 | 33 | 9 | 9 | 6 |  |
+| 02_SS3-84-Bb_solo | guitar-gaps | 96 | 96 | 1 | 126 4/4 | 33 | 7 | 6 | 6 |  |
+| 02_SS3-84-Bb_solo | dettato | 96 | 96 | 4 | 126 4/4 | 33 | 7 | 7 | 6 |  |
+| 02_SS3-84-Bb_solo | yourmt3 | 96 | 96 | 4 | 126 4/4 | 33 | 7 | 6 | 6 |  |
+| 02_SS3-84-Bb_solo | oracle | 100 | 100 | 0 | 126 4/4 | 33 | 7 | 7 | 6 |  |
 
 True tempi: BN1-129-Eb, BN2-131-B, BN3-154-E, Funk1-114-Ab, Funk3-98-A, Jazz1-130-D, Jazz2-187-F#, Jazz3-150-C, Rock2-85-F, Rock3-117-Bb, SS1-100-C#, SS2-107-Ab, BN1-147-Gb, BN2-166-Ab, Funk1-97-C, Funk2-108-Eb, Funk3-112-C#, Jazz1-200-B, Jazz3-137-Eb, Rock1-90-C#, Rock2-142-D, Rock3-148-C, SS2-88-F, SS3-84-Bb.
 
@@ -320,43 +320,43 @@ First 8 bars, each `tick:pitches` (12 ticks a quarter).
 #### A Basic Pitch (app): 566 notes → /Users/bryan/.cache/practice-lab-guitarset-bench/take/basic-pitch.musicxml
 
 ```
-4/4, ♩=121, pickup 0 ticks, 19 bars
-  bar 1: 32:43
-  bar 2: 0:43  21:43.52.58.62  24:43.52.58.62  30:43.52.58.62  36:43.52.58.62  42:43.52.58.62
-  bar 3: 6:43.52.58.62  18:43.52.58.62  30:52  36:58  42:50.59
-  bar 4: 0:48  20:36.51  21:48.51.55.62  24:48.51.55.62  36:48.51.55.62  42:43.48.51.55.62
-  bar 5: 3:43.48.51.55.62  6:43.48.51.55.62  18:48  24:48.55.60  30:48.55.60  36:48.55.60
-  bar 6: 12:62  24:38.50.54.57.62  39:38.50.54.57.62  45:38.50.54.57.62
-  bar 7: 0:38.50.54.57.62  9:38.50.54.57.62  12:38.50.54.57.62  30:62  36:60  42:58
-  bar 8: 0:57  6:43  24:52  30:43.52.58.62  39:43.52.58.62  42:43.52.58.62
+4/4, ♩=121, pickup 0 ticks, 18 bars
+  bar 1: 0:43  12:43  21:52.58  24:62  36:43  42:62
+  bar 2: 6:58  18:52  30:52  36:58  42:59
+  bar 3: 0:48  12:48  21:51.55  24:62  36:48  42:55.62
+  bar 4: 6:55  12:51  18:48  24:48.55.60  30:55  36:48
+  bar 5: 0:50  12:50.62  18:62  24:38.54.57.62  39:62  45:38.50.54.57.62
+  bar 6: 12:62  24:63  30:62  36:60  42:58
+  bar 7: 0:57  6:43  24:52  30:58.62  42:43
+  bar 8: 0:62  12:58  24:52  30:43  36:52  42:58
 ```
 
 #### B guitar-gaps: 118 notes → /Users/bryan/.cache/practice-lab-guitarset-bench/take/guitar-gaps.musicxml
 
 ```
 4/4, ♩=120, pickup 0 ticks, 19 bars
-  bar 1: 0:43  21:52
-  bar 2: rest
-  bar 3: 0:48  24:55  36:48
-  bar 4: 18:48  24:60  30:55
-  bar 5: 0:50  24:62
-  bar 6: 0:54.57.62  36:60
-  bar 7: 0:57  6:43  24:52
-  bar 8: 0:43.58.62  30:43
+  bar 1: 0:43  12:43  21:52.58  24:62  36:43  42:62
+  bar 2: 6:58  18:52  24:43  30:52  36:58
+  bar 3: 0:48  12:48  21:51.55  24:62  36:48  42:62
+  bar 4: 6:55  18:48  24:60  30:55  36:48
+  bar 5: 0:50  24:54.57.62  39:50  45:54.57.62
+  bar 6: 12:62  36:60
+  bar 7: 0:57  6:43  24:52  30:58.62  42:43
+  bar 8: 0:62  12:58  24:52  30:43  36:52  42:58
 ```
 
 #### C Dettato: 132 notes → /Users/bryan/.cache/practice-lab-guitarset-bench/take/dettato.musicxml
 
 ```
 4/4, ♩=121, pickup 0 ticks, 18 bars
-  bar 1: 21:52
-  bar 2: 6:58  18:52  24:43  30:52  36:58  42:59
-  bar 3: 0:48  21:51  42:62
-  bar 4: 6:55  12:51  18:48  36:51
-  bar 5: 0:50  12:50  24:62
+  bar 1: 0:43  12:43  21:52.58  24:62  36:43  42:62
+  bar 2: 6:58  18:52  24:43  30:52  36:58  40:55  44:59
+  bar 3: 0:48  12:48  20:51  24:55.62  36:48  42:62
+  bar 4: 6:55  12:51  18:48  24:60  30:55  36:51
+  bar 5: 0:50  12:50  24:54.57.62  39:50  45:54.57.62
   bar 6: 12:62  24:63  30:62  36:60  42:58
-  bar 7: 0:57  6:43  24:52
-  bar 8: 0:62  12:58  24:52  36:52  42:58
+  bar 7: 0:57  6:43  24:52  30:58.62  42:43
+  bar 8: 0:62  12:58  24:52  30:43  36:52  42:58
 ```
 
 <!-- findings: written by hand, kept on rerun -->
