@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Popover } from "./Popover";
-import { Button, IconButton } from "../ui";
+import { Button, IconButton, MicButton } from "../ui";
 import { Link, useLocation } from "react-router";
 import { useServices } from "./services";
 import { useAiOff, useUserSettings } from "./settings";
@@ -135,6 +135,14 @@ export function PageTip() {
                 // Typing keeps the tip open even when the pointer moves away.
                 onFocus={() => setPinned(true)}
                 onChange={(event) => setQuestion(event.target.value)}
+              />
+              <MicButton
+                value={question}
+                onChange={(text) => {
+                  setPinned(true);
+                  setQuestion(text);
+                }}
+                label={t("Speak your question")}
               />
               <Button type="submit" data-testid="page-tip-ask-send">
                 {t("Ask")}

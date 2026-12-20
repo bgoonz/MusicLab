@@ -20,7 +20,7 @@ import { PromptPictures, type PromptImageControls } from "./PromptPictures";
 import { BriefLine, WhileYouWait } from "./WhileYouWait";
 import { promptWithPictures } from "./prompt-images";
 import { classes } from "../app/classes";
-import { Button, Card } from "../ui";
+import { Button, Card, Dictation } from "../ui";
 import styles from "./AiBar.module.css";
 
 const c = classes(styles);
@@ -135,33 +135,39 @@ export function AiBar(props: AiBarProps) {
         onDragOver={pictures.onDragOver}
         onDrop={pictures.onDrop}
       >
-        <textarea
-          data-testid="ai-prompt"
-          aria-label={
-            props.hasTool
-              ? "Describe a change to this tool"
-              : "Describe a practice tool to build"
-          }
-          rows={2}
+        <Dictation
           value={prompt}
-          placeholder={
-            props.hasTool
-              ? "Describe a change, or paste a picture of what you want…"
-              : "Describe a practice tool to build, or paste a picture of one…"
-          }
-          onChange={(event) => setPrompt(event.target.value)}
-          onPaste={pictures.onPaste}
-          onKeyDown={(event) => {
-            if (
-              event.key === "Enter" &&
-              (event.metaKey || event.ctrlKey) &&
-              canGenerate
-            ) {
-              if (props.hasTool) refine();
-              else create();
+          onChange={setPrompt}
+          label="Speak your request"
+        >
+          <textarea
+            data-testid="ai-prompt"
+            aria-label={
+              props.hasTool
+                ? "Describe a change to this tool"
+                : "Describe a practice tool to build"
             }
-          }}
-        />
+            rows={2}
+            value={prompt}
+            placeholder={
+              props.hasTool
+                ? "Describe a change, or paste a picture of what you want…"
+                : "Describe a practice tool to build, or paste a picture of one…"
+            }
+            onChange={(event) => setPrompt(event.target.value)}
+            onPaste={pictures.onPaste}
+            onKeyDown={(event) => {
+              if (
+                event.key === "Enter" &&
+                (event.metaKey || event.ctrlKey) &&
+                canGenerate
+              ) {
+                if (props.hasTool) refine();
+                else create();
+              }
+            }}
+          />
+        </Dictation>
         <PromptPictures
           images={pictures.images}
           error={pictures.error}
@@ -202,15 +208,21 @@ export function AiBar(props: AiBarProps) {
           </div>
         )}
         {showLesson && (
-          <textarea
-            className={c("ai-lesson")}
-            data-testid="ai-lesson"
-            aria-label="Lesson notes or a transcript"
-            rows={4}
+          <Dictation
             value={lesson}
-            placeholder="Paste lesson notes or a transcript. New tools will be built around what the lesson worked on."
-            onChange={(event) => setLesson(event.target.value)}
-          />
+            onChange={setLesson}
+            label="Speak your lesson notes"
+          >
+            <textarea
+              className={c("ai-lesson")}
+              data-testid="ai-lesson"
+              aria-label="Lesson notes or a transcript"
+              rows={4}
+              value={lesson}
+              placeholder="Paste lesson notes or a transcript. New tools will be built around what the lesson worked on."
+              onChange={(event) => setLesson(event.target.value)}
+            />
+          </Dictation>
         )}
       </div>
 

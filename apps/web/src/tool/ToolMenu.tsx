@@ -77,7 +77,12 @@ export function ToolMenu({ commands }: { commands: readonly ToolCommand[] }) {
               <button
                 type="button"
                 role="menuitem"
-                className={c(command.danger && "danger")}
+                className={[
+                  c(command.danger && "danger"),
+                  command.phoneOnly && "phone-only",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
                 disabled={command.disabled}
                 data-testid={command.testId}
                 data-slot={command.slot}

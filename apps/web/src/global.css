@@ -1307,6 +1307,42 @@ a.button svg {
 .icon-button.icon-lg {
   --icon-button: 40px;
 }
+/* The mic on AI prompts (ui/Dictation.tsx): in the box's bottom-right corner, marigold while listening. */
+.dictation {
+  position: relative;
+  display: grid;
+}
+:where(.app) .dictation > textarea {
+  padding-right: calc(var(--space-3) + 36px);
+}
+.dictation > .mic-button {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+}
+.mic-button.listening,
+.mic-button.listening:hover:not(:disabled) {
+  color: var(--highlight-ink);
+  background: var(--highlight);
+  border-color: transparent;
+  animation: mic-pulse 1.4s ease-in-out infinite;
+}
+@keyframes mic-pulse {
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--highlight) 30%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mic-button.listening {
+    animation: none;
+  }
+}
+.mic-error {
+  color: var(--muted);
+}
+.dictation > .mic-error {
+  margin-top: var(--space-1);
+}
 @media (pointer: coarse) {
   .icon-button {
     min-height: 0;
@@ -2010,7 +2046,12 @@ dialog:modal::backdrop {
 }
 .page-tip-ask {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
+}
+.page-tip-ask > .mic-error {
+  flex-basis: 100%;
 }
 .page-tip-ask input {
   flex: 1;
@@ -2220,4 +2261,10 @@ a:hover > .go,
 .go:hover {
   background: var(--highlight);
   color: var(--highlight-ink);
+}
+/* A ⋯ menu item that wider screens show as a button instead (tool/commands.ts, phoneOnly). */
+@media (min-width: 521px) {
+  [role="menuitem"].phone-only {
+    display: none;
+  }
 }

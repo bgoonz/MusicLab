@@ -11,7 +11,7 @@ import { AiUsage } from "../app/free-ai";
 import { useAiOff } from "../app/settings";
 import { classes } from "../app/classes";
 import { useLeaveWarning } from "../app/leave-warning";
-import { Button, Field, FieldRow, Notice, PageHeader } from "../ui";
+import { Button, Dictation, Field, FieldRow, Notice, PageHeader } from "../ui";
 import styles from "./NewLessonPage.module.css";
 import { lessonsScene } from "../art/scenes";
 
@@ -162,17 +162,24 @@ export function NewLessonPage() {
             Open a text or caption file
           </Button>
         </span>
-        <textarea
-          disabled={busy}
-          data-testid="lesson-transcript"
-          aria-label="Transcript or notes"
-          rows={14}
+        <Dictation
           value={transcript}
-          placeholder={
-            "Teacher: okay so today let's look at the um the B flat major scale two octaves…\nStudent: from the low B flat?\n…"
-          }
-          onChange={(event) => setTranscript(event.target.value)}
-        />
+          onChange={setTranscript}
+          label="Speak your notes"
+          disabled={busy}
+        >
+          <textarea
+            disabled={busy}
+            data-testid="lesson-transcript"
+            aria-label="Transcript or notes"
+            rows={14}
+            value={transcript}
+            placeholder={
+              "Teacher: okay so today let's look at the um the B flat major scale two octaves…\nStudent: from the low B flat?\n…"
+            }
+            onChange={(event) => setTranscript(event.target.value)}
+          />
+        </Dictation>
         <input
           ref={fileInput}
           type="file"
