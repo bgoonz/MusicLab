@@ -184,16 +184,37 @@
   }
   @media (max-width: 520px) {
     .metro {
-      gap: 10px;
+      gap: 7px;
+    }
+    #feel {
+      line-height: 1.2;
+    }
+    /* On a phone the note on what BPM counts takes no room until it has something to say. */
+    #feel.usual {
+      display: none;
+    }
+    #status {
+      margin-top: -8px;
     }
     .metro lab-tempo .lab-tempo-number {
       font-size: 2.75rem;
+      height: 1.1em;
+    }
+    .dots {
+      gap: 0;
+    }
+    .metro lab-tempo .lab-tempo-step {
+      width: 40px;
+      height: 40px;
     }
     .metro lab-tempo .lab-tempo-bottom {
       margin-top: 2px;
     }
     .choices {
-      gap: 8px;
+      gap: 4px 8px;
+    }
+    .choices label {
+      gap: 2px;
     }
     .choices .lab-label {
       white-space: nowrap;
@@ -203,11 +224,18 @@
     .choices select {
       padding-inline: 8px;
     }
+    /* Speed up and its numbers on one line. */
     .speed-up {
-      gap: 4px 8px;
+      flex-wrap: nowrap;
+      gap: 6px;
+      font-size: var(--lab-text-sm);
+    }
+    .speed-up label,
+    .speed-numbers {
+      gap: 3px;
     }
     .speed-up input[type="number"] {
-      width: 3.25rem;
+      width: 2.75rem;
       padding-inline: 2px;
     }
   }
