@@ -24,6 +24,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
   - Orchestrator (Claude Opus, main chat, 20 Dec): releasing items 2, 3 and 5 of Pick up here in order from `~/Developer/pl-release-main` (env files in place). Now: page-reload fix's `npm run checks -- release` running on `779be262` in its worktree (log `/tmp/claude-501/s/815034057587/scratchpad/checks-reload.log`). Library link: main merged in (`82e37cdb`), reviewed, suite next. Transcription (item 4) stays with its own T3 Code session.
   - Your tools link in the Library (T3 Code): `claude/your-tools-in-library`, `~/Developer/pl-your-tools-link`.
   - Template refactor, round 4: `claude/template-refactor-511756`, `.claude/worktrees/fervent-sanderson-6df882`.
+  - Test throughput (Claude Opus, 20 Dec): load gate in heavy.sh, self-sizing suites, failures rerun alone; `claude/test-throughput-649efc`, `.claude/worktrees/guitar-chord-voicing-logic-ccff45`.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
@@ -33,8 +34,9 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Pick up here (19 December 2026, 22:20 local)
 
-Release one at a time, in this order. Merge main into the branch, run the full suite on that commit, then merge
-and deploy. Don't start a release while another is testing: at load 400 the suite times out.
+In this order. Merge main into the branch, run `npm run checks -- release` on that commit, then merge and deploy.
+Up to three suites can test at once: heavy.sh queues a run by slots, memory and load, and deploys go one at a
+time ([The Mac](docs/rules.md#the-mac)).
 
 1. **Card fix:** live on app `486194e8` (20 Dec 03:30 UTC), Community cards checked. Done.
 2. **Page-reload fix:** live on app `85eb20da` (20 Dec 03:59 UTC); full suite passed on `779be262`. Branch tagged `archive/claude/hopeful-albattani-e8e00c`. Done.
@@ -55,7 +57,7 @@ inside the one build cost, with no separate line, and the totals shown must incl
 iOS 1.0.2 (38) once Apple approves it. Build 42 waits until these releases are out.
 
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls (see Latest);
-`listening-latency` and `settings.spec.ts:20` under load. Rerun alone before judging.
+`listening-latency` and `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
 **Leftovers:** a dev server on port 5293, running since 16 December from a deleted worktree (pid 36331), needs
 Bryan's OK to stop. Archived and done: guitar chord shapes (live on `0822a9e0`). Archive the Sunburst chat once

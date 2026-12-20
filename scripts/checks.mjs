@@ -10,25 +10,33 @@
 //   node scripts/checks.mjs plan [--base <rev>] [--full]   print the release's browser plan, run nothing
 //   node scripts/checks.mjs list [<rev>]   what passed or failed on a commit (default HEAD)
 //   --force                                run even if it already passed
+// A browser run that fails reruns only its failed tests, one worker at a time (scripts/e2e-rerun.mjs): it
+// passes when each passes alone, and the result and the log list them as flaky under load.
 // A result is recorded only when the worktree is clean (no uncommitted or untracked files), since only
 // then does it belong to the commit. Browser suites are recorded the same way when run through `run`.
 import { spawn, spawnSync } from "node:child_process";
 import {
+  appendFileSync,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
   readdirSync,
   renameSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
+import { tmpdir } from "node:os";
 import { createHash, randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { git, sharedDir, topLevel } from "./shared-dir.mjs";
 import { describePlan, releasePlan } from "./release-select.mjs";
+import { RERUN_ARGS, rerunPlan, rerunVerdict } from "./e2e-rerun.mjs";
 
 /**
- * @typedef {{ name: string, key?: string, ok: boolean, commit: string, at: string, command: string, seconds: number, baseline?: string, specs?: string[] }} CheckResult
+ * @typedef {{ name: string, key?: string, ok: boolean, commit: string, at: string, command: string, seconds: number, baseline?: string, specs?: string[], flaky?: string[] }} CheckResult
  *   baseline and specs: a browser-affected run's last full pass and the specs it ran
+ *   flaky: browser tests that failed in the suite and passed alone
  */
 
 /** The standard checks every commit needs (docs/rules.md, Committing). Run from the repository root. */
@@ -95,7 +103,8 @@ export function describeResults(results) {
   if (list.length === 0) return ["(no checks recorded)"];
   return list.map(
     (r) =>
-      `${r.ok ? "passed" : "FAILED"}  ${r.name.padEnd(10)} on ${r.commit.slice(0, 8)}, ${r.at.slice(0, 16).replace("T", " ")} UTC, ${r.seconds}s  (${r.command})`,
+      `${r.ok ? "passed" : "FAILED"}  ${r.name.padEnd(10)} on ${r.commit.slice(0, 8)}, ${r.at.slice(0, 16).replace("T", " ")} UTC, ${r.seconds}s  (${r.command})` +
+      (r.flaky?.length ? `, ${r.flaky.length} flaky under load: ${r.flaky.join("; ")}` : ""),
   );
 }
 
@@ -144,16 +153,17 @@ export function identity(root, check) {
   ]);
 }
 
-function runOne(root, check, standard) {
+function runOne(root, check, standard, extraEnv = {}, extraArgs = []) {
   const [file, ...args] = check.command;
   return new Promise((resolve) => {
     const output = [];
-    const child = spawn(file, args, {
+    const child = spawn(file, [...args, ...extraArgs], {
       cwd: root,
       env: {
         ...process.env,
         PL_CHECK_PIN: undefined,
         PL_CHECK_LOCK: undefined,
+        ...extraEnv,
       },
       stdio: standard ? ["ignore", "pipe", "pipe"] : "inherit",
     });
@@ -168,6 +178,64 @@ function runOne(root, check, standard) {
       resolve(code === 0);
     });
   });
+}
+
+const readJson = (file) => {
+  try {
+    return JSON.parse(readFileSync(file, "utf8"));
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * A browser suite, then its failures alone (scripts/e2e-rerun.mjs). Playwright writes its JSON report and
+ * last-run file to a folder of this run's own.
+ * @returns {Promise<{ ok: boolean, flaky?: string[] }>}
+ */
+export async function runBrowser(root, check) {
+  const folder = mkdtempSync(join(tmpdir(), "practice-lab-e2e-"));
+  const files = (name) => ({
+    PL_E2E_JSON: join(folder, name + ".json"),
+    PLAYWRIGHT_LAST_RUN_OUTPUT_FILE: join(folder, "last-run.json"),
+  });
+  try {
+    const ok = await runOne(root, check, false, files("suite"));
+    const plan = rerunPlan({
+      ok,
+      report: readJson(files("suite").PL_E2E_JSON),
+      lastRun: readJson(files("suite").PLAYWRIGHT_LAST_RUN_OUTPUT_FILE),
+    });
+    if (plan.action === "pass") return { ok: true };
+    if (plan.action === "fail") {
+      console.log(`\nchecks: ${check.name} failed; no rerun alone: ${plan.why}.`);
+      return { ok: false };
+    }
+    console.log(
+      `\nchecks: ${check.name}: ${plan.count} failed. Rerunning them alone, one worker:\n  ` +
+        plan.failed.join("\n  "),
+    );
+    const rerunOk = await runOne(root, check, false, files("rerun"), RERUN_ARGS);
+    const verdict = rerunVerdict({
+      ok: rerunOk,
+      report: readJson(files("rerun").PL_E2E_JSON),
+      count: plan.count,
+    });
+    if (!verdict.ok) {
+      console.log(
+        `\nchecks: ${check.name} FAILED: ${verdict.why}.` +
+          (verdict.failedAlone.length ? "\n  " + verdict.failedAlone.join("\n  ") : ""),
+      );
+      return { ok: false };
+    }
+    console.log(
+      `\nchecks: ${check.name}: all ${plan.count} passed alone. Flaky under load:\n  ` +
+        verdict.passedAlone.join("\n  "),
+    );
+    return { ok: true, flaky: verdict.passedAlone };
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 }
 
 /** @param {string[]} argv @param {string} cwd @returns {Promise<number>} */
@@ -349,7 +417,7 @@ async function main(argv, cwd) {
     todo.map(async (check) => {
       const started = Date.now();
       const key = identity(root, check);
-      const record = (ok, seconds) =>
+      const record = (ok, seconds, flaky) =>
         recordResult(dir, commit, {
           name: check.name,
           command: plan
@@ -366,12 +434,17 @@ async function main(argv, cwd) {
             baseline: plan.baseline?.commit,
             specs: plan.specs,
           }),
+          ...(flaky?.length && { flaky }),
         });
       // Invalidate an earlier pass even if a forced recheck is interrupted.
       if (clean) record(false, 0);
       // No spec reaches the change (notes, scripts, unit tests): nothing to run, and the record says so.
-      const ok =
-        plan?.specs.length === 0 ? true : await runOne(root, check, standard);
+      const { ok, flaky } =
+        plan?.specs.length === 0
+          ? { ok: true }
+          : browser
+            ? await runBrowser(root, check)
+            : { ok: await runOne(root, check, standard) };
       const seconds = Math.round((Date.now() - started) / 1000);
       if (
         clean &&
@@ -386,12 +459,19 @@ async function main(argv, cwd) {
         );
         return false;
       }
-      if (clean) record(ok, seconds);
+      if (clean) record(ok, seconds, flaky);
+      // One line per flake, kept across runs, to spot a test that keeps failing under load.
+      if (clean && ok && flaky?.length)
+        appendFileSync(
+          join(dir, "flaky.log"),
+          flaky.map((t) => `${new Date().toISOString()} ${commit.slice(0, 8)} ${check.name} ${t}\n`).join(""),
+        );
       console.log(
         "checks:",
         check.name,
         ok ? "passed" : "FAILED",
         seconds + "s",
+        flaky?.length ? `(${flaky.length} flaky under load, passed alone)` : "",
       );
       return ok;
     }),

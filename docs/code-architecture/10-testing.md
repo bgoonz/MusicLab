@@ -5,7 +5,7 @@ What each command proves. `npm run checks` (`scripts/checks.mjs`) records a pass
 ```bash
 pnpm run typecheck
 scripts/heavy.sh pnpm exec vitest run --maxWorkers=4
-scripts/heavy.sh pnpm exec playwright test --workers=2
+scripts/heavy.sh pnpm exec playwright test   # workers sized to the Mac (scripts/e2e-workers.mjs); PW_WORKERS=n to pin
 ```
 
 First-time browser setup: `pnpm exec playwright install chromium --only-shell`.
