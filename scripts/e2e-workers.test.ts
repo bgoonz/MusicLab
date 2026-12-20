@@ -41,7 +41,10 @@ describe("suiteWorkers", () => {
     expect(suiteWorkers(["node", "pw", "test", "-j", "3"], {}).workers).toBeUndefined();
   });
   it("takes PW_WORKERS as given, and refuses nonsense", () => {
-    expect(suiteWorkers([], { PW_WORKERS: "9" })).toEqual({ workers: 9, note: "PW_WORKERS=9" });
+    const env: Record<string, string> = { PW_WORKERS: "9" };
+    expect(suiteWorkers([], env)).toEqual({ workers: 9, note: "PW_WORKERS=9" });
+    // Said once: a test worker loading the config again gets the count without the note.
+    expect(suiteWorkers([], env)).toEqual({ workers: 9 });
     expect(() => suiteWorkers([], { PW_WORKERS: "lots" })).toThrow(/Invalid worker count/);
     expect(() => parseWorkers("0")).toThrow();
   });

@@ -81,10 +81,14 @@ export function otherHeldSlots(env = process.env) {
 export function suiteWorkers(argv = process.argv, env = process.env) {
   if (argv.some((a) => a === "-j" || a.startsWith("-j") || a === "--workers" || a.startsWith("--workers=")))
     return { workers: undefined };
-  const fixed = parseWorkers(env.PW_WORKERS);
-  if (fixed) return { workers: fixed, note: `PW_WORKERS=${fixed}` };
+  // Already chosen in this run (the config loads again in every test worker): no second note.
   const chosen = parseWorkers(env.PL_E2E_WORKERS_CHOSEN);
   if (chosen) return { workers: chosen };
+  const fixed = parseWorkers(env.PW_WORKERS);
+  if (fixed) {
+    env.PL_E2E_WORKERS_CHOSEN = String(fixed);
+    return { workers: fixed, note: `PW_WORKERS=${fixed}` };
+  }
   const machine = { cores: availableParallelism(), load: loadavg()[0], others: otherHeldSlots(env) };
   const workers = chooseWorkers(machine);
   env.PL_E2E_WORKERS_CHOSEN = String(workers);
