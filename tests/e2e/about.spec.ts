@@ -31,12 +31,12 @@ test("About and the guest home page lead straight to free tools", async ({
   await page.goto("/about");
   await expect(page.getByTestId("about-start-drill")).toHaveAttribute(
     "href",
-    "/practice/metronome-with-silent-bars",
+    "/practice/online-metronome",
   );
   const aboutTools = page.getByTestId("about-popular").getByRole("link");
   await expect(aboutTools.first()).toBeVisible();
   await aboutTools.first().click();
-  await expect(page).toHaveURL(/\/practice\/metronome-with-silent-bars$/);
+  await expect(page).toHaveURL(/\/practice\/online-metronome$/);
 
   await page.goto("/");
   await expect(

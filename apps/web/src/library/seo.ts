@@ -1,3 +1,4 @@
+import { UNLISTED_TEMPLATES } from "../../../../templates/catalog-status";
 import { isTemplateAvailable } from "../../../../templates/feature-flags";
 import { practiceRoute } from "./practice-routes";
 import { practiceDetail } from "./search-details";
@@ -429,10 +430,15 @@ export const PRACTICE_PAGES: PracticePage[] = PRACTICE_PAGE_SOURCES.filter(
   detail: practiceDetail(page.file),
 }));
 
+/** The pages of the tools on the templates list (not the ones taken off it, templates/catalog-status.ts). */
+export const LISTED_PRACTICE_PAGES = PRACTICE_PAGES.filter(
+  ({ file }) => !UNLISTED_TEMPLATES.has(file),
+);
+
 /** A passage changes the rhythm drill to one take, with a different start button. */
 export function firstPracticeStep(page: PracticePage, hasPassage: boolean) {
   if (page.file === "rhythm-reading" && hasPassage)
-    return "Press Start the take, read ahead, then tap the notes after the count-in.";
+    return "Press Start, read ahead, then tap the notes after the count-in.";
   return page.firstStep;
 }
 

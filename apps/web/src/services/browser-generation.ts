@@ -11,7 +11,7 @@ import conventions from "../../../../templates/README.md?raw";
 import { loadTemplateSources } from "../library/templates";
 import {
   currentTemplateStatus,
-  templateListed,
+  templateIsExample,
 } from "../library/template-status";
 import type { ToolGenerator } from "./generation";
 
@@ -51,7 +51,7 @@ export async function createBrowserGenerator(
   const loaded: GeneratorSources = {
     ...all,
     templates: all.templates.filter(({ file }) =>
-      templateListed(status, file.replace(/\.html$/, "")),
+      templateIsExample(status, file.replace(/\.html$/, "")),
     ),
   };
   const templateSummaries = summarizeTemplates(loaded.templates);

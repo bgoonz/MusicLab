@@ -45,9 +45,6 @@ test("the accuracy page shows its tables and its limits, signed out", async ({
     tools.getByRole("link", { name: "Tuner and Drone" }),
   ).toHaveAttribute("href", "/practice/chromatic-tuner");
   await expect(
-    tools.getByRole("link", { name: "Timing Trainer" }),
-  ).toHaveAttribute("href", "/practice/metronome-with-silent-bars");
-  await expect(
     tools.getByRole("link", { name: "Rhythm Reading" }),
   ).toHaveAttribute("href", "/practice/rhythm-reading-practice");
 });

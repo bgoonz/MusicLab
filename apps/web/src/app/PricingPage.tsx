@@ -60,7 +60,7 @@ export function PricingPage() {
             </li>
           </ul>
           <ButtonLink
-            to="/practice/metronome-with-silent-bars"
+            to="/practice/online-metronome"
             variant="secondary"
           >
             {t("Try a two-minute drill")}

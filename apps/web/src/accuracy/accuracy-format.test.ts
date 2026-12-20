@@ -58,9 +58,9 @@ describe("accuracy page helpers", () => {
 
   it("knows which tools the page covers", () => {
     expect(hasAccuracyNote("chromatic-tuner")).toBe(true);
-    expect(hasAccuracyNote("gap-click-ramp")).toBe(true);
+    expect(hasAccuracyNote("rhythm-reading")).toBe(true);
     expect(hasAccuracyNote("interval-ear")).toBe(false);
     expect(hasAccuracyNote(null)).toBe(false);
-    expect(ACCURACY_TOOLS.map((t) => t.file)).toHaveLength(7);
+    expect(ACCURACY_TOOLS.map((t) => t.file)).toHaveLength(6);
   });
 });

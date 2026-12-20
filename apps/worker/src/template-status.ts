@@ -1,7 +1,7 @@
 import type { GeneratorSources } from "@practice-lab/generator";
 import {
   fetchTemplateStatus,
-  templateListed,
+  templateIsExample,
   type TemplateStatus,
 } from "../../../templates/catalog-status";
 
@@ -51,7 +51,7 @@ export async function listedSources(
   return {
     ...sources,
     templates: sources.templates.filter(({ file }) =>
-      templateListed(status, file.replace(/\.html$/, "")),
+      templateIsExample(status, file.replace(/\.html$/, "")),
     ),
   };
 }

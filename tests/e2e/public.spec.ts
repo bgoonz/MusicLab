@@ -29,13 +29,13 @@ test("each built-in tool has a public practice page that plays without an accoun
   ).toBeVisible();
 
   // A related page (sharing the most skills) is one click away.
-  await page.getByRole("link", { name: /Sing-Back Ear Training/ }).click();
+  await page.getByRole("link", { name: /^Vocal Warm-Ups/ }).click();
   // One short tool name on the page; the longer search phrase stays in the page title.
   await expect(page.getByTestId("practice-title")).toHaveText(
-    "Sing-Back Intervals and Melodies",
+    /^Vocal Warm-Ups/,
   );
   await fromMenu(page, "edit-tool");
-  await expect(page).toHaveURL(/\/templates\/sing-back\/edit$/);
+  await expect(page).toHaveURL(/\/templates\/vocal-warm-ups\/edit$/);
   await expect(page).toHaveTitle("Build a tool | Practice Lab"); // the next page sets its own title
 });
 
@@ -100,10 +100,10 @@ test("moving between pages in the app updates the canonical link and share tags"
     "content",
     "max-image-preview:large",
   );
-  await page.getByRole("link", { name: /Sing-Back Ear Training/ }).click();
+  await page.getByRole("link", { name: /^Vocal Warm-Ups/ }).click();
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     "href",
-    /\/practice\/sing-back-intervals-melodies$/,
+    /\/practice\/vocal-warm-ups-in-your-range$/,
   );
   await page
     .getByRole("link", { name: "Practice Lab", exact: true })
@@ -148,4 +148,27 @@ test("the admin page is only for admins", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Admins only" }),
   ).toBeVisible();
+});
+
+test("a tool taken off the templates list is gone from it, but its page still opens", async ({
+  page,
+}) => {
+  await page.goto("/templates");
+  await expect(page.getByRole("link", { name: /^Ear Trainer/ })).toBeVisible();
+  for (const name of [
+    /^Timing Trainer/,
+    /^Chord-Change Minute/,
+    /^Keyboard Shapes/,
+    /^Random Chord Progression/,
+    /^Staff Writer/,
+    /^Loop a Passage/,
+    /^Sing-Back/,
+  ])
+    await expect(page.getByRole("link", { name })).toHaveCount(0);
+
+  await page.goto("/practice/write-notes-intervals-chords-on-staff");
+  await expect(page.getByTestId("practice-title")).toHaveText("Staff Writer");
+  await expect(toolFrame(page).locator("lab-staff").first()).toBeVisible({
+    timeout: 15_000,
+  });
 });
