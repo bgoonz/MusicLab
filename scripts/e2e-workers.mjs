@@ -79,6 +79,9 @@ export function otherHeldSlots(env = process.env) {
  * @returns {{ workers: number | undefined, note?: string }}
  */
 export function suiteWorkers(argv = process.argv, env = process.env) {
+  // A test worker (Playwright sets TEST_WORKER_INDEX) loads the config too, but only the runner's count
+  // matters: never probe or print there.
+  if (env.TEST_WORKER_INDEX !== undefined) return { workers: parseWorkers(env.PL_E2E_WORKERS_CHOSEN) };
   if (argv.some((a) => a === "-j" || a.startsWith("-j") || a === "--workers" || a.startsWith("--workers=")))
     return { workers: undefined };
   // Already chosen in this run (the config loads again in every test worker): no second note.

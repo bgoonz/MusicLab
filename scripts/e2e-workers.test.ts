@@ -40,6 +40,10 @@ describe("suiteWorkers", () => {
     expect(suiteWorkers(["node", "pw", "test", "--workers", "1"], {}).workers).toBeUndefined();
     expect(suiteWorkers(["node", "pw", "test", "-j", "3"], {}).workers).toBeUndefined();
   });
+  it("works nothing out in a test worker, where only the runner's count matters", () => {
+    expect(suiteWorkers(["node", "workerProcessEntry.js"], { TEST_WORKER_INDEX: "3" })).toEqual({ workers: undefined });
+    expect(suiteWorkers([], { TEST_WORKER_INDEX: "0", PL_E2E_WORKERS_CHOSEN: "4" })).toEqual({ workers: 4 });
+  });
   it("takes PW_WORKERS as given, and refuses nonsense", () => {
     const env: Record<string, string> = { PW_WORKERS: "9" };
     expect(suiteWorkers([], env)).toEqual({ workers: 9, note: "PW_WORKERS=9" });
