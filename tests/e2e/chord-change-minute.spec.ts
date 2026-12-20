@@ -1,7 +1,8 @@
-import { ENABLE_TAB_RIFF_TRAINER } from "../../templates/feature-flags";
 import { expect, test, type Page } from "@playwright/test";
 import type {} from "../../packages/sdk/src/index"; // window.lab typing
 import { status, toolFrame } from "./helpers";
+
+// Chord-Change Minute: one minute of changes between two chord shapes, counted by taps.
 
 type Frame = ReturnType<typeof toolFrame>;
 
@@ -25,61 +26,7 @@ async function openAdvanced(frame: Frame) {
   }).toPass();
 }
 
-/** How far the tool's page is wider than its frame (0 = no sideways scrolling). */
-const overflow = (page: Page) =>
-  sandboxFrame(page).evaluate(
-    () =>
-      document.documentElement.scrollWidth -
-      document.documentElement.clientWidth,
-  );
-
-const TOOLS = [
-  {
-    file: "chord-change-minute",
-    title: "Chord-Change Minute",
-    primary: "#start",
-    advanced: true,
-  },
-  // Chord Play-Along with the chord shapes on (Chord Voicing Lab until 12 December 2026); ?settings= is
-  // {"shapes":"guitar"}, the way Voicing Lab's old address now redirects.
-  {
-    file: "chord-play-along?settings=eyJzaGFwZXMiOiJndWl0YXIifQ",
-    title: "Chord Play-Along with the chord shapes",
-    primary: "lab-play-button button",
-    advanced: true,
-  },
-  ...(ENABLE_TAB_RIFF_TRAINER
-    ? [
-        {
-          file: "tab-riff-trainer",
-          title: "Tab Riff Trainer",
-          primary: "#start",
-          advanced: false,
-        },
-      ]
-    : []),
-];
-
-for (const tool of TOOLS) {
-  test(`${tool.title}: the first screen shows Start/Play without scrolling, and fits a phone`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto(`/templates/${tool.file}`);
-    const frame = toolFrame(page);
-    const primary = frame.locator(tool.primary);
-    await expect(primary).toBeVisible({ timeout: 15_000 });
-    await expect(primary).toBeInViewport({ ratio: 1 });
-    if (tool.advanced)
-      await expect(frame.locator("#advanced")).not.toHaveAttribute("open", "");
-    else await expect(frame.locator("#advanced")).toHaveCount(0);
-
-    await page.setViewportSize({ width: 390, height: 844 });
-    await expect.poll(() => overflow(page)).toBeLessThanOrEqual(0);
-  });
-}
-
-test("the chord-change minute starts and stops from one button, in the count-in and in the minute", async ({
+test("the chord-change minute opens with Advanced closed, starts and stops from one button, in the count-in and in the minute, and its pace click turns on and off mid-minute without stopping it (batch 9)", async ({
   page,
 }) => {
   const frame = await openTool(
@@ -88,6 +35,7 @@ test("the chord-change minute starts and stops from one button, in the count-in 
     "Chord-Change Minute",
   );
   const start = frame.locator("#start");
+  await expect(frame.locator("#advanced")).not.toHaveAttribute("open", "");
   await expect(frame.locator("#pairs")).toBeHidden();
   await start.click();
   await expect(start).toHaveText("Stop");
@@ -116,16 +64,8 @@ test("the chord-change minute starts and stops from one button, in the count-in 
   );
   await expect(frame.locator("#best")).toHaveText("–");
   await expect(frame.locator("#pad")).toBeDisabled();
-});
 
-test("the chord-change minute's pace click turns on and off mid-minute without stopping it (batch 9)", async ({
-  page,
-}) => {
-  const frame = await openTool(
-    page,
-    "chord-change-minute",
-    "Chord-Change Minute",
-  );
+  // The pace click (batch 9).
   const sandbox = sandboxFrame(page);
   const toggle = (on: boolean) =>
     frame.locator("#click").evaluate((element, on) => {
@@ -237,135 +177,6 @@ test("the chord-change minute hears a chord from the microphone and keeps nothin
   await expect(page.getByText("Your takes")).toHaveCount(0);
 });
 
-// Chord Play-Along's chord shapes (Chord Voicing Lab until 12 December 2026): the shape follows the band.
-test("the chord shapes mark only the shape, and follow the chord the band plays", async ({
-  page,
-}) => {
-  const frame = await openTool(page, "chord-play-along", "Chord Play-Along");
-  await frame.locator("#show").selectOption("guitar");
-  await expect(frame.locator("#shape-card")).toBeVisible();
-  const play = frame.locator("lab-play-button button");
-  // Only the shape's frets are marked, with the finger that holds each: nothing on the other frets.
-  await expect(
-    frame.locator("#shape-view lab-fretboard .lab-fret.active"),
-  ).not.toHaveCount(0);
-  await expect(
-    frame.locator(
-      "#shape-view lab-fretboard .lab-fret:not(.active) span:not(:empty)",
-    ),
-  ).toHaveCount(0);
-  await expect(
-    frame.locator("#shape-view lab-fretboard .lab-fret.active:not(.open) span"),
-  ).toHaveText(["1", "2", "3"]);
-  await expect(async () => {
-    if (!(await sandboxFrame(page).evaluate("lab.clock.running")))
-      await play.click();
-    await expect(play).toHaveAttribute("data-playing", "true", {
-      timeout: 1_500,
-    });
-  }).toPass();
-  await expect(frame.locator(".shape-chip.playing")).toHaveCount(1, {
-    timeout: 6_000,
-  });
-  // The shape shown is the chord sounding (after the count-in).
-  await expect
-    .poll(async () => [
-      await frame.locator("#shape-name").textContent(),
-      await frame.locator(".shape-chip.playing strong").textContent(),
-      await frame.locator("#current").textContent(),
-    ])
-    .toEqual([
-      expect.stringMatching(/^(C|G|Am|F)$/),
-      expect.stringMatching(/^(C|G|Am|F)$/),
-      expect.stringMatching(/^(C|G|Am|F)$/),
-    ]);
-  const [name, card] = [
-    await frame.locator("#shape-name").textContent(),
-    await frame.locator(".shape-chip.playing strong").textContent(),
-  ];
-  expect(name).toBe(card);
-  await play.click();
-  await expect(play).toHaveAttribute("data-playing", "false");
-  await expect(frame.locator(".shape-chip.playing")).toHaveCount(0);
-});
-
-test("the tab riff trainer's Start becomes Stop and back", async ({ page }) => {
-  test.skip(
-    !ENABLE_TAB_RIFF_TRAINER,
-    "Tab Riff Trainer is off in the default build",
-  );
-  const frame = await openTool(page, "tab-riff-trainer", "Tab Riff Trainer");
-  await expect(page.getByTestId("excerpt-picker")).toBeVisible();
-  const start = frame.locator("#start");
-  await frame.locator("#tone").selectOption("off");
-  await start.press("Enter");
-  await expect(start).toHaveText("Stop");
-  await expect(start).toHaveAttribute("aria-pressed", "true");
-  await expect(frame.locator("#status")).toContainText("Loop 1 at 70 BPM", {
-    timeout: 6_000,
-  });
-  await start.click();
-  await expect(start).toHaveText("Start");
-  await expect(start).toHaveAttribute("aria-pressed", "false");
-  expect(await sandboxFrame(page).evaluate("lab.clock.running")).toBe(false);
-  await expect(frame.locator("lab-tab .lab-tab-active")).toHaveCount(0);
-});
-
-test("the tab riff trainer's Speed up and its settings change from the next loop, playing on (bug hunt batch 9)", async ({
-  page,
-}) => {
-  test.skip(
-    !ENABLE_TAB_RIFF_TRAINER,
-    "Tab Riff Trainer is off in the default build",
-  );
-  test.setTimeout(60_000);
-  const frame = await openTool(page, "tab-riff-trainer", "Tab Riff Trainer");
-  const sandbox = sandboxFrame(page);
-  const start = frame.locator("#start");
-  await frame.locator("#tone").selectOption("off");
-  // One bar, looped fast, so loops come quickly.
-  await sandbox.evaluate(
-    `(() => { loop = { from: 0, to: 0 }; const t = document.getElementById("tempo"); t.value = 160; t.dispatchEvent(new Event("change")); })()`,
-  );
-  await start.press("Enter");
-  await expect(frame.locator("#status")).toContainText("Loop 2 at 160 BPM", {
-    timeout: 10_000,
-  });
-  // Speed up, turned on while it plays: 2 BPM every loop.
-  await frame.locator("#speedup").selectOption("2x1");
-  await expect(frame.locator("#status")).toContainText(/at 166 BPM/, {
-    timeout: 15_000,
-  });
-  const loopNumber = async () =>
-    Number(
-      /Loop (\d+)/.exec(
-        (await frame.locator("#status").textContent()) ?? "",
-      )![1],
-    );
-  const before = await loopNumber();
-  expect(before).toBeGreaterThanOrEqual(4); // it never started again from Loop 1
-  // Another pace, picked while it plays, is followed from the next loops.
-  await frame.locator("#speedup").selectOption("5x2");
-  await expect
-    .poll(loopNumber, { timeout: 15_000 })
-    .toBeGreaterThan(before + 4);
-  expect(await loopNumber()).toBeGreaterThan(before);
-  expect(await sandbox.evaluate("lab.clock.running")).toBe(true);
-  // Off again: the tempo stays where it got to.
-  await frame.locator("#speedup").selectOption("");
-  const reached = await loopNumber();
-  const bpm = () =>
-    sandbox.evaluate('document.getElementById("tempo").value * 1');
-  const tempo = await bpm();
-  expect(tempo).toBeGreaterThan(170);
-  await expect
-    .poll(loopNumber, { timeout: 10_000 })
-    .toBeGreaterThan(reached + 1);
-  expect(await bpm()).toBe(tempo);
-  await start.click();
-  await expect(start).toHaveText("Start");
-});
-
 test("the chord-change minute takes back a mistaken tap, offers the weakest pair, and its numbers grow without moving anything (pass 3)", async ({
   page,
 }) => {
@@ -386,7 +197,6 @@ test("the chord-change minute takes back a mistaken tap, offers the weakest pair
     .locator(".minute")
     .evaluate((el) => el.scrollIntoView({ block: "start" }));
   await expect(frame.locator("#start")).toBeInViewport({ ratio: 1 });
-  expect(await overflow(page)).toBe(0);
   const fontSize = (selector: string) =>
     frame
       .locator(selector)
@@ -458,10 +268,4 @@ test("the chord-change minute offers the weakest saved pair under Advanced (pass
   await expect(frame.locator("#chordB")).toHaveValue("E");
   await expect(frame.locator("#seconds")).toHaveValue("30");
   await expect(frame.locator("#best")).toHaveText("8");
-});
-
-test("the chord-change minute fits a 320 px phone", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 640 });
-  await openTool(page, "chord-change-minute", "Chord-Change Minute");
-  expect(await overflow(page)).toBe(0);
 });

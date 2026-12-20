@@ -1,5 +1,11 @@
-import { expect, test } from "@playwright/test";
-import { runTool, toolFile } from "./helpers";
+import { expect, test, type Page } from "@playwright/test";
+import { runTool, toolFile, toolFrame } from "./helpers";
+
+declare global {
+  interface Window {
+    __skewMs: number;
+  }
+}
 
 // Phase 20 "Find and resume" and "Before you start a tool": the Library finds tools and says where each
 // came from; tool pages say what a tool uses before it runs.
@@ -27,7 +33,7 @@ test("a first visit offers templates, and the Templates page says when each was 
   await expect(
     page
       .getByRole("link", { name: /^Ear Trainer/ })
-      // Only opened, not played: "Opened", never "Practiced" (U1; tests/e2e/u1-quick-fixes.spec.ts has the played case).
+      // Only opened, not played: "Opened", never "Practiced" (U1; "Practiced says practice" below has the played case).
       .filter({ hasText: "Opened just now" }),
   ).toHaveCount(1);
   await page.getByTestId("template-search").fill("chord");
@@ -233,4 +239,75 @@ test("the Workshop's main action is Build when empty and Change when there is a 
     "Build a new tool instead",
   );
   await expect(page.getByTestId("publish")).toHaveCount(0);
+});
+
+// An honest "Practiced / Opened" (U1, docs/plans/intuitive-app.md).
+test.describe("Practiced says practice, Opened says opened", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      window.__skewMs = 0;
+      const real = Date.now.bind(Date);
+      Date.now = () => real() + window.__skewMs;
+    });
+  });
+
+  const card = (page: Page, href: string) =>
+    page.locator(`a.card[href="${href}"]`);
+
+  test("a tool you only opened is 'Opened'; one you practiced is 'Practiced'", async ({
+    page,
+  }) => {
+    // Opened, not played.
+    await page.goto("/practice/online-looper-pedal");
+    await expect(toolFrame(page).locator("body")).toBeVisible();
+    // Played for five minutes (time is skewed forward; nothing is heard).
+    await page.goto("/practice/online-metronome");
+    const view = toolFrame(page);
+    await view.getByRole("button", { name: "Play" }).press("Enter");
+    await expect(view.getByRole("button", { name: "Stop" })).toBeVisible();
+    await page.evaluate(() => {
+      window.__skewMs += 5 * 60_000;
+    });
+    await view.getByRole("button", { name: "Stop" }).press("Enter");
+    await expect(view.getByRole("button", { name: "Play" })).toBeVisible();
+    // Let the session record reach the store (the guest's IndexedDB).
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            new Promise<number>((resolve) => {
+              const open = indexedDB.open("practice-lab-sessions");
+              open.onerror = () => resolve(0);
+              open.onsuccess = () => {
+                const db = open.result;
+                if (!db.objectStoreNames.contains("sessions")) {
+                  db.close();
+                  resolve(0);
+                  return;
+                }
+                const all = db
+                  .transaction("sessions")
+                  .objectStore("sessions")
+                  .count();
+                all.onsuccess = () => {
+                  db.close();
+                  resolve(all.result);
+                };
+              };
+            }),
+        ),
+      )
+      .toBe(1);
+
+    await page.goto("/templates");
+    await expect(
+      card(page, "/practice/online-metronome").locator("[class*=card-meta]"),
+    ).toHaveText(/^Practiced /);
+    await expect(
+      card(page, "/practice/online-looper-pedal").locator("[class*=card-meta]"),
+    ).toHaveText(/^Opened /);
+    await expect(card(page, "/practice/online-looper-pedal")).not.toContainText(
+      "Practiced",
+    );
+  });
 });

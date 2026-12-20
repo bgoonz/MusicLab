@@ -1,13 +1,11 @@
 import { devices, expect, test, type Frame, type Page } from "@playwright/test";
-import { practiceSlug } from "../../apps/web/src/library/practice-routes";
-import { isTemplateAvailable } from "../../templates/feature-flags";
-import { readdirSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 
 /**
  * The website in iPhone Safari (docs/plans/iphone-review.md): WebKit on an iPhone SE, the narrowest
  * phone still sold (375px). Checks what went wrong there before: sideways scrolling, round icon buttons
  * stretched into ovals by the 44px touch minimum, and fields under 16px, which make Safari zoom in.
+ * Each page is checked at 375 px and again at 360 px (Android's common width; mobile.spec.ts's 360 px pass
+ * until 20 December 2026). Every tool's own width is checked by the phone sweep in phone-fit.spec.ts.
  */
 const { defaultBrowserType: _, ...iPhoneSE } = devices["iPhone SE (3rd gen)"];
 // The config's Chromium flags (fake microphone) mean nothing to WebKit.
@@ -36,16 +34,9 @@ const PAGES = [
   "/does-not-exist",
   "/templates/interval-ear",
   "/templates/interval-ear/edit",
+  // A practice page: the tool page with its words, related practice and ratings under the tool.
+  "/practice/interval-ear-training",
 ];
-const templatesDir = fileURLToPath(
-  new URL("../../templates/", import.meta.url),
-);
-const PRACTICE = readdirSync(templatesDir)
-  .filter((f) => f.endsWith(".html"))
-  .map((f) => f.slice(0, -5))
-  .filter((file) => isTemplateAvailable(file))
-  .map((file) => practiceSlug(file))
-  .filter((slug): slug is string => !!slug);
 
 const overflow = (target: Page | Frame) =>
   target.evaluate(
@@ -61,25 +52,18 @@ async function open(page: Page, route: string) {
 }
 
 for (const route of PAGES) {
-  test(`${route} has no sideways scrolling on an iPhone SE`, async ({
+  test(`${route} has no sideways scrolling on an iPhone SE or at 360 px`, async ({
     page,
   }) => {
     await open(page, route);
-    expect(await overflow(page)).toBeLessThanOrEqual(0);
-  });
-}
-
-for (const slug of PRACTICE) {
-  test(`/practice/${slug} and its tool have no sideways scrolling on an iPhone SE`, async ({
-    page,
-  }) => {
-    await open(page, `/practice/${slug}`);
-    const frame = page.frameLocator('iframe[data-testid="tool-iframe"]');
-    await frame.locator("body *").first().waitFor({ state: "attached" });
-    await page.waitForTimeout(1500);
-    expect(await overflow(page), "page").toBeLessThanOrEqual(0);
-    const tool = page.frames().find((f) => f.url().includes("/run.html"));
-    if (tool) expect(await overflow(tool), "tool").toBeLessThanOrEqual(0);
+    expect(await overflow(page), "375 px").toBeLessThanOrEqual(0);
+    await page.setViewportSize({
+      width: 360,
+      height: page.viewportSize()!.height,
+    });
+    await expect
+      .poll(() => overflow(page), { message: "360 px" })
+      .toBeLessThanOrEqual(0);
   });
 }
 

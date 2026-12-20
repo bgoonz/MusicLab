@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import type {} from "../../packages/sdk/src/index"; // window.lab typing
 import { status, toolFrame } from "./helpers";
 
@@ -84,6 +84,54 @@ test("the first screen opens a score, tries a sample, and lists only the musicia
   await expect(frame.locator("#scores .lab-shelf-name")).toHaveText(
     "Ode to Joy",
   );
+});
+
+/** True when the element sits inside an 800 px high window, without scrolling. */
+async function aboveTheFold(target: Locator) {
+  await expect(target).toBeVisible();
+  // boundingBox() is relative to the main page, also for elements in frames.
+  const box = await target.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.y + box!.height).toBeLessThanOrEqual(800);
+}
+
+// From the friction pass on the media templates (6 December 2026): one obvious first action, and nothing
+// that can't do anything yet.
+test("Score Player: a sample plays without a file of your own, with Play on the first screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/templates/score-player/edit");
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  const samples = frame.getByRole("button", { name: "Try a sample" });
+  await aboveTheFold(frame.getByRole("button", { name: "Open a score" }));
+  await aboveTheFold(samples);
+
+  await samples.press("Enter");
+  await frame.locator("#sampleList button").first().press("Enter");
+  const sheet = frame.locator("lab-sheet");
+  await expect(sheet.locator("svg").first()).toBeVisible({ timeout: 20_000 });
+  await expect(frame.locator("#title")).toHaveText("Ode to Joy");
+  // Two staves: the line under the score says a tap shows one alone.
+  await expect(frame.locator("#hint")).toHaveText(
+    "Tap a stave to see it on its own.",
+  );
+  // Two parts, so either can be silenced.
+  await expect(frame.locator("#hear input")).toHaveCount(2);
+
+  const play = frame.locator("#play button");
+  await aboveTheFold(play);
+  await play.press("Enter");
+  await expect(sheet).toHaveAttribute("playing", "");
+  await play.press("Enter");
+  await expect(sheet).not.toHaveAttribute("playing", "");
+  // The sample isn't kept as the musician's own score.
+  expect(
+    await realm(page).evaluate(
+      "lab.memory('scores').list().then((items) => items.length)",
+    ),
+  ).toBe(0);
 });
 
 test("a file that isn't MusicXML says what to do instead", async ({ page }) => {

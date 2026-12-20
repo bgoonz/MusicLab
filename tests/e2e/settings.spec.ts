@@ -275,3 +275,48 @@ test("More is always in the sidebar and leads to Beta features while they're off
   ).toBeVisible();
   await expect(toBeta).toHaveText("More beta features");
 });
+
+// Settings in a sensible order (U1, docs/plans/intuitive-app.md).
+test("sections run Account, Practice, Appearance, AI, Timing, Your data, Beta features, Delete, and the side list's Timing link lands on Timing", async ({
+  page,
+}) => {
+  await page.goto("/settings");
+  await expect(page.getByTestId("beta-features")).toBeAttached();
+  const ids = await page
+    .locator("main section[id]")
+    .evaluateAll((nodes) => nodes.map((n) => n.id));
+  expect(ids).toEqual([
+    "account",
+    "practice",
+    "appearance",
+    "ai",
+    "timing",
+    "data",
+    "beta",
+    "danger",
+  ]);
+  const nav = await page
+    .locator("nav[aria-label='Settings sections'] a[href^='#']")
+    .allInnerTexts();
+  expect(nav).toEqual([
+    "Account",
+    "Practice",
+    "Appearance",
+    "AI",
+    "Timing",
+    "Your data",
+    "Beta features",
+    "Delete",
+  ]);
+
+  await page
+    .locator("nav[aria-label='Settings sections']")
+    .getByRole("link", { name: "Timing" })
+    .click();
+  await expect(page.getByTestId("settings-timing")).toBeInViewport();
+});
+
+test("/settings#beta still lands on Beta features", async ({ page }) => {
+  await page.goto("/settings#beta");
+  await expect(page.getByTestId("beta-features")).toBeInViewport();
+});

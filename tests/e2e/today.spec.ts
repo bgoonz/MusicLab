@@ -1,4 +1,10 @@
-import { expect, test, type FrameLocator } from "@playwright/test";
+import {
+  expect,
+  test,
+  type FrameLocator,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 import { practiceOverASecond, toolFrame, openFromSidebar } from "./helpers";
 
 // Buttons inside the tool are pressed by keyboard: the tool frame can still be moving (the drill bar
@@ -373,4 +379,94 @@ test("saving a session still finishes when the routine was deleted while it play
   await page.getByText("End the session now").click();
   await page.getByTestId("save-session").click();
   await expect(page).toHaveURL(/\/calendar$/);
+});
+
+/** Presses made from the home page, counted as the test makes them (U4, docs/plans/intuitive-app.md). */
+function counter() {
+  let presses = 0;
+  return {
+    press: async (target: Locator, how: "click" | "check" = "click") => {
+      presses += 1;
+      await (how === "check" ? target.check() : target.click());
+    },
+    get count() {
+      return presses;
+    },
+  };
+}
+
+/**
+ * Your tools, where Continue and the routines are (home is the builder and Start practicing, 19 December).
+ * A link at the top of the Library, not in the sidebar (Bryan, 20 December).
+ */
+const toYourTools = (page: Page) =>
+  page.getByRole("main").getByRole("link", { name: "Your tools" });
+
+// The plan's target: a three-tool routine in seven presses or fewer (U4).
+test("a three-tool routine from home takes seven presses, Start included", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const presses = counter();
+  await presses.press(toYourTools(page));
+  await presses.press(page.getByTestId("home-new-routine"));
+  const picker = page.getByTestId("step-picker");
+  for (const name of ["Standard Metronome", "Tuner and Drone", "Looper Pedal"])
+    await presses.press(
+      picker.getByRole("checkbox", { name, exact: true }),
+      "check",
+    );
+  await expect(picker.getByRole("status")).toHaveText("3 tools ticked");
+  await presses.press(page.getByTestId("step-picker-add"));
+
+  await expect(page).toHaveURL(/\/routines\/routine-[\w-]+$/);
+  await expect(page.getByTestId("drill")).toHaveCount(3);
+  await expect(page.getByTestId("drill").first()).toContainText(
+    "Standard Metronome",
+  );
+  await expect(page.getByTestId("drill").last()).toContainText("Looper Pedal");
+  await presses.press(page.getByTestId("play-routine"));
+  await expect(page).toHaveURL(/\/play$/);
+  await expect(page.getByTestId("drill-timer")).toBeVisible();
+  expect(presses.count).toBe(7);
+
+  // Back on Your tools, the routine is listed with its Start.
+  await page.goto("/tools");
+  const routines = page.getByTestId("home-routine-list");
+  await expect(routines).toContainText(
+    "Standard Metronome + Tuner and Drone + Looper Pedal",
+  );
+  await expect(routines).toContainText("15 min · 3 steps");
+  await expect(routines.getByRole("link", { name: /^Start / })).toBeVisible();
+});
+
+test("the routine page adds several steps at once, in the order ticked", async ({
+  page,
+}) => {
+  await page.goto("/tools");
+  await page.getByTestId("home-new-routine").click();
+  const picker = page.getByTestId("step-picker");
+  await picker
+    .getByRole("checkbox", { name: "Standard Metronome", exact: true })
+    .check();
+  await page.getByTestId("step-picker-add").click();
+  await expect(page.getByTestId("drill")).toHaveCount(1);
+
+  await page.getByTestId("add-steps").click();
+  await picker.getByRole("searchbox").fill("ear");
+  await picker
+    .getByRole("checkbox", { name: "Ear Trainer", exact: true })
+    .check();
+  await picker.getByRole("searchbox").fill("");
+  await picker
+    .getByRole("checkbox", { name: "Chord Play-Along", exact: true })
+    .check();
+  await page.getByTestId("step-picker-add").click();
+  await expect(picker).toHaveCount(0);
+  await expect(page.getByTestId("drill")).toHaveCount(3);
+  await expect(page.getByTestId("drill").nth(1)).toContainText("Ear Trainer");
+  await expect(page.getByTestId("drill").nth(2)).toContainText(
+    "Chord Play-Along",
+  );
+  await expect(page.getByTestId("save-state")).toHaveText("Saved");
 });

@@ -1,33 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 // Phones on a music stand are a main way to practice (docs/history/ideation/ui-improvements.md).
+// Sideways scrolling at 360 px is checked by iphone.spec.ts (app pages) and phone-fit.spec.ts (every tool).
 test.use({ viewport: { width: 360, height: 780 }, hasTouch: true });
-
-const ROUTES = [
-  "/",
-  "/calendar",
-  "/lessons",
-  "/lessons/new",
-  "/new?code",
-  "/practice/interval-ear-training",
-];
-
-test("main pages fit a 360px screen without sideways scrolling", async ({
-  page,
-}) => {
-  for (const route of ROUTES) {
-    await page.goto(route);
-    // Pages with ratings keep a database connection open, so wait for the content, not the network.
-    await page.locator("main h1").first().waitFor();
-    await page.waitForTimeout(800);
-    const overflow = await page.evaluate(
-      () =>
-        document.documentElement.scrollWidth -
-        document.documentElement.clientWidth,
-    );
-    expect(overflow, route).toBeLessThanOrEqual(0);
-  }
-});
 
 test("the header collapses its navigation into a menu", async ({ page }) => {
   await page.goto("/");

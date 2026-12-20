@@ -1,7 +1,7 @@
 import { expect, test, type FrameLocator, type Page } from "@playwright/test";
 import { status, toolFrame } from "./helpers";
 
-// Sing-Back now also holds Pitch Match's single-note matching ("One note"), for singers and players.
+// Sing-Back Intervals and Melodies (sing-back.html). It now also holds Pitch Match's single-note matching ("One note"), for singers and players.
 
 async function openSingBack(page: Page) {
   await page.goto("/templates/sing-back/edit");
@@ -54,7 +54,7 @@ async function sing(page: Page, notes: [number, number][]) {
 const hz = (midi: number, cents = 0) =>
   440 * 2 ** ((midi - 69 + cents / 100) / 12);
 
-test("sing-back opens on one simple screen: Start, what to sing, and Advanced closed", async ({
+test("sing-back opens on one simple screen (Start, what to sing, Advanced closed); one note is sung in any octave, judged in cents, the result right under the note card, and Skip moves on", async ({
   page,
 }) => {
   const frame = await openSingBack(page);
@@ -71,21 +71,8 @@ test("sing-back opens on one simple screen: Start, what to sing, and Advanced cl
   // Hear it again and Skip hold their places (disabled), so the row doesn't jump on a phone after Start.
   for (const id of ["#skip", "#replay"])
     await expect(frame.locator(id)).toBeDisabled();
-  await openAdvanced(frame);
-  await expect(frame.locator("#range")).toBeVisible();
-  await expect(frame.getByLabel("I'm playing an instrument")).toBeVisible();
-  await expect(frame.getByLabel("Record my singing")).toBeVisible();
-  // Levels belong to intervals and melodies.
-  await expect(frame.locator("#level")).toBeHidden();
-  await frame.locator("#mode").selectOption("interval");
-  await expect(frame.locator("#level")).toBeVisible();
-  await expect(frame.locator("#level-name")).toHaveText("Level 1 of 5");
-});
 
-test("one note: sung in any octave, judged in cents, the result right under the note card, and Skip moves on", async ({
-  page,
-}) => {
-  const frame = await openSingBack(page);
+  // One note.
   const sandbox = sandboxFrame(page);
   await sandbox.evaluate("lab.mic.start = async () => {}");
   await frame.getByRole("button", { name: "Start" }).press("Enter");
@@ -135,8 +122,15 @@ test("one note: sung in any octave, judged in cents, the result right under the 
   });
   await expect(frame.locator("#score")).toHaveText("1 / 2");
 
-  // Playing an instrument: the words follow, and Done ends the answer.
+  // What Advanced holds.
   await openAdvanced(frame);
+  await expect(frame.locator("#range")).toBeVisible();
+  await expect(frame.getByLabel("I'm playing an instrument")).toBeVisible();
+  await expect(frame.getByLabel("Record my singing")).toBeVisible();
+  // Levels belong to intervals and melodies.
+  await expect(frame.locator("#level")).toBeHidden();
+
+  // Playing an instrument: the words follow, and Done ends the answer.
   await frame.getByLabel("I'm playing an instrument").press("Space");
   await expect(frame.locator("#mode-label")).toHaveText("Play back");
   await frame.getByRole("button", { name: "Done" }).press("Enter");
@@ -148,6 +142,11 @@ test("one note: sung in any octave, judged in cents, the result right under the 
   await expect(frame.locator("#prompt")).toHaveText("Now play it: 1 note", {
     timeout: 6_000,
   });
+
+  // Levels show for intervals.
+  await frame.locator("#mode").selectOption("interval");
+  await expect(frame.locator("#level")).toBeVisible();
+  await expect(frame.locator("#level-name")).toHaveText("Level 1 of 5");
 });
 
 test("one note still plays the reference without a microphone and shows the note", async ({
@@ -273,4 +272,35 @@ test("the sing-back check judges each sung note in cents and moves the level", a
     { timeout: 6_000 },
   );
   await expect(frame.locator("#notes li.good")).toHaveCount(notes.length);
+});
+
+// On a phone, the buttons under the thumb stay put when a session starts (from ux-batch-2.spec.ts, the UX
+// research of 7 December 2026). music-theory-flashcards left the Library on 12 December 2026 (template
+// reduction round 3): the same check runs on its kept copy, in WebKit for every deck, in flashcards-webkit.spec.ts.
+test("at phone width, sing-back keeps its buttons in place after Start", async ({
+  page,
+}) => {
+  const start = "#start button";
+  const keep = ["#replay", "#skip", "#prompt"];
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/practice/sing-back-intervals-melodies");
+  const frame = toolFrame(page);
+  await expect(frame.locator(start)).toBeEnabled();
+  // Inside the tool (the app's own bar may add a line for the listening sign, above the tool), within 3 px.
+  const iframe = page.locator('iframe[data-testid="tool-iframe"]');
+  const ys = async () => {
+    const top = (await iframe.boundingBox())!.y;
+    return Promise.all(
+      keep.map(async (s) => (await frame.locator(s).boundingBox())!.y - top),
+    );
+  };
+  const before = await ys();
+  await frame.locator(start).press("Enter");
+  await expect(
+    frame.locator("#replay, #choices button:not(.placeholder)").first(),
+  ).toBeVisible();
+  await page.waitForTimeout(1500);
+  (await ys()).forEach((y, i) =>
+    expect(Math.abs(y - before[i]!), `${keep[i]} moved`).toBeLessThanOrEqual(3),
+  );
 });

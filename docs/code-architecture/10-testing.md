@@ -74,7 +74,7 @@ Templates are three things at once: the tools people open, the AI's examples, an
 - the tool reports `lab.result`;
 - a tool with `"review": true` actually consults `lab.review`.
 
-`templates.spec.ts` then loads every template in a browser. A pattern that passes the unit contract and throws at runtime still fails there.
+`usability.spec.ts` then loads every template in a browser and fails on any error or warning from the tool. A pattern that passes the unit contract and throws at runtime still fails there.
 
 ## Browser tests (Playwright)
 
@@ -94,13 +94,15 @@ The e2e folder is large. The specs that define a boundary, as opposed to one tem
 | Spec | Covers |
 |---|---|
 | `sandbox.spec.ts` | Hostile tools: fetch, storage, parent DOM, navigation, popups, WebRTC, oversized saves, and the watchdog |
-| `templates.spec.ts` | Every template loads |
+| `usability.spec.ts` | Every template loads cleanly at 1280x800 and 375x812: no errors or warnings, one bright button, Start on the first screen, nothing moves on Start |
+| `phone-fit.spec.ts` | The phone sweep: every template fits one iPhone screen in WebKit, with no sideways scrolling at 393 or 360 px, and keeps every desktop control |
 | `generate.spec.ts` | The Workshop's generate and repair flows |
 | `sign-in-handoff.spec.ts` | The app → website code |
 | `community.spec.ts` | Publishing and ratings. Sets `practice-lab:community` to `device` so it never touches live Firestore |
 | `free-play.spec.ts`, `calendar.spec.ts`, `lessons.spec.ts` | Practice time, the planner's page, lessons |
 | `looper.spec.ts` and the other `looper-*.spec.ts` | The looper's record, overdub, seam and background behavior |
-| `narrow-320.spec.ts`, `phone-fit.spec.ts`, `iphone.spec.ts` | Small phones |
+| `iphone.spec.ts`, `mobile.spec.ts` | App pages on small phones (375 and 360 px), the phone header, sheets |
+| `<tool>.spec.ts` (`chord-play-along`, `gap-click-ramp`, `interval-ear`, …) | One tool's own behavior; a tool's tests go in the spec named for it |
 
 `tests/e2e/helpers.ts` builds a tool file inline (`toolFile`), runs it in a fresh Workshop (`runTool`), and finds the tool iframe.
 
@@ -124,7 +126,7 @@ reasoning):
 - **Add to the spec that owns the feature,** named for the feature. Grep `tests/e2e` for the template or page
   first. If a test already opens that page, add your assertions to it, since each page load costs seconds. Don't
   start a file named after a work round (`merge-*`, `u1-*`, `ux-batch-*`).
-- **Fit checks belong in the sweeps.** `phone-fit`, `iphone` and `usability` already open every template, so a
+- **Fit checks belong in the sweeps.** `phone-fit` (height and width, 393 and 360 px) and `usability` (first screen, console) already open every template, and `iphone` every app page, so a
   per-tool "fits a phone" or "first screen shows Start" test repeats them.
 - **Don't assert exact wording, CSS values or element counts** unless that is the feature (an accessible name,
   a price). Those tests fail on every copy edit and catch no bugs.

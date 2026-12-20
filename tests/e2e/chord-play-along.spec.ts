@@ -1,6 +1,15 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type FrameLocator, type Page } from "@playwright/test";
 import type {} from "../../packages/sdk/src/index"; // window.lab typing
-import { status, toolFrame, typeChords } from "./helpers";
+import {
+  consolePanel,
+  openCode,
+  status,
+  toolFrame,
+  typeChords,
+} from "./helpers";
+
+// Chord Play-Along: the band, the chart, the picker, the jam-track scales (Improv Jam Tracks was merged
+// into it, 10 December 2026) and the chord shapes (Chord Voicing Lab until 12 December 2026).
 
 const sandboxFrame = (page: Page) =>
   page.frames().find((f) => f.url().includes("/run"))!;
@@ -10,11 +19,34 @@ async function openPlayAlong(page: Page) {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Chord Play-Along",
   );
-  await expect(status(page)).toHaveText("running");
+  await expect(status(page)).toHaveText("running", { timeout: 20_000 });
   return toolFrame(page);
 }
 
-test("the play-along opens on Play, tempo, the band, the bars and the chord picker, and counts in where you can see it", async ({
+/** Open a closed <details> section (retrying, in case the tool was still starting when first clicked). */
+async function openDetails(frame: FrameLocator, selector: string) {
+  const details = frame.locator(selector);
+  await expect(async () => {
+    if ((await details.getAttribute("open")) === null)
+      await details.locator("summary").click();
+    await expect(details).toHaveAttribute("open", "", { timeout: 1_000 });
+  }).toPass();
+}
+
+/** Settings as a shared link carries them (tool/settings-link.ts), the way the old addresses redirect. */
+const settingsParam = (values: Record<string, unknown>) =>
+  Buffer.from(JSON.stringify(values))
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+
+async function noErrors(page: Page) {
+  await openCode(page);
+  await expect(consolePanel(page).locator("li.error")).toHaveCount(0);
+}
+
+test("the play-along opens on Play, tempo, the band, the bars and the chord picker, counts in where you can see it, and its Ready-made menu loads a jazz chart with its groove and walking bass, or a pop progression", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -44,6 +76,30 @@ test("the play-along opens on Play, tempo, the band, the bars and the chord pick
   await expect(frame.locator("#drums")).toBeVisible();
   await expect(frame.locator("#loop-line")).toBeHidden();
 
+  // The Ready-made menu, before anything has played, as in its own test (after a Play and Stop the
+  // waltz's clock still read 4 beats, 20 December).
+  await frame
+    .getByLabel("Ready-made")
+    .selectOption({ label: "Jazz blues in F" });
+  await expect(frame.locator("#progression")).toHaveValue(/^F7 \| Bb7/);
+  await expect(frame.locator("#grid .cell")).toHaveCount(12);
+  await frame.locator("#advanced summary").press("Enter");
+  await expect(frame.locator("#drums")).toHaveValue("swing");
+  await expect(frame.locator("#bass")).toHaveValue("walking");
+  await frame
+    .getByLabel("Ready-made")
+    .selectOption({ label: "Cycle of fifths waltz (3/4)" });
+  await expect(frame.locator("#drums")).toHaveValue("waltz");
+  expect(await sandboxFrame(page).evaluate("lab.clock.meter.beats")).toBe(3);
+  await frame
+    .getByLabel("Ready-made")
+    .selectOption({ label: "Pop I–V–vi–IV in C" });
+  await expect(frame.locator("#progression")).toHaveValue("C G Am F");
+  await expect(frame.locator("#drums")).toHaveValue("pop");
+  await expect(frame.locator("#bass")).toHaveValue("roots");
+  expect(await sandboxFrame(page).evaluate("lab.clock.meter.beats")).toBe(4);
+
+  // Play counts in.
   await frame.locator("lab-tempo .lab-tempo-number").fill("120");
   await play.press("Enter");
   await expect(play).toHaveAttribute("data-playing", "true");
@@ -373,32 +429,6 @@ test("the play-along reads a chart with sections and repeats, walks the bass, an
   await expect(frame.locator("#bars-note")).toBeVisible();
 });
 
-test("the play-along's Ready-made menu loads a jazz chart with its groove and walking bass, or a pop progression", async ({
-  page,
-}) => {
-  const frame = await openPlayAlong(page);
-  await frame
-    .getByLabel("Ready-made")
-    .selectOption({ label: "Jazz blues in F" });
-  await expect(frame.locator("#progression")).toHaveValue(/^F7 \| Bb7/);
-  await expect(frame.locator("#grid .cell")).toHaveCount(12);
-  await frame.locator("#advanced summary").press("Enter");
-  await expect(frame.locator("#drums")).toHaveValue("swing");
-  await expect(frame.locator("#bass")).toHaveValue("walking");
-  await frame
-    .getByLabel("Ready-made")
-    .selectOption({ label: "Cycle of fifths waltz (3/4)" });
-  await expect(frame.locator("#drums")).toHaveValue("waltz");
-  expect(await sandboxFrame(page).evaluate("lab.clock.meter.beats")).toBe(3);
-  await frame
-    .getByLabel("Ready-made")
-    .selectOption({ label: "Pop I–V–vi–IV in C" });
-  await expect(frame.locator("#progression")).toHaveValue("C G Am F");
-  await expect(frame.locator("#drums")).toHaveValue("pop");
-  await expect(frame.locator("#bass")).toHaveValue("roots");
-  expect(await sandboxFrame(page).evaluate("lab.clock.meter.beats")).toBe(4);
-});
-
 /** Every text #bar shows from now on, so a test can say a count-in never came. */
 const watchBar = (frame: ReturnType<typeof toolFrame>) =>
   frame.locator("#bar").evaluate((bar) => {
@@ -519,9 +549,10 @@ test("on a 320 px phone Play, the tempo and Loop bars share a row", async ({
   }
 });
 
-test("pressing notes builds the progression: the next chord, its kind, extension and bass note", async ({
+test("pressing notes builds the progression: the next chord, its kind, extension and bass note; the picker adds a bar to a chart, and a chart with repeats is changed where it's typed", async ({
   page,
 }) => {
+  test.setTimeout(60_000);
   const frame = await openPlayAlong(page);
   const sandbox = sandboxFrame(page);
   const cells = frame.locator("#grid .cell");
@@ -590,13 +621,8 @@ test("pressing notes builds the progression: the next chord, its kind, extension
     "Bbmaj7/D",
     "C",
   ]);
-});
 
-test("the picker adds a bar to a chart, and a chart with repeats is changed where it's typed", async ({
-  page,
-}) => {
-  const frame = await openPlayAlong(page);
-  const cells = frame.locator("#grid .cell");
+  // The picker adds a bar to a chart, and a chart with repeats is changed where it's typed.
   await typeChords(frame, "| Dm7 | G7 |");
   await frame.locator("#type").press("Enter");
   await frame.getByRole("button", { name: "C", exact: true }).press("Enter");
@@ -607,4 +633,229 @@ test("the picker adds a bar to a chart, and a chart with repeats is changed wher
   await expect(frame.locator("#progression")).toBeHidden();
   await cells.nth(2).press("Enter");
   await expect(frame.locator("#progression")).toBeVisible();
+});
+
+// ---- As jam tracks (Improv Jam Tracks was merged into it, 10 December 2026) --------------------------
+
+test("chord play-along shows the scale for each chord on a keyboard while it plays, and takes a vamp through the keys, showing each chord's scale, or a new random key each time", async ({
+  page,
+}) => {
+  const frame = await openPlayAlong(page);
+  const sandbox = sandboxFrame(page);
+  await frame.locator("#show").selectOption("scale-keyboard");
+  await frame.locator("lab-play-button button").press("Enter");
+  await expect(frame.locator("#scale-view lab-keyboard")).toBeVisible();
+  await expect(
+    frame.locator("#scale-view lab-keyboard .lab-key.hint").first(),
+  ).toBeVisible();
+  await expect(
+    frame.locator("#scale-view lab-keyboard .lab-key.active"),
+  ).not.toHaveCount(0);
+  await frame.locator("lab-play-button button").press("Enter");
+
+  // A vamp through the keys.
+  await frame.locator("#examples").selectOption("Cm7 F7");
+  await expect(frame.locator("#progression")).toHaveValue("Cm7 F7");
+  await openDetails(frame, "#advanced");
+  await frame.locator("#keys").selectOption("5");
+  await frame.locator("#show").selectOption("scale-keyboard");
+  await expect(frame.locator("#scale-line")).toHaveText(
+    "C dorian: C D E♭ F G A B♭",
+  );
+  expect(
+    await frame.locator("#scale-view lab-keyboard .lab-key.hint").count(),
+  ).toBeGreaterThanOrEqual(7);
+  // By keyboard: the frame grows as the keyboard appears, and a click can miss (see docs/gotchas/testing.md).
+  await frame.locator("#pentatonic").press("Space");
+  await expect(frame.locator("#pentatonic")).toBeChecked();
+  await expect(frame.locator("#scale-line")).toHaveText(
+    "C minor pentatonic: C E♭ F G B♭",
+  );
+  await frame.locator("#pentatonic").press("Space");
+  await expect(frame.locator("#pentatonic")).not.toBeChecked();
+  await frame.locator("lab-tempo input[type=range]").fill("240");
+  await frame.locator("lab-play-button button").press("Enter");
+  await expect(frame.locator("#current")).toHaveText("Cm7", { timeout: 6_000 });
+  await expect(frame.locator("#scale-line")).toHaveText(
+    "C dorian: C D E♭ F G A B♭",
+  );
+  await expect(frame.locator("#current")).toHaveText("F7", { timeout: 6_000 });
+  await expect(frame.locator("#scale-line")).toHaveText(
+    "F mixolydian: F G A B♭ C D E♭",
+  );
+  // The second time around is up a 4th: F minor.
+  await expect(frame.locator("#current")).toHaveText("Fm7", {
+    timeout: 6_000,
+  });
+  await expect(frame.locator("#scale-line")).toHaveText(
+    "F dorian: F G A♭ B♭ C D E♭",
+  );
+  await frame.locator("#show").selectOption("scale-fretboard");
+  await expect(
+    frame.locator("#scale-view lab-fretboard .lab-fret.active"),
+  ).not.toHaveCount(0);
+  await frame.locator("lab-play-button button").press("Enter");
+  await expect(frame.locator("#current")).toHaveText("–");
+
+  // A random key each time: never the same key twice in a row, starting in the written key.
+  await frame.locator("#keys").selectOption("random");
+  const shifts = (await sandbox.evaluate(
+    "Array.from({ length: 40 }, (_, i) => keyShift(i * 2, 0))",
+  )) as number[];
+  expect(shifts[0]).toBe(0);
+  for (let i = 1; i < shifts.length; i++)
+    expect(shifts[i]).not.toBe(shifts[i - 1]);
+  expect(new Set(shifts).size).toBeGreaterThan(4);
+});
+
+// ---- The chord shapes (Chord Voicing Lab until 12 December 2026) ------------------------------------
+
+// The shapes on through ?settings= ({"shapes":"guitar"}), the way Voicing Lab's old address now redirects.
+test("with the chord shapes on, the first screen shows Play without scrolling, with Advanced closed", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(
+    "/templates/chord-play-along?settings=eyJzaGFwZXMiOiJndWl0YXIifQ",
+  );
+  const frame = toolFrame(page);
+  const primary = frame.locator("lab-play-button button");
+  await expect(primary).toBeVisible({ timeout: 15_000 });
+  await expect(primary).toBeInViewport({ ratio: 1 });
+  await expect(frame.locator("#advanced")).not.toHaveAttribute("open", "");
+});
+
+// The shape follows the band.
+test("the chord shapes mark only the shape, and follow the chord the band plays", async ({
+  page,
+}) => {
+  const frame = await openPlayAlong(page);
+  await frame.locator("#show").selectOption("guitar");
+  await expect(frame.locator("#shape-card")).toBeVisible();
+  const play = frame.locator("lab-play-button button");
+  // Only the shape's frets are marked, with the finger that holds each: nothing on the other frets.
+  await expect(
+    frame.locator("#shape-view lab-fretboard .lab-fret.active"),
+  ).not.toHaveCount(0);
+  await expect(
+    frame.locator(
+      "#shape-view lab-fretboard .lab-fret:not(.active) span:not(:empty)",
+    ),
+  ).toHaveCount(0);
+  await expect(
+    frame.locator("#shape-view lab-fretboard .lab-fret.active:not(.open) span"),
+  ).toHaveText(["1", "2", "3"]);
+  await expect(async () => {
+    if (!(await sandboxFrame(page).evaluate("lab.clock.running")))
+      await play.click();
+    await expect(play).toHaveAttribute("data-playing", "true", {
+      timeout: 1_500,
+    });
+  }).toPass();
+  await expect(frame.locator(".shape-chip.playing")).toHaveCount(1, {
+    timeout: 6_000,
+  });
+  // The shape shown is the chord sounding (after the count-in).
+  await expect
+    .poll(async () => [
+      await frame.locator("#shape-name").textContent(),
+      await frame.locator(".shape-chip.playing strong").textContent(),
+      await frame.locator("#current").textContent(),
+    ])
+    .toEqual([
+      expect.stringMatching(/^(C|G|Am|F)$/),
+      expect.stringMatching(/^(C|G|Am|F)$/),
+      expect.stringMatching(/^(C|G|Am|F)$/),
+    ]);
+  const [name, card] = [
+    await frame.locator("#shape-name").textContent(),
+    await frame.locator(".shape-chip.playing strong").textContent(),
+  ];
+  expect(name).toBe(card);
+  await play.click();
+  await expect(play).toHaveAttribute("data-playing", "false");
+  await expect(frame.locator(".shape-chip.playing")).toHaveCount(0);
+});
+
+test("the chord shapes are off by default, on from Show, and an arrow's shape stays while the band plays", async ({
+  page,
+}) => {
+  const frame = await openPlayAlong(page);
+  await expect(frame.locator("#shape-card")).toBeHidden();
+  await frame.locator("#show").selectOption("guitar");
+  await expect(frame.locator("#shape-card")).toBeVisible();
+  // The default C G Am F: one card a chord.
+  await expect(frame.locator(".shape-chip strong")).toHaveText([
+    "C",
+    "G",
+    "Am",
+    "F",
+  ]);
+  await frame.locator(".shape-chip").nth(1).press("Enter");
+  await frame.locator("#shape-next").press("Enter");
+  const picked = await frame.locator(".shape-chip .shape").nth(1).textContent();
+  await expect(frame.locator("#shape-which")).toHaveText(/^2 of \d+$/);
+  await frame.locator("lab-play-button button").press("Enter");
+  await expect(frame.locator(".shape-chip.playing")).toHaveCount(1, {
+    timeout: 6_000,
+  });
+  await expect(frame.locator(".shape-chip .shape").nth(1)).toHaveText(picked!);
+  await frame.locator("lab-play-button button").press("Enter");
+  await noErrors(page);
+});
+
+test("Chord Voicing Lab's old address opens it with the shapes on, as Voicing Lab did", async ({
+  page,
+}) => {
+  // Where /practice/chord-voicings-guitar-ukulele-piano now redirects (firebase.json).
+  await page.goto(
+    `/practice/chord-progression-play-along?settings=${settingsParam({ shapes: "guitar", progression: "Dm7 G7 Cmaj7 A7", bpm: 70 })}`,
+  );
+  const frame = toolFrame(page);
+  await expect(frame.locator("#shape-card")).toBeVisible({ timeout: 20_000 });
+  await expect(frame.locator(".shape-chip strong")).toHaveText([
+    "Dm7",
+    "G7",
+    "Cmaj7",
+    "A7",
+  ]);
+  await expect(frame.locator("#shape-movement")).toContainText(
+    "semitones in total",
+  );
+});
+
+test("the chord shapes follow the key when it goes through the keys", async ({
+  page,
+}) => {
+  await page.goto(
+    `/practice/chord-progression-play-along?settings=${settingsParam({ shapes: "keyboard", progression: "C", keys: "5", bpm: 240 })}`,
+  );
+  const frame = toolFrame(page);
+  await expect(frame.locator(".shape-chip strong")).toHaveText(["C"], {
+    timeout: 20_000,
+  });
+  await frame.locator("lab-play-button button").press("Enter");
+  // Up a 4th each time: after the first pass the band, and the shape, are in F.
+  await expect(frame.locator("#shape-name")).toHaveText("F", {
+    timeout: 15_000,
+  });
+  await frame.locator("lab-play-button button").press("Enter");
+});
+
+// UX research of 7 December 2026 (ux-research/RANKED.md, section A).
+test("a tempo typed into chord-progression-play-along is still there after a reload", async ({
+  page,
+}) => {
+  await page.goto("/practice/chord-progression-play-along");
+  const number = toolFrame(page).locator("lab-tempo .lab-tempo-number").first();
+  await expect(number).toBeVisible();
+  await expect(number).not.toHaveValue("97");
+  await number.fill("97");
+  await number.press("Enter");
+  await expect(number).toHaveValue("97");
+  await page.waitForTimeout(1200);
+  await page.reload();
+  await expect(
+    toolFrame(page).locator("lab-tempo .lab-tempo-number").first(),
+  ).toHaveValue("97");
 });

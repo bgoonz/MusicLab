@@ -8,14 +8,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { parseToolFile } from "../../packages/protocol/src/index";
 import type {} from "../../packages/sdk/src/index"; // window.lab typing
 import { SANDBOX_ORIGIN } from "./origins";
-import {
-  consolePanel,
-  openCode,
-  runTool,
-  status,
-  toolFrame,
-  typeChords,
-} from "./helpers";
+import { runTool, status, toolFrame, typeChords } from "./helpers";
 
 const TEMPLATE_DIR = join(import.meta.dirname, "..", "..", "templates");
 const TEMPLATES = readdirSync(TEMPLATE_DIR)
@@ -27,7 +20,6 @@ const TEMPLATES = readdirSync(TEMPLATE_DIR)
     title: parseToolFile(readFileSync(join(TEMPLATE_DIR, file), "utf8"))
       .manifest.title,
   }));
-const TITLES = TEMPLATES.map((t) => t.title);
 
 async function openTemplate(page: Page, title: string) {
   const template = TEMPLATES.find((t) => t.title === title)!;
@@ -37,18 +29,7 @@ async function openTemplate(page: Page, title: string) {
   return toolFrame(page);
 }
 
-for (const title of TITLES) {
-  test(`template "${title}" loads without errors or warnings`, async ({
-    page,
-  }) => {
-    await openTemplate(page, title);
-    await page.waitForTimeout(500);
-    await openCode(page);
-    await expect(consolePanel(page).locator("li.error, li.warn")).toHaveCount(
-      0,
-    );
-  });
-}
+// Every template loading without errors or warnings is checked by usability.spec.ts's every-template sweep.
 
 test("the metronome clock runs and counts in", async ({ page }) => {
   const frame = await openTemplate(page, "Timing Trainer");
@@ -789,6 +770,74 @@ test("the spaced-repetition quiz schedules cards with FSRS and saves them", asyn
   })()`)) as { box: number; due: boolean; days: number; fresh: number };
   expect(old).toMatchObject({ box: 4, due: true });
   expect(old.days).toBeGreaterThan(old.fresh);
+});
+
+// From the reading group's friction pass: before Start, the quiz opens with Start session first and the boxes
+// on one line; once started, a miss waits for Next (its feedback and box 1 are checked above), and the session
+// can be ended early.
+test.describe(() => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test("the spaced-repetition quiz opens with Start session first and the boxes on one line, waits for Next after a miss, and ends a session early", async ({
+    page,
+  }) => {
+    await runTool(
+      page,
+      readFileSync(
+        join(
+          import.meta.dirname,
+          "..",
+          "..",
+          "packages/generator/examples/spaced-repetition-quiz.html",
+        ),
+        "utf8",
+      ),
+    );
+    const frame = toolFrame(page);
+    const sandbox = sandboxFrame(page);
+    const start = frame.locator("#start");
+    await expect(start).toHaveText("Start session");
+    await expect(frame.locator("#box-0")).toContainText("new");
+    const boxes = await frame.locator("#boxes").boundingBox();
+    expect(boxes!.height).toBeLessThan(40);
+    await expect(frame.getByLabel("Deck")).toBeVisible();
+    await expect(frame.locator("#advanced")).not.toHaveAttribute("open", "");
+    await expect(frame.locator("#perSession")).toBeHidden();
+    await expect(frame.locator("#end")).toBeHidden();
+
+    // A click while the frame is still sizing itself to the tool can miss, so retry until the session starts.
+    await expect(async () => {
+      if ((await frame.locator("#start").textContent()) === "Start session")
+        await frame.locator("#start").click();
+      await expect(
+        frame.locator("#choices button:not(.placeholder)"),
+      ).toHaveCount(4, { timeout: 1_000 });
+    }).toPass();
+    await expect(frame.locator("#start")).toHaveText("Next");
+    await expect(frame.locator("#start")).toBeDisabled();
+    await expect(frame.locator("#end")).toBeVisible();
+    // The deck can't change mid-session.
+    await expect(frame.locator("#deck")).toBeDisabled();
+    // With a note, under Advanced, saying why (batch 9).
+    await expect(frame.locator("#locked")).toHaveJSProperty("hidden", false);
+    const right = (await sandbox.evaluate("card.answer")) as string;
+    await frame
+      .locator("#choices button:not(.placeholder)")
+      .filter({ hasNotText: new RegExp(`^${right}$`) })
+      .first()
+      .click();
+    await page.waitForTimeout(3_000);
+    await expect(frame.locator("#feedback")).toContainText(`It's ${right}`);
+    await expect(frame.locator("#start")).toBeEnabled();
+    await frame.locator("#end").click();
+    await expect(frame.locator("#feedback")).toHaveText(
+      /^Session done: 0 right out of 1 answers\./,
+    );
+    await expect(frame.locator("#start")).toHaveText("Start session");
+    await expect(frame.locator("#end")).toBeHidden();
+    await expect(frame.locator("#deck")).toBeEnabled();
+    await expect(frame.locator("#locked")).toHaveJSProperty("hidden", true);
+  });
 });
 
 /** Play notes on a MIDI keyboard: post note-on messages to the tool frame the way the app forwards them. */

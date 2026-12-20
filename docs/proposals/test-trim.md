@@ -1,7 +1,7 @@
 # Test trim (20 December 2026)
 
 Bryan asked whether every test earns its time. This page has what the suite costs, what research says to cut,
-what was cut on `claude/trim-tests`, and the next cuts, which wait until the template refactor lands.
+what was cut on `claude/trim-tests` and, after the template refactor, on `claude/laughing-cartwright-31e72a`, and what is left.
 
 ## What the suite costs
 
@@ -77,35 +77,55 @@ spec files, so the cuts in those files wait (next section).
 Together that is about 5 to 6 minutes of browser test time (about 3 minutes of wall time on two workers), the
 unit run's longest file down from 87 s to about 40 s, and the three timeouts gone.
 
-## Next, once the template refactor is merged
+## Done on `claude/laughing-cartwright-31e72a` (round 2, after the template refactor)
 
-All of these were found by four reading passes, one per quarter of the specs. **I checked the ones marked
-✓ myself.** The others are the readers' claims, and some of their "duplicates" turned out not to be (see the
-next section), so check each before cutting.
+The browser suite went from 1,179 tests in 162 files to 1,052 in 151 (`playwright test --list`), and about 70
+page loads inside the folded specs became one load shared by two or three facts. Every moved `expect` was
+checked against the old files by script; the ones not found are the drops below.
 
-1. **Song Studio, about 200 to 300 s** (`song-studio.spec.ts`; the stems session is working there). Eight tests
-   each transcribe a song from scratch. The phone and tall-screen layout tests (:449, :483) and the timing-fix
-   and tapping tests (:337, :376) can continue from the song that "one press opens a song" (:50) has already
-   transcribed. The two separated-song tests (:606, :731) share one setup. The 26.887 s long-song case is the
-   window arithmetic that `model-pieces.test.ts` covers.
-2. **One phone sweep, about 100 s** ✓. `phone-fit.spec.ts` checks each template's height on a phone, and
-   `iphone.spec.ts` opens every template again for its width, with a 1.5 s wait each. Do one pass that checks
-   both. `narrow-320`, `mobile.spec.ts`'s 360 px pass and the per-tool "fits a phone" tests in `friction-*`,
-   `merge-*` and `u1-*` then go.
-3. **One template sweep, about 60 to 90 s.** `templates.spec.ts:33` (every template loads without console
-   errors) and `usability.spec.ts:183` (every template, two sizes) open the same pages. Put the console check
-   into the usability sweep. Consider running the desktop size only for the daily five.
-4. **The work-round specs.** Fold `merge-*`, `u1/u2/u4-*`, `ux-batch-*`, `friction-*`, `quick-wins` and
-   `looper-bug-hunt` into the spec that owns each tool. Merge the tests that open the same page for one fact
-   each, and delete their "first screen" checks, which the sweep covers. The readers listed about 80 such
-   tests, worth maybe 5 minutes in all.
-5. **Push-downs with an existing unit test:** `friction-rhythm.spec.ts:710` (polyrhythm count and Speed up, in
-   `polyrhythm-trainer.test.ts`), `friction-media.spec.ts:511` (`[` and `]`, in `video-loop-practice.test.ts`),
-   the seven "old address opens X" tests in `merge-round-2/3` (`legacy-links.test.ts`), and
-   `admin-panel.spec.ts:22` (`home.test.ts`).
-6. **The flaky ones by count** (see the timings): `settings.spec.ts:20`, `first-practice.spec.ts` on phones,
-   `friction-rhythm`'s polyrhythm tests, and `u1-quick-fixes`' Customize tests. Fix them or merge them away
-   rather than rerunning them. A full pass is what makes every release short.
+| Change | Why |
+|---|---|
+| **One phone sweep.** `phone-fit.spec.ts`'s every-template test now also checks that neither the page nor the tool scrolls sideways at 393 and at 360 px, and that WebKit logs no ResizeObserver loop error; its merged-modes test checks sideways too and gained Key Signatures' Write | `iphone.spec.ts`'s per-template loop (one more load of every practice page, 1.5 s wait each) went; `iphone.spec.ts` now checks each app page at 375 and 360 px, `/practice/interval-ear-training` included |
+| Deleted `narrow-320.spec.ts`, `mobile.spec.ts`'s 360 px pass, and the per-tool "fits a phone" tests and checks in the `friction-*`, `merge-*` and `u1-*` specs | The sweep checks 360 px. Kept where a tool's own state isn't the sweep's: the drone's Advanced open, measuring on, Video Loop Practice's Saved card, the finder neck at 390 px, the looper's hidden shortcuts, Chord Play-Along's one-row bar at 320 px |
+| **One template sweep.** `usability.spec.ts`'s every-template test fails on any error or warning from the tool while it loads (an init script in the tool's frame, `TOOL_PROBLEMS`); `templates.spec.ts`'s own every-template loop went | Same page loads; checked with a probe that a warning, an error, a throw and a rejection in the frame are all caught |
+| **The work-round specs are gone.** 25 files (`friction-*` ×9, `merge-*` ×10, `u1/u2/u4-*`, `ux-batch-2/3`, `quick-wins`, `looper-bug-hunt`) moved into the spec named for each tool or page: new `chord-play-along`, `chord-change-minute`, `tab-riff-trainer`, `interval-ear`, `note-reader`, `gap-click-ramp`, `trade-fours`, `polyrhythm-trainer`, `groove-pads`, `rhythm-reading`, `video-loop-practice`, `chromatic-tuner`, `practice-randomizer`, `sing-back` and `components` specs; the rest into `looper`, `media`, `score-player`, `sight-reading-listen`, `shapes-and-ear`, `staff-reading`, `templates`, `legacy-links`, `input`, `phone-fit`, `tool-navigation`, `settings`, `resume`, `b1-load-fail`, `library`, `today` and `community` | Tests that opened the same page in the same state for one fact each are one test now |
+| Dropped from moved tests: Start-in-view at 1280x800 in a tool's default mode, and default-state sideways checks | `usability.spec.ts` and the phone sweep |
+| Dropped duplicates, each checked: `friction-reading`'s finder first screen (same page and facts as `merge-round-2`'s "old address opens Find notes", now one test); `friction-intonation`'s Drone redirect (the Tuner/Drone link test opens the same address); `merge-round-3`'s My recording address (folded into `media.spec.ts`'s, one load); `u2`'s card Publish (its form checks went into `community.spec.ts`'s); `u4`'s Paste code step (`library.spec.ts`); `u1`'s Settings on a phone (it only checked an element was attached); `u2`'s Share copy step (`settings-link.spec.ts` copies the link) | |
+| **Push-downs:** the polyrhythm count line's exact strings (`polyrhythm-trainer.test.ts` "says the count a teacher would"); the exact first tempo of Rhythm Reading (`default-tempo.test.ts`); the admin Home's worst-first order (`admin/home.test.ts`), and the admin Home test folded into the change-log test, which opens the same page. `[` and `]` in Video Loop Practice already checked only the wiring | The unit tests check the logic; the browser tests keep the wiring |
+| The "old address opens X" tests in `merge-round-2/3` were kept | They don't open old addresses: they open the new one with an old routine's settings, and check the tool reads `lab.settings` into a mode. `legacy-links.test.ts` checks the redirect table only |
+
+Found on the way (not fixed here; product code was out of scope):
+
+- **Rhythm Reading's tool runs 1 px wider than a 360 px screen in WebKit.** Listed in `phone-fit.spec.ts`'s
+  `STILL_TOO_WIDE_AT_360`, which can only shrink.
+- **Chord Play-Along: a 3/4 ready-made picked after the band has played and stopped leaves the clock in 4/4.**
+  The merged test picks ready-mades before Play, as the original did.
+- **Timing Trainer: leaving a drill while it plays, then changing meter and tempo, logs six "Cannot set
+  properties of null (setting 'hidden')" errors** (line 212 of the tool). The console check stays where the
+  original test had it, before those steps.
+- **Video Loop Practice logs a ResizeObserver loop error** after a video link, then My recording and back.
+- **The drone's measuring test** (`chromatic-tuner.spec.ts`, "measuring, the drone's one Start runs the
+  microphone and the drone together") fails about one run in six: the listening sign stays after Measure my
+  notes is cleared while playing. It did the same in `friction-intonation.spec.ts`.
+
+## Next
+
+1. **Song Studio, about 200 to 300 s** (`song-studio.spec.ts`). Not done: the stems stack
+   (`claude/muscriptor-local`, not merged) rewrites that file (+684 −65 lines), and no session for it was
+   running to ask. Do it after that stack merges. Eight tests each transcribe a song from scratch. The phone and
+   tall-screen layout tests and the timing-fix and tapping tests can continue from the song that "one press opens
+   a song" has already transcribed. The two separated-song tests share one setup. The 26.887 s long-song case is
+   the window arithmetic that `model-pieces.test.ts` covers.
+2. **The desktop size only for the daily five** in `usability.spec.ts`'s phone pass (considered, not done: its
+   375 px pass is the only check that Start doesn't move on a phone).
+3. **The flaky ones by count:** `settings.spec.ts:20`, `first-practice.spec.ts` on phones, the polyrhythm tests
+   (now `polyrhythm-trainer.spec.ts`), the Customize tests (now in `tool-navigation.spec.ts`) and the drone's
+   measuring test above, and `usability.spec.ts`'s "a built-in template's Save saves on one press" (its download
+   never comes about one run in four, on `main` too). Fix them or merge them away rather than rerunning them. A full pass is what makes every
+   release short.
+4. **Logic still tested only in a browser**, worth a unit test: the sing-back cents and level rule, the note
+   reader's race stars, the empty staff counting right for C major in Key Signatures' Write, and Video Loop
+   Practice's search links.
 
 ## Checked and kept
 
@@ -113,7 +133,5 @@ next section), so check each before cutting.
   loop or a playing one, cancelling with a press or with Undo, with or without headphones. The looper is core.
 - **`admin-docs.spec.ts`:** the unit tests cover the parsing, but these tests cover the page's Back and Forward,
   search, pictures and the copied link.
-- **`mobile.spec.ts`'s 360 px pass:** Android's common width is narrower than the iPhone SE sweep's. It goes
-  only once item 2 checks at 360 px.
 - **The rest of the readers' KEEP list:** the sandbox boundary tests, `polyrhythm-clap` (the only real clap
   scoring test), the offline, recovery and resume tests, and the microphone permission tests.

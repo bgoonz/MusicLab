@@ -2,198 +2,18 @@ import { expect, test, type Page } from "@playwright/test";
 import type {} from "../../packages/sdk/src/index"; // window.lab typing
 import { status, toolFrame } from "./helpers";
 
+// Trade Fours (templates/trade-fours.html). Gathered from friction-timing.spec.ts on 20 December 2026; its
+// first screen (Start in view, sideways scrolling) is in usability.spec.ts and phone-fit.spec.ts.
+
 const sandboxFrame = (page: Page) =>
   page.frames().find((f) => f.url().includes("/run"))!;
 
-/** Opens a template in the workshop; "file:mode" then presses that mode of a merged tool. */
-async function openTemplate(page: Page, entry: string) {
-  const [file, mode] = entry.split(":");
+/** Opens a template in the workshop and waits for it to run. */
+async function openTemplate(page: Page, file: string) {
   await page.goto(`/templates/${file}/edit`);
   await expect(status(page)).toHaveText("running");
-  const frame = toolFrame(page);
-  if (mode) await choose(frame, mode);
-  return frame;
+  return toolFrame(page);
 }
-
-async function choose(frame: ReturnType<typeof toolFrame>, mode: string) {
-  const button = frame.locator(`[data-switch="${mode}"]`);
-  await button.press("Enter");
-  await expect(button).toHaveAttribute("aria-pressed", "true");
-}
-
-/** The first screen of each tool: its Start must be visible without scrolling. */
-const FIRST_SCREENS: { file: string; primary: string }[] = [
-  // The Timing Trainer's Tempo switch and Offbeats (separate tools until 11 December 2026).
-  { file: "gap-click-ramp:switch", primary: "#next" },
-  { file: "trade-fours", primary: "#play button" },
-  { file: "gap-click-ramp:offbeats", primary: "lab-play-button button" },
-];
-
-for (const { file, primary } of FIRST_SCREENS) {
-  test(`${file}: the first screen shows Start without scrolling, Advanced closed, and fits a phone`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    const [name, mode] = file.split(":");
-    await page.goto(`/templates/${name}`);
-    const frame = toolFrame(page);
-    if (mode) await choose(frame, mode);
-    const target = frame.locator(primary);
-    await expect(target).toBeVisible({ timeout: 15_000 });
-    const box = (await target.boundingBox())!;
-    expect(box.y + box.height).toBeLessThanOrEqual(800);
-    await expect(frame.locator("details#advanced[open]")).toHaveCount(0);
-
-    await page.setViewportSize({ width: 390, height: 844 });
-    await expect
-      .poll(() =>
-        sandboxFrame(page).evaluate(
-          "document.documentElement.scrollWidth - document.documentElement.clientWidth",
-        ),
-      )
-      .toBeLessThanOrEqual(0);
-  });
-}
-
-interface Click {
-  time: number;
-  accent: boolean;
-  sound: string;
-}
-
-/** Opens a public page; "slug:mode" then presses that mode of a merged tool (the Timing Trainer's). */
-async function openMetronome(page: Page, entry: string) {
-  const [slug, mode] = entry.split(":");
-  await page.goto(`/practice/${slug}`);
-  const view = toolFrame(page);
-  if (mode) {
-    const button = view.locator(`[data-switch="${mode}"]`);
-    await button.press("Enter");
-    await expect(button).toHaveAttribute("aria-pressed", "true");
-  }
-  await expect(
-    view.getByRole("group", { name: "Metronome settings" }),
-  ).toBeEnabled();
-  const iframe = await page.getByTestId("tool-iframe").elementHandle();
-  const frame = (await iframe!.contentFrame())!;
-  await frame.evaluate(() => {
-    const recorded: Click[] = [];
-    Object.assign(window, { metronomeClicks: recorded });
-    const click = window.lab.sound.click;
-    window.lab.sound.click = (time, options) => {
-      if (time !== undefined)
-        recorded.push({
-          time,
-          accent: options?.accent ?? false,
-          sound: options?.sound ?? "beep",
-        });
-      click(time, options);
-    };
-  });
-  return {
-    view,
-    clicks: () => frame.evaluate<Click[]>("window.metronomeClicks"),
-  };
-}
-
-// Replaces the test of the same title in metronomes.spec.ts ("Tempo difference" is now "How far apart").
-test("tempo switch shuffles three speeds, accepts retries, and leaves an aborted take unscored", async ({
-  page,
-}) => {
-  const { view, clicks } = await openMetronome(
-    page,
-    "metronome-with-silent-bars:switch",
-  );
-  await expect(view.locator("#phase")).toHaveText("Ready to start");
-  await view.getByLabel("Target tempo (BPM)").fill("185");
-  await view.getByLabel("How far apart (± BPM)").fill("5");
-  await view.getByLabel("Phrase length (bars)").fill("1");
-  await view
-    .getByRole("combobox", { name: /^Clicks/ })
-    .selectOption("count-in");
-
-  async function playAndRate(button: string, rating: string) {
-    await view
-      .getByRole("button", { name: button, exact: true })
-      .press("Enter");
-    const phase = view.locator("#phase");
-    await expect(phase).toHaveText(/^How was \d+ BPM\?$/);
-    const bpm = Number((await phase.textContent())?.match(/\d+/)?.[0]);
-    await view
-      .getByRole("button", { name: rating, exact: true })
-      .press("Enter");
-    return bpm;
-  }
-
-  const first = await playAndRate("Start attempt", "Clean");
-  expect(await clicks()).toHaveLength(4);
-  const retry = `Repeat ${first} BPM`;
-  await view.getByRole("button", { name: retry, exact: true }).press("Enter");
-  await view.getByRole("button", { name: "Stop attempt" }).press("Enter");
-  await expect(view.locator("#phase")).toHaveText("Attempt stopped");
-  expect(await playAndRate(retry, "Needs work")).toBe(first);
-  const result = view
-    .locator("#tempos div")
-    .filter({ hasText: `${first} BPM` })
-    .locator("dd");
-  await expect(result).toHaveText("1 / 2");
-
-  const second = await playAndRate("Next tempo", "Clean");
-  const third = await playAndRate("Next tempo", "Clean");
-  expect([first, second, third].sort()).toEqual([180, 185, 190]);
-});
-
-test("tempo switch: settings changed during a take apply from the next take (batch 9 step 2)", async ({
-  page,
-}) => {
-  const { view, clicks } = await openMetronome(
-    page,
-    "metronome-with-silent-bars:switch",
-  );
-  await view.getByLabel("Target tempo (BPM)").fill("60");
-  await view.getByLabel("How far apart (± BPM)").fill("5");
-  await view.getByLabel("Phrase length (bars)").fill("1");
-  await view
-    .getByRole("combobox", { name: /^Clicks/ })
-    .selectOption("count-in");
-  await view
-    .getByRole("button", { name: "Start attempt", exact: true })
-    .press("Enter");
-  await expect(view.locator("#phase")).toHaveText(/^Count-in/);
-  // Mid-take: faster tempos, a longer phrase, clicks through it. The take keeps going as it started.
-  await view.getByLabel("Target tempo (BPM)").fill("185");
-  await view.getByLabel("Target tempo (BPM)").press("Tab");
-  await view.getByLabel("Phrase length (bars)").fill("2");
-  await view.getByLabel("Phrase length (bars)").press("Tab");
-  await view
-    .getByRole("combobox", { name: /^Clicks/ })
-    .selectOption("throughout");
-  await expect(
-    view.getByRole("button", { name: "Stop attempt", exact: true }),
-  ).toBeVisible();
-  await expect(view.locator("#tempos dt")).toHaveText([
-    "180 BPM",
-    "185 BPM",
-    "190 BPM",
-  ]);
-  await expect(view.locator("#phase")).toHaveText(
-    /^How was (55|60|65) BPM\?$/,
-    { timeout: 15_000 },
-  );
-  expect(await clicks()).toHaveLength(4); // the count-in only, one bar
-  await view.getByRole("button", { name: "Clean", exact: true }).press("Enter");
-  // The old tempo isn't offered again; the next take uses the new settings.
-  await expect(view.locator("#retry")).toBeHidden();
-  await view
-    .getByRole("button", { name: "Start attempt", exact: true })
-    .press("Enter");
-  await expect(view.locator("#phase")).toHaveText(
-    /^How was (180|185|190) BPM\?$/,
-    { timeout: 10_000 },
-  );
-  // Count-in, then clicks through both bars of the phrase.
-  expect(await clicks()).toHaveLength(4 + 4 + 8);
-});
 
 test("trade fours: Start in words, every choice in view, and one trade counted as one", async ({
   page,
@@ -428,22 +248,10 @@ test("trade fours: what was saved before version 10 still opens", async ({
   await expect(frame.locator("#input")).toHaveValue("tap");
 });
 
-test("trade fours: an 8-bar passage is eight bars of call", async ({ page }) => {
-  const frame = await openTemplate(page, "trade-fours");
-  const play = frame.locator("#play button");
-  await frame.locator("#bars").selectOption("8");
-  await frame.locator("lab-tempo input[type=range]").fill("200");
-  await play.press("Enter");
-  await expect(frame.locator("#what")).toHaveText("Listen", { timeout: 10_000 });
-  await expect(frame.locator("#detail")).toHaveText("Bar 1 of 8");
-  expect(await sandboxFrame(page).evaluate("phrase.beats")).toBe(32);
-  await play.press("Enter");
-  await expect(play).toHaveAccessibleName("Start");
-});
-
-test("trade fours: the difficulty changes from the next call, playing on (batch 9)", async ({
+test("trade fours: the difficulty changes from the next call, playing on (batch 9); an 8-bar passage is eight bars of call", async ({
   page,
 }) => {
+  test.setTimeout(45_000);
   const frame = await openTemplate(page, "trade-fours");
   const play = frame.locator("#play button");
   await frame.locator("#level").selectOption("1");
@@ -457,13 +265,28 @@ test("trade fours: the difficulty changes from the next call, playing on (batch 
   await expect(play).toHaveAccessibleName("Stop");
   expect(await sandboxFrame(page).evaluate("lab.clock.running")).toBe(true);
   // The next call comes, from the new level's cells (makePhrase reads it each time).
-  await expect(frame.locator("#what")).not.toHaveText("Your turn: tap it back", {
-    timeout: 10_000,
-  });
+  await expect(frame.locator("#what")).not.toHaveText(
+    "Your turn: tap it back",
+    {
+      timeout: 10_000,
+    },
+  );
   await expect(frame.locator("#what")).toHaveText("Your turn: tap it back", {
     timeout: 10_000,
   });
   expect(await sandboxFrame(page).evaluate("lab.clock.running")).toBe(true);
   await play.click();
+  await expect(play).toHaveAccessibleName("Start");
+
+  // An 8-bar passage is eight bars of call.
+  await frame.locator("#bars").selectOption("8");
+  await frame.locator("lab-tempo input[type=range]").fill("200");
+  await play.press("Enter");
+  await expect(frame.locator("#what")).toHaveText("Listen", {
+    timeout: 10_000,
+  });
+  await expect(frame.locator("#detail")).toHaveText("Bar 1 of 8");
+  expect(await sandboxFrame(page).evaluate("phrase.beats")).toBe(32);
+  await play.press("Enter");
   await expect(play).toHaveAccessibleName("Start");
 });

@@ -19,14 +19,13 @@ const noSidewaysScroll = async (page: Page) =>
     ),
   ).toBeLessThanOrEqual(0);
 
-test("admin Home lists what needs attention, worst first, and the limits", async ({
+test("admin Home shows what needs attention and the limits, and its change log is a paged, searchable table", async ({
   page,
 }) => {
   await page.goto("/dev/admin");
+  // What needs attention, with the way to the reports. Its order (worst first) is apps/web/src/admin/home.test.ts's.
   const attention = page.getByTestId("admin-attention").getByRole("listitem");
   await expect(attention.first()).toContainText("1 refund request");
-  await expect(attention.nth(1)).toContainText("1 card dispute");
-  await expect(attention.nth(2)).toContainText("Free AI is 83% used");
   await expect(
     page
       .getByTestId("admin-attention")
@@ -48,14 +47,9 @@ test("admin Home lists what needs attention, worst first, and the limits", async
   );
   await expect(welcome).toContainText("42");
   await expect(welcome).toContainText("3 today");
-});
 
-test("admin change log is a paged, searchable table with each commit's message on request", async ({
-  page,
-}) => {
-  // The real git history of this checkout, read when the dev server built the page.
+  // The change log: the real git history of this checkout, read when the dev server built the page.
   // It's on Home, open to start with.
-  await page.goto("/dev/admin");
   const table = page.getByTestId("changelog-table");
   const summary = table.locator(".ag-paging-row-summary-panel");
   await expect(summary).toContainText(/1 to 25 of \d+/);
