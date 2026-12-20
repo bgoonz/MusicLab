@@ -128,3 +128,22 @@ test("Tab Riff Trainer's Stop silences the count-in and the riff at once", async
   expect(await peakOver(sandbox, 900)).toBeGreaterThan(0.005);
   await stopped();
 });
+
+for (const [file, playing] of [
+  ["trade-fours", "document.getElementById('turn').dataset.phase === 'band'"],
+  ["groove-pads", "document.querySelector('#pads .now') !== null"],
+] as const)
+  test(`${file}: Stop silences everything at once`, async ({ page }) => {
+    await page.addInitScript(tapScript);
+    await page.goto(`/templates/${file}/edit`);
+    await expect(status(page)).toHaveText("running");
+    const play = toolFrame(page).locator("lab-play-button button");
+    const sandbox = sandboxFrame(page);
+    await play.press("Enter");
+    await sandbox.waitForFunction(playing, null, { timeout: 15_000 });
+    expect(await peakOver(sandbox, 600)).toBeGreaterThan(0.01);
+    await play.press("Enter");
+    // The 30 ms fade and the key press's round trip, then nothing.
+    await page.waitForTimeout(150);
+    expect(await peakOver(sandbox, 2000)).toBeLessThan(0.002);
+  });

@@ -81,7 +81,7 @@ test("groove pads drop out for a bar and report how far your taps drifted", asyn
     timeout: 4_000,
   });
   await expect(frame.locator("#drift")).toHaveText(
-    /5 of 5 beats, average 30 ms late; when it came back you were 30 ms late/,
+    /5 of 5 beats, 30 ms late\. On its return: 30 ms late/,
     { timeout: 6_000 },
   );
   await expect(frame.locator("#state")).toHaveText("Band playing");
@@ -199,14 +199,15 @@ test("trade fours: the bandmate plays a phrase, you echo it, and the trade is sc
   const frame = await openTemplate(page, "Trade Fours");
   // First run: 70 BPM (16 December), and the pad names Space on a computer.
   await expect(frame.locator("lab-tempo input[type=range]")).toHaveValue("70");
-  await expect(frame.locator("#pad")).toHaveText("Tap (space)");
-  await expect(frame.locator("#replay-row")).toBeHidden();
+  await expect(frame.locator("#pad")).toHaveText("Tap here (or press Space)");
+  await expect(frame.locator("#replay")).toBeDisabled();
   await frame.locator("lab-tempo input[type=range]").fill("160");
   await frame.locator("lab-play-button button").click();
-  await expect(frame.locator("#what")).toHaveText("Listen…", {
+  await expect(frame.locator("#what")).toHaveText("Listen", {
     timeout: 8_000,
   });
-  await expect(frame.locator("#what")).toHaveText("Echo it", {
+  await expect(frame.locator("#detail")).toHaveText(/^Your turn in [1-4]$/);
+  await expect(frame.locator("#what")).toHaveText("Your turn: tap it back", {
     timeout: 6_000,
   });
   const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
@@ -216,7 +217,7 @@ test("trade fours: the bandmate plays a phrase, you echo it, and the trade is sc
   );
   await expect(frame.locator("#trades li")).toHaveCount(1, { timeout: 6_000 });
   await expect(frame.locator("#trades li").first()).toContainText(
-    /^Trade 1\s*\d+\s*20 ms off · (\d+) of \1 notes/,
+    /^Trade 1Got it: (\d+) of \1 notes, 20 ms late/,
   );
   await expect(frame.locator("#trades li .bar-score").first()).toHaveText(
     /^(100|9\d)$/,
@@ -228,8 +229,8 @@ test("trade fours: the bandmate plays a phrase, you echo it, and the trade is sc
     `(() => { window.drums = []; const d = lab.sound.drum.bind(lab.sound); lab.sound.drum = (n, t, o) => { drums.push([n, t]); d(n, t, o); }; })()`,
   );
   await frame.locator("#replay").press("Enter");
-  await expect(frame.locator("#replay-note")).toHaveText(
-    "Rim: the call's rhythm. Clap: what you played.",
+  await expect(frame.locator("#detail")).toHaveText(
+    "Sticks: its rhythm. Claps: what you played.",
   );
   const drums = (await sandbox.evaluate("drums")) as [string, number][];
   const rims = drums.filter(([n]) => n === "rim").map(([, t]) => t);
@@ -237,13 +238,17 @@ test("trade fours: the bandmate plays a phrase, you echo it, and the trade is sc
   expect(rims.length).toBeGreaterThan(0);
   expect(claps).toHaveLength(rims.length);
   claps.forEach((t, i) => expect(t - rims[i]!).toBeCloseTo(0.02, 3));
+  // The same button stops it at once, and the card says what to do next again.
+  await frame.locator("#replay").press("Enter");
+  await expect(frame.locator("#replay")).toHaveText("Hear your take");
+  await expect(frame.locator("#what")).toHaveText("Press Start");
 });
 
 test.describe("trade fours on a touch screen", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
   test("the pad doesn't name Space", async ({ page }) => {
     const frame = await openTemplate(page, "Trade Fours");
-    await expect(frame.locator("#pad")).toHaveText("Tap");
+    await expect(frame.locator("#pad")).toHaveText("Tap here");
   });
 });
 
