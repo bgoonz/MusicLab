@@ -4,6 +4,8 @@
 playable eight-bar passage. Decide on each model only after listening to the resulting written parts.
 This plan covers Song Lab, now called Song Studio. Baseline reviewed at `eaa4a272`.
 
+See also [Sheet music and practice ideas from Aria](aria-sheet-music.md) for the order of UI changes, chord corrections and note editing trials.
+
 ## Decision in brief
 
 **Keep opening, recording, slowing down, looping, correcting and exporting free.** Start with the audio

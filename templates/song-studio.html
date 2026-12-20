@@ -244,6 +244,10 @@
     padding: var(--lab-space-6) var(--lab-space-2);
     text-align: center;
   }
+  /* The spinner beside the status while Song Studio works. */
+  #busy-spin {
+    margin-inline-end: var(--lab-space-1);
+  }
 
   /* A screen in the page's place, and the offer to separate above the score. */
   .side {
@@ -1012,7 +1016,10 @@
         <p class="lab-muted wait" id="pending" hidden></p>
         <div id="chords-view">
           <p class="lab-muted wait" id="wait">
-            Listening… The chords come first, then the notes.
+            <span class="lab-busy"
+              ><span class="lab-spinner" aria-hidden="true"></span> Listening…
+              The chords come first, then the notes.</span
+            >
           </p>
           <p class="progression" id="progression"></p>
           <div id="grid"></div>
@@ -1075,6 +1082,12 @@
       </div>
       <div class="note">
         <p class="lab-muted">
+          <span
+            class="lab-spinner"
+            id="busy-spin"
+            aria-hidden="true"
+            hidden
+          ></span>
           <span id="status" role="status"></span>
           <span class="lab-num" id="percent" aria-hidden="true"></span>
         </p>
@@ -1465,9 +1478,12 @@
    * beat and chords are found meanwhile. Not asked again for a song answered before.
    */
   let asking = null; // the question up: a promise of the answer
+  let askOpen = null; // the same while the dialog is open: asked again meanwhile, it stays as ticked
   const askedSongs = new Set(); // songs whose instruments were asked (kept with each song)
   function askInstruments() {
     if (!canName) return Promise.resolve();
+    // The song "opened" again while asked (an MP3's length settles a second later): the question stays.
+    if (askOpen && $("ask-instruments")?.open) return askOpen;
     let dialog = $("ask-instruments");
     if (!dialog) {
       dialog = document.createElement("dialog");
@@ -1493,7 +1509,7 @@
     }
     for (const [id] of INSTRUMENTS)
       $(`ask-${id}`).checked = $(`heard-${id}`).checked;
-    return new Promise((resolve) => {
+    return (askOpen = new Promise((resolve) => {
       const done = (write) => {
         for (const [id] of INSTRUMENTS)
           $(`heard-${id}`).checked = write && $(`ask-${id}`).checked;
@@ -1511,7 +1527,7 @@
         done(false);
       };
       dialog.showModal();
-    });
+    }).finally(() => (askOpen = null)));
   }
   /** The instruments named whose staves are left out of the score (Settings, Staves in the score). */
   const namedOff = new Set();
@@ -1975,6 +1991,8 @@
   }
   function busy(on) {
     working = on;
+    // The website's spinner beside what is happening, while it happens.
+    $("busy-spin").hidden = !on;
     $("cancel").hidden = !on;
     $("progress").hidden = !on;
     $("again").disabled = on;
@@ -2609,6 +2627,13 @@
 
   // ---------- The page: what is written, or the screen in its place ----------
   /** A page of notes with none to show says why, instead of staying empty. */
+  /** The website's spinner (lab-spinner), for a wait that says what it waits for beside it. */
+  function spinning() {
+    const spinner = document.createElement("span");
+    spinner.className = "lab-spinner";
+    spinner.setAttribute("aria-hidden", "true");
+    return spinner;
+  }
   function pendingText() {
     if (working)
       return "Writing down the notes… This page fills in as soon as they are heard.";
@@ -2637,7 +2662,16 @@
     $("lead-view").hidden = !page || view !== "lead" || !noted;
     $("score-view").hidden = !page || view !== "score" || !noted;
     $("pending").hidden = !page || view === "chords" || noted;
-    if (!$("pending").hidden) $("pending").textContent = pendingText();
+    if (!$("pending").hidden) {
+      // While the notes are being written, the website's spinner beside the words.
+      const words = document.createElement("span");
+      if (working) {
+        words.className = "lab-busy";
+        words.append(spinning());
+      }
+      words.append(pendingText());
+      $("pending").replaceChildren(words);
+    }
     $("pane-tools").hidden = !!screen || view === "chords" || !noted;
     drawOffer();
     // What is written stops playing when its page is left.
@@ -2661,6 +2695,16 @@
       if (view === "score") {
         await loadScore();
         return;
+      }
+      // The first drawing takes a moment (the page's fonts load): the spinner says so meanwhile.
+      if (!$("lead-view").childElementCount) {
+        const note = document.createElement("p");
+        note.className = "lab-muted wait";
+        const words = document.createElement("span");
+        words.className = "lab-busy";
+        words.append(spinning(), "Drawing the lead sheet…");
+        note.append(words);
+        $("lead-view").append(note);
       }
       const pages = await paper("lead");
       if (request !== drawing) return;
