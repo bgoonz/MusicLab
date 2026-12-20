@@ -13,7 +13,9 @@ export type NotationItem = string | readonly string[] | null;
 
 /** What one track can be made from: a pattern, pattern events ({ beat, pitch | drum | chord }) or notation items. */
 export type MidiNotes =
-  Pattern | readonly PatternEvent[] | readonly NotationItem[];
+  | Pattern
+  | readonly PatternEvent[]
+  | readonly NotationItem[];
 
 export interface MidiTrack {
   notes: MidiNotes;

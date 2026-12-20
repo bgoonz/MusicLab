@@ -178,6 +178,7 @@ export const SDK_NAMESPACES: Readonly<Record<string, readonly string[] | "*">> =
       "staff",
       "tablature",
       "toMidi",
+      "toMidiSong",
       "toMidiTracks",
       "toMusicXML",
     ],

@@ -81,12 +81,15 @@ export function reduceChords(
   for (let w = first; w < last; w++) {
     const heard = new Map<number, number>();
     for (const s of spans) {
-      const overlap = Math.min(s.to, (w + 1) * span) - Math.max(s.from, w * span);
+      const overlap =
+        Math.min(s.to, (w + 1) * span) - Math.max(s.from, w * span);
       if (overlap > 0) heard.set(s.midi, (heard.get(s.midi) ?? 0) + overlap);
     }
     const longest = Math.max(0, ...heard.values());
     const chord = [...heard]
-      .filter(([, ticks]) => ticks >= SOUNDS * span && ticks >= BESIDE * longest)
+      .filter(
+        ([, ticks]) => ticks >= SOUNDS * span && ticks >= BESIDE * longest,
+      )
       .map(([midi]) => midi)
       .sort((a, b) => a - b);
     // A note two octaves clear of the rest of the chord is an overtone the model heard as a note.
@@ -122,10 +125,7 @@ export function reduceChords(
       let window = w;
       let fits = fit(windows[w]?.chord);
       const ahead = fit(windows[w + 1]?.chord);
-      if (
-        ahead.length > fits.length &&
-        (first + w + 1) * span - at <= AHEAD
-      ) {
+      if (ahead.length > fits.length && (first + w + 1) * span - at <= AHEAD) {
         window = w + 1;
         fits = ahead;
       }
@@ -162,7 +162,11 @@ export function reduceChords(
       continue;
     }
     let end = i + 1;
-    while (end < windows.length && windows[end]!.chord && same(windows[end]!.chord!, chord))
+    while (
+      end < windows.length &&
+      windows[end]!.chord &&
+      same(windows[end]!.chord!, chord)
+    )
       end++;
     // No strum heard anywhere in it: the chord once, held.
     let held = true;

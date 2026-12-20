@@ -273,7 +273,9 @@ export function songScore(
       });
   }
   // The pulse is read from everything that is written, with drums as the steadiest of it.
-  const forPulse = lines.flatMap((l) => (l.pulse === false ? [] : [...l.notes]));
+  const forPulse = lines.flatMap((l) =>
+    l.pulse === false ? [] : [...l.notes],
+  );
   for (const h of options.drums ?? [])
     forPulse.push({
       midi: h.drum === "kick" ? 36 : 60,
@@ -440,7 +442,9 @@ function soundingBars(
   const before = bars.at(-2)!.chords.at(-1)?.text;
   const carried = bars
     .at(-1)!
-    .chords.every((c) => c.text === before || c.text === "N.C." || c.text === "-");
+    .chords.every(
+      (c) => c.text === before || c.text === "N.C." || c.text === "-",
+    );
   return carried && loud(bars.length - 1) < 0.3 * usual
     ? bars.length - 1
     : bars.length;

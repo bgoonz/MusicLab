@@ -347,8 +347,7 @@ export function toMidiSong(
   const end = score.bars * perBar;
   for (let tick = -lead; tick < end; tick += step) {
     const seconds = timeOf!(tick + step) - timeOf!(tick);
-    const bpm =
-      seconds > 0 ? (60 * step) / TICKS / seconds : song.bpm;
+    const bpm = seconds > 0 ? (60 * step) / TICKS / seconds : song.bpm;
     const value = Math.max(10, Math.min(400, bpm));
     if (Math.abs((tempos.at(-1)?.bpm ?? 0) - value) > 1e-6)
       tempos.push({ beat: (tick + lead) / TICKS, bpm: value });
