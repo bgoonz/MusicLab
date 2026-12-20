@@ -1165,9 +1165,8 @@ describe("strums as a note model hears them (raw notes)", () => {
     ).toBe(true);
   });
 
-  it("a chord rolled slowly, string by string, is written as each string comes in", () => {
+  it("a chord rolled slowly, string by string, is written as each string comes in when the attacks are sure, and held when they are not", () => {
     // Four bars of strummed Gm6, then Am whose strings come in one by one, 100 ms apart and softly, and ring on.
-    // (Until 20 December 2026 this was written as one held chord, half a second after it began.)
     const slow = AM.map((midi, i) => ({
       midi,
       time: 8 + i * 0.1,
@@ -1175,7 +1174,15 @@ describe("strums as a note model hears them (raw notes)", () => {
       velocity: 0.3,
     }));
     const notes = [...four.filter((n) => n.time < 8), ...slow];
-    const score = songScore(notes, null, null, options);
+    // Without the sure attacks (an older host): the chord once, held, as before.
+    const low = lower(notes);
+    expect(starts(low).filter((t) => t >= 192)).toEqual([192]);
+    expect(at(low, 192)).toEqual([57]);
+    expect(low.notes.find((n) => n.start === 192)!.length).toBe(192);
+    const score = songScore(notes, null, null, {
+      ...options,
+      lines: { solo: [], melody: [], bass: [], struck: notes },
+    });
     const all = score.parts.flatMap((p) => p.notes);
     const rolled = all.filter((n) => (n.time ?? 0) >= 8);
     expect(rolled.map((n) => n.midi).sort((a, b) => a - b)).toEqual(

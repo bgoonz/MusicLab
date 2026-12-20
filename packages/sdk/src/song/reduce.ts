@@ -88,6 +88,12 @@ export function reduceChords(
     strums?: boolean;
     /** The notes as the model heard them, before their pieces were joined: where the strums show. */
     raw?: readonly TranscribedNote[];
+    /**
+     * The notes are ones whose attacks are sure (Transcription.lines.struck): fewer pitches than a
+     * strum, struck together, are then written too. With the recall-first notes that puts on the page
+     * every ringing string the model starts again.
+     */
+    sure?: boolean;
   } = {},
 ): ScoreNote[] {
   if (!notes.length) return [];
@@ -236,7 +242,7 @@ export function reduceChords(
       // Fewer of the chord's pitches than a strum (two strings, an arpeggio's next note, the bass alone):
       // written as what was struck.
       let partial = false;
-      if (!whole && !alone && options.raw) {
+      if (!whole && !alone && options.raw && options.sure) {
         const some = [...new Set(heard.filter(struck).map((n) => n.midi))].sort(
           (a, b) => a - b,
         );

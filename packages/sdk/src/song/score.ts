@@ -333,6 +333,7 @@ export function songScore(
       ? reduceChords(struck ? joinNotes(struck) : joined, rhythm, {
           strums: options.strums === true,
           raw: struck ?? notes,
+          sure: !!struck,
         })
       : null;
   const parts: ScorePart[] = lines.map((line) => {
