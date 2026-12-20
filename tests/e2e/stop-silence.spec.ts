@@ -190,15 +190,25 @@ test("Tab Riff Trainer's Stop silences the count-in and the riff at once", async
   await stopped();
 });
 
+// Functions, not strings: the sandbox's CSP has no 'unsafe-eval', so a string predicate can't run there.
+type SandboxWindow = typeof globalThis & {
+  lab: { clock: { running: boolean } };
+  audioPeak: () => number;
+};
+const clockRunning = () => (globalThis as SandboxWindow).lab.clock.running;
+const sounding = () => (globalThis as SandboxWindow).audioPeak() > 0.01;
 for (const [file, playing] of [
-  ["trade-fours", "document.getElementById('turn').dataset.phase === 'band'"],
-  ["groove-pads", "document.querySelector('#pads .now') !== null"],
-  ["standard-metronome", "lab.clock.running"],
-  ["polyrhythm-trainer", "lab.clock.running"],
-  ["rhythm-reading", "lab.clock.running"],
+  [
+    "trade-fours",
+    () => document.getElementById("turn")?.dataset.phase === "band",
+  ],
+  ["groove-pads", () => document.querySelector("#pads .now") !== null],
+  ["standard-metronome", clockRunning],
+  ["polyrhythm-trainer", clockRunning],
+  ["rhythm-reading", clockRunning],
   // These play by themselves: sounding is enough.
-  ["vocal-warm-ups", "audioPeak() > 0.01"],
-  ["interval-ear", "audioPeak() > 0.01"],
+  ["vocal-warm-ups", sounding],
+  ["interval-ear", sounding],
 ] as const)
   test(`${file}: Stop silences everything at once`, async ({ page }) => {
     await page.addInitScript(tapScript);
