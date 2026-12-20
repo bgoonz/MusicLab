@@ -1183,7 +1183,7 @@ describe("strums as a note model hears them (raw notes)", () => {
     );
     // Each where it was played: within a sixteenth of its own time, and in order.
     for (const n of rolled)
-      expect(Math.abs(score.timeOf(n.start) - n.time!)).toBeLessThan(0.13);
+      expect(Math.abs(score.timeOf!(n.start) - n.time!)).toBeLessThan(0.13);
     const inOrder = [...rolled].sort((a, b) => a.time! - b.time!);
     for (let i = 1; i < inOrder.length; i++)
       expect(inOrder[i]!.start).toBeGreaterThanOrEqual(inOrder[i - 1]!.start);

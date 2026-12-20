@@ -75,7 +75,12 @@ export interface ScoreOptions {
    * Beats that are known (a beat tracker's, or tapped), and the downbeats when they are known too: the
    * bars are theirs, and only how the beats divide is read from the notes (RhythmHints.grid).
    */
-  grid?: { beats: readonly number[]; downbeats?: readonly number[] };
+  grid?: {
+    beats: readonly number[];
+    downbeats?: readonly number[];
+    /** Seconds each beat may move toward the notes: 0 for a click or a tracker, about 0.045 for taps. */
+    loose?: number;
+  };
   /** The musician's own corrections, over what was heard. */
   meter?: Meter;
   tempo?: number;

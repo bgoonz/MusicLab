@@ -398,6 +398,84 @@ function pulse(list: readonly Moment[], period: number): number[] {
   return beats;
 }
 
+/**
+ * Known beats carried on past their ends, when they cover only part of the notes (a stretch the musician
+ * tapped). The known stretch first says where this player's notes sit in a beat (on it, halfway, late as
+ * a swung eighth, on the sixteenths, each with the player's own lean); then each next beat is expected
+ * one step on and pulled toward the notes around it, read at those places. Following only the notes on
+ * the beat loses a syncopated line within a few bars.
+ */
+function carry(list: readonly Moment[], known: readonly number[]): number[] {
+  const beats = [...known];
+  const first = list[0]!.time;
+  const last = list.at(-1)!;
+  const until = last.time + last.length;
+  // The pace at an end: over eight beats, so one beat a little off (a tap) hardly tilts it.
+  const pace = (from: readonly number[]) =>
+    (from.at(-1)! - from[0]!) / (from.length - 1);
+  // Where in the beat the notes of the known stretch fall: the places at least a tenth of them use.
+  const inside: number[] = [];
+  let k = 0;
+  for (const m of list) {
+    while (k + 2 < known.length && known[k + 1]! <= m.time) k++;
+    if (m.time < known[0]! || m.time >= known.at(-1)!) continue;
+    inside.push((m.time - known[k]!) / (known[k + 1]! - known[k]!));
+  }
+  const places = [0];
+  if (inside.length >= 6)
+    for (const at of [1 / 4, 1 / 3, 1 / 2, 2 / 3, 3 / 4]) {
+      const near = inside.filter((x) => Math.abs(x - at) < 0.06);
+      // A place between two others (a swung eighth at 0.6) is found by the nearer of them: once.
+      if (near.length >= 0.1 * inside.length)
+        places.push(near.reduce((sum, x) => sum + x, 0) / near.length);
+    }
+  const onBeat = inside.filter((x) => x < 0.08 || x > 0.92);
+  if (onBeat.length >= 3)
+    places[0] =
+      onBeat.reduce((sum, x) => sum + (x > 0.5 ? x - 1 : x), 0) / onBeat.length;
+  for (const way of [1, -1] as const) {
+    const end = way > 0 ? beats.slice(-9) : beats.slice(0, 9);
+    const period = pace(end);
+    let step = period;
+    let t = way > 0 ? beats.at(-1)! : beats[0]!;
+    const more = () => (way > 0 ? t < until + step * 0.1 : t > first - 0.02);
+    while (more() && beats.length < 5000) {
+      t += way * step;
+      let pull = 0;
+      let weight = 0;
+      for (const m of list) {
+        if (m.time < t - step * 0.6) continue;
+        if (m.time > t + step * 0.6) break;
+        // The place this note is nearest to, in the beat before or the one that starts here.
+        let d = Infinity;
+        let on = false;
+        for (let p = 0; p < places.length; p++)
+          for (const beat of [-1, 0]) {
+            const miss = m.time - (t + (beat + places[p]!) * step);
+            if (Math.abs(miss) < Math.abs(d)) {
+              d = miss;
+              on = p === 0;
+            }
+          }
+        if (Math.abs(d) > step * 0.12) continue;
+        const w =
+          (0.4 + m.weight + Math.min(1, m.length / period) * 0.6) *
+          (on ? 1 : 0.6) *
+          Math.exp(-0.5 * (d / (step * 0.06)) ** 2);
+        pull += w * d;
+        weight += w;
+      }
+      const shift = weight > 0.05 ? (pull / weight) * 0.6 : 0;
+      t += shift;
+      step += way * shift * 0.12;
+      step = Math.min(period * 1.15, Math.max(period * 0.87, step));
+      if (way > 0) beats.push(t);
+      else beats.unshift(t);
+    }
+  }
+  return beats;
+}
+
 /** Likely beat lengths (seconds) from the spaces between onsets, best first. */
 function periods(list: readonly Moment[]): number[] {
   const lo = 0.3;
@@ -457,9 +535,20 @@ export interface RhythmHints {
    * Beats that are known, not guessed: a beat tracker's, or ones the musician tapped. The pulse is then not
    * searched for (no half or double tempo, no beats moved onto the notes); only how the beats divide
    * (straight, swung, in three) is read from the notes. With `downbeats` (seconds, each on a beat) the
-   * meter and the bar lines are theirs too. `beats` are then not used.
+   * meter and the bar lines are theirs too; one downbeat alone says where a bar starts and leaves the
+   * meter to be read. Beats that cover only part of the notes (a tapped stretch) are carried on from
+   * there by following the notes. `beats` are then not used.
    */
-  grid?: { beats: readonly number[]; downbeats?: readonly number[] };
+  grid?: {
+    beats: readonly number[];
+    downbeats?: readonly number[];
+    /**
+     * Seconds each known beat may move toward the notes (at most 0.08). 0, the default, for a click track
+     * or a beat tracker; about 0.045 for a person's taps, which are right about the pulse and a little
+     * off on every beat.
+     */
+    loose?: number;
+  };
 }
 
 const METERS: { meter: Meter; beats: number; compound: boolean }[] = [
@@ -735,12 +824,22 @@ export interface Candidate {
  * Known beats made ready: in order, and with the bar they give when there are downbeats. Six beats to a
  * bar are eighths of a 6/8: its two beats are every third one, counted in three.
  */
-function knownGrid(grid: RhythmHints["grid"]) {
-  const beats = [...(grid?.beats ?? [])]
+function knownGrid(
+  grid: RhythmHints["grid"],
+  extend: (beats: number[]) => number[],
+) {
+  const given = [...(grid?.beats ?? [])]
     .filter((t) => Number.isFinite(t))
     .sort((a, b) => a - b)
     .filter((t, i, all) => !i || t - all[i - 1]! > 0.05);
-  if (beats.length < 3) return null;
+  if (given.length < 3) return null;
+  // Carried over all the notes first, so a downbeat marked outside a tapped stretch finds its own beat.
+  const beats = extend(given);
+  const span = [
+    given[0]!,
+    given.at(-1)!,
+    Math.min(0.08, Math.max(0, grid?.loose ?? 0)),
+  ] as const;
   const nearest = (t: number) => {
     let b = 0;
     while (
@@ -766,6 +865,7 @@ function knownGrid(grid: RhythmHints["grid"]) {
       bar: 2,
       compound: true,
       downbeats,
+      span,
     };
   }
   return {
@@ -773,6 +873,7 @@ function knownGrid(grid: RhythmHints["grid"]) {
     bar: METERS.some((m) => m.beats === bar && !m.compound) ? bar : 0,
     compound: false,
     downbeats,
+    span,
   };
 }
 
@@ -839,7 +940,11 @@ export function readings(
   };
   const consider = (
     start: number[],
-    fixed = false,
+    /**
+     * Beats from here to here (seconds) are known: they stay where they are, or within `loose` seconds
+     * of it (a person's taps are right about the pulse and 20 to 50 ms off on each beat).
+     */
+    fixed: readonly [number, number, number] | null = null,
     only?: "simple" | "compound",
   ) => {
     if (start.length < 3) return;
@@ -852,8 +957,32 @@ export function readings(
       if (only && (only === "compound") !== compound) continue;
       let mine = beats;
       let r = read(list, mine, grids);
-      for (const width of fixed ? [] : [3, 2, 1.5]) {
-        const moved = cover(refit(list, mine, r, width));
+      // Where each known beat was given (null: a beat carried past them, free to move onto the notes).
+      let given: (number | null)[] = mine.map((t) =>
+        fixed && t >= fixed[0] - 0.001 && t <= fixed[1] + 0.001 ? t : null,
+      );
+      for (const width of [3, 2, 1.5]) {
+        const fitted = refit(list, mine, r, width);
+        if (fixed) {
+          if (!fixed[2] && given.every((t) => t !== null)) break;
+          for (let b = 0; b < fitted.length; b++) {
+            const t = given[b];
+            if (t === null || t === undefined) continue;
+            fitted[b] = Math.min(
+              t + fixed[2],
+              Math.max(t - fixed[2], fitted[b]!),
+            );
+          }
+          let rising = true;
+          for (let b = 1; b < fitted.length; b++)
+            if (fitted[b]! <= fitted[b - 1]! + 0.05) rising = false;
+          if (!rising) break;
+        }
+        const moved = cover(fitted);
+        if (fixed) {
+          const added = moved.indexOf(fitted[0]!);
+          given = moved.map((_, b) => given[b - added] ?? null);
+        }
         const again = read(list, moved, grids);
         if (again.cost >= r.cost + 0.5) break;
         mine = moved;
@@ -928,17 +1057,23 @@ export function readings(
         found.push({ ...h, score: h.score + chosen });
     }
   };
-  const known = knownGrid(hints.grid);
+  const known = knownGrid(hints.grid, (beats) => carry(list, beats));
   if (known) {
     consider(
       known.beats,
-      true,
+      known.span,
       known.compound ? "compound" : known.bar ? "simple" : undefined,
     );
     const fits = found.filter((h) => {
-      if (!known.bar) return true;
-      if (h.meter.beats !== known.bar || h.meter.compound !== known.compound)
+      if (!known.downbeats.length) return true;
+      // The bar's length is the downbeats' when there are enough to tell; one downbeat alone still says
+      // where a bar starts, in whatever meter is read or chosen.
+      if (
+        known.bar &&
+        (h.meter.beats !== known.bar || h.meter.compound !== known.compound)
+      )
         return false;
+      const bar = h.meter.beats;
       // The bar lines are the downbeats': most of them fall a whole number of bars from the first.
       let on = 0;
       for (const t of known.downbeats) {
@@ -949,7 +1084,7 @@ export function readings(
           Math.abs(all[b + 1]! - t) < Math.abs(all[b]! - t)
         )
           b++;
-        if ((((b - h.phase) % known.bar) + known.bar) % known.bar === 0) on++;
+        if ((((b - h.phase) % bar) + bar) % bar === 0) on++;
       }
       return on >= 0.6 * known.downbeats.length;
     });
