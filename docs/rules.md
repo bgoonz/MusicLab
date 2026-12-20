@@ -46,9 +46,21 @@ and in [docs/archive](archive/README.md).
 ## The Mac
 
 - **Heavy runs go through `scripts/heavy.sh`:** the full Playwright or live suite, the full root vitest,
-  `npm run build` and every deploy. A run starts when one of three slots is free and at least 25% of memory
-  is free. `npm run checks` and `npm run test:e2e` take a slot themselves, so never wrap them. Single specs
-  and typecheck don't need it.
+  `npm run build` and every deploy. `npm run checks` and `npm run test:e2e` take a slot themselves, so never
+  wrap them. Single specs and typecheck don't need it.
+- **Up to three heavy runs at once, releases included** (Bryan, 20 December: no more one release at a
+  time). A run starts when one of three slots is free, at least 25% of memory is free, and the 1-minute load
+  average is at most 1.5 × the cores (18 on this Mac; `PRACTICE_LAB_HEAVY_MAX_LOAD`). heavy.sh says which
+  one it waits on. Start your release suite when your work is ready; the gate queues it.
+- **Browser suites size themselves** when they start (`scripts/e2e-workers.mjs`): about half the free
+  capacity under the gate's ceiling, (1.5 × cores − load) ÷ 2, at most an equal share of 6 with the other held
+  heavy slots, 2 to 6 workers. WebKit
+  specs run in their own project capped at 2 (`PW_WEBKIT_WORKERS`). `--workers` or `PW_WORKERS` wins.
+- **Failures are rerun alone automatically.** When a `browser-full` or `browser-affected` run fails only on
+  tests (at most 30), `checks.mjs` reruns just those, one worker, no retries. Each passes alone: the check
+  passes and lists them as flaky under load (in the result, the output and `checks/flaky.log` in the shared
+  folder). One fails alone: the check fails. Playwright itself never retries, so nothing runs twice under load.
+- **Deploys still go out one at a time:** they ship `main`, and `deploy.mjs` refuses two deploys of a part.
 - **Tests make no sound.** Bryan uses the site while tests run. Every browser test launches muted through
   `tests/mute.ts`; a new `chromium.launch()`, script or config uses it too.
 - **Stop the dev servers, watchers and background runs you started.**
@@ -73,6 +85,8 @@ and in [docs/archive](archive/README.md).
   records a clean result for the exact commit, so nobody reruns it. **`npm run e2e:changed`** runs the browser
   specs your change reaches (`--list` prints the map). Before a deploy, the release checks pick the browser
   specs themselves (Deploying).
+- **A new test goes where it is cheapest:** logic in a unit test, and in a browser spec only what needs the
+  browser, added to the spec that owns the feature ([which kind, and where](code-architecture/10-testing.md#adding-a-test-which-kind-and-where)).
 - **GitHub runs the same unit-level checks when Bryan pushes** (Linux, UTC): an import must match its file's
   name exactly, and a test can't rely on the Mac's time zone.
 - **Link the page:** when a change is about one place but touches shared code, add a body line `Link: /path`
@@ -86,8 +100,8 @@ and in [docs/archive](archive/README.md).
      routes, what's public), anything that could hide or break content for everyone, and that tests and docs
      came with it.
   2. Merges into `main` and runs `npm run checks -- release` on one clean commit, plus the rules suite when
-     `firestore.rules` changed. A test that fails, then passes alone repeatedly, is a flake; anything else is
-     an issue.
+     `firestore.rules` changed. The browser stage reruns its failures alone by itself (The Mac): a test it
+     lists as flaky under load is not an issue; a test that fails alone is.
 - **What the release checks run** (`scripts/checks.mjs`, `scripts/release-select.mjs`; Bryan, 20 December):
   typecheck, lint, unit and Worker tests always. Browser specs: only those the changes since the last full
   browser pass can reach, recorded as `browser-affected`. `node scripts/checks.mjs plan` prints the choice

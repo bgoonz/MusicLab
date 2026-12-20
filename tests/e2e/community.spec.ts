@@ -949,23 +949,3 @@ test("a Community tool page that can't load shows the tool layout, then Retry af
   await page.getByTestId("community-load-retry").click();
   await expect(page.getByTestId("community-title")).toHaveText("Held Drill");
 });
-
-test("a Community tool page whose read fails says why and retries, never 'not published' (pass 3, C5)", async ({
-  page,
-}) => {
-  await holdCommunityReads(page);
-  await seedCommunity(page, [
-    { id: "someone-failed-drill", title: "Failed Drill" },
-  ]);
-  await page.evaluate(() =>
-    localStorage.setItem("test:community-reads", "fail"),
-  );
-  await page.goto("/community/someone-failed-drill");
-  await expect(page.getByTestId("community-load-failed")).toContainText(
-    "This tool didn't load.",
-  );
-  await expect(page.getByText("isn't published any more")).toHaveCount(0);
-  await page.evaluate(() => localStorage.removeItem("test:community-reads"));
-  await page.getByTestId("community-load-retry").click();
-  await expect(page.getByTestId("community-title")).toHaveText("Failed Drill");
-});

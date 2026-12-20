@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
 import { APP_ORIGIN, APP_PORT, SANDBOX_ORIGIN, SANDBOX_PORT, SPARE_PORTS } from "./tests/e2e/origins";
 import { CHROMIUM_MUTE } from "./tests/mute";
+import { filePattern, suiteWorkers, webkitSpecFiles, webkitWorkers } from "./scripts/e2e-workers.mjs";
 
 /**
  * The microphone tests feed Chromium's fake microphone a known signal: bursts of A4 (440 Hz),
@@ -40,6 +41,15 @@ function testMicrophoneFile() {
   return path;
 }
 
+// Sized to the Mac's free capacity when the suite starts (scripts/e2e-workers.mjs); --workers or PW_WORKERS wins.
+const { workers, note } = suiteWorkers();
+if (note) console.error(`Browser workers: ${workers} (${note})`);
+// Specs that open WebKit run in their own project with fewer workers: WebKit is the heaviest browser here and
+// stalls first on a busy Mac (docs/gotchas/testing.md).
+const webkitMatch = filePattern(webkitSpecFiles(fileURLToPath(new URL("./tests/e2e/", import.meta.url))));
+// Report what each test did, for checks.mjs's rerun of failures (scripts/e2e-rerun.mjs).
+const jsonReport = process.env.PL_E2E_JSON;
+
 const runId = process.env.PL_E2E_ID;
 if (runId && !/^[0-9a-f-]{36}$/.test(runId)) throw Error("Invalid browser run id");
 export default defineConfig({
@@ -47,12 +57,18 @@ export default defineConfig({
     outputDir: `test-results/${runId}`,
     globalSetup: fileURLToPath(new URL("./scripts/verify-servers.mjs",import.meta.url)),
   }),
-  workers: 2,
+  workers,
   testDir: "tests/e2e",
+  // No retries: a failure is rerun alone by checks.mjs instead, one worker, so it isn't tried twice under load.
+  retries: 0,
+  projects: [
+    { name: "main", testIgnore: webkitMatch },
+    { name: "webkit", testMatch: webkitMatch, workers: webkitWorkers(workers ?? Infinity) },
+  ],
   timeout: 30_000,
   expect: { timeout: 8_000 },
   fullyParallel: true,
-  reporter: [["list"]],
+  reporter: jsonReport ? [["list"], ["json", { outputFile: jsonReport }]] : [["list"]],
   use: {
     baseURL: APP_ORIGIN,
     trace: "retain-on-failure",

@@ -67,7 +67,8 @@ import { toolFrame } from "./helpers";
  *  4. reload: the app must hand the measurement back (stored per output).
  * It asserts the feature's stated tolerance (tests/bench/clock/latency.ts, named constants there).
  *   LISTEN_SECONDS   play time of each play phase after the count-in (default 12; `npm run listen:latency` uses 60)
- *   LISTEN_OUTPUTS   comma list of outputs (default all five)
+ *   LISTEN_OUTPUTS   comma list of outputs (default "wired,bluetooth-250", the shortest and longest
+ *                    delay, in the e2e suite; `npm run listen:latency` runs all five)
  * Results: .cache/listening-bench/latency/<seconds>s/ (a JSON per output and report.md).
  */
 
@@ -100,9 +101,9 @@ const OUTPUT_NAMES: Record<string, string> = {
   wired: "External Headphones",
   bluetooth: "AirPods Pro",
 };
-const CHOSEN = (
-  process.env.LISTEN_OUTPUTS ?? OUTPUTS.map((o) => o.name).join(",")
-).split(",");
+// The suite runs the two ends of the range: the other three take the same code path and added
+// about 150 s and most of this bench's load failures (20 December test trim).
+const CHOSEN = (process.env.LISTEN_OUTPUTS ?? "wired,bluetooth-250").split(",");
 
 test.use({
   launchOptions: {

@@ -10,6 +10,8 @@ export type NavItem = {
   end?: boolean;
   testId?: string;
   beta?: BetaFeature;
+  /** Pages under this one: the sidebar marks it as the current page there too. */
+  under?: readonly string[];
 };
 
 /**
@@ -17,20 +19,27 @@ export type NavItem = {
  * (checked by tour.test.ts), so what the help says matches what people see.
  */
 export const MAIN_NAV: readonly NavItem[] = [
-  { to: "/", label: msg("Library"), icon: "library", end: true },
+  {
+    to: "/",
+    label: msg("Library"),
+    icon: "library",
+    end: true,
+    under: ["/tools"],
+  },
   { to: "/community", label: msg("Community"), icon: "community" },
   { to: "/templates", label: msg("Templates"), icon: "templates" },
 ];
 
 /**
- * Your tools: what you've made, your routines and what you used last (/tools). In the sidebar since home
- * became two sections (Bryan, 19 December). Not a tab in the phone app, whose Library lists the same things.
+ * Your tools: what you've made, your routines and what you used last (/tools). Not in the sidebar: a link at
+ * the top of the Library page opens it, and the sidebar marks Library while you're there (Bryan, 20 December).
+ * Not a tab in the phone app, whose Library lists the same things.
  */
 export const TOOLS_NAV: NavItem = {
   to: "/tools",
   label: msg("Your tools"),
   icon: "build",
-  testId: "nav-your-tools",
+  testId: "library-your-tools",
 };
 
 /**

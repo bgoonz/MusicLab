@@ -1,0 +1,131 @@
+import { describe, expect, it } from "vitest";
+import { spawn } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  chooseWorkers,
+  filePattern,
+  opensWebkit,
+  otherHeldSlots,
+  parseWorkers,
+  suiteWorkers,
+  webkitWorkers,
+} from "./e2e-workers.mjs";
+
+describe("chooseWorkers", () => {
+  // Free capacity is measured against heavy.sh's ceiling, 1.5 x 12 cores = 18 here.
+  it("takes about half the free capacity when nothing else heavy runs", () => {
+    expect(chooseWorkers({ cores: 12, load: 0, others: 0 })).toBe(6);
+    expect(chooseWorkers({ cores: 12, load: 6, others: 0 })).toBe(6);
+    // A quiet evening on this Mac: apps, the Simulator and sessions keep the load near 7.
+    expect(chooseWorkers({ cores: 12, load: 7.1, others: 0 })).toBe(5);
+    expect(chooseWorkers({ cores: 12, load: 10, others: 0 })).toBe(4);
+  });
+  it("never goes above 6 on a bigger machine, or below 2 on a busy one", () => {
+    expect(chooseWorkers({ cores: 32, load: 0, others: 0 })).toBe(6);
+    expect(chooseWorkers({ cores: 12, load: 13, others: 0 })).toBe(2);
+    expect(chooseWorkers({ cores: 12, load: 40, others: 2 })).toBe(2);
+  });
+  it("gives each held heavy slot a share, even before its load shows", () => {
+    expect(chooseWorkers({ cores: 12, load: 1, others: 1 })).toBe(3);
+    expect(chooseWorkers({ cores: 12, load: 1, others: 2 })).toBe(2);
+  });
+  it("follows the load when that is the tighter limit", () => {
+    expect(chooseWorkers({ cores: 12, load: 12, others: 0 })).toBe(3);
+    expect(chooseWorkers({ cores: 12, load: 12, others: 1 })).toBe(3);
+  });
+  it("uses heavy.sh's factor", () => {
+    expect(chooseWorkers({ cores: 12, load: 7, others: 0, maxLoad: 1 })).toBe(2);
+  });
+});
+
+describe("suiteWorkers", () => {
+  it("leaves the count to the command line's --workers or -j", () => {
+    expect(suiteWorkers(["node", "pw", "test", "--workers=1"], {}).workers).toBeUndefined();
+    expect(suiteWorkers(["node", "pw", "test", "--workers", "1"], {}).workers).toBeUndefined();
+    expect(suiteWorkers(["node", "pw", "test", "-j", "3"], {}).workers).toBeUndefined();
+  });
+  it("works nothing out in a test worker, where only the runner's count matters", () => {
+    expect(suiteWorkers(["node", "workerProcessEntry.js"], { TEST_WORKER_INDEX: "3" })).toEqual({ workers: undefined });
+    expect(suiteWorkers([], { TEST_WORKER_INDEX: "0", PL_E2E_WORKERS_CHOSEN: "4" })).toEqual({ workers: 4 });
+  });
+  it("takes PW_WORKERS as given, and refuses nonsense", () => {
+    const env: Record<string, string> = { PW_WORKERS: "9" };
+    expect(suiteWorkers([], env)).toEqual({ workers: 9, note: "PW_WORKERS=9" });
+    // Said once: a test worker loading the config again gets the count without the note.
+    expect(suiteWorkers([], env)).toEqual({ workers: 9 });
+    expect(() => suiteWorkers([], { PW_WORKERS: "lots" })).toThrow(/Invalid worker count/);
+    expect(() => parseWorkers("0")).toThrow();
+  });
+  it("works the count out once and hands it to the test workers", () => {
+    const dir = mkdtempSync(join(tmpdir(), "pl-w-"));
+    const env: Record<string, string> = { PRACTICE_LAB_HEAVY_DIR: dir };
+    const first = suiteWorkers([], env);
+    expect(first.workers).toBeGreaterThanOrEqual(2);
+    expect(first.workers).toBeLessThanOrEqual(6);
+    expect(first.note).toMatch(/cores, load/);
+    expect(env.PL_E2E_WORKERS_CHOSEN).toBe(String(first.workers));
+    expect(suiteWorkers([], env)).toEqual({ workers: first.workers });
+    rmSync(dir, { recursive: true });
+  });
+});
+
+describe("WebKit project", () => {
+  it("caps WebKit at 2, never above the suite, PW_WEBKIT_WORKERS to change it", () => {
+    expect(webkitWorkers(6, {})).toBe(2);
+    expect(webkitWorkers(1, {})).toBe(1);
+    expect(webkitWorkers(6, { PW_WEBKIT_WORKERS: "4" })).toBe(4);
+    expect(webkitWorkers(Infinity, {})).toBe(2);
+  });
+  it("finds the specs that open WebKit", () => {
+    expect(opensWebkit(`test.use({ ...iPhone, browserName: "webkit", launchOptions: {} });`)).toBe(true);
+    expect(opensWebkit(`const browser = await playwright.webkit.launch();`)).toBe(true);
+    expect(opensWebkit(`// checked in WebKit elsewhere; w.webkitSpeechRecognition = Fake;`)).toBe(false);
+  });
+  it("matches those files by name only", () => {
+    const pattern = filePattern(["iphone.spec.ts", "a+b.spec.ts"]);
+    expect(pattern.test("/repo/tests/e2e/iphone.spec.ts")).toBe(true);
+    expect(pattern.test("C:\\repo\\tests\\e2e\\a+b.spec.ts")).toBe(true);
+    expect(pattern.test("/repo/tests/e2e/xiphone.spec.ts")).toBe(false);
+    expect(pattern.test("/repo/tests/e2e/iphone.spec.tsx")).toBe(false);
+    expect(filePattern([]).test("/repo/tests/e2e/iphone.spec.ts")).toBe(false);
+  });
+});
+
+describe.runIf(process.platform === "darwin")("otherHeldSlots", () => {
+  it("counts slots another process holds, not free ones or this run's own", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "pl-slots-"));
+    const lock = (name: string) => join(dir, name);
+    for (const name of ["practice-lab-heavy.lock", "practice-lab-heavy-2.lock"]) writeFileSync(lock(name), "");
+    // Hold slots 1 and 2 the way heavy.sh does; slot 3's file doesn't exist.
+    // Each holder is its own process group, so the whole group (lockf and its sleep) can be stopped.
+    const holders = ["practice-lab-heavy.lock", "practice-lab-heavy-2.lock"].map((name) =>
+      spawn("lockf", ["-k", "-s", lock(name), "sh", "-c", "echo held; exec sleep 30"], {
+        stdio: ["ignore", "pipe", "ignore"],
+        detached: true,
+      }),
+    );
+    const stop = (h: (typeof holders)[number]) => {
+      try {
+        process.kill(-h.pid!, "SIGKILL");
+      } catch {
+        /* already gone */
+      }
+    };
+    try {
+      await Promise.all(holders.map((h) => new Promise((resolve) => h.stdout.once("data", resolve))));
+      expect(otherHeldSlots({ PRACTICE_LAB_HEAVY_DIR: dir })).toBe(2);
+      expect(otherHeldSlots({ PRACTICE_LAB_HEAVY_DIR: dir, PRACTICE_LAB_HEAVY_SLOT: "2" })).toBe(1);
+      const [first] = holders as [(typeof holders)[number]];
+      stop(first);
+      await new Promise((resolve) => first.once("exit", resolve));
+      await expect
+        .poll(() => otherHeldSlots({ PRACTICE_LAB_HEAVY_DIR: dir, PRACTICE_LAB_HEAVY_SLOT: "2" }), { timeout: 3000 })
+        .toBe(0);
+    } finally {
+      holders.forEach(stop);
+      rmSync(dir, { recursive: true });
+    }
+  });
+});

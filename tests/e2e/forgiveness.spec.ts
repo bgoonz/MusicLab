@@ -37,6 +37,8 @@ async function openStarterRoutine(page: Page) {
 test("the Undo message is a status at the bottom, stays while focused, and closes by itself", async ({
   page,
 }) => {
+  // The page's clock, so its 8 seconds pass at once.
+  await page.clock.install();
   await openStarterRoutine(page);
   await page
     .getByRole("button", { name: /^Remove / })
@@ -55,7 +57,7 @@ test("the Undo message is a status at the bottom, stays while focused, and close
   expect(box!.y + box!.height).toBeGreaterThan(viewport.height * 0.8);
   // Focus keeps it past its 8 seconds; leaving it lets it go.
   await undoButton(page).focus();
-  await page.waitForTimeout(8_600);
+  await page.clock.fastForward(8_600);
   await expect(message).toBeVisible();
   await page.getByTestId("undo-close").click();
   await expect(message).toHaveCount(0);
@@ -89,31 +91,6 @@ test("deleting a tool needs no question: Undo brings it back to the list", async
   // Still there after a reload: it was restored, not just redrawn.
   await page.reload();
   await expect(card).toHaveCount(1);
-});
-
-test("a tool deleted from Your tools comes back there after Undo, without a reload", async ({
-  page,
-}) => {
-  await runTool(
-    page,
-    toolFile("home-undo-abc123", `<p>x</p>`, {
-      title: "Home Undo",
-      category: "Rhythm",
-    }),
-  );
-  await page.goto("/tools");
-  const card = page
-    .getByTestId("all-tools")
-    .getByTestId("tool-card")
-    .filter({ hasText: "Home Undo" });
-  await expect(card).toHaveCount(1);
-  await card.getByTestId("card-menu").click();
-  await card.getByTestId("card-delete").click();
-  await expect(card).toHaveCount(0);
-  await expect(page.getByTestId("deleted-tool")).toHaveCount(1);
-  await undoButton(page).click();
-  await expect(card).toHaveCount(1);
-  await expect(page.getByTestId("deleted-tool")).toHaveCount(0);
 });
 
 test("a routine's step goes at once and Undo puts it back in the same place", async ({

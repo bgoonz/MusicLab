@@ -27,6 +27,8 @@ it.runIf(process.platform === "darwin")(
         PRACTICE_LAB_HEAVY_DIR: dir,
         PRACTICE_LAB_HEAVY_HELD: "",
         PRACTICE_LAB_HEAVY_MIN_FREE: "0",
+        // Not the load gate's test (heavy.test.ts): a busy Mac mustn't make this one wait.
+        PRACTICE_LAB_HEAVY_MAX_LOAD: "1000",
         PRACTICE_LAB_HEAVY_SLOTS: "1",
       };
       const result = spawnSync(

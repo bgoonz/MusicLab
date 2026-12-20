@@ -37,6 +37,12 @@
   letter-spacing: -0.03em;
 }
 
+/* Your tools, when AI is off and Build (whose heading it sits beside) isn't shown. */
+.your-tools-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
 /* Build your own: one line, the box, then Add a picture, Paste lesson notes and Build tool. */
 .hero-form {
   margin: 0;

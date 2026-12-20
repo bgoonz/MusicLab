@@ -5,7 +5,7 @@ What each command proves. `npm run checks` (`scripts/checks.mjs`) records a pass
 ```bash
 pnpm run typecheck
 scripts/heavy.sh pnpm exec vitest run --maxWorkers=4
-scripts/heavy.sh pnpm exec playwright test --workers=2
+scripts/heavy.sh pnpm exec playwright test   # workers sized to the Mac (scripts/e2e-workers.mjs); PW_WORKERS=n to pin
 ```
 
 First-time browser setup: `pnpm exec playwright install chromium --only-shell`.
@@ -111,9 +111,31 @@ Notes from the suite:
 - A microphone stop immediately after a start can be lost when tests share a browser. The [app gotcha](../gotchas/app-sdk-tools.md) describes it. Rerun the spec alone before blaming a change.
 - `npm run golden-path` hits the live site. It is not part of `npm test`.
 
+## Adding a test: which kind, and where
+
+The suite grew to 160 browser specs, mostly one per work round, and a full run takes over half an hour on a
+busy Mac. A flaky test costs more than its own minutes, because the release can skip the full run only
+after a recent full pass. Before you add a test ([the 20 December trim](../proposals/test-trim.md) has the
+reasoning):
+
+- **Logic goes in a unit test:** scoring, formatting, parsing, address mappings, defaults. Use a browser spec
+  only for what needs a browser: the tool frame's boundary, sound and microphone wiring, saving and reloading,
+  navigation, a whole journey.
+- **Add to the spec that owns the feature,** named for the feature. Grep `tests/e2e` for the template or page
+  first. If a test already opens that page, add your assertions to it, since each page load costs seconds. Don't
+  start a file named after a work round (`merge-*`, `u1-*`, `ux-batch-*`).
+- **Fit checks belong in the sweeps.** `phone-fit`, `iphone` and `usability` already open every template, so a
+  per-tool "fits a phone" or "first screen shows Start" test repeats them.
+- **Don't assert exact wording, CSS values or element counts** unless that is the feature (an accessible name,
+  a price). Those tests fail on every copy edit and catch no bugs.
+- **Don't use fixed waits:** `page.clock` for the page's timers, `expect.poll` or a web-first assertion for state.
+  A browser test that passes when nothing happens ("nothing was saved") proves little. Put it in a unit test.
+- **Keep heavy unit loops under 5 seconds.** Work each item out once, not once per pair, and sample the hard
+  cases rather than every case. Above that, give the test its own timeout, as its siblings have.
+
 ## Listening benches
 
-`tests/bench/` holds the tuner, tap and chord benches. `npm run listen:tuner`, `listen:tap` and `listen:clock` are the long ones. They are not part of `npm test`. What they measure is in [listening bench](../features/listening-bench.md).
+`tests/bench/` holds the tuner, tap and chord benches. `npm run listen:tuner`, `listen:tap` and `listen:clock` are the long ones. They are not part of `npm test`. What they measure is in [listening bench](../features/listening-bench.md). The short runs inside the suites only show that a bench still works: the clock bench runs one condition per tool and the latency bench two outputs. Don't add cases there; add them to the full runs.
 
 ## What is deliberately not tested here
 
