@@ -146,7 +146,7 @@ describe("page help's sidebar", () => {
     const { SIDEBAR } = await import("@practice-lab/protocol");
     const plain = (items: readonly { to: string; label: string }[]) =>
       items.map(({ to, label }) => ({ to, label }));
-    expect(plain(SIDEBAR.main)).toEqual(plain([...MAIN_NAV, TOOLS_NAV]));
+    expect(plain(SIDEBAR.main)).toEqual(plain(MAIN_NAV));
     expect(plain(SIDEBAR.more)).toEqual(plain(MORE_NAV));
     expect(plain(SIDEBAR.foot)).toEqual(plain(FOOT_NAV));
   });

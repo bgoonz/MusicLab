@@ -126,7 +126,6 @@ test("7/8 grouped 2+2+3 clicks the group starts, uneven, and the grouping can be
   expect(gaps(bar)).toEqual([0.4, 0.4, 0.6]);
 
   // 3 + 2 + 2: the long group first.
-  await openSettings(page);
   await view.locator("#grouping").selectOption("3+2+2");
   await expect(view.locator("#feel")).toHaveText(
     "Groups 3 + 2 + 2 · BPM counts eighth notes",
@@ -168,8 +167,8 @@ test("tapping a dot silences that beat, and the accent can be turned off", async
   await second.click(); // normal → accent
   await second.click(); // accent → silent
   await expect(second).toHaveAttribute("aria-label", "Beat 2, silent");
-  await openSettings(page);
-  await view.getByLabel("Accent the first beat").uncheck();
+  await view.getByRole("button", { name: /^Beat 1,/ }).click(); // accent → silent
+  await view.getByRole("button", { name: /^Beat 1,/ }).click(); // silent → normal
   await expect(view.getByRole("button", { name: /^Beat 1,/ })).toHaveAttribute(
     "aria-label",
     "Beat 1, normal",
@@ -233,7 +232,6 @@ test("swing moves every second eighth to the last triplet", async ({
 }) => {
   const { view, clicks, setTempo, playUntil } = await openMetronome(page);
   await view.locator("#subdivision").selectOption("2");
-  await openSettings(page);
   await view.locator("#swing").selectOption("1");
   await setTempo(120);
   await playUntil("Bar 2");
@@ -247,7 +245,6 @@ test("swing changes while it plays, from the next beat, without stopping (batch 
 }) => {
   const { view, frame, clicks, setTempo } = await openMetronome(page);
   await view.locator("#subdivision").selectOption("2");
-  await openSettings(page);
   await setTempo(120);
   await view.getByRole("button", { name: "Play" }).press("Enter");
   await expect(view.locator("#status")).toContainText("Bar 2", {
@@ -274,7 +271,6 @@ test("signature, subdivision and pattern change while it plays, each from the ne
   page,
 }) => {
   const { view, frame, clicks, setTempo } = await openMetronome(page);
-  await openSettings(page);
   await setTempo(240); // a beat every 0.25 s
   await view.getByRole("button", { name: "Play" }).press("Enter");
   await expect(view.locator("#status")).toContainText("Bar 2", {
@@ -323,24 +319,20 @@ test("the speed trainer speeds up on the downbeat and puts the tempo back after"
 }) => {
   const { view, frame, clicks, setTempo, playUntil } =
     await openMetronome(page);
-  await openSettings(page);
-  await view.getByLabel("Speed trainer: speed up as you play").check();
-  await frame.evaluate(() => {
-    for (const [id, value] of [
-      ["trainerStep", 20],
-      ["trainerEvery", 1],
-      ["trainerTop", 260],
-    ] as const) {
-      const slider = document.getElementById(id) as HTMLElement & {
-        value: number;
-      };
-      slider.value = value;
-      slider.dispatchEvent(new Event("change"));
-    }
-  });
-  await expect(view.locator("#status")).toHaveText(
-    "Speed trainer: +20 BPM every 1 bar, up to 260.",
-  );
+  const speedUp = view.getByRole("checkbox", { name: "Speed up" });
+  await expect(speedUp).not.toBeChecked();
+  for (const [label, value, kept] of [
+    ["Speed up by, in BPM", "50", "20"], // past its limit: the most it takes
+    ["Speed up every, in bars", "1", "1"],
+    ["Speed up to, in BPM", "260", "260"],
+  ] as const) {
+    const field = view.getByLabel(label);
+    await field.fill(value);
+    await field.press("Tab");
+    await expect(field).toHaveValue(kept);
+  }
+  // Setting a number turns it on.
+  await expect(speedUp).toBeChecked();
   await setTempo(240);
   await playUntil("Bar 3");
   const heard = await clicks();
@@ -402,7 +394,6 @@ test("the count-in clicks with the chosen sound, 2/2 and 7/4 read right, and the
   page,
 }) => {
   const { view, frame, setTempo } = await openMetronome(page);
-  await openSettings(page);
   await view.getByLabel("Click sound").selectOption("wood");
   expect(await frame.evaluate(() => window.lab.clock.countInClick.sound)).toBe(
     "wood",
@@ -445,7 +436,6 @@ test("Stop after counts down while it plays and keeps the time left across Stop 
 }) => {
   const { view, setTempo } = await openMetronome(page);
   await expect(view.locator("#timeLeft")).toHaveText("");
-  await openSettings(page);
   await view.getByLabel("Stop after").selectOption("1");
   await expect(view.locator("#timeLeft")).toHaveText("1:00 left");
   await setTempo(240);
@@ -464,8 +454,7 @@ test("random silent beats drop some beats but never the first of a bar (pass 3 D
   page,
 }) => {
   const { view, clicks, setTempo, playUntil } = await openMetronome(page);
-  await openSettings(page);
-  await view.getByLabel("Random silent beats").selectOption("0.5");
+  await view.getByLabel("Go silent").selectOption("0.5");
   await setTempo(400);
   await playUntil("Bar 7");
   const heard = await clicks();
@@ -477,7 +466,53 @@ test("random silent beats drop some beats but never the first of a bar (pass 3 D
   expect(heard.length).toBeLessThan(downbeats.length * 4 - 2);
 });
 
-test("Arrow keys change the tempo (Shift by 5), not while in a field; Space plays; no flash with reduced motion (pass 3 D3)", async ({
+test("Go silent drops whole bars: no clicks and no lit dots, and the click comes back on time", async ({
+  page,
+}) => {
+  const { view, frame, clicks, setTempo, playUntil } =
+    await openMetronome(page);
+  await view.getByLabel("Go silent").selectOption("2-2");
+  await setTempo(240); // a bar a second
+  const lit = frame.evaluate(
+    () =>
+      new Promise<number>((done) => {
+        const status = document.getElementById("status")!;
+        let most = 0;
+        const watch = setInterval(() => {
+          if (!status.textContent!.startsWith("Bar 4")) return;
+          most = Math.max(
+            most,
+            document.querySelectorAll("lab-beats .lab-beat.on").length,
+          );
+        }, 30);
+        setTimeout(() => {
+          clearInterval(watch);
+          done(most);
+        }, 8000);
+      }),
+  );
+  await playUntil("Bar 4 · silent, keep going");
+  const first = await clicks();
+  expect(first.length).toBe(8); // bars 1 and 2, then nothing
+  await playUntil("Bar 5");
+  const downbeats = (await clicks()).filter((c) => c.accent);
+  expect(downbeats.at(-1)!.time - downbeats.at(-2)!.time).toBeCloseTo(3, 3);
+  expect(await lit).toBe(0);
+});
+
+test("a saved flash from before it was removed opens as a metronome that doesn't flash", async ({
+  page,
+}) => {
+  const { view, frame, playUntil } = await openMetronome(page);
+  await frame.evaluate(() => window.lab.save({ bpm: 200, flash: "beat" }));
+  await page.waitForTimeout(400);
+  await page.reload();
+  await expect(view.getByRole("button", { name: "Play" })).toBeVisible();
+  await expect(view.getByText("Flash")).toHaveCount(0);
+  await playUntil("Bar 2");
+});
+
+test("Arrow keys change the tempo (Shift by 5), not while in a field; Space plays (pass 3 D3)", async ({
   page,
 }) => {
   const { view, frame, setTempo } = await openMetronome(page);
@@ -495,14 +530,4 @@ test("Arrow keys change the tempo (Shift by 5), not while in a field; Space play
   await expect(view.getByRole("button", { name: "Stop" })).toBeVisible();
   await page.keyboard.press("Space");
   await expect(view.getByRole("button", { name: "Play" })).toBeVisible();
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  expect(
-    await frame.evaluate(() => {
-      const metro = document.getElementById("metro")!;
-      metro.classList.add("flash", "strong");
-      const background = getComputedStyle(metro).backgroundColor;
-      metro.classList.remove("flash", "strong");
-      return background;
-    }),
-  ).toBe("rgba(0, 0, 0, 0)");
 });

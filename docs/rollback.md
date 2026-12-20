@@ -46,6 +46,8 @@ updated stays updated after a rollback, and that's harmless.
 
 | When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
 |---|---|---|---|---|---|
+| 20 Dec 07:01 UTC | Your tools linked from the Library (not the sidebar); Standard Metronome with no flashing and its features on the page, Stop ends ringing notes; mic on every AI prompt | sandbox, worker, app | `8beb70bd` + this row | sandbox `a5b347ad`, worker `55b65ec5`, app `a5b347ad` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
+| 20 Dec 06:53 UTC | Mic on every AI prompt; Customize with AI has its own button on tool pages | app | `dd5db7de` + this row | app `a5b347ad` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
 | 20 Dec 04:29 UTC | Song Studio writes every struck note, and you can tap the beat | sandbox, app | `434d8b14` + this row | sandbox `55b65ec5`, app `85eb20da` | Roll back together or apart: the app sends lines.struck, optional both ways; saved songs gain taps, one, scale in fix, ignored by older code |
 | 20 Dec 03:57 UTC | Leaving a page while its code downloads no longer reloads it | app | `26e63602` + this row | app `486194e8` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
 | 20 Dec 03:09 UTC | Tool cards show the whole drawing: the tile cut its bottom off on Community and Your tools | app | `68a93b42` + this row | app `55b65ec5` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
