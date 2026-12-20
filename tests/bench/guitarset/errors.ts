@@ -2,11 +2,13 @@
  * Where the GuitarSet page errors go, with the TRUE beats and downbeats handed to the writer as the known
  * grid (ScoreOptions.grid; bench.ts `write` with KNOWN_GRID=1).
  *
- *   npx tsx tests/bench/guitarset/errors.ts      # writes errors.md (reads only caches; never runs a model)
+ *   npx tsx tests/bench/guitarset/errors.ts                       # writes errors.md (reads only caches; never runs a model)
+ *   npx tsx tests/bench/guitarset/errors.ts --poly=,0.7:0.4       # also hears system A with POLY=0.7,0.4 ("" = the app's decode)
  *
- * Sources: O (the truth notes) and A (Basic Pitch as the app runs it, from the cache). Every truth note lands
- * in exactly one bucket (see errors.md). The `right` bucket is bench.ts's own page metric (same bar, same
- * tick, same MIDI, after the same whole-beat offset); this file fails loudly when the two ever disagree.
+ * Sources: O (the truth notes), A (Basic Pitch, from the cache, decoded as each --poly value says), B, C, D.
+ * Every truth note lands in exactly one bucket (see errors.md). The `right` bucket is bench.ts's own page
+ * metric (same bar, same accepted tick, same MIDI, after the same whole-beat offset); this file recomputes it
+ * on its own and fails loudly when the two ever disagree (best shift and fixed origin both).
  * Makes no sound.
  */
 import { existsSync, writeFileSync } from "node:fs";
@@ -30,7 +32,9 @@ import {
   manifest,
   feel,
   pageMetrics,
+  spellings,
   swung,
+  truthAttacks,
   truthTick,
   withGrid,
   write,
@@ -55,13 +59,6 @@ const SNAME: Record<Sys, string> = {
   "guitar-gaps": "B",
   dettato: "C",
   yourmt3: "D",
-};
-const SLABEL: Record<Sys, string> = {
-  oracle: "O truth notes",
-  "basic-pitch": "A Basic Pitch",
-  "guitar-gaps": "B guitar-gaps",
-  dettato: "C Dettato",
-  yourmt3: "D YourMT3+",
 };
 type Variant = "chords+strums" | "piano" | "line";
 type Options = Parameters<typeof songScore>[3];
@@ -203,6 +200,11 @@ interface ClipOut {
   timeless: number;
   rightFarTime: number; // right matches whose played time is more than 60 ms apart
   n: number;
+  swungN: number; // truth notes that are swung eighths (accept written tick 6 or 8)
+  six: number; // of those, right at written tick 6
+  eight: number; // right at written tick 8
+  tripletFeel: boolean;
+  swingMarked: boolean;
   rightShare: number;
   score: SongScore;
   // for sketches
@@ -228,29 +230,54 @@ function analyse(
   const triplet = feel(truth).triplet;
   const perBar = barTicks(score.meter);
   const sc = score.swing === true;
-  const fix = (t: number) => (triplet && sc && mod(t, 12) === 8 ? t - 2 : t);
   const raw = truth.notes.map((n) => truthTick(truth, n.time, triplet));
-  const ref = raw.map((t, i) => ({ tick: fix(t), midi: truth.notes[i]!.midi }));
+  // Acceptable spellings, recomputed here on their own (bench.ts has them in `spellings`): a late triplet
+  // eighth (tick 8) in a beat with no tick 4 is a swung eighth, and written 6 or 8 are both right.
+  const has4 = new Set(
+    raw.filter((t) => mod(t, 12) === 4).map((t) => Math.floor(t / 12)),
+  );
+  const acc = raw.map((t) =>
+    triplet && mod(t, 12) === 8 && !has4.has(Math.floor(t / 12))
+      ? [t, t - 2]
+      : [t],
+  );
   const pos = (g: number, per: number) =>
     `${Math.floor(g / per)}:${mod(g, per)}`;
   const flat = score.parts.flatMap((p) => p.notes);
+  /** Truth notes right at one whole-beat offset: the key used (bar:tick:midi) and the accepted tick it was. */
+  const hitsAt = (off: number) => {
+    const pool = new Map<string, number>();
+    for (const n of flat) {
+      const k = `${pos(n.start + off * 12, perBar)}:${n.midi}`;
+      pool.set(k, (pool.get(k) ?? 0) + 1);
+    }
+    const keyOf: (string | null)[] = [];
+    const tickOf: (number | null)[] = [];
+    let hit = 0,
+      six = 0,
+      eight = 0;
+    truth.notes.forEach((t, i) => {
+      keyOf[i] = null;
+      tickOf[i] = null;
+      for (const tick of acc[i]!) {
+        const k = `${pos(tick, 48)}:${t.midi}`;
+        const c = pool.get(k) ?? 0;
+        if (!c) continue;
+        hit++;
+        pool.set(k, c - 1);
+        keyOf[i] = k;
+        tickOf[i] = tick;
+        if (acc[i]!.length > 1) tick === acc[i]![0] ? eight++ : six++;
+        break;
+      }
+    });
+    return { hit, six, eight, keyOf, tickOf };
+  };
+  const ref = raw.map((t, i) => ({ tick: t, midi: truth.notes[i]!.midi }));
   // The whole-beat offset: the same search as bench.ts pageMetrics.
   let best = { exact: -1, offset: 0 };
   for (let o = -8; o <= 8; o++) {
-    const pool = new Map<string, number>();
-    for (const n of flat) {
-      const k = `${pos(n.start + o * 12, perBar)}:${n.midi}`;
-      pool.set(k, (pool.get(k) ?? 0) + 1);
-    }
-    let hit = 0;
-    for (const r of ref) {
-      const k = `${pos(r.tick, 48)}:${r.midi}`;
-      const c = pool.get(k) ?? 0;
-      if (c) {
-        hit++;
-        pool.set(k, c - 1);
-      }
-    }
+    const hit = hitsAt(o).hit;
     if (hit > best.exact) best = { exact: hit, offset: o };
   }
   if (
@@ -260,7 +287,21 @@ function analyse(
     throw new Error(
       `${clip.id} ${system} ${variant}: bucket "right" ${best.exact}/${ref.length} offset ${best.offset} differs from bench.ts page ${page.exact} offset ${page.offset}`,
     );
+  // The fixed origin, on its own: minus the written tick at the truth's first downbeat time, to a whole beat.
+  const t0 = tickTime(truth, 0);
+  const fixedTick = score.tickAt ? score.tickAt(t0) : NaN;
+  const fixedOffset = Number.isFinite(fixedTick)
+    ? Math.max(-8, Math.min(8, -Math.round(fixedTick / 12)))
+    : 0;
+  const fx = hitsAt(fixedOffset);
+  if (fixedOffset !== page.fixedOffset || fx.hit !== page.fixed.hit)
+    throw new Error(
+      `${clip.id} ${system} ${variant}: fixed origin ${fx.hit} at ${fixedOffset} differs from bench.ts ${page.fixed.hit} at ${page.fixedOffset}`,
+    );
   const o = best.offset;
+  const bestHits = hitsAt(o);
+  if (bestHits.six !== page.best.six || bestHits.eight !== page.best.eight)
+    throw new Error(`${clip.id}: swung-eighth spellings differ from bench.ts`);
   const barLo = Math.min(...ref.map((r) => Math.floor(r.tick / 48)));
   const barHi = Math.max(...ref.map((r) => Math.floor(r.tick / 48)));
   const written: W[] = flat.map((n) => {
@@ -285,9 +326,8 @@ function analyse(
   }
   const rightOf = new Set<number>();
   const byTruthKey = new Map<string, number[]>();
-  ref.forEach((r, i) => {
-    const k = `${pos(r.tick, 48)}:${r.midi}`;
-    (byTruthKey.get(k) ?? byTruthKey.set(k, []).get(k)!).push(i);
+  bestHits.keyOf.forEach((k, i) => {
+    if (k) (byTruthKey.get(k) ?? byTruthKey.set(k, []).get(k)!).push(i);
   });
   let rightFar = 0;
   for (const [k, ids] of byTruthKey) {
@@ -308,6 +348,9 @@ function analyse(
   }
   if (rightOf.size !== best.exact)
     throw new Error(`${clip.id}: right ${rightOf.size} != ${best.exact}`);
+  /** The accepted tick nearest to a written tick (the truth's own tick when right). */
+  const nearTick = (i: number, g: number) =>
+    acc[i]!.reduce((a, b) => (Math.abs(b - g) < Math.abs(a - g) ? b : a));
   // Pass 2: the rest by pitch and played time, ±60 ms, nearest unused.
   const cand: [number, W, number][] = [];
   truth.notes.forEach((t, i) => {
@@ -428,7 +471,7 @@ function analyse(
       });
       return;
     }
-    const d = w.g - ref[i]!.tick;
+    const d = w.g - nearTick(i, w.g);
     const g = groups.get(w.start)!;
     if (comp && g.length >= 2 && g.some((x) => x !== w && isRightW(x))) {
       recs.push({
@@ -440,20 +483,13 @@ function analyse(
       });
       return;
     }
-    const t12 = mod(ref[i]!.tick, 12);
+    const t12 = mod(nearTick(i, w.g), 12);
     const w12 = mod(w.g, 12);
-    const rawT12 = mod(raw[i]!, 12);
     let sub: string;
     if (d % 48 === 0) sub = "whole bar(s) off";
     else if (d % 12 === 0) sub = "whole beat(s) off";
-    else if (
-      triplet &&
-      !sc &&
-      rawT12 === 8 &&
-      (w12 === 6 || w12 === 9) &&
-      Math.abs(d) <= 3
-    )
-      sub = "swing: truth late eighth, written straight (not marked swing)";
+    else if (acc[i]!.length > 1)
+      sub = "swung eighth: written somewhere other than tick 6 or 8";
     else if ([4, 8].includes(w12) && [0, 3, 6, 9].includes(t12))
       sub = "triplet/straight: truth straight, written triplet";
     else if ([0, 3, 6, 9].includes(w12) && [4, 8].includes(t12))
@@ -516,9 +552,14 @@ function analyse(
     timeless: written.filter((w) => w.timeless).length,
     rightFarTime: rightFar,
     n: ref.length,
+    swungN: acc.filter((a) => a.length > 1).length,
+    six: bestHits.six,
+    eight: bestHits.eight,
+    tripletFeel: triplet,
+    swingMarked: sc,
     rightShare: best.exact / ref.length,
     score,
-    refTicks: ref,
+    refTicks: ref.map((r, i) => ({ ...r, tick: bestHits.tickOf[i] ?? r.tick })),
     written,
     perBar,
     confusion: [],
@@ -648,10 +689,18 @@ const clipInfo = new Map<
   }
 >();
 
-const argPartial = process.argv.find((a) => a.startsWith("--partial="));
-const partials = argPartial
-  ? argPartial.slice("--partial=".length).split(",")
-  : [""];
+// --poly=,0.7:0.4 : one run per value; "" = the app's decode, "0.7:0.4" = POLY=0.7,0.4 (Basic Pitch only).
+const argPoly = process.argv.find((a) => a.startsWith("--poly="));
+const polys = argPoly ? argPoly.slice("--poly=".length).split(",") : [""];
+// The first value is the one the detailed sections are for.
+const polyEnv = (v: string) => v.replace(":", ",");
+const setPoly = (v: string) => {
+  if (v) process.env.POLY = polyEnv(v);
+  else delete process.env.POLY;
+};
+const pname = (v: string) =>
+  v ? `strict ${v.replace(":", "/")}` : "app decode";
+setPoly(polys[0]!);
 interface Loaded {
   clip: (typeof clips)[number];
   truth: Truth;
@@ -703,19 +752,91 @@ for (const clip of clips) {
   loaded.push({ clip, truth, h, rawTicks, med });
 }
 
-/** One row per partial value x system x mode, for the comparison table (main variant, summed over clips). */
-const cmp = new Map<string, { truthN: number; written: number; hit: number }>();
-for (const [pi, partial] of partials.entries()) {
-  if (partial) process.env.PARTIAL = partial;
-  else delete process.env.PARTIAL;
-  for (const { clip, truth, h, rawTicks, med } of loaded) {
+/** Page scores summed over clips, per poly index x system x mode x grid (main variant). */
+interface Agg {
+  truthN: number;
+  attackN: number;
+  bestHit: number;
+  bestWritten: number;
+  fixHit: number;
+  fixWritten: number;
+  aBestHit: number;
+  aBestWritten: number;
+  aFixHit: number;
+  aFixWritten: number;
+}
+const agg = new Map<string, Agg>();
+const addAgg = (
+  pi: number,
+  system: Sys,
+  mode: "comp" | "solo",
+  grid: "truth" | "own",
+  page: ReturnType<typeof pageMetrics> | null,
+  truthN: number,
+  attackN: number,
+) => {
+  const k = `${pi}|${system}|${mode}|${grid}`;
+  const c = agg.get(k) ?? {
+    truthN: 0,
+    attackN: 0,
+    bestHit: 0,
+    bestWritten: 0,
+    fixHit: 0,
+    fixWritten: 0,
+    aBestHit: 0,
+    aBestWritten: 0,
+    aFixHit: 0,
+    aFixWritten: 0,
+  };
+  c.truthN += truthN;
+  c.attackN += attackN;
+  if (page) {
+    c.bestHit += page.best.hit;
+    c.bestWritten += page.best.written;
+    c.fixHit += page.fixed.hit;
+    c.fixWritten += page.fixed.written;
+    c.aBestHit += page.attackBest.attackHit;
+    c.aBestWritten += page.attackBest.attackWritten;
+    c.aFixHit += page.fixed.attackHit;
+    c.aFixWritten += page.fixed.attackWritten;
+  }
+  agg.set(k, c);
+};
+/** System A's page per clip, fixed against best shift (default decode, both grids). */
+interface ClipFix {
+  clip: string;
+  mode: "comp" | "solo";
+  grid: "truth" | "own";
+  truthN: number;
+  bestOffset: number;
+  bestHit: number;
+  fixedOffset: number;
+  fixedTick: number;
+  fixedHit: number;
+  attackN: number;
+  aBestOffset: number;
+  aBestHit: number;
+  aFixHit: number;
+  swing: boolean;
+  failed: boolean;
+}
+const clipFix: ClipFix[] = [];
+const ownFailed: string[] = [];
+for (const [pi, poly] of polys.entries()) {
+  setPoly(poly);
+  for (const { clip, truth, h: h0, rawTicks, med } of loaded) {
     const comp = clip.mode === "comp";
+    // Another decode: only system A changes, so only A is heard and written again.
+    const h = pi === 0 ? h0 : await hear(clip.id, audioPath(clip.id));
+    if (pi > 0) h.notes.oracle = h0.notes.oracle!;
+    const sp = spellings(truth);
+    const attackN = truthAttacks(truth, sp.raw).length;
     const variants: Variant[] = !comp
       ? ["line"]
       : pi === 0
         ? ["chords+strums", "piano", "line"]
         : ["chords+strums"];
-    for (const system of SYS) {
+    for (const system of pi === 0 ? SYS : (["basic-pitch"] as Sys[])) {
       const notes = h.notes[system]!;
       for (const variant of variants) {
         const options: Options =
@@ -733,12 +854,55 @@ for (const [pi, partial] of partials.entries()) {
         if (!score) throw new Error("no score");
         const page = pageMetrics(truth, score, clip.style, comp);
         if (variant === (comp ? "chords+strums" : "line")) {
-          const k = `${partial}|${system}|${clip.mode}`;
-          const c = cmp.get(k) ?? { truthN: 0, written: 0, hit: 0 };
-          c.truthN += truth.notes.length;
-          c.written += page.written;
-          c.hit += page.hit;
-          cmp.set(k, c);
+          addAgg(
+            pi,
+            system,
+            clip.mode,
+            "truth",
+            page,
+            truth.notes.length,
+            attackN,
+          );
+          // The same, with the app's own beats (no known grid).
+          let own: ReturnType<typeof pageMetrics> | null = null;
+          try {
+            const oscore = write(notes, h, "own", truth, null, options);
+            if (oscore) own = pageMetrics(truth, oscore, clip.style, comp);
+          } catch {
+            own = null;
+          }
+          if (!own) ownFailed.push(`${clip.id} ${SNAME[system]}`);
+          addAgg(
+            pi,
+            system,
+            clip.mode,
+            "own",
+            own,
+            truth.notes.length,
+            attackN,
+          );
+          if (pi === 0 && system === "basic-pitch")
+            for (const [grid, pg] of [
+              ["truth", page],
+              ["own", own],
+            ] as const)
+              clipFix.push({
+                clip: clip.id,
+                mode: clip.mode,
+                grid,
+                truthN: truth.notes.length,
+                bestOffset: pg?.best.offset ?? NaN,
+                bestHit: pg?.best.hit ?? 0,
+                fixedOffset: pg?.fixedOffset ?? NaN,
+                fixedTick: pg?.fixedTick ?? NaN,
+                fixedHit: pg?.fixed.hit ?? 0,
+                attackN,
+                aBestOffset: pg?.attackBest.offset ?? NaN,
+                aBestHit: pg?.attackBest.attackHit ?? 0,
+                aFixHit: pg?.fixed.attackHit ?? 0,
+                swing: pg?.swingMarked ?? false,
+                failed: !pg,
+              });
         }
         if (pi > 0) continue;
         const o = analyse(
@@ -855,7 +1019,7 @@ for (const [pi, partial] of partials.entries()) {
         all.push(o);
       }
     }
-    console.log(`PARTIAL=${partial || "(base)"}`, clip.id, "done");
+    console.log(`poly ${pname(poly)}`, clip.id, "done");
   }
 }
 
@@ -964,54 +1128,148 @@ for (const s of SYS)
         )}; ${pct(1 - un.length / rs.length, 0)}% of notes sit on an ambiguous truth tick.`,
     );
   }
-const cmpCell = (partial: string, s: Sys, m: "comp" | "solo") => {
-  const c = cmp.get(`${partial}|${s}|${m}`)!;
-  const r = c.hit / c.truthN;
-  const p = c.written ? c.hit / c.written : 0;
-  return { c, r, p, f: f1(r, p) };
+const rpf = (hit: number, truth: number, written: number) => {
+  const r = truth ? hit / truth : 0;
+  const p = written ? hit / written : 0;
+  return { r, p, f: f1(r, p) };
 };
-const topBase = table(
+const cell3 = (x: { r: number; p: number; f: number }) =>
+  `${pct(x.r)} / ${pct(x.p)} / ${pct(x.f)}`;
+/** The rows of the comparison tables: one per system, and per decode for system A. */
+const SROWS: { s: Sys; pi: number; label: string }[] = [
+  { s: "oracle", pi: 0, label: "O truth notes" },
+  ...polys.map((p, pi) => ({
+    s: "basic-pitch" as Sys,
+    pi,
+    label: `A Basic Pitch, ${pname(p)}`,
+  })),
+  { s: "guitar-gaps", pi: 0, label: "B guitar-gaps" },
+  { s: "dettato", pi: 0, label: "C Dettato" },
+  { s: "yourmt3", pi: 0, label: "D YourMT3+" },
+];
+const aggOf = (pi: number, s: Sys, m: "comp" | "solo", g: "truth" | "own") =>
+  agg.get(`${pi}|${s}|${m}|${g}`)!;
+const scoresOf = (c: Agg) => ({
+  best: rpf(c.bestHit, c.truthN, c.bestWritten),
+  fixed: rpf(c.fixHit, c.truthN, c.fixWritten),
+  aBest: rpf(c.aBestHit, c.attackN, c.aBestWritten),
+  aFixed: rpf(c.aFixHit, c.attackN, c.aFixWritten),
+});
+const topCompact = table(
   [
     "System",
     "Mode",
-    "Truth notes",
-    "Written notes",
-    "recall %",
-    "precision %",
-    "F1 %",
+    "page fixed R",
+    "P",
+    "F1",
+    "attacks fixed R",
+    "P",
+    "F1",
+    "own beats: page best-shift F1",
+    "page fixed F1",
+    "attacks fixed F1",
   ],
-  SYS.flatMap((s) =>
+  SROWS.flatMap((r) =>
     (["comp", "solo"] as const).map((m) => {
-      const x = cmpCell(partials[0]!, s, m);
+      const t = scoresOf(aggOf(r.pi, r.s, m, "truth"));
+      const o = scoresOf(aggOf(r.pi, r.s, m, "own"));
       return [
-        SLABEL[s],
+        r.label,
         m,
-        x.c.truthN,
-        x.c.written,
-        pct(x.r),
-        pct(x.p),
-        pct(x.f),
+        pct(t.fixed.r),
+        pct(t.fixed.p),
+        pct(t.fixed.f),
+        pct(t.aFixed.r),
+        pct(t.aFixed.p),
+        pct(t.aFixed.f),
+        pct(o.best.f),
+        pct(o.fixed.f),
+        pct(o.aFixed.f),
       ];
     }),
   ),
 );
-const pname = (p: string) => (p ? `PARTIAL=${p}` : "base");
-const topCmp = table(
-  [
-    "System",
-    "Mode",
-    ...partials.map((p) => `${pname(p)}: recall / precision / F1 %`),
-  ],
-  SYS.flatMap((s) =>
-    (["comp", "solo"] as const).map((m) => [
-      SLABEL[s],
-      m,
-      ...partials.map((p) => {
-        const x = cmpCell(p, s, m);
-        return `${pct(x.r)} / ${pct(x.p)} / ${pct(x.f)}`;
+const fullTable = (g: "truth" | "own") =>
+  table(
+    [
+      "System",
+      "Mode",
+      "Truth notes / attacks",
+      "page best shift R / P / F1 %",
+      "page fixed R / P / F1 %",
+      "attacks best shift R / P / F1 %",
+      "attacks fixed R / P / F1 %",
+    ],
+    SROWS.flatMap((r) =>
+      (["comp", "solo"] as const).map((m) => {
+        const c = aggOf(r.pi, r.s, m, g);
+        const x = scoresOf(c);
+        return [
+          r.label,
+          m,
+          `${c.truthN} / ${c.attackN}`,
+          cell3(x.best),
+          cell3(x.fixed),
+          cell3(x.aBest),
+          cell3(x.aFixed),
+        ];
       }),
-    ]),
-  ),
+    ),
+  );
+const clipFixRows = (g: "truth" | "own") =>
+  clipFix
+    .filter((c) => c.grid === g)
+    .map((c) => [
+      c.clip,
+      c.mode,
+      c.truthN,
+      c.failed ? "no score" : `${c.bestOffset}`,
+      pct(c.bestHit / c.truthN),
+      c.failed
+        ? "–"
+        : `${c.fixedOffset} (written tick ${c.fixedTick.toFixed(1)})`,
+      pct(c.fixedHit / c.truthN),
+      c.aBestOffset,
+      pct(c.aBestHit / c.attackN),
+      pct(c.aFixHit / c.attackN),
+      c.swing ? "yes" : "",
+    ]);
+const CLIPFIX_HEAD = [
+  "Clip",
+  "Mode",
+  "Truth notes",
+  "best shift (beats)",
+  "page best-shift recall %",
+  "fixed offset (beats)",
+  "page fixed recall %",
+  "attacks best shift (beats)",
+  "attacks best-shift recall %",
+  "attacks fixed recall %",
+  "swing mark",
+];
+/** The marking is a property of the score: triplet-feel clips marked swing, and where the swung eighths went. */
+const swingRows = SYS.flatMap((s) =>
+  (["comp", "solo"] as const).map((m) => {
+    const os = all.filter(
+      (o) =>
+        o.recs[0]?.system === s &&
+        o.recs[0]?.mode === m &&
+        o.recs[0]?.variant === mainVariant(m),
+    );
+    const tri = os.filter((o) => o.tripletFeel);
+    const n = tri.reduce((t, o) => t + o.swungN, 0);
+    const six = tri.reduce((t, o) => t + o.six, 0);
+    const eight = tri.reduce((t, o) => t + o.eight, 0);
+    return [
+      `${SNAME[s]} ${m}`,
+      `${tri.length} of ${os.length}`,
+      tri.filter((o) => o.swingMarked).length,
+      n,
+      six,
+      eight,
+      n - six - eight,
+    ];
+  }),
 );
 const feelRows = loaded.map(({ clip, truth }) => {
   const f = feel(truth);
@@ -1032,7 +1290,8 @@ const feelRows = loaded.map(({ clip, truth }) => {
   ];
 });
 md.push(
-  `# Where the GuitarSet page errors go (true beats as the known grid)\n\n## Page recall, precision and F1 (${pname(partials[0]!)}; main variant: comp = chords + strums, solo = line)\n\nrecall = right truth notes / truth notes; precision = written notes that are some truth note's \`right\` match / written notes in the bars the truth covers; counts summed over the 24 clips, F1 from the summed recall and precision. Checked equal to bench.ts's \`pageMetrics\` for every run.\n\n${topBase}\n\n## Writer modes compared (${partials.length} run${partials.length > 1 ? "s" : ""}: ${partials.map(pname).join(", ")})\n\nSame table, one cell per writer mode (process.env.PARTIAL set before each write; the detailed sections below are for ${pname(partials[0]!)} only).\n\n${topCmp}\n\n## The truth's feel per clip (measured, not assumed from the style)\n\nFor each truth onset, x = its fraction of its beat; for a common lean L (-60 to +60 ms, 5 ms steps, subtracted from every onset) the mean distance in ms to the nearest of the straight set {0, 1/4, 1/2, 3/4, 1} and the triplet set {0, 1/3, 2/3, 1}, over onsets whose nearest position in both sets is not the beat itself; each set takes its best L. Triplet feel = triplet error < 0.7 x straight error and at least 12 onsets counted (counted: at the best straight lean / at the best triplet lean). \"unclear\" = ratio from 0.6 to 1.0. The lean is not applied to the truth ticks.\n\n${table(["Clip", "Mode", "Style", "Tempo", "Counted (s / t)", "Straight err ms @ lean ms", "Triplet err ms @ lean ms", "Ratio", "Verdict", "Flag", "Old (style) assumption", "Verdict changed"], feelRows)}\n\n## Summary\n\n${summary.join("\n")}\n\nShares are of all truth notes; the first of the two column groups below counts every note, the second only notes whose truth tick is not a coin flip. Generated by tests/bench/guitarset/errors.ts from the caches; nothing was run through a model.`,
+  `# Where the GuitarSet page errors go (true beats as the known grid)\n\n${topCompact}\n\nR / P / F1 in %, summed over the 24 clips (comp: chords + strums, solo: line); F1 from the summed recall and precision. **page** = a note is right when a written note of its pitch sits at its (bar, tick); **attacks** = pitch ignored: a truth attack (truth onsets within 45 ms of the group's first onset are one attack, its tick is the one most of its notes were assigned) is right when a written tick is there; attack precision = right attacks / distinct written ticks in the bars the truth covers (a held chord's start counts as a written attack in comp). **fixed** = the written score's bars are used as they are (whole-beat offset from the score's own time map, see below); **best shift** = the best of the whole-beat offsets -8 to 8, which forgives a score whose bars are shifted. The left block gives the writer the true beats and downbeats as a known grid; the **own beats** block gives it the app's own analysis and map as hints (no known grid). Rows for system A are each decode (A in solo mode is the app's \`decodeLine\`, which \`POLY\` does not change, so its solo rows repeat); the strict one is \`POLY=onset,frame\`.\n\n## How the scores are made\n\n**Acceptable spellings.** In a clip whose measured feel is triplet, a truth note at tick 8 of a beat in which NO truth note sits at tick 4 is a swung eighth: a written note of its pitch at tick 6 OR tick 8 counts (still one written note per truth note). A truth note at tick 8 in a beat that has a truth note at tick 4 is a real triplet: only tick 8. Straight-feel clips: only the truth tick. This no longer depends on whether the writer marked the score swing; the marking is reported on its own (table below).\n\n**Fixed origin.** The written score counts ticks from its first full bar line (\`pickup\` ticks before it are negative); the truth counts them from its first downbeat (truth tick 0 = \`truth.beats[barBeats[0]]\`). \`score.tickAt(t)\` gives the written tick (a fraction) that second \`t\` falls on, shifts for pickups and intros included. With T = \`tickAt(time of the truth's first downbeat)\`, the fixed offset is minus T rounded to a whole beat of 12 ticks (clamped to -8 to 8 beats, as the search is), i.e. written tick + offset x 12 = truth tick, with written bar 1 beat 1 = the truth's if T is 0. Offset 0 in this sense means the written bar 1 beat 1 is the truth's first downbeat; a score that starts a bar or a beat early or late is scored as shifted, which best shift forgives. The per-clip table shows both offsets.\n\n## Page scores, truth grid (known beats)\n\n${fullTable("truth")}\n\n## Page scores, the app's own beats (hints, no known grid)\n\n${fullTable("own")}${ownFailed.length ? `\n\nThe writer gave no score for: ${ownFailed.join(", ")} (counted as nothing written).` : ""}\n\n## System A per clip: fixed against best shift (${pname(polys[0]!)})\n\nOwn beats:\n\n${table(CLIPFIX_HEAD, clipFixRows("own"))}\n\nTruth grid:\n\n${table(CLIPFIX_HEAD, clipFixRows("truth"))}\n\n## Swung eighths: where they were written, and the swing mark (truth grid)\n\nOnly triplet-feel clips. The swung eighths are the truth notes at tick 8 of a beat with no tick 4; of those that were right, how many sit at written tick 6 and how many at tick 8 (best shift). The mark is a property of the score: how many of the triplet-feel clips the writer marked swing.\n\n${table(["Source, mode", "triplet-feel clips (of all)", "marked swing", "swung eighths in the truth", "right at tick 6", "right at tick 8", "not right"], swingRows)}\n\n` +
+    `## The truth's feel per clip (measured, not assumed from the style)\n\nFor each truth onset, x = its fraction of its beat; for a common lean L (-60 to +60 ms, 5 ms steps, subtracted from every onset) the mean distance in ms to the nearest of the straight set {0, 1/4, 1/2, 3/4, 1} and the triplet set {0, 1/3, 2/3, 1}, over onsets whose nearest position in both sets is not the beat itself; each set takes its best L. Triplet feel = triplet error / straight error < 1.2 and at least 5 onsets counted (counted: at the best straight lean / at the best triplet lean). \"unclear\" = ratio from 1.0 to 1.8. The lean is not applied to the truth ticks.\n\n${table(["Clip", "Mode", "Style", "Tempo", "Counted (s / t)", "Straight err ms @ lean ms", "Triplet err ms @ lean ms", "Ratio", "Verdict", "Flag", "Old (style) assumption", "Verdict changed"], feelRows)}\n\n## Summary\n\n${summary.join("\n")}\n\nShares are of all truth notes; the first of the two column groups below counts every note, the second only notes whose truth tick is not a coin flip. Generated by tests/bench/guitarset/errors.ts from the caches; nothing was run through a model.`,
 );
 
 md.push(

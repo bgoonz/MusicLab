@@ -475,12 +475,81 @@ export function truthTick(
   return (i - truth.barBeats[0]!) * 12 + Math.round((frac * 12) / unit) * unit;
 }
 
+const modN = (a: number, n: number) => ((a % n) + n) % n;
+/**
+ * The truth's ticks and the spellings a written note may have. In a triplet-feel clip a truth note at tick 8
+ * of a beat in which no truth note sits at tick 4 is a swung eighth: written tick 6 (swing, straight eighths)
+ * and written tick 8 (a triplet's last note) both count. A tick 8 in a beat that also has a tick 4 is a real
+ * triplet: only 8. Straight clips: only the tick itself. Independent of what the written score is.
+ */
+export function spellings(truth: Truth) {
+  const triplet = feel(truth).triplet;
+  const raw = truth.notes.map((n) => truthTick(truth, n.time, triplet));
+  const has4 = new Set(
+    raw.filter((t) => modN(t, 12) === 4).map((t) => Math.floor(t / 12)),
+  );
+  /** Accepted written ticks for a truth tick, the tick itself first. */
+  const accepts = (tick: number): number[] =>
+    triplet && modN(tick, 12) === 8 && !has4.has(Math.floor(tick / 12))
+      ? [tick, tick - 2]
+      : [tick];
+  return { triplet, raw, accepts };
+}
+
+/** Truth attacks: onsets within 45 ms of a group's first onset are one attack; its tick is the one most notes took. */
+export function truthAttacks(truth: Truth, raw: number[]) {
+  const order = truth.notes
+    .map((_, i) => i)
+    .sort((a, b) => truth.notes[a]!.time - truth.notes[b]!.time);
+  const out: { tick: number; n: number }[] = [];
+  for (let s = 0; s < order.length; ) {
+    let e = s;
+    while (
+      e + 1 < order.length &&
+      truth.notes[order[e + 1]!]!.time - truth.notes[order[s]!]!.time <= 0.045
+    )
+      e++;
+    const votes = new Map<number, number>();
+    for (let k = s; k <= e; k++)
+      votes.set(raw[order[k]!]!, (votes.get(raw[order[k]!]!) ?? 0) + 1);
+    const [tick] = [...votes.entries()].sort(
+      (a, b) => b[1] - a[1] || a[0] - b[0],
+    )[0]!;
+    out.push({ tick, n: e - s + 1 });
+    s = e + 1;
+  }
+  return out;
+}
+
+/** One page score at one whole-beat offset (written tick + offset x 12 = truth tick). */
+export interface PageAt {
+  offset: number;
+  hit: number; // truth notes written at an accepted (bar, tick) with their pitch
+  written: number; // written notes in the bars the truth covers
+  six: number; // of the hits, swung eighths written at tick 6
+  eight: number; // of the hits, swung eighths written at tick 8
+  attackHit: number; // truth attacks with a written attack at an accepted tick (pitch ignored)
+  attackWritten: number; // distinct written ticks in the bars the truth covers
+}
+
 export interface Page {
-  exact: number; // share of truth notes written at the right (bar, tick, midi)
+  exact: number; // share of truth notes written at the right (bar, tick, midi), best whole-beat offset
   hit: number; // the same, as a count
   written: number; // written notes in the bars the truth covers
   precision: number; // hit / written
   offset: number; // the whole-beat offset that aligned best
+  truthN: number;
+  attackN: number;
+  /** Note score at the best offset (the one `exact` is). */
+  best: PageAt;
+  /** Attack score at the offset that is best for attacks. */
+  attackBest: PageAt;
+  /** Offset 0 only: written bar 1 beat 1 lies on the truth's first downbeat (see `fixedOffset`). */
+  fixed: PageAt;
+  /** The whole-beat offset that puts the written score's bars on the truth's: minus the written tick at the truth's first downbeat time, rounded to a beat. */
+  fixedOffset: number;
+  fixedTick: number; // that written tick, unrounded
+  swingMarked: boolean;
   strum?: {
     recall: number;
     precision: number;
@@ -489,7 +558,11 @@ export interface Page {
     truth: number;
   };
 }
-/** Written notes against truth positions, the system's bars aligned to the truth's by the best whole-beat offset. */
+/**
+ * Written notes against truth positions. Best shift: the system's bars aligned to the truth's by the best
+ * whole-beat offset (-8 to 8). Fixed: the offset that makes the written first full bar line the truth's
+ * first downbeat, from the score's own time map (`tickAt`), rounded to a whole beat.
+ */
 export function pageMetrics(
   truth: Truth,
   score: SongScore,
@@ -499,58 +572,101 @@ export function pageMetrics(
   const notes = score.parts.flatMap((p) => p.notes);
   const perBar = barTicks(score.meter);
   void style;
-  const triplet = feel(truth).triplet;
-  const fix = (t: number) =>
-    triplet && score.swing && ((t % 12) + 12) % 12 === 8 ? t - 2 : t;
-  const ref = truth.notes.map((n) => ({
-    tick: fix(truthTick(truth, n.time, triplet)),
-    midi: n.midi,
+  const { triplet, raw, accepts } = spellings(truth);
+  const ref = raw.map((t, i) => ({
+    ticks: accepts(t),
+    midi: truth.notes[i]!.midi,
   }));
+  const att = truthAttacks(truth, raw).map((a) => accepts(a.tick));
   const pos = (g: number, per: number) =>
     `${Math.floor(g / per)}:${((g % per) + per) % per}`;
-  let best = { exact: -1, offset: 0 };
-  for (let o = -8; o <= 8; o++) {
+  const per = (t: number) => Math.floor(t / 48);
+  const lo = Math.min(...raw.map(per));
+  const hi = Math.max(...raw.map(per));
+  const starts = new Set(notes.map((n) => n.start));
+  const at = (o: number): PageAt => {
     const pool = new Map<string, number>();
     for (const n of notes) {
       const k = `${pos(n.start + o * 12, perBar)}:${n.midi}`;
       pool.set(k, (pool.get(k) ?? 0) + 1);
     }
-    let hit = 0;
+    let hit = 0,
+      six = 0,
+      eight = 0;
     for (const r of ref) {
-      const k = `${pos(r.tick, 48)}:${r.midi}`;
-      const c = pool.get(k) ?? 0;
-      if (c) {
+      for (const t of r.ticks) {
+        const k = `${pos(t, 48)}:${r.midi}`;
+        const c = pool.get(k) ?? 0;
+        if (!c) continue;
         hit++;
         pool.set(k, c - 1);
+        if (r.ticks.length > 1) t === r.ticks[0] ? eight++ : six++;
+        break;
       }
     }
-    if (hit > best.exact) best = { exact: hit, offset: o };
+    const written = notes.filter((n) => {
+      const bar = Math.floor((n.start + o * 12) / perBar);
+      return bar >= lo && bar <= hi;
+    }).length;
+    const wt = new Set<string>();
+    for (const s of starts) wt.add(pos(s + o * 12, perBar));
+    let attackHit = 0;
+    for (const ticks of att)
+      for (const t of ticks) {
+        const k = pos(t, 48);
+        if (!wt.has(k)) continue;
+        wt.delete(k);
+        attackHit++;
+        break;
+      }
+    let attackWritten = 0;
+    for (const s of starts) {
+      const bar = Math.floor((s + o * 12) / perBar);
+      if (bar >= lo && bar <= hi) attackWritten++;
+    }
+    return { offset: o, hit, written, six, eight, attackHit, attackWritten };
+  };
+  const all: PageAt[] = [];
+  for (let o = -8; o <= 8; o++) all.push(at(o));
+  let best = all[0]!;
+  let attackBest = all[0]!;
+  for (const a of all) {
+    if (a.hit > best.hit) best = a;
+    if (a.attackHit > attackBest.attackHit) attackBest = a;
   }
-  const per = (t: number) => Math.floor(t / 48);
-  const lo = Math.min(...ref.map((r) => per(r.tick)));
-  const hi = Math.max(...ref.map((r) => per(r.tick)));
-  const written = notes.filter((n) => {
-    const bar = Math.floor((n.start + best.offset * 12) / perBar);
-    return bar >= lo && bar <= hi;
-  }).length;
+  // The fixed origin: where the written ticks put the truth's first downbeat.
+  const t0 = truth.beats[truth.barBeats[0]!]!;
+  const fixedTick = score.tickAt ? score.tickAt(t0) : NaN;
+  const fixedOffset = Number.isFinite(fixedTick)
+    ? Math.max(-8, Math.min(8, -Math.round(fixedTick / 12)))
+    : 0;
+  const fixed = at(fixedOffset);
   const page: Page = {
-    exact: best.exact / ref.length,
-    hit: best.exact,
-    written,
-    precision: written ? best.exact / written : 0,
+    exact: best.hit / ref.length,
+    hit: best.hit,
+    written: best.written,
+    precision: best.written ? best.hit / best.written : 0,
     offset: best.offset,
+    truthN: ref.length,
+    attackN: att.length,
+    best,
+    attackBest,
+    fixed,
+    fixedOffset,
+    fixedTick,
+    swingMarked: score.swing === true,
   };
   if (comp) {
     // Written attacks: each start tick once, at the earliest played time among its notes; a strum = ≥2 notes.
-    const at = new Map<number, { time: number; n: number }>();
+    const atk = new Map<number, { time: number; n: number }>();
     for (const n of notes) {
-      const a = at.get(n.start) ?? { time: Infinity, n: 0 };
-      at.set(n.start, {
+      const a = atk.get(n.start) ?? { time: Infinity, n: 0 };
+      atk.set(n.start, {
         time: Math.min(a.time, n.time ?? Infinity),
         n: a.n + 1,
       });
     }
-    const chords = [...at.entries()].filter(([, a]) => a.n >= 2);
+    const chords = [...atk.entries()].filter(([, a]) => a.n >= 2);
     const wt = chords
       .map(([, a]) => a.time)
       .filter(Number.isFinite)
@@ -563,7 +679,7 @@ export function pageMetrics(
     ).length;
     const ticks = new Set(chords.map(([s]) => s + best.offset * 12));
     const onSixteenth = truth.strums.filter((t) =>
-      ticks.has(fix(truthTick(truth, t, triplet))),
+      accepts(truthTick(truth, t, triplet)).some((k) => ticks.has(k)),
     ).length;
     page.strum = {
       recall: truth.strums.length ? hits / truth.strums.length : 0,
