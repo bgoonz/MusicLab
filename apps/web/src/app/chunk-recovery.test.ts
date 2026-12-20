@@ -1,15 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  LEAVING_MS,
   RELOADED_KEY,
   RETRY_SAME_BUILD_MS,
   StaleChunkError,
   isChunkLoadError,
+  isLeaving,
   isReloading,
   isStuck,
   loadChunk,
   onRecoveryChange,
   recoverFromStaleChunk,
   setRecoveryEnv,
+  watchForLeaving,
   type RecoveryEnv,
 } from "./chunk-recovery";
 import { lazyRoute } from "./lazy-route";
@@ -159,6 +162,122 @@ describe("recoverFromStaleChunk", () => {
     tab.storage.set(RELOADED_KEY, String(tab.time - 1_000));
     expect(recoverFromStaleChunk()).toBe(true);
     expect(tab.reloads).toBe(1);
+  });
+});
+
+describe("leaving the page", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  /** A window, with the Navigation API only where the browser has it. */
+  function fakeWindow({ navigation = false } = {}) {
+    const win = Object.assign(
+      new EventTarget(),
+      navigation ? { navigation: new EventTarget() } : {},
+    ) as EventTarget & { navigation?: EventTarget };
+    watchForLeaving(win);
+    return {
+      send: (type: string, init: object = {}) =>
+        void win.dispatchEvent(Object.assign(new Event(type), init)),
+      navigate: (sameDocument: boolean) =>
+        void win.navigation!.dispatchEvent(
+          Object.assign(new Event("navigate"), {
+            destination: { sameDocument },
+          }),
+        ),
+    };
+  }
+
+  it("doesn't reload for downloads given up because the page is being left", () => {
+    const tab = fakeTab();
+    const win = fakeWindow();
+    win.send("beforeunload");
+    expect(recoverFromStaleChunk()).toBe(false);
+    vi.advanceTimersByTime(LEAVING_MS - 1);
+    expect(recoverFromStaleChunk()).toBe(false);
+    win.send("pagehide");
+    vi.advanceTimersByTime(LEAVING_MS - 1);
+    expect(tab.reloads).toBe(0);
+    expect(tab.storage.has(RELOADED_KEY)).toBe(false);
+    expect(isStuck()).toBe(false);
+  });
+
+  it("notices the leave on an iPhone, which sends navigate but no beforeunload", () => {
+    const tab = fakeTab();
+    fakeWindow({ navigation: true }).navigate(false);
+    expect(recoverFromStaleChunk()).toBe(false);
+    expect(tab.reloads).toBe(0);
+  });
+
+  it("still reloads for a missing chunk after the router's own page change", () => {
+    const tab = fakeTab();
+    fakeWindow({ navigation: true }).navigate(true);
+    expect(isLeaving()).toBe(false);
+    expect(recoverFromStaleChunk()).toBe(true);
+    expect(tab.reloads).toBe(1);
+  });
+
+  it("recovers as usual once a cancelled leave (or a download) is over", () => {
+    const tab = fakeTab();
+    fakeWindow().send("beforeunload");
+    vi.advanceTimersByTime(LEAVING_MS + 1);
+    expect(isLeaving()).toBe(false);
+    expect(isStuck()).toBe(false);
+    expect(recoverFromStaleChunk()).toBe(true);
+    expect(tab.reloads).toBe(1);
+  });
+
+  it("offers Reload when a chunk went missing during a leave that came to nothing", () => {
+    const tab = fakeTab();
+    fakeWindow().send("beforeunload");
+    recoverFromStaleChunk();
+    const changes = vi.fn();
+    const stop = onRecoveryChange(changes);
+    vi.advanceTimersByTime(LEAVING_MS + 1);
+    expect(isStuck()).toBe(true);
+    expect(changes).toHaveBeenCalledTimes(1);
+    // Never by itself: a slow page may still be on its way. The automatic reload isn't used up.
+    expect(tab.reloads).toBe(0);
+    expect(recoverFromStaleChunk()).toBe(true);
+    stop();
+  });
+
+  it("counts from the last sign of leaving", () => {
+    fakeTab();
+    const win = fakeWindow();
+    win.send("beforeunload");
+    vi.advanceTimersByTime(LEAVING_MS - 100);
+    win.send("beforeunload");
+    vi.advanceTimersByTime(LEAVING_MS - 100);
+    expect(isLeaving()).toBe(true);
+  });
+
+  it("reloads a page restored by Back if it lost code while it was being left", () => {
+    const tab = fakeTab();
+    const win = fakeWindow();
+    win.send("beforeunload");
+    recoverFromStaleChunk();
+    win.send("pagehide", { persisted: true });
+    win.send("pageshow", { persisted: true });
+    expect(tab.reloads).toBe(1);
+  });
+
+  it("leaves a whole page restored by Back alone, with recovery on", () => {
+    const tab = fakeTab();
+    const win = fakeWindow();
+    win.send("pagehide", { persisted: true });
+    win.send("pageshow", { persisted: true });
+    expect(tab.reloads).toBe(0);
+    expect(recoverFromStaleChunk()).toBe(true);
+  });
+
+  it("isn't fooled by the page's first pageshow, which a leave can set off", () => {
+    const tab = fakeTab();
+    const win = fakeWindow();
+    win.send("beforeunload");
+    win.send("pageshow", { persisted: false });
+    expect(recoverFromStaleChunk()).toBe(false);
+    expect(tab.reloads).toBe(0);
   });
 });
 

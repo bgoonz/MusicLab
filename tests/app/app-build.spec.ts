@@ -268,6 +268,36 @@ test.describe("the app's own build", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   });
 
+  test("leaving while page code is still downloading goes to the new page, never a reload of the old one", async ({
+    page,
+  }) => {
+    // WebKit gives up the page's downloads as soon as a full page load starts, which used to look like a
+    // deploy: the reload beat the new page (app/chunk-recovery.ts). The page's code never arrives here, and
+    // the new page is slow enough for a reload to win.
+    let asked = () => {};
+    const downloading = new Promise<void>((resolve) => (asked = resolve));
+    await page.route(
+      (url) =>
+        url.hostname === "localhost" &&
+        /^\/assets\/SettingsPage-[^.]+\.js$/.test(url.pathname),
+      () => asked(),
+    );
+    await page.route("**/practice/online-metronome", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1_000));
+      await route.continue();
+    });
+    await open(page, "/");
+    await page.getByTestId("tab-settings").tap();
+    await downloading;
+    await page.goto("/practice/online-metronome");
+    await expect(page).toHaveURL(/\/practice\/online-metronome$/);
+    expect(
+      await page.evaluate(() =>
+        sessionStorage.getItem("practice-lab:reloaded-for-chunk"),
+      ),
+    ).toBeNull();
+  });
+
   test("a call stops the playing tool and says why; headphones going away don't", async ({
     page,
   }) => {

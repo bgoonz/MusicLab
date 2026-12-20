@@ -33,7 +33,7 @@ Feature flags (`app/flags.tsx`, `app/features.ts`) are not a provider. `useFlag`
 
 ## First paint
 
-The Library (`/`) and the Templates page are imported up front. Every other page is `lazyRoute` (`app/lazy-route.tsx`). A chunk that 404s after a deploy is handled by `app/chunk-recovery.ts`: the page reloads the same address once, instead of showing a blank error. Use `lazyRoute` for a page and `lazyChunk` for any other deferred component. A bare `lazy()` does not recover.
+The Library (`/`) and the Templates page are imported up front. Every other page is `lazyRoute` (`app/lazy-route.tsx`). A chunk that 404s after a deploy is handled by `app/chunk-recovery.ts`: the page reloads the same address once, instead of showing a blank error. It does not reload while the page is being left by a full page load, because Safari and Firefox give up the page's downloads then. Use `lazyRoute` for a page and `lazyChunk` for any other deferred component. A bare `lazy()` does not recover.
 
 `preloadPage(pathname)` starts the matching chunk before render, and the template HTML when the route is a practice page. Public pages are also pre-rendered to static HTML ([chapter 9](09-build-deploy-and-config.md)), so the first paint has real text before React loads.
 
