@@ -65,7 +65,7 @@ Bryan approved the Sunburst mockups page by page; this builds them. Branch `clau
   and in the tools (shared SDK styles, `--lab-highlight`), and every page header has a drawing. **Phones show no
   drawings or tool pictures**, on the web or in the apps (`art.css`).
 - **Tool pictures** ([note](docs/features/tool-pictures.md)): a new AI tool's screenshot goes to GPT Image 2.6
-  Sunburst, which draws its card. A build paid with credits pays for its picture in credits (about 7); free AI and
+  Sunburst, which draws its card. With credits it is part of the build's one cost (about 7 of them, never shown apart); free AI and
   own-key builds are ours, up to **$4 a month** (`PICTURES_MONTHLY_USD`, Bryan). The Worker reads who paid from
   `run_results`.
 - **After the deploy:** check one real picture and its cost, then Admin › Moderation › **Draw N missing pictures** for

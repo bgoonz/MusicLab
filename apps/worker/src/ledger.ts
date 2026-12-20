@@ -648,6 +648,18 @@ export class CreditLedger {
     return row?.n ?? 0;
   }
 
+  /** How a hold ended ("ok", "failed", "expired"), "open" while it runs, or null when there is none. */
+  async holdState(id: string): Promise<string | null> {
+    const row = await this.db
+      .prepare(
+        "SELECT settled_at AS settledAt, outcome FROM credit_holds WHERE id = ?",
+      )
+      .bind(id)
+      .first<{ settledAt: number | null; outcome: string | null }>();
+    if (!row) return null;
+    return row.settledAt === null ? "open" : (row.outcome ?? "").split(":")[0]!;
+  }
+
   /** How many of this person's holds with ids starting `prefix` were made since `since`. */
   async countHolds(
     uid: string,
@@ -757,10 +769,16 @@ export class CreditLedger {
   }
 
   /** The account's ledger, newest first. */
+  /** Newest first. A tool's picture is part of its build (picture.ts), so the two are one entry, at their total. */
   async history(uid: string, limit = 50): Promise<CreditEntry[]> {
     const statement = this.db
       .prepare(
-        "SELECT id, uid, kind, amount_micro AS amountMicro, balance_after_micro AS balanceAfterMicro, ref, note, created_at AS createdAt FROM credit_entries WHERE uid = ? ORDER BY created_at DESC, rowid DESC LIMIT ?",
+        `SELECT e.id, e.uid, e.kind, e.amount_micro + COALESCE(p.amount_micro, 0) AS amountMicro,
+                e.balance_after_micro + COALESCE(p.amount_micro, 0) AS balanceAfterMicro, e.ref, e.note, e.created_at AS createdAt
+           FROM credit_entries e
+           LEFT JOIN credit_entries p ON p.uid = e.uid AND p.kind = 'usage' AND e.kind = 'usage' AND p.ref = 'picture:' || e.ref
+          WHERE e.uid = ? AND substr(COALESCE(e.ref, ''), 1, 8) <> 'picture:'
+          ORDER BY e.created_at DESC, e.rowid DESC LIMIT ?`,
       )
       .bind(uid, limit);
     return (await statement.all<CreditEntry>()).results;

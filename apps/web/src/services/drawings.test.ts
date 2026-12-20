@@ -53,6 +53,11 @@ describe("drawTool", () => {
       expect.objectContaining({ run: "run-1234" }),
     );
   });
+  it("answers with what the build cost in all", async () => {
+    const cost = { paid: true, credits: 31, chargedMicro: 220_000 } as const;
+    const t = setup({ image: DRAWING, cost });
+    expect(await t.draw({ id: "cost-one" }, user, "run-1234")).toEqual(cost);
+  });
   it("never asks signed out, and never draws a tool twice", async () => {
     const t = setup({ image: DRAWING }, { id: "me-two", ownerId: "me" });
     await t.draw({ id: "two" }, { id: "guest", isGuest: true } as AppUser);

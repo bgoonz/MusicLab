@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import type { Tool } from "@practice-lab/protocol";
+import type { RunCost, Tool } from "@practice-lab/protocol";
 import { useServices } from "../app/services";
 import { useAiOff } from "../app/settings";
 import { addPublishedImage } from "../services/community";
@@ -21,6 +21,8 @@ import {
 export function useThumbnailCapture(
   record: ToolRecord | null,
   shown: Tool | null,
+  /** Told when the picture is done with, drawn or not, and what the build cost in all if credits paid. */
+  onDone?: (run: string | undefined, cost?: RunCost) => void,
 ): ((image: string) => void) | undefined {
   const { tools, community, user, auth } = useServices();
   const aiOff = useAiOff();
@@ -36,7 +38,8 @@ export function useThumbnailCapture(
   if (record.thumbnail?.versionId === record.currentVersionId) return undefined;
 
   return (image: string) => {
-    void (async () => {
+    const run = buildRunOf(record.id);
+    void (async (): Promise<RunCost | undefined> => {
       const [latest, version] = await Promise.all([
         tools.get(record.id),
         tools.current(record.id),
@@ -48,16 +51,16 @@ export function useThumbnailCapture(
         version.tool.html !== shown.html ||
         !wantsThumbnail(latest, version)
       )
-        return;
-      if (taken.current.has(version.id)) return;
+        return undefined;
+      if (taken.current.has(version.id)) return undefined;
       const thumbnail = checkedThumbnail(image, version.id);
-      if (!thumbnail) return;
+      if (!thumbnail) return undefined;
       taken.current.add(version.id);
       try {
         await tools.setThumbnail(record.id, thumbnail);
       } catch {
         taken.current.delete(version.id);
-        return;
+        return undefined;
       }
       await addPublishedImage(
         community,
@@ -68,7 +71,7 @@ export function useThumbnailCapture(
       ).catch(() => {});
       // A tool AI made is drawn once in the site's own style, from this screenshot (services/drawings.ts).
       if (AI_KINDS.includes(version.kind) && !aiOff)
-        await drawTool(
+        return drawTool(
           {
             api: FREE_API,
             idToken: () => auth.idToken(),
@@ -78,10 +81,12 @@ export function useThumbnailCapture(
           },
           latest,
           thumbnail.image,
-          buildRunOf(record.id),
+          run,
         );
-    })().catch(() => {
-      /* the card keeps its label */
-    });
+      return undefined;
+    })()
+      // No picture: the card keeps its label.
+      .catch(() => undefined)
+      .then((cost) => onDone?.(run, cost));
   };
 }

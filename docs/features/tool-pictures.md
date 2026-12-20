@@ -20,17 +20,22 @@ there is none, the card shows its category's drawing.
 
 ## Who pays
 
-The picture is part of what the tool cost (Bryan, 19 December 2026):
+The picture is part of what building a tool costs (Bryan, 19 December 2026), never a charge of its own on screen:
 
 | The tool was built with | The picture is paid by |
 | --- | --- |
-| Credits | The person's credits: the real cost, about 7 credits, held before it is drawn and charged only if it arrives. It shows in Plan & billing as "A new tool's picture". |
+| Credits | The same credits, as part of the build: its real cost (about 7 credits), only if it arrives |
 | Free AI | Practice Lab, inside the monthly cap |
 | The person's own key | Practice Lab, inside the monthly cap |
 
-The app sends the id of the hosted run that built the tool, and the Worker looks up who paid for that run
-(`run_results.paid`), so the app's word is never taken. No run, or someone else's: Practice Lab pays. Out of
-credits: no picture then; publishing the tool later draws it at our cost.
+- **One total.** Every figure for a build includes the picture: "about N tool builds" on the credit packs
+  (`credit-math.ts`), the Workshop's "Cost N credits" (it waits for the picture, at most 2 minutes) and the one line in
+  Plan & billing (`CreditLedger.history` joins the two). The ledger keeps them apart: the picture's ref is
+  `picture:<the build's ref>`.
+- **Who paid** comes from the Worker's own record of the run (`run_results`), never from the app. No run, or someone
+  else's: Practice Lab pays.
+- **Once a build.** A build's picture is never charged twice. One that failed is drawn again at our cost. Too few credits
+  left: no picture then; publishing the tool later draws it at our cost.
 
 ## The monthly cap
 

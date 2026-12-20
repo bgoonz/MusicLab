@@ -83,9 +83,7 @@ function describe(entry: HistoryEntry) {
         ? T.activity.kinds.relay
         : entry.ref?.startsWith("help:")
           ? T.activity.kinds.help
-          : entry.ref?.startsWith("picture:")
-            ? T.activity.kinds.picture
-            : T.activity.kinds.usage;
+          : T.activity.kinds.usage;
     case "refund":
       return entry.amountMicro > 0
         ? T.activity.kinds.refundFailed

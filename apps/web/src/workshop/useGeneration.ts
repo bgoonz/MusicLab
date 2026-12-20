@@ -414,6 +414,9 @@ export function useGeneration(deps: GenerationDeps) {
       summary: `${result.summary || "Your tool is ready."}${linked ? " It's linked to your lesson plan." : ""}`,
       usage: result.usage,
       ...(result.cost ? { cost: result.cost } : {}),
+      ...(result.cost?.paid && run.runId
+        ? { costRun: run.runId, costPending: true }
+        : {}),
       ...(run.pick ? { pick: run.pick } : {}),
     });
     finishBuild(owner, run.historyId, {

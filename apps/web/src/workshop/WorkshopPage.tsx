@@ -27,6 +27,7 @@ import { PermissionBadges } from "../tool/PermissionBadges";
 import { AiBar } from "./AiBar";
 import { AiProgress } from "../app/AiProgress";
 import { usePromptImages } from "./PromptPictures";
+import { COST_WAIT_MS, withTotal } from "./run-cost";
 import { useGeneration } from "./useGeneration";
 import { useLessonLink } from "./useLessonLink";
 import { useToolRun } from "./useToolRun";
@@ -233,7 +234,18 @@ function Workshop() {
   const snapshot = useThumbnailCapture(
     subject.kind === "saved" ? subject.record : null,
     tool,
+    (run, cost) => setGen((state) => withTotal(state, run, cost)),
   );
+  // No picture came of it (the tool never ran, or it is taking too long): say what is known.
+  const { costRun, costPending } = gen;
+  useEffect(() => {
+    if (!costPending) return;
+    const timer = setTimeout(
+      () => setGen((state) => withTotal(state, costRun)),
+      COST_WAIT_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [costRun, costPending, setGen]);
 
   /** Run what's in the editor, saving it as a version if it changed. */
   async function runSource(text = source) {

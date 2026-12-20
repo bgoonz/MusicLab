@@ -158,7 +158,10 @@ export interface FreeAppDeps {
     limits: StemsLimits;
   };
   /** Drawn pictures of the tools people build (picture.ts); absent, or a monthly cap of 0, turns them off. */
-  pictures?: { uses: PictureUses; draw(request: PictureRequest, paid: boolean): Promise<DrawOutcome> };
+  pictures?: {
+    uses: PictureUses;
+    draw(request: PictureRequest, paid: boolean): Promise<DrawOutcome>;
+  };
   /** Paid generation credits (phase 17); absent until billing is set up. */
   ledger?: CreditLedger;
   /**
@@ -230,6 +233,21 @@ function pausedDraft(result: string | null): BuildDraft | null {
       typeof draft.model === "string" &&
       Array.isArray(draft.problems)
       ? draft
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The charge of a finished build paid with credits, from its own record; null when credits weren't charged. */
+function chargedBuild(
+  run: { status: string; paid: number; result: string | null } | null,
+): { ref: string; chargedMicro: number } | null {
+  if (!run?.paid || run.status !== "done" || !run.result) return null;
+  try {
+    const { cost } = JSON.parse(run.result) as { cost?: unknown };
+    return isRunCost(cost) && cost.paid && cost.ref && cost.chargedMicro > 0
+      ? { ref: cost.ref, chargedMicro: cost.chargedMicro }
       : null;
   } catch {
     return null;
@@ -1661,6 +1679,7 @@ export function createFreeApp(deps: FreeAppDeps) {
           ...(balance
             ? { balanceCredits: credits(Math.max(0, balance.availableMicro)) }
             : {}),
+          ref: holdId,
         } satisfies RunCost;
       },
       {
@@ -2907,78 +2926,96 @@ export function createFreeApp(deps: FreeAppDeps) {
   // A drawing of a tool someone built, in the site's own style (picture.ts). It is part of what the tool cost: a
   // tool built with credits pays for it in credits, anything else is the owners', inside its own monthly cap.
   // "none" is a normal answer: the card keeps the drawing of its category.
-  app.post(
-    "/free/picture",
-    bodyLimit({ maxSize: 420 * 1024 }),
-    async (c) => {
-      c.header("Cache-Control", "no-store");
-      const limits = config.pictures;
-      if (!deps.pictures || limits.monthlyUsd <= 0)
-        return c.json({ status: "none", reason: "off" });
-      if (!(await appChecked(c)))
-        return c.json({ status: "none", reason: "app_check" }, 403);
-      const request = pictureRequest(await c.req.json().catch(() => null));
-      if (!request)
-        return c.json({ error: "Send the tool's title and screenshot." }, 400);
-      const uid = c.get("uid");
-      const id = crypto.randomUUID();
-      // Who paid for the build is read from its own record, never taken from the app.
-      const run =
-        request.run && deps.ledger && billingFor(uid)
-          ? await store.runResult(uid, request.run)
-          : null;
-      if (run?.paid && deps.ledger) {
-        const at = now().getTime();
-        if (
-          (await deps.ledger.countHolds(
-            uid,
-            PICTURE_HOLD_PREFIX,
-            at - 24 * 60 * 60 * 1000,
-          )) >= limits.paidPerDay
-        )
-          return c.json({ status: "none", reason: "limit" });
-        const holdId = `${PICTURE_HOLD_PREFIX}${id}`;
-        const paid = await deps.ledger.hold({
+  app.post("/free/picture", bodyLimit({ maxSize: 420 * 1024 }), async (c) => {
+    c.header("Cache-Control", "no-store");
+    const limits = config.pictures;
+    if (!deps.pictures || limits.monthlyUsd <= 0)
+      return c.json({ status: "none", reason: "off" });
+    if (!(await appChecked(c)))
+      return c.json({ status: "none", reason: "app_check" }, 403);
+    const request = pictureRequest(await c.req.json().catch(() => null));
+    if (!request)
+      return c.json({ error: "Send the tool's title and screenshot." }, 400);
+    const uid = c.get("uid");
+    const id = crypto.randomUUID();
+    // Who paid for the build is read from its own record, never taken from the app.
+    const run =
+      request.run && deps.ledger && billingFor(uid)
+        ? await store.runResult(uid, request.run)
+        : null;
+    const build = chargedBuild(run);
+    const holdId = build && `${PICTURE_HOLD_PREFIX}${build.ref}`;
+    const before = holdId ? await deps.ledger!.holdState(holdId) : null;
+    // One picture a build: never charged twice. One that failed is drawn again at the owners' cost.
+    if (before === "open" || before === "ok")
+      return c.json({ status: "none", reason: "limit" });
+    if (build && holdId && before === null && deps.ledger) {
+      const at = now().getTime();
+      if (
+        (await deps.ledger.countHolds(
+          uid,
+          PICTURE_HOLD_PREFIX,
+          at - 24 * 60 * 60 * 1000,
+        )) >= limits.paidPerDay
+      )
+        return c.json({ status: "none", reason: "limit" });
+      const paid = await deps.ledger
+        .hold({
           id: holdId,
           uid,
           amountMicro: toMicro(limits.reserveUsd),
           now: at,
-        });
-        if (!paid.ok) return c.json({ status: "none", reason: "credits" });
-        const drawn = await deps.pictures.draw(request, true);
-        // Charged only for a picture they get, and only what OpenRouter says it cost.
-        await deps.ledger.settle({
-          id: holdId,
-          costMicro: drawn.ok ? toMicro(drawn.costUsd ?? 0) : 0,
-          ok: drawn.ok,
-          now: now().getTime(),
-          late: true,
-        });
-        return c.json(
-          drawn.ok
-            ? { status: "drawn", image: drawn.image }
-            : { status: "none", reason: "failed" },
-        );
-      }
-      const held = await deps.pictures.uses.begin({
-        id,
-        uid,
-        now: now(),
-        reserveMicro: toMicro(limits.reserveUsd),
-        monthlyMicro: toMicro(limits.monthlyUsd),
-        perDay: deps.staff?.includes(uid) ? limits.staffPerDay : limits.perDay,
+        })
+        // Asked twice at once: the other one has it.
+        .catch(() => ({ ok: false }));
+      if (!paid.ok) return c.json({ status: "none", reason: "credits" });
+      const drawn = await deps.pictures.draw(request, true);
+      // Charged only for a picture they get, and only what OpenRouter says it cost.
+      const settled = await deps.ledger.settle({
+        id: holdId,
+        costMicro: drawn.ok ? toMicro(drawn.costUsd ?? 0) : 0,
+        ok: drawn.ok,
+        now: now().getTime(),
+        late: true,
       });
-      if (!held) return c.json({ status: "none", reason: "limit" });
-      const drawn = await deps.pictures.draw(request, false);
-      if (!drawn.ok) {
-        if (drawn.free) await deps.pictures.uses.settle(id, 0);
-        return c.json({ status: "none", reason: "failed" });
-      }
-      if (drawn.costUsd !== undefined)
-        await deps.pictures.uses.settle(id, toMicro(drawn.costUsd));
-      return c.json({ status: "drawn", image: drawn.image });
-    },
-  );
+      if (!drawn.ok) return c.json({ status: "none", reason: "failed" });
+      // What the build cost in all, for the app's one cost line.
+      const chargedMicro = build.chargedMicro + (settled?.chargedMicro ?? 0);
+      const balance = await deps.ledger.balance(uid).catch(() => null);
+      const credits = (micro: number) =>
+        Math.round((micro / 1_000_000) * config.billing.creditsPerUsd);
+      return c.json({
+        status: "drawn",
+        image: drawn.image,
+        cost: {
+          paid: true,
+          credits: credits(chargedMicro),
+          chargedMicro,
+          ...(balance
+            ? { balanceCredits: credits(Math.max(0, balance.availableMicro)) }
+            : {}),
+          ref: build.ref,
+        } satisfies RunCost,
+      });
+    }
+    const held = await deps.pictures.uses.begin({
+      id,
+      uid,
+      now: now(),
+      reserveMicro: toMicro(limits.reserveUsd),
+      monthlyMicro: toMicro(limits.monthlyUsd),
+      perDay: deps.staff?.includes(uid) ? limits.staffPerDay : limits.perDay,
+    });
+    if (!held) return c.json({ status: "none", reason: "limit" });
+    const drawn = await deps.pictures.draw(request, false);
+    if (!drawn.ok) {
+      if (drawn.free) await deps.pictures.uses.settle(id, 0);
+      return c.json({ status: "none", reason: "failed" });
+    }
+    if (drawn.costUsd !== undefined)
+      await deps.pictures.uses.settle(id, toMicro(drawn.costUsd));
+    return c.json({ status: "drawn", image: drawn.image });
+  });
 
   // Completion codes for shared routines (decision 8): see codes.ts.
   // Song Studio stems (stems.ts): what the next song costs, a ticket to the separation service, and
@@ -3007,7 +3044,11 @@ export function createFreeApp(deps: FreeAppDeps) {
         return "Separating isn't available right now.";
     }
   };
-  const visitorKeys = async (c: Context<Env>, secret: string, device: string) => ({
+  const visitorKeys = async (
+    c: Context<Env>,
+    secret: string,
+    device: string,
+  ) => ({
     device: await stemsHash(secret, "device", device),
     network: await stemsHash(
       secret,
@@ -3037,13 +3078,19 @@ export function createFreeApp(deps: FreeAppDeps) {
       else {
         const device = deviceOf(input?.device);
         if (!device)
-          return c.json({ error: "Reload the page and try again.", code: "stems_device" }, 400);
+          return c.json(
+            { error: "Reload the page and try again.", code: "stems_device" },
+            400,
+          );
         const keys = await visitorKeys(c, secret, device);
         quote = await uses.visitorQuote(keys.device, keys.network, at, limits);
       }
       if (quote.pay === "credits") {
         const balance = deps.ledger ? await deps.ledger.balance(uid) : null;
-        return c.json({ ...quote, availableMicro: balance?.availableMicro ?? 0 });
+        return c.json({
+          ...quote,
+          availableMicro: balance?.availableMicro ?? 0,
+        });
       }
       if (quote.pay === "none")
         return c.json({ ...quote, error: stemsWords(limits, quote.code) });
@@ -3089,9 +3136,18 @@ export function createFreeApp(deps: FreeAppDeps) {
       if (!uid) {
         const device = deviceOf(input?.device);
         if (!device)
-          return c.json({ error: "Reload the page and try again.", code: "stems_device" }, 400);
+          return c.json(
+            { error: "Reload the page and try again.", code: "stems_device" },
+            400,
+          );
         const keys = await visitorKeys(c, secret, device);
-        const took = await uses.takeVisitor(nonce, keys.device, keys.network, at, limits);
+        const took = await uses.takeVisitor(
+          nonce,
+          keys.device,
+          keys.network,
+          at,
+          limits,
+        );
         return took === "ok" ? ticket("free") : refuse(took, 429);
       }
 
@@ -3110,7 +3166,12 @@ export function createFreeApp(deps: FreeAppDeps) {
       });
       if (!held.ok) return refuse("credits_short", 402);
       if (!(await uses.takePaid(nonce, uid, at, limits))) {
-        await deps.ledger.settle({ id: holdId, costMicro: 0, ok: false, now: at });
+        await deps.ledger.settle({
+          id: holdId,
+          costMicro: 0,
+          ok: false,
+          now: at,
+        });
         return refuse("stems_daily", 429);
       }
       return ticket("credits");
@@ -3128,7 +3189,11 @@ export function createFreeApp(deps: FreeAppDeps) {
       return c.json({ error: "bad signature" }, 401);
     const input = (() => {
       try {
-        return JSON.parse(body) as { nonce?: unknown; ok?: unknown; at?: unknown };
+        return JSON.parse(body) as {
+          nonce?: unknown;
+          ok?: unknown;
+          at?: unknown;
+        };
       } catch {
         return null;
       }

@@ -1,3 +1,4 @@
+import type { RunCost } from "@practice-lab/protocol";
 import type { AppUser } from "./auth";
 import { appCheckHeaders } from "./app-check";
 import { publishedId, type CommunityRepository } from "./community";
@@ -49,9 +50,13 @@ export function buildRunOf(toolId: string): string | undefined {
 }
 
 /** Why there is no drawing: `off` and `limit` mean asking again now is pointless. */
-export type DrawingAnswer =
+export type DrawingAnswer = (
   | { image: string }
-  | { none: "off" | "limit" | "failed" };
+  | { none: "off" | "limit" | "failed" }
+) & {
+  /** What the build cost in all, with this picture, when credits paid. */
+  cost?: RunCost;
+};
 
 export async function requestDrawing(
   api: string,
@@ -74,7 +79,9 @@ export async function requestDrawing(
       status?: unknown;
       image?: unknown;
       reason?: unknown;
+      cost?: RunCost;
     };
+    const cost = answer.cost?.paid ? { cost: answer.cost } : {};
     if (!response.ok || answer.status !== "drawn")
       return {
         none:
@@ -86,9 +93,9 @@ export async function requestDrawing(
       typeof answer.image !== "string" ||
       !/^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(answer.image)
     )
-      return { none: "failed" };
+      return { none: "failed", ...cost };
     const image = await shrink(answer.image);
-    return image ? { image } : { none: "failed" };
+    return image ? { image, ...cost } : { none: "failed", ...cost };
   } catch {
     return { none: "failed" };
   }
@@ -140,7 +147,8 @@ const asked = new Set<string>();
 
 /**
  * Draw one of your own tools, unless it has a drawing: kept with the tool, and with its Community entry if it
- * is published. One drawing a tool: a later change keeps it, since it shows what the tool is for.
+ * is published. One drawing a tool: a later change keeps it, since it shows what the tool is for. Answers with
+ * what the build cost in all, when credits paid for it.
  */
 export async function drawTool(
   deps: {
@@ -154,12 +162,13 @@ export async function drawTool(
   record: ToolRecord,
   screenshot: string | undefined,
   run?: string,
-): Promise<void> {
+): Promise<RunCost | undefined> {
   const { tools, community, user } = deps;
-  if (user.isGuest || !deps.api) return;
+  if (user.isGuest || !deps.api) return undefined;
   let drawing = record.drawing;
+  let cost: RunCost | undefined;
   if (!drawing) {
-    if (asked.has(record.id)) return;
+    if (asked.has(record.id)) return undefined;
     asked.add(record.id);
     const answer = await (deps.request ?? requestDrawing)(
       deps.api,
@@ -172,12 +181,14 @@ export async function drawTool(
         ...(run ? { run } : {}),
       },
     );
-    if (!("image" in answer)) return;
+    cost = answer.cost;
+    if (!("image" in answer)) return cost;
     drawing = answer.image;
     await tools.setDrawing(record.id, drawing);
   }
-  if (!community.canWrite(user)) return;
+  if (!community.canWrite(user)) return cost;
   const entry = await community.get(publishedId(user.id, record.id));
-  if (!entry || entry.ownerId !== user.id || entry.drawing) return;
+  if (!entry || entry.ownerId !== user.id || entry.drawing) return cost;
   await community.setDrawing(entry.id, drawing);
+  return cost;
 }
