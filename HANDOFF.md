@@ -57,8 +57,10 @@ item 1 is live.
 
 ## Recent
 
-- 21 Dec — Land queue: `npm run land -- <parts|none> "<what>"` is the only way onto main (one landing at a time,
-  release checks once on the landed commit, counted from the last passing release; one release suite at a time).
+- 21 Dec — Land queue, landed as `4ae8851f`: `npm run land -- <parts|none> "<what>"` is the only way onto main (one
+  landing at a time, release checks once on the landed commit, counted from the last passing release; one release
+  suite at a time). On a branch run only `npm run checks` and `npm run e2e:changed`. Watch `land.jsonl` and
+  `checks/flaky.log`; a full suite alone on a quiet Mac hasn't been timed yet (expected about 15 min).
 - 20 Dec — Codex's [Aria sheet-music plan](docs/plans/aria-sheet-music.md): 34 decisions by reach, the last
   seven studies; no product change. Next for Bryan is [E32](docs/human-tasks.md#e32).
 - 20 Dec — Test trim round 2 merged as `ba9b26ee`, full release checks passed. Song Studio test trim remains.
