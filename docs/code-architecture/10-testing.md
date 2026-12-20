@@ -1,6 +1,6 @@
 # 10. Testing
 
-What each command proves. `npm run checks` (`scripts/checks.mjs`) records a pass against the commit: typecheck, lint, the root unit tests and the Worker tests. `npm run check` is typecheck, lint, the root Vitest run and the default Playwright project. It does not run the Worker suite.
+What each command proves. `npm run checks` (`scripts/checks.mjs`) records a pass against the commit: typecheck, lint, the root unit tests and the Worker tests. `npm run checks -- release` adds the browser specs the changes since the last full browser pass can reach, or the whole suite when that can't be trusted (`scripts/release-select.mjs`, [rules](../rules.md#deploying)). `npm run check` is typecheck, lint, the root Vitest run and the default Playwright project. It does not run the Worker suite.
 
 ```bash
 pnpm run typecheck
