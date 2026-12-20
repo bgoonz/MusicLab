@@ -590,6 +590,12 @@ function write(
         : bt;
     if (!g) return null;
     ({ analysis, map } = withGrid(analysis, map, g));
+    // KNOWN_GRID=1: the beats are also given as known (ScoreOptions.grid), not as a hint.
+    if (process.env.KNOWN_GRID)
+      return songScore(notes, analysis, map, {
+        ...options,
+        grid: { beats: g.beats, downbeats: g.downbeats },
+      });
   }
   return songScore(notes, analysis, map, options);
 }

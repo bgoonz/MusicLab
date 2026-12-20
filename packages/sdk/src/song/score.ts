@@ -71,6 +71,11 @@ export interface ScoreOptions {
   drums?: readonly { drum: DrumName; time: number; strength?: number }[];
   /** False leaves the drum part out; the drums still set the bars. */
   drumPart?: boolean;
+  /**
+   * Beats that are known (a beat tracker's, or tapped), and the downbeats when they are known too: the
+   * bars are theirs, and only how the beats divide is read from the notes (RhythmHints.grid).
+   */
+  grid?: { beats: readonly number[]; downbeats?: readonly number[] };
   /** The musician's own corrections, over what was heard. */
   meter?: Meter;
   tempo?: number;
@@ -302,6 +307,7 @@ export function songScore(
       ...(options.meter ? { meter: options.meter } : {}),
       ...(options.tempo ? { tempo: options.tempo } : {}),
       ...(options.shift ? { shift: options.shift } : {}),
+      ...(options.grid ? { grid: options.grid } : {}),
     },
   );
   const title = options.title ?? "Song";

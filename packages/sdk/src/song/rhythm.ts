@@ -453,6 +453,13 @@ export interface RhythmHints {
   tempo?: number;
   /** Bar lines moved this many beats later (negative: earlier) than where they were heard. */
   shift?: number;
+  /**
+   * Beats that are known, not guessed: a beat tracker's, or ones the musician tapped. The pulse is then not
+   * searched for (no half or double tempo, no beats moved onto the notes); only how the beats divide
+   * (straight, swung, in three) is read from the notes. With `downbeats` (seconds, each on a beat) the
+   * meter and the bar lines are theirs too. `beats` are then not used.
+   */
+  grid?: { beats: readonly number[]; downbeats?: readonly number[] };
 }
 
 const METERS: { meter: Meter; beats: number; compound: boolean }[] = [
@@ -583,10 +590,19 @@ function hypotheses(
   // A drum struck on the beat itself (one a sixteenth away is not on it).
   let at = 0;
   for (const hit of hints.drums ?? []) {
-    const channel = hit.drum === "kick" || hit.drum === "snare" ? channels[hit.drum]! : null;
+    const channel =
+      hit.drum === "kick" || hit.drum === "snare" ? channels[hit.drum]! : null;
     if (!channel) continue;
-    while (at + 1 < n && Math.abs(beats[at + 1]! - hit.time) <= Math.abs(beats[at]! - hit.time)) at++;
-    while (at > 0 && Math.abs(beats[at - 1]! - hit.time) < Math.abs(beats[at]! - hit.time)) at--;
+    while (
+      at + 1 < n &&
+      Math.abs(beats[at + 1]! - hit.time) <= Math.abs(beats[at]! - hit.time)
+    )
+      at++;
+    while (
+      at > 0 &&
+      Math.abs(beats[at - 1]! - hit.time) < Math.abs(beats[at]! - hit.time)
+    )
+      at--;
     if (Math.abs(beats[at]! - hit.time) < period * 0.17) channel[at] = 1;
   }
   // The share of the snare's hits that are on a beat with another two beats on: all of them at the right
@@ -715,6 +731,51 @@ export interface Candidate {
   evidence: Record<string, number>;
 }
 
+/**
+ * Known beats made ready: in order, and with the bar they give when there are downbeats. Six beats to a
+ * bar are eighths of a 6/8: its two beats are every third one, counted in three.
+ */
+function knownGrid(grid: RhythmHints["grid"]) {
+  const beats = [...(grid?.beats ?? [])]
+    .filter((t) => Number.isFinite(t))
+    .sort((a, b) => a - b)
+    .filter((t, i, all) => !i || t - all[i - 1]! > 0.05);
+  if (beats.length < 3) return null;
+  const nearest = (t: number) => {
+    let b = 0;
+    while (
+      b + 1 < beats.length &&
+      Math.abs(beats[b + 1]! - t) < Math.abs(beats[b]! - t)
+    )
+      b++;
+    return b;
+  };
+  const downs = [...new Set((grid?.downbeats ?? []).map(nearest))].sort(
+    (a, b) => a - b,
+  );
+  const gaps = downs
+    .slice(1)
+    .map((d, i) => d - downs[i]!)
+    .sort((a, b) => a - b);
+  const bar = gaps.length ? gaps[Math.floor(gaps.length / 2)]! : 0;
+  const downbeats = downs.map((b) => beats[b]!);
+  if (bar === 6) {
+    const first = downs[0]! % 3;
+    return {
+      beats: beats.filter((_, i) => i % 3 === first),
+      bar: 2,
+      compound: true,
+      downbeats,
+    };
+  }
+  return {
+    beats,
+    bar: METERS.some((m) => m.beats === bar && !m.compound) ? bar : 0,
+    compound: false,
+    downbeats,
+  };
+}
+
 /** Every way to write the notes that is worth considering, best first. */
 export function readings(
   list: readonly Moment[],
@@ -776,7 +837,11 @@ export function readings(
     }
     return count > 0 && off / count < period * 0.02;
   };
-  const consider = (start: number[]) => {
+  const consider = (
+    start: number[],
+    fixed = false,
+    only?: "simple" | "compound",
+  ) => {
     if (start.length < 3) return;
     const beats = cover(start);
     for (const [grids, compound, swing] of [
@@ -784,9 +849,10 @@ export function readings(
       [COMPOUND, true, false],
       [SWUNG, false, true],
     ] as const) {
+      if (only && (only === "compound") !== compound) continue;
       let mine = beats;
       let r = read(list, mine, grids);
-      for (const width of [3, 2, 1.5]) {
+      for (const width of fixed ? [] : [3, 2, 1.5]) {
         const moved = cover(refit(list, mine, r, width));
         const again = read(list, moved, grids);
         if (again.cost >= r.cost + 0.5) break;
@@ -862,6 +928,33 @@ export function readings(
         found.push({ ...h, score: h.score + chosen });
     }
   };
+  const known = knownGrid(hints.grid);
+  if (known) {
+    consider(
+      known.beats,
+      true,
+      known.compound ? "compound" : known.bar ? "simple" : undefined,
+    );
+    const fits = found.filter((h) => {
+      if (!known.bar) return true;
+      if (h.meter.beats !== known.bar || h.meter.compound !== known.compound)
+        return false;
+      // The bar lines are the downbeats': most of them fall a whole number of bars from the first.
+      let on = 0;
+      for (const t of known.downbeats) {
+        let b = 0;
+        const all = h.pulse.beats;
+        while (
+          b + 1 < all.length &&
+          Math.abs(all[b + 1]! - t) < Math.abs(all[b]! - t)
+        )
+          b++;
+        if ((((b - h.phase) % known.bar) + known.bar) % known.bar === 0) on++;
+      }
+      return on >= 0.6 * known.downbeats.length;
+    });
+    return (fits.length ? fits : found).sort((a, b) => b.score - a.score);
+  }
   const heard = hints.beats ? [...hints.beats] : [];
   if (heard.length > 4) {
     consider(heard);
