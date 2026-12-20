@@ -150,6 +150,99 @@ describe("toMidi", () => {
     ).toEqual([33]);
   });
 
+  describe("tempos", () => {
+    /** The tempo changes in the conductor track: the tick each is at and its microseconds a quarter note. */
+    const tempoChanges = (bytes: Uint8Array) =>
+      parse(bytes)
+        .tracks[0]!.filter((e) => e.status === 0xff && e.data[0] === 0x51)
+        .map((e) => ({
+          tick: e.tick,
+          micros: (e.data[1]! << 16) | (e.data[2]! << 8) | e.data[3]!,
+        }));
+    const micros = (bpm: number) => Math.round(60_000_000 / bpm);
+
+    it("writes a change at each beat given, in time order, after bpm", () => {
+      const bytes = toMidi(["C4", "D4", "E4", "F4"], {
+        bpm: 100,
+        tempos: [
+          { beat: 3, bpm: 60 },
+          { beat: 1, bpm: 150 },
+        ],
+      });
+      expect(tempoChanges(bytes)).toEqual([
+        { tick: 0, micros: micros(100) },
+        { tick: MIDI_PPQ, micros: micros(150) },
+        { tick: 3 * MIDI_PPQ, micros: micros(60) },
+      ]);
+    });
+
+    it("keeps the last of two changes on the same tick, and rounds a beat to a tick", () => {
+      const bytes = toMidi(["C4"], {
+        bpm: 100,
+        tempos: [
+          { beat: 2, bpm: 80 },
+          { beat: 2, bpm: 90 },
+          { beat: 4.0004, bpm: 70 }, // 480 * 4.0004 = 1920.19 ticks: tick 1920 is 4 beats
+          { beat: 4, bpm: 75 },
+        ],
+      });
+      expect(tempoChanges(bytes)).toEqual([
+        { tick: 0, micros: micros(100) },
+        { tick: 2 * MIDI_PPQ, micros: micros(90) },
+        { tick: 4 * MIDI_PPQ, micros: micros(75) },
+      ]);
+    });
+
+    it("clamps to 10 to 400 BPM, moves a negative beat to the start and skips what is not a number", () => {
+      const bytes = toMidi(["C4"], {
+        bpm: 100,
+        tempos: [
+          { beat: 1, bpm: 5 },
+          { beat: 2, bpm: 900 },
+          { beat: Number.NaN, bpm: 90 },
+          { beat: 3, bpm: Number.POSITIVE_INFINITY },
+          { beat: -4, bpm: 50 },
+        ],
+      });
+      expect(tempoChanges(bytes)).toEqual([
+        { tick: 0, micros: micros(50) }, // beat -4 is the start
+        { tick: MIDI_PPQ, micros: micros(10) },
+        { tick: 2 * MIDI_PPQ, micros: micros(400) },
+      ]);
+    });
+
+    it("a tempo at beat 0 replaces bpm, and none gives the one tempo as before", () => {
+      expect(
+        tempoChanges(
+          toMidi(["C4"], { bpm: 100, tempos: [{ beat: 0, bpm: 140 }] }),
+        ),
+      ).toEqual([{ tick: 0, micros: micros(140) }]);
+      expect(tempoChanges(toMidi(["C4"], { bpm: 100 }))).toEqual([
+        { tick: 0, micros: micros(100) },
+      ]);
+      expect(tempoChanges(toMidi(["C4"], { bpm: 100, tempos: [] }))).toEqual([
+        { tick: 0, micros: micros(100) },
+      ]);
+    });
+
+    it("keeps the notes and the meter where they were", () => {
+      const plain = parse(
+        toMidi(["C4", "E4", "G4"], { bpm: 100, meter: "3/4" }),
+      );
+      const changing = parse(
+        toMidi(["C4", "E4", "G4"], {
+          bpm: 100,
+          meter: "3/4",
+          tempos: [{ beat: 1, bpm: 80 }],
+        }),
+      );
+      expect(notesOn(changing.tracks[1]!)).toEqual(notesOn(plain.tracks[1]!));
+      expect(
+        changing.tracks[0]!.find((e) => e.data[0] === 0x58)!.data.slice(1, 3),
+      ).toEqual([3, 2]);
+    });
+  });
+
   it("refuses what it can't write", () => {
     expect(() => toMidi(["H4"])).toThrow(/unknown note/);
     expect(() => toMidi([{ beat: 0, drum: "gong" }])).toThrow(/unknown drum/);

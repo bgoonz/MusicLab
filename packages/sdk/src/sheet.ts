@@ -1,5 +1,6 @@
 import type { Note, OpenSheetMusicDisplay } from "opensheetmusicdisplay";
 import {
+  hasSwing,
   noteSeconds,
   stepAt,
   stepRange,
@@ -368,6 +369,25 @@ export function createSheet(
     observer.observe(container);
   }
 
+  /** A position on the quarter-note beat grid of a measure in x/4 (see `Step.grid`); undefined in other meters. */
+  function beatGrid(
+    sheet: OpenSheetMusicDisplay["Sheet"],
+    index: number,
+    at: number,
+    source: number,
+  ) {
+    const measure = sheet.SourceMeasures[index];
+    const signature = measure?.ActiveTimeSignature;
+    if (!measure || !signature || signature.Denominator !== 4) return undefined;
+    // Bar line (unrolled), moved back by the missing length in a pickup bar.
+    return (
+      at -
+      (source - measure.AbsoluteTimestamp.RealValue) +
+      measure.Duration.RealValue -
+      signature.RealValue
+    );
+  }
+
   /** Walk the cursor once to list every step, repeats unrolled, with its notes. */
   function collect(view: OpenSheetMusicDisplay): Step[] {
     const sheet = view.Sheet;
@@ -402,11 +422,18 @@ export function createSheet(
           notes.push({ midi: note.halfTone + 12, length, part, staff });
         }
       }
+      const at = iterator.CurrentEnrolledTimestamp.RealValue;
       list.push({
-        at: iterator.CurrentEnrolledTimestamp.RealValue,
+        at,
         bpm: iterator.CurrentBpm > 0 ? iterator.CurrentBpm : fallback,
         measure: iterator.CurrentMeasureIndex,
         notes,
+        grid: beatGrid(
+          sheet,
+          iterator.CurrentMeasureIndex,
+          at,
+          iterator.CurrentSourceTimestamp.RealValue,
+        ),
       });
       stepNotes.push(drawn);
       cursor.next();
@@ -880,7 +907,7 @@ export function createSheet(
       litNotes = [];
       lit = -1;
       const sheet = view.Sheet;
-      steps = timeSteps(collect(view));
+      steps = timeSteps(collect(view), hasSwing(xml));
       const parts = sheet.Instruments.map(
         (instrument, i) => instrument.Name || `Part ${i + 1}`,
       );

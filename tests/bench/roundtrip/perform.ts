@@ -24,6 +24,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { barTicks, TICKS } from "../../../packages/sdk/src/song/types";
 import { writeWav } from "../song/render";
+import { degradeMix, isClean, makeWarp, performLayer, planOf, suffixOf } from "../realism";
 import {
   CACHE,
   loadNote,
@@ -286,36 +287,68 @@ function play(
   return out;
 }
 
-/** The audio and the performance of a piece, without touching the cache. */
-export function performPiece(piece: Piece, version: Version) {
+/**
+ * The audio and the performance of a piece, without touching the cache. `realism` is a grade of
+ * tests/bench/realism ("clean" leaves everything as it was): the layer messes up the played notes first,
+ * then the rendered audio; every time in the returned performance is then true for that audio.
+ */
+export function performPiece(piece: Piece, version: Version, realism = "clean") {
   const truth = truthOf(piece);
   const { score } = truth;
+  const plan = planOf(realism);
+  const seed = `${piece.id}:${version}:${realism}`;
   const rand = seeded(`${piece.id}:${version}`);
   const { time, straight } = clock(piece, score.pickup, version, rand);
   const bar = barTicks(score.meter);
   const endTick = score.bars * bar;
-  const seconds = straight(endTick) + TAIL;
+  const warp = makeWarp(plan, seed, straight(bar) - straight(0), straight(endTick) + TAIL + 5);
+  const seconds = warp(straight(endTick)) + TAIL;
   const length = Math.ceil(seconds * RATE);
   const mix = new Float32Array(length);
   const scoredNotes: Played[] = [];
-  for (const part of score.parts) {
+  // What every part plays (the random numbers are drawn part by part, as they always were).
+  type Hit = { drum: string; time: number; velocity: number };
+  const parts: TruthPart[] = score.parts;
+  const plays = parts.map((part) =>
+    part.role === "drums"
+      ? {
+          part,
+          hits: (part.hits ?? []).flatMap((h) =>
+            h.drums.map((drum) => ({
+              drum,
+              time: time(h.start) + (version === "human" ? gauss(rand) * 0.006 : 0),
+              velocity:
+                version === "human"
+                  ? Math.max(0.3, Math.min(1, (drum === "hat" ? 0.5 : 0.8) + gauss(rand) * 0.1))
+                  : drum === "hat"
+                    ? 0.5
+                    : 0.8,
+            })),
+          ) as Hit[],
+          played: [] as Played[],
+        }
+      : { part, hits: [] as Hit[], played: play(part, time, version, rand, bar) },
+  );
+  if (!isClean(realism)) {
+    const layered = performLayer(
+      plays.map((p) => ({
+        key: p.part.name,
+        role: p.part.role,
+        notes: (p.part.role === "drums" ? p.hits.map((h) => ({ ...h, duration: 0 })) : p.played) as unknown as Played[],
+      })),
+      plan,
+      seed,
+      { warp },
+    ).parts;
+    plays.forEach((p, i) => {
+      if (p.part.role === "drums") p.hits = (layered[i] as unknown as (Hit & { duration: number })[]).map(({ drum, time, velocity }) => ({ drum, time, velocity }));
+      else p.played = layered[i] as Played[];
+    });
+  }
+  for (const { part, hits, played } of plays) {
     const buffer = new Float32Array(length);
-    if (part.role === "drums") {
-      const hits = (part.hits ?? []).flatMap((h) =>
-        h.drums.map((drum) => ({
-          drum,
-          time: time(h.start) + (version === "human" ? gauss(rand) * 0.006 : 0),
-          velocity:
-            version === "human"
-              ? Math.max(0.3, Math.min(1, (drum === "hat" ? 0.5 : 0.8) + gauss(rand) * 0.1))
-              : drum === "hat"
-                ? 0.5
-                : 0.8,
-        })),
-      );
-      renderDrums(buffer, hits);
-    } else {
-      const played = play(part, time, version, rand, bar);
+    if (part.role === "drums") renderDrums(buffer, hits);
+    else {
       renderPitched(buffer, played, part.instrument);
       if (truth.scored.includes(part.name)) scoredNotes.push(...played);
     }
@@ -339,11 +372,12 @@ export function performPiece(piece: Piece, version: Version) {
   }
   const pickupBeats = Math.ceil(score.pickup / TICKS);
   const beats: number[] = [];
-  for (let k = -pickupBeats; k * TICKS <= endTick; k++) beats.push(straight(k * TICKS));
+  for (let k = -pickupBeats; k * TICKS <= endTick; k++) beats.push(warp(straight(k * TICKS)));
   const downbeats: number[] = [];
-  for (let b = 0; b <= score.bars; b++) downbeats.push(straight(b * bar));
+  for (let b = 0; b <= score.bars; b++) downbeats.push(warp(straight(b * bar)));
   scoredNotes.sort((a, b) => a.time - b.time || a.midi - b.midi);
-  const performance: Performance = {
+  let audio: Float32Array = mix;
+  let performance: Performance = {
     id: piece.id,
     version,
     notes: scoredNotes,
@@ -352,15 +386,32 @@ export function performPiece(piece: Piece, version: Version) {
     downbeats,
     seconds,
   };
-  return { truth, performance, audio: mix };
+  if (!isClean(realism)) {
+    // Detuned by resampling: the whole take's times scale by 1 / ratio.
+    const degraded = degradeMix(mix, RATE, plan, seed);
+    const by = (t: number) => t / degraded.ratio;
+    audio = degraded.audio;
+    performance = {
+      ...performance,
+      notes: scoredNotes.map((n) => ({ ...n, time: by(n.time), duration: by(n.duration) })),
+      beats: beats.map(by),
+      downbeats: downbeats.map(by),
+      seconds: by(seconds),
+    };
+  }
+  return { truth, performance, audio };
 }
 
 export const ROUNDTRIP = join(CACHE, "roundtrip");
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 
-function hashOf(piece: Piece, version: Version) {
+function hashOf(piece: Piece, version: Version, realism: string) {
   const hash = createHash("sha1").update(JSON.stringify([VERSION, piece, version]));
   for (const file of ["perform.ts"]) hash.update(readFileSync(join(HERE, file)));
+  if (!isClean(realism)) {
+    hash.update(realism);
+    for (const file of ["index.ts", "codec.ts"]) hash.update(readFileSync(join(HERE, "../realism", file)));
+  }
   // An ABC file's notes are part of the piece.
   for (const p of piece.parts)
     if (p.abc && "file" in p.abc)
@@ -373,9 +424,10 @@ function hashOf(piece: Piece, version: Version) {
 }
 
 /** The clip, from the cache when neither the piece nor this file has changed. */
-export function renderClip(piece: Piece, version: Version, options: { fresh?: boolean } = {}): Clip {
-  const dir = join(ROUNDTRIP, `${piece.id}-${version}`);
-  const hash = hashOf(piece, version);
+export function renderClip(piece: Piece, version: Version, options: { fresh?: boolean; realism?: string } = {}): Clip {
+  const realism = options.realism ?? "clean";
+  const dir = join(ROUNDTRIP, `${piece.id}-${version}${suffixOf(realism)}`);
+  const hash = hashOf(piece, version, realism);
   const hashFile = join(dir, "render.hash");
   const wav = join(dir, "mix.wav");
   const perf = join(dir, "performance.json");
@@ -396,13 +448,14 @@ export function renderClip(piece: Piece, version: Version, options: { fresh?: bo
       dir,
       cached: true,
     };
-  const { truth, performance, audio } = performPiece(piece, version);
+  const { truth, performance, audio } = performPiece(piece, version, realism);
   mkdirSync(dir, { recursive: true });
+  const before = existsSync(wav) ? readFileSync(wav) : undefined;
   writeWav(wav, audio);
   writeFileSync(perf, JSON.stringify(performance));
   writeFileSync(hashFile, hash);
-  // What the model heard in the old audio no longer applies (pipeline.ts also checks the audio's hash).
-  rmSync(join(dir, "heard"), { recursive: true, force: true });
+  // What the model heard in the old audio no longer applies (pipeline.ts also checks the audio's hash); the same audio keeps it.
+  if (!before?.equals(readFileSync(wav))) rmSync(join(dir, "heard"), { recursive: true, force: true });
   // Read back what was written, so a cached run and a fresh one hear the same 16-bit audio.
   return { id: piece.id, version, truth, performance, audio: readWav(wav), rate: RATE, dir, cached: false };
 }

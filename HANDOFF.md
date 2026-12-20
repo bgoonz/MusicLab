@@ -15,21 +15,53 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Now
 
-- **Live** (20 Dec, 02:35 UTC): rules, app, sandbox and Worker `55b65ec5` (the new look); golden path 21 of 21.
-  `npm run status` reads the live markers. Every deploy has a row in [docs/rollback.md](docs/rollback.md).
-- **On main, not deployed yet:** `68a93b42`, app only: Community and Your tools cards cut the bottom off each
-  drawing. Its rollback row is in (`7e007a75`).
-- **Who is on what** (one line each; add yours before you start, remove it when you stop):
-  - Claude (Fable, with subagents): Song Studio transcription plan, phases 0-3 (SDK song score, MIDI,
-    Song Studio template, offline model trials). Branch `claude/song-transcription`, worktree `~/Developer/pl-transcription`.
-  - Claude (Opus, with subagents): Bryan's template round 4: retire, simplify and rework the templates (all but
-    Song Studio and Looper), automatic microphone calibration. Branch `claude/template-refactor-511756`.
+- **Live** (20 Dec, 03:30 UTC): app `486194e8` (the card fix: Community and Your tools cards show the whole
+  drawing; checked on the live Community page), golden path 21 of 21. Rules, sandbox and Worker `55b65ec5`
+  (the new look). `npm run status` reads the live markers. Every deploy has a row in [docs/rollback.md](docs/rollback.md).
+- **Who is on what** (one line each; add yours before you start, remove it when you stop). All paused on 19 Dec,
+  about 22:20 local, when Bryan switched Claude accounts. State and order are in
+  [Pick up here](#pick-up-here-19-december-2026-2220-local).
+  - Orchestrator (Claude Opus, main chat, 20 Dec): releasing items 2, 3 and 5 of Pick up here in order from `~/Developer/pl-release-main` (env files in place). Now: page-reload fix's `npm run checks -- release` running on `779be262` in its worktree (log `/tmp/claude-501/s/815034057587/scratchpad/checks-reload.log`). Library link: main merged in (`82e37cdb`), reviewed, suite next. Transcription (item 4) stays with its own T3 Code session.
+  - Your tools link in the Library (T3 Code): `claude/your-tools-in-library`, `~/Developer/pl-your-tools-link`.
+  - Song Studio transcription, phases 0-3 (Fable): `claude/song-transcription`, `~/Developer/pl-transcription`.
+  - Template refactor, round 4 (Claude Opus, 20 Dec): release A (metronome, no flashing) from `claude/metronome-no-flash` in `~/Developer/pl-metronome`, then release B from `claude/template-refactor-511756` in `.claude/worktrees/fervent-sanderson-6df882`.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
 - **Waiting on Bryan:** his ranked list, [docs/human-tasks.md](docs/human-tasks.md). Top of mind: E31, E30 and C26
   (Song Studio), C22 and C25 (phone checks), A25 and A32 (build quality).
 - **Archived branches:** tags `archive/<branch>`; bring one back with `git branch <branch> archive/<branch>`.
+
+## Pick up here (19 December 2026, 22:20 local)
+
+Release one at a time, in this order. Merge main into the branch, run the full suite on that commit, then merge
+and deploy. Don't start a release while another is testing: at load 400 the suite times out.
+
+1. **Card fix:** live on app `486194e8` (20 Dec 03:30 UTC), Community cards checked. Done.
+2. **Page-reload fix:** live on app `85eb20da` (20 Dec 03:59 UTC); full suite passed on `779be262`. Branch tagged `archive/claude/hopeful-albattani-e8e00c`. Done.
+3. **Your tools link** (`8b12503e`, T3 Code): a link beside Build on the Library in place of the sidebar entry. Its
+   test state isn't known here; ask T3 Code or run the suite.
+4. **Song Studio transcription** (`23683037` plus uncommitted files in its worktree: commit those by name first).
+   Goes in when it is ready. [Plan](docs/plans/song-studio-transcription.md).
+5. **Template refactor** (`4e76506c`, main `f7aa7357` merged in). **Not ready to release.** Bryan's feedback word for
+   word, what is done, left and untested, and the next step are in
+   `docs/log/2026-12-20-template-refactor-state.md` on that branch. The phone-fit spec was stopped part-way with 14
+   failures (tools too tall for a phone); other browser specs and dark mode are unchecked. It takes seven tools off the list
+   (pages and links keep working): expect clashes with item 3 in `LibraryPage.tsx`, and with item 4 in `sheet.ts`,
+   `sheet-timing.ts`, `index.ts` and `REFERENCE.md`.
+
+**Bryan decided on 19 December:** tool pictures on at $4 a month; people who build with credits pay for the picture
+inside the one build cost, with no separate line, and the totals shown must include it.
+
+**Waiting on Bryan:** E30 and E31; phone checks C22 and C25 on TestFlight build 41; releasing
+iOS 1.0.2 (38) once Apple approves it. Build 42 waits until these releases are out.
+
+**Known test faults**, on old code too: a scripted click lost just after a page scrolls (see Latest);
+`listening-latency` and `settings.spec.ts:20` under load. Rerun alone before judging.
+
+**Leftovers:** a dev server on port 5293, running since 16 December from a deleted worktree (pid 36331), needs
+Bryan's OK to stop. Archived and done: guitar chord shapes (live on `0822a9e0`). Archive the Sunburst chat once
+item 1 is live.
 
 ## Recent
 
@@ -51,6 +83,93 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
   last state is in [docs/status.md](docs/status.md) and [docs/resume/](docs/resume/README.md) (both retired).
 
 ## Latest
+
+### 20 December 2026 UTC — Song Studio transcription, phases 0 to 2 and benches (Claude, branch `claude/song-transcription`)
+
+**Nothing is merged or deployed.** All work is 13 commits on `claude/song-transcription` in the worktree
+`~/Developer/pl-transcription`, clean tree at `f6edc7a4`. Read [the architecture note](docs/plans/song-studio-architecture.md)
+first, then [the plan](docs/plans/song-studio-transcription.md).
+
+**Bryan's rules for this work (20 Dec):** no new heavy benches until the chord shapes release is live, then
+one at a time (re-scoring cached model output is light and fine). Release order: chord shapes, Sunburst UI,
+this branch, Template refactor. Before deploying this branch: merge main into it, run the full suite
+(`npm run checks -- release`). Fable does the hard reasoning itself (rhythm, strums, time map) and hands
+tests, benches and mechanical edits to Sonnet or Opus subagents.
+
+**Built on the branch**
+- SDK (`packages/sdk/src/song`): every written note keeps its played `time`, `duration`, `velocity`;
+  `SongScore.tickAt` (inverse of `timeOf`); `songScore(..., { layout: "chords", strums: true })` writes each
+  strum (read from the model's notes before `joinNotes`, see `reduce.ts`); `options.grid` keeps beats that
+  are known (`rhythm.ts` `knownGrid`); `toMidiSong(score, { performance })` and `toMidi` `tempos`.
+- Song Studio template: strums by default with "Chords written: Each strum / Held"; layout, strums and staves
+  saved per song, and an explicit single instrument blocks stem-derived parts; "MIDI, as written" and
+  "MIDI, as played"; the lead sheet and the Full score player swing.
+- Benches: `tests/bench/strums` (rendered, known strike times), `tests/bench/guitarset` (24 real recordings,
+  24 more reserved as HOLDOUT and never run), `tests/bench/realism` (`--realism=room|phone` on the older
+  benches). Model outputs and envs: `~/.cache/practice-lab-note-models`, `~/.cache/practice-lab-guitarset-bench`.
+  The guitar-gaps, Beat This! and YourMT3+ Python envs still live only under `/private/tmp/claude-501/...4267fee3.../scratchpad/research/envs`
+  and are lost on a reboot; recreate with uv if needed.
+
+**Measured**
+- Strum bench: strums found 31% to 91%, precision 87% to 78% (F1 45 to 84). Known limit: fingerpicking over
+  ringing strings reads as strums.
+- GuitarSet notes F1: Basic Pitch 58, guitar-gaps 87, Dettato 86, YourMT3+ 91. Page level (right note, right
+  bar and tick) all four score 29 to 43% on their own beats: the writer and the beats are the bottleneck, not
+  the note model. Beats F (beat / downbeat): ours 57 / 26, Beat This! final 81 / 68, small (8 MB) 76 / 63;
+  Beat This! is weak on a lone line and hurts solos when trusted blindly.
+- With true beats as `grid`: bar lines 100% right, a line's page 52 to 72% (Basic Pitch), comp 51 to 58%.
+- Realism: round trip 53 clean, 47 room, 44 phone (held out 44, 25, 25).
+
+**Later on 20 December (Fable, second session; commits `fbde5303` to `8dd131c6`)**
+
+Read `tests/bench/guitarset/errors.md` (top table, Taps block) and `tests/bench/strums/report.md` first.
+- **Where the losses were, with true beats:** not wrong places but notes never written. In a chord's half bar
+  only whole strums were written; arpeggios, two-string chugs and lone bass notes were dropped.
+- **Writer (`reduce.ts`):** struck notes short of a strum are written, but only from `lines.struck`, the notes
+  whose attacks are sure. The host now sends them (`STRUCK`, onset 0.6, frame 0.4 in `note-lines.ts`); an
+  older host sends none and the page stays as it was. Strum bench F1 86 to 89; GuitarSet comp page F1 57 to 69
+  with true beats. With the app's recall-first decode the same writer put 763 false attacks on the strum bench.
+- **Swing (`rhythm.ts`):** only a swung pair is written as straight eighths; a triplet stays a triplet.
+- **Local timing:** `beatsFromTaps` (`taps.ts`), `grid.loose`, known beats carried over the rest of the song
+  (`carry`), one downbeat alone sets the bar. Song Studio's Fix timing: tap along while the song plays; "A bar
+  starts here" holds as a downbeat when there are taps. Simulated on GuitarSet, 16 taps and one marked bar:
+  comp page F1 84 (ceiling 86) with true notes, 64 (69) with Basic Pitch; solos 54 to 56 (ceiling 72 to 75).
+- **Bench:** the truth's feel is measured per clip; swung eighths may be written at tick 6 or 8; a fixed-origin
+  page score; attacks scored once; own beats; `--struck=`. `report.md` of the GuitarSet bench predates part of this.
+- **MuScriptor** (weights CC BY-NC, gated; Bryan accepted and logged in on 20 Dec): a private measurement only,
+  see `tests/bench/guitarset/muscriptor.md`. Its beats are Beat This! plus a fit, not its own network.
+
+**Known and open**
+- `tests/e2e/usability.spec.ts:262` (Print Blank Staff Paper's Save download) failed twice in the agent's
+  run and was not checked on a clean base. Settle it when main is merged in, before any release.
+- Five other specs failed under load and passed alone (merge-transcribe-helper x2, standard-metronome,
+  template-quality-tuner, templates.spec.ts:1159).
+- With taps and no known bar length, a slow shuffle is written in 6/8 (two beats a bar); 12/8 is not supported.
+  A marked bar that disagrees with the notes by a beat makes the meter 2/4 with a pickup.
+- Tap times are within about 7 ms of the player's own clock (measured in Chromium); the output delay comes
+  from the tool frame's audio context, not the player's, so Bluetooth may be off. Not tried on a phone, with a
+  real mouse, or on a slowed song.
+- The carry follows a loose soloist off the click on about 2% of GuitarSet beats; GuitarSet is played to a
+  click, so it was not tuned further to it (a gentler setting loses every song that slows 15%).
+- Basic Pitch, Beat This! and YourMT3+ were trained on GuitarSet: its numbers flatter them. The strum bench is
+  the only check that is not GuitarSet, and it is rendered. Real, unfamiliar band recordings are still the
+  missing test (see `docs/proposals/live-band-rhythm.md` on main).
+
+**Left, in order**
+0. Done since the list below was written: items 1 and 2 (the error breakdown and the unit tests), and the
+   first half of 3 (local timing fixes). Next: read the MuScriptor result if it is in; merge main; run
+   `npm run checks -- release`; settle usability.spec.ts:262; then the release in Bryan's order.
+1. An agent was classifying where the remaining page errors go with true beats (`tests/bench/guitarset/errors.ts`,
+   `errors.md`). If those files are missing or uncommitted, rerun that task: it is light. Fix what it shows in
+   `rhythm.ts` (subdivision, swing all-or-nothing, strum grouping), re-score, and only then look at the HOLDOUT.
+2. Tests for the raw-note strum detection and for `grid` (unit tests in `song.test.ts`, `rhythm.test.ts`).
+3. Local timing fixes in the template ("beat one is here" at any bar, taps) feeding `options.grid`; today's
+   Fix timing is global. Then decide with Bryan on Beat This! small as an optional 8 MB download for strummed
+   and band material, chosen against our own beats by which reading fits the notes better.
+4. Held heavy runs, one at a time after chord shapes is live: commands at the end of `tests/bench/realism/report.md`.
+5. Not verified on a device: swung playback by ear, WebKit playback, stems arriving mid-play.
+6. Before release: merge main, `npm run checks -- release`, rollback row, deploy sandbox, worker if touched, app.
+   Then remove the **Who is on what** line on main.
 
 ### 19 December 2026 — New look, shorter pages, drawn tool pictures (Claude)
 

@@ -13,7 +13,9 @@ export type NotationItem = string | readonly string[] | null;
 
 /** What one track can be made from: a pattern, pattern events ({ beat, pitch | drum | chord }) or notation items. */
 export type MidiNotes =
-  Pattern | readonly PatternEvent[] | readonly NotationItem[];
+  | Pattern
+  | readonly PatternEvent[]
+  | readonly NotationItem[];
 
 export interface MidiTrack {
   notes: MidiNotes;
@@ -34,6 +36,11 @@ export interface MidiOptions {
   length?: string;
   /** For a single track: its instrument (see MidiTrack). */
   instrument?: string | number;
+  /**
+   * A tempo that changes: each entry sets the tempo from its beat (quarter notes from the start) on. With
+   * it the file follows a played performance bar by bar; `bpm` is the tempo before the first entry.
+   */
+  tempos?: readonly { beat: number; bpm: number }[];
 }
 
 /** Ticks per quarter note. */
@@ -282,28 +289,44 @@ export function toMidi(
       `toMidi: unknown meter "${settings.meter}" (use e.g. "4/4" or "6/8")`,
     );
 
-  const tempo = Math.round(60_000_000 / bpm);
-  const conductor = trackData(
-    [],
-    [
-      ...(settings.title ? text(0x03, settings.title) : []),
-      0,
+  const setTempo = (delta: number, value: number) => {
+    const tempo = Math.round(60_000_000 / Math.max(10, Math.min(400, value)));
+    return [
+      ...vlq(delta),
       0xff,
       0x51,
       3,
       (tempo >> 16) & 0xff,
       (tempo >> 8) & 0xff,
       tempo & 0xff,
-      0,
-      0xff,
-      0x58,
-      4,
-      Number(meter[1]),
-      Math.log2(Number(meter[2])),
-      24,
-      8,
-    ],
-  );
+    ];
+  };
+  // Tempo changes after the start, in order, one at a tick (the last given wins).
+  const changes = new Map<number, number>();
+  for (const change of settings.tempos ?? []) {
+    if (!Number.isFinite(change.beat) || !Number.isFinite(change.bpm)) continue;
+    changes.set(Math.max(0, Math.round(change.beat * MIDI_PPQ)), change.bpm);
+  }
+  const later = [...changes].sort((a, b) => a[0] - b[0]);
+  const first = later[0]?.[0] === 0 ? later.shift()![1] : bpm;
+  const conductorData = [
+    ...(settings.title ? text(0x03, settings.title) : []),
+    ...setTempo(0, first),
+    0,
+    0xff,
+    0x58,
+    4,
+    Number(meter[1]),
+    Math.log2(Number(meter[2])),
+    24,
+    8,
+  ];
+  let at = 0;
+  for (const [tick, value] of later) {
+    conductorData.push(...setTempo(tick - at, value));
+    at = tick;
+  }
+  const conductor = trackData([], conductorData);
 
   let total = 0;
   const chunks = tracks.map((track, index) => {

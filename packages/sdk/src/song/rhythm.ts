@@ -398,6 +398,99 @@ function pulse(list: readonly Moment[], period: number): number[] {
   return beats;
 }
 
+/**
+ * Carrying known beats on: how much of the way a beat goes to the notes around it, and how much of that
+ * the pace takes up. Following harder (0.6, 0.12, as pulse() does) lost the click on 3.4% of GuitarSet's
+ * beats with 16 of them known, a loose soloist pulling the beat about; more gently (0.3, 0.03) a song that
+ * slows 15% is lost every time. At these, 2.0% and one run in 135 (20 December 2026).
+ */
+const FOLLOW = 0.4;
+const TURN = 0.1;
+
+/**
+ * Known beats carried on past their ends, when they cover only part of the notes (a stretch the musician
+ * tapped). The known stretch first says where this player's notes sit in a beat (on it, halfway, late as
+ * a swung eighth, on the sixteenths, each with the player's own lean); then each next beat is expected
+ * one step on and pulled toward the notes around it, read at those places. Following only the notes on
+ * the beat loses a syncopated line within a few bars.
+ */
+function carry(list: readonly Moment[], known: readonly number[]): number[] {
+  const beats = [...known];
+  const first = list[0]!.time;
+  const last = list.at(-1)!;
+  const until = last.time + last.length;
+  // The pace at an end: over eight beats, so one beat a little off (a tap) hardly tilts it.
+  const pace = (from: readonly number[]) =>
+    (from.at(-1)! - from[0]!) / (from.length - 1);
+  // Where in the beat the notes of the known stretch fall: the places at least a tenth of them use.
+  const inside: number[] = [];
+  let k = 0;
+  for (const m of list) {
+    while (k + 2 < known.length && known[k + 1]! <= m.time) k++;
+    if (m.time < known[0]! || m.time >= known.at(-1)!) continue;
+    inside.push((m.time - known[k]!) / (known[k + 1]! - known[k]!));
+  }
+  const places = [0];
+  if (inside.length >= 6)
+    for (const at of [1 / 4, 1 / 3, 1 / 2, 2 / 3, 3 / 4]) {
+      const near = inside.filter((x) => Math.abs(x - at) < 0.06);
+      // A place between two others (a swung eighth at 0.6) is found by the nearer of them: once.
+      if (near.length >= 0.1 * inside.length)
+        places.push(near.reduce((sum, x) => sum + x, 0) / near.length);
+    }
+  const onBeat = inside.filter((x) => x < 0.08 || x > 0.92);
+  if (onBeat.length >= 3)
+    places[0] =
+      onBeat.reduce((sum, x) => sum + (x > 0.5 ? x - 1 : x), 0) / onBeat.length;
+  for (const way of [1, -1] as const) {
+    const end = way > 0 ? beats.slice(-9) : beats.slice(0, 9);
+    const period = pace(end);
+    let step = period;
+    let t = way > 0 ? beats.at(-1)! : beats[0]!;
+    const more = () => (way > 0 ? t < until + step * 0.1 : t > first - 0.02);
+    let from = way > 0 ? 0 : list.length;
+    while (more() && beats.length < 5000) {
+      t += way * step;
+      let pull = 0;
+      let weight = 0;
+      // The notes are in time order and the beats move one way: the scan starts where the last one did.
+      if (way > 0)
+        while (from < list.length && list[from]!.time < t - step * 0.6) from++;
+      else while (from > 0 && list[from - 1]!.time >= t - step * 0.6) from--;
+      for (let i = from; i < list.length; i++) {
+        const m = list[i]!;
+        if (m.time < t - step * 0.6) continue;
+        if (m.time > t + step * 0.6) break;
+        // The place this note is nearest to, in the beat before or the one that starts here.
+        let d = Infinity;
+        let on = false;
+        for (let p = 0; p < places.length; p++)
+          for (const beat of [-1, 0]) {
+            const miss = m.time - (t + (beat + places[p]!) * step);
+            if (Math.abs(miss) < Math.abs(d)) {
+              d = miss;
+              on = p === 0;
+            }
+          }
+        if (Math.abs(d) > step * 0.12) continue;
+        const w =
+          (0.4 + m.weight + Math.min(1, m.length / period) * 0.6) *
+          (on ? 1 : 0.6) *
+          Math.exp(-0.5 * (d / (step * 0.06)) ** 2);
+        pull += w * d;
+        weight += w;
+      }
+      const shift = weight > 0.05 ? (pull / weight) * FOLLOW : 0;
+      t += shift;
+      step += way * shift * TURN;
+      step = Math.min(period * 1.15, Math.max(period * 0.87, step));
+      if (way > 0) beats.push(t);
+      else beats.unshift(t);
+    }
+  }
+  return beats;
+}
+
 /** Likely beat lengths (seconds) from the spaces between onsets, best first. */
 function periods(list: readonly Moment[]): number[] {
   const lo = 0.3;
@@ -453,6 +546,24 @@ export interface RhythmHints {
   tempo?: number;
   /** Bar lines moved this many beats later (negative: earlier) than where they were heard. */
   shift?: number;
+  /**
+   * Beats that are known, not guessed: a beat tracker's, or ones the musician tapped. The pulse is then not
+   * searched for (no half or double tempo, no beats moved onto the notes); only how the beats divide
+   * (straight, swung, in three) is read from the notes. With `downbeats` (seconds, each on a beat) the
+   * meter and the bar lines are theirs too; one downbeat alone says where a bar starts and leaves the
+   * meter to be read. Beats that cover only part of the notes (a tapped stretch) are carried on from
+   * there by following the notes. `beats` are then not used.
+   */
+  grid?: {
+    beats: readonly number[];
+    downbeats?: readonly number[];
+    /**
+     * Seconds each known beat may move toward the notes (at most 0.08). 0, the default, for a click track
+     * or a beat tracker; about 0.045 for a person's taps, which are right about the pulse and a little
+     * off on every beat.
+     */
+    loose?: number;
+  };
 }
 
 const METERS: { meter: Meter; beats: number; compound: boolean }[] = [
@@ -583,10 +694,19 @@ function hypotheses(
   // A drum struck on the beat itself (one a sixteenth away is not on it).
   let at = 0;
   for (const hit of hints.drums ?? []) {
-    const channel = hit.drum === "kick" || hit.drum === "snare" ? channels[hit.drum]! : null;
+    const channel =
+      hit.drum === "kick" || hit.drum === "snare" ? channels[hit.drum]! : null;
     if (!channel) continue;
-    while (at + 1 < n && Math.abs(beats[at + 1]! - hit.time) <= Math.abs(beats[at]! - hit.time)) at++;
-    while (at > 0 && Math.abs(beats[at - 1]! - hit.time) < Math.abs(beats[at]! - hit.time)) at--;
+    while (
+      at + 1 < n &&
+      Math.abs(beats[at + 1]! - hit.time) <= Math.abs(beats[at]! - hit.time)
+    )
+      at++;
+    while (
+      at > 0 &&
+      Math.abs(beats[at - 1]! - hit.time) < Math.abs(beats[at]! - hit.time)
+    )
+      at--;
     if (Math.abs(beats[at]! - hit.time) < period * 0.17) channel[at] = 1;
   }
   // The share of the snare's hits that are on a beat with another two beats on: all of them at the right
@@ -715,6 +835,63 @@ export interface Candidate {
   evidence: Record<string, number>;
 }
 
+/**
+ * Known beats made ready: in order, and with the bar they give when there are downbeats. Six beats to a
+ * bar are eighths of a 6/8: its two beats are every third one, counted in three.
+ */
+function knownGrid(
+  grid: RhythmHints["grid"],
+  extend: (beats: number[]) => number[],
+) {
+  const given = [...(grid?.beats ?? [])]
+    .filter((t) => Number.isFinite(t))
+    .sort((a, b) => a - b)
+    .filter((t, i, all) => !i || t - all[i - 1]! > 0.05);
+  if (given.length < 3) return null;
+  // Carried over all the notes first, so a downbeat marked outside a tapped stretch finds its own beat.
+  const beats = extend(given);
+  const span = [
+    given[0]!,
+    given.at(-1)!,
+    Math.min(0.08, Math.max(0, grid?.loose ?? 0)),
+  ] as const;
+  const nearest = (t: number) => {
+    let b = 0;
+    while (
+      b + 1 < beats.length &&
+      Math.abs(beats[b + 1]! - t) < Math.abs(beats[b]! - t)
+    )
+      b++;
+    return b;
+  };
+  const downs = [...new Set((grid?.downbeats ?? []).map(nearest))].sort(
+    (a, b) => a - b,
+  );
+  const gaps = downs
+    .slice(1)
+    .map((d, i) => d - downs[i]!)
+    .sort((a, b) => a - b);
+  const bar = gaps.length ? gaps[Math.floor(gaps.length / 2)]! : 0;
+  const downbeats = downs.map((b) => beats[b]!);
+  if (bar === 6) {
+    const first = downs[0]! % 3;
+    return {
+      beats: beats.filter((_, i) => i % 3 === first),
+      bar: 2,
+      compound: true,
+      downbeats,
+      span,
+    };
+  }
+  return {
+    beats,
+    bar: METERS.some((m) => m.beats === bar && !m.compound) ? bar : 0,
+    compound: false,
+    downbeats,
+    span,
+  };
+}
+
 /** Every way to write the notes that is worth considering, best first. */
 export function readings(
   list: readonly Moment[],
@@ -776,7 +953,15 @@ export function readings(
     }
     return count > 0 && off / count < period * 0.02;
   };
-  const consider = (start: number[]) => {
+  const consider = (
+    start: number[],
+    /**
+     * Beats from here to here (seconds) are known: they stay where they are, or within `loose` seconds
+     * of it (a person's taps are right about the pulse and 20 to 50 ms off on each beat).
+     */
+    fixed: readonly [number, number, number] | null = null,
+    only?: "simple" | "compound",
+  ) => {
     if (start.length < 3) return;
     const beats = cover(start);
     for (const [grids, compound, swing] of [
@@ -784,10 +969,35 @@ export function readings(
       [COMPOUND, true, false],
       [SWUNG, false, true],
     ] as const) {
+      if (only && (only === "compound") !== compound) continue;
       let mine = beats;
       let r = read(list, mine, grids);
+      // Where each known beat was given (null: a beat carried past them, free to move onto the notes).
+      let given: (number | null)[] = mine.map((t) =>
+        fixed && t >= fixed[0] - 0.001 && t <= fixed[1] + 0.001 ? t : null,
+      );
       for (const width of [3, 2, 1.5]) {
-        const moved = cover(refit(list, mine, r, width));
+        const fitted = refit(list, mine, r, width);
+        if (fixed) {
+          if (!fixed[2] && given.every((t) => t !== null)) break;
+          for (let b = 0; b < fitted.length; b++) {
+            const t = given[b];
+            if (t === null || t === undefined) continue;
+            fitted[b] = Math.min(
+              t + fixed[2],
+              Math.max(t - fixed[2], fitted[b]!),
+            );
+          }
+          let rising = true;
+          for (let b = 1; b < fitted.length; b++)
+            if (fitted[b]! <= fitted[b - 1]! + 0.05) rising = false;
+          if (!rising) break;
+        }
+        const moved = cover(fitted);
+        if (fixed) {
+          const added = moved.indexOf(fitted[0]!);
+          given = moved.map((_, b) => given[b - added] ?? null);
+        }
         const again = read(list, moved, grids);
         if (again.cost >= r.cost + 0.5) break;
         mine = moved;
@@ -862,6 +1072,39 @@ export function readings(
         found.push({ ...h, score: h.score + chosen });
     }
   };
+  const known = knownGrid(hints.grid, (beats) => carry(list, beats));
+  if (known) {
+    consider(
+      known.beats,
+      known.span,
+      known.compound ? "compound" : known.bar ? "simple" : undefined,
+    );
+    const fits = found.filter((h) => {
+      if (!known.downbeats.length) return true;
+      // The bar's length is the downbeats' when there are enough to tell; one downbeat alone still says
+      // where a bar starts, in whatever meter is read or chosen.
+      if (
+        known.bar &&
+        (h.meter.beats !== known.bar || h.meter.compound !== known.compound)
+      )
+        return false;
+      const bar = h.meter.beats;
+      // The bar lines are the downbeats': most of them fall a whole number of bars from the first.
+      let on = 0;
+      for (const t of known.downbeats) {
+        let b = 0;
+        const all = h.pulse.beats;
+        while (
+          b + 1 < all.length &&
+          Math.abs(all[b + 1]! - t) < Math.abs(all[b]! - t)
+        )
+          b++;
+        if ((((b - h.phase) % bar) + bar) % bar === 0) on++;
+      }
+      return on >= 0.6 * known.downbeats.length;
+    });
+    return (fits.length ? fits : found).sort((a, b) => b.score - a.score);
+  }
   const heard = hints.beats ? [...hints.beats] : [];
   if (heard.length > 4) {
     consider(heard);
@@ -969,9 +1212,15 @@ export function findRhythm(
   const lead = firstBeat - firstOnset;
   if (lead > M / 2) firstBeat -= M;
   const pickup = Math.max(0, Math.round((firstBeat - firstOnset) * perBeat));
-  const tickOf = (beat: number, at: number) => {
-    // Swung eighths are written straight.
-    const frac = swing && Math.abs(at - 2 / 3) < 0.01 ? 0.5 : at;
+  const grids = compound ? COMPOUND : swing ? SWUNG : SIMPLE;
+  /** The beat is read in three: a triplet, not a swung pair. */
+  const inThree = (grid: number) =>
+    !compound &&
+    (grids[grid]?.at.some((x) => Math.abs(x - 1 / 3) < 0.01) ?? false);
+  const tickOf = (beat: number, at: number, grid: number) => {
+    // A swung pair is written as straight eighths; the last note of a triplet stays where it is.
+    const frac =
+      swing && !inThree(grid) && Math.abs(at - 2 / 3) < 0.01 ? 0.5 : at;
     return Math.round((beat - firstBeat + frac) * perBeat);
   };
   const ticksAt = (time: number) => {
@@ -981,14 +1230,15 @@ export function findRhythm(
     const x = (time - beats[b]!) / (beats[b + 1]! - beats[b]!);
     return (b + x - firstBeat) * perBeat;
   };
-  const grids = compound ? COMPOUND : swing ? SWUNG : SIMPLE;
   const place = (
     given: readonly TranscribedNote[],
     group = moments(given),
     r = read(group, beats, grids),
   ): RhythmNote[] => {
     const starts = group.map((_, i) =>
-      r.beat[i] === undefined ? NaN : tickOf(r.beat[i]!, r.at[i]!),
+      r.beat[i] === undefined
+        ? NaN
+        : tickOf(r.beat[i]!, r.at[i]!, r.grid[r.beat[i]!] ?? 0),
     );
     const placed: RhythmNote[] = [];
     group.forEach((m, i) => {
@@ -1014,7 +1264,7 @@ export function findRhythm(
             end,
             nextStart,
             perBeat,
-            r.grid[r.beat[i]!] ?? 0,
+            inThree(r.grid[r.beat[i]!] ?? 0),
             compound,
           ),
         });
@@ -1056,7 +1306,7 @@ function writtenLength(
   heardEnd: number,
   next: number,
   perBeat: number,
-  grid: number,
+  triplet: boolean,
   compound: boolean,
 ): number {
   const heard = Math.max(1, heardEnd - start);
@@ -1064,7 +1314,6 @@ function writtenLength(
   if (space !== Infinity && (heard >= space * 0.62 || space <= perBeat / 2))
     return space;
   // The end on the beat's own grid, nearest to what was heard in proportion.
-  const triplet = !compound && grid === 3;
   let best = space === Infinity ? perBeat : space;
   let miss = Infinity;
   for (const length of PLAIN) {

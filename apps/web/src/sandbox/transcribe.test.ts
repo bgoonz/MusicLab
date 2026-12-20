@@ -73,3 +73,40 @@ test("stopping when no song is being heard does nothing", async () => {
   cancelSongTranscription();
   expect(worker?.ended).toBe(false);
 });
+
+test("the notes whose attacks are sure arrive beside the other lines, and an older worker's answer still does", async () => {
+  const { transcribeSamples } = await import("./transcribe");
+  const note = (midi: number) => ({
+    midi,
+    time: 1,
+    duration: 1,
+    velocity: 0.5,
+  });
+  const song = transcribeSamples(second, { lines: true });
+  const [worker] = FakeWorker.all;
+  const id = worker!.jobs[0]!.id;
+  worker!.onmessage?.({
+    data: {
+      id,
+      notes: [note(60), note(64)],
+      lines: {
+        solo: [],
+        melody: [],
+        bass: [],
+        struck: [note(60)],
+      },
+    },
+  });
+  const heard = await song;
+  expect(heard.lines?.struck).toEqual([note(60)]);
+  const older = transcribeSamples(second, { lines: true });
+  const next = FakeWorker.all.at(-1)!;
+  next.onmessage?.({
+    data: {
+      id: next.jobs.at(-1)!.id,
+      notes: [note(60)],
+      lines: { solo: [], melody: [], bass: [] },
+    },
+  } as never);
+  expect((await older).lines).toEqual({ solo: [], melody: [], bass: [] });
+});

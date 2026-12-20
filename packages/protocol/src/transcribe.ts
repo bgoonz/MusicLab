@@ -44,6 +44,12 @@ export const TranscriptionSchema = z.object({
       solo: SongNotesSchema,
       melody: SongNotesSchema,
       bass: SongNotesSchema,
+      /**
+       * Everything heard, as `notes`, but only the notes whose attack is sure: fewer of them, and few
+       * that were never played (a ringing string the model starts again). For writing every struck note
+       * of one instrument's chords. Added 20 December 2026; older apps leave it out.
+       */
+      struck: SongNotesSchema.optional(),
     })
     .optional(),
   /** Seconds of audio heard (after `from`/`to`). */

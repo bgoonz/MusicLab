@@ -6,6 +6,7 @@ import {
   MELODY,
   NOTES,
   SOLO,
+  STRUCK,
   decodeLine,
   decodePoly,
   loudness,
@@ -38,6 +39,8 @@ export interface HeardNotes {
     solo: TranscribedNote[];
     melody: TranscribedNote[];
     bass: TranscribedNote[];
+    /** Only the notes whose attack is sure (STRUCK). */
+    struck: TranscribedNote[];
   };
 }
 export type TranscribeAnswer =
@@ -131,6 +134,7 @@ async function hear({ id, modelUrl, samples, lines }: TranscribeJob) {
         ),
         melody: decodeLine(heard, MELODY),
         bass: decodeLine(heard, BASS),
+        struck: decodePoly(heard, STRUCK),
       };
     if (current === id) answer({ id, ...result });
   } catch (error) {

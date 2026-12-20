@@ -1,0 +1,251 @@
+{
+ "source": "GuitarSet audio_mono-mic + annotation (https://zenodo.org/records/3371780, CC BY 4.0)",
+ "rule": "cells i = style(BN,Funk,Jazz,Rock,SS) × progression(1-3) × pace(slow,fast), 0..29; run: comp i%5∈{0,2} player k%6, solo i%5∈{1,3} player (k+3)%6; holdout: comp i%5∈{1,3} player (k+1)%6, solo i%5∈{0,2} player (k+4)%6",
+ "run": [
+  {
+   "id": "00_BN1-129-Eb_comp",
+   "mode": "comp",
+   "player": "00",
+   "style": "BN",
+   "progression": 1,
+   "tempo": 129,
+   "pace": "slow"
+  },
+  {
+   "id": "01_BN2-131-B_comp",
+   "mode": "comp",
+   "player": "01",
+   "style": "BN",
+   "progression": 2,
+   "tempo": 131,
+   "pace": "slow"
+  },
+  {
+   "id": "02_BN3-154-E_comp",
+   "mode": "comp",
+   "player": "02",
+   "style": "BN",
+   "progression": 3,
+   "tempo": 154,
+   "pace": "fast"
+  },
+  {
+   "id": "03_Funk1-114-Ab_comp",
+   "mode": "comp",
+   "player": "03",
+   "style": "Funk",
+   "progression": 1,
+   "tempo": 114,
+   "pace": "fast"
+  },
+  {
+   "id": "04_Funk3-98-A_comp",
+   "mode": "comp",
+   "player": "04",
+   "style": "Funk",
+   "progression": 3,
+   "tempo": 98,
+   "pace": "slow"
+  },
+  {
+   "id": "05_Jazz1-130-D_comp",
+   "mode": "comp",
+   "player": "05",
+   "style": "Jazz",
+   "progression": 1,
+   "tempo": 130,
+   "pace": "slow"
+  },
+  {
+   "id": "00_Jazz2-187-F#_comp",
+   "mode": "comp",
+   "player": "00",
+   "style": "Jazz",
+   "progression": 2,
+   "tempo": 187,
+   "pace": "fast"
+  },
+  {
+   "id": "01_Jazz3-150-C_comp",
+   "mode": "comp",
+   "player": "01",
+   "style": "Jazz",
+   "progression": 3,
+   "tempo": 150,
+   "pace": "fast"
+  },
+  {
+   "id": "02_Rock2-85-F_comp",
+   "mode": "comp",
+   "player": "02",
+   "style": "Rock",
+   "progression": 2,
+   "tempo": 85,
+   "pace": "slow"
+  },
+  {
+   "id": "03_Rock3-117-Bb_comp",
+   "mode": "comp",
+   "player": "03",
+   "style": "Rock",
+   "progression": 3,
+   "tempo": 117,
+   "pace": "slow"
+  },
+  {
+   "id": "04_SS1-100-C#_comp",
+   "mode": "comp",
+   "player": "04",
+   "style": "SS",
+   "progression": 1,
+   "tempo": 100,
+   "pace": "fast"
+  },
+  {
+   "id": "05_SS2-107-Ab_comp",
+   "mode": "comp",
+   "player": "05",
+   "style": "SS",
+   "progression": 2,
+   "tempo": 107,
+   "pace": "fast"
+  },
+  {
+   "id": "03_BN1-147-Gb_solo",
+   "mode": "solo",
+   "player": "03",
+   "style": "BN",
+   "progression": 1,
+   "tempo": 147,
+   "pace": "fast"
+  },
+  {
+   "id": "04_BN2-166-Ab_solo",
+   "mode": "solo",
+   "player": "04",
+   "style": "BN",
+   "progression": 2,
+   "tempo": 166,
+   "pace": "fast"
+  },
+  {
+   "id": "05_Funk1-97-C_solo",
+   "mode": "solo",
+   "player": "05",
+   "style": "Funk",
+   "progression": 1,
+   "tempo": 97,
+   "pace": "slow"
+  },
+  {
+   "id": "00_Funk2-108-Eb_solo",
+   "mode": "solo",
+   "player": "00",
+   "style": "Funk",
+   "progression": 2,
+   "tempo": 108,
+   "pace": "slow"
+  },
+  {
+   "id": "01_Funk3-112-C#_solo",
+   "mode": "solo",
+   "player": "01",
+   "style": "Funk",
+   "progression": 3,
+   "tempo": 112,
+   "pace": "fast"
+  },
+  {
+   "id": "02_Jazz1-200-B_solo",
+   "mode": "solo",
+   "player": "02",
+   "style": "Jazz",
+   "progression": 1,
+   "tempo": 200,
+   "pace": "fast"
+  },
+  {
+   "id": "03_Jazz3-137-Eb_solo",
+   "mode": "solo",
+   "player": "03",
+   "style": "Jazz",
+   "progression": 3,
+   "tempo": 137,
+   "pace": "slow"
+  },
+  {
+   "id": "04_Rock1-90-C#_solo",
+   "mode": "solo",
+   "player": "04",
+   "style": "Rock",
+   "progression": 1,
+   "tempo": 90,
+   "pace": "slow"
+  },
+  {
+   "id": "05_Rock2-142-D_solo",
+   "mode": "solo",
+   "player": "05",
+   "style": "Rock",
+   "progression": 2,
+   "tempo": 142,
+   "pace": "fast"
+  },
+  {
+   "id": "00_Rock3-148-C_solo",
+   "mode": "solo",
+   "player": "00",
+   "style": "Rock",
+   "progression": 3,
+   "tempo": 148,
+   "pace": "fast"
+  },
+  {
+   "id": "01_SS2-88-F_solo",
+   "mode": "solo",
+   "player": "01",
+   "style": "SS",
+   "progression": 2,
+   "tempo": 88,
+   "pace": "slow"
+  },
+  {
+   "id": "02_SS3-84-Bb_solo",
+   "mode": "solo",
+   "player": "02",
+   "style": "SS",
+   "progression": 3,
+   "tempo": 84,
+   "pace": "slow"
+  }
+ ],
+ "holdout": {
+  "note": "Reserved: not run, not listened to, not looked at.",
+  "clips": [
+   "01_BN1-147-Gb_comp",
+   "02_BN2-166-Ab_comp",
+   "03_Funk1-97-C_comp",
+   "04_Funk2-108-Eb_comp",
+   "05_Funk3-112-C#_comp",
+   "00_Jazz1-200-B_comp",
+   "01_Jazz3-137-Eb_comp",
+   "02_Rock1-90-C#_comp",
+   "03_Rock2-142-D_comp",
+   "04_Rock3-148-C_comp",
+   "05_SS2-88-F_comp",
+   "00_SS3-84-Bb_comp",
+   "04_BN1-129-Eb_solo",
+   "05_BN2-131-B_solo",
+   "00_BN3-154-E_solo",
+   "01_Funk1-114-Ab_solo",
+   "02_Funk3-98-A_solo",
+   "03_Jazz1-130-D_solo",
+   "04_Jazz2-187-F#_solo",
+   "05_Jazz3-150-C_solo",
+   "00_Rock2-85-F_solo",
+   "01_Rock3-117-Bb_solo",
+   "02_SS1-100-C#_solo",
+   "03_SS2-107-Ab_solo"
+  ]
+ }
+}

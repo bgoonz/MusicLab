@@ -184,7 +184,7 @@ export function toMusicXML(score: SongScore): string {
             : `<beat-unit>quarter</beat-unit><per-minute>${tempo}</per-minute>`;
           body += `<direction placement="above"><direction-type><metronome>${unit}</metronome></direction-type><sound tempo="${tempo}"/></direction>`;
           if (score.swing)
-            body += `<direction placement="above"><direction-type><words>Swing</words></direction-type></direction>`;
+            body += `<direction placement="above"><direction-type><words>Swing</words></direction-type><sound><swing><first>2</first><second>1</second><swing-type>eighth</swing-type></swing></sound></direction>`;
         }
       }
       const section =
@@ -284,4 +284,90 @@ export function toMidiTracks(score: SongScore) {
           pitch: n.midi,
         })),
   }));
+}
+
+/**
+ * The whole score as lab.notation.toMidi takes it: tracks, tempo, meter and title. A pickup has a bar of
+ * its own, so the file's bar lines are the score's.
+ *
+ * Written (the default): every note where the page has it, at one tempo. `performance`: every note when
+ * it was played in the recording (a swung eighth late, a strum ahead of the beat), as long and as loud
+ * as it was, over a tempo that follows the player beat by beat; the bar lines still fall where the
+ * page's do. Notes that were not heard one by one (a held chord) keep their written place.
+ */
+export function toMidiSong(
+  score: SongScore,
+  options: { performance?: boolean } = {},
+) {
+  const perBar = barTicks(score.meter);
+  const { timeOf, tickAt } = score;
+  const played = Boolean(options.performance && timeOf && tickAt);
+  // A note played just ahead of the first bar line (a first strum a little early) needs room before it.
+  const earliest = played
+    ? Math.min(
+        0,
+        ...score.parts.flatMap((part) => [
+          ...part.notes.map((n) =>
+            n.time !== undefined ? tickAt!(n.time) : n.start,
+          ),
+          ...(part.hits ?? []).map((h) =>
+            h.time !== undefined ? tickAt!(h.time) : h.start,
+          ),
+        ]),
+      )
+    : 0;
+  const lead = Math.max(
+    score.pickup > 0 ? perBar : 0,
+    Math.ceil((-earliest - 0.05) / perBar) * perBar,
+  );
+  const quarter = (tick: number) => Math.max(0, (tick + lead) / TICKS);
+  const tracks = score.parts.map((part) => ({
+    name: part.name,
+    instrument: part.name === "Bass" ? "electric-bass" : "piano",
+    notes: part.hits
+      ? part.hits.flatMap((h) =>
+          h.drums.map((drum) => ({
+            beat: quarter(
+              played && h.time !== undefined ? tickAt!(h.time) : h.start,
+            ),
+            drum,
+          })),
+        )
+      : part.notes.map((n) => {
+          const heard = played && n.time !== undefined;
+          const from = heard ? tickAt!(n.time!) : n.start;
+          const to =
+            heard && n.duration
+              ? tickAt!(n.time! + n.duration)
+              : from + n.length;
+          return {
+            beat: quarter(from),
+            duration: Math.max(1 / TICKS, quarter(to) - quarter(from)),
+            pitch: n.midi,
+            ...(heard && n.velocity !== undefined
+              ? { velocity: Math.max(0.05, Math.min(1, n.velocity)) }
+              : {}),
+          };
+        }),
+  }));
+  const song = {
+    bpm: Math.max(10, Math.min(400, score.tempo || 120)),
+    meter: `${score.meter.beats}/${score.meter.beatType}`,
+    title: score.title,
+    tracks,
+  };
+  if (!played) return song;
+  // The tempo of each beat, from when its two ends sound: the time map's own corners, so a note keeps
+  // its second in the file.
+  const step = score.meter.beatType === 8 ? TICKS * 1.5 : TICKS;
+  const tempos: { beat: number; bpm: number }[] = [];
+  const end = score.bars * perBar;
+  for (let tick = -lead; tick < end; tick += step) {
+    const seconds = timeOf!(tick + step) - timeOf!(tick);
+    const bpm = seconds > 0 ? (60 * step) / TICKS / seconds : song.bpm;
+    const value = Math.max(10, Math.min(400, bpm));
+    if (Math.abs((tempos.at(-1)?.bpm ?? 0) - value) > 1e-6)
+      tempos.push({ beat: (tick + lead) / TICKS, bpm: value });
+  }
+  return { ...song, tempos };
 }

@@ -229,8 +229,9 @@ export function createMedia(
      * ("vocals", "drums", "bass", "other" or "no-drums") it listens to that part of a separated song
      * (lab.media.stems.status "ready") and rejects when the song isn't separated.
      *
-     * With `lines` it hears up to six minutes in one go and also answers `lines: { solo, melody, bass }`,
-     * the same sound decoded one note at a time, for lab.notation.songScore. Apps from before it are asked a
+     * With `lines` it hears up to six minutes in one go and also answers `lines: { solo, melody, bass, struck? }`,
+     * the same sound decoded one note at a time, for lab.notation.songScore. `struck` is everything heard, but only the
+     * notes whose attacks are sure (fewer, and few that were never played); apps from before it leave it out. Apps from before it are asked a
      * passage at a time and answer without `lines`. `onProgress(0–1)` follows the work.
      */
     async transcribe(
