@@ -15,7 +15,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Now
 
-- **Live** (20 Dec, 07:04 UTC): sandbox, Worker and app `cfd2e22e`, golden path 21 of 21. Carries the card fix, the page-reload fix, Song Studio transcription, Your tools linked from the Library (not the sidebar), the Standard Metronome with no flashing (checked live), and the mic on every AI prompt. Rules `55b65ec5`. Every deploy has a row in [docs/rollback.md](docs/rollback.md).
+- **Live** (20 Dec, 17:07 UTC): sandbox and app `62f462fd` (template round 4: seven tools off the list, reworked templates, automatic sound check, every tool fits a phone; checked live), Worker `cfd2e22e`, golden path 21 of 21. Also live: card fix, page-reload fix, Song Studio transcription, Your tools from the Library, metronome with no flashing, mic on AI prompts. Every deploy has a row in [docs/rollback.md](docs/rollback.md).
 - **Who is on what** (one line each; add yours before you start, remove it when you stop). All paused on 19 Dec,
   about 22:20 local, when Bryan switched Claude accounts. State and order are in
   [Pick up here](#pick-up-here-19-december-2026-2220-local).
