@@ -170,7 +170,7 @@ export function createMic(
 
     /**
      * Seconds subtracted from mic times to correct for this device's latency. Starts at the value
-     * the musician measured (the bar above tools that listen, or calibrate()); 0 if they haven't.
+     * the app's sound check found; 0 until it has run.
      */
     get latency() {
       return latency;
@@ -182,11 +182,13 @@ export function createMic(
     },
 
     /**
-     * Measure this device's microphone latency: the app plays 8 clicks through the speakers and
-     * listens for them (about 7 seconds). Call it from a click, with the clock stopped. A good
-     * result is saved for every tool on this device and applied to `latency` right away.
-     * Resolves { ok: true, latencyMs, spreadMs, heard, clicks } or { ok: false, reason, message, ... }
-     * (e.g. with headphones the microphone can't hear the clicks). Throws if the microphone is blocked.
+     * Run the app's sound check now: it plays a few chirps and finds them in what the microphone hears (about
+     * 4 seconds; headphones may have to be held to the microphone). You rarely need it: the app runs it by
+     * itself the first time a tool that judges timing starts listening on these speakers or headphones.
+     * Call it from a press, with the clock stopped. A good result is saved for every tool on this device and
+     * applied right away. Resolves { ok: true, latencyMs, spreadMs, heard, clicks } or
+     * { ok: false, reason, message, ... } when the microphone never heard it. Throws if the microphone is
+     * blocked or the musician skips it.
      */
     async calibrate(): Promise<CalibrationResult> {
       if (!host.permissions.includes("microphone")) {

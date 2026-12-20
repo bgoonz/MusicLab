@@ -12,8 +12,8 @@ import { onPhoneSound } from "./phone-sound";
  * Which speakers or headphones the sound is coming out of, and the timing offset measured for each.
  *
  * Every output is late by a different amount: a phone's speaker and wired headphones by a few tens of
- * milliseconds, Bluetooth headphones often by 150 to 250, each pair its own. A tool measures it once by
- * having the musician tap along (the SDK's lab.timing), and this file keeps one result per output on
+ * milliseconds, Bluetooth headphones often by 150 to 250, each pair its own. The app's sound check
+ * measures it once, by itself (sandbox/sound-check.ts), and this file keeps one result per output on
  * this device (localStorage: it belongs to the hardware, not the account, and never leaves the device).
  *
  * How well outputs can be told apart depends on where the app runs:
@@ -39,7 +39,12 @@ export interface OutputDevice {
 
 export interface OutputOffset {
   offsetMs: number;
-  /** How much the taps varied (median absolute deviation, ms). */
+  /**
+   * From the automatic sound check: the whole delay, the microphone's own part included (ms). `offsetMs` is
+   * this less the microphone's part, worked out again when that is measured on a speaker.
+   */
+  totalMs?: number;
+  /** How much the measurement varied (median absolute deviation, ms). */
   spreadMs: number;
   taps: number;
   kind: OutputKind;
@@ -169,6 +174,7 @@ function loadAll(): Record<string, OutputOffset> {
       if (!entry || offsetMs === null) continue;
       all[key] = {
         offsetMs,
+        ...(typeof entry.totalMs === "number" ? { totalMs: entry.totalMs } : {}),
         spreadMs: typeof entry.spreadMs === "number" ? entry.spreadMs : 0,
         taps: typeof entry.taps === "number" ? entry.taps : 0,
         kind: isKind(entry.kind) ? entry.kind : "unknown",
@@ -203,6 +209,25 @@ function storeAll(all: Record<string, OutputOffset>) {
   } catch {
     /* a full or blocked store: the tool that measured still uses its result */
   }
+}
+
+/**
+ * The microphone's own delay was measured on a speaker: take it off the headphones' measurements that
+ * were made before it was known.
+ */
+export function rebaseOutputOffsets(microphoneMs: number) {
+  const all = loadAll();
+  let moved = false;
+  for (const entry of Object.values(all)) {
+    if (entry.totalMs === undefined) continue;
+    const offsetMs = clampOutputOffsetMs(entry.totalMs - microphoneMs);
+    if (offsetMs === null || offsetMs === entry.offsetMs) continue;
+    entry.offsetMs = offsetMs;
+    moved = true;
+  }
+  if (!moved) return;
+  storeAll(all);
+  tell("offset");
 }
 
 /** Forget one output's measurement (or all of them): tools go back to the browser's own figure. */
@@ -356,6 +381,7 @@ export async function refreshOutput(hint = false): Promise<OutputDevice> {
  */
 export function saveOutputOffset(measurement: {
   offsetMs: number;
+  totalMs?: number;
   spreadMs: number;
   taps: number;
   kind: OutputKind;
@@ -380,6 +406,9 @@ export function saveOutputOffset(measurement: {
     current = { ...current, kind: measurement.kind };
   const stored: OutputOffset = {
     offsetMs,
+    ...(measurement.totalMs === undefined
+      ? {}
+      : { totalMs: Math.round(measurement.totalMs) }),
     spreadMs: Math.max(0, Math.round(measurement.spreadMs * 10) / 10),
     taps: Math.max(0, Math.round(measurement.taps)),
     kind: current.kind === "unknown" ? measurement.kind : current.kind,

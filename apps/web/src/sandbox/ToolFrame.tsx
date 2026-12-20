@@ -63,8 +63,8 @@ import {
   decodeOnce,
 } from "./media-transcribe";
 import { SAMPLE_RATE, monoSamples, transcribeSamples } from "./transcribe";
-import { MicTiming, judgesTaps, judgesTiming } from "./MicTiming";
-import { OutputTiming } from "./OutputTiming";
+import { SoundCheckBar, SoundCheckCover } from "./SoundCheck";
+import { judgesTaps, judgesTiming, type SoundCheckState } from "./sound-check";
 import { MicBlocked } from "./MicBlocked";
 import { SamplesFailed, StartError, StorageNotice } from "./ToolTrouble";
 import { Interrupted } from "./Interrupted";
@@ -444,6 +444,8 @@ export function ToolFrame({
     );
     return () => window.clearTimeout(timer);
   }, [starting]);
+  const [soundCheck, setSoundCheck] = useState<SoundCheckState | null>(null);
+  const [soundCheckFailed, setSoundCheckFailed] = useState<string | null>(null);
   const [listening, setListening] = useState<Record<InputSource, boolean>>({
     microphone: false,
     midi: false,
@@ -873,6 +875,14 @@ export function ToolFrame({
             ...current,
             [event.source]: event.active,
           }));
+        if (event.kind === "sound-check") {
+          const failed = event.state?.kind === "failed" ? event.state : null;
+          setSoundCheck(
+            event.state?.kind === "failed" ? null : event.state,
+          );
+          setSoundCheckFailed(failed?.message ?? null);
+          return;
+        }
         if (event.kind === "input-asking" && event.source === "microphone")
           setAskingMic(event.asking);
         if (event.kind === "input-blocked" && event.source === "microphone") {
@@ -891,6 +901,7 @@ export function ToolFrame({
           setMicBlocked(false);
         if (event.kind === "status" && FAILURE_TITLES[event.status]) {
           setListening({ microphone: false, midi: false });
+          setSoundCheck(null);
           // The recording signs are hidden while it's stopped, so nothing may go on recording or
           // looping: a take in progress is ended and kept, as when the tool is closed.
           takes?.dispose();
@@ -1420,6 +1431,13 @@ export function ToolFrame({
               onClose={() => setStartError(false)}
             />
           )}
+          {soundCheck && !failure && (
+            <SoundCheckCover
+              state={soundCheck}
+              onSkip={() => controller.current?.skipSoundCheck()}
+              onReady={() => controller.current?.soundCheckReady()}
+            />
+          )}
           {starting !== "no" && !failure && (
             <div
               className={c("tool-placeholder")}
@@ -1442,17 +1460,18 @@ export function ToolFrame({
             onClose={() => setTunerOpen(false)}
           />
         )}
-        {/* Under the tool, so the tip appearing (once the mic opens) never moves what's being clicked. */}
-        {tool.manifest.permissions.includes("microphone") && !failure && (
-          <MicTiming
-            controller={getController}
-            timing={judgesTiming(tool.html)}
-            listening={listening.microphone}
-          />
-        )}
-        {/* How late the speakers or headphones play: for any tool that judges timing, mic or not. */}
+        {/* Under the tool, so a line appearing (once the mic opens) never moves what's being clicked. */}
         {(judgesTiming(tool.html) || judgesTaps(tool.html)) && !failure && (
-          <OutputTiming controller={getController} />
+          <SoundCheckBar
+            controller={getController}
+            hears={
+              judgesTiming(tool.html) &&
+              tool.manifest.permissions.includes("microphone")
+            }
+            listening={listening.microphone}
+            failed={soundCheckFailed}
+            onClose={() => setSoundCheckFailed(null)}
+          />
         )}
         {askingMic && !failure && (
           // Beside the browser's own prompt, which only says "use your microphone": why, and what's kept.

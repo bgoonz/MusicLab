@@ -1,161 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
-import { runTool, status, toolFile, toolFrame } from "./helpers";
+import { expect, test } from "@playwright/test";
+import { runTool, toolFile, toolFrame } from "./helpers";
 
-// Performance matching and microphone latency calibration. Chromium's fake microphone plays A4
-// bursts every 0.5 s and can't hear the speakers, so a real measurement can't succeed here: these
-// tests check that the flow fails clearly, that a measured value reaches tools, and matching via
-// simulated input.
-
-const sandbox = (page: Page) =>
-  page.frames().find((f) => f.url().includes("/run"))!;
-
-const probe = `<output id="latency">…</output><script>document.getElementById("latency").textContent = String(Math.round(lab.mic.latency * 1000));</script>`;
-
-// A tool that judges timing by ear: it listens for onsets once started.
-const onsetTool = `<button id="go">Start</button><script>
-  lab.mic.onOnset(() => {});
-  document.getElementById("go").addEventListener("click", () => lab.mic.start());
-</script>`;
-
-test("a timing tool offers to calibrate once it starts listening, and fails clearly when it can't hear the clicks", async ({
-  page,
-}) => {
-  test.setTimeout(60_000); // the failed calibration alone takes about 15 seconds
-  await runTool(
-    page,
-    toolFile("onset-probe", onsetTool, { permissions: ["microphone"] }),
-  );
-  const bar = page.getByTestId("mic-timing");
-  // Nothing until the tool opens the mic.
-  await expect(bar).toHaveCount(0);
-  await toolFrame(page).locator("#go").click();
-  await expect(bar).toContainText("Clicks feel late?");
-  await page.getByTestId("mic-measure").click();
-  await expect(bar).toContainText("Measuring microphone timing");
-  // The fake microphone's steady bursts don't line up with the irregular clicks.
-  await expect(bar).toContainText(/hard to pick out|didn't hear the clicks/, {
-    timeout: 15_000,
-  });
-  await bar.getByRole("button", { name: "Close" }).click();
-  // Not now: gone, and it stays gone on this device.
-  await page.getByTestId("mic-later").click();
-  await expect(bar).toHaveCount(0);
-  await runTool(
-    page,
-    toolFile("onset-probe-2", onsetTool, { permissions: ["microphone"] }),
-  );
-  await toolFrame(page).locator("#go").click();
-  await expect(page.getByTestId("listening")).toBeVisible();
-  await expect(page.getByTestId("mic-timing")).toHaveCount(0);
-});
-
-test("a tool that only listens for pitch never shows mic calibration", async ({
-  page,
-}) => {
-  await runTool(
-    page,
-    toolFile(
-      "pitch-probe",
-      `<button id="go">Start</button><script>
-    lab.mic.onPitch(() => {});
-    document.getElementById("go").addEventListener("click", () => lab.mic.start());
-  </script>`,
-      { permissions: ["microphone"] },
-    ),
-  );
-  await toolFrame(page).locator("#go").click();
-  await expect(page.getByTestId("listening")).toBeVisible();
-  await expect(page.getByTestId("mic-timing")).toHaveCount(0);
-});
-
-test("once measured, tools that listen get the device's latency and offer Recalibrate", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await page.evaluate(() =>
-    localStorage.setItem(
-      "practice-lab:mic-latency",
-      JSON.stringify({
-        latencyMs: 42,
-        source: "measured",
-        at: new Date().toISOString(),
-      }),
-    ),
-  );
-  await runTool(
-    page,
-    toolFile("latency-probe", probe + onsetTool, {
-      permissions: ["microphone"],
-    }),
-  );
-  await expect(toolFrame(page).locator("#latency")).toHaveText("42");
-  // Nothing about the mic until the tool opens it (it may be taking taps instead).
-  await expect(page.getByTestId("mic-timing")).toHaveCount(0);
-  await toolFrame(page).locator("#go").click();
-  // It judges timing, so once listening: one quiet line with Recalibrate.
-  await expect(page.getByTestId("mic-timing")).toContainText(
-    "Mic timing: 42 ms on this device",
-  );
-  await expect(page.getByTestId("mic-recalibrate")).toBeVisible();
-  // A tool that doesn't listen isn't told.
-  await runTool(page, toolFile("latency-probe-quiet", probe));
-  await expect(toolFrame(page).locator("#latency")).toHaveText("0");
-});
-
-test("lab.mic.calibrate runs the app's measurement, shows the listening indicator and reports failure", async ({
-  page,
-}) => {
-  await runTool(
-    page,
-    toolFile(
-      "calibrate-check",
-      `
-    <button id="go">Measure</button><output id="out">…</output>
-    <script>
-      document.getElementById("go").addEventListener("click", async () => {
-        try {
-          const r = await lab.mic.calibrate();
-          document.getElementById("out").textContent = r.ok ? "ok " + r.latencyMs : r.reason + " " + r.heard + "/" + r.clicks;
-        } catch (e) { document.getElementById("out").textContent = "error " + e.message; }
-      });
-    </script>`,
-      { permissions: ["microphone"] },
-    ),
-  );
-  const frame = toolFrame(page);
-  await frame.locator("#go").click();
-  await expect(page.getByTestId("listening")).toContainText(
-    "Listening to the microphone",
-  );
-  await expect(frame.locator("#out")).toHaveText(
-    /^(inconsistent|not-heard) \d+\/8$/,
-    { timeout: 20_000 },
-  );
-  await expect(page.getByTestId("listening")).toHaveCount(0);
-  // Nothing was saved for the device.
-  expect(
-    await sandbox(page).evaluate(
-      () =>
-        (window as unknown as { lab: { mic: { latency: number } } }).lab.mic
-          .latency,
-    ),
-  ).toBe(0);
-});
-
-test("lab.mic.calibrate needs the microphone permission", async ({ page }) => {
-  await runTool(
-    page,
-    toolFile(
-      "calibrate-denied",
-      `
-    <output id="out">…</output>
-    <script>lab.mic.calibrate().catch((e) => { document.getElementById("out").textContent = e.message; });</script>`,
-    ),
-  );
-  await expect(toolFrame(page).locator("#out")).toHaveText(
-    /needs "microphone" in its manifest permissions/,
-  );
-});
+// Performance matching, the clock's ranges and tempo maps, the band and <lab-score>. The automatic sound
+// check is sound-check.spec.ts.
 
 test("lab.score.match scores simulated input in the sandbox, applying the latency offset", async ({
   page,
@@ -735,33 +582,28 @@ test("<lab-score> can hide the bar being played and lay the music out on one scr
   await expect(frame.locator("lab-score .lab-score-hidden")).toHaveCount(0);
 });
 
-test("the Timing Trainer's Advanced measures the speakers' or headphones' timing, and Cancel leaves the tool playing", async ({
+test("<lab-timing> has the app check the sound, and Skip leaves the tool playing", async ({
   page,
 }) => {
-  await page.goto("/templates/gap-click-ramp/edit");
-  await expect(status(page)).toHaveText("running");
+  await runTool(
+    page,
+    toolFile(
+      "lab-timing-check",
+      `<lab-play-button></lab-play-button><lab-timing></lab-timing>`,
+    ),
+  );
   const frame = toolFrame(page);
-  const drill = frame.locator('[data-switch="gaps"]');
-  await drill.press("Enter");
-  await expect(drill).toHaveAttribute("aria-pressed", "true");
-  const advanced = frame.locator("details#advanced");
-  // Not on the main screen until Advanced is opened.
-  await expect(frame.locator("lab-timing .lab-timing-status")).toBeHidden();
-  await expect(async () => {
-    if ((await advanced.getAttribute("open")) === null)
-      await advanced.locator("summary").press("Enter");
-    await expect(advanced).toHaveAttribute("open", "", { timeout: 1_000 });
-  }).toPass();
   await expect(frame.locator("lab-timing .lab-timing-status")).toHaveText(
     /^Timing: /,
   );
   const measure = frame.locator("lab-timing .lab-timing-measure");
   await expect(measure).toBeEnabled();
   await measure.press("Enter");
-  const dialog = frame.getByRole("dialog", { name: "Measure timing" });
-  await expect(dialog).toBeVisible();
-  await dialog.getByRole("button", { name: "Cancel" }).press("Enter");
-  await expect(dialog).toBeHidden();
+  // Chirps and the microphone, not the old dialog to tap along with.
+  await expect(page.getByTestId("sound-check")).toBeVisible();
+  await expect(frame.getByRole("dialog")).toHaveCount(0);
+  await page.getByTestId("sound-check-skip").press("Enter");
+  await expect(page.getByTestId("sound-check")).toHaveCount(0);
   // The tool still plays.
   const play = frame.locator("lab-play-button button");
   await expect(play).toBeEnabled();

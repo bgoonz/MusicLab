@@ -34,7 +34,7 @@ export type StorageMethod = (typeof STORAGE_METHODS)[number];
 
 /**
  * Requests a tool can make of the host: its storage, musical input the host listens to for it, and
- * measuring this device's microphone latency (the host plays clicks and listens; needs "microphone"),
+ * measuring this device's microphone latency (the host's sound check plays chirps and listens; needs "microphone", or a press in the tool),
  * saving a file the musician confirms in the app's own dialog ("file.export", see export.ts), and
  * recording and replaying takes in the app ("takes", see takes.ts), the app's looper ("looper", see looper.ts),
  * and the items a tool keeps between visits ("memory", see memory.ts).
@@ -498,7 +498,7 @@ export const SoundFailedMessage = z.object({
 });
 
 /**
- * The musician measured this output's timing in the tool (lab.timing: tapping along to clicks). The host
+ * A tool measured this output's timing by itself (lab.timing.begin: tapping along to clicks). The host
  * keeps it for the output device in use, so every tool gets it. `kind` is what they said they were
  * listening on when the app couldn't tell. A host from before it (the 1.0 phone app) drops the message;
  * the tool still uses the measurement until it is closed.

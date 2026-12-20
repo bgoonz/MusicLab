@@ -331,6 +331,7 @@ function createLab(host: LabHost) {
     {
       output: host.output,
       onInput: host.onInput,
+      checkSound: () => host.request("latency.calibrate"),
       saveOutputOffset: host.saveOutputOffset,
     },
     sound,
@@ -395,7 +396,7 @@ function createLab(host: LabHost) {
     tool: Object.freeze({ ...host.manifest }),
     clock,
     /**
-     * Output timing: how late these speakers or headphones play, measured once by tapping along
+     * Output timing: how late these speakers or headphones play, measured once by the app's own sound check
      * (<lab-timing> is the ready-made control). lab.clock uses it for beat visuals and inputTime().
      */
     timing,

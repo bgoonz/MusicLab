@@ -443,8 +443,8 @@ const catalog: Catalog = {
   "Show the {count} you hid again": "非表示にした {count} 件を再表示",
   "[How Practice Lab fits together](/guides)": "[Practice Lab 全体のしくみ](/guides)",
   "Timing measurements": "タイミングの測定",
-  "How late each of your speakers and headphones plays, measured by tapping along. Kept on this device only.": "スピーカーやヘッドホンごとの音の遅れを、リズムに合わせてタップして測った結果です。このデバイスにのみ保存されます。",
-  "Nothing measured yet. Rhythm tools have a Measure button in their Advanced settings.": "まだ測定していません。リズム系ツールの詳細設定に「測定」ボタンがあります。",
+  "How late each of your speakers and headphones plays. Practice Lab measures it by itself, with a few chirps. Kept on this device only.": "スピーカーやヘッドホンごとの音の遅れです。Practice Lab が短い電子音を鳴らして自動で測ります。この端末だけに保存されます。",
+  "Nothing measured yet. It happens the first time a rhythm tool listens to you on headphones.": "まだ測っていません。ヘッドホンでリズムのツールが初めて音を聞き取るときに測ります。",
   "Forget": "削除",
   "Forget the timing for {name}": "{name} の測定結果を削除",
   "My files": "マイファイル",
@@ -1424,31 +1424,6 @@ const catalog: Catalog = {
   // sandbox/MicBlocked.tsx
   "Open Settings": "設定を開く",
 
-  // sandbox/MicTiming.tsx
-  "{message} (Heard {heard} of {clicks} clicks clearly.)": "{message}（{clicks}回中{heard}回のクリックをはっきり検出しました。）",
-  "**Measuring microphone timing.** Speakers on, no headphones (the microphone has to hear the clicks), stay quiet: click {n} of {total}…": "**マイクのタイミングを測定中です。** スピーカーをオンにし、ヘッドホンは外して（マイクがクリック音を聞き取る必要があります）、静かにしてください：クリック {n}/{total}…",
-  "**Measuring microphone timing.** Speakers on, no headphones, stay quiet: click {n} of {total}…": "**マイクのタイミングを測定中です。** スピーカーをオンにし、ヘッドホンは外して、静かにしてください：クリック {n}/{total}…",
-  "Details": "詳細",
-  "Measured: {ms} ms on this device": "測定結果：この端末で{ms} ms",
-  "Mic timing: {ms} ms on this device": "マイクのタイミング：この端末で{ms} ms",
-  "Recalibrate": "再調整",
-  "**Clicks feel late?** With headphones on, use Measure in the tool's Advanced settings. (Calibrating the microphone needs speakers.)": "**クリックが遅れて聞こえますか？** ヘッドホンを使う場合は、ツールの「Advanced」設定にある「Measure」を使ってください。（マイクの調整にはスピーカーが必要です。）",
-  "**Clicks feel late?** Calibrate in 10 seconds so this tool judges your timing accurately. Speakers on, somewhere quiet.": "**クリックが遅れて聞こえますか？** 10秒で調整すると、このツールがタイミングを正確に判定できます。スピーカーをオンにして、静かな場所で行ってください。",
-  "Calibrate": "調整する",
-
-  // sandbox/OutputTiming.tsx
-  "Speaker": "スピーカー",
-  "Wired": "有線",
-  "Bluetooth": "Bluetooth",
-  "Changed speakers or headphones? Timing is measured for each. Now listening on:": "スピーカーやヘッドホンを変えましたか？ タイミングはそれぞれ測定します。現在の出力先：",
-  "No change": "変更なし",
-  "Sound output changed to {name}. Using its measured timing ({ms} ms).": "音声の出力先が{name}に変わりました。測定済みのタイミング（{ms} ms）を使います。",
-  "Sound output changed to {name}. Measure its timing (10 seconds) so your playing is judged fairly.": "音声の出力先が{name}に変わりました。演奏を正しく判定できるよう、タイミングを測定してください（10秒）。",
-  "Measure": "測定",
-  "Bluetooth headphones delay the sound, often by 150 to 250 ms. Measure once (10 seconds) so your timing is judged fairly.": "Bluetooth ヘッドホンは音が遅れます（多くは150〜250 ms）。タイミングを正しく判定できるよう、一度測定してください（10秒）。",
-  "Timing set for {name} ({ms} ms).": "{name}のタイミングを設定済み（{ms} ms）。",
-  "Change": "変更",
-
   // sandbox/RecordInputPicker.tsx
   "That input isn't connected. Choose another one (or the built-in microphone) and try again.": "その入力は接続されていません。別の入力（または内蔵マイク）を選んで、もう一度お試しください。",
   "Default microphone": "既定のマイク",
@@ -1466,6 +1441,24 @@ const catalog: Catalog = {
   "This input has {count} channels, so input {input} isn't there: all inputs are mixed instead.": "この入力は{count}チャンネルなので、入力{input}はありません。代わりに全入力をミックスします。",
   "Too loud: turn down the gain on the interface.": "音が大きすぎます。インターフェースのゲインを下げてください。",
   "Play a few notes: set the gain so the bar moves well but doesn't reach the end.": "いくつか音を弾いてください。バーがよく動き、端まで届かないようにゲインを合わせます。",
+
+  // sandbox/SoundCheck.tsx
+  "All set": "準備できました",
+  "Hold one side to the microphone": "片側をマイクに近づけてください",
+  "Checking your sound": "音を確認しています",
+  "Put your headphones back on.": "ヘッドホンを着け直してください。",
+  "Your timing will be judged by what you really hear.": "実際に聞こえる音に合わせてタイミングを判定します。",
+  "On headphones, hold one side right against this device's microphone until this goes away. On speakers, turn the volume up.": "ヘッドホンの場合は、この表示が消えるまで片側をこの端末のマイクに当ててください。スピーカーの場合は音量を上げてください。",
+  "You'll hear a few chirps. Stay quiet for a few seconds: nothing to tap.": "短い電子音が鳴ります。数秒間静かにしてください。タップは不要です。",
+  "Skip": "スキップ",
+  "Timing uses this device's own figures, which can be a little off.": "タイミングにはこの端末の値を使います。少しずれることがあります。",
+  "Details": "詳細",
+  "Timing is set for these speakers or headphones.": "タイミングはこのスピーカーまたはヘッドホンに合わせてあります。",
+  "Timing hasn't been checked on these speakers or headphones.": "このスピーカーまたはヘッドホンではタイミングを確認していません。",
+  "Check again": "もう一度確認",
+  "Check now": "今すぐ確認",
+  "Bluetooth headphones play late, often by a quarter of a second. Check them once so your taps are judged fairly.": "Bluetooth ヘッドホンは音が遅れ、0.25 秒ほどになることもあります。一度確認すると、タップが正しく判定されます。",
+  "New speakers or headphones? Check them once so your taps are judged fairly.": "スピーカーやヘッドホンを変えましたか？ 一度確認すると、タップが正しく判定されます。",
 
   // sandbox/TakesPanel.tsx
   "That didn't work.": "うまくいきませんでした。",
@@ -1519,6 +1512,9 @@ const catalog: Catalog = {
   "Show the video across the whole window, with its practice controls under it": "動画をウィンドウ全体に表示し、その下に練習用の操作を表示します",
   "Full page": "全画面",
   "Dismiss video": "動画を閉じる",
+
+  // sandbox/sound-check.ts
+  "The microphone couldn't hear the test sound, so nothing was measured.": "マイクがテスト音を聞き取れなかったため、何も測っていません。",
 
   // sandbox/tool-bar.tsx
   "Full screen": "全画面",
@@ -1998,7 +1994,6 @@ const catalog: Catalog = {
 
   // templates/interval-ear.html
   "Train your ear four ways: name an interval, a chord's quality, a scale or mode, or a chord progression a band loops. Each keeps your accuracy and asks the ones you miss more often.": "4つの方法で耳を鍛えます。音程、コードの種類、スケールやモード、バンドがループするコード進行を答えます。それぞれ正答率を記録し、間違えたものを多めに出題します。",
-  "Pick Intervals, Chords, Scales or Progressions at the top. Press Start (Play for Progressions), listen, and name what you hear; keys 1–9 work too, and Replay plays it again. Intervals: start with the perfect ones, going up. Chords: begin with major and minor, broken then block, then add the rest. Scales: begin with major, Dorian and Mixolydian over the drone and listen for the note that changes. Progressions: stay on one genre until you name ten in a row. Each mode keeps its own scores; the ones you miss come up more often.": "上で「Intervals」「Chords」「Scales」「Progressions」のどれかを選びます。「Start」（「Progressions」では「Play」）を押して聞き、聞こえたものを答えます。1〜9のキーでも答えられ、「Replay」でもう一度鳴ります。「Intervals」：まずは完全音程の上行から。「Chords」：メジャーとマイナーの分散和音から始めて同時和音へ、それから残りを加えます。「Scales」：ドローンの上でメジャー、ドリアン、ミクソリディアンから始め、変わる1音を聞き取ります。「Progressions」：10問続けて正解するまで1つのジャンルにとどまります。モードごとにスコアが保存され、間違えたものほどよく出題されます。",
 
   // templates/key-signature-reader.html
   "Name the key a signature on the staff stands for, or write the signature for a key with sharps and flats in the right order and place. Major, minor or both, any clef, untimed or as a challenge.": "五線上の調号が表す調を答えたり、調に合わせてシャープやフラットを正しい順番と位置で書いたりします。長調、短調、または両方。どの音部記号でも、時間制限なしでもチャレンジでもできます。",
@@ -2028,14 +2023,6 @@ const catalog: Catalog = {
   "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.": "リズムを読み、クリックに合わせてタップ、手拍子、または楽器で演奏します。1小節をきれいになるまで練習するか、新しい4小節のフレーズを1テイクで初見演奏します。すべての音がミリ秒単位で早い・遅いと採点され、自分のタイミングを聴き返せます。",
   "Press Play: after a bar of count-in the rhythm plays once as a warm-up. Tap along with it, then keep tapping for four bars, which are scored; tap on the pad, or Space, F or J on a computer (two hands, if you like). Each dot shows where your note landed (left is early, right is late); aim for under 30 ms average, then raise the tempo. Settings has harder levels, slower practice speeds, the microphone and one-take sight-reading, which also reads a passage you import from MusicXML above the tool.": "「Play」を押すと、1小節のカウントインの後、ウォームアップとしてリズムが1回鳴ります。一緒にタップし、そのまま4小節タップを続けると採点されます。パッドをタップするか、パソコンならスペースキー、F、J を使います（両手でも構いません）。点はそれぞれの音がどこに来たかを示します（左が早い、右が遅い）。平均30 ms 未満を目指し、達成したらテンポを上げましょう。「Settings」には、より難しいレベル、遅い練習テンポ、マイク、一発勝負の初見演奏があり、ツールの上で MusicXML から読み込んだ一節も読めます。",
 
-  // templates/score-player.html
-  "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: a cursor follows the notes, and you can loop bars, slow it down, count in and mute parts, or show one stave on its own while every part plays.": "MuseScore、Sibelius、Finale、DoricoのMusicXML楽譜を開いて一緒に演奏できます。カーソルが音符を追い、小節のループ、テンポダウン、カウントイン、パートのミュート、全パートを鳴らしたまま1段だけ表示することもできます。",
-  "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML), or Try a sample score. Press Play or the space bar; under Practice options, loop a few bars, slow them down and speed up each pass. In a score with several staves, tap one (or its name) to show it alone while every part still plays; tap it again or press Show all staves to bring the rest back. Untick a part to play it yourself, or with a MIDI keyboard tick Wait for me so the cursor waits for your notes; after a run with wrong notes, Loop bar… waits on the bars you slipped on until they're clean twice, then plays them in time from 70%, faster each pass up to your speed, and goes back to the whole piece. Every score you open is kept under Your scores (on a phone, in Settings), with its own speed, loop and stave shown, so next time it's one press away.": "「Open a score」を押して .musicxml か .mxl ファイルを選ぶか（MuseScore では File、Export、MusicXML）、「Try a sample score」を押します。「Play」かスペースキーで再生します。「Practice options」では数小節をループし、テンポを落として、1周ごとに速くできます。段が複数ある楽譜では、段（またはその名前）をタップすると、全パートを鳴らしたままその段だけを表示します。もう一度タップするか「Show all staves」で元に戻ります。パートのチェックを外すと自分で弾けます。MIDI キーボードがあれば「Wait for me」にチェックを入れると、カーソルが自分の音を待ってくれます。間違えた音があった後は「Loop bar…」でつまずいた小節を2回続けてきれいに弾けるまで待ち、その後70%からテンポに合わせて弾き、1周ごとに速くして自分のテンポまで上げ、曲全体に戻ります。開いた楽譜はすべて「Your scores」（スマートフォンでは「Settings」）に、テンポ、ループ、表示中の段ごと保存されるので、次回はワンタップで開けます。",
-
-  // templates/sight-reading-listen.html
-  "Play from the music on your instrument or voice. Tunes: a short tune with a metronome, each note turning green as you play it right. Wait for me: the music waits until you play the right note, one hand or both, then you play it in time for a score.": "楽譜を見て楽器や声で演奏します。Tunes：メトロノーム付きの短い曲で、正しく弾けた音が緑になります。Wait for me：片手でも両手でも、正しい音を弾くまで音楽が待ってくれます。その後、テンポどおりに弾いて採点します。",
-  "Pick Tunes or Wait for me at the top. Tunes: pick a tune and read it through, then press Start and play it with the metronome after a bar of count-in. Each note turns green when right, amber when early, late or in another octave, red when wrong or missed; below the pass mark it plays the passage for you, then Try again. After a take with the beat, Loop bar… plays the bars you slipped on slower: two clean takes in a row speed it up, and clean at your own speed it goes back to the whole piece. Wait for me: press Start and play each highlighted note; the music waits for the right one while the other hand plays itself. When a hand is clean, try both, then set its mode to Play in time for a scored run. Both listen with the microphone, which hears one note at a time (headphones help; in Wait for me any note of a chord counts), or take a MIDI keyboard or the keys on screen. An excerpt from a score you imported can be the music.": "上で「Tunes」か「Wait for me」を選びます。「Tunes」：曲を選んで一通り目を通し、「Start」を押して、1小節のカウントインの後にメトロノームに合わせて弾きます。正しい音は緑、早い・遅い・オクターブ違いは黄色、間違い・抜けは赤になります。合格ラインに届かないとお手本を弾いてくれるので、「Try again」で再挑戦します。拍に合わせて弾いた後は、「Loop bar…」でつまずいた小節をゆっくり繰り返せます。2回続けてきれいに弾けるとテンポが上がり、自分のテンポできれいに弾けたら曲全体に戻ります。「Wait for me」：「Start」を押し、ハイライトされた音を1つずつ弾きます。正しい音が来るまで音楽は待ち、もう片方の手は自動で鳴ります。片手がきれいに弾けたら両手で、それからモードを「Play in time」にして採点付きで通しましょう。どちらもマイクで聞き取り、一度に1音を聞き分けます（ヘッドホン推奨。「Wait for me」ではコードのどの音でも正解）。MIDI キーボードや画面上の鍵盤も使えます。読み込んだ楽譜の一部を課題にすることもできます。",
-
   // templates/sing-back.html
   "Hear one note, an interval or a short melody, then sing or play it back. The microphone checks every note within the tolerance you choose, shows how many cents off each one was, and the level moves up or down with you.": "1つの音、音程、短いメロディーを聴いて、歌うか弾いて返します。選んだ許容範囲でマイクが各音をチェックし、それぞれ何セントずれたかを表示します。レベルはあなたに合わせて上下します。",
   "Pick what to sing back (start with One note) and press Start. Listen, then sing or play it back, holding each note for about half a second; any octave counts. Headphones help, so the microphone hears only you.": "歌い返す内容を選び（まずは「One note」から）、「Start」を押します。聞いてから、各音を0.5秒ほど伸ばして歌うか弾いて返します。オクターブは問いません。マイクが自分の声だけを拾えるよう、ヘッドホンがおすすめです。",
@@ -2060,10 +2047,6 @@ const catalog: Catalog = {
   "Learn a guitar or bass riff from tab: write it, import it, or pick one, loop the bars you need, and let the speed trainer raise the tempo as it gets clean.": "タブ譜からギターやベースのリフを覚えます。書く、読み込む、選ぶのいずれかで用意し、必要な小節をループして、きれいに弾けるようになるとスピードトレーナーがテンポを上げていきます。",
   "Pick a riff, open your own Guitar Pro, MusicXML or text tab file above, or write one: choose My own tab, tap the tab and type fret numbers (H, P, S, B, V, X, M and N add a hammer-on, pull-off, slide, bend, vibrato, dead note, palm mute or harmonic). Tap a bar to loop it, tap another to loop the bars between. Press Start: after a count-in each note falls onto its string and fret while the tab lights up. Turn on Speed up to add a few BPM every few loops.": "リフを選ぶか、上で自分の Guitar Pro、MusicXML、テキストのタブ譜ファイルを開くか、自分で書きます。「My own tab」を選んでタブ譜をタップし、フレット番号を入力します（H、P、S、B、V、X、M、N でハンマリング、プリング、スライド、チョーキング、ビブラート、ブラッシング、ブリッジミュート、ハーモニクスを付けられます）。小節をタップするとループし、別の小節をタップするとその間の小節をループします。「Start」を押すと、カウントインの後、タブ譜が光るのに合わせて各音がその弦とフレットに落ちてきます。「Speed up」をオンにすると、数周ごとに BPM が少しずつ上がります。",
 
-  // templates/theory-calculator.html
-  "Write, tap or type some notes and see what they are: the interval, the chord and its inversion, the scale, and the Roman numeral in any key, spelled properly. Or build an interval, chord, scale or numeral and see it on the staff and the keyboard. Play it to hear it.": "音符を書く、タップする、入力すると、それが何かがわかります。音程、コードと転回形、スケール、どの調でのローマ数字も、正しい綴りで表示します。逆に、音程、コード、スケール、ローマ数字を作って五線と鍵盤で見ることもできます。再生して音を確かめられます。",
-  "Tap notes onto the staff or the keyboard, or type them (C E G B♭, or with octaves: C4 E4 G4), and read what they make under What it is. Pick a key to see the chord's Roman numeral there and the keys it belongs to. Or open Build and choose an interval, chord, scale or numeral to have it written out. Play hears the notes together or one at a time. Use it to check homework, to spell a chord before you write it, or to work out a chord you found.": "五線や鍵盤をタップして音を置くか、入力します（C E G B♭、オクターブ付きなら C4 E4 G4）。何になるかは「What it is」に表示されます。調を選ぶと、そのコードのローマ数字と、それを含む調が表示されます。「Build」を開いて音程・コード・スケール・ローマ数字を選ぶと、譜面に書き出されます。「Play」で音を同時に、または1音ずつ鳴らします。宿題の答え合わせ、書く前のコードの綴りの確認、見つけたコードの判別に使えます。",
-
   // templates/trade-fours.html
   "Trade phrases with a virtual bandmate over a backing band. Choose a difficulty and a passage length, echo its rhythm or answer with your own, and see how each trade lines up with the beat. Or play its melody back, always from the same starting note.": "バックバンドに合わせて、バーチャルなバンド仲間とフレーズを交換します。難易度とフレーズの長さを選び、相手のリズムをまねるか自分のリズムで応え、それぞれのやり取りが拍にどれだけ合っているかを確かめます。相手のメロディーを、いつも同じ開始音から弾き返すこともできます。",
   "Press Start: the bandmate plays a phrase over the band, then you tap, clap or play for the same number of bars, and each trade is scored. Echo copies its rhythm exactly; Answer is your own idea, kept on the grid. Difficulty runs from Easy (quarters and eighths) through syncopated eighths and sixteenths to Advanced (busy sixteenths). In Play the notes, harder levels also leap more. Passage length is 1, 2, 4 or 8 bars: start with one-bar echoes at an easy tempo, then lengthen the phrase. 4 bars is trading fours; 8 is trading eights. Play the notes: the bandmate plays a melody that always starts on the same note, and you play it back on your instrument while the microphone listens; any octave counts, and close is good enough.": "「Start」を押すと、相手がバンドに乗せてフレーズを弾きます。続いて同じ小節数だけ、あなたがタップ、手拍子、または演奏で返し、交換ごとに採点されます。「Echo」は相手のリズムをそのままなぞり、「Answer」はグリッドに沿った自分のアイデアで返します。難易度は「Easy」（4分と8分）からシンコペーションのある8分・16分を経て「Advanced」（細かい16分）まであります。「Play the notes」では、難しいレベルほど跳躍も大きくなります。フレーズの長さは1、2、4、8小節です。まずは易しいテンポで1小節のエコーから始め、少しずつ長くしましょう。4小節ならトレーディング・フォー、8小節ならトレーディング・エイトです。「Play the notes」：相手はいつも同じ音から始まるメロディを弾くので、マイクが聞いている間に自分の楽器で弾き返します。オクターブは問わず、だいたい合っていれば十分です。",
@@ -2074,6 +2057,37 @@ const catalog: Catalog = {
 
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "歌う人のために：サイレン、5音のスケール、リップロールを、自分の楽な音域で、半音ずつ上がって頂点まで行き、また下りてきます。",
+
+  // No longer used by the code
+  "How late each of your speakers and headphones plays, measured by tapping along. Kept on this device only.": "スピーカーやヘッドホンごとの音の遅れを、リズムに合わせてタップして測った結果です。このデバイスにのみ保存されます。",
+  "Nothing measured yet. Rhythm tools have a Measure button in their Advanced settings.": "まだ測定していません。リズム系ツールの詳細設定に「測定」ボタンがあります。",
+  "{message} (Heard {heard} of {clicks} clicks clearly.)": "{message}（{clicks}回中{heard}回のクリックをはっきり検出しました。）",
+  "**Measuring microphone timing.** Speakers on, no headphones (the microphone has to hear the clicks), stay quiet: click {n} of {total}…": "**マイクのタイミングを測定中です。** スピーカーをオンにし、ヘッドホンは外して（マイクがクリック音を聞き取る必要があります）、静かにしてください：クリック {n}/{total}…",
+  "**Measuring microphone timing.** Speakers on, no headphones, stay quiet: click {n} of {total}…": "**マイクのタイミングを測定中です。** スピーカーをオンにし、ヘッドホンは外して、静かにしてください：クリック {n}/{total}…",
+  "Measured: {ms} ms on this device": "測定結果：この端末で{ms} ms",
+  "Mic timing: {ms} ms on this device": "マイクのタイミング：この端末で{ms} ms",
+  "Recalibrate": "再調整",
+  "**Clicks feel late?** With headphones on, use Measure in the tool's Advanced settings. (Calibrating the microphone needs speakers.)": "**クリックが遅れて聞こえますか？** ヘッドホンを使う場合は、ツールの「Advanced」設定にある「Measure」を使ってください。（マイクの調整にはスピーカーが必要です。）",
+  "**Clicks feel late?** Calibrate in 10 seconds so this tool judges your timing accurately. Speakers on, somewhere quiet.": "**クリックが遅れて聞こえますか？** 10秒で調整すると、このツールがタイミングを正確に判定できます。スピーカーをオンにして、静かな場所で行ってください。",
+  "Calibrate": "調整する",
+  "Speaker": "スピーカー",
+  "Wired": "有線",
+  "Bluetooth": "Bluetooth",
+  "Changed speakers or headphones? Timing is measured for each. Now listening on:": "スピーカーやヘッドホンを変えましたか？ タイミングはそれぞれ測定します。現在の出力先：",
+  "No change": "変更なし",
+  "Sound output changed to {name}. Using its measured timing ({ms} ms).": "音声の出力先が{name}に変わりました。測定済みのタイミング（{ms} ms）を使います。",
+  "Sound output changed to {name}. Measure its timing (10 seconds) so your playing is judged fairly.": "音声の出力先が{name}に変わりました。演奏を正しく判定できるよう、タイミングを測定してください（10秒）。",
+  "Measure": "測定",
+  "Bluetooth headphones delay the sound, often by 150 to 250 ms. Measure once (10 seconds) so your timing is judged fairly.": "Bluetooth ヘッドホンは音が遅れます（多くは150〜250 ms）。タイミングを正しく判定できるよう、一度測定してください（10秒）。",
+  "Timing set for {name} ({ms} ms).": "{name}のタイミングを設定済み（{ms} ms）。",
+  "Change": "変更",
+  "Pick Intervals, Chords, Scales or Progressions at the top. Press Start (Play for Progressions), listen, and name what you hear; keys 1–9 work too, and Replay plays it again. Intervals: start with the perfect ones, going up. Chords: begin with major and minor, broken then block, then add the rest. Scales: begin with major, Dorian and Mixolydian over the drone and listen for the note that changes. Progressions: stay on one genre until you name ten in a row. Each mode keeps its own scores; the ones you miss come up more often.": "上で「Intervals」「Chords」「Scales」「Progressions」のどれかを選びます。「Start」（「Progressions」では「Play」）を押して聞き、聞こえたものを答えます。1〜9のキーでも答えられ、「Replay」でもう一度鳴ります。「Intervals」：まずは完全音程の上行から。「Chords」：メジャーとマイナーの分散和音から始めて同時和音へ、それから残りを加えます。「Scales」：ドローンの上でメジャー、ドリアン、ミクソリディアンから始め、変わる1音を聞き取ります。「Progressions」：10問続けて正解するまで1つのジャンルにとどまります。モードごとにスコアが保存され、間違えたものほどよく出題されます。",
+  "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: a cursor follows the notes, and you can loop bars, slow it down, count in and mute parts, or show one stave on its own while every part plays.": "MuseScore、Sibelius、Finale、DoricoのMusicXML楽譜を開いて一緒に演奏できます。カーソルが音符を追い、小節のループ、テンポダウン、カウントイン、パートのミュート、全パートを鳴らしたまま1段だけ表示することもできます。",
+  "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML), or Try a sample score. Press Play or the space bar; under Practice options, loop a few bars, slow them down and speed up each pass. In a score with several staves, tap one (or its name) to show it alone while every part still plays; tap it again or press Show all staves to bring the rest back. Untick a part to play it yourself, or with a MIDI keyboard tick Wait for me so the cursor waits for your notes; after a run with wrong notes, Loop bar… waits on the bars you slipped on until they're clean twice, then plays them in time from 70%, faster each pass up to your speed, and goes back to the whole piece. Every score you open is kept under Your scores (on a phone, in Settings), with its own speed, loop and stave shown, so next time it's one press away.": "「Open a score」を押して .musicxml か .mxl ファイルを選ぶか（MuseScore では File、Export、MusicXML）、「Try a sample score」を押します。「Play」かスペースキーで再生します。「Practice options」では数小節をループし、テンポを落として、1周ごとに速くできます。段が複数ある楽譜では、段（またはその名前）をタップすると、全パートを鳴らしたままその段だけを表示します。もう一度タップするか「Show all staves」で元に戻ります。パートのチェックを外すと自分で弾けます。MIDI キーボードがあれば「Wait for me」にチェックを入れると、カーソルが自分の音を待ってくれます。間違えた音があった後は「Loop bar…」でつまずいた小節を2回続けてきれいに弾けるまで待ち、その後70%からテンポに合わせて弾き、1周ごとに速くして自分のテンポまで上げ、曲全体に戻ります。開いた楽譜はすべて「Your scores」（スマートフォンでは「Settings」）に、テンポ、ループ、表示中の段ごと保存されるので、次回はワンタップで開けます。",
+  "Play from the music on your instrument or voice. Tunes: a short tune with a metronome, each note turning green as you play it right. Wait for me: the music waits until you play the right note, one hand or both, then you play it in time for a score.": "楽譜を見て楽器や声で演奏します。Tunes：メトロノーム付きの短い曲で、正しく弾けた音が緑になります。Wait for me：片手でも両手でも、正しい音を弾くまで音楽が待ってくれます。その後、テンポどおりに弾いて採点します。",
+  "Pick Tunes or Wait for me at the top. Tunes: pick a tune and read it through, then press Start and play it with the metronome after a bar of count-in. Each note turns green when right, amber when early, late or in another octave, red when wrong or missed; below the pass mark it plays the passage for you, then Try again. After a take with the beat, Loop bar… plays the bars you slipped on slower: two clean takes in a row speed it up, and clean at your own speed it goes back to the whole piece. Wait for me: press Start and play each highlighted note; the music waits for the right one while the other hand plays itself. When a hand is clean, try both, then set its mode to Play in time for a scored run. Both listen with the microphone, which hears one note at a time (headphones help; in Wait for me any note of a chord counts), or take a MIDI keyboard or the keys on screen. An excerpt from a score you imported can be the music.": "上で「Tunes」か「Wait for me」を選びます。「Tunes」：曲を選んで一通り目を通し、「Start」を押して、1小節のカウントインの後にメトロノームに合わせて弾きます。正しい音は緑、早い・遅い・オクターブ違いは黄色、間違い・抜けは赤になります。合格ラインに届かないとお手本を弾いてくれるので、「Try again」で再挑戦します。拍に合わせて弾いた後は、「Loop bar…」でつまずいた小節をゆっくり繰り返せます。2回続けてきれいに弾けるとテンポが上がり、自分のテンポできれいに弾けたら曲全体に戻ります。「Wait for me」：「Start」を押し、ハイライトされた音を1つずつ弾きます。正しい音が来るまで音楽は待ち、もう片方の手は自動で鳴ります。片手がきれいに弾けたら両手で、それからモードを「Play in time」にして採点付きで通しましょう。どちらもマイクで聞き取り、一度に1音を聞き分けます（ヘッドホン推奨。「Wait for me」ではコードのどの音でも正解）。MIDI キーボードや画面上の鍵盤も使えます。読み込んだ楽譜の一部を課題にすることもできます。",
+  "Write, tap or type some notes and see what they are: the interval, the chord and its inversion, the scale, and the Roman numeral in any key, spelled properly. Or build an interval, chord, scale or numeral and see it on the staff and the keyboard. Play it to hear it.": "音符を書く、タップする、入力すると、それが何かがわかります。音程、コードと転回形、スケール、どの調でのローマ数字も、正しい綴りで表示します。逆に、音程、コード、スケール、ローマ数字を作って五線と鍵盤で見ることもできます。再生して音を確かめられます。",
+  "Tap notes onto the staff or the keyboard, or type them (C E G B♭, or with octaves: C4 E4 G4), and read what they make under What it is. Pick a key to see the chord's Roman numeral there and the keys it belongs to. Or open Build and choose an interval, chord, scale or numeral to have it written out. Play hears the notes together or one at a time. Use it to check homework, to spell a chord before you write it, or to work out a chord you found.": "五線や鍵盤をタップして音を置くか、入力します（C E G B♭、オクターブ付きなら C4 E4 G4）。何になるかは「What it is」に表示されます。調を選ぶと、そのコードのローマ数字と、それを含む調が表示されます。「Build」を開いて音程・コード・スケール・ローマ数字を選ぶと、譜面に書き出されます。「Play」で音を同時に、または1音ずつ鳴らします。宿題の答え合わせ、書く前のコードの綴りの確認、見つけたコードの判別に使えます。",
   "Set your range first: pick a voice type, choose your lowest and highest comfortable notes, or press Find my range and sing a low then a high note you can hold easily. Pick an exercise and press Start. Each step plays the key chord and the pattern, then you sing it (or sing along with the piano). The key moves up a half step each time until the pattern's top note reaches the top of your range, then comes back down. Never push: if a step feels strained, press Back or Stop.": "まず自分の音域を設定します。声種を選ぶか、楽に出せる最低音と最高音を選ぶか、「Find my range」を押して楽に伸ばせる低い音と高い音を順に歌います。エクササイズを選んで「Start」を押します。各ステップで調の和音とパターンが鳴るので、それを歌います（ピアノと一緒に歌ってもかまいません）。パターンの最高音が音域の上限に届くまで半音ずつ上がり、その後下がってきます。決して無理をしないでください。きついと感じたら「Back」か「Stop」を押しましょう。",
 };
 

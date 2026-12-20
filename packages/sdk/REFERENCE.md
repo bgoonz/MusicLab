@@ -612,16 +612,17 @@ document.addEventListener("keydown", () => {
 
 Every output plays late: a speaker or wired headphones by a few tens of ms, Bluetooth headphones
 often by 150 to 250 ms, and Safari doesn't say how much. `lab.clock` allows for it in `ui()` and
-`inputTime()`, and `lab.mic` times are corrected too, using the browser's figure until the musician
-measures: 12 clicks, the last 8 tapped along with (about 10 seconds). The app keeps one measurement per
-output and gives every tool the right one. A tool that judges taps or playing against the click needs
-nothing more than `<lab-timing>` in its Settings; `strictness` there adds a "How strict" choice.
+`inputTime()`, and `lab.mic` times are corrected too. The app measures it by itself, with nothing for the
+musician to time: it plays a few chirps and finds them in what the microphone hears. That runs the first time
+a tool that judges timing starts listening (below, "Microphone timing"); until then the browser's figure is
+used. The app keeps one measurement per output and gives every tool the right one. A tool that judges taps
+without ever listening can put `<lab-timing>` in its Settings; `strictness` there adds a "How strict" choice.
 
 | API | |
 |---|---|
 | `lab.timing.offset` | Seconds between the audio clock and the musician hearing it on this output: measured, else the browser's figure. |
 | `lab.timing.measured` / `.kind` | Whether `offset` was measured; what the sound comes out of: `"speaker"`, `"wired"`, `"bluetooth"` or `"unknown"`. |
-| `await lab.timing.measure()` | Open the SDK's measuring dialog. Resolves with the result, or `null` if it was closed. `<lab-timing>` has the button for it. |
+| `await lab.timing.measure()` | Run the app's sound check now, from a press. Resolves with the result, or `null` if it was skipped or the microphone is off. `<lab-timing>` has the button for it. (An exported tool has no app to do it: there it opens a dialog and the musician taps along.) |
 | `lab.timing.begin({ kind, onClick })` / `.measuring` | Only for a tool with its own measuring screen: starts the clicks and returns `{ tap(), cancel(), done, clicks, leadIn }`. Call `tap()` on every press (pointerdown or keydown); `done` gives `{ ok: true, latencyMs }` or `{ ok: false, message }`, already applied. |
 | `lab.timing.onChange(fn)` | The output or its measurement changed. Returns an unsubscribe function. |
 | `lab.timing.forget()` | Back to the browser's figure until the tool is closed. |
@@ -971,7 +972,8 @@ label.textContent = lab.theory.noteLabel(note, { names, key: "G" });
   (the lowest is the bass), so an enharmonic chord gets the first match below. Doubled notes are fine;
   a chord missing a note isn't matched.
 - `numerals(key, { sevenths = true, inversions = true, kinds })` lists every numeral `analyze` can
-  return in that key, in the order it tries them: diatonic triads and sevenths, secondary `V`, `V7`,
+  return in that key, in the order it tries them: diatonic triads and sevenths (in minor, harmonic
+  minor's `III+`, `iM7` and `III+M7` too), secondary `V`, `V7`,
   `vii°`, `vii°7`, `viiø7` of each major or minor triad in the key (not I/i), borrowed chords
   (major: `i ii° ♭III iv v ♭VI ♭VII iiø7 iv7 vii°7 ♭VII7`; minor: `I ii IV ii7 IV7 viiø7`), `N`, `N6`,
   `It6`, `Fr43`, `Ger65`, `Sw43`. A numeral that spells the same notes as an earlier one is left out
@@ -1160,31 +1162,28 @@ button while it's on.
 | `lab.mic.onOnset(cb)` | Each attack (clap, pluck, tongued or struck note): `{ time, level, bright }`; `bright` 0–1 is how much of it is above about 1 kHz (a clap is bright, a marimba or piano note dull; missing from an older app). |
 | `lab.mic.pitch` / `lab.mic.level` | The latest pitch (or `null` when silent) and loudness 0–1. |
 | `lab.mic.onChange(cb)` | Listening started (`true`) or stopped (`false`), including by the user. |
-| `lab.mic.latency` | Seconds subtracted from mic times to correct this device's delay. Starts at the musician's measured value (0 if never measured). Don't set it yourself unless you offer a manual nudge. |
-| `await lab.mic.calibrate()` | Measure this device's latency: the app plays 8 clicks through the speakers and listens (~7 s). Resolves `{ ok: true, latencyMs, spreadMs, heard, clicks }` or `{ ok: false, reason: "not-heard" \| "inconsistent", message, heard, clicks }`. A good result is saved for every tool on the device and applied at once. |
+| `lab.mic.latency` | Seconds subtracted from mic times to correct this device's delay. Starts at what the app's sound check found (0 until it has run). Don't set it yourself unless you offer a manual nudge. |
+| `await lab.mic.calibrate()` | Run the app's sound check again (about 4 s). You rarely need it: it runs by itself. Resolves `{ ok: true, latencyMs, spreadMs, heard, clicks }` or `{ ok: false, reason: "not-heard", message, heard, clicks }`. A good result is saved for every tool on the device and applied at once. |
 
 `time` values are on the same clock as clock callbacks, so a clap can be compared directly with
 the `time` of the beat it was meant for. Mic times already have the device's measured latency
 taken off, so don't add your own correction.
 
-**Microphone timing.** Every device takes some milliseconds to hear a sound. The app measures it for
-you: above every tool with the `"microphone"` permission it offers to measure once per device (8
-clicks, about 7 seconds), and after that shows the result with a Recalibrate link. Every tool gets
-the value, and a new measurement reaches a running tool at once (`lab.mic.latency` updates), so you
-don't need your own calibration screen. If a tool wants one anyway (for example right before a timed
-test), call `calibrate()` from a click with the clock stopped, tell the player to use speakers, not
-headphones, in a quiet room, and show `message` when `ok` is false:
+**Microphone timing.** Every device takes some milliseconds to hear a sound, and headphones play late. The
+app sorts this out by itself: the first time a tool that uses `onOnset` or `lab.score.match` starts listening on
+these speakers or headphones, `lab.mic.start()` waits a few seconds while the app plays chirps, hears them and
+covers the tool with "Checking your sound". Nobody taps along. Then it resolves, and every tool gets the value
+(`lab.mic.latency` updates at once). So don't build a calibration screen or button. Do this instead:
+**await `lab.mic.start()` before you start the clock**, or the count-in plays over the check.
 
 ```js
-const ms = Math.round(lab.mic.latency * 1000);
-status.textContent = ms ? `Mic timing corrected by ${ms} ms.` : "Mic timing not measured on this device.";
-measureButton.addEventListener("click", async () => {
-  lab.clock.stop();
-  status.textContent = "Speakers on, no headphones, stay quiet: listening for 8 clicks…";
-  const result = await lab.mic.calibrate();
-  status.textContent = result.ok ? `Measured ${result.latencyMs} ms.` : result.message;
-});
-``` Pitch detection works on sustained notes (voice, winds,
+async function start() {
+  if (input.value === "mic") await lab.mic.start(); // asks for the microphone, then checks the sound once
+  await lab.clock.start({ countIn: 1 });
+}
+```
+
+Pitch detection works on sustained notes (voice, winds,
 strings, guitar); chords and noisy sounds give no pitch. Ask players to wear headphones in tools
 that play sound while listening, or the microphone hears the speakers too.
 
@@ -1972,7 +1971,7 @@ are the colour of a lit piano key (keys stay white and black in both themes), ha
 | `<lab-slider label min max step value unit>` | | `.value` (number); native `input`/`change` |
 | `<lab-beats clock beats editable levels="X..-">` | `clock` lights beats automatically; during a count-in the lit dot shows its number. Each beat has a level: accent (big dot), normal, or silent (dashed ring); beat 1 is the accent by default, and `levels` sets them, one character a beat (`X` accent, `.` normal, `-` silent). With `editable` each dot is a button: tapping it goes normal → accent → silent, as on a metronome app | `.highlight(i, { dim })`, `.clear()`, `.levels` (array of 2/1/0, one per beat; set it to restore saved ones), `.level(beat)` (wraps); `change` → `{ levels, beat }`. Play the click from it: `const level = beats.level(beat); if (level) lab.sound.click(time, { accent: level === 2 })` |
 | `<lab-pads rows="Kick,Snare" steps="16" pattern="x...\|..X.">` | `x` on, `X` accent | `.value` (rows × steps of 0/1/2), `.highlight(step)`, `.clear()`; `change`. A pad keeps focus as it cycles, and screen readers hear "accent" |
-| `<lab-keyboard from="C4" to="B5" sound instrument="piano" labels="c\|all\|none" names key middle-c midi computer-keys="off">` | `sound` plays pressed keys; `midi` also takes keys from a MIDI keyboard (after `lab.midi.start()`). `names` labels the keys in a naming system from `lab.theory.namingSystems` (`solfege`, `movable-do` with `key`, `german`, `integer`…); `middle-c="3"` or `"5"` numbers octaves the other common way | `.highlight(notes, "active"\|"good"\|"bad"\|"hint")`, `.clear(mark?)`, `.held` (MIDI numbers down now); `note` → `{ note, midi, pitchClass, source: "pointer" \| "midi" \| "keys" }`, `note-off` → the same when a key is let go. Plays from the computer keyboard (A–' and W E T Y U O P, Z/X octave; see Shortcut keys); `computer-keys="off"` for a keyboard that's only a picture |
+| `<lab-keyboard from="C4" to="B5" sound instrument="piano" labels="c\|all\|none" names key middle-c midi fill computer-keys="off">` | `sound` plays pressed keys; `midi` also takes keys from a MIDI keyboard (after `lab.midi.start()`). `names` labels the keys in a naming system from `lab.theory.namingSystems` (`solfege`, `movable-do` with `key`, `german`, `integer`…); `middle-c="3"` or `"5"` numbers octaves the other common way | `.highlight(notes, "active"\|"good"\|"bad"\|"hint")`, `.clear(mark?)`, `.held` (MIDI numbers down now); `note` → `{ note, midi, pitchClass, source: "pointer" \| "midi" \| "keys" }`, `note-off` → the same when a key is let go. Plays from the computer keyboard (A–' and W E T Y U O P, Z/X octave; see Shortcut keys); `computer-keys="off"` for a keyboard that's only a picture. A keyboard wider than the screen shows whole octaves with Lower / Higher buttons; `fill` shows as many keys as fit instead (ten on a phone), so a chord across two octaves stays in view |
 | `<lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" starts sound labels names key>` | string 0 = lowest (players call the highest string 1; the board's labels do). Inlays, fret numbers and arrow-key play are built in. `starts` gives each string's first fret, for a banjo's short fifth string: `tuning="G4 D3 G3 B3 D4" starts="5 0 0 0 0"` (its open G sounds at fret 5, and fret 7 on it is A4). `names`/`key` label notes as on `<lab-keyboard>`. Set the attributes before it's added to the page; to change them, make a new one | `.mark({ string, fret } \| "A" \| "A3", mark)`, `.clear(mark?)`; `note` → `{ string, fret, note, midi, pitchClass }` |
 | `<lab-staff notes="C4 E4+G4 \| z" clef key meter scale tab tuning capo labels split>` | `+` joins a chord, `z` is a rest, `:2` after one makes it two beats long. `clef="grand"` for the piano's two staves (`split` sets the dividing note), `labels` for text under the notes | `.show(notes, labels?)`, `.labels`; or set `abc` for raw ABC |
 | `<lab-staff-input value="E4 G4:2" clef key meter rhythm split>` | The musician writes notes (below); `clef="grand"` gives both staves, a tap writing on the staff it lands on | `.value` (text as `<lab-staff notes>` takes), `.notes` → `[{ pitches, midi, beats, rest }]`, `.clear()`; `change` → `{ value, notes }` |
@@ -1984,7 +1983,7 @@ are the colour of a lit piano key (keys stay white and black in both themes), ha
 | `<lab-note-highway for="keys" lead="3">` (or `from`/`to` like `<lab-keyboard>`) | Notes fall onto a line and land when they should be played, Synthesia-style. Put it right above a `<lab-keyboard id="keys">`: with `for`, each note falls over its own key (and follows the keyboard's octave window on a phone). Or put it right above a `<lab-fretboard id="neck">` with `for="neck"`: each note falls onto its fret, shows the fret number (and the string number in its corner) and is coloured by string; give `{ string, fret }` (string 0 is the lowest, as `<lab-fretboard>`'s `mark` takes it) or just a pitch, which goes on the highest string that reaches it (notes off the neck are left out). Moves while `lab.clock` runs; screen readers hear the next note ("G2, string 6 fret 3") | `.show([{ time, pitch, duration?, id?, string?, fret? }])` (audio-clock times, as `score.expected()` and clock callbacks give), `.mark(result)` colours by `lab.score.match` id, `.clear()`, `.notes` |
 | `<lab-pitch-trace live seconds="6" targets="A4 C5" tolerance="20" from="G3" to="D5">` | Pitch over time, newest at the right: a line on every semitone, target notes with a shaded band of ± `tolerance` cents, the trace green where it sits on a target. `live` follows `lab.mic` (needs the microphone permission and `lab.mic.start()`); `from`/`to` fix the range (otherwise it fits the targets and what was heard). Screen readers hear the last note and how far off it was | `.add({ time, pitch, clarity? })` (pitch as fractional MIDI, as in `lab.analysis`), `.show(points)`, `.clear()`, `.points` |
 | `<lab-shelf shelf="riffs" empty="Nothing kept yet" current="mem-…" no-rename no-delete>` | One `lab.memory` shelf for the musician, last changed first: each item's name, date and file size (or "file on another device"), with Rename (Enter saves, Escape cancels) and Delete (asks again). The open item (`current`) is highlighted. Updates itself when the tool changes the shelf | `open` → `{ item }`, `delete` → `{ item }`, `change` → `{ items }`; `.items`, `.current` (id), `.refresh()` |
-| `<lab-timing strictness="moderate">` | This output's timing measurement for the Settings: one status line ("sound arrives 180 ms late on Bluetooth headphones") and a Measure button that opens the measuring dialog (`lab.timing`). With `strictness` (`lenient`, `moderate`, `strict`) it adds a "How strict" select | `.strictness`, `.scale` (multiply your timing window by it); `change` → `{ strictness }` |
+| `<lab-timing strictness="moderate">` | This output's timing for the Settings: one status line ("sound arrives 180 ms late on Bluetooth headphones") and a Check timing button (`lab.timing.measure`). A tool that listens doesn't need it: the app checks by itself. With `strictness` (`lenient`, `moderate`, `strict`) it adds a "How strict" select | `.strictness`, `.scale` (multiply your timing window by it); `change` → `{ strictness }` |
 | `<lab-accuracy empty="No answers yet">` | How often each item was answered right: one row per item with its name, a bar and a percentage, coloured good (85% and up), fair (60–84%) or weak (below 60%); an item not asked yet shows –. Screen readers hear "minor 3rd: 7 of 10 right". Before any rows it shows the `empty` text | `.show(entries)` with `[{ item, label?, right, total }]`, which `lab.tally`'s `entries(items)` gives (add `label` for a friendlier name), `.entries`, `.clear()` |
 | `<lab-tuner target="A4" tolerance="10" reference="442" temperament="just" key="D" transpose="Bb" names="solfege" history="4" instrument="guitar">` | Needs the microphone permission. Shows the note, whole cents (as hardware tuners do) and an in-tune zone; has its own Start listening button. The needle eases over about a quarter of a second so a held note doesn't flicker, and jumps when the note actually changes. Tuning attributes as in `lab.tuning` (on top of `lab.tuning.set`); `target` is written pitch and wins over `instrument`. `instrument` is an id from `lab.tuning.instruments`: open strings, or written pitch for a wind. `history` adds a small strip of the last 4 seconds of cents (`history="8"`: 2–30 s) with the in-tune zone shaded; the line breaks at silences and note changes, and screen readers hear a summary (time in tune, average sharp or flat, wobble) at most once a second | `pitch` → `{ note, name, written, hz, cents, inTune, string }`; `cents` is whole cents; `string` is the course name, or null. `.clearHistory()` |
 

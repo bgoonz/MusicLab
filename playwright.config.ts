@@ -57,6 +57,26 @@ export default defineConfig({
     baseURL: APP_ORIGIN,
     trace: "retain-on-failure",
     ...devices["Desktop Chrome"],
+    // This device's sound has been checked (apps/web/src/sandbox/sound-check.ts), so listening tools start at
+    // once. sound-check.spec.ts clears it to see the check itself.
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: APP_ORIGIN,
+          localStorage: [
+            {
+              name: "practice-lab:mic-latency",
+              value: JSON.stringify({
+                latencyMs: 0,
+                source: "measured",
+                at: "2026-12-19T00:00:00.000Z",
+              }),
+            },
+          ],
+        },
+      ],
+    },
     launchOptions: {
       args: [
         "--autoplay-policy=no-user-gesture-required",

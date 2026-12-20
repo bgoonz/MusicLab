@@ -187,10 +187,10 @@ export const SETTINGS = {
   timing: {
     title: msg("Timing measurements"),
     intro: msg(
-      "How late each of your speakers and headphones plays, measured by tapping along. Kept on this device only.",
+      "How late each of your speakers and headphones plays. Practice Lab measures it by itself, with a few chirps. Kept on this device only.",
     ),
     empty: msg(
-      "Nothing measured yet. Rhythm tools have a Measure button in their Advanced settings.",
+      "Nothing measured yet. It happens the first time a rhythm tool listens to you on headphones.",
     ),
     forget: msg("Forget"),
     forgetLabel: (name: string) => t("Forget the timing for {name}", { name }),

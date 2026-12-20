@@ -1019,8 +1019,8 @@
         <span id="timing">Overdub timing: not measured on this device</span>
         <button id="measure">Measure</button>
         <span class="lab-muted"
-          >Measure on the speaker, not with headphones. It plays 8 clicks and
-          listens (about 7 seconds), so overdubs land where you played
+          >Measure on the speaker, not with headphones. It plays a few chirps
+          and listens (about 4 seconds), so overdubs land where you played
           them.</span
         >
       </p>
@@ -2189,7 +2189,7 @@
     }),
   );
   // This device's microphone timing (lab.mic.latency), which lines overdubs up with the loop: shown
-  // under Settings, and measured from here (the app plays 8 clicks and listens; `measuring` is at the top).
+  // under Settings, and measured from here (the app plays a few chirps and listens; `measuring` is at the top).
   function showTiming() {
     const ms = Math.round(lab.mic.latency * 1000);
     $("timing").textContent = measuring
@@ -2204,7 +2204,7 @@
       measuring = true;
       render(lab.looper.state);
       message(
-        "Speaker on, no headphones, stay quiet: listening for 8 clicks…",
+        "Speaker on, no headphones, stay quiet: listening for a few chirps…",
       );
       try {
         const result = await lab.mic.calibrate();
