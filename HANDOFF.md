@@ -21,6 +21,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **Who is on what** (one line each; add yours before you start, remove it when you stop):
   - Claude (Fable, with subagents): Song Studio transcription plan, phases 0-3 (SDK song score, MIDI,
     Song Studio template, offline model trials). Branch `claude/song-transcription`, worktree `~/Developer/pl-transcription`.
+  - Claude (Opus, with subagents): Bryan's template round 4: retire, simplify and rework the templates (all but
+    Song Studio and Looper), automatic microphone calibration. Branch `claude/template-refactor-511756`.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
