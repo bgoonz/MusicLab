@@ -43,6 +43,11 @@ export interface ScoreOptions {
    * by its notes, so say "chords" when you know (a separated song with no drums and no voice).
    */
   layout?: Layout;
+  /**
+   * For "chords": true writes the chord again each time it is struck (a strumming pattern, with its
+   * rests); false, the default, writes each chord once and holds it as long as it lasts.
+   */
+  strums?: boolean;
   /** The MIDI note that parts melody from bass, default 55 (G3): the bass line stays under it. */
   split?: number;
   /**
@@ -188,7 +193,7 @@ function oneVoice(notes: ScoreNote[]): ScoreNote[] {
     for (const n of group) {
       if (seen.has(n.midi)) continue;
       seen.add(n.midi);
-      out.push({ start, length, midi: n.midi });
+      out.push({ ...n, start, length });
     }
   });
   return out;
@@ -304,15 +309,23 @@ export function songScore(
   // One instrument playing chords: each chord once, held as long as it lasts, and the runs between them
   // (reduce.ts). The upper staff takes middle C and above.
   const reduced =
-    layout === "chords" ? reduceChords(heard, rhythm) : null;
+    layout === "chords"
+      ? reduceChords(heard, rhythm, { strums: options.strums === true })
+      : null;
   const parts: ScorePart[] = lines.map((line) => {
     const placed = reduced
       ? reduced.filter((n) => (line.clef === "treble") === n.midi >= 60)
-      : rhythm.place(line.notes).map((r) => ({
-          start: r.start,
-          length: r.length,
-          midi: line.notes[r.index]!.midi,
-        }));
+      : rhythm.place(line.notes).map((r) => {
+          const note = line.notes[r.index]!;
+          return {
+            start: r.start,
+            length: r.length,
+            midi: note.midi,
+            time: note.time,
+            duration: note.duration,
+            velocity: note.velocity,
+          };
+        });
     return {
       name: line.name,
       clef: line.clef ?? clefFor(line.notes),
@@ -403,6 +416,7 @@ export function songScore(
     sections: form,
     ...(rhythm.swing ? { swing: true } : {}),
     timeOf: (tick) => rhythm.timeOf(tick - shift),
+    tickAt: (time) => rhythm.ticksAt(time) + shift,
   };
 }
 
@@ -477,6 +491,15 @@ function chordsAlone(
               from + (meter.beats * 60) / (map?.tempo || 100);
             return from + (at - b) * (to - from);
           },
+          tickAt: (time: number) => {
+            let b = 0;
+            while (b + 1 < bars.length && bars[b + 1]!.time <= time) b++;
+            const from = bars[b]!.time;
+            const to =
+              bars[b + 1]?.time ??
+              from + (meter.beats * 60) / (map?.tempo || 100);
+            return (b + (time - from) / (to - from)) * perBar;
+          },
         }
       : {}),
   };
@@ -498,10 +521,12 @@ function drumPart(
     return beat * TICKS + (third === 2 ? 6 : third === 3 ? TICKS : third * 4);
   };
   const at = new Map<number, Set<DrumName>>();
+  const played = new Map<number, number>();
   for (const hit of drums) {
     const start = tickOf(hit.time);
     if (!at.has(start)) at.set(start, new Set());
     at.get(start)!.add(hit.drum);
+    played.set(start, Math.min(played.get(start) ?? Infinity, hit.time));
   }
   return {
     name: "Drums",
@@ -509,7 +534,11 @@ function drumPart(
     notes: [],
     hits: [...at.entries()]
       .sort((a, b) => a[0] - b[0])
-      .map(([start, d]) => ({ start, drums: order.filter((x) => d.has(x)) })),
+      .map(([start, d]) => ({
+        start,
+        drums: order.filter((x) => d.has(x)),
+        time: played.get(start)!,
+      })),
   };
 }
 
@@ -557,4 +586,4 @@ function harmony(
   }
   return { chords, sections };
 }
-export { keyFifths, toMidiTracks, toMusicXML } from "./musicxml";
+export { keyFifths, toMidiSong, toMidiTracks, toMusicXML } from "./musicxml";

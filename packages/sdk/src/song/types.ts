@@ -21,6 +21,14 @@ export interface ScoreNote {
   start: number;
   length: number;
   midi: number;
+  /**
+   * How it was played, when the score was written from a recording: the second it started, how long it
+   * sounded (seconds) and how hard (0 to 1). The page rounds a note to its place in the bar; these keep
+   * the performance, for a MIDI file that sounds as it was played (toMidiSong).
+   */
+  time?: number;
+  duration?: number;
+  velocity?: number;
 }
 
 export type DrumName = "kick" | "snare" | "hat";
@@ -31,7 +39,7 @@ export interface ScorePart {
   /** In time order. Notes sharing a start and length are a chord; otherwise one at a time in a voice. */
   notes: ScoreNote[];
   /** A drum part: which drums are hit at each tick (`notes` is empty). */
-  hits?: { start: number; drums: DrumName[] }[];
+  hits?: { start: number; drums: DrumName[]; time?: number }[];
 }
 
 export interface SongScore {
@@ -53,4 +61,6 @@ export interface SongScore {
   swing?: boolean;
   /** When a tick sounds in the recording, in seconds, to follow the player. */
   timeOf?(tick: number): number;
+  /** The other way: the tick (a fraction, not rounded to the page) a second of the recording falls on. */
+  tickAt?(time: number): number;
 }

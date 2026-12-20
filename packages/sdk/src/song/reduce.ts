@@ -1,5 +1,5 @@
 import type { TranscribedNote } from "@practice-lab/protocol";
-import type { Rhythm } from "./rhythm";
+import { moments, type Rhythm } from "./rhythm";
 import { barTicks, type ScoreNote } from "./types";
 
 /**
@@ -15,6 +15,20 @@ import { barTicks, type ScoreNote } from "./types";
  *    that only has notes of the chord beside it (its bass note struck alone before the strum, or left
  *    ringing after it) is part of that chord.
  * 4. A line (a run between two chords, a tune) keeps its own notes, placed on the beat as any line is.
+ *
+ * That page says which chord, not how it was played: four strums of one chord are one held chord. With
+ * `strums` the half bars still say which pitches are the chord (steps 1 and 2: that is what keeps the
+ * model's stray notes off the page), and the chord is written again at each moment it is struck:
+ *
+ * 5. A moment (notes starting together, rhythm.ts) in which two or more of the chord's pitches start is a
+ *    strum, written as the whole chord: a player strikes the chord, and the model hears the strings still
+ *    ringing from the strum before as held, so the pitches that start again are only some of them. One
+ *    pitch of the chord starting alone, as loud as the song's usual note, is that note alone (the bass
+ *    before the strum, a picked chord).
+ * 6. A strum just before a half bar whose chord fits it better is that next chord, played ahead of the
+ *    beat.
+ * 7. Each strum lasts until the next, or until its strings stop sounding (a rest). A chord in which no
+ *    strum was heard is still written held, as without `strums`.
  */
 
 /** A pitch is in a half bar's chord when it sounds for this share of it… */
@@ -26,10 +40,28 @@ const BESIDE = 0.33;
  * long (seconds) or is as loud as the usual one: the rest is a pick scraping or an overtone.
  */
 const LINE_SECONDS = 0.12;
+/** Pitches of the chord that start together for a strum. */
+const STRUM = 2;
+/** A strum is at least this loud beside the song's usual note. */
+const STRUM_LOUD = 0.5;
+/** One string after another this close (seconds) is one strum, not two. */
+const STRUM_APART = 0.08;
+/** A strum this far (ticks) before a half bar can belong to it. */
+const AHEAD = 6;
+
+interface Strum {
+  time: number;
+  end: number;
+  velocity: number;
+  /** The window (from the first) whose chord it is. */
+  window: number;
+  pitches: number[];
+}
 
 export function reduceChords(
   notes: readonly TranscribedNote[],
   rhythm: Rhythm,
+  options: { strums?: boolean } = {},
 ): ScoreNote[] {
   if (!notes.length) return [];
   const perBar = barTicks(rhythm.meter);
@@ -76,6 +108,51 @@ export function reduceChords(
     else if (before && within(here.heard, before)) here.chord = before;
   }
   const out: ScoreNote[] = [];
+  const velocities = notes.map((n) => n.velocity).sort((a, b) => a - b);
+  const usual = velocities[Math.floor(velocities.length / 2)] ?? 0;
+  // Where each chord is struck.
+  const strums: Strum[] = [];
+  if (options.strums) {
+    for (const m of moments(notes)) {
+      const at = rhythm.ticksAt(m.time);
+      const w = Math.floor(at / span) - first;
+      const started = [...new Set(m.notes.map((i) => notes[i]!.midi))];
+      const fit = (chord: number[] | null | undefined) =>
+        chord ? started.filter((midi) => chord.includes(midi)) : [];
+      let window = w;
+      let fits = fit(windows[w]?.chord);
+      const ahead = fit(windows[w + 1]?.chord);
+      if (
+        ahead.length > fits.length &&
+        (first + w + 1) * span - at <= AHEAD
+      ) {
+        window = w + 1;
+        fits = ahead;
+      }
+      if (!fits.length) continue;
+      const heard = m.notes
+        .map((i) => notes[i]!)
+        .filter((n) => fits.includes(n.midi));
+      const loudest = Math.max(...heard.map((n) => n.velocity));
+      const end = Math.max(...heard.map((n) => n.time + n.duration));
+      const strum =
+        fits.length >= STRUM
+          ? loudest >= STRUM_LOUD * usual
+          : loudest >= usual && end - m.time >= LINE_SECONDS;
+      if (!strum) continue;
+      const pitches = fits.length >= STRUM ? windows[window]!.chord! : fits;
+      const last = strums.at(-1);
+      if (last && m.time - last.time < STRUM_APART && last.window === window) {
+        // The rest of one slow strum.
+        last.end = Math.max(last.end, end);
+        last.velocity = Math.max(last.velocity, loudest);
+        if (pitches.length > last.pitches.length) last.pitches = pitches;
+        continue;
+      }
+      strums.push({ time: m.time, end, velocity: loudest, window, pitches });
+    }
+  }
+  const struck = new Set(strums.map((s) => s.window));
   const same = (a: number[], b: number[]) =>
     a.length === b.length && a.every((midi, i) => midi === b[i]);
   for (let i = 0; i < windows.length; ) {
@@ -87,13 +164,36 @@ export function reduceChords(
     let end = i + 1;
     while (end < windows.length && windows[end]!.chord && same(windows[end]!.chord!, chord))
       end++;
-    for (const midi of chord)
-      out.push({ start: (first + i) * span, length: (end - i) * span, midi });
+    // No strum heard anywhere in it: the chord once, held.
+    let held = true;
+    for (let w = i; w < end; w++) if (struck.has(w)) held = false;
+    if (held)
+      for (const midi of chord)
+        out.push({ start: (first + i) * span, length: (end - i) * span, midi });
     i = end;
   }
+  if (strums.length) {
+    // The strums on the beat, as a line of their own: one note stands for each.
+    const line = strums.map((s) => ({
+      midi: 60,
+      time: s.time,
+      duration: Math.max(0.05, s.end - s.time),
+      velocity: s.velocity,
+    }));
+    for (const placed of rhythm.place(line)) {
+      const s = strums[placed.index]!;
+      for (const midi of s.pitches)
+        out.push({
+          start: placed.start,
+          length: Math.max(1, placed.length),
+          midi,
+          time: s.time,
+          duration: s.end - s.time,
+          velocity: s.velocity,
+        });
+    }
+  }
   // The lines between the chords: their own notes, on the beat, each ending by the next chord.
-  const velocities = notes.map((n) => n.velocity).sort((a, b) => a - b);
-  const usual = velocities[Math.floor(velocities.length / 2)] ?? 0;
   for (const placed of rhythm.place(notes)) {
     const w = Math.floor(placed.start / span) - first;
     if (w < 0 || w >= windows.length || windows[w]!.chord) continue;
@@ -108,6 +208,9 @@ export function reduceChords(
       start: placed.start,
       length: Math.max(1, Math.min(placed.length, room)),
       midi: note.midi,
+      time: note.time,
+      duration: note.duration,
+      velocity: note.velocity,
     });
   }
   return out.sort((a, b) => a.start - b.start || a.midi - b.midi);
