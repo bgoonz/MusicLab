@@ -20,6 +20,10 @@ export const BASE_CSS = String.raw`
   --lab-accent-hover: #3a3e48;
   --lab-accent-ink: #ffffff;
   --lab-accent-soft: #e6e6e1;
+  /* The one colour: Start, the tool's main button, the tempo's line and the beat or step that sounds. */
+  --lab-highlight: #ffc24b;
+  --lab-highlight-hover: #ffd47e;
+  --lab-highlight-ink: #16181d;
   --lab-good: #3f6212;
   --lab-good-ink: #ffffff;
   --lab-good-soft: #eef6d8;
@@ -107,8 +111,8 @@ button {
 button:hover:not(:disabled) { border-color: var(--lab-ink); }
 button:active:not(:disabled) { transform: translateY(1px); }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
-button.lab-primary { background: var(--lab-accent); color: var(--lab-accent-ink); border-color: transparent; font-weight: 600; }
-button.lab-primary:hover:not(:disabled) { background: var(--lab-accent-hover); border-color: transparent; }
+button.lab-primary { background: var(--lab-highlight); color: var(--lab-highlight-ink); border-color: transparent; font-weight: 700; }
+button.lab-primary:hover:not(:disabled) { background: var(--lab-highlight-hover); border-color: transparent; }
 button.lab-correct { background: var(--lab-good); color: var(--lab-good-ink); border-color: transparent; }
 button.lab-wrong { background: var(--lab-bad); color: var(--lab-bad-ink); border-color: transparent; }
 button.lab-correct:disabled, button.lab-wrong:disabled { opacity: 1; }
@@ -246,7 +250,7 @@ label:has(> :is(input, select, textarea):disabled) { color: var(--lab-muted); cu
 .lab-tiles > * > strong { font: 700 var(--lab-text-2xl)/1.1 var(--lab-display); }
 .lab-tiles > * > :is(small, span) { font-size: var(--lab-text-sm); color: var(--lab-muted); }
 .lab-tiles > .next { border-color: var(--lab-accent); }
-.lab-tiles > :is(.now, [aria-current="true"], [aria-current="step"]) { background: var(--lab-accent); color: var(--lab-accent-ink); border-color: transparent; }
+.lab-tiles > :is(.now, [aria-current="true"], [aria-current="step"]) { background: var(--lab-highlight); color: var(--lab-highlight-ink); border-color: transparent; }
 .lab-tiles > :is(.now, [aria-current="true"], [aria-current="step"]) > :is(small, span, strong) { color: inherit; }
 /* Phones: answers two to a row (--lab-choice-min-phone changes that) and thumb-sized. */
 @media (max-width: 520px) {
@@ -259,8 +263,8 @@ label:has(> :is(input, select, textarea):disabled) { color: var(--lab-muted); cu
 lab-play-button { display: inline-block; }
 lab-play-button .lab-play { border-radius: 50%;
   width: 64px; height: 64px; padding: 0; display: grid; place-items: center;
-  background: var(--lab-accent); color: var(--lab-accent-ink); border: none;
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--lab-accent) 35%, transparent);
+  background: var(--lab-highlight); color: var(--lab-highlight-ink); border: none;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--lab-highlight) 40%, transparent);
 }
 lab-play-button .lab-play svg { width: 26px; height: 26px; fill: currentColor; }
 lab-play-button .lab-play-loading { display: block; width: 24px; height: 24px; border-radius: 50%; border: 3px solid currentColor; border-right-color: transparent; animation: lab-play-turn 0.8s linear infinite; }
@@ -276,6 +280,14 @@ lab-tempo .lab-tempo-number::-webkit-outer-spin-button, lab-tempo .lab-tempo-num
 lab-tempo .lab-tempo-number:hover { border-color: var(--lab-line-strong); }
 lab-tempo .lab-tempo-number:focus { border-color: var(--lab-accent); outline: none; }
 lab-tempo .lab-tempo-step { width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 1.3rem; line-height: 1; }
+/* The tempo's line, marigold up to where it stands. Drawn here, not with accent-color: beside a light accent Chrome
+   paints the rest of the track black. tempo.ts keeps --lab-tempo-fill. */
+lab-tempo input[type="range"] {
+  -webkit-appearance: none; appearance: none; height: 28px; border-radius: 14px; cursor: pointer;
+  background: linear-gradient(to right, var(--lab-highlight) var(--lab-tempo-fill, 0%), var(--lab-line) var(--lab-tempo-fill, 0%)) center / 100% 8px no-repeat;
+}
+lab-tempo input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border: 5px solid var(--lab-highlight); border-radius: 50%; background: var(--lab-surface); box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); }
+lab-tempo input[type="range"]::-moz-range-thumb { box-sizing: border-box; width: 24px; height: 24px; border: 5px solid var(--lab-highlight); border-radius: 50%; background: var(--lab-surface); box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); }
 lab-tempo .lab-tempo-bottom { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
 lab-tempo .lab-tempo-tap { flex: none; padding: 0.35em 0.9em; font-size: 0.85rem; white-space: nowrap; }
 
@@ -366,7 +378,7 @@ lab-slider output { font-weight: 600; font-variant-numeric: tabular-nums; white-
 lab-beats { display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; }
 lab-beats .lab-beat { width: 18px; height: 18px; border-radius: 50%; background: var(--lab-surface-2); border: 2px solid var(--lab-line); transition: background-color 0.06s, transform 0.06s; }
 lab-beats .lab-beat.accent { width: 24px; height: 24px; }
-lab-beats .lab-beat.on { background: var(--lab-accent); border-color: var(--lab-accent); transform: scale(1.15); }
+lab-beats .lab-beat.on { background: var(--lab-highlight); border-color: var(--lab-highlight); transform: scale(1.15); }
 lab-beats .lab-beat.on.dim { background: transparent; border-color: var(--lab-accent); }
 /* A silent beat: a dashed ring, so it reads as "rest" even when lit. */
 lab-beats .lab-beat.mute { background: transparent; border-style: dashed; }

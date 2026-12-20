@@ -95,3 +95,11 @@
   font-weight: 700;
   text-anchor: middle;
 }
+/* Phones show no drawings and no tool pictures: the words and buttons get the room (Bryan, 19 December).
+   .art-box is a tile that holds nothing but one. */
+@media (max-width: 720px), (max-height: 500px) {
+  .art,
+  .art-box {
+    display: none !important;
+  }
+}

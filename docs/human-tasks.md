@@ -21,13 +21,6 @@ the work, using the next free id in the right section. Put only that id in the t
 - **This week.** Supply aggregate Search Console landing page/query/device data, GA4 funnel and acquisition data, Ads delivery, and Stripe totals from the windows in the [first-week queue](plans/exposure-plan.md#phased-execution). Use an authorized session or exports with customer details removed. These inputs let AI reconcile the baseline without running a paid build or transaction.
 - **At the first organic pilot.** Play the timing drill on an iPhone and Android handset, and revisit the [deferred teacher pilot](plans/tester-outreach.md#first-30-days-assignments-and-testimonials) after C8. Approve invitations and the tutorial separately. When a real participant tries the assignment, ask about the next lesson and request publishing permission separately if their words would help explain the workflow.
 
-## Decide: pictures for people's tools
-
-- [ ] <a id="p1"></a>**P1.** Pick a monthly amount for the drawn pictures on new tools (suggested **$4**, about 75 pictures;
-  at most $5 under the free key's limit). A session then sets it and deploys the Worker. After that, press **Draw N missing
-  pictures** in Admin › Moderation once, for the Community tools that have none.
-  [Tool pictures](features/tool-pictures.md).
-
 ## Dates to know
 
 | By                            | What                                                                                                  | Item      |
@@ -71,7 +64,7 @@ the work, using the next free id in the right section. Put only that id in the t
 
 <a id="a3"></a>
 
-- [ ] **A30. Raise the free OpenRouter key's monthly limit above $30** (~2 min; added 16 December). You chose a $30 a month free AI budget ([E3](#e3)), but the free key "MusicLab" stops at $20 a month. OpenRouter › Keys › MusicLab: set the monthly limit to about $35 (it may email a code). Then give the orchestrator your OK for the $30 cap, which a session builds and deploys. Until both are done the cap stays $15.
+- [ ] **A30. Raise the free OpenRouter key's monthly limit above $30** (~2 min; added 16 December). You chose a $30 a month free AI budget ([E3](#e3)), but the free key "MusicLab" stops at $20 a month. OpenRouter › Keys › MusicLab: set the monthly limit to about $35 (it may email a code). Then give the orchestrator your OK for the $30 cap, which a session builds and deploys. Until both are done the cap stays $15. Since 19 December tool pictures use up to $4 more of that key ([tool pictures](features/tool-pictures.md)), so $15 + $4 = $19 of its $20: raise the key's limit before the cap.
 
 - [ ] **A3. Download the two NJ documents** (Business Registration, Sales Tax Certificate of Authority) from the NJ portal (~10 min).
   - Deadline: before **1 January 2027**. They aren't mailed, and may not be retrievable later.

@@ -216,20 +216,8 @@
   .daily-card strong {
     font-size: var(--text-base);
   }
-  .daily-art {
-    max-width: 120px;
-  }
   /* The metronome takes the whole first row on a phone, so it is the first thing a thumb finds. */
   .daily-grid > li:first-child {
     grid-column: 1 / -1;
-  }
-  .daily-grid > li:first-child .daily-card {
-    grid-template-columns: minmax(0, 1fr) 110px;
-    grid-template-rows: auto 1fr;
-  }
-  .daily-grid > li:first-child .daily-art {
-    grid-area: 1 / 2 / 3 / 3;
-    align-self: center;
-    margin: 0;
   }
 }

@@ -93,6 +93,7 @@ export const BILLING = {
       usage: msg("AI request"),
       relay: msg("Live-lesson relay, 1 hour"),
       help: msg("Page help question"),
+      picture: msg("A new tool's picture"),
       refundFailed: msg("Refund didn't go through; credits restored"),
       refund: msg("Refunded to your card"),
       grant: msg("Added by Practice Lab"),

@@ -386,15 +386,21 @@ button:disabled {
   opacity: 0.5;
   cursor: default;
 }
-button.primary {
-  background: var(--accent);
-  color: var(--accent-ink);
+/* The main action of a view: marigold with ink on it, in both themes (Bryan, 19 December). One per view. */
+button.primary,
+a.button.primary {
+  background: var(--highlight);
+  color: var(--highlight-ink);
   border-color: transparent;
-  font-weight: 600;
+  font-weight: 700;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    0 1px 2px rgb(22 24 29 / 0.14);
 }
 button.primary:hover:not(:disabled),
 a.button.primary:hover {
-  background: var(--accent-hover);
+  background: var(--highlight-hover);
+  color: var(--highlight-ink);
   border-color: transparent;
 }
 button,
@@ -410,35 +416,7 @@ a.button {
 :where(button, a.button):active:not(:disabled) {
   translate: 0 1px;
 }
-/* The primary button is a key you press: a lit top edge and a short shadow under it. */
-button.primary,
-a.button.primary {
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.14),
-    0 1px 2px rgb(22 24 29 / 0.22);
-}
 /* A primary button that can't be pressed yet is a quiet outline, not a grey slab. */
-/* highlight: the one marigold button of a page whose main action makes something (Build tool, Publish). */
-button.highlight,
-a.button.highlight {
-  background: var(--highlight);
-  color: var(--highlight-ink);
-  border-color: transparent;
-  font-weight: 700;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.35),
-    0 1px 2px rgb(22 24 29 / 0.14);
-}
-button.highlight:hover:not(:disabled),
-a.button.highlight:hover {
-  background: var(--highlight-hover);
-  color: var(--highlight-ink);
-  border-color: transparent;
-}
-button.highlight:disabled {
-  opacity: 0.55;
-  box-shadow: none;
-}
 button.primary:disabled,
 a.button.primary.disabled {
   background: var(--surface-2);
@@ -496,10 +474,10 @@ a.button:hover {
   color: var(--ink);
 }
 a.button.primary {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--highlight);
+  color: var(--highlight-ink);
   border-color: transparent;
-  font-weight: 600;
+  font-weight: 700;
 }
 button.danger {
   color: var(--bad);
@@ -648,13 +626,6 @@ a.card:hover {
   height: auto;
   object-fit: cover;
   border-radius: 12px;
-  display: block;
-  background: var(--art-placeholder);
-}
-.search-art {
-  width: min(100%, 640px);
-  height: auto;
-  border-radius: 16px;
   display: block;
   background: var(--art-placeholder);
 }
@@ -2171,11 +2142,14 @@ progress {
 .page-header > .page-header-art {
   display: none;
 }
-@media (min-width: 861px) {
+@media (min-width: 861px) and (min-height: 501px) {
   .page-header:has(> .page-header-art) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) min(32%, 340px);
     align-items: center;
+  }
+  .page-header.size-small:has(> .page-header-art) {
+    grid-template-columns: minmax(0, 1fr) min(26%, 210px);
   }
   .page-header:has(> .page-header-art) > .page-header-actions {
     justify-self: start;
@@ -2218,7 +2192,7 @@ progress {
 .fold[open] > summary::after {
   content: "−";
 }
-.fold > summary h2 {
+.fold > summary :is(h2, h3) {
   margin: 0;
   font-size: var(--text-lg);
 }

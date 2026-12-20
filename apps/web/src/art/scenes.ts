@@ -3,14 +3,14 @@ import { beamed, note, play, rays, staff } from "./parts";
 
 /** The larger drawings at the top of a page, and the small ones on Pricing and Guides. */
 
-const scene = (svg: string, width = 320, height = 200): Drawing => ({
+export const scene = (svg: string, width = 320, height = 200): Drawing => ({
   svg,
   width,
   height,
 });
 
 /** An upright metronome, its foot at x, y. */
-const metronome = (
+export const metronome = (
   x: number,
   y: number,
   size = 1,
@@ -21,7 +21,7 @@ const metronome = (
   `<g transform="translate(${x} ${y}) scale(${size})"><path class="${body}" d="M-40 0c-6 0-9-4-7-10l24-92c2-7 7-10 13-10h20c6 0 11 3 13 10l24 92c2 6-1 10-7 10z"/><path class="${base}" d="M-40 0c-6 0-9-4-7-10l6-23h82l6 23c2 6-1 10-7 10z"/><path class="s" style="stroke-width:3" d="M0-98v60M-7-88h14M-7-76h14M-7-64h14M-7-52h14"/><path class="${rod}" style="stroke-width:4" d="M0-36l26-62"/><path class="g" d="M11-74l12-6 5 11-12 6z" transform="rotate(-12 18-70)"/></g>`;
 
 /** An open laptop, its screen's middle at x, y; `inside` is drawn on the screen. */
-const laptop = (
+export const laptop = (
   x: number,
   y: number,
   size: number,
@@ -95,4 +95,13 @@ export const shareArt = small(
 /** An empty staff with room for the first thing. */
 export const emptyArt = small(
   `${SMALL_BLOB}${staff(22, 22, 76, "s", 8)}${note(48, 46, "y", "t")}${note(74, 38)}`,
+);
+
+/** The soft hill behind a page's drawing. */
+export const HILL =
+  '<path class="b" d="M14 168C-2 112 48 92 84 76s62-54 118-44 52 46 82 66 42 84 10 84H32c-9 0-15-5-18-14z"/>';
+
+/** A lead pulled out of its socket: a page that isn't there, or didn't load. */
+export const lostScene = scene(
+  `${HILL}<path class="l" style="stroke-width:6" d="M14 152c40 24 60-30 92-30"/><rect class="g" x="104" y="104" width="46" height="36" rx="8"/><path class="p" d="M150 114h30l8 8-8 8h-30z"/><path class="l" d="M164 114v16"/><rect class="p" x="226" y="78" width="62" height="88" rx="12"/><circle class="k" cx="250" cy="122" r="13"/><circle class="y" cx="250" cy="122" r="5"/><path class="s" style="stroke-width:4" d="M274 96v52"/><path class="t" d="M200 96l-6-14M212 90l2-14M200 148l-6 14M212 154l2 14"/>`,
 );

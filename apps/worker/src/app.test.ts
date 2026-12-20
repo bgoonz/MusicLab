@@ -1,6 +1,10 @@
 import { BuildCallStore, type BuildCallSummary } from "./build-calls";
 import { StemsUses, type StemsLimits } from "./stems";
-import { PictureUses, type DrawOutcome } from "./picture";
+import {
+  PictureUses,
+  type DrawOutcome,
+  type PictureRequest,
+} from "./picture";
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import type { ChatModel, CompletionRequest } from "@practice-lab/generator";
@@ -93,7 +97,7 @@ function setup(
     stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch };
     codeSecret?: string;
     stems?: Partial<StemsLimits>;
-    draw?: () => Promise<DrawOutcome>;
+    draw?: (request: PictureRequest, paid: boolean) => Promise<DrawOutcome>;
     staff?: string[];
     docs?: boolean;
     turn?: {
@@ -5495,6 +5499,65 @@ describe("drawn pictures of tools (picture.ts)", () => {
     // 10 cents spent: one more fits beside its hold, then no more.
     expect((await ask(t, "late-1")).status).toBe("drawn");
     expect(await ask(t, "late-2")).toEqual({ status: "none", reason: "limit" });
+  });
+
+  it("charges the picture to the credits that paid for the tool, and to nobody else's", async () => {
+    const ledger = new CreditLedger(d1());
+    await ledger.credit({
+      uid: "ann",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
+    const paidFor: boolean[] = [];
+    let drawn: DrawOutcome = {
+      ok: true,
+      image: "data:image/jpeg;base64,AAAA",
+      costUsd: 0.05,
+    };
+    const t = setup({
+      draw: async (_request, paid) => {
+        paidFor.push(paid);
+        return drawn;
+      },
+      ledger,
+      config: {
+        billing: { ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing, live: true },
+        ...on({ perDay: 5, paidPerDay: 3 }),
+      },
+    });
+    const left = async () => (await ledger.balance("ann")).balanceMicro;
+    const now = Date.now();
+    await t.store.startRunResult("ann", "run-credits", true, now);
+    await t.store.startRunResult("ann", "run-free-ai", false, now);
+    await t.store.startRunResult("bob", "run-of-bobs", true, now);
+    const withRun = (run: string) => ask(t, "ann", { ...body, run } as typeof body);
+
+    expect((await withRun("run-credits")).status).toBe("drawn");
+    expect(await left()).toBe(4_950_000);
+    // Free AI, their own key (no such run) and someone else's run: the owners pay.
+    for (const run of ["run-free-ai", "run-of-bobs", "no-such-run"])
+      expect((await withRun(run)).status).toBe("drawn");
+    expect(await left()).toBe(4_950_000);
+    expect(paidFor).toEqual([true, false, false, false]);
+    // A picture that didn't come costs them nothing, and the hold comes back.
+    drawn = { ok: false, free: false };
+    expect(await withRun("run-credits")).toEqual({
+      status: "none",
+      reason: "failed",
+    });
+    expect(await ledger.balance("ann")).toEqual({
+      balanceMicro: 4_950_000,
+      reservedMicro: 0,
+      availableMicro: 4_950_000,
+    });
+    await withRun("run-credits");
+    expect(await withRun("run-credits")).toEqual({
+      status: "none",
+      reason: "limit",
+    });
+    // It never counts as an uncharged build, which would pause paid builds for the day.
+    expect(await ledger.unchargedToday("ann", 0)).toBe(0);
   });
 
   it("gives the money back only when nothing was drawn", async () => {

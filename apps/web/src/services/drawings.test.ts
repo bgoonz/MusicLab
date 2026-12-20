@@ -18,7 +18,7 @@ function setup(
     get: async () => entry,
     setDrawing: vi.fn(async () => {}),
   };
-  const draw = (record: Partial<ToolRecord>, who = user) =>
+  const draw = (record: Partial<ToolRecord>, who = user, run?: string) =>
     drawTool(
       {
         api: "https://api",
@@ -30,6 +30,7 @@ function setup(
       },
       { title: "Drill", category: "Rhythm", ...record } as ToolRecord,
       "data:image/jpeg;base64,/9j/SHOT",
+      run,
     );
   return { request, tools, community, draw };
 }
@@ -42,6 +43,15 @@ describe("drawTool", () => {
     expect(t.request).toHaveBeenCalledTimes(1);
     expect(t.tools.setDrawing).toHaveBeenCalledWith("one", DRAWING);
     expect(t.community.setDrawing).toHaveBeenCalledWith("me-one", DRAWING);
+  });
+  it("says which hosted run built the tool, so its payer pays for the picture", async () => {
+    const t = setup({ image: DRAWING });
+    await t.draw({ id: "run-one" }, user, "run-1234");
+    expect(t.request).toHaveBeenCalledWith(
+      "https://api",
+      "token",
+      expect.objectContaining({ run: "run-1234" }),
+    );
   });
   it("never asks signed out, and never draws a tool twice", async () => {
     const t = setup({ image: DRAWING }, { id: "me-two", ownerId: "me" });

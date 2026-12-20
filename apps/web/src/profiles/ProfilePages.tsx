@@ -42,6 +42,8 @@ import { ActionError, useSignIn } from "../app/action";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { t } from "../i18n";
 import { useLeaveWarning } from "../app/leave-warning";
+import { peopleScene } from "../art/pages";
+import { profileScene } from "../art/pages";
 
 const c = classes(styles);
 
@@ -123,6 +125,7 @@ export function ProfilePage() {
     <main className={c("page narrow")} data-testid="profile">
       {blockDialog}
       <PageHeader
+        art={profileScene}
         crumbs={[{ label: "Discover", to: "/discover" }]}
         title={profile.displayName}
       >
@@ -279,6 +282,7 @@ export function EditProfilePage() {
     return (
       <main className={c("page narrow")}>
         <PageHeader
+          art={profileScene}
           size="small"
           title="Your profile"
           lede="Profiles need accounts, which aren't set up on this copy of the app."
@@ -290,6 +294,7 @@ export function EditProfilePage() {
     return (
       <main className={c("page narrow")}>
         <PageHeader
+          art={profileScene}
           size="small"
           title="Your profile"
           lede="Sign in to make a public profile that shows the tools you publish."
@@ -334,9 +339,10 @@ export function EditProfilePage() {
     <main className={c("page narrow")}>
       {leaveDialog}
       <PageHeader
+        art={profileScene}
         size="small"
         title="Your public profile"
-        lede="Anyone can see this, and it's listed on Discover. Your practice history and private tools never appear on it."
+        lede="Anyone can see this. Your practice history and private tools never appear on it."
       />
       <form
         className={c("form")}
@@ -491,8 +497,9 @@ export function DiscoverPage() {
   return (
     <main className={c("page")}>
       <PageHeader
+        art={peopleScene}
         title="Discover musicians"
-        lede="Musicians who made a public profile, most recently updated first. Open one to see the tools they published."
+        lede="Open a profile to see the tools they published."
         actions={
           !user.isGuest && <ButtonLink to="/profile">Your profile</ButtonLink>
         }

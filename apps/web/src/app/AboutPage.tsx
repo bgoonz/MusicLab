@@ -18,6 +18,7 @@ import { PopularTools } from "../library/PopularTools";
 import { PRACTICE_PAGES } from "../library/seo";
 import { msg, t } from "../i18n";
 import { Sentence, Text } from "./RichText";
+import { aboutScene } from "../art/pages";
 
 const c = classes(styles);
 
@@ -40,6 +41,7 @@ export function AboutPage() {
   return (
     <main className={c("page narrow about")}>
       <PageHeader
+        art={aboutScene}
         title={t(TITLE)}
         lede={
           <>

@@ -115,10 +115,10 @@
   }
   /* The flash: a short glow behind the whole metronome on each beat. */
   .metro.flash {
-    background: color-mix(in srgb, var(--marigold) 22%, transparent);
+    background: color-mix(in srgb, var(--lab-highlight) 22%, transparent);
   }
   .metro.flash.strong {
-    background: color-mix(in srgb, var(--marigold) 42%, transparent);
+    background: color-mix(in srgb, var(--lab-highlight) 42%, transparent);
   }
   /* The custom pattern: one button per step, the bar's beats spaced apart. */
   .steps {
@@ -149,57 +149,6 @@
   }
   .settings {
     --lab-settings-min: 180px;
-  }
-  /* The light marigold look (Bryan, 19 December): Play, the tempo's line and the beat that sounds. Only these
-     three; everything else keeps the theme's colours. Ink on marigold, in both themes. */
-  .metro {
-    --marigold: #ffc24b;
-    --marigold-ink: #16181d;
-  }
-  .metro lab-play-button .lab-play {
-    background: var(--marigold);
-    color: var(--marigold-ink);
-    box-shadow: 0 6px 18px color-mix(in srgb, var(--marigold) 40%, transparent);
-  }
-  /* Drawn here, not with accent-color: beside a light accent Chrome paints the rest of the track black. */
-  .metro lab-tempo input[type="range"] {
-    -webkit-appearance: none;
-    appearance: none;
-    height: 28px;
-    background: linear-gradient(
-        to right,
-        var(--marigold) var(--lab-tempo-fill, 0%),
-        var(--lab-line) var(--lab-tempo-fill, 0%)
-      )
-      center / 100% 8px no-repeat;
-    border-radius: 14px;
-    cursor: pointer;
-  }
-  .metro lab-tempo input[type="range"]::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 24px;
-    height: 24px;
-    border: 5px solid var(--marigold);
-    border-radius: 50%;
-    background: var(--lab-surface);
-    box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
-  }
-  .metro lab-tempo input[type="range"]::-moz-range-thumb {
-    box-sizing: border-box;
-    width: 24px;
-    height: 24px;
-    border: 5px solid var(--marigold);
-    border-radius: 50%;
-    background: var(--lab-surface);
-    box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
-  }
-  .metro lab-beats .lab-beat.on {
-    background: var(--marigold);
-    border-color: var(--marigold);
-  }
-  .metro lab-beats .lab-beat.on.dim,
-  .metro lab-beats .lab-beat.mute.on {
-    background: transparent;
   }
   .metro lab-tempo .lab-tempo-step {
     width: 48px;

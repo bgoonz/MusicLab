@@ -41,6 +41,7 @@ import {
   useSlow,
 } from "../app/load";
 import { ActionError, useAction } from "../app/action";
+import { lostScene } from "../art/scenes";
 
 type Loaded =
   | { kind: "loading" }
@@ -234,6 +235,7 @@ export function ToolPage() {
     return (
       <main className="page narrow">
         <PageHeader
+          art={lostScene}
           title={t('"{title}" is in Recently deleted', { title: record.title })}
           lede={
             <Text>

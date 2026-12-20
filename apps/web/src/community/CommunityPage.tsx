@@ -364,7 +364,7 @@ export function CommunityPage() {
             <ButtonLink
               href="#publish"
               size="lg"
-              variant="highlight"
+              variant="primary"
               className={c("publish-link")}
               icon={<Icon name="upload" size={18} />}
             >
@@ -600,7 +600,7 @@ function CommunityCard({
     >
       <Link
         to={`/community/${tool.id}`}
-        className={c("picture")}
+        className={c("picture", "art-box")}
         tabIndex={-1}
         aria-hidden="true"
       >

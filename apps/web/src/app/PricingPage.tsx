@@ -104,7 +104,7 @@ export function PricingPage() {
               )}
             </li>
           </ul>
-          <ButtonLink to="/" variant="highlight" size="lg">
+          <ButtonLink to="/" variant="primary" size="lg">
             {t("Build a tool")}
           </ButtonLink>
         </Card>
@@ -169,6 +169,9 @@ export function PricingPage() {
             t("**Prices include sales tax** where it applies."),
             t(
               "**A build that fails costs nothing.** Automatic fixes are part of the same build.",
+            ),
+            t(
+              "**Each new tool gets its own picture.** Built with credits, that adds about 7 credits. Built free or with your own key, it's on us.",
             ),
             t(
               "**Unused credits are refundable.** Ask in Settings and the unused part goes back to your card straight away. Deleting your account refunds them too.",

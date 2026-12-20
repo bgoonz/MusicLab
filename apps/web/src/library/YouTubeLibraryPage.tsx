@@ -567,7 +567,7 @@ function VideoForm({
         <div className={c("row wrap")}>
           <Button
             type="submit"
-            variant="highlight"
+            variant="primary"
             className={c("save-button")}
             disabled={saving}
           >

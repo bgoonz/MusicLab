@@ -110,7 +110,7 @@ export function LessonsPage() {
           )}
           <ButtonLink
             to="/lessons/new"
-            variant="highlight"
+            variant="primary"
             size="lg"
             icon={<Icon name="plus" size={20} />}
           >

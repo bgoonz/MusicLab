@@ -11,6 +11,8 @@ import {
 import styles from "./App.module.css";
 import { t } from "../i18n";
 import { Sentence } from "./RichText";
+import { buildScene } from "../art/scenes";
+import { lostScene } from "../art/scenes";
 
 const c = classes(styles);
 
@@ -74,6 +76,7 @@ class Boundary extends Component<
     return (
       <main className={c("page narrow")} role="alert" data-testid="page-error">
         <PageHeader
+          art={lostScene}
           title={t("Something went wrong")}
           lede={
             <Sentence
@@ -103,6 +106,7 @@ function UpdatedNotice({ reloading }: { reloading: boolean }) {
       aria-busy={reloading || undefined}
     >
       <PageHeader
+        art={buildScene}
         title={t("Practice Lab was just updated")}
         lede={
           reloading ? (

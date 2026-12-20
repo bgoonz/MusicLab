@@ -1,7 +1,7 @@
 # Tool pictures
 
 Every tool someone builds gets a picture in the site's own drawing style, so Community and Your tools look like
-one set (Bryan, 19 December 2026). Built-in templates have hand-written drawings instead
+one set (Bryan, 19 December 2026). Phones never show them. Built-in templates have hand-written drawings instead
 ([design system](../design-system.md#the-look-paper-ink-and-one-strip-of-tape)).
 
 ## What happens
@@ -18,11 +18,27 @@ one set (Bryan, 19 December 2026). Built-in templates have hand-written drawings
 A tool is drawn once; later versions keep the drawing. A tool published without one is drawn then. Whenever
 there is none, the card shows its category's drawing.
 
-## Turning it on
+## Who pays
 
-It is **off** until `PICTURES_MONTHLY_USD` in `apps/worker/wrangler.toml` is above 0 and the Worker is deployed.
-It uses the free AI key, whose own limit is $20 a month, so keep this plus `MONTHLY_CAP_USD` ($15) at or under that: **at
-most $5**. A picture costs about $0.05, so $4 is about 75 a month.
+The picture is part of what the tool cost (Bryan, 19 December 2026):
+
+| The tool was built with | The picture is paid by |
+| --- | --- |
+| Credits | The person's credits: the real cost, about 7 credits, held before it is drawn and charged only if it arrives. It shows in Plan & billing as "A new tool's picture". |
+| Free AI | Practice Lab, inside the monthly cap |
+| The person's own key | Practice Lab, inside the monthly cap |
+
+The app sends the id of the hosted run that built the tool, and the Worker looks up who paid for that run
+(`run_results.paid`), so the app's word is never taken. No run, or someone else's: Practice Lab pays. Out of
+credits: no picture then; publishing the tool later draws it at our cost.
+
+## The monthly cap
+
+`PICTURES_MONTHLY_USD` in `apps/worker/wrangler.toml` is **$4** (Bryan, 19 December 2026), about 75 pictures; `"0"` turns
+pictures off, paid ones too. Our pictures use the free AI key, whose own limit is $20 a month, so keep this plus
+`MONTHLY_CAP_USD` ($15) at or under that. Raising free AI first needs the key's limit raised
+([A30](../human-tasks.md)). Pictures paid with credits use the paid key and don't count toward the cap
+(`PICTURES_PAID_PER_DAY`, 20 an account).
 
 Each account gets `PICTURES_PER_DAY` (5), staff 60. Each request holds $0.08 before it is sent and is settled to the
 real cost after, so the cap holds even when many ask at once (D1 `picture_uses`, migration 0023).

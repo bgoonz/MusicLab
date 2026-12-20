@@ -4,6 +4,7 @@ import { RichText, Text } from "../app/RichText";
 import { legalIntro, PRIVACY, TERMS, type LegalDocument } from "./messages";
 import styles from "./LegalPages.module.css";
 import { PageHeader } from "../ui";
+import { legalScene } from "../art/pages";
 
 export { LEGAL_UPDATED } from "./messages";
 
@@ -19,7 +20,7 @@ function Legal({ doc }: { doc: LegalDocument }) {
           {t("This page is in English. The English text is legally binding.")}
         </p>
       )}
-      <PageHeader title={doc.title}>
+      <PageHeader art={legalScene} title={doc.title}>
         <p className="muted small">{legalIntro(doc.updated)}</p>
       </PageHeader>
       {doc.sections.map((section, i) => (

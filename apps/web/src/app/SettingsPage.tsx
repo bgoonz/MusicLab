@@ -62,6 +62,7 @@ import {
   LANGUAGE_NAMES,
   LANGUAGE_TAGS,
 } from "../i18n";
+import { settingsScene } from "../art/pages";
 
 const c = classes(styles);
 
@@ -291,6 +292,7 @@ export function SettingsPage() {
       ) : (
         <>
           <PageHeader
+            art={settingsScene}
             size="small"
             title={T.title}
             lede={

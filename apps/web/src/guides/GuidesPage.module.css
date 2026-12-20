@@ -290,8 +290,7 @@
     padding: var(--space-4) var(--space-2);
   }
   .loop > li > .loop-num {
-    left: var(--space-2);
-    top: var(--space-2);
+    position: static;
   }
   .beta > :last-child {
     width: 100%;

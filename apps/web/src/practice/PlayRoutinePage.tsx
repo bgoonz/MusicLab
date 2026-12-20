@@ -63,6 +63,7 @@ import {
   saveRoutineProgress,
   type RoutineProgress,
 } from "../services/routine-progress";
+import { routineScene } from "../art/pages";
 
 const c = classes(styles);
 
@@ -399,6 +400,7 @@ export function PlayRoutinePage() {
     return (
       <main className={c("page play-routine")}>
         <PageHeader
+          art={routineScene}
           crumbs={[{ label: "Edit routine", to: `/routines/${routine.id}` }]}
           title={routine.title}
         />
@@ -410,6 +412,7 @@ export function PlayRoutinePage() {
     return (
       <main className={c("page narrow")}>
         <PageHeader
+          art={routineScene}
           title="This routine has no drills"
           lede={<Link to={`/routines/${routine.id}`}>Add some drills</Link>}
         />
@@ -503,6 +506,7 @@ export function PlayRoutinePage() {
       <main className={c("page recap")}>
         {dialog}
         <PageHeader
+          art={routineScene}
           crumbs={[{ label: "Calendar", to: "/calendar" }]}
           title="Nice work"
           lede={`${routine.title}: ${formatSeconds(totalSeconds)} of practice.`}

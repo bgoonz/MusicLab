@@ -133,47 +133,22 @@
   .groups {
     gap: var(--space-6);
   }
-  /* Each template is a row: its picture small on the left, name and what it does beside it, so a screen
-     shows five or six of them instead of two. */
-  /* Rows need more width than tiles: one column on every phone (two 200px tiles fit on a 440pt
-     Pro Max and squeezed each row), two on wider screens below 720px. */
+  /* Each template is a short row of words: no picture on a phone (art.css). One column on every phone,
+     two on wider screens below 720px. */
   .templates-page :global(.cards:not(.compact)) {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
     gap: var(--space-2);
   }
   .templates-page :global(.cards:not(.compact) .card) {
     display: grid;
-    grid-template-columns: 112px minmax(0, 1fr);
-    grid-auto-rows: auto;
-    column-gap: var(--space-3);
     row-gap: var(--space-0);
     align-content: center;
-    align-items: start;
-    padding: var(--space-2);
+    padding: var(--space-3) var(--space-4);
     border-radius: var(--radius);
-    min-height: 80px;
-  }
-  .templates-page :global(.cards:not(.compact) .card-art) {
-    grid-column: 1;
-    grid-row: 1 / span 3;
-    align-self: center;
-    width: 112px;
-    height: 70px;
-    aspect-ratio: auto;
+    min-height: 72px;
   }
   .templates-page :global(.cards:not(.compact) .card .go) {
     display: none;
-  }
-  .templates-page
-    :global(.cards:not(.compact) .card)
-    > :not(:global(.card-art)) {
-    grid-column: 2;
-  }
-  .templates-page :global(.cards:not(.compact) .card:not(:has(.card-art))) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .templates-page :global(.cards:not(.compact) .card:not(:has(.card-art))) > * {
-    grid-column: 1;
   }
   .templates-page :global(.cards:not(.compact) .card strong) {
     font-size: var(--text-lg);

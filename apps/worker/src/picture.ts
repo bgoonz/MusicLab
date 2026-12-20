@@ -5,10 +5,14 @@ import { STYLE_SHEET } from "./picture-style";
  * Drawn pictures of the tools people build (Bryan, 19 December 2026): when a tool is made, the app sends its
  * screenshot here and gets back a drawing in Practice Lab's own style, so every Community card looks like
  * one set. GPT Image 2.6 Sunburst draws it from two pictures: a sheet of our drawings (the style) and the
- * screenshot (the subject). It costs the owners about 5 cents, so it has its own monthly cap
- * (PICTURES_MONTHLY_USD, 0 = off) and a daily limit per account. A nicety: whatever goes wrong, the tool
- * works and its card keeps the drawing of its category.
+ * screenshot (the subject). It costs about 5 cents and is part of what the tool cost (Bryan, 19 December): a
+ * tool built with credits pays for its picture in credits; one built with free AI or the person's own key is
+ * drawn at the owners' cost, inside a monthly cap (PICTURES_MONTHLY_USD, 0 = off) and a daily limit per
+ * account. A nicety: whatever goes wrong, the tool works and its card keeps the drawing of its category.
  */
+
+/** A picture paid with credits holds them under this, apart from builds (ledger.ts). */
+export const PICTURE_HOLD_PREFIX = "picture:";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const IMAGES_URL = "https://openrouter.ai/api/v1/images";
@@ -24,6 +28,8 @@ export interface PictureLimits {
   perDay: number;
   /** The same for staff, who draw the missing ones of the whole Community at once. */
   staffPerDay: number;
+  /** Pictures one account may pay for with credits in 24 hours. */
+  paidPerDay: number;
   /** Held while one is drawn; the real cost replaces it. */
   reserveUsd: number;
 }
@@ -34,11 +40,13 @@ export interface PictureRequest {
   description: string;
   /** The screenshot, when there is one. */
   image?: string;
+  /** The hosted run that built the tool, when there was one: who paid for it pays for the picture. */
+  run?: string;
 }
 
 export function pictureRequest(body: unknown): PictureRequest | null {
   if (!body || typeof body !== "object") return null;
-  const { title, category, description, image } = body as Record<
+  const { title, category, description, image, run } = body as Record<
     string,
     unknown
   >;
@@ -59,6 +67,9 @@ export function pictureRequest(body: unknown): PictureRequest | null {
     category: line(category, 40),
     description: line(description, 300),
     ...(image ? { image } : {}),
+    ...(typeof run === "string" && /^[A-Za-z0-9-]{8,64}$/.test(run)
+      ? { run }
+      : {}),
   };
 }
 

@@ -30,8 +30,10 @@ Use the type tokens, never raw px, for text: in the iPhone app they follow the p
 
 Warm paper, near-black ink as the accent, and the logo's marigold (`--highlight`) as the **only** colour. Marigold
 marks where you are and what to read: the picked sidebar item, a page eyebrow's leading tick, a notice's left strip,
-selected text. Never use it for text (it is 1.6:1 on white). It may fill a page's one bright button, with
-`--highlight-ink` text (about 11:1), as home's Build tool does (Bryan's mockup, 19 December 2026). Cards rest on the paper
+selected text. Never use it for text (it is 1.6:1 on white). It fills the main
+button of every view (`variant="primary"`, one per view) with `--highlight-ink` text (about 11:1), in the app and in the
+tools (`--lab-highlight`: Start, the tempo's line, the beat or step that sounds). Picked tabs, chips and switches stay
+ink (Bryan's mockups, 19 December 2026). Cards rest on the paper
 (`--shadow-xs`, `--edge`) and lift on hover; the primary button is a key (a lit top edge and a short shadow) and is a
 quiet outline when disabled; buttons sink 1px when pressed (`translate`, not `transform`). Headings use
 `text-wrap: balance` and text uses `pretty`. Empty states carry a blank stave, the one drawn motif. Proposal and
@@ -42,7 +44,9 @@ can do. Explanations go in a fold (`<details class="fold">`, a row that opens) o
 list is not shown unless it is the page's point.
 
 **Drawings** (`apps/web/src/art/`, `<Art drawing={…} />`): line art in ink and marigold on a soft blob, written as SVG
-in code, so it is sharp at any size and follows the dark theme. `tools.ts` and `scenes.ts` hold them;
+in code, so it is sharp at any size and follows the dark theme. `tools.ts`, `scenes.ts` and `pages.ts` hold them;
+every page's header has one (`PageHeader art`). **Phones show none**, on the web or in the apps: `.art` and `.art-box`
+are hidden at 720px and below (`art.css`), so never leave them a column there;
 `templates.ts` gives every template one (a test fails for a new template without one) and `categories.ts` one to each
 category. No photos or other illustration styles beside them. Tools people build get a picture in the same
 style from an image model: [tool pictures](features/tool-pictures.md).
@@ -56,7 +60,7 @@ automatic (like the Looper's make-up gain) is, by default. Bryan's decisions:
 
 | Component                                                                                                | Use for                                                                                                                                                                                                                                                                                                      | Classes it emits                                                                                  |
 | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| `Button`, `ButtonLink` (`variant` secondary/primary/highlight/danger/ghost/link, `size` sm/md/lg, `block`, `icon`) | every button and button-looking link. One primary per view.                                                                                                                                                                                                                                                  | `button` `.primary .danger .ghost .link .button-sm .button-lg .button-block`; links add `.button` |
+| `Button`, `ButtonLink` (`variant` secondary/primary/danger/ghost/link, `size` sm/md/lg, `block`, `icon`) | every button and button-looking link. One primary per view.                                                                                                                                                                                                                                                  | `button` `.primary .danger .ghost .link .button-sm .button-lg .button-block`; links add `.button` |
 | `IconButton` (`label`, `size`, `ghost`)                                                                  | "?", ×, ⋯, icon-only toolbar buttons. Stays round on phones with a 44px ring.                                                                                                                                                                                                                                | `.icon-button .icon-sm .icon-lg`                                                                  |
 | `Card` (`as`, `tone` plain/sunken/muted/accent/panel, `pad` sm/md/lg, `interactive`)                     | any box with a surface and a border                                                                                                                                                                                                                                                                          | `.ui-card .tone-* .pad-* .interactive`                                                            |
 | `Section` (`title`, `sub`, `action`)                                                                     | an h2 with a "See all" and its content                                                                                                                                                                                                                                                                       | `.ui-section .ui-section-head`                                                                    |

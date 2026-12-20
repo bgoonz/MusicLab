@@ -295,7 +295,7 @@ export class CreditLedger {
         .prepare(
           `INSERT INTO credit_holds (id, uid, amount_micro, created_at) SELECT ?1, ?2, ?3, ?4
            WHERE EXISTS (SELECT 1 FROM credit_accounts WHERE uid = ?2 AND balance_micro - reserved_micro >= ?3)
-             AND (?5 = 0 OR NOT EXISTS (SELECT 1 FROM credit_holds WHERE uid = ?2 AND settled_at IS NULL AND substr(id, 1, 5) NOT IN ('turn:', 'help:') AND substr(id, 1, 6) <> 'stems:'))`,
+             AND (?5 = 0 OR NOT EXISTS (SELECT 1 FROM credit_holds WHERE uid = ?2 AND settled_at IS NULL AND substr(id, 1, 5) NOT IN ('turn:', 'help:') AND substr(id, 1, 6) <> 'stems:' AND substr(id, 1, 8) <> 'picture:'))`,
         )
         .bind(
           hold.id,
@@ -316,7 +316,7 @@ export class CreditLedger {
       hold.exclusive &&
       (await this.db
         .prepare(
-          "SELECT 1 AS yes FROM credit_holds WHERE uid = ? AND settled_at IS NULL AND substr(id, 1, 5) NOT IN ('turn:', 'help:') AND substr(id, 1, 6) <> 'stems:'",
+          "SELECT 1 AS yes FROM credit_holds WHERE uid = ? AND settled_at IS NULL AND substr(id, 1, 5) NOT IN ('turn:', 'help:') AND substr(id, 1, 6) <> 'stems:' AND substr(id, 1, 8) <> 'picture:'",
         )
         .bind(hold.uid)
         .first())
@@ -636,7 +636,7 @@ export class CreditLedger {
       .prepare(
         `SELECT COUNT(*) AS n FROM credit_holds
          WHERE uid = ? AND created_at >= ? AND settled_at IS NOT NULL
-           AND substr(id, 1, 5) NOT IN ('turn:', 'help:') AND substr(id, 1, 6) <> 'stems:'
+           AND substr(id, 1, 5) NOT IN ('turn:', 'help:') AND substr(id, 1, 6) <> 'stems:' AND substr(id, 1, 8) <> 'picture:'
            AND (outcome IS NULL OR substr(outcome, 1, 2) <> 'ok')
            AND COALESCE(charged_micro, 0) = 0
            AND (failure_reason IS NULL

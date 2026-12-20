@@ -73,6 +73,7 @@ import { CallSettings } from "./CallSettings";
 import { BeatLight } from "./BeatLight";
 import { CopyLink } from "./CopyLink";
 import { RecordingPanel } from "./RecordingPanel";
+import { liveScene } from "../art/pages";
 
 const c = classes(styles);
 
@@ -172,7 +173,7 @@ function Room({
   const [claimed, setClaimed] = useState(false);
   /** Whether this person has done the pre-call check (a tab that was already in the call has). */
   const [checked, setChecked] = useState(() =>
-    Boolean(lastSession(roomId, user.id))
+    Boolean(lastSession(roomId, user.id)),
   );
   /**
    * Set when this account's side of the room is already open on another page (another device or tab):
@@ -198,7 +199,7 @@ function Room({
         if ("error" in result) {
           if (result.error === "full")
             setProblem(
-              "You can't join this lesson: it already has two people, it has ended, or the link has expired. Ask for a new link."
+              "You can't join this lesson: it already has two people, it has ended, or the link has expired. Ask for a new link.",
             );
           else setMissing(true);
           return;
@@ -227,9 +228,7 @@ function Room({
         }
         if (live) setClaimed(true);
       })
-      .catch(
-        (e: unknown) => live && setOpenError(e ?? new Error("No answer"))
-      );
+      .catch((e: unknown) => live && setOpenError(e ?? new Error("No answer")));
     return () => {
       live = false;
     };
@@ -300,11 +299,11 @@ function Room({
   }, [metroRunning, runningBpm, metroBpm, startMetronome]);
   const onPhrase = useCallback(
     (text: string) => void addSegment(db, roomId, user, text).catch(() => {}),
-    [db, roomId, user]
+    [db, roomId, user],
   );
   const transcriber = useTranscriber(
     active && transcribe && call.micOn,
-    onPhrase
+    onPhrase,
   );
   const recorder = useRecorder({
     local: call.local,
@@ -355,13 +354,13 @@ function Room({
         await setRecordingBy(db, roomId, user.name);
       } catch {
         setRecordError(
-          "Couldn't tell the other person you're recording, so recording didn't start. Check your connection and try again."
+          "Couldn't tell the other person you're recording, so recording didn't start. Check your connection and try again.",
         );
         return;
       }
       await recorder.start(mode);
     },
-    [db, roomId, user.name, recorder]
+    [db, roomId, user.name, recorder],
   );
   const wasRecording = useRef(false);
   useEffect(() => {
@@ -384,7 +383,7 @@ function Room({
   // --- Saving the transcript as a lesson ---
   const savedKey = `practice-lab:live-lesson:${roomId}:${user.id}`;
   const [lessonId, setLessonId] = useState<string | null>(() =>
-    localStorage.getItem(savedKey)
+    localStorage.getItem(savedKey),
   );
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
@@ -411,7 +410,7 @@ function Room({
             title: lessonTitle,
             digest: result?.digest,
             usage: result?.usage,
-          })
+          }),
         );
         localStorage.setItem(savedKey, lesson.id);
         setLessonId(lesson.id);
@@ -421,7 +420,16 @@ function Room({
         setSaving(false);
       }
     },
-    [saving, text, cleanup, lessons, user.id, lessonDate, lessonTitle, savedKey]
+    [
+      saving,
+      text,
+      cleanup,
+      lessons,
+      user.id,
+      lessonDate,
+      lessonTitle,
+      savedKey,
+    ],
   );
 
   // When the lesson ends, its transcript goes into your Lessons as it is, so it isn't lost when the
@@ -455,7 +463,7 @@ function Room({
     metronome.stop();
     if (role === "host") {
       await endRoom(db, roomId).catch((e: unknown) =>
-        setProblem(explainActionError(t("Couldn't end the lesson."), e))
+        setProblem(explainActionError(t("Couldn't end the lesson."), e)),
       );
       void clearSignals(db, roomId).catch(() => {});
     } else {
@@ -515,10 +523,10 @@ function Room({
             room.status === "ended"
               ? "ended"
               : left
-              ? "left"
-              : superseded
-              ? "elsewhere"
-              : null
+                ? "left"
+                : superseded
+                  ? "elsewhere"
+                  : null
           }
           volume={volume}
           recording={recorder.recording}
@@ -534,7 +542,7 @@ function Room({
           onClose={() => closeRef.current?.()}
         />
       </>,
-      document.body
+      document.body,
     );
   }
   // On the page, the lesson draws into the page's slot (until the slot is there, nothing).
@@ -563,6 +571,7 @@ function Room({
       return (
         <main className={c("page narrow")}>
           <PageHeader
+            art={liveScene}
             crumbs={[{ label: "Live lessons", to: "/live" }]}
             title="Live lesson"
           />
@@ -577,6 +586,7 @@ function Room({
       return (
         <main className={c("page narrow")} data-testid="live-elsewhere">
           <PageHeader
+            art={liveScene}
             crumbs={[{ label: "Live lessons", to: "/live" }]}
             title="This lesson is already open with your account"
           />
@@ -927,8 +937,8 @@ function Room({
                         setMetroBpm(
                           Math.max(
                             30,
-                            Math.min(260, Number(event.target.value) || 80)
-                          )
+                            Math.min(260, Number(event.target.value) || 80),
+                          ),
                         )
                       }
                     />
@@ -973,8 +983,8 @@ function Room({
                       {!metronome.available
                         ? "Available once connected"
                         : !metronome.synced
-                        ? "Lining up clocks…"
-                        : "Each side plays its own click at the same moment"}
+                          ? "Lining up clocks…"
+                          : "Each side plays its own click at the same moment"}
                     </span>
                   </div>
                 </div>

@@ -24,6 +24,28 @@ interface Asked {
   description: string;
   /** The screenshot (JPEG data: URL), when there is one. */
   image?: string;
+  /** The hosted run that built the tool: a build paid with credits pays for its picture too. */
+  run?: string;
+}
+
+/**
+ * Which hosted run built a tool, kept for this tab until its picture is drawn. The Worker looks the run up to
+ * see who paid for it; without one (your own key, a later visit) the picture is on Practice Lab.
+ */
+const runKey = (toolId: string) => `practice-lab:built-by:${toolId}`;
+export function rememberBuildRun(toolId: string, runId: string): void {
+  try {
+    sessionStorage.setItem(runKey(toolId), runId);
+  } catch {
+    /* private mode: the picture is on Practice Lab */
+  }
+}
+export function buildRunOf(toolId: string): string | undefined {
+  try {
+    return sessionStorage.getItem(runKey(toolId)) ?? undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Why there is no drawing: `off` and `limit` mean asking again now is pointless. */
@@ -131,6 +153,7 @@ export async function drawTool(
   },
   record: ToolRecord,
   screenshot: string | undefined,
+  run?: string,
 ): Promise<void> {
   const { tools, community, user } = deps;
   if (user.isGuest || !deps.api) return;
@@ -146,6 +169,7 @@ export async function drawTool(
         category: record.category,
         description: record.description,
         ...(screenshot ? { image: screenshot } : {}),
+        ...(run ? { run } : {}),
       },
     );
     if (!("image" in answer)) return;

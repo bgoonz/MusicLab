@@ -13,6 +13,7 @@ import { classes } from "../app/classes";
 import { useLeaveWarning } from "../app/leave-warning";
 import { Button, Field, FieldRow, Notice, PageHeader } from "../ui";
 import styles from "./NewLessonPage.module.css";
+import { lessonsScene } from "../art/scenes";
 
 const c = classes(styles);
 
@@ -111,6 +112,7 @@ export function NewLessonPage() {
     <main className={c("page lesson-new")}>
       {leaveDialog}
       <PageHeader
+        art={lessonsScene}
         crumbs={[{ label: "Lessons", to: "/lessons" }]}
         title="Add a lesson"
         lede={

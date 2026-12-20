@@ -21,6 +21,7 @@ import {
   deviceArt,
   fileArt,
   guidesScene,
+  lostScene,
   shareArt,
   timerArt,
 } from "../art/scenes";
@@ -68,7 +69,7 @@ function GuideCards({ audience }: { audience: Guide["audience"] }) {
             to={`/guides/${guide.slug}`}
             className={c("guide-card")}
           >
-            <span className={c("guide-art")}>
+            <span className={c("guide-art", "art-box")}>
               <Art drawing={GUIDE_ART[guide.slug] ?? bookArt} />
             </span>
             <strong>{t(guide.title)}</strong>
@@ -159,6 +160,7 @@ export function GuidePage() {
     return (
       <main className={c("page narrow")}>
         <PageHeader
+          art={lostScene}
           title={T.notFound.title}
           lede={<Link to="/guides">{T.notFound.back}</Link>}
         />
@@ -171,19 +173,11 @@ export function GuidePage() {
   return (
     <main className={c("page narrow guide")} data-testid="guide">
       <PageHeader
+        art={GUIDE_ART[guide.slug] ?? bookArt}
         crumbs={[{ label: T.eyebrow, to: "/guides" }]}
         title={t(guide.title)}
         lede={t(guide.summary)}
-      >
-        <img
-          className="search-art"
-          src={guideArt(guide.slug)}
-          alt={t(guide.title)}
-          width={1200}
-          height={630}
-          decoding="async"
-        />
-      </PageHeader>
+      />
       <RichText blocks={localize(guide.body)} />
       {others.length > 0 && (
         <nav aria-label={T.moreGuides}>

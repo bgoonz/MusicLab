@@ -11,6 +11,7 @@ import {
   type StemsUses,
 } from "./stems";
 import {
+  PICTURE_HOLD_PREFIX,
   pictureRequest,
   type DrawOutcome,
   type PictureRequest,
@@ -157,7 +158,7 @@ export interface FreeAppDeps {
     limits: StemsLimits;
   };
   /** Drawn pictures of the tools people build (picture.ts); absent, or a monthly cap of 0, turns them off. */
-  pictures?: { uses: PictureUses; draw(request: PictureRequest): Promise<DrawOutcome> };
+  pictures?: { uses: PictureUses; draw(request: PictureRequest, paid: boolean): Promise<DrawOutcome> };
   /** Paid generation credits (phase 17); absent until billing is set up. */
   ledger?: CreditLedger;
   /**
@@ -2903,8 +2904,9 @@ export function createFreeApp(deps: FreeAppDeps) {
     }
   });
 
-  // A drawing of a tool someone built, in the site's own style (picture.ts). Paid by the owners, inside its own
-  // monthly cap. "none" is a normal answer: the card keeps the drawing of its category.
+  // A drawing of a tool someone built, in the site's own style (picture.ts). It is part of what the tool cost: a
+  // tool built with credits pays for it in credits, anything else is the owners', inside its own monthly cap.
+  // "none" is a normal answer: the card keeps the drawing of its category.
   app.post(
     "/free/picture",
     bodyLimit({ maxSize: 420 * 1024 }),
@@ -2920,6 +2922,44 @@ export function createFreeApp(deps: FreeAppDeps) {
         return c.json({ error: "Send the tool's title and screenshot." }, 400);
       const uid = c.get("uid");
       const id = crypto.randomUUID();
+      // Who paid for the build is read from its own record, never taken from the app.
+      const run =
+        request.run && deps.ledger && billingFor(uid)
+          ? await store.runResult(uid, request.run)
+          : null;
+      if (run?.paid && deps.ledger) {
+        const at = now().getTime();
+        if (
+          (await deps.ledger.countHolds(
+            uid,
+            PICTURE_HOLD_PREFIX,
+            at - 24 * 60 * 60 * 1000,
+          )) >= limits.paidPerDay
+        )
+          return c.json({ status: "none", reason: "limit" });
+        const holdId = `${PICTURE_HOLD_PREFIX}${id}`;
+        const paid = await deps.ledger.hold({
+          id: holdId,
+          uid,
+          amountMicro: toMicro(limits.reserveUsd),
+          now: at,
+        });
+        if (!paid.ok) return c.json({ status: "none", reason: "credits" });
+        const drawn = await deps.pictures.draw(request, true);
+        // Charged only for a picture they get, and only what OpenRouter says it cost.
+        await deps.ledger.settle({
+          id: holdId,
+          costMicro: drawn.ok ? toMicro(drawn.costUsd ?? 0) : 0,
+          ok: drawn.ok,
+          now: now().getTime(),
+          late: true,
+        });
+        return c.json(
+          drawn.ok
+            ? { status: "drawn", image: drawn.image }
+            : { status: "none", reason: "failed" },
+        );
+      }
       const held = await deps.pictures.uses.begin({
         id,
         uid,
@@ -2929,7 +2969,7 @@ export function createFreeApp(deps: FreeAppDeps) {
         perDay: deps.staff?.includes(uid) ? limits.staffPerDay : limits.perDay,
       });
       if (!held) return c.json({ status: "none", reason: "limit" });
-      const drawn = await deps.pictures.draw(request);
+      const drawn = await deps.pictures.draw(request, false);
       if (!drawn.ok) {
         if (drawn.free) await deps.pictures.uses.settle(id, 0);
         return c.json({ status: "none", reason: "failed" });

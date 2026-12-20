@@ -29,6 +29,7 @@ import { YourSetups } from "./home/YourSetups";
 import { SearchField } from "./SearchField";
 import { LoadFailed, pageRead } from "../app/load";
 import styles from "./YourToolsPage.module.css";
+import { toolsScene } from "../art/pages";
 
 const c = classes(styles);
 
@@ -156,6 +157,7 @@ export function YourToolsPage() {
     <main className={c("page tools-page")}>
       {dialog}
       <PageHeader
+        art={toolsScene}
         className={c("head")}
         crumbs={[{ label: t("Library"), to: "/" }, { label: t("Your tools") }]}
         title={t("Your tools")}

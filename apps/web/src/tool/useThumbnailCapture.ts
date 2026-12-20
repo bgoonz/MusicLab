@@ -3,7 +3,7 @@ import type { Tool } from "@practice-lab/protocol";
 import { useServices } from "../app/services";
 import { useAiOff } from "../app/settings";
 import { addPublishedImage } from "../services/community";
-import { drawTool } from "../services/drawings";
+import { buildRunOf, drawTool } from "../services/drawings";
 import { FREE_API } from "../services/generation";
 import {
   AI_KINDS,
@@ -78,6 +78,7 @@ export function useThumbnailCapture(
           },
           latest,
           thumbnail.image,
+          buildRunOf(record.id),
         );
     })().catch(() => {
       /* the card keeps its label */

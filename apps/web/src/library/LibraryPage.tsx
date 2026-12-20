@@ -278,7 +278,7 @@ export function LibraryPage() {
             <div className={c("hero-actions")}>
               <Button
                 type="submit"
-                variant="highlight"
+                variant="primary"
                 size="lg"
                 className={c("build-button")}
                 data-testid="hero-build"

@@ -71,6 +71,7 @@ import {
   CheckoutError,
   type RefundResult,
 } from "../services/billing";
+import { pricingScene } from "../art/scenes";
 
 function describe(entry: HistoryEntry) {
   const T = localize(BILLING);
@@ -82,7 +83,9 @@ function describe(entry: HistoryEntry) {
         ? T.activity.kinds.relay
         : entry.ref?.startsWith("help:")
           ? T.activity.kinds.help
-          : T.activity.kinds.usage;
+          : entry.ref?.startsWith("picture:")
+            ? T.activity.kinds.picture
+            : T.activity.kinds.usage;
     case "refund":
       return entry.amountMicro > 0
         ? T.activity.kinds.refundFailed
@@ -533,7 +536,12 @@ export function BillingPanel() {
 function BillingHeader() {
   const T = localize(BILLING);
   return (
-    <PageHeader size="small" title={T.title} lede={<Text>{T.intro}</Text>} />
+    <PageHeader
+      art={pricingScene}
+      size="small"
+      title={T.title}
+      lede={<Text>{T.intro}</Text>}
+    />
   );
 }
 

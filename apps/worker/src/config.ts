@@ -195,6 +195,7 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
       monthlyUsd: number("PICTURES_MONTHLY_USD", 0),
       perDay: number("PICTURES_PER_DAY", 5),
       staffPerDay: number("PICTURES_STAFF_PER_DAY", 60),
+      paidPerDay: number("PICTURES_PAID_PER_DAY", 20),
       reserveUsd: number("PICTURES_RESERVE_USD", 0.08),
     },
     help: {

@@ -141,7 +141,7 @@ export function HowItFits() {
           <ButtonLink to="/settings#beta">{t("Change in Settings")}</ButtonLink>
         ) : (
           <Button
-            variant="highlight"
+            variant="primary"
             size="lg"
             data-testid="test-beta"
             onClick={() => update({ betaFeatures: [...OFFERED] })}
