@@ -85,6 +85,12 @@ HELP_EFFORT = "low"
 HELP_HOLD_USD = "0.0715"
 HELP_DAILY_MAX = "60"
 HELP_MAX_TOKENS = "1500"
+# Drawn pictures of the tools people build (src/picture.ts): GPT Image 2.6 Sunburst redraws a new tool's
+# screenshot in our own style, about $0.05 each. A tool built with credits pays for its picture in credits (the
+# paid key); the rest are the owners', on the free key, up to this much a month (Bryan, 19 December: $4). Keep it
+# plus MONTHLY_CAP_USD and LAUNCH_CAP_USD at or under the free key's $20 limit. "0" turns pictures off.
+PICTURES_MONTHLY_USD = "4"
+PICTURES_PER_DAY = "5"
 # The admin chat (staff only, on the admin page): questions about the site, answered from the repo's docs
 # bundled at build time (src/admin-docs.ts), so they refresh on every Worker deploy. It spends
 # the paid key, OPENROUTER_PAID_KEY (the owner's choice, 4 December), at most ADMIN_CHAT_MONTHLY_USD a month

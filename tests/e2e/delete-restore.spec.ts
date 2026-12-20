@@ -100,12 +100,6 @@ test("deleting from the tool page goes at once, then the tool waits in Recently 
     "doesn't publish it to the community again",
   );
 
-  // Out of the home page too, which links to Recently deleted.
-  await page.goto("/");
-  await expect(page.getByTestId("my-tools")).toHaveCount(0);
-  await page.getByTestId("recently-deleted-link").click();
-  await expect(page).toHaveURL(/\/tools#recently-deleted$/);
-
   // Its own address says where it went, and restores it there.
   await page.goto("/t/keeper-drill-abc123");
   await expect(
@@ -151,10 +145,6 @@ test("deleting from a library card and from the Workshop goes at once; Delete no
   await expect(dialog(page)).toHaveCount(0);
   await expect(card).toHaveCount(0);
   await expect(deletedRow(page, "Card Gone")).toBeVisible();
-
-  // The home page's cards too.
-  await page.goto("/");
-  await expect(page.getByTestId("recently-deleted-link")).toContainText("(1)");
 
   // The Workshop.
   await page.goto("/t/workshop-gone-abc123/edit");
@@ -221,6 +211,7 @@ test("a published tool's card on the Community page can be deleted, and the tool
     .getByTestId("community-list")
     .getByTestId("community-card")
     .filter({ hasText: "Grid Gone" });
+  await card.getByTestId("card-manage").click();
   await openDelete(page, card.getByTestId("card-delete"));
   await expect(page.getByTestId("confirm-ok")).toHaveText(
     "Delete and unpublish",
@@ -253,10 +244,7 @@ test("tools deleted 30 days ago are purged when the library loads", async ({
   // 30 days later: the library purges it.
   await page.clock.setSystemTime(start + 30 * DAY + 60_000);
   await page.goto("/");
-  // No tools left: the library shows its empty state, not "Go to the rest of your tools".
-  await expect(page.getByTestId("mine-empty")).toBeVisible();
-  await expect(page.getByTestId("show-more-tools")).toHaveCount(0);
-  await expect(page.getByTestId("recently-deleted-link")).toHaveCount(0);
+  await expect(page.getByTestId("daily-five")).toBeVisible();
   await page.goto("/tools");
   await expect(page.getByTestId("recently-deleted")).toHaveCount(0);
   await page.goto("/t/old-gone-abc123");

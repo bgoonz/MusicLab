@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "standard-metronome",
-    "version": 10,
+    "version": 11,
     "sdkVersion": "0",
     "title": "Standard Metronome",
     "description": "A plain, everyday metronome. Pick a tempo and a time signature from 1/4 to 12/8 (with 2/2, and 5/8 and 7/8 groupings), add eighths, triplets or sixteenths, tap a beat to accent or silence it, and load a groove pattern or save your own.",
@@ -75,8 +75,11 @@
     font-size: var(--lab-text-sm);
     text-align: center;
   }
+  #feel.usual {
+    opacity: 0;
+  }
   .metro lab-tempo .lab-tempo-number {
-    font-size: 3.25rem;
+    font-size: 4.25rem;
     width: 4ch;
   }
   /* The Italian tempo name hangs to the right of "BPM", so a longer word never moves anything. */
@@ -112,10 +115,10 @@
   }
   /* The flash: a short glow behind the whole metronome on each beat. */
   .metro.flash {
-    background: color-mix(in srgb, var(--lab-accent) 14%, transparent);
+    background: color-mix(in srgb, var(--lab-highlight) 22%, transparent);
   }
   .metro.flash.strong {
-    background: color-mix(in srgb, var(--lab-accent) 26%, transparent);
+    background: color-mix(in srgb, var(--lab-highlight) 42%, transparent);
   }
   /* The custom pattern: one button per step, the bar's beats spaced apart. */
   .steps {
@@ -146,6 +149,11 @@
   }
   .settings {
     --lab-settings-min: 180px;
+  }
+  .metro lab-tempo .lab-tempo-step {
+    width: 48px;
+    height: 48px;
+    font-size: 1.5rem;
   }
   /* No flash with reduced motion: the dots are enough. */
   @media (prefers-reduced-motion: reduce) {
@@ -190,7 +198,7 @@
 
   <div class="dots">
     <lab-beats id="beats" beats="4" editable></lab-beats>
-    <p class="lab-muted" id="feel">BPM counts quarter notes</p>
+    <p class="lab-muted usual" id="feel">BPM counts quarter notes</p>
   </div>
 
   <lab-tempo clock min="20" max="400" value="70"></lab-tempo>
@@ -730,6 +738,11 @@
         : plan.kind === "compound"
           ? `${plan.pulses.length} beats of three eighths · `
           : "") + `BPM counts ${plan.counts}`;
+    // Quarter notes are what everyone expects: said to screen readers only. Its line keeps its place.
+    feel.classList.toggle(
+      "usual",
+      feel.textContent === "BPM counts quarter notes",
+    );
     stepsBox.replaceChildren();
     steps.forEach((step, i) => {
       if (step.pulse > 0) {

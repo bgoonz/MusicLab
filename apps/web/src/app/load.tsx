@@ -17,6 +17,7 @@ import {
   type LoadStatus,
 } from "./load-state";
 import { t } from "../i18n";
+import { lostScene } from "../art/scenes";
 
 /**
  * One way to load (pass 3, B1). A read is loading (a sketch of the page, never an empty `<main>`),
@@ -158,12 +159,9 @@ export function PageLoadFailed({
   back?: Back | null;
 }) {
   return (
-    <main
-      className="page narrow"
-      role="alert"
-      data-testid="page-load-failed"
-    >
+    <main className="page narrow" role="alert" data-testid="page-load-failed">
       <PageHeader
+        art={lostScene}
         title={t("This page didn't load")}
         lede={explainError(error)}
       />
@@ -242,6 +240,7 @@ export function NotFoundPage({
   return (
     <main className="page narrow" data-testid="not-found">
       <PageHeader
+        art={lostScene}
         title={t("Not found")}
         lede={detail ?? t("That page doesn't exist.")}
       />

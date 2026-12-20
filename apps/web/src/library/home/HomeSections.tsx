@@ -22,6 +22,7 @@ import { templateManifest } from "../templates";
 import { useListedTemplates } from "../useTemplateStatus";
 import type { ContinueItem } from "./continue-list";
 import { DAILY_FIVE } from "./daily-five";
+import { Art } from "../../art/Art";
 import styles from "./Home.module.css";
 
 const c = classes(styles);
@@ -62,10 +63,10 @@ export function HomeContinue({ items }: { items: readonly ContinueItem[] }) {
 }
 
 /**
- * 2. Start practicing: the daily five as large cards. On a first visit (nothing to continue) the
- * metronome is the page's one bright control.
+ * 2. Start practicing: the daily five as large cards. `bright`: the metronome is the one dark card, unless
+ * Continue above has it.
  */
-export function DailyFive({ firstVisit }: { firstVisit: boolean }) {
+export function DailyFive({ bright: lead }: { bright: boolean }) {
   const { listed } = useListedTemplates();
   const shown = DAILY_FIVE.filter((tool) => listed(tool.file));
   return (
@@ -73,9 +74,12 @@ export function DailyFive({ firstVisit }: { firstVisit: boolean }) {
       title={t("Start practicing")}
       headingId="start-title"
       className={c("home-section")}
-      sub={t("Free tools that open in one press, no account needed.")}
       action={
-        <Link to="/templates" className={c("see-all")} data-testid="browse-templates">
+        <Link
+          to="/templates"
+          className={c("see-all")}
+          data-testid="browse-templates"
+        >
           {t("All tools")} <Icon name="arrow" size={16} />
         </Link>
       }
@@ -83,7 +87,7 @@ export function DailyFive({ firstVisit }: { firstVisit: boolean }) {
       <ul className={c("daily-grid")} data-testid="daily-five">
         {shown.map((tool, index) => {
           const title = templateManifest(tool.file)?.title ?? tool.file;
-          const bright = firstVisit && index === 0;
+          const bright = lead && index === 0;
           return (
             <li key={tool.file}>
               <Link
@@ -92,11 +96,9 @@ export function DailyFive({ firstVisit }: { firstVisit: boolean }) {
                 data-testid="daily-card"
                 data-file={tool.file}
               >
-                <span className={c("daily-icon")} aria-hidden="true">
-                  <Icon name={tool.icon} size={22} />
-                </span>
                 <strong>{title}</strong>
                 <span className={c("daily-blurb")}>{t(tool.blurb)}</span>
+                <Art drawing={tool.art} className={c("daily-art")} />
               </Link>
             </li>
           );
@@ -110,11 +112,7 @@ export function DailyFive({ firstVisit }: { firstVisit: boolean }) {
  * 3. Your routines (D2: for everyone, while Calendar stays in Beta). New routine opens one list where
  * several tools are ticked at once, makes the routine and opens it, with Start at the top.
  */
-export function HomeRoutines({
-  myTools,
-}: {
-  myTools: readonly ToolRecord[];
-}) {
+export function HomeRoutines({ myTools }: { myTools: readonly ToolRecord[] }) {
   const { routines, user } = useServices();
   const navigate = useNavigate();
   const [list, setList] = useState<RoutineRecord[] | null>(null);
@@ -178,7 +176,6 @@ export function HomeRoutines({
       headingId="routines-title"
       className={c("home-section")}
       data-testid="home-routines"
-      sub={t("A routine plays a few tools in a row, with minutes for each.")}
       action={
         <Button
           icon={<Icon name="plus" size={16} />}
@@ -199,7 +196,9 @@ export function HomeRoutines({
         <div className={c("routine-placeholder")} aria-hidden="true" />
       ) : list.length === 0 ? (
         <div className={c("routine-empty")}>
-          <span>{t("No routines yet.")}</span>
+          <span>
+            {t("A routine plays a few tools in a row, with minutes for each.")}
+          </span>
           <Button
             data-testid="home-starter-routine"
             disabled={busy}
@@ -233,7 +232,9 @@ export function HomeRoutines({
                   <ButtonLink
                     to={`/routines/${routine.id}/play`}
                     icon={<Icon name="play" size={16} />}
-                    aria-label={t("Start {routine}", { routine: routine.title })}
+                    aria-label={t("Start {routine}", {
+                      routine: routine.title,
+                    })}
                   >
                     {t("Start")}
                   </ButtonLink>

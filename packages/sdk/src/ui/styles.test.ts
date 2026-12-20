@@ -69,7 +69,19 @@ const SHARED_SCALES = [
   "shadow-pop",
 ];
 
+/** The same in both themes, so only :root declares them. */
+const ONE_VALUE = ["highlight", "highlight-hover", "highlight-ink"];
+
 describe("tool tokens", () => {
+  it("match the app's marigold", () => {
+    const app = tokens(APP_CSS, ":root");
+    const lab = tokens(BASE_CSS, ":root");
+    for (const name of ONE_VALUE) {
+      expect(app.get(`--${name}`), name).toBeDefined();
+      expect(lab.get(`--lab-${name}`), name).toBe(app.get(`--${name}`));
+    }
+  });
+
   for (const [theme, selector] of [
     ["light", ":root"],
     ["dark", ':root[data-theme="dark"]'],

@@ -148,7 +148,10 @@ service cloud.firestore {
         && request.resource.data.versionCount is int
         // The card picture (a JPEG data: URL), when there is one.
         && (!('thumbnail' in request.resource.data)
-          || (request.resource.data.thumbnail.image is string && request.resource.data.thumbnail.image.size() <= 400000));
+          || (request.resource.data.thumbnail.image is string && request.resource.data.thumbnail.image.size() <= 400000))
+        // The drawing of it in the site's own style.
+        && (!('drawing' in request.resource.data)
+          || (request.resource.data.drawing is string && request.resource.data.drawing.size() <= 200000));
 
       match /versions/{versionId} {
         allow read, delete: if isOwner(uid);
@@ -720,6 +723,10 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ownerId', 'ownerName'])
         && request.resource.data.ownerId == 'former-member'
         && request.resource.data.ownerName == 'Former member';
+      // An admin may put a missing drawing on anyone's entry (Admin, Community pictures), changing nothing else.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['drawing'])
+        && request.resource.data.drawing is string && request.resource.data.drawing.size() <= 200000;
       allow delete: if request.auth != null && (ownsEntry(resource.data) || isAdmin());
     }
 
@@ -737,7 +744,7 @@ service cloud.firestore {
       let prefix = uid.replace('[^a-zA-Z0-9]', '').lower();
       let head = publishedId.split('-')[0];
       return data.keys().hasAll(['id', 'ownerId', 'ownerName', 'toolId', 'version', 'title', 'description', 'category', 'tool', 'publishedAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'ownerId', 'ownerName', 'toolId', 'version', 'title', 'description', 'category', 'instrument', 'level', 'image', 'tool', 'publishedAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'ownerName', 'toolId', 'version', 'title', 'description', 'category', 'instrument', 'level', 'image', 'drawing', 'tool', 'publishedAt', 'updatedAt'])
         && data.id == publishedId
         && data.ownerId == uid && uid != 'former-member'
         && data.toolId is string && data.toolId.matches('^[a-z0-9][a-z0-9-]{1,79}$')
@@ -760,7 +767,9 @@ service cloud.firestore {
         // Kept from the first publish when republishing.
         && data.publishedAt is int && data.publishedAt > 0 && data.publishedAt <= now + 3600000
         // The card and search picture (a JPEG data: URL), when the tool has one.
-        && (!('image' in data) || (data.image is string && data.image.size() <= 400000));
+        && (!('image' in data) || (data.image is string && data.image.size() <= 400000))
+        // The drawing on its card (a JPEG data: URL; DRAWING_MAX_CHARS in services/tools.ts).
+        && (!('drawing' in data) || (data.drawing is string && data.drawing.size() <= 200000));
     }
 
     // Ratings out of 10 and short reviews, one per person per tool. Anyone can read them.

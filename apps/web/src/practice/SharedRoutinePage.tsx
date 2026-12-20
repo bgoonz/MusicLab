@@ -18,6 +18,7 @@ import {
 } from "../services/shared-routines";
 import { classes } from "../app/classes";
 import { Button, EmptyState, Field, Notice, PageHeader, Section } from "../ui";
+import { routineScene } from "../art/pages";
 
 const c = classes();
 
@@ -145,6 +146,7 @@ export function SharedRoutinePage() {
   return (
     <main className={c("page narrow")}>
       <PageHeader
+        art={routineScene}
         crumbs={[{ label: "Calendar", to: "/calendar" }]}
         title={shared.title}
       >
@@ -276,10 +278,7 @@ export function SharedRoutinePage() {
           {user.isGuest && auth.canSignIn && (
             <span className={c("muted small")}>
               Saved on this device.{" "}
-              <Button
-                variant="link"
-                onClick={() => void signIn()}
-              >
+              <Button variant="link" onClick={() => void signIn()}>
                 Sign in
               </Button>{" "}
               to send recaps to {shared.ownerName}.

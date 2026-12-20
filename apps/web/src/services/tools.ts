@@ -34,6 +34,8 @@ export interface ToolRecord {
   basedOnVersion?: number;
   /** A picture of the tool, taken when a version built with AI first ran: its card image. */
   thumbnail?: ToolThumbnail;
+  /** A drawing of the tool in the site's own style (JPEG data: URL, services/drawings.ts). One for all its versions. */
+  drawing?: string;
   /**
    * When it was deleted: it waits in Recently deleted, out of every list and picker, until restored
    * or purged DELETED_KEEP_MS later. Its version and saved progress are kept meanwhile.
@@ -64,11 +66,17 @@ export interface ToolThumbnail {
   takenAt: number;
 }
 
+/** The size a tool's drawn picture is kept at (services/drawings.ts): 3:2, as Sunburst draws it. */
+export const DRAWING_WIDTH = 720;
+export const DRAWING_HEIGHT = 480;
+/** The longest drawing kept. A community entry holds it beside its screenshot and its tool, all in 1 MiB. */
+export const DRAWING_MAX_CHARS = 200_000;
+
 /** The longest thumbnail kept (Firestore documents hold 1 MiB; the rules allow the same). */
 export const THUMBNAIL_MAX_CHARS = 400_000;
 
 /** Versions made with AI: each gets a new picture. Other versions get one only when the tool has none. */
-const AI_KINDS: readonly VersionKind[] = ["created", "changed", "repaired"];
+export const AI_KINDS: readonly VersionKind[] = ["created", "changed", "repaired"];
 
 /**
  * Whether this version should get a new picture: it was built with AI and the tool has no picture of
@@ -173,6 +181,8 @@ export interface ToolRepository {
   ): Promise<{ record: ToolRecord; version: ToolVersionRecord }>;
   /** Keep a picture of the tool (its card image). */
   setThumbnail(toolId: string, thumbnail: ToolThumbnail): Promise<void>;
+  /** Keep the drawing of the tool (services/drawings.ts). */
+  setDrawing(toolId: string, drawing: string): Promise<void>;
   /** Move a tool to Recently deleted (soft delete): it keeps its version and progress. */
   trash(toolId: string, at?: number): Promise<void>;
   /** Bring a deleted tool back. */
@@ -333,6 +343,7 @@ export class IndexedDbToolRepository implements ToolRepository {
         : {}),
       // The last picture stays until the new version has its own.
       ...(existing?.thumbnail ? { thumbnail: existing.thumbnail } : {}),
+      ...(existing?.drawing ? { drawing: existing.drawing } : {}),
       // A save never brings a deleted tool back by itself (a build finishing in another tab); Restore does.
       ...(existing?.deletedAt !== undefined
         ? { deletedAt: existing.deletedAt }
@@ -400,6 +411,15 @@ export class IndexedDbToolRepository implements ToolRepository {
     const record = await tx.store.get(toolId);
     if (!record || record.ownerId !== this.ownerId) return;
     await tx.store.put({ ...record, thumbnail });
+    await tx.done;
+  }
+
+  async setDrawing(toolId: string, drawing: string) {
+    const db = await this.#db;
+    const tx = db.transaction("tools", "readwrite");
+    const record = await tx.store.get(toolId);
+    if (!record || record.ownerId !== this.ownerId) return;
+    await tx.store.put({ ...record, drawing });
     await tx.done;
   }
 

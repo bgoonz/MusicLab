@@ -3,6 +3,7 @@ import { useWarmAppCheck } from "../app/useWarmAppCheck";
 import { useServices } from "../app/services";
 import { useAiOff } from "../app/settings";
 import { checkBeforePublish } from "../services/publish-check";
+import { drawTool } from "../services/drawings";
 import { FREE_API } from "../services/generation";
 import { myModeration, type ModerationRecord } from "../services/moderation";
 import { CATEGORIES, type Category } from "@practice-lab/protocol";
@@ -52,7 +53,7 @@ export function PublishPanel({
   openRequest?: number;
 }) {
   const { confirm, dialog } = useConfirm();
-  const { community, user, auth, db } = useServices();
+  const { community, tools, user, auth, db } = useServices();
   const aiOff = useAiOff();
   const [moderation, setModeration] = useState<ModerationRecord | null>(null);
   const { signIn, error: signInError } = useSignIn();
@@ -209,6 +210,19 @@ export function PublishPanel({
       setOpen(false);
       setState({ kind: "idle" });
       onChange?.();
+      // A tool published without a drawing (made signed out, or before there were any) gets one now.
+      if (!aiOff && !entry.drawing)
+        void drawTool(
+          {
+            api: FREE_API,
+            idToken: () => auth.idToken(),
+            tools,
+            community,
+            user,
+          },
+          record,
+          entry.image,
+        ).catch(() => {});
     } catch (error) {
       setState({
         kind: "error",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeCost } from "./run-cost";
+import { describeCost, withTotal } from "./run-cost";
 
 describe("describeCost", () => {
   it("says what a paid build was charged, in credits, and what's left", () => {
@@ -37,5 +37,23 @@ describe("describeCost", () => {
     );
     expect(describeCost({ paid: false, kind: "assist" })).toBeNull();
     expect(describeCost(undefined)).toBeNull();
+  });
+});
+
+describe("withTotal", () => {
+  const alone = { paid: true, credits: 24, chargedMicro: 170_000 } as const;
+  const total = { paid: true, credits: 31, chargedMicro: 220_000 } as const;
+  const state = { cost: alone, costRun: "run-1", costPending: true };
+  it("shows one cost, the picture included, once the picture is done with", () => {
+    expect(withTotal(state, "run-1", total)).toEqual({
+      cost: total,
+      costRun: "run-1",
+      costPending: false,
+    });
+  });
+  it("shows the build alone when no picture was charged, and ignores another build's", () => {
+    expect(withTotal(state, "run-1")).toEqual({ ...state, costPending: false });
+    expect(withTotal(state, "run-2", total)).toBe(state);
+    expect(withTotal(state, undefined, total)).toBe(state);
   });
 });

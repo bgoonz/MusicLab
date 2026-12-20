@@ -48,7 +48,7 @@ async function saveSetup(page: Page, name: string) {
 }
 
 async function openFromLibrary(page: Page, name: string) {
-  await page.goto("/");
+  await page.goto("/tools");
   await page
     .getByTestId("your-setups")
     .getByTestId("setup-card")
@@ -62,9 +62,9 @@ test("two named setups of one tool open from the Library and keep their own stat
 }) => {
   await runTool(page, DIAL);
   // Nothing is saved yet: the Library has no setups section.
-  await page.goto("/");
+  await page.goto("/tools");
   await expect(
-    page.getByTestId("hero-build").or(page.getByTestId("daily-five")).first(),
+    page.getByTestId("all-tools").getByTestId("tool-card"),
   ).toBeVisible();
   await expect(page.getByTestId("your-setups")).toHaveCount(0);
 
@@ -75,7 +75,7 @@ test("two named setups of one tool open from the Library and keep their own stat
   await add(page, 2);
   await saveSetup(page, "Dial 2");
 
-  await page.goto("/");
+  await page.goto("/tools");
   const cards = page.getByTestId("your-setups").getByTestId("setup-card");
   await expect(cards).toHaveCount(2);
   await expect(cards.first()).toHaveAttribute(
@@ -116,7 +116,7 @@ test("two named setups of one tool open from the Library and keep their own stat
   await expect(value(page)).toHaveText("7");
 
   // Removing one is at once, with Undo.
-  await page.goto("/");
+  await page.goto("/tools");
   await page
     .getByTestId("setup-card")
     .filter({ hasText: "Dial 2" })
@@ -136,7 +136,7 @@ test("a template's setups open on its practice page, from either of its pages, a
   await page.goto("/templates/standard-metronome");
   await expect(page.getByTestId("tool-title")).toBeVisible();
   await saveSetup(page, "Standard Metronome 1");
-  await page.goto("/");
+  await page.goto("/tools");
   const card = page.getByTestId("your-setups").getByTestId("setup-card");
   await expect(card).toHaveAttribute(
     "href",

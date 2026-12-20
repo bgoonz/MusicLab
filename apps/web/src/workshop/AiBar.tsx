@@ -37,6 +37,10 @@ export interface GenerationState extends AiProgressState {
   usage?: GenerateUsage;
   /** What the finished build cost (hosted builds, from the Worker after settling). */
   cost?: RunCost;
+  /** The hosted run `cost` is for. */
+  costRun?: string;
+  /** Its tool's picture is part of the cost and still being drawn: the line waits for the total. */
+  costPending?: boolean;
   /** Stopped for credits and kept: the bar offers Add credits and Continue. */
   paused?: boolean;
   /** Built, but the save failed and the build is kept (E-2): the bar offers Save again. */
@@ -300,11 +304,14 @@ export function AiBar(props: AiBarProps) {
         {!state.busy && !state.error && state.summary && (
           <Notice tone="good">{state.summary}</Notice>
         )}
-        {!state.busy && !state.error && describeCost(state.cost) && (
-          <span className={c("muted usage")} data-testid="ai-cost">
-            {describeCost(state.cost)}
-          </span>
-        )}
+        {!state.busy &&
+          !state.error &&
+          !state.costPending &&
+          describeCost(state.cost) && (
+            <span className={c("muted usage")} data-testid="ai-cost">
+              {describeCost(state.cost)}
+            </span>
+          )}
 
         {!state.busy && state.usage && ownKey && (
           <span className={c("muted usage")}>{describeUsage(state.usage)}</span>

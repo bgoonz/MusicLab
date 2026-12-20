@@ -17,6 +17,7 @@ import {
   signed,
 } from "./accuracy-format";
 import styles from "./AccuracyPage.module.css";
+import { accuracyScene } from "../art/pages";
 
 const c = classes(styles);
 
@@ -150,75 +151,80 @@ function TunerSection() {
         </tbody>
       </Table>
 
-      <Table
-        caption="Tuner error on recorded instruments, by octave and condition"
-        testId="accuracy-tuner-octave-table"
-      >
-        <thead>
-          <tr>
-            <th scope="col">Octave</th>
-            <th scope="col">Condition</th>
-            <th scope="col">Notes</th>
-            <th scope="col">Median cents</th>
-            <th scope="col">95th cents</th>
-            <th scope="col">Worst cents</th>
-            <th scope="col">Right note %</th>
-            <th scope="col">Octave slips %</th>
-            <th scope="col">Other wrong %</th>
-          </tr>
-        </thead>
-        <tbody>
-          {tuner.recorded.byConditionAndOctave.map((row) => (
-            <tr key={`${row.octave}-${row.condition}`}>
-              <th scope="row">
-                {row.octave} ({octaveRange(row.octave)})
-              </th>
-              <td>{capital(row.condition)}</td>
-              <td>{row.notes}</td>
-              <td>{figure(row.medianCents)}</td>
-              <td>{figure(row.p95Cents)}</td>
-              <td>{figure(row.worstCents)}</td>
-              <td>{figure(row.rightPct)}</td>
-              <td>{figure(row.octaveSlipsPct)}</td>
-              <td>{figure(row.otherWrongPct)}</td>
+      <details className="fold">
+        <summary>
+          <h3>Tuner figures by octave</h3>
+        </summary>
+        <Table
+          caption="Tuner error on recorded instruments, by octave and condition"
+          testId="accuracy-tuner-octave-table"
+        >
+          <thead>
+            <tr>
+              <th scope="col">Octave</th>
+              <th scope="col">Condition</th>
+              <th scope="col">Notes</th>
+              <th scope="col">Median cents</th>
+              <th scope="col">95th cents</th>
+              <th scope="col">Worst cents</th>
+              <th scope="col">Right note %</th>
+              <th scope="col">Octave slips %</th>
+              <th scope="col">Other wrong %</th>
             </tr>
-          ))}
-        </tbody>
-      </Table>
+          </thead>
+          <tbody>
+            {tuner.recorded.byConditionAndOctave.map((row) => (
+              <tr key={`${row.octave}-${row.condition}`}>
+                <th scope="row">
+                  {row.octave} ({octaveRange(row.octave)})
+                </th>
+                <td>{capital(row.condition)}</td>
+                <td>{row.notes}</td>
+                <td>{figure(row.medianCents)}</td>
+                <td>{figure(row.p95Cents)}</td>
+                <td>{figure(row.worstCents)}</td>
+                <td>{figure(row.rightPct)}</td>
+                <td>{figure(row.octaveSlipsPct)}</td>
+                <td>{figure(row.otherWrongPct)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
 
-      <Table
-        caption="Tuner error on made-up tones (every semitone, five timbres), by octave"
-        testId="accuracy-tuner-synthetic-table"
-      >
-        <thead>
-          <tr>
-            <th scope="col">Octave</th>
-            <th scope="col">Notes</th>
-            <th scope="col">Median cents</th>
-            <th scope="col">95th cents</th>
-            <th scope="col">Worst cents</th>
-            <th scope="col">Right note %</th>
-            <th scope="col">Octave slips %</th>
-            <th scope="col">Other wrong %</th>
-          </tr>
-        </thead>
-        <tbody>
-          {tuner.synthetic.byOctave.map((row) => (
-            <tr key={row.octave}>
-              <th scope="row">
-                {row.octave} ({octaveRange(row.octave)})
-              </th>
-              <td>{row.notes}</td>
-              <td>{figure(row.medianCents)}</td>
-              <td>{figure(row.p95Cents)}</td>
-              <td>{figure(row.worstCents)}</td>
-              <td>{figure(row.rightPct)}</td>
-              <td>{figure(row.octaveSlipsPct)}</td>
-              <td>{figure(row.otherWrongPct)}</td>
+        <Table
+          caption="Tuner error on made-up tones (every semitone, five timbres), by octave"
+          testId="accuracy-tuner-synthetic-table"
+        >
+          <thead>
+            <tr>
+              <th scope="col">Octave</th>
+              <th scope="col">Notes</th>
+              <th scope="col">Median cents</th>
+              <th scope="col">95th cents</th>
+              <th scope="col">Worst cents</th>
+              <th scope="col">Right note %</th>
+              <th scope="col">Octave slips %</th>
+              <th scope="col">Other wrong %</th>
             </tr>
-          ))}
-        </tbody>
-      </Table>
+          </thead>
+          <tbody>
+            {tuner.synthetic.byOctave.map((row) => (
+              <tr key={row.octave}>
+                <th scope="row">
+                  {row.octave} ({octaveRange(row.octave)})
+                </th>
+                <td>{row.notes}</td>
+                <td>{figure(row.medianCents)}</td>
+                <td>{figure(row.p95Cents)}</td>
+                <td>{figure(row.worstCents)}</td>
+                <td>{figure(row.rightPct)}</td>
+                <td>{figure(row.octaveSlipsPct)}</td>
+                <td>{figure(row.otherWrongPct)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </details>
 
       <p>
         What the tuner figures leave out:{" "}
@@ -398,14 +404,14 @@ export function AccuracyPage() {
   return (
     <main className={c("page accuracy")}>
       <PageHeader
+        art={accuracyScene}
         title={TITLE}
         lede={
           <>
-            Measured on {longDate(data.measuredOn)} in {environment.description}{" "}
-            ({environment.browser}). These are bench measurements: sounds and
-            taps were fed to the app by a program, with no real speaker,
-            microphone or headphones. They show what the code does under set
-            conditions, not what your device will do.
+            Bench measurements from {longDate(data.measuredOn)}: a program fed
+            the app sounds and taps, with no real speaker, microphone or
+            headphones. They show what the code does, not what your device will
+            do.
           </>
         }
       />
@@ -413,8 +419,15 @@ export function AccuracyPage() {
       <TunerSection />
       <TimingSection />
 
-      <Section id="method" title="How we measure" headingId="method-title">
+      <details id="method" className="fold">
+        <summary>
+          <h2>How we measure</h2>
+        </summary>
         <ul>
+          <li>
+            <strong>Where it ran.</strong> {capital(environment.description)} (
+            {environment.browser}).
+          </li>
           <li>
             <strong>Tuner.</strong> {tuner.notes} Run: {environment.tunerRun}.
           </li>
@@ -457,7 +470,7 @@ export function AccuracyPage() {
             The run was made from commit {data.commit}.
           </li>
         </ul>
-      </Section>
+      </details>
 
       <Section
         id="limits"

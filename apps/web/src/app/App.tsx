@@ -66,6 +66,7 @@ import { useHelp } from "../help/store";
 import { IS_NATIVE } from "../platform";
 import { t } from "../i18n";
 import { Text } from "./RichText";
+import { buildScene } from "../art/scenes";
 
 const c = classes(styles);
 
@@ -79,6 +80,7 @@ function WebOnlyPage() {
   return (
     <main className={c("page narrow")}>
       <PageHeader
+        art={buildScene}
         title={t("On the website")}
         lede={
           <Text>
@@ -149,6 +151,7 @@ function LiveOnWebsitePage() {
   return (
     <main className={c("page narrow")}>
       <PageHeader
+        art={buildScene}
         title={t("On the website")}
         lede={
           <Text>

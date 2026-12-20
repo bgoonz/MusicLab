@@ -9,6 +9,7 @@ import { useAppVersion } from "./use-app-version";
 import { IS_NATIVE } from "../platform";
 import { t } from "../i18n";
 import { Text } from "./RichText";
+import { feedbackScene } from "../art/pages";
 
 export { FEEDBACK_FORM } from "./ContactForm";
 
@@ -34,7 +35,11 @@ export function FeedbackPage() {
   if (!IS_NATIVE && state?.topic === PAID_LIMIT_TOPIC) {
     return (
       <main className="page narrow feedback">
-        <PageHeader size="small" title={t("Report the AI limit")} />
+        <PageHeader
+          art={feedbackScene}
+          size="small"
+          title={t("Report the AI limit")}
+        />
         <RewardFeedbackForm
           topic="paid-limit"
           page={from}
@@ -70,7 +75,11 @@ export function FeedbackPage() {
   if (!IS_NATIVE && search.has("reward")) {
     return (
       <main className="page narrow feedback">
-        <PageHeader size="small" title={t("Share your feedback")} />
+        <PageHeader
+          art={feedbackScene}
+          size="small"
+          title={t("Share your feedback")}
+        />
         <RewardFeedbackForm
           topic="promotion"
           page={from}
@@ -109,7 +118,7 @@ export function FeedbackPage() {
 
   return (
     <main className="page narrow feedback">
-      <PageHeader size="small" title={t("Send feedback")} />
+      <PageHeader art={feedbackScene} size="small" title={t("Send feedback")} />
       <ContactForm
         subject="Practice Lab feedback"
         page={from}

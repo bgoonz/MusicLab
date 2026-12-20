@@ -16,7 +16,7 @@
   height: 480px;
   background: radial-gradient(
     closest-side,
-    color-mix(in srgb, var(--highlight) 42%, transparent),
+    color-mix(in srgb, var(--highlight) 26%, transparent),
     transparent
   );
   pointer-events: none;
@@ -47,15 +47,36 @@
   border-color: transparent;
   box-shadow: var(--shadow), var(--edge);
 }
+/* The words and the box on the left, the drawing on the right (Bryan's mockup, 19 December). */
+@media (min-width: 1000px) {
+  .hero-form {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+    column-gap: var(--space-8);
+    padding: var(--space-8);
+  }
+  .hero-form > * {
+    grid-column: 1;
+  }
+  .hero-form > .hero-art {
+    grid-area: 1 / 2 / span 3 / 3;
+    align-self: center;
+  }
+}
+@media (max-width: 999px) {
+  .hero-art {
+    display: none;
+  }
+}
 .hero-form label {
   font-family: var(--display);
   font-weight: 700;
-  font-size: var(--text-xl);
-  letter-spacing: -0.01em;
+  font-size: var(--text-3xl);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 :global(.app) .hero-form textarea {
   width: 100%;
-  min-height: 168px;
+  min-height: 208px;
   resize: vertical;
   font-size: var(--text-lg);
   line-height: 1.5;
@@ -86,26 +107,6 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  margin-left: auto;
-}
-/* The mockup's marigold key; ink on marigold reads at about 11:1. */
-:global(.app) .build-button {
-  background: var(--highlight);
-  color: var(--highlight-ink);
-  border-color: transparent;
-  font-weight: 700;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.35),
-    0 1px 2px rgb(22 24 29 / 0.18),
-    0 6px 16px -8px color-mix(in srgb, var(--highlight) 80%, transparent);
-}
-:global(.app) .build-button:hover:not(:disabled) {
-  background: var(--highlight-hover);
-  border-color: transparent;
-}
-:global(.app) .build-button:disabled {
-  opacity: 0.55;
-  box-shadow: none;
 }
 
 /* The app's pointer to the website's builder (BuildOnWebsite.tsx). */
@@ -146,11 +147,11 @@
   font-size: var(--text-sm);
   color: var(--muted);
 }
-.more-links {
-  margin: 0;
-}
 
 @media (max-width: 720px) {
+  .library::before {
+    display: none;
+  }
   .library {
     gap: var(--space-8);
     padding-top: var(--space-5);
@@ -162,6 +163,9 @@
   }
   .hero-form {
     padding: var(--space-4);
+  }
+  .hero-form label {
+    font-size: var(--text-xl);
   }
   :global(.app) .prompt-box textarea {
     padding-right: calc(var(--space-3) + 40px);

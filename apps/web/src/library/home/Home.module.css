@@ -83,9 +83,9 @@
 .daily-card {
   height: 100%;
   display: grid;
-  align-content: start;
-  gap: var(--space-2);
-  min-height: 148px;
+  grid-template-rows: auto auto 1fr;
+  gap: var(--space-1h);
+  min-height: 208px;
   padding: var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius-xl);
@@ -102,17 +102,13 @@
   font-size: var(--text-lg);
   line-height: 1.25;
 }
-.daily-icon {
-  width: 40px;
-  height: 40px;
-  display: inline-grid;
-  place-items: center;
-  border-radius: var(--radius);
-  background: var(--sunken);
-}
-.bright .daily-icon {
-  background: var(--highlight);
-  color: var(--highlight-ink);
+/* The tool's drawing sits at the foot of its card. */
+.daily-art {
+  align-self: end;
+  justify-self: center;
+  width: 100%;
+  max-width: 168px;
+  margin-top: var(--space-1);
 }
 /* The first-visit card glows marigold from its corner (Bryan's mockup, 19 December). */
 .daily-card.bright {
@@ -219,10 +215,6 @@
   }
   .daily-card strong {
     font-size: var(--text-base);
-  }
-  .daily-icon {
-    width: 32px;
-    height: 32px;
   }
   /* The metronome takes the whole first row on a phone, so it is the first thing a thumb finds. */
   .daily-grid > li:first-child {

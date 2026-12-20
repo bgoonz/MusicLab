@@ -1,7 +1,54 @@
 .lessons {
-  max-width: 880px;
+  max-width: 960px;
+}
+/* Before the first lesson (Bryan's mockup, 19 December). */
+.first {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-5);
+  text-align: center;
+}
+.first-art {
+  width: min(100%, 400px);
+}
+.first h2 {
+  font-size: clamp(28px, 4vw, 44px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.first p {
+  max-width: 46ch;
+  font-size: var(--text-xl);
+  color: var(--muted);
+}
+.does {
+  list-style: none;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  width: 100%;
+  max-width: 760px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.does li {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--highlight-soft);
+  background: color-mix(in srgb, var(--highlight-soft) 55%, var(--bg));
+  font-weight: 600;
 }
 @media (max-width: 720px) {
+  .does {
+    gap: var(--space-2);
+  }
+  .does li {
+    padding: var(--space-3) var(--space-1);
+    font-size: var(--text-sm);
+  }
   .lessons :global(.page-header-actions) > :global(.button) {
     flex: 1 1 0;
     justify-content: center;

@@ -1,3 +1,4 @@
+import { Art, type Drawing } from "../art/Art";
 import type { HTMLAttributes, ReactNode } from "react";
 
 type NoticeProps = Omit<HTMLAttributes<HTMLDivElement>, "role"> & {
@@ -31,6 +32,8 @@ export function Notice({
 }
 
 type EmptyStateProps = {
+  /** A drawing (src/art) in place of the little staff. */
+  art?: Drawing;
   title?: ReactNode;
   children?: ReactNode;
   action?: ReactNode;
@@ -39,13 +42,19 @@ type EmptyStateProps = {
 
 /** Nothing here yet: a dashed box with a title, a line and maybe a button. */
 export function EmptyState({
+  art,
   title,
   children,
   action,
   className,
 }: EmptyStateProps) {
   return (
-    <div className={["empty-state", className].filter(Boolean).join(" ")}>
+    <div
+      className={["empty-state", art && "with-art", className]
+        .filter(Boolean)
+        .join(" ")}
+    >
+      {art && <Art drawing={art} />}
       {title && <strong>{title}</strong>}
       {children && <p>{children}</p>}
       {action}

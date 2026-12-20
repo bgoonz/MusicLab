@@ -88,7 +88,7 @@ test("what you tell the AI about yourself goes with every generation", async ({
     .getByTestId("pref-instructions")
     .fill("Intermediate; I read bass and tenor clef.");
   await page.waitForTimeout(500);
-  await page.goto("/new");
+  await page.goto("/new?code");
   await page.getByTestId("ai-prompt").fill("shifting drill");
   await page.getByTestId("ai-create").click();
   await expect.poll(() => bodies.length).toBe(1);
@@ -139,16 +139,16 @@ test("export everything, delete it, and import it back", async ({ page }) => {
   await expect(page.getByTestId("settings-status")).toContainText(
     "Deleted all your tools",
   );
-  await page.goto("/");
-  await expect(page.getByTestId("my-tools")).toHaveCount(0);
+  await page.goto("/tools");
+  await expect(page.getByTestId("tool-card")).toHaveCount(0);
 
   await page.goto("/settings");
   await page.getByTestId("import-all").setInputFiles(file);
   await expect(page.getByTestId("settings-status")).toContainText(
     "Imported 1 tools",
   );
-  await page.goto("/");
-  await expect(page.getByTestId("my-tools")).toContainText("Export Me");
+  await page.goto("/tools");
+  await expect(page.getByTestId("all-tools")).toContainText("Export Me");
 });
 
 test("the files kept in this browser download as one zip (bug hunt B)", async ({
@@ -235,7 +235,7 @@ test("No AI hides every AI feature and keeps practice working", async ({
   await expect(page.getByTestId("pref-model")).toHaveCount(0);
 
   await page.goto("/");
-  await expect(page.getByTestId("hero-no-ai")).toBeVisible();
+  await expect(page.getByTestId("daily-five")).toBeVisible();
   await expect(page.getByTestId("hero-prompt")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "New tool" })).toHaveCount(0);
 
@@ -246,7 +246,7 @@ test("No AI hides every AI feature and keeps practice working", async ({
   await expect(page.getByTestId("lesson-cleanup")).toHaveCount(0);
   await expect(page.getByTestId("lesson-save-raw")).toHaveText("Save lesson");
 
-  await page.goto("/new");
+  await page.goto("/new?code");
   await expect(page.getByTestId("ai-off-note")).toBeVisible();
 
   // And back.

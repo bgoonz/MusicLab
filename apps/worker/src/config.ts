@@ -1,3 +1,4 @@
+import type { PictureLimits } from "./picture";
 import type { StemsLimits } from "./stems";
 import { EFFORTS, type Effort, type FreeTier } from "@practice-lab/protocol";
 import type { Limits } from "./store";
@@ -71,6 +72,8 @@ export interface FreeConfig {
    */
   /** Song Studio stems: free tries, the price after them, and the brakes (stems.ts). */
   stems: StemsLimits;
+  /** Drawn pictures of the tools people build: the model, the monthly cap and the brakes (picture.ts). */
+  pictures: PictureLimits;
   help: {
     model: string;
     effort: FreeTier["effort"];
@@ -184,6 +187,16 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
       visitorDaily: number("STEMS_VISITOR_DAILY", 30),
       accountFree: number("STEMS_ACCOUNT_FREE", 10),
       priceMicro: number("STEMS_PRICE_MICRO", 50_000),
+    },
+    pictures: {
+      model:
+        String(env.PICTURES_MODEL ?? "").trim() ||
+        "openai/gpt-image-2.6-sunburst",
+      monthlyUsd: number("PICTURES_MONTHLY_USD", 0),
+      perDay: number("PICTURES_PER_DAY", 5),
+      staffPerDay: number("PICTURES_STAFF_PER_DAY", 60),
+      paidPerDay: number("PICTURES_PAID_PER_DAY", 20),
+      reserveUsd: number("PICTURES_RESERVE_USD", 0.08),
     },
     help: {
       model:

@@ -79,7 +79,7 @@ test("a build whose save fails is kept, survives a reload, and Save again saves 
   page,
 }) => {
   const builds = await mockServer(page);
-  await page.goto("/new");
+  await page.goto("/new?code");
   await page.evaluate(() => sessionStorage.setItem("refuse-tool-saves", "1"));
   await page.reload();
   await page.getByTestId("ai-prompt").fill("a tapping game");
@@ -112,7 +112,7 @@ test("a build whose save fails is kept, survives a reload, and Save again saves 
 
 test("Discard asks first, then forgets the kept build", async ({ page }) => {
   await mockServer(page);
-  await page.goto("/new");
+  await page.goto("/new?code");
   await page.evaluate(() => sessionStorage.setItem("refuse-tool-saves", "1"));
   await page.reload();
   await page.getByTestId("ai-prompt").fill("a tapping game");

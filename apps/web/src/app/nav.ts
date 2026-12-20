@@ -23,6 +23,17 @@ export const MAIN_NAV: readonly NavItem[] = [
 ];
 
 /**
+ * Your tools: what you've made, your routines and what you used last (/tools). In the sidebar since home
+ * became two sections (Bryan, 19 December). Not a tab in the phone app, whose Library lists the same things.
+ */
+export const TOOLS_NAV: NavItem = {
+  to: "/tools",
+  label: msg("Your tools"),
+  icon: "build",
+  testId: "nav-your-tools",
+};
+
+/**
  * My files (docs/plans/my-files.md): in the sidebar's main list, after MAIN_NAV, so it is always in sight on
  * the website and on tablets. Not in MAIN_NAV, which is also the phone app's tab bar: there it is a row on
  * Library and in Settings, and every save's toast opens it (Bryan, 16 December).

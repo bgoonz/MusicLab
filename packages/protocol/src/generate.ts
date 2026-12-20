@@ -159,6 +159,8 @@ export type RunCost =
       chargedMicro: number;
       /** Credits left after this charge, when the balance could be read. */
       balanceCredits?: number;
+      /** The charge's ref in the account's history, so the tool's picture joins the same charge. */
+      ref?: string;
     }
   | {
       paid: false;

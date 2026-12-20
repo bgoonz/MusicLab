@@ -42,7 +42,7 @@ export async function runTool(
   source: string,
   expectedStatus = "running",
 ) {
-  await page.goto("/new");
+  await page.goto("/new?code");
   await openCode(page);
   await page.getByTestId("source").fill(source);
   await page.getByTestId("run").click();

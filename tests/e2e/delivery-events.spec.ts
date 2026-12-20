@@ -94,7 +94,7 @@ const build = (events: Recorded[]) =>
 test("a healthy build is reported delivered once it runs", async ({ page }) => {
   const events = await setUp(page);
   await serve(page, () => healthy);
-  await page.goto("/new");
+  await page.goto("/new?code");
   await page.getByTestId("ai-prompt").fill("a tapping game");
   await page.getByTestId("ai-create").click();
   await expect(toolFrame(page).locator("#ok")).toHaveText("Tap Trainer works");
@@ -117,7 +117,7 @@ test("a tool that fails on load: done, not delivered, then delivered after the a
 }) => {
   const events = await setUp(page);
   await serve(page, (mode) => (mode === "create" ? broken : healthy));
-  await page.goto("/new");
+  await page.goto("/new?code");
   await page.getByTestId("ai-prompt").fill("a tapping game");
   await page.getByTestId("ai-create").click();
   await expect(toolFrame(page).locator("#ok")).toHaveText("Tap Trainer works", {
@@ -190,7 +190,7 @@ test("a build collected after its stream broke is delivered on the reconnect pat
       });
     };
   });
-  await page.goto("/new");
+  await page.goto("/new?code");
   await page.getByTestId("ai-prompt").fill("a tapping game");
   await page.getByTestId("ai-create").click();
   await expect(page.getByTestId("ai-progress-detail")).toHaveText(

@@ -5,11 +5,21 @@ import { useServices } from "../app/services";
 import type { LessonRecord } from "../services/lessons";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
-import { ButtonLink, EmptyState, Notice, PageHeader } from "../ui";
+import { ButtonLink, Notice, PageHeader } from "../ui";
 import { useAiOff } from "../app/settings";
+import { Art } from "../art/Art";
+import { lessonsScene } from "../art/scenes";
+import { Icon, type IconName } from "../app/icons";
 import styles from "./LessonsPage.module.css";
 
 const c = classes(styles);
+
+/** What AI makes of a lesson. */
+const DOES: readonly { icon: IconName; text: string }[] = [
+  { icon: "guides", text: "Clear notes" },
+  { icon: "planner", text: "A practice plan" },
+  { icon: "build", text: "Tools for it" },
+];
 
 export function formatLessonDate(date: string) {
   const [y, m, d] = date.split("-").map(Number);
@@ -53,7 +63,6 @@ export function LessonsPage() {
     <main className={c("page lessons")}>
       <PageHeader
         title="Lessons"
-        lede="Your lesson notes and what to practice from each one."
         actions={
           <>
             <ButtonLink to="/live" data-testid="live-lesson">
@@ -81,14 +90,33 @@ export function LessonsPage() {
       {list === null ? (
         <LoadingStatus>Loading your lessons…</LoadingStatus>
       ) : list.length === 0 ? (
-        <EmptyState
-          action={<Link to="/lessons/new">Add your first lesson</Link>}
-        >
-          Paste the transcript of a lesson, or your notes from it.
-          {aiOff
-            ? " They stay here by date, ready when you practice."
-            : " AI tidies it up into notes and a practice plan, and builds tools for the plan."}
-        </EmptyState>
+        <section className={c("first")} aria-labelledby="first-lesson">
+          <Art drawing={lessonsScene} className={c("first-art")} />
+          <h2 id="first-lesson">Turn your lessons into practice</h2>
+          <p>
+            {aiOff
+              ? "Keep the notes from each lesson here by date, ready when you practice."
+              : "Paste a transcript or your notes. AI does the rest."}
+          </p>
+          {!aiOff && (
+            <ul className={c("does")}>
+              {DOES.map(({ icon, text }) => (
+                <li key={text}>
+                  <Icon name={icon} size={30} />
+                  {text}
+                </li>
+              ))}
+            </ul>
+          )}
+          <ButtonLink
+            to="/lessons/new"
+            variant="primary"
+            size="lg"
+            icon={<Icon name="plus" size={20} />}
+          >
+            Add your first lesson
+          </ButtonLink>
+        </section>
       ) : (
         <div className={c("cards")} data-testid="lesson-list">
           {list.map((lesson) => {

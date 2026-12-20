@@ -88,7 +88,7 @@ test("Auto is the default, and the Workshop says which model it chose and why", 
       body: lines.map((l) => JSON.stringify(l)).join("\n") + "\n",
     });
   });
-  await page.goto("/new");
+  await page.goto("/new?code");
   await page.getByTestId("ai-options").click();
   await expect(page.getByTestId("ai-model")).toHaveAttribute(
     "data-value",

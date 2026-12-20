@@ -19,9 +19,11 @@ import { PlaylistLibrary } from "../videos/PlaylistLibrary";
 import { VideoThumbnail } from "../videos/VideoThumbnail";
 import { YouTubePlayer, type VideoQueue } from "../videos/YouTubePlayer";
 import { Button, Card, EmptyState, Field, PageHeader } from "../ui";
+import { Art } from "../art/Art";
+import { videosScene } from "../art/scenes";
 import styles from "./YouTubeLibraryPage.module.css";
 import { t } from "../i18n";
-import { Sentence, Text } from "../app/RichText";
+import { Sentence } from "../app/RichText";
 
 const c = classes(styles);
 const byTitle = (a: SavedVideo, b: SavedVideo) =>
@@ -165,19 +167,7 @@ function YouTubeLibrary() {
       <PageHeader
         crumbs={[{ label: t("Library"), to: "/" }]}
         title={t("YouTube library")}
-        lede={
-          <>
-            <Text>
-              {t(
-                "Organize videos into playlists for your [lessons](/lessons) and [routines](/calendar).",
-              )}
-            </Text>
-            {user.isGuest && ` ${t("Your library is saved on this device.")}`}
-          </>
-        }
       />
-
-      <PlaylistLibrary savedVideos={items ?? []} onPlay={setQueue} />
 
       {loadError ? (
         <p role="alert" className={c("error request-error")}>
@@ -190,8 +180,22 @@ function YouTubeLibrary() {
         <LoadingStatus>{t("Loading your videos…")}</LoadingStatus>
       ) : (
         <>
-          <Card as="section" aria-labelledby="save-video-heading">
-            <h2 id="save-video-heading">{t("Save a video")}</h2>
+          <Card
+            as="section"
+            className={c("save-card")}
+            aria-labelledby="save-video-heading"
+          >
+            {items.length === 0 && (
+              <div className={c("save-banner")}>
+                <Art drawing={videosScene} />
+                <h2 id="save-video-heading">
+                  {t("Save a video to get started")}
+                </h2>
+              </div>
+            )}
+            {items.length > 0 && (
+              <h2 id="save-video-heading">{t("Save a video")}</h2>
+            )}
             <VideoForm categoriesId={categoriesId} onSave={save} />
           </Card>
           <datalist id={categoriesId} data-help-private>
@@ -200,122 +204,126 @@ function YouTubeLibrary() {
             ))}
           </datalist>
 
-          <section
-            className={c("saved-videos")}
-            aria-labelledby="saved-videos-heading"
-          >
-            <div className={c("row wrap spread")}>
-              <h2 id="saved-videos-heading">{t("Saved videos")}</h2>
-              {categories.length > 0 && (
+          {items.length > 0 && (
+            <section
+              className={c("saved-videos")}
+              aria-labelledby="saved-videos-heading"
+            >
+              <div className={c("row wrap spread")}>
+                <h2 id="saved-videos-heading">{t("Saved videos")}</h2>
+                {categories.length > 0 && (
+                  <Field
+                    label={t("Filter by category")}
+                    className={c("category-filter")}
+                  >
+                    <select
+                      value={categoryFilter}
+                      onChange={(event) =>
+                        setCategoryFilter(event.target.value)
+                      }
+                      data-help-private
+                    >
+                      <option value="">{t("All categories")}</option>
+                      {categories.map((name) => (
+                        <option key={name} value={name.toLowerCase()}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                )}
+              </div>
+              {items.length > 0 && (
                 <Field
-                  label={t("Filter by category")}
+                  label={t("Find a saved video")}
                   className={c("category-filter")}
                 >
-                  <select
-                    value={categoryFilter}
-                    onChange={(event) => setCategoryFilter(event.target.value)}
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
                     data-help-private
-                  >
-                    <option value="">{t("All categories")}</option>
-                    {categories.map((name) => (
-                      <option key={name} value={name.toLowerCase()}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </Field>
               )}
-            </div>
-            {items.length > 0 && (
-              <Field
-                label={t("Find a saved video")}
-                className={c("category-filter")}
-              >
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  data-help-private
-                />
-              </Field>
-            )}
-            {removeError && (
-              <p role="alert" className={c("error")}>
-                {removeError}
-              </p>
-            )}
-            {items.length === 0 ? (
-              <EmptyState>{t("No saved videos yet.")}</EmptyState>
-            ) : shown.length === 0 ? (
-              <EmptyState>{t("No saved videos match.")}</EmptyState>
-            ) : (
-              <ul className={c("video-list")}>
-                {shown.map((video) => (
-                  <Card as="li" pad="sm" key={video.id}>
-                    {editing === video.id ? (
-                      <VideoForm
-                        video={video}
-                        categoriesId={categoriesId}
-                        onSave={save}
-                        onCancel={() => setEditing(null)}
-                      />
-                    ) : (
-                      <div className={c("saved-row")}>
-                        <button
-                          type="button"
-                          className={c("video-open")}
-                          aria-label={video.title}
-                          onClick={() =>
-                            setQueue({ videos: [video], index: 0 })
-                          }
-                        >
-                          <VideoThumbnail videoId={video.videoId} />
-                          <span className={c("video-copy")} data-help-private>
-                            <span className={c("video-name")}>
-                              {video.title}
-                            </span>
-                            <span className={c("muted small")}>
-                              {video.category || t("Uncategorized")}
-                            </span>
-                          </span>
-                        </button>
-                        <div className={c("row wrap")}>
-                          <Button
-                            disabled={deleting !== null}
-                            onClick={() => setEditing(video.id)}
-                          >
-                            {t("Edit")}
-                          </Button>
-                          <Button
-                            aria-expanded={attaching === video.id}
+              {removeError && (
+                <p role="alert" className={c("error")}>
+                  {removeError}
+                </p>
+              )}
+              {shown.length === 0 ? (
+                <EmptyState>{t("No saved videos match.")}</EmptyState>
+              ) : (
+                <ul className={c("video-list")}>
+                  {shown.map((video) => (
+                    <Card as="li" pad="sm" key={video.id}>
+                      {editing === video.id ? (
+                        <VideoForm
+                          video={video}
+                          categoriesId={categoriesId}
+                          onSave={save}
+                          onCancel={() => setEditing(null)}
+                        />
+                      ) : (
+                        <div className={c("saved-row")}>
+                          <button
+                            type="button"
+                            className={c("video-open")}
+                            aria-label={video.title}
                             onClick={() =>
-                              setAttaching(
-                                attaching === video.id ? null : video.id,
-                              )
+                              setQueue({ videos: [video], index: 0 })
                             }
                           >
-                            {t("Add to lesson or routine")}
-                          </Button>
-                          <Button
-                            variant="danger"
-                            disabled={deleting !== null}
-                            onClick={() => void remove(video)}
-                          >
-                            {t("Remove")}
-                          </Button>
+                            <VideoThumbnail videoId={video.videoId} />
+                            <span className={c("video-copy")} data-help-private>
+                              <span className={c("video-name")}>
+                                {video.title}
+                              </span>
+                              <span className={c("muted small")}>
+                                {video.category || t("Uncategorized")}
+                              </span>
+                            </span>
+                          </button>
+                          <div className={c("row wrap")}>
+                            <Button
+                              disabled={deleting !== null}
+                              onClick={() => setEditing(video.id)}
+                            >
+                              {t("Edit")}
+                            </Button>
+                            <Button
+                              aria-expanded={attaching === video.id}
+                              onClick={() =>
+                                setAttaching(
+                                  attaching === video.id ? null : video.id,
+                                )
+                              }
+                            >
+                              {t("Add to lesson or routine")}
+                            </Button>
+                            <Button
+                              variant="danger"
+                              disabled={deleting !== null}
+                              onClick={() => void remove(video)}
+                            >
+                              {t("Remove")}
+                            </Button>
+                          </div>
                         </div>
-                      </div>
-                    )}
-                    {attaching === video.id && (
-                      <VideoDestination video={video} />
-                    )}
-                  </Card>
-                ))}
-              </ul>
-            )}
-          </section>
+                      )}
+                      {attaching === video.id && (
+                        <VideoDestination video={video} />
+                      )}
+                    </Card>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
         </>
       )}
+
+      <PlaylistLibrary savedVideos={items ?? []} onPlay={setQueue} />
     </main>
   );
 }

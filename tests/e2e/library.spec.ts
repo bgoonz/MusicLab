@@ -142,9 +142,9 @@ test("a tool built from the library is saved across reloads, and an AI change is
   await expect(review).toHaveCount(0);
 
   // The library lists it, and its page runs it.
-  await page.goto("/");
+  await page.goto("/tools");
   const card = page
-    .getByTestId("my-tools")
+    .getByTestId("all-tools")
     .getByRole("link", { name: /Beat Keeper/ });
   await card.click();
   await expect(page).toHaveURL(/\/t\/beat-keeper-1a2b3c$/);
@@ -198,9 +198,9 @@ test("customizing a template by hand saves a copy and leaves the template alone"
   await expect(page).toHaveURL(/\/t\/my-gap-click-[0-9a-f]{6}\/edit$/);
   await expect(status(page)).toHaveText("running");
 
-  await page.goto("/");
-  await expect(page.getByTestId("my-tools").getByRole("link")).toHaveCount(1);
-  await expect(page.getByTestId("my-tools")).toContainText("My Gap Click");
+  await page.goto("/tools");
+  await expect(page.getByTestId("all-tools").getByRole("link")).toHaveCount(1);
+  await expect(page.getByTestId("all-tools")).toContainText("My Gap Click");
   await page.goto("/templates/gap-click-ramp");
   await expect(page.getByTestId("tool-title")).toHaveText("Timing Trainer");
 });
@@ -208,7 +208,7 @@ test("customizing a template by hand saves a copy and leaves the template alone"
 test("tools export to a file, import back as a new version, and can be deleted", async ({
   page,
 }) => {
-  await page.goto("/new");
+  await page.goto("/new?code");
   await openCode(page);
   await page.getByTestId("source").fill(
     toolFile("shareable-drill", `<p id="ok">shared</p>`, {
@@ -281,9 +281,10 @@ test("tools export to a file, import back as a new version, and can be deleted",
 test("the Workshop gives the tool the page; code and console open on demand", async ({
   page,
 }) => {
-  await page.goto("/new");
-  await expect(page.getByTestId("source")).toHaveCount(0);
-  await page.getByTestId("show-code").click();
+  // "Paste code" on Your tools opens it with the code editor; otherwise it is out of the way.
+  await page.goto("/tools");
+  await page.getByTestId("write-code").click();
+  await expect(page).toHaveURL(/\/new\?code$/);
   await page.getByTestId("source").fill(
     toolFile("broken-drill", `<p>hi</p><script>lab.nope();</script>`, {
       title: "Broken Drill",
@@ -328,7 +329,8 @@ test("Your audio opens without a file and offers to open one (previewed on this 
 test("guides are listed and each opens", async ({ page }) => {
   await page.goto("/guides");
   const guides = page.getByTestId("guides-musicians");
-  await expect(guides.getByRole("link")).toHaveCount(6);
+  // The lessons guide waits until Lessons, a beta feature, is on.
+  await expect(guides.getByRole("link")).toHaveCount(5);
   await page.getByRole("link", { name: "Where your data goes" }).click();
   await expect(page.getByTestId("guide")).toContainText("Removing it");
   await page
@@ -339,6 +341,7 @@ test("guides are listed and each opens", async ({ page }) => {
   await page
     .getByRole("link", { name: "Metronome with Silent Bars", exact: true })
     .click();
+  await page.getByText("What it trains").click();
   await expect(
     page.getByRole("link", {
       name: "How to practice with a metronome that drops out",

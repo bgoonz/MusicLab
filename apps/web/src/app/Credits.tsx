@@ -71,6 +71,7 @@ import {
   CheckoutError,
   type RefundResult,
 } from "../services/billing";
+import { pricingScene } from "../art/scenes";
 
 function describe(entry: HistoryEntry) {
   const T = localize(BILLING);
@@ -533,7 +534,12 @@ export function BillingPanel() {
 function BillingHeader() {
   const T = localize(BILLING);
   return (
-    <PageHeader size="small" title={T.title} lede={<Text>{T.intro}</Text>} />
+    <PageHeader
+      art={pricingScene}
+      size="small"
+      title={T.title}
+      lede={<Text>{T.intro}</Text>}
+    />
   );
 }
 

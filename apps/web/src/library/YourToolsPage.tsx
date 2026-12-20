@@ -21,14 +21,22 @@ import { byNewest, toolSource } from "./shelf";
 import { ToolCard, ToolGrid } from "./ToolCard";
 import { RecentlyDeleted } from "./RecentlyDeleted";
 import { onToolRestored } from "../tool/tool-events";
-import { Button, EmptyState, PageHeader } from "../ui";
+import { Button, ButtonLink, EmptyState, PageHeader, Section } from "../ui";
+import { emptyArt } from "../art/scenes";
+import { HomeContinue, HomeRoutines } from "./home/HomeSections";
+import { useContinueItems } from "./home/useContinueItems";
+import { YourSetups } from "./home/YourSetups";
 import { SearchField } from "./SearchField";
 import { LoadFailed, pageRead } from "../app/load";
 import styles from "./YourToolsPage.module.css";
+import { toolsScene } from "../art/pages";
 
 const c = classes(styles);
 
-/** Every tool you've made, newest first. The Library shows a short preview of this list. */
+/**
+ * Everything of yours: what you used last, your routines, every tool you've made (newest first) and your
+ * setups. The website's home leads here from the sidebar (Bryan, 19 December); the app's home shows a preview.
+ */
 export function YourToolsPage() {
   usePageMeta(
     t("Your tools | Practice Lab"),
@@ -55,6 +63,7 @@ export function YourToolsPage() {
   const exportLock = useRef(false);
   const opened = useMemo(() => lastOpened(user.id), [user.id]);
   const practiced = useLastPracticed();
+  const continueItems = useContinueItems(mine);
   // Bumped when a tool is deleted here, so Recently deleted lists it.
   const [deletedVersion, setDeletedVersion] = useState(0);
 
@@ -148,152 +157,173 @@ export function YourToolsPage() {
     <main className={c("page tools-page")}>
       {dialog}
       <PageHeader
+        art={toolsScene}
         className={c("head")}
         crumbs={[{ label: t("Library"), to: "/" }, { label: t("Your tools") }]}
         title={t("Your tools")}
-        lede={
-          IS_NATIVE
-            ? t("Every tool in your account, newest first.")
-            : t(
-                "Every tool you've built, customized or imported, newest first.",
-              )
-        }
       />
 
-      {/* Search and import wait until there is a tool. An empty library is one line and one way in. */}
-      {mine !== null && mine.length === 0 ? null : (
-        <div className={c("toolbar")} role="group" aria-label={t("Your tools")}>
-          <div className={c("toolbar-find")}>
-            <SearchField
-              id="tools-search"
-              label={t("Search your tools")}
-              hideLabel
-              className={c("search")}
-              data-testid="tools-search"
-              value={query}
-              onChange={setQuery}
-              placeholder={t("Search your tools")}
-            />
-            {count && (
-              <span
-                className={c("count")}
-                aria-live="polite"
-                data-testid="tools-count"
-              >
-                {count}
-              </span>
+      {/* The app's home has these two already. */}
+      {!IS_NATIVE && <HomeContinue items={continueItems} />}
+      {!IS_NATIVE && <HomeRoutines myTools={mine ?? []} />}
+
+      <Section
+        title={t("Tools")}
+        headingId="tools-title"
+        className={c("tools")}
+        data-testid="your-tools-list"
+      >
+        {/* Search and import wait until there is a tool. An empty library is one line and one way in. */}
+        {mine !== null && mine.length === 0 && IS_NATIVE ? null : (
+          <div
+            className={c("toolbar")}
+            role="group"
+            aria-label={t("Your tools")}
+          >
+            {mine?.length !== 0 && (
+              <div className={c("toolbar-find")}>
+                <SearchField
+                  id="tools-search"
+                  label={t("Search your tools")}
+                  hideLabel
+                  className={c("search")}
+                  data-testid="tools-search"
+                  value={query}
+                  onChange={setQuery}
+                  placeholder={t("Search your tools")}
+                />
+                {count && (
+                  <span
+                    className={c("count")}
+                    aria-live="polite"
+                    data-testid="tools-count"
+                  >
+                    {count}
+                  </span>
+                )}
+              </div>
             )}
-          </div>
-          <div className={c("toolbar-actions")}>
-            {!IS_NATIVE && (
-              <>
+            <div className={c("toolbar-actions")}>
+              {!IS_NATIVE && (
+                <>
+                  <Button
+                    size="sm"
+                    icon={<Icon name="download" size={16} />}
+                    title={t(
+                      "Open a tool file (.html) someone shared, or one you exported",
+                    )}
+                    onClick={() => fileInput.current?.click()}
+                  >
+                    {t("Import tool file")}
+                  </Button>
+                  <input
+                    ref={fileInput}
+                    type="file"
+                    accept=".html,text/html"
+                    hidden
+                    data-testid="import-file"
+                    onChange={(event) => void onImport(event.target.files?.[0])}
+                  />
+                  <ButtonLink
+                    to="/new?code"
+                    size="sm"
+                    variant="ghost"
+                    data-testid="write-code"
+                    title={t("Start from code you wrote or pasted")}
+                  >
+                    {t("Paste code")}
+                  </ButtonLink>
+                </>
+              )}
+              {mine !== null && mine.length > 0 && (
                 <Button
                   size="sm"
-                  icon={<Icon name="download" size={16} />}
-                  title={t(
-                    "Open a tool file (.html) someone shared, or one you exported",
-                  )}
-                  onClick={() => fileInput.current?.click()}
+                  data-testid="export-all-tools"
+                  disabled={exporting}
+                  aria-busy={exporting}
+                  title={
+                    IS_NATIVE
+                      ? t(
+                          "One zip of every tool. Each file opens on its own in a browser.",
+                        )
+                      : t(
+                          "One zip of every tool. Each file opens on its own, and you can import it again.",
+                        )
+                  }
+                  onClick={() => void exportAll()}
                 >
-                  {t("Import tool file")}
+                  {exporting ? t("Exporting…") : t("Export all")}
                 </Button>
-                <input
-                  ref={fileInput}
-                  type="file"
-                  accept=".html,text/html"
-                  hidden
-                  data-testid="import-file"
-                  onChange={(event) => void onImport(event.target.files?.[0])}
-                />
-              </>
-            )}
-            {mine !== null && mine.length > 0 && (
-              <Button
-                size="sm"
-                data-testid="export-all-tools"
-                disabled={exporting}
-                aria-busy={exporting}
-                title={
-                  IS_NATIVE
-                    ? t(
-                        "One zip of every tool. Each file opens on its own in a browser.",
-                      )
-                    : t(
-                        "One zip of every tool. Each file opens on its own, and you can import it again.",
-                      )
-                }
-                onClick={() => void exportAll()}
-              >
-                {exporting ? t("Exporting…") : t("Export all")}
-              </Button>
-            )}
+              )}
+            </div>
           </div>
-        </div>
-      )}
-      {(importError || exportError) && (
-        <p className={c("error toolbar-error")} role="alert">
-          {importError || exportError}
-        </p>
-      )}
+        )}
+        {(importError || exportError) && (
+          <p className={c("error toolbar-error")} role="alert">
+            {importError || exportError}
+          </p>
+        )}
 
-      {mineError ? (
-        <LoadFailed
-          error={mineError}
-          onRetry={() => setMineAttempt((n) => n + 1)}
-          what={t("Your tools didn't load.")}
-        />
-      ) : mine === null ? (
-        <LoadingStatus>{t("Loading your tools…")}</LoadingStatus>
-      ) : mine.length === 0 ? (
-        <EmptyState
-          className={c("empty")}
-          title={t("No tools yet")}
-          action={
-            <Link to="/templates" className="button primary">
-              {t("Open a template")}
-            </Link>
-          }
-        >
-          {IS_NATIVE
-            ? t("Tools you save are kept here.")
-            : t("Tools you build, customize or import are kept here.")}
-        </EmptyState>
-      ) : shown.length === 0 ? (
-        <EmptyState title={t("No matches")}>
-          <Sentence
-            text={t("None of your tools match “{query}”. {action}")}
-            query={query}
-            action={
-              <button
-                type="button"
-                className={c("link-button")}
-                onClick={() => setQuery("")}
-              >
-                {t("Clear the search")}
-              </button>
-            }
+        {mineError ? (
+          <LoadFailed
+            error={mineError}
+            onRetry={() => setMineAttempt((n) => n + 1)}
+            what={t("Your tools didn't load.")}
           />
-        </EmptyState>
-      ) : (
-        <ToolGrid data-testid="all-tools">
-          {shown.map((tool) => (
-            <ToolCard
-              key={tool.id}
-              variant="card"
-              tool={tool}
-              source={toolSource(tool.basedOn, TEMPLATE_IDS)}
-              lastPracticed={practiced.get(`tool:${tool.id}`)}
-              lastOpened={opened.get(`/t/${tool.id}`)}
-              onDeleted={() => {
-                setMine(
-                  (list) => list?.filter((t) => t.id !== tool.id) ?? null,
-                );
-                setDeletedVersion((n) => n + 1);
-              }}
+        ) : mine === null ? (
+          <LoadingStatus>{t("Loading your tools…")}</LoadingStatus>
+        ) : mine.length === 0 ? (
+          <EmptyState
+            className={c("empty")}
+            art={emptyArt}
+            title={t("No tools yet")}
+            action={
+              <Link to="/templates" className="button primary">
+                {t("Open a template")}
+              </Link>
+            }
+          >
+            {IS_NATIVE && t("Tools you save are kept here.")}
+          </EmptyState>
+        ) : shown.length === 0 ? (
+          <EmptyState title={t("No matches")}>
+            <Sentence
+              text={t("None of your tools match “{query}”. {action}")}
+              query={query}
+              action={
+                <button
+                  type="button"
+                  className={c("link-button")}
+                  onClick={() => setQuery("")}
+                >
+                  {t("Clear the search")}
+                </button>
+              }
             />
-          ))}
-        </ToolGrid>
-      )}
+          </EmptyState>
+        ) : (
+          <ToolGrid data-testid="all-tools">
+            {shown.map((tool) => (
+              <ToolCard
+                key={tool.id}
+                variant="card"
+                tool={tool}
+                source={toolSource(tool.basedOn, TEMPLATE_IDS)}
+                lastPracticed={practiced.get(`tool:${tool.id}`)}
+                lastOpened={opened.get(`/t/${tool.id}`)}
+                onDeleted={() => {
+                  setMine(
+                    (list) => list?.filter((t) => t.id !== tool.id) ?? null,
+                  );
+                  setDeletedVersion((n) => n + 1);
+                }}
+              />
+            ))}
+          </ToolGrid>
+        )}
+      </Section>
+
+      {!IS_NATIVE && <YourSetups myTools={mine} />}
 
       <RecentlyDeleted
         version={deletedVersion}

@@ -7,6 +7,7 @@ test("a signed-out visitor can find the timing drill from the Library", async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  await page.getByTestId("home-intro").locator("summary").click();
   const drill = page
     .getByTestId("home-popular")
     .getByRole("link", { name: /^Metronome with Silent Bars/ });

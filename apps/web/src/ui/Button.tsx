@@ -7,11 +7,15 @@ import type {
 import { Link } from "react-router";
 
 export type ButtonVariant =
-  "secondary" | "primary" | "danger" | "ghost" | "link";
+  | "secondary"
+  | "primary"
+  | "danger"
+  | "ghost"
+  | "link";
 export type ButtonSize = "sm" | "md" | "lg";
 
 type Look = {
-  /** secondary (outlined, the default), primary (filled accent), danger (red text), ghost (no border), link (underlined text). */
+  /** secondary (outlined, the default), primary (filled marigold), danger (red text), ghost (no border), link (underlined text). */
   variant?: ButtonVariant;
   size?: ButtonSize;
   /** Full width (centred text), for a form's submit or a sheet's action on a phone. */
