@@ -340,7 +340,15 @@ async function toolControls(page: Page) {
 }
 
 /** Controls a phone shows only after one press on a switch the desktop doesn't need, and which switch. */
-const PHONE_LEAVES_OUT: Record<string, string[]> = {};
+// The one-row tempo beside Play: its − and + (hold to run) and the number stay; the slider and Tap tempo go.
+const ONE_ROW_TEMPO = [" Tempo", " Tap tempo"];
+const PHONE_LEAVES_OUT: Record<string, string[]> = {
+  "chord-play-along": ONE_ROW_TEMPO,
+  "groove-pads": ONE_ROW_TEMPO,
+  "polyrhythm-trainer": ONE_ROW_TEMPO,
+  "rhythm-reading": ONE_ROW_TEMPO,
+  "trade-fours": ONE_ROW_TEMPO,
+};
 
 for (const id of TEMPLATES) {
   test(`${id} keeps every desktop control on a phone`, async ({

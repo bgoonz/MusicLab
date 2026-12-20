@@ -193,12 +193,18 @@ test("Tab Riff Trainer's Stop silences the count-in and the riff at once", async
 for (const [file, playing] of [
   ["trade-fours", "document.getElementById('turn').dataset.phase === 'band'"],
   ["groove-pads", "document.querySelector('#pads .now') !== null"],
+  ["standard-metronome", "lab.clock.running"],
+  ["polyrhythm-trainer", "lab.clock.running"],
+  ["rhythm-reading", "lab.clock.running"],
+  // These play by themselves: sounding is enough.
+  ["vocal-warm-ups", "audioPeak() > 0.01"],
+  ["interval-ear", "audioPeak() > 0.01"],
 ] as const)
   test(`${file}: Stop silences everything at once`, async ({ page }) => {
     await page.addInitScript(tapScript);
     await page.goto(`/templates/${file}/edit`);
     await expect(status(page)).toHaveText("running");
-    const play = toolFrame(page).locator("lab-play-button button");
+    const play = toolFrame(page).locator("lab-play-button button").first();
     const sandbox = sandboxFrame(page);
     await play.press("Enter");
     await sandbox.waitForFunction(playing, null, { timeout: 15_000 });

@@ -81,7 +81,7 @@ the work, using the next free id in the right section. Put only that id in the t
 
 <a id="a5"></a>
 
-- [ ] **A5. Google Ads: check before restarting the campaign** (~20 min). **Paused by Bryan on 10 December until the product is better.** Account 541-016-8637, "Practice Lab Campaign", $50 for 5–30 Dec.
+- [ ] **A5. Google Ads: check before restarting the campaign** (~20 min). **Paused by Bryan on 10 December until the product is better.** **New landing page needed (19 December):** the ads open `/practice/metronome-with-silent-bars`, the Timing Trainer, which left the templates list. Before you restart them, point them at `/practice/online-metronome` (it has Go silent, the same drill). Account 541-016-8637, "Practice Lab Campaign", $50 for 5–30 Dec.
   - Is the ad approved and serving?
   - What networks, AI Max, bidding and conversion goals are actually serving? Compare them with the narrower proposal before deciding whether to change the running campaign. The $1.25 CPC in the pilot is an illustration, based on a $5 learning target and assumed 25% activation.
   - Is the backup payment method assigned?
