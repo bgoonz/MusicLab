@@ -36,10 +36,11 @@ const sources = { reference: "r", conventions: "c", templates, examples };
 const LEFT_TO_THE_REFERENCE = [
   "lab.randomizer",
   "lab-sheet",
-  // The mode switch: REFERENCE.md's "The shared parts, in one quiz" shows it whole.
-  "lab-mode-switch",
   "lab.pdf",
   "lab.voicings",
+  // Checking the output's timing: the app does it by itself, so few tools need them; REFERENCE.md shows both.
+  "lab-timing",
+  "lab.timing",
   // Built-in templates only (Staff Reader and Writer open each other); not in the reference either.
   "lab.canOpenTool",
   "lab.openTool",
