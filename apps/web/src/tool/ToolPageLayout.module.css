@@ -129,8 +129,8 @@
   line-clamp: 2;
   overflow: hidden;
 }
-/* Customize with AI: in the bar before Share, or on phones under the tool (the bar's one row has no room)
-   and first in ⋯. A soft marigold fill marks it apart from the outlined buttons, in both themes. */
+/* Customize with AI: in the bar before Share, or on phones after How to practice (the bar's one row has no
+   room) and first in ⋯. A soft marigold fill marks it apart from the outlined buttons, in both themes. */
 a.customize:global(.button),
 a.customize:global(.button):hover {
   background: var(--highlight-soft);
@@ -146,5 +146,14 @@ a.below-customize:global(.button) {
   }
   a.below-customize:global(.button) {
     display: flex;
+    order: 1;
+  }
+  /* The title and How to practice first, then Customize with AI, then the rest about the tool. */
+  .about > * {
+    order: 2;
+  }
+  .about > .about-title,
+  .about > [data-tool-intro] {
+    order: 0;
   }
 }
