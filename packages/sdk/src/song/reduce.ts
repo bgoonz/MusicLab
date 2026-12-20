@@ -26,6 +26,10 @@ import { barTicks, type ScoreNote } from "./types";
  *    chord starting alone, as loud as the song's usual note, is that note alone (the bass before the
  *    strum). Known limit: a string picked while the others ring makes the model start the ringing
  *    pitches again, so a fingerpicked chord reads as strums at the picked notes' times.
+ *    Fewer of the chord's pitches starting together (two strings, the next note of an arpeggio, the
+ *    bass alone) are written as just those pitches, when each is a real attack: its pitch was silent
+ *    just before, or the piece is about as loud as that pitch's piece before it (20 December 2026:
+ *    GuitarSet, where a third of what was played was not a whole strum).
  * 6. A strum just before a half bar whose chord fits it better is that next chord, played ahead of the
  *    beat.
  * 7. Each strum lasts until the next, or until its strings stop sounding (a rest). A chord in which no
@@ -57,6 +61,8 @@ const STRUM_SHARE = 0.6;
  */
 const RINGING = 0.2;
 const WEAKER = 0.8;
+/** A pitch with no piece for this long (seconds) is silent: its next piece is a new attack. */
+const SILENT = 0.07;
 /** A strum is at least this loud beside the song's usual note. */
 const STRUM_LOUD = 0.5;
 /** One string after another this close (seconds) is one strum, not two. */
@@ -149,6 +155,23 @@ export function reduceChords(
           .filter((n) => n.midi === midi && n.time <= time + 0.06)
           .map((n) => n.time + n.duration),
       );
+    // A piece is a real attack when its pitch was silent just before it, or when it is about as loud as
+    // that pitch's piece before it: the model starts a ringing string again, but more softly.
+    const before = new Map<number, TranscribedNote[]>();
+    for (const n of [...pieces].sort((a, b) => a.time - b.time))
+      before.set(n.midi, [...(before.get(n.midi) ?? []), n]);
+    const struck = (n: TranscribedNote) => {
+      let prev: TranscribedNote | undefined;
+      for (const o of before.get(n.midi) ?? []) {
+        if (o.time >= n.time - 0.01) break;
+        prev = o;
+      }
+      return (
+        !prev ||
+        n.time - (prev.time + prev.duration) >= SILENT ||
+        n.velocity >= WEAKER * prev.velocity
+      );
+    };
     for (const m of moments(pieces)) {
       const at = rhythm.ticksAt(m.time);
       const w = Math.floor(at / span) - first;
@@ -210,7 +233,19 @@ export function reduceChords(
             loudest >= usual &&
             end - m.time >= LINE_SECONDS;
       }
-      if (!whole && !alone) continue;
+      // Fewer of the chord's pitches than a strum (two strings, an arpeggio's next note, the bass alone):
+      // written as what was struck.
+      let partial = false;
+      if (!whole && !alone && options.raw) {
+        const some = [...new Set(heard.filter(struck).map((n) => n.midi))].sort(
+          (a, b) => a - b,
+        );
+        if (some.length) {
+          partial = true;
+          fits = some;
+        }
+      }
+      if (!whole && !alone && !partial) continue;
       const pitches = whole ? chord : fits;
       if (options.raw)
         end = Math.max(end, ...pitches.map((midi) => sounding(midi, m.time)));
@@ -222,7 +257,9 @@ export function reduceChords(
         // The rest of one slow strum.
         last.end = Math.max(last.end, end);
         last.velocity = Math.max(last.velocity, loudest);
-        if (pitches.length > last.pitches.length) last.pitches = pitches;
+        last.pitches = [...new Set([...last.pitches, ...pitches])].sort(
+          (a, b) => a - b,
+        );
         continue;
       }
       strums.push({

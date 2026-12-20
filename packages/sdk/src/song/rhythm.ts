@@ -1062,9 +1062,15 @@ export function findRhythm(
   const lead = firstBeat - firstOnset;
   if (lead > M / 2) firstBeat -= M;
   const pickup = Math.max(0, Math.round((firstBeat - firstOnset) * perBeat));
-  const tickOf = (beat: number, at: number) => {
-    // Swung eighths are written straight.
-    const frac = swing && Math.abs(at - 2 / 3) < 0.01 ? 0.5 : at;
+  const grids = compound ? COMPOUND : swing ? SWUNG : SIMPLE;
+  /** The beat is read in three: a triplet, not a swung pair. */
+  const inThree = (grid: number) =>
+    !compound &&
+    (grids[grid]?.at.some((x) => Math.abs(x - 1 / 3) < 0.01) ?? false);
+  const tickOf = (beat: number, at: number, grid: number) => {
+    // A swung pair is written as straight eighths; the last note of a triplet stays where it is.
+    const frac =
+      swing && !inThree(grid) && Math.abs(at - 2 / 3) < 0.01 ? 0.5 : at;
     return Math.round((beat - firstBeat + frac) * perBeat);
   };
   const ticksAt = (time: number) => {
@@ -1074,14 +1080,15 @@ export function findRhythm(
     const x = (time - beats[b]!) / (beats[b + 1]! - beats[b]!);
     return (b + x - firstBeat) * perBeat;
   };
-  const grids = compound ? COMPOUND : swing ? SWUNG : SIMPLE;
   const place = (
     given: readonly TranscribedNote[],
     group = moments(given),
     r = read(group, beats, grids),
   ): RhythmNote[] => {
     const starts = group.map((_, i) =>
-      r.beat[i] === undefined ? NaN : tickOf(r.beat[i]!, r.at[i]!),
+      r.beat[i] === undefined
+        ? NaN
+        : tickOf(r.beat[i]!, r.at[i]!, r.grid[r.beat[i]!] ?? 0),
     );
     const placed: RhythmNote[] = [];
     group.forEach((m, i) => {
@@ -1107,7 +1114,7 @@ export function findRhythm(
             end,
             nextStart,
             perBeat,
-            r.grid[r.beat[i]!] ?? 0,
+            inThree(r.grid[r.beat[i]!] ?? 0),
             compound,
           ),
         });
@@ -1149,7 +1156,7 @@ function writtenLength(
   heardEnd: number,
   next: number,
   perBeat: number,
-  grid: number,
+  triplet: boolean,
   compound: boolean,
 ): number {
   const heard = Math.max(1, heardEnd - start);
@@ -1157,7 +1164,6 @@ function writtenLength(
   if (space !== Infinity && (heard >= space * 0.62 || space <= perBeat / 2))
     return space;
   // The end on the beat's own grid, nearest to what was heard in proportion.
-  const triplet = !compound && grid === 3;
   let best = space === Infinity ? perBeat : space;
   let miss = Infinity;
   for (const length of PLAIN) {

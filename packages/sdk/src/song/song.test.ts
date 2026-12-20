@@ -1165,8 +1165,9 @@ describe("strums as a note model hears them (raw notes)", () => {
     ).toBe(true);
   });
 
-  it("rule 7: a chord in which no strum was heard is still written held", () => {
+  it("a chord rolled slowly, string by string, is written as each string comes in", () => {
     // Four bars of strummed Gm6, then Am whose strings come in one by one, 100 ms apart and softly, and ring on.
+    // (Until 20 December 2026 this was written as one held chord, half a second after it began.)
     const slow = AM.map((midi, i) => ({
       midi,
       time: 8 + i * 0.1,
@@ -1174,10 +1175,18 @@ describe("strums as a note model hears them (raw notes)", () => {
       velocity: 0.3,
     }));
     const notes = [...four.filter((n) => n.time < 8), ...slow];
-    const low = lower(notes);
-    expect(starts(low).filter((t) => t >= 192)).toEqual([192]);
-    expect(at(low, 192)).toEqual([57]);
-    expect(low.notes.find((n) => n.start === 192)!.length).toBe(192);
+    const score = songScore(notes, null, null, options);
+    const all = score.parts.flatMap((p) => p.notes);
+    const rolled = all.filter((n) => (n.time ?? 0) >= 8);
+    expect(rolled.map((n) => n.midi).sort((a, b) => a - b)).toEqual(
+      [...AM].sort((a, b) => a - b),
+    );
+    // Each where it was played: within a sixteenth of its own time, and in order.
+    for (const n of rolled)
+      expect(Math.abs(score.timeOf(n.start) - n.time!)).toBeLessThan(0.13);
+    const inOrder = [...rolled].sort((a, b) => a.time! - b.time!);
+    for (let i = 1; i < inOrder.length; i++)
+      expect(inOrder[i]!.start).toBeGreaterThanOrEqual(inOrder[i - 1]!.start);
   });
 
   it("four strums of one chord in a bar are written as four chords, not one held", () => {

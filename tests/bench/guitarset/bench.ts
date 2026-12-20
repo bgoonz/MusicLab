@@ -192,7 +192,16 @@ export async function hear(id: string, wav: string): Promise<Heard> {
   const posterior = { ...raw, rise: rises(samples, raw.length) };
   const alone = { ...posterior, level: loudness(samples, raw.length) };
   const notes: Record<string, TranscribedNote[]> = {
-    "basic-pitch": toNotes(decodePoly(posterior), 0),
+    "basic-pitch": toNotes(
+      process.env.POLY
+        ? decodePoly(posterior, {
+            onset: Number(process.env.POLY.split(",")[0]),
+            frame: Number(process.env.POLY.split(",")[1]),
+            shortest: 5,
+          })
+        : decodePoly(posterior),
+      0,
+    ),
   };
   const secs: Record<string, number> = {
     "basic-pitch": (JSON.parse(readFileSync(tFile, "utf8")) as { secs: number })
@@ -400,11 +409,9 @@ export interface Feel {
 }
 const feels = new WeakMap<Truth, Feel>();
 /**
- * The clip's feel measured from its truth notes and beats. Each onset's fraction x of its beat; for a common
- * lean L (-60..+60 ms, 5 ms steps, subtracted from every onset) the mean distance in ms to the nearest of the
- * straight set {0,1/4,1/2,3/4,1} and of the triplet set {0,1/3,2/3,1}, over onsets whose nearest position in
- * both sets is not the beat itself. Triplet feel when its best error < 0.7 x the straight best and at least
- * 12 onsets were counted at both best leans. The lean is NOT applied to the truth ticks.
+ * The clip's feel measured from its truth notes and beats. The player's lean against the click is the
+ * median offset of the onsets on the beat; with it taken off, the onsets between beats sit nearer
+ * 1/4, 1/2, 3/4 (straight) or 1/3, 2/3 (swung eighths, triplets). The lean is NOT applied to the truth ticks.
  */
 export function feel(truth: Truth): Feel {
   const hit = feels.get(truth);
@@ -418,43 +425,38 @@ export function feel(truth: Truth): Feel {
       ms: (b[i + 1]! - b[i]!) * 1000,
     };
   });
-  const S = [0, 0.25, 0.5, 0.75, 1];
-  const T = [0, 1 / 3, 2 / 3, 1];
-  const near = (set: number[], x: number) => {
-    let best = set[0]!;
-    for (const p of set) if (Math.abs(x - p) < Math.abs(x - best)) best = p;
-    return best;
-  };
-  const edge = (p: number) => p === 0 || p === 1;
-  const best = {
-    s: { err: Infinity, lean: 0, n: 0 },
-    t: { err: Infinity, lean: 0, n: 0 },
-  };
-  for (let lean = -60; lean <= 60; lean += 5) {
-    let ds = 0,
-      dt = 0,
-      n = 0;
-    for (const o of on) {
-      const x = (((o.x - lean / o.ms) % 1) + 1) % 1;
-      const ps = near(S, x);
-      const pt = near(T, x);
-      if (edge(ps) || edge(pt)) continue;
-      ds += Math.abs(x - ps) * o.ms;
-      dt += Math.abs(x - pt) * o.ms;
-      n++;
-    }
-    if (!n) continue;
-    if (ds / n < best.s.err) best.s = { err: ds / n, lean, n };
-    if (dt / n < best.t.err) best.t = { err: dt / n, lean, n };
+  // The lean is read from the onsets on the beat alone (within 12% of it), so neither feel can buy a
+  // better fit with it; the feel from the onsets between beats: near 1/4, 1/2, 3/4 or near 1/3, 2/3.
+  const onBeat = on
+    .map((o) => (o.x - Math.round(o.x)) * o.ms)
+    .filter((d, i) => Math.abs(d) < 0.12 * on[i]!.ms)
+    .sort((x, y) => x - y);
+  const lean = onBeat.length ? onBeat[Math.floor(onBeat.length / 2)]! : 0;
+  const dist = (set: number[], x: number) =>
+    Math.min(...set.map((p) => Math.abs(x - p)));
+  let ds = 0,
+    dt = 0,
+    n = 0;
+  for (const o of on) {
+    const x = (((o.x - lean / o.ms) % 1) + 1) % 1;
+    if (x < 0.15 || x > 0.85) continue;
+    ds += dist([0.25, 0.5, 0.75], x) * o.ms;
+    dt += dist([1 / 3, 2 / 3], x) * o.ms;
+    n++;
   }
+  const best = {
+    s: { err: n ? ds / n : Infinity, lean, n },
+    t: { err: n ? dt / n : Infinity, lean, n },
+  };
   const ratio = best.t.err / best.s.err;
   const f: Feel = {
-    triplet: ratio < 0.7 && Math.min(best.s.n, best.t.n) >= 12,
+    // Straight clips measure 1.9 and up, swung and triplet ones 0.93 and down (20 Dec, the 24 run clips).
+    triplet: ratio < 1.2 && best.s.n >= 5,
     counted: [best.s.n, best.t.n],
     straight: { err: best.s.err, lean: best.s.lean },
     tri: { err: best.t.err, lean: best.t.lean },
     ratio,
-    unclear: ratio >= 0.6 && ratio <= 1.0,
+    unclear: ratio >= 1.0 && ratio <= 1.8,
   };
   feels.set(truth, f);
   return f;
