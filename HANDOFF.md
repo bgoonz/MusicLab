@@ -22,7 +22,6 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
   about 22:20 local, when Bryan switched Claude accounts. State and order are in
   [Pick up here](#pick-up-here-19-december-2026-2220-local).
   - Orchestrator (Claude Opus, main chat, 20 Dec): releasing items 2, 3 and 5 of Pick up here in order from `~/Developer/pl-release-main` (env files in place). Now: page-reload fix's `npm run checks -- release` running on `779be262` in its worktree (log `/tmp/claude-501/s/815034057587/scratchpad/checks-reload.log`). Library link: main merged in (`82e37cdb`), reviewed, suite next. Transcription (item 4) stays with its own T3 Code session.
-  - Page-reload fix: `claude/hopeful-albattani-e8e00c`, `.claude/worktrees/recursing-euclid-f666bf`.
   - Your tools link in the Library (T3 Code): `claude/your-tools-in-library`, `~/Developer/pl-your-tools-link`.
   - Song Studio transcription, phases 0-3 (Fable): `claude/song-transcription`, `~/Developer/pl-transcription`.
   - Template refactor, round 4: `claude/template-refactor-511756`, `.claude/worktrees/fervent-sanderson-6df882`.
@@ -39,10 +38,7 @@ Release one at a time, in this order. Merge main into the branch, run the full s
 and deploy. Don't start a release while another is testing: at load 400 the suite times out.
 
 1. **Card fix:** live on app `486194e8` (20 Dec 03:30 UTC), Community cards checked. Done.
-2. **Page-reload fix** (`779be262`, main `f7aa7357` merged in, app only). Leaving a page while its code downloads no
-   longer reloads it. The release checks were started at 22:14: read them with
-   `node scripts/checks.mjs list 779be262`. A browser part showing "FAILED … 0s" never finished: run it again.
-   Standard checks passed. Limit: iOS Safari before 26.2 can still reload falsely.
+2. **Page-reload fix:** live on app `85eb20da` (20 Dec 03:59 UTC); full suite passed on `779be262`. Branch tagged `archive/claude/hopeful-albattani-e8e00c`. Done.
 3. **Your tools link** (`8b12503e`, T3 Code): a link beside Build on the Library in place of the sidebar entry. Its
    test state isn't known here; ask T3 Code or run the suite.
 4. **Song Studio transcription** (`23683037` plus uncommitted files in its worktree: commit those by name first).
