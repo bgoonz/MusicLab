@@ -1144,7 +1144,7 @@ const catalog: Catalog = {
   "Remove video": "Quitar video",
   "Couldn't remove the video. Try again.": "No se pudo quitar el video. Inténtalo de nuevo.",
   "Loading your videos…": "Cargando tus videos…",
-  "Save a video to get started": "Guarda un vídeo para empezar",
+  "Save a video to get started": "Guarda un video para empezar",
   "Save a video": "Guardar un video",
   "Saved videos": "Videos guardados",
   "Filter by category": "Filtrar por categoría",
@@ -1248,7 +1248,7 @@ const catalog: Catalog = {
   "Any tempo and time signature, with accents.": "Cualquier tempo y compás, con acentos.",
   "Tune any instrument, or play long tones on a drone.": "Afina cualquier instrumento o toca notas largas sobre un bordón.",
   "Type the chords; a band plays them with you.": "Escribe los acordes y una banda los toca contigo.",
-  "Loop a hard bar of a video or recording.": "Repite en bucle un compás difícil de un vídeo o una grabación.",
+  "Loop a hard bar of a video or recording.": "Repite en bucle un compás difícil de un video o una grabación.",
   "Record a loop and play over it.": "Graba un bucle y toca encima.",
 
   // library/template-update.ts

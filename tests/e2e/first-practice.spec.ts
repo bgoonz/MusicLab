@@ -10,12 +10,20 @@ test("the starting action is visible with the full instructions folded", async (
     "Press Play and count one beat per click.",
   );
   // What the tool is, then how to use it: both stay folded.
-  const steps = help.locator("p").filter({ hasText: "Tap tempo" });
   for (const line of await help.locator("p").all())
     await expect(line).toBeHidden();
+  // Once the tool is ready: the page closes a fold opened while it is still loading.
+  await expect(
+    toolFrame(page).getByRole("button", { name: "Play", exact: true }),
+  ).toBeVisible({ timeout: 15_000 });
   await help.locator("summary").press("Enter");
-  await expect(steps).toBeVisible();
-  await expect(page.getByText(/Set 4\/4 at 70 BPM/)).toBeVisible();
+  await expect(help.locator("p").last()).toContainText("Tap tempo");
+  await expect(help.locator("p").last()).toBeVisible();
+  // What it trains, with an exercise to try, is folded too.
+  const exercise = page.getByText(/Set 4\/4 at 70 BPM/);
+  await expect(exercise).toBeHidden();
+  await page.getByText("What it trains").click();
+  await expect(exercise).toBeVisible();
 });
 
 test("guitar and bass examples switch instruments and leave imported music intact", async ({

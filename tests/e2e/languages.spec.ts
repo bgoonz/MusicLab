@@ -30,7 +30,7 @@ test.describe("Spanish browser", () => {
   test("Saved videos are in Spanish", async ({ page }) => {
     await page.goto("/videos");
     await expect(
-      page.getByRole("heading", { name: "Guardar un video" }),
+      page.getByRole("heading", { name: "Guarda un video para empezar" }),
     ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Listas de reproducción" }),
