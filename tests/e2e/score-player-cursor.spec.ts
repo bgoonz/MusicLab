@@ -11,10 +11,12 @@ test.use({ ...iPhone, browserName: "webkit", launchOptions: {} });
 async function open(page: Page) {
   await page.goto("/templates/score-player/edit");
   await expect(status(page)).toHaveText("running");
-  const sheet = toolFrame(page).locator("lab-sheet");
-  await sheet
-    .locator('[data-f="library"]')
-    .selectOption("schumann-im-wunderschonen-monat-mai");
+  const frame = toolFrame(page);
+  const sheet = frame.locator("lab-sheet");
+  await frame.getByRole("button", { name: "Try a sample" }).press("Enter");
+  await frame
+    .locator("#sampleList button", { hasText: "Im wunderschönen Monat Mai" })
+    .press("Enter");
   await expect(sheet.locator("svg").first()).toBeVisible({ timeout: 20_000 });
   // WebKit stops drawing frames in a tool frame that's off screen, and the cursor follows the frames.
   await sheet.locator("svg").first().scrollIntoViewIfNeeded();
@@ -72,13 +74,12 @@ for (const alone of [false, true]) {
           }
         w.moves.push({ step: detail.step, lit });
       });
-      const speed = el.querySelector<HTMLInputElement>('[data-f="speed"]')!;
-      speed.value = "200";
-      speed.dispatchEvent(new Event("input", { bubbles: true }));
-      speed.dispatchEvent(new Event("change", { bubbles: true }));
     });
+    const frame = toolFrame(page);
+    await frame.locator("#rate").selectOption("200");
+    const play = frame.locator("#play button");
     // No box over the notes: the cursor that walks the score is not seen.
-    await sheet.getByRole("button", { name: "Play" }).press("Enter");
+    await play.press("Enter");
     await expect(sheet).toHaveAttribute("data-bar", "5", { timeout: 30_000 });
     const opacity = await sheet.evaluate((el) => {
       const cursor = el.querySelector<HTMLImageElement>('img[id^="cursorImg"]');
@@ -100,7 +101,7 @@ for (const alone of [false, true]) {
         return { colour: lit && getComputedStyle(lit).fill, wanted: colour && (() => { const probe = document.createElementNS("http://www.w3.org/2000/svg", "path"); probe.style.fill = colour; el.append(probe); const fill = getComputedStyle(probe).fill; probe.remove(); return fill; })() };
       }).then(({ colour, wanted }) => colour === wanted && !!wanted),
     ).toBe(true);
-    await sheet.getByRole("button", { name: "Stop" }).press("Enter");
+    await play.press("Enter");
 
     const result = await sheet.evaluate((el) => {
       const w = window as unknown as { moves: { step: number; lit: number }[] };

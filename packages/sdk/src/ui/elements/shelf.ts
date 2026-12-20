@@ -27,9 +27,13 @@ export function shelfSize(bytes: number): string {
 }
 
 /** The small line under an item's name. */
-export function shelfDetails(item: MemoryItem, now = Date.now()): string {
+export function shelfDetails(
+  item: MemoryItem,
+  now = Date.now(),
+  size = true,
+): string {
   const parts = [shelfDate(item.updatedAt, now)];
-  if (item.file)
+  if (item.file && (size || !item.file.here))
     parts.push(
       item.file.here ? shelfSize(item.file.size) : "file on another device",
     );
@@ -49,7 +53,7 @@ export function shelfDetails(item: MemoryItem, now = Date.now()): string {
 export const SHELF_UNDO_MS = 8_000;
 
 export function shelf(deps: { memory: Memory }) {
-  // ---------- <lab-shelf shelf="riffs" empty="…" current="mem-…" no-rename no-delete> ----------
+  // ---------- <lab-shelf shelf="riffs" empty="…" current="mem-…" no-rename no-delete no-size> ----------
   class ShelfElement extends LabElement {
     static observedAttributes = ["shelf", "current"];
     #items: MemoryItem[] = [];
@@ -333,6 +337,7 @@ export function shelf(deps: { memory: Memory }) {
       }
       const rename = !this.hasAttribute("no-rename");
       const remove = !this.hasAttribute("no-delete");
+      const size = !this.hasAttribute("no-size");
       const now = Date.now();
       const rows = this.#items
         .map((item) => {
@@ -356,7 +361,7 @@ export function shelf(deps: { memory: Memory }) {
           return (
             `<li class="lab-shelf-item" data-id="${item.id}"${current}>` +
             `<button type="button" class="lab-shelf-open" data-act="open"><span class="lab-shelf-name">${name}</span>` +
-            `<span class="lab-shelf-details lab-muted">${escapeHtml(shelfDetails(item, now))}</span></button>` +
+            `<span class="lab-shelf-details lab-muted">${escapeHtml(shelfDetails(item, now, size))}</span></button>` +
             `<span class="lab-shelf-actions">` +
             (rename
               ? `<button type="button" class="lab-shelf-small" data-act="rename" aria-label="Rename ${name}">Rename</button>`

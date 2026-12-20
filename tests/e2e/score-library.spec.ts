@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { status, toolFrame } from "./helpers";
 
 // The score library (apps/sandbox/public/scores, served with the sandbox): the passage picker's
-// Library…, <lab-sheet picker>'s Library list (Score Player) and Play It as Written's Library tunes.
+// Library…, Score Player's samples and Play It as Written's Library tunes.
 // Buttons inside the tool frame are pressed by keyboard: the frame resizes as tools redraw.
 
 /** Open a library piece in the passage picker and save its first bars. */
@@ -49,18 +49,23 @@ test("the passage picker opens a library song (MusicXML) and a library tab in Rh
   );
 });
 
-test("Score Player's Library list opens a song and shows its credit", async ({
+test("Score Player's samples open a song and show its credit", async ({
   page,
 }) => {
   await page.goto("/templates/score-player/edit");
   await expect(status(page)).toHaveText("running");
-  const sheet = toolFrame(page).locator("lab-sheet");
-  const library = sheet.locator('select[data-f="library"]');
-  await expect(library).toBeVisible({ timeout: 10_000 });
-  await library.selectOption("hensel-du-bist-die-ruh");
-  await expect(sheet.locator("svg").first()).toBeVisible({ timeout: 20_000 });
-  await expect(sheet.locator(".lab-sheet-status")).toContainText("OpenScore");
-  await expect(sheet.locator(".lab-sheet-status")).toContainText("CC0");
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Try a sample" }).press("Enter");
+  await frame.getByRole("button", { name: "Songs" }).press("Enter");
+  await frame
+    .locator("#sampleList button", { hasText: "Du bist die Ruh" })
+    .press("Enter");
+  await expect(frame.locator("lab-sheet svg").first()).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(frame.locator("#creditText")).toContainText("Fanny Hensel");
+  await expect(frame.locator("#creditText")).toContainText("OpenScore");
+  await expect(frame.locator("#creditText")).toContainText("CC0");
 });
 
 test("Play It as Written lists library melodies and opens one", async ({

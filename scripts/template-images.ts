@@ -187,7 +187,7 @@ const prepare: Partial<
   },
   "score-player": async (_, frame) => {
     await frame
-      .locator('lab-sheet input[type="file"]')
+      .locator('input[type="file"]')
       .setInputFiles(
         join(
           import.meta.dirname,

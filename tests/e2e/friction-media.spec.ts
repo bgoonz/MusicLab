@@ -77,35 +77,31 @@ const TIKTOK_PLAYER = `<!doctype html><p>Mock TikTok player</p><button id="tap">
 
 // ---------- Score Player ----------
 
-test("Score Player: Try a sample score plays without a file of your own", async ({
+test("Score Player: a sample plays without a file of your own, with Play on the first screen", async ({
   page,
 }) => {
   const frame = await openTemplate(page, "score-player");
-  const sample = frame.getByRole("button", { name: "Try a sample score" });
-  await aboveTheFold(sample);
-  await expect(
-    frame.getByRole("button", { name: "Open a score" }),
-  ).toBeVisible();
+  const samples = frame.getByRole("button", { name: "Try a sample" });
+  await aboveTheFold(frame.getByRole("button", { name: "Open a score" }));
+  await aboveTheFold(samples);
 
-  await sample.press("Enter");
+  await samples.press("Enter");
+  await frame.locator("#sampleList button").first().press("Enter");
   const sheet = frame.locator("lab-sheet");
   await expect(sheet.locator("svg").first()).toBeVisible({ timeout: 20_000 });
-  await expect(frame.locator("#note")).toContainText(
-    "Ode to Joy (sample): 8 bars, 2 parts",
+  await expect(frame.locator("#title")).toHaveText("Ode to Joy");
+  // Two staves: the line under the score says a tap shows one alone.
+  await expect(frame.locator("#hint")).toHaveText(
+    "Tap a stave to see it on its own.",
   );
-  await expect(sample).toBeHidden();
-  // Two staves: the line under the score says a click shows one alone.
-  await expect(frame.locator("#staveHint")).toHaveText(
-    "Click a stave to show just that one. Every part still plays.",
-  );
-  // Two parts, so either can be muted.
-  await expect(
-    sheet.locator('[aria-label="Parts that play"] input'),
-  ).toHaveCount(2);
+  // Two parts, so either can be silenced.
+  await expect(frame.locator("#hear input")).toHaveCount(2);
 
-  await sheet.getByRole("button", { name: "Play" }).press("Enter");
+  const play = frame.locator("#play button");
+  await aboveTheFold(play);
+  await play.press("Enter");
   await expect(sheet).toHaveAttribute("playing", "");
-  await sheet.getByRole("button", { name: "Stop" }).press("Enter");
+  await play.press("Enter");
   await expect(sheet).not.toHaveAttribute("playing", "");
   // The sample isn't kept as the musician's own score.
   expect(
@@ -113,7 +109,6 @@ test("Score Player: Try a sample score plays without a file of your own", async 
       "lab.memory('scores').list().then((items) => items.length)",
     ),
   ).toBe(0);
-  await expect(frame.locator("#library")).toBeHidden();
 });
 
 test("Score Player: no sideways scrolling on a phone before a score is open", async ({
@@ -124,7 +119,7 @@ test("Score Player: no sideways scrolling on a phone before a score is open", as
   await expect(status(page)).toHaveText("running");
   const frame = toolFrame(page);
   await expect(
-    frame.getByRole("button", { name: "Try a sample score" }),
+    frame.getByRole("button", { name: "Try a sample" }),
   ).toBeVisible();
   expect(
     await frame

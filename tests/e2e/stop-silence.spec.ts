@@ -91,6 +91,67 @@ test("Stop silences the band at once, even the bar it had already queued", async
   expect(await peakOver(sandbox, 600)).toBeGreaterThan(0.01);
 });
 
+// Bryan, 19 December 2026: Stop silences everything at once, whatever state it is in.
+test("Score Player's Stop silences the count-in and the notes at once, and works while sounds load", async ({
+  page,
+}) => {
+  await page.addInitScript(tapScript);
+  await page.goto("/templates/score-player/edit");
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Try a sample" }).press("Enter");
+  await frame.locator("#sampleList button").first().press("Enter");
+  await expect(frame.locator("#sheet svg").first()).toBeVisible({
+    timeout: 20_000,
+  });
+  await frame.locator("#rate").selectOption("50"); // a count-in of seven seconds
+  const sheet = frame.locator("lab-sheet");
+  const play = frame.locator("#play button");
+  const sandbox = sandboxFrame(page);
+  const silent = async () => {
+    // The 30 ms fade and the key press's round trip, then nothing.
+    await page.waitForTimeout(150);
+    expect(await peakOver(sandbox, 2500)).toBeLessThan(0.002);
+    await expect(play).toContainText("Play");
+    await expect(sheet).not.toHaveAttribute("playing", "");
+  };
+
+  // In the count-in: its later clicks were already asked for.
+  await play.press("Enter");
+  await expect(sheet).toHaveAttribute("playing", "");
+  expect(await peakOver(sandbox, 1200)).toBeGreaterThan(0.005);
+  await play.press("Enter");
+  await silent();
+
+  // On a held note.
+  await frame.locator("#advanced summary").press("Enter");
+  await frame.getByLabel("Count-in").press("Space");
+  await frame.locator("#position").fill("4");
+  await play.press("Enter");
+  expect(await peakOver(sandbox, 800)).toBeGreaterThan(0.005);
+  await play.press("Enter");
+  await silent();
+
+  // While its sounds still load: it never starts.
+  await sandbox.evaluate(() => {
+    const { sound } = (
+      window as unknown as {
+        lab: { sound: { load(...names: string[]): Promise<unknown> } };
+      }
+    ).lab;
+    const load = sound.load;
+    sound.load = async (...names) => {
+      sound.load = load;
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      return load(...names);
+    };
+  });
+  await play.press("Enter");
+  await expect(play).toContainText("Stop");
+  await play.press("Enter");
+  await silent();
+});
+
 test("Tab Riff Trainer's Stop silences the count-in and the riff at once", async ({
   page,
 }) => {

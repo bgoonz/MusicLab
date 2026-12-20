@@ -12,6 +12,20 @@ data. Lessons and routines would link to a score by ID.
 Tools still benefit: once a score has a beat map, `lab.excerpt` can carry the recording's times, and
 `<lab-score clock>` can follow the recording (Media proposal 5).
 
+## The template today (redesigned 19 December 2026)
+
+Bryan: start with just Open a score and your scores, samples apart from them, Play near the score, fewer and
+roomier controls. So:
+
+- **First screen:** Open a score (press or drop), Try a sample, Your scores. A sample opened isn't kept unless
+  the musician presses Keep; the ones earlier versions kept go back to the samples once (only exact copies).
+- **An open score:** the music scrolls in its own box with Play, the bar slider, the speed and Loop bars under it
+  (tap the first and the last bar), then a switch for each part, or for each hand of a piano. A tap on a stave
+  shows it alone, except while Loop bars is on.
+- **Settings:** count-in, click, a little faster each loop, Wait for me, the keyboard, note size, show one stave.
+- **Cut:** printed pages, the instrument choice, a second Full screen button, zoom buttons.
+- **One phone page** (393 × 659): the music's box gives way to what shows under it (`--room` in the template).
+
 ## Phases
 
 Each phase ships on its own and is useful without the next.
@@ -61,7 +75,7 @@ Each phase ships on its own and is useful without the next.
   only): after a Wait for me run with wrong notes, **Loop bar N, waiting for you** loops the bar with the most
   wrong notes (and its worse neighbour) in Wait for me; two clean passes in a row play it in time from 70% of the
   chosen speed, 5% faster each pass up to it, then one pass at that speed and back to the whole piece. The
-  practice options are left as they were. Template-only (`drill-math` block, `templates/score-player.test.ts`,
+  musician's own speed and loop are left as they were. Template-only (`drill-math` block, `templates/score-player.test.ts`,
   `tests/e2e/score-player-loop.spec.ts`).
 - **Follow-up: Tab Riff Trainer** (its own task, agreed with the orchestrator 19 December; start after rank 1,
   Codex's microphone detector, lands). The trainer doesn't listen to the player at all, so first it needs to

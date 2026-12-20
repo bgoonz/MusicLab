@@ -161,6 +161,40 @@ export class LayeredSampler extends Tone.Sampler {
     return this.layers.length > 0;
   }
 
+  /**
+   * Notes sounding whose end is already set. Tone forgets a note once its release is scheduled (as
+   * triggerAttackRelease does at once), so releaseAll() missed them: a held note went on under the music
+   * bus Stop had faded, and was heard again when the bus opened (19 December 2026).
+   */
+  private ending = new Set<Tone.ToneBufferSource>();
+
+  triggerRelease(
+    notes: Tone.Unit.Frequency | Tone.Unit.Frequency[],
+    time?: Tone.Unit.Time,
+  ): this {
+    const active = (
+      this as unknown as {
+        _activeSources: Map<number, Tone.ToneBufferSource[]>;
+      }
+    )._activeSources;
+    for (const note of Array.isArray(notes) ? notes : [notes])
+      for (const source of active.get(Tone.Frequency(note).toMidi()) ?? []) {
+        this.ending.add(source);
+        const ended = source.onended;
+        source.onended = (one) => {
+          this.ending.delete(source);
+          ended(one);
+        };
+      }
+    return super.triggerRelease(notes, time);
+  }
+
+  releaseAll(time?: Tone.Unit.Time): this {
+    for (const source of this.ending) source.stop(time);
+    this.ending.clear();
+    return super.releaseAll(time);
+  }
+
   triggerAttack(
     notes: Tone.Unit.Frequency | Tone.Unit.Frequency[],
     time?: Tone.Unit.Time,
