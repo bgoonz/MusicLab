@@ -165,6 +165,7 @@ function YouTubeLibrary() {
       {dialog}
       {queue && <YouTubePlayer queue={queue} onClose={() => setQueue(null)} />}
       <PageHeader
+        glow="peach"
         crumbs={[{ label: t("Library"), to: "/" }]}
         title={t("YouTube library")}
       />

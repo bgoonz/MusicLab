@@ -296,6 +296,7 @@ export function SettingsPage() {
       ) : (
         <>
           <PageHeader
+            glow="marigold"
             art={settingsScene}
             size="small"
             title={T.title}

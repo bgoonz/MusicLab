@@ -2,28 +2,8 @@
 .library {
   gap: var(--space-10);
   max-width: 1080px;
-  position: relative;
-  isolation: isolate;
 }
-/* A warm marigold glow behind the top of home (Bryan's mockup, 19 December). */
-.library::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  top: calc(-1 * var(--space-10));
-  right: 0;
-  width: min(720px, 70%);
-  height: 480px;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in srgb, var(--highlight) 26%, transparent),
-    transparent
-  );
-  pointer-events: none;
-}
-:root[data-theme="dark"] .library::before {
-  opacity: 0.35;
-}
+/* The warm marigold glow behind the top of home is the global .page-glow (global.css). */
 .home-block {
   margin: 0;
 }

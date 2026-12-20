@@ -74,7 +74,7 @@ function Header({ state }: { state: FilesState }) {
           "Everything you save from Practice Lab, sorted into folders. They're also in the Files app, under Practice Lab.",
         )
       : t("Everything you save from Practice Lab, sorted into folders.");
-  return <PageHeader art={filesScene} title={t("My files")} lede={lede} />;
+  return <PageHeader glow="peach" art={filesScene} title={t("My files")} lede={lede} />;
 }
 
 function Body({ state }: { state: FilesState }) {

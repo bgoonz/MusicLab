@@ -118,6 +118,7 @@ export function TemplatesPage() {
     <main className={c("page templates-page")}>
       {/* Search first: the page is for finding a tool, so nothing decorative comes before it. */}
       <PageHeader
+        glow="marigold"
         className={c("head")}
         crumbs={[{ label: t("Library"), to: "/" }, { label: t("Templates") }]}
         title={t("Templates")}

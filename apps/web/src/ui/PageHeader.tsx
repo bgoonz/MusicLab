@@ -23,7 +23,12 @@ type PageHeaderProps = {
   titleId?: string;
   /** A drawing beside the text (src/art), on wide screens only. */
   art?: Drawing;
+  /** A soft glow behind the top of the page, quieter than the Library's (.page-glow in global.css). */
+  glow?: Glow;
 };
+
+/** The glow's hue, from the drawings' palette. */
+export type Glow = "marigold" | "peach" | "violet";
 
 /** The top of a page, the same on every page: crumbs or an eyebrow, the title, a lede, actions. */
 export function PageHeader({
@@ -37,10 +42,17 @@ export function PageHeader({
   children,
   titleId,
   art,
+  glow,
 }: PageHeaderProps) {
   return (
     <header
-      className={["page-header", size !== "page" && `size-${size}`, className]
+      className={[
+        "page-header",
+        size !== "page" && `size-${size}`,
+        glow && "page-glow",
+        glow && glow !== "marigold" && `glow-${glow}`,
+        className,
+      ]
         .filter(Boolean)
         .join(" ")}
     >
