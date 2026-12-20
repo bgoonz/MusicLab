@@ -1,7 +1,7 @@
 /**
  * The round trip: score → audio → the app's listening → written score → is it the same score?
  *
- *   npx tsx tests/bench/roundtrip/report.ts [--writer=new|old] [--piece=id] [--fresh]
+ *   npx tsx tests/bench/roundtrip/report.ts [--writer=new|old] [--piece=id[,id]] [--fresh] [--realism=clean|room|phone]
  *
  * The first run renders every piece twice (exact, human) and runs Basic Pitch on each: slow, so run it
  * through scripts/heavy.sh. Afterwards the caches (.cache/listening-bench/roundtrip/) make it take
@@ -26,7 +26,8 @@ import {
   type TempoVerdict,
   type TimedNote,
 } from "./metrics";
-import { renderClip, VERSIONS, type Version } from "./perform";
+import { isClean, realismArg, suffixOf } from "../realism";
+import { renderClip, VERSIONS as ALL_VERSIONS, type Version } from "./perform";
 import { hear, withTrueBeats, type Heard } from "./pipeline";
 import { transcribeToScore, type WriterName, type Written } from "./writer";
 
@@ -34,6 +35,9 @@ const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`
 const writer = (arg("writer") ?? "new") as WriterName;
 const only = arg("piece");
 const fresh = process.argv.includes("--fresh");
+/** clean (default), room, phone: tests/bench/realism. A realistic grade does its own humanising, so it plays the exact version only. */
+const realism = realismArg();
+const VERSIONS: Version[] = isClean(realism) ? ALL_VERSIONS : ["exact"];
 
 export const ERRORS = ["no score", "not heard", "dropped", "octave", "wrong pitch", "place", "length", "right"] as const;
 type ErrorKind = (typeof ERRORS)[number];
@@ -118,9 +122,9 @@ const rows: Row[] = [];
 let modelRuns = 0;
 const started = performance.now();
 for (const piece of PIECES) {
-  if (only && piece.id !== only) continue;
+  if (only && !only.split(",").includes(piece.id)) continue;
   for (const version of VERSIONS) {
-    const clip = renderClip(piece, version, { fresh });
+    const clip = renderClip(piece, version, { fresh, realism });
     const heard = await hear(clip, { fresh });
     if (heard.modelRan) modelRuns++;
     const truth = clip.truth;
@@ -208,7 +212,7 @@ const tempos = new Map<string, number>();
 for (const r of rows) tempos.set(r.tempo, (tempos.get(r.tempo) ?? 0) + 1);
 
 const md = [
-  `# Round-trip bench (${writer} writer)`,
+  `# Round-trip bench (${writer} writer, ${realism} audio)`,
   "",
   `${new Date().toISOString()}. Held-out pieces are marked held out (and * in the console); don't tune on them.`,
   "",
@@ -249,7 +253,7 @@ const md = [
   ]),
 ].join("\n");
 
-const file = join(CACHE, writer === "old" ? "roundtrip-report-old.md" : "roundtrip-report.md");
+const file = join(CACHE, `${writer === "old" ? "roundtrip-report-old" : "roundtrip-report"}${suffixOf(realism)}.md`);
 writeFileSync(file, md);
 console.log("");
 for (const [l, rs] of groups.slice(0, 3)) if (rs.length) console.log(summary(l, rs));

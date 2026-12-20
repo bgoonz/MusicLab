@@ -35,6 +35,8 @@ import {
   type SongScore,
 } from "../../../packages/sdk/src/song/types";
 import { resample } from "../chords/recording-path";
+import { degradeMix, degradeStem, detuneOf, isClean, levelStems, planOf, suffixOf } from "../realism";
+import { realizeBand, type Realized } from "../realism/band";
 import { writeWav } from "../song/render";
 import { CACHE, loadNote, RATE, readWav, recordedNotes } from "../tuner/samples";
 import { keyOf, type Piece, type TruthPart } from "./corpus";
@@ -363,8 +365,15 @@ function line(notes: MidiNote[], pick: "top" | "bottom", near: number) {
   return out;
 }
 
-/** The piece as written and as it will sound. */
-export function bandTruth(piece: BandPiece): BandTruth {
+/** The piece as written and as it will sound; `realism` (tests/bench/realism: room, phone) makes it a messier take. */
+export function bandTruth(piece: BandPiece, realism = "clean"): BandTruth {
+  const truth = cleanTruth(piece);
+  if (isClean(realism)) return truth;
+  const { cents, ratio } = detuneOf(planOf(realism), `${piece.id}:${realism}`);
+  return realizeBand(truth, realism, ratio, cents);
+}
+
+function cleanTruth(piece: BandPiece): BandTruth {
   const file = readMidi(readFileSync(join(SCORES, piece.file)));
   const signed = file.meters[0] ?? { beats: 4, beatType: 4 };
   if (signed.beatType !== 4 && signed.beatType !== 8) throw new Error(`${piece.id}: a bar of ${signed.beats}/${signed.beatType} is not read.`);
@@ -612,6 +621,8 @@ function activeRms(data: Float32Array) {
 export const STEMS = ["drums", "bass", "other"] as const;
 export type StemName = (typeof STEMS)[number];
 export interface RenderedBand {
+  /** What the audio went through, when it is not the clean render. */
+  realism?: { spec: string; codec: string; cents: number; ratio: number };
   truth: BandTruth;
   mix: Float32Array;
   stems: Record<StemName, Float32Array>;
@@ -622,25 +633,37 @@ export interface RenderedBand {
 const RENDER_VERSION = 1;
 export const BAND = join(CACHE, "band");
 
-/** The piece's audio: the mix and its three perfect stems, from the cache when the piece hasn't changed. */
-export function renderBand(piece: BandPiece, options: { fresh?: boolean } = {}): RenderedBand {
-  const truth = bandTruth(piece);
-  const dir = join(BAND, piece.id);
+/**
+ * The piece's audio: the mix and its three perfect stems, from the cache when the piece hasn't changed.
+ * `realism` (room, phone) is a grade of tests/bench/realism: it has its own folder, and the stems go through
+ * the linear effects only (what a perfect separation would hand back).
+ */
+export function renderBand(piece: BandPiece, options: { fresh?: boolean; realism?: string } = {}): RenderedBand {
+  const spec = options.realism ?? "clean";
+  const truth = bandTruth(piece, spec);
+  const realistic = !isClean(spec);
+  const ratio = realistic ? (truth as Realized).realism.ratio : 1;
+  const dir = join(BAND, piece.id + suffixOf(spec));
   const hash = createHash("sha1")
     .update(JSON.stringify([RENDER_VERSION, piece]))
     .update(readFileSync(join(SCORES, piece.file)))
-    .digest("hex");
+    .update(realistic ? spec : "");
+  if (realistic) for (const file of ["index.ts", "codec.ts", "band.ts"]) hash.update(readFileSync(join(HERE, "../realism", file)));
+  const hashText = hash.digest("hex");
   const hashFile = join(dir, "render.hash");
   const paths = { mix: join(dir, "mix.wav"), ...Object.fromEntries(STEMS.map((s) => [s, join(dir, `${s}.wav`)])) } as Record<StemName | "mix", string>;
-  if (!options.fresh && existsSync(hashFile) && readFileSync(hashFile, "utf8") === hash && Object.values(paths).every(existsSync))
+  const codecFile = join(dir, "codec.txt");
+  const note = (codec: string) => (realistic ? { realism: { spec, codec, cents: (truth as Realized).realism.cents, ratio } } : {});
+  if (!options.fresh && existsSync(hashFile) && readFileSync(hashFile, "utf8") === hashText && Object.values(paths).every(existsSync))
     return {
       truth,
       mix: readWav(paths.mix),
       stems: Object.fromEntries(STEMS.map((s) => [s, readWav(paths[s])])) as Record<StemName, Float32Array>,
       dir,
       cached: true,
+      ...note(existsSync(codecFile) ? readFileSync(codecFile, "utf8") : "none"),
     };
-  const length = Math.ceil(truth.performance.seconds * RATE);
+  const length = Math.ceil(truth.performance.seconds * ratio * RATE);
   const stems = Object.fromEntries(STEMS.map((s) => [s, new Float32Array(length)])) as Record<StemName, Float32Array>;
   const comps = truth.sounds.filter((s) => s.role === "comp").length;
   // The tune in front, the bass and the kit under it, the rest sharing what a rhythm section takes.
@@ -654,17 +677,28 @@ export function renderBand(piece: BandPiece, options: { fresh?: boolean } = {}):
     const into = stems[part.stem];
     for (let i = 0; i < length; i++) into[i]! += buffer[i]! * scale;
   }
-  const mix = new Float32Array(length);
+  let mix: Float32Array = new Float32Array(length);
   for (const s of STEMS) for (let i = 0; i < length; i++) mix[i]! += stems[s][i]!;
   let peak = 0;
   for (const v of mix) peak = Math.max(peak, Math.abs(v));
   const norm = peak ? 0.9 / peak : 1;
   for (let i = 0; i < length; i++) mix[i]! *= norm;
   for (const s of STEMS) for (let i = 0; i < length; i++) stems[s][i]! *= norm;
+  let codec = "none";
+  if (realistic) {
+    const plan = planOf(spec);
+    const seed = `${piece.id}:${spec}`;
+    const degraded = degradeMix(mix, RATE, plan, seed);
+    mix = degraded.audio;
+    codec = degraded.codec;
+    const leveled = levelStems(STEMS.map((s) => degradeStem(stems[s], RATE, plan, seed)));
+    STEMS.forEach((s, i) => (stems[s] = leveled[i]!));
+  }
   mkdirSync(dir, { recursive: true });
   writeWav(paths.mix, mix);
   for (const s of STEMS) writeWav(paths[s], stems[s]);
-  writeFileSync(hashFile, hash);
+  writeFileSync(hashFile, hashText);
+  writeFileSync(codecFile, codec);
   // What the model heard in the old audio no longer applies.
   for (const s of ["mix", ...STEMS]) rmSync(join(dir, s), { recursive: true, force: true });
   return {
@@ -673,6 +707,7 @@ export function renderBand(piece: BandPiece, options: { fresh?: boolean } = {}):
     stems: Object.fromEntries(STEMS.map((s) => [s, readWav(paths[s])])) as Record<StemName, Float32Array>,
     dir,
     cached: false,
+    ...note(codec),
   };
 }
 
@@ -705,7 +740,7 @@ const clipOf = (r: RenderedBand, name: "mix" | StemName, audio: Float32Array): C
 });
 
 /** Listen as the app does: the whole song, then each stem on its own. */
-export async function hearBand(piece: BandPiece, options: { fresh?: boolean } = {}): Promise<BandHeard> {
+export async function hearBand(piece: BandPiece, options: { fresh?: boolean; realism?: string } = {}): Promise<BandHeard> {
   const rendered = renderBand(piece, options);
   const mix = await hear(clipOf(rendered, "mix", rendered.mix), options);
   const other = await hear(clipOf(rendered, "other", rendered.stems.other), options);

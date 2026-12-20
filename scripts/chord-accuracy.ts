@@ -2,7 +2,7 @@
  * How often the chord chart is right on the test set (tests/fixtures/chords/): the share of time with
  * the right root and quality, Task 11 of docs/plans/template-reduction.md.
  *
- *   npx tsx scripts/chord-accuracy.ts [--engine basic-pitch|features|both] [--only <id>] [--verbose]
+ *   npx tsx scripts/chord-accuracy.ts [--engine basic-pitch|features|both] [--only <id>] [--verbose] [--realism clean|room|phone]
  *
  * - majmin: root and major/minor right (C7 and Cmaj7 count as C, Am7 as Am; a sus, dim or no chord
  *   against a major or minor answer is wrong). The headline number.
@@ -16,12 +16,16 @@
  * - features: the chroma, bass and beat front end (apps/web/src/sandbox/chord-features.ts) →
  *   chordTimeline on its beat features.
  * Decoding uses macOS's afconvert, so this runs on a Mac.
+ * `--realism room|phone` decodes, then degrades the audio (tests/bench/realism: detune, room, noise, and for
+ * phone the band-limit, compression, clipping and an AAC round trip) before the engine hears it; the answers'
+ * times move with the detune. Several fixtures are phone recordings already, so "phone" is a second pass on those.
  */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { degradeMix, planOf } from "../tests/bench/realism";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const FIXTURES = `${ROOT}tests/fixtures/chords/`;
@@ -221,6 +225,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const which = arg("--engine") ?? "both";
   const only = arg("--only");
   const verbose = process.argv.includes("--verbose");
+  const realism = arg("--realism") ?? "clean";
+  const plan = planOf(realism);
   const names = (
     which === "both" ? ["basic-pitch", "features"] : [which]
   ) as (keyof typeof ENGINES)[];
@@ -234,8 +240,13 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   for (const name of names)
     totals[name] = { mm: 0, sev: 0, exact: 0, seconds: 0, charted: 0 };
   for (const file of files.sort()) {
-    const answer = JSON.parse(readFileSync(FIXTURES + file, "utf8")) as Answer;
-    const samples = decodeFile(FIXTURES + answer.file);
+    let answer = JSON.parse(readFileSync(FIXTURES + file, "utf8")) as Answer;
+    let samples = decodeFile(FIXTURES + answer.file);
+    if (realism !== "clean") {
+      const degraded = degradeMix(samples, RATE, plan, answer.file);
+      samples = degraded.audio;
+      answer = { ...answer, chords: answer.chords.map((c) => ({ ...c, time: c.time / degraded.ratio, end: c.end / degraded.ratio })) };
+    }
     const line = [file.replace(".json", "").padEnd(28)];
     for (const name of names) {
       const started = performance.now();

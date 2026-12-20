@@ -1,22 +1,26 @@
 /**
- * The song bench's report: `npx tsx tests/bench/song/report.ts` (analysis only, about a minute) or
+ * The song bench's report: `npx tsx tests/bench/song/report.ts` (analysis only, about a minute; `--realism=room|phone` for the messier takes of tests/bench/realism) or
  * `scripts/heavy.sh npx tsx tests/bench/song/report.ts --notes` (adds Basic Pitch on each mix and stem,
  * several minutes). Writes .cache/listening-bench/song-report.md (git-ignored); makes no sound.
  */
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CACHE, RATE } from "../tuner/samples";
+import { realismArg, suffixOf } from "../realism";
+import { renderRealSong } from "../realism/song";
 import { renderSong } from "./render";
 import { scoreSong, type SongResult } from "./score";
 import { SONGS } from "./songs";
 
 const notes = process.argv.includes("--notes");
 const only = process.argv.find((a) => a.startsWith("--song="))?.slice(7);
+/** clean (default), room or phone: tests/bench/realism. */
+const realism = realismArg();
 const pct = (v: number) => (v * 100).toFixed(1);
 const results: SongResult[] = [];
 for (const spec of SONGS) {
   if (only && spec.id !== only) continue;
-  const song = renderSong(spec);
+  const song = realism === "clean" ? renderSong(spec) : renderRealSong(spec, realism);
   const r = await scoreSong(song, RATE, { notes });
   results.push(r);
   console.log(
@@ -50,9 +54,9 @@ const table = [head, head.replace(/[^|]+/g, " --- "), ...rows, all].join("\n");
 const forms = results
   .map((r) => `- ${r.id}: ${r.sections.form}; progression ${r.progression}`)
   .join("\n");
-const file = join(CACHE, "song-report.md");
+const file = join(CACHE, `song-report${suffixOf(realism)}.md`);
 writeFileSync(
   file,
-  `# Song bench\n\n${new Date().toISOString()}\n\n${table}\n\n${forms}\n`,
+  `# Song bench (${realism} audio)\n\n${new Date().toISOString()}\n\n${table}\n\n${forms}\n`,
 );
 console.log(`\n${all}\nReport: ${file}`);

@@ -1,6 +1,6 @@
 /**
  * The full-score bench's report (band.ts): `scripts/heavy.sh npx tsx tests/bench/roundtrip/band-report.ts`
- * (`--piece=<id>` for one; `--fresh` renders and listens again). The first run listens to every piece and
+ * (`--piece=<id>[,<id>]`; `--fresh` renders and listens again; `--realism=room|phone` for the messier takes of tests/bench/realism). The first run listens to every piece and
  * stem with Basic Pitch, about half an hour; later runs take seconds. Writes
  * `.cache/listening-bench/band-report.md` and `.json`, and each piece's scores as MusicXML beside its
  * audio (`.cache/listening-bench/band/<piece>/`: `true.musicxml`, `written-<source>-<timing>.musicxml`).
@@ -24,8 +24,12 @@ import {
   type Timing,
 } from "./band";
 import { scoreText } from "./metrics";
+import { realismArg, suffixOf } from "../realism";
 
+/** `--piece=a` or `--piece=a,b`. */
 const only = process.argv.find((a) => a.startsWith("--piece="))?.slice(8);
+/** clean (default), room or phone: tests/bench/realism. */
+const realism = realismArg();
 const fresh = process.argv.includes("--fresh");
 const pct = (v: number) => Math.round(v * 100);
 const SOURCES: Source[] = ["mix", "stems"];
@@ -40,9 +44,9 @@ interface Row {
 const rows: Row[] = [];
 const notes: string[] = [];
 for (const piece of BAND_PIECES) {
-  if (only && piece.id !== only) continue;
+  if (only && !only.split(",").includes(piece.id)) continue;
   const started = Date.now();
-  const heard = await hearBand(piece, { fresh });
+  const heard = await hearBand(piece, { fresh, realism });
   const truth = heard.rendered.truth;
   const save = (name: string, xml: () => string) => {
     try {
@@ -105,7 +109,7 @@ const heardRows = rows
   );
 const sep = (h: string) => h.replace(/[^|]+/g, " --- ");
 const report = [
-  "# Full-score bench",
+  `# Full-score bench (${realism} audio)`,
   "",
   "A finished band score with a drum kit, played with the app's recorded instruments, heard by Song Studio and written down again (tests/bench/roundtrip/band.ts).",
   "",
@@ -130,7 +134,7 @@ const report = [
   ...notes,
 ].join("\n");
 if (!only) {
-  writeFileSync(join(CACHE, "band-report.md"), report);
-  writeFileSync(join(CACHE, "band-report.json"), JSON.stringify(rows, null, 1));
+  writeFileSync(join(CACHE, `band-report${suffixOf(realism)}.md`), report);
+  writeFileSync(join(CACHE, `band-report${suffixOf(realism)}.json`), JSON.stringify(rows, null, 1));
 }
 console.log(`\n${[head, sep(head), ...summary].join("\n")}`);
