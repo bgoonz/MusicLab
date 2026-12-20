@@ -24,6 +24,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
   - T3 Code, Song Studio release B: **deploying sandbox, Worker and app now** (19 Dec, about 00:00 UTC on the
     20th; Bryan said yes). Release checks on `bb0b075e`, the same code as main: 1,141 passed, none failed,
     rules tests pass. Nobody else needs to release it.
+- **Waiting for Bryan's review:** `claude/guitar-chord-voicing-logic-ccff45`, guitar chord shapes (see Latest).
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
@@ -33,6 +34,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Recent
 
+- 19 Dec — Codex verified faster practice startup live on `ebb83871` (705–857 ms saved on first visits); next there
+  is a smaller app shell for direct practice links. Goals: [practice plan](docs/plans/practice-improvements.md).
 - 19 Dec — Cursor shipped the Polyrhythm Trainer microphone default on phones and fixed the Tuner hold test.
   Timing Trainer and Groove Pads still mention Space on phones. Rhythm Reading and Trade Fours open on tap.
 - 19 Dec: one handoff and short rules; U8 and the Android guest preview merged. Git has the detail.
@@ -41,24 +44,19 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
-### 19 December 2026 — Practice startup verified on the live release (Codex)
+### 19 December 2026 — Guitar chord shapes people can play (Claude, branch `claude/guitar-chord-voicing-logic-ccff45`)
 
-I verified that the live app, sandbox and Worker point to `ebb83871`. That release already included
-the [microphone work](docs/features/listening-bench.md#tap-results-19-december-2026) (`0c2a9b95`) and
-[startup changes](docs/plans/performance-next.md#practice-startup-on-19-december-2026) (`82665112`).
-The release included the rules for named setups and passed all 21 live checks. No second deploy was needed.
+**Not merged, not deployed: waiting for Bryan's look.** He found some guitar voicings unplayable, and they were.
 
-Direct guest practice visits give the tool priority over background requests. The metronome fetches only
-the selected click samples. The Library uses one owner query for active tools, deleted count and expiry
-cleanup. The startup comparison saved 705–857 ms on first visits. Local tests of the shipped revision
-took 4.95–5.21 s cold and 0.76–0.88 s on repeat visits. The homepage loaded 351.6 KiB of JavaScript.
-The [practice plan](docs/plans/practice-improvements.md) records the remaining goals.
+`lab.voicings.guitar` now takes standard guitar and ukulele shapes from a checked list
+(`packages/sdk/src/chord-shapes.ts`, built from chords-db, MIT, by `scripts/build-chord-shapes.ts`). chords-db has
+its own mistakes, so the script screens every shape for wrong or missing notes, unisons and grips no hand holds.
+Other tunings and rarer chords are still worked out, now with a model of the hand (`fretting.ts`): fingers in
+order, real barres, stretches in millimetres. Shapes carry `fingers`, and `<lab-fretboard>`'s `mark` takes a
+`label`, so Chord Play-Along (v11) and Chord-Change Minute (v11) show finger numbers. Smooth voice leading counts
+how far the hand travels. Fretboard Shapes and AI-built tools get the same shapes with no change of their own.
 
-**Verification** — The release suite originally passed 1,136 tests. A later rerun on the same commit
-passed 1,134, skipped eight and timed out on staff-paper PDF download and wired latency. Both passed
-three times each in isolation. The latest full-run record reflects those two timeouts.
+**Cost** — about 15 KB more compressed JavaScript in every tool.
 
-**Next** — Song Studio release B is separate and still awaits its own release checks on current main.
-For startup, measure a smaller app shell for direct practice links and compare it with deferring optional
-SDK code. Keep first-press sound in both experiments. The next new practice priority is unpaid AI tool
-quality tests. Installed phone apps receive the web changes with their next build.
+**Next** — Bryan tries it; then merge, `npm run checks -- release` and deploy sandbox and app. The change is in the
+SDK, so the full browser suite has to pass first.

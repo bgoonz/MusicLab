@@ -488,6 +488,25 @@ export function AboutPage() {
             MusicXML and ABC versions from their files.
           </li>
           <li>Simple melodies in ABC: written out by Practice Lab (CC0).</li>
+          <li>
+            Guitar and ukulele chord shapes:{" "}
+            <a
+              href="https://github.com/tombatossals/chords-db"
+              target="_blank"
+              rel="noreferrer"
+            >
+              chords-db
+            </a>
+            , copyright 2016 David Rubert (
+            <a
+              href="https://github.com/tombatossals/chords-db/blob/master/LICENSE"
+              target="_blank"
+              rel="noreferrer"
+            >
+              MIT
+            </a>
+            ); checked and put in order by Practice Lab.
+          </li>
         </ul>
         <p className={c("muted small")}>
           <Text>
