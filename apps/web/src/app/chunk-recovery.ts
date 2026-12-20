@@ -12,6 +12,10 @@ import { liveCallInProgress } from "./live-dock";
  * The loop guard is keyed on the build the tab is running (its entry script's hashed URL): one
  * automatic reload per build. A deploy changes the entry's hash, so the next deploy can recover again;
  * a real outage (the reload brings back the same build, still missing a chunk) can't loop.
+ *
+ * Leaving a page looks the same from here: Safari and Firefox give up its downloads as soon as a full page
+ * load starts, and a reload then would beat that load and keep the person where they were. So nothing
+ * reloads while the page is being left (watchForLeaving).
  */
 
 /** A page's code (or a part of one) couldn't be loaded because the app was updated under the tab. */
@@ -119,13 +123,23 @@ function lastReload(env: RecoveryEnv): Reloaded | null {
 let env: RecoveryEnv | null = null;
 let reloading = false;
 let stuck = false;
+let leaving = false;
+let missedWhileLeaving = false;
+let leavingTimer: ReturnType<typeof setTimeout> | undefined;
 const listeners = new Set<() => void>();
+
+function notify() {
+  for (const listener of listeners) listener();
+}
 
 /** Tests only: swap the browser for a fake, and forget an earlier reload. */
 export function setRecoveryEnv(next: RecoveryEnv | null) {
   env = next;
   reloading = false;
   stuck = false;
+  leaving = false;
+  missedWhileLeaving = false;
+  clearTimeout(leavingTimer);
   newerBuildLive = false;
 }
 
@@ -142,20 +156,83 @@ export function isStuck() {
   return stuck;
 }
 
-/** Called when a reload starts or the app gets stuck (see isReloading, isStuck). */
+/** Whether the page is being left by a full page load, so a failed load says nothing about a deploy. */
+export function isLeaving() {
+  return leaving;
+}
+
+/** Called when a reload starts, the app gets stuck, or a page that lost some code while being left stays. */
 export function onRecoveryChange(listener: () => void): () => void {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 }
 
 /**
+ * A page still here this long after it began to be left is staying: the load was stopped, or it was a
+ * download. Nothing tells a page that, so it is a wait.
+ */
+export const LEAVING_MS = 10_000;
+
+function startLeaving() {
+  leaving = true;
+  clearTimeout(leavingTimer);
+  // The wait starts in a timer of its own because the browser may ask "Leave site?" first, which holds
+  // every timer until it's answered.
+  leavingTimer = setTimeout(() => {
+    leavingTimer = setTimeout(stayed, LEAVING_MS);
+  }, 0);
+}
+
+/** The page is staying after all. If part of it failed meanwhile, offer Reload: a slow load may still be on. */
+function stayed() {
+  leaving = false;
+  if (!missedWhileLeaving) return;
+  missedWhileLeaving = false;
+  stuck = true;
+  notify();
+}
+
+/**
+ * Notices the page being left. `beforeunload` covers desktop browsers; Safari on the iPhone never sends
+ * it, but has the Navigation API's `navigate` (from 26.2), which comes before the downloads fail too.
+ * Neither keeps the page out of the back/forward cache, as `unload` would.
+ */
+export function watchForLeaving(
+  target: EventTarget & { navigation?: EventTarget },
+) {
+  target.addEventListener("beforeunload", startLeaving);
+  target.addEventListener("pagehide", startLeaving);
+  target.navigation?.addEventListener("navigate", (event) => {
+    // The router's own page changes stay in this document.
+    const { destination } = event as Event & {
+      destination?: { sameDocument: boolean };
+    };
+    if (destination && !destination.sameDocument) startLeaving();
+  });
+  // Back from the back/forward cache: the page that was left is on screen again, and no load is under way.
+  target.addEventListener("pageshow", (event) => {
+    if (!(event as PageTransitionEvent).persisted) return;
+    leaving = false;
+    clearTimeout(leavingTimer);
+    if (!missedWhileLeaving) return;
+    missedWhileLeaving = false;
+    notify();
+    recoverFromStaleChunk();
+  });
+}
+
+/**
  * Reload the same address to get the new version, unless this build already reloaded for a missing
  * chunk recently (then the reload didn't help, and the page shows the "just updated" message instead)
- * or a live lesson is on.
+ * or a live lesson is on. While the page is being left it only notes the failure (see stayed).
  * Returns whether a reload is under way.
  */
 export function recoverFromStaleChunk(): boolean {
   if (reloading) return true;
+  if (leaving) {
+    missedWhileLeaving = true;
+    return false;
+  }
   const e = (env ??= browserEnv());
   const build = e.build();
   const last = lastReload(e);
@@ -168,7 +245,7 @@ export function recoverFromStaleChunk(): boolean {
   ) {
     if (!stuck) {
       stuck = true;
-      for (const listener of listeners) listener();
+      notify();
     }
     return false;
   }
@@ -177,7 +254,7 @@ export function recoverFromStaleChunk(): boolean {
     JSON.stringify({ build, at: e.now() } satisfies Reloaded),
   );
   reloading = true;
-  for (const listener of listeners) listener();
+  notify();
   e.reload();
   return true;
 }
