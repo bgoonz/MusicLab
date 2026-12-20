@@ -49,10 +49,10 @@ and deploy. Don't start a release while another is testing: at load 400 the suit
    test state isn't known here; ask T3 Code or run the suite.
 4. **Song Studio transcription** (`23683037` plus uncommitted files in its worktree: commit those by name first).
    Goes in when it is ready. [Plan](docs/plans/song-studio-transcription.md).
-5. **Template refactor** (`52873094` or later). Bryan's feedback, what is done and what is left should be in
-   `docs/log/2026-12-20-template-refactor-state.md` on that branch. If that file is missing, his message is the
-   first one in the chat "Template refactor". Still to do when paused: browser checks, Standard Metronome (never
-   blink; more visible features), Chord Play-Along, Home and the daily five. It takes seven tools off the list
+5. **Template refactor** (`4e76506c`, main `f7aa7357` merged in). **Not ready to release.** Bryan's feedback word for
+   word, what is done, left and untested, and the next step are in
+   `docs/log/2026-12-20-template-refactor-state.md` on that branch. The phone-fit spec was stopped part-way with 14
+   failures (tools too tall for a phone); other browser specs and dark mode are unchecked. It takes seven tools off the list
    (pages and links keep working): expect clashes with item 3 in `LibraryPage.tsx`, and with item 4 in `sheet.ts`,
    `sheet-timing.ts`, `index.ts` and `REFERENCE.md`.
 
