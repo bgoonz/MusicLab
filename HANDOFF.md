@@ -114,6 +114,8 @@ protocol and the SDK names, so the AI builder knows `lab.files`). No data or mig
 - **Phones:** the native apps and phone browsers without the folder API keep today's behaviour (no chooser).
 - **Checks:** `npm run checks -- release` on `af89c7a5` passed (full suite, 1053 + 3 flaky under load that
   passed alone). Screenshots and notes in the orchestrator's notes folder (`my-files-hub.md`, `my-files-shots/`).
+- **Also fixed:** `usability.spec.ts`'s one-press Save failed 6 of 16 runs alone on main (a click right after a scroll
+  missed the tool frame); it now uses a viewport where Save needs no scroll. Gotcha in `docs/gotchas/testing.md`.
 - **Rollback:** revert the merge of `claude/my-files-hub` and redeploy sandbox, Worker and app (code only).
 - **Next:** after `land` deploys, check live on desktop Chrome with a folder picked: Add files and drop on
   /files, a new folder, Score Player's file button listing only score files, a Groove Pads MIDI save landing in
