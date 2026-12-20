@@ -37,6 +37,12 @@
   letter-spacing: -0.03em;
 }
 
+/* Your tools, when AI is off and Build (whose heading it sits beside) isn't shown. */
+.your-tools-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
 /* Build your own: one line, the box, then Add a picture, Paste lesson notes and Build tool. */
 .hero-form {
   margin: 0;
@@ -84,18 +90,27 @@
   background: var(--sunken);
   border-radius: var(--radius-lg);
 }
-/* The camera (PictureCamera) sits in the box's bottom-right corner; the text keeps clear of it. */
+/* The mic and camera (PictureCamera) sit in the box's bottom-right corner; the text keeps clear of them. */
 .prompt-box {
   position: relative;
 }
 :global(.app) .prompt-box textarea {
   display: block;
-  padding-right: calc(var(--space-4) + 40px);
+  padding-right: calc(var(--space-4) + 76px);
 }
-.prompt-box > :global(.icon-button) {
+.prompt-tools {
   position: absolute;
   right: var(--space-4);
   bottom: var(--space-3);
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+.prompt-tools > :global(.mic-error) {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--space-3));
+  white-space: nowrap;
 }
 .hero-actions {
   display: flex;
@@ -168,9 +183,9 @@
     font-size: var(--text-xl);
   }
   :global(.app) .prompt-box textarea {
-    padding-right: calc(var(--space-3) + 40px);
+    padding-right: calc(var(--space-3) + 72px);
   }
-  .prompt-box > :global(.icon-button) {
+  .prompt-tools {
     right: var(--space-2);
     bottom: var(--space-2);
   }

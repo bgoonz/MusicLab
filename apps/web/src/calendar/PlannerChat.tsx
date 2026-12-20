@@ -43,7 +43,7 @@ import { AiUsage } from "../app/free-ai";
 import { RequestError } from "../app/RequestError";
 import { ServerError } from "../services/paid-limit";
 import { classes } from "../app/classes";
-import { Button, Card } from "../ui";
+import { Button, Card, Dictation } from "../ui";
 import styles from "./PlannerChat.module.css";
 
 const c = classes(styles);
@@ -192,7 +192,8 @@ export function PlannerChat({
             : {}),
           result: (event) => {
             const e = event as
-              { type?: string; plan?: PlannerReply } | undefined;
+              | { type?: string; plan?: PlannerReply }
+              | undefined;
             return e?.type === "plan" && e.plan ? { plan: e.plan } : undefined;
           },
           signal: controller.signal,
@@ -457,20 +458,26 @@ export function PlannerChat({
               void send();
             }}
           >
-            <textarea
-              rows={2}
+            <Dictation
               value={text}
-              placeholder="e.g. I have a recital in three weeks: Bb minor with fast arpeggios"
-              aria-label="Message the planner"
-              data-testid="planner-input"
-              onChange={(event) => setText(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.shiftKey) {
-                  event.preventDefault();
-                  void send();
-                }
-              }}
-            />
+              onChange={setText}
+              label="Speak to the planner"
+            >
+              <textarea
+                rows={2}
+                value={text}
+                placeholder="e.g. I have a recital in three weeks: Bb minor with fast arpeggios"
+                aria-label="Message the planner"
+                data-testid="planner-input"
+                onChange={(event) => setText(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.shiftKey) {
+                    event.preventDefault();
+                    void send();
+                  }
+                }}
+              />
+            </Dictation>
             {busy && abort.current ? (
               <Button
                 onClick={() => {

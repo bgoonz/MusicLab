@@ -38,7 +38,7 @@ interface Preset {
   grouping?: string;
 }
 const math = new Function(
-  `${block}; return { SIGNATURES, meterPlan, perBeat, subdivisionsFor, fitSubdivision, barSteps, canSwing, standardLevels, dotLevels, parsePattern, formatPattern, PRESETS, nextStepLevel, trainerTempo, tempoName, clockFace, silentBeat };`,
+  `${block}; return { SIGNATURES, meterPlan, perBeat, subdivisionsFor, fitSubdivision, barSteps, canSwing, standardLevels, dotLevels, parsePattern, formatPattern, PRESETS, nextStepLevel, trainerTempo, tempoName, clockFace, silentBeat, silentBar };`,
 )() as {
   SIGNATURES: Record<
     string,
@@ -60,6 +60,7 @@ const math = new Function(
   formatPattern: (levels: number[]) => string;
   PRESETS: Preset[];
   nextStepLevel: (level: number) => number;
+  silentBar: (bar: number, plan: string) => boolean;
   trainerTempo: (
     bar: number,
     bpm: number,
@@ -350,6 +351,38 @@ describe("Standard Metronome speed trainer", () => {
     expect(math.trainerTempo(4, 80, plan)).toBe(84);
     expect(math.trainerTempo(8, 98, plan)).toBe(100);
     expect(math.trainerTempo(12, 100, plan)).toBeNull();
+  });
+});
+
+describe("Standard Metronome silent bars", () => {
+  const heard = (plan: string, bars = 8) =>
+    Array.from({ length: bars }, (_, bar) =>
+      math.silentBar(bar, plan) ? "-" : "X",
+    ).join("");
+  it("clicks first, then goes silent for as many bars as asked, over and over", () => {
+    expect(heard("3-1")).toBe("XXX-XXX-");
+    expect(heard("2-2")).toBe("XX--XX--");
+    expect(heard("1-1")).toBe("X-X-X-X-");
+    expect(heard("4-4")).toBe("XXXX----");
+  });
+  it("never goes silent when it's off, or on a share of beats", () => {
+    for (const plan of ["0", "0.25", ""]) expect(heard(plan)).toBe("XXXXXXXX");
+  });
+  it("offers on the page what a routine can set, and nothing flashes", () => {
+    const offered = [
+      .../<select id="silent">([\s\S]*?)<\/select>/
+        .exec(source)![1]!
+        .matchAll(/value="([^"]+)"/g),
+    ].map((m) => m[1]);
+    const { settings = [] } = parseToolFile(source).manifest;
+    const values = (key: string) => {
+      const setting = settings.find((s) => s.key === key)!;
+      return setting.type === "select" ? setting.options.map(optionValue) : [];
+    };
+    expect(
+      new Set([...values("silentBars"), ...values("silentBeats")]),
+    ).toEqual(new Set(offered));
+    expect(source).not.toMatch(/flash/i); // Bryan, 19 December 2026: no flashing, in any view
   });
 });
 

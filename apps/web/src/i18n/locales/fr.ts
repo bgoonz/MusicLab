@@ -298,6 +298,7 @@ const catalog: Catalog = {
   "Works well with": "Fonctionne bien avec",
   "Ask about this page": "Poser une question sur cette page",
   "Ask about this page…": "Une question sur cette page…",
+  "Speak your question": "Posez votre question à voix haute",
   "Ask": "Demander",
   "How everything fits together →": "Comment tout s'articule →",
   "Hide on this page": "Masquer sur cette page",
@@ -1066,6 +1067,7 @@ const catalog: Catalog = {
   "Build": "Créer",
   "Build your own music tool": "Créez votre propre outil musical",
   "e.g. Practice switching between G, C and D chords with a countdown": "ex.\u00a0: S'exercer à enchaîner les accords G, C et D avec un compte à rebours",
+  "Speak your idea": "Dites votre idée à voix haute",
   "Build tool": "Créer l'outil",
   "Paste lesson notes": "Coller des notes de cours",
   "Move to my account": "Transférer vers mon compte",
@@ -1634,6 +1636,7 @@ const catalog: Catalog = {
   "{category} · saved {when}": "{category} · enregistré {when}",
 
   // tool/ToolPageLayout.tsx
+  "Customize with AI": "Personnaliser avec l'IA",
   "Open tuner": "Ouvrir l'accordeur",
   "Previous tool": "Outil précédent",
   "Next tool": "Outil suivant",
@@ -1655,6 +1658,15 @@ const catalog: Catalog = {
 
   // ui/DataGridImpl.tsx
   "Search {what}": "Rechercher dans {what}",
+
+  // ui/Dictation.tsx
+  "Allow the microphone for this site to speak instead of typing.": "Autorisez le micro pour ce site pour parler au lieu de taper.",
+  "No microphone was found.": "Aucun micro n'a été trouvé.",
+  "Speech needs an internet connection in this browser.": "Dans ce navigateur, la voix nécessite une connexion internet.",
+  "Couldn't hear that. Try again.": "Impossible d'entendre. Réessayez.",
+  "Couldn't start the microphone. Try again.": "Impossible de démarrer le micro. Réessayez.",
+  "Stop listening": "Arrêter l'écoute",
+  "Speak instead of typing": "Parler au lieu de taper",
 
   // ui/PageHeader.tsx
   "Breadcrumb": "Fil d'Ariane",
@@ -2051,8 +2063,8 @@ const catalog: Catalog = {
   "Pick Note, Interval, Scale or Chord, read what to write, tap it onto the staff (or type letters, # and - for sharps and flats) and press Check or Enter. Spelling counts: a note that sounds right but is spelled another way is wrong. The ones you miss come back more often; Challenge times a set of questions and keeps your best.": "Choisissez «\u00a0Note\u00a0», «\u00a0Interval\u00a0», «\u00a0Scale\u00a0» ou «\u00a0Chord\u00a0», lisez ce qu'il faut écrire, touchez la portée pour le placer (ou tapez des lettres, # et - pour les dièses et les bémols) et appuyez sur «\u00a0Check\u00a0» ou Entrée. L'orthographe compte\u00a0: une note qui sonne juste mais s'écrit autrement est fausse. Celles que vous ratez reviennent plus souvent\u00a0; «\u00a0Challenge\u00a0» chronomètre une série de questions et garde votre record.",
 
   // templates/standard-metronome.html
-  "A plain, everyday metronome. Pick a tempo and a time signature from 1/4 to 12/8 (with 2/2, and 5/8 and 7/8 groupings), add eighths, triplets or sixteenths, tap a beat to accent or silence it, and load a groove pattern or save your own.": "Un métronome simple, pour tous les jours. Choisissez un tempo et une mesure de 1/4 à 12/8 (avec 2/2 et les regroupements de 5/8 et 7/8), ajoutez des croches, des triolets ou des doubles croches, touchez un temps pour l'accentuer ou le couper, et chargez un motif de groove ou enregistrez le vôtre.",
-  "Set the tempo with − / +, the slider, the number or Tap tempo, then press Play. Choose the time signature and subdivision above the dots. Tap a dot to make that beat an accent, silent or normal. In 2/2 the tempo counts half notes; in 6/8, 9/8 and 12/8 it counts dotted quarters; in 3/8, 5/8 and 7/8 it counts eighths. Patterns, your own pattern, sounds, the flash, the count-in, the speed trainer, a practice timer and random silent beats are in Settings. For bars of silence, use the Timing Trainer.": "Réglez le tempo avec − / +, le curseur, le nombre ou «\u00a0Tap tempo\u00a0», puis appuyez sur «\u00a0Play\u00a0». Choisissez la mesure et la subdivision au-dessus des points. Touchez un point pour que ce temps soit accentué, muet ou normal. En 2/2, le tempo compte des blanches\u00a0; en 6/8, 9/8 et 12/8, des noires pointées\u00a0; en 3/8, 5/8 et 7/8, des croches. Les motifs, votre propre motif, les sons, le flash, le décompte, l'entraîneur de vitesse, un minuteur de travail et des temps muets au hasard sont dans «\u00a0Settings\u00a0». Pour des mesures de silence, utilisez Timing Trainer.",
+  "An everyday metronome with everything in view: any tempo, time signatures from 1/4 to 12/8, eighths, triplets or sixteenths, and a tap on any beat to accent or silence it. Let it go silent for a few bars to test your time, speed up as you play, or click a groove.": "Un métronome de tous les jours avec tout sous les yeux\u00a0: n'importe quel tempo, mesures de 1/4 à 12/8, croches, triolets ou doubles croches, et un toucher sur n'importe quel temps pour l'accentuer ou le couper. Laissez-le se taire quelques mesures pour tester votre sens du tempo, laissez-le accélérer pendant que vous jouez, ou faites-lui jouer un groove en guise de clic.",
+  "Set the tempo with − / +, the slider, the number or Tap tempo, then press Play. Tap a dot to make that beat an accent, silent or normal. Go silent drops the click for whole bars, or for beats at random: keep playing, and hear whether you are still together when it comes back. Speed up raises the tempo every few bars until it reaches yours, and puts it back when you stop. Pattern clicks a groove in place of plain beats; to make your own, open Settings. In 2/2 the tempo counts half notes; in 6/8, 9/8 and 12/8 it counts dotted quarters; in 3/8, 5/8 and 7/8 it counts eighths.": "Réglez le tempo avec − / +, le curseur, le nombre ou «\u00a0Tap tempo\u00a0», puis appuyez sur «\u00a0Play\u00a0». Touchez un point pour que ce temps soit accentué, muet ou normal. «\u00a0Go silent\u00a0» coupe le clic pendant des mesures entières, ou sur des temps au hasard\u00a0: continuez à jouer et écoutez si vous êtes encore ensemble quand il revient. «\u00a0Speed up\u00a0» monte le tempo toutes les quelques mesures jusqu'à atteindre le vôtre, et le remet quand vous vous arrêtez. «\u00a0Pattern\u00a0» fait cliquer un groove à la place des temps simples\u00a0; pour créer le vôtre, ouvrez «\u00a0Settings\u00a0». En 2/2, le tempo compte des blanches\u00a0; en 6/8, 9/8 et 12/8, des noires pointées\u00a0; en 3/8, 5/8 et 7/8, des croches.",
 
   // templates/tab-riff-trainer.html
   "Learn a guitar or bass riff from tab: write it, import it, or pick one, loop the bars you need, and let the speed trainer raise the tempo as it gets clean.": "Apprenez un riff de guitare ou de basse à partir d'une tablature\u00a0: écrivez-le, importez-le ou choisissez-en un, bouclez les mesures dont vous avez besoin et laissez l'entraîneur de vitesse monter le tempo à mesure que ça devient propre.",

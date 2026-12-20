@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { hasAccounts, toolFrame, fromMenu } from "./helpers";
+import { hasAccounts, toolFrame } from "./helpers";
 
 test("each built-in tool has a public practice page that plays without an account", async ({
   page,
@@ -34,7 +34,7 @@ test("each built-in tool has a public practice page that plays without an accoun
   await expect(page.getByTestId("practice-title")).toHaveText(
     "Sing-Back Intervals and Melodies",
   );
-  await fromMenu(page, "edit-tool");
+  await page.getByTestId("edit-tool").click(); // in the bar
   await expect(page).toHaveURL(/\/templates\/sing-back\/edit$/);
   await expect(page).toHaveTitle("Build a tool | Practice Lab"); // the next page sets its own title
 });

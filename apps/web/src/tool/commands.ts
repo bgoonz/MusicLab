@@ -26,6 +26,8 @@ export interface ToolCommand {
   to?: string;
   href?: string;
   danger?: boolean;
+  /** Shown in the menu on phones only: wider screens have it as a button in the bar (Customize). */
+  phoneOnly?: boolean;
   disabled?: boolean;
   testId?: string;
 }

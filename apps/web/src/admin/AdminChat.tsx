@@ -9,7 +9,7 @@ import {
 import { useServices } from "../app/services";
 import { Text } from "../app/RichText";
 import { classes } from "../app/classes";
-import { Card } from "../ui";
+import { Card, Dictation } from "../ui";
 import {
   adminChatInfo,
   askAdminChat,
@@ -280,16 +280,22 @@ export function AdminChat() {
           </div>
 
           <form className={c("chat-form")} onSubmit={submit}>
-            <textarea
-              rows={3}
-              maxLength={12_000}
+            <Dictation
               value={draft}
-              placeholder="Ask about the website…"
-              aria-label="Question for the admin chat"
-              data-testid="admin-chat-input"
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={onKey}
-            />
+              onChange={setDraft}
+              label="Speak your question"
+            >
+              <textarea
+                rows={3}
+                maxLength={12_000}
+                value={draft}
+                placeholder="Ask about the website…"
+                aria-label="Question for the admin chat"
+                data-testid="admin-chat-input"
+                onChange={(event) => setDraft(event.target.value)}
+                onKeyDown={onKey}
+              />
+            </Dictation>
             <div className={c("row")}>
               <label className={c("row small")}>
                 <span>Model</span>

@@ -1,4 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import {
+  recognizer,
+  speechSupported,
+  type Recognition,
+} from "../services/speech";
 
 /**
  * Live speech-to-text for this side of the call, using the browser's built-in recognizer (Chrome,
@@ -6,39 +11,7 @@ import { useEffect, useRef, useState } from "react";
  * already knows who said it. It's free, but Chrome sends the audio to Google's speech service.
  */
 
-interface RecognitionResult {
-  readonly isFinal: boolean;
-  readonly 0: { readonly transcript: string };
-}
-
-interface RecognitionEvent {
-  readonly resultIndex: number;
-  readonly results: ArrayLike<RecognitionResult>;
-}
-
-interface Recognition {
-  continuous: boolean;
-  interimResults: boolean;
-  lang: string;
-  start(): void;
-  abort(): void;
-  onresult: ((event: RecognitionEvent) => void) | null;
-  onerror: ((event: { error: string }) => void) | null;
-  onend: (() => void) | null;
-}
-
-type RecognitionConstructor = new () => Recognition;
-
-function recognizer(): RecognitionConstructor | null {
-  if (typeof window === "undefined") return null;
-  const w = window as unknown as {
-    SpeechRecognition?: RecognitionConstructor;
-    webkitSpeechRecognition?: RecognitionConstructor;
-  };
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
-}
-
-export const speechSupported = () => recognizer() !== null;
+export { speechSupported };
 
 /** Transcribes while `enabled`, calling `onPhrase` with each finished phrase. */
 export function useTranscriber(

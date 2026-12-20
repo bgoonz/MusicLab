@@ -18,7 +18,7 @@ import { useWarmAppCheck } from "../app/useWarmAppCheck";
 import { ServerError } from "../services/paid-limit";
 import { askHelp, fetchCredits, helpAvailable } from "../services/help";
 import { classes } from "../app/classes";
-import { Button, ButtonLink, Card, IconButton } from "../ui";
+import { Button, ButtonLink, Card, Dictation, IconButton } from "../ui";
 import { Answer } from "./Answer";
 import { ActionError, useSignIn } from "../app/action";
 import { toolsForHelp } from "./context";
@@ -304,22 +304,28 @@ export function HelpPanel() {
         <label className="sr-only" htmlFor="help-question">
           Ask about this page
         </label>
-        <textarea
-          id="help-question"
-          ref={input}
-          rows={2}
+        <Dictation
           value={draft}
-          maxLength={HELP_MAX_MESSAGE}
-          placeholder="Ask about this page…"
-          data-testid="help-input"
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey) {
-              event.preventDefault();
-              void send(draft);
-            }
-          }}
-        />
+          onChange={setDraft}
+          label="Speak your question"
+        >
+          <textarea
+            id="help-question"
+            ref={input}
+            rows={2}
+            value={draft}
+            maxLength={HELP_MAX_MESSAGE}
+            placeholder="Ask about this page…"
+            data-testid="help-input"
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                void send(draft);
+              }
+            }}
+          />
+        </Dictation>
         <Button
           type="submit"
           variant="primary"

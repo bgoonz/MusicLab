@@ -7,9 +7,9 @@
  * no longer runs the way the bench runs it, or a path gave no readings). The report goes to
  * `.cache/listening-bench/chords-report.md`.
  *
- * Short by default, so it runs with the other tests (C's nine chords on piano and one guitar). The full
- * run is one command: `npm run listen:chords` (`LISTEN_FULL=1`), every root on all four instruments,
- * about a quarter of an hour.
+ * Short by default, so it runs with the other tests: the microphone path hears C's nine chords on piano
+ * and one guitar, Basic Pitch three of them on piano. The full run is one command:
+ * `npm run listen:chords` (`LISTEN_FULL=1`), every root on all four instruments, about a quarter of an hour.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -43,11 +43,7 @@ import {
   scoreMic,
   type Case,
 } from "./chords/report";
-import {
-  tensorCount,
-  theory,
-  transcribeClip,
-} from "./chords/recording-path";
+import { tensorCount, theory, transcribeClip } from "./chords/recording-path";
 import { apply, seedOf, type Condition } from "./tuner/conditions";
 import { CACHE, canDecode, RATE } from "./tuner/samples";
 
@@ -64,6 +60,17 @@ const MIC_CONDITIONS: Condition[] = FULL
 const RECORDING_CONDITIONS: Condition[] = FULL
   ? ["clean", "phone mic"]
   : ["clean"];
+/**
+ * Basic Pitch takes seconds a clip, so the short run sends it three chords on one instrument: enough to
+ * show the path still works and leaks no tensors. All 18 took about 85 s of the unit run under load
+ * (20 December test trim); the measurement itself is `npm run listen:chords`.
+ */
+const recordingRuns = (): [Instrument, Chord][] =>
+  FULL
+    ? PLAYERS.flatMap((i) => chords().map((c): [Instrument, Chord] => [i, c]))
+    : chords()
+        .filter((c) => ["", "m", "7"].includes(c.quality.suffix))
+        .map((c): [Instrument, Chord] => ["piano", c]);
 /** The mic readings judged start once the whole spectrum window is inside the ringing chord. */
 const JUDGE_FROM = STRUM_AT + 0.2;
 
@@ -197,29 +204,28 @@ describe("chord bench", () => {
   );
 
   it.skipIf(!canDecode())(
-    "the recording path, every chord through Basic Pitch",
+    "the recording path, chords through Basic Pitch (every chord in the full run)",
     { timeout: LONG },
     async () => {
       let tensors: number | undefined;
-      for (const instrument of PLAYERS)
-        for (const c of chords())
-          for (const condition of RECORDING_CONDITIONS) {
-            const recording = await hearRecording(
-              c,
-              heard(c, instrument, condition),
-            );
-            const at = cases.find(
-              (other) =>
-                other.instrument === instrument &&
-                other.condition === condition &&
-                other.chord.name === c.name,
-            );
-            if (at) at.recording = recording;
-            else cases.push({ chord: c, instrument, condition, recording });
-            // The model's tensors must not pile up over hundreds of clips.
-            tensors ??= tensorCount();
-            expect(tensorCount()).toBeLessThanOrEqual(tensors + 5);
-          }
+      for (const [instrument, c] of recordingRuns())
+        for (const condition of RECORDING_CONDITIONS) {
+          const recording = await hearRecording(
+            c,
+            heard(c, instrument, condition),
+          );
+          const at = cases.find(
+            (other) =>
+              other.instrument === instrument &&
+              other.condition === condition &&
+              other.chord.name === c.name,
+          );
+          if (at) at.recording = recording;
+          else cases.push({ chord: c, instrument, condition, recording });
+          // The model's tensors must not pile up over hundreds of clips.
+          tensors ??= tensorCount();
+          expect(tensorCount()).toBeLessThanOrEqual(tensors + 5);
+        }
       for (const condition of RECORDING_CONDITIONS) {
         const list = cases.filter((c) => c.condition === condition);
         expect(recordingSummary(list).chords, condition).toBeGreaterThan(0);

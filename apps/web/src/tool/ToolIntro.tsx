@@ -52,7 +52,10 @@ export function ToolIntro({
 }) {
   if (permissions.length === 0 && !instructions) return null;
   return (
-    <div className={c("tool-intro", firstStep && "tool-quick-start")}>
+    <div
+      className={c("tool-intro", firstStep && "tool-quick-start")}
+      data-tool-intro=""
+    >
       <details className={c("how-to")} data-testid="how-to">
         <summary>
           <span>

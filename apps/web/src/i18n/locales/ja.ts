@@ -298,6 +298,7 @@ const catalog: Catalog = {
   "Works well with": "相性のよいページ",
   "Ask about this page": "このページについて質問",
   "Ask about this page…": "このページについて質問…",
+  "Speak your question": "質問を話して入力",
   "Ask": "質問",
   "How everything fits together →": "全体のしくみ →",
   "Hide on this page": "このページでは表示しない",
@@ -1066,6 +1067,7 @@ const catalog: Catalog = {
   "Build": "作る",
   "Build your own music tool": "自分だけの音楽ツールを作る",
   "e.g. Practice switching between G, C and D chords with a countdown": "例：カウントダウン付きで G、C、D のコードチェンジを練習",
+  "Speak your idea": "アイデアを話して入力",
   "Build tool": "ツールを作成",
   "Paste lesson notes": "レッスンメモを貼り付け",
   "Move to my account": "アカウントに移す",
@@ -1634,6 +1636,7 @@ const catalog: Catalog = {
   "{category} · saved {when}": "{category} · {when}に保存",
 
   // tool/ToolPageLayout.tsx
+  "Customize with AI": "AIでカスタマイズ",
   "Open tuner": "チューナーを開く",
   "Previous tool": "前のツール",
   "Next tool": "次のツール",
@@ -1655,6 +1658,15 @@ const catalog: Catalog = {
 
   // ui/DataGridImpl.tsx
   "Search {what}": "{what}を検索",
+
+  // ui/Dictation.tsx
+  "Allow the microphone for this site to speak instead of typing.": "入力の代わりに話すには、このサイトでマイクを許可してください。",
+  "No microphone was found.": "マイクが見つかりません。",
+  "Speech needs an internet connection in this browser.": "このブラウザーでは音声入力にインターネット接続が必要です。",
+  "Couldn't hear that. Try again.": "聞き取れませんでした。もう一度お試しください。",
+  "Couldn't start the microphone. Try again.": "マイクを開始できませんでした。もう一度お試しください。",
+  "Stop listening": "聞き取りを停止",
+  "Speak instead of typing": "入力せずに話す",
 
   // ui/PageHeader.tsx
   "Breadcrumb": "パンくずリスト",
@@ -2051,8 +2063,8 @@ const catalog: Catalog = {
   "Pick Note, Interval, Scale or Chord, read what to write, tap it onto the staff (or type letters, # and - for sharps and flats) and press Check or Enter. Spelling counts: a note that sounds right but is spelled another way is wrong. The ones you miss come back more often; Challenge times a set of questions and keeps your best.": "「Note」「Interval」「Scale」「Chord」のどれかを選び、書く内容を読んで五線にタップで書き込み（または文字と、シャープは #、フラットは - を入力し）、「Check」か Enter を押します。綴りも採点されます。音が合っていても別の書き方をした音は不正解です。間違えたものほどよく出てきます。「Challenge」は一連の問題の時間を計り、自己ベストを保存します。",
 
   // templates/standard-metronome.html
-  "A plain, everyday metronome. Pick a tempo and a time signature from 1/4 to 12/8 (with 2/2, and 5/8 and 7/8 groupings), add eighths, triplets or sixteenths, tap a beat to accent or silence it, and load a groove pattern or save your own.": "シンプルな普段使いのメトロノーム。テンポと、1/4から12/8までの拍子（2/2、5/8と7/8のグループ分けも）を選び、8分、3連、16分を加えられます。拍をタップしてアクセントやミュートにしたり、グルーヴのパターンを読み込んだり、自分のパターンを保存したりできます。",
-  "Set the tempo with − / +, the slider, the number or Tap tempo, then press Play. Choose the time signature and subdivision above the dots. Tap a dot to make that beat an accent, silent or normal. In 2/2 the tempo counts half notes; in 6/8, 9/8 and 12/8 it counts dotted quarters; in 3/8, 5/8 and 7/8 it counts eighths. Patterns, your own pattern, sounds, the flash, the count-in, the speed trainer, a practice timer and random silent beats are in Settings. For bars of silence, use the Timing Trainer.": "テンポを − / +、スライダー、数値、または「Tap tempo」で設定し、「Play」を押します。拍子と分割は点の上で選びます。点をタップすると、その拍がアクセント、無音、通常に切り替わります。2/2 では2分音符、6/8・9/8・12/8 では付点4分音符、3/8・5/8・7/8 では8分音符でテンポを数えます。パターン、自作パターン、音色、フラッシュ、カウントイン、スピードトレーナー、練習タイマー、ランダムな無音拍は「Settings」にあります。無音の小節を入れたいときは Timing Trainer を使いましょう。",
+  "An everyday metronome with everything in view: any tempo, time signatures from 1/4 to 12/8, eighths, triplets or sixteenths, and a tap on any beat to accent or silence it. Let it go silent for a few bars to test your time, speed up as you play, or click a groove.": "すべてが見渡せる普段使いのメトロノーム。好きなテンポ、1/4から12/8までの拍子、8分・3連・16分、そして拍をタップしてアクセントや無音にできます。数小節だけ無音にして自分のタイム感を試したり、演奏しながら少しずつ速くしたり、グルーヴでクリックを鳴らしたりできます。",
+  "Set the tempo with − / +, the slider, the number or Tap tempo, then press Play. Tap a dot to make that beat an accent, silent or normal. Go silent drops the click for whole bars, or for beats at random: keep playing, and hear whether you are still together when it comes back. Speed up raises the tempo every few bars until it reaches yours, and puts it back when you stop. Pattern clicks a groove in place of plain beats; to make your own, open Settings. In 2/2 the tempo counts half notes; in 6/8, 9/8 and 12/8 it counts dotted quarters; in 3/8, 5/8 and 7/8 it counts eighths.": "テンポを − / +、スライダー、数値、または「Tap tempo」で設定し、「Play」を押します。点をタップすると、その拍がアクセント、無音、通常に切り替わります。「Go silent」は、小節まるごと、またはランダムな拍でクリックを止めます。そのまま弾き続け、クリックが戻ったときにまだ合っているかを聞きます。「Speed up」は数小節ごとにテンポを上げ、自分のテンポに達するまで続け、止めると元に戻します。「Pattern」は普通の拍の代わりにグルーヴでクリックを鳴らします。自分のパターンを作るには「Settings」を開きます。2/2 では2分音符、6/8・9/8・12/8 では付点4分音符、3/8・5/8・7/8 では8分音符でテンポを数えます。",
 
   // templates/tab-riff-trainer.html
   "Learn a guitar or bass riff from tab: write it, import it, or pick one, loop the bars you need, and let the speed trainer raise the tempo as it gets clean.": "タブ譜からギターやベースのリフを覚えます。書く、読み込む、選ぶのいずれかで用意し、必要な小節をループして、きれいに弾けるようになるとスピードトレーナーがテンポを上げていきます。",

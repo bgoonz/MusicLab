@@ -329,9 +329,13 @@ test("reporting uses a form, copies and originals are different actions, and lis
   await page.getByTestId("community-list").getByRole("link").first().click();
   const menu = page.getByTestId("tool-menu-list");
   await page.getByTestId("tool-menu").click();
-  await expect(menu.getByTestId("edit-original")).toHaveText("Customize");
   await expect(menu.getByTestId("add-to-library")).toHaveCount(0);
-  await menu.getByTestId("edit-original").click();
+  await page.keyboard.press("Escape");
+  // Customize with AI is in the bar (Bryan, 19 December).
+  await expect(page.getByTestId("edit-original")).toHaveText(
+    "Customize with AI",
+  );
+  await page.getByTestId("edit-original").click();
   await expect(page).toHaveURL(/\/t\/walk-drill-abc123\/edit$/);
   await page.goBack();
 
@@ -944,24 +948,4 @@ test("a Community tool page that can't load shows the tool layout, then Retry af
   await page.evaluate(() => localStorage.removeItem("test:community-reads"));
   await page.getByTestId("community-load-retry").click();
   await expect(page.getByTestId("community-title")).toHaveText("Held Drill");
-});
-
-test("a Community tool page whose read fails says why and retries, never 'not published' (pass 3, C5)", async ({
-  page,
-}) => {
-  await holdCommunityReads(page);
-  await seedCommunity(page, [
-    { id: "someone-failed-drill", title: "Failed Drill" },
-  ]);
-  await page.evaluate(() =>
-    localStorage.setItem("test:community-reads", "fail"),
-  );
-  await page.goto("/community/someone-failed-drill");
-  await expect(page.getByTestId("community-load-failed")).toContainText(
-    "This tool didn't load.",
-  );
-  await expect(page.getByText("isn't published any more")).toHaveCount(0);
-  await page.evaluate(() => localStorage.removeItem("test:community-reads"));
-  await page.getByTestId("community-load-retry").click();
-  await expect(page.getByTestId("community-title")).toHaveText("Failed Drill");
 });
