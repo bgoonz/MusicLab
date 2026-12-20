@@ -196,6 +196,8 @@ test.describe("Loop a Passage (Video Loop Practice and Transcribe by Ear until 1
     await expect(frame.getByLabel("Video link")).toHaveValue(
       "https://youtu.be/M7lc1UVf-VE",
     );
+    // Until 20 December 2026 this round logged a ResizeObserver loop error.
+    await noErrors(page);
   });
 
   test("Transcribe by Ear's saved settings come into My recording; the video's stay its own", async ({

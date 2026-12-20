@@ -1746,7 +1746,7 @@
     });
   }
 
-  /** `real`'s members, read live; listeners (on…, every) are tracked so the mode can drop them. */
+  /** `real`'s members, read live; listeners (on…, on, every) are tracked so the mode can drop them. */
   function tracked(real, offs) {
     const out = {};
     const keys = new Set();
@@ -1763,7 +1763,8 @@
         get() {
           const value = real[key];
           if (typeof value !== "function") return value;
-          if (!/^on[A-Z]/.test(key) && key !== "every") return value.bind(real);
+          if (!/^on[A-Z]/.test(key) && key !== "on" && key !== "every")
+            return value.bind(real);
           return (...args) => {
             const off = value.apply(real, args);
             if (typeof off === "function") offs.push(off);

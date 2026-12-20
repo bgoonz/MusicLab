@@ -222,7 +222,7 @@ function simulate(run: Run) {
 describe("Polyrhythm Trainer manifest", () => {
   it("offers the microphone for clapping, with its permission", () => {
     const { manifest } = parseToolFile(source);
-    expect(manifest.version).toBe(10);
+    expect(manifest.version).toBe(11);
     expect(manifest.permissions).toContain("microphone");
     const input = manifest.settings!.find((s) => s.key === "input")!;
     expect(

@@ -509,6 +509,9 @@ test.describe("Timing Trainer (Gap Click Ramp, Offbeat Click Ladder and Tempo Sw
     await expect(frame.locator("#meter")).toHaveValue("3");
     await choose(page, "offbeats");
     await expect(frame.locator("#bpm")).toHaveValue("132");
+    // Until 20 December 2026 leaving a drill while it played, then changing meter and tempo, logged
+    // "Cannot set properties of null (setting 'hidden')".
+    await noErrors(page);
   });
 
   test("the old tools' saved settings come into their drills", async ({

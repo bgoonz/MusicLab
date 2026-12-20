@@ -28,9 +28,9 @@ const STILL_TOO_TALL: Record<string, number> = {};
 
 /**
  * Tools whose frame scrolls sideways at 360 px, and by how many pixels (the same rule: each number only goes
- * down). Found by this sweep on 20 December 2026: Rhythm Reading's tool runs 1 px past a 360 px screen in WebKit.
+ * down). Empty since 20 December 2026, when Rhythm Reading's 1 px in WebKit was fixed.
  */
-const STILL_TOO_WIDE_AT_360: Record<string, number> = { "rhythm-reading": 1 };
+const STILL_TOO_WIDE_AT_360: Record<string, number> = {};
 
 const templatesDir = fileURLToPath(
   new URL("../../templates/", import.meta.url),
@@ -263,6 +263,64 @@ for (const scheme of ["light", "dark"] as const) {
     }
   });
 }
+
+/**
+ * States the sweep above doesn't reach, left past the screen by the template refactor until 20 December 2026:
+ * the Polyrhythm Trainer in Tap (its pads; a phone opens on the microphone) ran 56 px past, and Staff Reader's
+ * Intervals after a wrong answer, with its hint, 65 px.
+ */
+test("polyrhythm trainer in Tap, its pads showing, fits one phone screen", async ({
+  page,
+}) => {
+  await page.goto("/templates/polyrhythm-trainer");
+  await overflowBelow(page);
+  await choose(page, "input", "tap");
+  const tool = toolPage(page);
+  await expect(tool.locator("#pads")).toBeVisible();
+  for (const voices of ["b", "both"]) {
+    await choose(page, "play", voices);
+    const below = await overflowBelow(page);
+    expect(
+      below,
+      `Tap, ${voices}: ${below}px past the first screen`,
+    ).toBeLessThanOrEqual(0);
+    expect(await innerScroll(page)).toBeLessThanOrEqual(1);
+    await expect(tool.locator("#pads")).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test("staff reader: Intervals after a wrong answer, with its hint, fits one phone screen", async ({
+  page,
+}) => {
+  await page.goto("/templates/note-reader");
+  await overflowBelow(page);
+  const tool = toolPage(page);
+  await tool.evaluate(() =>
+    document
+      .querySelector<HTMLElement>('#read-switch [data-read="intervals"]')!
+      .click(),
+  );
+  await expect(tool.locator('#read-switch [data-read="intervals"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  // The first answer (a minor 2nd) is wrong unless the question is a minor 2nd: then go on to the next one.
+  const first = tool.locator("#rowSingle .lab-choices button").first();
+  await expect(first).toBeVisible();
+  for (let i = 0; i < 4; i++) {
+    await first.press("Enter");
+    await expect(tool.locator("#next")).toBeVisible();
+    if (await tool.locator("#feedback.lab-bad").count()) break;
+    await tool.locator("#next").press("Enter");
+  }
+  await expect(tool.locator("#feedback")).toHaveClass(/lab-bad/);
+  await expect(tool.locator("#pairHint")).not.toBeEmpty();
+  const below = await overflowBelow(page);
+  expect(below, `${below}px past the first screen`).toBeLessThanOrEqual(0);
+  expect(await innerScroll(page)).toBeLessThanOrEqual(1);
+  for (const id of ["#staff", "#feedback", "#pairHint", "#next", "#hear"])
+    await expect(tool.locator(id)).toBeInViewport({ ratio: 1 });
+});
 
 /**
  * An AI-built quiz like Bryan's own Fretboard Intervals, laid out the way templates/README.md asks: the scores,

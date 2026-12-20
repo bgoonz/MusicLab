@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "video-loop-practice",
-    "version": 10,
+    "version": 11,
     "sdkVersion": "0",
     "title": "Loop a Passage",
     "description": "Play it, get the chords: record yourself or open a song and get a chord chart with the key and tempo. Or loop a passage of a YouTube, TikTok or Facebook video or your own recording, count clean reps, speed up each pass and mark the phrases.",
@@ -2565,7 +2565,7 @@
     });
   }
 
-  /** `real`'s members, read live; listeners (on…, every) are tracked so the mode can drop them. */
+  /** `real`'s members, read live; listeners (on…, on, every) are tracked so the mode can drop them. */
   function tracked(real, offs) {
     const out = {};
     const keys = new Set();
@@ -2582,7 +2582,8 @@
         get() {
           const value = real[key];
           if (typeof value !== "function") return value;
-          if (!/^on[A-Z]/.test(key) && key !== "every") return value.bind(real);
+          if (!/^on[A-Z]/.test(key) && key !== "on" && key !== "every")
+            return value.bind(real);
           return (...args) => {
             const off = value.apply(real, args);
             if (typeof off === "function") offs.push(off);

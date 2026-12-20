@@ -137,9 +137,23 @@ export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
     }
     /** With the midi attribute, keys played on a MIDI keyboard light up and fire "note" events too. */
     protected subscribe() {
-      const resize = new ResizeObserver(() => this.#fit());
+      // Fitting can show or hide the octave buttons, which changes the keyboard's own height: fit on the next
+      // frame, not inside the resize notification, or the browser reports a ResizeObserver loop (a keyboard
+      // hidden until a recording opens, in Loop a Passage, 20 December 2026).
+      let frame = 0;
+      const resize = new ResizeObserver(() => {
+        if (frame) return;
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          this.#fit();
+        });
+      });
       resize.observe(this);
-      this.cleanups.push(() => resize.disconnect());
+      this.cleanups.push(() => {
+        resize.disconnect();
+        cancelAnimationFrame(frame);
+        frame = 0;
+      });
       this.cleanups.push(computerKeys.register(this));
       this.cleanups.push(() => {
         for (const release of this.#releases.values()) release();
