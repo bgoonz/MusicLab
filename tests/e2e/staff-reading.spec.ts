@@ -195,19 +195,19 @@ test("key signature reader: names the key, and explains a miss", async ({
 
 // note-reader:scales is the Staff Reader's Scales (Scale Reader until 11 December 2026).
 for (const entry of ["note-reader:scales", "key-signature-reader"])
-  test(`${entry}: a challenge locks its options and says why (batch 9)`, async ({
-    page,
-  }) => {
+  // It used to lock them (batch 9: nothing half-applies).
+  test(`${entry}: a new choice in a challenge ends it`, async ({ page }) => {
     const [id, read] = entry.split(":") as [string, string | undefined];
     const { frame } = await open(page, id, read);
-    const note = frame.getByText("Stop to change these.");
-    await expect(note).toBeHidden();
     await press(frame.locator("#challenge"));
     await expect(frame.locator("#challenge")).toHaveText("Stop challenge");
-    await expect(frame.locator("#clef")).toBeDisabled();
-    await expect(note).toBeVisible();
+    await expect(frame.locator("#challengeStats")).toBeVisible();
     await press(frame.locator("#challenge"));
     await expect(frame.locator("#challenge")).toHaveText("Challenge");
-    await expect(frame.locator("#clef")).toBeEnabled();
-    await expect(note).toBeHidden();
+    await press(frame.locator("#challenge"));
+    await expect(frame.locator("#challenge")).toHaveText("Stop challenge");
+    await frame.locator("#clef").selectOption("bass");
+    await expect(frame.locator("#challenge")).toHaveText("Challenge");
+    await expect(frame.locator("#practiceStats")).toBeVisible();
+    await expect(frame.locator("#staff")).toHaveAttribute("clef", "bass");
   });

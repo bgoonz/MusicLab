@@ -148,7 +148,7 @@ export const RETIRED_PRESETS: Readonly<
   "key-signature-writer": { task: "write" },
   // 11 December 2026, Bryan (docs/plans/template-reduction-2.md)
   "fretboard-finder": { tool: "finder" },
-  "scale-reader": { read: "scales", race: "60s" },
+  "scale-reader": { read: "scales" },
   "chord-quality-ear": { hear: "chords" },
   "scale-ear": { hear: "scales" },
   "pop-schema-ear": { hear: "progressions" },
@@ -177,9 +177,6 @@ export const RETIRED_KEYS: Readonly<
     hold: "droneHold",
   },
   "improv-jam-tracks": { show: "scale" },
-  // The two readers' challenge length is the reader's race setting now ("20q" falls back to "20").
-  "interval-reader": { challenge: "race" },
-  "chord-reader": { challenge: "race" },
   "key-signature-writer": { most: "writeMost" },
   // 11 December 2026, Bryan (docs/plans/template-reduction-2.md)
   "fretboard-finder": {
@@ -190,12 +187,11 @@ export const RETIRED_KEYS: Readonly<
   "scale-reader": {
     types: "scaleTypes",
     direction: "scaleDirection",
-    challenge: "race",
   },
   "chord-quality-ear": { mode: "chordPlay" },
   "offbeat-click-ladder": { bpm: "offbeatBpm", bars: "offbeatBars" },
   "tempo-switch-practice": { bars: "switchBars" },
-  "wait-mode-play-along": { mode: "waitMode", octaves: "waitOctaves" },
+  "wait-mode-play-along": { mode: "waitMode" },
   // 12 December 2026, Bryan (docs/plans/template-reduction-3.md)
   "transcribe-helper": { gap: "recordingGap" },
   "media-speed-trainer": { gap: "recordingGap" },

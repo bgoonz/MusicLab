@@ -120,10 +120,13 @@ test("the note reader offers a MIDI keyboard and explains if it can't connect", 
   await expect(page.getByTestId("permissions")).toContainText(
     "Uses MIDI keyboards",
   );
-  await frame.locator("#connect").click();
+  // One press; the keys on screen stay.
+  await frame.locator("#listen").click();
+  await expect(frame.locator("#input")).toHaveValue("midi");
+  await expect(frame.locator("lab-keyboard")).toBeVisible();
   // Headless Chromium has no MIDI devices; either way the tool must say what happened.
   await expect(async () => {
-    const connect = (await frame.locator("#connect").textContent()) ?? "";
+    const connect = (await frame.locator("#listen").textContent()) ?? "";
     const feedback = (await frame.locator("#feedback").textContent()) ?? "";
     expect(/^MIDI/.test(connect) || /MIDI/.test(feedback)).toBe(true);
   }).toPass({ timeout: 8_000 });
@@ -144,16 +147,19 @@ test("a race takes keys on screen, can be stopped, and keeps a best", async ({
   await expect(frame.locator("#feedback")).toHaveText(
     "Race stopped. Back to practice.",
   );
-  await expect(frame.locator("#clef")).toBeEnabled();
-  await expect(frame.locator("#locked")).toHaveJSProperty("hidden", true);
+
+  // So does a new clef, whose notes wouldn't be the same race (batch 9: nothing half-applies).
+  await race.click();
+  await expect(race).toHaveText("Stop race");
+  await frame.locator("#clef").selectOption("bass");
+  await expect(race).toHaveText("Race");
+  await expect(frame.locator("#staff")).toHaveAttribute("clef", "bass");
+  await frame.locator("#clef").selectOption("treble");
 
   await race.click();
   await expect(frame.locator("#feedback")).toHaveText("Play each note.", {
     timeout: 4_000,
   });
-  await expect(frame.locator("#clef")).toBeDisabled();
-  // The note under Advanced says why (batch 9).
-  await expect(frame.locator("#locked")).toHaveJSProperty("hidden", false);
   const midi = (await sandbox.evaluate(
     "lab.theory.Note.midi(target)",
   )) as number;
