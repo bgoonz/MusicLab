@@ -184,7 +184,7 @@ export function toMusicXML(score: SongScore): string {
             : `<beat-unit>quarter</beat-unit><per-minute>${tempo}</per-minute>`;
           body += `<direction placement="above"><direction-type><metronome>${unit}</metronome></direction-type><sound tempo="${tempo}"/></direction>`;
           if (score.swing)
-            body += `<direction placement="above"><direction-type><words>Swing</words></direction-type></direction>`;
+            body += `<direction placement="above"><direction-type><words>Swing</words></direction-type><sound><swing><first>2</first><second>1</second><swing-type>eighth</swing-type></swing></sound></direction>`;
         }
       }
       const section =

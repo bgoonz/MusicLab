@@ -9,6 +9,7 @@ import {
   toMusicXML,
   toMidiTracks,
 } from "./score";
+import { hasSwing } from "../sheet-timing";
 import { joinNotes } from "./lines";
 import { reduceChords } from "./reduce";
 import { findRhythm } from "./rhythm";
@@ -750,6 +751,18 @@ describe("transcription plan baseline", () => {
       ]); // twelve ticks a beat
       // Odd but recorded: the meter found for this unbarred line is 2/4, not 4/4.
       expect(score.meter).toEqual({ beats: 2, beatType: 4 });
+    });
+
+    it("toMusicXML writes the Swing words and the standard swing direction, only for a swung score", () => {
+      const xml = toMusicXML(score);
+      expect(xml).toContain("<words>Swing</words>");
+      expect(xml).toContain(
+        "<sound><swing><first>2</first><second>1</second><swing-type>eighth</swing-type></swing></sound>",
+      );
+      expect(hasSwing(xml)).toBe(true);
+      const straight = toMusicXML({ ...score, swing: false });
+      expect(straight).not.toContain("<swing>");
+      expect(straight).not.toContain("Swing");
     });
 
     it("toMidiTracks (unchanged) places the second attack 250 ms after the beat; toMidiSong's performance mode keeps 333 ms, below", () => {
