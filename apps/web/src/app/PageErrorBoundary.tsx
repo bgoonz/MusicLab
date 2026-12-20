@@ -4,10 +4,12 @@ import { Button, PageHeader } from "../ui";
 import { classes } from "./classes";
 import {
   isChunkLoadError,
+  isLeaving,
   isReloading,
   onRecoveryChange,
   recoverFromStaleChunk,
 } from "./chunk-recovery";
+import { PagePlaceholder } from "./PagePlaceholder";
 import styles from "./App.module.css";
 import { t } from "../i18n";
 import { Sentence } from "./RichText";
@@ -26,18 +28,19 @@ interface Props {
  */
 class Boundary extends Component<
   Props,
-  { error: Error | null; key: string; reloading: boolean }
+  { error: Error | null; key: string; reloading: boolean; leaving: boolean }
 > {
   state = {
     error: null as Error | null,
     key: this.props.resetKey,
     reloading: isReloading(),
+    leaving: false,
   };
   private stopListening = () => {};
 
   componentDidMount() {
     this.stopListening = onRecoveryChange(() =>
-      this.setState({ reloading: isReloading() }),
+      this.setState({ reloading: isReloading(), leaving: isLeaving() }),
     );
   }
 
@@ -46,7 +49,10 @@ class Boundary extends Component<
   }
 
   static getDerivedStateFromError(error: unknown) {
-    return { error: error instanceof Error ? error : new Error(String(error)) };
+    return {
+      error: error instanceof Error ? error : new Error(String(error)),
+      leaving: isLeaving(),
+    };
   }
 
   static getDerivedStateFromProps(
@@ -70,7 +76,12 @@ class Boundary extends Component<
   render() {
     if (!this.state.error) return this.props.children;
     if (isChunkLoadError(this.state.error))
-      return <UpdatedNotice reloading={this.state.reloading} />;
+      // Being left, the page gave up its downloads: no deploy to speak of.
+      return this.state.leaving ? (
+        <PagePlaceholder />
+      ) : (
+        <UpdatedNotice reloading={this.state.reloading} />
+      );
     return (
       <main className={c("page narrow")} role="alert" data-testid="page-error">
         <PageHeader
