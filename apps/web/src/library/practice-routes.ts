@@ -49,7 +49,7 @@ export const templatePath = (file: string) => {
 };
 
 /** Bump when replacing screenshots so a browser with fresh cached artwork requests the new files. */
-const PREVIEW_REVISION = 2;
+const PREVIEW_REVISION = 3;
 export const templatePreviewSrc = (file: string) =>
   `/social/${file}?v=${PREVIEW_REVISION}`;
 

@@ -207,7 +207,7 @@ const prepare: Partial<
   },
   "vocal-warm-ups": async (_, frame) => {
     await frame.locator("#voice").selectOption("alto");
-    await frame.locator("#start").press("Enter");
+    await frame.locator("#start button").press("Enter");
     await expect(frame.locator("#phase")).toHaveText("Your turn: sing it", {
       timeout: 9000,
     });
@@ -258,7 +258,7 @@ const prepare: Partial<
       select.value = "free";
       select.dispatchEvent(new Event("change", { bubbles: true }));
     });
-    await frame.locator("#start").press("Enter");
+    await frame.locator("#start button").press("Enter");
     // A string, not a function: tsx's helpers aren't defined in the page.
     await page.evaluate(`(async () => {
       const tool = document.querySelector('iframe[data-testid="tool-iframe"]').contentWindow;
