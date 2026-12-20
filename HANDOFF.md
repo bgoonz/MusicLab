@@ -25,8 +25,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
-- **Waiting on Bryan:** his ranked list, [docs/human-tasks.md](docs/human-tasks.md). Top of mind: E31, E30 and C26
-  (Song Studio), C22 and C25 (phone checks), A25 and A32 (build quality).
+- **Waiting on Bryan:** his ranked list, [docs/human-tasks.md](docs/human-tasks.md). E30, E31, A32 and most of section E
+  were decided on 20 Dec (see Latest). Still open: E14 (admin panel), E29 (translation), C26, C22 and C25 (phone checks).
 - **Archived branches:** tags `archive/<branch>`; bring one back with `git branch <branch> archive/<branch>`.
 
 ## Pick up here (19 December 2026, 22:20 local)
@@ -57,6 +57,8 @@ item 1 is live.
 
 ## Recent
 
+- 21 Dec — Land queue: `npm run land -- <parts|none> "<what>"` is the only way onto main (one landing at a time,
+  release checks once on the landed commit, counted from the last passing release; one release suite at a time).
 - 20 Dec — Codex's [Aria sheet-music plan](docs/plans/aria-sheet-music.md): 34 decisions by reach, the last
   seven studies; no product change. Next for Bryan is [E32](docs/human-tasks.md#e32).
 - 20 Dec — Test trim round 2 merged as `ba9b26ee`, full release checks passed. Song Studio test trim remains.
@@ -90,42 +92,32 @@ item 1 is live.
 
 ## Latest
 
-### 21 December 2026 — Land queue: one way onto main, one landing and one release suite at a time (Claude Opus)
+### 20 December 2026 — Bryan's decisions, section E of the task list (Claude Opus)
 
-Bryan asked to stop the collisions and the hours-long releases without new breakage. Measured first
-(`heavy.jsonl` and the recorded checks, 18–20 Dec): **48 browser runs over 10 minutes, 9 passed; 21.7 suite
-hours, 18.2 of them on runs that failed or were thrown away. Not one affected-only release ran**, because the
-plan diffed against the last *full* pass, which went stale after the first SDK merge. Two to four release
-suites ran at once (four at 21:00 UTC on 20 Dec), at load 18–30.
+Bryan went through the open human decisions by voice; every answer is written into
+[docs/human-tasks.md](docs/human-tasks.md) under its item, dated 20 December. Docs only; nothing built or deployed.
 
-- **`npm run land -- <parts|none> "<what>"`** (`scripts/land.mjs`) is now the only way onto main. One landing
-  at a time (`land.lock`, it says who it waits for); merges the branch onto main as "Merge branch '<b>':
-  <what>" (main first parent); refuses parts that don't cover the change (`scripts/deploy-parts.mjs`) and, without
-  `--bryan-ok`, a D1 migration or a `services/` change; runs `checks -- release` once on that commit (reused
-  if it already passed there); fast-forwards main; writes the rollback row; deploys through heavy.sh. Main
-  never holds work that isn't live; nobody merges main into a branch to keep up or retests after someone else
-  merged. `land.jsonl` in the shared folder logs every landing with its times.
-- **Release checks count from the last passing release, affected included**, so a landing tests its own
-  change. Package code maps through an import graph (`@practice-lab/*` exports, `?raw`, globs into
-  packages/); unit tests and deleted specs reach no spec. Replay of the 40 merges since 17 Dec, each against
-  its parent: 15 affected (mean 69% of the suite's tests), against 14 (71%) before. Honest: the graph shows the
-  SDK and protocol really are loaded by the sandbox for every tool, so they stay full; the gain is that the
-  baseline no longer goes stale.
-- **One release browser run at a time** (`release-suite.lock` in `checks.mjs`); heavy.sh's three slots stay
-  for everything else.
-- **The e2e dev server** starts with V8's fast API calls off (`scripts/e2e-v8-guard.mjs`): the 20 Dec Vite
-  abort at 6 workers. Not reproduced, so not proven.
-- **Still caught:** the i18n catalog gap and the generator duplicate failed `unit` (on `e42ef596`, `d1afd8f0`),
-  which every landing runs first; the phone-layout break came with a `ui/` change (full suite), and the map
-  alone picks `first-practice.spec.ts` for the tool-layout files.
-- **Considered, not done:** a built preview instead of the Vite dev server (the app has dev-only routes and
-  hooks the specs use, a migration with real breakage risk); batching several branches per landing (add if
-  the line gets long; `land.jsonl` will show it); making the load flakes deterministic one by one (the rerun
-  alone covers them, and one suite at a time removes most of the load).
+- **Decided no / skipped:** E30.1 (real-separation run), E31.1 bass model (MuScriptor already scores 0.94 on bass),
+  the six-part against four-part comparison, A32 and E5 (no more AI build comparisons), feedback review (stays
+  public at once), session-only OpenRouter keys, the Calendar planner folding, answer buttons only after Start.
+- **Done by Bryan:** the free OpenRouter key MusicLab is now $35 a month (A30 step 1). The licence email for the
+  GAPS guitar model went from his Gmail to j.x.riley and s.e.dixon at qmul.ac.uk; waiting for a reply.
+- **Queued, not started** (each needs a branch and `npm run land`):
+  1. Free AI cap $15 → $30 a month (A30; Bryan's OK given).
+  2. E18: Bryan's email out of the code, with the live `admin/config.adminEmails` write (OK given).
+  3. E1: copied takes keep their restriction, limited-use App Check tokens, per-user rate limit on `/free/moderate`.
+  4. E2: account deletion by Bryan's rule (private tools, likes, recaps, rooms deleted; published Community tools and
+     others' copies stay; comments stay as "deleted user"; privacy policy updated; re-sign-in first); author names
+     from the profile; a fresh sign-in before sensitive admin actions (no roles); a non-AI publish check if small;
+     enforce the CSP after checking the signed-in pages.
+  5. E6: one paid build (about $1) with Worker logs, for the zero-cost paid calls.
+  6. E7: retire "Your audio" to docs/archive and remove the `audio` flag.
+  7. E12 on phones: Recently opened strip, Community cards two across, Workshop tool first, build panel folds itself
+     once the tool is ready, Rhythm Reading's last take open and earlier takes folded, larger staff in Key
+     Signatures: Read and Write, slider fill, clearer disabled buttons; plus Bryan's **timing feedback rule**
+     (close to the target: "You got it" and a green circle, no milliseconds; the figure only when well off).
+  8. Song Studio, apart from its ongoing work: Beat This! measured on the benchmarks only; the guitar model as a
+     localhost experiment for "guitar alone" (ships only after Bryan tests it and the authors answer).
+- **Rules Bryan stated:** a tool must not change height while in use; it fits one phone screen.
 
-**What each agent does differently:** test the branch with `npm run checks` and `npm run e2e:changed` only; no
-`checks -- release` or full suite on a branch; never merge into main by hand; finish with `npm run land`. Work
-that can't go live now stays on its branch under **Parked branches**.
-
-**Next step:** watch `land.jsonl` and `checks/flaky.log` over the next landings; the after-numbers of this
-landing are in the next Latest line.
+**Next step:** start the queued work in separate sessions (Bryan to confirm), then E14 and E29 with Bryan.
