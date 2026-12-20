@@ -28,9 +28,9 @@ Three libraries are imported, never deployed alone. They have no build step; eac
 
 ## Walk 1 — open a template and play
 
-A musician opens **Timing Trainer** from the Library. Nothing is generated. The template already exists as `templates/gap-click-ramp.html`.
+A musician opens **Standard Metronome** from the Library. Nothing is generated. The template already exists as `templates/standard-metronome.html`.
 
-1. The Library route (`/practice/gap-click-ramp` or `/templates/gap-click-ramp.html`) loads the HTML through `loadTemplate` and hands it to `ToolFrame` (`apps/web/src/sandbox/ToolFrame.tsx`).
+1. The Library route (`/practice/online-metronome` or `/templates/standard-metronome`) loads the HTML through `loadTemplate` and hands it to `ToolFrame` (`apps/web/src/sandbox/ToolFrame.tsx`).
 2. `ToolFrame` creates a `SandboxController`, which inserts an iframe whose `src` is `{sandbox}/run.html` and whose `sandbox` attribute is only `allow-scripts`.
 3. `run.html` boots `apps/sandbox/src/run.ts`, installs `window.lab`, and posts `{ type: "ready" }`.
 4. The app posts `{ type: "init", tool, theme, settings }` once. The sandbox parses the HTML and runs its scripts. It posts `{ type: "loaded" }`.

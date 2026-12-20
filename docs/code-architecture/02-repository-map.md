@@ -181,19 +181,20 @@ Every schema both sides of a boundary share. Import `zod-config.ts` first in eac
 
 The package uses `fetch` only and receives its documents as arguments. That is why the same code runs in the browser, in Node, and in Workers.
 
-## `templates/` — 25 starter tools
+## `templates/` — starter tools
 
 Each file is a complete tool. `templates.test.ts` checks the manifest, the sandbox lint, presettable settings, `lab.result`, and review support. `templates/README.md` says what each one shows. The catalog by category:
 
 | Category | Templates |
 |---|---|
-| Metronome | `gap-click-ramp` (Timing Trainer), `standard-metronome` |
-| Play-along | `chord-play-along`, `groove-pads`, `looper`, `score-player`, `video-loop-practice` (Loop a Passage) |
+| Metronome | `standard-metronome` |
+| Play-along | `chord-play-along`, `groove-pads`, `looper`, `score-player`, `song-studio` |
 | Rhythm | `polyrhythm-trainer`, `rhythm-reading`, `trade-fours` |
-| Ear training | `interval-ear` (Ear Trainer), `sing-back` |
-| Technique | `chord-change-minute`, `chromatic-tuner` (Tuner and Drone), `tab-riff-trainer`, `vocal-warm-ups` |
-| Sight-reading | `note-reader` (Staff Reader), `sight-reading-listen` |
-| Theory | `fretboard-shapes`, `key-signature-reader`, `keyboard-shapes`, `practice-randomizer`, `staff-paper`, `staff-writer`, `theory-calculator` |
+| Ear training | `interval-ear` (Ear Trainer) |
+| Technique | `chromatic-tuner` (Tuner and Drone), `tab-riff-trainer`, `vocal-warm-ups` |
+| Sight-reading | `note-reader` (Staff Reader), `sight-reading-listen` (Play It as Written) |
+| Theory | `fretboard-shapes`, `key-signature-reader`, `staff-paper`, `theory-calculator` |
+| Off the list since 19 December 2026 | `chord-change-minute`, `gap-click-ramp` (Timing Trainer), `keyboard-shapes`, `practice-randomizer`, `sing-back`, `staff-writer`, `video-loop-practice` (Loop a Passage): `UNLISTED_TEMPLATES` in `templates/catalog-status.ts`. Their pages, links and routines still open, and the AI builder still reads them |
 
 Several of those files are two or more older tools behind one mode switch. The AI still sees the retired one-tool versions from `packages/generator/examples/` (`RETIRED_EXAMPLES` in `prompt-variants.ts`). Hiding or deleting a template on the live site, without removing the file, is the Firestore catalog in [Data model](07-data-model.md#template-catalog-status).
 
