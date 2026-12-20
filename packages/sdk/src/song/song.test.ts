@@ -1,6 +1,7 @@
 import type { ChordAnalysis } from "@practice-lab/protocol";
 import { describe, expect, it } from "vitest";
 import { romanNumeral, songMap } from "./form";
+import { MIDI_PPQ, toMidi } from "../midi-file";
 import { keyFifths, songScore, toMusicXML, toMidiTracks } from "./score";
 
 const ROOTS: Record<string, number> = {
@@ -512,5 +513,140 @@ describe("songScore with the musician's corrections", () => {
       "Right hand",
       "Left hand",
     ]);
+  });
+});
+
+/**
+ * Phase 0 of docs/plans/song-studio-transcription.md: two controlled information-loss cases at the score
+ * boundary, recorded as they behave TODAY. No microphone, separator or pitch model is involved. Each
+ * BASELINE assertion is wrong on purpose; the comment beside it names the value phase 1/2 should flip it to.
+ */
+describe("transcription plan baseline", () => {
+  /** Four notes struck together (MIDI 43, 52, 58, 62, a Gm6 voicing) for 180 ms at each of the given times. */
+  const strums = (times: number[]) =>
+    times.flatMap((time) =>
+      [43, 52, 58, 62].map((midi) => ({ midi, time, duration: 0.18, velocity: 0.7 })),
+    );
+  /** How many distinct moments something is struck in the written parts. */
+  const attacks = (score: ReturnType<typeof songScore>) =>
+    new Set(score.parts.flatMap((p) => p.notes.map((n) => n.start))).size;
+  const names = (score: ReturnType<typeof songScore>) => score.parts.map((p) => p.name);
+
+  /** A tiny independent Standard MIDI File reader: header, time signature, tempo and note-on ticks per track. */
+  function readMidi(bytes: Uint8Array) {
+    const u32 = (at: number) =>
+      ((bytes[at]! << 24) | (bytes[at + 1]! << 16) | (bytes[at + 2]! << 8) | bytes[at + 3]!) >>> 0;
+    const u16 = (at: number) => (bytes[at]! << 8) | bytes[at + 1]!;
+    expect(String.fromCharCode(...bytes.slice(0, 4))).toBe("MThd");
+    const ppq = u16(12);
+    const tracks: { ons: { tick: number; pitch: number }[]; timeSignatures: string[]; tempos: number[] }[] = [];
+    let at = 8 + u32(4);
+    while (at < bytes.length) {
+      expect(String.fromCharCode(...bytes.slice(at, at + 4))).toBe("MTrk");
+      const end = at + 8 + u32(at + 4);
+      at += 8;
+      const track = { ons: [] as { tick: number; pitch: number }[], timeSignatures: [] as string[], tempos: [] as number[] };
+      let tick = 0;
+      let status = 0;
+      const varint = () => {
+        let v = 0;
+        for (;;) {
+          const b = bytes[at++]!;
+          v = (v << 7) | (b & 0x7f);
+          if (!(b & 0x80)) return v;
+        }
+      };
+      while (at < end) {
+        tick += varint();
+        if (bytes[at]! === 0xff) {
+          const type = bytes[at + 1]!;
+          at += 2;
+          const len = varint();
+          if (type === 0x58) track.timeSignatures.push(`${bytes[at]}/${2 ** bytes[at + 1]!}`);
+          if (type === 0x51) track.tempos.push((bytes[at]! << 16) | (bytes[at + 1]! << 8) | bytes[at + 2]!);
+          at += len;
+          continue;
+        }
+        if (bytes[at]! & 0x80) status = bytes[at++]!;
+        const kind = status & 0xf0;
+        if (kind === 0x90 && bytes[at + 1]! > 0) track.ons.push({ tick, pitch: bytes[at]! });
+        at += kind === 0xc0 || kind === 0xd0 ? 1 : 2;
+      }
+      tracks.push(track);
+      at = end;
+    }
+    return { ppq, tracks };
+  }
+
+  describe("strummed chords collapse", () => {
+    const even = strums([0, 0.5, 1, 1.5]);
+    const syncopated = strums([0, 0.75, 1.25, 1.5]);
+
+    it("one instrument playing chords keeps one attack of four", () => {
+      expect(attacks(songScore(even, null, null, { layout: "chords" }))).toBe(1); // BASELINE: wrong today, phase 1/2 flips this to 4
+      expect(attacks(songScore(syncopated, null, null, { layout: "chords" }))).toBe(1); // BASELINE: wrong today, phase 1/2 flips this to 4
+      const parts = songScore(even, null, null, { layout: "chords" }).parts;
+      expect(parts.map((p) => p.notes.length)).toEqual([1, 3]); // the Gm6 held once: D above middle C, three notes below
+    });
+
+    it("the piano layout keeps all four attacks, and so does the syncopated pattern", () => {
+      const piano = songScore(even, null, null, { layout: "piano" });
+      expect(attacks(piano)).toBe(4);
+      expect(piano.tempo).toBe(120);
+      expect(piano.meter).toEqual({ beats: 4, beatType: 4 });
+      const syncopatedPiano = songScore(syncopated, null, null, { layout: "piano" });
+      expect(attacks(syncopatedPiano)).toBe(4);
+      // The pulse found is 80 BPM (a beat of 0.75 s), not 120: the pattern lands on ticks 0, 12, 18 and 24.
+      expect(syncopatedPiano.tempo).toBe(80);
+      expect([...new Set(syncopatedPiano.parts[0]!.notes.map((n) => n.start))]).toEqual([0, 12, 18, 24]);
+    });
+
+    it("Auto writes a Melody and a Bass, not one instrument", () => {
+      const auto = songScore(even, null, null, { layout: "auto" });
+      expect(names(auto)).toEqual(["Melody", "Bass"]); // BASELINE: wrong today (an extra bassist), phase 1 flips this to one chord instrument
+      expect(attacks(auto)).toBe(4);
+      expect(names(songScore(syncopated, null, null, { layout: "auto" }))).toEqual(["Melody", "Bass"]); // BASELINE: same, phase 1
+    });
+  });
+
+  describe("swing is lost in MIDI", () => {
+    // 16 beats at 120 BPM: a note on every beat and another 333 ms after it (a triplet-swung eighth).
+    const swung = Array.from({ length: 16 }, (_, i) =>
+      [0, 0.333].map((offset) => ({ midi: 60 + (i % 5), time: i * 0.5 + offset, duration: 0.12, velocity: 0.7 })),
+    ).flat();
+    const score = songScore(swung, null, null, { layout: "line" });
+
+    it("the score detects swing and writes straight eighths", () => {
+      expect(score.swing).toBe(true);
+      expect(score.tempo).toBe(120);
+      expect(score.parts[0]!.notes.slice(0, 4).map((n) => n.start)).toEqual([0, 6, 12, 18]); // twelve ticks a beat
+      // Odd but recorded: the meter found for this unbarred line is 2/4, not 4/4.
+      expect(score.meter).toEqual({ beats: 2, beatType: 4 });
+    });
+
+    it("toMidiTracks places the second attack 250 ms after the beat", () => {
+      const notes = toMidiTracks(score)[0]!.notes as { beat: number }[];
+      const beatSeconds = 60 / score.tempo;
+      expect(notes[0]!.beat).toBe(0);
+      expect(notes[1]!.beat * beatSeconds).toBeCloseTo(0.25, 6); // BASELINE: wrong today, a performance export should give 0.333
+    });
+
+    it("the real MIDI writer keeps that tick position and declares 4/4 whatever the score's meter", () => {
+      const midi = readMidi(toMidi({ tracks: toMidiTracks(score) as never, bpm: score.tempo }));
+      expect(midi.ppq).toBe(MIDI_PPQ);
+      const ons = midi.tracks[1]!.ons;
+      expect(ons.slice(0, 4).map((o) => o.tick)).toEqual([0, 240, 480, 720]);
+      expect(ons[1]!.tick / MIDI_PPQ * 0.5).toBeCloseTo(0.25, 6); // BASELINE: 240 ticks today; a performance export wants 320 (333 ms)
+      expect(midi.tracks[0]!.tempos).toEqual([500_000]);
+      expect(midi.tracks[0]!.timeSignatures).toEqual(["4/4"]); // BASELINE: the score says 2/4; the writer is not given its meter, phase 2 passes it
+    });
+
+    it("a 3/4 score is written as 4/4 when its meter is not passed", () => {
+      const waltz = songScore(swung, null, null, { layout: "line", meter: { beats: 3, beatType: 4 } });
+      expect(waltz.meter).toEqual({ beats: 3, beatType: 4 });
+      const tracks = toMidiTracks(waltz) as never;
+      expect(readMidi(toMidi({ tracks, bpm: waltz.tempo })).tracks[0]!.timeSignatures).toEqual(["4/4"]); // BASELINE: wrong today, desired 3/4
+      expect(readMidi(toMidi({ tracks, bpm: waltz.tempo, meter: "3/4" })).tracks[0]!.timeSignatures).toEqual(["3/4"]);
+    });
   });
 });
