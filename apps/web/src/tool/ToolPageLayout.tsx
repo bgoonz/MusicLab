@@ -195,18 +195,6 @@ export function ToolPageLayout({
       {dialogs}
       {before}
       <div className="tool-stage">{stage(bar)}</div>
-      {/* Phones: the bar's one row has no room for it beside the name, so it sits under the tool. */}
-      {customize?.to && (
-        <ButtonLink
-          to={customize.to}
-          block
-          className={c("customize below-customize")}
-          data-testid="customize-below"
-          icon={<Icon name="sparkle" size={18} />}
-        >
-          {t("Customize with AI")}
-        </ButtonLink>
-      )}
       <nav className={c("neighbors")} aria-label={back.label}>
         {(["previous", "next"] as const).map((direction) => {
           const destination = neighbors?.[direction];
@@ -259,6 +247,19 @@ export function ToolPageLayout({
             {t("About this tool")}
           </h2>
           {about}
+          {/* Phones: the bar's one row has no room for it beside the name. It comes right after How to practice
+                  (CSS order), which stays just under Previous and Next. */}
+          {customize?.to && (
+            <ButtonLink
+              to={customize.to}
+              block
+              className={c("customize below-customize")}
+              data-testid="customize-below"
+              icon={<Icon name="sparkle" size={18} />}
+            >
+              {t("Customize with AI")}
+            </ButtonLink>
+          )}
         </section>
       )}
     </main>
