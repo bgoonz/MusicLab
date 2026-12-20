@@ -539,90 +539,93 @@
     );
   }
 
-  lab.clock.onBeat(({ time, bar, beat, bpm, countingIn, ui }) => {
-    if (countingIn) {
-      ui(() => setTurn("count", "Get ready", `Count-in: ${beat + 1}`));
-      return;
-    }
-    if (beat !== 0) {
-      // The last bar of the bandmate's phrase counts down to your turn.
-      const { bars } = live;
-      if ((bar - liveFrom.bar) % (bars * 2) === bars - 1)
-        ui(() => setTurn("band", "Listen", `Your turn in ${4 - beat}`));
-      return;
-    }
-    const settings = live;
-    let trade =
-      liveFrom.trade + Math.floor((bar - liveFrom.bar) / (settings.bars * 2));
-    let inTrade = (bar - liveFrom.bar) % (settings.bars * 2);
-    if (inTrade === 0 && settingsWaiting) {
-      // New settings start with this call; the last trade is scored as it was played.
-      if (trade > 0) {
-        const last = trade - 1;
-        ui(() => setTimeout(() => scoreTrade(last, settings), 500));
+  lab.clock.onBeat(
+    ({ time, bar, beat, bpm, countingIn, ui }) => {
+      if (countingIn) {
+        ui(() => setTurn("count", "Get ready", `Count-in: ${beat + 1}`));
+        return;
       }
-      liveFrom = { bar, trade };
-      takeSettings();
-    }
-    const bars = live.bars;
-    const mine = inTrade >= bars;
-    const turnBar = `Bar ${(inTrade % bars) + 1} of ${bars}`;
-    ui(() =>
-      setTurn(
-        mine ? "you" : "band",
-        mine ? `Your turn: ${YOUR_TURN[live.mode]()}` : "Listen",
-        !mine && inTrade === bars - 1 ? "Your turn in 4" : turnBar,
-      ),
-    );
-    if (inTrade === 0 && notesMode()) {
-      // Playing the notes: the bandmate plays a melody; you'll play it back a turn later. The last
-      // trade is scored half a second on, so a last note on the final sixteenth has been heard.
-      if (trade > 0 && liveFrom.bar !== bar)
-        ui(() => setTimeout(() => scoreTrade(trade - 1, settings), 500));
-      current = trade;
-      const secondsPerBeat = 60 / bpm;
-      const notes = makeMelody(bars);
-      for (const n of notes)
-        bandmate.note(
-          n.midi,
-          n.duration * secondsPerBeat,
-          time + n.beat * secondsPerBeat,
-          { instrument: BANDMATE, velocity: 0.8 },
-        );
-      const answerStart = time + bars * 4 * secondsPerBeat;
-      melodies[trade] = notes.map((n) => ({
-        note: n.note,
-        midi: n.midi,
-        time: answerStart + n.beat * secondsPerBeat,
-      }));
-      return;
-    }
-    if (inTrade === 0) {
-      // A new trade: score the last one when its answer is done, then the bandmate plays.
-      if (trade > 0 && liveFrom.bar !== bar)
-        ui(() => scoreTrade(trade - 1, settings));
-      phrase = makePhrase(bars);
-      current = trade;
-      const events = phrase.at(time, bpm);
-      calls[trade] = events.map((event) => event.time);
-      for (const event of events)
-        bandmate.note(event.pitch, event.duration, event.time, {
-          instrument: BANDMATE,
-          velocity: event.velocity,
-        });
-    }
-    if (inTrade === bars && !notesMode()) {
-      // Your turn starts: what you'll be scored against.
-      const start = time;
-      const answer =
-        live.mode === "echo"
-          ? phrase.expected({ start, bpm, bar, pass: trade })
-          : lab.patterns
-              .rhythm("x".repeat(bars * 16), { step: 0.25 })
-              .expected({ start, bpm, bar, pass: trade });
-      expected.push(...answer);
-    }
-  });
+      if (beat !== 0) {
+        // The last bar of the bandmate's phrase counts down to your turn.
+        const { bars } = live;
+        if ((bar - liveFrom.bar) % (bars * 2) === bars - 1)
+          ui(() => setTurn("band", "Listen", `Your turn in ${4 - beat}`));
+        return;
+      }
+      const settings = live;
+      let trade =
+        liveFrom.trade + Math.floor((bar - liveFrom.bar) / (settings.bars * 2));
+      let inTrade = (bar - liveFrom.bar) % (settings.bars * 2);
+      if (inTrade === 0 && settingsWaiting) {
+        // New settings start with this call; the last trade is scored as it was played.
+        if (trade > 0) {
+          const last = trade - 1;
+          ui(() => setTimeout(() => scoreTrade(last, settings), 500));
+        }
+        liveFrom = { bar, trade };
+        takeSettings();
+      }
+      const bars = live.bars;
+      const mine = inTrade >= bars;
+      const turnBar = `Bar ${(inTrade % bars) + 1} of ${bars}`;
+      ui(() =>
+        setTurn(
+          mine ? "you" : "band",
+          mine ? `Your turn: ${YOUR_TURN[live.mode]()}` : "Listen",
+          !mine && inTrade === bars - 1 ? "Your turn in 4" : turnBar,
+        ),
+      );
+      if (inTrade === 0 && notesMode()) {
+        // Playing the notes: the bandmate plays a melody; you'll play it back a turn later. The last
+        // trade is scored half a second on, so a last note on the final sixteenth has been heard.
+        if (trade > 0 && liveFrom.bar !== bar)
+          ui(() => setTimeout(() => scoreTrade(trade - 1, settings), 500));
+        current = trade;
+        const secondsPerBeat = 60 / bpm;
+        const notes = makeMelody(bars);
+        for (const n of notes)
+          bandmate.note(
+            n.midi,
+            n.duration * secondsPerBeat,
+            time + n.beat * secondsPerBeat,
+            { instrument: BANDMATE, velocity: 0.8 },
+          );
+        const answerStart = time + bars * 4 * secondsPerBeat;
+        melodies[trade] = notes.map((n) => ({
+          note: n.note,
+          midi: n.midi,
+          time: answerStart + n.beat * secondsPerBeat,
+        }));
+        return;
+      }
+      if (inTrade === 0) {
+        // A new trade: score the last one when its answer is done, then the bandmate plays.
+        if (trade > 0 && liveFrom.bar !== bar)
+          ui(() => scoreTrade(trade - 1, settings));
+        phrase = makePhrase(bars);
+        current = trade;
+        const events = phrase.at(time, bpm);
+        calls[trade] = events.map((event) => event.time);
+        for (const event of events)
+          bandmate.note(event.pitch, event.duration, event.time, {
+            instrument: BANDMATE,
+            velocity: event.velocity,
+          });
+      }
+      if (inTrade === bars && !notesMode()) {
+        // Your turn starts: what you'll be scored against.
+        const start = time;
+        const answer =
+          live.mode === "echo"
+            ? phrase.expected({ start, bpm, bar, pass: trade })
+            : lab.patterns
+                .rhythm("x".repeat(bars * 16), { step: 0.25 })
+                .expected({ start, bpm, bar, pass: trade });
+        expected.push(...answer);
+      }
+    },
+    { duringCountIn: true }, // the count-in shows "Get ready"
+  );
 
   /** The turn card: "ready", "count", "band" or "you", what to do now in large, and one line under it. */
   function setTurn(phase, what, detail) {

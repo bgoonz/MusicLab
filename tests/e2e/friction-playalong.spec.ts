@@ -135,7 +135,7 @@ test("chord play-along shows the scale for each chord on a keyboard while it pla
     "chord-play-along",
     "Chord Play-Along",
   );
-  await frame.getByLabel("Show").selectOption("scale-keyboard");
+  await frame.locator("#show").selectOption("scale-keyboard");
   await frame.locator("lab-play-button button").press("Enter");
   await expect(frame.locator("#scale-view lab-keyboard")).toBeVisible();
   await expect(

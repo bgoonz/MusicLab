@@ -327,7 +327,11 @@
   const $ = (id) => document.getElementById(id);
   const tab = $("tab"),
     highway = $("highway"),
-    tabSettings = $("advanced");
+    tabSettings = $("advanced"),
+    tabName = $("name"),
+    deleteTab = $("delete");
+  // Write-only: out of the page while practising, as setMode does, so a phone's Settings panel doesn't take it.
+  tabSettings.remove();
   let neck = $("neck");
   // A phone's tab is a little smaller, so its box shows one whole line.
   const phone = matchMedia("(max-width: 520px)");
@@ -812,7 +816,7 @@
       $("technique").value = techniqueOf(note.positions[0]);
     $("instrument").hidden = !TUNINGS[own().tuning];
     $("instrument").value = own().tuning;
-    $("name").value = own().name;
+    tabName.value = own().name;
     $("status").textContent = chording
       ? "Press other strings to add them to this note. Press Chord again to go on."
       : note
@@ -848,15 +852,15 @@
         .filter((p) => p.string > 0);
     write(list, { tuning: to, bass: undefined });
   });
-  $("name").addEventListener("change", () => {
-    own().name = $("name").value.trim() || own().name;
+  tabName.addEventListener("change", () => {
+    own().name = tabName.value.trim() || own().name;
     fillRiffs($("riff").value);
     persist();
   });
   // One press does it: Delete deletes at once, and Undo beside the message brings the tab back for 8 seconds.
   let deleted = null;
   let undoTimer = 0;
-  $("delete").addEventListener("click", () => {
+  deleteTab.addEventListener("click", () => {
     deleted = own();
     mine = mine.filter((r) => r !== deleted);
     fillRiffs("pentatonic");

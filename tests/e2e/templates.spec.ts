@@ -163,7 +163,8 @@ test("rhythm reading marks each note early or late, bar by bar", async ({
   const frame = await openTemplate(page, "Rhythm Reading");
   await expect(frame.locator(".tl-row")).toHaveCount(4);
   await frame.locator("lab-tempo input[type=range]").fill("140");
-  await frame.locator("lab-play-button button").click();
+  // By key: the page scrolls to the button, and a click can land on the frame's old picture (docs/gotchas/testing.md).
+  await frame.locator("lab-play-button button").press("Enter");
   await expect(frame.locator("#phase")).toHaveText(/Your turn/, {
     timeout: 8_000,
   });
@@ -745,7 +746,7 @@ test("the spaced-repetition quiz schedules cards with FSRS and saves them", asyn
   };
   await frame
     .locator("#choices button", { hasText: new RegExp(`^${answer}$`) })
-    .click();
+    .press("Enter");
   await expect(frame.locator("#feedback")).toHaveText(
     `Correct: back ${first.days === 1 ? "tomorrow" : `in ${first.days} days`}.`,
   );
@@ -759,7 +760,7 @@ test("the spaced-repetition quiz schedules cards with FSRS and saves them", asyn
     .locator("#choices button")
     .filter({ hasNotText: new RegExp(`^${right}$`) })
     .first()
-    .click();
+    .press("Enter");
   await expect(frame.locator("#feedback")).toHaveText(
     `It's ${right}. You'll see it again this session.`,
   );
