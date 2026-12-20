@@ -35,6 +35,7 @@ export function LiveGate({
     return (
       <main className={c("page narrow")}>
         <PageHeader
+          glow="violet"
           art={liveScene}
           title="Live lessons"
           lede={
@@ -52,6 +53,7 @@ export function LiveGate({
     return (
       <main className={c("page narrow")}>
         <PageHeader
+          glow="violet"
           art={liveScene}
           title="Live lessons"
           lede="Sign in to start a video lesson or join one from a link. Both people need to be signed in."
@@ -166,6 +168,7 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
   return (
     <main className={c("page live-home")}>
       <PageHeader
+        glow="violet"
         art={liveScene}
         crumbs={[{ label: "Lessons", to: "/lessons" }]}
         title="Live lessons"

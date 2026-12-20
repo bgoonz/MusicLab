@@ -41,6 +41,7 @@ export function AboutPage() {
   return (
     <main className={c("page narrow about")}>
       <PageHeader
+        glow="marigold"
         art={aboutScene}
         title={t(TITLE)}
         lede={

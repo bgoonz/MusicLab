@@ -157,6 +157,7 @@ export function YourToolsPage() {
     <main className={c("page tools-page")}>
       {dialog}
       <PageHeader
+        glow="marigold"
         art={toolsScene}
         className={c("head")}
         crumbs={[{ label: t("Library"), to: "/" }, { label: t("Your tools") }]}

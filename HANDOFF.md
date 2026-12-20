@@ -131,6 +131,29 @@ migration 0024, app). How it works, its cost and the off switch:
 **Next step:** hear Bryan's live test. Then the BS-RoFormer separation: run it on Modal, wire its local server into
 the dev app, and land it with a stems deploy.
 
+### 20 December 2026 — A subtle glow at the top of the main pages (Claude Opus, side session)
+
+Bryan, pointing at the Library: "a little color gradient at the top … on other places on the site but be subtle
+about it". Branch `claude/page-glow-09be07`, landed with `npm run land -- app` (app only).
+
+- **One piece:** `.page-glow` and `--glow-image` in `global.css`; `PageHeader glow="marigold" | "peach" | "violet"`
+  (the drawings' hues). The Library uses it as the layer behind its `<main>` and renders pixel for pixel as before.
+  Other pages get 0.75 of its strength; dark paper takes about a third; off with `prefers-contrast: more`,
+  `prefers-reduced-transparency` and forced colours. Written up in [design-system.md](docs/design-system.md) and a
+  gotcha in [app-sdk-tools.md](docs/gotchas/app-sdk-tools.md).
+- **Pages:** Community, Lessons, Live lessons, Guides (violet); My files, Calendar, YouTube library, Your audio
+  (peach); Templates, Your tools, Settings, About, Pricing (marigold). Not on tool or template pages (the tool
+  frame fills the top), Feedback, legal pages, dialogs or the sandbox.
+- **How:** the header's own background, with `padding-bottom` of the glow's height and an equal negative
+  `margin-bottom`. A `::before` layer either painted over the cards below or vanished under `.app`'s background.
+- **Checked:** before/after at 1280 × 800 and 393 × 659, light and dark, 16 pages (shared notes folder,
+  `page-glow-shots/`). With the glow switched off by CSS every page matches the old one pixel for pixel, and scroll
+  heights don't change. `npm run checks` passed; `npm run checks -- release` passed on `42fe64e1` with the full
+  browser suite (1,044 passed, 8 skipped, 38.6 min); `land` ran the release checks again on the landed commit.
+- **Rollback:** revert the merge of `claude/page-glow-09be07` (CSS and one prop; no data).
+
+**Next step:** a look on a real iPhone in dark mode, where the glow is faintest. E7 (retiring Your audio) takes its
+`glow="peach"` with it.
 ### 20 December 2026 — The test-trim tool bugs and the two phone-height gaps (Claude Opus, side session)
 
 Branch `claude/trim-tool-bugs`, on `main` as `a0a7d4b2` (the fixes plus a merge of the Song Studio release

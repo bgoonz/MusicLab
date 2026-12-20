@@ -222,7 +222,7 @@ export function LibraryPage() {
   }
 
   return (
-    <main className={c("page library")}>
+    <main className={c("page library page-glow")}>
       <h1 className="sr-only">
         {t("{site}: start practicing", { site: SITE_NAME })}
       </h1>

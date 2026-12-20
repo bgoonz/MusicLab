@@ -433,6 +433,7 @@ export function AudioPracticePage() {
   return (
     <main className={c("page audio-page")}>
       <PageHeader
+        glow="peach"
         art={audioScene}
         title="Practice with your own audio"
         lede={

@@ -93,6 +93,7 @@ export function GuidesPage() {
   return (
     <main className={c("page guides")}>
       <PageHeader
+        glow="violet"
         className={c("head")}
         eyebrow={T.eyebrow}
         title={T.title}
@@ -173,6 +174,7 @@ export function GuidePage() {
   return (
     <main className={c("page narrow guide")} data-testid="guide">
       <PageHeader
+        glow="violet"
         art={GUIDE_ART[guide.slug] ?? bookArt}
         crumbs={[{ label: T.eyebrow, to: "/guides" }]}
         title={t(guide.title)}
