@@ -1786,10 +1786,14 @@
     });
     if (!events.length) return;
     events.sort((x, y) => x.at - y.at);
+    // It counts as playing while its sounds load, so Stop, another page or another song ends it there too.
+    const run = { timer: 0 };
+    chart = run;
+    drawSource();
     await lab.sound.load("piano", "electric-piano").catch(quiet);
+    if (chart !== run) return;
     const start = lab.clock.now() + 0.15;
     let next = 0;
-    const run = { timer: 0 };
     // A few seconds are handed to the sound at a time, so Stop is heard at once.
     const feed = () => {
       if (chart !== run) return;
@@ -1800,7 +1804,6 @@
       }
       if (next >= events.length && now > start + (end - first) * tick + 0.5) stopScore();
     };
-    chart = run;
     run.timer = setInterval(feed, 250);
     feed();
   }
