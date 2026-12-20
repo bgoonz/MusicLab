@@ -217,16 +217,22 @@ export function songScore(
   options: ScoreOptions = {},
 ): SongScore {
   const split = options.split ?? 55;
-  const heard = joinNotes(notes);
+  const joined = joinNotes(notes);
   const separate = Boolean(options.bassNotes || options.drums?.length);
   const layout: Layout =
     options.layout && options.layout !== "auto"
       ? options.layout
       : separate
         ? "band"
-        : thickness(fundamentals(heard)) < 1.3
+        : thickness(fundamentals(joined)) < 1.3
           ? "line"
           : "band";
+  // Each strum written: from the notes whose attacks are sure (lines.struck), when the host sends them.
+  // Every struck note is then written, so a note the model only thinks it heard would be on the page.
+  const struck =
+    layout === "chords" && options.strums === true && options.lines?.struck
+      ? options.lines.struck
+      : null;
   const lines: {
     name: string;
     clef?: "treble" | "bass";
@@ -244,6 +250,7 @@ export function songScore(
           pickLine(notes, "top", 0),
       });
   } else if (layout === "piano" || layout === "chords") {
+    const heard = struck ? joinNotes(struck) : joined;
     const [right, left] = splitHands(heard);
     if (options.melody !== false)
       lines.push({
@@ -323,9 +330,9 @@ export function songScore(
   // (reduce.ts). The upper staff takes middle C and above.
   const reduced =
     layout === "chords"
-      ? reduceChords(heard, rhythm, {
+      ? reduceChords(struck ? joinNotes(struck) : joined, rhythm, {
           strums: options.strums === true,
-          raw: notes,
+          raw: struck ?? notes,
         })
       : null;
   const parts: ScorePart[] = lines.map((line) => {
