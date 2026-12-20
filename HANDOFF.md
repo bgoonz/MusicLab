@@ -19,15 +19,54 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
   `npm run status` reads the live markers. Every deploy has a row in [docs/rollback.md](docs/rollback.md).
 - **On main, not deployed yet:** `68a93b42`, app only: Community and Your tools cards cut the bottom off each
   drawing. Its rollback row is in (`7e007a75`).
-- **Who is on what** (one line each; add yours before you start, remove it when you stop):
-  - Claude (Fable, with subagents): Song Studio transcription plan, phases 0-3 (SDK song score, MIDI,
-    Song Studio template, offline model trials). Branch `claude/song-transcription`, worktree `~/Developer/pl-transcription`.
+- **Who is on what** (one line each; add yours before you start, remove it when you stop). All paused on 19 Dec,
+  about 22:20 local, when Bryan switched Claude accounts. State and order are in
+  [Pick up here](#pick-up-here-19-december-2026-2220-local).
+  - Page-reload fix: `claude/hopeful-albattani-e8e00c`, `.claude/worktrees/recursing-euclid-f666bf`.
+  - Your tools link in the Library (T3 Code): `claude/your-tools-in-library`, `~/Developer/pl-your-tools-link`.
+  - Song Studio transcription, phases 0-3 (Fable): `claude/song-transcription`, `~/Developer/pl-transcription`.
+  - Template refactor, round 4: `claude/template-refactor-511756`, `.claude/worktrees/fervent-sanderson-6df882`.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
 - **Waiting on Bryan:** his ranked list, [docs/human-tasks.md](docs/human-tasks.md). Top of mind: E31, E30 and C26
   (Song Studio), C22 and C25 (phone checks), A25 and A32 (build quality).
 - **Archived branches:** tags `archive/<branch>`; bring one back with `git branch <branch> archive/<branch>`.
+
+## Pick up here (19 December 2026, 22:20 local)
+
+Release one at a time, in this order. Merge main into the branch, run the full suite on that commit, then merge
+and deploy. Don't start a release while another is testing: at load 400 the suite times out.
+
+1. **Card fix** (`68a93b42`, on main, tested). Auto mode blocked the deploy, so **it needs Bryan's OK**. Any app
+   deploy from main carries it out. Then: `scripts/heavy.sh node scripts/deploy.mjs app` from main, and look at the
+   Community cards.
+2. **Page-reload fix** (`779be262`, main `f7aa7357` merged in, app only). Leaving a page while its code downloads no
+   longer reloads it. The release checks were started at 22:14: read them with
+   `node scripts/checks.mjs list 779be262`. A browser part showing "FAILED … 0s" never finished: run it again.
+3. **Your tools link** (`8b12503e`, T3 Code): a link beside Build on the Library in place of the sidebar entry. Its
+   test state isn't known here; ask T3 Code or run the suite.
+4. **Song Studio transcription** (`23683037` plus uncommitted files in its worktree: commit those by name first).
+   Goes in when it is ready. [Plan](docs/plans/song-studio-transcription.md).
+5. **Template refactor** (`52873094` or later). Bryan's feedback, what is done and what is left should be in
+   `docs/log/2026-12-20-template-refactor-state.md` on that branch. If that file is missing, his message is the
+   first one in the chat "Template refactor". Still to do when paused: browser checks, Standard Metronome (never
+   blink; more visible features), Chord Play-Along, Home and the daily five. It takes seven tools off the list
+   (pages and links keep working): expect clashes with item 3 in `LibraryPage.tsx`, and with item 4 in `sheet.ts`,
+   `sheet-timing.ts`, `index.ts` and `REFERENCE.md`.
+
+**Bryan decided on 19 December:** tool pictures on at $4 a month; people who build with credits pay for the picture
+inside the one build cost, with no separate line, and the totals shown must include it.
+
+**Waiting on Bryan:** the card fix deploy; E30 and E31; phone checks C22 and C25 on TestFlight build 41; releasing
+iOS 1.0.2 (38) once Apple approves it. Build 42 waits until these releases are out.
+
+**Known test faults**, on old code too: a scripted click lost just after a page scrolls (see Latest);
+`listening-latency` and `settings.spec.ts:20` under load. Rerun alone before judging.
+
+**Leftovers:** a dev server on port 5293, running since 16 December from a deleted worktree (pid 36331), needs
+Bryan's OK to stop. Archived and done: guitar chord shapes (live on `0822a9e0`). Archive the Sunburst chat once
+item 1 is live.
 
 ## Recent
 
