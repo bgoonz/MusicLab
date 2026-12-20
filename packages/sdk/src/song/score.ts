@@ -312,7 +312,10 @@ export function songScore(
   // (reduce.ts). The upper staff takes middle C and above.
   const reduced =
     layout === "chords"
-      ? reduceChords(heard, rhythm, { strums: options.strums === true })
+      ? reduceChords(heard, rhythm, {
+          strums: options.strums === true,
+          raw: notes,
+        })
       : null;
   const parts: ScorePart[] = lines.map((line) => {
     const placed = reduced

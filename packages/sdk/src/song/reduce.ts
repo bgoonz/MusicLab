@@ -20,11 +20,12 @@ import { barTicks, type ScoreNote } from "./types";
  * `strums` the half bars still say which pitches are the chord (steps 1 and 2: that is what keeps the
  * model's stray notes off the page), and the chord is written again at each moment it is struck:
  *
- * 5. A moment (notes starting together, rhythm.ts) in which two or more of the chord's pitches start is a
- *    strum, written as the whole chord: a player strikes the chord, and the model hears the strings still
- *    ringing from the strum before as held, so the pitches that start again are only some of them. One
- *    pitch of the chord starting alone, as loud as the song's usual note, is that note alone (the bass
- *    before the strum, a picked chord).
+ * 5. A moment (notes starting together, rhythm.ts) in which most of the chord's pitches start is a strum,
+ *    written as the whole chord. The moments are read from the model's own notes (`raw`), not the joined
+ *    ones: joining turns strings that ring through a strum into one long note. One joined note of the
+ *    chord starting alone, as loud as the song's usual note, is that note alone (the bass before the
+ *    strum). Known limit: a string picked while the others ring makes the model start the ringing
+ *    pitches again, so a fingerpicked chord reads as strums at the picked notes' times.
  * 6. A strum just before a half bar whose chord fits it better is that next chord, played ahead of the
  *    beat.
  * 7. Each strum lasts until the next, or until its strings stop sounding (a rest). A chord in which no
@@ -42,6 +43,20 @@ const BESIDE = 0.33;
 const LINE_SECONDS = 0.12;
 /** Pitches of the chord that start together for a strum. */
 const STRUM = 2;
+/**
+ * In the model's own notes (before joining) a strum shows as most of the chord starting together: at
+ * least three pitches and this share of the chord. Joined notes hide it: the strings ring through the
+ * next strum, and their pieces join into one long note (the strum bench, 19 December 2026: the model's
+ * notes held 99% of the strums, the joined ones 30%).
+ */
+const STRUM_PIECES = 3;
+const STRUM_SHARE = 0.6;
+/**
+ * For this long (seconds) after a strum the model starts pieces of the ringing strings again; they are
+ * a strum of their own only when as many start, as loud (this share of the strum before).
+ */
+const RINGING = 0.2;
+const WEAKER = 0.8;
 /** A strum is at least this loud beside the song's usual note. */
 const STRUM_LOUD = 0.5;
 /** One string after another this close (seconds) is one strum, not two. */
@@ -56,12 +71,18 @@ interface Strum {
   /** The window (from the first) whose chord it is. */
   window: number;
   pitches: number[];
+  /** How many of them were heard to start. */
+  count?: number;
 }
 
 export function reduceChords(
   notes: readonly TranscribedNote[],
   rhythm: Rhythm,
-  options: { strums?: boolean } = {},
+  options: {
+    strums?: boolean;
+    /** The notes as the model heard them, before their pieces were joined: where the strums show. */
+    raw?: readonly TranscribedNote[];
+  } = {},
 ): ScoreNote[] {
   if (!notes.length) return [];
   const perBar = barTicks(rhythm.meter);
@@ -118,10 +139,20 @@ export function reduceChords(
   /** Notes written as part of a strum: not written again as a line. */
   const inStrum = new Set<TranscribedNote>();
   if (options.strums) {
-    for (const m of moments(notes)) {
+    const pieces = options.raw ?? notes;
+    // A single note of the chord, alone: from the joined notes, where a piece is not a note.
+    const lone = options.raw ? moments(notes) : [];
+    const sounding = (midi: number, time: number) =>
+      Math.max(
+        0,
+        ...notes
+          .filter((n) => n.midi === midi && n.time <= time + 0.06)
+          .map((n) => n.time + n.duration),
+      );
+    for (const m of moments(pieces)) {
       const at = rhythm.ticksAt(m.time);
       const w = Math.floor(at / span) - first;
-      const started = [...new Set(m.notes.map((i) => notes[i]!.midi))];
+      const started = [...new Set(m.notes.map((i) => pieces[i]!.midi))];
       const fit = (chord: number[] | null | undefined) =>
         chord ? started.filter((midi) => chord.includes(midi)) : [];
       let window = w;
@@ -133,17 +164,59 @@ export function reduceChords(
       }
       if (!fits.length) continue;
       const heard = m.notes
-        .map((i) => notes[i]!)
+        .map((i) => pieces[i]!)
         .filter((n) => fits.includes(n.midi));
       const loudest = Math.max(...heard.map((n) => n.velocity));
-      const end = Math.max(...heard.map((n) => n.time + n.duration));
-      const strum =
-        fits.length >= STRUM
-          ? loudest >= STRUM_LOUD * usual
-          : loudest >= usual && end - m.time >= LINE_SECONDS;
-      if (!strum) continue;
-      const pitches = fits.length >= STRUM ? windows[window]!.chord! : fits;
-      for (const n of heard) inStrum.add(n);
+      const chord = windows[window]!.chord!;
+      const need = options.raw
+        ? Math.min(
+            chord.length,
+            Math.max(STRUM_PIECES, Math.ceil(STRUM_SHARE * chord.length)),
+          )
+        : STRUM;
+      let end = Math.max(...heard.map((n) => n.time + n.duration));
+      let whole = fits.length >= need && loudest >= STRUM_LOUD * usual;
+      const before = strums.at(-1);
+      // Pieces the model starts again while a strum rings are fewer and softer than the strum.
+      if (
+        whole &&
+        options.raw &&
+        before &&
+        before.pitches.length >= STRUM &&
+        m.time - before.time < RINGING &&
+        m.time - before.time >= STRUM_APART &&
+        (fits.length < WEAKER * before.count! ||
+          loudest < WEAKER * before.velocity)
+      )
+        whole = false;
+      let alone = false;
+      if (!whole) {
+        if (options.raw) {
+          // One joined note of the chord that starts here, and no strum beside it.
+          const single = lone.find(
+            (l) => Math.abs(l.time - m.time) < 0.03 && l.notes.length === 1,
+          );
+          const note = single ? notes[single.notes[0]!]! : null;
+          alone =
+            !!note &&
+            fits.includes(note.midi) &&
+            note.velocity >= usual &&
+            note.duration >= LINE_SECONDS &&
+            !(before && m.time - before.time < RINGING);
+          if (alone) fits = [note!.midi];
+        } else
+          alone =
+            fits.length < STRUM &&
+            loudest >= usual &&
+            end - m.time >= LINE_SECONDS;
+      }
+      if (!whole && !alone) continue;
+      const pitches = whole ? chord : fits;
+      if (options.raw)
+        end = Math.max(end, ...pitches.map((midi) => sounding(midi, m.time)));
+      for (const n of notes)
+        if (pitches.includes(n.midi) && Math.abs(n.time - m.time) < 0.06)
+          inStrum.add(n);
       const last = strums.at(-1);
       if (last && m.time - last.time < STRUM_APART && last.window === window) {
         // The rest of one slow strum.
@@ -152,7 +225,14 @@ export function reduceChords(
         if (pitches.length > last.pitches.length) last.pitches = pitches;
         continue;
       }
-      strums.push({ time: m.time, end, velocity: loudest, window, pitches });
+      strums.push({
+        time: m.time,
+        end,
+        velocity: loudest,
+        window,
+        pitches,
+        count: fits.length,
+      });
     }
   }
   const struck = new Set(strums.map((s) => s.window));
