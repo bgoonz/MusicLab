@@ -42,31 +42,50 @@ const overlap = (
   a.y < b.y + b.height &&
   b.y < a.y + a.height;
 
-// U2 moved Customize into the bar's ⋯ menu: never a bright button now, on either page.
-test.describe("Customize is a quiet command", () => {
+// Customize with AI is its own button in the bar on the website (Bryan, 19 December), still never the bright
+// primary. Phones have no room for it in the bar's one row: it sits under the tool and first in ⋯.
+test.describe("Customize with AI has its own button", () => {
   for (const path of [
     "/templates/fretboard-shapes",
     "/practice/online-looper-pedal",
   ]) {
-    test(`${path}: in ⋯, not a bright button`, async ({ page }) => {
+    test(`${path}: in the bar, not a bright button`, async ({ page }) => {
       await page.goto(path);
       // Checked once the bar is there: "main .primary" counted at once passed only before the page drew,
       // and the page's one bright button is the rating form's Post review (18 December).
-      await expect(page.getByTestId("tool-bar")).toBeVisible();
-      await expect(
-        page.getByTestId("tool-bar").locator(".primary"),
-      ).toHaveCount(0);
-      await expect(
-        page.locator("main .primary").filter({ hasText: "Customize" }),
-      ).toHaveCount(0);
-      await page.getByTestId("tool-menu").click();
-      const customize = page
-        .getByTestId("tool-menu-list")
-        .getByTestId("edit-tool");
-      await expect(customize).toHaveText("Customize");
+      const bar = page.getByTestId("tool-bar");
+      await expect(bar).toBeVisible();
+      await expect(bar.locator(".primary")).toHaveCount(0);
+      const customize = bar.getByTestId("edit-tool");
+      await expect(customize).toHaveText("Customize with AI");
       await expect(customize).not.toHaveClass(/primary/);
+      await expect(page.getByTestId("customize-below")).toBeHidden();
+      await page.getByTestId("tool-menu").click();
+      await expect(
+        page.getByTestId("tool-menu-list").getByTestId("menu-customize"),
+      ).toBeHidden();
+      await page.keyboard.press("Escape");
+      await customize.click();
+      await expect(page).toHaveURL(/\/edit$/);
     });
   }
+
+  test("a phone has it under the tool and in ⋯", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/templates/fretboard-shapes");
+    await expect(page.getByTestId("tool-bar")).toBeVisible();
+    await expect(page.getByTestId("edit-tool")).toBeHidden();
+    await expect(page.getByTestId("customize-below")).toHaveText(
+      "Customize with AI",
+    );
+    await page.getByTestId("tool-menu").click();
+    const item = page
+      .getByTestId("tool-menu-list")
+      .getByTestId("menu-customize");
+    await expect(item).toBeVisible();
+    await item.click();
+    await expect(page).toHaveURL(/\/templates\/fretboard-shapes\/edit$/);
+  });
 });
 
 // The bar's buttons (U2) sit where Customize and Export were: the "?" covers none of them.
