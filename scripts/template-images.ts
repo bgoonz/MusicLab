@@ -27,7 +27,10 @@ const previews: Record<string, [headline: string, crop: string]> = {
     "Keep the beat when the click drops out",
     ".ramp > .lab-center, #pad",
   ],
-  "chord-play-along": ["Press chords and a band plays them", ".now, #grid, #picker"],
+  "chord-play-along": [
+    "Press chords and a band plays them",
+    ".now, #grid, #picker",
+  ],
   "groove-pads": ["Build a beat on a 16-step grid", ".head, #pads"],
   "rhythm-reading": ["Read a rhythm, then tap it", ".score-card, #pad"],
   "interval-ear": [
@@ -274,7 +277,9 @@ const prepare: Partial<
         await new Promise((resolve) => setTimeout(resolve, 60));
       }
     })()`);
-    await expect(frame.locator("#feedback")).toHaveText(/%/, { timeout: 15_000 });
+    await expect(frame.locator("#feedback")).toHaveText(/%/, {
+      timeout: 15_000,
+    });
     // It starts playing the passage back after a miss; stop that so the marks show.
     await expect(frame.locator("#hear")).toHaveText("Stop");
     await frame.locator("#hear").press("Enter");
