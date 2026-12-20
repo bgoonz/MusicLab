@@ -25,7 +25,6 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
   - Your tools link in the Library (T3 Code): `claude/your-tools-in-library`, `~/Developer/pl-your-tools-link`.
   - Template refactor, round 4: `claude/template-refactor-511756`, `.claude/worktrees/fervent-sanderson-6df882`.
   - Song Studio stems screen + private MuScriptor engine (Claude Opus, 20 Dec): `claude/stems-view` then `claude/muscriptor-local`, `~/Developer/pl-stems-view`. MuScriptor stays local-only and off by default (weights CC BY-NC, permission asked of Kyutai 20 Dec).
-  - Test trim (Claude Opus, 20 Dec): `claude/trim-tests`, `~/Developer/pl-trim-tests`. Benches and duplicate tests only in spec files no open branch touches; the rest waits for the template refactor ([report](docs/proposals/test-trim.md) on the branch).
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
@@ -65,6 +64,8 @@ item 1 is live.
 
 ## Recent
 
+- 20 Dec — Mic on every AI prompt and Customize with AI in the tool bar (`claude/voice-input`), released in the 20 Dec Library merge (`8beb70bd`). Not yet tried with a real voice in Safari or on an iPhone. Detail in `5068f61c`.
+- 20 Dec UTC — Release checks run only the browser specs a change can reach (`scripts/release-select.mjs`); full suite when the map can't be trusted. Branch `claude/release-affected-tests-ef24d3` (since merged, `8acaa9f5`). Detail in `667e0297`.
 - 19 Dec — New look, shorter pages, drawn tool pictures, live on `55b65ec5`; Community card fix `68a93b42` was
   waiting for its app deploy. Detail in `f7aa7357`.
 - 20 Dec UTC — Codex's [live-band rhythm research](docs/proposals/live-band-rhythm.md) (report only).
@@ -87,50 +88,27 @@ item 1 is live.
 
 ## Latest
 
-### 20 December 2026 UTC — Release checks run only the browser specs a change can reach (Claude, branch `claude/release-affected-tests-ef24d3`)
+### 20 December 2026 UTC — Test trim (Claude, branch `claude/trim-tests`, merged)
 
-**Not merged or deployed.** Commits `667e0297` and the handoff on `claude/release-affected-tests-ef24d3`
-(worktree `.claude/worktrees/guitar-chord-voicing-logic-ccff45`). The orchestrator reviews and merges it.
+**What changed** (tests and docs only, nothing to deploy). The browser suite passed 3 of 24 recorded full runs
+and unit tests 71 of 92; the full report, research and numbers are in
+[docs/proposals/test-trim.md](docs/proposals/test-trim.md).
+- The listening benches' smoke runs inside the suites are smaller. Clock: one condition (`slowed + hidden`)
+  per tool. Latency: `wired` and `bluetooth-250`. Chord bench: 3 Basic Pitch clips. Tuner: every third
+  instrument. `npm run listen:*` still runs the full sets (the env lists are now in `package.json`).
+- `hints.test.ts` and `randomizer.test.ts` no longer time out under load: numerals are worked out once,
+  diatonic pairs sample the 10 hardest keys, and the randomizer rolls 2,000 progressions.
+- Five browser tests that repeated another test or checked wording are gone (Community read failure,
+  free-play's few-seconds test, the looper's 390 px fit, radio count and hint wording, one Undo duplicate);
+  the Undo message test uses `page.clock`.
+- New: [which kind of test, and where](docs/code-architecture/10-testing.md#adding-a-test-which-kind-and-where),
+  linked from rules.md Committing.
 
-**What changed:** `npm run checks -- release` still runs typecheck, lint, unit and Worker tests, then asks
-`scripts/release-select.mjs` for a plan. Baseline: the nearest ancestor with a passing `browser-full`. The
-files changed since then map to specs by e2e:changed's name match, by the files that import them up to the
-app's frame, by the addresses of the router's pages among those (from `App.tsx`'s `<Route>`s), by the specs
-that walk `templates/` (any template change), and to `languages.spec.ts` for a translation. It runs those as
-`browser-affected` (spec list and baseline in the record), never as `browser-full`. Full suite instead, with
-every reason printed: last full pass over 24 h old, 150 commits back or 3 affected releases ago, other test
-tools, a foundation (packages, sandbox, `main.tsx`/`App.tsx` and everything every page loads at startup,
-`ui`, i18n code, configs, helpers, lockfile, build and check scripts), an unmapped file, or `--full`.
-`node scripts/checks.mjs plan [--base <rev>]` prints the plan. `deploy.mjs` never read check results, so it
-needed no change. Rules: [docs/rules.md](docs/rules.md#deploying).
+**Checked:** `npm run checks` passed; the 8 changed browser specs passed 51 of 52, and the failure
+(`community.spec.ts:135`, untouched) passed 3 of 3 alone.
 
-**Measured** (replays; tables in the side-session notes, `release-affected-tests.md`): of the last eight
-releases, two would run affected: the card fix (60 of 159 specs, 37% of the suite's time) and Song Studio
-Stop (5 specs, 20%). Six still run full (SDK or protocol, `main.tsx`, Sidebar). Of 39 merges into `main`
-since 17 Dec: 15 affected (docs-only ones run nothing), mean 66% of the full time. Known real failures
-(flashcards quiz, SDK keys dialog, template refactor's phone-fit) all land in full runs. A trial on throwaway
-commits with a temporary results folder ran the whole flow: standard checks, then 1 spec, recorded as
-`browser-affected`; the fourth release asked for full.
-
-**Left / next step:** the orchestrator merges, then the first release after it runs full (this change
-touches the check scripts), which becomes the first baseline. Only `browser-full` from `checks.mjs` counts:
-hand-run shards (`run browser-full-1of3`) don't.
-
-### 20 December 2026 — Mic on every AI prompt; Customize with AI in the tool bar (Claude)
-
-Bryan asked for both. Branch `claude/voice-input`, worktree `~/Developer/pl-voice-input`. **Not merged or
-deployed yet.**
-
-- **Mic** (`ui/Dictation.tsx`, `services/speech.ts`): the browser's speech recognizer, the one live lessons use.
-  Words show in the box as they're heard, after what was typed. Press again or pause to stop. On the Home builder
-  (beside the camera), the Workshop AI bar and its lesson-notes box, the planner, the help panel, the "?" tip's
-  Ask, the new-lesson transcript, admin chat and Model Lab. Hidden in Firefox and in the phone apps (the iOS
-  build has no speech permission string). Chrome sends the audio to Google; there is no cost to us.
-- **Customize with AI** (`tool/ToolPageLayout.tsx`): on the website it's a soft-marigold button in the tool bar
-  before Share, not in ⋯. On phones the bar's row has no room beside the name: it's a full-width button under
-  the tool and first in ⋯ (`phoneOnly` in `tool/commands.ts`). The apps keep "Customize on the website" in ⋯.
-- **Tested:** checks pass; `dictation.spec.ts` (new) and the six specs touched pass, 67 of 67. The full suite
-  passed 1,134; its other 8 failures passed 33 of 33 run alone (a busy Mac).
-
-**Next:** review `git diff main...claude/voice-input`, merge, `npm run checks -- release`, add the rollback row,
-deploy `app`. Then try the mic in Safari and on an iPhone browser (not yet seen with a real voice).
+**Left / next step:** the larger cuts are in spec files the template refactor rewrites, so they wait until it
+is merged: one phone sweep instead of `phone-fit` and `iphone` (about 100 s), sharing one transcription
+across Song Studio's tests (200 to 300 s; ask the stems session first), the template-load loop folded into
+`usability`, and folding the work-round specs (`merge-*`, `u1-*`, `friction-*`) into their feature specs. The
+list, with what was checked and kept, is in the report's last two sections.
