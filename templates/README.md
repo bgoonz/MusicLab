@@ -42,8 +42,8 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
   In short: one Start, the only bright button, that becomes Stop in the same spot and never Next ("Next" is
   its own button, shown after an answer, and a wrong answer waits for it); Play/Stop when the tool makes the
   music, Start/Stop when it tests or listens, Record/Stop only when a recording is kept; a mode switch first,
-  as a segmented control; `<lab-tempo>` beside Start; three quick settings at most on screen and the rest in
-  one closed section named **Settings** (`<lab-settings-section>`, or by hand `<details id="advanced"><summary>Settings</summary>`, never
+  as a segmented control; `<lab-tempo>` beside Start; every setting changed between two goes on screen as long
+  as the whole tool fits one phone page (393 × 659), and only the rest in one closed section named **Settings** (`<lab-settings-section>`, or by hand `<details id="advanced"><summary>Settings</summary>`, never
   "Advanced", "Options" or "Practice options"); one row of Score, Streak, Best, the rest under **Your
   progress**; answers say "Correct" and "Not quite. It's X."; Space is Start/Stop and Enter is Next; Start with
   nothing changed makes sound or asks the first question. `interaction-standard.test.ts` checks the Settings
@@ -80,8 +80,9 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
   keep the tool's own generated material for when it's `null`.
 - Score timing with `lab.score.match`, not hand-rolled nearest-note code: show each note early
   or late in ms, count misses and extras, and summarise per bar. Mic times are already corrected
-  for the device's measured latency; tools that score mic timing show whether it's measured and
-  offer `lab.mic.calibrate()` with plain guidance (speakers on, no headphones, quiet room).
+  for the device's measured latency, which the app measures by itself (chirps and the microphone) the first
+  time a tool listens on an output: await `lab.mic.start()` before the count-in, and offer no measuring of
+  your own.
 - Practicing with real recordings: a link goes through `lab.video` (check `capabilities`: only
   YouTube changes speed, Instagram can only be shown); a file the musician has goes through
   `lab.media`. Never embed or fetch media in the tool itself.

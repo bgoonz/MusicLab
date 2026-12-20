@@ -47,8 +47,8 @@ Change it only when Bryan decides, and say so in a [log](log/README.md) file.
 | Next | A separate button, shown after an answer. A wrong answer waits for it. |
 | Tempo | The shared tempo control (`<lab-tempo>`), beside Start. |
 | Content | Staff, fretboard, chart, pads. Nothing moves when Start is pressed. |
-| Quick settings | Three at most on screen: the ones changed between two goes. |
-| Settings | Everything else, in one closed section named **Settings**, the same word the phone button already uses. No "Advanced", "Options" or "Practice options". Meters and mixing live here (Bryan, 10 December). |
+| Settings on screen | One phone page is the test (Bryan, 19 December): every setting a musician changes between two goes is in view, as long as the whole tool fits the 393 × 659 page iPhone Safari shows, without scrolling (`phone-fit.spec.ts`). The same settings sit beside Start on a wide screen. |
+| Settings | Only what doesn't fit that page, in one closed section named **Settings**, the same word the phone button already uses. No "Advanced", "Options" or "Practice options". Meters and mixing live here (Bryan, 10 December). |
 | Progress | One row (Score, Streak, Best), then one closed section named **Your progress**. |
 
 - **Answers:** "Correct" and "Not quite. It's X." A finished run ends with the result, then "Again".

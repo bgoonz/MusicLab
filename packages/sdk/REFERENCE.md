@@ -1838,7 +1838,7 @@ Every Practice Lab tool works the same way, so a musician learns it once. The fu
 - **Next** is its own `<button class="lab-next">Next</button>`, shown after an answer. A wrong answer waits
   for it. Enter presses it.
 - **Tempo:** `<lab-tempo>` beside Start.
-- **Settings on screen:** one phone page (375 × 812, no scrolling) is the test. What a musician changes
+- **Settings on screen:** one phone page (iPhone Safari shows 393 × 659, the tool about 580 of it) is the test. What a musician changes
   between two goes stays in view above or beside Start, in a container with `data-lab-inline`, as long as
   the whole tool still fits that page. Only what doesn't fit goes in `<lab-settings-section>`, the one closed
   section named **Settings** (it moves into the phone's Settings panel). Leave out a setting few would
