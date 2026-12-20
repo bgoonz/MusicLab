@@ -1,30 +1,33 @@
 """The ticket check against a token made by the Worker (apps/worker/src/stems.ts), and which files the zip
 holds: python3 services/stems/test_ticket.py
 Spending a ticket once is the front door's modal.Dict (checked live, see docs/log/2026-12-17-e27-stems.md)."""
-import ast, base64, hashlib, hmac, json, pathlib
+import ast, base64, hashlib, hmac, json, pathlib, sys
 
-source = pathlib.Path(__file__).with_name("app.py").read_text()
+here = pathlib.Path(__file__).parent
+source = (here / "app.py").read_text()
 tree = ast.parse(source)
-fns = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in ("ticket_nonce", "signed_report", "stem_files")]
-consts = [n for n in tree.body if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name)
-          and n.targets[0].id in ("FILES", "STEMS", "MODEL")]
+fns = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in ("ticket_nonce", "signed_report")]
 scope = {"base64": base64, "hashlib": hashlib, "hmac": hmac, "json": json}
-exec(compile(ast.Module(consts + fns, []), "app.py", "exec"), scope)
+exec(compile(ast.Module(fns, []), "app.py", "exec"), scope)
 ticket_nonce = scope["ticket_nonce"]
 signed_report = scope["signed_report"]
-stem_files = scope["stem_files"]
+sys.path.insert(0, str(here))
+import separator  # noqa: E402 (standard library only at its top: no torch needed here)
+stem_files = separator.stem_files
 
 # The zip's files (Bryan, 20 December 2026): the four every app knows, then the three pieces of `other`.
-assert scope["MODEL"] == "htdemucs_6s"
-assert scope["STEMS"] == ("vocals", "drums", "bass", "other", "guitar", "piano", "rest")
-six = ["drums", "bass", "other", "vocals", "guitar", "piano"]  # htdemucs_6s's sources, in its order
+assert separator.MODEL == "bs-roformer-sw"
+assert separator.STEMS == ("vocals", "drums", "bass", "other", "guitar", "piano", "rest")
+assert separator.SOURCES == ("bass", "drums", "other", "vocals", "guitar", "piano")  # BS-Rofo-SW-Fixed.yaml
+assert sum(separator.CONFIG["freqs_per_bands"]) == separator.CONFIG["dim_freqs_in"]
+six = list(separator.SOURCES)
 files = {name: sorted(six[i] for i in parts) for name, parts in stem_files(six).items()}
 assert files == {
     "vocals": ["vocals"], "drums": ["drums"], "bass": ["bass"],
     "other": ["guitar", "other", "piano"],  # everything but vocals, drums and bass: the whole song still sums
     "guitar": ["guitar"], "piano": ["piano"], "rest": ["other"],
 }, files
-# A four-source model (htdemucs, before) gives the old four, `other` as it was.
+# A four-source model (Demucs htdemucs, before 20 December) gives the old four, `other` as it was.
 four = ["drums", "bass", "other", "vocals"]
 assert {n: [four[i] for i in p] for n, p in stem_files(four).items()} == {
     "vocals": ["vocals"], "drums": ["drums"], "bass": ["bass"], "other": ["other"]}
@@ -51,7 +54,6 @@ body, signature = signed_report("n-1", True, "stems-secret", 1000.9)
 assert body == '{"nonce":"n-1","ok":true,"at":1000}', body
 assert signature == hmac.new(b"stems-secret", body.encode(), hashlib.sha256).hexdigest()
 print(signature)
-import sys
 if len(sys.argv) == 4:  # a real Worker token: token secret now
     assert ticket_nonce(sys.argv[1], sys.argv[2], float(sys.argv[3])), "Worker token refused"
 print("ok")
