@@ -22,16 +22,18 @@ One to three agents (Claude, Codex, Cursor) work on this project at a time. This
   passwords or sign-ins. Bryan pastes secrets himself.
 - **The Mac:** full test suites, builds and deploys go through `scripts/heavy.sh`. Tests make no sound (every
   browser launches muted through `tests/mute.ts`). Stop the servers you start.
-- **Checks:** `npm run checks` before committing; `npm run e2e:changed` for the browser specs you reach.
+- **Checks:** `npm run checks` before committing; `npm run e2e:changed` for the browser specs you reach. No
+  full suite or `checks -- release` on your branch: `land` runs it once.
 - **pnpm installs** (`pnpm add <name> --filter <workspace>`); `npm install`/`npm ci` don't work.
 
 ## Shipping
 
 Bryan's standing OK (9 December): when your work is finished, review your own diff (`git diff main...<branch>`),
-merge it into `main`, run `npm run checks -- release` (standard checks, then the browser specs the change
-can reach or the full suite: [what it runs](docs/rules.md#deploying)), then
-`node scripts/deploy.mjs row <parts> "<what>"` and `node scripts/deploy.mjs <part>` (or `release a,b`). Found
-an issue? Don't deploy: fix it or say what is held.
+then, in your worktree on your branch, `npm run land -- <parts|none> "<what goes out>"`. It waits its turn,
+merges onto main, runs the release checks on that exact commit, moves main to it and deploys the parts
+([how](docs/rules.md#deploying)). Only `land` puts work on `main`: never merge into main by hand, and work
+that can't go live yet (waiting on Bryan, a migration, a paid service) stays on its branch. Checks failed?
+Main is untouched: fix it and land again.
 
 **Still Bryan's OK every time:** changing live data, secrets, spending money, pushing to GitHub, deleting an
 unmerged branch, and anything that can't be undone.

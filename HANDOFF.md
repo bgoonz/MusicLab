@@ -25,15 +25,15 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
-- **Waiting on Bryan:** his ranked list, [docs/human-tasks.md](docs/human-tasks.md). Top of mind: E31, E30 and C26
-  (Song Studio), C22 and C25 (phone checks), A25 and A32 (build quality).
+- **Waiting on Bryan:** his ranked list, [docs/human-tasks.md](docs/human-tasks.md). E30, E31, A32 and most of section E
+  were decided on 20 Dec (see Latest). Still open: E14 (admin panel), E29 (translation), C26, C22 and C25 (phone checks).
 - **Archived branches:** tags `archive/<branch>`; bring one back with `git branch <branch> archive/<branch>`.
 
 ## Pick up here (19 December 2026, 22:20 local)
 
-In this order. Merge main into the branch, run `npm run checks -- release` on that commit, then merge and deploy.
-Up to three suites can test at once: heavy.sh queues a run by slots, memory and load, and deploys go one at a
-time ([The Mac](docs/rules.md#the-mac)).
+In this order. From 21 Dec, finished work goes on main and live only through `npm run land -- <parts|none>
+"<what>"` in its own worktree: one landing at a time, checked on the exact commit, then deployed
+([Deploying](docs/rules.md#deploying)). Never merge into main by hand.
 
 1. **Card fix:** live on app `486194e8` (20 Dec 03:30 UTC), Community cards checked. Done.
 2. **Page-reload fix:** live on app `85eb20da` (20 Dec 03:59 UTC); full suite passed on `779be262`. Branch tagged `archive/claude/hopeful-albattani-e8e00c`. Done.
@@ -57,7 +57,13 @@ item 1 is live.
 
 ## Recent
 
-- 20 Dec — Codex's [Aria sheet-music plan](docs/plans/aria-sheet-music.md): 34 decisions, no product changes; next for Bryan is [E32](docs/human-tasks.md#e32). Detail in `5d07d777`.
+- 20 Dec — Bryan's decisions on section E recorded under each item in [human-tasks.md](docs/human-tasks.md) (eight pieces of work queued, each its own branch and `land`; rule: a tool never changes height in use and fits one phone screen). Detail in `ff1c346a`.
+- 21 Dec — Land queue, landed as `4ae8851f`: `npm run land -- <parts|none> "<what>"` is the only way onto main (one
+  landing at a time, release checks once on the landed commit, counted from the last passing release; one release
+  suite at a time). On a branch run only `npm run checks` and `npm run e2e:changed`. Watch `land.jsonl` and
+  `checks/flaky.log`; a full suite alone on a quiet Mac hasn't been timed yet (expected about 15 min).
+- 20 Dec — Codex's [Aria sheet-music plan](docs/plans/aria-sheet-music.md): 34 decisions by reach, the last
+  seven studies; no product change. Next for Bryan is [E32](docs/human-tasks.md#e32).
 - 20 Dec — Test trim round 2 merged as `ba9b26ee`, full release checks passed. Song Studio test trim remains.
   The tool issues it found were addressed in `ea2311f8` and merged in `a0a7d4b2`. Prior detail in `33d9915b`.
 
@@ -92,7 +98,7 @@ item 1 is live.
 ### 20 December 2026 — A subtle glow at the top of the main pages (Claude Opus, side session)
 
 Bryan, pointing at the Library: "a little color gradient at the top … on other places on the site but be subtle
-about it". Branch `claude/page-glow-09be07`, not merged or deployed (the orchestrator merges and deploys: app only).
+about it". Branch `claude/page-glow-09be07`, landed with `npm run land -- app` (app only).
 
 - **One piece:** `.page-glow` and `--glow-image` in `global.css`; `PageHeader glow="marigold" | "peach" | "violet"`
   (the drawings' hues). The Library uses it as the layer behind its `<main>` and renders pixel for pixel as before.
@@ -107,8 +113,8 @@ about it". Branch `claude/page-glow-09be07`, not merged or deployed (the orchest
 - **Checked:** before/after at 1280 × 800 and 393 × 659, light and dark, 16 pages (shared notes folder,
   `page-glow-shots/`). With the glow switched off by CSS every page matches the old one pixel for pixel, and scroll
   heights don't change. `npm run checks` passed; `npm run checks -- release` passed on `42fe64e1` with the full
-  browser suite (1,044 passed, 8 skipped, 38.6 min). Then main merged in (only HANDOFF.md conflicted).
+  browser suite (1,044 passed, 8 skipped, 38.6 min); `land` ran the release checks again on the landed commit.
 - **Rollback:** revert the merge of `claude/page-glow-09be07` (CSS and one prop; no data).
 
-**Next step:** the orchestrator reviews, merges and deploys the app (`node scripts/deploy.mjs app`), with a
-[rollback](docs/rollback.md) row. Then a look on a real iPhone in dark mode, where the glow is faintest.
+**Next step:** a look on a real iPhone in dark mode, where the glow is faintest. E7 (retiring Your audio) takes its
+`glow="peach"` with it.
