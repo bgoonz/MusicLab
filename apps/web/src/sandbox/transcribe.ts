@@ -197,6 +197,8 @@ export async function transcribeSamples(
             solo: take(heard.lines.solo),
             melody: take(heard.lines.melody),
             bass: take(heard.lines.bass),
+            // A worker from before `struck` leaves it out.
+            ...(heard.lines.struck ? { struck: take(heard.lines.struck) } : {}),
           },
         }
       : {}),

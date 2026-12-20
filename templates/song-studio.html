@@ -1014,7 +1014,7 @@
   let analysed = false; // the beats and chords were looked for, found or not
   let map = null; // lab.theory.songMap in the player's key
   let notes = null; // every note heard, or null before that
-  let lines = null; // the same sound as single lines { solo, melody, bass }, from apps that have them
+  let lines = null; // the same sound as single lines { solo, melody, bass, struck? }, from apps that have them
   let stemLines = null; // from a separated song: { melody, other, bass, drums }, each from its own stem
   let whole = null; // the whole recording's notes { notes, lines }, once heard: what one instrument is written from
   let single = false; // a separated song with no drums and no voice: one instrument, written whole
@@ -1515,7 +1515,10 @@
       ...(fix.tempo ? { tempo: fix.tempo } : {}),
       ...(beats ? { meter: { beats, beatType } } : {}),
       ...(fix.shift ? { shift: fix.shift } : {}),
-      ...(lines ? { lines: { solo: moved(lines.solo), melody: moved(lines.melody), bass: moved(lines.bass) } } : {}),
+      // `struck`: the notes whose attacks are sure, for writing each strum (apps from before it send none).
+      ...(lines
+        ? { lines: { solo: moved(lines.solo), melody: moved(lines.melody), bass: moved(lines.bass), ...(lines.struck ? { struck: moved(lines.struck) } : {}) } }
+        : {}),
       ...(stemmed
         ? {
             melodyNotes: moved(stemLines.melody),

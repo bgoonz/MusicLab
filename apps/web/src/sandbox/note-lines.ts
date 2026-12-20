@@ -56,11 +56,18 @@ export function loudness(samples: Float32Array, rows: number): Float32Array {
  * goes on hearing it through a short rest, so eighth notes with eighth rests came out as quarter notes.
  * `rows` in time order, first and last row of each note; changed in place.
  */
-function fitToSound(rows: { start: number; end: number }[], level: Float32Array) {
+function fitToSound(
+  rows: { start: number; end: number }[],
+  level: Float32Array,
+) {
   const T = level.length;
   // Starts: the biggest jump in the sound just before the start the model heard, if there is a real one.
   rows.forEach((r, i) => {
-    const earliest = Math.max(1, r.start - BACK, i ? rows[i - 1]!.start + SHORTEST_ROWS : 0);
+    const earliest = Math.max(
+      1,
+      r.start - BACK,
+      i ? rows[i - 1]!.start + SHORTEST_ROWS : 0,
+    );
     let jump = 0;
     let at = r.start;
     for (let u = earliest; u <= Math.min(T - 1, r.start + 1); u++)
@@ -71,10 +78,12 @@ function fitToSound(rows: { start: number; end: number }[], level: Float32Array)
     // Only a note that is struck or plucked: it is at its loudest at once. A bowed or blown note swells,
     // and is heard to start when its pitch is there, which is where the model puts it.
     let top = -Infinity;
-    for (let u = at; u <= Math.min(T - 1, at + ATTACK_ROWS); u++) top = Math.max(top, level[u]!);
+    for (let u = at; u <= Math.min(T - 1, at + ATTACK_ROWS); u++)
+      top = Math.max(top, level[u]!);
     let soon = -Infinity;
-    for (let u = at; u <= Math.min(T - 1, at + SOON_ROWS); u++) soon = Math.max(soon, level[u]!);
-    if (jump >= JUMP && soon >= top - STRUCK) r.start = at;
+    for (let u = at; u <= Math.min(T - 1, at + SOON_ROWS); u++)
+      soon = Math.max(soon, level[u]!);
+    if (jump >= JUMP && soon >= top - STRIKE_DB) r.start = at;
     if (i) rows[i - 1]!.end = Math.min(rows[i - 1]!.end, r.start - 1);
   });
   // Ends: where the sound falls away to nothing, from the row its fall began.
@@ -85,7 +94,8 @@ function fitToSound(rows: { start: number; end: number }[], level: Float32Array)
     for (let u = r.start + 2; u <= r.end; u++) {
       if (level[u]! >= top - GONE) continue;
       let fell = u;
-      while (fell - 1 > r.start && level[fell - 1]! - level[fell]! >= FALL) fell--;
+      while (fell - 1 > r.start && level[fell - 1]! - level[fell]! >= FALL)
+        fell--;
       // Never longer than the model heard it: a note cut too short is still dropped as too short.
       r.end = Math.min(r.end, Math.max(r.start + SHORTEST_ROWS - 1, fell - 1));
       break;
@@ -100,7 +110,7 @@ const JUMP = 6;
  * every start instead put bowed and blown notes too early (36 solo clips, 18 December: onset F 83.5 to
  * 81.2; with this test 83.9, and onset-and-offset F 65 to 69).
  */
-const STRUCK = 6;
+const STRIKE_DB = 6;
 const SOON_ROWS = 2;
 /** A note's loudest moment is in its first rows (140 ms), unless it swells. */
 const ATTACK_ROWS = 12;
@@ -375,7 +385,12 @@ export function decodeLine(
   }
   let state = SILENT;
   for (let k = 0; k < K; k++) if (score[k]! > score[state]!) state = k;
-  const found: { start: number; end: number; midi: number; velocity: number }[] = [];
+  const found: {
+    start: number;
+    end: number;
+    midi: number;
+    velocity: number;
+  }[] = [];
   let t = T - 1;
   while (t >= 0) {
     if (state === SILENT) {
@@ -414,6 +429,14 @@ export interface PolyOptions {
   shortest: number;
 }
 export const POLY: PolyOptions = { onset: 0.25, frame: 0.25, shortest: 5 };
+/**
+ * Only the notes whose attack is sure (`lines.struck`): the model's own start has to reach 0.6 (and the sound
+ * 0.4), where POLY takes 0.25. POLY finds 91 % of real guitar attacks but 57 % of what it writes was never
+ * struck (a ringing string the model starts again); this finds 95 % of the strikes of a strummed guitar at
+ * 83 % precision, with far fewer false notes (tests/bench/strums/report.md, decode 0.6,0.4; the sweep over
+ * 72 decodes is tests/bench/guitarset/decoder-sweep.md). `songScore` writes every struck note from it.
+ */
+export const STRUCK: PolyOptions = { onset: 0.6, frame: 0.4, shortest: 5 };
 /** Frames a note may dip under the floor and go on. */
 const TOLERANCE = 11;
 
