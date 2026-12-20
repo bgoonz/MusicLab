@@ -15,12 +15,12 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Now
 
-- **Live** (20 Dec, 17:07 UTC): sandbox and app `62f462fd` (template round 4: seven tools off the list, reworked templates, automatic sound check, every tool fits a phone; checked live), Worker `cfd2e22e`, golden path 21 of 21. Also live: card fix, page-reload fix, Song Studio transcription, Your tools from the Library, metronome with no flashing, mic on AI prompts. Every deploy has a row in [docs/rollback.md](docs/rollback.md).
+- **Live** (20 Dec, 21:37 UTC): sandbox, Worker and app `7145e705`: Song Studio's Notes by MuScriptor (free up to 2,000 songs a month), a part per instrument, the loading spinner, and the four test-trim tool fixes (see Latest). Before it, template round 4 on `62f462fd`, golden path 21 of 21. Also live: card fix, page-reload fix, Song Studio transcription, Your tools from the Library, metronome with no flashing, mic on AI prompts. Every deploy has a row in [docs/rollback.md](docs/rollback.md).
 - **Who is on what** (one line each; add yours before you start, remove it when you stop). All paused on 19 Dec,
   about 22:20 local, when Bryan switched Claude accounts. State and order are in
   [Pick up here](#pick-up-here-19-december-2026-2220-local).
   - Claude Opus (side session, 20 Dec): My files as the hub (add files, From My files picker, saves land in My files, `lab.files`); branch `claude/my-files-hub`, worktree `~/Developer/pl-my-files`.
-  - Orchestrator (Claude Opus, main chat, 20 Dec): everything finished is live (`62f462fd`). Song Studio stems stack (`claude/muscriptor-local` `6925db5d`, `~/Developer/pl-stems-view`) is Bryan's ongoing Song Studio work: full suite passed on `6925db5d`, but merging main now conflicts in `packages/sdk/src/index.ts`, `packages/protocol/src/messages.ts`, `apps/sandbox/src/run.ts`, `apps/web/src/sandbox/ToolFrame.tsx`, `controller.ts` (template round 4). Not merged; left to the Song Studio session.
+  - Orchestrator (Claude Opus, main chat, 20 Dec): everything finished is live (`62f462fd`). The Song Studio stems stack was merged by the Song Studio session (`0f163762`) and is live on `7145e705`.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
@@ -56,6 +56,8 @@ item 1 is live.
 
 ## Recent
 
+- 20 Dec — Bryan's decisions on section E of the task list, written under each item in
+  [docs/human-tasks.md](docs/human-tasks.md); eight items queued for their own branches. Detail in `4e040510`.
 - 21 Dec — Land queue, landed as `4ae8851f`: `npm run land -- <parts|none> "<what>"` is the only way onto main (one
   landing at a time, release checks once on the landed commit, counted from the last passing release; one release
   suite at a time). On a branch run only `npm run checks` and `npm run e2e:changed`. Watch `land.jsonl` and
@@ -87,41 +89,47 @@ item 1 is live.
   one Library query: 705–857 ms sooner on a first visit). Next there: a smaller app shell for practice links.
 - 19 Dec — Cursor shipped the Polyrhythm Trainer microphone default on phones and fixed the Tuner hold test.
   Timing Trainer and Groove Pads still mention Space on phones. Rhythm Reading and Trade Fours open on tap.
-- 19 Dec: one handoff and short rules; U8 and the Android guest preview merged. Git has the detail.
-- 19 Dec, earlier: orchestrator era. Many parallel sessions, claims, resume files and `docs/status.md`. Its
-  last state is in [docs/status.md](docs/status.md) and [docs/resume/](docs/resume/README.md) (both retired).
 
 ## Latest
 
-### 20 December 2026 — Bryan's decisions, section E of the task list (Claude Opus)
+### 20 December 2026 — Song Studio: Notes by MuScriptor live, a part per instrument (Claude Opus, T3 Code)
 
-Bryan went through the open human decisions by voice; every answer is written into
-[docs/human-tasks.md](docs/human-tasks.md) under its item, dated 20 December. Docs only; nothing built or deployed.
+Kyutai gave permission to use MuScriptor's weights on 20 December (a plain yes with no conditions, Bryan); the page
+credits "Notes by MuScriptor (Kyutai, Mirelo)". Merged as `0f163762`; the release checks passed on it (1,049 browser
+tests; three flaky under load passed alone). The orchestrator deployed it on `7145e705` (sandbox, Worker with
+migration 0024, app). How it works, its cost and the off switch:
+[services/transcription/README.md](services/transcription/README.md) and
+[docs/features/song-studio.md](docs/features/song-studio.md) (Notes by MuScriptor).
 
-- **Decided no / skipped:** E30.1 (real-separation run), E31.1 bass model (MuScriptor already scores 0.94 on bass),
-  the six-part against four-part comparison, A32 and E5 (no more AI build comparisons), feedback review (stays
-  public at once), session-only OpenRouter keys, the Calendar planner folding, answer buttons only after Start.
-- **Done by Bryan:** the free OpenRouter key MusicLab is now $35 a month (A30 step 1). The licence email for the
-  GAPS guitar model went from his Gmail to j.x.riley and s.e.dixon at qmul.ac.uk; waiting for a reply.
-- **Queued, not started** (each needs a branch and `npm run land`):
-  1. Free AI cap $15 → $30 a month (A30; Bryan's OK given).
-  2. E18: Bryan's email out of the code, with the live `admin/config.adminEmails` write (OK given).
-  3. E1: copied takes keep their restriction, limited-use App Check tokens, per-user rate limit on `/free/moderate`.
-  4. E2: account deletion by Bryan's rule (private tools, likes, recaps, rooms deleted; published Community tools and
-     others' copies stay; comments stay as "deleted user"; privacy policy updated; re-sign-in first); author names
-     from the profile; a fresh sign-in before sensitive admin actions (no roles); a non-AI publish check if small;
-     enforce the CSP after checking the signed-in pages.
-  5. E6: one paid build (about $1) with Worker logs, for the zero-cost paid calls.
-  6. E7: retire "Your audio" to docs/archive and remove the `audio` flag.
-  7. E12 on phones: Recently opened strip, Community cards two across, Workshop tool first, build panel folds itself
-     once the tool is ready, Rhythm Reading's last take open and earlier takes folded, larger staff in Key
-     Signatures: Read and Write, slider fill, clearer disabled buttons; plus Bryan's **timing feedback rule**
-     (close to the target: "You got it" and a green circle, no milliseconds; the figure only when well off).
-  8. Song Studio, apart from its ongoing work: Beat This! measured on the benchmarks only; the guitar model as a
-     localhost experiment for "guitar alone" (ships only after Bryan tests it and the authors answer).
-- **Rules Bryan stated:** a tool must not change height while in use; it fits one phone screen.
+- **The service:** Modal app `practice-lab-notes` (`services/transcription/app.py`, `notes.py`), deployed. A T4 in
+  float16: a 2-minute song is 36 s of work, 50 s with a cold start, about a cent. The app sends the song as a job and
+  asks after it every few seconds (Modal's web limit is 150 s). Weights on the Modal volume
+  `practice-lab-notes-weights`. Tickets are signed with a key made from the stems secret: no new secret, and neither
+  service takes the other's tickets.
+- **The Worker:** `apps/worker/src/notes.ts`, table `notes_uses`. Free for everyone, signed in or not: 2,000 songs a
+  month (Bryan's budget, about $30), 200 a day for everyone, 15 per account or browser, 30 per network. Turn it off
+  with `NOTES_MONTHLY_MAX = "0"` in `apps/worker/wrangler.toml`.
+- **Song Studio:**
+  - It asks "What's playing in this song?" as a song opens; the notes wait for the answer.
+  - A part per instrument named (`song/instruments.ts`): guitar and bass written an octave up, keys on two staves, a
+    guitar's line over its held notes as two voices, the drums' hands over the kick.
+  - Settings lists the staves by instrument. Tapping a staff shows it alone and plays it alone.
+  - Beams, and a "Swung 16ths" mark. Every part plays on its own sound and drum staves on the kit, in every tool
+    (`sheet-sounds.ts`).
+  - The site's spinner wherever it waits (`.lab-spinner`). The privacy policy now names Modal.
+- **Checked live:** the offer has notes, the status route works (the table is there), tickets without App Check are
+  refused, unsigned reports are refused, and Song Studio asks and falls back cleanly. A headless browser can't pass
+  App Check, so a real song through MuScriptor on the live site is Bryan's browser test: asked for, not yet reported.
+- **Left uncommitted on `claude/muscriptor-local`** (`~/Developer/pl-stems-view`): BS-RoFormer-SW in place of
+  Demucs for separation (Bryan accepted that its weights state no licence). `services/stems/separator.py`,
+  `roformer/` (MIT), `app.py` switched to it, and `local_server.py` for a developer's Mac. On the eight band songs
+  it measured far above the stored Demucs outputs (bass 7–17 dB SDR against 1–5; worth re-checking). Not on Modal
+  (deploying it replaces live separation), and not wired into the dev app.
+- **Not done:** MuScriptor's own beat grid for the bars, a tab from its guitar part, staccato marks, and benchmarks
+  on real recordings. MuseScore doesn't shrink a long title (our page does).
 
-**Next step:** start the queued work in separate sessions (Bryan to confirm), then E14 and E29 with Bryan.
+**Next step:** hear Bryan's live test. Then the BS-RoFormer separation: run it on Modal, wire its local server into
+the dev app, and land it with a stems deploy.
 
 ### 20 December 2026 — The test-trim tool bugs and the two phone-height gaps (Claude Opus, side session)
 
