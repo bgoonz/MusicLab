@@ -201,20 +201,6 @@ test("a practice page keeps its words when only the tool fails to download, and 
   await expect(page.getByTestId("tool-iframe")).toBeVisible();
 });
 
-test("the library says when your tools didn't load, instead of 'Loading your tools…' for ever (pass 3, E-4)", async ({
-  page,
-}) => {
-  await failReads(page);
-  await page.goto("/");
-  const failed = page.getByTestId("load-failed");
-  await expect(failed).toContainText("Your tools didn't load.");
-  await expect(page.getByText("Loading your tools…")).toHaveCount(0);
-  await readsBack(page);
-  await failed.getByTestId("load-retry").click();
-  await expect(failed).toHaveCount(0);
-  await expect(page.getByText("Loading your tools…")).toHaveCount(0);
-});
-
 test("Your tools says when the list didn't load, with Retry (pass 3, E-4)", async ({
   page,
 }) => {
@@ -225,6 +211,7 @@ test("Your tools says when the list didn't load, with Retry (pass 3, E-4)", asyn
   await readsBack(page);
   await failed.getByTestId("load-retry").click();
   await expect(failed).toHaveCount(0);
+  await expect(page.getByText("Loading your tools…")).toHaveCount(0);
 });
 
 test("the community list says why it didn't load, with Retry (pass 3, B1)", async ({
