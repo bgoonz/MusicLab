@@ -1,5 +1,7 @@
+/* At least a screen tall, so the footer stays below it and nothing jumps when the lists arrive. */
 .tools-page {
   gap: var(--space-8);
+  min-height: 100svh;
 }
 .tools {
   margin: 0;
@@ -37,7 +39,9 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* On the right with or without the search, which goes when there are no tools. */
 .toolbar-actions {
+  margin-inline-start: auto;
   display: flex;
   align-items: center;
   gap: var(--space-2);

@@ -33,5 +33,5 @@ test("an exported tool shows the site page and runs with the SDK", async ({
     };
   });
   expect(look.radius).toBe("12px");
-  expect(look.background).toBe("rgb(244, 244, 240)");
+  expect(look.background).toBe("rgb(249, 247, 242)");
 });

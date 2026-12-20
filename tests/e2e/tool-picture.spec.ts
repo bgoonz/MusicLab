@@ -2,7 +2,8 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import { writeFileSync } from "node:fs";
 import { status, toolFrame } from "./helpers";
 
-// A tool built with AI gets a picture of itself on its card, and keeps it when published.
+// A tool built with AI keeps a screenshot of itself (what Sunburst draws from), and its cards show one
+// style: the tool's drawing once there is one, its category's until then.
 // Generation is mocked at /api/generate, like generate.spec.ts; the community stays on this device.
 
 const manifest = {
@@ -70,7 +71,30 @@ async function mockServer(page: Page) {
   });
 }
 
-test("a tool built with AI shows a picture of itself on its card and in the community", async ({
+/** Reads the one saved tool, after putting `fields` on it when given. */
+const savedTool = (page: Page, fields?: Record<string, string>) =>
+  page.evaluate(async (change) => {
+    const db: IDBDatabase = await new Promise((resolve, reject) => {
+      const open = indexedDB.open("practice-lab");
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    });
+    const store = db.transaction("tools", "readwrite").objectStore("tools");
+    const [tool]: { thumbnail?: { image: string } }[] = await new Promise(
+      (resolve) => {
+        const all = store.getAll();
+        all.onsuccess = () => resolve(all.result);
+      },
+    );
+    if (change)
+      await new Promise((resolve) => {
+        store.put({ ...tool, ...change }).onsuccess = resolve;
+      });
+    db.close();
+    return tool;
+  }, fields);
+
+test("a tool built with AI keeps its screenshot, and its cards show a drawing", async ({
   page,
 }, testInfo) => {
   await page.addInitScript(() =>
@@ -85,18 +109,27 @@ test("a tool built with AI shows a picture of itself on its card and in the comm
   });
   await expect(status(page)).toHaveText("running");
 
-  // The picture is taken a moment after the tool starts; the library card then shows it.
-  await page.waitForTimeout(4_000);
-  await page.goto("/tools");
-  const picture = page.getByTestId("card-picture");
-  await expect(picture).toBeVisible();
-  const src = await picture.getAttribute("src");
-  expect(src).toMatch(/^data:image\/jpeg;base64,/);
-  expect(src!.length).toBeGreaterThan(2_000);
+  // The screenshot is taken a moment after the tool starts.
+  let src = "";
+  await expect
+    .poll(
+      async () => (src = (await savedTool(page))?.thumbnail?.image ?? ""),
+      { timeout: 15_000 },
+    )
+    .toMatch(/^data:image\/jpeg;base64,/);
+  expect(src.length).toBeGreaterThan(2_000);
   writeFileSync(
     testInfo.outputPath("thumbnail.jpg"),
-    Buffer.from(src!.split(",")[1]!, "base64"),
+    Buffer.from(src.split(",")[1]!, "base64"),
   );
+
+  // Never the screenshot on a card: the category's drawing, then the tool's own.
+  await page.goto("/tools");
+  await expect(page.getByTestId("tool-card").locator("svg.art")).toBeVisible();
+  await expect(page.getByTestId("card-picture")).toHaveCount(0);
+  await savedTool(page, { drawing: src });
+  await page.reload();
+  await expect(page.getByTestId("card-picture")).toHaveAttribute("src", src);
 
   await page.getByTestId("card-menu").click();
   await page.getByTestId("card-publish").click();
@@ -106,8 +139,8 @@ test("a tool built with AI shows a picture of itself on its card and in the comm
   await page.goto("/tools");
   await expect(page.getByTestId("tool-card")).toContainText("Published");
   await page.goto("/community");
-  // The Community card has a drawing, never the screenshot: its category's until Sunburst has drawn the tool.
-  const card = page.getByTestId("community-card");
-  await expect(card.locator("svg.art")).toBeVisible();
-  await expect(page.getByTestId("community-picture")).toHaveCount(0);
+  await expect(page.getByTestId("community-picture")).toHaveAttribute(
+    "src",
+    src,
+  );
 });
