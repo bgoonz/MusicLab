@@ -413,7 +413,7 @@ test("the chord shapes spell the chord tones and the shape in words", async ({
   await roughShapes(frame);
   await frame.locator(".shape-chip").nth(0).click();
   await expect(frame.locator("#shape-spelled")).toHaveText(
-    "C: C (root), E (major 3rd), G (5th). Strings, low to high: 6 muted, 5 fret 3 C, 4 fret 2 E, 3 open G, 2 fret 1 C, 1 open E.",
+    "C: C (root), E (major 3rd), G (5th). Strings, low to high: 6 muted, 5 fret 3 C (finger 3), 4 fret 2 E (finger 2), 3 open G, 2 fret 1 C (finger 1), 1 open E.",
   );
 });
 

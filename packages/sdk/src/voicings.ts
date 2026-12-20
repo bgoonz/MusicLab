@@ -1,5 +1,8 @@
 import { Chord, Note } from "tonal";
+import { CHORD_SHAPES } from "./chord-shapes";
 import { splitSlash } from "./chord-symbol";
+import { chordTones, shapeKey, type ChordTones } from "./chord-tones";
+import { grip, GUITAR_SCALE, shapeRank, UKULELE_SCALE } from "./fretting";
 import { spellMidi } from "./spelling";
 
 /**
@@ -131,6 +134,8 @@ export function keyboardVoicings(
 export interface GuitarShape {
   /** One entry per string, lowest string first: a fret number (0 = open) or null (not played). */
   frets: (number | null)[];
+  /** The finger for each string: 1 = index … 4 = little finger, 0 = open, null = not played. */
+  fingers: (number | null)[];
   /** The notes that sound, lowest pitch first. */
   notes: string[];
   /** Lowest fretted fret (0 for an all-open shape). */
@@ -153,113 +158,204 @@ export interface GuitarOptions {
 }
 
 /**
- * Playable shapes for a chord on a fretted instrument, easiest first: every chord tone present
- * (the 5th may be left out of 4-note chords), the bass note lowest, no muted strings between
- * played ones, at most four fingers (a barre counts as one).
+ * Shapes a hand can hold for a chord on a fretted instrument, the usual one first. Standard guitar and
+ * ukulele chords come from shapes people play (chord-shapes.ts), also when every string is tuned up or
+ * down alike. Other tunings, and chords that list lacks, are worked out here.
  */
 export function guitar(
   symbol: string,
   options: GuitarOptions = {},
 ): GuitarShape[] {
   const tuning = (options.tuning ?? STANDARD_TUNING).map(midiOf);
-  const maxFret = options.maxFret ?? 12;
-  const maxSpan = options.maxSpan ?? 4;
   const rootInBass = options.rootInBass ?? true;
-  const { tones, bass, fifth } = chordParts(symbol);
+  let chord = chordTones(symbol);
+  if (!chord) throw new RangeError(`Unknown chord "${symbol}"`);
+  // Without the bass note lowest, a slash bass that isn't a chord note is left to the bass player.
+  if (!rootInBass && !chord.tones.includes(chord.bass))
+    chord = chordTones(splitSlash(symbol)[0])!;
+  const limits: Limits = {
+    tuning,
+    maxFret: options.maxFret ?? 12,
+    maxSpan: options.maxSpan ?? 4,
+    rootInBass,
+  };
+  const known = knownShapes(chord, limits);
   const names = spellings(symbol);
-  const required =
-    tones.length >= 4 && fifth !== null
-      ? tones.filter((t) => t !== fifth)
-      : tones;
-  // Four strings or fewer (ukulele, mandolin pairs): every string sounds.
-  const minStrings =
-    tuning.length <= 4
-      ? tuning.length
-      : Math.min(tuning.length, Math.max(3, required.length));
-  const found = new Map<string, GuitarShape & { cost: number }>();
-
-  for (let base = 1; base <= Math.max(1, maxFret - maxSpan + 1); base++) {
-    // Choices per string: muted, open, or a chord tone within the window.
-    const choices = tuning.map((open) => {
-      const options: (number | null)[] = [null];
-      for (const fret of [
-        0,
-        ...Array.from({ length: maxSpan }, (_, i) => base + i),
-      ]) {
-        if (
-          fret <= maxFret &&
-          tones.includes((open + fret) % 12) &&
-          !options.includes(fret)
-        )
-          options.push(fret);
-      }
-      return options;
-    });
-    const walk = (index: number, frets: (number | null)[]) => {
-      if (index === tuning.length) {
-        consider(frets);
-        return;
-      }
-      for (const choice of choices[index]!) walk(index + 1, [...frets, choice]);
-    };
-    walk(0, []);
-  }
-
-  function consider(frets: (number | null)[]) {
-    const played = frets.map((fret, i) =>
-      fret === null ? null : tuning[i]! + fret,
-    );
-    const sounding = played.filter((m): m is number => m !== null);
-    if (sounding.length < minStrings) return;
-    const first = frets.findIndex((f) => f !== null);
-    const last =
-      frets.length - 1 - [...frets].reverse().findIndex((f) => f !== null);
-    if (frets.slice(first, last + 1).some((f) => f === null)) return; // no gaps
-    const pcs = new Set(sounding.map((m) => m % 12));
-    if (!required.every((t) => pcs.has(t))) return;
-    // The lowest pitch (an open string can sound below a fretted lower string).
-    if (rootInBass && Math.min(...sounding) % 12 !== bass) return;
-    const fretted = frets.filter((f): f is number => f !== null && f > 0);
-    const low = fretted.length ? Math.min(...fretted) : 0;
-    const high = fretted.length ? Math.max(...fretted) : 0;
-    const span = fretted.length ? high - low + 1 : 0;
-    if (span > maxSpan) return;
-    // Fingers: one per fretted note, except a barre at the lowest fret covers all of those.
-    const atLow = fretted.filter((f) => f === low).length;
-    const fingers = fretted.length - (atLow > 1 ? atLow - 1 : 0);
-    if (fingers > 4) return;
-    // Easy: narrow, low on the neck, few fingers, every string ringing, no barre. Muting low
-    // strings is common (root on the 5th string); muting top strings and open strings far up the
-    // neck are not.
-    const mutedLow = first;
-    const mutedHigh = frets.length - 1 - last;
-    const openHighUp = low >= 5 ? frets.filter((f) => f === 0).length : 0;
-    const cost =
-      span +
-      low * 0.3 +
-      fingers * 0.4 -
-      sounding.length * 0.6 +
-      mutedLow * 0.6 +
-      mutedHigh * 1.5 +
-      openHighUp +
-      (atLow > 1 ? 0.8 : 0);
-    const key = frets.join(",");
-    if (!found.has(key))
-      found.set(key, {
+  return (known.length ? known : workedOut(chord, limits))
+    .slice(0, options.limit ?? 12)
+    .map(({ frets, fingers }) => {
+      const { low, span } = reach(frets);
+      return {
         frets,
-        notes: [...sounding]
+        fingers,
+        notes: sounding(frets, tuning)
           .sort((a, b) => a - b)
           .map((m) => spellIn(names, m)),
         position: low,
         span,
-        cost,
+      };
+    });
+}
+
+interface Limits {
+  tuning: number[];
+  maxFret: number;
+  maxSpan: number;
+  rootInBass: boolean;
+}
+type Frets = (number | null)[];
+type Held = Pick<GuitarShape, "frets" | "fingers">;
+
+/** The notes that sound, by string. */
+const sounding = (frets: Frets, tuning: number[]) =>
+  frets.flatMap((fret, i) => (fret === null ? [] : [tuning[i]! + fret]));
+
+/** The lowest and highest fretted frets, and how many frets they cover (0 when nothing is fretted). */
+function reach(frets: Frets) {
+  const fretted = frets.filter((f): f is number => f !== null && f > 0);
+  if (!fretted.length) return { low: 0, high: 0, span: 0 };
+  const low = Math.min(...fretted);
+  const high = Math.max(...fretted);
+  return { low, high, span: high - low + 1 };
+}
+
+const KNOWN_TUNINGS = {
+  guitar: STANDARD_TUNING.map(midiOf),
+  ukulele: ["G4", "C4", "E4", "A4"].map(midiOf),
+};
+
+/** The shapes people play for a chord, or none for another tuning or a chord the list lacks. */
+function knownShapes(chord: ChordTones, limits: Limits): Held[] {
+  const { tuning, maxFret, maxSpan, rootInBass } = limits;
+  for (const instrument of ["guitar", "ukulele"] as const) {
+    const usual = KNOWN_TUNINGS[instrument];
+    // Every string tuned up or down alike plays the same shapes, named for another root.
+    const shift = tuning[0]! - usual[0]!;
+    if (
+      tuning.length !== usual.length ||
+      tuning.some((m, i) => m - usual[i]! !== shift)
+    )
+      continue;
+    const shapes =
+      CHORD_SHAPES[instrument][shapeKey(chord)]?.split("|")[
+        (((chord.root - shift) % 12) + 12) % 12
+      ];
+    return (shapes ? shapes.split(" ") : [])
+      .map((text) => {
+        const [shape, hand] = text.split(":");
+        const frets = [...shape!].map((c) =>
+          c === "x" ? null : parseInt(c, 36),
+        );
+        return {
+          frets,
+          fingers: frets.map((f, i) => (f === null ? null : Number(hand![i]))),
+        };
+      })
+      .filter(({ frets }) => {
+        const { high, span } = reach(frets);
+        return (
+          high <= maxFret &&
+          span <= maxSpan &&
+          (!rootInBass ||
+            Math.min(...sounding(frets, tuning)) % 12 === chord.bass)
+        );
       });
   }
+  return [];
+}
 
-  return [...found.values()]
-    .sort((a, b) => a.cost - b.cost)
-    .slice(0, options.limit ?? 12)
-    .map(({ cost: _cost, ...shape }) => shape);
+/** String length in mm, from how low the instrument goes: bass, guitar and banjo, or ukulele and mandolin. */
+function scaleOf(tuning: number[]) {
+  const lowest = Math.min(...tuning);
+  return lowest < 36 ? 860 : lowest < 55 ? GUITAR_SCALE : UKULELE_SCALE;
+}
+
+/**
+ * Shapes for a chord worked out from the tuning: every note that makes the chord, the bass note lowest,
+ * no muted strings between played ones, and a grip one hand can hold (fretting.ts). The first pass also
+ * wants what players want: no two strings in unison, open strings only beside the first four frets, and
+ * four strings or more. Only when that finds nothing are those let go.
+ */
+function workedOut(chord: ChordTones, limits: Limits): Held[] {
+  const { tuning, maxFret, maxSpan, rootInBass } = limits;
+  const { bass, tones } = chord;
+  const scale = scaleOf(tuning);
+  const strings = tuning.length;
+  // A re-entrant tuning (a ukulele's high G) doubles notes by design.
+  const ascending = tuning.every((m, i) => !i || m > tuning[i - 1]!);
+  const candidates = new Map<string, Frets>();
+
+  for (let base = 1; base <= Math.max(1, maxFret - maxSpan + 1); base++) {
+    // Choices per string: muted, open, or a chord tone within the window.
+    const choices = tuning.map((open) => {
+      const frets: Frets = [null];
+      for (const fret of [
+        0,
+        ...Array.from({ length: maxSpan }, (_, i) => base + i),
+      ])
+        if (
+          fret <= maxFret &&
+          (tones.includes((open + fret) % 12) || (open + fret) % 12 === bass)
+        )
+          frets.push(fret);
+      return frets;
+    });
+    const walk = (frets: Frets) => {
+      if (frets.length === strings) {
+        const key = frets.join();
+        if (!candidates.has(key) && complete(frets)) candidates.set(key, frets);
+        return;
+      }
+      const ended = frets.length > 0 && frets.at(-1) === null;
+      const started = frets.some((f) => f !== null);
+      for (const choice of choices[frets.length]!) {
+        // Once the top strings are muted, nothing plays above them.
+        if (choice !== null && ended && started) continue;
+        walk([...frets, choice]);
+      }
+    };
+    walk([]);
+  }
+
+  function complete(frets: Frets) {
+    const midis = sounding(frets, tuning);
+    // Four strings or fewer (ukulele, mandolin pairs): every string sounds.
+    if (midis.length < Math.min(strings <= 4 ? strings : 3, strings))
+      return false;
+    const pcs = new Set(midis.map((m) => m % 12));
+    const lowest = Math.min(...midis);
+    if (rootInBass && lowest % 12 !== bass) return false;
+    // A bass that isn't a chord note belongs at the bottom only.
+    if (
+      !tones.includes(bass) &&
+      midis.some((m) => m !== lowest && m % 12 === bass)
+    )
+      return false;
+    return (
+      chord.needed.every((pc) => pcs.has(pc)) ||
+      (strings <= 4 && chord.fourStrings.every((pc) => pcs.has(pc)))
+    );
+  }
+
+  const held = [...candidates.values()].flatMap((frets) => {
+    const hold = grip(frets, scale);
+    if (!hold) return [];
+    const midis = sounding(frets, tuning);
+    const usual =
+      (!ascending || new Set(midis).size === midis.length) &&
+      (!frets.includes(0) || reach(frets).high <= 4) &&
+      midis.length >= Math.min(4, strings, tones.length + 1);
+    return [
+      {
+        frets,
+        fingers: hold.fingers,
+        usual,
+        rank: shapeRank(frets, hold.effort),
+      },
+    ];
+  });
+  const usual = held.filter((shape) => shape.usual);
+  return (usual.length ? usual : held).sort((a, b) => a.rank - b.rank);
 }
 
 /**
@@ -296,7 +392,8 @@ export function nearest<T extends readonly (string | number)[]>(
 
 /**
  * Voicings for a whole progression that move as little as possible (best over the whole
- * progression, not just chord to chord). For keyboard: lists of notes. For guitar: shapes.
+ * progression, not just chord to chord). For keyboard: lists of notes. For guitar: shapes, also
+ * weighing how far the hand travels and how usual each shape is.
  */
 export function voiceLead(
   chords: readonly string[],
@@ -326,10 +423,18 @@ export function voiceLead(
     if (!list.length)
       throw new RangeError(`No voicing found for "${chords[i]}"`);
   });
+  // A guitar's top four notes carry the voices; the strings under them double the bass.
   const notesOf = (v: string[] | GuitarShape) =>
-    Array.isArray(v) ? v : v.notes;
-  // Viterbi: cheapest total movement, preferring easy guitar shapes (they're listed easiest first).
-  let costs = candidates[0]!.map((_, i) => (guitarMode ? i * 0.5 : 0));
+    Array.isArray(v) ? v : v.notes.slice(-4);
+  // On a guitar the hand moves too, not only the notes: how far along the neck, and how far down the list
+  // of usual shapes it has to look.
+  const unusual = (index: number) => (guitarMode ? index * 2 : 0);
+  const travel = (a: string[] | GuitarShape, b: string[] | GuitarShape) =>
+    Array.isArray(a) || Array.isArray(b)
+      ? 0
+      : Math.abs(Math.max(1, a.position) - Math.max(1, b.position));
+  // Viterbi: the cheapest way through the whole progression.
+  let costs = candidates[0]!.map((_, i) => unusual(i));
   const back: number[][] = [];
   for (let c = 1; c < candidates.length; c++) {
     const row: number[] = [];
@@ -340,7 +445,8 @@ export function voiceLead(
         const cost =
           costs[i]! +
           movement(notesOf(previous), notesOf(candidate)) +
-          (guitarMode ? j * 0.5 : 0);
+          travel(previous, candidate) +
+          unusual(j);
         if (cost < best) {
           best = cost;
           from = i;

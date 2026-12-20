@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-change-minute",
-    "version": 10,
+    "version": 11,
     "sdkVersion": "0",
     "title": "Chord-Change Minute",
     "permissions": ["microphone"],
@@ -620,7 +620,11 @@
     view.replaceChildren(board);
     requestAnimationFrame(() => {
       found.frets.forEach((fret, string) => {
-        if (fret !== null) board.mark({ string, fret }, "active");
+        if (fret !== null)
+          board.mark(
+            { string, fret, label: found.fingers[string] || "" },
+            "active",
+          );
       });
     });
     $(`frets-${which}`).textContent = found.frets

@@ -246,13 +246,18 @@ test("the chord shapes mark only the shape, and follow the chord the band plays"
   await frame.locator("#shapes").selectOption("guitar");
   await expect(frame.locator("#shape-card")).toBeVisible();
   const play = frame.locator("lab-play-button button");
-  // Only the shape's frets are marked: no note name on every fret.
+  // Only the shape's frets are marked, with the finger that holds each: nothing on the other frets.
   await expect(
     frame.locator("#shape-view lab-fretboard .lab-fret.active"),
   ).not.toHaveCount(0);
   await expect(
-    frame.locator("#shape-view lab-fretboard .lab-fret span:not(:empty)"),
+    frame.locator(
+      "#shape-view lab-fretboard .lab-fret:not(.active) span:not(:empty)",
+    ),
   ).toHaveCount(0);
+  await expect(
+    frame.locator("#shape-view lab-fretboard .lab-fret.active:not(.open) span"),
+  ).toHaveText(["1", "2", "3"]);
   await expect(async () => {
     if (!(await sandboxFrame(page).evaluate("lab.clock.running")))
       await play.click();

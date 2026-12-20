@@ -19,6 +19,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
   `npm run status` reads the live markers. Every deploy has a row in [docs/rollback.md](docs/rollback.md).
 - **On main, not deployed yet:** nothing but notes.
 - **Who is on what** (one line each; add yours before you start, remove it when you stop):
+  - Claude, guitar chord shapes: merged; **deploying sandbox, Worker and app now** (20 Dec, from 01:30 UTC).
   - Claude (Fable, with subagents): Song Studio transcription plan, phases 0-3 (SDK song score, MIDI,
     Song Studio template, offline model trials). Branch `claude/song-transcription`, worktree `~/Developer/pl-transcription`.
   - Claude (Opus, with subagents): Bryan's template round 4: retire, simplify and rework the templates (all but
@@ -46,6 +47,20 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
   last state is in [docs/status.md](docs/status.md) and [docs/resume/](docs/resume/README.md) (both retired).
 
 ## Latest
+
+### 19 December 2026 — Guitar chord shapes people can play (Claude, branch `claude/guitar-chord-voicing-logic-ccff45`)
+
+Bryan found some guitar voicings unplayable, and they were. He said to merge and deploy.
+
+`lab.voicings.guitar` now takes standard guitar and ukulele shapes from a checked list
+(`packages/sdk/src/chord-shapes.ts`, built from chords-db, MIT, by `scripts/build-chord-shapes.ts`). chords-db has
+its own mistakes, so the script screens every shape for wrong or missing notes, unisons and grips no hand holds.
+Other tunings and rarer chords are still worked out, now with a model of the hand (`fretting.ts`): fingers in
+order, real barres, stretches in millimetres. Shapes carry `fingers`, and `<lab-fretboard>`'s `mark` takes a
+`label`, so Chord Play-Along (v11) and Chord-Change Minute (v11) show finger numbers. Smooth voice leading counts
+how far the hand travels. Fretboard Shapes and AI-built tools get the same shapes with no change of their own.
+
+**Cost** — about 15 KB more compressed JavaScript in every tool.
 
 ### 20 December 2026 UTC — Song Studio transcription plan (Codex)
 
