@@ -474,13 +474,22 @@ test("vocal warm-ups find the singer's range and step a lip trill up through it 
   await sandbox.evaluate("lab.sound.unlock()");
   // Sing the range in; the fake microphone's own A4 bursts stay out of it.
   await sandbox.evaluate("lab.mic.start = async () => {}");
+  const choose = (group: string, value: string) =>
+    frame.locator(`#${group} button[value="${value}"]`).press("Enter");
+  await expect(frame.locator("#voice")).toHaveValue("tenor"); // nothing saved yet
+  await expect(frame.locator("#low")).toBeHidden(); // the exact notes wait for My own range
   await frame.locator("#find").press("Enter");
+  await expect(frame.locator("#find")).toHaveText("Done");
   await sing(page, [
     [146.83, 1.2],
     [329.63, 1.2],
   ]); // D3, then E4
-  await expect(frame.locator("#heard-range")).toHaveText("D3 – E4");
-  await frame.locator("#use").press("Enter");
+  await expect(frame.locator("#phase")).toHaveText(/^D3 to E4\./);
+  await frame.locator("#find").press("Enter"); // one press keeps it
+  await expect(frame.locator("#phase")).toHaveText(
+    "Your range: D3 to E4. Press Start.",
+  );
+  await expect(frame.locator("#voice")).toHaveValue("mine");
   await expect(frame.locator("#low")).toHaveValue("50");
   await expect(frame.locator("#high")).toHaveValue("64");
   // A lip trill 1-3-5-3-1 spans a fifth, so the keys run D up to A (A3–C♯4–E4) and back: 8 up, 7 down.
@@ -492,8 +501,9 @@ test("vocal warm-ups find the singer's range and step a lip trill up through it 
     "F♯3",
     "D3",
   ]);
-  await expect(frame.locator("#step")).toHaveText("Step 1 of 15 · going up");
-  await frame.locator("#next").press("Enter");
+  await expect(frame.locator("#step")).toHaveText("1 of 15 · going up");
+  await expect(frame.locator("#lower")).toBeDisabled();
+  await frame.locator("#higher").press("Enter");
   await expect(frame.locator("#key")).toHaveText("E♭ major");
   await expect(frame.locator("#notes li")).toHaveText([
     "E♭3",
@@ -505,32 +515,37 @@ test("vocal warm-ups find the singer's range and step a lip trill up through it 
 
   // A siren needs an octave: in D3–B3 it doesn't fit.
   await frame.locator("#high").selectOption("59");
-  await frame.locator("#exercise").selectOption("siren");
+  await choose("exercise", "siren");
   await expect(frame.locator("#phase")).toHaveText(
-    /^This pattern spans 12 semitones, and your range is 9\./,
+    "This exercise climbs 12 half steps and your range is 9. Pick another, or widen your range.",
   );
-  await expect(frame.locator("#start")).toBeDisabled();
+  await expect(frame.locator("#start button")).toBeDisabled();
   await expect
     .poll(() => sandbox.evaluate("lab.load()"))
     .toMatchObject({ low: 50, high: 59, exercise: "siren", voice: "mine" });
 
+  // Trying another voice keeps the singer's own range for later.
+  await frame.locator("#voice").selectOption("soprano");
+  await expect(frame.locator("#key")).toHaveText("C major");
+  await frame.locator("#voice").selectOption("mine");
+  await expect(frame.locator("#high")).toHaveValue("59");
+
   // The trill in D3–B3: D, E♭ and E up, then E♭ and D down, played through by itself.
-  await frame.locator("#exercise").selectOption("trill");
-  await frame.locator("#mode").selectOption("together");
+  await choose("exercise", "trill");
+  await choose("mode", "together");
   await sandbox.evaluate("document.getElementById('bpm').value = 160");
-  await expect(frame.locator("#step")).toHaveText("Step 1 of 5 · going up");
-  await frame.locator("#start").press("Enter");
-  await expect(frame.locator("#start")).toHaveText("Stop");
-  await expect(frame.locator("#phase")).toHaveText("Sing along now.", {
+  await expect(frame.locator("#step")).toHaveText("1 of 5 · going up");
+  await frame.locator("#start button").press("Enter");
+  await expect(frame.locator("#start button")).toHaveText("Stop");
+  await expect(frame.locator("#phase")).toHaveText("Sing along", {
     timeout: 4_000,
   });
   await expect(frame.locator("#notes li.on")).toHaveCount(1, {
     timeout: 4_000,
   });
-  await expect(frame.locator("#step")).toHaveText(
-    "Step 3 of 5 · top of your range",
-    { timeout: 10_000 },
-  );
+  await expect(frame.locator("#step")).toHaveText("3 of 5 · top", {
+    timeout: 10_000,
+  });
   await expect(frame.locator("#notes li")).toHaveText([
     "E3",
     "G♯3",
@@ -538,17 +553,15 @@ test("vocal warm-ups find the singer's range and step a lip trill up through it 
     "G♯3",
     "E3",
   ]);
-  await expect(frame.locator("#step")).toHaveText("Step 4 of 5 · coming down", {
+  await expect(frame.locator("#step")).toHaveText("4 of 5 · coming down", {
     timeout: 5_000,
   });
   await expect(frame.locator("#phase")).toHaveText(
     "Done: up to E major and back down. Nice warm-up.",
     { timeout: 10_000 },
   );
-  await expect(frame.locator("#start")).toHaveText("Start");
-  await expect(frame.locator("#session")).toHaveText(
-    "5 steps sung this session.",
-  );
+  await expect(frame.locator("#start button")).toHaveText("Start");
+  expect(await sandbox.evaluate("completed")).toBe(5);
 });
 
 test("vocal warm-ups: a new exercise while it runs starts at the next key, carrying on up (batch 9 step 2)", async ({
@@ -557,19 +570,18 @@ test("vocal warm-ups: a new exercise while it runs starts at the next key, carry
   const frame = await openTemplate(page, "Vocal Warm-Ups in Your Range");
   const sandbox = sandboxFrame(page);
   await frame.locator("#voice").selectOption("tenor"); // C3–G4
-  await frame.locator("#exercise").selectOption("trill");
-  await frame.locator("#mode").selectOption("together");
+  await frame.locator('#mode button[value="together"]').press("Enter");
   await sandbox.evaluate("document.getElementById('bpm').value = 160");
   // A lip trill spans a fifth: C up to C4, 13 keys, and back down.
-  await expect(frame.locator("#step")).toHaveText("Step 1 of 25 · going up");
-  await frame.locator("#start").press("Enter");
-  await expect(frame.locator("#step")).toHaveText("Step 2 of 25 · going up", {
+  await expect(frame.locator("#step")).toHaveText("1 of 25 · going up");
+  await frame.locator("#start button").press("Enter");
+  await expect(frame.locator("#step")).toHaveText("2 of 25 · going up", {
     timeout: 8_000,
   });
   await expect(frame.locator("#key")).toHaveText("D♭ major");
   // A siren needs an octave: C up to G, 8 keys. It starts at the next key, D, without stopping.
-  await frame.locator("#exercise").selectOption("siren");
-  await expect(frame.locator("#start")).toHaveText("Stop");
+  await frame.locator('#exercise button[value="siren"]').press("Enter");
+  await expect(frame.locator("#start button")).toHaveText("Stop");
   await expect(frame.locator("#notes li[data-i]")).toHaveText([
     "D♭3",
     "F3",
@@ -577,7 +589,7 @@ test("vocal warm-ups: a new exercise while it runs starts at the next key, carry
     "F3",
     "D♭3",
   ]);
-  await expect(frame.locator("#step")).toHaveText("Step 3 of 15 · going up", {
+  await expect(frame.locator("#step")).toHaveText("3 of 15 · going up", {
     timeout: 8_000,
   });
   await expect(frame.locator("#key")).toHaveText("D major");
@@ -586,12 +598,22 @@ test("vocal warm-ups: a new exercise while it runs starts at the next key, carry
     "D4",
     "D3",
   ]);
-  await expect(frame.locator("#start")).toHaveText("Stop");
-  await frame.locator("#start").press("Enter");
-  await expect(frame.locator("#start")).toHaveText("Start");
-  await expect(frame.locator("#session")).toHaveText(
-    "2 steps sung this session.",
-  );
+  await expect(frame.locator("#start button")).toHaveText("Stop");
+  await frame.locator("#start button").press("Enter");
+  await expect(frame.locator("#start button")).toHaveText("Start");
+  // Stop drops what was still to come: nothing lights, plays or moves on.
+  expect(await sandbox.evaluate("[timers.length, slide, completed]")).toEqual([
+    0,
+    null,
+    2,
+  ]);
+  // On the way down the arrows still mean lower and higher.
+  await sandbox.evaluate("index = 10, render()");
+  await expect(frame.locator("#step")).toHaveText("11 of 15 · coming down");
+  await expect(frame.locator("#key")).toHaveText("E major");
+  await frame.locator("#lower").press("Enter");
+  await expect(frame.locator("#key")).toHaveText("E♭ major");
+  await expect(frame.locator("#step")).toHaveText("12 of 15 · coming down");
 });
 
 test("polyrhythm keyboard hits work immediately after choosing a voice", async ({

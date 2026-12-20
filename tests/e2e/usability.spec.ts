@@ -52,7 +52,6 @@ const START_OF: Record<string, string | null> = {
   "tab-riff-trainer": "#start",
   "theory-calculator": null,
   "video-loop-practice": null, // opens a video first; its Play comes after
-  "vocal-warm-ups": "#start",
 };
 
 /**

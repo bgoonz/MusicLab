@@ -1,25 +1,25 @@
 <script type="application/lab-manifest">
   {
     "id": "vocal-warm-ups",
-    "version": 4,
+    "version": 5,
     "sdkVersion": "0",
     "title": "Vocal Warm-Ups in Your Range",
     "description": "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.",
     "category": "Technique",
     "permissions": ["microphone"],
-    "instructions": "Set your range first: pick a voice type, choose your lowest and highest comfortable notes, or press Find my range and sing a low then a high note you can hold easily. Pick an exercise and press Start. Each step plays the key chord and the pattern, then you sing it (or sing along with the piano). The key moves up a half step each time until the pattern's top note reaches the top of your range, then comes back down. Never push: if a step feels strained, press Back or Stop.",
+    "instructions": "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.",
     "settings": [
       { "key": "exercise", "label": "Exercise", "type": "select", "default": "trill",
         "options": [
-          { "value": "siren", "label": "Siren (octave slide)" },
-          { "value": "scale", "label": "Five-note scale 1-2-3-4-5-4-3-2-1" },
-          { "value": "trill", "label": "Lip trill 1-3-5-3-1" },
-          { "value": "trill-fifth", "label": "Lip trill slide 1-5-1" }
+          { "value": "siren", "label": "Siren" },
+          { "value": "scale", "label": "Five-note scale" },
+          { "value": "trill", "label": "Lip trill" },
+          { "value": "trill-fifth", "label": "Lip trill slide" }
         ] },
       { "key": "bpm", "label": "Tempo", "type": "number", "default": 70, "min": 60, "max": 160, "unit": "BPM" },
       { "key": "mode", "label": "How you sing it", "type": "select", "default": "listen",
-        "options": [{ "value": "listen", "label": "Hear it, then sing" }, { "value": "together", "label": "Sing with the piano" }] },
-      { "key": "voice", "label": "Range", "type": "select", "default": "mine",
+        "options": [{ "value": "listen", "label": "Hear it first" }, { "value": "together", "label": "Sing along" }] },
+      { "key": "voice", "label": "Your voice", "type": "select", "default": "mine",
         "options": [
           { "value": "mine", "label": "My own range (saved)" },
           { "value": "bass", "label": "Bass (E2–C4)" },
@@ -37,49 +37,68 @@
   .warmup {
     display: grid;
     gap: var(--lab-space-4);
+    max-width: 640px;
+    margin-inline: auto;
   }
-  .now {
-    display: grid;
-    gap: var(--lab-space-3);
+  .warmup .lab-segmented {
+    display: flex;
+    flex-wrap: nowrap;
   }
-  .now h2 {
+  .warmup .lab-segmented > button {
+    flex: 1 1 auto;
+    padding-inline: var(--lab-space-1h);
+  }
+  .warmup :is(button, select) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .warmup p {
     margin: 0;
+    text-align: center;
+  }
+  #how {
+    min-height: 3em; /* the longest takes two lines: nothing moves when the exercise changes */
   }
   .key {
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--lab-space-1) var(--lab-space-3);
+    align-items: center;
+    justify-content: center;
+    gap: var(--lab-space-3);
   }
-  .phase {
-    text-align: start;
+  .key > div {
+    min-width: 9rem;
+    text-align: center;
   }
-  .phase.sing {
-    color: var(--lab-good);
+  .key .lab-readout,
+  .key .lab-muted {
+    display: block;
   }
+  /* The notes climb and fall as the voice does: --up is the note's height in half steps. */
   .notes {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--lab-space-1h);
+    align-items: flex-end;
+    justify-content: center;
+    gap: var(--lab-space-1);
+    height: 92px;
     margin: 0;
     padding: 0;
     list-style: none;
   }
   .notes li {
-    min-width: 44px;
-    padding: var(--lab-space-2);
+    flex: 0 1 56px;
+    min-width: 0;
+    margin-bottom: calc(var(--up) * 4px);
+    padding: var(--lab-space-2) 0;
     text-align: center;
     border-radius: var(--lab-radius-sm);
     background: var(--lab-surface-2);
     border: 1px solid var(--lab-line);
-    font-variant-numeric: tabular-nums;
     font-weight: 600;
   }
   .notes li.glide {
-    min-width: 0;
-    padding: var(--lab-space-2) var(--lab-space-0);
+    flex: 0 0 auto;
     background: none;
-    border: none;
+    border-color: transparent;
     color: var(--lab-muted);
   }
   .notes li.on {
@@ -87,182 +106,69 @@
     color: var(--lab-accent-ink);
     border-color: transparent;
   }
-  /* Where the step sits in the range: the same bar as lab-progress, with a window instead of a fill. */
-  .track {
-    position: relative;
-    height: 8px;
-    border-radius: var(--lab-radius-pill);
-    background: var(--lab-surface-2);
-    overflow: hidden;
+  .warmup .phase {
+    display: grid;
+    align-items: center;
+    min-height: 3em; /* room for the longest message: nothing moves when it changes */
+    line-height: 1.5;
   }
-  .fit {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    background: color-mix(in srgb, var(--lab-accent) 45%, transparent);
-    border-radius: var(--lab-radius-pill);
+  .phase.sing {
+    color: var(--lab-good);
   }
-  .ends {
-    display: flex;
-    justify-content: space-between;
+  .go {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: var(--lab-space-4);
+  }
+  .range {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: var(--lab-space-2);
-    font-size: var(--lab-text-md);
+    align-items: end;
   }
-  .warmup button,
-  .warmup select {
-    min-height: 44px;
-    min-width: 44px;
+  .range label {
+    display: grid;
+    gap: var(--lab-space-1);
   }
-  .lab-settings {
-    --lab-settings-min: 160px;
+  .own {
+    display: contents;
   }
-  .heard strong {
-    font-size: var(--lab-text-xl);
+  .own[hidden] {
+    display: none;
   }
-  @media (max-width: 420px) {
-    .key strong {
-      --lab-readout-size: var(--lab-text-3xl);
-    }
-    .controls button {
-      flex: 1 1 auto;
-    }
-  }
-  /* One screen on a phone: the exercise menu stands in for its heading, the notes share one row, the
-     range bar sits between its two notes, and How you sing it, Tempo and Your range wait under an
-     Settings section the script makes on phones only. */
   @media (max-width: 520px) {
     .warmup {
-      gap: 10px;
-    }
-    .now {
-      gap: 8px;
-    }
-    .now h2 {
-      display: none;
-    }
-    .now > label .lab-label {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip: rect(0 0 0 0);
-    }
-    #how {
-      font-size: 13px;
-      line-height: 1.4;
-      margin: 0;
-      min-height: 4.2em;
-    }
-    .notes {
-      flex-wrap: nowrap;
-      gap: 4px;
+      gap: var(--lab-space-2);
     }
     .notes li {
-      flex: 1 1 0;
-      min-width: 0;
-      padding: 6px 0;
-      font-size: 15px;
-    }
-    .notes li.glide {
-      flex: 0 0 auto;
-      padding-inline: 0;
-    }
-    .phase {
-      font-size: 15px;
-      line-height: 1.4;
-      min-height: 2.8em;
-    }
-    .now .lab-stack {
-      gap: 4px;
-    }
-    .now .lab-stack > .lab-label:nth-of-type(2) {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip: rect(0 0 0 0);
-    }
-    .range-row {
-      display: grid;
-      grid-template-columns: auto 1fr auto;
-      align-items: center;
-      gap: 8px;
-      margin-top: 4px;
-    }
-    .range-row .ends {
-      display: contents;
       font-size: var(--lab-text-sm);
-    }
-    .range-row .ends > :first-child {
-      order: -1;
-    }
-    #session {
-      margin: 0;
-      min-height: 1.45em;
-      font-size: 13px;
-    }
-    #advanced > section {
-      padding: 0;
-      border: 0;
-      background: none;
-      box-shadow: none;
-      margin-top: 10px;
-    }
-    #advanced > section h2 {
-      font-size: var(--lab-text-lg);
-      margin: 0;
     }
   }
 </style>
 
 <div class="warmup">
-  <section class="lab-card now" aria-labelledby="exercise-name">
-    <h2 id="exercise-name">Lip trill 1-3-5-3-1</h2>
-    <p class="lab-muted" id="how"></p>
-    <div class="key" aria-live="polite">
-      <strong class="lab-readout lab-readout-sm" id="key">–</strong>
-      <span class="lab-muted" id="where"></span>
-    </div>
-    <ol class="notes" id="notes" aria-label="Notes in this step"></ol>
-    <p class="lab-feedback phase" id="phase">
-      Press Start to begin at the bottom of your range.
-    </p>
-    <div class="lab-stack">
-      <span class="lab-label" id="step">Step – of –</span>
-      <div class="lab-progress" aria-hidden="true"><div id="fill"></div></div>
-      <span class="lab-label">Where this step sits in your range</span>
-      <div class="track" aria-hidden="true">
-        <div class="fit" id="fit"></div>
-      </div>
-      <div class="ends lab-muted">
-        <span id="range-low"></span><span id="range-high"></span>
-      </div>
-    </div>
-    <div class="lab-row controls">
-      <button class="lab-primary" id="start">Start</button>
-      <button id="back" aria-label="Back: a half step lower">‹ Back</button>
-      <button id="next" aria-label="Next: a half step higher">Next ›</button>
-    </div>
-    <p class="lab-muted" id="session"></p>
-  </section>
+  <lab-mode-switch
+    id="exercise"
+    label="Exercise"
+    modes="siren:Siren, scale:Scale, trill:Lip trill, trill-fifth:Trill slide"
+    value="trill"
+  ></lab-mode-switch>
+  <p class="lab-muted" id="how"></p>
 
-  <section class="lab-card lab-settings" aria-label="Exercise">
-    <label
-      ><span class="lab-label">Exercise</span>
-      <select id="exercise">
-        <option value="siren">Siren (octave slide)</option>
-        <option value="scale">Five-note scale 1-2-3-4-5-4-3-2-1</option>
-        <option value="trill">Lip trill 1-3-5-3-1</option>
-        <option value="trill-fifth">Lip trill slide 1-5-1</option>
-      </select>
-    </label>
-    <label
-      ><span class="lab-label">How you sing it</span>
-      <select id="mode">
-        <option value="listen">Hear it, then sing</option>
-        <option value="together">Sing with the piano</option>
-      </select>
-    </label>
+  <div class="key">
+    <button id="lower" aria-label="Lower key">‹</button>
+    <div aria-live="polite">
+      <strong class="lab-readout lab-readout-sm" id="key">–</strong>
+      <span class="lab-muted" id="step"></span>
+    </div>
+    <button id="higher" aria-label="Higher key">›</button>
+  </div>
+  <ol class="notes" id="notes" aria-label="Notes to sing"></ol>
+  <p class="lab-feedback phase" id="phase"></p>
+
+  <div class="go">
+    <lab-play-button kind="start" id="start"></lab-play-button>
     <lab-slider
       id="bpm"
       label="Tempo"
@@ -271,44 +177,38 @@
       value="70"
       unit="BPM"
     ></lab-slider>
-  </section>
+  </div>
+  <lab-mode-switch
+    id="mode"
+    label="How you sing it"
+    modes="listen:Hear it first, together:Sing along"
+  ></lab-mode-switch>
 
-  <section class="lab-card lab-stack" aria-labelledby="range-title">
-    <h2 id="range-title">Your range</h2>
-    <div class="lab-settings">
+  <div class="range">
+    <label
+      ><span class="lab-label">Your voice</span>
+      <select id="voice">
+        <option value="bass">Bass (E2–C4)</option>
+        <option value="baritone">Baritone (G2–E4)</option>
+        <option value="tenor">Tenor (C3–G4)</option>
+        <option value="alto">Alto (F3–C5)</option>
+        <option value="mezzo">Mezzo (A3–E5)</option>
+        <option value="soprano">Soprano (C4–A5)</option>
+        <option value="mine">My own range</option>
+      </select>
+    </label>
+    <button id="find">Find my range</button>
+    <div class="own" id="own" hidden>
       <label
-        ><span class="lab-label">Voice</span>
-        <select id="voice">
-          <option value="mine">My own range</option>
-          <option value="bass">Bass (E2–C4)</option>
-          <option value="baritone">Baritone (G2–E4)</option>
-          <option value="tenor">Tenor (C3–G4)</option>
-          <option value="alto">Alto (F3–C5)</option>
-          <option value="mezzo">Mezzo-soprano (A3–E5)</option>
-          <option value="soprano">Soprano (C4–A5)</option>
-        </select>
-      </label>
-      <label
-        ><span class="lab-label">Lowest comfortable note</span
+        ><span class="lab-label">Lowest</span
         ><select id="low"></select
       ></label>
       <label
-        ><span class="lab-label">Highest comfortable note</span
+        ><span class="lab-label">Highest</span
         ><select id="high"></select
       ></label>
     </div>
-    <div class="lab-row">
-      <button id="find">Find my range</button>
-      <span class="heard" id="heard" hidden
-        >Heard <strong id="heard-range"></strong
-      ></span>
-      <button class="lab-primary" id="use" hidden>Use this range</button>
-    </div>
-    <p class="lab-muted" id="find-status">
-      Or let the microphone find it: sing a low note you can hold easily, then a
-      high one. Headphones aren't needed, nothing plays while it listens.
-    </p>
-  </section>
+  </div>
 </div>
 
 <script>
@@ -317,26 +217,26 @@
   // Each pattern as semitones above the key note. A glide slides between its notes over `glide` beats each.
   const EXERCISES = {
     siren: {
-      label: "Siren (octave slide)",
+      label: "Siren",
       notes: [0, 12, 0],
       glide: 4,
-      how: "Slide smoothly up an octave and back on “ng” or “oo”, like a siren, with no bumps between notes.",
+      how: "Slide smoothly up an octave and back on “ng” or “oo”, with no bumps.",
     },
     scale: {
-      label: "Five-note scale 1-2-3-4-5-4-3-2-1",
+      label: "Five-note scale",
       notes: [0, 2, 4, 5, 7, 5, 4, 2, 0],
-      how: "One note a beat on “ah” or “nee”: light, connected, no pushing on the top note.",
+      how: "One note a beat on “ah” or “nee”: light and connected, no pushing at the top.",
     },
     trill: {
-      label: "Lip trill 1-3-5-3-1",
+      label: "Lip trill",
       notes: [0, 4, 7, 4, 0],
-      how: "Lips loose and a steady stream of air, so they buzz (brrr) through the notes. Press your cheeks lightly if the trill keeps stopping.",
+      how: "Buzz loose lips (brrr) on a steady stream of air, right through the notes.",
     },
     "trill-fifth": {
-      label: "Lip trill slide 1-5-1",
+      label: "Lip trill slide",
       notes: [0, 7, 0],
       glide: 2,
-      how: "Lip trill and slide up a fifth and back down, keeping the buzz going through the whole slide.",
+      how: "Buzz your lips (brrr) and slide up and back, keeping the buzz going.",
     },
   };
   // Comfortable warm-up ranges, a little inside each voice's full range.
@@ -348,7 +248,6 @@
     mezzo: [57, 76],
     soprano: [60, 81],
   };
-  const DEFAULT_RANGE = VOICES.tenor;
   const LOWEST = 36,
     HIGHEST = 84; // C2 to C6
   const KEYS = [
@@ -368,6 +267,7 @@
   const INTERVALS = { 0: "1P", 2: "2M", 4: "3M", 5: "4P", 7: "5P", 12: "8P" };
 
   const pretty = (name) => name.replace("#", "♯").replace(/^([A-G])b/, "$1♭");
+  const keyName = (midi) => `${pretty(KEYS[midi % 12])} major`;
   const keyNote = (midi) => `${KEYS[midi % 12]}${Math.floor(midi / 12) - 1}`;
   /** A pattern note spelled in its key: E♭ major's third is G, not F𝄪. */
   const spelled = (tonic, offset) =>
@@ -379,7 +279,8 @@
       $(id).add(new Option(noteName(m), String(m)));
   }
 
-  let range = { low: DEFAULT_RANGE[0], high: DEFAULT_RANGE[1] };
+  let own = null; // the singer's own lowest and highest notes, once set
+  let range = { low: VOICES.tenor[0], high: VOICES.tenor[1] };
   let keys = []; // the key note of every step: up a half step at a time, then back down
   let upSteps = 0;
   let index = 0;
@@ -394,9 +295,8 @@
   const span = (ex) => Math.max(...ex.notes) - Math.min(...ex.notes);
 
   function plan() {
-    const ex = exercise();
     const up = [];
-    for (let tonic = range.low; tonic + span(ex) <= range.high; tonic++)
+    for (let tonic = range.low; tonic + span(exercise()) <= range.high; tonic++)
       up.push(tonic);
     upSteps = up.length;
     keys = [...up, ...up.slice(0, -1).reverse()];
@@ -423,60 +323,57 @@
   }
 
   // ---------- What's on screen ----------
-  function render() {
-    const ex = exercise();
-    $("exercise-name").textContent = ex.label;
-    $("how").textContent = ex.how;
+  /** What goes with the chosen exercise and voice. It shows at once, even mid-pattern. */
+  function renderChoices() {
+    $("how").textContent = exercise().how;
+    $("own").hidden = $("voice").value !== "mine";
     $("low").value = String(range.low);
     $("high").value = String(range.high);
-    $("range-low").textContent = noteName(range.low);
-    $("range-high").textContent = noteName(range.high);
+  }
+
+  /** The key and its notes. */
+  function render() {
+    const ex = exercise();
     const fits = keys.length > 0;
-    for (const id of ["start", "back", "next"]) $(id).disabled = !fits;
+    $("start").querySelector("button").disabled = !fits;
     if (!fits) {
-      $("key").textContent = "Too wide";
-      $("where").textContent = "";
+      $("key").textContent = "–";
+      $("step").textContent = "";
       $("notes").replaceChildren();
-      $("step").textContent = "No steps";
-      $("phase").textContent =
-        `This pattern spans ${span(ex)} semitones, and your range is ${range.high - range.low}. Widen the range or pick a smaller exercise.`;
-      $("fill").style.width = "0";
-      $("fit").style.width = "0";
+      $("lower").disabled = $("higher").disabled = true;
+      setPhase(
+        `This exercise climbs ${span(ex)} half steps and your range is ${range.high - range.low}. Pick another, or widen your range.`,
+      );
       return;
     }
     const tonic = keys[index];
-    $("key").textContent = `${pretty(KEYS[tonic % 12])} major`;
-    $("where").textContent = `starting on ${spelled(tonic, 0)}`;
     const chips = [];
     ex.notes.forEach((offset, i) => {
       if (i && ex.glide) {
-        const arrow = Object.assign(document.createElement("li"), {
-          className: "glide",
-          textContent: ex.notes[i] > ex.notes[i - 1] ? "↗" : "↘",
-        });
+        const arrow = document.createElement("li");
+        arrow.className = "glide";
+        arrow.textContent = offset > ex.notes[i - 1] ? "↗" : "↘";
+        arrow.style.setProperty("--up", (offset + ex.notes[i - 1]) / 2);
         arrow.setAttribute("aria-hidden", "true");
         chips.push(arrow);
       }
       const chip = document.createElement("li");
       chip.textContent = spelled(tonic, offset);
       chip.dataset.i = String(i);
+      chip.style.setProperty("--up", offset);
       chips.push(chip);
     });
     $("notes").replaceChildren(...chips);
-    const direction =
+    $("key").textContent = keyName(tonic);
+    $("step").textContent = `${index + 1} of ${keys.length} · ${
       index === upSteps - 1
-        ? "top of your range"
+        ? "top"
         : index < upSteps
           ? "going up"
-          : "coming down";
-    $("step").textContent =
-      `Step ${index + 1} of ${keys.length} · ${direction}`;
-    $("fill").style.width = `${((index + 1) / keys.length) * 100}%`;
-    const width = range.high - range.low + 1;
-    $("fit").style.left = `${((tonic - range.low) / width) * 100}%`;
-    $("fit").style.width = `${((span(ex) + 1) / width) * 100}%`;
-    $("back").disabled = index === 0;
-    $("next").disabled = index === keys.length - 1;
+          : "coming down"
+    }`;
+    $("lower").disabled = tonic === keys[0];
+    $("higher").disabled = tonic === keys[upSteps - 1];
   }
 
   function mark(i) {
@@ -485,7 +382,7 @@
   }
   function setPhase(text, singing = false) {
     $("phase").textContent = text;
-    $("phase").className = `lab-feedback phase ${singing ? "sing" : ""}`;
+    $("phase").classList.toggle("sing", singing);
   }
 
   // ---------- Playing a step ----------
@@ -549,7 +446,6 @@
   function playStep() {
     cancel();
     render();
-    if (!keys.length) return;
     const tonic = keys[index];
     const beat = 60 / $("bpm").value;
     const together = $("mode").value === "together";
@@ -559,20 +455,20 @@
       instrument: "piano",
       velocity: 0.5,
     });
-    setPhase(together ? "Get ready: sing with the piano." : "Listen…");
+    setPhase(together ? "Get ready…" : "Listen…");
     const cueAt = start + 2 * beat;
     const length = cue(tonic, cueAt, beat);
     follow(cueAt, beat);
     let end = cueAt + length;
     if (together) {
-      at(cueAt, () => setPhase("Sing along now.", true));
+      at(cueAt, () => setPhase("Sing along", true));
     } else {
       const singAt = end + beat;
       lab.sound.note(tonic, beat, singAt, {
         instrument: "piano",
         velocity: 0.35,
       }); // your starting note
-      at(singAt, () => setPhase("Your turn: sing it.", true));
+      at(singAt, () => setPhase("Your turn: sing it", true));
       follow(singAt, beat);
       end = singAt + length;
     }
@@ -580,19 +476,13 @@
   }
 
   function finishStep() {
-    mark(-1);
     completed += 1;
     topKey = Math.max(topKey ?? keys[index], keys[index]);
     report();
-    if (!running) {
-      setPhase("Press Next for the next key, or Start to carry on from here.");
-      return;
-    }
     if (replanning) {
       replan();
       if (!keys.length) {
         stop();
-        render(); // says the pattern doesn't fit
         return;
       }
     }
@@ -602,52 +492,60 @@
       return;
     }
     stop();
-    const done = `Done: up to ${pretty(KEYS[keys[upSteps - 1] % 12])} major and back down. Nice warm-up.`;
+    const done = `Done: up to ${keyName(keys[upSteps - 1])} and back down. Nice warm-up.`;
     setPhase(done);
     lab.announce(done);
   }
 
   function start() {
-    if (!keys.length) return;
     if (finding) stopFinding();
+    if (!keys.length) {
+      $("start").playing = false;
+      return;
+    }
     if (index === keys.length - 1) index = 0; // finished last time: start again at the bottom
     running = true;
-    $("start").textContent = "Stop";
     playStep();
   }
   function stop() {
     running = false;
-    $("start").textContent = "Start";
+    $("start").playing = false;
     cancel();
-    setPhase("Stopped. Press Start to carry on from this key.");
     if (replanning) {
       replan();
       index = Math.max(0, index);
-      render();
     }
+    setPhase("Press Start to carry on from this key.");
+    render(); // says so when the pattern doesn't fit
   }
-  $("start").addEventListener("click", () => (running ? stop() : start()));
+  $("start").addEventListener("toggle", (event) =>
+    event.detail.playing ? start() : stop(),
+  );
+
+  /** A half step lower or higher, whichever way the warm-up is heading. Running, it carries on from there. */
   function move(by) {
     if (replanning) replan();
     if (!keys.length) {
-      if (running) stop();
-      render(); // says the pattern doesn't fit
+      stop();
       return;
     }
-    index = Math.max(0, Math.min(keys.length - 1, index + by));
-    if (finding) stopFinding();
-    playStep(); // stopped: plays this key once; running: carries on from it
+    const tonic = Math.max(
+      keys[0],
+      Math.min(keys[upSteps - 1], keys[Math.max(0, index)] + by),
+    );
+    const up = tonic - keys[0];
+    const finished = index === keys.length - 1;
+    index = index < upSteps || finished ? up : keys.length - 1 - up;
+    if (running) playStep();
+    else render();
   }
-  $("back").addEventListener("click", () => move(-1));
-  $("next").addEventListener("click", () => move(1));
+  $("lower").addEventListener("click", () => move(-1));
+  $("higher").addEventListener("click", () => move(1));
 
   function report() {
-    if (!completed) return;
     const ex = exercise();
-    $("session").textContent =
-      `${completed} ${completed === 1 ? "step" : "steps"} sung this session.`;
     lab.result({
-      summary: `${completed} warm-up ${completed === 1 ? "step" : "steps"} (${ex.label}), up to ${pretty(KEYS[topKey % 12])} major, range ${noteName(range.low)}–${noteName(range.high)}`,
+      summary: `${completed} warm-up ${completed === 1 ? "step" : "steps"} (${ex.label}), up to ${keyName(topKey)}, range ${noteName(range.low)}–${noteName(range.high)}`,
       reps: completed,
       measurements: {
         "steps sung": completed,
@@ -662,57 +560,47 @@
 
   // ---------- Changing the exercise or the range ----------
   // While it runs, the new exercise or range starts at the next key, carrying on from the key just sung.
-  function restart() {
+  function changed() {
+    renderChoices();
+    persist();
     if (running) {
       replanning = true;
       return;
     }
-    cancel();
     index = 0;
     plan();
-    if (keys.length)
-      setPhase("Press Start to begin at the bottom of your range.");
+    setPhase("Press Start and sing what you hear.");
     render(); // says so when the pattern doesn't fit
   }
-  function setRange(low, high, voice) {
+  function setVoice(voice, low, high) {
+    if (voice === "mine") own = { low, high };
     range = { low, high };
-    if (!finding)
-      $("find-status").textContent =
-        `Range ${noteName(low)} – ${noteName(high)}, kept for next time. Press Find my range to sing it instead.`;
     $("voice").value = voice;
-    restart();
-    persist();
+    changed();
   }
-  $("exercise").addEventListener("change", () => {
-    restart();
-    persist();
-  });
-  $("mode").addEventListener("change", persist);
+  $("exercise").addEventListener("change", changed);
+  $("mode").addEventListener("change", persist); // from the next key
   $("bpm").addEventListener("change", persist);
   $("voice").addEventListener("change", () => {
-    const preset = VOICES[$("voice").value];
-    if (preset) setRange(preset[0], preset[1], $("voice").value);
-    else persist();
+    const voice = $("voice").value;
+    const [low, high] = VOICES[voice] ?? [
+      own?.low ?? range.low,
+      own?.high ?? range.high,
+    ];
+    if (finding) stopFinding(false);
+    setVoice(voice, low, high);
   });
   $("low").addEventListener("change", () => {
-    const low = Number($("low").value);
-    setRange(
-      low,
-      range.high > low ? range.high : Math.min(HIGHEST, low + 12),
-      "mine",
-    );
+    const low = Math.min(HIGHEST - 12, Number($("low").value));
+    setVoice("mine", low, range.high > low ? range.high : low + 12);
   });
   $("high").addEventListener("change", () => {
-    const high = Number($("high").value);
-    setRange(
-      range.low < high ? range.low : Math.max(LOWEST, high - 12),
-      high,
-      "mine",
-    );
+    const high = Math.max(LOWEST + 12, Number($("high").value));
+    setVoice("mine", range.low < high ? range.low : high - 12, high);
   });
 
   // ---------- Finding the range with the microphone ----------
-  // The lowest and highest notes held steadily count.
+  // The lowest and highest notes held steadily count. Nothing plays meanwhile. Done keeps them.
   let finding = false;
   let heardPoints = [];
   let heard = null;
@@ -725,24 +613,35 @@
     finding = true;
     heardPoints = [];
     heard = null;
-    $("find").textContent = "Stop listening";
-    $("find-status").textContent =
-      "Listening: sing a low note you can hold easily, then a high one. Hold each for a second.";
+    $("find").textContent = "Done";
+    setPhase(
+      "Sing an easy low note, then an easy high one. Hold each for a second.",
+    );
     try {
       await lab.mic.start();
     } catch (error) {
-      stopFinding();
-      $("find-status").textContent = error.message;
+      stopFinding(false);
+      setPhase(error.message);
       lab.announce(error.message);
     }
   });
-  function stopFinding() {
+  /** Ends the listening; `keep` makes what was heard the singer's own range. */
+  function stopFinding(keep = true) {
     finding = false;
     if (lab.mic.active) lab.mic.stop();
     $("find").textContent = "Find my range";
-    if (!heard)
-      $("find-status").textContent =
-        "Nothing held long enough yet. Press Find my range and hold each note for a second.";
+    if (!keep) return;
+    if (heard && heard.high > heard.low) {
+      setVoice("mine", heard.low, heard.high);
+      if (!keys.length) return; // it says that the exercise doesn't fit
+      setPhase(
+        `Your range: ${noteName(heard.low)} to ${noteName(heard.high)}. Press Start.`,
+      );
+    } else
+      setPhase(
+        "Not enough heard yet. Press Find my range and hold each note for a second.",
+      );
+    lab.announce($("phase").textContent);
   }
   lab.mic.onChange((active) => {
     if (!active && finding) stopFinding();
@@ -757,34 +656,17 @@
   setInterval(() => {
     if (!finding) return;
     const found = lab.analysis.range(heardPoints, { minSeconds: 0.5 });
-    if (
-      !found ||
-      (heard && found.low === heard.low && found.high === heard.high)
-    )
-      return;
+    if (!found) return;
     heard = {
       low: Math.max(LOWEST, found.low),
       high: Math.min(HIGHEST, found.high),
     };
-    $("heard-range").textContent =
-      `${noteName(heard.low)} – ${noteName(heard.high)}`;
-    $("heard").hidden = false;
-    $("use").hidden = heard.high <= heard.low;
-    $("find-status").textContent =
+    setPhase(
       heard.high > heard.low
-        ? "Keep going to widen it, or use it now. Stay with notes that feel easy: warm-ups shouldn't strain."
-        : "Now a note further up or down.";
+        ? `${noteName(heard.low)} to ${noteName(heard.high)}. Go further if it's easy, or press Done.`
+        : `${noteName(heard.low)}. Now a note further up.`,
+    );
   }, 250);
-  $("use").addEventListener("click", () => {
-    if (!heard) return;
-    const found = heard;
-    stopFinding();
-    setRange(found.low, found.high, "mine");
-    $("use").hidden = true;
-    $("find-status").textContent =
-      `Range set from your voice: ${noteName(found.low)} – ${noteName(found.high)}.`;
-    lab.announce($("find-status").textContent);
-  });
 
   // ---------- Saving ----------
   function persist() {
@@ -793,79 +675,30 @@
       mode: $("mode").value,
       bpm: $("bpm").value,
       voice: $("voice").value,
-      low: range.low,
-      high: range.high,
+      ...own, // low and high: the singer's own range, kept while another voice is chosen
     });
   }
 
-  // Phones: the exercise menu moves up to the step card and the rarely changed settings into an
-  // Settings section made here, so a step fits one screen. The same nodes, moved back on a wide screen.
-  const phone = matchMedia("(max-width: 520px)");
-  const exerciseField = $("exercise").closest("label");
-  const settingsCard = exerciseField.parentElement;
-  const rangeCard = $("range-title").closest("section");
-  const rangeBar = document.querySelector(".track");
-  const rangeEnds = document.querySelector(".ends");
-  let more = null,
-    rangeRow = null;
-  const place = () => {
-    if (phone.matches) {
-      if (!more) {
-        more = Object.assign(document.createElement("details"), {
-          id: "advanced",
-          className: "lab-card",
-        });
-        more.append(
-          Object.assign(document.createElement("summary"), {
-            textContent: "Settings",
-          }),
-        );
-        rangeRow = Object.assign(document.createElement("div"), {
-          className: "range-row",
-        });
-      }
-      $("exercise-name").after(exerciseField);
-      rangeBar.before(rangeRow);
-      rangeRow.append(rangeBar, rangeEnds);
-      more.append(settingsCard, rangeCard);
-      document.querySelector(".warmup").append(more);
-    } else if (more) {
-      settingsCard.prepend(exerciseField);
-      rangeRow.before(rangeBar, rangeEnds);
-      rangeRow.remove();
-      document.querySelector(".warmup").append(settingsCard, rangeCard);
-      more.remove();
-    }
-  };
-  if (phone.matches) place();
-  phone.addEventListener("change", place);
-
   lab.sound.load("piano");
-  plan();
-  render();
 
   // A routine opens with its own exercise and tempo; the singer's own range always comes from what they saved.
   lab.load().then((saved) => {
     const start = lab.settings.preset
       ? { ...saved, ...lab.settings.values }
       : { ...lab.settings.values, ...saved };
-    $("exercise").value =
-      start.exercise in EXERCISES ? start.exercise : "trill";
+    if (start.exercise in EXERCISES) $("exercise").value = start.exercise;
     $("mode").value = start.mode === "together" ? "together" : "listen";
     $("bpm").value = Math.min(160, Math.max(60, Number(start.bpm) || 70));
-    const voice = start.voice in VOICES ? start.voice : "mine";
-    $("voice").value = voice;
     const low = Number(saved?.low),
       high = Number(saved?.high);
-    if (VOICES[voice])
-      range = { low: VOICES[voice][0], high: VOICES[voice][1] };
-    else if (low >= LOWEST && high <= HIGHEST && low < high)
-      range = { low, high };
-    else
-      $("find-status").textContent =
-        "No range saved yet: this starts with a tenor range. Pick your voice, set the notes, or press Find my range.";
-    index = 0;
+    if (low >= LOWEST && high <= HIGHEST && low < high) own = { low, high };
+    const voice = [start.voice, saved?.voice].find((name) => name in VOICES);
+    $("voice").value = voice ?? (own ? "mine" : "tenor");
+    const [bottom, top] = VOICES[$("voice").value] ?? [own.low, own.high];
+    range = { low: bottom, high: top };
     plan();
+    setPhase("Press Start and sing what you hear.");
+    renderChoices();
     render();
   });
 </script>
