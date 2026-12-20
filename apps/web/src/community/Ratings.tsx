@@ -247,56 +247,61 @@ export function Ratings({
               setState({ kind: "idle" });
             }}
           />
-          <Field label={t("Short review")}>
-            <textarea
-              id={`review-${toolKey}`}
-              rows={3}
-              maxLength={REVIEW_MAX_CHARS}
-              value={text}
-              placeholder={t("What did it help you practice? (optional)")}
-              data-testid="review-text"
-              onChange={(event) => {
-                setText(event.target.value);
-                setState({ kind: "idle" });
-              }}
-            />
-          </Field>
-          <div className={c("row")}>
-            <Button
-              type="submit"
-              variant="primary"
-              data-testid="save-review"
-              disabled={!rating || state.kind === "saving"}
-            >
-              {!canWrite
-                ? t("Sign in to post")
-                : mine
-                  ? t("Update review")
-                  : t("Post review")}
-            </Button>
-            {!canWrite && (
-              <span className={c("muted small")}>
-                {t("Ratings are posted under your first name.")}
-              </span>
-            )}
-            {mine && (
-              <Button onClick={() => void remove()}>
-                {t("Delete my review")}
-              </Button>
-            )}
-            {state.kind === "saved" && (
-              <span className={c("muted small")} role="status">
-                {t("Thanks! Your review is posted as {name}.", {
-                  name: publicName(user),
-                })}
-              </span>
-            )}
-            {state.kind === "error" && (
-              <span className={c("error small")} role="alert">
-                {state.message}
-              </span>
-            )}
-          </div>
+          {/* The words come after the number: an unrated tool shows ten buttons and nothing to read. */}
+          {(rating > 0 || state.kind !== "idle") && (
+            <>
+              <Field label={t("Short review")}>
+                <textarea
+                  id={`review-${toolKey}`}
+                  rows={3}
+                  maxLength={REVIEW_MAX_CHARS}
+                  value={text}
+                  placeholder={t("What did it help you practice? (optional)")}
+                  data-testid="review-text"
+                  onChange={(event) => {
+                    setText(event.target.value);
+                    setState({ kind: "idle" });
+                  }}
+                />
+              </Field>
+              <div className={c("row")}>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  data-testid="save-review"
+                  disabled={!rating || state.kind === "saving"}
+                >
+                  {!canWrite
+                    ? t("Sign in to post")
+                    : mine
+                      ? t("Update review")
+                      : t("Post review")}
+                </Button>
+                {!canWrite && (
+                  <span className={c("muted small")}>
+                    {t("Ratings are posted under your first name.")}
+                  </span>
+                )}
+                {mine && (
+                  <Button onClick={() => void remove()}>
+                    {t("Delete my review")}
+                  </Button>
+                )}
+                {state.kind === "saved" && (
+                  <span className={c("muted small")} role="status">
+                    {t("Thanks! Your review is posted as {name}.", {
+                      name: publicName(user),
+                    })}
+                  </span>
+                )}
+                {state.kind === "error" && (
+                  <span className={c("error small")} role="alert">
+                    {state.message}
+                  </span>
+                )}
+              </div>
+            </>
+          )}
         </Card>
       )}
 

@@ -1,7 +1,6 @@
 .practice-copy {
   display: grid;
   gap: var(--space-5);
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   padding: var(--space-2) 0 var(--space-6);
 }
 .practice-copy h2 {
@@ -13,9 +12,4 @@
   padding-left: var(--space-5);
   display: grid;
   gap: var(--space-1);
-}
-@media (max-width: 720px) {
-  .practice-copy {
-    grid-template-columns: 1fr;
-  }
 }

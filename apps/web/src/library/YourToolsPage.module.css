@@ -1,5 +1,12 @@
 .tools-page {
-  gap: var(--space-5, 24px);
+  gap: var(--space-8);
+}
+.tools {
+  margin: 0;
+}
+.tools :global(.ui-section-head) h2 {
+  font-size: var(--text-2xl);
+  letter-spacing: -0.02em;
 }
 
 /* One toolbar under the header: search and count on the left, the file actions on the right. */

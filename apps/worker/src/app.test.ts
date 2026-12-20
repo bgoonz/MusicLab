@@ -1,5 +1,6 @@
 import { BuildCallStore, type BuildCallSummary } from "./build-calls";
 import { StemsUses, type StemsLimits } from "./stems";
+import { PictureUses, type DrawOutcome } from "./picture";
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import type { ChatModel, CompletionRequest } from "@practice-lab/generator";
@@ -92,6 +93,7 @@ function setup(
     stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch };
     codeSecret?: string;
     stems?: Partial<StemsLimits>;
+    draw?: () => Promise<DrawOutcome>;
     staff?: string[];
     docs?: boolean;
     turn?: {
@@ -164,6 +166,9 @@ function setup(
             limits: { ...STEMS_LIMITS, ...options.stems },
           },
         }
+      : {}),
+    ...(options.draw
+      ? { pictures: { uses: new PictureUses(db), draw: options.draw } }
       : {}),
     ...(options.staff ? { staff: options.staff } : {}),
     ...(options.docs
@@ -5390,5 +5395,120 @@ describe("Song Studio stems: free tries, then credits", () => {
       accountFree: 10,
       priceMicro: 50_000,
     });
+  });
+});
+
+describe("drawn pictures of tools (picture.ts)", () => {
+  const body = {
+    title: "Silent bars",
+    category: "Metronome",
+    description: "Keep time through silence.",
+    image: `data:image/jpeg;base64,${"A".repeat(200)}`,
+  };
+  const on = (over: Partial<FreeConfig["pictures"]> = {}) => ({
+    pictures: {
+      ...readConfig({ FIREBASE_PROJECT_ID: "p" }).pictures,
+      monthlyUsd: 4,
+      ...over,
+    },
+  });
+  const ask = async (t: ReturnType<typeof setup>, user = "ann", sent = body) =>
+    (await (
+      await t.request("/free/picture", { user, body: sent })
+    ).json()) as { status?: string; reason?: string; image?: string };
+
+  it("is off until a monthly budget is set, and needs an account", async () => {
+    const draw = vi.fn(async (): Promise<DrawOutcome> => ({
+      ok: true,
+      image: "data:image/jpeg;base64,AAAA",
+    }));
+    const off = setup({ draw });
+    expect(await ask(off)).toEqual({ status: "none", reason: "off" });
+    const t = setup({ draw, config: on() });
+    expect((await t.request("/free/picture", { body })).status).toBe(401);
+    expect(draw).not.toHaveBeenCalled();
+    expect(await ask(t)).toMatchObject({ status: "drawn" });
+  });
+
+  it("refuses anything that isn't a screenshot from the app", async () => {
+    const draw = vi.fn();
+    const t = setup({ draw, config: on() });
+    for (const image of [
+      "https://example.com/a.jpg",
+      "data:image/svg+xml;base64,AAAA",
+      7,
+    ])
+      expect(
+        (
+          await t.request("/free/picture", {
+            user: "ann",
+            body: { ...body, image },
+          })
+        ).status,
+      ).toBe(400);
+    expect(draw).not.toHaveBeenCalled();
+  });
+
+  it("limits each account a day, and lets staff draw more", async () => {
+    const t = setup({
+      draw: async () => ({
+        ok: true,
+        image: "data:image/jpeg;base64,AAAA",
+        costUsd: 0.01,
+      }),
+      config: on({ perDay: 2, staffPerDay: 4 }),
+      staff: ["boss"],
+    });
+    const asked = async (user: string, times: number) => {
+      const out = [];
+      for (let i = 0; i < times; i++) out.push((await ask(t, user)).status);
+      return out;
+    };
+    expect(await asked("ann", 3)).toEqual(["drawn", "drawn", "none"]);
+    expect(await asked("boss", 5)).toEqual([
+      "drawn",
+      "drawn",
+      "drawn",
+      "drawn",
+      "none",
+    ]);
+  });
+
+  it("never spends past the month's budget, even when asked all at once", async () => {
+    let drawn = 0;
+    const t = setup({
+      draw: async () => {
+        drawn++;
+        return {
+          ok: true,
+          image: "data:image/jpeg;base64,AAAA",
+          costUsd: 0.05,
+        };
+      },
+      config: on({ monthlyUsd: 0.2, reserveUsd: 0.08 }),
+    });
+    const all = await Promise.all(
+      Array.from({ length: 10 }, (_, i) => ask(t, `user-${i}`)),
+    );
+    expect(all.filter((a) => a.status === "drawn")).toHaveLength(2);
+    expect(drawn).toBe(2);
+    // 10 cents spent: one more fits beside its hold, then no more.
+    expect((await ask(t, "late-1")).status).toBe("drawn");
+    expect(await ask(t, "late-2")).toEqual({ status: "none", reason: "limit" });
+  });
+
+  it("gives the money back only when nothing was drawn", async () => {
+    const outcomes: DrawOutcome[] = [
+      { ok: false, free: true },
+      { ok: false, free: false },
+    ];
+    const t = setup({
+      draw: async () => outcomes.shift() ?? { ok: false, free: false },
+      config: on({ monthlyUsd: 0.1, reserveUsd: 0.08 }),
+    });
+    expect((await ask(t, "a")).reason).toBe("failed");
+    // The first cost nothing, so this one still fits; it may have been billed, so nothing fits after it.
+    expect((await ask(t, "b")).reason).toBe("failed");
+    expect((await ask(t, "c")).reason).toBe("limit");
   });
 });

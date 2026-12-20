@@ -21,8 +21,11 @@ import {
   type CommunityCard as CardData,
   type RatingSummary,
 } from "../services/community";
+import { keepDrawing } from "../services/drawings";
 import {
   asNewTool,
+  DRAWING_HEIGHT,
+  DRAWING_WIDTH,
   showableImage,
   type ToolRecord,
   type ToolVersionRecord,
@@ -32,6 +35,9 @@ import { ToolFrame } from "../sandbox/ToolFrame";
 import { useTheme } from "../app/theme";
 import { RatingBadge } from "./Ratings";
 import { PAGE_ART } from "../library/site-meta";
+import { Art } from "../art/Art";
+import { categoryArt } from "../art/categories";
+import { communityScene } from "../art/scenes";
 import { classes } from "../app/classes";
 import { LoadFailed, pageRead } from "../app/load";
 import { explainActionError } from "../app/load-state";
@@ -50,6 +56,7 @@ import {
   Card,
   EmptyState,
   Field,
+  IconButton,
   Notice,
   PageHeader,
   SketchCards,
@@ -183,7 +190,7 @@ export function CommunityPage() {
         const first = list.slice(0, PAGE_SIZE).map((tool) => tool.id);
         for (const id of first) asked.current.images.add(id);
         const pictures = await community
-          .images(first)
+          .drawings(first)
           .catch(() => ({}) as Record<string, string>);
         if (!live) return;
         setImages((current) => ({ ...current, ...pictures }));
@@ -262,7 +269,7 @@ export function CommunityPage() {
     if (!ids.length) return;
     for (const id of ids) asked.current.images.add(id);
     void community
-      .images(ids)
+      .drawings(ids)
       .then((pictures) => setImages((current) => ({ ...current, ...pictures })))
       .catch(() => {
         for (const id of ids) asked.current.images.delete(id);
@@ -277,7 +284,7 @@ export function CommunityPage() {
       .filter((id) => !asked.current.images.has(id));
     for (const id of next) asked.current.images.add(id);
     const pictures = await community
-      .images(next)
+      .drawings(next)
       .catch(() => ({}) as Record<string, string>);
     setImages((current) => ({ ...current, ...pictures }));
     setPageCount((n) => n + 1);
@@ -327,6 +334,7 @@ export function CommunityPage() {
       kind: "copied",
       basedOn: entry.id,
     });
+    await keepDrawing(myTools, record.id, entry);
     navigate(`/t/${record.id}`);
   }
 
@@ -342,6 +350,7 @@ export function CommunityPage() {
         eyebrow={t("Community")}
         title={t("Practice tools other musicians built and shared.")}
         titleId="community-title"
+        art={communityScene}
         lede={
           <>
             {t("Open one and practice, or add a copy to your library.")}
@@ -355,6 +364,7 @@ export function CommunityPage() {
             <ButtonLink
               href="#publish"
               size="lg"
+              variant="highlight"
               className={c("publish-link")}
               icon={<Icon name="upload" size={18} />}
             >
@@ -515,7 +525,7 @@ export function CommunityPage() {
               <CommunityCard
                 key={tool.id}
                 tool={tool}
-                image={images[tool.id]}
+                drawing={images[tool.id]}
                 summary={ratings[tool.id]}
                 mine={tool.ownerId === user.id}
                 removing={removing === tool.id}
@@ -559,7 +569,7 @@ export function CommunityPage() {
 
 function CommunityCard({
   tool,
-  image,
+  drawing,
   summary,
   mine,
   removing,
@@ -568,8 +578,11 @@ function CommunityCard({
   onDelete,
 }: {
   tool: CardData;
-  /** Its picture, once read (the list reads pictures for the cards on screen only). */
-  image: string | undefined;
+  /**
+   * Its drawn picture, once read (the list reads pictures for the cards on screen only). Until it has one the
+   * card shows its category's drawing, so every card is in the same style (Bryan, 19 December).
+   */
+  drawing: string | undefined;
   summary: RatingSummary | undefined;
   mine: boolean;
   removing: boolean;
@@ -585,27 +598,29 @@ function CommunityCard({
       className={c("tool", mine && "mine")}
       data-testid="community-card"
     >
-      {showableImage(image) && (
-        <Link
-          to={`/community/${tool.id}`}
-          className={c("picture")}
-          tabIndex={-1}
-          aria-hidden="true"
-        >
+      <Link
+        to={`/community/${tool.id}`}
+        className={c("picture")}
+        tabIndex={-1}
+        aria-hidden="true"
+      >
+        {showableImage(drawing) ? (
           <img
-            src={image}
+            src={drawing}
             alt=""
-            width={800}
-            height={420}
+            width={DRAWING_WIDTH}
+            height={DRAWING_HEIGHT}
             loading="lazy"
             decoding="async"
             data-testid="community-picture"
           />
-        </Link>
-      )}
+        ) : (
+          <Art drawing={categoryArt(tool.category)} />
+        )}
+      </Link>
       <div className={c("tool-top")}>
         <div className={c("pills")}>
-          <Badge>{tool.category}</Badge>
+          <Badge className={c("category")}>{t(tool.category)}</Badge>
           {mine && <Badge tone="accent">{t("Yours")}</Badge>}
         </div>
         <Score summary={summary} />
@@ -616,32 +631,29 @@ function CommunityCard({
         </h3>
         <p>{tool.description}</p>
       </div>
-      {fit && <p className={c("fit")}>{fit}</p>}
-      <p className={c("byline")}>
-        {t("by {name} · v{version} · {time}", {
-          name: mine ? t("you") : tool.ownerName,
-          version: tool.version,
-          time: timeAgo(tool.updatedAt),
-        })}
-      </p>
-      <div className={c("tool-actions")}>
-        <ButtonLink
-          to={`/community/${tool.id}`}
-          variant="primary"
-          aria-label={t("Open {title}", { title: tool.title })}
-          icon={<Icon name="play" size={14} />}
-        >
-          {t("Open")}
-        </ButtonLink>
+      <div className={c("foot")}>
+        <p className={c("byline")}>
+          {t("by {name} · v{version} · {time}", {
+            name: mine ? t("you") : tool.ownerName,
+            version: tool.version,
+            time: timeAgo(tool.updatedAt),
+          })}
+          {fit && <span className={c("fit")}>{fit}</span>}
+        </p>
         {mine ? (
-          <>
-            {!IS_NATIVE && (
-              <ButtonLink to={`/t/${tool.toolId}/edit`}>
-                {t("Edit your original")}
-              </ButtonLink>
-            )}
-            {/* Their own row: Unpublish at the left edge, Delete at the right. */}
-            <div className={c("owner-links")}>
+          <details className={c("owner")}>
+            <summary
+              aria-label={t("Manage {title}", { title: tool.title })}
+              data-testid="card-manage"
+            >
+              ⋯
+            </summary>
+            <div className={c("owner-links pop-surface")}>
+              {!IS_NATIVE && (
+                <ButtonLink variant="link" to={`/t/${tool.toolId}/edit`}>
+                  {t("Edit your original")}
+                </ButtonLink>
+              )}
               <Button
                 variant="link"
                 className={c("danger")}
@@ -663,16 +675,24 @@ function CommunityCard({
                 </Button>
               )}
             </div>
-          </>
+          </details>
         ) : (
-          <Button
+          <IconButton
+            ghost
             data-testid="card-add"
-            icon={<Icon name="plus" size={16} />}
+            label={t("Add {title} to my library", { title: tool.title })}
             onClick={onAdd}
           >
-            {t("Add to my library")}
-          </Button>
+            <Icon name="plus" size={18} />
+          </IconButton>
         )}
+        <Link
+          to={`/community/${tool.id}`}
+          className="go"
+          aria-label={t("Open {title}", { title: tool.title })}
+        >
+          <Icon name="arrow" size={18} />
+        </Link>
       </div>
     </Card>
   );
@@ -775,11 +795,6 @@ function YourPublished({
     >
       <div className={c("published-head")}>
         <h2 id="publish-title">{t("Your published tools")}</h2>
-        <p>
-          {t(
-            "Share a version of a tool you built. You can update it or take it down any time.",
-          )}
-        </p>
       </div>
 
       {!canWrite ? (

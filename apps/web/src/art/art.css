@@ -1,0 +1,97 @@
+/* Classes used inside the drawings (Art.tsx). One letter each: they repeat hundreds of times. */
+:root {
+  --art-ink: #1d1f25;
+  --art-solid: #26282f;
+  --art-paper: #fffdf8;
+  --art-gold: #ffc24b;
+  --art-soft: #fdecc8;
+  --art-grey: #cfc6b8;
+}
+:root[data-theme="dark"] {
+  --art-ink: #ece8df;
+  --art-solid: #0e1014;
+  --art-paper: #2b2f38;
+  --art-soft: #3a3222;
+  --art-grey: #6b6f79;
+}
+.art-violet {
+  --art-gold: #a796f8;
+  --art-soft: #e6dffc;
+}
+.art-peach {
+  --art-soft: #fddcc4;
+}
+:root[data-theme="dark"] .art-violet {
+  --art-soft: #2e2a46;
+}
+:root[data-theme="dark"] .art-peach {
+  --art-soft: #402d22;
+}
+.art {
+  display: block;
+  max-width: 100%;
+  overflow: visible;
+}
+.art :is(path, rect, circle, ellipse) {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* b: the soft shape behind. p, g, k: paper, gold and dark shapes with an ink outline (k has none). */
+.art .b {
+  fill: var(--art-soft);
+}
+.art .p {
+  fill: var(--art-paper);
+  stroke: var(--art-ink);
+  stroke-width: 3;
+}
+.art .g {
+  fill: var(--art-gold);
+  stroke: var(--art-ink);
+  stroke-width: 3;
+}
+.art .k {
+  fill: var(--art-solid);
+}
+/* y, i, w, e: plain gold, ink, light and grey fills. */
+.art .y {
+  fill: var(--art-gold);
+}
+.art .i {
+  fill: var(--art-ink);
+}
+.art .w {
+  fill: #fffdf8;
+}
+.art .e {
+  fill: var(--art-grey);
+}
+/* l, t, s, x: ink, gold, grey and light lines. d: ink on gold, the same in both themes. */
+.art .l,
+.art .t,
+.art .s,
+.art .x {
+  fill: none;
+  stroke: var(--art-ink);
+  stroke-width: 3;
+}
+.art .t {
+  stroke: var(--art-gold);
+  stroke-width: 4;
+}
+.art .s {
+  stroke: var(--art-grey);
+  stroke-width: 2;
+}
+.art .x {
+  stroke: #fffdf8;
+  stroke-width: 2;
+}
+.art .d {
+  fill: #1d1f25;
+}
+.art text {
+  font-family: var(--display);
+  font-weight: 700;
+  text-anchor: middle;
+}

@@ -21,7 +21,7 @@ const config: CapacitorConfig = {
     androidScheme: "https",
   },
   // The page's own light background behind the web view, so nothing flashes white or black while it loads.
-  backgroundColor: "#f4f4f0",
+  backgroundColor: "#f9f7f2",
   plugins: {
     // Shown until the first page has drawn (native/shell.ts hides it); the timeout is a backstop.
     SplashScreen: {

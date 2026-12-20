@@ -35,6 +35,7 @@ describe("community rules (bug hunt AG)", () => {
     expect(fields).toEqual([
       "category",
       "description",
+      "drawing",
       "id",
       "image",
       "instrument",

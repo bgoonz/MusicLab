@@ -77,7 +77,7 @@ test("a build that runs out of credits pauses, survives the trip to checkout, an
   page,
 }) => {
   const bodies = await mockServer(page);
-  await page.goto("/new");
+  await page.goto("/new?code");
   await page.getByTestId("ai-prompt").fill("a tapping game");
   await page.getByTestId("ai-create").click();
 
@@ -113,7 +113,7 @@ test("a build that runs out of credits pauses, survives the trip to checkout, an
 
 test("Not now forgets the paused build", async ({ page }) => {
   await mockServer(page);
-  await page.goto("/new");
+  await page.goto("/new?code");
   await page.getByTestId("ai-prompt").fill("a tapping game");
   await page.getByTestId("ai-create").click();
   await expect(page.getByTestId("ai-paused")).toBeVisible();
@@ -128,7 +128,7 @@ test("a build that runs out of credits after you left the Workshop is still offe
   page,
 }) => {
   const bodies = await mockServer(page, 1500);
-  await page.goto("/new");
+  await page.goto("/new?code");
   await page.getByTestId("ai-prompt").fill("a tapping game");
   await page.getByTestId("ai-create").click();
   await expect.poll(() => bodies.length).toBe(1);
@@ -140,7 +140,7 @@ test("a build that runs out of credits after you left the Workshop is still offe
   await expect(page).toHaveURL(/\/templates$/);
   await page.waitForTimeout(2500);
 
-  await page.goto("/new");
+  await page.goto("/new?code");
   await expect(page.getByTestId("ai-paused")).toContainText(
     "ran out of credits partway",
   );
@@ -189,13 +189,13 @@ test("a second tab leaves a build the first tab is still running alone (bug hunt
     return route.fulfill({ json: { status: "running" } });
   });
 
-  await first.goto("/new");
+  await first.goto("/new?code");
   await first.getByTestId("ai-prompt").fill("a tapping game");
   await first.getByTestId("ai-create").click();
   await first.waitForTimeout(500);
 
   // The second tab opens the Workshop while the first is still building.
-  await second.goto("/new");
+  await second.goto("/new?code");
   await expect(second.getByTestId("ai-prompt")).toBeVisible();
   await second.waitForTimeout(1500);
   expect(looked).toEqual([]);
@@ -233,7 +233,7 @@ test("a build that finishes after you left the Workshop doesn't pull you back (b
           .join("\n") + "\n",
     });
   });
-  await page.goto("/new");
+  await page.goto("/new?code");
   await page.getByTestId("ai-prompt").fill("a tapping game");
   await page.getByTestId("ai-create").click();
   await page

@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 const doc = { activeElement: null as unknown };
 class FakeEl extends EventTarget {
   attrs = new Map<string, string>();
+  style = { setProperty: () => {} };
   className: string;
   constructor(className = "") {
     super();

@@ -425,7 +425,6 @@ export function SettingsPage() {
               >
                 <h2 id="practice-title">{T.practice.title}</h2>
                 <p className={c("muted small applies")}>{T.practice.applies}</p>
-                <p className={c("muted small")}>{T.practice.intro}</p>
                 <div className={c("settings-grid")}>
                   <label className="field">
                     <span className="field-label">{T.practice.tempo}</span>
@@ -517,9 +516,6 @@ export function SettingsPage() {
                 aria-labelledby="appearance-title"
               >
                 <h2 id="appearance-title">{T.appearance.title}</h2>
-                <p className={c("muted small applies")}>
-                  {T.appearance.applies}
-                </p>
                 <div className={c("settings-grid")}>
                   <Field label={T.appearance.language}>
                     <select

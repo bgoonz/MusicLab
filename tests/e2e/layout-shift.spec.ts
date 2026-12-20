@@ -25,7 +25,7 @@ const PAGES = [
   "/community",
   `/community/${COMMUNITY_ID}`,
   "/tools",
-  "/new",
+  "/new?code",
   "/settings",
   "/settings#billing",
   "/pricing",
@@ -241,13 +241,13 @@ test.describe("layout shift", () => {
     });
   }
 
-  // U4: a returning visitor's home has Continue at the top, which the pre-rendered page lacks; it must
-  // not push the page down as it arrives.
+  // A returning visitor's Your tools has Continue at the top, which the pre-rendered page lacks; it must not
+  // push the page down as it arrives.
   for (const view of [
     { name: "desktop", width: 1440, height: 900 },
     { name: "phone", width: 390, height: 844 },
   ])
-    test(`/ on a return visit (${view.name}) stays under ${LIMIT}`, async ({
+    test(`/tools on a return visit (${view.name}) stays under ${LIMIT}`, async ({
       page,
     }) => {
       await page.setViewportSize({ width: view.width, height: view.height });
@@ -263,17 +263,17 @@ test.describe("layout shift", () => {
           ]),
         );
       });
-      const shifts = await measure(page, "/");
+      const shifts = await measure(page, "/tools");
       const score = cls(shifts);
       if (REPORT) {
-        console.log(`CLS ${score.toFixed(4)} / return ${view.name}`);
+        console.log(`CLS ${score.toFixed(4)} /tools return ${view.name}`);
         for (const s of shifts)
           console.log(
             `   ${s.value.toFixed(4)} @${s.time}ms ${s.sources.join(" | ")}`,
           );
       }
       await expect(page.getByTestId("continue-card")).toHaveCount(2);
-      expect(score, `layout shift on / (return, ${view.name})`).toBeLessThan(
+      expect(score, `layout shift on /tools (return, ${view.name})`).toBeLessThan(
         LIMIT,
       );
     });
@@ -290,7 +290,7 @@ test.describe("layout shift", () => {
       },
     },
     {
-      path: "/new",
+      path: "/new?code",
       steps: async (page: Page) => {
         await page.getByTestId("ai-options").click();
       },

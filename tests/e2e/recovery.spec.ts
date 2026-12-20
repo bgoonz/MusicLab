@@ -29,7 +29,7 @@ async function importFile(page: Page, text: string) {
 test("importing a file of one of your tools asks first: Replace (with Undo) or Keep both", async ({
   page,
 }) => {
-  await page.goto("/new");
+  await page.goto("/new?code");
   await openCode(page);
   await page.getByTestId("source").fill(drill("mine"));
   await page.getByTestId("run").click();

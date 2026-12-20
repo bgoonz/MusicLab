@@ -10,6 +10,12 @@ import {
   type StemsQuote,
   type StemsUses,
 } from "./stems";
+import {
+  pictureRequest,
+  type DrawOutcome,
+  type PictureRequest,
+  type PictureUses,
+} from "./picture";
 import type { DocsLibrary } from "./docs-library";
 import { submitIndexNow } from "./indexnow";
 import { PAID_KEY, type AdminReports } from "./admin-reports";
@@ -150,6 +156,8 @@ export interface FreeAppDeps {
     uses: StemsUses;
     limits: StemsLimits;
   };
+  /** Drawn pictures of the tools people build (picture.ts); absent, or a monthly cap of 0, turns them off. */
+  pictures?: { uses: PictureUses; draw(request: PictureRequest): Promise<DrawOutcome> };
   /** Paid generation credits (phase 17); absent until billing is set up. */
   ledger?: CreditLedger;
   /**
@@ -2894,6 +2902,43 @@ export function createFreeApp(deps: FreeAppDeps) {
       return c.json({ verdict: "unchecked", reason: "" });
     }
   });
+
+  // A drawing of a tool someone built, in the site's own style (picture.ts). Paid by the owners, inside its own
+  // monthly cap. "none" is a normal answer: the card keeps the drawing of its category.
+  app.post(
+    "/free/picture",
+    bodyLimit({ maxSize: 420 * 1024 }),
+    async (c) => {
+      c.header("Cache-Control", "no-store");
+      const limits = config.pictures;
+      if (!deps.pictures || limits.monthlyUsd <= 0)
+        return c.json({ status: "none", reason: "off" });
+      if (!(await appChecked(c)))
+        return c.json({ status: "none", reason: "app_check" }, 403);
+      const request = pictureRequest(await c.req.json().catch(() => null));
+      if (!request)
+        return c.json({ error: "Send the tool's title and screenshot." }, 400);
+      const uid = c.get("uid");
+      const id = crypto.randomUUID();
+      const held = await deps.pictures.uses.begin({
+        id,
+        uid,
+        now: now(),
+        reserveMicro: toMicro(limits.reserveUsd),
+        monthlyMicro: toMicro(limits.monthlyUsd),
+        perDay: deps.staff?.includes(uid) ? limits.staffPerDay : limits.perDay,
+      });
+      if (!held) return c.json({ status: "none", reason: "limit" });
+      const drawn = await deps.pictures.draw(request);
+      if (!drawn.ok) {
+        if (drawn.free) await deps.pictures.uses.settle(id, 0);
+        return c.json({ status: "none", reason: "failed" });
+      }
+      if (drawn.costUsd !== undefined)
+        await deps.pictures.uses.settle(id, toMicro(drawn.costUsd));
+      return c.json({ status: "drawn", image: drawn.image });
+    },
+  );
 
   // Completion codes for shared routines (decision 8): see codes.ts.
   // Song Studio stems (stems.ts): what the next song costs, a ticket to the separation service, and

@@ -77,7 +77,7 @@ test("a tool built with AI shows a picture of itself on its card and in the comm
     localStorage.setItem("practice-lab:community", "device"),
   );
   await mockServer(page);
-  await page.goto("/new");
+  await page.goto("/new?code");
   await page.getByTestId("ai-prompt").fill("colour pads");
   await page.getByTestId("ai-create").click();
   await expect(toolFrame(page).locator("#ok")).toContainText("Colour Pads", {
@@ -98,7 +98,6 @@ test("a tool built with AI shows a picture of itself on its card and in the comm
     Buffer.from(src!.split(",")[1]!, "base64"),
   );
 
-  // Published, the community card carries the same picture.
   await page.getByTestId("card-menu").click();
   await page.getByTestId("card-publish").click();
   // The tool page's one Publish form (U2).
@@ -107,8 +106,8 @@ test("a tool built with AI shows a picture of itself on its card and in the comm
   await page.goto("/tools");
   await expect(page.getByTestId("tool-card")).toContainText("Published");
   await page.goto("/community");
-  await expect(page.getByTestId("community-picture")).toHaveAttribute(
-    "src",
-    src!,
-  );
+  // The Community card has a drawing, never the screenshot: its category's until Sunburst has drawn the tool.
+  const card = page.getByTestId("community-card");
+  await expect(card.locator("svg.art")).toBeVisible();
+  await expect(page.getByTestId("community-picture")).toHaveCount(0);
 });

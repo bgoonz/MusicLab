@@ -106,9 +106,6 @@ export const SETTINGS = {
     applies: msg(
       "Applies the next time a tool opens (reload a tool that's already open). A routine's own presets take precedence.",
     ),
-    intro: msg(
-      "Starting points for tools that have these settings. A tool you've already set up keeps its own, and a routine's settings come first.",
-    ),
     toolsOwn: msg("Each tool's own"),
     tempo: msg("Usual tempo"),
     tempoCustom: msg("Start at…"),
@@ -164,7 +161,6 @@ export const SETTINGS = {
 
   appearance: {
     title: msg("Appearance"),
-    applies: msg("Applies right away."),
     language: msg("Language"),
     /** "Automatic": the first of the browser's or phone's languages the app has, named in itself. */
     languageAuto: (language: string) =>

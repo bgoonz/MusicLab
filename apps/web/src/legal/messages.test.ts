@@ -113,9 +113,9 @@ describe("legal wording matches the app", () => {
     expect(section(PRIVACY, "Cookies and on-device storage")).toContain(
       "firebase-language-override",
     );
-    expect(PRIVACY.updated).toBe("16 December 2026");
+    expect(PRIVACY.updated).toBe("19 December 2026");
     expect(legalIntro(PRIVACY.updated)).toContain(
-      "Last updated 16 December 2026",
+      "Last updated 19 December 2026",
     );
     expect(TERMS.updated).toBeUndefined();
     expect(legalIntro()).toContain("Last updated 11 December 2026");

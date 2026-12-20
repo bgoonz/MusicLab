@@ -1,8 +1,12 @@
 import { useRef } from "react";
 import type { Tool } from "@practice-lab/protocol";
 import { useServices } from "../app/services";
+import { useAiOff } from "../app/settings";
 import { addPublishedImage } from "../services/community";
+import { drawTool } from "../services/drawings";
+import { FREE_API } from "../services/generation";
 import {
+  AI_KINDS,
   checkedThumbnail,
   wantsThumbnail,
   type ToolRecord,
@@ -18,7 +22,8 @@ export function useThumbnailCapture(
   record: ToolRecord | null,
   shown: Tool | null,
 ): ((image: string) => void) | undefined {
-  const { tools, community, user } = useServices();
+  const { tools, community, user, auth } = useServices();
+  const aiOff = useAiOff();
   // Versions pictured during this visit, so running the tool again doesn't take another.
   const taken = useRef(new Set<string>());
   if (
@@ -61,6 +66,19 @@ export function useThumbnailCapture(
         version.number,
         thumbnail.image,
       ).catch(() => {});
+      // A tool AI made is drawn once in the site's own style, from this screenshot (services/drawings.ts).
+      if (AI_KINDS.includes(version.kind) && !aiOff)
+        await drawTool(
+          {
+            api: FREE_API,
+            idToken: () => auth.idToken(),
+            tools,
+            community,
+            user,
+          },
+          latest,
+          thumbnail.image,
+        );
     })().catch(() => {
       /* the card keeps its label */
     });

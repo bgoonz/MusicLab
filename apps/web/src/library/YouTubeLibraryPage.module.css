@@ -1,6 +1,27 @@
 .video-library {
   max-width: 880px;
 }
+/* The first video (Bryan's mockup, 19 December): the drawing and the invitation across the card's top. */
+.save-card {
+  overflow: hidden;
+}
+.save-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) var(--space-2);
+  padding: var(--space-5);
+  background: color-mix(in srgb, var(--highlight-soft) 55%, var(--surface));
+  --art-soft: color-mix(in srgb, var(--highlight) 38%, var(--surface));
+}
+.save-banner > :global(.art) {
+  width: 240px;
+}
+.save-banner h2 {
+  font-size: clamp(22px, 3vw, 32px);
+  letter-spacing: -0.02em;
+}
 /* The same heading size as the playlists above (VideoResources). */
 .saved-videos h2 {
   margin: 0;
@@ -64,6 +85,14 @@
 }
 
 @media (max-width: 520px) {
+  .save-banner {
+    flex-direction: column;
+    gap: var(--space-2);
+    text-align: center;
+  }
+  .save-banner > :global(.art) {
+    width: 180px;
+  }
   .video-fields {
     grid-template-columns: minmax(0, 1fr);
   }

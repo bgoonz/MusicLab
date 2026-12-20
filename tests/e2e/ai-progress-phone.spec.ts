@@ -110,7 +110,7 @@ test("the line keeps changing: thinking, then characters, the time so far, and a
       event,
     );
   await page.clock.install();
-  await page.goto("/new");
+  await page.goto("/new?code");
   await page.getByTestId("ai-prompt").fill("a tapping game");
   await page.getByTestId("ai-create").click();
 

@@ -289,7 +289,7 @@ export class LoadError extends Error {}
 
 /** Paste a tool file into a fresh Workshop and run it (saved as one of your tools on this device). */
 export async function loadTool(page: Page, source: string) {
-  await page.goto("/new");
+  await page.goto("/new?code");
   await openCode(page);
   await page.getByTestId("source").fill(source);
   await page.getByTestId("run").click();

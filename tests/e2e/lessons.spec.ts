@@ -218,7 +218,7 @@ test("the key dialog explains how to get an OpenRouter key", async ({
     }),
   );
   await page.route("**/api/models", (route) => route.fulfill({ json: [] }));
-  await page.goto("/new");
+  await page.goto("/new?code");
   await page.getByTestId("ai-options").click();
   await page.getByTestId("ai-key").click();
   const guide = page.getByTestId("key-guide");

@@ -9,7 +9,7 @@ import {
   type CommunityRepository,
   CARD_FIELDS,
   fetchCards,
-  fetchImages,
+  fetchDrawings,
   fromRestValue,
   FORMER_OWNER_ID,
   FORMER_OWNER_NAME,
@@ -169,7 +169,8 @@ describe("community", () => {
       canWrite: () => true,
       list: () => c.list(),
       cards: () => c.cards(),
-      images: (ids) => c.images(ids),
+      drawings: (ids) => c.drawings(ids),
+      setDrawing: (id, drawing) => c.setDrawing(id, drawing),
       listBy: (uid) => c.listBy(uid),
       get: (id) => c.get(id),
       publish: (e) => c.publish(e),
@@ -701,7 +702,7 @@ describe("the Community list reads cards, not whole entries (pass 3, C2)", () =>
           {
             found: {
               name: "projects/p/databases/(default)/documents/community/a-one",
-              fields: { image: { stringValue: jpeg } },
+              fields: { drawing: { stringValue: jpeg } },
             },
           },
           {
@@ -718,7 +719,7 @@ describe("the Community list reads cards, not whole entries (pass 3, C2)", () =>
       );
     }) as typeof globalThis.fetch;
     expect(
-      await fetchImages({ projectId: "p", fetch }, [
+      await fetchDrawings({ projectId: "p", fetch }, [
         "a-one",
         "b-two",
         "c-three",
@@ -729,8 +730,8 @@ describe("the Community list reads cards, not whole entries (pass 3, C2)", () =>
       "projects/p/databases/(default)/documents/community/b-two",
       "projects/p/databases/(default)/documents/community/c-three",
     ]);
-    expect(body!.mask).toEqual({ fieldPaths: ["image"] });
-    expect(await fetchImages({ projectId: "p", fetch }, [])).toEqual({});
+    expect(body!.mask).toEqual({ fieldPaths: ["drawing"] });
+    expect(await fetchDrawings({ projectId: "p", fetch }, [])).toEqual({});
   });
 
   it("goes to the emulators in the live-lesson tests", async () => {
@@ -785,13 +786,15 @@ describe("the Community list reads cards, not whole entries (pass 3, C2)", () =>
       description: "",
       category: "Rhythm",
       tool,
-      image: jpeg,
+      image: "data:image/jpeg;base64,/9j/BBBB",
+      drawing: jpeg,
     });
     const [only] = await community.cards();
     expect(only).not.toHaveProperty("tool");
     expect(only).not.toHaveProperty("image");
+    expect(only).not.toHaveProperty("drawing");
     expect(only!.title).toBe("Drill");
-    expect(await community.images(["me-drill-abc", "nope"])).toEqual({
+    expect(await community.drawings(["me-drill-abc", "nope"])).toEqual({
       "me-drill-abc": jpeg,
     });
   });

@@ -152,7 +152,7 @@ export function ToolCard({
       ? t("Practiced {when}", { when: timeAgo(use.at) })
       : t("Opened {when}", { when: timeAgo(use.at) });
 
-  const image = tool.thumbnail?.image;
+  const image = tool.drawing ?? tool.thumbnail?.image;
   const picture = showableImage(image) ? image : null;
 
   const menu = (

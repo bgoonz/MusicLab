@@ -23,6 +23,7 @@ import {
   type PublishedTool,
   type RatingSummary,
 } from "../services/community";
+import { keepDrawing } from "../services/drawings";
 import { asNewTool, showableImage } from "../services/tools";
 import { ToolIntro } from "../tool/ToolIntro";
 import { ToolPageLayout } from "../tool/ToolPageLayout";
@@ -312,6 +313,7 @@ export function CommunityToolPage() {
         kind: "copied",
         basedOn: entry.id,
       });
+      await keepDrawing(tools, record.id, entry);
       navigate(`/t/${record.id}`);
     }, t("Couldn't add it to your library."));
   }

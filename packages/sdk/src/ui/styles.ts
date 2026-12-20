@@ -9,13 +9,13 @@ export const BASE_CSS = String.raw`
      A tool sits on the app's card surface; its own cards are sunken into it, as the app's Card tone="sunken". */
   --lab-bg: #ffffff;
   --lab-surface: #ffffff;
-  --lab-surface-2: #f0f0eb;
-  --lab-sunken: #fafaf8;
+  --lab-surface-2: #f4f1ea;
+  --lab-sunken: #fcfbf8;
   --lab-ink: #16181d;
   --lab-muted: #4a4f5c;
   --lab-subtle: #5a5f6b;
-  --lab-line: #e2e2dc;
-  --lab-line-strong: #d6d6cf;
+  --lab-line: #e8e4db;
+  --lab-line-strong: #d8d3c8;
   --lab-accent: #16181d;
   --lab-accent-hover: #3a3e48;
   --lab-accent-ink: #ffffff;

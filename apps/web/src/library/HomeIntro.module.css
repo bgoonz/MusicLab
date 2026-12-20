@@ -1,0 +1,32 @@
+.intro summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1h);
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--muted);
+}
+.intro summary::-webkit-details-marker {
+  display: none;
+}
+.intro summary:hover {
+  color: var(--ink);
+}
+.intro h2 {
+  font-family: inherit;
+  font-size: var(--text-md);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.intro summary svg {
+  transition: rotate var(--dur-2) var(--ease-out);
+}
+.intro[open] summary svg {
+  rotate: 180deg;
+}
+.intro > p {
+  max-width: 72ch;
+  margin: var(--space-2) 0 var(--space-5);
+  color: var(--muted);
+}

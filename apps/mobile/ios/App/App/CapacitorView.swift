@@ -70,11 +70,11 @@ class PracticeLabViewController: CAPBridgeViewController {
         // (prepareWebView), and nothing here turns it back on.
     }
 
-    /// global.css --bg: #f4f4f0 light, #111317 dark.
+    /// global.css --bg: #f9f7f2 light, #111317 dark.
     static let pageBackground = UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? UIColor(red: 17 / 255.0, green: 19 / 255.0, blue: 23 / 255.0, alpha: 1)
-            : UIColor(red: 244 / 255.0, green: 244 / 255.0, blue: 240 / 255.0, alpha: 1)
+            : UIColor(red: 249 / 255.0, green: 247 / 255.0, blue: 242 / 255.0, alpha: 1)
     }
 }
 

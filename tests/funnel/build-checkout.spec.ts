@@ -99,7 +99,7 @@ const funnelTest = test.extend<{
           (await response.text()) + "\nconnectFunnel(window.recordFunnel);\n",
       });
     });
-    await page.goto("/new");
+    await page.goto("/new?code");
     await page.waitForFunction(() => "__testSignIn" in window);
     await page.evaluate(
       (email) =>

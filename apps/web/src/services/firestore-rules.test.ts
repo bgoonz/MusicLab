@@ -522,6 +522,21 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
     const former = { ownerId: "former-member", ownerName: "Former member" };
     const at = (db: Firestore) => doc(db, "community", ENTRY);
 
+    it("the publisher can put a drawing on an entry, and an admin on anyone's, changing nothing else", async () => {
+      const drawing = "data:image/jpeg;base64,BBBB";
+      const admin = as("boss-uid", "bryan.guner@gmail.com");
+      await setDoc(at(alice), entry({ drawing }));
+      await updateDoc(at(alice), { drawing: `${drawing}CC` });
+      await updateDoc(at(admin), { drawing });
+      await denied(updateDoc(at(admin), { drawing, title: "Other" }));
+      await denied(updateDoc(at(admin), { image: drawing }));
+      await denied(updateDoc(at(bob), { drawing }));
+      for (const bad of [7, "x".repeat(200_001)]) {
+        await denied(updateDoc(at(admin), { drawing: bad }));
+        await denied(updateDoc(at(alice), { drawing: bad }));
+      }
+    });
+
     it("the publisher can hand an entry to Former member, changing nothing else", async () => {
       await setDoc(at(alice), entry());
       await denied(updateDoc(at(bob), former));

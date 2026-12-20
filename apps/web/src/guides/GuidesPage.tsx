@@ -3,15 +3,27 @@ import { shareImage, usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
 import { Icon } from "../app/icons";
 import { GoodToKnow, HowItFits } from "../app/StartPage";
-import { useAiOff } from "../app/settings";
+import { useAiOff, useUserSettings } from "../app/settings";
 import { IS_NATIVE } from "../platform";
 import { GUIDES_FAQ } from "../app/public-faq";
 import { PAGE_ART, SITE_NAME, guideArt } from "../library/site-meta";
 import { GLOSSARY } from "./glossary";
-import { RichText, Text } from "../app/RichText";
+import { RichText } from "../app/RichText";
 import { GUIDES_PAGE } from "./messages";
 import { localize, t } from "../i18n";
 import { GUIDES, guideBySlug, type Guide } from "./guides";
+import { Art, type Drawing } from "../art/Art";
+import {
+  bookArt,
+  calendarArt,
+  checkedArt,
+  cloudArt,
+  deviceArt,
+  fileArt,
+  guidesScene,
+  shareArt,
+  timerArt,
+} from "../art/scenes";
 import styles from "./GuidesPage.module.css";
 import { Card, PageHeader, Section } from "../ui";
 
@@ -26,34 +38,45 @@ const WEBSITE_ONLY_GUIDES = new Set([
 const listed = (guide: Guide) =>
   !(IS_NATIVE && WEBSITE_ONLY_GUIDES.has(guide.slug));
 
+/** The guides the page lists: the lessons one once that beta feature is on (the rest work without any). */
+function useListed() {
+  const lessons = useUserSettings().settings.betaFeatures.includes("lessons");
+  return (slug: string) => lessons || slug !== "lessons-to-routines";
+}
+
+const GUIDE_ART: Readonly<Record<string, Drawing>> = {
+  "build-a-tool": deviceArt,
+  "practice-routines": calendarArt,
+  "practice-with-a-gap-click": timerArt,
+  "save-and-share": shareArt,
+  "lessons-to-routines": checkedArt,
+  "your-data": cloudArt,
+  developers: fileArt,
+};
+
 function GuideCards({ audience }: { audience: Guide["audience"] }) {
+  const shown = useListed();
   return (
     <ul className={c("guide-list")} data-testid={`guides-${audience}`}>
-      {GUIDES.filter((g) => g.audience === audience && listed(g)).map(
-        (guide) => (
-          <li key={guide.slug}>
-            <Card
-              as={Link}
-              interactive
-              to={`/guides/${guide.slug}`}
-              className={c("guide-card")}
-            >
-              <img
-                className={c("guide-art")}
-                src={guideArt(guide.slug)}
-                alt=""
-                width={1200}
-                height={630}
-                loading="lazy"
-                decoding="async"
-              />
-              <strong>{t(guide.title)}</strong>
-              <span>{t(guide.summary)}</span>
-              <Icon name="arrow" size={18} />
-            </Card>
-          </li>
-        ),
-      )}
+      {GUIDES.filter(
+        (g) => g.audience === audience && listed(g) && shown(g.slug),
+      ).map((guide) => (
+        <li key={guide.slug}>
+          <Card
+            as={Link}
+            interactive
+            to={`/guides/${guide.slug}`}
+            className={c("guide-card")}
+          >
+            <span className={c("guide-art")}>
+              <Art drawing={GUIDE_ART[guide.slug] ?? bookArt} />
+            </span>
+            <strong>{t(guide.title)}</strong>
+            <span>{t(guide.summary)}</span>
+            <Icon name="arrow" size={18} />
+          </Card>
+        </li>
+      ))}
     </ul>
   );
 }
@@ -62,6 +85,7 @@ function GuideCards({ audience }: { audience: Guide["audience"] }) {
 export function GuidesPage() {
   const T = localize(GUIDES_PAGE);
   const aiOff = useAiOff();
+  const shown = useListed();
   usePageMeta(`${T.eyebrow} · ${SITE_NAME}`, T.metaDescription, {
     image: shareImage(PAGE_ART.guides),
   });
@@ -71,52 +95,48 @@ export function GuidesPage() {
         className={c("head")}
         eyebrow={T.eyebrow}
         title={T.title}
-        lede={
-          <>
-            <Text>{T.lede}</Text>
-            {aiOff ? T.ledeEnd.aiOff : T.ledeEnd.aiOn}
-          </>
-        }
+        art={guidesScene}
+        lede={T.lede}
       />
       <HowItFits />
-      {!aiOff &&
-        GUIDES_FAQ.map(({ question, answer, slug, label }) => (
-          <Section
-            key={slug}
-            headingId={`faq-${slug}`}
-            title={t(question)}
-            sub={t(answer)}
-          >
-            <p>
-              <Link to={`/guides/${slug}`}>{t(label)}</Link>
-            </p>
-          </Section>
-        ))}
-      <Section
-        headingId="guides-musicians"
-        title={T.musicians.title}
-        sub={T.musicians.intro}
-      >
+      <Section headingId="guides-musicians" title={T.musicians.title}>
         <GuideCards audience="musicians" />
       </Section>
-      <Section headingId="glossary-title" title={T.glossaryTitle}>
-        <dl className={c("glossary")} data-testid="glossary">
-          {GLOSSARY.map(({ term, meaning }) => (
-            <Card pad="sm" key={term}>
-              <dt>{t(term)}</dt>
-              <dd>{t(meaning)}</dd>
-            </Card>
-          ))}
-        </dl>
-      </Section>
-      <div className={c("extras")}>
+      {!IS_NATIVE && (
+        <Section headingId="guides-developers" title={T.developersTitle}>
+          <GuideCards audience="developers" />
+        </Section>
+      )}
+      {/* Answers to look up, not to read through: each folds away under its own heading. */}
+      <div className="folds">
+        {!aiOff &&
+          GUIDES_FAQ.filter(({ slug }) => shown(slug)).map(
+            ({ question, answer, slug, label }) => (
+              <details key={slug} className="fold">
+                <summary>
+                  <h2>{t(question)}</h2>
+                </summary>
+                <p>{t(answer)}</p>
+                <p>
+                  <Link to={`/guides/${slug}`}>{t(label)}</Link>
+                </p>
+              </details>
+            ),
+          )}
         <GoodToKnow />
-        {!IS_NATIVE && (
-          <section className={c("dev")} aria-labelledby="guides-developers">
-            <h2 id="guides-developers">{T.developersTitle}</h2>
-            <GuideCards audience="developers" />
-          </section>
-        )}
+        <details className="fold" data-testid="glossary-fold">
+          <summary>
+            <h2>{T.glossaryTitle}</h2>
+          </summary>
+          <dl className={c("glossary")} data-testid="glossary">
+            {GLOSSARY.map(({ term, meaning }) => (
+              <Card pad="sm" key={term}>
+                <dt>{t(term)}</dt>
+                <dd>{t(meaning)}</dd>
+              </Card>
+            ))}
+          </dl>
+        </details>
       </div>
     </main>
   );

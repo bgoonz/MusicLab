@@ -114,13 +114,9 @@ export function NewLessonPage() {
         crumbs={[{ label: "Lessons", to: "/lessons" }]}
         title="Add a lesson"
         lede={
-          <>
-            Paste a transcript of your lesson (from Zoom, a voice recorder or a
-            transcription app) or your own notes.{" "}
-            {aiOff
-              ? "Save it as it is, then add what to practice yourself with Edit."
-              : "AI cleans it up into organized notes and a practice plan, and you can build a practice tool for anything in the plan."}
-          </>
+          aiOff
+            ? "Paste a transcript or your notes."
+            : "Paste a transcript or your notes. AI turns it into tidy notes and a practice plan."
         }
       />
 
