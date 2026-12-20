@@ -21,6 +21,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **Who is on what** (one line each; add yours before you start, remove it when you stop):
   - Claude (Fable, with subagents): Song Studio transcription plan, phases 0-3 (SDK song score, MIDI,
     Song Studio template, offline model trials). Branch `claude/song-transcription`, worktree `~/Developer/pl-transcription`.
+  - Claude: new look and shorter pages (Home, Your tools, Templates, Community, Guides, `standard-metronome.html`),
+    drawn tool pictures. Branch `claude/sunburst-ui-refactoring-501f96`. Releases after the chord shapes are live.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
@@ -63,4 +65,4 @@ Bryan approved the Sunburst mockups page by page; this builds them. Branch `clau
   Sunburst, which draws its card. **Off until Bryan picks a monthly amount** ([P1](docs/human-tasks.md#p1)). Admin ›
   Moderation draws the ones that have none.
 
-**Deploy order:** rules, Worker (migration 0023), sandbox, then app. The old rules refuse a `drawing` field.
+**Deploy order:** rules, sandbox, Worker (migration 0023 first; the deploy script applies it), then app. The old rules refuse a `drawing` field.
