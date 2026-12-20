@@ -452,7 +452,10 @@ async function main(argv, cwd) {
   const outcomes = await Promise.all(
     todo.map(async (check) => {
       const started = Date.now();
-      const key = identity(root, check);
+      // An affected run's key is the browser suite's own (the test tools, not its spec list), so the next
+      // release can count from it (release-select.mjs) and land can tell it passed.
+      const keyed = plan ? BROWSER : check;
+      const key = identity(root, keyed);
       const record = (ok, seconds, flaky) =>
         recordResult(dir, commit, {
           name: check.name,
@@ -486,7 +489,7 @@ async function main(argv, cwd) {
         clean &&
         (!isClean(root) ||
           git(root, ["rev-parse", "HEAD"]) !== commit ||
-          identity(root, check) !== key)
+          identity(root, keyed) !== key)
       ) {
         console.error(
           "checks: inputs changed during " +
