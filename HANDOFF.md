@@ -20,7 +20,6 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
   about 22:20 local, when Bryan switched Claude accounts. State and order are in
   [Pick up here](#pick-up-here-19-december-2026-2220-local).
   - Claude Opus (side session, 20 Dec): the four tool bugs test trim round 2 found, plus Polyrhythm Tap and Staff Reader phone fit; branch `claude/trim-tool-bugs`, worktree `~/Developer/pl-trim-bugs`.
-  - Claude Opus (side session, 20 Dec): My files as the hub (add files, From My files picker, saves land in My files, `lab.files`); branch `claude/my-files-hub`, worktree `~/Developer/pl-my-files`.
   - Orchestrator (Claude Opus, main chat, 20 Dec): everything finished is live (`62f462fd`). Song Studio stems stack (`claude/muscriptor-local` `6925db5d`, `~/Developer/pl-stems-view`) is Bryan's ongoing Song Studio work: full suite passed on `6925db5d`, but merging main now conflicts in `packages/sdk/src/index.ts`, `packages/protocol/src/messages.ts`, `apps/sandbox/src/run.ts`, `apps/web/src/sandbox/ToolFrame.tsx`, `controller.ts` (template round 4). Not merged; left to the Song Studio session.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
@@ -57,6 +56,7 @@ item 1 is live.
 
 ## Recent
 
+- 20 Dec — Codex's [Aria sheet-music plan](docs/plans/aria-sheet-music.md): 34 decisions ordered by reach, swing probe done; no product change. Next for Bryan: [E32](docs/human-tasks.md#e32).
 - 20 Dec — Test trim round 2 merged as `ba9b26ee`, full release checks passed. Song Studio test trim remains.
   The tool issues it found were addressed in `ea2311f8` and merged in `a0a7d4b2`. Prior detail in `33d9915b`.
 
@@ -88,10 +88,26 @@ item 1 is live.
 
 ## Latest
 
-### 20 December 2026 — Sheet music and practice ideas from Aria (Codex)
+### 20 December 2026 — My files as the hub (Claude Opus, side session)
 
-The [plan](docs/plans/aria-sheet-music.md) orders 34 decisions by how much of Practice Lab they touch.
-It is in the docs index and linked from Score Player and Song Studio transcription. The final seven are
-studies. A silent two-bar timing probe confirmed that the reader recognizes 2:1 eighth swing and misses
-the sixteenth direction the writer emits. No product changes or deployment. Next for Bryan is
-[E32](docs/human-tasks.md#e32).
+Branch `claude/my-files-hub` (worktree `~/Developer/pl-my-files`): feature `28f86dc6`, main merged in at
+`af89c7a5`. **Not merged into main and not live**: main holds the Song Studio release waiting on Bryan, so the
+orchestrator lands it. Parts: **sandbox and app**; no Worker, no data.
+
+- **My files page:** Add files and drag-and-drop onto the page (each file goes to the folder for its kind,
+  `placeAdded` in `files/layout.ts`) or onto a folder card (into that folder); New folder (inline name form,
+  `FileStore.makeFolder`, folder-picker store only). Empty folders show as "Empty".
+- **One chooser for tools:** `files/pick.tsx` (`PickFileDialog`, `usePickFile`, `FromMyFiles`). It lists only
+  the files the tool's own `accept` takes (`acceptsFile` in `packages/protocol/src/file-pick.ts`), with "From
+  this device…" beside them. Used by every sandbox tool's file input, the media panel, Audio practice, Your
+  tools import, the excerpt picker, lesson scores and Settings backup import.
+- **SDK `lab.files`** (`available`, `pick`, `save`) and a new `file.pick` request: the host shows the chooser
+  after a press in the tool and sends back only the picked file's bytes (≤128 MB). The SDK also answers plain
+  `<input type="file">` clicks with the chooser, so existing and AI-built tools get it untouched. Saves
+  already landed in My files; covered by a test now.
+- **Phones:** the native apps and phone browsers without the folder API keep today's behaviour (no chooser).
+- **Checks:** `npm run checks -- release` on `af89c7a5` passed (full suite, 1053 + 3 flaky under load that
+  passed alone). Screenshots and notes in the orchestrator's notes folder (`my-files-hub.md`, `my-files-shots/`).
+- **Rollback:** revert the merge of `claude/my-files-hub` and redeploy sandbox and app (code only).
+- **Next:** the orchestrator merges main into the branch again, then releases it with sandbox and app after the
+  Song Studio release. Not yet tried by hand in a real Chrome folder or in Safari.
