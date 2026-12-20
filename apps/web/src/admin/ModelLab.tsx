@@ -31,7 +31,7 @@ import {
   type RunSummary,
 } from "./bench-store";
 import { classes } from "../app/classes";
-import { Card } from "../ui";
+import { Card, Dictation } from "../ui";
 import { DataGrid, type GridColumn } from "../ui/DataGrid";
 import { benchTotals, type BenchTotal } from "./admin-grids";
 import styles from "./ModelLab.module.css";
@@ -249,7 +249,8 @@ export function ModelLab({ db }: { db: Firestore | null }) {
 function savedSetups(): BenchSetup[] {
   try {
     const saved = JSON.parse(localStorage.getItem(SETUPS_KEY) ?? "null") as
-      BenchSetup[] | null;
+      | BenchSetup[]
+      | null;
     return saved?.length ? saved : BENCH_SETUPS;
   } catch {
     return BENCH_SETUPS;
@@ -421,14 +422,20 @@ function NewComparison({
               {p.text}
             </label>
           ))}
-          <textarea
-            rows={2}
-            maxLength={1000}
-            placeholder="Your own prompt (optional)"
+          <Dictation
             value={custom}
-            data-testid="bench-custom"
-            onChange={(event) => setCustom(event.target.value)}
-          />
+            onChange={setCustom}
+            label="Speak your prompt"
+          >
+            <textarea
+              rows={2}
+              maxLength={1000}
+              placeholder="Your own prompt (optional)"
+              value={custom}
+              data-testid="bench-custom"
+              onChange={(event) => setCustom(event.target.value)}
+            />
+          </Dictation>
         </fieldset>
         <fieldset className={c("choice-group")}>
           <legend>Models</legend>
@@ -564,71 +571,74 @@ function RunView({
         autoHeight: true,
         cellClass: c("bench-prompt"),
       },
-      ...run.setups.map((setup): GridColumn<BenchPrompt> => ({
-        colId: setup.id,
-        headerName: setup.label,
-        headerTooltip: setup.model,
-        minWidth: 210,
-        flex: 1,
-        autoHeight: true,
-        // Sorts by your score, then by whether it built.
-        valueGetter: (p) => {
-          const r = p.data && byKey.get(resultKey(p.data.id, setup.id));
-          return r ? (r.score ?? 0) + (r.ok ? 0.5 : 0) : -1;
-        },
-        cellClass: (p) =>
-          c(
-            `bench-cell${p.data && open === resultKey(p.data.id, setup.id) ? " open" : ""}`,
-          ),
-        // The score menu and note box take their own keys.
-        suppressKeyboardEvent: () => true,
-        cellRenderer: (p: ICellRendererParams<BenchPrompt>) => {
-          const key = resultKey(p.data!.id, setup.id);
-          const result = byKey.get(key);
-          if (!result)
-            return <span className={c("muted small")}>Waiting…</span>;
-          if (!result.ok)
+      ...run.setups.map(
+        (setup): GridColumn<BenchPrompt> => ({
+          colId: setup.id,
+          headerName: setup.label,
+          headerTooltip: setup.model,
+          minWidth: 210,
+          flex: 1,
+          autoHeight: true,
+          // Sorts by your score, then by whether it built.
+          valueGetter: (p) => {
+            const r = p.data && byKey.get(resultKey(p.data.id, setup.id));
+            return r ? (r.score ?? 0) + (r.ok ? 0.5 : 0) : -1;
+          },
+          cellClass: (p) =>
+            c(
+              `bench-cell${p.data && open === resultKey(p.data.id, setup.id) ? " open" : ""}`,
+            ),
+          // The score menu and note box take their own keys.
+          suppressKeyboardEvent: () => true,
+          cellRenderer: (p: ICellRendererParams<BenchPrompt>) => {
+            const key = resultKey(p.data!.id, setup.id);
+            const result = byKey.get(key);
+            if (!result)
+              return <span className={c("muted small")}>Waiting…</span>;
+            if (!result.ok)
+              return (
+                <span className={c("error small")} title={result.error}>
+                  Failed: {result.error?.slice(0, 120)}
+                </span>
+              );
             return (
-              <span className={c("error small")} title={result.error}>
-                Failed: {result.error?.slice(0, 120)}
-              </span>
-            );
-          return (
-            <div className={c("grid-stack")}>
-              <strong className={c("small")}>
-                {result.tool?.manifest.title}
-              </strong>
-              <span className={c("muted small")}>
-                {Math.round(result.seconds)}s · {money(result.usage?.cost ?? 0)}{" "}
-                · {k(result.usage?.completionTokens ?? 0)} out
-                {result.attempts > 1 ? " · fixed once" : ""}
-              </span>
-              <div className={c("grid-actions")}>
-                <button
-                  type="button"
-                  className={c("primary")}
-                  data-testid="bench-open"
-                  onClick={() => openCell(key, false)}
-                >
-                  Play
-                </button>
-                <button type="button" onClick={() => openCell(key, true)}>
-                  Code
-                </button>
+              <div className={c("grid-stack")}>
+                <strong className={c("small")}>
+                  {result.tool?.manifest.title}
+                </strong>
+                <span className={c("muted small")}>
+                  {Math.round(result.seconds)}s ·{" "}
+                  {money(result.usage?.cost ?? 0)} ·{" "}
+                  {k(result.usage?.completionTokens ?? 0)} out
+                  {result.attempts > 1 ? " · fixed once" : ""}
+                </span>
+                <div className={c("grid-actions")}>
+                  <button
+                    type="button"
+                    className={c("primary")}
+                    data-testid="bench-open"
+                    onClick={() => openCell(key, false)}
+                  >
+                    Play
+                  </button>
+                  <button type="button" onClick={() => openCell(key, true)}>
+                    Code
+                  </button>
+                </div>
+                <Score
+                  result={result}
+                  disabled={!scorable}
+                  onSave={async (score, note) => {
+                    if (!db) return;
+                    await saveScore(db, run.id, result, score, note);
+                    onScored({ ...result, score: score ?? undefined, note });
+                  }}
+                />
               </div>
-              <Score
-                result={result}
-                disabled={!scorable}
-                onSave={async (score, note) => {
-                  if (!db) return;
-                  await saveScore(db, run.id, result, score, note);
-                  onScored({ ...result, score: score ?? undefined, note });
-                }}
-              />
-            </div>
-          );
-        },
-      })),
+            );
+          },
+        }),
+      ),
     ],
     [run, byKey, open, scorable, db, onScored, openCell],
   );

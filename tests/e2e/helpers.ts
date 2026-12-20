@@ -166,7 +166,7 @@ export async function mockYouTubePlayer(page: Page) {
 
 /**
  * A command in a tool page's ⋯ menu (tool/ToolPageLayout.tsx, U2): open ⋯, then press the command.
- * Commands not in the bar (Customize, Add to your tools, Publish, Export, Report, Block, Delete…) live there.
+ * Commands not in the bar (Add to your tools, Publish, Export, Report, Block, Delete…) live there.
  */
 export async function fromMenu(page: Page, testId: string) {
   await page.getByTestId("tool-menu").click();

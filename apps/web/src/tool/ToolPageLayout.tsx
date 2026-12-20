@@ -18,7 +18,11 @@ import { orderCommands, type ToolCommand } from "./commands";
 import { SharePanel, type ShareOptions } from "./SettingsLink";
 import { ToolAbout } from "./ToolAbout";
 import { ToolMenu } from "./ToolMenu";
-import type { ToolBarParts } from "../sandbox/tool-bar";
+import {
+  TOOL_BAR_BUTTON,
+  TOOL_BAR_LABEL,
+  type ToolBarParts,
+} from "../sandbox/tool-bar";
 
 export type { ToolBarParts };
 import styles from "./ToolPageLayout.module.css";
@@ -111,9 +115,25 @@ export function ToolPageLayout({
     section.focus({ preventScroll: true });
   };
 
+  // On the website, Customize is its own button in the bar, not hidden in ⋯ (Bryan, 19 December). The apps
+  // have no builder: their "Customize on the website" stays in the menu.
+  const customize = IS_NATIVE
+    ? undefined
+    : orderCommands(commands).find(
+        (command) => command.slot === "customize" && command.to,
+      );
   const menuCommands = (openTuner: (() => void) | null) =>
     orderCommands([
-      ...commands,
+      ...commands.map((command) =>
+        command && command === customize
+          ? {
+              ...command,
+              label: t("Customize with AI"),
+              phoneOnly: true,
+              testId: "menu-customize",
+            }
+          : command,
+      ),
       openTuner && {
         slot: "tuner",
         label: t("Open tuner"),
@@ -143,6 +163,18 @@ export function ToolPageLayout({
     ),
     tail: ({ openTuner }) => (
       <>
+        {customize?.to && (
+          <ButtonLink
+            to={customize.to}
+            size="sm"
+            className={`${TOOL_BAR_BUTTON} ${c("customize bar-customize")}`}
+            title={t("Customize with AI")}
+            data-testid={customize.testId}
+            icon={<Icon name="sparkle" size={16} />}
+          >
+            <span className={TOOL_BAR_LABEL}>{t("Customize with AI")}</span>
+          </ButtonLink>
+        )}
         <SharePanel {...share} />
         <ToolMenu commands={menuCommands(openTuner)} />
       </>
@@ -163,6 +195,18 @@ export function ToolPageLayout({
       {dialogs}
       {before}
       <div className="tool-stage">{stage(bar)}</div>
+      {/* Phones: the bar's one row has no room for it beside the name, so it sits under the tool. */}
+      {customize?.to && (
+        <ButtonLink
+          to={customize.to}
+          block
+          className={c("customize below-customize")}
+          data-testid="customize-below"
+          icon={<Icon name="sparkle" size={18} />}
+        >
+          {t("Customize with AI")}
+        </ButtonLink>
+      )}
       <nav className={c("neighbors")} aria-label={back.label}>
         {(["previous", "next"] as const).map((direction) => {
           const destination = neighbors?.[direction];

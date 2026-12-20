@@ -329,9 +329,13 @@ test("reporting uses a form, copies and originals are different actions, and lis
   await page.getByTestId("community-list").getByRole("link").first().click();
   const menu = page.getByTestId("tool-menu-list");
   await page.getByTestId("tool-menu").click();
-  await expect(menu.getByTestId("edit-original")).toHaveText("Customize");
   await expect(menu.getByTestId("add-to-library")).toHaveCount(0);
-  await menu.getByTestId("edit-original").click();
+  await page.keyboard.press("Escape");
+  // Customize with AI is in the bar (Bryan, 19 December).
+  await expect(page.getByTestId("edit-original")).toHaveText(
+    "Customize with AI",
+  );
+  await page.getByTestId("edit-original").click();
   await expect(page).toHaveURL(/\/t\/walk-drill-abc123\/edit$/);
   await page.goBack();
 

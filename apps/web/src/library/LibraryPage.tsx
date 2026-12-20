@@ -42,7 +42,7 @@ import { TEMPLATES } from "./templates";
 import { templatePath } from "./TemplatesPage";
 import { matchTemplate } from "./template-match";
 import { useListedTemplates } from "./useTemplateStatus";
-import { Button, ButtonLink, Card, Notice, Section } from "../ui";
+import { Button, ButtonLink, Card, MicButton, Notice, Section } from "../ui";
 import { Icon } from "../app/icons";
 import { classes } from "../app/classes";
 import {
@@ -266,11 +266,18 @@ export function LibraryPage() {
                   }
                 }}
               />
-              <PictureCamera
-                images={pictures.images}
-                busy={pictures.busy}
-                add={pictures.add}
-              />
+              <span className={c("prompt-tools")}>
+                <MicButton
+                  value={prompt}
+                  onChange={setPrompt}
+                  label={t("Speak your idea")}
+                />
+                <PictureCamera
+                  images={pictures.images}
+                  busy={pictures.busy}
+                  add={pictures.add}
+                />
+              </span>
             </div>
             <PromptPictureList
               images={pictures.images}
