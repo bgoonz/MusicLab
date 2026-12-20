@@ -98,8 +98,9 @@ The cuts listed in [test-trim.md](docs/proposals/test-trim.md) once the template
   70 page loads). Every moved `expect` was checked by script; the drops are listed in the report. 1,179 browser
   tests in 162 files became 1,052 in 151.
 - **Not done:** Song Studio's cut (the stems stack rewrites `song-studio.spec.ts`; do it after that merges).
-- **Tested:** `npm run checks` passes; every changed spec passes under `scripts/e2e-run.mjs` (see the merge
-  commit for the release check).
+- **Tested:** merged into `main` as `ba9b26ee`; `npm run checks -- release` passed on it with the full browser
+  suite (1,043 passed in 31.7 min; Staff Paper's PDF save flaky under load, passed alone), a fresh full pass for
+  the next releases. Tests and docs only: nothing to deploy.
 
 **Found, not fixed (product code):** Rhythm Reading 1 px too wide at 360 px in WebKit (allowed in
 `STILL_TOO_WIDE_AT_360`); Chord Play-Along keeps 4/4 when a 3/4 ready-made is picked after playing; Timing
