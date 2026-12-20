@@ -1,0 +1,315 @@
+"""Song Studio's notes: MuScriptor (notes.py) on a pay-per-second GPU at Modal, free for everyone up to a monthly
+budget (Bryan, 20 December 2026; Kyutai's permission the same day, README.md).
+
+The app posts one recording (a WAV the app decoded, at most MAX_SECONDS long) and the instruments the musician
+named, with a ticket the Worker signed (apps/worker/src/notes.ts). Two parts, as the separation service has
+(services/stems/app.py), so nothing reaches the paid GPU that isn't a real, counted song:
+
+- `notes_web`, the front door, on a small CPU: answers the browser's CORS preflight, checks the ticket's signature
+  and expiry, spends the ticket once (a shared modal.Dict), checks the file is a WAV no longer than the limit, and
+  starts the job: `POST /transcribe` answers 202 `{ job }` at once. The app then asks `GET /transcribe/<job>`
+  every few seconds: 202 while it works, then the notes (or the error) once, and the job is gone.
+- `Notes.run`, on the GPU: writes the notes down (notes.py), leaves the answer for the front door, and tells the
+  Worker how it ended (`POST /notes/settle`, signed), so a song that failed doesn't count against the free
+  budget for long.
+
+A job, not one long request: on a T4 a song takes about 0.3 s a second of audio, so a 6.5-minute song and a cold
+start together could pass Modal's 150 s limit on one web request (measured 20 December 2026: a 2-minute song,
+36 s of work, 50 s with the cold start, about 1 cent).
+
+Nothing is kept: the audio lives in memory for the job; its notes wait in a modal.Dict until the app takes them
+(an answer never taken is dropped by Modal after 7 idle days).
+
+The tickets are signed with a key of their own, made from the separation service's secret (the Modal secret
+`stems`, the Worker's STEMS_SECRET): `notes_key` below and `notesKey` in the Worker. So no new secret is needed,
+and a free notes ticket can't start a paid separation, nor a separation ticket a transcription.
+
+The weights are on the Modal volume `practice-lab-notes-weights`, laid out as a Hugging Face cache (README.md says
+how they got there), so the GPU loads them offline with no Hugging Face login.
+
+Deploy: ~/.local/bin/modal deploy services/transcription/app.py
+Measure: ~/.local/bin/modal run services/transcription/app.py::bench --path song.wav --instruments a,b --gpu L4
+"""
+
+import asyncio
+import base64
+import hashlib
+import hmac
+import io
+import json
+import os
+import re
+import time
+import wave
+
+import modal
+
+import notes
+
+MAX_SECONDS = notes.MAX_SECONDS
+# 6.5 minutes of 44.1 kHz stereo 16-bit PCM is 69 MB; the app sends 22.05 kHz mono (17 MB).
+MAX_BYTES = 72 * 1024 * 1024
+# The most a job may take on the GPU: a 6.5-minute song is about 2 minutes of work.
+JOB_SECONDS = 600
+# T4 with half-precision weights: the fastest and the cheapest of those measured (20 December 2026: a 2-minute
+# song 36 s on a T4 in float16, 42 s on an L4 in float16, 43 s on an L4 as MuScriptor sets CUDA up).
+GPU = "T4"
+DTYPE = "float16"
+HUB = "/weights/hub"
+INSTRUMENT = re.compile(r"^[a-z_]{2,32}$")
+
+weights = modal.Volume.from_name("practice-lab-notes-weights")
+# The Modal secret with STEMS_SECRET and STEMS_ORIGINS: the separation service's, live. A test run (`modal serve`
+# with NOTES_SECRET_NAME set) uses one of its own, so a ticket can be made by hand.
+SECRET = modal.Secret.from_name(os.environ.get("NOTES_SECRET_NAME", "stems"))
+
+gpu_image = (
+    modal.Image.debian_slim(python_version="3.12")
+    .apt_install("git", "libsndfile1")
+    .pip_install("torch==2.6.0", "numpy<3", "soundfile>=0.12")
+    # The MuScriptor code (MIT) at the commit measured on the Mac (README.md).
+    .pip_install("git+https://github.com/muscriptor/muscriptor@2d8f3289cd65b743fb2aee9ce78131214a744ca4")
+    .env({"HF_HUB_CACHE": HUB, "HF_HUB_OFFLINE": "1"})
+    .add_local_python_source("notes")
+)
+door_image = (
+    modal.Image.debian_slim(python_version="3.12")
+    .pip_install("fastapi[standard]")
+    .add_local_python_source("notes")
+)
+app = modal.App("practice-lab-notes")
+
+
+# Where the front door reports each spent ticket (deploy.json freeApi + /notes/settle).
+REPORT_URL = "https://practice-lab-free.bryan-guner5677.workers.dev/notes/settle"
+
+
+def notes_key(secret: str) -> str:
+    """The key notes tickets and reports are signed with: HMAC-SHA256("notes") under the shared secret, in hex."""
+    return hmac.new(secret.encode(), b"notes", hashlib.sha256).hexdigest()
+
+
+def signed_report(nonce: str, ok: bool, key: str, now: float):
+    """The report on one ticket for the Worker: the JSON body and its hex HMAC-SHA256 with the key."""
+    body = json.dumps({"nonce": nonce, "ok": ok, "at": int(now)}, separators=(",", ":"))
+    return body, hmac.new(key.encode(), body.encode(), hashlib.sha256).hexdigest()
+
+
+def ticket_nonce(token: str, key: str, now: float):
+    """`<body>.<mac>`: body is base64url JSON { v, exp, nonce }, mac is HMAC-SHA256 of the body text.
+    The ticket's nonce when the signature is right and it hasn't expired, else None."""
+    try:
+        body, mac = token.split(".")
+        want = hmac.new(key.encode(), body.encode(), hashlib.sha256).digest()
+        got = base64.urlsafe_b64decode(mac + "=" * (-len(mac) % 4))
+        if not hmac.compare_digest(want, got):
+            return None
+        claims = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
+        if claims.get("v") != 1 or float(claims.get("exp", 0)) < now:
+            return None
+        nonce = claims.get("nonce")
+        return nonce if isinstance(nonce, str) and 8 <= len(nonce) <= 64 else None
+    except Exception:
+        return None
+
+
+def wav_seconds(data: bytes):
+    """The length of a WAV file in seconds, or None when it isn't one the service reads."""
+    try:
+        with wave.open(io.BytesIO(data)) as w:
+            return w.getnframes() / float(w.getframerate())
+    except Exception:
+        return None
+
+
+def instrument_list(text: str):
+    """The instruments named in the query (`a,b,c`), or None when the list isn't one."""
+    names = [n for n in text.split(",") if n]
+    if len(names) > 16 or not all(INSTRUMENT.match(n) for n in names):
+        return None
+    return names
+
+
+async def tell_worker(nonce: str, ok: bool, key: str, report_url: str) -> None:
+    """Whether the song was written (apps/worker/src/notes.ts). Twice at most, quickly: a report that never
+    arrives gives the song back to the budget after 10 minutes."""
+    import httpx
+
+    body, signature = signed_report(nonce, ok, key, time.time())
+    headers = {"Content-Type": "application/json", "X-Notes-Signature": signature}
+    async with httpx.AsyncClient(timeout=5) as client:
+        for _ in range(2):
+            try:
+                status = (await client.post(report_url, content=body, headers=headers)).status_code
+            except httpx.HTTPError:
+                continue
+            if status < 400:
+                return
+            if status < 500:  # refused (signature, clock, unknown ticket): retrying won't help
+                print(f"notes: report refused by the Worker ({status}, ok={ok})")
+                return
+    print(f"notes: report for a ticket not delivered (ok={ok})")
+
+
+# Each job's answer, from the GPU to the front door: { job: PENDING } while it works, then [status, body], taken
+# once. A job not in it is unknown, or its answer was taken.
+PENDING = "pending"
+answers = modal.Dict.from_name("practice-lab-notes-answers", create_if_missing=True)
+
+
+@app.cls(
+    image=gpu_image,
+    gpu=GPU,
+    memory=8192,
+    volumes={"/weights": weights},
+    timeout=JOB_SECONDS,
+    scaledown_window=30,  # idle GPU time is paid: a container waits 30 s for the next song, then stops
+    max_containers=3,
+    secrets=[SECRET],
+)
+class Notes:
+    """One song at a time per container (Modal's default). Only the front door (and `bench`) calls this."""
+
+    # The weights' precision: "float16", or "" for MuScriptor's own CUDA choice (float32 weights, float16 compute).
+    dtype: str = modal.parameter(default=DTYPE)
+
+    @modal.enter()
+    def load(self):
+        self.model = notes.load(notes.SIZE, "cuda", self.dtype or None)
+        self.known = set(notes.group_names())
+
+    @modal.method()
+    def run(self, data: bytes, instruments: list):
+        """(200, the answer) or (status, sentence to show)."""
+        unknown = [n for n in instruments if n not in self.known]
+        if unknown:
+            return 400, f"Unknown instruments: {', '.join(unknown)}"
+        try:
+            return 200, notes.transcribe(self.model, data, instruments)
+        except ValueError as e:
+            return 415, str(e)
+        finally:
+            del data
+
+    @modal.method()
+    async def job(self, data: bytes, instruments: list, nonce: str, job: str):
+        """A song for the front door: its answer left in `answers`, and the Worker told how it ended."""
+        status, body = 500, "The notes couldn't be written down. Try again in a minute."
+        try:
+            status, body = await asyncio.to_thread(self.run.local, data, instruments)
+        except Exception as e:  # noqa: BLE001
+            print(f"notes: job failed: {e!r}")
+        finally:
+            del data
+            await answers.put.aio(job, [status, body])
+            key = notes_key(os.environ["STEMS_SECRET"])
+            await tell_worker(nonce, status == 200, key, os.environ.get("NOTES_REPORT_URL", REPORT_URL))
+
+
+@app.function(
+    image=door_image,
+    cpu=0.25,
+    memory=1024,
+    timeout=150,
+    scaledown_window=60,
+    max_containers=4,
+    secrets=[SECRET],
+)
+@modal.concurrent(max_inputs=8)
+@modal.asgi_app()
+def notes_web():  # the name makes the address (…-notes-notes-web…) the Worker and the CSP use
+    import secrets
+
+    from fastapi import FastAPI, HTTPException, Request
+    from fastapi.middleware.cors import CORSMiddleware
+    from fastapi.responses import JSONResponse
+
+    key = notes_key(os.environ["STEMS_SECRET"])
+    # Spent tickets, shared by every container (Modal drops an entry after 7 idle days).
+    spent = modal.Dict.from_name("practice-lab-notes-spent", create_if_missing=True)
+
+    api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    api.add_middleware(
+        CORSMiddleware,
+        allow_origins=[o.strip() for o in os.environ["STEMS_ORIGINS"].split(",") if o.strip()],
+        allow_methods=["GET", "POST"],
+        allow_headers=["Authorization", "Content-Type"],
+        max_age=3600,
+    )
+
+    report_url = os.environ.get("NOTES_REPORT_URL", REPORT_URL)
+
+    @api.post("/transcribe")
+    async def transcribe(request: Request):
+        token = request.headers.get("authorization", "").removeprefix("Bearer ")
+        nonce = ticket_nonce(token, key, time.time())
+        if nonce is None:
+            raise HTTPException(401, "This ticket is not valid any more.")
+        instruments = instrument_list(request.query_params.get("instruments", ""))
+        if instruments is None:
+            raise HTTPException(400, "Those aren't instruments this can write.")
+        try:
+            declared = int(request.headers.get("content-length", "0"))
+        except ValueError:
+            declared = 0
+        if declared > MAX_BYTES:
+            raise HTTPException(413, "The song is too large.")
+        # Spent before the upload is read: a ticket starts one upload, whatever happens next.
+        if not await spent.put.aio(nonce, int(time.time()), skip_if_exists=True):
+            raise HTTPException(401, "This ticket is not valid any more.")
+        # From here the ticket ends in a report: from the GPU once the job starts, else from here.
+        started = False
+        try:
+            data = await request.body()
+            if not data or len(data) > MAX_BYTES:
+                raise HTTPException(413, "The song is too large.")
+            seconds = wav_seconds(data)
+            if seconds is None:
+                raise HTTPException(415, "That file could not be read as audio.")
+            if seconds > MAX_SECONDS + 5:
+                raise HTTPException(413, "Songs up to six and a half minutes can be written down this way.")
+            job = secrets.token_urlsafe(18)
+            await answers.put.aio(job, PENDING)
+            await Notes().job.spawn.aio(data, instruments, nonce, job)
+            started = True
+            del data
+        finally:
+            if not started:
+                await tell_worker(nonce, False, key, report_url)
+        return JSONResponse({"job": job}, status_code=202, headers={"Cache-Control": "no-store"})
+
+    @api.get("/transcribe/{job}")
+    async def answer(job: str):
+        """202 while the song is being written; then its notes (or why not), once."""
+        if not re.fullmatch(r"[A-Za-z0-9_-]{20,40}", job):
+            raise HTTPException(404, "No such song.")
+        entry = await answers.get.aio(job)
+        if entry is None:
+            raise HTTPException(404, "That song's notes were already taken, or it was never sent.")
+        if entry == PENDING:
+            return JSONResponse({"pending": True}, status_code=202, headers={"Cache-Control": "no-store"})
+        await answers.pop.aio(job)
+        status, body = entry
+        if status != 200:
+            raise HTTPException(status, body)
+        return JSONResponse(body, headers={"Cache-Control": "no-store"})
+
+    return api
+
+
+@app.local_entrypoint()
+def bench(path: str, instruments: str = "", gpu: str = GPU, dtype: str = ""):
+    """One recording through the GPU, timed (for the cost per song; no ticket, no front door)."""
+    data = open(path, "rb").read()
+    names = [n for n in instruments.split(",") if n]
+    t0 = time.time()
+    status, answer = Notes.with_options(gpu=gpu)(dtype=dtype).run.remote(data, names)
+    wall = time.time() - t0
+    if status != 200:
+        print(status, answer)
+        return
+    counts = {}
+    for n in answer["notes"]:
+        counts[n["instrument"]] = counts.get(n["instrument"], 0) + 1
+    print(f"{gpu} {dtype or 'default'}: {answer['seconds']:.0f} s of audio, model {answer['secs']:.1f} s, call {wall:.1f} s (cold start "
+          f"included), {counts}, {len(answer['drums'])} drum hits, meter {answer['meter']}, bpm {answer['bpm']}")

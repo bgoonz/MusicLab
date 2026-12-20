@@ -72,7 +72,7 @@ test("one press opens a song; it is written down by itself, and saved as a PDF",
   // Audio in, full score out: the score is on the page by itself, with nothing pressed.
   await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 30_000 });
   // A lone strummed guitar (nothing under D2) is worked out as one instrument.
-  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Upper staff, Lower staff.");
+  await expect(frame.locator("#staves")).toContainText("Staves, top to bottom: Upper staff, Lower staff.");
 
   // The chords, a bar a box. A press on a bar goes there.
   await frame.getByRole("button", { name: "Chords" }).press("Enter");
@@ -277,13 +277,13 @@ test("one instrument, separated: written whole on two staves, its empty parts na
 
   // The full score opens by itself: everything heard, on two staves, with the chords over it.
   await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 30_000 });
-  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Upper staff, Lower staff.");
+  await expect(frame.locator("#staves")).toContainText("Staves, top to bottom: Upper staff, Lower staff.");
 
   // It can still be written as a band, on the page itself, and put back.
   await frame.locator("#layout").selectOption("band");
-  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Melody, Bass.");
+  await expect(frame.locator("#staves")).toContainText("Staves, top to bottom: Melody, Bass.");
   await frame.locator("#layout").selectOption("auto");
-  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Upper staff, Lower staff.");
+  await expect(frame.locator("#staves")).toContainText("Staves, top to bottom: Upper staff, Lower staff.");
 
   // Stems says what the separation found: nothing sung, no drums, and (four parts) why the guitar is in two.
   await frame
@@ -362,7 +362,7 @@ test("a lone strummed guitar, worked out: one instrument on two staves, strums t
 
   await frame.getByRole("button", { name: "Full score", exact: true }).press("Enter");
   await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 30_000 });
-  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Upper staff, Lower staff.");
+  await expect(frame.locator("#staves")).toContainText("Staves, top to bottom: Upper staff, Lower staff.");
   await expect(frame.locator("#strums-choice")).toBeVisible();
   await expect(frame.locator("#strums")).toHaveValue("each");
   await expect(frame.locator('#source [data-source="written"]')).toHaveAttribute("aria-pressed", "true");
@@ -398,7 +398,7 @@ test("a lone strummed guitar, worked out: one instrument on two staves, strums t
   await frame.locator("#play button").press("Enter");
 });
 
-test("MuScriptor on this computer (private test): the instruments named, each on its own staff, nothing separated", async ({
+test("MuScriptor on this computer (a development build): the instruments named, each on its own staff, nothing separated", async ({
   page,
 }) => {
   // Bryan, 20 December 2026: Song Studio to use MuScriptor, the best on the band benchmark with the instruments
@@ -435,6 +435,9 @@ test("MuScriptor on this computer (private test): the instruments named, each on
   const frame = toolFrame(page);
   await frame.getByRole("button", { name: "Open a song" }).press("Enter");
   await page.getByTestId("media-panel-file").setInputFiles(song());
+  // Asked first which instruments are playing; not sure: the usual way.
+  await frame.getByRole("dialog", { name: "What's playing in this song?" }).getByRole("button", { name: "Not sure: the usual way" }).press("Enter");
+  await expect(frame.getByRole("dialog")).toBeHidden();
   await expect(frame.locator("#status")).toContainText("Written down", { timeout: 200_000 });
   expect(asked).toEqual([]);
 
@@ -445,7 +448,9 @@ test("MuScriptor on this computer (private test): the instruments named, each on
   const tick = (name: string) => heardSet.getByRole("checkbox", { name, exact: true });
   for (const name of ["Piano", "Bass guitar", "Flute", "Drums"]) await tick(name).check();
   await expect(frame.locator("#status")).toContainText("Written down by MuScriptor", { timeout: 60_000 });
-  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Melody, Instruments, Bass, Drums.");
+  // A part for each instrument named, top to bottom tune, keys, bass, drums (20 December: the guitar and the
+  // keys used to share one "Instruments" staff).
+  await expect(frame.locator("#staves")).toContainText("Staves, top to bottom: Flute, Piano, Bass Guitar, Drums.");
   // The whole song went, as a WAV, with the instruments named in the list's order.
   const last = asked.at(-1)!;
   expect(last.wav).toBe(true);
@@ -456,7 +461,7 @@ test("MuScriptor on this computer (private test): the instruments named, each on
   await tick("Flute").uncheck();
   await expect(frame.locator("#status")).toContainText("MuScriptor isn't running on this computer", { timeout: 60_000 });
   await expect(frame.locator("#status")).toContainText("Written the usual way instead");
-  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Upper staff, Lower staff.");
+  await expect(frame.locator("#staves")).toContainText("Staves, top to bottom: Upper staff, Lower staff.");
 
   // None ticked: Song Studio as it always was, nothing asked of the model.
   down = false;
@@ -465,6 +470,192 @@ test("MuScriptor on this computer (private test): the instruments named, each on
   await expect(frame.locator("#status")).toContainText("Written down", { timeout: 60_000 });
   await expect(frame.locator("#status")).not.toContainText("MuScriptor");
   expect(asked.length).toBe(before);
+});
+
+test("MuScriptor on this computer: asked the instruments as the song opens, a staff each, one tapped to see and hear alone", async ({
+  page,
+}) => {
+  // Bryan, 20 December 2026: naming the instruments makes the notes far more accurate, so the song asks for
+  // them as it opens; Settings' staves are the instruments; a staff tapped is shown and heard alone.
+  test.setTimeout(300_000);
+  await page.addInitScript(() => localStorage.setItem("practice-lab:local-parts", "1"));
+  const asked: string[] = [];
+  const beat = 0.5;
+  const at = (i: number) => 0.5 + i * beat;
+  const answer = {
+    notes: [
+      ...Array.from({ length: 16 }, (_, i) => ({ midi: 72 + (i % 5), time: at(i), duration: 0.4, instrument: "flutes" })),
+      ...Array.from({ length: 16 }, (_, i) => ({ midi: 36 + (i % 3) * 7, time: at(i), duration: 0.45, instrument: "electric_bass" })),
+      ...Array.from({ length: 16 }, (_, i) => [52, 55].map((midi) => ({ midi, time: at(i), duration: 0.45, instrument: "clean_electric_guitar" }))).flat(),
+    ],
+    drums: Array.from({ length: 16 }, (_, i) => ({ drum: i % 2 ? "snare" : "kick", time: at(i), strength: 1 })),
+    beats: Array.from({ length: 16 }, (_, i) => at(i)),
+    downbeats: Array.from({ length: 4 }, (_, i) => at(i * 4)),
+    meter: 4,
+  };
+  const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Allow-Headers": "content-type" };
+  await page.route("http://127.0.0.1:8790/**", async (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    asked.push(new URL(request.url()).searchParams.get("instruments") ?? "");
+    return route.fulfill({ json: answer, headers: cors });
+  });
+
+  await page.goto("/templates/song-studio/edit");
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  const ask = frame.getByRole("dialog", { name: "What's playing in this song?" });
+  await expect(ask).toBeVisible();
+  // While it is asked, the notes wait for the answer.
+  await expect(frame.locator("#status")).toContainText("Waiting for your answer", { timeout: 60_000 });
+  for (const name of ["Electric guitar, clean", "Bass guitar", "Flute", "Drums"])
+    await ask.getByRole("checkbox", { name, exact: true }).check();
+  await ask.getByRole("button", { name: "Write it down" }).press("Enter");
+  await expect(ask).toBeHidden();
+  await expect(frame.locator("#status")).toContainText("Written down by MuScriptor", { timeout: 120_000 });
+  // Written once, from the answer.
+  expect(asked).toEqual(["clean_electric_guitar,electric_bass,drums,flutes"]);
+  await expect(frame.locator("#staves")).toContainText("Staves, top to bottom: Flute, Electric Guitar, Bass Guitar, Drums.");
+  // The answer is Settings' list too.
+  await frame.locator("#advanced summary").press("Enter");
+  const heardSet = frame.getByRole("region", { name: "Instruments in the song" });
+  await expect(heardSet.getByRole("checkbox", { name: "Flute", exact: true })).toBeChecked();
+  await expect(heardSet.getByRole("checkbox", { name: "Piano", exact: true })).not.toBeChecked();
+
+  // Staves in the score: one per instrument (no Melody or Bass of their own); one left out is not written.
+  const staves = frame.locator("#named-staves");
+  await expect(staves.getByRole("checkbox")).toHaveCount(3);
+  await expect(frame.locator("#want-melody")).toBeHidden();
+  // (Again if this song's saved settings arrive just after the press and tick it back.)
+  await expect(async () => {
+    await staves.getByRole("checkbox", { name: "Electric guitar, clean" }).uncheck();
+    await expect(frame.locator("#staves")).toContainText("Staves, top to bottom: Flute, Bass Guitar, Drums.", { timeout: 5_000 });
+  }).toPass({ timeout: 30_000 });
+  await staves.getByRole("checkbox", { name: "Electric guitar, clean" }).check();
+  await expect(frame.locator("#staves")).toContainText("Staves, top to bottom: Flute, Electric Guitar, Bass Guitar, Drums.");
+
+  // A staff tapped: shown alone, and heard alone (Play plays what is written on the score).
+  await frame.locator("#sheet").evaluate((sheet: HTMLElement & { isolate(target: { part: number } | null): unknown }) => sheet.isolate({ part: 2 }));
+  await expect(frame.locator("#status")).toHaveText("Showing and playing the Bass Guitar alone. Tap its staff again for every part.");
+  await frame.locator("#sheet").evaluate((sheet: HTMLElement & { isolate(target: null): unknown }) => sheet.isolate(null));
+  expect(asked).toHaveLength(1);
+
+  // Played as written, each part is its own instrument and the drums are the kit (20 December: all of it
+  // was the piano). What the score asks the app's sound for, from its first second.
+  const played = await frame.locator("#sheet").evaluate(async (sheet: HTMLElement & { play(): Promise<unknown>; stop(): void }) => {
+    type Sound = { note(...a: unknown[]): unknown; drum(...a: unknown[]): unknown };
+    const sound = (window as unknown as { lab: { sound: Sound } }).lab.sound;
+    const calls: string[] = [];
+    const note = sound.note.bind(sound);
+    const drum = sound.drum.bind(sound);
+    sound.note = (...a: unknown[]) => {
+      calls.push(String((a[3] as { instrument?: string } | undefined)?.instrument));
+      return note(...a);
+    };
+    sound.drum = (...a: unknown[]) => {
+      calls.push(`drum:${String(a[0])}`);
+      return drum(...a);
+    };
+    void sheet.play();
+    await new Promise((done) => setTimeout(done, 2500));
+    sheet.stop();
+    sound.note = note;
+    sound.drum = drum;
+    return [...new Set(calls)].sort();
+  });
+  expect(played).toEqual(expect.arrayContaining(["drum:kick", "drum:snare", "electric-bass", "electric-guitar", "flute"]));
+  expect(played).not.toContain("piano");
+});
+
+test("MuScriptor on the app's service: free, a ticket from the Worker, the song as a job; a spent budget writes it the usual way", async ({
+  page,
+}) => {
+  // Bryan, 20 December 2026: Kyutai's permission, so MuScriptor goes live on Modal, free for everyone up to a
+  // monthly budget (services/transcription/app.py, apps/worker/src/notes.ts). No developer switch here.
+  test.setTimeout(300_000);
+  const cors = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, POST",
+    "Access-Control-Allow-Headers": "authorization, content-type, x-firebase-appcheck",
+  };
+  const answer = (route: import("@playwright/test").Route, json: unknown, status = 200) =>
+    route.request().method() === "OPTIONS"
+      ? route.fulfill({ status: 204, headers: cors })
+      : route.fulfill({ status, json, headers: cors });
+  const offered = page.waitForRequest("**/free/offer*", { timeout: 30_000 }).catch(() => null);
+  await page.route("**/free/offer*", (route) =>
+    answer(route, { limit: 2, tiers: [], assists: { model: "x", effort: "medium", builds: 0 }, packs: [], notes: { perDay: 15 } }),
+  );
+  let refuse = false;
+  const tickets: unknown[] = [];
+  await page.route("**/free/notes/ticket", (route) => {
+    if (route.request().method() === "POST") tickets.push(route.request().postDataJSON());
+    return refuse
+      ? answer(route, { error: "Writing each instrument apart is used up for everyone this month.", code: "notes_monthly" }, 429)
+      : answer(route, { url: "https://notes.test/transcribe", token: "t.k", expires: 0 });
+  });
+  const beat = 0.5;
+  const at = (i: number) => 0.5 + i * beat;
+  const notes = {
+    notes: [
+      ...Array.from({ length: 16 }, (_, i) => ({ midi: 36 + (i % 3) * 7, time: at(i), duration: 0.45, instrument: "electric_bass" })),
+      ...Array.from({ length: 16 }, (_, i) => [60, 64, 67].map((midi) => ({ midi, time: at(i), duration: 0.45, instrument: "acoustic_piano" }))).flat(),
+    ],
+    drums: Array.from({ length: 16 }, (_, i) => ({ drum: i % 2 ? "snare" : "kick", time: at(i), strength: 1 })),
+    beats: Array.from({ length: 16 }, (_, i) => at(i)),
+    downbeats: Array.from({ length: 4 }, (_, i) => at(i * 4)),
+    meter: 4,
+  };
+  const sent: { method: string; url: string; auth?: string; wav?: boolean }[] = [];
+  let asks = 0;
+  await page.route("https://notes.test/**", (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    sent.push({
+      method: request.method(),
+      url: request.url(),
+      auth: request.headers()["authorization"],
+      wav: (request.postDataBuffer() ?? Buffer.alloc(0)).subarray(0, 4).toString() === "RIFF",
+    });
+    if (request.method() === "POST") return answer(route, { job: "job-0123456789abcdefghij" }, 202);
+    // Still working the first time it is asked.
+    asks += 1;
+    return asks < 2 ? answer(route, { pending: true }, 202) : answer(route, notes);
+  });
+
+  await page.goto("/templates/song-studio/edit");
+  test.skip(!(await offered), NO_WORKER);
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  const ask = frame.getByRole("dialog", { name: "What's playing in this song?" });
+  await expect(ask).toContainText("Notes by MuScriptor (Kyutai, Mirelo).");
+  await expect(ask).not.toContainText("Private test");
+  for (const name of ["Piano", "Bass guitar", "Drums"]) await ask.getByRole("checkbox", { name, exact: true }).check();
+  await ask.getByRole("button", { name: "Write it down" }).press("Enter");
+  await expect(frame.locator("#status")).toContainText("Written down by MuScriptor", { timeout: 120_000 });
+  await expect(frame.locator("#staves")).toContainText("Staves, top to bottom: Piano, Bass Guitar, Drums.");
+  // Signed out: the ticket asked with this browser's id; the song sent once as a WAV with its ticket, then asked after.
+  expect(tickets).toEqual([{ device: expect.any(String) }]);
+  expect(sent[0]).toMatchObject({ method: "POST", auth: "Bearer t.k", wav: true });
+  expect(sent[0]!.url).toBe("https://notes.test/transcribe?instruments=acoustic_piano%2Celectric_bass%2Cdrums");
+  expect(sent.slice(1).map((s) => [s.method, s.url])).toEqual([
+    ["GET", "https://notes.test/transcribe/job-0123456789abcdefghij"],
+    ["GET", "https://notes.test/transcribe/job-0123456789abcdefghij"],
+  ]);
+
+  // The month's budget spent: said, and the song written the usual way.
+  refuse = true;
+  await frame.locator("#advanced summary").press("Enter");
+  const heardSet = frame.getByRole("region", { name: "Instruments in the song" });
+  await expect(heardSet).toContainText("Notes by MuScriptor (Kyutai, Mirelo).");
+  await heardSet.getByRole("checkbox", { name: "Drums", exact: true }).uncheck();
+  await expect(frame.locator("#status")).toContainText("used up for everyone this month", { timeout: 60_000 });
+  await expect(frame.locator("#status")).toContainText("Written the usual way instead");
+  expect(sent.filter((s) => s.method === "POST")).toHaveLength(1);
 });
 
 test("without MuScriptor switched on, Settings has no instruments to name", async ({ page }) => {
@@ -976,15 +1167,15 @@ test("a separated song plays one part alone or without one, and gets a drum part
   await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 30_000 });
   // Which staff is which is said above the score: every part of the song has one, the other instruments
   // too, since the melody came from the voice.
-  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Melody, Instruments, Bass, Drums.");
+  await expect(frame.locator("#staves")).toContainText("Staves, top to bottom: Melody, Instruments, Bass, Drums.");
   // Settings leaves a staff out, and brings it back.
   const others = frame.getByRole("checkbox", { name: "Other instruments" });
   await others.press("Space");
-  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Melody, Bass, Drums.");
+  await expect(frame.locator("#staves")).toContainText("Staves, top to bottom: Melody, Bass, Drums.");
   await frame.getByRole("checkbox", { name: "Drums" }).press("Space");
-  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Melody, Bass.");
+  await expect(frame.locator("#staves")).toContainText("Staves, top to bottom: Melody, Bass.");
   await others.press("Space");
-  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Melody, Instruments, Bass.");
+  await expect(frame.locator("#staves")).toContainText("Staves, top to bottom: Melody, Instruments, Bass.");
 });
 
 /** A MIDI file's time signature (FF 58 04 beats log2(beat type)) and how many tempo events (FF 51 03) it has. */
@@ -1046,7 +1237,7 @@ test("the page as chosen: each strum or held, kept for the song, no parts a sepa
   let frame = await open();
   await expect(frame.locator("#status")).toContainText("Written down, each instrument", { timeout: 200_000 });
   await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 30_000 });
-  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Melody, Instruments, Bass, Drums.");
+  await expect(frame.locator("#staves")).toContainText("Staves, top to bottom: Melody, Instruments, Bass, Drums.");
   await expect(frame.locator("#strums-choice")).toBeHidden();
   // The written page plays swung eighths swung: the offbeat at two thirds of the beat.
   expect(
@@ -1076,10 +1267,10 @@ test("the page as chosen: each strum or held, kept for the song, no parts a sepa
   // One instrument playing chords, chosen: written from the whole recording, on two staves, with no bass,
   // drums or other part from the separation. The parts stay there to hear.
   await frame.locator("#layout").selectOption("chords");
-  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Upper staff, Lower staff.");
+  await expect(frame.locator("#staves")).toContainText("Staves, top to bottom: Upper staff, Lower staff.");
 
   await expect(frame.locator("#status")).toContainText("Written down from listening", { timeout: 200_000 });
-  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Upper staff, Lower staff.");
+  await expect(frame.locator("#staves")).toContainText("Staves, top to bottom: Upper staff, Lower staff.");
 
   // Each strum is written, by default; Held writes each chord once, at once.
   await expect(frame.locator("#strums-choice")).toBeVisible();
@@ -1115,12 +1306,12 @@ test("the page as chosen: each strum or held, kept for the song, no parts a sepa
   await expect(frame.locator("#layout")).toHaveValue("chords");
   await expect(frame.locator("#strums")).toHaveValue("held");
   await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 30_000 });
-  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Upper staff, Lower staff.");
+  await expect(frame.locator("#staves")).toContainText("Staves, top to bottom: Upper staff, Lower staff.");
 
   // A band again: each part from its own stem, drums and all.
   await frame.locator("#layout").selectOption("band");
   await expect(frame.locator("#strums-choice")).toBeHidden();
-  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Melody, Instruments, Bass, Drums.", {
+  await expect(frame.locator("#staves")).toContainText("Staves, top to bottom: Melody, Instruments, Bass, Drums.", {
     timeout: 200_000,
   });
   expect(sent).toEqual([]);
@@ -1163,7 +1354,7 @@ for (const [seconds, what] of [
     await expect(frame.locator("#sheet svg").first()).toBeVisible({
       timeout: 60_000,
     });
-    await expect(frame.locator("#staves")).toHaveText(
+    await expect(frame.locator("#staves")).toContainText(
       "Staves, top to bottom: Melody, Bass.",
     );
     await frame
@@ -1321,7 +1512,7 @@ test("one press on Separate the instruments separates the song, signed out, with
   // separate is on the score's own page, where a fuller score is wanted.
   await expect(frame.locator("#status")).toContainText("Written down", { timeout: 200_000 });
   await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 30_000 });
-  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Upper staff, Lower staff.");
+  await expect(frame.locator("#staves")).toContainText("Staves, top to bottom: Upper staff, Lower staff.");
   const separateButton = frame.getByRole("button", { name: "Separate the instruments" });
   await expect(separateButton).toBeVisible({ timeout: 60_000 });
 
@@ -1353,7 +1544,7 @@ test("one press on Separate the instruments separates the song, signed out, with
   ).toHaveAttribute("aria-pressed", "true");
   await expect(frame.locator("#offer")).toBeHidden();
   await frame.getByRole("button", { name: "Show the full score" }).press("Enter");
-  await expect(frame.locator("#staves")).toHaveText(/^Staves, top to bottom: .*Drums\.$/, { timeout: 30_000 });
+  await expect(frame.locator("#staves")).toContainText(/^Staves, top to bottom: .*Drums\. Tap a staff/, { timeout: 30_000 });
   await expect(frame.locator("#offer")).toBeHidden();
 });
 

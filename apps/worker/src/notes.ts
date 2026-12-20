@@ -1,0 +1,192 @@
+/**
+ * Song Studio notes (services/transcription/app.py): MuScriptor writing a band's parts on a GPU at Modal. The
+ * Worker never sees the song: it hands out a short-lived ticket, the app posts the recording straight to the
+ * service, which checks the ticket, keeps nothing, and reports to `POST /notes/settle` how it ended.
+ *
+ * Who pays (Bryan, 20 December 2026): nobody. Free for everyone, signed in or not, up to a monthly number of songs
+ * (the budget: about a cent a song on a T4), with brakes so one browser, network or day can't use it up. When it
+ * says no, Song Studio writes the song the usual way. The tickets are the separation service's kind (stems.ts),
+ * signed with a key of their own made from its secret (`notesKey`), so neither service takes the other's.
+ */
+
+import { reportSignatureOk, stemsHash, stemsToken } from "./stems";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MONTH_MS = 30 * DAY_MS;
+
+export interface NotesLimits {
+  /** Songs for everyone together in 30 days: the budget. 0 turns the service off. */
+  monthly: number;
+  /** Songs for everyone together in 24 hours, so one day can't spend the month. */
+  daily: number;
+  /** Songs one account, or one signed-out browser, may start in 24 hours, failed ones too. */
+  perDay: number;
+  /** Songs one network may start signed out in 24 hours (a browser cleared starts no new count). */
+  networkDaily: number;
+}
+
+/** Why a song can't be written by the service now. */
+export type NotesRefusal =
+  | "notes_monthly"
+  | "notes_daily_all"
+  | "notes_daily"
+  | "notes_network";
+
+type D1 = {
+  prepare(sql: string): {
+    bind(...values: unknown[]): {
+      run(): Promise<{ meta: { changes: number } }>;
+      first<T>(): Promise<T | null>;
+    };
+  };
+};
+
+/** Who asks: an account, or a signed-out browser on a network (keyed hashes). */
+export type NotesWho = { uid: string } | { device: string; network: string };
+
+/**
+ * The notes_uses table (migration 0024): one row per ticket. Every ticket counts, failed ones too, so a song that
+ * fails over and over (or reports that stop arriving) still can't pass the budget: what the GPU did costs the same.
+ */
+export class NotesUses {
+  constructor(private readonly db: D1) {}
+
+  /** Whether the next song would be given a ticket now; null when it would. */
+  async refusal(
+    who: NotesWho,
+    now: number,
+    limits: NotesLimits,
+  ): Promise<NotesRefusal | null> {
+    const count = async (where: string, ...values: unknown[]) =>
+      (
+        await this.db
+          .prepare(`SELECT COUNT(*) AS n FROM notes_uses WHERE ${where}`)
+          .bind(...values)
+          .first<{ n: number }>()
+      )?.n ?? 0;
+    if ((await count("created_at > ?", now - MONTH_MS)) >= limits.monthly)
+      return "notes_monthly";
+    if ((await count("created_at > ?", now - DAY_MS)) >= limits.daily)
+      return "notes_daily_all";
+    if ("uid" in who) {
+      return (await count(
+        "uid = ? AND created_at > ?",
+        who.uid,
+        now - DAY_MS,
+      )) >= limits.perDay
+        ? "notes_daily"
+        : null;
+    }
+    if (
+      (await count(
+        "device = ? AND created_at > ?",
+        who.device,
+        now - DAY_MS,
+      )) >= limits.perDay
+    )
+      return "notes_daily";
+    if (
+      (await count(
+        "network = ? AND uid IS NULL AND created_at > ?",
+        who.network,
+        now - DAY_MS,
+      )) >= limits.networkDaily
+    )
+      return "notes_network";
+    return null;
+  }
+
+  /** One song, if every limit allows it, in one statement so two requests can't both pass. Else why not. */
+  async take(
+    nonce: string,
+    who: NotesWho,
+    now: number,
+    limits: NotesLimits,
+  ): Promise<"ok" | NotesRefusal> {
+    const uid = "uid" in who ? who.uid : null;
+    const device = "uid" in who ? null : who.device;
+    const network = "uid" in who ? null : who.network;
+    const took = await this.db
+      .prepare(
+        `INSERT INTO notes_uses (id, uid, device, network, created_at)
+         SELECT ?1, ?2, ?3, ?4, ?5
+         WHERE (SELECT COUNT(*) FROM notes_uses WHERE created_at > ?6) < ?7
+           AND (SELECT COUNT(*) FROM notes_uses WHERE created_at > ?8) < ?9
+           AND (?2 IS NULL OR (SELECT COUNT(*) FROM notes_uses WHERE uid = ?2 AND created_at > ?8) < ?10)
+           AND (?3 IS NULL OR (SELECT COUNT(*) FROM notes_uses WHERE device = ?3 AND created_at > ?8) < ?10)
+           AND (?4 IS NULL OR (SELECT COUNT(*) FROM notes_uses WHERE network = ?4 AND uid IS NULL AND created_at > ?8) < ?11)`,
+      )
+      .bind(
+        nonce,
+        uid,
+        device,
+        network,
+        now,
+        now - MONTH_MS,
+        limits.monthly,
+        now - DAY_MS,
+        limits.daily,
+        limits.perDay,
+        limits.networkDaily,
+      )
+      .run();
+    if (took.meta.changes === 1) return "ok";
+    return (await this.refusal(who, now, limits)) ?? "notes_daily_all"; // a race: try again
+  }
+
+  /** The service's word on one ticket: the first report is kept. False for an unknown ticket. */
+  async report(nonce: string, ok: boolean): Promise<boolean> {
+    await this.db
+      .prepare(
+        "UPDATE notes_uses SET outcome = ? WHERE id = ? AND outcome IS NULL",
+      )
+      .bind(ok ? "ok" : "failed", nonce)
+      .run();
+    const row = await this.db
+      .prepare("SELECT id FROM notes_uses WHERE id = ?")
+      .bind(nonce)
+      .first<{ id: string }>();
+    return row !== null;
+  }
+}
+
+const text = new TextEncoder();
+
+/**
+ * The key notes tickets and reports are signed with: hex HMAC-SHA256 of "notes" under the separation service's
+ * secret (`notes_key` in services/transcription/app.py).
+ */
+export async function notesKey(secret: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    text.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const mac = new Uint8Array(
+    await crypto.subtle.sign("HMAC", key, text.encode("notes")),
+  );
+  return [...mac].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** A ticket for one song: `{ token, expires }`, as stemsToken makes them, under the notes key. */
+export async function notesToken(secret: string, now: number, nonce: string) {
+  return stemsToken(await notesKey(secret), now, nonce);
+}
+
+/** The service's report is signed with the notes key. */
+export async function notesReportOk(
+  secret: string,
+  body: string,
+  signature: string,
+): Promise<boolean> {
+  return reportSignatureOk(await notesKey(secret), body, signature);
+}
+
+/** A visitor's browser id or network as a keyed hash (stemsHash, with its own label so the two never match). */
+export const notesHash = (
+  secret: string,
+  label: "device" | "network",
+  value: string,
+) => stemsHash(secret, label, `notes:${value}`);

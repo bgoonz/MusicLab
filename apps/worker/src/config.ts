@@ -1,4 +1,5 @@
 import type { PictureLimits } from "./picture";
+import type { NotesLimits } from "./notes";
 import type { StemsLimits } from "./stems";
 import { EFFORTS, type Effort, type FreeTier } from "@practice-lab/protocol";
 import type { Limits } from "./store";
@@ -72,6 +73,8 @@ export interface FreeConfig {
    */
   /** Song Studio stems: free tries, the price after them, and the brakes (stems.ts). */
   stems: StemsLimits;
+  /** Song Studio notes: the monthly budget in songs and the brakes (notes.ts). */
+  notes: NotesLimits;
   /** Drawn pictures of the tools people build: the model, the monthly cap and the brakes (picture.ts). */
   pictures: PictureLimits;
   help: {
@@ -187,6 +190,14 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
       visitorDaily: number("STEMS_VISITOR_DAILY", 30),
       accountFree: number("STEMS_ACCOUNT_FREE", 10),
       priceMicro: number("STEMS_PRICE_MICRO", 50_000),
+    },
+    // Song Studio notes: MuScriptor on a T4 at Modal, about a cent a song (20 December 2026: a 2-minute song
+    // 36 s of GPU work, 50 s from a cold start). Free for everyone up to the month's budget (Bryan, 20 December).
+    notes: {
+      monthly: number("NOTES_MONTHLY_MAX", 2000),
+      daily: number("NOTES_DAILY_MAX", 200),
+      perDay: number("NOTES_PER_DAY", 15),
+      networkDaily: number("NOTES_NETWORK_DAILY", 30),
     },
     pictures: {
       model:

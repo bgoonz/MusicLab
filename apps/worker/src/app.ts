@@ -11,6 +11,14 @@ import {
   type StemsUses,
 } from "./stems";
 import {
+  notesHash,
+  notesReportOk,
+  notesToken,
+  type NotesLimits,
+  type NotesUses,
+  type NotesWho,
+} from "./notes";
+import {
   PICTURE_HOLD_PREFIX,
   pictureRequest,
   type DrawOutcome,
@@ -156,6 +164,16 @@ export interface FreeAppDeps {
     secret: string;
     uses: StemsUses;
     limits: StemsLimits;
+  };
+  /**
+   * Song Studio notes (notes.ts): MuScriptor's address (NOTES_URL) and the stems secret its tickets' key comes
+   * from. Absent, or a monthly budget of 0, and the app writes songs the usual way.
+   */
+  notes?: {
+    url: string;
+    secret: string;
+    uses: NotesUses;
+    limits: NotesLimits;
   };
   /** Drawn pictures of the tools people build (picture.ts); absent, or a monthly cap of 0, turns them off. */
   pictures?: {
@@ -633,6 +651,9 @@ export function createFreeApp(deps: FreeAppDeps) {
             },
           }
         : {}),
+      ...(deps.notes && deps.notes.limits.monthly > 0
+        ? { notes: { perDay: deps.notes.limits.perDay } }
+        : {}),
     };
     c.header("Cache-Control", "public, max-age=300");
     return c.json(offer);
@@ -655,10 +676,13 @@ export function createFreeApp(deps: FreeAppDeps) {
     // build is gone: without an account, people build with their own OpenRouter key.
     // The one exception is Song Studio stems (Bryan, 17 December 2026): a few free songs signed out.
     // Those two routes go on with no uid when no account is sent; a token that fails is still refused.
+    // And Song Studio notes (Bryan, 20 December 2026): free for everyone up to a monthly budget.
     if (
       !token &&
       (c.req.path === "/free/stems/ticket" ||
-        c.req.path === "/free/stems/status")
+        c.req.path === "/free/stems/status" ||
+        c.req.path === "/free/notes/ticket" ||
+        c.req.path === "/free/notes/status")
     ) {
       c.set("uid", "");
       return next();
@@ -3221,6 +3245,135 @@ export function createFreeApp(deps: FreeAppDeps) {
       });
     }
     return c.json({ settled: row.first });
+  });
+
+  // Song Studio notes (notes.ts): whether the service writes the next song, a ticket to it, and its report.
+  // Free for everyone, signed in or not, up to the month's budget; a refusal means the usual way, said plainly.
+  const notesWords = (perDay: number, code: string): string => {
+    switch (code) {
+      case "notes_monthly":
+        return "Writing each instrument apart is used up for everyone this month.";
+      case "notes_daily_all":
+        return "Writing each instrument apart is used up for today. Try again tomorrow.";
+      case "notes_daily":
+      case "notes_network":
+        return `Each instrument can be written apart for ${perDay} songs a day. Try again tomorrow.`;
+      default:
+        return "Writing each instrument apart isn't available right now.";
+    }
+  };
+  /** Who asks for notes: the account, or this browser and its network (keyed hashes); null without either. */
+  const notesWho = async (
+    c: Context<Env>,
+    secret: string,
+    input: { device?: unknown } | null,
+  ): Promise<NotesWho | null> => {
+    const uid = c.get("uid");
+    if (uid) return { uid };
+    const device = deviceOf(input?.device);
+    if (!device) return null;
+    return {
+      device: await notesHash(secret, "device", device),
+      network: await notesHash(
+        secret,
+        "network",
+        networkOf(c.req.header("cf-connecting-ip") ?? ""),
+      ),
+    };
+  };
+
+  app.post(
+    "/free/notes/status",
+    bodyLimit({ maxSize: 4 * 1024 }),
+    async (c) => {
+      c.header("Cache-Control", "no-store");
+      if (!deps.notes || deps.notes.limits.monthly <= 0)
+        return c.json({ offered: false, code: "unavailable" }, 404);
+      const { secret, uses, limits } = deps.notes;
+      const input = (await c.req.json().catch(() => null)) as {
+        device?: unknown;
+      } | null;
+      const who = await notesWho(c, secret, input);
+      if (!who)
+        return c.json(
+          { error: "Reload the page and try again.", code: "notes_device" },
+          400,
+        );
+      const code = await uses.refusal(who, now().getTime(), limits);
+      return code
+        ? c.json({
+            offered: false,
+            code,
+            error: notesWords(limits.perDay, code),
+          })
+        : c.json({ offered: true });
+    },
+  );
+
+  app.post(
+    "/free/notes/ticket",
+    bodyLimit({ maxSize: 4 * 1024 }),
+    async (c) => {
+      c.header("Cache-Control", "no-store");
+      if (!deps.notes || deps.notes.limits.monthly <= 0)
+        return c.json(
+          { error: notesWords(0, "unavailable"), code: "unavailable" },
+          404,
+        );
+      if (!(await appChecked(c)))
+        return c.json({ error: APP_CHECK_FAILED, code: "app_check" }, 403);
+      const { url, secret, uses, limits } = deps.notes;
+      const input = (await c.req.json().catch(() => null)) as {
+        device?: unknown;
+      } | null;
+      const who = await notesWho(c, secret, input);
+      if (!who)
+        return c.json(
+          { error: "Reload the page and try again.", code: "notes_device" },
+          400,
+        );
+      const at = now().getTime();
+      const nonce = newId();
+      const took = await uses.take(nonce, who, at, limits);
+      if (took !== "ok")
+        return c.json(
+          { error: notesWords(limits.perDay, took), code: took },
+          429,
+        );
+      return c.json({ url, ...(await notesToken(secret, at, nonce)) });
+    },
+  );
+
+  // The transcription service's report on one ticket (services/transcription/app.py), signed with the notes key.
+  // Not under /free: no account, no browser. Kept for the record; every ticket counts against the budget.
+  app.post("/notes/settle", bodyLimit({ maxSize: 1024 }), async (c) => {
+    if (!deps.notes) return c.json({ error: "not set up" }, 404);
+    const body = await c.req.text();
+    const signature = c.req.header("x-notes-signature") ?? "";
+    if (!(await notesReportOk(deps.notes.secret, body, signature)))
+      return c.json({ error: "bad signature" }, 401);
+    const input = (() => {
+      try {
+        return JSON.parse(body) as {
+          nonce?: unknown;
+          ok?: unknown;
+          at?: unknown;
+        };
+      } catch {
+        return null;
+      }
+    })();
+    if (
+      !input ||
+      typeof input.nonce !== "string" ||
+      typeof input.ok !== "boolean" ||
+      typeof input.at !== "number" ||
+      Math.abs(now().getTime() / 1000 - input.at) > 600
+    )
+      return c.json({ error: "bad report" }, 400);
+    if (!(await deps.notes.uses.report(input.nonce, input.ok)))
+      return c.json({ error: "unknown ticket" }, 404);
+    return c.json({ settled: true });
   });
 
   const codesReady = (c: Context<Env>) =>

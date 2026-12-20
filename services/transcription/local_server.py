@@ -1,8 +1,8 @@
-"""MuScriptor on this computer, for Song Studio's private test of writing a band's parts (never deployed).
+"""MuScriptor on this computer, for Song Studio in a development build: the same notes as the service at Modal
+(app.py; both run notes.py), without the ticket, so a developer can try changes without the service.
 
-MuScriptor's weights are CC BY-NC 4.0 (Kyutai and Mirelo). Bryan asked Kyutai on 20 December 2026 whether a free
-feature of Practice Lab may use them; until a written yes, this runs only on a developer's own computer, for the app
-on localhost, and nothing about it reaches the live site. README.md beside this file: setup, licence, rollback.
+MuScriptor's weights are CC BY-NC 4.0 (Kyutai and Mirelo); Kyutai gave Practice Lab permission on 20 December 2026.
+README.md beside this file: setup, the service, turning it off.
 
     ~/.cache/practice-lab-note-models/envs/muscriptor/bin/python -I services/transcription/local_server.py
         [--port 8790] [--size medium] [--device mps] [--preload]
@@ -19,20 +19,19 @@ one request and never written to disk. Binds to 127.0.0.1 only; answers pages se
 """
 
 import argparse
-import io
 import json
+import os
 import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import notes  # noqa: E402 (the same MuScriptor code the service at Modal runs)
+
 MAX_BYTES = 120 * 1024 * 1024
-MAX_SECONDS = 390.0
 LOOPBACK = {"localhost", "127.0.0.1", "[::1]", "::1"}
-# General MIDI drum keys -> the app's three drums (protocol DrumHitSchema). Others are left out.
-DRUMS = {35: "kick", 36: "kick", 37: "snare", 38: "snare", 39: "snare", 40: "snare",
-         42: "hat", 44: "hat", 46: "hat", 51: "hat", 59: "hat"}
 
 args = None
 model = None
@@ -40,69 +39,21 @@ model_lock = threading.Lock()
 
 
 def group_names():
-    from muscriptor.tokenizer.mt3 import MT3_FULL_PLUS_GROUP_NAMES
-    return list(MT3_FULL_PLUS_GROUP_NAMES)
+    return notes.group_names()
 
 
 def load():
     global model
     if model is None:
-        from muscriptor.transcription_model import TranscriptionModel
         t0 = time.time()
-        model = TranscriptionModel.load_model(args.size, device=args.device)
+        model = notes.load(args.size, args.device)
         print(f"loaded muscriptor-{args.size} on {args.device} in {time.time() - t0:.1f}s", flush=True)
     return model
 
 
 def transcribe(wav_bytes: bytes, instruments: list[str]) -> dict:
-    import numpy as np
-    import soundfile as sf
-    import torch
-    from muscriptor.events import NoteEndEvent, NoteStartEvent
-
-    data, rate = sf.read(io.BytesIO(wav_bytes), dtype="float32", always_2d=True)
-    seconds = len(data) / rate
-    if seconds > MAX_SECONDS:
-        raise ValueError(f"at most {MAX_SECONDS:.0f} seconds")
-    audio = (torch.from_numpy(np.ascontiguousarray(data.mean(axis=1))), rate)
-    t0 = time.time()
     with model_lock:
-        m = load()
-        events = list(m.transcribe(audio, instruments=instruments or None))
-        grid = m.detect_beat_grid_for(audio, "best-effort")
-    starts = {e.index: e for e in events if isinstance(e, NoteStartEvent)}
-    onsets = [e.start_time for e in starts.values()]
-    delay = 0.0
-    beats, downbeats, meter, bpm = [], [], None, None
-    if grid is not None:
-        grid = grid.with_onset_delay(onsets)
-        # MuScriptor's notes can all sit a little late (up to about 25 ms, its README): its own measure of it.
-        if grid.onset_delay is not None and abs(grid.onset_delay) <= 0.06:
-            delay = float(grid.onset_delay)
-        if grid.beats is not None:
-            b = np.asarray(grid.beats, dtype=float)
-            beats = [round(float(x), 4) for x in b]
-            meter, bpm = grid.beats_per_bar, float(grid.bpm)
-            if meter and len(b):
-                k0 = int(np.abs(b - grid.first_downbeat).argmin())
-                downbeats = [round(float(x), 4) for x in b[k0 % meter::meter]]
-    notes, drums = [], []
-    for e in events:
-        if not isinstance(e, NoteEndEvent):
-            continue
-        s = starts[e.start_event_index]
-        at = max(0.0, s.start_time - delay)
-        if s.instrument == "drums":
-            if s.pitch in DRUMS:
-                drums.append({"drum": DRUMS[s.pitch], "time": round(at, 4), "strength": 1.0})
-            continue
-        notes.append({"midi": int(s.pitch), "time": round(at, 4),
-                      "duration": round(max(0.0, e.end_time - s.start_time), 4), "instrument": s.instrument})
-    notes.sort(key=lambda n: (n["time"], n["midi"]))
-    drums.sort(key=lambda d: d["time"])
-    return {"engine": "muscriptor", "model": args.size, "instruments": instruments, "notes": notes,
-            "drums": drums, "beats": beats, "downbeats": downbeats, "meter": meter, "bpm": bpm,
-            "onsetDelay": delay, "seconds": round(seconds, 3), "secs": round(time.time() - t0, 2)}
+        return notes.transcribe(load(), wav_bytes, instruments, args.size)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -189,7 +140,7 @@ def main():
     if args.preload:
         load()
     server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
-    print(f"MuScriptor ({args.size}) for Song Studio on http://127.0.0.1:{args.port} (private test; Ctrl-C stops it)",
+    print(f"MuScriptor ({args.size}) for Song Studio on http://127.0.0.1:{args.port} (Ctrl-C stops it)",
           flush=True)
     try:
         server.serve_forever()

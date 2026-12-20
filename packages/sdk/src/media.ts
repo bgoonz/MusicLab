@@ -329,9 +329,11 @@ export function createMedia(
     },
     /**
      * Whether transcribe takes `instruments` here: name the instruments in the recording and each one's notes
-     * come back apart (`parts`), with the drums' hits (`drums`) and the beats and bar lines (`grid`). Today
-     * only a development build running MuScriptor on the developer's own computer says yes
-     * (services/transcription/README.md); everywhere else it is false and `instruments` is left out.
+     * come back apart (`parts`), with the drums' hits (`drums`) and the beats and bar lines (`grid`). Yes where
+     * the app's MuScriptor service is offered (free up to a monthly budget, from 20 December 2026) or a
+     * development build runs MuScriptor on the developer's own computer (services/transcription/README.md);
+     * elsewhere it is false and `instruments` is left out. A song refused there (the budget spent) fails with
+     * a sentence to show, and the tool writes it the usual way.
      */
     get canHearParts(): boolean {
       return allowed && hearsParts;

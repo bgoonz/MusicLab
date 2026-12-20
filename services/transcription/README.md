@@ -1,13 +1,15 @@
-# MuScriptor for Song Studio: private test on this computer
+# Notes by MuScriptor: Song Studio's transcription service
 
-**Status (20 December 2026): private experiment. Not deployed, not offered to anyone, off by default.**
+**Status (20 December 2026): live on Modal, free for everyone up to a monthly budget.** Kyutai gave permission the
+same day.
 
-Song Studio can write a band's parts with [MuScriptor](https://github.com/muscriptor/muscriptor) (Kyutai and
-Mirelo, 2026) running on the developer's own Mac, the musician naming the instruments in the song. On the eight
-band songs that was the best of everything measured: whole-mix note F1 0.73 against 0.41 for Basic Pitch, and the
-bass part 0.94, the melody 0.75 ([tests/bench/band/README.md](../../tests/bench/band/README.md)).
+Song Studio writes a band's parts with [MuScriptor](https://github.com/muscriptor/muscriptor) (Kyutai and Mirelo,
+2026), the musician naming the instruments in the song. On the eight band songs that was the best of everything
+measured: whole-mix note F1 0.73 against 0.41 for Basic Pitch, and the bass part 0.94, the melody 0.75
+([tests/bench/band/README.md](../../tests/bench/band/README.md)). What the musician sees: the Song Studio doc,
+[docs/features/song-studio.md](../../docs/features/song-studio.md) (Notes by MuScriptor).
 
-## Licence: why it stays here
+## Licence and permission
 
 |                                     | Licence                                                                                                             | Source                                                                         |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -15,21 +17,69 @@ bass part 0.94, the melody 0.75 ([tests/bench/band/README.md](../../tests/bench/
 | Weights (small, medium, large)      | **CC BY-NC 4.0**, gated: accepting conditions that include having "all the necessary rights" to what is transcribed | [model card](https://huggingface.co/MuScriptor/muscriptor-medium)              |
 | Beat tracker inside it (Beat This!) | MIT                                                                                                                 | its repo                                                                       |
 
-A free feature inside a commercial product is not automatically non-commercial. Bryan wrote to
-muscriptor@kyutai.org on 20 December 2026 asking for written permission to use it in a free Practice Lab feature.
-Until that is a written yes:
+A free feature inside a commercial product is not automatically non-commercial, so Bryan wrote to
+muscriptor@kyutai.org on 20 December 2026. **Kyutai replied the same day giving permission: a plain yes, with no
+conditions** (Bryan). The page credits it anyway: "Notes by MuScriptor (Kyutai, Mirelo)", in Song Studio's
+question when a song opens and in Settings.
 
-- It runs only on a developer's computer (`local_server.py`, bound to 127.0.0.1), for the app served from
-  localhost in a development build (`apps/web/src/sandbox/local-parts.ts` checks both). The live site, the
-  phone apps and any preview never see it: the switch is compiled out of a production build.
-- Nothing is deployed to Modal or anywhere else, and no money is spent.
-- Only recordings we have the rights to: our own rendered test songs, Bryan's own takes, CC BY test sets.
-- The audio of a request is held in memory for that request and never written to disk.
+## How it runs
 
-If Kyutai says yes: read the exact terms before anything public, then see "Making it real" below. If they say no:
-follow "Removing it".
+- **`notes.py`**: the MuScriptor code both places share (the notes, the drums' hits, the beats and bar lines).
+- **`app.py`**: the Modal app `practice-lab-notes`. A front door on a small CPU (`notes_web`) checks the Worker's
+  ticket, spends it once and starts a job on a T4 GPU (`Notes`); the app asks after the job every few seconds
+  (`GET /transcribe/<job>`) and takes the notes once. The GPU tells the Worker how each song ended
+  (`POST /notes/settle`). The tickets come from the Worker's `apps/worker/src/notes.ts`, signed with a key made
+  from the separation service's secret (the Modal secret `stems`), so no new secret was needed and neither
+  service takes the other's tickets. Nothing is kept: the audio lives in memory for the job, and its notes wait in
+  a Modal Dict until the app takes them.
+- **Weights**: on the Modal volume `practice-lab-notes-weights`, laid out as a Hugging Face cache (`/hub/...`),
+  loaded offline, so Modal needs no Hugging Face login. Put there from Bryan's Mac on 20 December 2026: the
+  `models--MuScriptor--muscriptor-medium` and `models--MuScriptor--assets` folders, with `refs/main` and the
+  `snapshots/<revision>/` files copied as plain files (`cp -L`), then
+  `~/.local/bin/modal volume put practice-lab-notes-weights <folder>/hub /hub`.
+- **`local_server.py`**: the same on a developer's own computer, for a development build (below).
 
-## Running it
+### Cost and speed (measured 20 December 2026, the 2-minute neo soul backing track)
+
+| GPU | Weights   | Work  | With a cold start |
+| --- | --------- | ----- | ----------------- |
+| T4  | float16   | 36 s  | 50 s              |
+| L4  | float16   | 42 s  | 55 s              |
+| L4  | MuScriptor's CUDA default | 43 s | 58 s |
+
+The T4 in float16 is both the fastest and the cheapest: about a cent a song (a T4 is about $0.59 an hour). The beat
+tracker runs on the GPU there; on the CPU it added 13 s. A 6.5-minute song is about 2 minutes of work, which is
+why it is a job the app asks after, not one long request (Modal's web limit is 150 s).
+
+### The budget and the brakes (the Worker's `config.ts`, vars in `apps/worker/wrangler.toml`)
+
+| Var                   | Default | What                                                         |
+| --------------------- | ------- | ------------------------------------------------------------ |
+| `NOTES_MONTHLY_MAX`   | 2000    | Songs for everyone in 30 days: the budget. 0 turns it off.  |
+| `NOTES_DAILY_MAX`     | 200     | Songs for everyone in 24 hours.                             |
+| `NOTES_PER_DAY`       | 15      | Songs per account or per signed-out browser in 24 hours.     |
+| `NOTES_NETWORK_DAILY` | 30      | Songs per network signed out in 24 hours.                    |
+
+Every ticket counts, failed songs too (the GPU's time costs the same).
+
+## Changing it, turning it off
+
+- **Deploy the service**: `~/.local/bin/modal deploy services/transcription/app.py` (from the repo root). Its
+  address, `https://bryan-guner--practice-lab-notes-notes-web.us-east.modal.run`, is `NOTES_URL` (plus
+  `/transcribe`) in `apps/worker/wrangler.toml` and in the app's Content Security Policy (`firebase.json`).
+- **Measure on Modal**: `cd services/transcription && ~/.local/bin/modal run app.py::bench --path song.wav
+  --instruments electric_bass,drums --gpu T4 --dtype float16` (no ticket, no front door).
+- **A test copy with its own secret**: `NOTES_SECRET_NAME=<a Modal secret with STEMS_SECRET, STEMS_ORIGINS and
+  NOTES_REPORT_URL> modal serve app.py`, then make a ticket with that secret's notes key (`notes_key` in `app.py`).
+- **Off for everyone**: set `NOTES_MONTHLY_MAX = "0"` in `apps/worker/wrangler.toml` (or remove `NOTES_URL`) and
+  deploy the Worker: its offer no longer has `notes`, the app no longer asks which instruments play, and songs are
+  written the usual way. `~/.local/bin/modal app stop practice-lab-notes` stops the service itself.
+- **Removing it entirely**: the above, then `modal volume delete practice-lab-notes-weights`, and in the code
+  `services/transcription/`, `apps/worker/src/notes.ts` and its routes, `apps/web/src/sandbox/hosted-parts.ts`.
+  The `parts` / `instruments` / `mediaParts` wire fields are all optional; a tool or app without them behaves as
+  before.
+
+## Running it on a developer's computer
 
 Once: the Python environment and weights (done on Bryan's Mac on 19 December; the weights need Bryan's own Hugging
 Face login and the conditions accepted on each model page):
@@ -47,27 +97,6 @@ Each time:
 ```
 
 (medium on the Mac's GPU; `--size small|large`, `--port`). Then in the app at `http://localhost:5173`, in the
-browser's console: `localStorage.setItem("practice-lab:local-parts", "1")` and reload. Song Studio's Settings now has
-**Instruments in the song**: tick what plays, and a band is written from MuScriptor, one part per instrument.
-Leave them all unticked and Song Studio is exactly as before.
-
-About 13 s of work per minute of audio on an M-series Mac once loaded (loading takes about 25 s), plus the beat
-detection. Under heavy load on the Mac it was 40 s for 30 s of audio.
-
-## Removing it (the rollback)
-
-1. Stop the server (Ctrl-C) and, in the browser, `localStorage.removeItem("practice-lab:local-parts")`.
-2. Delete the weights and environment:
-   `rm -rf ~/.cache/huggingface/hub/models--MuScriptor--* ~/.cache/muscriptor ~/.cache/practice-lab-note-models/envs/muscriptor ~/.cache/practice-lab-note-models/src/muscriptor`
-3. In the code: delete `services/transcription/`, `apps/web/src/sandbox/local-parts.ts` and its test, and the
-   `parts` / `instruments` / `mediaParts` additions (protocol `transcribe.ts` and `messages.ts`, SDK `media.ts`,
-   `media-transcribe.ts`, `ToolFrame.tsx`, `controller.ts`, Song Studio's "Instruments in the song"). All of them
-   are optional on the wire; a tool or app without them behaves as before.
-4. Keep the measurements (`tests/bench/band/`, `tests/bench/guitarset/muscriptor.md`): they are our own findings.
-
-## Making it real (only after a written yes)
-
-Not built: a Modal service beside `services/stems/` (medium on a GPU, the same ticket, size, length and spend
-limits as stems, scale to zero, no audio kept), a Worker ticket route, the flag on for signed-in users, its cost
-measured on Modal against the stems service's (not estimated here: GPU time per minute of audio on a T4 is not
-known yet), and real-recording benchmarks first ([tests/bench/band/README.md](../../tests/bench/band/README.md)).
+browser's console: `localStorage.setItem("practice-lab:local-parts", "1")` and reload: Song Studio uses MuScriptor
+on this computer instead of the service. About 13 s of work per minute of audio on an M-series Mac once loaded
+(loading takes about 25 s).

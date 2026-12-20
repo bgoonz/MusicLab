@@ -13,7 +13,13 @@ import { hasSwing } from "../sheet-timing";
 import { joinNotes } from "./lines";
 import { reduceChords } from "./reduce";
 import { findRhythm } from "./rhythm";
-import { barTicks, TICKS, type ScorePart, type SongScore } from "./types";
+import {
+  barTicks,
+  TICKS,
+  type DrumName,
+  type ScorePart,
+  type SongScore,
+} from "./types";
 
 const ROOTS: Record<string, number> = {
   C: 0,
@@ -252,19 +258,31 @@ describe("songScore", () => {
     ]); // time: when the hit was played
     const xml = toMusicXML(withStems);
     expect(xml).toContain("<sign>percussion</sign>");
-    expect(xml).toContain("<chord/><unpitched><display-step>G</display-step>");
-    // Every bar of the drum part is full too.
+    // A drum staff has no key signature.
+    expect(xml.split('<part id="P3">')[1]).toContain(
+      "<key><fifths>0</fifths></key>",
+    );
+    // Two voices, as a kit is written: the hands (hi-hat, snare) stem up, the kick stem down.
     const drumPart = xml.split('<part id="P3">')[1]!;
-    for (const measure of drumPart.split("<measure").slice(1)) {
-      const total = [
-        ...measure.matchAll(
-          /<note>(?!<chord\/>).*?<duration>(\d+)<\/duration>/g,
-        ),
-      ]
-        .map((m) => Number(m[1]))
-        .reduce((a, b) => a + b, 0);
-      expect(total).toBe(48);
-    }
+    const firstBar = drumPart.split("<measure")[1]!;
+    expect(firstBar).toMatch(
+      /<display-step>G<\/display-step>.*?<voice>1<\/voice>.*?<stem>up<\/stem>/,
+    );
+    expect(firstBar).toMatch(
+      /<backup><duration>48<\/duration><\/backup>.*?<display-step>F<\/display-step>.*?<voice>2<\/voice>.*?<stem>down<\/stem>/,
+    );
+    // Every bar of each voice of the drum part is full too.
+    for (const measure of drumPart.split("<measure").slice(1))
+      for (const voice of measure.split("<backup>")) {
+        const total = [
+          ...voice.matchAll(
+            /<note>(?!<chord\/>).*?<duration>(\d+)<\/duration>/g,
+          ),
+        ]
+          .map((m) => Number(m[1]))
+          .reduce((a, b) => a + b, 0);
+        expect(total).toBe(48);
+      }
     expect(toMidiTracks(withStems)[2]!.notes[0]).toEqual({
       beat: 0,
       drum: "kick",
@@ -401,6 +419,299 @@ describe("songScore", () => {
     expect(
       keyFifths({ tonic: 3, mode: "major", name: "", confidence: 1 }),
     ).toBe(-3);
+  });
+});
+
+describe("songScore with the instruments named", () => {
+  // 20 December 2026: each instrument the musician names on a part of its own, written as that instrument's
+  // part is (Bryan: MuScriptor's own sheet music gave the guitar a staff; ours mixed it into "Instruments").
+  const analysis = analysisOf(["C", "G", "Am", "F"]);
+  const map = songMap(analysis);
+  const beat = 0.5;
+  const at = (b: number) => 0.5 + b * beat;
+  const drums = Array.from({ length: 16 }, (_, b) => [
+    { drum: (b % 2 ? "snare" : "kick") as DrumName, time: at(b) },
+    { drum: "hat" as DrumName, time: at(b) + 0.005 },
+    { drum: "hat" as DrumName, time: at(b + 0.5) },
+  ]).flat();
+  const note = (midi: number, b: number, length: number) => ({
+    midi,
+    time: at(b),
+    duration: length * beat * 0.95,
+    velocity: 0.8,
+  });
+  // The meter as the musician would set it: the kick on every other beat reads as 2/4 otherwise.
+  const meter = { beats: 4, beatType: 4 } as const;
+  const instruments = [
+    // Whole-bar chords, low C under E and G above middle C.
+    {
+      id: "electric_piano",
+      notes: [0, 4, 8, 12].flatMap((b) =>
+        [48, 64, 67].map((m) => note(m, b, 4)),
+      ),
+    },
+    {
+      id: "electric_bass",
+      notes: Array.from({ length: 16 }, (_, b) => note(40, b, 1)),
+    },
+    // Eighths, two notes at a time.
+    {
+      id: "clean_electric_guitar",
+      notes: Array.from({ length: 32 }, (_, e) =>
+        [52, 55].map((m) => note(m, e / 2, 0.5)),
+      ).flat(),
+    },
+  ];
+  const score = songScore([], analysis, map, { instruments, drums, meter });
+  const xml = toMusicXML(score);
+  const part = (n: number) =>
+    xml.split(`<part id="P${n}">`)[1]!.split("</part>")[0]!;
+
+  it("writes a part for each, tune, guitars, keys, bass and drums, with no melody nobody played", () => {
+    expect(score.parts.map((p) => p.name)).toEqual([
+      "Electric Guitar",
+      "Electric Piano",
+      "Bass Guitar",
+      "Drums",
+    ]);
+    expect(score.parts.map((p) => p.instrument)).toEqual([
+      "clean_electric_guitar",
+      "electric_piano",
+      "electric_bass",
+      undefined,
+    ]);
+    expect(score.tempo).toBe(120);
+  });
+
+  it("names each instrument in the MusicXML, so a notation program opens it as that instrument", () => {
+    expect(xml).toContain(
+      '<score-instrument id="P3-I1"><instrument-name>Bass Guitar</instrument-name><instrument-sound>pluck.bass.electric</instrument-sound></score-instrument><midi-instrument id="P3-I1"><midi-channel>3</midi-channel><midi-program>34</midi-program></midi-instrument>',
+    );
+    expect(xml).toContain(
+      "<instrument-sound>keyboard.piano.electric</instrument-sound>",
+    );
+    expect(xml).toContain(
+      "<instrument-sound>drum.group.set</instrument-sound>",
+    );
+    expect(toMidiTracks(score).map((t) => t.instrument)).toEqual([
+      27,
+      4,
+      33,
+      "piano",
+    ]);
+  });
+
+  it("writes a guitar and a bass guitar an octave above how they sound, and says so", () => {
+    // E2 (40) sounds; E3 is written, in the bass clef.
+    expect(part(3)).toContain("<octave-change>-1</octave-change>");
+    expect(part(3)).toContain("<step>E</step><octave>3</octave>");
+    expect(part(3)).not.toContain("<octave>2</octave>");
+    expect(score.parts[2]!.notes[0]!.midi).toBe(40);
+    // E3 and G3 sound; E4 and G4 are written, in the treble clef.
+    expect(score.parts[0]!.clef).toBe("treble");
+    expect(part(1)).toContain("<octave-change>-1</octave-change>");
+    expect(part(1)).toContain("<step>E</step><octave>4</octave>");
+    // The electric piano isn't.
+    expect(part(2)).not.toContain("<transpose>");
+  });
+
+  it("writes a keyboard on two staves, middle C and above in the right hand", () => {
+    const keys = score.parts[1]!;
+    expect(keys.staves).toBe(2);
+    expect(keys.notes.filter((n) => n.staff === 2).map((n) => n.midi)).toEqual([
+      48, 48, 48, 48,
+    ]);
+    expect(part(2)).toContain("<staves>2</staves>");
+    expect(part(2)).toContain(
+      '<clef number="2"><sign>F</sign><line>4</line></clef>',
+    );
+    const bar = part(2).split("<measure")[2]!;
+    expect(bar).toMatch(
+      /<step>E<\/step><octave>4<\/octave>.*<voice>1<\/voice>.*<staff>1<\/staff>/,
+    );
+    expect(bar).toMatch(
+      /<backup><duration>48<\/duration><\/backup>.*<step>C<\/step><octave>3<\/octave>.*<voice>5<\/voice>.*<staff>2<\/staff>/,
+    );
+  });
+
+  it("joins eighths with beams, four to each half of a 4/4 bar", () => {
+    const bar = part(1).split("<measure")[2]!;
+    const beams = [...bar.matchAll(/<beam number="1">(\w+)<\/beam>/g)].map(
+      (m) => m[1],
+    );
+    expect(beams).toEqual([
+      "begin",
+      "continue",
+      "continue",
+      "end",
+      "begin",
+      "continue",
+      "continue",
+      "end",
+    ]);
+    // On the first note of each chord only.
+    expect(bar.match(/<beam /g)).toHaveLength(8);
+    // The drums' hi-hat too, above the kick.
+    expect(part(4).split("<measure")[2]!).toContain(
+      '<beam number="1">begin</beam>',
+    );
+  });
+
+  it("gives a dotted eighth and a sixteenth a hook, and sixteenths a second beam", () => {
+    const dotted = songScore([], analysis, map, {
+      drums,
+      meter,
+      instruments: [
+        {
+          id: "electric_bass",
+          notes: Array.from({ length: 16 }, (_, b) => [
+            note(40, b, 0.75),
+            note(43, b + 0.75, 0.25),
+          ]).flat(),
+        },
+      ],
+    });
+    const bass = toMusicXML(dotted)
+      .split('<part id="P1">')[1]!
+      .split("<measure")[2]!;
+    expect(bass).toContain('<beam number="1">begin</beam>');
+    expect(bass).toContain('<beam number="2">backward hook</beam>');
+    const sixteenths = songScore([], analysis, map, {
+      drums,
+      meter,
+      instruments: [
+        {
+          id: "electric_bass",
+          notes: Array.from({ length: 64 }, (_, s) =>
+            note(40 + (s % 4), s / 4, 0.25),
+          ),
+        },
+      ],
+    });
+    const run = toMusicXML(sixteenths)
+      .split('<part id="P1">')[1]!
+      .split("<measure")[2]!;
+    expect(
+      [...run.matchAll(/<beam number="2">(\w+)<\/beam>/g)]
+        .slice(0, 4)
+        .map((m) => m[1]),
+    ).toEqual(["begin", "continue", "continue", "end"]);
+  });
+
+  it("writes swung sixteenths straight and marks them, and straight ones without the mark", () => {
+    // Bryan's neo soul backing track (20 December 2026): the second sixteenth of each eighth a little late.
+    const line = (late: number) =>
+      Array.from({ length: 16 }, (_, b) =>
+        [0, 0.25 + late, 0.5, 0.75 + late].map((x, k) =>
+          note(40 + k, b + x, 0.2),
+        ),
+      ).flat();
+    const swung = songScore([], analysis, map, {
+      drums,
+      meter,
+      instruments: [{ id: "electric_bass", notes: line(0.06) }],
+    });
+    expect(swung.swing16).toBe(true);
+    expect(swung.swing).toBeUndefined();
+    // Still sixteenths on the page: the late ones on the sixteenth, not in triplets.
+    expect(swung.parts[0]!.notes.slice(0, 4).map((n) => n.start % 12)).toEqual([
+      0, 3, 6, 9,
+    ]);
+    expect(toMusicXML(swung)).toContain("<words>Swung 16ths</words>");
+    expect(toMusicXML(swung)).not.toContain("<time-modification>");
+    const straight = songScore([], analysis, map, {
+      drums,
+      meter,
+      instruments: [{ id: "electric_bass", notes: line(0) }],
+    });
+    expect(straight.swing16).toBeUndefined();
+    expect(toMusicXML(straight)).not.toContain("Swung");
+  });
+
+  it("writes a guitar's line over the notes ringing under it, as two voices; a chord struck with the line in one", () => {
+    // Strummed together and let go together: one voice of chords.
+    expect(score.parts[0]!.notes.some((n) => n.voice === 2)).toBe(false);
+    expect(part(1)).not.toContain("<backup>");
+    // A low E held the whole bar under a line of quarter notes (20 December: Bryan's neo soul guitar
+    // read as a run of chords when each held note was tied into every note above it).
+    const held = songScore([], analysis, map, {
+      drums,
+      meter,
+      instruments: [
+        {
+          id: "clean_electric_guitar",
+          notes: [0, 4, 8, 12].flatMap((b) => [
+            note(52, b, 4),
+            ...[55, 57, 59, 60].map((m, k) => note(m, b + k, 1)),
+          ]),
+        },
+      ],
+    });
+    const guitar = held.parts[0]!;
+    expect(
+      guitar.notes.filter((n) => n.voice === 2).map((n) => n.midi),
+    ).toEqual([52, 52, 52, 52]);
+    const bar = toMusicXML(held)
+      .split('<part id="P1">')[1]!
+      .split("<measure")[2]!;
+    const [tune, under] = bar.split("<backup><duration>48</duration></backup>");
+    expect(tune).toMatch(
+      /<step>G<\/step><octave>4<\/octave>.*<voice>1<\/voice>.*<stem>up<\/stem>/,
+    );
+    expect(tune).not.toContain("<chord/>");
+    expect(under).toMatch(
+      /<step>E<\/step><octave>4<\/octave>.*<voice>2<\/voice><type>whole<\/type><stem>down<\/stem>/,
+    );
+    // A voice under a tune prints no rests: a bar it is silent in has nothing of it.
+    const quiet = songScore([], analysis, map, {
+      drums,
+      meter,
+      instruments: [
+        {
+          id: "clean_electric_guitar",
+          notes: [
+            note(52, 0, 4),
+            ...[55, 57, 59, 60].map((m, k) => note(m, k, 1)),
+            ...[55, 57, 59, 60].map((m, k) => note(m, 4 + k, 1)),
+          ],
+        },
+      ],
+    });
+    const first = toMusicXML(quiet)
+      .split('<part id="P1">')[1]!
+      .split("<measure")[1]!;
+    expect(first).toContain("<voice>2</voice>");
+    const second = toMusicXML(quiet)
+      .split('<part id="P1">')[1]!
+      .split("<measure")[2]!;
+    expect(second).not.toContain("<backup>");
+    expect(second).not.toContain("<voice>2</voice>");
+  });
+
+  it("takes a lead sheet's tune from the guitar when no one plays one, and from the tune when someone does", () => {
+    expect(score.lead?.length).toBeGreaterThan(0);
+    expect(new Set(score.lead!.map((n) => n.midi))).toEqual(new Set([55]));
+    const withVoice = songScore([], analysis, map, {
+      drums,
+      meter,
+      instruments: [
+        ...instruments,
+        {
+          id: "voice",
+          notes: Array.from({ length: 16 }, (_, b) => note(72 + (b % 3), b, 1)),
+        },
+      ],
+    });
+    expect(withVoice.parts[0]!.name).toBe("Voice");
+    expect(withVoice.lead).toBeUndefined();
+  });
+
+  it("writes keys alone, with no drums or bass to give the beat", () => {
+    const alone = songScore([], analysis, map, {
+      instruments: [instruments[0]!],
+    });
+    expect(alone.parts.map((p) => p.name)).toEqual(["Electric Piano"]);
+    expect(alone.parts[0]!.notes.length).toBeGreaterThan(0);
   });
 });
 

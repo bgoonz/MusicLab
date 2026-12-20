@@ -29,6 +29,13 @@ export interface ScoreNote {
   time?: number;
   duration?: number;
   velocity?: number;
+  /** On a part of two staves (`ScorePart.staves`), 2 puts it on the lower one; 1 or none on the upper. */
+  staff?: 1 | 2;
+  /**
+   * 2: under the tune its staff carries, in a voice of its own (a guitar's line on top, stems up, and the
+   * notes ringing under it, stems down). None: the staff's one voice, or the tune.
+   */
+  voice?: 2;
 }
 
 export type DrumName = "kick" | "snare" | "hat";
@@ -43,6 +50,15 @@ export interface ScorePart {
   notes: ScoreNote[];
   /** A drum part: which drums are hit at each tick (`notes` is empty). */
   hits?: { start: number; drums: DrumName[]; time?: number }[];
+  /** The instrument that plays it, when it was named (instruments.ts ids: "electric_bass", "organ"…). */
+  instrument?: string;
+  /**
+   * Written this many octaves above how it sounds, as a guitar or a bass guitar is. Its notes' `midi` stay
+   * as they sound; MusicXML gets the written notes and says how they sound.
+   */
+  octave?: number;
+  /** 2: a keyboard's two staves, treble over bass (`clef` is the upper's); each note's `staff` says which. */
+  staves?: 2;
 }
 
 export interface SongScore {
@@ -72,6 +88,8 @@ export interface SongScore {
   lead?: ScoreNote[];
   /** Eighths are swung: written straight, with a swing mark. */
   swing?: boolean;
+  /** Sixteenths are swung (the second of each pair late): written straight, with a mark that says so. */
+  swing16?: boolean;
   /** When a tick sounds in the recording, in seconds, to follow the player. */
   timeOf?(tick: number): number;
   /** The other way: the tick (a fraction, not rounded to the page) a second of the recording falls on. */

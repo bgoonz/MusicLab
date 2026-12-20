@@ -340,7 +340,7 @@ five such requests the only container running had no GPU). Big WAVs on slow conn
 - The shared secret is in Modal (secret `stems`), the Worker (`STEMS_SECRET`) and the Mac's Keychain
   (`practice-lab-stems-secret`), so it can be set again without anyone reading it.
 
-## MuScriptor, the instruments named (private test, 20 December 2026; never on the live site)
+## Notes by MuScriptor: the instruments named (live 20 December 2026)
 
 Bryan, 20 December 2026: Song Studio to use whatever did best on the benchmarks, keeping the separation for
 hearing and practising each part. On the eight band songs that was MuScriptor medium told the song's instruments:
@@ -349,26 +349,36 @@ whole-mix note F1 0.73 (Basic Pitch 0.41), the bass part 0.94 and the melody 0.7
 or better ([../../tests/bench/guitarset/muscriptor.md](../../tests/bench/guitarset/muscriptor.md)), so it is used
 for a band only.
 
-MuScriptor's weights are CC BY-NC 4.0 and Bryan asked Kyutai for permission on 20 December; until a written yes it
-runs only on a developer's computer ([services/transcription/README.md](../../services/transcription/README.md):
-setup, licence, rollback). The separation is unchanged: it gives the sound of each part (Stems: Solo, Mute, Save,
-slowed down); MuScriptor gives only notes and never stands in for a part's sound.
+MuScriptor's weights are CC BY-NC 4.0. Kyutai gave Practice Lab permission on 20 December 2026, a plain yes with no
+conditions (Bryan); the page credits "Notes by MuScriptor (Kyutai, Mirelo)" anyway. The service, its cost and the
+off switch: [services/transcription/README.md](../../services/transcription/README.md). The separation is
+unchanged: it gives the sound of each part (Stems: Solo, Mute, Save, slowed down); MuScriptor gives only notes.
 
-- **Switching it on:** start `services/transcription/local_server.py`, then in a development build's browser
-  `localStorage.setItem("practice-lab:local-parts", "1")` and reload. `local-parts.ts` returns nothing in a
-  production build, or for an address not on this computer, so the app's init never says `mediaParts` there and
-  `lab.media.canHearParts` is false.
-- **In Song Studio:** Settings gets **Instruments in the song** (made only where `canHearParts`, so nowhere else
-  shows a trace of it). Tick two pitched instruments, or one and Drums, and the song is written again by MuScriptor
-  (the chords stay): the tune from the voice or the first lead instrument that played (flute, sax, trumpet,
-  clarinet, violin, synth lead, ...), the bass from the bass guitar or double bass, everything else on the
-  Instruments staff, the drums' kicks, snares and hats as the drum part. Kept for the song. One instrument alone,
-  or a page chosen as One line, One instrument or Piano, is written the usual way. When MuScriptor isn't running
-  or hears none of the instruments named, the page is written the usual way and the status says why.
+- **Who gets it:** everyone, signed in or not, free up to a monthly budget (`NOTES_MONTHLY_MAX` songs, the Worker's
+  `notes.ts`), with brakes: songs a day for everyone together, per account or browser, and per network. When the
+  Worker says no, the song is written the usual way and the status says why. A development build can use MuScriptor
+  on the developer's own computer instead (`localStorage["practice-lab:local-parts"]`, `local-parts.ts`).
+- **Asked as a song opens:** "What's playing in this song?" lists the instruments; **Write it down** has MuScriptor
+  write them, **Not sure: the usual way** (or Escape) doesn't. The beat and chords are found meanwhile; the notes
+  wait for the answer. Asked once a song (kept with it); Settings' **Instruments in the song** changes it after.
+- **The score:** a part per instrument named, written as that instrument's part is (`song/instruments.ts`): top
+  to bottom the tune, guitars, keys, bass, drums; a guitar and a bass guitar an octave above how they sound, a
+  keyboard on two staves, a guitar's line over what rings under it as two voices, the drums' hands over the kick.
+  Each part names its instrument in the MusicXML (General MIDI program and MusicXML sound), so MuseScore opens it
+  as that instrument. Settings' **Staves in the score** lists the instruments to leave out. Swung sixteenths are
+  written straight with a "Swung 16ths" mark.
+- **Played as written:** each part on the app's own sound for its instrument, the drums on the sampled kit
+  (`sheet-sounds.ts`, for any MusicXML). Tapping a staff shows it alone and plays it alone (as written; from the
+  recording, its separated part when the song is separated).
 - **On the wire** (all optional): `TranscribeRange.instruments` (MuScriptor's group names,
-  `MEDIA_PART_INSTRUMENTS`); `Transcription.parts`, `drums` and `grid` (its beats, bar lines and meter: sent, not
-  used yet); init `mediaParts`. `media-transcribe.ts` sends the decoded whole song (mono, 22,050 Hz) as one WAV.
-- **Not done yet:** a staff per instrument (today the tune, Instruments, bass and drums), its own beat grid for the
-  bars, its notes in the Lead sheet's tune, a tab from its guitar part, and real-recording benchmarks.
-- Tests: `apps/web/src/sandbox/local-parts.test.ts`, `media-transcribe.test.ts`, and two in
-  `tests/e2e/song-studio.spec.ts` (the instruments named, with a stand-in model; and no trace of it when off).
+  `MEDIA_PART_INSTRUMENTS`); `Transcription.parts`, `drums` and `grid`; init `mediaParts`, said when the Worker's
+  public offer has `notes` (asked as the app loads) or the developer's switch is on. `media-transcribe.ts` sends the
+  decoded whole song (mono, 22,050 Hz) as one WAV; `hosted-parts.ts` takes a ticket, sends it, and asks after the
+  job every few seconds.
+- **Not done yet:** its own beat grid for the bars, a tab from its guitar part, staccato marks, and real-recording
+  benchmarks.
+- Tests: `apps/web/src/sandbox/hosted-parts.test.ts`, `local-parts.test.ts`, `media-transcribe.test.ts`,
+  `packages/sdk/src/song/song.test.ts` (the named parts, beams, voices, octaves, swung sixteenths),
+  `packages/sdk/src/sheet-sounds.test.ts`, the Worker's `app.test.ts` ("Song Studio notes"), and four in
+  `tests/e2e/song-studio.spec.ts` (the service with a stand-in Worker, run with `E2E_FREE_API`; the developer's
+  switch; the dialog, staves and a staff tapped; and no trace of it when off).

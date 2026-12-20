@@ -64,6 +64,15 @@ import {
 } from "./media-transcribe";
 import { SAMPLE_RATE, monoSamples, transcribeSamples } from "./transcribe";
 import { createLocalParts, localPartsOrigin } from "./local-parts";
+import {
+  createHostedParts,
+  notesAreOffered,
+  notesOfferedNow,
+} from "./hosted-parts";
+
+// Whether the app's MuScriptor service is offered, asked as soon as tools can open: a tool learns it when its
+// page has loaded (partsMedia below), and by then the answer is in.
+if (typeof window !== "undefined") void notesAreOffered();
 import { MicTiming, judgesTaps, judgesTiming } from "./MicTiming";
 import { OutputTiming } from "./OutputTiming";
 import { MicBlocked } from "./MicBlocked";
@@ -77,12 +86,7 @@ import {
   pausedByRouteLoss,
   stopsTheTool,
 } from "../services/phone-sound";
-import {
-  separate,
-  stemSamples,
-  stemsAreOffered,
-  stemsQuote,
-} from "./stems";
+import { separate, stemSamples, stemsAreOffered, stemsQuote } from "./stems";
 import { drumHits } from "./drum-hits";
 import { IS_NATIVE } from "../platform";
 import {
@@ -499,9 +503,9 @@ export function ToolFrame({
   const offerCount = useRef(0);
   const linkAvailable = linkAvailableNow();
   /** The media player's Play, callable in the same task as the tool's message (MediaPanel `playNow`). */
-  const mediaPlayNow = useRef<
-    ((id: number, before: number) => boolean) | null
-  >(null);
+  const mediaPlayNow = useRef<((id: number, before: number) => boolean) | null>(
+    null,
+  );
   /** The newest command sent to the player (video commands share the counter, so not simply id - 1). */
   const mediaSent = useRef(0);
   const [mediaCommands, setMediaCommands] = useState<
@@ -757,8 +761,16 @@ export function ToolFrame({
             const decode = decodeOnce(async (file) =>
               monoSamples(await file.arrayBuffer()),
             );
-            // MuScriptor on this computer: a development build told where it runs, or nothing.
-            const parts = localPartsOrigin();
+            // MuScriptor writing each instrument named: on this computer in a development build told where it
+            // runs, else on the app's service when the Worker offers it (asked as the tool starts).
+            const local = localPartsOrigin();
+            if (!local) void notesAreOffered();
+            const hearParts = local
+              ? createLocalParts(local)
+              : createHostedParts({
+                  idToken: () =>
+                    services?.auth.idToken() ?? Promise.resolve(null),
+                });
             return {
               transcribeMedia: createMediaTranscriber(
                 () => mediaFile.current,
@@ -767,13 +779,12 @@ export function ToolFrame({
                   decode,
                   transcribe: (samples, range) =>
                     transcribeSamples(samples, range),
-                  ...(parts
-                    ? { parts: createLocalParts(parts), rate: SAMPLE_RATE }
-                    : {}),
+                  parts: hearParts,
+                  rate: SAMPLE_RATE,
                 },
                 () => mediaStems.current,
               ),
-              ...(parts ? { partsMedia: true } : {}),
+              partsMedia: () => local !== null || notesOfferedNow() === true,
               analyzeMedia: createMediaAnalyser(
                 () => mediaFile.current,
                 () => mediaState.current,
