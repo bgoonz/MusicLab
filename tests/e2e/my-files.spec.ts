@@ -1,4 +1,7 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
+import { status, toolFrame } from "./helpers";
 
 /**
  * My files on the website (docs/plans/my-files.md). Playwright can't answer Chrome's folder picker, so the
@@ -132,7 +135,9 @@ test("the folder is remembered, and Stop using goes back to downloads", async ({
 
   // One press (rule 9): it stops at once and says where new saves go.
   await page.getByTestId("forget-folder").click();
-  await expect(page.getByText("New saves go to your Downloads folder")).toBeVisible();
+  await expect(
+    page.getByText("New saves go to your Downloads folder"),
+  ).toBeVisible();
   await expect(page.getByTestId("choose-folder-card")).toBeVisible();
 
   await page.goto("/settings");
@@ -140,5 +145,266 @@ test("the folder is remembered, and Stop using goes back to downloads", async ({
   await page.getByTestId("export-all").click();
   expect((await download).suggestedFilename()).toMatch(
     /^practice-lab-.*\.json$/,
+  );
+});
+
+// ---------- My files as the hub (20 December): add files, open them in tools, saves from tools ----------
+
+const fixture = (name: string) =>
+  fileURLToPath(
+    new URL(`../../apps/web/src/excerpts/fixtures/${name}`, import.meta.url),
+  );
+
+/** A quarter second of silence as a WAV file. */
+function tinyWav(): Buffer {
+  const samples = 11_025;
+  const buffer = Buffer.alloc(44 + samples * 2);
+  buffer.write("RIFF", 0, "latin1");
+  buffer.writeUInt32LE(36 + samples * 2, 4);
+  buffer.write("WAVEfmt ", 8, "latin1");
+  buffer.writeUInt32LE(16, 16);
+  buffer.writeUInt16LE(1, 20);
+  buffer.writeUInt16LE(1, 22);
+  buffer.writeUInt32LE(44_100, 24);
+  buffer.writeUInt32LE(88_200, 28);
+  buffer.writeUInt16LE(2, 32);
+  buffer.writeUInt16LE(16, 34);
+  buffer.write("data", 36, "latin1");
+  buffer.writeUInt32LE(samples * 2, 40);
+  return buffer;
+}
+
+/** My files with a folder picked, at /files. */
+async function withFolder(page: Page) {
+  await page.addInitScript(PICK_DOCUMENTS);
+  await page.goto("/files");
+  await page.getByTestId("choose-folder").click();
+  await expect(page.getByTestId("folder-bar")).toBeVisible();
+}
+
+/** Puts files into the picked folder, as "Recordings/Take.wav": bytes as an array, or text. */
+function putFiles(page: Page, files: Record<string, string | number[]>) {
+  return page.evaluate(async (list) => {
+    const root = await navigator.storage.getDirectory();
+    let docs = await root.getDirectoryHandle("Documents", { create: true });
+    docs = await docs.getDirectoryHandle("Practice Lab", { create: true });
+    for (const [path, data] of Object.entries(list)) {
+      const parts = path.split("/");
+      const name = parts.pop()!;
+      let dir = docs;
+      for (const part of parts)
+        dir = await dir.getDirectoryHandle(part, { create: true });
+      const writable = await (
+        await dir.getFileHandle(name, { create: true })
+      ).createWritable();
+      await writable.write(
+        typeof data === "string" ? data : new Uint8Array(data),
+      );
+      await writable.close();
+    }
+  }, files);
+}
+
+/** A file dropped from the computer onto `target` (a DataTransfer made in the page). */
+async function dropFile(
+  page: Page,
+  target: ReturnType<Page["getByTestId"]>,
+  name: string,
+  text: string,
+) {
+  const dataTransfer = await page.evaluateHandle(
+    ([fileName, body]) => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([body!], fileName!, { type: "text/plain" }));
+      return transfer;
+    },
+    [name, text],
+  );
+  await target.dispatchEvent("dragover", { dataTransfer });
+  await target.dispatchEvent("drop", { dataTransfer });
+}
+
+test("files are added on My files: by kind from the top, into a folder dropped on, and into a new folder", async ({
+  page,
+}) => {
+  await withFolder(page);
+  // Add files: each goes in the folder for its kind.
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByTestId("add-files").click();
+  await (
+    await chooser
+  ).setFiles([
+    { name: "Groove at 92 BPM.wav", mimeType: "audio/wav", buffer: tinyWav() },
+    {
+      name: "melody.musicxml",
+      mimeType: "application/vnd.recordare.musicxml+xml",
+      buffer: readFileSync(fixture("melody.musicxml")),
+    },
+    {
+      name: "riff.gp5",
+      mimeType: "",
+      buffer: readFileSync(fixture("riff.gp5")),
+    },
+  ]);
+  await expect(page.getByText("Added 3 files.")).toBeVisible();
+  await expect
+    .poll(() => filesOnDisk(page))
+    .toEqual([
+      "Practice Lab/Recordings/Groove at 92 BPM.wav",
+      "Practice Lab/Sheet music & MIDI/melody.musicxml",
+      "Practice Lab/Sheet music & MIDI/riff.gp5",
+    ]);
+  await expect(page.getByTestId("folder")).toHaveCount(2);
+
+  // New folder: there at once, empty, and a file dropped on it goes in it.
+  await page.getByTestId("new-folder").click();
+  await page.getByLabel("Folder name").fill("Gigs");
+  await page.getByRole("button", { name: "Make folder" }).click();
+  const gigs = page.getByTestId("folder").filter({ hasText: "Gigs" });
+  await expect(gigs).toContainText("Empty");
+  await dropFile(page, gigs, "Set list.txt", "Autumn Leaves\nBlue Bossa");
+  await expect(page.getByText("Added Set list.txt to Gigs.")).toBeVisible();
+  await expect(gigs).toContainText("1 file");
+
+  // Inside a folder, a file dropped on the page goes into that folder, whatever its kind.
+  await page.getByTestId("folder").filter({ hasText: "Recordings" }).click();
+  await expect(page.getByTestId("files-crumbs")).toContainText("Recordings");
+  await dropFile(page, page.getByTestId("files-drop"), "Notes.txt", "count in");
+  await expect(page.getByTestId("file-row")).toHaveCount(2);
+  expect(await filesOnDisk(page)).toEqual([
+    "Practice Lab/Gigs/Set list.txt",
+    "Practice Lab/Recordings/Groove at 92 BPM.wav",
+    "Practice Lab/Recordings/Notes.txt",
+    "Practice Lab/Sheet music & MIDI/melody.musicxml",
+    "Practice Lab/Sheet music & MIDI/riff.gp5",
+  ]);
+});
+
+test("a tool's Open lists only the files in My files it can open, beside From this device", async ({
+  page,
+}) => {
+  await withFolder(page);
+  await putFiles(page, {
+    "Recordings/Groove at 92 BPM.wav": [...tinyWav()],
+    "Sheet music & MIDI/Little Tune.musicxml": readFileSync(
+      fixture("melody.musicxml"),
+      "utf8",
+    ),
+    "Sheet music & MIDI/riff.gp5": [...readFileSync(fixture("riff.gp5"))],
+    "Sheet music & MIDI/Groove Pads/Groove 3.mid": "MThd",
+  });
+  await page.goto("/templates/score-player/edit");
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  await expect(frame.locator("#open")).toBeVisible({ timeout: 20_000 });
+
+  // The tool's own <input type="file"> asks the app, which lists only MusicXML: no WAV, Guitar Pro or MIDI.
+  await frame.locator("#open").press("Enter");
+  const dialog = page.getByTestId("pick-file-dialog");
+  await expect(dialog).toContainText("Open a file in Score Player");
+  await expect(dialog.getByTestId("pick-file-takes")).toHaveText(
+    "Opens .musicxml, .xml, .mxl",
+  );
+  const rows = dialog.getByTestId("pick-file-row");
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("Little Tune.musicxml");
+  await expect(rows).toContainText("Sheet music & MIDI");
+  await rows.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(frame.locator("#title")).toHaveText("Little Tune & Friends", {
+    timeout: 20_000,
+  });
+
+  // From this device opens the browser's chooser, with the tool's accept.
+  await frame.getByRole("button", { name: "← Your scores" }).press("Enter");
+  await frame.locator("#open").press("Enter");
+  const chooser = page.waitForEvent("filechooser");
+  await dialog.getByTestId("pick-file-device").click();
+  const picker = await chooser;
+  expect(await picker.element().getAttribute("accept")).toContain(".mxl");
+  await picker.setFiles(fixture("melody.mxl"));
+  await expect(dialog).toHaveCount(0);
+  await expect(frame.locator("#sheet svg").first()).toBeVisible({
+    timeout: 20_000,
+  });
+});
+
+test("Tab Riff's Open lists its tab formats, and the media player's From My files lists sound only", async ({
+  page,
+}) => {
+  page.on("filechooser", () => {});
+  await withFolder(page);
+  await putFiles(page, {
+    "Recordings/Groove at 92 BPM.wav": [...tinyWav()],
+    "Sheet music & MIDI/riff.gp5": [...readFileSync(fixture("riff.gp5"))],
+    "Sheet music & MIDI/Little Tune.musicxml": readFileSync(
+      fixture("melody.musicxml"),
+      "utf8",
+    ),
+    "Notes & data/Practice log.csv": "day,minutes",
+  });
+
+  await page.goto("/templates/tab-riff-trainer/edit");
+  await expect(status(page)).toHaveText("running");
+  const tab = toolFrame(page);
+  await tab.locator("#open").press("Enter");
+  const dialog = page.getByTestId("pick-file-dialog");
+  await expect(dialog.getByTestId("pick-file-row")).toHaveText([
+    /Little Tune\.musicxml/,
+    /riff\.gp5/,
+  ]);
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toHaveCount(0);
+
+  // The media player (lab.media, opened from a tool) beside its own Open button.
+  await page.goto("/templates/video-loop-practice/edit");
+  await expect(status(page)).toHaveText("running");
+  const loop = toolFrame(page);
+  const mode = loop.locator('[data-switch="recording"]');
+  await mode.press("Enter");
+  await loop.getByRole("button", { name: "Open a recording" }).press("Enter");
+  await page.getByTestId("media-panel-my-files").click();
+  await expect(dialog.getByTestId("pick-file-row")).toHaveText([
+    /Groove at 92 BPM\.wav/,
+  ]);
+  await dialog.getByTestId("pick-file-row").click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId("media-panel")).toContainText(
+    "Groove at 92 BPM.wav",
+  );
+});
+
+test("a tool's save lands in My files, in its folder, and shows on the page", async ({
+  page,
+}) => {
+  await withFolder(page);
+  let downloaded = false;
+  page.on("download", () => (downloaded = true));
+  await page.goto("/templates/groove-pads/edit");
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  // Settings open, retried: a press while the tool settles can leave it closed (groove-pads.spec).
+  const advanced = frame.locator("details#advanced");
+  await expect(async () => {
+    if ((await advanced.getAttribute("open")) === null)
+      await advanced.locator("summary").press("Enter");
+    await expect(advanced).toHaveAttribute("open", "", { timeout: 1_000 });
+  }).toPass();
+  await frame.locator("#save-midi").press("Enter");
+  // The ask-before-saving rule stays: the app's own Save first.
+  await page.getByTestId("confirm-ok").click();
+  await expect(frame.locator("#save-status")).toHaveText(
+    "Saved Groove at 70 BPM.mid.",
+  );
+  await expect(page.getByTestId("saved-toast")).toContainText(
+    "Sheet music & MIDI › Groove Pads › Groove at 70 BPM.mid",
+  );
+  expect(await filesOnDisk(page)).toEqual([
+    "Practice Lab/Sheet music & MIDI/Groove Pads/Groove at 70 BPM.mid",
+  ]);
+  expect(downloaded).toBe(false);
+  await page.goto("/files");
+  await expect(page.getByTestId("file-row")).toContainText(
+    "Groove at 70 BPM.mid",
   );
 });

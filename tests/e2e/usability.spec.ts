@@ -342,6 +342,9 @@ for (const view of VIEWS) {
  * Save button (print-and-rows.spec.ts). The questions the app keeps are listed in apps/web/src/app/one-press.test.ts.
  */
 test("a built-in template's Save saves on one press", async ({ page }) => {
+  // Tall enough that Save needs no scroll: a click right after scrolling a tool's frame into view can
+  // reach the page instead of the frame (Chromium's frame hit-test lags the scroll), and nothing is saved.
+  await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto("/practice/printable-staff-paper");
   const frame = page.frameLocator("iframe").first();
   await expect(frame.locator("#save")).toBeVisible({ timeout: 15_000 });

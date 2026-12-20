@@ -48,6 +48,8 @@ type Editing =
 const chosenKey = (toolKey: string) => `practice-lab:excerpt-for:${toolKey}`;
 
 /** Files the import button offers: MusicXML, Guitar Pro and text tab (read-score.ts tells them apart). */
+import { FromMyFiles } from "../files/pick";
+
 const SCORE_ACCEPT = [
   ".musicxml",
   ".xml",
@@ -445,6 +447,12 @@ export function ExcerptPicker({
         >
           Library…
         </Button>
+        <FromMyFiles
+          accept={SCORE_ACCEPT}
+          testId="excerpt-from-my-files"
+          disabled={busy}
+          onFile={(file) => void onFile(file)}
+        />
         <input
           ref={fileInput}
           type="file"

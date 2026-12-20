@@ -74,6 +74,7 @@ export const SDK_NAMESPACES: Readonly<Record<string, readonly string[] | "*">> =
       "tuning",
     ],
     export: ["length", "name"],
+    files: ["available", "pick", "save"],
     keys: ["add", "hide", "list", "show"],
     library: ["creditLine", "list", "open", "url"],
     load: ["length", "name"],
