@@ -314,6 +314,12 @@ pay for or land on.
 
 Quick yes/no calls a session can act on straight away. Sessions can bring these to you as a form.
 
+<a id="e32"></a>
+
+- [ ] **E32. Choose which sheet music ideas to pursue.** Review the [Aria plan](plans/aria-sheet-music.md)
+  one row at a time, starting with A01. Say yes or no to each idea. Record answers in the plan.
+  The last phase asks only whether to investigate each idea.
+
 <a id="e30"></a>
 
 - [ ] **E30. Song Studio accuracy: two yes/no calls** (5 min; 18 December). The new [full-score benchmark](plans/song-studio-3.md#the-benchmark-a-full-score-through-song-studio-and-back) scores a separated band song at 66 % and an unseparated one at 18 % (32 % after the Fix timing presses).
