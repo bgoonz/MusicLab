@@ -27,14 +27,14 @@ const previews: Record<string, [headline: string, crop: string]> = {
     "Keep the beat when the click drops out",
     ".ramp > .lab-center, #pad",
   ],
-  "chord-play-along": ["Play along with a chord progression", ".now, #grid"],
-  "groove-pads": ["Build a beat on a 16-step grid", ".controls, #pads"],
+  "chord-play-along": ["Press chords and a band plays them", ".now, #grid, #picker"],
+  "groove-pads": ["Build a beat on a 16-step grid", ".head, #pads"],
   "rhythm-reading": ["Read a rhythm, then tap it", ".score-card, #pad"],
   "interval-ear": [
     "Name intervals, chords, scales and progressions by ear",
     "#feedback, #choices",
   ],
-  "vocal-warm-ups": ["Warm up in your own range", ".now"],
+  "vocal-warm-ups": ["Warm up in your own range", ".key, #notes, #phase"],
   "chromatic-tuner": ["Tune any instrument", "#tuner, .controls"],
   "note-reader": [
     "Read notes, intervals, scales and chords",
@@ -52,7 +52,7 @@ const previews: Record<string, [headline: string, crop: string]> = {
   ],
   "sight-reading-listen": [
     "Play it as written: every note checked",
-    ".top, #score, .result-row",
+    "#score, .result-row",
   ],
   "sing-back": [
     "Sing back an interval and check each note",
@@ -78,7 +78,7 @@ const previews: Record<string, [headline: string, crop: string]> = {
   ],
   "staff-paper": ["Print blank staff paper", ".paper"],
   "staff-writer": ["Write it on the staff", "#modes, #prompt, #work"],
-  "theory-calculator": ["Name any set of notes", "#typed, #headline, #facts"],
+  "theory-calculator": ["Name any chord, interval or scale", "#board, .answer"],
 };
 
 // Original, synthesized audio for these demos. The browser never opens a real microphone or recording.
@@ -140,7 +140,7 @@ const prepare: Partial<
     await frame.locator("#signature").selectOption("7/8");
     await frame.locator("#subdivision").selectOption("2");
     await frame.locator("lab-play-button button").press("Enter");
-    await expect(frame.locator("#status")).toHaveText("Bar 2", {
+    await expect(frame.locator("#status")).toContainText("Bar 2", {
       timeout: 9_000,
     });
   },
@@ -205,7 +205,7 @@ const prepare: Partial<
   "vocal-warm-ups": async (_, frame) => {
     await frame.locator("#voice").selectOption("alto");
     await frame.locator("#start").press("Enter");
-    await expect(frame.locator("#phase")).toHaveText("Your turn: sing it.", {
+    await expect(frame.locator("#phase")).toHaveText("Your turn: sing it", {
       timeout: 9000,
     });
   },
