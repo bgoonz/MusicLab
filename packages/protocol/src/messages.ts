@@ -61,6 +61,8 @@ export const REQUEST_METHODS = [
   "tool.open",
   /** After 1.0: only asked of a host whose init says `mediaAnalyze` (transcribe.ts). */
   "media.analyze",
+  /** After 1.0: only asked of a host whose init says `pickPassage` (lab.reading.pickPassage). */
+  "excerpt.open",
 ] as const;
 export type RequestMethod = (typeof REQUEST_METHODS)[number];
 
@@ -82,6 +84,13 @@ export const ToolOpenRequestSchema = z.object({
   check: z.boolean().optional(),
 });
 export type ToolOpenRequest = z.infer<typeof ToolOpenRequestSchema>;
+
+/** lab.reading.pickPassage: a score file the musician chose in the tool, for the app's passage picker to read. */
+export const ExcerptOpenRequestSchema = z.object({
+  file: z.custom<File>(
+    (file) => typeof File !== "undefined" && file instanceof File,
+  ),
+});
 
 export const INPUT_SOURCES = ["microphone", "midi"] as const;
 export type InputSource = (typeof INPUT_SOURCES)[number];
@@ -275,6 +284,11 @@ export const InitMessage = z.object({
    * own) and sends its progress. Hosts from before it leave it out; the SDK then asks a passage at a time.
    */
   mediaLines: z.boolean().optional(),
+  /**
+   * The page has a passage picker that takes a file from the tool (lab.reading.pickPassage). Hosts from before
+   * it, and pages without a picker, leave it out.
+   */
+  pickPassage: z.boolean().optional(),
   /**
    * A browser (the website): the SDK takes Play and Stop from headset, remote and lock-screen buttons through
    * `navigator.mediaSession` (sdk/src/remote.ts, pass 3 H2). The phone apps leave it out: they have their own

@@ -76,12 +76,7 @@ import {
   pausedByRouteLoss,
   stopsTheTool,
 } from "../services/phone-sound";
-import {
-  separate,
-  stemSamples,
-  stemsAreOffered,
-  stemsQuote,
-} from "./stems";
+import { separate, stemSamples, stemsAreOffered, stemsQuote } from "./stems";
 import { drumHits } from "./drum-hits";
 import { IS_NATIVE } from "../platform";
 import {
@@ -231,6 +226,8 @@ interface ToolFrameProps {
    * called with that place when full screen starts and with null when it ends.
    */
   onFullPageSlot?: (slot: HTMLElement | null) => void;
+  /** Given: the page's passage picker takes a score file chosen in the tool (lab.reading.pickPassage). */
+  openPassage?: (file: File) => Promise<void>;
   /**
    * lab.openTool: where a built-in template may open another (tool/open-template.ts). Only a template's
    * own pages pass it; elsewhere (the workshop, routines, the community) tools can't leave the page.
@@ -339,6 +336,7 @@ export function ToolFrame({
   toolbar = true,
   bar,
   onFullPageSlot,
+  openPassage,
   openTool,
   countFailures = true,
 }: ToolFrameProps) {
@@ -372,6 +370,7 @@ export function ToolFrame({
     onEvent,
     onActivity,
     onSnapshot,
+    openPassage,
     openTool,
     bar,
   });
@@ -380,7 +379,15 @@ export function ToolFrame({
     settings: boolean;
     open: boolean;
   } | null>(null);
-  latest.current = { theme, onEvent, onActivity, onSnapshot, openTool, bar };
+  latest.current = {
+    theme,
+    onEvent,
+    onActivity,
+    onSnapshot,
+    openPassage,
+    openTool,
+    bar,
+  };
   const playing = useRef<Playing>({ ...NOTHING_PLAYING });
   // The phone took the sound (a call, Siri, an alarm; the app only), or the app left the screen while the
   // tool listened and played (M12): the tool was stopped, and the note says why.
@@ -495,9 +502,9 @@ export function ToolFrame({
   const offerCount = useRef(0);
   const linkAvailable = linkAvailableNow();
   /** The media player's Play, callable in the same task as the tool's message (MediaPanel `playNow`). */
-  const mediaPlayNow = useRef<
-    ((id: number, before: number) => boolean) | null
-  >(null);
+  const mediaPlayNow = useRef<((id: number, before: number) => boolean) | null>(
+    null,
+  );
   /** The newest command sent to the player (video commands share the counter, so not simply id - 1). */
   const mediaSent = useRef(0);
   const [mediaCommands, setMediaCommands] = useState<
@@ -803,6 +810,12 @@ export function ToolFrame({
             },
           }
         : {}),
+      ...(latest.current.openPassage && tool.manifest.excerpt
+        ? {
+            openPassage: async (file: File) =>
+              latest.current.openPassage?.(file),
+          }
+        : {}),
       panel: toolbar,
       onSwipe: bar
         ? (direction) => latest.current.bar?.swipe(direction)
@@ -877,9 +890,7 @@ export function ToolFrame({
           }));
         if (event.kind === "sound-check") {
           const failed = event.state?.kind === "failed" ? event.state : null;
-          setSoundCheck(
-            event.state?.kind === "failed" ? null : event.state,
-          );
+          setSoundCheck(event.state?.kind === "failed" ? null : event.state);
           setSoundCheckFailed(failed?.message ?? null);
           return;
         }

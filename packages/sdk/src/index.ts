@@ -271,6 +271,8 @@ export interface LabHost {
   mediaLink?: boolean | null;
   /** lab.media.transcribe takes `lines` and sends progress (hosts from before it hear 90 s at a time). */
   mediaLines?: boolean | null;
+  /** The page's passage picker takes a file from the tool (lab.reading.pickPassage). */
+  pickPassage?: boolean | null;
   /**
    * A browser: headset, remote and lock-screen Play and Stop come through `navigator.mediaSession`
    * (remote.ts). The website and downloaded tool files say so; the phone app, which has its own lock
@@ -659,7 +661,12 @@ function createLab(host: LabHost) {
      * and judged with a forgiving tolerance (`match`), and score files (MusicXML, MIDI, ABC) read
      * as a melody (`open`, `abc`, `passage`) with the same helpers as `lab.excerpt`. See REFERENCE.md.
      */
-    reading: createReading(mic),
+    reading: createReading(
+      mic,
+      host.pickPassage
+        ? (file) => host.request("excerpt.open", { file })
+        : undefined,
+    ),
 
     /**
      * The score library that comes with Practice Lab: free-licensed MusicXML, Guitar Pro, text tab,

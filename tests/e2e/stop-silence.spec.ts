@@ -1,4 +1,5 @@
 import { expect, test, type Frame, type Page } from "@playwright/test";
+import { ENABLE_TAB_RIFF_TRAINER } from "../../templates/feature-flags";
 import { status, toolFrame } from "./helpers";
 
 // Listen to what reaches the speakers: every connection to an AudioContext's destination is also fed
@@ -88,4 +89,42 @@ test("Stop silences the band at once, even the bar it had already queued", async
   await press("true");
   await expect(frame.locator("#current")).toHaveText("C", { timeout: 10_000 });
   expect(await peakOver(sandbox, 600)).toBeGreaterThan(0.01);
+});
+
+test("Tab Riff Trainer's Stop silences the count-in and the riff at once", async ({
+  page,
+}) => {
+  test.skip(
+    !ENABLE_TAB_RIFF_TRAINER,
+    "Tab Riff Trainer is off in the default build",
+  );
+  await page.addInitScript(tapScript);
+  await page.goto("/templates/tab-riff-trainer/edit");
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  const start = frame.locator("#start");
+  const sandbox = sandboxFrame(page);
+  const stopped = async () => {
+    await start.press("Enter");
+    // The 30 ms fade and the key press's round trip, then nothing.
+    await page.waitForTimeout(150);
+    expect(await peakOver(sandbox, 1500)).toBeLessThan(0.002);
+    await expect(start).toHaveText("Start");
+  };
+
+  await start.press("Enter");
+  await expect(frame.locator("#status")).toContainText("Count-in", {
+    timeout: 10_000,
+  });
+  expect(await peakOver(sandbox, 900)).toBeGreaterThan(0.005);
+  await stopped();
+
+  // Mid-phrase, without the click: the notes themselves stop ringing.
+  await frame.locator("#click").press("Enter");
+  await start.press("Enter");
+  await expect(frame.locator("#status")).toContainText("Loop 1", {
+    timeout: 10_000,
+  });
+  expect(await peakOver(sandbox, 900)).toBeGreaterThan(0.005);
+  await stopped();
 });

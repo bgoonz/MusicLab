@@ -1,9 +1,13 @@
 import {
   bendLabel,
   nextOnString,
+  noteValue,
   parseTab,
+  speakLength,
   speakPosition,
   tabTuning,
+  writeTab,
+  type TabNote,
   type TabPosition,
   type TabToken,
 } from "../tab-model";
@@ -28,6 +32,9 @@ const TOP = 10;
 const ABOVE_ROOM = 16;
 /** Space between one line of tab and the next. */
 const LINE_SPACING = 18;
+/** Room under the lowest string for the rhythm's stems, and for a triplet's 3 under those. */
+const RHYTHM_ROOM = 18;
+const TRIPLET_ROOM = 9;
 
 interface Column {
   token: number;
@@ -49,7 +56,7 @@ interface Line {
 
 /** The <lab-tab> element: guitar or bass tab on its own, with each note's string and fret chosen. */
 export function tab() {
-  // ---------- <lab-tab notes="3@6 0@5 2@5 | G3@4 | 5@3h 7@3p 5@3s 7@2b" tuning="guitar" capo="2" written scale="1.4" bars-per-line="4"> ----------
+  // ---------- <lab-tab notes="3@6 0@5 2@5 | G3@4 | 5@3h 7@3p 5@3s 7@2b" tuning="guitar" capo="2" written scale="1.4" bars-per-line="4" rhythm open> ----------
   class Tab extends LabElement {
     static observedAttributes = [
       "notes",
@@ -60,6 +67,8 @@ export function tab() {
       "scale",
       "bars-per-line",
       "numbers",
+      "rhythm",
+      "open",
     ];
     #tokens: TabToken[] = [];
     #marks = new Map<number, Mark>();
@@ -109,6 +118,13 @@ export function tab() {
         "notes",
         Array.isArray(notes) ? notes.join(" ") : notes,
       );
+    }
+    /**
+     * Notes and rests (as `.notes` gives them: { positions, beats }) as text for `.show()` or to save, with a
+     * bar line every `bar` beats. A full last bar ends with "|", so the next note starts a new one.
+     */
+    text(notes: readonly TabNote[], { bar = 4 }: { bar?: number } = {}) {
+      return writeTab(notes, bar);
     }
     /**
      * Notes and rests in order (bar lines left out): { positions: [{ string, fret, midi, bend?, hammer?,
@@ -176,7 +192,10 @@ export function tab() {
         `.lab-tab-playing[data-bar="${bar}"]`,
       );
     }
-    /** Show an editing cursor on note `index` (in .notes) and `string`; null hides it. */
+    /**
+     * Show an editing cursor on note `index` (in .notes) and `string`; null hides it. With the `open`
+     * attribute, `notes.length` is the place where the next note goes.
+     */
     cursor(index: number | null, string?: number) {
       this.#cursor = index === null ? null : { index, string: string ?? 1 };
       // The room follows the cursor to its line.
@@ -276,6 +295,13 @@ export function tab() {
         bar.width += width;
         this.#barOf[note++] = bar.index;
       });
+      // Being written: an empty place after the last note, in a new bar when the last one is full.
+      const open = this.hasAttribute("open");
+      if (open) {
+        const bar = bars.at(-1)!;
+        bar.columns.push({ token: -1, note, x: 0, width: BEAT_WIDTH });
+        bar.width += BEAT_WIDTH;
+      }
       if (bars.length > 1 && !bars.at(-1)!.columns.length) bars.pop();
 
       // Lines: a fixed number of bars each, or as many as fit the width. A bar too wide for a
@@ -332,7 +358,13 @@ export function tab() {
       const top = TOP + (above || lines.length > 1 ? ABOVE_ROOM : 0);
       this.#top = top;
       const staffHeight = (strings - 1) * LINE_GAP;
-      const lineHeight = top + staffHeight + LINE_SPACING;
+      const rhythm = this.hasAttribute("rhythm");
+      const rhythmRoom = !rhythm
+        ? 0
+        : tokens.some((t) => t.kind === "note" && noteValue(t.beats).triplet)
+          ? RHYTHM_ROOM + TRIPLET_ROOM
+          : RHYTHM_ROOM;
+      const lineHeight = top + staffHeight + rhythmRoom + LINE_SPACING;
       // Lines but the last fill the width (as printed tab does); a short last line keeps its size.
       const fill = Number.isFinite(room)
         ? room
@@ -350,8 +382,10 @@ export function tab() {
         line.y =
           i * lineHeight +
           (this.#roomLine >= 0 && i > this.#roomLine ? roomUnits : 0);
+        // (Nor does the line being written stretch: its notes would move with each one added.)
+        const last = i === lines.length - 1;
         const stretch =
-          lines.length > 1 && (i < lines.length - 1 || line.width > fill * 0.6)
+          lines.length > 1 && (!last || (!open && line.width > fill * 0.6))
             ? fill / line.width
             : 1;
         line.stretch = Math.max(1, stretch);
@@ -365,7 +399,7 @@ export function tab() {
           }
           x += (BAR_PAD / 2) * line.stretch;
         }
-        line.width = x - LEFT;
+        line.width = open && last ? Math.max(x - LEFT, fill) : x - LEFT;
       });
       this.#lines = lines;
 
@@ -417,6 +451,15 @@ export function tab() {
             );
         });
       });
+
+      if (rhythm)
+        for (const line of lines)
+          parts.push(
+            drawRhythm(tokens, line, {
+              bottom: lineY(line, strings),
+              middle: lineY(line, Math.ceil(strings / 2)),
+            }),
+          );
 
       let index = 0;
       tokens.forEach((token, t) => {
@@ -489,12 +532,13 @@ export function tab() {
           parts.push(
             `<g class="lab-tab-note" data-index="${index}" data-bar="${this.#barOf[index]}">${numbers.join("")}</g>`,
           );
+          if (rhythm) said.push(speakLength(token.beats));
           spoken.push(said.join(", "));
         } else {
           parts.push(
             `<g class="lab-tab-note lab-tab-rest" data-index="${index}" data-bar="${this.#barOf[index]}"></g>`,
           );
-          spoken.push("rest");
+          spoken.push(rhythm ? `${speakLength(token.beats)} rest` : "rest");
         }
         index++;
       });
@@ -514,7 +558,8 @@ export function tab() {
           height * scale;
         const unit = drawn / height;
         this.#roomTop = Math.round(
-          (lines[this.#roomLine]!.y + top + staffHeight + 16) * unit,
+          (lines[this.#roomLine]!.y + top + staffHeight + rhythmRoom + 16) *
+            unit,
         );
       } else this.#roomTop = null;
       this.#paint();
@@ -627,4 +672,101 @@ function labelOf(p: TabPosition) {
   if (p.mute) return "x";
   if (p.harmonic) return `<${p.fret}>`;
   return String(p.fret);
+}
+
+const at = (n: number) => Math.round(n * 100) / 100;
+const dot = (x: number, y: number, r = 1.3) =>
+  `<circle cx="${at(x)}" cy="${at(y)}" r="${r}" fill="currentColor" stroke="none"/>`;
+
+/**
+ * The rhythm of one line, as printed tab shows it: a stem under each note (none for a whole note, a short
+ * one for a half), flags or beams for eighths and shorter, joined within a beat, a dot, a triplet's 3; and
+ * the rests on the strings.
+ */
+function drawRhythm(
+  tokens: readonly TabToken[],
+  line: Line,
+  { bottom, middle }: { bottom: number; middle: number },
+) {
+  const top = bottom + 8;
+  const end = bottom + 20;
+  const parts: string[] = [];
+  for (const bar of line.bars) {
+    let beat = 0;
+    // Eighths and shorter next to each other in one beat share a beam.
+    let beamed: { x: number; flags: number }[] = [];
+    let beamBeat = -1;
+    const flush = () => {
+      const alone = beamed.length === 1;
+      beamed.forEach(({ x, flags }, i) => {
+        for (let f = 0; f < flags; f++) {
+          const y = end - f * 3.5;
+          const next = beamed[i + 1];
+          const before = beamed[i - 1];
+          if (alone)
+            parts.push(
+              `<path d="M${at(x)} ${y} q4 -1 4.5 -6" stroke-width="1.3"/>`,
+            );
+          else if (next && next.flags > f)
+            parts.push(
+              `<line x1="${at(x)}" x2="${at(next.x)}" y1="${y}" y2="${y}" stroke-width="2"/>`,
+            );
+          else if (!(before && before.flags > f))
+            parts.push(
+              `<line x1="${at(x)}" x2="${at(next ? x + 5 : x - 5)}" y1="${y}" y2="${y}" stroke-width="2"/>`,
+            );
+        }
+      });
+      beamed = [];
+    };
+    for (const column of bar.columns) {
+      const token = tokens[column.token];
+      if (!token || token.kind === "bar") continue;
+      const { value, dotted, triplet } = noteValue(token.beats);
+      const x = column.x;
+      const inBeat = Math.floor(beat + 1e-6);
+      beat += token.beats;
+      if (token.kind === "rest") {
+        flush();
+        parts.push(drawRest(x, middle, value));
+        if (dotted) parts.push(dot(x + 7, middle - 2));
+        continue;
+      }
+      if (value < 4)
+        parts.push(
+          `<line x1="${at(x)}" x2="${at(x)}" y1="${top}" y2="${value === 2 ? top + 6 : end}"/>`,
+        );
+      if (dotted) parts.push(dot(x + 4, top + 2));
+      if (triplet)
+        parts.push(
+          `<text x="${at(x)}" y="${end + 6}" stroke="none" style="font-size:7px">3</text>`,
+        );
+      if (value >= 1) {
+        flush();
+        continue;
+      }
+      if (inBeat !== beamBeat) flush();
+      beamBeat = inBeat;
+      beamed.push({ x, flags: value === 0.5 ? 1 : value === 0.25 ? 2 : 3 });
+    }
+    flush();
+  }
+  return `<g class="lab-tab-rhythm" fill="none" stroke="currentColor" stroke-width="1.1">${parts.join("")}</g>`;
+}
+
+/** A rest, centred on the string at `y`: a block for a whole or half, a squiggle for a quarter, hooks below that. */
+function drawRest(x: number, y: number, value: number) {
+  if (value >= 2)
+    return `<rect x="${at(x - 4)}" y="${value === 4 ? y : y - 4}" width="8" height="4" fill="currentColor" stroke="none"/>`;
+  if (value === 1)
+    return `<path d="M${at(x - 2)} ${y - 8} l4 5 q-4 3 0 7 q-5 -1 -2 4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const hooks = value === 0.5 ? 1 : value === 0.25 ? 2 : 3;
+  let path = `<path d="M${at(x + 3)} ${y - 5} L${at(x - 1)} ${y + 8}" stroke-width="1.3" stroke-linecap="round"/>`;
+  for (let i = 0; i < hooks; i++) {
+    const down = i * 4;
+    path +=
+      dot(x - 3 - i, y - 4 + down, 1.7) +
+      `<path d="M${at(x - 3 - i)} ${y - 3 + down} q3 2 ${at(6 - i * 0.3)} -2" stroke-width="1.1"/>`;
+  }
+  return path;
 }

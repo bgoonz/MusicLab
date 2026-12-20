@@ -16,7 +16,10 @@ import { downloadTool } from "../library/files";
 import type { LessonRecord } from "../services/lessons";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import { useThumbnailCapture } from "../tool/useThumbnailCapture";
-import { ExcerptPicker } from "../excerpts/ExcerptPicker";
+import {
+  ExcerptPicker,
+  type PassageFileOpener,
+} from "../excerpts/ExcerptPicker";
 import { PermissionBadges } from "../tool/PermissionBadges";
 import { AiBar } from "./AiBar";
 import { AiProgress } from "../app/AiProgress";
@@ -80,6 +83,11 @@ export function WorkshopPage() {
 
   /** A passage of music for tools with "excerpt": true (see ExcerptPicker). */
   const [excerpt, setExcerpt] = useState<Excerpt | null>(null);
+  const passageFile = useRef<PassageFileOpener | null>(null);
+  const openPassage = useCallback(
+    async (file: File) => passageFile.current?.(file),
+    [],
+  );
   const [source, setSource] = useState("");
   // The text last run or shown: when the editor differs, the typed code isn't in a saved version yet.
   const [cleanSource, setCleanSource] = useState("");
@@ -481,6 +489,7 @@ export function WorkshopPage() {
         <ExcerptPicker
           toolKey={`workshop:${tool.manifest.id}`}
           onChange={setExcerpt}
+          opener={passageFile}
         />
       )}
       <div
@@ -501,6 +510,7 @@ export function WorkshopPage() {
             onEvent={onEvent}
             onSnapshot={snapshot}
             excerpt={tool.manifest.excerpt ? excerpt : null}
+            openPassage={openPassage}
           />
         ) : (
           <div className={c("pg-stopped")}>

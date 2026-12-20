@@ -340,10 +340,7 @@ async function toolControls(page: Page) {
 }
 
 /** Controls a phone shows only after one press on a switch the desktop doesn't need, and which switch. */
-const PHONE_LEAVES_OUT: Record<string, string[]> = {
-  // Phones show the tab or the neck, switched by Tab | Neck above them.
-  "tab-riff-trainer": ["part #neck"],
-};
+const PHONE_LEAVES_OUT: Record<string, string[]> = {};
 
 for (const id of TEMPLATES) {
   test(`${id} keeps every desktop control on a phone`, async ({

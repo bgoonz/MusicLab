@@ -44,7 +44,8 @@ const ADDED_AFTER_1_0 = {
   ] as string[],
   // Chord charts (Task 11): a host that answers it says so in init (`mediaAnalyze`), so the SDK never
   // asks a 1.0 app, and Loop a Passage falls back to media.transcribe there.
-  requestMethods: ["media.analyze"] as string[],
+  // The passage picker's file (lab.reading.pickPassage): only asked of a host whose init says `pickPassage`.
+  requestMethods: ["media.analyze", "excerpt.open"] as string[],
 };
 
 describe("the 1.0 phone app and today's sandbox", () => {

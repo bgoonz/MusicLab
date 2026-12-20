@@ -426,6 +426,8 @@ lab-fretboard .lab-fret-none::before { display: none; }
 lab-fretboard .lab-fret.open:not([data-fret="0"]) { border-right-width: 2px; }
 lab-fretboard .lab-fret.open:not([data-fret="0"])::before { left: 50%; }
 lab-fretboard .lab-fret span { position: relative; display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 50%; }
+/* The open strings' names (strings): on the neck's own colour, so the string doesn't cross them out. */
+lab-fretboard:where([strings]) .lab-fret.open span { background: color-mix(in srgb, #b07a43 22%, var(--lab-surface)); color: var(--lab-ink); font-weight: 600; }
 lab-fretboard .lab-fret.active span, lab-fretboard .lab-fret.pressed span { background: var(--lab-accent); color: var(--lab-accent-ink); }
 lab-fretboard .lab-fret.good span { background: var(--lab-good); color: var(--lab-good-ink); }
 lab-fretboard .lab-fret.bad span { background: var(--lab-bad); color: var(--lab-bad-ink); }

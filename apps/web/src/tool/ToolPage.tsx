@@ -391,6 +391,7 @@ export function ToolPage() {
             onSnapshot={snapshot}
             onActivity={freePlay}
             onFullPageSlot={passage.onFullPageSlot}
+            openPassage={passage.openFile}
             bar={bar}
             {...(loaded.kind === "template"
               ? { openTool: templateOpener("template", loaded.file, navigate) }

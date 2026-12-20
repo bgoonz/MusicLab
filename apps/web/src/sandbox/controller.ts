@@ -14,6 +14,7 @@ import {
   MemoryRequestSchema,
   ViewRequestSchema,
   LinkOpenRequestSchema,
+  ExcerptOpenRequestSchema,
   ToolOpenRequestSchema,
   mayOpenLink,
   openableLink,
@@ -217,6 +218,11 @@ export interface SandboxOptions {
     can: (file: string) => boolean;
     open: (file: string, settings: SettingValues | undefined) => void;
   };
+  /**
+   * lab.reading.pickPassage: give a score file chosen in the tool to the page's passage picker. Rejects, with
+   * words for the musician, when it can't be read. Without it, the page has no picker.
+   */
+  openPassage?: (file: File) => Promise<void>;
   /**
    * The app draws a Settings button above the tool, so on a phone the tool's settings and "How to use" may
    * move into a panel it opens (sendPanel). Off where there is no bar (the tuner popup).
@@ -964,6 +970,7 @@ export class SandboxController {
           mediaOpen: true,
           ...(this.#options.mediaLink ? { mediaLink: true } : {}),
           ...(this.#options.transcribeMedia ? { mediaLines: true } : {}),
+          ...(this.#options.openPassage ? { pickPassage: true } : {}),
           // Headset and lock-screen Play and Stop through the browser (pass 3 H2); the phone app has its own.
           ...(IS_NATIVE ? {} : { mediaSession: true }),
         });
@@ -1462,6 +1469,14 @@ export class SandboxController {
         if (!this.#pressedInTool()) return respond(true, false);
         opener!.open(parsed.data.file, parsed.data.settings);
         return respond(true, true);
+      }
+      if (method === "excerpt.open") {
+        const parsed = ExcerptOpenRequestSchema.safeParse(params);
+        const open = this.#options.openPassage;
+        if (!parsed.success || !open)
+          return respond(false, undefined, "Files can't be opened here.");
+        await open(parsed.data.file);
+        return respond(true);
       }
       if (method === "view") {
         const parsed = ViewRequestSchema.safeParse(params);

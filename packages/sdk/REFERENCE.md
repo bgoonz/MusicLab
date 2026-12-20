@@ -1364,6 +1364,11 @@ offset and a performance that's steadily a little late are allowed for.
   (chords keep their top note; first part, staff and voice; repeats played once; grace notes, chord
   symbols and lyrics skipped; MIDI rounded to sixteenths). Errors are readable. For several parts or a
   choice of bars, `"excerpt": true` and the app's passage picker read the whole score.
+- `await lab.reading.pickPassage(file)` (with `"excerpt": true`) gives a file the musician chose or dropped in
+  the tool to that picker, which also reads Guitar Pro and text tab. A short file with one part is used at once;
+  otherwise the picker above the tool asks for the part and bars. The tool then starts again with it as
+  `lab.excerpt`. It rejects with words to show when the file can't be read. Show the button only where
+  `lab.reading.canPickPassage` is true.
 - `lab.reading.abc(text)` does the same for ABC written into the tool (built-in tunes);
   `lab.reading.passage({ title, meter: { beats, unit }, key, clef, tempo, notes: [{ start, length, midi }] })`
   for a melody written as data.
@@ -1972,11 +1977,11 @@ are the colour of a lit piano key (keys stay white and black in both themes), ha
 | `<lab-beats clock beats editable levels="X..-">` | `clock` lights beats automatically; during a count-in the lit dot shows its number. Each beat has a level: accent (big dot), normal, or silent (dashed ring); beat 1 is the accent by default, and `levels` sets them, one character a beat (`X` accent, `.` normal, `-` silent). With `editable` each dot is a button: tapping it goes normal → accent → silent, as on a metronome app | `.highlight(i, { dim })`, `.clear()`, `.levels` (array of 2/1/0, one per beat; set it to restore saved ones), `.level(beat)` (wraps); `change` → `{ levels, beat }`. Play the click from it: `const level = beats.level(beat); if (level) lab.sound.click(time, { accent: level === 2 })` |
 | `<lab-pads rows="Kick,Snare" steps="16" pattern="x...\|..X.">` | `x` on, `X` accent | `.value` (rows × steps of 0/1/2), `.highlight(step)`, `.clear()`; `change`. A pad keeps focus as it cycles, and screen readers hear "accent" |
 | `<lab-keyboard from="C4" to="B5" sound instrument="piano" labels="c\|all\|none" names key middle-c midi fill computer-keys="off">` | `sound` plays pressed keys; `midi` also takes keys from a MIDI keyboard (after `lab.midi.start()`). `names` labels the keys in a naming system from `lab.theory.namingSystems` (`solfege`, `movable-do` with `key`, `german`, `integer`…); `middle-c="3"` or `"5"` numbers octaves the other common way | `.highlight(notes, "active"\|"good"\|"bad"\|"hint")`, `.clear(mark?)`, `.held` (MIDI numbers down now); `note` → `{ note, midi, pitchClass, source: "pointer" \| "midi" \| "keys" }`, `note-off` → the same when a key is let go. Plays from the computer keyboard (A–' and W E T Y U O P, Z/X octave; see Shortcut keys); `computer-keys="off"` for a keyboard that's only a picture. A keyboard wider than the screen shows whole octaves with Lower / Higher buttons; `fill` shows as many keys as fit instead (ten on a phone), so a chord across two octaves stays in view |
-| `<lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" starts sound labels names key>` | string 0 = lowest (players call the highest string 1; the board's labels do). Inlays, fret numbers and arrow-key play are built in. `starts` gives each string's first fret, for a banjo's short fifth string: `tuning="G4 D3 G3 B3 D4" starts="5 0 0 0 0"` (its open G sounds at fret 5, and fret 7 on it is A4). `names`/`key` label notes as on `<lab-keyboard>`. Set the attributes before it's added to the page; to change them, make a new one | `.mark({ string, fret } \| "A" \| "A3", mark)`, `.clear(mark?)`; `note` → `{ string, fret, note, midi, pitchClass }` |
+| `<lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" starts sound labels names key>` | string 0 = lowest (players call the highest string 1; the board's labels do). Inlays, fret numbers and arrow-key play are built in. `starts` gives each string's first fret, for a banjo's short fifth string: `tuning="G4 D3 G3 B3 D4" starts="5 0 0 0 0"` (its open G sounds at fret 5, and fret 7 on it is A4). `names`/`key` label notes as on `<lab-keyboard>`. Set the attributes before it's added to the page; to change them, make a new one. `strings` names the open strings at the nut, without naming every fret | `.mark({ string, fret } \| "A" \| "A3", mark)`, `.clear(mark?)`; `note` → `{ string, fret, note, midi, pitchClass }` |
 | `<lab-staff notes="C4 E4+G4 \| z" clef key meter scale tab tuning capo labels split>` | `+` joins a chord, `z` is a rest, `:2` after one makes it two beats long. `clef="grand"` for the piano's two staves (`split` sets the dividing note), `labels` for text under the notes | `.show(notes, labels?)`, `.labels`; or set `abc` for raw ABC |
 | `<lab-staff-input value="E4 G4:2" clef key meter rhythm split>` | The musician writes notes (below); `clef="grand"` gives both staves, a tap writing on the staff it lands on | `.value` (text as `<lab-staff notes>` takes), `.notes` → `[{ pitches, midi, beats, rest }]`, `.clear()`; `change` → `{ value, notes }` |
 | `<lab-staff-input key-signature value="F# C#" clef>` | The musician writes a key signature (below) | `.value` (`"F# C# G#"`, in the order written), `.signature` → `{ accidentals, sharps, flats, inOrder, key, minor }`, `.clear()`; `change` → `{ value, signature }` |
-| `<lab-tab notes="3@6 G3@4 \| C3@5+E3+G3:2 z 5@3h 7@3" tab="guitar" tuning capo written scale bars-per-line numbers>` | Guitar or bass tab on its own, each note on the string given, with bends, slides, hammer-ons, pull-offs, vibrato, dead notes, palm mutes and harmonics, wrapped into numbered lines (below) | `.show(notes)`, `.notes` → `[{ positions: [{ string, fret, midi, bend?, hammer?, pull?, slide?, vibrato?, mute?, palmMute?, harmonic? }], midi, beats, rest, bar }]`, `.bars`, `.lines`, `.highlight(i, mark)`, `.clear()`, `.loop(from, to)`, `.playing(bar)` (soft shading on the bar being played; `null` clears), `.barElement(bar)` (that shading, to scroll to), `.cursor(i, string)`, `.room(px)`, `.roomTop`, `.noteElement(i)`, `pick` event |
+| `<lab-tab notes="3@6 G3@4 \| C3@5+E3+G3:2 z 5@3h 7@3" tab="guitar" tuning capo written scale bars-per-line numbers rhythm open>` | Guitar or bass tab on its own, each note on the string given, with bends, slides, hammer-ons, pull-offs, vibrato, dead notes, palm mutes and harmonics, wrapped into numbered lines (below) | `.show(notes)`, `.notes` → `[{ positions: [{ string, fret, midi, bend?, hammer?, pull?, slide?, vibrato?, mute?, palmMute?, harmonic? }], midi, beats, rest, bar }]`, `.bars`, `.lines`, `.highlight(i, mark)`, `.clear()`, `.loop(from, to)`, `.playing(bar)` (soft shading on the bar being played; `null` clears), `.barElement(bar)` (that shading, to scroll to), `.cursor(i, string)`, `.room(px)`, `.roomTop`, `.noteElement(i)`, `pick` event |
 | `<lab-score abc="…" clock start-bar="0" selectable hide="current" layout="line" tab="guitar">` (or `notes`, `clef`, `key`, `meter`, `length`, `tuning`, `capo` like `<lab-staff>`) | Interactive score (below) | `.notes`, `.expected()`, `.mark(result)`, `.highlight()`, `.clear()`, `.select()`, `.selection`, `.measureBox(m)`; `select` → `{ from, to }`, `render` |
 | `<lab-sheet controls picker wait instrument="piano">` | A whole MusicXML score from a notation program (several parts, pages, repeats), drawn properly and played with a cursor (below). For short generated passages use `<lab-score>` | `await .load(text \| File \| bytes)` → `{ title, bars, parts, staves, bpm }`, `.play({ from, to, loop, countIn, click, rate, ramp, rampTo })`, `.stop()`, `.configure(options)`, `.options`, `.wait({ from, to, loop, parts })`, `.expected`, `.mute(part, on)`, `.isolate({ part, staff } | null)`, `.isolated`, `.zoom`, `.layout`, `.setFullPage(on)`, `.fullPage`, `.info`, `.xml`, `.fileName`, `.playing`; `load`, `layout`, `move` → `{ bar, pass, rate, notes }`, `played` → `{ midi, result }`, `isolate` → `{ isolated, name }`, `stop` → `{ right, wrong }` after wait mode |
 | `<lab-lanes source="media" seconds="8" editable>` (`source` is `media`, `video` or `clock`; without one, set `.time`) | Timed chords, lyrics or cues in named lanes, sliding past a playhead a quarter of the way in; what's sounding is highlighted (`aria-current`). Tapping an item seeks the player there. With `editable`, a focused item moves with ← → (Shift: a second) and Delete removes it | `.show([{ name, items: [{ time, end?, text, words? }] }])` (seconds; an item lasts until the next unless it has `end`; a lyric line can add `words: [{ time, text }]`, each word's start in seconds, and the word being sung lights up karaoke-style, `.lab-lane-word-current`, with those already sung `.lab-lane-word-sung`; screen readers hear the line, not each word), `.place(lane, text, time = now)` to tap chords in while listening, `.seek(s)`, `.time`, `.lanes`; `seek` → `{ time }`, `change` → `{ lanes }` (save them with `lab.save`) |
@@ -2037,7 +2042,7 @@ as players number them: 1 is the highest. Each word of `notes` is one of:
 - `G3@4`: G3 on string 4 (here fret 5).
 - `G3`: G3 on the highest string that can play it, as `<lab-staff tab>` places notes.
 - `+` joins a chord (`3@5+2@4+0@3`), `z` is a rest, `|` a bar line, and `:2` after any of them
-  makes it two beats long (lengths only space the numbers out; tab has no rhythm).
+  makes it two beats long. Lengths only space the numbers out, unless `rhythm` draws them.
 
 Letters after the string mark how a note is played (the same names as `lab.excerpt`'s `frets`):
 
@@ -2067,6 +2072,23 @@ exactly that many bars on each line. With more than one line, each line starts w
 number (`numbers="false"` hides them). `.bars` is the number of bars, `.lines` how many lines are
 drawn now, and each of `.notes` has its `bar` (from 0). `.notes` is the same array until the notes
 change, so reading `tab.notes[i]` in a loop is cheap; copy a note before changing it.
+
+**Rhythm.** Add `rhythm` to draw the lengths under the strings: stems, beams for eighths and sixteenths within a
+beat, dots, a 3 for triplets, and rests on the strings. Screen readers then hear each length too.
+
+**Writing.** Add `open` while the musician writes: the tab ends with an empty place for the next note, which
+`.cursor(tab.notes.length, string)` marks (a press there fires `pick` with that index). `.text(notes, { bar })`
+turns `[{ positions: [{ string, fret, … }], beats }]` (as `.notes` gives; no positions is a rest) back into `notes`
+text, adding a bar line every `bar` beats, so a writer only ever adds, changes or removes notes:
+
+```js
+const notes = tab.notes.slice();
+board.addEventListener("note", ({ detail }) => {
+  notes.push({ positions: [{ string: 6 - detail.string, fret: detail.fret }], beats: 0.5 }); // the neck counts from 0 = lowest
+  tab.show(tab.text(notes, { bar: 4 }));
+  tab.cursor(notes.length, 6 - detail.string);
+});
+```
 
 **Practice and editing.** `.loop(from, to)` shades bars `from`–`to` (from 0) as a loop; `.loop(null)`
 clears it. `.cursor(index, string)` draws an editing cursor on note `index`, string `string`, and
