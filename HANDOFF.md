@@ -23,7 +23,6 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
   [Pick up here](#pick-up-here-19-december-2026-2220-local).
   - Orchestrator (Claude Opus, main chat, 20 Dec): releasing items 2, 3 and 5 of Pick up here in order from `~/Developer/pl-release-main` (env files in place). Now: page-reload fix's `npm run checks -- release` running on `779be262` in its worktree (log `/tmp/claude-501/s/815034057587/scratchpad/checks-reload.log`). Library link: main merged in (`82e37cdb`), reviewed, suite next. Transcription (item 4) stays with its own T3 Code session.
   - Your tools link in the Library (T3 Code): `claude/your-tools-in-library`, `~/Developer/pl-your-tools-link`.
-  - Song Studio transcription (Fable stopped 20 Dec ~04:20 UTC): **merged to main at `81c8c707`, not deployed.** The orchestrator finishes it: item 4 of Pick up here.
   - Template refactor, round 4: `claude/template-refactor-511756`, `.claude/worktrees/fervent-sanderson-6df882`.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
@@ -41,21 +40,7 @@ and deploy. Don't start a release while another is testing: at load 400 the suit
 2. **Page-reload fix:** live on app `85eb20da` (20 Dec 03:59 UTC); full suite passed on `779be262`. Branch tagged `archive/claude/hopeful-albattani-e8e00c`. Done.
 3. **Your tools link** (`8b12503e`, T3 Code): a link beside Build on the Library in place of the sidebar entry. Its
    test state isn't known here; ask T3 Code or run the suite.
-4. **Song Studio transcription**: merged to main at `81c8c707` (branch `claude/song-transcription`, worktree
-   `~/Developer/pl-transcription`, clean). **Not deployed.** Parts: **sandbox, then app**; the Worker is not touched.
-   - Tested: on the branch at `fdd3d678` the release checks passed except 4 browser tests under load, all 4 green
-     when rerun alone (`delete-restore:225`, `print-and-rows:24`, `recovery:79`, `templates:1045`); none in Song Studio.
-   - The release checks on merged main `81c8c707` were started at 04:13 UTC from the main checkout and may have died
-     with the session: read `node scripts/checks.mjs list 81c8c707`. Standard checks passed there. A `browser-full`
-     line saying "FAILED … 0s" never finished: run `npm run checks -- release` again. Rerun any failure alone before judging.
-   - Then: `node scripts/deploy.mjs row sandbox,app "Song Studio writes every struck note, and you can tap the beat"
-     --notes "Roll back together or apart: the app sends lines.struck, optional both ways; saved songs gain taps, one, scale in fix, ignored by older code"`,
-     then `node scripts/deploy.mjs release sandbox,app`. Preflight for sandbox passed at `81c8c707`.
-   - After: in Song Studio open a strummed guitar recording, check each strum is written; Fix timing, Play, tap 8
-     beats, check the page refits. Then remove the Who is on what line. What is built, measured and open is in the
-     branch's entry under **Latest** and in `tests/bench/guitarset/errors.md`.
-   - Next work, not tonight: Beat This! small as the automatic starting beat; a best-path carry of tapped beats in
-     place of the greedy one; 12/8. MuScriptor is dropped (non-commercial weights, no better on real guitar).
+4. **Song Studio transcription:** live on sandbox and app `a5b347ad` (20 Dec 04:33 UTC), golden path 21 of 21; Bryan OK'd it. Done.
 5. **Template refactor** (`4e76506c`, main `f7aa7357` merged in). **Not ready to release.** Bryan's feedback word for
    word, what is done, left and untested, and the next step are in
    `docs/log/2026-12-20-template-refactor-state.md` on that branch. The phone-fit spec was stopped part-way with 14
