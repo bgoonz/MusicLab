@@ -15,12 +15,12 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Now
 
-- **Live** (20 Dec, 17:07 UTC): sandbox and app `62f462fd` (template round 4: seven tools off the list, reworked templates, automatic sound check, every tool fits a phone; checked live), Worker `cfd2e22e`, golden path 21 of 21. Also live: card fix, page-reload fix, Song Studio transcription, Your tools from the Library, metronome with no flashing, mic on AI prompts. Every deploy has a row in [docs/rollback.md](docs/rollback.md).
+- **Live** (20 Dec, 21:37 UTC): sandbox, Worker and app `7145e705`: Song Studio's Notes by MuScriptor (free up to 2,000 songs a month), a part per instrument, the loading spinner, and the four test-trim tool fixes (see Latest). Before it, template round 4 on `62f462fd`, golden path 21 of 21. Also live: card fix, page-reload fix, Song Studio transcription, Your tools from the Library, metronome with no flashing, mic on AI prompts. Every deploy has a row in [docs/rollback.md](docs/rollback.md).
 - **Who is on what** (one line each; add yours before you start, remove it when you stop). All paused on 19 Dec,
   about 22:20 local, when Bryan switched Claude accounts. State and order are in
   [Pick up here](#pick-up-here-19-december-2026-2220-local).
   - Claude Opus (side session, 20 Dec): the four tool bugs test trim round 2 found, plus Polyrhythm Tap and Staff Reader phone fit; branch `claude/trim-tool-bugs`, worktree `~/Developer/pl-trim-bugs`.
-  - Orchestrator (Claude Opus, main chat, 20 Dec): everything finished is live (`62f462fd`). Song Studio stems stack (`claude/muscriptor-local` `6925db5d`, `~/Developer/pl-stems-view`) is Bryan's ongoing Song Studio work: full suite passed on `6925db5d`, but merging main now conflicts in `packages/sdk/src/index.ts`, `packages/protocol/src/messages.ts`, `apps/sandbox/src/run.ts`, `apps/web/src/sandbox/ToolFrame.tsx`, `controller.ts` (template round 4). Not merged; left to the Song Studio session.
+  - Orchestrator (Claude Opus, main chat, 20 Dec): everything finished is live (`62f462fd`). The Song Studio stems stack was merged by the Song Studio session (`0f163762`) and is live on `7145e705`.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
@@ -56,7 +56,9 @@ item 1 is live.
 
 ## Recent
 
-- 20 Dec — Bryan's section E decisions written into [docs/human-tasks.md](docs/human-tasks.md) (docs only). Queued, each its own branch and `land`: free AI cap $30, E18, E1, E2, E6, E7, E12 phone polish, Song Studio extras. Detail in `4e040510`.
+- 20 Dec — Song Studio: Notes by MuScriptor live on `7145e705` (merged `0f163762`; Modal `practice-lab-notes`, free with caps, off switch `NOTES_MONTHLY_MAX`). Waiting for Bryan's live test; BS-RoFormer separation left uncommitted on `claude/muscriptor-local`. Detail in `9ea7e802`.
+- 20 Dec — Bryan's decisions on section E of the task list, written under each item in
+  [docs/human-tasks.md](docs/human-tasks.md); eight items queued for their own branches. Detail in `4e040510`.
 - 21 Dec — Land queue, landed as `4ae8851f`: `npm run land -- <parts|none> "<what>"` is the only way onto main (one
   landing at a time, release checks once on the landed commit, counted from the last passing release; one release
   suite at a time). On a branch run only `npm run checks` and `npm run e2e:changed`. Watch `land.jsonl` and
@@ -88,9 +90,6 @@ item 1 is live.
   one Library query: 705–857 ms sooner on a first visit). Next there: a smaller app shell for practice links.
 - 19 Dec — Cursor shipped the Polyrhythm Trainer microphone default on phones and fixed the Tuner hold test.
   Timing Trainer and Groove Pads still mention Space on phones. Rhythm Reading and Trade Fours open on tap.
-- 19 Dec: one handoff and short rules; U8 and the Android guest preview merged. Git has the detail.
-- 19 Dec, earlier: orchestrator era. Many parallel sessions, claims, resume files and `docs/status.md`. Its
-  last state is in [docs/status.md](docs/status.md) and [docs/resume/](docs/resume/README.md) (both retired).
 
 ## Latest
 
