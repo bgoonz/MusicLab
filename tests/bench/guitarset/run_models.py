@@ -4,7 +4,9 @@
 
 <system>: guitar-gaps (xavriley/midi-transcription-models, the hf_midi_transcription guitar checkpoint),
 dettato (pip `dettato`, pitched part only: the audio goes in at 16 kHz so its drum model is skipped),
-beat-this-final0 / beat-this-small0 (Beat This!, dbn=False). <jobs.json>: [[id, wav path], ...].
+beat-this-final0 / beat-this-small0 (Beat This!, dbn=False), muscriptor-small|medium|large (pip `muscriptor`,
+GATED weights: needs `hf auth login` after accepting the conditions; see muscriptor.md; private measurement only).
+<jobs.json>: [[id, wav path], ...].
 Writes <out dir>/<id>.json: {"notes": [{midi,time,duration,velocity}], ...} or {"beats", "downbeats"},
 with the seconds the model took ("secs") and the audio's length ("audio_secs"). Skips clips already done.
 Env paths: see bench.ts (MODELS) and the report's "How to rerun".
@@ -90,13 +92,58 @@ elif system.startswith("beat-this-"):
     def run(path):
         beats, down = f2b(path)
         return {"beats": [float(b) for b in beats], "downbeats": [float(d) for d in down]}
+elif system.startswith("muscriptor-"):
+    # Official load only: TranscriptionModel.load_model("small") -> hf_hub_download("MuScriptor/muscriptor-small").
+    # Its beats are Beat This! final0 (dbn=False) from the repo's own asset, not a separate beat model.
+    import io
+    from muscriptor.events import NoteEndEvent, NoteStartEvent
+    from muscriptor.transcription_model import TranscriptionModel
+    from muscriptor.utils.midi import ExportOptions
+    from muscriptor.utils.beats import BeatDetectionError, BEAT_CHECKPOINT_URL
+    from muscriptor.utils.download import download_if_necessary
+    import numpy as np
+    model = TranscriptionModel.load_model(system[len("muscriptor-"):], device=device if device != "cpu" else "cpu")
+
+    def run(path, key=None):
+        events = list(model.transcribe(path))
+        starts = {e.index: e for e in events if isinstance(e, NoteStartEvent)}
+        notes = []
+        for e in events:
+            if isinstance(e, NoteEndEvent):
+                s0 = starts[e.start_event_index]
+                notes.append({"midi": int(s0.pitch), "time": float(s0.start_time),
+                              "duration": float(e.end_time - s0.start_time), "velocity": 0.8,  # the model gives none
+                              "instrument": s0.instrument})
+        notes.sort(key=lambda n: (n["time"], n["midi"]))
+        r = {"notes": notes}
+        grid = None
+        try:
+            grid = model.detect_beat_grid_for(path, "true")
+        except BeatDetectionError as e:
+            r["grid_error"] = str(e)
+        if grid is not None:
+            from beat_this.inference import Audio2Beats
+            wav = model._load_wav(path, None)
+            raw_b, raw_d = Audio2Beats(checkpoint_path=str(download_if_necessary(BEAT_CHECKPOINT_URL)),
+                                       device="cpu", dbn=False)(wav.mean(dim=0).numpy(), 16000)
+            onsets = [e.start_time for e in events if isinstance(e, NoteStartEvent)]
+            g = grid.with_onset_delay(onsets)
+            r.update(beats=[float(b) for b in raw_b], downbeats=[float(d) for d in raw_d],
+                     regular_beats=[float(b) for b in g.beats], meter=g.beats_per_bar,
+                     tempo={"bpm": g.bpm, "steady": g.steady, "first_downbeat": g.first_downbeat,
+                            "onset_delay": g.onset_delay, "beat_subdivision": g.beat_subdivision})
+        if key:
+            for suffix, opts in (("raw", ExportOptions()), ("quantized", ExportOptions(quantize=True))):
+                data = model.events_to_midi_bytes(iter(events), beat_grid=g if grid is not None else None, export=opts)
+                open(os.path.join(out, f"{key}.{suffix}.mid"), "wb").write(data)
+        return r
 else:
     sys.exit(f"unknown system {system}")
 
 for key, path in todo:
     t0 = time.time()
     try:
-        r = run(path)
+        r = run(path, key) if system.startswith("muscriptor-") else run(path)
     except Exception as e:  # noqa: BLE001
         print(f"FAILED {key}: {e!r}", flush=True)
         continue
