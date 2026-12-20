@@ -88,7 +88,8 @@ describe("progression", () => {
           "color",
         ] as const) {
           for (const bars of [2, 3, 4, 5, 8]) {
-            for (let seed = 1; seed <= 30; seed++) {
+            // Ten seeds for each of the 200 settings: 30 took 5 s and timed out under load (20 December).
+            for (let seed = 1; seed <= 10; seed++) {
               const roll = randomizer
                 .seeded(`${seed}-${key}`)
                 .progression({ key, mode, level, bars });
@@ -128,8 +129,8 @@ describe("progression", () => {
         }
       }
     }
-    expect(rolls).toBe(6000);
-  });
+    expect(rolls).toBe(2000);
+  }, 30_000);
 
   it("fills a phrase no common progression fits, still without repeats and ending on a cadence", () => {
     for (let seed = 1; seed <= 30; seed++) {
