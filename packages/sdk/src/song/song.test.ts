@@ -885,8 +885,8 @@ describe("strummed chords (strums: true)", () => {
     expect(ticks(lower).filter((t) => t >= 192)).toEqual([192]);
     expect(at(lower, 192)).toEqual([57]);
     expect(at(upper, 192)).toEqual([60, 64, 69]);
-    // One strum is one note on the page, which is at most a bar long (the tie over the next three bars is not written).
-    expect(lower.notes.find((n) => n.start === 192)!.length).toBe(48);
+    // The strum lasts until its chord stops: four bars, 192 ticks.
+    expect(lower.notes.find((n) => n.start === 192)!.length).toBe(192);
   });
 
   it("writes the next chord's strum, played an eighth early, with that chord's pitches", () => {
@@ -910,6 +910,39 @@ describe("strummed chords (strums: true)", () => {
     expect(
       lower.notes.filter((n) => n.start >= early[0]! && n.midi === 48),
     ).toEqual([]);
+  });
+
+  it("keeps a short length and a rest when the strings stop after a strum", () => {
+    // Strums on beat 1 and 4 of each bar: each sounds 150 ms, then two beats of silence (to beat 3, and to the bar).
+    const times = every(8, 2).flatMap((bar) => [bar, bar + 1.5]);
+    const score = songScore(strum(times, GM6, 0.15), null, null, options);
+    const [, lower] = parts(score);
+    expect(ticks(lower).slice(0, 4)).toEqual([0, 36, 48, 84]);
+    expect(
+      lower.notes.filter((n) => n.start === 0).every((n) => n.length <= 6),
+    ).toBe(true);
+    expect(
+      lower.notes.filter((n) => n.start === 36).every((n) => n.length <= 6),
+    ).toBe(true);
+  });
+
+  it("a stray pitch starting with a strum ahead of the beat", () => {
+    // Bars of C then Am; the first Am strum comes 0.2 s early and a stray F#3 (54, not in either chord)
+    // starts with it.
+    const notes = [
+      ...strum(every(16, 0.5), C),
+      ...strum([7.8, ...every(15, 0.5, 8.5)], AM),
+      { midi: 54, time: 7.8, duration: 0.18, velocity: 0.7 },
+    ];
+    const score = songScore(notes, null, null, options);
+    const [upper, lower] = parts(score);
+    const early = ticks(lower).filter((t) => t > 180 && t < 192)[0]!;
+    // The strum is written with the Am pitches only; the stray pitch is written nowhere.
+    expect(at(lower, early)).toEqual([57]);
+    expect(at(upper, early)).toEqual([60, 64, 69]);
+    expect([...upper.notes, ...lower.notes].some((n) => n.midi === 54)).toBe(
+      false,
+    );
   });
 
   it("writes a bass note alone on beat 1, then chords on beats 2, 3 and 4", () => {
@@ -986,13 +1019,10 @@ describe("strummed chords (strums: true)", () => {
       }
     });
 
-    it("has the first strum twice out of reduceChords (one tick before the first bar), and oneVoice drops the copy", () => {
+    it("writes the first strum once out of reduceChords too, one tick before the first bar", () => {
       // The score reads a pickup of 6 ticks here. The first strum (time 0) lies in the half bar before the
-      // first bar, where nothing sounds long enough to be a chord, but it is within 6 ticks of the half
-      // bar after it, so step 6 of reduce.ts writes it as that half bar's chord: four pitches at tick -6.
-      // The lines-between-the-chords pass then meets the same four notes in the chordless half bar and
-      // writes each as a note of its own at tick -6 too. The copies are the same note (same start, length,
-      // time, duration and velocity), and songScore's oneVoice keeps the first of each pitch.
+      // first bar and is written as the next half bar's chord (struck ahead of the beat). Its notes are not
+      // written again by the lines pass: each pitch is there once.
       const joined = joinNotes(long);
       const rhythm = findRhythm(joined, {
         beats: [],
@@ -1003,24 +1033,15 @@ describe("strummed chords (strums: true)", () => {
       })!;
       expect(rhythm.pickup).toBe(6);
       const reduced = reduceChords(joined, rhythm, { strums: true });
-      const first = reduced.filter((n) => n.start === -6);
-      expect(first.map((n) => n.midi)).toEqual([
-        43, 43, 52, 52, 58, 58, 62, 62,
+      expect(reduced.filter((n) => n.start === -6).map((n) => n.midi)).toEqual([
+        43, 52, 58, 62,
       ]);
-      expect(first[0]).toEqual(first[1]);
-      expect(first[2]).toEqual(first[3]);
-      // No other tick has a pitch twice.
       const seen = new Set<string>();
-      for (const n of reduced.filter((n) => n.start !== -6)) {
+      for (const n of reduced) {
         const key = `${n.start}:${n.midi}`;
         expect(seen.has(key)).toBe(false);
         seen.add(key);
       }
-      // Harmless as the notes are identical; the score has each pitch once at -6.
-      const lower = parts(songScore(long, null, null, options))[1];
-      expect(
-        lower.notes.filter((n) => n.start === -6).map((n) => n.midi),
-      ).toEqual([43, 52, 58]);
     });
   });
 });
@@ -1472,9 +1493,9 @@ describe("toMidiSong", () => {
       expect(r.ons.some((o) => o.tick % 120 !== 0)).toBe(true);
     });
 
-    it("cannot place a note before the file's first beat: the first strum, struck before the page's first beat, is moved to it", () => {
-      // KNOWN LIMIT (reported 19 December): with no pickup the file has no lead, so a first strum played
-      // 17 ms before the fitted first beat (tick -0.38) is written at beat 0, 17 ms late, and shortened.
+    it("gives a bar of lead when a strum is struck before the page's first beat, and keeps its time", () => {
+      // The first strum is 17 ms before the fitted first beat (tick -0.38) with no pickup: the file starts
+      // a bar earlier so it is not clamped to beat 0.
       const chord = [43, 52, 58, 62];
       const played = Array.from(
         { length: 16 },
@@ -1490,9 +1511,17 @@ describe("toMidiSong", () => {
       });
       expect(score.pickup).toBe(0);
       expect(score.tickAt!(0.51)).toBeLessThan(0);
-      const lower = toMidiSong(score, { performance: true }).tracks[1]!
-        .notes as { beat: number }[];
-      expect(lower[0]!.beat).toBe(0);
+      const r = perform(played, score);
+      expect(r.ons).toHaveLength(64);
+      withinThreeMs(r);
+      // The first strum is a hair before the file's fourth beat; bar lines are still the score's.
+      expect(r.ons[0]!.tick).toBeLessThan(4 * MIDI_PPQ);
+      expect(r.ons[0]!.tick).toBeGreaterThan(4 * MIDI_PPQ - 40);
+      for (let bar = 0; bar < 4; bar++)
+        expect(r.midi.seconds((4 + bar * 4) * MIDI_PPQ) + r.offset).toBeCloseTo(
+          score.timeOf!(bar * 48),
+          2,
+        );
     });
   });
 });

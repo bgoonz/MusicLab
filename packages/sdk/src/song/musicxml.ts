@@ -300,9 +300,26 @@ export function toMidiSong(
   options: { performance?: boolean } = {},
 ) {
   const perBar = barTicks(score.meter);
-  const lead = score.pickup > 0 ? perBar : 0;
   const { timeOf, tickAt } = score;
   const played = Boolean(options.performance && timeOf && tickAt);
+  // A note played just ahead of the first bar line (a first strum a little early) needs room before it.
+  const earliest = played
+    ? Math.min(
+        0,
+        ...score.parts.flatMap((part) => [
+          ...part.notes.map((n) =>
+            n.time !== undefined ? tickAt!(n.time) : n.start,
+          ),
+          ...(part.hits ?? []).map((h) =>
+            h.time !== undefined ? tickAt!(h.time) : h.start,
+          ),
+        ]),
+      )
+    : 0;
+  const lead = Math.max(
+    score.pickup > 0 ? perBar : 0,
+    Math.ceil((-earliest - 0.05) / perBar) * perBar,
+  );
   const quarter = (tick: number) => Math.max(0, (tick + lead) / TICKS);
   const tracks = score.parts.map((part) => ({
     name: part.name,

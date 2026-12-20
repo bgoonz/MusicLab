@@ -115,6 +115,8 @@ export function reduceChords(
   const usual = velocities[Math.floor(velocities.length / 2)] ?? 0;
   // Where each chord is struck.
   const strums: Strum[] = [];
+  /** Notes written as part of a strum: not written again as a line. */
+  const inStrum = new Set<TranscribedNote>();
   if (options.strums) {
     for (const m of moments(notes)) {
       const at = rhythm.ticksAt(m.time);
@@ -141,6 +143,7 @@ export function reduceChords(
           : loudest >= usual && end - m.time >= LINE_SECONDS;
       if (!strum) continue;
       const pitches = fits.length >= STRUM ? windows[window]!.chord! : fits;
+      for (const n of heard) inStrum.add(n);
       const last = strums.at(-1);
       if (last && m.time - last.time < STRUM_APART && last.window === window) {
         // The rest of one slow strum.
@@ -153,6 +156,8 @@ export function reduceChords(
     }
   }
   const struck = new Set(strums.map((s) => s.window));
+  /** Where the chord of each window stops (ticks): a strum left ringing lasts until then. */
+  const chordEnd = new Map<number, number>();
   const same = (a: number[], b: number[]) =>
     a.length === b.length && a.every((midi, i) => midi === b[i]);
   for (let i = 0; i < windows.length; ) {
@@ -171,6 +176,7 @@ export function reduceChords(
     // No strum heard anywhere in it: the chord once, held.
     let held = true;
     for (let w = i; w < end; w++) if (struck.has(w)) held = false;
+    for (let w = i; w < end; w++) chordEnd.set(w, (first + end) * span);
     if (held)
       for (const midi of chord)
         out.push({ start: (first + i) * span, length: (end - i) * span, midi });
@@ -184,12 +190,24 @@ export function reduceChords(
       duration: Math.max(0.05, s.end - s.time),
       velocity: s.velocity,
     }));
-    for (const placed of rhythm.place(line)) {
+    const all = rhythm.place(line);
+    const starts = [...new Set(all.map((p) => p.start))].sort((a, b) => a - b);
+    for (const placed of all) {
       const s = strums[placed.index]!;
+      // A strum fills the space to the next one, or to where its chord stops, when its strings ring most
+      // of the way there; otherwise it keeps the length it was read at, and a rest follows.
+      const next = starts.find((start) => start > placed.start) ?? Infinity;
+      const space =
+        Math.min(next, chordEnd.get(s.window) ?? Infinity) - placed.start;
+      const rings = rhythm.ticksAt(s.end) - placed.start;
+      const length =
+        space > 0 && space !== Infinity && rings >= 0.62 * space
+          ? space
+          : Math.min(placed.length, space > 0 ? space : placed.length);
       for (const midi of s.pitches)
         out.push({
           start: placed.start,
-          length: Math.max(1, placed.length),
+          length: Math.max(1, length),
           midi,
           time: s.time,
           duration: s.end - s.time,
@@ -202,6 +220,7 @@ export function reduceChords(
     const w = Math.floor(placed.start / span) - first;
     if (w < 0 || w >= windows.length || windows[w]!.chord) continue;
     const note = notes[placed.index]!;
+    if (inStrum.has(note)) continue;
     if (
       note.velocity < 0.6 * usual ||
       (note.duration < LINE_SECONDS && note.velocity < usual)
