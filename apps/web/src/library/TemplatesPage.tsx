@@ -10,7 +10,6 @@ import { useLastPracticed } from "./useLastPracticed";
 import { timeAgo } from "./files";
 import { templatePath } from "./practice-routes";
 import addedAt from "virtual:practice-lab-template-added";
-import { CARD_IMAGE_HEIGHT, CARD_IMAGE_WIDTH, cardImageSrc } from "./card-art";
 import { PAGE_ART, TEMPLATES_DESCRIPTION, TEMPLATES_TITLE } from "./site-meta";
 import { newestTemplate } from "./template-added";
 import { TEMPLATES, groupByCategory } from "./templates";
@@ -18,6 +17,10 @@ import { TemplateAdminControls } from "./TemplateAdminControls";
 import { currentTemplateStatus, templateListed } from "./template-status";
 import { useListedTemplates } from "./useTemplateStatus";
 import { tagFor } from "./ToolCard";
+import { Art } from "../art/Art";
+import { templatesScene } from "../art/scenes";
+import { TEMPLATE_ART } from "../art/templates";
+import { Icon } from "../app/icons";
 import { classes } from "../app/classes";
 import { Badge, ButtonLink, EmptyState, PageHeader, Section } from "../ui";
 import { SearchField } from "./SearchField";
@@ -118,6 +121,7 @@ export function TemplatesPage() {
         className={c("head")}
         crumbs={[{ label: t("Library"), to: "/" }, { label: t("Templates") }]}
         title={t("Templates")}
+        art={templatesScene}
         lede={t("Ready-made practice tools. Open one and press Start.")}
       >
         <SearchField
@@ -167,7 +171,13 @@ export function TemplatesPage() {
               </>
             }
           >
-            <div className={c(cardsClass)}>
+            <div
+              className={c(
+                cardsClass,
+                // One or two tools: wide cards, the drawing beside the words.
+                group.templates.length <= 2 && "wide",
+              )}
+            >
               {group.templates.map((template) => {
                 const at = Math.max(
                   opened.get(templatePath(template.file)) ?? 0,
@@ -178,24 +188,14 @@ export function TemplatesPage() {
                   at,
                 );
                 const title = template.tool?.manifest.title ?? template.file;
-                const image = cardImageSrc(template.file);
+                const art = TEMPLATE_ART[template.file];
                 const card = (
                   <Link
                     key={template.file}
                     to={templatePath(template.file)}
                     className={c("card template")}
                   >
-                    {image ? (
-                      <img
-                        className="card-art"
-                        src={image}
-                        alt=""
-                        width={CARD_IMAGE_WIDTH}
-                        height={CARD_IMAGE_HEIGHT}
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    ) : null}
+                    {art && <Art drawing={art} className="card-art" />}
                     <strong>
                       {title}
                       {template.file === newestFile && (
@@ -214,6 +214,9 @@ export function TemplatesPage() {
                           : t("Opened {when}", { when: timeAgo(use.at) })}
                       </span>
                     ) : null}
+                    <span className={c("go")} aria-hidden="true">
+                      <Icon name="arrow" size={18} />
+                    </span>
                   </Link>
                 );
                 if (!isAdmin) return card;

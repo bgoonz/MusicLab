@@ -15,11 +15,10 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Now
 
-- **Live** (20 Dec, 00:22 UTC): app `17dddc29`, sandbox and Worker `ef0219b3`; golden path 21 of 21.
+- **Live** (20 Dec, 01:34 UTC): app, sandbox and Worker `0822a9e0` (guitar chord shapes); golden path 21 of 21.
   `npm run status` reads the live markers. Every deploy has a row in [docs/rollback.md](docs/rollback.md).
 - **On main, not deployed yet:** nothing but notes.
 - **Who is on what** (one line each; add yours before you start, remove it when you stop):
-  - Claude, guitar chord shapes: merged; **deploying sandbox, Worker and app now** (20 Dec, from 01:30 UTC).
   - Claude (Fable, with subagents): Song Studio transcription plan, phases 0-3 (SDK song score, MIDI,
     Song Studio template, offline model trials). Branch `claude/song-transcription`, worktree `~/Developer/pl-transcription`.
   - Claude (Opus, with subagents): Bryan's template round 4: retire, simplify and rework the templates (all but
@@ -33,6 +32,10 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Recent
 
+- 20 Dec UTC — Guitar and ukulele chord shapes live on `0822a9e0`, golden path 21/21. Bryan's guitar check
+  and the latency test notes are in `5925f75b`.
+- 20 Dec UTC — Codex wrote [the Song Studio plan](docs/plans/song-studio-transcription.md). Local fixes first,
+  no spending or model distribution. The two timing probes are in `032c4cbe`.
 - 20 Dec UTC — Song Studio Stop works during lead-sheet sample loading, live on app `17dddc29`.
   Phone build 42 is pending. Test details and prior open items are in `36fccdbb`.
 - 19 Dec: Song Studio release B live on `ef0219b3` (T3 Code): one chord namer for the SDK, one instrument written
@@ -48,31 +51,36 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
-### 19 December 2026 — Guitar chord shapes people can play (Claude, branch `claude/guitar-chord-voicing-logic-ccff45`)
+### 19 December 2026 — New look, shorter pages, drawn tool pictures (Claude)
 
-Bryan found some guitar voicings unplayable, and they were. He said to merge and deploy.
+Bryan approved the Sunburst mockups page by page; this builds them. Branch `claude/sunburst-ui-refactoring-501f96`.
 
-`lab.voicings.guitar` now takes standard guitar and ukulele shapes from a checked list
-(`packages/sdk/src/chord-shapes.ts`, built from chords-db, MIT, by `scripts/build-chord-shapes.ts`). chords-db has
-its own mistakes, so the script screens every shape for wrong or missing notes, unisons and grips no hand holds.
-Other tunings and rarer chords are still worked out, now with a model of the hand (`fretting.ts`): fingers in
-order, real barres, stretches in millimetres. Shapes carry `fingers`, and `<lab-fretboard>`'s `mark` takes a
-`label`, so Chord Play-Along (v11) and Chord-Change Minute (v11) show finger numbers. Smooth voice leading counts
-how far the hand travels. Fretboard Shapes and AI-built tools get the same shapes with no change of their own.
+- **Drawings** (`apps/web/src/art/`): one line-art set in ink and marigold, as SVG in code, for Home, Templates,
+  Community, Lessons, YouTube, Pricing and Guides. [Design system](docs/design-system.md).
+- **Home** is Build and Start practicing, nothing else. Continue, routines, setups, your tools and Recently deleted
+  are on **Your tools**, now in the sidebar. The phone app's home keeps its lists (`AppHome`).
+- **New tool** page is gone from view: an empty `/new` goes to Home. `/new?code` (Paste code on Your tools) is the
+  Workshop with the code editor open. Tests that need a blank Workshop use it.
+- **Less text:** explanations are in folds or behind "?"; empty lists hide. Standard Metronome is version 11
+  (marigold Play and slider, lighter than the mockup).
+- **Guides** show how things fit together with what the person has on. **Test beta features** turns all of them on.
+- **Every page and tool** (Bryan, 19 December: "apply this across everything"): the main button is marigold in the app
+  and in the tools (shared SDK styles, `--lab-highlight`), and every page header has a drawing. **Phones show no
+  drawings or tool pictures**, on the web or in the apps (`art.css`).
+- **Tool pictures** ([note](docs/features/tool-pictures.md)): a new AI tool's screenshot goes to GPT Image 2.6
+  Sunburst, which draws its card. With credits it is part of the build's one cost (about 7 of them, never shown apart); free AI and
+  own-key builds are ours, up to **$4 a month** (`PICTURES_MONTHLY_USD`, Bryan). The Worker reads who paid from
+  `run_results`.
+- **After the deploy:** check one real picture and its cost, then Admin › Moderation › **Draw N missing pictures** for
+  the Community tools that have none (Bryan said to do them all, at his cost; about $0.05 each).
 
-**Cost** — about 15 KB more compressed JavaScript in every tool.
+**Deploy order:** rules, sandbox, Worker (migration 0023 first; the deploy script applies it), then app. The old rules refuse a `drawing` field.
 
-### 20 December 2026 UTC — Song Studio transcription plan (Codex)
+### 20 December 2026 UTC — Song Studio live-band rhythm research (Codex)
 
-Wrote [the plan](docs/plans/song-studio-transcription.md) and indexed it. The app, model files, live
-services and prices are unchanged. No deployment. Two local score probes with exact note events showed
-repeated Gm6 strums collapsing to one attack and performance swing disappearing from MIDI track timing.
-The plan keeps the first improvements local and separates an optional future paid job from existing stems.
+[Research report](docs/proposals/live-band-rhythm.md) only. Read the transcription worktree through
+`3bb1a98f` and compared 24 guitar rows at `71f9a76b`. Beat This! trained on GuitarSet comping. The page
+metric forgives whole-beat shifts. No app changes, new model runs, reserved clips, uploads or deployment.
 
-Standard checks passed. The plan index resolves and no new broken relative links were found. The existing
-34 broken links elsewhere remain. Open items include [E30](docs/human-tasks.md#e30),
-[E31](docs/human-tasks.md#e31) and [C26](docs/human-tasks.md#c26). No paid comparisons or model
-distribution were authorized.
-
-If implementation is requested, begin with phase 0. Capture the two timing examples as regression cases,
-freeze the free baseline and review real eight-bar passages before selecting models.
+Next on the transcription branch, compare fixed-origin results for the 137 BPM jazz solo and 90 BPM rock solo
+with one unfamiliar band recording. Check the accented count and the target attacks separately.

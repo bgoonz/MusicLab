@@ -76,7 +76,6 @@ export function RoutinesSection({
     <Section
       className={c("routines-section")}
       title="Your routines"
-      sub="Routines open each drill with its settings and a timer, and end with a recap of what you did."
       action={
         !naming && (
           <Button

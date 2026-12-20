@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 import { Link } from "react-router";
 import { t } from "../i18n";
+import { Art, type Drawing } from "../art/Art";
 
 export type Crumb = { label: string; to?: string };
 
@@ -20,6 +21,8 @@ type PageHeaderProps = {
   /** Extra content under the lede (badges, a meta line). */
   children?: ReactNode;
   titleId?: string;
+  /** A drawing beside the text (src/art), on wide screens only. */
+  art?: Drawing;
 };
 
 /** The top of a page, the same on every page: crumbs or an eyebrow, the title, a lede, actions. */
@@ -33,6 +36,7 @@ export function PageHeader({
   className,
   children,
   titleId,
+  art,
 }: PageHeaderProps) {
   return (
     <header
@@ -61,6 +65,7 @@ export function PageHeader({
         {children}
       </div>
       {actions && <div className="page-header-actions">{actions}</div>}
+      {art && <Art drawing={art} className="page-header-art" />}
     </header>
   );
 }

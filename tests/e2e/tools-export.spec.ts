@@ -47,8 +47,6 @@ test("Your tools hides Export all when the library is empty", async ({
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Your tools",
   );
-  await expect(
-    page.getByText("Tools you build, customize or import"),
-  ).toBeVisible();
+  await expect(page.getByText("No tools yet")).toBeVisible();
   await expect(page.getByTestId("export-all-tools")).toHaveCount(0);
 });

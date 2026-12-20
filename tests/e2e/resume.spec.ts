@@ -39,7 +39,7 @@ test("a first visit offers templates, and the Templates page says when each was 
   await expect(page.getByTestId("all-templates")).toContainText("Ear Trainer");
 });
 
-test("the Library previews the five newest tools and links to the full list", async ({
+test("Your tools lists every tool, newest first, one press from the sidebar", async ({
   page,
 }) => {
   test.setTimeout(180_000);
@@ -83,14 +83,13 @@ test("the Library previews the five newest tools and links to the full list", as
     .toBeGreaterThanOrEqual(1);
   await page.goto("/");
 
-  const shelf = page.getByTestId("my-tools");
-  const titles = shelf.locator("[data-testid=tool-card] strong");
-  await expect(titles).toHaveText(
-    [11, 10, 9, 8, 7].map((n) => `Shelf Drill ${n}`),
-  );
-  const more = page.getByRole("link", { name: "Go to the rest of your tools" });
-
-  await more.click();
+  // Home is the builder and Start practicing; the lists are on Your tools.
+  await expect(page.getByTestId("daily-five")).toBeVisible();
+  await expect(page.getByTestId("tool-card")).toHaveCount(0);
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Your tools" })
+    .click();
   await expect(page).toHaveURL(/\/tools$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Your tools",
@@ -113,7 +112,7 @@ test("the full list supports search, and cards show source, practice and a ⋯ m
       category: "Rhythm",
     }),
   );
-  await page.goto("/");
+  await page.goto("/tools");
   const card = page
     .getByTestId("tool-card")
     .filter({ hasText: "Quokka Drill" });
@@ -122,7 +121,6 @@ test("the full list supports search, and cards show source, practice and a ⋯ m
   );
   await expect(card.getByTestId("card-source")).toHaveCount(0);
 
-  await page.getByTestId("show-more-tools").click();
   await page.getByTestId("tools-search").fill("quokka");
   await expect(card).toBeVisible();
   await page.getByTestId("tools-search").fill("interval");
@@ -143,7 +141,7 @@ test("the full list supports search, and cards show source, practice and a ⋯ m
 
   await page.goto("/t/my-drill-abc123");
   await page.getByTestId("tool-title").waitFor();
-  await page.goto("/");
+  await page.goto("/tools");
   await expect(
     page
       .getByTestId("tool-card")
@@ -174,7 +172,7 @@ test("a template copy is labelled, and tools with the same title show when each 
       category: "Rhythm",
     }),
   );
-  await page.goto("/");
+  await page.goto("/tools");
   const cards = page
     .getByTestId("tool-card")
     .filter({ hasText: "Timing Trainer" });
@@ -194,7 +192,7 @@ test("tool pages badge what a tool uses, and fold the instructions and the detai
   await expect(howTo).not.toHaveAttribute("open");
   await expect(page.getByTestId("permission-notes")).toBeHidden();
   await howTo.locator("summary").click();
-  await expect(howTo.locator("p")).toBeVisible();
+  await expect(howTo.locator("p").first()).toBeVisible();
   await expect(page.getByTestId("permission-notes")).toContainText(
     "never audio",
   );
@@ -212,7 +210,7 @@ test("the Workshop's main action is Build when empty and Change when there is a 
       },
     }),
   );
-  await page.goto("/new");
+  await page.goto("/new?code");
   await expect(page.getByTestId("ai-create")).toHaveText("Build tool");
   await expect(page.getByTestId("ai-refine")).toHaveCount(0);
   await expect(page.getByTestId("publish")).toHaveCount(0);

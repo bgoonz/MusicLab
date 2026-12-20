@@ -1,5 +1,5 @@
 .pricing {
-  max-width: 1040px;
+  max-width: 1080px;
   gap: var(--space-8);
 }
 .plans {
@@ -8,10 +8,22 @@
   gap: var(--space-4);
   align-items: stretch;
 }
+/* A plan (Bryan's mockup, 19 December): its drawing, the name, the price, ticks, and its button at the foot. */
 .plan {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+.picked {
+  border: 2px solid var(--highlight);
+  background: linear-gradient(
+    color-mix(in srgb, var(--highlight-soft) 45%, var(--surface)),
+    var(--surface) 55%
+  );
+}
+.plan-art {
+  align-self: center;
+  width: 150px;
 }
 .plan h2 {
   font-size: 20px;
@@ -19,22 +31,73 @@
 }
 .plan ul,
 .facts {
+  list-style: none;
   margin: 0;
-  padding-left: var(--space-5);
+  padding: 0;
   display: grid;
   gap: var(--space-2);
 }
+.plan li,
+.facts li {
+  position: relative;
+  padding-left: 26px;
+}
+.plan li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.4em;
+  width: 12px;
+  height: 6px;
+  border: solid var(--highlight);
+  border-width: 0 0 2.5px 2.5px;
+  rotate: -45deg;
+}
+.facts li::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 0.6em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--highlight);
+}
 .plan > :last-child {
   margin-top: auto;
-  align-self: flex-start;
+  justify-content: center;
 }
 .price {
-  font-size: 28px;
+  font-family: var(--display);
+  font-size: 36px;
+  line-height: 1.1;
   font-weight: 700;
+  letter-spacing: -0.02em;
   margin: 0;
 }
+.good {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3) var(--space-8);
+  background: color-mix(in srgb, var(--highlight-soft) 35%, var(--surface));
+}
+.good > p {
+  grid-area: 2 / 2;
+}
+.good-art {
+  grid-area: 1 / 3 / 3 / 4;
+  width: 150px;
+}
 @media (max-width: 860px) {
-  .plans {
-    grid-template-columns: 1fr;
+  .plans,
+  .good {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .good > p {
+    grid-area: auto;
+  }
+  .good-art {
+    display: none;
   }
 }

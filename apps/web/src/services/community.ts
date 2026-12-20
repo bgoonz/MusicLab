@@ -12,6 +12,7 @@ import { z } from "zod";
 import { afterStartup } from "./after-startup";
 import { msg, t } from "../i18n";
 import {
+  DRAWING_MAX_CHARS,
   showableImage,
   type ToolRecord,
   type ToolRepository,
@@ -42,10 +43,12 @@ export interface PublishedTool {
   tool: Tool;
   /**
    * A picture of the tool (JPEG data: URL), from the publisher's card picture of this version: the
-   * community card image, and the page's image in search results (served by the Worker at
-   * /community-image/{id}.jpg). Tools from templates and older tools have none.
+   * page's image in search results (served by the Worker at /community-image/{id}.jpg). Tools from
+   * templates and older tools have none.
    */
   image?: string;
+  /** The drawing on its Community card, in the site's own style (JPEG data: URL, services/drawings.ts). */
+  drawing?: string;
   publishedAt: number;
   updatedAt: number;
 }
@@ -101,6 +104,7 @@ const PublishedToolSchema = z.object({
   level: z.enum(LEVELS).optional(),
   tool: ToolSchema,
   image: z.string().max(400_000).optional(),
+  drawing: z.string().max(DRAWING_MAX_CHARS).optional(),
   publishedAt: z.number().int().nonnegative(),
   updatedAt: z.number().int().nonnegative(),
 });
@@ -140,7 +144,7 @@ export function validPublished(
  * entry carries the tool's HTML (often 20 to 40 KB) and a picture (up to 400 KB); the list reads only
  * these fields, and the pictures of the cards on screen (pass 3, C2 and S-4).
  */
-export type CommunityCard = Omit<PublishedTool, "tool" | "image">;
+export type CommunityCard = Omit<PublishedTool, "tool" | "image" | "drawing">;
 
 /** The fields a card is read with (Firestore field paths). */
 export const CARD_FIELDS = [
@@ -158,7 +162,11 @@ export const CARD_FIELDS = [
   "updatedAt",
 ] as const satisfies readonly (keyof CommunityCard)[];
 
-const CardSchema = PublishedToolSchema.omit({ tool: true, image: true });
+const CardSchema = PublishedToolSchema.omit({
+  tool: true,
+  image: true,
+  drawing: true,
+});
 
 /** A card, checked as parsePublished checks a whole entry; null when it isn't a valid one. */
 export function parseCard(
@@ -180,6 +188,7 @@ export function parseCard(
 export function asCard({
   tool: _tool,
   image: _image,
+  drawing: _drawing,
   ...card
 }: PublishedTool): CommunityCard {
   return card;
@@ -276,8 +285,8 @@ export async function fetchCards(
   });
 }
 
-/** The pictures of these entries, by the REST API with a field mask; entries with none are left out. */
-export async function fetchImages(
+/** The drawings of these entries, by the REST API with a field mask; entries with none are left out. */
+export async function fetchDrawings(
   rest: CommunityRest,
   ids: readonly string[],
 ): Promise<Record<string, string>> {
@@ -290,7 +299,7 @@ export async function fetchImages(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       documents: ids.map((id) => `${prefix}/community/${id}`),
-      mask: { fieldPaths: ["image"] },
+      mask: { fieldPaths: ["drawing"] },
     }),
     signal: AbortSignal.timeout(15_000),
   });
@@ -301,7 +310,7 @@ export async function fetchImages(
   const images: Record<string, string> = {};
   for (const { found } of rows) {
     if (!found) continue;
-    const image = fromRestFields(found.fields).image;
+    const image = fromRestFields(found.fields).drawing;
     if (typeof image === "string" && showableImage(image))
       images[restDocId(found.name)] = image;
   }
@@ -463,14 +472,16 @@ export interface CommunityRepository {
   list(): Promise<PublishedTool[]>;
   /** The Community list: the newest entries' cards (no tool, no picture), newest first. */
   cards(): Promise<CommunityCard[]>;
-  /** The pictures of these entries (JPEG data: URLs); entries with none are left out. */
-  images(ids: readonly string[]): Promise<Record<string, string>>;
+  /** The drawings of these entries (JPEG data: URLs); entries with none are left out. */
+  drawings(ids: readonly string[]): Promise<Record<string, string>>;
   /** Every entry one person published (for the clean-up of entries whose tool is gone). */
   listBy(uid: string): Promise<PublishedTool[]>;
   get(id: string): Promise<PublishedTool | null>;
   publish(
     entry: Omit<PublishedTool, "publishedAt" | "updatedAt">,
   ): Promise<PublishedTool>;
+  /** Put a drawing on an entry: your own, or any as an admin. Nothing else about it changes. */
+  setDrawing(id: string, drawing: string): Promise<void>;
   unpublish(id: string): Promise<void>;
   summary(toolKey: string): Promise<RatingSummary>;
   reviews(toolKey: string, limit?: number): Promise<Review[]>;
@@ -519,21 +530,28 @@ export function communityImageUrl(
     : undefined;
 }
 
-/** Publishing the same version again without a picture keeps the one it had. */
-function keepImage<T extends { version: number; image?: string }>(
+/** Publishing the same version again without a picture keeps the one it had; a drawing is kept for every version. */
+function keepImage<T extends { version: number; image?: string; drawing?: string }>(
   entry: T,
   existing: PublishedTool | null,
 ): T {
-  return !entry.image && existing?.image && existing.version === entry.version
-    ? { ...entry, image: existing.image }
-    : entry;
+  return {
+    ...entry,
+    ...(!entry.image && existing?.image && existing.version === entry.version
+      ? { image: existing.image }
+      : {}),
+    ...(!entry.drawing && existing?.drawing
+      ? { drawing: existing.drawing }
+      : {}),
+  };
 }
 
-/** The showable pictures of these entries, by id. */
+/** The showable drawings of these entries, by id. */
 function picturesOf(entries: (PublishedTool | null)[]): Record<string, string> {
   const images: Record<string, string> = {};
   for (const entry of entries)
-    if (entry && showableImage(entry.image)) images[entry.id] = entry.image!;
+    if (entry && showableImage(entry.drawing))
+      images[entry.id] = entry.drawing!;
   return images;
 }
 
@@ -558,10 +576,10 @@ export class FirestoreCommunity implements CommunityRepository {
     return (await this.list()).map(asCard);
   }
 
-  async images(ids: readonly string[]) {
+  async drawings(ids: readonly string[]) {
     if (this.rest) {
       try {
-        return await fetchImages(this.rest, ids);
+        return await fetchDrawings(this.rest, ids);
       } catch {
         // As above.
       }
@@ -636,6 +654,14 @@ export class FirestoreCommunity implements CommunityRepository {
       import("firebase/firestore"),
     ]);
     await deleteDoc(doc(db, "community", id));
+  }
+
+  async setDrawing(id: string, drawing: string) {
+    const [db, { updateDoc, doc }] = await Promise.all([
+      this.loadDb(),
+      import("firebase/firestore"),
+    ]);
+    await updateDoc(doc(db, "community", id), { drawing });
   }
 
   async summary(toolKey: string) {
@@ -785,7 +811,7 @@ export class DeviceCommunity implements CommunityRepository {
     return (await this.list()).map(asCard);
   }
 
-  async images(ids: readonly string[]) {
+  async drawings(ids: readonly string[]) {
     return picturesOf(await Promise.all(ids.map((id) => this.get(id))));
   }
 
@@ -821,6 +847,12 @@ export class DeviceCommunity implements CommunityRepository {
 
   async unpublish(id: string) {
     await (await this.#db).delete("community", id);
+  }
+
+  async setDrawing(id: string, drawing: string) {
+    const entry = await this.get(id);
+    if (entry)
+      await (await this.#db).put("community", { ...entry, drawing });
   }
 
   async #all(toolKey: string) {
@@ -976,6 +1008,7 @@ export function publishVersion(
     showableImage(record.thumbnail.image)
       ? { image: record.thumbnail.image }
       : {}),
+    ...(showableImage(record.drawing) ? { drawing: record.drawing } : {}),
     tool: version.tool,
   });
 }

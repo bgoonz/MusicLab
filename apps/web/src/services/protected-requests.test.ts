@@ -180,6 +180,17 @@ describe("requests the Worker checks with App Check", () => {
     expectAppCheck("/free/moderate");
   });
 
+  it("a drawing of a tool", async () => {
+    const { requestDrawing } = await import("./drawings");
+    reply = () => Response.json({ status: "none", reason: "off" });
+    await requestDrawing(API, "id-token", {
+      title: "T",
+      category: "Rhythm",
+      description: "",
+    });
+    expectAppCheck("/free/picture");
+  });
+
   it("page help", async () => {
     const { askHelp } = await import("./help");
     reply = stream({ type: "answer", text: "Here's how." });

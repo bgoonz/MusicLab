@@ -8,7 +8,7 @@ const ROUTES = [
   "/calendar",
   "/lessons",
   "/lessons/new",
-  "/new",
+  "/new?code",
   "/practice/interval-ear-training",
 ];
 

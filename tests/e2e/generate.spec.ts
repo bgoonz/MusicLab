@@ -109,7 +109,7 @@ test("asks for a key when neither the browser nor the server has one", async ({
   page,
 }) => {
   await mockServer(page, false);
-  await page.goto("/new");
+  await page.goto("/new?code");
   await page.getByTestId("ai-options").click();
   await expect(page.getByTestId("ai-key")).toHaveText("Add API key");
   await page.getByTestId("ai-prompt").fill("a tapping game");
@@ -136,7 +136,7 @@ test("generates through the server, then repairs a tool that fails on load", asy
   const bodies = await mockServer(page, true, (body) =>
     body.mode === "create" ? broken : healthy(),
   );
-  await page.goto("/new");
+  await page.goto("/new?code");
   await page.getByTestId("ai-options").click();
   await expect(page.getByTestId("ai-key")).toHaveText("Server key");
   await chooseModel(page, "ai-model", "anthropic/claude-haiku-5.5");
@@ -284,7 +284,7 @@ test("a key entered in the browser is stored encrypted and used directly with Op
     },
   );
 
-  await page.goto("/new");
+  await page.goto("/new?code");
   await page.getByTestId("ai-options").click();
   await page.getByTestId("ai-key").click();
   await page.getByLabel("Your key").fill(TEST_KEY);
@@ -375,7 +375,7 @@ test("a build survives a provider error and a cut-off script, and shows a workin
     },
   );
 
-  await page.goto("/new");
+  await page.goto("/new?code");
   await page.getByTestId("ai-options").click();
   await page.getByTestId("ai-key").click();
   await page.getByLabel("Your key").fill(TEST_KEY);
@@ -407,7 +407,7 @@ test("without a server, new tools start at medium effort, and a chosen effort is
   await page.route("https://openrouter.ai/api/v1/models", (route) =>
     route.fulfill({ json: { data: [] } }),
   );
-  await page.goto("/new");
+  await page.goto("/new?code");
   await page.getByTestId("ai-options").click();
   await expect(page.getByTestId("ai-effort")).toHaveValue("medium");
   await page.goto("/settings#ai");
@@ -424,7 +424,7 @@ test("new users start on Auto at medium; a key sees the full list with a search 
 }) => {
   // The server's own default effort (here "high") doesn't change what users start with.
   await mockServer(page, true);
-  await page.goto("/new");
+  await page.goto("/new?code");
   await page.getByTestId("ai-options").click();
   await expect(page.getByTestId("ai-model")).toHaveAttribute(
     "data-value",
@@ -455,7 +455,7 @@ test("a build keeps going after leaving the Workshop, says so elsewhere, and sav
     await new Promise((resolve) => setTimeout(resolve, 1500));
     await route.fallback();
   });
-  await page.goto("/new");
+  await page.goto("/new?code");
   await page.getByTestId("ai-prompt").fill("a tapping game");
   await page.getByTestId("ai-create").click();
   // Leave inside the app (a reload would end the build).
@@ -473,8 +473,8 @@ test("a build keeps going after leaving the Workshop, says so elsewhere, and sav
   await expect(toolFrame(page).locator("#ok")).toHaveText("Tap Trainer works");
   // A new build has nothing to keep or undo.
   await expect(page.getByTestId("revision-review")).toHaveCount(0);
-  // The Library card says when it was made.
-  await page.goto("/");
+  // Its card says when it was made.
+  await page.goto("/tools");
   await expect(
     page.getByTestId("tool-card").filter({ hasText: "Tap Trainer" }),
   ).toContainText(/Made \w+ \d+(, \d{4})?/);

@@ -446,7 +446,7 @@ test("persists saved progress between runs", async ({ page }) => {
 });
 
 test("shows manifest errors instead of running", async ({ page }) => {
-  await page.goto("/new");
+  await page.goto("/new?code");
   await openCode(page);
   await page
     .getByTestId("source")

@@ -1,4 +1,5 @@
-import type { IconName } from "../../app/icons";
+import type { Drawing } from "../../art/Art";
+import { chords, earTrainer, looper, metronome, tuner } from "../../art/tools";
 import { msg } from "../../i18n";
 
 /**
@@ -10,31 +11,31 @@ export const DAILY_FIVE: readonly {
   file: string;
   /** One line under the name. */
   blurb: string;
-  icon: IconName;
+  art: Drawing;
 }[] = [
   {
     file: "standard-metronome",
     blurb: msg("Any tempo and time signature, with accents."),
-    icon: "metronome",
+    art: metronome,
   },
   {
     file: "chromatic-tuner",
     blurb: msg("Tune any instrument, or play long tones on a drone."),
-    icon: "ear",
+    art: tuner,
   },
   {
     file: "chord-play-along",
     blurb: msg("Choose the chords; a band plays them with you."),
-    icon: "music",
+    art: chords,
   },
   {
     file: "interval-ear",
     blurb: msg("Name intervals, chords, scales and progressions."),
-    icon: "audio",
+    art: earTrainer,
   },
   {
     file: "looper",
     blurb: msg("Record a loop and play over it."),
-    icon: "audio",
+    art: looper,
   },
 ];

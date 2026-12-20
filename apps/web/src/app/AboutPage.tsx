@@ -18,6 +18,7 @@ import { PopularTools } from "../library/PopularTools";
 import { LISTED_PRACTICE_PAGES } from "../library/seo";
 import { msg, t } from "../i18n";
 import { Sentence, Text } from "./RichText";
+import { aboutScene } from "../art/pages";
 
 const c = classes(styles);
 
@@ -40,6 +41,7 @@ export function AboutPage() {
   return (
     <main className={c("page narrow about")}>
       <PageHeader
+        art={aboutScene}
         title={t(TITLE)}
         lede={
           <>
@@ -258,7 +260,10 @@ export function AboutPage() {
       </Section>
 
       {/* Credits stay in English, as written by their authors and licences; only the headings are translated. */}
-      <Section id="sound-credits" title={t("Sound credits")}>
+      <details id="sound-credits" className="fold">
+        <summary>
+          <h2>{t("Sound credits")}</h2>
+        </summary>
         <ul data-testid="sound-credits">
           <li>
             Grand piano: the{" "}
@@ -432,9 +437,12 @@ export function AboutPage() {
             "All are recorded samples, trimmed and re-encoded to load quickly.",
           )}
         </p>
-      </Section>
+      </details>
 
-      <Section id="score-credits" title={t("Score credits")}>
+      <details id="score-credits" className="fold">
+        <summary>
+          <h2>{t("Score credits")}</h2>
+        </summary>
         <p>
           {t(
             "The scores and tabs in the library (Library… beside a tool's music, and in tools that open scores) are public domain or free to share with credit:",
@@ -518,7 +526,7 @@ export function AboutPage() {
             )}
           </Text>
         </p>
-      </Section>
+      </details>
 
       <Section id="contact" title={t("Get in touch")}>
         <ContactForm

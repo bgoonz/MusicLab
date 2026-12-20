@@ -91,7 +91,7 @@ test("deleting a tool needs no question: Undo brings it back to the list", async
   await expect(card).toHaveCount(1);
 });
 
-test("a tool deleted from the home page's cards comes back there after Undo, without a reload", async ({
+test("a tool deleted from Your tools comes back there after Undo, without a reload", async ({
   page,
 }) => {
   await runTool(
@@ -101,19 +101,19 @@ test("a tool deleted from the home page's cards comes back there after Undo, wit
       category: "Rhythm",
     }),
   );
-  await page.goto("/");
+  await page.goto("/tools");
   const card = page
-    .getByTestId("my-tools")
+    .getByTestId("all-tools")
     .getByTestId("tool-card")
     .filter({ hasText: "Home Undo" });
   await expect(card).toHaveCount(1);
   await card.getByTestId("card-menu").click();
   await card.getByTestId("card-delete").click();
   await expect(card).toHaveCount(0);
-  await expect(page.getByTestId("recently-deleted-link")).toContainText("(1)");
+  await expect(page.getByTestId("deleted-tool")).toHaveCount(1);
   await undoButton(page).click();
   await expect(card).toHaveCount(1);
-  await expect(page.getByTestId("recently-deleted-link")).toHaveCount(0);
+  await expect(page.getByTestId("deleted-tool")).toHaveCount(0);
 });
 
 test("a routine's step goes at once and Undo puts it back in the same place", async ({
@@ -287,8 +287,7 @@ test("Discard after a routine asks, and Cancel keeps the finished session", asyn
 test("code typed in the Workshop asks before a link leaves it, and not once it has run", async ({
   page,
 }) => {
-  await page.goto("/new");
-  await page.getByTestId("show-code").click();
+  await page.goto("/new?code");
   await page
     .getByTestId("source")
     .fill(toolFile("leave-abc123", `<p>leave</p>`, { title: "Leave Test" }));
@@ -298,7 +297,7 @@ test("code typed in the Workshop asks before a link leaves it, and not once it h
     "Leave without saving?",
   );
   await page.getByTestId("confirm-cancel").click();
-  await expect(page).toHaveURL(/\/new$/);
+  await expect(page).toHaveURL(/\/new\?code$/);
   // Run saves it as a tool: nothing left to lose.
   await page.getByTestId("run").click();
   await expect(page.getByTestId("status")).toHaveText("running");

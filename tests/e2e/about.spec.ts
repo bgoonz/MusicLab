@@ -42,6 +42,7 @@ test("About and the guest home page lead straight to free tools", async ({
   await expect(
     page.getByRole("heading", { name: "What is Practice Lab Music?" }),
   ).toBeVisible();
+  await page.getByTestId("home-intro").locator("summary").click();
   await expect(page.getByTestId("home-popular").getByRole("link")).toHaveCount(
     6,
   );

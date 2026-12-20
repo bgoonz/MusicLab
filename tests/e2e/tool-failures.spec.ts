@@ -81,14 +81,13 @@ test("a tool that can't start says what to do, not how to run a server (E-10)", 
   page,
 }) => {
   test.setTimeout(60_000);
-  await page.goto("/new");
+  await page.goto("/new?code");
   // The sandbox can't be reached from here on.
   await page
     .context()
     .route(`${SANDBOX_ORIGIN}/**`, (route) =>
       route.abort("internetdisconnected"),
     );
-  await page.getByTestId("show-code").click();
   await page
     .getByTestId("source")
     .fill(toolFile("never-starts", `<p>Hello</p>`));

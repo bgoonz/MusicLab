@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GLOSSARY } from "../guides/glossary";
-import { FOOT_NAV, MAIN_NAV, MORE_NAV } from "./nav";
+import { FOOT_NAV, MAIN_NAV, MORE_NAV, TOOLS_NAV } from "./nav";
 import { TIP_PATTERNS, tipFor, workflowsFor } from "./tour";
 
 const on = { aiOff: false, signedIn: true };
@@ -59,6 +59,21 @@ describe("workflowsFor", () => {
     ).toBe(false);
     expect(workflowsFor(on).map((w) => w.id)).toContain("make");
   });
+  it("shows only what works without the beta features until they're on", () => {
+    const without = workflowsFor({ ...on, beta: [] });
+    const betaPages = MORE_NAV.filter((item) => item.beta).map((i) => i.to);
+    const links = without.flatMap((w) => w.steps.map((s) => s.to));
+    expect(
+      links.filter((to) => betaPages.some((page) => to.startsWith(page))),
+    ).toEqual([]);
+    expect(without.map((w) => w.id)).toEqual(["daily", "make", "teach"]);
+    const daily = without[0]!.steps.map((s) => s.label);
+    expect(daily).toEqual(["Templates", "Your tools", "Play"]);
+    // With all of them: the calendar's way, and none of the steps that stand in for it.
+    const steps = workflowsFor(on).flatMap((w) => w.steps);
+    expect(steps.some((s) => s.without)).toBe(false);
+    expect(steps.some((s) => s.to === "/calendar")).toBe(true);
+  });
   it("flags workflows that need an account for guests", () => {
     expect(
       workflowsFor({ aiOff: false, signedIn: false }).find(
@@ -73,7 +88,7 @@ describe("workflowsFor", () => {
 
 describe("help wording matches the sidebar", () => {
   const sidebarName = new Map(
-    [...MAIN_NAV, ...MORE_NAV, ...FOOT_NAV].map((item) => [
+    [...MAIN_NAV, TOOLS_NAV, ...MORE_NAV, ...FOOT_NAV].map((item) => [
       item.to,
       item.label,
     ]),
@@ -131,7 +146,7 @@ describe("page help's sidebar", () => {
     const { SIDEBAR } = await import("@practice-lab/protocol");
     const plain = (items: readonly { to: string; label: string }[]) =>
       items.map(({ to, label }) => ({ to, label }));
-    expect(plain(SIDEBAR.main)).toEqual(plain(MAIN_NAV));
+    expect(plain(SIDEBAR.main)).toEqual(plain([...MAIN_NAV, TOOLS_NAV]));
     expect(plain(SIDEBAR.more)).toEqual(plain(MORE_NAV));
     expect(plain(SIDEBAR.foot)).toEqual(plain(FOOT_NAV));
   });

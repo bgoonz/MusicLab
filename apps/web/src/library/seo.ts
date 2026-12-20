@@ -456,7 +456,7 @@ export function relatedPages(
   limit = 3,
   listed: (file: string) => boolean = () => true,
 ): PracticePage[] {
-  const others = PRACTICE_PAGES.filter(
+  const others = LISTED_PRACTICE_PAGES.filter(
     (other) => other.slug !== page.slug && listed(other.file),
   );
   const sharing = others

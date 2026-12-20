@@ -1,5 +1,6 @@
 import { BuildCallStore, type BuildCallSummary } from "./build-calls";
 import { StemsUses, type StemsLimits } from "./stems";
+import { PictureUses, type DrawOutcome, type PictureRequest } from "./picture";
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import type { ChatModel, CompletionRequest } from "@practice-lab/generator";
@@ -92,6 +93,7 @@ function setup(
     stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch };
     codeSecret?: string;
     stems?: Partial<StemsLimits>;
+    draw?: (request: PictureRequest, paid: boolean) => Promise<DrawOutcome>;
     staff?: string[];
     docs?: boolean;
     turn?: {
@@ -164,6 +166,9 @@ function setup(
             limits: { ...STEMS_LIMITS, ...options.stems },
           },
         }
+      : {}),
+    ...(options.draw
+      ? { pictures: { uses: new PictureUses(db), draw: options.draw } }
       : {}),
     ...(options.staff ? { staff: options.staff } : {}),
     ...(options.docs
@@ -4974,9 +4979,8 @@ describe("Song Studio stems: free tries, then credits", () => {
     };
   };
   const nonceOf = (token: string) =>
-    JSON.parse(
-      atob(token.split(".")[0]!.replace(/-/g, "+").replace(/_/g, "/")),
-    ).nonce as string;
+    JSON.parse(atob(token.split(".")[0]!.replace(/-/g, "+").replace(/_/g, "/")))
+      .nonce as string;
 
   function stems(options: Parameters<typeof setup>[0] = {}) {
     const t = setup({ stems: {}, ...options });
@@ -5017,7 +5021,10 @@ describe("Song Studio stems: free tries, then credits", () => {
       });
       return t.app.request("/stems/settle", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-Stems-Signature": signature },
+        headers: {
+          "Content-Type": "application/json",
+          "X-Stems-Signature": signature,
+        },
         body: text,
       });
     };
@@ -5120,8 +5127,12 @@ describe("Song Studio stems: free tries, then credits", () => {
     const t = stems({ stems: { visitorDaily: 2 } });
     for (const n of [1, 2])
       expect(
-        (await t.ticket({ body: { device: `device-visitor-0000${n}` }, ip: `192.0.2.${n}` }))
-          .status,
+        (
+          await t.ticket({
+            body: { device: `device-visitor-0000${n}` },
+            ip: `192.0.2.${n}`,
+          })
+        ).status,
       ).toBe(200);
     const third = await t.ticket({
       body: { device: "device-visitor-00003" },
@@ -5131,31 +5142,49 @@ describe("Song Studio stems: free tries, then credits", () => {
     // The next day the pool is open again.
     t.setClock(new Date(t.now() + 25 * 60 * 60 * 1000));
     expect(
-      (await t.ticket({ body: { device: "device-visitor-00003" }, ip: "192.0.2.3" }))
-        .status,
+      (
+        await t.ticket({
+          body: { device: "device-visitor-00003" },
+          ip: "192.0.2.3",
+        })
+      ).status,
     ).toBe(200);
   });
 
   it("refuses a visitor without a browser id, a bad sign-in, and another site", async () => {
     const t = stems();
     expect((await t.ticket({ body: {} })).json.code).toBe("stems_device");
-    expect(
-      (await t.ticket({ body: { device: "short" } })).json.code,
-    ).toBe("stems_device");
+    expect((await t.ticket({ body: { device: "short" } })).json.code).toBe(
+      "stems_device",
+    );
     // A token that fails is refused, not taken as a visitor.
     expect(
       (await t.ticket({ token: "forged", body: { device: DEVICE } })).status,
     ).toBe(401);
     const elsewhere = await t.app.request("/free/stems/ticket", {
       method: "POST",
-      headers: { Origin: "https://evil.example", "Content-Type": "application/json" },
+      headers: {
+        Origin: "https://evil.example",
+        "Content-Type": "application/json",
+      },
       body: JSON.stringify({ device: DEVICE }),
     });
     expect(elsewhere.status).toBe(403);
   });
 
   it("needs App Check for a ticket when it is on, signed out too", async () => {
-    const t = stems({ config: { billing: { ...readConfig({ FIREBASE_PROJECT_ID: "p", APP_ORIGINS: APP, LAUNCH_ENDS: "2026-12-31" }).billing, appCheck: true } } });
+    const t = stems({
+      config: {
+        billing: {
+          ...readConfig({
+            FIREBASE_PROJECT_ID: "p",
+            APP_ORIGINS: APP,
+            LAUNCH_ENDS: "2026-12-31",
+          }).billing,
+          appCheck: true,
+        },
+      },
+    });
     const response = await t.ticket({ body: { device: DEVICE } });
     expect(response.status).toBe(403);
     expect(response.json.code).toBe("app_check");
@@ -5187,23 +5216,38 @@ describe("Song Studio stems: free tries, then credits", () => {
     // So is an app from before the paywall, which sends nothing, and one that saw a lower price.
     expect((await t.ticket({ user: "ann", body: {} })).status).toBe(409);
     expect(
-      (await t.ticket({ user: "ann", body: { expect: "credits", price: 40_000 } }))
-        .json.code,
+      (
+        await t.ticket({
+          user: "ann",
+          body: { expect: "credits", price: 40_000 },
+        })
+      ).json.code,
     ).toBe("stems_price");
     expect(
       (await t.ticket({ user: "ann", body: { expect: "credits" } })).json.code,
     ).toBe("stems_price");
     // Agreed to pay, with no ledger here: not enough credit.
-    const broke = await t.ticket({ user: "ann", body: { expect: "credits", price: 50_000 } });
+    const broke = await t.ticket({
+      user: "ann",
+      body: { expect: "credits", price: 50_000 },
+    });
     expect(broke.status).toBe(402);
     expect(broke.json.code).toBe("credits_short");
   });
 
   it("holds 5 cents for a paid song and charges it only when the service says it was separated", async () => {
     const ledger = new CreditLedger(d1());
-    await ledger.credit({ uid: "ann", kind: "grant", amountMicro: 120_000, now: 1 });
+    await ledger.credit({
+      uid: "ann",
+      kind: "grant",
+      amountMicro: 120_000,
+      now: 1,
+    });
     const t = stems({ ledger, stems: { accountFree: 0 } });
-    const paid = await t.ticket({ user: "ann", body: { expect: "credits", price: 50_000 } });
+    const paid = await t.ticket({
+      user: "ann",
+      body: { expect: "credits", price: 50_000 },
+    });
     expect(paid.status).toBe(200);
     expect(paid.json.pay).toBe("credits");
     expect(await ledger.balance("ann")).toMatchObject({
@@ -5211,19 +5255,28 @@ describe("Song Studio stems: free tries, then credits", () => {
       availableMicro: 70_000,
     });
     const nonce = nonceOf(String(paid.json.token));
-    expect(await (await t.report(nonce, true)).json()).toEqual({ settled: true });
+    expect(await (await t.report(nonce, true)).json()).toEqual({
+      settled: true,
+    });
     expect(await ledger.balance("ann")).toEqual({
       balanceMicro: 70_000,
       reservedMicro: 0,
       availableMicro: 70_000,
     });
     // A repeated report charges nothing more, nor can it turn the outcome round.
-    expect(await (await t.report(nonce, true)).json()).toEqual({ settled: false });
-    expect(await (await t.report(nonce, false)).json()).toEqual({ settled: false });
+    expect(await (await t.report(nonce, true)).json()).toEqual({
+      settled: false,
+    });
+    expect(await (await t.report(nonce, false)).json()).toEqual({
+      settled: false,
+    });
     expect((await ledger.balance("ann")).balanceMicro).toBe(70_000);
 
     // A failed separation costs nothing.
-    const second = await t.ticket({ user: "ann", body: { expect: "credits", price: 50_000 } });
+    const second = await t.ticket({
+      user: "ann",
+      body: { expect: "credits", price: 50_000 },
+    });
     await t.report(nonceOf(String(second.json.token)), false);
     expect(await ledger.balance("ann")).toEqual({
       balanceMicro: 70_000,
@@ -5232,16 +5285,29 @@ describe("Song Studio stems: free tries, then credits", () => {
     });
     // 20 cents left after one more: with 2 held, a third can't be held.
     await t.ticket({ user: "ann", body: { expect: "credits", price: 50_000 } });
-    const short = await t.ticket({ user: "ann", body: { expect: "credits", price: 50_000 } });
+    const short = await t.ticket({
+      user: "ann",
+      body: { expect: "credits", price: 50_000 },
+    });
     expect(short.json.code).toBe("credits_short");
   });
 
   it("uses a free song before credits even when the app agreed to pay", async () => {
     const ledger = new CreditLedger(d1());
-    await ledger.credit({ uid: "ann", kind: "grant", amountMicro: 120_000, now: 1 });
+    await ledger.credit({
+      uid: "ann",
+      kind: "grant",
+      amountMicro: 120_000,
+      now: 1,
+    });
     const t = stems({ ledger });
     expect(
-      (await t.ticket({ user: "ann", body: { expect: "credits", price: 50_000 } })).json.pay,
+      (
+        await t.ticket({
+          user: "ann",
+          body: { expect: "credits", price: 50_000 },
+        })
+      ).json.pay,
     ).toBe("free");
     expect((await ledger.balance("ann")).reservedMicro).toBe(0);
   });
@@ -5264,17 +5330,23 @@ describe("Song Studio stems: free tries, then credits", () => {
       const one = await t.ticket({ user: "ann", body: { expect: "free" } });
       await t.report(nonceOf(String(one.json.token)), false);
     }
-    expect(await t.quote({ user: "ann" })).toMatchObject({ pay: "none", code: "stems_daily" });
+    expect(await t.quote({ user: "ann" })).toMatchObject({
+      pay: "none",
+      code: "stems_daily",
+    });
     // The free songs themselves are all still there tomorrow.
     t.setClock(new Date(t.now() + 25 * 60 * 60 * 1000));
-    expect(await t.quote({ user: "ann" })).toMatchObject({ pay: "free", left: 10 });
+    expect(await t.quote({ user: "ann" })).toMatchObject({
+      pay: "free",
+      left: 10,
+    });
     // Signed out, failures fill the day's shared pool the same way.
     const v = stems({ stems: { visitorDaily: 1 } });
     const first = await v.ticket({ body: { device: DEVICE } });
     await v.report(nonceOf(String(first.json.token)), false);
-    expect(
-      (await v.ticket({ body: { device: DEVICE } })).json.code,
-    ).toBe("stems_pool");
+    expect((await v.ticket({ body: { device: DEVICE } })).json.code).toBe(
+      "stems_pool",
+    );
   });
 
   it("checks the service's signature the way the service makes it (services/stems/test_ticket.py)", async () => {
@@ -5293,20 +5365,31 @@ describe("Song Studio stems: free tries, then credits", () => {
     const t = stems({ stems: { visitorDaily: 1 } });
     await t.ticket({ body: { device: DEVICE } });
     t.setClock(new Date(t.now() + 11 * 60 * 1000));
-    expect(
-      (await t.ticket({ body: { device: DEVICE } })).json.code,
-    ).toBe("stems_pool");
+    expect((await t.ticket({ body: { device: DEVICE } })).json.code).toBe(
+      "stems_pool",
+    );
     const a = stems({ stems: { perDay: 1 } });
     await a.ticket({ user: "ann", body: { expect: "free" } });
     a.setClock(new Date(a.now() + 11 * 60 * 1000));
-    expect(await a.quote({ user: "ann" })).toMatchObject({ pay: "none", code: "stems_daily" });
+    expect(await a.quote({ user: "ann" })).toMatchObject({
+      pay: "none",
+      code: "stems_daily",
+    });
   });
 
   it("charges a paid song on the service's retry when the first report's charge failed", async () => {
     const ledger = new CreditLedger(d1());
-    await ledger.credit({ uid: "ann", kind: "grant", amountMicro: 120_000, now: 1 });
+    await ledger.credit({
+      uid: "ann",
+      kind: "grant",
+      amountMicro: 120_000,
+      now: 1,
+    });
     const t = stems({ ledger, stems: { accountFree: 0 } });
-    const paid = await t.ticket({ user: "ann", body: { expect: "credits", price: 50_000 } });
+    const paid = await t.ticket({
+      user: "ann",
+      body: { expect: "credits", price: 50_000 },
+    });
     const nonce = nonceOf(String(paid.json.token));
     const settle = ledger.settle.bind(ledger);
     ledger.settle = async () => {
@@ -5314,7 +5397,9 @@ describe("Song Studio stems: free tries, then credits", () => {
     };
     expect((await t.report(nonce, true)).status).toBe(500);
     ledger.settle = settle;
-    expect(await (await t.report(nonce, true)).json()).toEqual({ settled: false });
+    expect(await (await t.report(nonce, true)).json()).toEqual({
+      settled: false,
+    });
     expect(await ledger.balance("ann")).toEqual({
       balanceMicro: 70_000,
       reservedMicro: 0,
@@ -5335,7 +5420,11 @@ describe("Song Studio stems: free tries, then credits", () => {
     const t = stems({ stems: { accountFree: 1 } });
     const first = await t.ticket({ user: "ann", body: { expect: "free" } });
     const nonce = nonceOf(String(first.json.token));
-    const { text } = await signedReport({ nonce, ok: false, at: Math.floor(t.now() / 1000) });
+    const { text } = await signedReport({
+      nonce,
+      ok: false,
+      at: Math.floor(t.now() / 1000),
+    });
     const forged = await signedReport(JSON.parse(text), "wrong-secret");
     const bad = await t.app.request("/stems/settle", {
       method: "POST",
@@ -5352,11 +5441,33 @@ describe("Song Studio stems: free tries, then credits", () => {
 
   it("brakes an account at its songs a day, free or paid", async () => {
     const ledger = new CreditLedger(d1());
-    await ledger.credit({ uid: "ann", kind: "grant", amountMicro: 1_000_000, now: 1 });
+    await ledger.credit({
+      uid: "ann",
+      kind: "grant",
+      amountMicro: 1_000_000,
+      now: 1,
+    });
     const t = stems({ ledger, stems: { perDay: 2, accountFree: 1 } });
-    expect((await t.ticket({ user: "ann", body: { expect: "credits", price: 50_000 } })).json.pay).toBe("free");
-    expect((await t.ticket({ user: "ann", body: { expect: "credits", price: 50_000 } })).json.pay).toBe("credits");
-    const third = await t.ticket({ user: "ann", body: { expect: "credits", price: 50_000 } });
+    expect(
+      (
+        await t.ticket({
+          user: "ann",
+          body: { expect: "credits", price: 50_000 },
+        })
+      ).json.pay,
+    ).toBe("free");
+    expect(
+      (
+        await t.ticket({
+          user: "ann",
+          body: { expect: "credits", price: 50_000 },
+        })
+      ).json.pay,
+    ).toBe("credits");
+    const third = await t.ticket({
+      user: "ann",
+      body: { expect: "credits", price: 50_000 },
+    });
     expect(third.json.code).toBe("stems_daily");
     // Nothing is left held for the refused one.
     expect((await ledger.balance("ann")).reservedMicro).toBe(50_000);
@@ -5364,21 +5475,38 @@ describe("Song Studio stems: free tries, then credits", () => {
 
   it("stops free songs for everyone at the monthly pool; credits still work", async () => {
     const ledger = new CreditLedger(d1());
-    await ledger.credit({ uid: "cy", kind: "grant", amountMicro: 100_000, now: 1 });
+    await ledger.credit({
+      uid: "cy",
+      kind: "grant",
+      amountMicro: 100_000,
+      now: 1,
+    });
     const t = stems({ ledger, stems: { monthlyAll: 2 } });
     await t.ticket({ user: "ann", body: { expect: "free" } });
     await t.ticket({ body: { device: DEVICE } });
-    expect((await t.ticket({ user: "bob", body: { expect: "free" } })).json.code).toBe(
-      "stems_price",
-    );
     expect(
-      (await t.ticket({ body: { device: "device-someone-else-12" }, ip: "198.51.100.10" }))
-        .json.code,
+      (await t.ticket({ user: "bob", body: { expect: "free" } })).json.code,
+    ).toBe("stems_price");
+    expect(
+      (
+        await t.ticket({
+          body: { device: "device-someone-else-12" },
+          ip: "198.51.100.10",
+        })
+      ).json.code,
     ).toBe("stems_monthly");
-    expect(await t.quote({ user: "cy" })).toMatchObject({ pay: "credits", poolEmpty: true });
-    expect((await t.ticket({ user: "cy", body: { expect: "credits", price: 50_000 } })).json.pay).toBe(
-      "credits",
-    );
+    expect(await t.quote({ user: "cy" })).toMatchObject({
+      pay: "credits",
+      poolEmpty: true,
+    });
+    expect(
+      (
+        await t.ticket({
+          user: "cy",
+          body: { expect: "credits", price: 50_000 },
+        })
+      ).json.pay,
+    ).toBe("credits");
   });
 
   it("offers the prices in the public offer", async () => {
@@ -5390,5 +5518,230 @@ describe("Song Studio stems: free tries, then credits", () => {
       accountFree: 10,
       priceMicro: 50_000,
     });
+  });
+});
+
+describe("drawn pictures of tools (picture.ts)", () => {
+  const body = {
+    title: "Silent bars",
+    category: "Metronome",
+    description: "Keep time through silence.",
+    image: `data:image/jpeg;base64,${"A".repeat(200)}`,
+  };
+  const on = (over: Partial<FreeConfig["pictures"]> = {}) => ({
+    pictures: {
+      ...readConfig({ FIREBASE_PROJECT_ID: "p" }).pictures,
+      monthlyUsd: 4,
+      ...over,
+    },
+  });
+  const ask = async (t: ReturnType<typeof setup>, user = "ann", sent = body) =>
+    (await (await t.request("/free/picture", { user, body: sent })).json()) as {
+      status?: string;
+      reason?: string;
+      image?: string;
+    };
+
+  it("is off until a monthly budget is set, and needs an account", async () => {
+    const draw = vi.fn(
+      async (): Promise<DrawOutcome> => ({
+        ok: true,
+        image: "data:image/jpeg;base64,AAAA",
+      }),
+    );
+    const off = setup({ draw });
+    expect(await ask(off)).toEqual({ status: "none", reason: "off" });
+    const t = setup({ draw, config: on() });
+    expect((await t.request("/free/picture", { body })).status).toBe(401);
+    expect(draw).not.toHaveBeenCalled();
+    expect(await ask(t)).toMatchObject({ status: "drawn" });
+  });
+
+  it("refuses anything that isn't a screenshot from the app", async () => {
+    const draw = vi.fn();
+    const t = setup({ draw, config: on() });
+    for (const image of [
+      "https://example.com/a.jpg",
+      "data:image/svg+xml;base64,AAAA",
+      7,
+    ])
+      expect(
+        (
+          await t.request("/free/picture", {
+            user: "ann",
+            body: { ...body, image },
+          })
+        ).status,
+      ).toBe(400);
+    expect(draw).not.toHaveBeenCalled();
+  });
+
+  it("limits each account a day, and lets staff draw more", async () => {
+    const t = setup({
+      draw: async () => ({
+        ok: true,
+        image: "data:image/jpeg;base64,AAAA",
+        costUsd: 0.01,
+      }),
+      config: on({ perDay: 2, staffPerDay: 4 }),
+      staff: ["boss"],
+    });
+    const asked = async (user: string, times: number) => {
+      const out = [];
+      for (let i = 0; i < times; i++) out.push((await ask(t, user)).status);
+      return out;
+    };
+    expect(await asked("ann", 3)).toEqual(["drawn", "drawn", "none"]);
+    expect(await asked("boss", 5)).toEqual([
+      "drawn",
+      "drawn",
+      "drawn",
+      "drawn",
+      "none",
+    ]);
+  });
+
+  it("never spends past the month's budget, even when asked all at once", async () => {
+    let drawn = 0;
+    const t = setup({
+      draw: async () => {
+        drawn++;
+        return {
+          ok: true,
+          image: "data:image/jpeg;base64,AAAA",
+          costUsd: 0.05,
+        };
+      },
+      config: on({ monthlyUsd: 0.2, reserveUsd: 0.08 }),
+    });
+    const all = await Promise.all(
+      Array.from({ length: 10 }, (_, i) => ask(t, `user-${i}`)),
+    );
+    expect(all.filter((a) => a.status === "drawn")).toHaveLength(2);
+    expect(drawn).toBe(2);
+    // 10 cents spent: one more fits beside its hold, then no more.
+    expect((await ask(t, "late-1")).status).toBe("drawn");
+    expect(await ask(t, "late-2")).toEqual({ status: "none", reason: "limit" });
+  });
+
+  it("charges the picture to the credits that paid for the tool, and to nobody else's", async () => {
+    const ledger = new CreditLedger(d1());
+    await ledger.credit({
+      uid: "ann",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
+    const paidFor: boolean[] = [];
+    let drawn: DrawOutcome = {
+      ok: true,
+      image: "data:image/jpeg;base64,AAAA",
+      costUsd: 0.05,
+    };
+    const t = setup({
+      draw: async (_request, paid) => {
+        paidFor.push(paid);
+        return drawn;
+      },
+      ledger,
+      config: {
+        billing: {
+          ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing,
+          live: true,
+        },
+        ...on({ perDay: 5, paidPerDay: 3 }),
+      },
+    });
+    const left = async () => (await ledger.balance("ann")).balanceMicro;
+    const now = Date.now();
+    /** A finished run; one paid with credits has its 17-cent charge in the ledger. */
+    const built = async (uid: string, run: string, paid: boolean) => {
+      const ref = `hold-${run}`;
+      await t.store.startRunResult(uid, run, paid, now);
+      if (paid && uid === "ann") {
+        await ledger.hold({ id: ref, uid, amountMicro: 1_000_000, now });
+        await ledger.settle({ id: ref, costMicro: 170_000, ok: true, now });
+      }
+      const cost = { paid, credits: 24, chargedMicro: 170_000, ref };
+      await t.store.finishRunResult(
+        uid,
+        run,
+        {
+          ok: true,
+          result: JSON.stringify({ type: "tool", ...(paid ? { cost } : {}) }),
+          chargedMicro: paid ? 170_000 : 0,
+        },
+        now,
+      );
+    };
+    const withRun = (run: string) =>
+      ask(t, "ann", { ...body, run } as typeof body);
+    const charges = async () =>
+      (await ledger.history("ann"))
+        .filter((entry) => entry.kind === "usage")
+        .map((entry) => entry.amountMicro);
+
+    await built("ann", "run-credits", true);
+    const answer = await withRun("run-credits");
+    expect(answer.status).toBe("drawn");
+    // One build cost: what was taken, what the app shows and the one line in the history are the same.
+    expect(answer).toMatchObject({
+      cost: { paid: true, chargedMicro: 220_000, ref: "hold-run-credits" },
+    });
+    expect(await left()).toBe(4_780_000);
+    expect(await charges()).toEqual([-220_000]);
+    expect((await ledger.history("ann"))[0]!.balanceAfterMicro).toBe(4_780_000);
+    // Asked again (the tab closed before it arrived), it is drawn at our cost: never charged twice.
+    expect(await withRun("run-credits")).toEqual({
+      status: "drawn",
+      image: "data:image/jpeg;base64,AAAA",
+    });
+    expect(await left()).toBe(4_780_000);
+
+    // Free AI, their own key (no such run) and someone else's run: the owners pay.
+    await built("ann", "run-free-ai", false);
+    await built("bob", "run-of-bobs", true);
+    for (const run of ["run-free-ai", "run-of-bobs", "no-such-run"])
+      expect((await withRun(run)).status).toBe("drawn");
+    expect(await left()).toBe(4_780_000);
+    expect(paidFor).toEqual([true, false, false, false, false]);
+
+    // A picture that didn't come costs them nothing: the build alone, and the hold comes back.
+    drawn = { ok: false, free: false };
+    await built("ann", "run-failed", true);
+    expect(await withRun("run-failed")).toEqual({
+      status: "none",
+      reason: "failed",
+    });
+    expect(await ledger.balance("ann")).toEqual({
+      balanceMicro: 4_610_000,
+      reservedMicro: 0,
+      availableMicro: 4_610_000,
+    });
+    expect(await charges()).toEqual([-170_000, -220_000]);
+    await built("ann", "run-third", true);
+    await withRun("run-third");
+    await built("ann", "run-fourth", true);
+    expect(await withRun("run-fourth")).toEqual({
+      status: "none",
+      reason: "limit",
+    });
+    // It never counts as an uncharged build, which would pause paid builds for the day.
+    expect(await ledger.unchargedToday("ann", 0)).toBe(0);
+  });
+
+  it("gives the money back only when nothing was drawn", async () => {
+    const outcomes: DrawOutcome[] = [
+      { ok: false, free: true },
+      { ok: false, free: false },
+    ];
+    const t = setup({
+      draw: async () => outcomes.shift() ?? { ok: false, free: false },
+      config: on({ monthlyUsd: 0.1, reserveUsd: 0.08 }),
+    });
+    expect((await ask(t, "a")).reason).toBe("failed");
+    // The first cost nothing, so this one still fits; it may have been billed, so nothing fits after it.
+    expect((await ask(t, "b")).reason).toBe("failed");
+    expect((await ask(t, "c")).reason).toBe("limit");
   });
 });

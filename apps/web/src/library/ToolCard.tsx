@@ -11,7 +11,15 @@ import {
   publishedId,
   type RatingSummary,
 } from "../services/community";
-import { showableImage, type ToolRecord } from "../services/tools";
+import {
+  DRAWING_HEIGHT,
+  DRAWING_WIDTH,
+  showableImage,
+  type ToolRecord,
+} from "../services/tools";
+import { Art } from "../art/Art";
+import { categoryArt } from "../art/categories";
+import { TEMPLATE_ART } from "../art/templates";
 import { publishedIds } from "./published-ids";
 import { downloadTool, timeAgo } from "./files";
 import { classes } from "../app/classes";
@@ -152,8 +160,9 @@ export function ToolCard({
       ? t("Practiced {when}", { when: timeAgo(use.at) })
       : t("Opened {when}", { when: timeAgo(use.at) });
 
-  const image = tool.thumbnail?.image;
-  const picture = showableImage(image) ? image : null;
+  // One style on every card (Bryan, 19 December): the tool's own drawing, else its template's, else its
+  // category's. The screenshot is only what the drawing is made from.
+  const picture = showableImage(tool.drawing) ? tool.drawing : null;
 
   const menu = (
     <Menu
@@ -169,10 +178,7 @@ export function ToolCard({
         </MenuItem>
       )}
       {!IS_NATIVE && published === false && (
-        <MenuItem
-          testId="card-publish"
-          onSelect={() => void publish()}
-        >
+        <MenuItem testId="card-publish" onSelect={() => void publish()}>
           {t("Publish to the community…")}
         </MenuItem>
       )}
@@ -197,10 +203,7 @@ export function ToolCard({
   if (variant === "card") {
     const made = meta;
     return (
-      <article
-        className={c("tile", picture && "with-picture")}
-        data-testid="tool-card"
-      >
+      <article className={c("tile")} data-testid="tool-card">
         {deleteDialog}
         {/* The link covers the card (::after); the badges' link and the menu sit above it. */}
         <Link
@@ -208,25 +211,25 @@ export function ToolCard({
           className={c("tile-link")}
           title={tool.title}
         >
-          {picture ? (
-            <img
-              className={c("tile-art")}
-              src={picture}
-              alt=""
-              width={800}
-              height={420}
-              decoding="async"
-              loading="lazy"
-              data-testid="card-picture"
-            />
-          ) : (
-            <span
-              className={c("tile-art", "tile-placeholder")}
-              aria-hidden="true"
-            >
-              <span className={c("tile-tag")}>{tagFor(tool.category)}</span>
-            </span>
-          )}
+          <span className={c("tile-art", "art-box")} aria-hidden="true">
+            {picture ? (
+              <img
+                src={picture}
+                alt=""
+                width={DRAWING_WIDTH}
+                height={DRAWING_HEIGHT}
+                decoding="async"
+                loading="lazy"
+                data-testid="card-picture"
+              />
+            ) : (
+              <Art
+                drawing={
+                  TEMPLATE_ART[tool.basedOn ?? ""] ?? categoryArt(tool.category)
+                }
+              />
+            )}
+          </span>
           <strong className={c("tile-title")}>{tool.title}</strong>
         </Link>
         <div className={c("tile-tags")}>
@@ -274,31 +277,16 @@ export function ToolCard({
   }
 
   return (
-    <div
-      className={c("tool-card", picture && "with-picture")}
-      data-testid="tool-card"
-    >
+    <div className={c("tool-card")} data-testid="tool-card">
       {deleteDialog}
       <Link
         to={`/t/${tool.id}`}
         className={c("card-link")}
         title={`${tool.title}\n${practiced} · ${meta}`}
       >
-        {picture ? (
-          <img
-            className={c("tool-picture")}
-            src={picture}
-            alt=""
-            width={84}
-            height={44}
-            decoding="async"
-            data-testid="card-picture"
-          />
-        ) : (
-          <span className={c("tool-tag")} aria-hidden="true">
-            {tagFor(tool.category)}
-          </span>
-        )}
+        <span className={c("tool-tag")} aria-hidden="true">
+          {tagFor(tool.category)}
+        </span>
         <span className={c("tool-text")}>
           <strong>{tool.title}</strong>
           <span className={c("tool-line")}>

@@ -5,6 +5,8 @@
  * Keep the wording here in step with the pages when a feature changes.
  */
 
+import { BETA_FEATURES, type BetaFeature } from "./user-settings";
+
 export interface TipLink {
   to: string;
   label: string;
@@ -37,6 +39,8 @@ export interface TourContext {
   signedIn: boolean;
   /** Addresses of unfinished features that are hidden (app/features.ts): never linked to. */
   hidden?: readonly string[];
+  /** The beta features that are on (Settings → Beta features); all of them when not given. */
+  beta?: readonly BetaFeature[];
 }
 
 const linksHidden = (to: string, hidden: readonly string[] = []) =>
@@ -61,7 +65,7 @@ const TIPS: [pattern: string, tip: PageTip][] = [
           ai: true,
         },
         {
-          text: "Your five newest tools sit beside the box. Go to the rest of your tools opens every tool you've made.",
+          text: "Your tools, in the menu, keeps what you've made, your routines and what you used last.",
         },
       ],
       pairs: [
@@ -88,11 +92,11 @@ const TIPS: [pattern: string, tip: PageTip][] = [
     {
       id: "your-tools",
       title: "Your tools: everything you've made",
-      body: "Every tool you've built, customized or imported, newest first. Open one to practice, or use its menu to change, publish or export it.",
+      body: "What you practiced last, your routines, and every tool you've built, customized or imported. Use a tool's menu to change, publish or export it.",
       steps: [
         { text: "Search by name when the list is long." },
         {
-          text: "The Library shows your five newest tools. This page has every tool.",
+          text: "Press New routine to play a few tools in a row, with minutes for each.",
         },
       ],
       pairs: [
@@ -735,6 +739,10 @@ export interface WorkflowStep {
   text: string;
   ai?: boolean;
   account?: boolean;
+  /** Listed only with this beta feature on. */
+  beta?: BetaFeature;
+  /** Listed only while this beta feature is off: the way to do it without. */
+  without?: BetaFeature;
 }
 
 export interface Workflow {
@@ -745,6 +753,7 @@ export interface Workflow {
   steps: WorkflowStep[];
   ai?: boolean;
   account?: boolean;
+  beta?: BetaFeature;
   /** Set by workflowsFor: this workflow needs an account and the musician isn't signed in. */
   needsAccount?: boolean;
 }
@@ -753,76 +762,57 @@ const WORKFLOWS: Workflow[] = [
   {
     id: "daily",
     title: "A daily practice habit",
-    forWhom:
-      "Anyone who wants to practice regularly without deciding what to do each day.",
+    forWhom: "Practice without deciding what to do each day.",
     steps: [
+      { to: "/templates", label: "Templates", text: "Pick a few tools." },
       {
-        to: "/",
-        label: "Library",
-        text: "Pick a few tools for what you're working on: templates, your own, or from the Community.",
+        to: "/tools",
+        label: "Your tools",
+        text: "Make a routine from them, with minutes for each.",
+        without: "calendar",
+      },
+      {
+        to: "/tools",
+        label: "Play",
+        text: "Press Start on the routine. A chime says when to move on.",
+        without: "calendar",
       },
       {
         to: "/calendar",
         label: "Calendar",
-        text: "Make a routine from them, with minutes for each drill, and drag it onto your practice days.",
+        text: "Make a routine from them and drag it onto your practice days.",
+        beta: "calendar",
       },
       {
         to: "/calendar",
         label: "Planner",
-        text: "Or tell the planner your goals and how much time you have, and it plans the week.",
+        text: "Or tell the planner your goals, and it plans the week.",
         ai: true,
+        beta: "calendar",
       },
       {
         to: "/calendar",
         label: "Play",
-        text: "Each day, press Start on today's routine. Your sessions are logged on the calendar.",
-      },
-    ],
-  },
-  {
-    id: "lessons",
-    title: "Get the most out of lessons",
-    forWhom: "Students with a teacher, in person or online.",
-    steps: [
-      {
-        to: "/live",
-        label: "Live lessons",
-        text: "Have the lesson here by video; the transcript is saved as a lesson and you can record it to your device.",
-        account: true,
-      },
-      {
-        to: "/lessons/new",
-        label: "Add a lesson",
-        text: "Or paste a transcript or your notes from a lesson somewhere else.",
-      },
-      {
-        to: "/lessons",
-        label: "Lessons",
-        text: "AI turns it into tidy notes and a practice plan, with a tool for each item.",
-        ai: true,
-      },
-      {
-        to: "/calendar",
-        label: "Calendar",
-        text: "Make a routine from the plan and schedule it until the next lesson.",
+        text: "Press Start on today's routine. It's logged on the calendar.",
+        beta: "calendar",
       },
     ],
   },
   {
     id: "make",
     title: "Make the tool you need",
-    forWhom: "When no template or community tool does quite what you want.",
+    forWhom: "When no template does quite what you want.",
     ai: true,
     steps: [
       {
         to: "/community",
         label: "Community",
-        text: "Check whether someone already published one; you can change a copy.",
+        text: "See if someone already made one. You can change a copy.",
       },
       {
         to: "/",
         label: "Build it",
-        text: "Describe it in the Library's box, then change it in the chat until it's right.",
+        text: "Describe it in the Library's box, then ask for changes.",
       },
       {
         to: "/community",
@@ -833,20 +823,53 @@ const WORKFLOWS: Workflow[] = [
     ],
   },
   {
+    id: "lessons",
+    title: "Get the most out of lessons",
+    forWhom: "Students with a teacher, in person or online.",
+    beta: "lessons",
+    steps: [
+      {
+        to: "/live",
+        label: "Live lessons",
+        text: "Have the lesson here by video. The transcript is saved.",
+        account: true,
+        beta: "live",
+      },
+      {
+        to: "/lessons/new",
+        label: "Add a lesson",
+        text: "Or paste a transcript or your notes.",
+      },
+      {
+        to: "/lessons",
+        label: "Lessons",
+        text: "AI turns it into notes and a practice plan, with a tool for each item.",
+        ai: true,
+      },
+      {
+        to: "/calendar",
+        label: "Calendar",
+        text: "Schedule the plan until the next lesson.",
+        beta: "calendar",
+      },
+    ],
+  },
+  {
     id: "teach",
     title: "Teach with Practice Lab",
-    forWhom: "Teachers who want to give students practice between lessons.",
+    forWhom: "Give students practice between lessons.",
     account: true,
     steps: [
       {
         to: "/live",
         label: "Live lessons",
-        text: "Teach by video; you both get the transcript, and the shared metronome keeps you in time.",
+        text: "Teach by video, with a shared metronome.",
+        beta: "live",
       },
       {
-        to: "/calendar",
+        to: "/tools",
         label: "Share a routine",
-        text: "Make a routine for a student and send them its share link; they copy it into their own calendar. When they finish, they can send a recap with a completion code—a signed time report of time with the routine open, not proof they practiced.",
+        text: "Make a routine and send its link. Students can send back a signed recap of their time.",
       },
       {
         to: "/community",
@@ -862,18 +885,28 @@ const WORKFLOWS: Workflow[] = [
   },
 ];
 
-/** The workflows for the Guides page, with AI and account steps left out where they don't apply. */
+/**
+ * The workflows for the Guides page, with AI and account steps left out where they don't apply. `beta` is the
+ * beta features that are on: the paths then show how everything works together with those, or without them.
+ */
 export function workflowsFor({
   aiOff,
   signedIn,
   hidden,
+  beta = BETA_FEATURES,
 }: TourContext): Workflow[] {
-  return WORKFLOWS.filter((w) => !(aiOff && w.ai))
+  const applies = (part: {
+    ai?: boolean;
+    beta?: BetaFeature;
+    without?: BetaFeature;
+  }) =>
+    !(aiOff && part.ai) &&
+    (!part.beta || beta.includes(part.beta)) &&
+    !(part.without && beta.includes(part.without));
+  return WORKFLOWS.filter(applies)
     .map((w) => ({
       ...w,
-      steps: w.steps.filter(
-        (s) => !(aiOff && s.ai) && !linksHidden(s.to, hidden),
-      ),
+      steps: w.steps.filter((s) => applies(s) && !linksHidden(s.to, hidden)),
     }))
     .map((w) => ({ ...w, needsAccount: w.account && !signedIn }));
 }
@@ -896,6 +929,7 @@ export const SIDEBAR: {
     { to: "/", label: "Library" },
     { to: "/community", label: "Community" },
     { to: "/templates", label: "Templates" },
+    { to: "/tools", label: "Your tools" },
   ],
   more: [
     { to: "/calendar", label: "Calendar" },

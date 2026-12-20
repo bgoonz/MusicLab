@@ -30,7 +30,7 @@ test("each page has a tip that explains it and links what it works with", async 
   await expect(
     page.getByRole("heading", {
       level: 2,
-      name: "How do I turn lesson notes into a practice routine?",
+      name: "Can AI build a custom metronome drill?",
     }),
   ).toBeVisible();
   await expect(page.getByTestId("workflow-daily")).toBeVisible();
@@ -59,6 +59,31 @@ test("tips can be hidden one page at a time, brought back, or turned off", async
   await expect(page.getByTestId("page-tip")).toHaveCount(0);
 });
 
+test("Guides show how it fits together without beta features, and one button tries them", async ({
+  page,
+}) => {
+  await page.goto("/guides");
+  await expect(page.locator("main")).toContainText("Make a routine");
+  await expect(page.locator("main")).not.toContainText("Plan your week");
+  await page.getByTestId("test-beta").click();
+  await expect(
+    page.getByRole("heading", { name: "Beta features are on" }),
+  ).toBeVisible();
+  await expect(page.locator("main")).toContainText("Plan your week");
+  await expect(page.locator("main")).toContainText(
+    "Get the most out of lessons",
+  );
+
+  // They are on in Settings too, where each can be turned off.
+  await page.getByRole("link", { name: "Change in Settings" }).click();
+  await expect(page).toHaveURL(/\/settings#beta$/);
+  for (const box of await page
+    .getByTestId("beta-features")
+    .getByRole("checkbox")
+    .all())
+    await expect(box).toBeChecked();
+});
+
 test("with No AI on, the tips and the overview leave AI out", async ({
   page,
 }) => {
@@ -81,6 +106,8 @@ test("Guides' words match the app: the glossary, and Sign in where Good to know 
   page,
 }) => {
   await page.goto("/guides");
+  await page.getByTestId("glossary-fold").locator("summary").click();
+  await page.getByTestId("good-to-know").locator("summary").click();
   const glossary = page.getByTestId("glossary");
   for (const term of ["Tool", "Template", "Routine", "Drill", "Session"])
     await expect(

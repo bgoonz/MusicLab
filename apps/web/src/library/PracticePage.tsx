@@ -48,7 +48,7 @@ import { ActionError, useAction } from "../app/action";
 import { AccuracyLink } from "../accuracy/AccuracyLink";
 import styles from "./PracticePage.module.css";
 import { t } from "../i18n";
-import { Text } from "../app/RichText";
+import { ButtonLink } from "../ui";
 
 const c = classes(styles);
 
@@ -193,19 +193,18 @@ export function PracticePage() {
 
   const copy = (
     <div className={c("practice-copy")}>
-      <section>
-        <h2>{t("What it trains")}</h2>
+      <details className="fold">
+        <summary>
+          <h2>{t("What it trains")}</h2>
+        </summary>
         <p>{t(page.trains)}</p>
-      </section>
-      <section>
-        <h2>{t("Try this")}</h2>
         <p>{t(page.example)}</p>
         {page.guide && (
           <p>
             <Link to={`/guides/${page.guide.slug}`}>{t(page.guide.label)}</Link>
           </p>
         )}
-      </section>
+      </details>
       <section>
         <h2>{t("Related practice")}</h2>
         <ul>
@@ -217,16 +216,9 @@ export function PracticePage() {
         </ul>
       </section>
       {!aiOff && (
-        <section>
-          <h2>{t("Need something different?")}</h2>
-          <p>
-            <Text>
-              {t(
-                "Describe what you want to practice, or paste notes from a lesson, and Practice Lab builds a tool for it. [Build your own](/).",
-              )}
-            </Text>
-          </p>
-        </section>
+        <p>
+          <ButtonLink to="/">{t("Build your own")}</ButtonLink>
+        </p>
       )}
     </div>
   );
@@ -313,10 +305,10 @@ export function PracticePage() {
         <>
           <ToolIntro
             permissions={manifest.permissions}
+            description={t(page.description)}
             firstStep={t(firstStep)}
             instructions={manifest.instructions}
           />
-          <p className={c("muted")}>{t(page.description)}</p>
           <AccuracyLink file={page.file} />
           <p className={c("muted small")}>
             {skills} <PermissionBadges permissions={manifest.permissions} />

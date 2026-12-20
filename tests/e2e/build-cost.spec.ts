@@ -60,7 +60,7 @@ async function mockBuild(page: Page, cost: unknown) {
 }
 
 async function build(page: Page) {
-  await page.goto("/new");
+  await page.goto("/new?code");
   await page.getByTestId("ai-prompt").fill("a tapping game");
   await page.getByTestId("ai-create").click();
   await expect(toolFrame(page).locator("#ok")).toHaveText("Tap Trainer works", {

@@ -11,8 +11,8 @@ test.describe("Spanish browser", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "es");
     const help = page.getByTestId("how-to");
     await help.locator("summary").press("Enter");
-    await expect(help.locator("p")).toContainText("Fija el tempo con");
-    await expect(help.locator("p")).toContainText("«Tap tempo»");
+    await expect(help.locator("p").last()).toContainText("Fija el tempo con");
+    await expect(help.locator("p").last()).toContainText("«Tap tempo»");
   });
 
   test("Guides are in Spanish", async ({ page }) => {
@@ -23,14 +23,14 @@ test.describe("Spanish browser", () => {
       "¿Cómo configuro un clic con silencios?",
     );
     await expect(
-      page.getByRole("link", { name: "Metrónomo con compases en silencio" }),
-    ).toHaveAttribute("href", "/practice/metronome-with-silent-bars");
+      page.getByTestId("guide").getByRole("link", { name: "metrónomo" }),
+    ).toHaveAttribute("href", "/practice/online-metronome");
   });
 
   test("Saved videos are in Spanish", async ({ page }) => {
     await page.goto("/videos");
     await expect(
-      page.getByRole("heading", { name: "Guardar un video" }),
+      page.getByRole("heading", { name: "Guarda un video para empezar" }),
     ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Listas de reproducción" }),
@@ -60,7 +60,7 @@ test.describe("Japanese browser", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "ja");
     const help = page.getByTestId("how-to");
     await help.locator("summary").press("Enter");
-    await expect(help.locator("p")).toContainText("「Tap tempo」で設定し");
+    await expect(help.locator("p").last()).toContainText("「Tap tempo」で設定し");
   });
 
   test("Guides are in Japanese", async ({ page }) => {

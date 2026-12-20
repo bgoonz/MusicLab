@@ -172,7 +172,7 @@ const DAILY_FIVE = [
   "standard-metronome",
   "chromatic-tuner",
   "chord-play-along",
-  "video-loop-practice",
+  "interval-ear",
   "looper",
 ];
 

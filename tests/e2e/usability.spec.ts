@@ -1,7 +1,6 @@
 import { readdirSync } from "node:fs";
 import { expect, test, type Frame, type Page } from "@playwright/test";
 
-
 /**
  * U7, keep it that way (docs/plans/intuitive-app.md): the usability measuring script of 17 December
  * (docs/archive/usability-2026-12-17-evidence/audit.mjs.txt) as a browser test, so the gains of U0 to U6 don't
@@ -58,8 +57,7 @@ const START_OF: Record<string, string | null> = {
  * Tools whose Start still moves things (found by this test on 17 December), per view, with what moves. Each should
  * be fixed, then removed from here: the test fails for a listed tool that no longer moves, so the list can only shrink.
  */
-const MOVES_ON_START: Record<string, readonly string[]> = {
-};
+const MOVES_ON_START: Record<string, readonly string[]> = {};
 /** Movement under this is rounding and a centred label changing width (Play to Stop), not a layout move. */
 const MOVE_TOLERANCE = 4;
 
@@ -90,7 +88,7 @@ const APP_PAGES = [
   "/about",
   "/guides",
   "/feedback",
-  "/new",
+  "/new?code",
   "/tools",
   "/files",
   "/this-page-does-not-exist",
@@ -135,11 +133,14 @@ const BRIGHT = `(() => {
   return names;
 })()`;
 
-const bright = (where: Page | Frame) => where.evaluate(BRIGHT) as Promise<string[]>;
+const bright = (where: Page | Frame) =>
+  where.evaluate(BRIGHT) as Promise<string[]>;
 
 test.beforeEach(async ({ page }) => {
   // The community stays on this device, so no test reads the shared catalog.
-  await page.addInitScript(() => localStorage.setItem("practice-lab:community", "device"));
+  await page.addInitScript(() =>
+    localStorage.setItem("practice-lab:community", "device"),
+  );
 });
 
 test.describe("one bright button per page", () => {
@@ -149,8 +150,11 @@ test.describe("one bright button per page", () => {
       await page.goto(path);
       await expect(page.locator("main h1, main h2, h1").first()).toBeVisible();
       // Pages fill in as their data arrives: the count must settle at one or none, never more.
-      await expect.poll(async () => (await bright(page)).length).toBeLessThanOrEqual(1);
-      if (REPORT) console.log("bright", path, JSON.stringify(await bright(page)));
+      await expect
+        .poll(async () => (await bright(page)).length)
+        .toBeLessThanOrEqual(1);
+      if (REPORT)
+        console.log("bright", path, JSON.stringify(await bright(page)));
     });
   }
 });
@@ -175,18 +179,28 @@ for (const view of VIEWS) {
     for (const id of templates) {
       const start = id in START_OF ? START_OF[id] : SHARED_START;
 
-      test(`${id}: one bright button, Start on the first screen, nothing moves, top edge`, async ({ page }) => {
+      test(`${id}: one bright button, Start on the first screen, nothing moves, top edge`, async ({
+        page,
+      }) => {
         const { iframe, frame } = await openTemplate(page, id);
 
         // 4. The frame's top edge.
         const top = (await iframe.boundingBox())!.y;
         const limit = (TOP_LIMIT_LOW[id] ?? TOP_LIMIT)[view.name];
-        expect(top, "the tool's top edge, px from the page's top").toBeLessThanOrEqual(limit);
+        expect(
+          top,
+          "the tool's top edge, px from the page's top",
+        ).toBeLessThanOrEqual(limit);
 
         // 1. One bright button: none in the page around the tool, at most one in the tool.
-        expect(await bright(page), "bright buttons around the tool").toEqual([]);
+        expect(await bright(page), "bright buttons around the tool").toEqual(
+          [],
+        );
         const inTool = await bright(frame);
-        expect(inTool.length, `bright buttons in the tool: ${inTool.join(", ")}`).toBeLessThanOrEqual(1);
+        expect(
+          inTool.length,
+          `bright buttons in the tool: ${inTool.join(", ")}`,
+        ).toBeLessThanOrEqual(1);
 
         if (start === null) return;
         const control = frame.locator(`${start}:visible`).first();
@@ -195,7 +209,9 @@ for (const view of VIEWS) {
         // 2. Start on the first screen: all of it, at this view's size.
         const box = (await control.boundingBox())!;
         if (!START_BELOW_FIRST_SCREEN[id]?.includes(view.name)) {
-          expect(box.y + box.height, "Start's bottom edge").toBeLessThanOrEqual(view.height);
+          expect(box.y + box.height, "Start's bottom edge").toBeLessThanOrEqual(
+            view.height,
+          );
           expect(box.y, "Start's top edge").toBeGreaterThanOrEqual(0);
         }
 
@@ -207,22 +223,35 @@ for (const view of VIEWS) {
         })()`);
         const frameBefore = (await iframe.boundingBox())!;
         const scrollBefore = await page.evaluate(() => window.scrollY);
-        const signature = () => control.evaluate((el) => `${el.textContent}|${el.getAttribute("aria-label")}|${el.className}|${(el as HTMLButtonElement).disabled}`);
+        const signature = () =>
+          control.evaluate(
+            (el) =>
+              `${el.textContent}|${el.getAttribute("aria-label")}|${el.className}|${(el as HTMLButtonElement).disabled}`,
+          );
         const before = await signature();
         await control.click();
         // Wait for Start to answer (it becomes Stop, or a count-in shows), then for the layout to hold still.
-        await expect.poll(signature, { timeout: 5_000 }).not.toBe(before).catch(() => undefined);
+        await expect
+          .poll(signature, { timeout: 5_000 })
+          .not.toBe(before)
+          .catch(() => undefined);
         await frame.evaluate(
           () =>
             new Promise<void>((resolve) => {
-              const hold = () => document.documentElement.scrollHeight + "|" + [...document.querySelectorAll("button")].map((b) => Math.round(b.getBoundingClientRect().top)).join(",");
+              const hold = () =>
+                document.documentElement.scrollHeight +
+                "|" +
+                [...document.querySelectorAll("button")]
+                  .map((b) => Math.round(b.getBoundingClientRect().top))
+                  .join(",");
               let last = hold();
               let same = 0;
               const tick = () => {
                 const now = hold();
                 same = now === last ? same + 1 : 0;
                 last = now;
-                if (same >= 12) resolve(); // 12 frames (0.2 s) without a change
+                if (same >= 12)
+                  resolve(); // 12 frames (0.2 s) without a change
                 else requestAnimationFrame(tick);
               };
               requestAnimationFrame(tick);
@@ -240,18 +269,40 @@ for (const view of VIEWS) {
         })()`)) as string[];
         const frameAfter = (await iframe.boundingBox())!;
         const problems = [...moved.map((m) => `control ${m}`)];
-        if (Math.abs(frameAfter.y - frameBefore.y) > MOVE_TOLERANCE) problems.push(`frame top ${Math.round(frameAfter.y - frameBefore.y)}`);
-        if (Math.abs(frameAfter.height - frameBefore.height) > MOVE_TOLERANCE) problems.push(`frame height ${Math.round(frameAfter.height - frameBefore.height)}`);
-        if ((await page.evaluate(() => window.scrollY)) !== scrollBefore) problems.push("page scrolled");
-        if (REPORT) console.log(view.name, id, "top", Math.round(top), "start", Math.round(box.y), "moved", JSON.stringify(problems.slice(0, 4)));
+        if (Math.abs(frameAfter.y - frameBefore.y) > MOVE_TOLERANCE)
+          problems.push(
+            `frame top ${Math.round(frameAfter.y - frameBefore.y)}`,
+          );
+        if (Math.abs(frameAfter.height - frameBefore.height) > MOVE_TOLERANCE)
+          problems.push(
+            `frame height ${Math.round(frameAfter.height - frameBefore.height)}`,
+          );
+        if ((await page.evaluate(() => window.scrollY)) !== scrollBefore)
+          problems.push("page scrolled");
+        if (REPORT)
+          console.log(
+            view.name,
+            id,
+            "top",
+            Math.round(top),
+            "start",
+            Math.round(box.y),
+            "moved",
+            JSON.stringify(problems.slice(0, 4)),
+          );
         if (MOVES_ON_START[id]?.includes(view.name))
-          expect(problems, `${id} no longer moves on Start at ${view.name}: remove it from MOVES_ON_START`).not.toEqual([]);
-        else expect(problems, "things that moved when Start was pressed").toEqual([]);
+          expect(
+            problems,
+            `${id} no longer moves on Start at ${view.name}: remove it from MOVES_ON_START`,
+          ).not.toEqual([]);
+        else
+          expect(problems, "things that moved when Start was pressed").toEqual(
+            [],
+          );
       });
     }
   });
 }
-
 
 /**
  * U8, one press does it (rule 9): a built-in template's Save on its own page saves at once, with no "Save …?"

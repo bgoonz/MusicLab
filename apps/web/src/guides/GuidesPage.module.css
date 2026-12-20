@@ -8,69 +8,67 @@
   display: grid;
   gap: var(--space-12);
 }
-.head {
-  max-width: 760px;
-}
 
-/* The core loop: four steps in one strip, joined by arrows. */
+/* The core loop: four numbered steps with a drawing each, joined by arrows (Bryan's mockup, 19 December). */
 .loop {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  border: 1px solid var(--line);
-  border-radius: var(--radius-xl);
-  background: var(--surface);
-  overflow: hidden;
+  gap: var(--space-8);
 }
 .loop li {
   position: relative;
   display: grid;
+  justify-items: center;
   gap: var(--space-1);
   align-content: start;
-  padding: var(--space-5) var(--space-6);
-}
-.loop li + li {
-  border-left: 1px solid var(--line);
+  padding: var(--space-5) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  text-align: center;
 }
 .loop li:not(:last-child)::after {
   content: "→";
   position: absolute;
-  right: -12px;
-  top: calc(50% - 11px);
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  font-size: var(--text-xs);
+  left: 100%;
+  width: var(--space-8);
+  top: calc(50% - 0.75em);
+  font-size: var(--text-xl);
   color: var(--subtle);
 }
-.loop-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--space-2);
+.loop-num,
+.steps li::before {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--highlight-soft);
+  font-family: var(--mono);
+  font-size: var(--text-sm);
+  color: var(--ink);
 }
-.loop-icon,
+.loop > li > .loop-num {
+  position: absolute;
+  left: var(--space-3);
+  top: var(--space-3);
+  color: var(--ink);
+}
+.loop li > :global(.art) {
+  width: min(100%, 130px);
+}
 .path-icon {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
   flex: none;
-  background: var(--surface-2);
+  background: var(--highlight-soft);
   color: var(--ink);
-}
-.loop-num {
-  font-family: var(--mono);
-  font-size: var(--text-xs);
-  color: var(--subtle);
 }
 .loop a {
   font-family: var(--display);
@@ -84,15 +82,31 @@
   position: absolute;
   inset: 0;
 } /* the whole step is the link */
-.loop li:hover {
-  background: var(--sunken);
-}
 .loop li:hover a {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.loop span {
+.loop li > span:last-child {
   font-size: var(--text-md);
+  color: var(--muted);
+}
+
+/* The beta features: one button turns them all on, and the page tells the fuller story. */
+.beta {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+  background: color-mix(in srgb, var(--highlight-soft) 45%, var(--surface));
+}
+.beta h2 {
+  margin: 0;
+  font-size: var(--text-2xl);
+}
+.beta p {
+  margin: 0;
   color: var(--muted);
 }
 
@@ -136,7 +150,7 @@
 .steps li {
   counter-increment: step;
   display: grid;
-  grid-template-columns: 26px minmax(0, 1fr);
+  grid-template-columns: 28px minmax(0, 1fr);
   column-gap: var(--space-3);
   font-size: var(--text-md);
   line-height: 1.5;
@@ -145,15 +159,6 @@
 .steps li::before {
   content: counter(step);
   grid-row: span 2;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--line-strong);
-  font-family: var(--mono);
-  font-size: var(--text-xs);
-  color: var(--ink);
 }
 .steps a {
   font-weight: 600;
@@ -191,16 +196,22 @@
 }
 .guide-art {
   grid-column: 1 / -1;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  height: auto;
-  object-fit: cover;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 7;
   border-radius: var(--radius);
   margin-bottom: var(--space-2);
-  background: var(--art-placeholder);
+  background: var(--highlight-soft);
+  /* The drawing's own soft shape would vanish into the tile. */
+  --art-soft: color-mix(in srgb, var(--surface) 70%, var(--highlight-soft));
+}
+.guide-art > :global(.art) {
+  height: 84%;
+  width: auto;
+  min-height: 0;
 }
 .guide-card strong,
-.guide-card span {
+.guide-card > span:not(.guide-art) {
   padding: 0 var(--space-2);
 }
 .guide-card strong {
@@ -208,34 +219,24 @@
   font-size: var(--text-lg);
   font-weight: 700;
 }
-.guide-card span {
+.guide-card > span:not(.guide-art) {
   grid-column: 1;
   font-size: var(--text-md);
   line-height: 1.5;
   color: var(--muted);
 }
-.guide-card svg {
+.guide-card > svg {
   grid-row: 2;
   grid-column: 2;
   color: var(--subtle);
   transition: transform 0.15s;
 }
-.guide-card:hover svg {
+.guide-card:hover > svg {
   transform: translateX(3px);
   color: var(--ink);
 }
 
-/* Good to know (a muted Card), beside the developers' guide. */
-.extras {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: var(--space-4);
-  align-items: start;
-}
-.dev h2 {
-  font-size: var(--text-xl);
-  margin: 0;
-}
+/* Good to know. */
 .notes ul {
   list-style: none;
   margin: 0;
@@ -264,68 +265,36 @@
   color: var(--ink);
   font-weight: 600;
 }
-.dev {
-  display: grid;
-  gap: var(--space-3);
-  padding-top: var(--space-6);
-}
-.dev .guide-list {
-  grid-template-columns: minmax(0, 1fr);
-}
 
 @media (max-width: 900px) {
   .loop {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
   }
-  .loop li + li {
-    border-left: 0;
+  .loop li::after {
+    content: none !important;
   }
-  .loop li:nth-child(even) {
-    border-left: 1px solid var(--line);
-  }
-  .loop li:nth-child(n + 3) {
-    border-top: 1px solid var(--line);
-  }
-  .loop li:nth-child(2)::after {
-    content: none;
-  }
-  .paths,
-  .extras {
+  .paths {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .dev {
-    padding-top: 0;
   }
 }
 @media (max-width: 520px) {
   .guides,
   .start-page {
-    gap: var(--space-10);
+    gap: var(--space-8);
   }
   .loop {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .loop li:nth-child(even) {
-    border-left: 0;
-  }
-  .loop li + li {
-    border-top: 1px solid var(--line);
-  }
-  .loop li::after {
-    content: none !important;
+    gap: var(--space-2);
   }
   .loop li {
-    grid-template-columns: 36px minmax(0, 1fr);
-    column-gap: var(--space-3);
-    align-items: center;
-    padding: var(--space-3) var(--space-4);
+    padding: var(--space-4) var(--space-2);
   }
-  .loop-top {
-    grid-row: span 2;
-    margin: 0;
+  .loop > li > .loop-num {
+    position: static;
   }
-  .loop-num {
-    display: none;
+  .beta > :last-child {
+    width: 100%;
+    justify-content: center;
   }
   .guide-list {
     grid-template-columns: minmax(0, 1fr);

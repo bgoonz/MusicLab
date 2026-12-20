@@ -106,6 +106,11 @@ export function tempo({ clock }: Pick<Deps, "clock">) {
           this.#label.value = String(next);
         this.#range.value = String(next);
         this.#range.setAttribute("aria-valuetext", `${next} BPM`);
+        // How far along the slider is, for a tool that draws its own track.
+        this.style.setProperty(
+          "--lab-tempo-fill",
+          `${((next - this.#min) / Math.max(1, this.#max - this.#min)) * 100}%`,
+        );
       }
       if (fromUser) {
         if (this.hasAttribute("clock")) clock.bpm = next;

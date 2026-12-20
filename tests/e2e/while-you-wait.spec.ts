@@ -53,7 +53,7 @@ test("offers a template while a tool is built, and the build finishes after you 
     });
   });
 
-  await page.goto("/new");
+  await page.goto("/new?code");
   await page
     .getByTestId("ai-prompt")
     .fill("A metronome that goes silent so I can check my timing");
@@ -99,7 +99,7 @@ test("offers nothing for a request no template is close to", async ({
   await page.route("**/api/generate", () => {
     // Never answers: the build stays running for the check below.
   });
-  await page.goto("/new");
+  await page.goto("/new?code");
   await page.getByTestId("ai-prompt").fill("help me");
   await page.getByTestId("ai-create").click();
   await expect(page.getByTestId("ai-progress")).toBeVisible();

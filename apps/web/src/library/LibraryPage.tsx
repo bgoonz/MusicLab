@@ -1,16 +1,16 @@
-import { Sentence, Text } from "../app/RichText";
-import { onToolRestored } from "../tool/tool-events";
-import { continueList } from "./home/continue-list";
-import { DailyFive, HomeContinue, HomeRoutines } from "./home/HomeSections";
-import { YourSetups } from "./home/YourSetups";
+import { Sentence } from "../app/RichText";
+import { AppHome } from "./home/AppHome";
+import { DailyFive } from "./home/HomeSections";
+import { Art } from "../art/Art";
+import { buildScene } from "../art/scenes";
 import type { SetupRecord } from "../services/setups";
 import { t, tn } from "../i18n";
-import { LoadingStatus } from "../ui/LoadingStatus";
 import { IS_NATIVE } from "../platform";
 import { Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
 import { lazyChunk } from "../app/chunk-recovery";
 import { Link, useNavigate } from "react-router";
 import { useAi } from "../app/ai";
+import { AiOptions } from "../app/AiOptions";
 import { AiUsage } from "../app/free-ai";
 import { shareImage, usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
@@ -23,15 +23,8 @@ import {
 } from "../services/move";
 import { moveCalendarWeeks } from "../services/calendar";
 import { moveRecords } from "../services/records";
-import { moveDeviceMemory, savedByTool } from "../services/memory";
-import type { DrillSource, SessionRecord } from "../services/routines";
-import { lastOpened, recentTools } from "../services/recent";
-import { lastPracticedByTool } from "../services/practiced";
-import {
-  listLibrary,
-  remainingDeleted,
-  type ToolRecord,
-} from "../services/tools";
+import { moveDeviceMemory } from "../services/memory";
+import type { DrillSource } from "../services/routines";
 import {
   suggestPublished,
   sweepOrphansOnce,
@@ -45,12 +38,10 @@ import {
   PAGE_ART,
   SITE_NAME,
 } from "./site-meta";
-import { TEMPLATE_IDS, TEMPLATES } from "./templates";
+import { TEMPLATES } from "./templates";
 import { templatePath } from "./TemplatesPage";
 import { matchTemplate } from "./template-match";
 import { useListedTemplates } from "./useTemplateStatus";
-import { byNewest, toolSource } from "./shelf";
-import { ToolCard, ToolList } from "./ToolCard";
 import { Button, ButtonLink, Card, Notice, Section } from "../ui";
 import { Icon } from "../app/icons";
 import { classes } from "../app/classes";
@@ -62,8 +53,6 @@ import {
 import { promptWithPictures } from "../workshop/prompt-images";
 import styles from "./LibraryPage.module.css";
 import { BuildOnWebsite } from "./BuildOnWebsite";
-import { MyFilesRow } from "../files/MyFilesRow";
-import { LoadFailed, pageRead } from "../app/load";
 
 const c = classes(styles);
 
@@ -72,12 +61,10 @@ const HomeIntro = lazyChunk(
   (m) => m.HomeIntro,
 );
 
-const PREVIEW_COUNT = 5;
-
 /**
- * Home starts practice (U4 of docs/plans/intuitive-app.md), top to bottom: Build your own (web only; Bryan,
- * 18 December: the builder is what sets the site apart), Continue, Start practicing (the daily five), Your
- * routines, Your tools. The lesson story lives in its guide.
+ * Home. The website's is two sections (Bryan, 19 December): Build your own, the thing that sets the site
+ * apart, and Start practicing. Routines, setups and your tools are on Your tools (/tools), in the sidebar.
+ * The app has no builder, so its home starts practice and lists your things (home/AppHome.tsx).
  */
 export function LibraryPage() {
   usePageMeta(
@@ -93,68 +80,16 @@ export function LibraryPage() {
   const [moving, setMoving] = useState<string | null>(null);
   const ai = useAi();
   const navigate = useNavigate();
-  const [mine, setMine] = useState<ToolRecord[] | null>(null);
-  // Your tools' read failing says why with Retry; it used to stay "Loading your tools…" (pass 3, E-4).
-  const [mineError, setMineError] = useState<unknown>(null);
-  const [mineAttempt, setMineAttempt] = useState(0);
-  // How many tools wait in Recently deleted (on Your tools), after purging the ones past 30 days.
-  const [deletedCount, setDeletedCount] = useState(0);
+  // Goes up when guest items moved into the account, so the app's home reads its tools again.
+  const [movedCount, setMovedCount] = useState(0);
   const [prompt, setPrompt] = useState("");
   const pictures = usePromptImages();
-  const opened = useMemo(() => lastOpened(user.id), [user.id]);
-  // The practice record: "Practiced" on your tools' cards, and Continue across devices.
-  const [sessionList, setSessionList] = useState<SessionRecord[]>([]);
-  const practiced = useMemo(
-    () => lastPracticedByTool(sessionList),
-    [sessionList],
-  );
   // "Paste lesson notes" only where Lessons is turned on (Settings → Beta features).
   const lessonsOn =
     useUserSettings().settings.betaFeatures.includes("lessons") && lessons;
 
   useEffect(() => {
-    let live = true;
-    services.sessions.list().then(
-      (list) => live && setSessionList(list),
-      () => {},
-    );
-    return () => {
-      live = false;
-    };
-  }, [services.sessions]);
-
-  // Undo on a deleted tool's message puts it back: list it again.
-  useEffect(() => onToolRestored(() => setMineAttempt((n) => n + 1)), []);
-
-  useEffect(() => {
-    setMine(null);
-    setMineError(null);
     let active = true;
-    setDeletedCount(0);
-    pageRead(() => listLibrary(tools)).then(
-      (library) => {
-        if (!active) return;
-        setMine(library.active);
-        if (library.deleted.length)
-          void remainingDeleted(
-            tools,
-            savedByTool(
-              services.progress,
-              services.memory,
-              services.memoryFiles,
-            ),
-            library.deleted,
-          ).then(
-            (list) => {
-              if (active) setDeletedCount((count) => count + list.length);
-            },
-            () => {},
-          );
-      },
-      (e: unknown) => {
-        if (active) setMineError(e ?? new Error("No answer"));
-      },
-    );
     // Your community entries whose tool is gone leave the community (once per app load).
     void sweepOrphansOnce(services.community, user, tools).catch(() => {});
     // Signed in: tools still on this device from guest use can be moved into the account.
@@ -186,7 +121,7 @@ export function LibraryPage() {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the other services are rebuilt together with the ones listed
-  }, [tools, user.isGuest, device, mineAttempt]);
+  }, [tools, user.isGuest, device]);
 
   async function moveToAccount() {
     setMoving(t("Moving…"));
@@ -263,7 +198,7 @@ export function LibraryPage() {
       }
       localStorage.removeItem(key);
       setDeviceCount(0);
-      setMine(await tools.list());
+      setMovedCount((n) => n + 1);
       setMoving(null);
     } catch (error) {
       setMoving(
@@ -284,18 +219,6 @@ export function LibraryPage() {
       },
     });
   }
-
-  const preview = [...(mine ?? [])].sort(byNewest).slice(0, PREVIEW_COUNT);
-  // Continue: tools opened on this device and the practice record, minus your tools that are gone.
-  const continueItems = useMemo(
-    () =>
-      continueList(recentTools(user.id), sessionList, (key) =>
-        key.startsWith("tool:") && mine !== null
-          ? mine.some((tool) => `tool:${tool.id}` === key)
-          : true,
-      ),
-    [user.id, sessionList, mine],
-  );
 
   return (
     <main className={c("page library")}>
@@ -353,17 +276,10 @@ export function LibraryPage() {
               remove={pictures.remove}
             />
             <div className={c("hero-actions")}>
-              {lessonsOn && (
-                <ButtonLink
-                  to="/lessons/new"
-                  icon={<Icon name="lessons" size={18} />}
-                  data-testid="hero-lesson-notes"
-                >
-                  {t("Paste lesson notes")}
-                </ButtonLink>
-              )}
               <Button
                 type="submit"
+                variant="primary"
+                size="lg"
                 className={c("build-button")}
                 data-testid="hero-build"
                 disabled={
@@ -373,7 +289,21 @@ export function LibraryPage() {
               >
                 {t("Build tool")} <Icon name="arrow" size={18} />
               </Button>
+              {lessonsOn && (
+                <ButtonLink
+                  to="/lessons/new"
+                  icon={<Icon name="lessons" size={18} />}
+                  data-testid="hero-lesson-notes"
+                >
+                  {t("Paste lesson notes")}
+                </ButtonLink>
+              )}
+              {/* Which model and who pays: only for people who have a choice to make. */}
+              {(ai.canPay.build.key || ai.canPay.build.credits) && (
+                <AiOptions kind="build" />
+              )}
             </div>
+            <Art drawing={buildScene} className={c("hero-art")} />
           </Card>
           <TemplateSuggestion request={prompt} onBuildAnyway={() => build()} />
           <CommunitySuggestions request={prompt} />
@@ -382,102 +312,9 @@ export function LibraryPage() {
           )}
         </Section>
       )}
-      <HomeContinue items={continueItems} />
-      <DailyFive firstVisit={continueItems.length === 0} />
-      {/* My files has no tab (Bryan, 16 December): its row sits here, in the app's first screen. */}
-      {IS_NATIVE && <MyFilesRow />}
-      {/* D2: routines for everyone, in the app too (Bryan, 17 December: "Show to everyone"). */}
-      <HomeRoutines myTools={mine ?? []} />
-      {/* Named setups (docs/features/setups.md): only once there is one. */}
-      <YourSetups myTools={mine} />
-
-      <Section
-        title={t("Your tools")}
-        headingId="mine-title"
-        className={c("home-block")}
-        action={
-          mine !== null && mine.length > 0 ? (
-            <span className={c("count")}>
-              {tn(mine.length, "{count} tool", "{count} tools")}
-            </span>
-          ) : undefined
-        }
-      >
-        {mineError ? (
-          <LoadFailed
-            error={mineError}
-            onRetry={() => setMineAttempt((n) => n + 1)}
-            what={t("Your tools didn't load.")}
-          />
-        ) : mine === null ? (
-          <LoadingStatus>{t("Loading your tools…")}</LoadingStatus>
-        ) : mine.length === 0 ? (
-          <p className={c("mine-empty")} data-testid="mine-empty">
-            {IS_NATIVE
-              ? t("Tools you save are kept here.")
-              : t("Tools you build, customize or import are saved here.")}
-          </p>
-        ) : (
-          <ToolList data-testid="my-tools" id="my-tools">
-            {preview.map((tool) => (
-              <ToolCard
-                key={tool.id}
-                tool={tool}
-                source={toolSource(tool.basedOn, TEMPLATE_IDS)}
-                lastPracticed={practiced.get(`tool:${tool.id}`)}
-                lastOpened={opened.get(`/t/${tool.id}`)}
-                onDeleted={() => {
-                  setMine(
-                    (list) => list?.filter((t) => t.id !== tool.id) ?? null,
-                  );
-                  setDeletedCount((n) => n + 1);
-                }}
-              />
-            ))}
-          </ToolList>
-        )}
-        {(mine?.length ?? 0) > 0 || deletedCount > 0 ? (
-          <div className={c("mine-links")}>
-            {mine !== null && mine.length > 0 && (
-              <ButtonLink to="/tools" data-testid="show-more-tools">
-                {t("Go to the rest of your tools")}{" "}
-                <Icon name="arrow" size={16} />
-              </ButtonLink>
-            )}
-            {deletedCount > 0 && (
-              <Link
-                to="/tools#recently-deleted"
-                className={c("deleted-link")}
-                data-testid="recently-deleted-link"
-              >
-                {t("Recently deleted ({count}): restore a tool", {
-                  count: deletedCount,
-                })}
-              </Link>
-            )}
-          </div>
-        ) : null}
-      </Section>
-
-      {aiOff && (
-        <p className={c("muted more-links")} data-testid="hero-no-ai">
-          <Text>
-            {t(
-              "Find more in the [community](/community), or see [how it all fits together](/guides).",
-            )}
-          </Text>
-          {lessonsOn && (
-            <>
-              {" "}
-              <Text>
-                {t(
-                  "Had a lesson? [Keep your notes](/lessons/new) next to your practice.",
-                )}
-              </Text>
-            </>
-          )}
-        </p>
-      )}
+      {/* The website's home is these two sections (Bryan, 19 December). What you've made and used is one
+          press away, on Your tools. The app has no builder, so its home lists them itself. */}
+      {IS_NATIVE ? <AppHome attempt={movedCount} /> : <DailyFive bright />}
       {IS_NATIVE && <BuildOnWebsite />}
 
       {user.isGuest && !IS_NATIVE && (
