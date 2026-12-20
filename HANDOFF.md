@@ -83,7 +83,45 @@ tests, benches and mechanical edits to Sonnet or Opus subagents.
 - With true beats as `grid`: bar lines 100% right, a line's page 52 to 72% (Basic Pitch), comp 51 to 58%.
 - Realism: round trip 53 clean, 47 room, 44 phone (held out 44, 25, 25).
 
+**Later on 20 December (Fable, second session; commits `fbde5303` to `8dd131c6`)**
+
+Read `tests/bench/guitarset/errors.md` (top table, Taps block) and `tests/bench/strums/report.md` first.
+- **Where the losses were, with true beats:** not wrong places but notes never written. In a chord's half bar
+  only whole strums were written; arpeggios, two-string chugs and lone bass notes were dropped.
+- **Writer (`reduce.ts`):** struck notes short of a strum are written, but only from `lines.struck`, the notes
+  whose attacks are sure. The host now sends them (`STRUCK`, onset 0.6, frame 0.4 in `note-lines.ts`); an
+  older host sends none and the page stays as it was. Strum bench F1 86 to 89; GuitarSet comp page F1 57 to 69
+  with true beats. With the app's recall-first decode the same writer put 763 false attacks on the strum bench.
+- **Swing (`rhythm.ts`):** only a swung pair is written as straight eighths; a triplet stays a triplet.
+- **Local timing:** `beatsFromTaps` (`taps.ts`), `grid.loose`, known beats carried over the rest of the song
+  (`carry`), one downbeat alone sets the bar. Song Studio's Fix timing: tap along while the song plays; "A bar
+  starts here" holds as a downbeat when there are taps. Simulated on GuitarSet, 16 taps and one marked bar:
+  comp page F1 84 (ceiling 86) with true notes, 64 (69) with Basic Pitch; solos 54 to 56 (ceiling 72 to 75).
+- **Bench:** the truth's feel is measured per clip; swung eighths may be written at tick 6 or 8; a fixed-origin
+  page score; attacks scored once; own beats; `--struck=`. `report.md` of the GuitarSet bench predates part of this.
+- **MuScriptor** (weights CC BY-NC, gated; Bryan accepted and logged in on 20 Dec): a private measurement only,
+  see `tests/bench/guitarset/muscriptor.md`. Its beats are Beat This! plus a fit, not its own network.
+
+**Known and open**
+- `tests/e2e/usability.spec.ts:262` (Print Blank Staff Paper's Save download) failed twice in the agent's
+  run and was not checked on a clean base. Settle it when main is merged in, before any release.
+- Five other specs failed under load and passed alone (merge-transcribe-helper x2, standard-metronome,
+  template-quality-tuner, templates.spec.ts:1159).
+- With taps and no known bar length, a slow shuffle is written in 6/8 (two beats a bar); 12/8 is not supported.
+  A marked bar that disagrees with the notes by a beat makes the meter 2/4 with a pickup.
+- Tap times are within about 7 ms of the player's own clock (measured in Chromium); the output delay comes
+  from the tool frame's audio context, not the player's, so Bluetooth may be off. Not tried on a phone, with a
+  real mouse, or on a slowed song.
+- The carry follows a loose soloist off the click on about 2% of GuitarSet beats; GuitarSet is played to a
+  click, so it was not tuned further to it (a gentler setting loses every song that slows 15%).
+- Basic Pitch, Beat This! and YourMT3+ were trained on GuitarSet: its numbers flatter them. The strum bench is
+  the only check that is not GuitarSet, and it is rendered. Real, unfamiliar band recordings are still the
+  missing test (see `docs/proposals/live-band-rhythm.md` on main).
+
 **Left, in order**
+0. Done since the list below was written: items 1 and 2 (the error breakdown and the unit tests), and the
+   first half of 3 (local timing fixes). Next: read the MuScriptor result if it is in; merge main; run
+   `npm run checks -- release`; settle usability.spec.ts:262; then the release in Bryan's order.
 1. An agent was classifying where the remaining page errors go with true beats (`tests/bench/guitarset/errors.ts`,
    `errors.md`). If those files are missing or uncommitted, rerun that task: it is light. Fix what it shows in
    `rhythm.ts` (subdivision, swing all-or-nothing, strum grouping), re-score, and only then look at the HOLDOUT.
