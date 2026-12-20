@@ -39,7 +39,7 @@ test("a first visit offers templates, and the Templates page says when each was 
   await expect(page.getByTestId("all-templates")).toContainText("Ear Trainer");
 });
 
-test("Your tools lists every tool, newest first, one press from the sidebar", async ({
+test("Your tools lists every tool, newest first, one press from the Library", async ({
   page,
 }) => {
   test.setTimeout(180_000);
@@ -86,11 +86,20 @@ test("Your tools lists every tool, newest first, one press from the sidebar", as
   // Home is the builder and Start practicing; the lists are on Your tools.
   await expect(page.getByTestId("daily-five")).toBeVisible();
   await expect(page.getByTestId("tool-card")).toHaveCount(0);
+  // Your tools is a link on the Library, not in the sidebar (Bryan, 20 December).
+  const sidebar = page.getByRole("navigation", { name: "Main" });
+  await expect(sidebar.getByRole("link", { name: "Your tools" })).toHaveCount(
+    0,
+  );
   await page
-    .getByRole("navigation", { name: "Main" })
+    .getByRole("main")
     .getByRole("link", { name: "Your tools" })
     .click();
   await expect(page).toHaveURL(/\/tools$/);
+  // The sidebar keeps Library marked there.
+  await expect(sidebar.getByRole("link", { name: "Library" })).toHaveClass(
+    /active/,
+  );
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Your tools",
   );

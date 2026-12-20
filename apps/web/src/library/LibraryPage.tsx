@@ -53,6 +53,7 @@ import {
 import { promptWithPictures } from "../workshop/prompt-images";
 import styles from "./LibraryPage.module.css";
 import { BuildOnWebsite } from "./BuildOnWebsite";
+import { TOOLS_NAV } from "../app/nav";
 
 const c = classes(styles);
 
@@ -63,7 +64,7 @@ const HomeIntro = lazyChunk(
 
 /**
  * Home. The website's is two sections (Bryan, 19 December): Build your own, the thing that sets the site
- * apart, and Start practicing. Routines, setups and your tools are on Your tools (/tools), in the sidebar.
+ * apart, and Start practicing. Routines, setups and your tools are on Your tools (/tools), linked at the top.
  * The app has no builder, so its home starts practice and lists your things (home/AppHome.tsx).
  */
 export function LibraryPage() {
@@ -232,6 +233,7 @@ export function LibraryPage() {
           title={t("Build")}
           headingId="build-title"
           className={c("home-block")}
+          action={!IS_NATIVE && <YourToolsLink />}
         >
           <Card
             as="form"
@@ -319,6 +321,12 @@ export function LibraryPage() {
           )}
         </Section>
       )}
+      {/* No Build heading to sit beside: Your tools gets its own row. */}
+      {aiOff && !IS_NATIVE && (
+        <div className={c("your-tools-row")}>
+          <YourToolsLink />
+        </div>
+      )}
       {/* The website's home is these two sections (Bryan, 19 December). What you've made and used is one
           press away, on Your tools. The app has no builder, so its home lists them itself. */}
       {IS_NATIVE ? <AppHome attempt={movedCount} /> : <DailyFive bright />}
@@ -354,6 +362,18 @@ export function LibraryPage() {
         </Notice>
       )}
     </main>
+  );
+}
+
+/**
+ * Your tools (/tools): what you've made, your routines and what you used last. The Library links it here,
+ * beside Build, instead of the sidebar (Bryan, 20 December). The app's home lists those things itself.
+ */
+function YourToolsLink() {
+  return (
+    <ButtonLink to={TOOLS_NAV.to} data-testid={TOOLS_NAV.testId}>
+      {t(TOOLS_NAV.label)} <Icon name="arrow" size={16} />
+    </ButtonLink>
   );
 }
 
