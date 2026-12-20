@@ -28,8 +28,8 @@ and in [docs/archive](archive/README.md).
 - **The main checkout** (`/Users/bryan/Developer/Music Tool`) stays on `main`. Never switch its branch (its
   post-checkout hook warns), reset it, stash anywhere (the stash stack is shared by every worktree), or
   restore or discard files you didn't change.
-- **Each agent works in its own worktree on its own branch.** Merge into `main` in the main checkout when
-  it's done.
+- **Each agent works in its own worktree on its own branch.** When it's done, `npm run land` from there
+  puts it on `main` and live (Deploying).
 - **`pnpm install` in every new worktree.** Without its own `node_modules`, imports resolve to the main
   checkout's, so tests and builds quietly use the wrong code. Every package imports only what its own
   `package.json` declares: add one with `pnpm add <name> --filter <workspace>`. After someone adds a
@@ -48,10 +48,14 @@ and in [docs/archive](archive/README.md).
 - **Heavy runs go through `scripts/heavy.sh`:** the full Playwright or live suite, the full root vitest,
   `npm run build` and every deploy. `npm run checks` and `npm run test:e2e` take a slot themselves, so never
   wrap them. Single specs and typecheck don't need it.
-- **Up to three heavy runs at once, releases included** (Bryan, 20 December: no more one release at a
-  time). A run starts when one of three slots is free, at least 25% of memory is free, and the 1-minute load
-  average is at most 1.5 × the cores (18 on this Mac; `PRACTICE_LAB_HEAVY_MAX_LOAD`). heavy.sh says which
-  one it waits on. Start your release suite when your work is ready; the gate queues it.
+- **Up to three heavy runs at once** (Bryan, 20 December). A run starts when one of three slots is free, at
+  least 25% of memory is free, and the 1-minute load average is at most 1.5 × the cores (18 on this Mac;
+  `PRACTICE_LAB_HEAVY_MAX_LOAD`). heavy.sh says which one it waits on.
+- **One release browser run at a time** (21 December). `npm run land` lands one branch at a time, and the
+  release checks' browser stage takes `release-suite.lock` in the shared folder, so a hand-run
+  `checks -- release` waits for it too. On 19–20 December two or three release suites at once pushed the load
+  to 20–115: of 48 browser runs over 10 minutes, 9 passed, and 18 of their 22 hours went on runs that failed
+  or were thrown away. One suite alone gets 5–6 workers and finishes sooner than three sharing the Mac.
 - **Browser suites size themselves** when they start (`scripts/e2e-workers.mjs`): about half the free
   capacity under the gate's ceiling, (1.5 × cores − load) ÷ 2, at most an equal share of 6 with the other held
   heavy slots, 2 to 6 workers. WebKit
@@ -83,8 +87,9 @@ and in [docs/archive](archive/README.md).
 - **Stage your own files by name.** Never `git add -A`, `git add .` or `git commit -a`.
 - **`npm run checks`** runs typecheck, lint, the unit tests and the Worker tests in one `heavy.sh` slot, and
   records a clean result for the exact commit, so nobody reruns it. **`npm run e2e:changed`** runs the browser
-  specs your change reaches (`--list` prints the map). Before a deploy, the release checks pick the browser
-  specs themselves (Deploying).
+  specs your change reaches (`--list` prints the map). That is all the testing a branch needs before
+  `npm run land`: the landing runs the release checks once, on the commit that goes live (Deploying). Don't
+  run `checks -- release` or the full suite on your branch as well; it only queues behind the landings.
 - **A new test goes where it is cheapest:** logic in a unit test, and in a browser spec only what needs the
   browser, added to the spec that owns the feature ([which kind, and where](code-architecture/10-testing.md#adding-a-test-which-kind-and-where)).
 - **GitHub runs the same unit-level checks when Bryan pushes** (Linux, UTC): an import must match its file's
@@ -95,43 +100,64 @@ and in [docs/archive](archive/README.md).
 
 ## Deploying
 
-- **Ready work ships when it's checked** (Bryan, 9 December). The agent that built it:
+- **Ready work ships when it's checked** (Bryan, 9 December), and **only `npm run land` puts work on
+  `main`** (21 December). The agent that built it:
   1. Reviews its committed code (`git diff main...<branch>`): correctness, security (rules, auth, staff-only
      routes, what's public), anything that could hide or break content for everyone, and that tests and docs
-     came with it.
-  2. Merges into `main` and runs `npm run checks -- release` on one clean commit, plus the rules suite when
-     `firestore.rules` changed. The browser stage reruns its failures alone by itself (The Mac): a test it
-     lists as flaky under load is not an issue; a test that fails alone is.
+     came with it. Runs the rules suite itself when `firestore.rules` changed.
+  2. Runs, in its own worktree on its branch with everything committed:
+     `npm run land -- <parts|none> "<what goes out>"` (`scripts/land.mjs`). It waits in line for the landing
+     before it, then: merges the branch onto `main` as one commit, "Merge branch '<branch>': <what>", with
+     main as its first parent, and moves the branch to it (a conflict stops it: merge `main` into your branch,
+     resolve, land again); refuses parts that don't cover the change (`scripts/deploy-parts.mjs`: an SDK change ships the
+     sandbox, a generator or protocol change the Worker, and so on); refuses a D1 migration or a `services/`
+     change without `--bryan-ok "<his words>"`; runs `npm run checks -- release` on that exact commit (not
+     again if it already passed there); fast-forwards `main` in the main checkout to it; writes the rollback
+     row; deploys the parts through heavy.sh, with the golden path after. `none` is for docs, tests and
+     tooling. Each landing is a line in `land.jsonl` in the shared folder.
+     The browser stage reruns its failures alone by itself (The Mac): a test it lists as flaky under load is
+     not an issue; a test that fails alone is: fix it on the branch and land again. Main is untouched until
+     the checks pass.
+- **Never merge into `main` by hand**, and never merge work that can't go live now (it waits on Bryan, a
+  paid service, a migration): it stays on its branch, listed under **Parked branches**, until it can. That
+  is what held every other change behind Song Studio on 20 December. You don't need to merge `main` into
+  your branch to keep up either: `land` does it, once, on the commit it tests. A hand merge into `main` makes
+  the landing in progress merge and check again.
 - **What the release checks run** (`scripts/checks.mjs`, `scripts/release-select.mjs`; Bryan, 20 December):
-  typecheck, lint, unit and Worker tests always. Browser specs: only those the changes since the last full
-  browser pass can reach, recorded as `browser-affected`. `node scripts/checks.mjs plan` prints the choice
-  and why without running anything. The whole suite runs instead, recorded as `browser-full`, when:
+  typecheck, lint, unit and Worker tests always. Browser specs: only those the changes since the last
+  passing release can reach (21 December: an affected release counts too, so each landing tests its own
+  change, not everything since the last full pass), recorded as `browser-affected`. Changes reach specs by
+  name, and through the import graph: app code, package code (`@practice-lab/*` exports, `?raw` and
+  `import.meta.glob`), up to the pages that use it. `node scripts/checks.mjs plan` prints the choice and why
+  without running anything. The whole suite runs instead, recorded as `browser-full`, when:
   - no full pass is recorded on an ancestor of the commit, or it is more than **24 hours** old or more than
     150 commits back, or the test tools changed since;
   - **three affected releases** have passed on top of it, so at least every fourth release and at least once
     a day runs the whole suite;
-  - the change reaches a shared foundation: `packages/`, the sandbox, `main.tsx`, `App.tsx` and anything
-    every page loads at startup (Sidebar, banners, services, `global.css`), `apps/web/src/ui`, i18n code,
-    Playwright config and test helpers, Vite config, `package.json` or the lockfile, the build and check
-    scripts;
+  - the change reaches a shared foundation: the sandbox and any package code it can load (most of the SDK
+    and the protocol: every tool runs it), `main.tsx`, `App.tsx` and anything every page loads at startup
+    (Sidebar, banners, services, `global.css`), `apps/web/src/ui`, i18n code, Playwright config and test
+    helpers, Vite config, a package's `package.json`, the root `package.json` or the lockfile, the build and
+    check scripts;
   - a changed file reaches no spec, or `npm run checks -- release --full` asks for it.
-  Only a passing `browser-full` counts as a baseline, so affected runs never stack on each other.
+  Unit tests and deleted specs reach no spec. The limits count from the last passing `browser-full`, so a
+  map mistake is caught by the full run within a day or four releases.
   `scripts/deploy.mjs` doesn't read check results: a passing release check of either kind is the go-ahead.
-  3. No issues: deploys, verifies live, updates HANDOFF.md and tells Bryan what went out. Issues: doesn't
-     deploy, fixes it or says what is held.
-- **Re-check what's live first:** `git fetch && git log --oneline -5 origin/main main`, the top of
-  [rollback.md](rollback.md) and `npm run status`. If something newer went out, rebuild from current `main`.
-- **A rollback row first:** `node scripts/deploy.mjs row <part[,part...]> "<what goes out>" [--notes "…"]` in
-  the main checkout. One deploy from `main` ships everything merged so far: say what else goes out.
-- **Use the script,** from a clean worktree of `main`'s commit (`git worktree add --detach <folder outside
+  3. After `land`: verifies live, updates HANDOFF.md and tells Bryan what went out. A failed deploy leaves
+     main ahead of live: fix forward and land the fix, or deploy main again.
+- **By hand** (a redeploy, a rollback, a deploy `land` couldn't finish): re-check what's live first
+  (`git fetch && git log --oneline -5 origin/main main`, the top of [rollback.md](rollback.md),
+  `npm run status`); write the rollback row with `node scripts/deploy.mjs row <part[,part...]> "<what goes
+  out>" [--notes "…"]` in the main checkout; then use the script,
+  from a clean worktree of `main`'s commit (`git worktree add --detach <folder outside
   the repo> <commit>`, then `pnpm install --frozen-lockfile --offline`): `node scripts/deploy.mjs
   <app|sandbox|worker|rules>`, or `release <part,part...>` for several in order (rules, sandbox, Worker,
   app) with one golden-path check at the end. Never `wrangler … deploy` or `firebase deploy` directly. The
   script refuses uncommitted changes, a commit not on `main`, one that would drop live work, and two deploys
   of one part at once. `--rollback "<reason>"` is for real rollbacks only.
-- **What ships together:** a `packages/sdk` change goes to the sandbox and the Worker (the AI builder's copy
-  of `REFERENCE.md`); a `packages/protocol` or host↔sandbox message change goes to the sandbox and the app
-  together. Phone app 1.0 (29) can never be told to update, so messages, the Worker and the rules stay
+- **What ships together** (`land` checks it, `scripts/deploy-parts.mjs`): a `packages/sdk` change goes to
+  the sandbox and, for `REFERENCE.md`, the Worker (the AI builder's copy); a `packages/protocol` or
+  host↔sandbox message change goes to the sandbox, the app and the Worker together. Phone app 1.0 (29) can never be told to update, so messages, the Worker and the rules stay
   compatible with it.
 - **The golden-path check runs itself after an app or sandbox deploy** (each daily-five page, muted, in three
   browsers). A failure changes nothing: run `npm run golden-path` again and roll back only if a page is

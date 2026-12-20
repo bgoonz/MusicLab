@@ -205,7 +205,8 @@ Several of those files are two or more older tools behind one mode switch. The A
 | `build-prod.mjs` | `build:prod` | Production builds. `native` is the phone bundle |
 | `deploy.mjs` | `deploy:app`, `deploy:sandbox` | Publish app, sandbox, worker, or rules. Also `row` for the rollback log |
 | `checks.mjs` | `checks` | The recorded typecheck, lint, unit tests and Worker tests |
-| `release-select.mjs` | `checks -- release`, `checks.mjs plan` | Which browser specs a release runs: those the changes since the last full pass reach, or all |
+| `release-select.mjs` | `checks -- release`, `checks.mjs plan` | Which browser specs a release runs: those the changes since the last passing release reach (import graph included), or all |
+| `land.mjs`, `deploy-parts.mjs` | `land` | The only way onto main: one landing at a time, release checks on the exact commit, main fast-forwarded, the parts the change needs deployed |
 | `status.mjs` | `status` | Live commits, worktrees, claims, resume files |
 | `claim.mjs` | `claim` | Who holds which files |
 | `render-sounds.ts`, `render-piano.ts`, `render-drums.ts` | `sounds`, `sounds:acoustic` | The sample library |

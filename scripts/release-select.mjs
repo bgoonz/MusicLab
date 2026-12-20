@@ -3,12 +3,16 @@
 //   node scripts/checks.mjs plan [--base <rev>] [--full]   print the plan for HEAD, run nothing
 // How it decides:
 // 1. Baseline: the nearest ancestor of HEAD with a recorded passing `browser-full` run (the same test tools).
-// 2. Changed files since the baseline map to specs through scripts/e2e-changed.mjs (a spec's name or text
-//    names the file), and, for app code, through the files that import it: a shared component reaches the
-//    pages that use it, and those pages' specs run.
+//    The changes are counted from the nearest passing release since then, full or affected (21 Dec): each
+//    passing run proves every spec on its commit, the ones it ran directly and the rest through the map, so
+//    a release tests only its own change, not everything merged since the last full pass.
+// 2. Changed files map to specs through scripts/e2e-changed.mjs (a spec's name or text names the file), and,
+//    for app and package code, through the files that import it (relative imports, `@practice-lab/*`
+//    package exports, `?raw` and `import.meta.glob` into packages/): a shared component or a package
+//    module reaches the pages that use it, and those pages' specs run.
 // 3. The full suite runs instead when the map can't be trusted: no baseline, or one too old (LIMITS), a
-//    change to a shared foundation (FOUNDATIONS, or code every page loads at startup), a changed file no
-//    spec reaches, or --full. Every reason is printed.
+//    change to a shared foundation (FOUNDATIONS, code every page loads at startup, or code the sandbox can
+//    load, which every tool runs), a changed file no spec reaches, or --full. Every reason is printed.
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 import { specsFor } from "./e2e-changed.mjs";
@@ -30,7 +34,9 @@ export const LIMITS = {
  * the suite builds and serves the app.
  */
 export const FOUNDATIONS = [
-  /^packages\//,
+  // Package code goes through the import graph (the sandbox's reach is a foundation, below); a package's
+  // own settings reach all of it.
+  /^packages\/[^/]+\/(package\.json|tsconfig[\w.-]*\.json|vite\.config\.ts)$/,
   /^apps\/sandbox\//,
   /^apps\/web\/[^/]+\.(ts|mts|mjs|js|json|html)$/,
   /^apps\/web\/src\/ui\//,
@@ -63,9 +69,16 @@ const OTHER_LANGUAGE = /\blocale:\s*["'`](?!en)|practice-lab:language/;
 export const ENTRY = "apps/web/src/main.tsx";
 
 const SOURCE = /\.(ts|tsx|mts|mjs|js|jsx|css)$/;
+/** Text files in packages/ that app code reads with `?raw` or a glob: graph nodes, never scanned. */
+const PACKAGE_TEXT = /^packages\/.+\.(md|html|json)$/;
+/** Where the graph's files come from. */
+export const SOURCE_ROOTS = ["apps/web/src", "apps/sandbox/src", "packages", "templates"];
+/** The sandbox's entries: every tool runs in it, so whatever they can load reaches every tool. */
+export const SANDBOX_ENTRY = /^apps\/sandbox\/src\/[^/]+\.ts$/;
 const STATIC_IMPORT =
   /\b(?:import|export)\s+(type\s+)?(?:[^"';]*?\sfrom\s*)?["']([^"'\n]+)["']/g;
 const DYNAMIC_IMPORT = /\bimport\(\s*["']([^"'\n]+)["']\s*\)/g;
+const GLOB_IMPORT = /\bimport\.meta\.glob(?:<[^>]*>)?\(\s*(\[[^\]]*\]|["'][^"'\n]+["'])/g;
 const EXTENSIONS = ["", ".ts", ".tsx", ".mts", ".mjs", ".js", ".jsx"];
 
 /** Where a relative import in `from` lands among `sources`, or null (packages, assets, unknown). */
@@ -73,7 +86,9 @@ function resolveImport(
   /** @type {Map<string, string>} */ sources,
   /** @type {string} */ from,
   /** @type {string} */ spec,
+  /** @type {Map<string, string>} */ packages = new Map(),
 ) {
+  if (spec.startsWith("@practice-lab/")) return packages.get(spec.replace(/\?.*$/, "")) ?? null;
   if (!spec.startsWith(".")) return null;
   const base = normalize(join(dirname(from), spec.replace(/\?.*$/, "")));
   for (const ext of EXTENSIONS) if (sources.has(base + ext)) return base + ext;
@@ -83,10 +98,49 @@ function resolveImport(
 }
 
 /**
- * Who imports whom among the given source files (relative imports only; type-only imports carry no code).
+ * `@practice-lab/sdk/sheet` → `packages/sdk/src/sheet.ts`, from each package.json's exports in `sources`.
+ * @param {Map<string, string>} sources @returns {Map<string, string>}
+ */
+export function packageExports(sources) {
+  /** @type {Map<string, string>} */
+  const out = new Map();
+  for (const [file, text] of sources) {
+    const m = /^(packages\/[^/]+)\/package\.json$/.exec(file);
+    if (!m?.[1]) continue;
+    try {
+      const pkg = JSON.parse(text);
+      const exports = typeof pkg.exports === "string" ? { ".": pkg.exports } : (pkg.exports ?? {});
+      for (const [sub, target] of Object.entries(exports)) {
+        const path = typeof target === "string" ? target : target?.import ?? target?.default;
+        if (typeof path !== "string") continue;
+        out.set(sub === "." ? pkg.name : `${pkg.name}/${sub.replace(/^\.\//, "")}`, normalize(join(m[1], path)));
+      }
+    } catch {
+      /* A broken package.json is a foundation change anyway. */
+    }
+  }
+  return out;
+}
+
+/** A glob pattern's regular expression (`*` within a folder, `**` across folders). @param {string} glob */
+const globRegex = (glob) =>
+  new RegExp(
+    "^" +
+      glob
+        .replace(/[.+^${}()|[\]\\]/g, "\\$&")
+        .replace(/\*\*\//g, "\u0000")
+        .replace(/\*/g, "[^/]*")
+        .replace(/\u0000/g, "(?:.*/)?") +
+      "$",
+  );
+
+/**
+ * Who imports whom among the given source files (relative imports, `@practice-lab/*` package exports, and
+ * `import.meta.glob` into packages/; type-only imports carry no code).
  * @param {Map<string, string>} sources repository-relative path → text
- * @returns {{ static: Map<string, Set<string>>, importers: Map<string, Set<string>> }}
- *   static: file → files it imports without import(); importers: file → files that import it in any way
+ * @returns {{ static: Map<string, Set<string>>, importers: Map<string, Set<string>>, all: Map<string, Set<string>> }}
+ *   static: file → files it imports without import(); importers: file → files that import it in any way;
+ *   all: file → files it imports in any way
  */
 export function importGraph(sources) {
   /** @type {Map<string, Set<string>>} */
@@ -101,23 +155,58 @@ export function importGraph(sources) {
     if (!map.has(a)) map.set(a, new Set());
     map.get(a)?.add(b);
   };
+  const packages = packageExports(sources);
   for (const [file, text] of sources) {
+    if (!SOURCE.test(file)) continue;
     for (const m of text.matchAll(STATIC_IMPORT)) {
-      const to = resolveImport(sources, file, m[2] ?? "");
+      const to = resolveImport(sources, file, m[2] ?? "", packages);
       if (!to || m[1]) continue;
       link(statics, file, to);
       link(importers, to, file);
     }
     for (const m of text.matchAll(DYNAMIC_IMPORT)) {
-      const to = resolveImport(sources, file, m[1] ?? "");
+      const to = resolveImport(sources, file, m[1] ?? "", packages);
       if (to) link(importers, to, file);
     }
+    // Globs into packages/ only: the templates and translations have their own rules below.
+    for (const m of text.matchAll(GLOB_IMPORT))
+      for (const g of (m[1] ?? "").match(/["'][^"']+["']/g) ?? []) {
+        const pattern = normalize(join(dirname(file), g.slice(1, -1)));
+        if (!pattern.startsWith("packages/")) continue;
+        const re = globRegex(pattern);
+        for (const to of sources.keys()) if (re.test(to)) link(importers, to, file);
+      }
   }
-  return { static: statics, importers };
+  return { static: statics, importers, all: invert(importers) };
+}
+
+/** file → files it imports in any way, from the importers map. @param {Map<string, Set<string>>} importers */
+function invert(importers) {
+  /** @type {Map<string, Set<string>>} */
+  const out = new Map();
+  for (const [to, froms] of importers)
+    for (const from of froms) {
+      if (!out.has(from)) out.set(from, new Set());
+      out.get(from)?.add(to);
+    }
+  return out;
+}
+
+/**
+ * What the sandbox can load, statically or on demand: every tool runs in it, so a change here reaches every
+ * tool. @param {ReturnType<typeof importGraph>} graph @param {Map<string, string>} sources
+ */
+export function sandboxReach(graph, sources) {
+  /** @type {Set<string>} */
+  const out = new Set();
+  for (const entry of sources.keys())
+    if (SANDBOX_ENTRY.test(entry) && !/\.test\.[a-z]+$/.test(entry))
+      for (const f of closure(graph.all, entry)) out.add(f);
+  return out;
 }
 
 /** Every file reachable from `start` through `edges`, `start` included, never entering `stop`. */
-function closure(
+export function closure(
   /** @type {Map<string, Set<string>>} */ edges,
   /** @type {string} */ start,
   /** @type {Set<string>} */ stop = new Set(),
@@ -233,8 +322,10 @@ export function specsVisiting(paths, specs) {
 }
 
 /**
- * @typedef {{ commit: string, at: string, key?: string, commits: number, affected: number }} Baseline
- *   commits: how many commits HEAD is past it; affected: passing affected runs recorded since it
+ * @typedef {{ commit: string, at: string, key?: string, commits: number, affected: number, from?: string }} Baseline
+ *   commit: the last full pass; commits: how many commits HEAD is past it; affected: passing affected runs
+ *   recorded since it; from: the nearest passing release since it (full or affected), where the changes
+ *   are counted from (the full pass itself when there is none)
  * @typedef {{
  *   changed: string[], specs: Map<string, string>, sources: Map<string, string>,
  *   baseline: Baseline | null, key: string, now: Date, full?: boolean, limits?: typeof LIMITS
@@ -286,20 +377,23 @@ export function planBrowser(input) {
   const graph = importGraph(sources);
   const pages = routePages(sources);
   const frame = frameOf(graph, pages);
+  const sandbox = sandboxReach(graph, sources);
   /** @type {string[]} */
   const foundations = [];
   /** @type {string[]} */
   const everyPage = [];
   /** @type {string[]} */
+  const everyTool = [];
+  /** @type {string[]} */
   const rest = [];
   for (const file of changed) {
     if (UNREACHED.some((re) => re.test(file))) continue;
+    // Unit tests reach no browser spec; a deleted spec has nothing left to run.
+    if (/\.test\.[a-z]+$/.test(file)) continue;
+    if (/^tests\/e2e\/[^/]+\.spec\.ts$/.test(file) && !specs.has(file)) continue;
     if (specs.has(file)) rest.push(file);
-    else if (
-      FOUNDATIONS.some((re) => re.test(file)) &&
-      !/\.test\.[a-z]+$/.test(file)
-    )
-      foundations.push(file);
+    else if (FOUNDATIONS.some((re) => re.test(file))) foundations.push(file);
+    else if (sandbox.has(file)) everyTool.push(file);
     else if (frame.has(file)) everyPage.push(file);
     else rest.push(file);
   }
@@ -319,7 +413,10 @@ export function planBrowser(input) {
     // pages among them, find the specs.
     const users = [...closure(graph.importers, file, frame)];
     const r = specsFor(users, specs);
-    if (r.broad.includes(file)) broad.push(file);
+    // e2e-changed calls the SDK and the protocol broad; here the graph above has already sent what the
+    // sandbox or every page loads to the full suite, so a package module only its pages use is narrow.
+    const isBroad = r.broad.includes(file) && !file.startsWith("packages/");
+    if (isBroad) broad.push(file);
     const found = new Set(r.specs);
     const paths = users.flatMap((f) => pages.get(f) ?? []);
     for (const s of specsVisiting(paths, specs)) found.add(s);
@@ -329,9 +426,14 @@ export function planBrowser(input) {
     // A spec that walks the templates folder opens every template.
     if (/^templates\/[^/]+\.html$/.test(file))
       for (const s of sweeps) found.add(s);
-    if (found.size === 0 && !r.broad.includes(file)) {
-      // Nothing a browser spec reaches (notes, unit tests, scripts), or nothing that names it.
-      if (specsFor([file], new Map()).unmatched.length) unmatched.push(file);
+    if (found.size === 0 && !isBroad) {
+      // Nothing a browser spec reaches (notes, unit tests, scripts), or nothing that names it. A package
+      // file is never just a note unless it's Markdown nothing reads (a deleted module counts too).
+      if (
+        (file.startsWith("packages/") && (sources.has(file) || !/\.md$/.test(file))) ||
+        specsFor([file], new Map()).unmatched.length
+      )
+        unmatched.push(file);
       continue;
     }
     why.set(file, [...found].sort());
@@ -341,6 +443,8 @@ export function planBrowser(input) {
     reasons.push(
       `shared foundations changed: ${few([...foundations, ...broad])}`,
     );
+  if (everyTool.length)
+    reasons.push(`code the sandbox loads for every tool changed: ${few(everyTool)}`);
   if (everyPage.length)
     reasons.push(`code every page loads at startup changed: ${few(everyPage)}`);
   if (unmatched.length) reasons.push(`no spec reaches: ${few(unmatched)}`);
@@ -354,23 +458,21 @@ export function planBrowser(input) {
 
 /** Text of every app source file the import graph needs, read from the checkout. @param {string} root */
 export function readSources(root) {
-  const files = git(root, [
-    "ls-files",
-    "--",
-    "apps/web/src",
-    "templates",
-  ]).split("\n");
+  const files = git(root, ["ls-files", "--", ...SOURCE_ROOTS]).split("\n");
   /** @type {Map<string, string>} */
   const sources = new Map();
-  for (const file of files)
-    if (SOURCE.test(file) && !/\.test\.[a-z]+$/.test(file))
-      try {
-        sources.set(file, readFileSync(join(root, file), "utf8"));
-      } catch {
-        /* Deleted in the worktree: the release checkout is clean, so only in odd cases. */
-      }
+  for (const file of files.filter(isGraphFile))
+    try {
+      sources.set(file, readFileSync(join(root, file), "utf8"));
+    } catch {
+      /* Deleted in the worktree: the release checkout is clean, so only in odd cases. */
+    }
   return sources;
 }
+
+/** A file the import graph holds: source code (not unit tests) and the package text app code reads. */
+export const isGraphFile = (/** @type {string} */ file) =>
+  (SOURCE.test(file) || PACKAGE_TEXT.test(file)) && !/\.test\.[a-z]+$/.test(file);
 
 /** Every tests/e2e spec and its text. @param {string} root */
 export function readSpecs(root) {
@@ -425,15 +527,19 @@ export function findBaseline(root, dir, head, base) {
       affected: after.filter((c) => affected.has(c)).length,
     };
   }
+  /** @param {string} a @param {string} b */
+  const isAncestor = (a, b) => {
+    try {
+      git(root, ["merge-base", "--is-ancestor", a, b]);
+      return true;
+    } catch {
+      return false;
+    }
+  };
   /** @type {Baseline | null} */
   let best = null;
   for (const [commit, pass] of passes) {
-    if (commit === head) continue;
-    try {
-      git(root, ["merge-base", "--is-ancestor", commit, head]);
-    } catch {
-      continue;
-    }
+    if (commit === head || !isAncestor(commit, head)) continue;
     const after = since(commit);
     if (!best || after.length < best.commits)
       best = {
@@ -444,7 +550,22 @@ export function findBaseline(root, dir, head, base) {
         affected: after.filter((c) => affected.has(c)).length,
       };
   }
-  return best;
+  if (!best) return null;
+  // The nearest passing affected release on top of it, with the same test tools: the changes start there.
+  const full = best;
+  let from = full.commit;
+  let fromDistance = full.commits;
+  for (const commit of affected) {
+    if (commit === head) continue;
+    const pass = readResults(dir, commit)["browser-affected"];
+    if (pass?.key !== full.key || !isAncestor(full.commit, commit) || !isAncestor(commit, head)) continue;
+    const distance = since(commit).length;
+    if (distance < fromDistance) {
+      from = commit;
+      fromDistance = distance;
+    }
+  }
+  return { ...full, from };
 }
 
 /**
@@ -461,7 +582,7 @@ export function releasePlan(o) {
         "diff",
         "--name-only",
         "--no-renames",
-        baseline.commit,
+        baseline.from ?? baseline.commit,
         head,
       ])
         .split("\n")
@@ -485,7 +606,10 @@ export function describePlan(p) {
   const b = p.baseline;
   const lines = [
     b
-      ? `Last full browser pass: ${b.commit.slice(0, 8)} (${b.at.slice(0, 16).replace("T", " ")} UTC), ${b.commits} commit(s) and ${p.changed.length} changed file(s) ago, ${b.affected} affected release(s) since.`
+      ? `Last full browser pass: ${b.commit.slice(0, 8)} (${b.at.slice(0, 16).replace("T", " ")} UTC), ${b.commits} commit(s) ago, ${b.affected} affected release(s) since.` +
+        (b.from && b.from !== b.commit
+          ? ` Changes counted from the last passing release, ${b.from.slice(0, 8)}: ${p.changed.length} file(s).`
+          : ` ${p.changed.length} changed file(s) since.`)
       : "Last full browser pass: none on an ancestor of this commit.",
   ];
   if (p.mode === "full") {

@@ -127,6 +127,14 @@ export default defineConfig({
       // Variables set here win over apps/web/.env.local. Without a Firebase config the app runs fully
       // local, in every browser (the host rule above is Chromium's only).
       env: {
+        // A V8 guard for the dev server under load (scripts/e2e-v8-guard.mjs).
+        NODE_OPTIONS: [
+          process.env.NODE_OPTIONS,
+          // A file URL: the repository's path has a space, which NODE_OPTIONS would split on.
+          `--import=${new URL("./scripts/e2e-v8-guard.mjs", import.meta.url).href}`,
+        ]
+          .filter(Boolean)
+          .join(" "),
         VITE_SANDBOX_ORIGIN: SANDBOX_ORIGIN,
         VITE_FIREBASE_API_KEY: "",
         VITE_FIREBASE_PROJECT_ID: "",

@@ -31,9 +31,9 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Pick up here (19 December 2026, 22:20 local)
 
-In this order. Merge main into the branch, run `npm run checks -- release` on that commit, then merge and deploy.
-Up to three suites can test at once: heavy.sh queues a run by slots, memory and load, and deploys go one at a
-time ([The Mac](docs/rules.md#the-mac)).
+In this order. From 21 Dec, finished work goes on main and live only through `npm run land -- <parts|none>
+"<what>"` in its own worktree: one landing at a time, checked on the exact commit, then deployed
+([Deploying](docs/rules.md#deploying)). Never merge into main by hand.
 
 1. **Card fix:** live on app `486194e8` (20 Dec 03:30 UTC), Community cards checked. Done.
 2. **Page-reload fix:** live on app `85eb20da` (20 Dec 03:59 UTC); full suite passed on `779be262`. Branch tagged `archive/claude/hopeful-albattani-e8e00c`. Done.
@@ -57,6 +57,8 @@ item 1 is live.
 
 ## Recent
 
+- 20 Dec — Codex's [Aria sheet-music plan](docs/plans/aria-sheet-music.md): 34 decisions by reach, the last
+  seven studies; no product change. Next for Bryan is [E32](docs/human-tasks.md#e32).
 - 20 Dec — Test trim round 2 merged as `ba9b26ee`, full release checks passed. Song Studio test trim remains.
   The tool issues it found were addressed in `ea2311f8` and merged in `a0a7d4b2`. Prior detail in `33d9915b`.
 
@@ -88,10 +90,42 @@ item 1 is live.
 
 ## Latest
 
-### 20 December 2026 — Sheet music and practice ideas from Aria (Codex)
+### 21 December 2026 — Land queue: one way onto main, one landing and one release suite at a time (Claude Opus)
 
-The [plan](docs/plans/aria-sheet-music.md) orders 34 decisions by how much of Practice Lab they touch.
-It is in the docs index and linked from Score Player and Song Studio transcription. The final seven are
-studies. A silent two-bar timing probe confirmed that the reader recognizes 2:1 eighth swing and misses
-the sixteenth direction the writer emits. No product changes or deployment. Next for Bryan is
-[E32](docs/human-tasks.md#e32).
+Bryan asked to stop the collisions and the hours-long releases without new breakage. Measured first
+(`heavy.jsonl` and the recorded checks, 18–20 Dec): **48 browser runs over 10 minutes, 9 passed; 21.7 suite
+hours, 18.2 of them on runs that failed or were thrown away. Not one affected-only release ran**, because the
+plan diffed against the last *full* pass, which went stale after the first SDK merge. Two to four release
+suites ran at once (four at 21:00 UTC on 20 Dec), at load 18–30.
+
+- **`npm run land -- <parts|none> "<what>"`** (`scripts/land.mjs`) is now the only way onto main. One landing
+  at a time (`land.lock`, it says who it waits for); merges the branch onto main as "Merge branch '<b>':
+  <what>" (main first parent); refuses parts that don't cover the change (`scripts/deploy-parts.mjs`) and, without
+  `--bryan-ok`, a D1 migration or a `services/` change; runs `checks -- release` once on that commit (reused
+  if it already passed there); fast-forwards main; writes the rollback row; deploys through heavy.sh. Main
+  never holds work that isn't live; nobody merges main into a branch to keep up or retests after someone else
+  merged. `land.jsonl` in the shared folder logs every landing with its times.
+- **Release checks count from the last passing release, affected included**, so a landing tests its own
+  change. Package code maps through an import graph (`@practice-lab/*` exports, `?raw`, globs into
+  packages/); unit tests and deleted specs reach no spec. Replay of the 40 merges since 17 Dec, each against
+  its parent: 15 affected (mean 69% of the suite's tests), against 14 (71%) before. Honest: the graph shows the
+  SDK and protocol really are loaded by the sandbox for every tool, so they stay full; the gain is that the
+  baseline no longer goes stale.
+- **One release browser run at a time** (`release-suite.lock` in `checks.mjs`); heavy.sh's three slots stay
+  for everything else.
+- **The e2e dev server** starts with V8's fast API calls off (`scripts/e2e-v8-guard.mjs`): the 20 Dec Vite
+  abort at 6 workers. Not reproduced, so not proven.
+- **Still caught:** the i18n catalog gap and the generator duplicate failed `unit` (on `e42ef596`, `d1afd8f0`),
+  which every landing runs first; the phone-layout break came with a `ui/` change (full suite), and the map
+  alone picks `first-practice.spec.ts` for the tool-layout files.
+- **Considered, not done:** a built preview instead of the Vite dev server (the app has dev-only routes and
+  hooks the specs use, a migration with real breakage risk); batching several branches per landing (add if
+  the line gets long; `land.jsonl` will show it); making the load flakes deterministic one by one (the rerun
+  alone covers them, and one suite at a time removes most of the load).
+
+**What each agent does differently:** test the branch with `npm run checks` and `npm run e2e:changed` only; no
+`checks -- release` or full suite on a branch; never merge into main by hand; finish with `npm run land`. Work
+that can't go live now stays on its branch under **Parked branches**.
+
+**Next step:** watch `land.jsonl` and `checks/flaky.log` over the next landings; the after-numbers of this
+landing are in the next Latest line.
