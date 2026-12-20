@@ -8,6 +8,7 @@ import {
   type SheetPlayOptions,
 } from "../../sheet";
 import type { Instrument } from "../../sound";
+import { drumAt, instrumentFor } from "../../sheet-sounds";
 import { LabElement, type Deps } from "./shared";
 import { defaultLibrary, type LibraryEntry } from "../../library";
 import { isolationFromKey, isolationKey } from "../../sheet-staves";
@@ -278,12 +279,28 @@ export function sheet({
         voice: {
           now: () => clock.now(),
           heard: () => clock.inputTime(),
-          parts: async () => {
+          // Each part on its own instrument, as the score names it (the drums on the kit); the `instrument`
+          // attribute, when set, plays every pitched part instead.
+          parts: async (_names, sounds = []) => {
             await sound.unlock();
-            await sound.load(this.#instrument()).catch(() => undefined);
+            const chosen = this.#chosen();
+            this.#sounds = sounds.map((part) =>
+              part.drums
+                ? "drums"
+                : (chosen ?? (instrumentFor(part) as Instrument)),
+            );
+            const needed = new Set([...this.#sounds, this.#instrument()]);
+            await Promise.all(
+              [...needed].map((name) =>
+                sound.load(name).catch(() => undefined),
+              ),
+            );
           },
-          note: (midi, time, seconds) =>
-            sound.note(midi, seconds, time, { instrument: this.#instrument() }),
+          note: (midi, time, seconds, part) => {
+            const on = this.#sounds[part] ?? this.#instrument();
+            if (on === "drums") sound.drum(drumAt(midi), time);
+            else sound.note(midi, seconds, time, { instrument: on });
+          },
           click: (time, accent) => sound.click(time, { accent }),
         },
         onMove: (position, box) => {
@@ -308,25 +325,39 @@ export function sheet({
     }
 
     #instrument(): Instrument {
+      return this.#chosen() ?? "piano";
+    }
+
+    /** The instrument the `instrument` attribute plays every pitched part on, or null to play each its own. */
+    #chosen(): Instrument | null {
       const name = this.getAttribute("instrument");
       return name && (sound.instruments as readonly string[]).includes(name)
         ? (name as Instrument)
-        : "piano";
+        : null;
     }
+
+    /** What each part plays on while playing: an instrument, or the drum kit. */
+    #sounds: (Instrument | "drums")[] = [];
 
     /** Show a score: MusicXML text, or an .musicxml/.mxl file's bytes or Blob. Resolves with its title, bars, parts and tempo. */
     async load(
       input: string | Blob | ArrayBuffer | Uint8Array,
       name = input instanceof File ? input.name : "",
     ) {
-      this.#status.textContent = "Drawing the score…";
+      // The website's spinner beside the words, while the score is drawn (the first time, its drawing code loads).
+      const spinner = document.createElement("span");
+      spinner.className = "lab-spinner";
+      spinner.setAttribute("aria-hidden", "true");
+      this.#status.replaceChildren(spinner, "Drawing the score…");
       this.#status.classList.remove("lab-bad");
+      this.#status.classList.add("lab-busy");
       try {
         const engine = this.#engine();
         const info = await engine.load(input);
         this.#xml = typeof input === "string" ? input : await sheetText(input);
         this.#fileName = name;
         this.#status.textContent = "";
+        this.#status.classList.remove("lab-busy");
         this.#line = -1;
         this.#view.scrollTop = 0;
         this.#ready(info);
@@ -340,6 +371,7 @@ export function sheet({
         this.#status.textContent = inside
           ? error.message
           : "This file couldn't be drawn as a score. Export it again as MusicXML (.musicxml or .mxl) and try once more.";
+        this.#status.classList.remove("lab-busy");
         this.#status.classList.add("lab-bad");
         throw error;
       }

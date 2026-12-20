@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "polyrhythm-trainer",
-    "version": 10,
+    "version": 11,
     "sdkVersion": "0",
     "title": "Polyrhythm Trainer",
     "description": "Two voices play a polyrhythm such as 3 against 2 or 4 against 3. Mute one and play it yourself, or play both with two hands, tapping or clapping into the microphone, and every note is scored early or late.",
@@ -208,6 +208,29 @@
     .head {
       gap: 8px;
     }
+    /* The choices name themselves here ("Play low voice"); their labels are still read out. That is the
+       room Tap needs for its pads (20 December 2026). */
+    .setup .lab-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .setup label {
+      position: relative;
+    }
+    /* Tap's pads: a little less space between the parts. */
+    .poly:has(#pads:not([hidden])) {
+      gap: 6px;
+    }
+    .poly:has(#pads:not([hidden])) :is(.head, .act) {
+      gap: 6px;
+    }
+    .poly:has(#pads:not([hidden])) .setup {
+      row-gap: 4px;
+    }
     .top.lab-card,
     .rows.lab-card,
     .feedback.lab-card {
@@ -324,7 +347,7 @@
       gap: 10px;
     }
     .lab-pad:not(lab-pads .lab-pad).pad {
-      min-height: 48px;
+      min-height: 44px;
       padding: 8px;
       font-size: var(--lab-text-lg);
     }
@@ -370,25 +393,25 @@
       <label
         ><span class="lab-label">You play</span>
         <select id="play">
-          <option value="b">The low voice</option>
-          <option value="a">The high voice</option>
-          <option value="both">Both voices</option>
-          <option value="none">Nothing: listen</option>
+          <option value="b">Play low voice</option>
+          <option value="a">Play high voice</option>
+          <option value="both">Play both voices</option>
+          <option value="none">Just listen</option>
         </select>
       </label>
       <label
         ><span class="lab-label">How you play</span>
         <select id="input">
-          <option value="tap">Tap</option>
-          <option value="mic">Microphone</option>
+          <option value="tap">Tap the pads</option>
+          <option value="mic">Clap (microphone)</option>
         </select>
       </label>
       <label
         ><span class="lab-label">How strict</span>
         <select id="strictness">
-          <option value="lenient">Lenient</option>
-          <option value="moderate">Moderate</option>
-          <option value="strict">Strict</option>
+          <option value="lenient">Lenient timing</option>
+          <option value="moderate">Moderate timing</option>
+          <option value="strict">Strict timing</option>
         </select>
       </label>
     </div>

@@ -76,29 +76,6 @@ test("the play-along opens on Play, tempo, the band, the bars and the chord pick
   await expect(frame.locator("#drums")).toBeVisible();
   await expect(frame.locator("#loop-line")).toBeHidden();
 
-  // The Ready-made menu, before anything has played, as in its own test (after a Play and Stop the
-  // waltz's clock still read 4 beats, 20 December).
-  await frame
-    .getByLabel("Ready-made")
-    .selectOption({ label: "Jazz blues in F" });
-  await expect(frame.locator("#progression")).toHaveValue(/^F7 \| Bb7/);
-  await expect(frame.locator("#grid .cell")).toHaveCount(12);
-  await frame.locator("#advanced summary").press("Enter");
-  await expect(frame.locator("#drums")).toHaveValue("swing");
-  await expect(frame.locator("#bass")).toHaveValue("walking");
-  await frame
-    .getByLabel("Ready-made")
-    .selectOption({ label: "Cycle of fifths waltz (3/4)" });
-  await expect(frame.locator("#drums")).toHaveValue("waltz");
-  expect(await sandboxFrame(page).evaluate("lab.clock.meter.beats")).toBe(3);
-  await frame
-    .getByLabel("Ready-made")
-    .selectOption({ label: "Pop I–V–vi–IV in C" });
-  await expect(frame.locator("#progression")).toHaveValue("C G Am F");
-  await expect(frame.locator("#drums")).toHaveValue("pop");
-  await expect(frame.locator("#bass")).toHaveValue("roots");
-  expect(await sandboxFrame(page).evaluate("lab.clock.meter.beats")).toBe(4);
-
   // Play counts in.
   await frame.locator("lab-tempo .lab-tempo-number").fill("120");
   await play.press("Enter");
@@ -114,6 +91,29 @@ test("the play-along opens on Play, tempo, the band, the bars and the chord pick
   await play.press("Enter");
   await expect(play).toHaveAttribute("data-playing", "false");
   await expect(frame.locator("#bar")).toHaveText("Ready");
+
+  // The Ready-made menu, after the band has played and stopped: a 3/4 ready-made sets 3/4. (On this phone-sized
+  // page the Settings card is in the panel, so a key press meant for its summary went to Play, still focused,
+  // and started the band; a groove picked while it plays waits for the bar's end. Fixed here 20 December 2026.)
+  await frame
+    .getByLabel("Ready-made")
+    .selectOption({ label: "Jazz blues in F" });
+  await expect(frame.locator("#progression")).toHaveValue(/^F7 \| Bb7/);
+  await expect(frame.locator("#grid .cell")).toHaveCount(12);
+  await expect(frame.locator("#drums")).toHaveValue("swing");
+  await expect(frame.locator("#bass")).toHaveValue("walking");
+  await frame
+    .getByLabel("Ready-made")
+    .selectOption({ label: "Cycle of fifths waltz (3/4)" });
+  await expect(frame.locator("#drums")).toHaveValue("waltz");
+  expect(await sandboxFrame(page).evaluate("lab.clock.meter.beats")).toBe(3);
+  await frame
+    .getByLabel("Ready-made")
+    .selectOption({ label: "Pop I–V–vi–IV in C" });
+  await expect(frame.locator("#progression")).toHaveValue("C G Am F");
+  await expect(frame.locator("#drums")).toHaveValue("pop");
+  await expect(frame.locator("#bass")).toHaveValue("roots");
+  expect(await sandboxFrame(page).evaluate("lab.clock.meter.beats")).toBe(4);
 });
 
 test("the play-along follows a typed progression and flags bad symbols", async ({

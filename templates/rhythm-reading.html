@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "rhythm-reading",
-    "version": 8,
+    "version": 9,
     "sdkVersion": "0",
     "title": "Rhythm Reading",
     "description": "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.",
@@ -394,6 +394,20 @@
     }
     .stats strong {
       font-size: var(--lab-text-lg);
+    }
+  }
+  /* A 360 px phone: the row of Play, the tempo and New rhythm needed 317 px of 306 (WebKit, 20 December 2026). */
+  @media (max-width: 340px) {
+    .top {
+      gap: 6px;
+    }
+    .top lab-tempo .lab-tempo-number {
+      font-size: 1.4rem;
+    }
+    .top > button {
+      padding-inline: 6px;
+      white-space: normal;
+      line-height: 1.15;
     }
   }
 </style>

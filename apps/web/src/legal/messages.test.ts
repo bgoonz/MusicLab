@@ -96,6 +96,15 @@ describe("legal wording matches the app", () => {
     );
   });
 
+  it("says a song Song Studio separates or writes down goes to Modal, and is not kept", () => {
+    // 20 December 2026: MuScriptor live on Modal beside the separation service (live since 17 December).
+    const stores = section(PRIVACY, "What Practice Lab stores");
+    expect(stores).toContain("sent to our processing service (Modal)");
+    expect(stores).toContain("The service keeps no copy");
+    expect(section(PRIVACY, "Who else sees it")).toContain("**Modal:**");
+    expect(section(PRIVACY, "Where data is processed")).toContain("Modal");
+  });
+
   it("says the website counts page views with Cloudflare and the app does not", () => {
     const stores = section(PRIVACY, "What Practice Lab stores");
     expect(stores).toContain(
@@ -113,9 +122,9 @@ describe("legal wording matches the app", () => {
     expect(section(PRIVACY, "Cookies and on-device storage")).toContain(
       "firebase-language-override",
     );
-    expect(PRIVACY.updated).toBe("19 December 2026");
+    expect(PRIVACY.updated).toBe("20 December 2026");
     expect(legalIntro(PRIVACY.updated)).toContain(
-      "Last updated 19 December 2026",
+      "Last updated 20 December 2026",
     );
     expect(TERMS.updated).toBeUndefined();
     expect(legalIntro()).toContain("Last updated 11 December 2026");

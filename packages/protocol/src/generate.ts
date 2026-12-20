@@ -237,6 +237,11 @@ export interface FreeOffer {
     accountFree?: number;
     priceMicro?: number;
   };
+  /**
+   * Song Studio can have MuScriptor write each instrument the musician names (20 December 2026): free for
+   * everyone up to a monthly budget, `perDay` songs a day each. Absent: songs are written the usual way.
+   */
+  notes?: { perDay: number };
 }
 
 /** A signed-in user's free AI tool builds, paid for with the app's key (apps/worker). */

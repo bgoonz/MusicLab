@@ -2,6 +2,7 @@ import type { MediaState } from "@practice-lab/protocol";
 import { describe, expect, it, vi } from "vitest";
 import {
   MEDIA_TRANSCRIBE_MAX_BYTES,
+  NO_PARTS_MESSAGE,
   createMediaAnalyser,
   createMediaTranscriber,
   decodeOnce,
@@ -52,6 +53,46 @@ function setup(state: MediaState | null, file: Blob | null = new Blob(["x"])) {
     },
   };
 }
+
+describe("lab.media.transcribe with the instruments named (MuScriptor on this computer)", () => {
+  it("is refused where the app has no parts engine (every build but a developer's)", async () => {
+    const { run } = setup(player());
+    await expect(run({ instruments: ["electric_bass"] })).rejects.toThrow(
+      NO_PARTS_MESSAGE,
+    );
+  });
+
+  it("sends the whole song once, and answers every part, the drums and the grid", async () => {
+    const decode = vi.fn(async () => new Float32Array(22_050 * 10));
+    const transcribe = vi.fn();
+    const parts = vi.fn(async (_samples: Float32Array, _rate: number, _range: { from: number; to: number; instruments: readonly string[] }) => ({
+      parts: [
+        { instrument: "flutes", notes: [{ midi: 72, time: 2, duration: 0.5, velocity: 0.8 }] },
+        { instrument: "electric_bass", notes: [{ midi: 40, time: 1, duration: 1, velocity: 0.8 }] },
+      ],
+      drums: [{ drum: "kick" as const, time: 1, strength: 1 }],
+      beats: [1, 1.5],
+      downbeats: [1],
+      meter: 4,
+      seconds: 200,
+    }));
+    const run = createMediaTranscriber(
+      () => new Blob(["x"]),
+      () => player({ start: 10, end: 20 }),
+      { decode, transcribe, parts, rate: 22_050 },
+    );
+    const heard = await run({ from: 0, to: 200, instruments: ["flutes", "electric_bass", "drums"] });
+    expect(transcribe).not.toHaveBeenCalled();
+    expect(parts.mock.calls[0]![1]).toBe(22_050);
+    expect(parts.mock.calls[0]![2]).toEqual({ from: 0, to: 200, instruments: ["flutes", "electric_bass", "drums"] });
+    expect(heard.notes.map((n) => n.midi)).toEqual([40, 72]);
+    expect(heard.parts!.map((p) => p.instrument)).toEqual(["flutes", "electric_bass"]);
+    expect(heard.drums).toHaveLength(1);
+    expect(heard.grid).toEqual({ beats: [1, 1.5], downbeats: [1], meter: 4 });
+    // More than six minutes at once is refused.
+    await expect(run({ from: 0, to: 400, instruments: ["flutes"] })).rejects.toThrow("6 minutes");
+  });
+});
 
 describe("lab.media.transcribe on the app's side", () => {
   it("hears the looped passage when no range is given, and decodes the file once", async () => {

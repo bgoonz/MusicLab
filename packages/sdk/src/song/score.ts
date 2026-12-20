@@ -5,9 +5,11 @@ import type {
 } from "@practice-lab/protocol";
 import type { SongMap } from "./form";
 import { keyOfNotes } from "./key";
+import { instrumentOrder, scoreInstrument } from "./instruments";
 import { findRhythm, moments, type Rhythm } from "./rhythm";
 import { joinNotes, pickLine } from "./lines";
 import { reduceChords } from "./reduce";
+import { gather, ring, topLine } from "./ring";
 import {
   barTicks,
   TICKS,
@@ -19,9 +21,11 @@ import {
 } from "./types";
 
 export type { DrumName, ScoreNote, ScorePart, SongScore } from "./types";
+export { SCORE_INSTRUMENTS, scoreInstrument } from "./instruments";
 export { keyOfNotes } from "./key";
 export { joinNotes, pickLine } from "./lines";
 export { reduceChords } from "./reduce";
+export { gather, ring, topLine } from "./ring";
 
 /**
  * A score from a song (Song Studio): the notes the app heard, read as rhythm (rhythm.ts) and written out as
@@ -62,6 +66,14 @@ export interface ScoreOptions {
    * A band only. They are placed on the beat the other lines and the drums give; they don't set it.
    */
   otherNotes?: readonly TranscribedNote[];
+  /**
+   * Each instrument heard on its own, by its id (instruments.ts; MuScriptor's group names), as Song Studio
+   * gets them when the musician names the instruments in the song: a part each, written the way that
+   * instrument's part is (a guitar and a bass guitar an octave above how they sound, a keyboard on two
+   * staves), top to bottom tune, guitars, keys, bass. A band; `melodyNotes`, `bassNotes` and `otherNotes`
+   * are left unused. With `drums`, the drum part goes last.
+   */
+  instruments?: readonly { id: string; notes: readonly TranscribedNote[] }[];
   /** Transcription.lines whole: `solo` is used for one line alone, `melody` and `bass` for a band. */
   lines?: Transcription["lines"];
   /**
@@ -135,6 +147,22 @@ export function thickness(notes: readonly TranscribedNote[]): number {
   return sounding ? sum / sounding : 1;
 }
 
+/** The lowest note a guitar in drop D plays: a band's bass, and a piano's left hand, go under it. */
+const LOWEST = 38;
+
+/**
+ * Chords with nothing under a guitar's range are one instrument (a guitar, a ukulele, a small keyboard
+ * part): a band has a bass under it. Measured on 20 December 2026: of 25 guitar recordings none had 2 % of
+ * its notes under D2 (the lowest was 0.4 % of the sound); eight band mixes and two low piano pieces all
+ * had (their fiftieth lowest note was B0 to G1). It can't tell a singer with one guitar from the guitar
+ * alone: both are written on two staves, the tune on top.
+ */
+export function oneInstrument(notes: readonly TranscribedNote[]): boolean {
+  if (notes.length < 8) return false;
+  const low = notes.filter((n) => n.midi < LOWEST).length;
+  return low < 0.02 * notes.length;
+}
+
 /** A part's clef by where most of its notes lie. */
 const clefFor = (notes: readonly { midi: number }[]): "treble" | "bass" => {
   const sorted = notes.map((n) => n.midi).sort((a, b) => a - b);
@@ -188,6 +216,30 @@ export function splitHands(
   return [right, left];
 }
 
+/**
+ * A staff's tune on top and what rings under it in a second voice (20 December 2026: Bryan's neo soul guitar,
+ * written as one voice, tied each held note into every note of the line above it, so the line read as a run
+ * of chords; MuseScore writes the held notes apart, and the line stands out). The tune is the top of what is
+ * struck (ring.ts `topLine`), one note at a time; everything else is voice 2. Nothing under the tune: one voice.
+ */
+export function overUnder(notes: readonly ScoreNote[]): ScoreNote[] {
+  const line = topLine(notes);
+  const onTop = new Set(line.map((n) => `${n.start}:${n.midi}`));
+  const tops = new Map(line.map((n) => [n.start, n]));
+  const rest = notes
+    .filter((n) => !onTop.has(`${n.start}:${n.midi}`))
+    .map((n) => {
+      // Struck and let go with the tune's note: a chord of the tune's voice. Held under the tune: below it.
+      const top = tops.get(n.start);
+      return top && top.length === n.length
+        ? { ...n }
+        : { ...n, voice: 2 as const };
+    });
+  return [...line, ...rest].sort(
+    (a, b) => a.start - b.start || a.midi - b.midi,
+  );
+}
+
 /** Notes of one staff that start together share a stem, so they get one length; none runs into the next. */
 function oneVoice(notes: ScoreNote[]): ScoreNote[] {
   const sorted = [...notes].sort(
@@ -218,19 +270,30 @@ export function songScore(
 ): SongScore {
   const split = options.split ?? 55;
   const joined = joinNotes(notes);
-  const separate = Boolean(options.bassNotes || options.drums?.length);
-  const layout: Layout =
-    options.layout && options.layout !== "auto"
+  const named = (options.instruments ?? [])
+    .filter((i) => i.notes.length)
+    .sort((a, b) => instrumentOrder(a.id) - instrumentOrder(b.id));
+  const separate = Boolean(
+    options.bassNotes || options.drums?.length || named.length,
+  );
+  const layout: Layout = named.length
+    ? "band"
+    : options.layout && options.layout !== "auto"
       ? options.layout
       : separate
         ? "band"
         : thickness(fundamentals(joined)) < 1.3
           ? "line"
-          : "band";
+          : oneInstrument(joined)
+            ? "chords"
+            : "band";
+  // An instrument worked out, not chosen, is written as it was played unless the caller says held.
+  const strums =
+    options.strums ?? (layout === "chords" && options.layout !== "chords");
   // Each strum written: from the notes whose attacks are sure (lines.struck), when the host sends them.
   // Every struck note is then written, so a note the model only thinks it heard would be on the page.
   const struck =
-    layout === "chords" && options.strums === true && options.lines?.struck
+    layout === "chords" && strums && options.lines?.struck
       ? options.lines.struck
       : null;
   const lines: {
@@ -239,8 +302,29 @@ export function songScore(
     notes: readonly TranscribedNote[];
     /** False: placed on the pulse the other lines give, without a say in it. */
     pulse?: boolean;
+    /** The instrument named for it (instruments.ts). */
+    id?: string;
   }[] = [];
-  if (layout === "line") {
+  if (named.length) {
+    // The tunes and bass lines set the pulse with the drums, as a band's melody and bass do; chords held
+    // over the beat say little about it. With neither, everything does.
+    const steady = named.some((i) => {
+      const role = scoreInstrument(i.id).role;
+      return role === "lead" || role === "bass";
+    });
+    for (const i of named) {
+      const role = scoreInstrument(i.id).role;
+      lines.push({
+        name: scoreInstrument(i.id).name,
+        id: i.id,
+        notes: i.notes,
+        pulse:
+          role === "lead" ||
+          role === "bass" ||
+          (!steady && !options.drums?.length),
+      });
+    }
+  } else if (layout === "line") {
     if (options.melody !== false || options.bass !== false)
       lines.push({
         name: "Melody",
@@ -331,35 +415,144 @@ export function songScore(
   const reduced =
     layout === "chords"
       ? reduceChords(struck ? joinNotes(struck) : joined, rhythm, {
-          strums: options.strums === true,
+          strums,
           raw: struck ?? notes,
           sure: !!struck,
         })
       : null;
+  // One instrument's staves (a guitar, a piano): its notes as long as they rang, the held ones tied under
+  // the ones that move (ring.ts). A line of a band is one voice.
+  const rung = layout === "chords" || layout === "piano";
+  const beatTicks = rhythm.meter.beatType === 8 ? 18 : TICKS;
+  const whole = rung
+    ? gather(
+        reduced ??
+          lines.flatMap((line) =>
+            rhythm.place(line.notes).map((r) => {
+              const note = line.notes[r.index]!;
+              return {
+                start: r.start,
+                length: r.length,
+                midi: note.midi,
+                time: note.time,
+                duration: note.duration,
+                velocity: note.velocity,
+              };
+            }),
+          ),
+      )
+    : null;
+  const placedNotes = (line: (typeof lines)[number]): ScoreNote[] =>
+    rhythm.place(line.notes).map((r) => {
+      const note = line.notes[r.index]!;
+      return {
+        start: r.start,
+        length: r.length,
+        midi: note.midi,
+        time: note.time,
+        duration: note.duration,
+        velocity: note.velocity,
+      };
+    });
   const parts: ScorePart[] = lines.map((line) => {
-    const placed = reduced
-      ? reduced.filter((n) => (line.clef === "treble") === n.midi >= 60)
-      : rhythm.place(line.notes).map((r) => {
-          const note = line.notes[r.index]!;
-          return {
-            start: r.start,
-            length: r.length,
-            midi: note.midi,
-            time: note.time,
-            duration: note.duration,
-            velocity: note.velocity,
-          };
-        });
+    if (line.id) return namedPart(line.id, line.name, line.notes);
+    if (whole) {
+      // Middle C and above on the upper staff.
+      const own = whole.filter(
+        (n) => (line.clef === "treble") === n.midi >= 60,
+      );
+      return {
+        name: line.name,
+        clef: line.clef ?? clefFor(line.notes),
+        notes: ring(own, joined, rhythm, beatTicks),
+      };
+    }
+    const placed = rhythm.place(line.notes).map((r) => {
+      const note = line.notes[r.index]!;
+      return {
+        start: r.start,
+        length: r.length,
+        midi: note.midi,
+        time: note.time,
+        duration: note.duration,
+        velocity: note.velocity,
+      };
+    });
     return {
       name: line.name,
       clef: line.clef ?? clefFor(line.notes),
       notes: oneVoice(placed),
     };
   });
+  /** A named instrument's part, written the way that instrument's part is. */
+  function namedPart(
+    id: string,
+    name: string,
+    heard: readonly TranscribedNote[],
+  ): ScorePart {
+    const instrument = scoreInstrument(id);
+    const octave = instrument.octave ?? 0;
+    const written = (list: readonly ScoreNote[]) =>
+      list.map((n) => ({ midi: n.midi + 12 * octave }));
+    const own = {
+      instrument: id,
+      ...(octave ? { octave } : {}),
+    };
+    if (instrument.role === "lead" || instrument.role === "bass") {
+      const line = oneVoice(placedNotes({ name, notes: heard }));
+      return {
+        name,
+        clef: instrument.role === "bass" ? "bass" : clefFor(written(line)),
+        notes: line,
+        ...own,
+      };
+    }
+    // Chords: struck together written together, and each note held as long as it rang (ring.ts). A named
+    // instrument's notes are each struck (MuScriptor writes attacks), so none are joined: a chord struck
+    // again an eighth later is two chords.
+    const together = heard;
+    const struck = gather(placedNotes({ name, notes: together }));
+    if (instrument.role === "chords") {
+      const rang = ring(struck, together, rhythm!, beatTicks);
+      return {
+        name,
+        clef: clefFor(written(rang)),
+        notes: overUnder(rang),
+        ...own,
+      };
+    }
+    // A keyboard: middle C and above for the right hand, the rest for the left, each on its staff.
+    const upper = ring(
+      struck.filter((n) => n.midi >= 60),
+      together,
+      rhythm!,
+      beatTicks,
+    );
+    const lower = ring(
+      struck.filter((n) => n.midi < 60),
+      together,
+      rhythm!,
+      beatTicks,
+    ).map((n) => ({ ...n, staff: 2 as const }));
+    return {
+      name,
+      clef: "treble",
+      staves: 2,
+      notes: [...upper, ...lower].sort((a, b) => a.start - b.start),
+      ...own,
+    };
+  }
   // The kit counts towards the song's length whether or not its part is written, so leaving the drums
   // out never changes the number of bars.
   const kit = options.drums?.length ? drumPart(options.drums, rhythm) : null;
   if (kit && options.drumPart !== false) parts.push(kit);
+  const swing16 =
+    !rhythm.swing &&
+    rhythm.meter.beatType === 4 &&
+    swungSixteenths(
+      kit && !parts.includes(kit) ? [...parts, kit] : parts,
+      rhythm,
+    );
   // The song ends with the bar its last sound starts in: a last note or chord ringing on past the bar
   // line is not another bar (18 December: 11 of 12 test songs were written a bar too long).
   const sounding = soundingBars(map, analysis);
@@ -425,6 +618,22 @@ export function songScore(
       );
   }
   const all = parts.flatMap((p) => p.notes).sort((a, b) => a.start - b.start);
+  // The tune for a lead sheet: the top of what one instrument plays. Instruments named with no tune among
+  // them: the top of the first that plays chords (its upper staff).
+  const chordal = named.length
+    ? parts.find((p) => {
+        const role = p.instrument ? scoreInstrument(p.instrument).role : "";
+        return role === "chords" || role === "keys";
+      })
+    : undefined;
+  const tuned = parts.some(
+    (p) => p.instrument && scoreInstrument(p.instrument).role === "lead",
+  );
+  const lead = rung
+    ? topLine(all)
+    : chordal && !tuned
+      ? topLine(chordal.notes.filter((n) => n.staff !== 2))
+      : [];
   return {
     title,
     key:
@@ -438,7 +647,10 @@ export function songScore(
     parts,
     chords,
     sections: form,
+    layout,
+    ...(lead.length ? { lead } : {}),
     ...(rhythm.swing ? { swing: true } : {}),
+    ...(swing16 ? { swing16: true } : {}),
     timeOf: (tick) => rhythm.timeOf(tick - shift),
     tickAt: (time) => rhythm.ticksAt(time) + shift,
   };
@@ -529,6 +741,34 @@ function chordsAlone(
         }
       : {}),
   };
+}
+
+/**
+ * Whether the sixteenths between the eighths are played late, as swung sixteenths are (neo soul, hip hop): the
+ * second sixteenth of each eighth heard about a third of the way through the beat, not a quarter, and the
+ * fourth at five sixths, not three quarters. They are written straight (a sixteenth is easier to read than a
+ * triplet), so the page says how they are played. Measured against the eighths, so a player a little behind
+ * the beat all along is not swinging.
+ */
+function swungSixteenths(parts: readonly ScorePart[], rhythm: Rhythm): boolean {
+  const off: number[] = [];
+  const on: number[] = [];
+  const add = (start: number, time: number | undefined) => {
+    if (time === undefined) return;
+    const at = ((start % 6) + 6) % 6;
+    const late = rhythm.ticksAt(time) - start;
+    if (at === 3) off.push(late);
+    else if (at === 0) on.push(late);
+  };
+  for (const p of parts) {
+    for (const n of p.notes) add(n.start, n.time);
+    for (const h of p.hits ?? []) add(h.start, h.time);
+  }
+  if (off.length < 16 || on.length < 16) return false;
+  const median = (list: number[]) =>
+    [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)]!;
+  // Swung, the late sixteenth is a tick behind (4 ticks into its eighth, not 3); straight, none.
+  return median(off) - median(on) > 0.5;
 }
 
 function drumPart(

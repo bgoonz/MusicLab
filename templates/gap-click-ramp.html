@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "gap-click-ramp",
-    "version": 8,
+    "version": 9,
     "sdkVersion": "0",
     "title": "Timing Trainer",
     "description": "Three timing drills: a click that drops out for a few bars, a click that moves to the offbeats, and one phrase at three shuffled tempos. Tap or play along and see whether you rushed or dragged.",
@@ -1586,7 +1586,7 @@
     });
   }
 
-  /** `real`'s members, read live; listeners (on…, every) are tracked so the mode can drop them. */
+  /** `real`'s members, read live; listeners (on…, on, every) are tracked so the mode can drop them. */
   function tracked(real, offs) {
     const out = {};
     const keys = new Set();
@@ -1603,7 +1603,8 @@
         get() {
           const value = real[key];
           if (typeof value !== "function") return value;
-          if (!/^on[A-Z]/.test(key) && key !== "every") return value.bind(real);
+          if (!/^on[A-Z]/.test(key) && key !== "on" && key !== "every")
+            return value.bind(real);
           return (...args) => {
             const off = value.apply(real, args);
             if (typeof off === "function") offs.push(off);

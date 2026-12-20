@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "sight-reading-listen",
-    "version": 12,
+    "version": 13,
     "sdkVersion": "0",
     "title": "Play It as Written",
     "description": "Play from the music on your instrument or voice. Tunes: a short tune with a metronome, each note turning green as you play it right. Wait for me: the music waits until you play the right note, one hand or both.",
@@ -2566,7 +2566,7 @@
     });
   }
 
-  /** `real`'s members, read live; listeners (on…, every) are tracked so the mode can drop them. */
+  /** `real`'s members, read live; listeners (on…, on, every) are tracked so the mode can drop them. */
   function tracked(real, offs) {
     const out = {};
     const keys = new Set();
@@ -2583,7 +2583,8 @@
         get() {
           const value = real[key];
           if (typeof value !== "function") return value;
-          if (!/^on[A-Z]/.test(key) && key !== "every") return value.bind(real);
+          if (!/^on[A-Z]/.test(key) && key !== "on" && key !== "every")
+            return value.bind(real);
           return (...args) => {
             const off = value.apply(real, args);
             if (typeof off === "function") offs.push(off);

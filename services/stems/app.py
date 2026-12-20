@@ -1,6 +1,12 @@
-"""Song Studio stems: Demucs (htdemucs, four stems) on a pay-per-second GPU at Modal.
+"""Song Studio stems: Demucs (htdemucs_6s, six sources) on a pay-per-second GPU at Modal.
 
-Live since 17 December 2026 (E27). Feature, cost and the off switch: docs/features/song-studio.md (Stems).
+Live since 17 December 2026 (E27); six sources since 20 December 2026 (Bryan: a part for each instrument,
+guitar and piano too). Feature, cost and the off switch: docs/features/song-studio.md (Stems).
+
+The zip holds seven files. The four every app knows, which together are the whole song: `vocals`, `drums`,
+`bass` and `other` (everything else: the model's guitar, piano and other summed). And the three finer
+parts of `other`, which a newer app shows on its own: `guitar`, `piano` and `rest` (the model's "other").
+An app from before reads only the four it knows.
 
 The app posts one song (the file as it is, at most MAX_SECONDS long) with the ticket the Worker
 signed (apps/worker/src/stems.ts). Two parts, so nothing reaches the paid GPU that isn't a real,
@@ -10,7 +16,7 @@ counted song:
   signature and expiry, spends the ticket once (a shared modal.Dict, so a second container can't take
   it again), and checks the file's size, that it is audio and its length (ffprobe). Junk, a fake or
   reused ticket, or a song too long never wakes a GPU.
-- `Stems.run`, on the GPU: separates and answers with a zip of four AAC files.
+- `Stems.run`, on the GPU: separates and answers with a zip of seven AAC files (FILES).
 
 Once a ticket is spent, the front door tells the Worker how it ended (`POST /stems/settle`, signed with
 the same secret): separated, so a paid song is charged, or not, so the free try or the credit comes
@@ -26,6 +32,7 @@ Set up (Bryan, docs/human-tasks.md E27):
 
 import asyncio
 import base64
+import concurrent.futures
 import hashlib
 import hmac
 import io
@@ -40,7 +47,19 @@ import modal
 
 MAX_SECONDS = 6 * 60 + 30
 MAX_BYTES = 60 * 1024 * 1024
-STEMS = ("drums", "bass", "other", "vocals")
+MODEL = "htdemucs_6s"
+# Each file in the zip and the model's sources summed into it. The first four are the parts every app
+# knows (together the whole song); `guitar`, `piano` and `rest` are the three pieces of `other`.
+FILES = {
+    "vocals": ("vocals",),
+    "drums": ("drums",),
+    "bass": ("bass",),
+    "other": ("guitar", "piano", "other"),
+    "guitar": ("guitar",),
+    "piano": ("piano",),
+    "rest": ("other",),
+}
+STEMS = tuple(FILES)
 # The front door gives up and says so before Modal's 150 s web limit, after which a browser gets a
 # redirect it can't follow across origins.
 ANSWER_WITHIN = 140
@@ -50,7 +69,18 @@ def bake():
     """Downloads the weights while the image is built, so a cold start does not."""
     from demucs.pretrained import get_model
 
-    get_model("htdemucs")
+    get_model(MODEL)
+
+
+def stem_files(sources):
+    """The files to write from a model with these sources: {file: [indexes of the sources summed into it]}.
+    A file whose sources the model lacks is left out, so a four-source model gives the old four."""
+    index = {name: i for i, name in enumerate(sources)}
+    # A four-source model's "other" is the whole rest of the song already: no finer parts from it.
+    if "guitar" not in index:
+        return {name: [index[name]] for name in ("vocals", "drums", "bass", "other") if name in index}
+    return {name: [index[part] for part in parts] for name, parts in FILES.items()
+            if all(part in index for part in parts)}
 
 
 gpu_image = (
@@ -135,10 +165,23 @@ def encode(wave, rate: int, path: str):
     )
 
 
+def encode_all(waves, rate: int, folder: str):
+    """Every file at once: each ffmpeg is its own process, so threads encode them side by side instead
+    of seven in a row against the front door's time limit. {name: path}."""
+    def one(item):
+        name, wave = item
+        path = os.path.join(folder, f"{name}.m4a")
+        encode(wave, rate, path)
+        return name, path
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=len(waves) or 1) as pool:
+        return dict(pool.map(one, waves.items()))
+
+
 @app.cls(
     image=gpu_image,
     gpu="T4",
-    cpu=2,
+    cpu=4,  # seven AAC encodes run side by side after the separation (encode_all)
     memory=8192,
     timeout=ANSWER_WITHIN,
     scaledown_window=30,  # idle GPU time is paid: a container waits 30 s for the next song, then stops
@@ -151,7 +194,7 @@ class Stems:
     def load(self):
         from demucs.pretrained import get_model
 
-        self.model = get_model("htdemucs").cuda().eval()
+        self.model = get_model(MODEL).cuda().eval()
 
     @modal.method()
     def run(self, data: bytes):
@@ -180,14 +223,21 @@ class Stems:
             with torch.no_grad():
                 out = apply_model(self.model, ((wave - mean) / std)[None].cuda(), split=True, overlap=0.25)[0]
             out = (out * std + mean).cpu()
+            # Each file is its sources summed (`other` is guitar + piano + the model's other), at the same
+            # gain as the parts, so vocals + drums + bass + other is still the whole song.
+            waves = {}
+            for name, parts in stem_files(list(self.model.sources)).items():
+                wave = out[parts[0]].clone()
+                for part in parts[1:]:
+                    wave += out[part]
+                waves[name] = wave
+            del out
+            paths = encode_all(waves, rate, folder)
             buffer = io.BytesIO()
             with zipfile.ZipFile(buffer, "w", zipfile.ZIP_STORED) as archive:
-                for name, stem in zip(self.model.sources, out):
-                    if name not in STEMS:
-                        continue
-                    path = os.path.join(folder, f"{name}.m4a")
-                    encode(stem, rate, path)
-                    archive.write(path, f"{name}.m4a")
+                for name in STEMS:
+                    if name in paths:
+                        archive.write(paths[name], f"{name}.m4a")
         # Leaving the with-block deleted the upload and the stems; the zip lives only in this reply.
         return 200, buffer.getvalue()
 

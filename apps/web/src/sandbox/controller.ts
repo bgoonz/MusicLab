@@ -160,8 +160,9 @@ export type SandboxEvent =
       pressed?: boolean;
     }
   /**
-   * The tool asked the app's media player to do something. `pressed` (separate only): the musician
-   * pressed in the tool just now; in the app's own templates the player then separates at once.
+   * The tool asked the app's media player to do something. `pressed` (separate and save-stem only): the
+   * musician pressed in the tool just now; in the app's own templates the player then separates, or
+   * saves the part, at once. A save-stem without a press never arrives here.
    */
   | { kind: "media-control"; command: MediaControl; pressed?: boolean }
   /** How tall the tool's content is, in CSS pixels. */
@@ -262,9 +263,16 @@ export interface SandboxOptions {
       to?: number;
       stem?: StemSource;
       lines?: boolean;
+      instruments?: readonly string[];
     },
     onProgress: (fraction: number) => void,
   ) => Promise<Transcription>;
+  /**
+   * transcribeMedia answers `instruments`: MuScriptor on this computer (development: local-parts.ts) or on the
+   * app's service (hosted-parts.ts). A function is asked when the tool starts, so an offer that arrives while
+   * the tool's page loads still counts.
+   */
+  partsMedia?: boolean | (() => boolean);
   /**
    * The beat analysis of the file open in the media player (lab.media.analyze): the loop when neither
    * end is given, with progress; `cancel` stops it. Without it, tools are told this app can't.
@@ -970,6 +978,12 @@ export class SandboxController {
           mediaOpen: true,
           ...(this.#options.mediaLink ? { mediaLink: true } : {}),
           ...(this.#options.transcribeMedia ? { mediaLines: true } : {}),
+          ...(this.#options.transcribeMedia &&
+          (typeof this.#options.partsMedia === "function"
+            ? this.#options.partsMedia()
+            : this.#options.partsMedia)
+            ? { mediaParts: true }
+            : {}),
           ...(this.#options.openPassage ? { pickPassage: true } : {}),
           // Headset and lock-screen Play and Stop through the browser (pass 3 H2); the phone app has its own.
           ...(IS_NATIVE ? {} : { mediaSession: true }),
@@ -1289,13 +1303,25 @@ export class SandboxController {
           return respond(false, undefined, `Invalid ${permission} control.`);
         // Checked first, as for the player offer: Safari's activation lasts about a second.
         const pressed =
-          parsed.data.action === "separate" && this.#pressedInTool();
+          (parsed.data.action === "separate" ||
+            parsed.data.action === "save-stem") &&
+          this.#pressedInTool();
+        // Saving a part puts a file on the device: only from a press, and only with "export", as
+        // lab.export. Without either it answers false and nothing happens.
+        if (
+          parsed.data.action === "save-stem" &&
+          (!pressed ||
+            !this.#options.tool.manifest.permissions.includes("export"))
+        )
+          return respond(true, false);
         this.#options.onEvent({
           kind: "media-control",
           command: parsed.data,
           ...(pressed ? { pressed } : {}),
         });
-        return respond(true);
+        return parsed.data.action === "save-stem"
+          ? respond(true, true)
+          : respond(true);
       }
       if (method === "media.transcribe") {
         if (!this.#options.tool.manifest.permissions.includes("media")) {

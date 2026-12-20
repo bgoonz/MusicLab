@@ -437,3 +437,23 @@ describe("lab.pdf shapes", () => {
     expect(() => pdf.useShape(5, [1, 0, 0, 1, 0, 0])).toThrow(RangeError);
   });
 });
+
+describe("songChart with a lead", () => {
+  it("draws score.lead, not the first treble part, when the score has one", () => {
+    const base = saints();
+    const tune = base.parts.find((p) => p.clef === "treble")!;
+    // A different tune: the same rhythm, every note a third higher.
+    const lead = tune.notes.map((n) => ({ ...n, midi: n.midi + 4 }));
+    const withLead = songChart(
+      { ...base, lead },
+      { view: "lead", size: "letter" },
+    ).svg(0);
+    const own = songChart(base, { view: "lead", size: "letter" }).svg(0);
+    const asPart = songChart(
+      { ...base, parts: [{ ...tune, notes: lead }] },
+      { view: "lead", size: "letter" },
+    ).svg(0);
+    expect(withLead).not.toBe(own);
+    expect(withLead).toBe(asPart);
+  });
+});
