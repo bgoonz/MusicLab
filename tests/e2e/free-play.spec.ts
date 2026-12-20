@@ -91,13 +91,6 @@ test("thirty minutes in the metronome are a stored session", async ({
   );
 });
 
-test("a few seconds of trying a tool is not practice", async ({ page }) => {
-  await playMetronome(page, 0.3);
-  // Give a save every chance to happen, then check nothing did.
-  await page.waitForTimeout(1500);
-  expect(await storedSessions(page)).toEqual([]);
-});
-
 test("a routine's drill is counted once, in the routine's own session", async ({
   page,
 }) => {

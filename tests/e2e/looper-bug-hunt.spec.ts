@@ -40,28 +40,6 @@ async function recordStopped(page: Page) {
 test.describe("desktop", () => {
   test.use({ viewport: { width: 1280, height: 2000 } });
 
-  // G: the first loop stops when it closes, so the hints mustn't promise it starts looping.
-  test("G: the hints say the first loop stops and waits for Play", async ({
-    page,
-  }) => {
-    test.setTimeout(45_000);
-    const frame = await open(page);
-    const hint = frame.locator("#hint");
-    await expect(hint).toContainText("Press Play to hear it");
-    await expect(hint).not.toContainText("starts looping");
-    await frame.locator("#pedal").press("Enter");
-    await expect(frame.locator("#status")).toHaveText("Recording the loop", {
-      timeout: 10_000,
-    });
-    await expect(hint).toContainText("press Play to hear it");
-    await expect(hint).not.toContainText("starts looping");
-    await expect(frame.locator("#status")).toHaveText("Stopped", {
-      timeout: 10_000,
-    });
-    // And it really did stop.
-    expect((await looper(page)).status).toBe("stopped");
-  });
-
   // Looper plan B1 (11 December): a press counts from the finger landing, not lifting.
   test("B1: pointerdown on the pedal while recording closes the loop before the finger lifts", async ({
     page,

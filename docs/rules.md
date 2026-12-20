@@ -73,6 +73,8 @@ and in [docs/archive](archive/README.md).
   records a clean result for the exact commit, so nobody reruns it. **`npm run e2e:changed`** runs the browser
   specs your change reaches (`--list` prints the map). Before a deploy, the release checks pick the browser
   specs themselves (Deploying).
+- **A new test goes where it is cheapest:** logic in a unit test, and in a browser spec only what needs the
+  browser, added to the spec that owns the feature ([which kind, and where](code-architecture/10-testing.md#adding-a-test-which-kind-and-where)).
 - **GitHub runs the same unit-level checks when Bryan pushes** (Linux, UTC): an import must match its file's
   name exactly, and a test can't rely on the Mac's time zone.
 - **Link the page:** when a change is about one place but touches shared code, add a body line `Link: /path`

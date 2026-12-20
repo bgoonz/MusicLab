@@ -42,7 +42,8 @@ import { toolFrame } from "./helpers";
  *   LISTEN_SECONDS     length of each run (default 12; `npm run listen:clock` uses 600)
  *   LISTEN_CPU         how many times slower the processor is in the slowed runs (default 4)
  *   LISTEN_TOOLS       comma list of tools (default all four)
- *   LISTEN_CONDITIONS  comma list of runs (default "plain,slowed,slowed + hidden")
+ *   LISTEN_CONDITIONS  comma list of runs (default "slowed + hidden", the hardest, in the e2e suite;
+ *                      `npm run listen:clock` runs "plain,slowed,slowed + hidden")
  * Results: .cache/listening-bench/clock/<seconds>s/ (a JSON per run and report.md).
  */
 
@@ -52,9 +53,11 @@ const TOOLS = (
   process.env.LISTEN_TOOLS ??
   "standard-metronome,gap-click-ramp,chord-play-along,looper"
 ).split(",");
-const CONDITIONS = (
-  process.env.LISTEN_CONDITIONS ?? "plain,slowed,slowed + hidden"
-).split(",");
+// In the suite this bench only proves it still runs (it judges nothing), so one condition per tool
+// does: the other two added about 200 s (20 December test trim).
+const CONDITIONS = (process.env.LISTEN_CONDITIONS ?? "slowed + hidden").split(
+  ",",
+);
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const OUT = join(ROOT, ".cache/listening-bench/clock", `${SECONDS}s`);
 

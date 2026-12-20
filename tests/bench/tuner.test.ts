@@ -6,8 +6,9 @@
  * isn't exact, or a condition produced no readings at all). Numbers that miss the plan's targets are
  * marked in the report, `.cache/listening-bench/tuner-report.md` (and its numbers in `tuner-report.json`).
  *
- * Short by default, so it runs with the other tests (one note per instrument, 1 s, every seventh
- * semitone of the made-up tones). The full run is one command: `npm run listen:tuner`
+ * Short by default, so it runs with the other tests (one note from every third instrument, 1 s, every
+ * fourteenth semitone of the made-up tones; all of them took about 84 s of the unit run under load,
+ * 20 December test trim). The full run is one command: `npm run listen:tuner`
  * (`LISTEN_FULL=1`), every recorded note for 3 s and every semitone, about ten minutes.
  */
 import {
@@ -75,7 +76,7 @@ function references() {
   };
 }
 
-/** Short runs take each instrument's middle note (its loud layer's first take). */
+/** Short runs take every third instrument's middle note (its loud layer's first take). */
 function pick(notes: RecordedNote[]) {
   if (FULL) return notes;
   const byInstrument = new Map<string, RecordedNote[]>();
@@ -85,9 +86,9 @@ function pick(notes: RecordedNote[]) {
         ...(byInstrument.get(note.instrument) ?? []),
         note,
       ]);
-  return [...byInstrument.values()].map(
-    (list) => list[Math.floor(list.length / 2)]!,
-  );
+  return [...byInstrument.values()]
+    .filter((_, i) => i % 3 === 0)
+    .map((list) => list[Math.floor(list.length / 2)]!);
 }
 
 describe("tuner bench", () => {
@@ -139,9 +140,9 @@ describe("tuner bench", () => {
   );
 
   it("made-up tones, A0 to C8", { timeout: LONG }, () => {
-    // Every semitone, or every seventh (A0, E1, … and C8, the top) in a short run.
+    // Every semitone, or every fourteenth (A0, B1, … and C8, the top) in a short run.
     const notes = Array.from({ length: 88 }, (_, i) => 21 + i).filter(
-      (midi) => FULL || (midi - 21) % 7 === 0 || midi === 108,
+      (midi) => FULL || (midi - 21) % 14 === 0 || midi === 108,
     );
     for (const [name, timbre] of Object.entries(TIMBRES))
       for (const midi of notes) {
