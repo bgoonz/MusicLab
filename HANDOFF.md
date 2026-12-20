@@ -61,8 +61,14 @@ Bryan approved the Sunburst mockups page by page; this builds them. Branch `clau
 - **Less text:** explanations are in folds or behind "?"; empty lists hide. Standard Metronome is version 11
   (marigold Play and slider, lighter than the mockup).
 - **Guides** show how things fit together with what the person has on. **Test beta features** turns all of them on.
+- **Every page and tool** (Bryan, 19 December: "apply this across everything"): the main button is marigold in the app
+  and in the tools (shared SDK styles, `--lab-highlight`), and every page header has a drawing. **Phones show no
+  drawings or tool pictures**, on the web or in the apps (`art.css`).
 - **Tool pictures** ([note](docs/features/tool-pictures.md)): a new AI tool's screenshot goes to GPT Image 2.6
-  Sunburst, which draws its card. **Off until Bryan picks a monthly amount** ([P1](docs/human-tasks.md#p1)). Admin ›
-  Moderation draws the ones that have none.
+  Sunburst, which draws its card. A build paid with credits pays for its picture in credits (about 7); free AI and
+  own-key builds are ours, up to **$4 a month** (`PICTURES_MONTHLY_USD`, Bryan). The Worker reads who paid from
+  `run_results`.
+- **After the deploy:** check one real picture and its cost, then Admin › Moderation › **Draw N missing pictures** for
+  the Community tools that have none (Bryan said to do them all, at his cost; about $0.05 each).
 
 **Deploy order:** rules, sandbox, Worker (migration 0023 first; the deploy script applies it), then app. The old rules refuse a `drawing` field.
