@@ -15,11 +15,11 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Now
 
-- **Live** (19 Dec, 23:59 UTC): app, sandbox and Worker `ef0219b3` (Song Studio release B; golden path 21 of
-  21). `npm run status` reads the live markers. Every deploy has a row in [docs/rollback.md](docs/rollback.md).
+- **Live** (20 Dec, 00:22 UTC): app `17dddc29`, sandbox and Worker `ef0219b3`; golden path 21 of 21.
+  `npm run status` reads the live markers. Every deploy has a row in [docs/rollback.md](docs/rollback.md).
 - **On main, not deployed yet:** nothing but notes.
 - **Who is on what** (one line each; add yours before you start, remove it when you stop):
-  - Claude, "Desktop homepage copy cleanup": home builder merged 19 Dec; worktree `recursing-euclid-f666bf`.
+  - Nobody right now.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
@@ -29,6 +29,9 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Recent
 
+- 19 Dec: Song Studio release B live on `ef0219b3` (T3 Code): one chord namer for the SDK, one instrument written
+  as held chords, Play plays the page. [Feature note](docs/features/song-studio.md),
+  [note-model research](docs/proposals/note-models.md).
 - 19 Dec — Codex checked the live release `ebb83871` (startup priority for the tool, selected click samples,
   one Library query: 705–857 ms sooner on a first visit). Next there: a smaller app shell for practice links.
 - 19 Dec — Cursor shipped the Polyrhythm Trainer microphone default on phones and fixed the Tuner hold test.
@@ -39,49 +42,27 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
-### 19 December 2026 — Song Studio: chord names, one instrument's score, one chord namer (Claude, T3 Code)
+### 20 December 2026 — Song Studio: Stop while the lead sheet loads (Claude, Main chat)
 
-**Why:** Bryan opened one of his own takes (one clean electric guitar, 36 s, 120 BPM, G minor). Its Gm6 came out
-as Gm, the score was "random notes from the chords", Instruments had no guitar, Play on the lead sheet played
-the recording, and Settings was a jumble. He also asked how others solve transcription, and (through the old
-orchestrator) for the SDK's three chord namers to become one.
+**Why:** reviewing release B turned up a bug. Pressing Stop on the lead sheet while its piano sounds were still
+loading did nothing, and the music then started; changing page or opening another song had the same cause.
 
-**What changed** (all live; the detail is in [the feature note](docs/features/song-studio.md) and the commits):
+**What changed** (`eaa4a272`, live in app `17dddc29`): `playChart` in `templates/song-studio.html` counts as
+playing from the press, and gives up if it was stopped while loading. The one-instrument spec in
+`tests/e2e/song-studio.spec.ts` covers Stop; it fails without the fix.
 
-- **Chord names** (`b19b5cfd`, live since `ebb83871`). The app also answers each beat's pitch classes in the
-  middle of the range (`analysis.middle`); `chord-beats.ts` finishes a chord's name from what rang through its
-  span there: 6, m6, add9, m(add9), 9, m9, maj9, dim7, 7sus4, aug. A tone is named only when nothing else
-  outside the chord sounds beside it, which is what tells a guitar holding Gm6 from a tune over Gm. Roots are
-  spelled by key (F#dim7 in G minor, C#m in E major). The tempo is settled over two bars (his take read 123).
-- **One chord namer** (`cadefcd3`). `packages/sdk/src/chord-names.ts` holds the chord types, the spelling and
-  the symbol for `chordChart`, `chordTimeline(notes)` and `chordsIn`. Each engine keeps its own weights.
-  `chordsIn` answers `symbol` ("C") beside tonal's `names` ("CM"). New: `lab.theory.chordSymbol`, `chordTypes`.
-- **Release B** (`a636dbfb`). A separated part says how loud it is (`level`); no voice and no drums is one
-  instrument, written whole. `layout: "chords"` (`song/reduce.ts`) writes each half bar's chord once, held, with
-  the runs between. Over the lead sheet and the score a switch says what Play plays; the lead sheet plays its
-  tune over its chords. Instruments marks empty parts. Settings is in three groups; Written as is on the page.
-- **Research** ([docs/proposals/note-models.md](docs/proposals/note-models.md)): six note models measured on
-  this Mac. Basic Pitch is the weakest; a bass model on the separated bass part (notes right 32 % → 74 %) and
-  a guitar model are the swaps worth making, on the existing Modal service. Their licences are unclear:
-  [E31](docs/human-tasks.md#e31) is Bryan's.
-
-**Tested:** `npm run checks -- release` on `bb0b075e` (the code that is live): 1,141 passed, 0 failed; rules
-tests pass. Both chord engines (`npx tsx scripts/chord-accuracy.ts --engine both`: Basic Pitch 83.1 / 77.7 /
-75.3, features 94.9 / 91.3 / 90.7) and the band bench (98.7 root, 98.2 major/minor) score the same before and
-after the namer merge. Live, read-only: Bryan's take shows Gm6, Cm(add9), F♯dim7 at ef0219b3, the lead sheet's
-Play plays the chart, no page errors.
+**Tested:** standard checks pass on `eaa4a272`. The full browser suite ran on the same code in two halves side by
+side (`pnpm run test:e2e --shard=1/2` and `2/2`, about 22 minutes): 1,134 passed, 8 skipped, 3 failed (latency
+bench wired and bluetooth-200, `settings.spec.ts:20`). Those three passed 3 of 3 alone. The latency benches
+measure timing, so run them on a quiet Mac; the settings spec reads `lab` before the tool has made it.
 
 **Left:**
 
-- **One instrument is only found after a separation.** Opened plain, a chord instrument is still written as a
-  band (a melody and a bass picked out) until the musician chooses One instrument playing chords under
-  Written as. Telling the two apart before a separation needs something the app doesn't hear yet (drums or a
-  voice in the mix).
-- The lead sheet's Play has no marker on the page and ignores the loop. The full score writes an added ninth
-  as "Cm(9)" (OSMD's own text).
-- The app deploy ran from the main checkout again (clean before and after): Claude can't copy
-  `apps/web/.env.local` into a release folder. Sandbox and Worker went from a clean folder.
-- Worktrees `song-lab-audit` and `song-studio-b` are merged and clean: tag and remove them when tidying.
+- Phones get release B and this fix in their next build (42, not started).
+- From release B: one instrument is only recognised after a separation; the lead sheet's Play has no marker and
+  ignores the loop; the full score writes an added ninth as "Cm(9)".
+- Guitar shapes: the chat "Guitar chord voicing logic" found unplayable suggestions from `voicings.ts` and waits
+  for Bryan's yes to use chords-db first.
 
-**Next step:** Bryan answers E31. If yes to measuring: run the bass and guitar models through the full-score
-bench (`scripts/heavy.sh npx tsx tests/bench/roundtrip/band-report.ts`), which the research did not do.
+**Next step:** Bryan answers [E31](docs/human-tasks.md#e31). If yes to measuring: run the bass and guitar models
+through the full-score bench (`scripts/heavy.sh npx tsx tests/bench/roundtrip/band-report.ts`).
