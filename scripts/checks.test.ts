@@ -103,6 +103,10 @@ it("distinguishes command arguments and invalidates a pass on failure or changed
   expect(readResults(f.dir, f.commit).sample?.ok).toBe(false);
   await expect(f.check("unit")).rejects.toThrow();
   await expect(f.check("browser-full")).rejects.toThrow();
+  await expect(f.check("browser-affected")).rejects.toThrow();
+  await expect(
+    f.run("browser-affected", "--", "tests/e2e/one.spec.ts"),
+  ).rejects.toThrow();
   await expect(f.run("release")).rejects.toThrow();
 }, 20000);
 
@@ -133,6 +137,9 @@ it("ignores legacy passes and refuses to run standard checks without their wrapp
 it("rejects partial release evidence and a moving HEAD even when the files stay clean", async () => {
   const f = fixture();
   await expect(f.run("release", "--", "--grep", "anything")).rejects.toThrow();
+  await expect(
+    f.run("release", "--full", "--", "--grep", "x"),
+  ).rejects.toThrow();
   await expect(
     f.run(
       "run",

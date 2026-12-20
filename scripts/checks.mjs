@@ -3,7 +3,11 @@
 //                                          that already passed on this commit. The rest run side by side, all
 //                                          inside one heavy.sh lock (taken here: don't wrap this in heavy.sh)
 //   node scripts/checks.mjs run <name> -- <command...>   one named check, recorded the same way
-//   npm run checks -- release    standard checks then an unfiltered browser suite on one clean commit
+//   npm run checks -- release    standard checks, then the browser specs the changes since the last full
+//                                browser pass can reach (`browser-affected`), or the whole suite
+//                                (`browser-full`) when that map can't be trusted (scripts/release-select.mjs)
+//   npm run checks -- release --full    standard checks then the whole browser suite, whatever the map says
+//   node scripts/checks.mjs plan [--base <rev>] [--full]   print the release's browser plan, run nothing
 //   node scripts/checks.mjs list [<rev>]   what passed or failed on a commit (default HEAD)
 //   --force                                run even if it already passed
 // A result is recorded only when the worktree is clean (no uncommitted or untracked files), since only
@@ -20,9 +24,11 @@ import { createHash, randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { git, sharedDir, topLevel } from "./shared-dir.mjs";
+import { describePlan, releasePlan } from "./release-select.mjs";
 
 /**
- * @typedef {{ name: string, key?: string, ok: boolean, commit: string, at: string, command: string, seconds: number }} CheckResult
+ * @typedef {{ name: string, key?: string, ok: boolean, commit: string, at: string, command: string, seconds: number, baseline?: string, specs?: string[] }} CheckResult
+ *   baseline and specs: a browser-affected run's last full pass and the specs it ran
  */
 
 /** The standard checks every commit needs (docs/rules.md, Committing). Run from the repository root. */
@@ -101,10 +107,14 @@ const isClean = (root) =>
     "--untracked-files=normal",
     "--ignore-submodules=none",
   ]) === "";
-const BROWSER = { name: "browser-full", command: ["pnpm", "run", "test:e2e"] };
+export const BROWSER = { name: "browser-full", command: ["pnpm", "run", "test:e2e"] };
+/** Only the specs scripts/release-select.mjs picks; never counts as a full pass. */
+const AFFECTED = "browser-affected";
+/** The browser-affected stage's exit code when the plan now asks for the full suite. */
+const WANTS_FULL = 3;
 
 // Package versions come from the installed tools, not just the lockfile.
-function identity(root, check) {
+export function identity(root, check) {
   const versions = ["typescript", "vitest", "eslint", "@playwright/test"].map(
     (name) => {
       try {
@@ -167,8 +177,29 @@ async function main(argv, cwd) {
   const split = argv.indexOf("--");
   const opts = split < 0 ? argv : argv.slice(0, split);
   const force = opts.includes("--force");
-  const rest = opts.filter((a) => a !== "--force");
+  const full = opts.includes("--full");
+  const rest = opts.filter((a) => a !== "--force" && a !== "--full");
   const [command = "standard"] = rest;
+  if (command === "plan") {
+    const baseAt = rest.indexOf("--base");
+    const plan = releasePlan({
+      root,
+      dir,
+      key: identity(root, BROWSER),
+      full,
+      base: baseAt >= 0 ? rest[baseAt + 1] : undefined,
+    });
+    if (opts.includes("--json"))
+      console.log(
+        JSON.stringify({ ...plan, why: Object.fromEntries(plan.why) }),
+      );
+    else for (const line of describePlan(plan)) console.log(line);
+    if (!isClean(root))
+      console.log(
+        "(Local edits: the plan compares commits, so it leaves them out.)",
+      );
+    return 0;
+  }
   if (command === "list") {
     const commit = git(root, [
       "rev-parse",
@@ -198,22 +229,45 @@ async function main(argv, cwd) {
       return 1;
     }
     console.log("Checking release candidate", commit);
-    for (const stage of ["standard", "browser"]) {
-      const child = spawnSync(
+    const stage = (/** @type {string} */ name) =>
+      spawnSync(
         process.execPath,
-        [import.meta.filename, stage, ...(force ? ["--force"] : [])],
+        [import.meta.filename, name, ...(force ? ["--force"] : [])],
         {
           cwd: root,
           stdio: "inherit",
           env: { ...process.env, PL_CHECK_PIN: commit },
         },
-      );
-      if (child.status !== 0) return 1;
-    }
+      ).status;
+    if (stage("standard") !== 0) return 1;
+    // Decided after the standard checks, so the browser stage sees the same plan a moment later.
+    const plan = releasePlan({ root, dir, key: identity(root, BROWSER), full });
+    console.log("\n" + describePlan(plan).join("\n") + "\n");
+    if (plan.mode === "affected") {
+      const affected = stage(AFFECTED);
+      if (affected === WANTS_FULL) {
+        if (stage("browser") !== 0) return 1;
+      } else if (affected !== 0) return 1;
+    } else if (stage("browser") !== 0) return 1;
     return isClean(root) && git(root, ["rev-parse", "HEAD"]) === commit ? 0 : 1;
   }
-  const browser = command === "browser";
-  if (browser && (!clean || rest.length !== 1 || split !== -1)) return 1;
+  const affectedRun = command === AFFECTED;
+  const browser = command === "browser" || affectedRun;
+  if (browser && (!clean || rest.length !== 1 || split !== -1 || full))
+    return 1;
+  /** @type {ReturnType<typeof releasePlan> | null} */
+  let plan = null;
+  if (affectedRun) {
+    // Never takes a spec list from outside: the plan is worked out again here, on the pinned commit.
+    plan = releasePlan({ root, dir, key: identity(root, BROWSER) });
+    if (plan.mode !== "affected") {
+      console.error(
+        "checks: the browser plan now asks for the full suite:\n  " +
+          plan.reasons.join("\n  "),
+      );
+      return WANTS_FULL;
+    }
+  }
   const standard = command === "standard";
   const name = rest[1];
   if (
@@ -222,6 +276,7 @@ async function main(argv, cwd) {
     (command !== "run" ||
       !/^[a-zA-Z0-9][\w.-]*$/.test(name ?? "") ||
       name === BROWSER.name ||
+      name === AFFECTED ||
       STANDARD.some((c) => c.name === name) ||
       split < 0 ||
       !argv[split + 1])
@@ -233,9 +288,11 @@ async function main(argv, cwd) {
   }
   const checks = standard
     ? STANDARD
-    : browser
-      ? [BROWSER]
-      : [{ name, command: argv.slice(split + 1) }];
+    : plan
+      ? [{ name: AFFECTED, command: [...BROWSER.command, ...plan.specs] }]
+      : browser
+        ? [BROWSER]
+        : [{ name, command: argv.slice(split + 1) }];
   const again = (file, args, env = process.env) =>
     spawnSync(
       file,
@@ -295,16 +352,26 @@ async function main(argv, cwd) {
       const record = (ok, seconds) =>
         recordResult(dir, commit, {
           name: check.name,
-          command: standard || browser ? check.command.join(" ") : "custom",
+          command: plan
+            ? `${BROWSER.command.join(" ")} <${plan.specs.length} specs affected since ${plan.baseline?.commit.slice(0, 8)}>`
+            : standard || browser
+              ? check.command.join(" ")
+              : "custom",
           commit,
           key,
           ok,
           at: new Date().toISOString(),
           seconds,
+          ...(plan && {
+            baseline: plan.baseline?.commit,
+            specs: plan.specs,
+          }),
         });
       // Invalidate an earlier pass even if a forced recheck is interrupted.
       if (clean) record(false, 0);
-      const ok = await runOne(root, check, standard);
+      // No spec reaches the change (notes, scripts, unit tests): nothing to run, and the record says so.
+      const ok =
+        plan?.specs.length === 0 ? true : await runOne(root, check, standard);
       const seconds = Math.round((Date.now() - started) / 1000);
       if (
         clean &&

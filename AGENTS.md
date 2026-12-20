@@ -28,7 +28,8 @@ One to three agents (Claude, Codex, Cursor) work on this project at a time. This
 ## Shipping
 
 Bryan's standing OK (9 December): when your work is finished, review your own diff (`git diff main...<branch>`),
-merge it into `main`, run `npm run checks -- release` (standard checks and the full Playwright suite), then
+merge it into `main`, run `npm run checks -- release` (standard checks, then the browser specs the change
+can reach or the full suite: [what it runs](docs/rules.md#deploying)), then
 `node scripts/deploy.mjs row <parts> "<what>"` and `node scripts/deploy.mjs <part>` (or `release a,b`). Found
 an issue? Don't deploy: fix it or say what is held.
 
