@@ -11,8 +11,8 @@ test.describe("Spanish browser", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "es");
     const help = page.getByTestId("how-to");
     await help.locator("summary").press("Enter");
-    await expect(help.locator("p")).toContainText("Fija el tempo con");
-    await expect(help.locator("p")).toContainText("«Tap tempo»");
+    await expect(help.locator("p").last()).toContainText("Fija el tempo con");
+    await expect(help.locator("p").last()).toContainText("«Tap tempo»");
   });
 
   test("Guides are in Spanish", async ({ page }) => {
@@ -60,7 +60,7 @@ test.describe("Japanese browser", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "ja");
     const help = page.getByTestId("how-to");
     await help.locator("summary").press("Enter");
-    await expect(help.locator("p")).toContainText("「Tap tempo」で設定し");
+    await expect(help.locator("p").last()).toContainText("「Tap tempo」で設定し");
   });
 
   test("Guides are in Japanese", async ({ page }) => {
