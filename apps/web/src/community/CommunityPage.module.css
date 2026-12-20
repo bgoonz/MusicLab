@@ -80,6 +80,8 @@
 .picture {
   display: grid;
   place-items: center;
+  /* One row as tall as the tile: a row sized by the picture would overflow and cut its bottom off. */
+  grid-template-rows: minmax(0, 1fr);
   aspect-ratio: 11 / 5;
   border-radius: var(--radius);
   overflow: hidden;
