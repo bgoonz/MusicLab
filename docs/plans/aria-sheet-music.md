@@ -1,6 +1,6 @@
 # Sheet music and practice ideas from Aria
 
-20 December 2026. Bryan decided A01–A30 on 20 December; A31–A34 are still open.
+20 December 2026. Bryan decided A01–A30 on 20 December; A31–A34 and the app-wide rows B01–B07 are open.
 This is a feasibility review of Practice Lab at `cd4b335c` and [Aria at `2a60ff2`](https://github.com/hdi200/aria/tree/2a60ff2a6b4be0ec6881b38336c498ce5ee67f5f).
 No features, spending or model distribution have been approved.
 
@@ -22,7 +22,8 @@ selection or in existing settings so the music still fits on one phone screen.
 
 **Wider scope (Bryan, 20 December).** This plan leans on Score Player and Song Studio, but the intent is
 broader: what can the whole app learn from Aria? Extend it with app-wide lessons, especially layout on
-phone screens and native iOS features such as haptics, with each idea as its own row to decide.
+phone screens and native iOS features such as haptics, with each idea as its own row to decide. The
+first pass is [section 6](#phase-6).
 
 <a id="simple-and-advanced"></a>
 
@@ -44,6 +45,7 @@ users ask for it. For now, keep things simple, usable and intuitive.
 | [3](#phase-3) | A13–A19 · Practice a part or save a passage | More interaction states, including MIDI, touch and saved settings |
 | [4](#phase-4) | A20–A27 · Exercises, corrections and repertoire | Data must survive a change of tool, score layout or analysis |
 | [5](#phase-5) | A28–A34 · Larger experiments | Accuracy, device limits or file compatibility still need proof |
+| [6](#phase-6) | B01–B07 · Lessons for the whole app | Phone and iOS features beyond the score tools |
 
 **Small** means a local change using an existing capability. **Medium** touches shared behavior or
 requires new interaction tests. **Large** crosses storage, playback or tool boundaries. Sizes estimate the work for
@@ -233,6 +235,32 @@ study can run earlier if Bryan chooses it.
    Apache 2.0. Check the exact code, models, dependencies and notices for the proposed route separately.
    Keep the trial local with permitted music. No uploads, paid service, model bundling or native engine
    replacement is part of this decision.
+
+<a id="phase-6"></a>
+
+## 6. Lessons for the whole app
+
+Added 20 December, after Bryan widened the plan's scope. Aria is a native SwiftUI app; Practice Lab's
+phone app is the website in Capacitor with small Swift plugins. A read-only survey of Aria at the same
+commit looked at its phone layout, haptics and native iOS features. These rows are app features, not tool
+options, so the Simple / Advanced switch does not apply to them. All decisions are open.
+
+**Already covered, so not repeated here.** The [phone app plan](professional-phone-app.md) has taps you
+can feel on the app's own controls (M9), the phone's text size (M8), calls and other interruptions (M7),
+sound with the screen locked (M12), home-screen shortcuts (M13) and an iPad layout pass (M15). Practice Lab
+also already keeps the screen awake while a tool sounds, corrects for output latency and announces results
+to VoiceOver. Aria has no interruption handling, lock-screen controls or Dynamic Type, so there Practice Lab
+is ahead and should not copy it.
+
+| ID | Decision | Should we add this? | Smallest change and how to verify it |
+|---|---|---|---|
+| B01 | Open | **Feel the speed land on 100%.** | **Small to medium.** In the iPhone app, a percent speed slider snaps to 100% from within 4 points and gives one firm tap as it lands, and nowhere else. Tools run in a sandbox, so this needs one new tool-to-app message for that tap. The website does nothing. Check dragging past 100% in both directions, VoiceOver adjusting and iOS's own System Haptics switch turned off. Aria does exactly this ([practice panel](https://github.com/hdi200/aria/blob/2a60ff2a6b4be0ec6881b38336c498ce5ee67f5f/MuseReaderiOS/MuseReaderiOS/Views/ScoreReaderPracticePanel.swift#L162-L172)) and has haptics on only two other controls. |
+| B02 | Open | **MIDI keyboards on iPhone and iPad.** | **Large.** iPhone web views have no Web MIDI, so MIDI Wait and A17's “I'll play it” check don't work in the app today. Build the native CoreMIDI plugin already [designed](capacitor-app.md#midi-iphone-and-ipad) and left out on 11 December. Like Aria's [MIDI input](https://github.com/hdi200/aria/blob/2a60ff2a6b4be0ec6881b38336c498ce5ee67f5f/MuseReaderiOS/MuseReaderiOS/Services/MIDIInputController.swift), reconnect when a keyboard is plugged in or out. Test a USB keyboard, a Bluetooth one paired in iOS Settings and unplugging mid-practice. Tools don't change. |
+| B03 | Open | **Open music files from other apps.** | **Medium.** Declare the app's file types (MusicXML, compressed MusicXML and MIDI first; audio for Song Studio second) so Files, Mail and AirDrop offer Practice Lab. The file lands in [My files](my-files.md) and opens in the right tool. Test each source, a file already kept, a large file and an unsupported one, which should say why it can't open. Aria declares its types in `Aria-Info.plist`; Practice Lab declares none. |
+| B04 | Open | **Share into Practice Lab.** | **Large.** A share extension, so Share › Practice Lab works from Voice Memos, Files or Safari. Aria's extension writes the file into a folder the app and extension share, then opens the app. If that fails, the app picks it up the next time it comes forward, so nothing is lost. Needs a second target and App Review. Decide B03 first: it settles which kinds of file count. |
+| B05 | Open | **Keep the original before changing a file.** | **Small**, as part of the [one bundle per piece](#one-bundle-per-piece). The first time a fix rewrites an imported or kept piece (a chord fix in A22, a timing fix), keep the untouched original in the bundle once. Opening and playing never write anything. Check the copy is complete before writing the change, and that “Back to the original” restores it. Aria [backs up before the first overwrite](https://github.com/hdi200/aria/blob/2a60ff2a6b4be0ec6881b38336c498ce5ee67f5f/MuseReaderiOS/MuseReaderiOS/Services/ScoreLegacyRepairBackup.swift). |
+| B06 | Open | **Ask for an App Store rating, carefully.** | **Small.** Use Apple's own prompt, which iOS limits to three a year. Ask only after three or more visits, right after something went well, never within a day of an error, never in the first three days after an update, and at most once per version and 60 days apart. Aria's [rules](https://github.com/hdi200/aria/blob/2a60ff2a6b4be0ec6881b38336c498ce5ee67f5f/MuseReaderiOS/MuseReaderiOS/Services/ReviewRequestTracker.swift) are the model. It was not chosen on 11 December, so this is a fresh decision. |
+| B07 | Open | **Check the iPad in Split View and Stage Manager.** | **Small.** A narrow iPad window should get the phone layout, chosen by window width and not by device; Aria switches below 744 points. Try half, a third and a small Stage Manager window in both orientations, and fix only what breaks. This follows the M15 layout pass. |
 
 ## Later extensions
 

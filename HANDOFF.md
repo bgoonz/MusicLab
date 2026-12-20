@@ -24,15 +24,15 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
-- **Waiting on Bryan:** his ranked list, [docs/human-tasks.md](docs/human-tasks.md). Top of mind: E31, E30 and C26
-  (Song Studio), C22 and C25 (phone checks), A25 and A32 (build quality).
+- **Waiting on Bryan:** his ranked list, [docs/human-tasks.md](docs/human-tasks.md). E30, E31, A32 and most of section E
+  were decided on 20 Dec (see Latest). Still open: E14 (admin panel), E29 (translation), C26, C22 and C25 (phone checks).
 - **Archived branches:** tags `archive/<branch>`; bring one back with `git branch <branch> archive/<branch>`.
 
 ## Pick up here (19 December 2026, 22:20 local)
 
-In this order. Merge main into the branch, run `npm run checks -- release` on that commit, then merge and deploy.
-Up to three suites can test at once: heavy.sh queues a run by slots, memory and load, and deploys go one at a
-time ([The Mac](docs/rules.md#the-mac)).
+In this order. From 21 Dec, finished work goes on main and live only through `npm run land -- <parts|none>
+"<what>"` in its own worktree: one landing at a time, checked on the exact commit, then deployed
+([Deploying](docs/rules.md#deploying)). Never merge into main by hand.
 
 1. **Card fix:** live on app `486194e8` (20 Dec 03:30 UTC), Community cards checked. Done.
 2. **Page-reload fix:** live on app `85eb20da` (20 Dec 03:59 UTC); full suite passed on `779be262`. Branch tagged `archive/claude/hopeful-albattani-e8e00c`. Done.
@@ -56,7 +56,13 @@ item 1 is live.
 
 ## Recent
 
-- 20 Dec — Codex's [Aria sheet-music plan](docs/plans/aria-sheet-music.md): 34 decisions ordered by reach, swing probe done; no product change. Next for Bryan: [E32](docs/human-tasks.md#e32).
+- 20 Dec — Bryan's section E decisions written into [docs/human-tasks.md](docs/human-tasks.md) (docs only). Queued, each its own branch and `land`: free AI cap $30, E18, E1, E2, E6, E7, E12 phone polish, Song Studio extras. Detail in `4e040510`.
+- 21 Dec — Land queue, landed as `4ae8851f`: `npm run land -- <parts|none> "<what>"` is the only way onto main (one
+  landing at a time, release checks once on the landed commit, counted from the last passing release; one release
+  suite at a time). On a branch run only `npm run checks` and `npm run e2e:changed`. Watch `land.jsonl` and
+  `checks/flaky.log`; a full suite alone on a quiet Mac hasn't been timed yet (expected about 15 min).
+- 20 Dec — Codex's [Aria sheet-music plan](docs/plans/aria-sheet-music.md): 34 decisions by reach, the last
+  seven studies; no product change. Next for Bryan is [E32](docs/human-tasks.md#e32).
 - 20 Dec — Test trim round 2 merged as `ba9b26ee`, full release checks passed. Song Studio test trim remains.
   The tool issues it found were addressed in `ea2311f8` and merged in `a0a7d4b2`. Prior detail in `33d9915b`.
 
@@ -90,9 +96,9 @@ item 1 is live.
 
 ### 20 December 2026 — My files as the hub (Claude Opus, side session)
 
-Branch `claude/my-files-hub` (worktree `~/Developer/pl-my-files`): feature `28f86dc6`, main merged in at
-`af89c7a5`. **Not merged into main and not live**: main holds the Song Studio release waiting on Bryan, so the
-orchestrator lands it. Parts: **sandbox and app**; no Worker, no data.
+Branch `claude/my-files-hub` (worktree `~/Developer/pl-my-files`): feature `28f86dc6`, full release checks
+passed on `af89c7a5`; main merged in again for `npm run land -- sandbox,app`. Parts: **sandbox and app**; no
+Worker, no data.
 
 - **My files page:** Add files and drag-and-drop onto the page (each file goes to the folder for its kind,
   `placeAdded` in `files/layout.ts`) or onto a folder card (into that folder); New folder (inline name form,
@@ -109,5 +115,6 @@ orchestrator lands it. Parts: **sandbox and app**; no Worker, no data.
 - **Checks:** `npm run checks -- release` on `af89c7a5` passed (full suite, 1053 + 3 flaky under load that
   passed alone). Screenshots and notes in the orchestrator's notes folder (`my-files-hub.md`, `my-files-shots/`).
 - **Rollback:** revert the merge of `claude/my-files-hub` and redeploy sandbox and app (code only).
-- **Next:** the orchestrator merges main into the branch again, then releases it with sandbox and app after the
-  Song Studio release. Not yet tried by hand in a real Chrome folder or in Safari.
+- **Next:** after `land` deploys, check live on desktop Chrome with a folder picked: Add files and drop on
+  /files, a new folder, Score Player's file button listing only score files, a Groove Pads MIDI save landing in
+  My files. Not yet tried by hand in Safari.

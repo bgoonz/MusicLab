@@ -65,6 +65,7 @@ the work, using the next free id in the right section. Put only that id in the t
 <a id="a3"></a>
 
 - [ ] **A30. Raise the free OpenRouter key's monthly limit above $30** (~2 min; added 16 December). You chose a $30 a month free AI budget ([E3](#e3)), but the free key "MusicLab" stops at $20 a month. OpenRouter › Keys › MusicLab: set the monthly limit to about $35 (it may email a code). Then give the orchestrator your OK for the $30 cap, which a session builds and deploys. Until both are done the cap stays $15. Since 19 December tool pictures use up to $4 more of that key ([tool pictures](features/tool-pictures.md)), so $15 + $4 = $19 of its $20: raise the key's limit before the cap.
+  - **20 December: step 1 done.** Bryan raised the MusicLab key's monthly limit on OpenRouter to $35, and gave his OK for the $30 cap ("Yes, I approve it"). Left: a session builds and deploys the $30 cap.
 
 - [ ] **A3. Download the two NJ documents** (Business Registration, Sales Tax Certificate of Authority) from the NJ portal (~10 min).
   - Deadline: before **1 January 2027**. They aren't mailed, and may not be retrievable later.
@@ -111,7 +112,7 @@ the work, using the next free id in the right section. Put only that id in the t
 
 <a id="a32"></a>
 
-- [ ] **A32. Yes or no to a capped paid test of AI builds** (~2 min to decide; added 17 December). The free dry runs of the acceptance corpus are done. The next step builds the 8 test requests with real models (Opus and Sonnet) and grades them, so we learn how often a build does the musical job. Suggested: a pilot of 16 builds with a **$15 cap** (typical about $7), then maybe 48 builds with a $40 cap. Say "yes, pilot, $15 cap" (or another cap) to the orchestrator. Afterwards, about 45 minutes of blind listening to judge the 16 tools. [Proposal](plans/build-reliability.md#proposal-a-capped-paid-run).
+- [x] **A32. Yes or no to a capped paid test of AI builds** (~2 min to decide; added 17 December). **Decided 20 December: no, skipped.** Bryan: skip all the AI comparisons; he has done many already and is happy with how builds work now. The free dry runs of the acceptance corpus are done. The next step builds the 8 test requests with real models (Opus and Sonnet) and grades them, so we learn how often a build does the musical job. Suggested: a pilot of 16 builds with a **$15 cap** (typical about $7), then maybe 48 builds with a $40 cap. Say "yes, pilot, $15 cap" (or another cap) to the orchestrator. Afterwards, about 45 minutes of blind listening to judge the 16 tools. [Proposal](plans/build-reliability.md#proposal-a-capped-paid-run).
 
 - [ ] **A33. Raise Modal's $20 spend limit once people pay for song separation** (~2 min; added 17 December).
   Separated instruments are behind credits now: free songs are capped at about 2,000 a month, but paid songs (5 cents
@@ -323,15 +324,15 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 <a id="e30"></a>
 
 - [ ] **E30. Song Studio accuracy: two yes/no calls** (5 min; 18 December). The new [full-score benchmark](plans/song-studio-3.md#the-benchmark-a-full-score-through-song-studio-and-back) scores a separated band song at 66 % and an unseparated one at 18 % (32 % after the Fix timing presses).
-  1. **Run the benchmark's four songs through the real separation service, once?** About six minutes of service time in all, a few cents against the $20 limit; the parts are then kept in the cache. Today's 66 % uses perfect parts, so it is a ceiling; yes tells us what a real separation scores.
-  2. **Try the Beat This! beat tracker?** It is the best open-source fix for the unseparated case (half or double tempo, wrong beats in a bar). MIT licence, 8 MB; its own README warns that some of its training recordings were copyrighted or under limited licences. (a) No. (b) Measure it on the benchmarks only, nothing shipped (recommended). (c) Measure, and ship it on the separation service if it wins.
+  1. ~~**Run the benchmark's four songs through the real separation service, once?**~~ **Decided 20 December: no.** Bryan has been testing the localhost version and says it is working really well, so this run is skipped. (It would have cost about six minutes of service time, a few cents against the $20 limit. Today's 66 % uses perfect parts, so it stays a ceiling.)
+  2. **Decided 20 December: (b), measure it on the benchmarks only; Bryan decides on shipping after seeing the results.** Not started yet. **Try the Beat This! beat tracker?** It is the best open-source fix for the unseparated case (half or double tempo, wrong beats in a bar). MIT licence, 8 MB; its own README warns that some of its training recordings were copyrighted or under limited licences. (a) No. (b) Measure it on the benchmarks only, nothing shipped (recommended). (c) Measure, and ship it on the separation service if it wins.
 
 <a id="e31"></a>
 
 - [ ] **E31. Better note models for Song Studio: which, if any** (10 min; 19 December). Six models were run on your Mac against known answers ([report](proposals/note-models.md)). Basic Pitch, the one in the browser today, was the weakest on almost everything. The gains are swaps of single parts on the Modal service you already have, about 1 to 3.5 cents more a song; nothing needs a rework. The catch is licences: the guitar and bass models say MIT but were trained on YouTube performances matched to commercial scores, and their authors say further use "may require express permission".
-  1. **A bass model on the separated bass part** (notes right 32 % → 74 %, the biggest gain measured). (a) No. (b) Measure it on the full-score benchmark only (recommended). (c) Measure and ship if it wins.
-  2. **A guitar model for a recording of one guitar** (on your take: 11 wrong-pitch notes against Basic Pitch's 34). Same three choices.
-  3. ~~**A guitar part in Instruments.**~~ **Decided 20 December: you want guitar and piano parts** (Song Studio's Stems screen). Built on `claude/stems-view`: the service runs the six-part model (`htdemucs_6s`) and sends seven files, the old four (`other` is guitar + piano + the rest added, so transcription and older apps get what they know) and guitar, piano and the rest. Left for you: deploy and time it (the commands are in [song-studio.md](features/song-studio.md#stems-live-17-december-2026), under "Six parts"), and say whether a session should measure the six-part model's vocals, bass and drums on the full-score benchmark against the four-part one's (the score is now written from the six-part model's parts).
+  1. **Decided 20 December: dropped.** MuScriptor, live for band songs since 20 December, already scores note F1 0.94 on the bass part (band bench), above this model's 74 %, so Bryan dropped it. (Earlier the same day he had chosen a localhost experiment, before hearing that.) **A bass model on the separated bass part** (notes right 32 % → 74 %, the biggest gain measured). (a) No. (b) Measure it on the full-score benchmark only (recommended). (c) Measure and ship if it wins.
+  2. **Decided 20 December: a localhost experiment.** Used only when the musician answers "What's playing in this song?" with one guitar alone (today that goes the usual way, Basic Pitch: `templates/song-studio.html`, the band check); bands and MuScriptor untouched. Its own branch, apart from the ongoing Song Studio work; measured on the GuitarSet bench against Basic Pitch; Bryan tests it on localhost and it ships only if it works, and only after the authors answer about the licence. Not started yet. Licence email sent from Bryan's Gmail on 20 December to the two addresses on the GAPS paper (j.x.riley and s.e.dixon at qmul.ac.uk), saying the feature would be free (not behind the paywall); waiting for their reply. **A guitar model for a recording of one guitar** (on your take: 11 wrong-pitch notes against Basic Pitch's 34). Same three choices.
+  3. ~~**A guitar part in Instruments.**~~ **Decided 20 December: you want guitar and piano parts** (Song Studio's Stems screen). Built on `claude/stems-view`: the service runs the six-part model (`htdemucs_6s`) and sends seven files, the old four (`other` is guitar + piano + the rest added, so transcription and older apps get what they know) and guitar, piano and the rest. Left for you: deploy and time it (the commands are in [song-studio.md](features/song-studio.md#stems-live-17-december-2026), under "Six parts"), and say whether a session should measure the six-part model's vocals, bass and drums on the full-score benchmark against the four-part one's (the score is now written from the six-part model's parts). **Decided 20 December: skip that measurement.** Bryan: what's live works really well and he doubts the four-part model beats it.
 
 <a id="e27"></a>
 
@@ -359,13 +360,13 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 <a id="e26"></a>
 
-- [ ] **E26. Path claims at edit time: two yeses and one choice.** (5 min.) Today, Cursor and Codex sessions, and Claude sessions too until you say yes, only meet another session's claim when they commit, after both may have edited the same file. (1) Say yes to adding the Claude hook entries from [setup](setup.md#path-claim-hook) to `.claude/settings.json`. (2) Say yes to a session building the same check for Cursor and Codex. (3) Say whether you want a phone alert when an edit is refused or a session needs you, and through which channel (ntfy's public server lets anyone who knows the topic name read it).
+- [x] **E26. Path claims at edit time: two yeses and one choice.** **Obsolete since 19 December:** Bryan's simpler workflow dropped path claims altogether ([rules](rules.md)), so there is nothing left to decide. (5 min.) Today, Cursor and Codex sessions, and Claude sessions too until you say yes, only meet another session's claim when they commit, after both may have edited the same file. (1) Say yes to adding the Claude hook entries from [setup](setup.md#path-claim-hook) to `.claude/settings.json`. (2) Say yes to a session building the same check for Cursor and Codex. (3) Say whether you want a phone alert when an edit is refused or a session needs you, and through which channel (ntfy's public server lets anyone who knows the topic name read it).
   - Source: [agent-coordination.md](plans/agent-coordination.md), from the [16 December research](archive/08-agent-coordination.md).
 
 
 <a id="e1"></a>
 
-- [ ] **E1. Bug-hunt items still open (6 December):**
+- [ ] **E1. Bug-hunt items still open (6 December):** **Decided 20 December:** fix the three that touch security or cost now (copied takes losing their restriction, App Check tokens not limited-use, no per-user rate limit on `/free/moderate`); takes keyed by device and the cut-off replies wait until later. Queued; not started.
   - takes copied from the community lose their restriction;
   - takes are keyed by device, not account;
   - App Check tokens aren't limited-use;
@@ -373,27 +374,37 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - `/free/moderate` has no per-user rate limit.
   - Source: [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md).
 - [ ] **E2. Security product calls:**
-  - a non-AI publish gate, and mandatory vs advisory moderation;
-  - reviewing feedback before it becomes a public issue;
-  - author names taken from profiles;
-  - separate admin roles, with a fresh sign-in for sensitive actions;
-  - an account-deletion job that removes rooms, recaps, comments and likes;
-  - session-only OpenRouter keys;
-  - when to **enforce the CSP** (someone watches the live console first).
+  - a non-AI publish gate, and mandatory vs advisory moderation; **Decided 20 December: yes, if it is an easy change.** Do the small part (size limits and a valid tool file, checked where the publish is written; the AI check stays advisory and No AI still skips it). If the exact-version record turns out bigger than a small change, stop and bring it back to Bryan. Queued; not started.
+  - reviewing feedback before it becomes a public issue; **Decided 20 December: keep it as it is** (feedback posts at once; keys and private paths are already filtered, security reports go through the private form).
+  - author names taken from profiles; **Decided 20 December: fix it** (names come from the profile, not the browser). Queued; not started.
+  - separate admin roles, with a fresh sign-in for sensitive actions; **Decided 20 December: the fresh sign-in only** (before refunds, deleting someone's data and other sensitive admin actions). No separate roles: Bryan has no other managers planned and will add roles if that changes. Queued; not started.
+  - an account-deletion job that removes rooms, recaps, comments and likes; **Decided 20 December (Bryan, the rule):** a tool that only exists in the account is deleted with it. A tool the person published to Community stays in Community, and copies or remixes other people added to their own accounts stay theirs. Comments stay, shown as "deleted user"; likes, live-lesson recaps and live rooms are deleted. Update the privacy policy to say so, and build the deletion job (sign in again first, retries) to match. Queued; not started.
+  - session-only OpenRouter keys; **Decided 20 December: keep as it is** (keys stay encrypted in the browser between visits); enforcing the CSP is the protection.
+  - when to **enforce the CSP** (someone watches the live console first). **Decided 20 December: enforce it.** First check the signed-in pages in report-only (sign-in, building, Song Studio, checkout), then deploy with a docs/rollback.md row ready and watch the live console. Queued; not started.
   - Sources: [security/remaining.md](security/remaining.md), history/roadmap.md.
-- [ ] **E4. More ad spend.** The $150 Google Search pilot (plus a $150 reserve) is unfunded, and Reddit Ads is linked but has no approved spend. The current budget is about $50 to 5 January.
+- [ ] **E4. More ad spend.** **Waits (Bryan, 17 December):** ads and outreach wait until the app is greatly improved, so nothing to decide now. The $150 Google Search pilot (plus a $150 reserve) is unfunded, and Reddit Ads is linked but has no approved spend. The current budget is about $50 to 5 January.
   - The pilot's gate: the real-phone sitting C1 and GA4 attribution pass first.
   - Sources: [exposure-plan.md](plans/exposure-plan.md), [growth-and-search.md](proposals/growth-and-search.md).
-- [ ] **E5. Approve the paid benchmark** of the new models (`npm run bench`), and how much it may spend.
+- [x] **E5. Approve the paid benchmark** of the new models (`npm run bench`), and how much it may spend. **Decided 20 December: no, skipped** (with A32: no more AI comparisons).
   - Source: [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), task 5.
-- [ ] **E6. One paid build with Worker logs** (about $1), to find out why OpenRouter reports no cost for some paid calls. Those calls are now charged nothing.
+- [ ] **E6. One paid build with Worker logs** (about $1), to find out why OpenRouter reports no cost for some paid calls. Those calls are now charged nothing. **Decided 20 December: yes** (one build, about $1, on the paid key). Queued; not started.
   - Source: [build-reliability.md](plans/build-reliability.md).
 - [ ] **E7. Feature flags.** **Page help, decided 16 December:** a staff-only trial first, once the approved sentence (A7) is in the privacy policy; then Bryan says whether to open it to everyone. `profiles` and `audio` are still open.
   - Turn page help on once A7 is done and a staff trial has been run.
   - Turn `profiles` on once the author-name fix and an end-to-end trial are done.
-  - Decide whether to keep `audio` hidden.
+  - ~~Decide whether to keep `audio` hidden.~~ **Decided 20 December: retire "Your audio"** (`/audio`, flag `audio`); Song Studio and My files replace it. A session moves it to [docs/archive](archive/README.md) (kept, not deleted) and removes the flag. Queued; not started.
   - Sources: [page-help-chat.md](plans/page-help-chat.md), [community-and-social.md](proposals/community-and-social.md).
-- [ ] **E12. iPhone review proposals not built yet:**
+- [ ] **E12. iPhone review proposals not built yet:** **Going through them one by one with Bryan, 20 December:**
+  - "Recently opened" strip in Templates: **yes**. Community cards two across on phones: **yes**. Workshop on phones with the tool first (the prompt below or in a bottom sheet): **yes**.
+  - Bryan also wants the **build panel** (the request and plan while a tool is built) open while building, then folded away automatically once the tool is ready, with a way to open it again: **yes**. (This came from a mix-up: the review's "planner" item is the Calendar's practice planner, asked separately.)
+  - Rhythm Reading's timing chart ("Your timing"): **the most recent take stays open; earlier takes are folded**, each openable.
+  - The Calendar's practice planner on phones: **no, leave it open** (not foldable).
+  - Answer buttons only after Start (interval and chord ear): **no.** Bryan: the tool shouldn't change height mid-use; it fits on one phone screen and its size shouldn't jump around.
+  - A larger staff on touch screens for "Key Signatures: Read and Write" (`lab-staff-input`, always that size, so nothing jumps): **yes**.
+  - Slider fill on phones (Safari and Chrome: the track coloured up to the handle, as on a computer): **yes**.
+  - Clearer disabled buttons (more visible, still clearly greyed out): **yes**.
+  - **Timing feedback, a new rule from Bryan (20 December), for Rhythm Reading and every similar tool that scores early or late:** when a note is close to the target, give positive feedback ("You got it"), with a green circle around the line they were meant to hit and no milliseconds figure. Show "N ms late/early" only when the note is considerably off. Suggested threshold: the tool's existing "good" window (30 ms at Moderate, set by How strict); a session lists the tools it touches.
+  - Queued; not started.
   - a Templates "Recently opened" strip;
   - Community cards two across;
   - the planner collapsible;
@@ -403,16 +414,16 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - a larger key-signature staff;
   - slider fill;
   - the faint disabled buttons.
-  - Also the Apple report's "six larger bets".
+  - Also the Apple report's "six larger bets". **Parked 20 December** (all six, "later"): bring them back when choosing what to build next ([F12](#f12)).
   - Sources: [iphone-review.md](plans/iphone-review.md), [former queue](history/handoff-snapshot-2026-12-10.md#open-tasks), task 11.
-- [ ] **E14. Admin panel leftovers:**
+- [ ] **E14. Admin panel leftovers:** **Still open (20 December).** Suggested to Bryan, not yet answered: yes to 9 (one admin list, with E18), 10 (daily alert emails) and 14 (Stripe disputes on Home); later for 7, 11, 12 and 13; the panel never starts a refund itself.
   - ranked ideas 7 and 9–14;
   - whether the panel may ever start a refund itself (the default is no);
   - a GA4 Data API credential (deferred).
   - Source: [admin-panel.md](proposals/admin-panel.md).
 
 
-- [ ] **E18. Take your email out of the code** (security audit, 9 December). Your Google address is written into
+- [ ] **E18. Take your email out of the code** (security audit, 9 December). **Decided 20 December: yes** ("Yeah, that's a yes"), including the live Firestore write to `admin/config.adminEmails`. Queued for a session; not started. Your Google address is written into
   `firestore.rules` and the app's JavaScript (the admin check). Anyone reading the site's code can see it. It isn't a
   way in, but it is a phishing target. Say yes, and a session will:
   - add you to `admin/config.adminEmails` (a live Firestore write, so it needs your OK);
@@ -421,6 +432,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 - [ ] **E29. Translating inside the tools and the pictures: five questions (10 minutes).** The website's pages
   are in five languages; what's still English is the tools themselves and their pictures
   ([plan](plans/i18n.md#second-pass-what-is-still-english-inventory-17-december), groups 7 and 8).
+  - **20 December: left open** (Bryan). He asked whether machine translation (Google Translate, DeepL or an AI model) could do the words rather than translating by hand: yes, most of the several days is the plumbing (the tool told the language, its words pulled out of the 26 templates); music terms want a check by a speaker.
   1. **Inside the tools (group 7):** translate the tools' own buttons and settings (about 285 settings, plus
      the SDK's built-in controls)? It means the app tells each tool the language (an optional field, so the
      iPhone builds 29, 37 and 38 keep working), then a pass over all 26 templates. Several days of work; yes, no
