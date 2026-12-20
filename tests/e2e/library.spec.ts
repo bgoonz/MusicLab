@@ -163,10 +163,10 @@ test("a request a template already covers offers the template first, and buildin
       "A metronome that drops out every four bars so I can check my timing",
     );
   const card = page.getByTestId("template-suggestion");
-  await expect(card).toContainText("Timing Trainer already does this");
+  await expect(card).toContainText("Standard Metronome already does this");
   await expect(page.getByTestId("template-suggestion-open")).toHaveAttribute(
     "href",
-    /gap-click-ramp|\/practice\//,
+    /standard-metronome|\/practice\//,
   );
   await page.getByTestId("template-suggestion-build").click();
   await expect(page).toHaveURL(/\/t\/beat-keeper-1a2b3c\/edit$/);

@@ -1896,12 +1896,15 @@ C G Am F</textarea
     if (hear && !lab.clock.running) hearChord(hear);
   }
   function hearChord(symbol) {
+    // The chord in the middle of the piano, with its other bass note an octave below.
+    const [, upper, bass] = /^(.*?)(?:\/([A-G][#b]?))?$/.exec(symbol);
     let notes = [];
     try {
-      notes = lab.voicings.keyboardVoicings(symbol, {
+      notes = lab.voicings.keyboardVoicings(upper, {
         range: ["C3", "C5"],
       })[0];
     } catch {}
+    if (notes?.length && bass) notes = [`${bass}2`, ...notes];
     if (notes?.length)
       lab.sound.notes(notes, "2n", undefined, {
         instrument: $("sound").value,

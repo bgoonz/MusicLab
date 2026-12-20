@@ -41,7 +41,7 @@ export function keyFacts(
   store: string | null | undefined = appStoreUrl(),
 ) {
   return [
-    `${SITE_NAME} (practicelabmusic.com) is a free music practice web app: ${toolCount} built-in practice tools, including a metronome, a chromatic tuner and drone, a chord progression play-along, Loop a Passage (loop and slow down a lick from a video or your own recording), a looper pedal, ear training, rhythm reading and sight-reading.`,
+    `${SITE_NAME} (practicelabmusic.com) is a free music practice web app: ${toolCount} built-in practice tools, including a metronome, a chromatic tuner and drone, a chord progression play-along, a score player, a looper pedal, ear training, rhythm reading and sight-reading.`,
     "The built-in tools are free and open with no account and no sign-up. They run in a web browser on a computer, tablet or phone; nothing to install.",
     "Progress is kept in the browser. Signing in with Google syncs tools, lessons and routines across devices.",
     "Microphone audio stays on the device: tools that listen receive pitch and timing from the app, never the raw audio.",
@@ -68,7 +68,7 @@ export const COMMON_QUESTIONS: { question: string; slug: string }[] = [
   {
     question:
       "A metronome that drops out for a few bars, to practice internal time",
-    slug: "metronome-with-silent-bars",
+    slug: "online-metronome",
   },
   {
     question:
@@ -77,8 +77,8 @@ export const COMMON_QUESTIONS: { question: string; slug: string }[] = [
   },
   {
     question:
-      "Loop a passage of a YouTube or TikTok video and slow it down, or get the chords of a recording",
-    slug: "loop-tiktok-instagram-video",
+      "Name the chord or scale made by some notes, and the keys it is in",
+    slug: "music-theory-calculator",
   },
   {
     question: "A chord progression backing track to play along with",

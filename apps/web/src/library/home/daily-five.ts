@@ -24,13 +24,13 @@ export const DAILY_FIVE: readonly {
   },
   {
     file: "chord-play-along",
-    blurb: msg("Type the chords; a band plays them with you."),
+    blurb: msg("Choose the chords; a band plays them with you."),
     icon: "music",
   },
   {
-    file: "video-loop-practice",
-    blurb: msg("Loop a hard bar of a video or recording."),
-    icon: "video",
+    file: "interval-ear",
+    blurb: msg("Name intervals, chords, scales and progressions."),
+    icon: "audio",
   },
   {
     file: "looper",
