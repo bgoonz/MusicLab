@@ -1,4 +1,10 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Locator,
+  type Page,
+  type Route,
+} from "@playwright/test";
 import { writeFileSync } from "node:fs";
 import { status, toolFrame } from "./helpers";
 
@@ -94,6 +100,20 @@ const savedTool = (page: Page, fields?: Record<string, string>) =>
     return tool;
   }, fields);
 
+/** The drawing is inside its tile, not cut off by it. */
+async function expectWhole(drawing: Locator) {
+  const { above, below } = await drawing.evaluate((element) => {
+    const inner = element.getBoundingClientRect();
+    const tile = element.closest(".art-box")!.getBoundingClientRect();
+    return {
+      above: tile.top - inner.top,
+      below: inner.bottom - tile.bottom,
+    };
+  });
+  expect(above).toBeLessThanOrEqual(1);
+  expect(below).toBeLessThanOrEqual(1);
+}
+
 test("a tool built with AI keeps its screenshot, and its cards show a drawing", async ({
   page,
 }, testInfo) => {
@@ -112,10 +132,9 @@ test("a tool built with AI keeps its screenshot, and its cards show a drawing", 
   // The screenshot is taken a moment after the tool starts.
   let src = "";
   await expect
-    .poll(
-      async () => (src = (await savedTool(page))?.thumbnail?.image ?? ""),
-      { timeout: 15_000 },
-    )
+    .poll(async () => (src = (await savedTool(page))?.thumbnail?.image ?? ""), {
+      timeout: 15_000,
+    })
     .toMatch(/^data:image\/jpeg;base64,/);
   expect(src.length).toBeGreaterThan(2_000);
   writeFileSync(
@@ -125,11 +144,14 @@ test("a tool built with AI keeps its screenshot, and its cards show a drawing", 
 
   // Never the screenshot on a card: the category's drawing, then the tool's own.
   await page.goto("/tools");
-  await expect(page.getByTestId("tool-card").locator("svg.art")).toBeVisible();
+  const art = page.getByTestId("tool-card").locator("svg.art");
+  await expect(art).toBeVisible();
+  await expectWhole(art);
   await expect(page.getByTestId("card-picture")).toHaveCount(0);
   await savedTool(page, { drawing: src });
   await page.reload();
   await expect(page.getByTestId("card-picture")).toHaveAttribute("src", src);
+  await expectWhole(page.getByTestId("card-picture"));
 
   await page.getByTestId("card-menu").click();
   await page.getByTestId("card-publish").click();
@@ -143,4 +165,5 @@ test("a tool built with AI keeps its screenshot, and its cards show a drawing", 
     "src",
     src,
   );
+  await expectWhole(page.getByTestId("community-picture"));
 });

@@ -15,14 +15,13 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Now
 
-- **Live** (20 Dec, 01:34 UTC): app, sandbox and Worker `0822a9e0` (guitar chord shapes); golden path 21 of 21.
+- **Live** (20 Dec, 02:35 UTC): rules, app, sandbox and Worker `55b65ec5` (the new look); golden path 21 of 21.
   `npm run status` reads the live markers. Every deploy has a row in [docs/rollback.md](docs/rollback.md).
-- **On main, not deployed yet:** nothing but notes.
+- **On main, not deployed yet:** `68a93b42`, app only: Community and Your tools cards cut the bottom off each
+  drawing. Its rollback row is in (`7e007a75`).
 - **Who is on what** (one line each; add yours before you start, remove it when you stop):
   - Claude (Fable, with subagents): Song Studio transcription plan, phases 0-3 (SDK song score, MIDI,
     Song Studio template, offline model trials). Branch `claude/song-transcription`, worktree `~/Developer/pl-transcription`.
-  - Claude: new look and shorter pages (Home, Your tools, Templates, Community, Guides, `standard-metronome.html`),
-    drawn tool pictures. Branch `claude/sunburst-ui-refactoring-501f96`. Releases after the chord shapes are live.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
@@ -71,10 +70,15 @@ Bryan approved the Sunburst mockups page by page; this builds them. Branch `clau
   Sunburst, which draws its card. With credits it is part of the build's one cost (about 7 of them, never shown apart); free AI and
   own-key builds are ours, up to **$4 a month** (`PICTURES_MONTHLY_USD`, Bryan). The Worker reads who paid from
   `run_results`.
-- **After the deploy:** check one real picture and its cost, then Admin › Moderation › **Draw N missing pictures** for
-  the Community tools that have none (Bryan said to do them all, at his cost; about $0.05 each).
+- **Live on `55b65ec5`** (rules, sandbox, Worker with migration 0023, app). All 16 Community tools were drawn from
+  Admin › Moderation for $0.71, 4.1 to 4.6 cents each. Not seen live yet: a picture on a build paid with credits.
+- **Tested:** the full suite on `9a87b937` passed 1,137 and failed one; on `68a93b42`, 1,135 and three. All are one old
+  test fault: a click sent 10 to 50 ms after the page scrolls lands on the app's `<iframe>`, not in the tool. Old and
+  new code, run together, lost clicks alike: `print-and-rows:24` 2 and 1 of 60, `competitor-templates:111` 1 and 1
+  of 40. `templates:356` then passed 15 of 15 alone. `templates:1045` does it too. Pressing a key instead of
+  clicking avoids it.
 
-**Deploy order:** rules, sandbox, Worker (migration 0023 first; the deploy script applies it), then app. The old rules refuse a `drawing` field.
+**Next:** `node scripts/deploy.mjs app` from `main`, then look at the Community cards.
 
 ### 20 December 2026 UTC — Song Studio live-band rhythm research (Codex)
 
