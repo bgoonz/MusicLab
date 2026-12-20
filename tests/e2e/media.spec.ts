@@ -82,20 +82,25 @@ test("Transcribe by Ear finds the chords in a progression, follows a seek, and s
   await expect(changes).toHaveCount(0);
 });
 
-test("Song Chord Map's old address opens Loop a Passage, and its redirect opens My recording", async ({
+test("Song Chord Map's old address opens Loop a Passage, and its redirect opens My recording, with an old routine's settings", async ({
   page,
 }) => {
   const frame = await openTemplate(page, "song-chord-map");
   await expect(frame.locator('[data-switch="recording"]')).toBeVisible();
-  // Where /practice/song-chord-map redirects (firebase.json): My recording, Transcribe by Ear until
-  // 12 December 2026.
+  // Where /practice/song-chord-map and /practice/transcribe-music-by-ear redirect (firebase.json): My
+  // recording, Transcribe by Ear until 12 December 2026; here with an old routine's target (from
+  // merge-round-3.spec.ts, template reduction round 3).
   await page.goto(
-    `/practice/loop-tiktok-instagram-video?settings=${Buffer.from('{"source":"recording"}').toString("base64url")}`,
+    `/practice/loop-tiktok-instagram-video?settings=${Buffer.from('{"source":"recording","to":90}').toString("base64url")}`,
   );
   await expect(
     toolFrame(page).getByRole("button", { name: "Open a recording" }),
   ).toBeVisible({ timeout: 20_000 });
   await expect(toolFrame(page).locator("#find-chords")).toBeAttached();
+  await expect(toolFrame(page).locator("#to")).toHaveValue("90");
+  expect(await toolRealm(page).evaluate("lab.settings.values.source")).toBe(
+    "recording",
+  );
 });
 
 test("Transcribe by Ear guesses the notes in the open recording (Basic Pitch, in the app)", async ({

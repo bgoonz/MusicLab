@@ -211,3 +211,92 @@ for (const entry of ["note-reader:scales", "key-signature-reader"])
     await expect(frame.locator("#practiceStats")).toBeVisible();
     await expect(frame.locator("#staff")).toHaveAttribute("clef", "bass");
   });
+
+// ---- Key Signatures: Read and Write (Key Signature Writer until 10 December 2026) ---------------------
+
+const sandboxFrame = (page: Page) =>
+  page.frames().find((f) => f.url().includes("/run"))!;
+
+/** Key Signatures in the workshop, in Write. */
+async function openWriter(page: Page) {
+  await page.goto("/templates/key-signature-reader/edit");
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  const write = frame.getByRole("button", { name: "Write the signature" });
+  await write.press("Enter");
+  await expect(write).toHaveAttribute("aria-pressed", "true");
+  return frame;
+}
+
+test("key signatures: Name the key and Write the signature are both on screen, each with its own question, and Write's first screen shows Check without scrolling", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/templates/key-signature-reader");
+  const frame = toolFrame(page);
+  const read = frame.getByRole("button", { name: "Name the key" });
+  const write = frame.getByRole("button", { name: "Write the signature" });
+  await expect(read).toBeVisible({ timeout: 15_000 });
+  await expect(write).toBeVisible();
+  await expect(read).toHaveAttribute("aria-pressed", "true");
+  await expect(frame.locator(".staff-card")).toBeVisible();
+  await expect(frame.locator("lab-staff-input")).toHaveCount(0);
+  await write.press("Enter");
+  await expect(write).toHaveAttribute("aria-pressed", "true");
+  await expect(frame.locator("lab-staff-input")).toBeVisible();
+  await expect(frame.locator("#prompt")).toHaveText(/ (major|minor)$/);
+  await read.press("Enter");
+  await expect(frame.locator("lab-staff-input")).toHaveCount(0);
+  await expect(frame.locator(".staff-card")).toBeVisible();
+
+  // Write's first screen.
+  const button = frame.locator('#task-switch button[data-task="write"]');
+  await button.press("Enter");
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  const check = frame.locator("#check");
+  await expect(check).toBeVisible({ timeout: 15_000 });
+  const box = (await check.boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(800);
+  // No Advanced section open by default (it keeps its few settings in view).
+  await expect(frame.locator("details#advanced[open]")).toHaveCount(0);
+  // Only one filled button on arrival.
+  await expect(frame.locator("button.lab-primary:visible")).toHaveCount(1);
+});
+
+test("the key signature writer asks for signs when Check is pressed on an empty staff, and counts an empty staff right for a key with no sharps or flats", async ({
+  page,
+}) => {
+  const frame = await openWriter(page);
+  await expect(frame.locator("#prompt")).not.toHaveText("…");
+  const prompt = await frame.locator("#prompt").textContent();
+  await frame.getByRole("button", { name: "Check" }).press("Enter");
+  await expect(frame.locator("#feedback")).toHaveText(
+    "Add sharps or flats first.",
+  );
+  // Not graded, answer not shown: same key, streak untouched, Check still there.
+  await expect(frame.locator("#prompt")).toHaveText(prompt!);
+  await expect(frame.locator("#streak")).toHaveText("0");
+  await expect(frame.getByRole("button", { name: "Next key" })).toBeHidden();
+  await expect(frame.getByRole("button", { name: "Check" })).toBeEnabled();
+  expect(
+    await sandboxFrame(page).evaluate(`document.getElementById("entry").value`),
+  ).toBe("");
+  // The settings sit below the question and its buttons; the shortcut text isn't shown.
+  const checkBox = (await frame.locator("#check").boundingBox())!;
+  const clefBox = (await frame.locator("#clef").boundingBox())!;
+  expect(clefBox.y).toBeGreaterThan(checkBox.y);
+  expect(
+    (await frame.locator("#entry .lab-staff-input-help").boundingBox())
+      ?.height ?? 0,
+  ).toBeLessThanOrEqual(1);
+
+  // A key with no sharps or flats: the empty staff is right.
+  await sandboxFrame(page).evaluate(
+    `current = { tonic: "C", minor: false, kind: "sharps", count: 0 }`,
+  );
+  await frame.getByRole("button", { name: "Check" }).press("Enter");
+  await expect(frame.locator("#feedback")).toHaveText(
+    "Right: C major has no sharps or flats.",
+  );
+  await expect(frame.locator("#streak")).toHaveText("1");
+});

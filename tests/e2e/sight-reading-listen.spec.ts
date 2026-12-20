@@ -1,5 +1,11 @@
-import { expect, test, type FrameLocator, type Page } from "@playwright/test";
-import { status, toolFrame } from "./helpers";
+import {
+  expect,
+  test,
+  type FrameLocator,
+  type Locator,
+  type Page,
+} from "@playwright/test";
+import { consolePanel, openCode, status, toolFrame } from "./helpers";
 
 // Play It as Written: a passage on the staff, notes heard (here fed to the tool as the app's
 // microphone readings), lined up with what's written, marked, and played back after a miss.
@@ -324,7 +330,16 @@ test("fits a 375px phone: the tune, Start, the score and the result row on the f
   await expect(frameElement).toBeVisible({ timeout: 15_000 });
   const frame = toolFrame(page);
   await expect(frame.locator("#score svg").first()).toBeVisible();
-  for (const id of ["#tune", "#speed", "#start", "#hear", "#score", "#feedback", "#input", "#timing"])
+  for (const id of [
+    "#tune",
+    "#speed",
+    "#start",
+    "#hear",
+    "#score",
+    "#feedback",
+    "#input",
+    "#timing",
+  ])
     await expect(frame.locator(id)).toBeVisible();
   const box = (await frameElement.boundingBox())!;
   expect(box.y + box.height, "the tool's bottom edge").toBeLessThanOrEqual(812);
@@ -398,12 +413,261 @@ test("a saved or linked choice of the keys with the beat opens at your own pace,
   page,
 }) => {
   const settings = Buffer.from(
-    JSON.stringify({ input: "keys", timing: "beat", speed: 85, pass: 100, cents: "25" }),
+    JSON.stringify({
+      input: "keys",
+      timing: "beat",
+      speed: 85,
+      pass: 100,
+      cents: "25",
+    }),
   ).toString("base64url");
   await page.goto(`/practice/sight-reading-practice?settings=${settings}`);
   const frame = toolFrame(page);
-  await expect(frame.locator("#input")).toHaveValue("keys", { timeout: 20_000 });
+  await expect(frame.locator("#input")).toHaveValue("keys", {
+    timeout: 20_000,
+  });
   await expect(frame.locator("#timing")).toHaveValue("free");
   await expect(frame.locator("#speed")).toHaveValue("85");
   await expect(frame.locator("#keys")).toBeVisible();
+});
+
+// ---- Wait for me (Wait-Mode Play-Along until 11 December 2026) --------------------------------------
+// From the friction pass, play-along group: the tool opens on one obvious primary action near the top,
+// with the rest of its settings under one closed section.
+
+/** Opens Play It as Written in the workshop on Wait for me. */
+async function openWaitMode(page: Page) {
+  await page.goto("/templates/sight-reading-listen/edit");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Play It as Written",
+  );
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  const button = frame.locator('[data-switch="wait"]');
+  await button.press("Enter");
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  return frame;
+}
+
+/** The control is on the first screen of the page: no scrolling needed to see all of it. */
+async function expectAboveFold(page: Page, control: Locator) {
+  await expect(control).toBeVisible();
+  const box = (await control.boundingBox())!;
+  const height = page.viewportSize()!.height;
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(height);
+}
+
+/** Play notes on a MIDI keyboard: post note-on messages to the tool frame the way the app forwards them. */
+async function playMidi(page: Page, notes: number[], gapMs = 30) {
+  await page.evaluate(
+    async ({ notes, gapMs }) => {
+      const tool = document.querySelector<HTMLIFrameElement>(
+        'iframe[data-testid="tool-iframe"]',
+      )!.contentWindow!;
+      for (const midi of notes) {
+        const at = performance.timeOrigin + performance.now();
+        tool.postMessage(
+          {
+            type: "input",
+            event: {
+              kind: "midi",
+              type: "note-on",
+              midi,
+              velocity: 0.8,
+              channel: 1,
+              input: "Test keyboard",
+              at,
+            },
+          },
+          "*",
+        );
+        tool.postMessage(
+          {
+            type: "input",
+            event: {
+              kind: "midi",
+              type: "note-off",
+              midi,
+              velocity: 0,
+              channel: 1,
+              input: "Test keyboard",
+              at: at + 10,
+            },
+          },
+          "*",
+        );
+        await new Promise((resolve) => setTimeout(resolve, gapMs));
+      }
+    },
+    { notes, gapMs },
+  );
+}
+
+test("the wait-mode play-along opens on Start above the music, with the extras under Advanced; Start becomes Stop, and Resume carries on from the same step", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const frame = await openWaitMode(page);
+  // Start is the shared <lab-play-button>: it becomes Stop in the same spot (U3).
+  await expectAboveFold(page, frame.locator("#go button"));
+  await expect(frame.locator("#go")).toHaveText("Start");
+  for (const id of ["#passage", "#hand", "#mode"])
+    await expect(frame.locator(id)).toBeVisible();
+  await expect(frame.locator("#advanced")).not.toHaveAttribute("open", "");
+  for (const id of ["#accompany", "#hints", "#midiSound"])
+    await expect(frame.locator(id)).toBeHidden();
+  // One status line, not the instructions again.
+  await expect(frame.locator("#phase")).toHaveText(
+    "Press Start and play each note as it lights.",
+  );
+
+  const sandbox = sandboxFrame(page);
+  await frame.locator("#passage").selectOption("ode");
+  await frame.locator("#hand").selectOption("right");
+  await expect
+    .poll(() => sandbox.evaluate("steps.length"), { timeout: 8_000 })
+    .toBe(15);
+  const melody = (await sandbox.evaluate(
+    "steps.map((s) => s.pitches[0])",
+  )) as number[];
+  // Played on a MIDI keyboard here (the microphone is the default; wait-mode-mic.spec.ts covers it).
+  // Pressed, not clicked: the frame shrinks as Advanced closes, and a click can miss.
+  await frame.locator("#advanced summary").press("Enter");
+  await frame.locator("#input").selectOption("midi");
+  await frame.locator("#advanced summary").press("Enter");
+  await expect(frame.locator("#advanced")).not.toHaveAttribute("open", "");
+  const go = frame.locator("#go button");
+  await go.press("Enter");
+  await expect(go).toHaveText("Stop");
+  await expect(frame.locator("#phase")).toHaveText("Play E4");
+  await playMidi(page, melody.slice(0, 3));
+  await expect(frame.locator("#step")).toHaveText("4 / 15");
+
+  await go.click();
+  await expect(frame.locator("#phase")).toHaveText("Stopped at step 4 of 15.");
+  await expect(go).toHaveText("Resume");
+  await expect(frame.getByRole("button", { name: "Start over" })).toBeVisible();
+  // Notes played while stopped don't count.
+  await playMidi(page, [30]);
+  await expect(frame.locator("#wrong")).toHaveText("0");
+
+  await go.click();
+  await expect(frame.locator("#step")).toHaveText("4 / 15");
+  await expect(frame.locator("#phase")).toHaveText(/^Play /);
+  await playMidi(page, melody.slice(3));
+  await expect(frame.locator("#verdict")).toHaveText(
+    /^15 of 15 right first try \(100%\), 0 wrong notes, \d+ s\./,
+  );
+  await expect(go).toHaveText("Start");
+
+  // Start over goes back to the first step.
+  await go.click();
+  await playMidi(page, melody.slice(0, 2));
+  await expect(frame.locator("#step")).toHaveText("3 / 15");
+  await go.click(); // Stop
+  await frame.getByRole("button", { name: "Start over" }).click();
+  await expect(frame.locator("#step")).toHaveText("1 / 15");
+  await expect(frame.locator("#phase")).toHaveText("Play E4");
+  // A new hand while it runs ends the run, so nothing half-applies (batch 9).
+  await frame.locator("#hand").selectOption("left");
+  await expect(go).toHaveText("Start");
+  await expect(frame.locator("#step")).toHaveText(/^0 \//);
+});
+
+// ---- Tunes and Wait for me, one tool (template reduction round 2, docs/plans/template-reduction-2.md) ----
+// Every mode is one press away, switching leaves no errors and no sound running, the old tool's saved
+// progress comes into its mode, and the old public address opens the right mode.
+
+/** The mode switch's button for `mode`. */
+const modeButton = (page: Page, mode: string) =>
+  toolFrame(page).locator(`[data-switch="${mode}"]`);
+
+async function choose(page: Page, mode: string) {
+  await modeButton(page, mode).press("Enter");
+  await expect(modeButton(page, mode)).toHaveAttribute("aria-pressed", "true");
+}
+
+/** Settings as a shared link carries them (tool/settings-link.ts), the way the old addresses redirect. */
+const settingsParam = (values: Record<string, unknown>) =>
+  Buffer.from(JSON.stringify(values))
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+
+async function noErrors(page: Page) {
+  await openCode(page);
+  await expect(consolePanel(page).locator("li.error")).toHaveCount(0);
+}
+
+test.describe("Play It as Written with Wait for me (Wait-Mode Play-Along until 11 December 2026)", () => {
+  test("both are one press away, switching back and forth leaves no errors, Wait-Mode Play-Along's saved progress comes into Wait for me, and leaving Tunes while it plays stops the metronome", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.evaluate(() =>
+      localStorage.setItem(
+        "practice-lab:progress:wait-mode-play-along",
+        JSON.stringify({
+          passage: "ode",
+          hand: "left",
+          mode: "wait",
+          input: "keys",
+          bests: { "ode:left:wait": 87 },
+        }),
+      ),
+    );
+    await page.goto("/templates/sight-reading-listen/edit");
+    await expect(status(page)).toHaveText("running", { timeout: 20_000 });
+    const frame = toolFrame(page);
+    await expect(modeButton(page, "tunes")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(frame.locator("#score svg").first()).toBeVisible();
+    await expect(frame.locator("#start")).toBeVisible();
+    await choose(page, "wait");
+    await expect(frame.locator("#go")).toHaveText("Start");
+    await expect(frame.locator("#phase")).toHaveText(
+      "Press Start and play each note as it lights.",
+    );
+    await choose(page, "tunes");
+    await expect(frame.locator("#score svg").first()).toBeVisible();
+    await choose(page, "wait");
+    await expect(frame.locator("#go")).toBeVisible();
+    await noErrors(page);
+
+    // Wait-Mode Play-Along's saved progress came into Wait for me.
+    await expect(frame.locator("#hand")).toHaveValue("left");
+    await expect(frame.locator("#best")).toHaveText("87%");
+
+    // Leaving Tunes while it plays stops the metronome.
+    await choose(page, "tunes");
+    await expect(frame.locator("#score svg").first()).toBeVisible();
+    await sandboxFrame(page).evaluate("lab.mic.start = async () => {}");
+    await frame.locator("#start button").press("Enter");
+    await expect(frame.locator("#start")).toHaveText("Stop");
+    await expect
+      .poll(() => sandboxFrame(page).evaluate("lab.clock.running"))
+      .toBe(true);
+    await choose(page, "wait");
+    await expect
+      .poll(() => sandboxFrame(page).evaluate("lab.clock.running"))
+      .toBe(false);
+    await expect(frame.locator("#go")).toHaveText("Start");
+  });
+
+  test("the old address opens Wait for me", async ({ page }) => {
+    // Where /practice/piano-wait-mode-play-along now redirects (firebase.json).
+    await page.goto(
+      `/practice/sight-reading-practice?settings=${settingsParam({ play: "wait" })}`,
+    );
+    await expect(modeButton(page, "wait")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+      { timeout: 20_000 },
+    );
+    await expect(toolFrame(page).locator("#go")).toHaveText("Start");
+  });
 });

@@ -1,7 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
-import { status, toolFrame } from "./helpers";
+import { consolePanel, openCode, status, toolFrame } from "./helpers";
 
-// Note Reader with the old Note-Reading Race folded in as a Race mode.
+// The Staff Reader (note-reader): Notes with the old Note-Reading Race folded in as a Race mode, and
+// Intervals, Scales (Scale Reader until 11 December 2026) and Chords.
 const sandboxFrame = (page: Page) =>
   page.frames().find((f) => f.url().includes("/run"))!;
 
@@ -85,7 +86,7 @@ test("the note reader's first screen shows the staff and the answer keys, with A
     .toBeLessThanOrEqual(800);
 });
 
-test("untimed practice grades answers and says what a wrong key was", async ({
+test("untimed practice grades answers and says what a wrong key was; the reader offers a MIDI keyboard and explains if it can\'t connect", async ({
   page,
 }) => {
   const frame = await openReader(page);
@@ -111,12 +112,8 @@ test("untimed practice grades answers and says what a wrong key was", async ({
   await expect(frame.locator("#streak")).toHaveText("1");
   await expect(frame.locator("#best")).toHaveText("1");
   await expect(frame.locator("#avg")).toHaveText(/\d\.\ds/);
-});
 
-test("the note reader offers a MIDI keyboard and explains if it can't connect", async ({
-  page,
-}) => {
-  const frame = await openReader(page);
+  // A MIDI keyboard.
   await expect(page.getByTestId("permissions")).toContainText(
     "Uses MIDI keyboards",
   );
@@ -312,4 +309,86 @@ test("the Reader's own progress wins over a retired tool's", async ({
     frame.locator('#read-switch [data-read="intervals"]'),
   ).toHaveAttribute("aria-pressed", "true");
   await expect(frame.locator("#best")).toHaveText("2");
+});
+
+/** Opens a template in the workshop and waits for it to run. */
+async function open(page: Page, file: string) {
+  await page.goto(`/templates/${file}/edit`);
+  await expect(status(page)).toHaveText("running", { timeout: 20_000 });
+  return toolFrame(page);
+}
+
+/** Settings as a shared link carries them (tool/settings-link.ts), the way the old addresses redirect. */
+const settingsParam = (values: Record<string, unknown>) =>
+  Buffer.from(JSON.stringify(values))
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+
+async function noErrors(page: Page) {
+  await openCode(page);
+  await expect(consolePanel(page).locator("li.error")).toHaveCount(0);
+}
+
+test.describe("Staff Reader with Scales (Scale Reader until 11 December 2026)", () => {
+  const read = (page: Page, mode: string) =>
+    toolFrame(page).locator(`#read-switch [data-read="${mode}"]`);
+
+  test("Scale Reader's saved progress comes into Scales, and switching leaves no errors", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.evaluate(() =>
+      localStorage.setItem(
+        "practice-lab:progress:scale-reader",
+        JSON.stringify({ best: 7, types: "modes" }),
+      ),
+    );
+    const frame = await open(page, "note-reader");
+    await read(page, "scales").press("Enter");
+    await expect(read(page, "scales")).toHaveAttribute("aria-pressed", "true");
+    await expect(frame.locator("#best")).toHaveText("7");
+    await expect(frame.locator("#types")).toHaveValue("modes");
+    for (const mode of ["chords", "notes", "scales"]) {
+      await read(page, mode).press("Enter");
+      await expect(read(page, mode)).toHaveAttribute("aria-pressed", "true");
+    }
+    await expect(frame.locator("#rowType button").first()).toBeVisible();
+    await noErrors(page);
+  });
+
+  test("the old address opens Scales, with the old tool's settings", async ({
+    page,
+  }) => {
+    await page.goto(
+      `/practice/note-reading-practice?settings=${settingsParam({ read: "scales", race: "60s", scaleTypes: "pentatonic" })}`,
+    );
+    const frame = toolFrame(page);
+    await expect(read(page, "scales")).toHaveAttribute("aria-pressed", "true", {
+      timeout: 20_000,
+    });
+    // Its "race": "60s" is a setting the Reader no longer has (19 December 2026): the rest still opens.
+    await expect(frame.locator("#types")).toHaveValue("pentatonic");
+  });
+});
+
+// The Reader's own button went on 19 December 2026, with the Staff Writer leaving the catalog.
+test.describe("Staff Writer opens the Staff Reader", () => {
+  test("from the Writer's template page, Read chords opens the Reader on chords", async ({
+    page,
+  }) => {
+    await page.goto("/templates/staff-writer");
+    const frame = toolFrame(page);
+    const chord = frame.locator('#modes [data-mode="chord"]');
+    await chord.press("Enter", { timeout: 20_000 });
+    await expect(chord).toHaveAttribute("aria-pressed", "true");
+    await frame
+      .getByRole("button", { name: "Read chords instead" })
+      .press("Enter");
+    await expect(page).toHaveURL(/\/templates\/note-reader\?settings=/);
+    await expect(
+      frame.locator('#read-switch [data-read="chords"]'),
+    ).toHaveAttribute("aria-pressed", "true", { timeout: 20_000 });
+  });
 });

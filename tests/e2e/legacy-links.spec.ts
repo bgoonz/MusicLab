@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { toolFrame } from "./helpers";
+import { status, toolFrame } from "./helpers";
 
 // K-2: the dev server (like the iPhone app) has no Hosting redirects, so the router sends old addresses on.
 
@@ -27,6 +27,22 @@ test("an old template address opens the merged tool with its preset", async ({
     toolFrame(page).locator('#stage[data-tool="drone"]'),
   ).toBeAttached({
     timeout: 15_000,
+  });
+});
+
+// Long Tones (intonation-long-tones) went into Intonation Drone, and that into Tuner and Drone (12 December
+// 2026). Its public pages' redirect to the Drone is checked in chromatic-tuner.spec.ts.
+test.describe(() => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test("Long Tones' old template address opens Tuner and Drone", async ({
+    page,
+  }) => {
+    await page.goto("/templates/intonation-long-tones/edit");
+    await expect(status(page)).toHaveText("running");
+    await expect(
+      toolFrame(page).locator('[data-switch="drone"]'),
+    ).toBeVisible();
   });
 });
 

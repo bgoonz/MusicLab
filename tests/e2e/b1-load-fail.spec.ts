@@ -45,7 +45,9 @@ async function expectFailedPage(page: Page, back = "Back to the library") {
 /** The one Not-found page: its heading, one sentence, and a way back. */
 async function expectNotFound(page: Page, detail: string, back: string) {
   const missing = page.getByTestId("not-found");
-  await expect(missing.getByRole("heading", { name: "Not found" })).toBeVisible();
+  await expect(
+    missing.getByRole("heading", { name: "Not found" }),
+  ).toBeVisible();
   await expect(missing).toContainText(detail);
   await expect(missing.getByRole("link", { name: back })).toBeVisible();
 }
@@ -292,4 +294,19 @@ test("an address the app doesn't have is the same Not-found page (pass 3, B1)", 
     "content",
     /noindex/,
   );
+});
+
+test("a tool that failed to load was not opened (U1)", async ({ page }) => {
+  // Every read fails as if offline; a link inside the app skips the preloaded tool.
+  await failReads(page);
+  await openInApp(page, "/practice/online-looper-pedal");
+  await expect(page.getByTestId("practice-title")).toBeVisible();
+  await page.waitForTimeout(500);
+  const recent = await page.evaluate(() =>
+    Object.entries(localStorage)
+      .filter(([key]) => key.startsWith("practice-lab:recent:"))
+      .map(([, value]) => value)
+      .join(""),
+  );
+  expect(recent).not.toContain("online-looper-pedal");
 });

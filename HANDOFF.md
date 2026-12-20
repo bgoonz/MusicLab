@@ -55,6 +55,7 @@ item 1 is live.
 
 ## Recent
 
+- 20 Dec — Template round 4 (releases A and B) live on `62f462fd`: seven tools off the list, reworked templates, automatic sound check, every tool fits a phone. Left: Polyrhythm Trainer in Tap mode and Staff Reader after a wrong interval run ~56/~65 px past a phone screen; Key Signatures' grand-staff answers want a real-phone look. Detail in `80ae5c5f`.
 - 20 Dec UTC — Test throughput merged (`c8085aeb`): heavy.sh load gate, suites size themselves (2–6 workers), failures rerun alone; watch `checks/flaky.log`. Detail in `f5cdc45f`.
 - 20 Dec — Song Studio: Stems screen, MuScriptor (private, CC BY-NC weights), ringing notes on three branches in `~/Developer/pl-stems-view` (`claude/song-sustain` → `claude/stems-view` → `claude/muscriptor-local`), not merged; Modal service not deployed (E31.3). Detail in `793781b9`.
 - 20 Dec UTC — Test trim merged (`claude/trim-tests`): smaller bench runs in the suites, no unit timeouts, five duplicate browser tests gone; larger cuts wait for the template refactor ([report](docs/proposals/test-trim.md)).
@@ -82,34 +83,29 @@ item 1 is live.
 
 ## Latest
 
-### 20 December 2026 — Template round 4: release A live, release B ready (Claude Opus, with subagents)
+### 20 December 2026 — Test trim round 2: one phone sweep, one template sweep, no work-round specs (Claude Opus, with subagents)
 
-Bryan's round-4 feedback (word for word in `docs/log/2026-12-20-template-refactor-state.md`) in two releases.
+The cuts listed in [test-trim.md](docs/proposals/test-trim.md) once the template refactor merged, tests only.
 
-- **Release A, live on `cfd2e22e`** (in the orchestrator's batch): Standard Metronome with no flashing anywhere,
-  pattern, swing, sound, Go silent, count-in, stop after and speed up on the page, fits one phone screen; Stop ends
-  queued and ringing notes in every tool (`clock.ts`, `samples.ts`). Checked live: no flash.
-- **Release B, branch `claude/template-refactor-511756`** (main `c8085aeb` merged in): seven tools off the list
-  (links, routines, SDK and builder keep them), Chord Play-Along picker, Groove Pads bars, Score Player start,
-  Ear Trainer progressions, Tab Riff write-your-own, simpler Vocal Warm-Ups, Theory Calculator views, automatic
-  sound check for every tool that listens. Since the state note: every tool fits one phone screen (on phones the
-  passage picker sits under the tool), Trade Fours shows Get ready in the count-in, Tab Riff's write-only card
-  leaves practice mode, a good sound check now marks the speakers checked, Key Signatures' pair-mode hint is short
-  on a phone's grand staff, preview pictures redrawn (`PREVIEW_REVISION` 3; Ear Trainer keeps its old one).
-- **Tested:** full release suite 1,177 passed; its 11 failures were 7 flakes and 4 real (fixed, rerun). After the
-  last main merge: standard checks pass, plus the specs that merge touched. Dark and light at 393 × 659 and
-  1280 × 800 looked at for every changed tool.
-- **Bryan decided (20 Dec): ship as is** — on laptop speakers the automatic check takes the browser's reported
-  speaker delay, so taps can be a few ms under-corrected (bench: 30 ms speaker measured 21, median tap error 11.7
-  against 10 ms). `listening-latency`'s speaker case fails for that reason; the suite now runs only wired and
-  bluetooth-250. Headphones and Bluetooth measure exactly.
+- **One phone sweep:** `phone-fit.spec.ts` checks every template's height and, in the same load, no sideways
+  scrolling at 393 and 360 px and no ResizeObserver loop error; `iphone.spec.ts` checks app pages at 375 and
+  360 px. Gone: `iphone.spec.ts`'s per-template loop, `narrow-320.spec.ts`, `mobile.spec.ts`'s 360 px pass and
+  the per-tool "fits a phone" tests.
+- **One template sweep:** `usability.spec.ts` fails on any error or warning from a tool while it loads (an init
+  script in the tool's frame); `templates.spec.ts`'s every-template loop went.
+- **The 25 work-round specs** (`friction-*`, `merge-*`, `u1/u2/u4-*`, `ux-batch-*`, `quick-wins`,
+  `looper-bug-hunt`) are folded into the spec named for each tool or page, with same-page tests merged (about
+  70 page loads). Every moved `expect` was checked by script; the drops are listed in the report. 1,179 browser
+  tests in 162 files became 1,052 in 151.
+- **Not done:** Song Studio's cut (the stems stack rewrites `song-studio.spec.ts`; do it after that merges).
+- **Tested:** `npm run checks` passes; every changed spec passes under `scripts/e2e-run.mjs` (see the merge
+  commit for the release check).
 
-**Left:** Polyrhythm Trainer in Tap mode and Staff Reader after a wrong interval with its hint run ~56 and ~65 px
-past a phone screen (no test checks those states). Key Signatures' grand-staff answers are two rows of nine,
-about 33 px wide: worth Bryan's look on a real phone. `scripts/accuracy-data.ts` still calls the bench's first
-check "steadyPerson". Tell Bryan at release: the old Timing Trainer ads page is `noindex` (A5); retired tools
-still open from old links.
+**Found, not fixed (product code):** Rhythm Reading 1 px too wide at 360 px in WebKit (allowed in
+`STILL_TOO_WIDE_AT_360`); Chord Play-Along keeps 4/4 when a 3/4 ready-made is picked after playing; Timing
+Trainer logs "Cannot set properties of null (setting 'hidden')" after leaving a drill while it plays, then
+changing meter and tempo; Video Loop Practice logs a ResizeObserver loop error after a video, My recording and
+back; the drone's measuring test fails about one run in six (the listening sign stays). Details in the report.
 
-**Next step:** the orchestrator merges B into main and deploys sandbox and app, with a rollback row, then checks
-a retired tool's old link and the Chord Play-Along picker live.
-
+**Next step:** fix those four tool bugs, each with the test that now steps around it; then Song Studio's cut
+once `claude/muscriptor-local` is merged.

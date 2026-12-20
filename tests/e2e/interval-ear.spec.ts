@@ -1,6 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import type {} from "../../packages/sdk/src/index"; // window.lab typing
-import { status, toolFrame } from "./helpers";
+import { consolePanel, openCode, status, toolFrame } from "./helpers";
+
+// The Ear Trainer: Intervals, Chords, Scales and Progressions (Chord Quality, Scale & Mode and Chord
+// Progression Ear Trainers until 11 December 2026).
 
 const sandboxFrame = (page: Page) =>
   page.frames().find((f) => f.url().includes("/run"))!;
@@ -21,86 +24,79 @@ async function choose(frame: ReturnType<typeof toolFrame>, mode: string) {
   await expect(button).toHaveAttribute("aria-pressed", "true");
 }
 
-/** The first screen of each ear trainer: its one filled button, and what stays hidden (or, where hiding it
- *  would make the row jump on a phone, disabled) until it can do something. */
-const FIRST_SCREENS: {
-  file: string;
-  primary: string;
-  hidden: string[];
-  disabled?: string[];
-}[] = [
-  {
-    file: "interval-ear",
-    primary: "#start button",
-    hidden: ["#replay", "#next"],
-  },
-  // The Ear Trainer's other modes (separate tools until 11 December 2026).
-  {
-    file: "interval-ear:chords",
-    primary: "#start button",
-    hidden: ["#replay", "#next"],
-  },
-  {
-    file: "interval-ear:scales",
-    primary: "#start button",
-    hidden: ["#replay", "#next"],
-  },
-  {
-    file: "interval-ear:progressions",
-    primary: "#play button",
-    hidden: ["#next"],
-  },
-];
+/** The mode switch's button for `mode`. */
+const modeButton = (page: Page, mode: string) =>
+  toolFrame(page).locator(`[data-switch="${mode}"]`);
 
-for (const { file, primary, hidden, disabled = [] } of FIRST_SCREENS) {
-  test(`${file}: the first screen shows Start without scrolling, labels every select, and fits a phone`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    const [name, mode] = file.split(":");
-    await page.goto(`/templates/${name}`);
-    const frame = toolFrame(page);
-    if (mode) await choose(frame, mode);
-    const target = frame.locator(primary);
-    await expect(target).toBeVisible({ timeout: 15_000 });
-    // Start is the SDK's <lab-play-button kind>, with its words (U3).
-    await expect(target).toHaveClass(/lab-play-words/);
-    const box = (await target.boundingBox())!;
-    expect(box.y + box.height).toBeLessThanOrEqual(800);
-    await expect(
-      frame.locator(
-        "button.lab-primary:visible, lab-play-button button:visible",
-      ),
-    ).toHaveCount(1);
-    for (const selector of hidden)
-      await expect(frame.locator(selector)).toBeHidden();
-    for (const selector of disabled)
-      await expect(frame.locator(selector)).toBeDisabled();
-    // Advanced (where there is one) starts closed.
-    await expect(frame.locator("details#advanced[open]")).toHaveCount(0);
-    // Every select has a name a screen reader and a sighted player can both find.
-    const unlabelled = await sandboxFrame(page).evaluate(() =>
-      [...document.querySelectorAll("select")]
-        .filter((s) => !s.labels?.length && !s.getAttribute("aria-label"))
-        .map((s) => s.id),
-    );
-    expect(unlabelled).toEqual([]);
+/** Settings as a shared link carries them (tool/settings-link.ts), the way the old addresses redirect. */
+const settingsParam = (values: Record<string, unknown>) =>
+  Buffer.from(JSON.stringify(values))
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 
-    await page.setViewportSize({ width: 390, height: 844 });
-    await expect
-      .poll(() =>
-        sandboxFrame(page).evaluate(
-          "document.documentElement.scrollWidth - document.documentElement.clientWidth",
-        ),
-      )
-      .toBeLessThanOrEqual(0);
-  });
+async function noErrors(page: Page) {
+  await openCode(page);
+  await expect(consolePanel(page).locator("li.error")).toHaveCount(0);
 }
 
-test("the interval ear trainer starts on fourths, fifths and the octave, and shows Replay once something played", async ({
+/**
+ * Opens the template page at 1280x800 in `mode` and checks its first screen: Start is the one filled
+ * button, and what stays hidden until it can do something. `startOnScreen` also checks Start is on the
+ * first screen (the usability sweep does that for the default mode).
+ */
+async function firstScreen(
+  page: Page,
+  {
+    mode,
+    primary,
+    hidden,
+    startOnScreen,
+  }: {
+    mode?: string;
+    primary: string;
+    hidden: string[];
+    startOnScreen: boolean;
+  },
+) {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/templates/interval-ear");
+  const frame = toolFrame(page);
+  if (mode) await choose(frame, mode);
+  const target = frame.locator(primary);
+  await expect(target).toBeVisible({ timeout: 15_000 });
+  // Start is the SDK's <lab-play-button kind>, with its words (U3).
+  await expect(target).toHaveClass(/lab-play-words/);
+  if (startOnScreen) {
+    const box = (await target.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(800);
+  }
+  await expect(
+    frame.locator("button.lab-primary:visible, lab-play-button button:visible"),
+  ).toHaveCount(1);
+  for (const selector of hidden)
+    await expect(frame.locator(selector)).toBeHidden();
+  // Advanced (where there is one) starts closed.
+  await expect(frame.locator("details#advanced[open]")).toHaveCount(0);
+  // Every select has a name a screen reader and a sighted player can both find.
+  const unlabelled = await sandboxFrame(page).evaluate(() =>
+    [...document.querySelectorAll("select")]
+      .filter((s) => !s.labels?.length && !s.getAttribute("aria-label"))
+      .map((s) => s.id),
+  );
+  expect(unlabelled).toEqual([]);
+  return frame;
+}
+
+test("the ear trainer, intervals: the first screen has one filled Start and labels every select; the trainer starts on fourths, fifths and the octave, and shows Replay once something played", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "interval-ear");
+  const frame = await firstScreen(page, {
+    primary: "#start button",
+    hidden: ["#replay", "#next"],
+    startOnScreen: false,
+  });
   await expect(frame.locator("#focus")).toHaveValue("perfect");
   await expect(frame.locator("#choices button:not([hidden])")).toHaveCount(3);
   await expect(frame.locator("#replay")).toBeHidden();
@@ -113,10 +109,15 @@ test("the interval ear trainer starts on fourths, fifths and the octave, and sho
   await expect(frame.locator("#feedback")).toHaveText(/^(Correct|Not quite)/);
 });
 
-test("the chord quality ear trainer starts on major and minor, broken, and offers the sevenths up front", async ({
+test("the ear trainer, chords: the first screen shows Start without scrolling and labels every select; the trainer starts on major and minor, broken, and offers the sevenths up front", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "interval-ear:chords");
+  const frame = await firstScreen(page, {
+    mode: "chords",
+    primary: "#start button",
+    hidden: ["#replay", "#next"],
+    startOnScreen: true,
+  });
   await expect(frame.locator("#set")).toHaveValue("major-minor");
   await expect(frame.locator("#mode")).toHaveValue("broken");
   await expect(frame.locator("#choices button")).toHaveText(["Major", "Minor"]);
@@ -149,10 +150,15 @@ test("the chord quality ear trainer starts on major and minor, broken, and offer
   await expect(frame.locator("#choices .lab-correct")).toHaveCount(1);
 });
 
-test("the scale ear trainer starts on major, Dorian and Mixolydian over a drone, with more scales in its menu", async ({
+test("the ear trainer, scales: the first screen shows Start without scrolling and labels every select; the trainer starts on major, Dorian and Mixolydian over a drone, with more scales in its menu", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "interval-ear:scales");
+  const frame = await firstScreen(page, {
+    mode: "scales",
+    primary: "#start button",
+    hidden: ["#replay", "#next"],
+    startOnScreen: true,
+  });
   await expect(frame.locator("#set")).toHaveValue("bright-modes");
   await expect(frame.locator("#drone")).toBeChecked();
   await expect(frame.locator("#choices button")).toHaveText([
@@ -175,10 +181,15 @@ test("the scale ear trainer starts on major, Dorian and Mixolydian over a drone,
   await expect(frame.locator("#feedback")).toHaveText(/^(Correct|Not quite)/);
 });
 
-test("the chord progression ear trainer starts on jazz, with its two settings on the page", async ({
+test("the ear trainer, progressions: the first screen shows Play without scrolling and labels every select; the trainer starts on jazz, with its two settings on the page", async ({
   page,
 }) => {
-  const frame = await openTemplate(page, "interval-ear:progressions");
+  const frame = await firstScreen(page, {
+    mode: "progressions",
+    primary: "#play button",
+    hidden: ["#next"],
+    startOnScreen: true,
+  });
   await expect(frame.locator("#set")).toHaveValue("jazz");
   await expect(frame.getByLabel("Style")).toBeVisible();
   await expect(frame.getByLabel("Slower")).toBeVisible();
@@ -314,4 +325,140 @@ test("a genre the chord progressions no longer have opens the style it joined", 
     await expect(frame.locator("#set")).toHaveValue(now!);
     await expect(frame.locator("#best")).toHaveText("4");
   }
+});
+
+// ---- The merge of the four ear trainers (template reduction round 2, docs/plans/template-reduction-2.md) ----
+
+test("all four modes are on the first screen, on a laptop and a phone, without opening Settings", async ({
+  page,
+}) => {
+  for (const size of [
+    { width: 1280, height: 800 },
+    { width: 393, height: 852 },
+  ]) {
+    await page.setViewportSize(size);
+    await page.goto("/templates/interval-ear");
+    for (const mode of ["intervals", "chords", "scales", "progressions"])
+      await expect(modeButton(page, mode)).toBeInViewport({
+        timeout: 20_000,
+      });
+  }
+});
+
+test("the old tools' saved progress comes into their modes; each mode asks its own question; leaving a mode while its question plays stops the sound; and switching leaves no errors", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const sandbox = sandboxFrame;
+  await page.goto("/");
+  await page.evaluate(() => {
+    const save = (id: string, data: unknown) =>
+      localStorage.setItem(`practice-lab:progress:${id}`, JSON.stringify(data));
+    save("chord-quality-ear", { best: 9, mode: "block" });
+    save("scale-ear", { best: 6 });
+    save("pop-schema-ear", { best: 4 });
+  });
+  await page.goto("/templates/interval-ear/edit");
+  await expect(status(page)).toHaveText("running", { timeout: 20_000 });
+  const frame = toolFrame(page);
+  await expect(modeButton(page, "intervals")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  // The old tools' saved progress.
+  await choose(frame, "chords");
+  await expect(frame.locator("#best")).toHaveText("9");
+  await expect(frame.locator("#mode")).toHaveValue("block");
+  await choose(frame, "scales");
+  await expect(frame.locator("#best")).toHaveText("6");
+  await choose(frame, "progressions");
+  await expect(frame.locator("#best")).toHaveText("4");
+
+  // What each mode is asking: an interval, a chord quality, a scale, a progression.
+  const asks = {
+    intervals: "current.interval.name",
+    chords: "current.quality.name",
+    scales: "current.scale.name",
+    progressions: "current.schema.name",
+  };
+  for (const [mode, question] of Object.entries(asks)) {
+    await choose(frame, mode);
+    const go = mode === "progressions" ? "#play button" : "#start button";
+    await frame.locator(go).press("Enter");
+    await expect
+      .poll(() => sandbox(page).evaluate(`typeof (${question})`))
+      .toBe("string");
+    expect(
+      await frame.locator("#choices button").count(),
+      mode,
+    ).toBeGreaterThan(1);
+  }
+  await choose(frame, "intervals");
+
+  // Leaving a mode while its question plays stops the sound.
+  await choose(frame, "progressions");
+  await frame.locator("#play button").press("Enter");
+  await expect
+    .poll(() => sandbox(page).evaluate("lab.clock.running"))
+    .toBe(true);
+  await choose(frame, "chords");
+  await expect
+    .poll(() => sandbox(page).evaluate("lab.clock.running"))
+    .toBe(false);
+  await expect(frame.locator("#play")).toHaveCount(0);
+  await noErrors(page);
+});
+
+test("an old address opens its mode", async ({ page }) => {
+  // Where /practice/chord-ear-training now redirects (firebase.json), with an old routine's chord types.
+  await page.goto(
+    `/practice/interval-ear-training?settings=${settingsParam({ hear: "chords", types: "sevenths" })}`,
+  );
+  await expect(modeButton(page, "chords")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+    { timeout: 20_000 },
+  );
+  await expect(toolFrame(page).locator("#start")).toBeVisible();
+  await page.goto(
+    `/practice/interval-ear-training?settings=${settingsParam({ hear: "progressions" })}`,
+  );
+  await expect(modeButton(page, "progressions")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+    { timeout: 20_000 },
+  );
+  await expect(toolFrame(page).locator("#play")).toBeVisible();
+});
+
+// ---- The practice page (UX research of 7 December 2026, ux-research/RANKED.md, sections A and E) --------
+
+test("on its practice page, a skip link takes the keyboard straight to the tool, the quiz answers with number keys pressed on the page, and full screen exits as Exit full screen", async ({
+  page,
+}) => {
+  await page.goto("/practice/interval-ear-training");
+  const frame = toolFrame(page);
+  await expect(frame.locator("body")).not.toBeEmpty();
+  await page.keyboard.press("Tab");
+  const skip = page.getByTestId("skip-link");
+  await expect(skip).toBeFocused();
+  await expect(skip).toHaveText("Skip to the tool");
+  await page.keyboard.press("Enter");
+  await expect(page.locator('iframe[data-testid="tool-iframe"]')).toBeFocused();
+
+  // Number keys pressed on the page answer the quiz.
+  await expect(frame.locator("#start")).toBeVisible();
+  await page.evaluate(() =>
+    (document.activeElement as HTMLElement | null)?.blur(),
+  );
+  await page.keyboard.press("Space");
+  await expect(frame.locator("#replay")).toBeVisible();
+  await expect(frame.locator("#choices button").first()).toBeEnabled();
+  await page.keyboard.press("1");
+  await expect(frame.locator("#feedback")).toHaveText(/^(Correct|Not quite)/);
+
+  await page.getByTestId("tool-full-screen").click();
+  await expect(page.getByTestId("full-page-exit")).toHaveText(
+    "Exit full screen",
+  );
 });
