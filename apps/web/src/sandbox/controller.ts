@@ -15,6 +15,9 @@ import {
   ViewRequestSchema,
   LinkOpenRequestSchema,
   ExcerptOpenRequestSchema,
+  FilePickRequestSchema,
+  FILE_PICK_MAX_BYTES,
+  type FilePickResult,
   ToolOpenRequestSchema,
   mayOpenLink,
   openableLink,
@@ -225,6 +228,18 @@ export interface SandboxOptions {
    */
   openPassage?: (file: File) => Promise<void>;
   /**
+   * lab.files.pick, and the tool's own <input type="file">: the app's chooser, which lists only the files in
+   * My files that `accept` takes, beside "From this device". `available` says whether My files can be
+   * chosen from now (the SDK then answers the tool's file inputs this way); `pick` resolves to the file
+   * picked and where it came from, or null. Without it, tools open files with the browser's own chooser.
+   */
+  pickFile?: {
+    available(): boolean;
+    pick(
+      accept: string,
+    ): Promise<{ file: File; from: "my-files" | "device" } | null>;
+  };
+  /**
    * The app draws a Settings button above the tool, so on a phone the tool's settings and "How to use" may
    * move into a panel it opens (sendPanel). Off where there is no bar (the tuner popup).
    */
@@ -370,6 +385,9 @@ export class SandboxController {
   #phone: MediaQueryList | null = null;
   /** A file the musician is being asked about; one at a time, so a tool can't queue up dialogs. */
   #exporting = false;
+  #picking = false;
+  /** What the tool was last told about My files (init's myFiles, then "my-files" input). */
+  #myFiles = false;
   /** While the sound check runs, the tool's own microphone would hear the chirps; hold its attacks back. */
   #calibrating: AbortController | null = null;
   /** The musician put the headphones back on after holding one side to the microphone. */
@@ -517,6 +535,19 @@ export class SandboxController {
     if (!this.#options.tool.manifest.permissions.includes("record")) return;
     if (this.#ready && this.#status === "running")
       this.#post({ type: "input", event: { kind: "looper", state } });
+  }
+
+  /** Tell the tool whether My files can be chosen from now (a folder was picked, or let go). */
+  sendMyFiles(available: boolean) {
+    if (!this.#options.pickFile || available === this.#myFiles) return;
+    // After init (which told it then), whether or not the tool has finished loading.
+    if (
+      this.#ready &&
+      (this.#status === "running" || this.#status === "booting")
+    ) {
+      this.#myFiles = available;
+      this.#post({ type: "input", event: { kind: "my-files", available } });
+    }
   }
 
   /** Tell the tool it is (or no longer is) shown full page, e.g. after the app's Exit button. */
@@ -795,6 +826,11 @@ export class SandboxController {
     );
   }
 
+  #initMyFiles() {
+    this.#myFiles = Boolean(this.#options.pickFile?.available());
+    return this.#myFiles;
+  }
+
   #post(message: HostToSandbox) {
     // An opaque-origin frame can only be addressed with "*". We halt the frame as soon as it
     // navigates, so messages never go to a page other than the sandbox.
@@ -985,6 +1021,7 @@ export class SandboxController {
             ? { mediaParts: true }
             : {}),
           ...(this.#options.openPassage ? { pickPassage: true } : {}),
+          ...(this.#initMyFiles() ? { myFiles: true } : {}),
           // Headset and lock-screen Play and Stop through the browser (pass 3 H2); the phone app has its own.
           ...(IS_NATIVE ? {} : { mediaSession: true }),
         });
@@ -1495,6 +1532,50 @@ export class SandboxController {
         if (!this.#pressedInTool()) return respond(true, false);
         opener!.open(parsed.data.file, parsed.data.settings);
         return respond(true, true);
+      }
+      if (method === "file.pick") {
+        // Checked first: the press's activation lasts about a second in Safari.
+        const pressed = this.#pressedInTool();
+        const parsed = FilePickRequestSchema.safeParse(params ?? {});
+        if (!parsed.success)
+          return respond(false, undefined, "Invalid lab.files.pick request.");
+        const picker = this.#options.pickFile;
+        if (!picker)
+          return respond(false, undefined, "Files can't be opened here.");
+        // Only after a press in the tool, so a tool can't put up a chooser by itself.
+        if (!pressed)
+          return respond(
+            false,
+            undefined,
+            "lab.files.pick opens the chooser only from a press in the tool.",
+          );
+        if (this.#picking)
+          return respond(
+            false,
+            undefined,
+            "Already asking for a file. Wait for the musician to pick one.",
+          );
+        this.#picking = true;
+        try {
+          const picked = await picker.pick(parsed.data.accept);
+          if (!picked) return respond(true, null);
+          if (picked.file.size > FILE_PICK_MAX_BYTES)
+            return respond(
+              false,
+              undefined,
+              `“${picked.file.name}” is too big to open in a tool (over ${Math.round(FILE_PICK_MAX_BYTES / 1_000_000)} MB).`,
+            );
+          const result: FilePickResult = {
+            name: picked.file.name || "File",
+            type: picked.file.type,
+            bytes: new Uint8Array(await picked.file.arrayBuffer()),
+            modified: picked.file.lastModified,
+            from: picked.from,
+          };
+          return respond(true, result);
+        } finally {
+          this.#picking = false;
+        }
       }
       if (method === "excerpt.open") {
         const parsed = ExcerptOpenRequestSchema.safeParse(params);

@@ -30,6 +30,10 @@ import { SearchField } from "./SearchField";
 import { LoadFailed, pageRead } from "../app/load";
 import styles from "./YourToolsPage.module.css";
 import { toolsScene } from "../art/pages";
+import { FromMyFiles } from "../files/pick";
+
+/** What Import tool file opens: a tool saved as one page. */
+const TOOL_FILE_ACCEPT = ".html,text/html";
 
 const c = classes(styles);
 
@@ -219,10 +223,15 @@ export function YourToolsPage() {
                   <input
                     ref={fileInput}
                     type="file"
-                    accept=".html,text/html"
+                    accept={TOOL_FILE_ACCEPT}
                     hidden
                     data-testid="import-file"
                     onChange={(event) => void onImport(event.target.files?.[0])}
+                  />
+                  <FromMyFiles
+                    accept={TOOL_FILE_ACCEPT}
+                    testId="import-from-my-files"
+                    onFile={(file) => void onImport(file)}
                   />
                   <ButtonLink
                     to="/new?code"

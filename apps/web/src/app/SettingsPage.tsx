@@ -63,6 +63,10 @@ import {
   LANGUAGE_TAGS,
 } from "../i18n";
 import { settingsScene } from "../art/pages";
+import { FromMyFiles } from "../files/pick";
+
+/** What Import opens: a backup made with Export everything. */
+const BACKUP_ACCEPT = ".json,application/json";
 
 const c = classes(styles);
 
@@ -830,12 +834,18 @@ export function SettingsPage() {
                     <input
                       ref={importInput}
                       type="file"
-                      accept=".json,application/json"
+                      accept={BACKUP_ACCEPT}
                       hidden
                       data-testid="import-all"
                       onChange={(event) =>
                         void onImport(event.target.files?.[0])
                       }
+                    />{" "}
+                    <FromMyFiles
+                      accept={BACKUP_ACCEPT}
+                      size="md"
+                      testId="import-from-my-files"
+                      onFile={(file) => void onImport(file)}
                     />
                   </div>
                   <ToolMemoryPanel />

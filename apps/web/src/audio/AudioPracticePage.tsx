@@ -35,6 +35,10 @@ import {
 import { Button, Card, Notice, PageHeader, Section } from "../ui";
 import { downloadBlob } from "../services/download";
 import { YOUR_AUDIO } from "../files/layout";
+import { FromMyFiles } from "../files/pick";
+
+/** What the page opens, for its own chooser and for From My files. */
+const AUDIO_ACCEPT = "audio/*,.mp3,.m4a,.wav,.ogg,.flac,.aac";
 import styles from "./AudioPracticePage.module.css";
 import { audioScene } from "../art/pages";
 
@@ -450,10 +454,16 @@ export function AudioPracticePage() {
       >
         {file ? "Open another file" : "Open an audio file"}
       </Button>
+      <FromMyFiles
+        accept={AUDIO_ACCEPT}
+        size="md"
+        className={c("open-file")}
+        onFile={(chosen) => void open(chosen)}
+      />
       <input
         ref={fileInput}
         type="file"
-        accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.aac"
+        accept={AUDIO_ACCEPT}
         hidden
         data-testid="audio-file"
         onChange={(event) => void open(event.target.files?.[0])}

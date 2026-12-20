@@ -288,6 +288,7 @@ function runTool(
   mediaLines?: boolean,
   mediaParts?: boolean,
   pickPassage?: boolean,
+  myFiles?: boolean,
 ) {
   applyTheme(theme);
   document.title = tool.manifest.title;
@@ -316,6 +317,7 @@ function runTool(
     mediaLines,
     mediaParts,
     pickPassage,
+    myFiles,
   });
 
   const parsed = new DOMParser().parseFromString(tool.html, "text/html");
@@ -420,6 +422,7 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
         message.mediaLines,
         message.mediaParts,
         message.pickPassage,
+        message.myFiles,
       );
       break;
     case "ping":

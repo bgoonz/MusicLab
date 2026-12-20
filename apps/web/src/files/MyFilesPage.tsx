@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { currentPlatform } from "../sandbox/offline-sandbox";
 import { Link, useSearchParams } from "react-router";
 import { classes } from "../app/classes";
@@ -12,7 +12,7 @@ import { Button, Card, EmptyState, Notice, PageHeader, Segmented } from "../ui";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { filesHref } from "./announce";
 import { FileList, sizeText } from "./FileList";
-import { FOLDERS, TOP_FOLDERS, isKnownFolder } from "./layout";
+import { FOLDERS, TOP_FOLDERS, isKnownFolder, placeAdded } from "./layout";
 import {
   allowAccess,
   chooseFolder,
@@ -20,7 +20,13 @@ import {
   type FilesState,
   type FolderName,
 } from "./location";
-import { samePath, type FileEntry, type FileStore } from "./store";
+import {
+  NameError,
+  checkName,
+  samePath,
+  type FileEntry,
+  type FileStore,
+} from "./store";
 import { useAllFiles, useFilesState } from "./useFiles";
 import styles from "./MyFilesPage.module.css";
 import { filesScene } from "../art/pages";
@@ -292,8 +298,26 @@ interface FolderSummary {
 function foldersIn(
   files: readonly FileEntry[],
   path: readonly string[],
+  empty: readonly string[] = [],
 ): FolderSummary[] {
   const byName = new Map<string, FolderSummary>();
+  // Folders the musician made that hold nothing yet.
+  for (const name of empty) {
+    const known =
+      path.length === 0
+        ? TOP_FOLDERS.find(
+            (id) => FOLDERS[id].name.toLowerCase() === name.toLowerCase(),
+          )
+        : undefined;
+    byName.set(name.toLowerCase(), {
+      name,
+      path: [...path, name],
+      icon: known ? FOLDERS[known].icon : ("folder" as const),
+      count: 0,
+      latest: 0,
+      bytes: 0,
+    });
+  }
   for (const file of files) {
     if (file.path.length <= path.length || !startsWith(file.path, path))
       continue;
@@ -337,6 +361,12 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("newest");
   const { files, error, refresh } = useAllFiles(store);
+  const empty = useEmptyFolders(store, path, files);
+  const { add, busy } = useAddFiles(store, refresh);
+  const [naming, setNaming] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  /** Where a drag is over: the page ("page"), a folder's path, or nothing. */
+  const [dropOn, setDropOn] = useState<string | null>(null);
 
   // A new folder clears the search: it was about the folder left behind.
   useEffect(() => setQuery(""), [path]);
@@ -388,12 +418,133 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
       })
     : [];
   const here = files.filter((file) => samePath(file.path, path));
-  const folders = foldersIn(files, path);
+  const folders = foldersIn(files, path, empty);
   const atTop = path.length === 0;
   const props = { store, files, onChange: refresh, picked };
 
+  async function newFolder(name: string) {
+    try {
+      await store.makeFolder?.([...path, checkName(name)]);
+      setNaming(false);
+      refresh();
+    } catch (error) {
+      showNotice(
+        error instanceof NameError
+          ? error.message
+          : t("That folder couldn't be made. Try again."),
+      );
+    }
+  }
+
+  /** Drag and drop: the page takes files into the folder shown (by kind at the top), a folder card into it. */
+  const dropHandlers = (into: readonly string[] | null) => {
+    const key = into ? into.join("/") : "page";
+    return {
+      onDragOver: (event: DragEvent) => {
+        if (!event.dataTransfer.types.includes("Files")) return;
+        event.preventDefault();
+        event.stopPropagation();
+        event.dataTransfer.dropEffect = "copy";
+        if (dropOn !== key) setDropOn(key);
+      },
+      onDragLeave: (event: DragEvent) => {
+        if (event.currentTarget.contains(event.relatedTarget as Node | null))
+          return;
+        setDropOn((now) => (now === key ? null : now));
+      },
+      onDrop: (event: DragEvent) => {
+        if (!event.dataTransfer.types.includes("Files")) return;
+        event.preventDefault();
+        event.stopPropagation();
+        setDropOn(null);
+        void add([...event.dataTransfer.files], into ?? path);
+      },
+    };
+  };
+
   return (
-    <div className={c("browser")}>
+    <div
+      className={c("browser", dropOn === "page" && "dropping")}
+      data-testid="files-drop"
+      {...dropHandlers(null)}
+    >
+      <div className={c("add-row")}>
+        <Button
+          variant="primary"
+          size="sm"
+          icon={<Icon name="plus" size={16} />}
+          data-testid="add-files"
+          aria-busy={busy || undefined}
+          disabled={busy}
+          onClick={() => input.current?.click()}
+        >
+          {busy ? t("Adding…") : t("Add files")}
+        </Button>
+        {store.makeFolder && !naming && (
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={<Icon name="folder" size={16} />}
+            data-testid="new-folder"
+            onClick={() => setNaming(true)}
+          >
+            {t("New folder")}
+          </Button>
+        )}
+        {naming && (
+          <form
+            className={c("new-folder")}
+            data-testid="new-folder-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const name = new FormData(event.currentTarget).get("name");
+              if (typeof name === "string" && name.trim()) void newFolder(name);
+            }}
+          >
+            <input
+              name="name"
+              aria-label={
+                atTop
+                  ? t("Folder name")
+                  : t("Folder name, inside {folder}", {
+                      folder: placeText(path),
+                    })
+              }
+              placeholder={t("Folder name")}
+              maxLength={60}
+              autoFocus
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setNaming(false);
+              }}
+            />
+            <Button size="sm" type="submit">
+              {t("Make folder")}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setNaming(false)}>
+              {t("Cancel")}
+            </Button>
+          </form>
+        )}
+        <span className={c("muted", "add-hint")}>
+          {atTop
+            ? t("or drop files here: each goes in the folder for its kind.")
+            : t("or drop files here, into {folder}.", {
+                folder: shownName(path[path.length - 1]!),
+              })}
+        </span>
+        <input
+          ref={input}
+          type="file"
+          multiple
+          hidden
+          data-testid="add-files-input"
+          onChange={(event) => {
+            const list = [...(event.target.files ?? [])];
+            event.target.value = "";
+            void add(list, path);
+          }}
+        />
+      </div>
       {files.length > 0 && (
         <div className={c("tools")}>
           <SearchField
@@ -430,7 +581,7 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
             <p className={c("muted")}>{t("No file matches that.")}</p>
           )}
         </section>
-      ) : atTop && files.length === 0 ? (
+      ) : atTop && files.length === 0 && folders.length === 0 ? (
         <EmptyState title={t("Nothing saved yet")}>
           {store.backing === "app"
             ? t(
@@ -458,8 +609,12 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
                   <li key={item.name}>
                     <Link
                       to={filesHref(item.path)}
-                      className={c("folder")}
+                      className={c(
+                        "folder",
+                        dropOn === item.path.join("/") && "drop-target",
+                      )}
                       data-testid="folder"
+                      {...dropHandlers(item.path)}
                     >
                       <span className={c("folder-icon")}>
                         <Icon name={item.icon} size={atTop ? 22 : 18} />
@@ -467,9 +622,9 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
                       <span className={c("folder-text")}>
                         <strong>{shownName(item.name)}</strong>
                         <span className={c("muted")}>
-                          {tn(item.count, "{count} file", "{count} files")}
-                          {" · "}
-                          {timeAgo(item.latest)}
+                          {item.count === 0
+                            ? t("Empty")
+                            : `${tn(item.count, "{count} file", "{count} files")} · ${timeAgo(item.latest)}`}
                         </span>
                       </span>
                       <Icon name="arrow" size={16} />
@@ -480,17 +635,23 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
             </section>
           )}
           {atTop ? (
-            <section aria-labelledby="files-recent">
-              <h2 id="files-recent" className={c("section-title")}>
-                {t("Recent")}
-              </h2>
-              <FileList {...props} list={sorted(files.slice(0, 8))} showPlace />
-              <p className={c("muted", "summary")}>
-                {tn(files.length, "{count} file", "{count} files")}
-                {" · "}
-                {sizeText(total)}
-              </p>
-            </section>
+            files.length > 0 && (
+              <section aria-labelledby="files-recent">
+                <h2 id="files-recent" className={c("section-title")}>
+                  {t("Recent")}
+                </h2>
+                <FileList
+                  {...props}
+                  list={sorted(files.slice(0, 8))}
+                  showPlace
+                />
+                <p className={c("muted", "summary")}>
+                  {tn(files.length, "{count} file", "{count} files")}
+                  {" · "}
+                  {sizeText(total)}
+                </p>
+              </section>
+            )
           ) : here.length ? (
             <section aria-label={t("Files")}>
               <FileList {...props} list={sorted(here)} />
@@ -542,4 +703,95 @@ function Crumbs({ path }: { path: string[] }) {
       ))}
     </nav>
   );
+}
+
+/** "Recordings › Looper", the known folders translated. */
+function placeText(path: readonly string[]) {
+  return path.map(shownName).join(" › ");
+}
+
+/** The folders directly in `path` that hold no file (made with New folder), read again when the files change. */
+function useEmptyFolders(
+  store: FileStore,
+  path: readonly string[],
+  files: readonly FileEntry[] | null,
+): string[] {
+  const [names, setNames] = useState<string[]>([]);
+  const key = path.join("/");
+  useEffect(() => {
+    if (!files) return;
+    let live = true;
+    const inside = key ? key.split("/") : [];
+    store.list(inside).then(
+      (entries) => {
+        if (!live) return;
+        const full = new Set(
+          files
+            .filter(
+              (file) =>
+                file.path.length > inside.length &&
+                startsWith(file.path, inside),
+            )
+            .map((file) => file.path[inside.length]!.toLowerCase()),
+        );
+        setNames(
+          entries
+            // The app's own folders (Recordings, Backups…) show only while they hold something.
+            .filter(
+              (entry) =>
+                entry.kind === "folder" &&
+                !isKnownFolder(entry.name) &&
+                !full.has(entry.name.toLowerCase()),
+            )
+            .map((entry) => entry.name),
+        );
+      },
+      () => {
+        if (live) setNames([]);
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [store, key, files]);
+  return names;
+}
+
+/**
+ * Adding files on My files: each into `into` (the folder dropped on or shown), or by its kind from the
+ * top; never over a file already there (" (2)"). Says what happened when done.
+ */
+function useAddFiles(store: FileStore, refresh: () => void) {
+  const [busy, setBusy] = useState(false);
+  async function add(list: readonly File[], into: readonly string[]) {
+    if (!list.length) return;
+    setBusy(true);
+    const added: FileEntry[] = [];
+    const failed: string[] = [];
+    for (const file of list) {
+      try {
+        const { folder, name } = placeAdded(file.name, file.type, into);
+        added.push(await store.save(folder, name, file));
+      } catch {
+        failed.push(file.name);
+      }
+    }
+    setBusy(false);
+    refresh();
+    const first = added[0];
+    const done =
+      added.length === 1 && first
+        ? t("Added {name} to {folder}.", {
+            name: first.name,
+            folder: placeText(first.path),
+          })
+        : added.length > 1
+          ? tn(added.length, "Added {count} file.", "Added {count} files.")
+          : "";
+    const problem = failed.length
+      ? t("{names} couldn't be added.", { names: failed.join(", ") })
+      : "";
+    if (done || problem) showNotice([done, problem].filter(Boolean).join(" "));
+  }
+  return { add, busy };
 }
