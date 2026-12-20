@@ -97,3 +97,7 @@ starts enforcing one with a clear failure message, delete its bullet. All areas:
   hides it from the Library, search, Today and the sitemap (its page is `noindex`), while links, routines and the AI
   builder still use the file. Where the app suggests a tool, filter with
   `templateListed(status, file)` or use `LISTED_PRACTICE_PAGES` (`library/seo.ts`).
+- **A merged tool's mode drops only the listeners its harness tracks** (20 December): `tracked()` in the six merged
+  templates wraps `lab.*.on…`, `on` and `every` and drops what they return when the mode is left; a listener
+  added any other way (a `document` listener, a custom element's event) must go through `__mode.on(...)` or the
+  old mode's code keeps running against removed elements. Until 20 December `lab.clock.on("stop", …)` leaked.
