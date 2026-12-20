@@ -21,7 +21,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **Who is on what** (one line each; add yours before you start, remove it when you stop):
   - Claude, "Desktop homepage copy cleanup": home builder merged 19 Dec; worktree `recursing-euclid-f666bf`.
   - Claude, guitar chord shapes: merged; **running the release checks, then deploying sandbox, Worker and app**
-    (20 Dec, from 00:30 UTC). This ships `eaa4a272` (Song Studio's Stop fix) too.
+    (20 Dec, from 00:30 UTC), after Song Studio's own app deploy of `eaa4a272`.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
