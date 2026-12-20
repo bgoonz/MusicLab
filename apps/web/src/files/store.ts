@@ -47,6 +47,11 @@ export interface FileStore {
   /** A new name in the same folder (its extension is the caller's to keep). */
   rename(file: FileEntry, name: string): Promise<FileEntry>;
   move(file: FileEntry, to: readonly string[]): Promise<FileEntry>;
+  /**
+   * Makes a folder (and the folders it is in); one already there is fine. Missing where the store can't
+   * hold an empty folder (the phone apps' plugin), and the page then offers no New folder.
+   */
+  makeFolder?(path: readonly string[]): Promise<void>;
   /** Deletes a file, or a folder with everything in it. */
   remove(entry: Entry): Promise<void>;
   /** The app's share sheet for the file; true when it was sent or saved. Missing on the website. */

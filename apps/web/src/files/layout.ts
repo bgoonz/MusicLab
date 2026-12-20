@@ -62,6 +62,13 @@ const SCORE = new Set([
   "midi",
   "musicxml",
   "mxl",
+  "xml",
+  "gp",
+  "gp3",
+  "gp4",
+  "gp5",
+  "gpx",
+  "gtp",
   "abc",
   "pdf",
   "svg",
@@ -154,6 +161,20 @@ export function placeFile(
   const folder = [FOLDERS[top].name];
   if (hint.sub?.trim()) folder.push(safeName(hint.sub, "Tool", 60));
   return { folder, name: safeFileName(name) };
+}
+
+/**
+ * Where a file the musician adds on My files goes: into the folder they dropped it on or are looking at
+ * (`into`), or, from the top of My files, the folder for its kind (audio in Recordings, scores in Sheet
+ * music & MIDI…), as a save would.
+ */
+export function placeAdded(
+  name: string,
+  type = "",
+  into: readonly string[] = [],
+): Placement {
+  if (into.length) return { folder: [...into], name: safeFileName(name) };
+  return placeFile(name, type);
 }
 
 /**
