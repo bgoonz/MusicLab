@@ -149,7 +149,9 @@
   }
   .wave-loop {
     background: var(--lab-accent-soft);
-    box-shadow: inset 2px 0 var(--lab-accent), inset -2px 0 var(--lab-accent);
+    box-shadow:
+      inset 2px 0 var(--lab-accent),
+      inset -2px 0 var(--lab-accent);
   }
   .wave-marks i {
     width: 1px;
@@ -300,7 +302,8 @@
     grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center;
     gap: var(--lab-space-2);
-    padding: var(--lab-space-2) var(--lab-space-2) var(--lab-space-2) var(--lab-space-3);
+    padding: var(--lab-space-2) var(--lab-space-2) var(--lab-space-2)
+      var(--lab-space-3);
     border: 1px solid var(--lab-line);
     border-radius: var(--lab-radius-sm);
     background: var(--lab-surface);
@@ -534,8 +537,10 @@
     grid-template-rows: auto auto auto minmax(8rem, 1fr) auto;
     overflow: auto;
     border-radius: 0;
-    padding: var(--lab-space-3) max(var(--lab-space-3), env(safe-area-inset-right))
-      max(var(--lab-space-3), env(safe-area-inset-bottom)) max(var(--lab-space-3), env(safe-area-inset-left));
+    padding: var(--lab-space-3)
+      max(var(--lab-space-3), env(safe-area-inset-right))
+      max(var(--lab-space-3), env(safe-area-inset-bottom))
+      max(var(--lab-space-3), env(safe-area-inset-left));
   }
   html[data-lab-full-page] .pane-wrap {
     align-self: stretch;
@@ -685,16 +690,28 @@
       <button id="back-to-song" type="button" hidden>Back to the song</button>
     </div>
     <form class="link-row" id="link-form" hidden>
-      <input id="link" type="text" inputmode="url" maxlength="300" placeholder="Or paste a YouTube link" aria-label="YouTube link" autocomplete="off" spellcheck="false" />
+      <input
+        id="link"
+        type="text"
+        inputmode="url"
+        maxlength="300"
+        placeholder="Or paste a YouTube link"
+        aria-label="YouTube link"
+        autocomplete="off"
+        spellcheck="false"
+      />
       <button id="use-link" type="submit">Use the link</button>
     </form>
     <div class="lab-row" id="recording-now" hidden>
       <strong role="timer" id="recording-time"></strong>
-      <button class="lab-primary" id="stop-recording" type="button">Stop and write it down</button>
+      <button class="lab-primary" id="stop-recording" type="button">
+        Stop and write it down
+      </button>
     </div>
     <p class="lab-muted" id="start-help">
-      Song Studio listens and writes the song down: the chords first, then a lead sheet and a full score. The song stays
-      on this device unless you ask to separate its instruments.
+      Song Studio listens and writes the song down: the chords first, then a
+      lead sheet and a full score. The song stays on this device unless you ask
+      to separate its instruments.
     </p>
   </section>
 
@@ -703,7 +720,9 @@
       <div class="song">
         <strong id="file"></strong>
         <span class="lab-muted lab-num facts" id="facts" hidden>
-          <span id="key"></span> · <span id="tempo"></span> · <span id="meter"></span> · <span id="bars"></span><span id="tuning"></span>
+          <span id="key"></span> · <span id="tempo"></span> ·
+          <span id="meter"></span> · <span id="bars"></span
+          ><span id="tuning"></span>
         </span>
       </div>
       <button id="another" type="button">Another song</button>
@@ -720,39 +739,71 @@
       <strong id="screen-title"></strong>
     </div>
     <div class="go" id="go" role="group" aria-label="More for this song">
-      <button id="parts-toggle" type="button" aria-pressed="false">Instruments</button>
-      <button id="fix-toggle" type="button" aria-pressed="false">Fix timing</button>
+      <button id="parts-toggle" type="button" aria-pressed="false">
+        Instruments
+      </button>
+      <button id="fix-toggle" type="button" aria-pressed="false">
+        Fix timing
+      </button>
       <button id="save-toggle" type="button" aria-pressed="false">Save</button>
     </div>
 
     <div class="transport" id="transport">
       <lab-play-button id="play" kind="play"></lab-play-button>
       <div class="scrub">
-        <div class="wave" id="wave" role="slider" tabindex="0" aria-label="Place in the song" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0">
+        <div
+          class="wave"
+          id="wave"
+          role="slider"
+          tabindex="0"
+          aria-label="Place in the song"
+          aria-valuemin="0"
+          aria-valuemax="0"
+          aria-valuenow="0"
+        >
           <div class="wave-loop" id="wave-loop" hidden></div>
-          <svg id="wave-svg" viewBox="0 0 1 100" preserveAspectRatio="none" aria-hidden="true"><path id="wave-path" d="" /></svg>
+          <svg
+            id="wave-svg"
+            viewBox="0 0 1 100"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path id="wave-path" d="" />
+          </svg>
           <div class="wave-marks" id="wave-marks" aria-hidden="true"></div>
           <div class="wave-head" id="wave-head"></div>
         </div>
-        <div class="times lab-num lab-muted" aria-hidden="true"><span id="time-now">0:00</span><span id="time-all">0:00</span></div>
+        <div class="times lab-num lab-muted" aria-hidden="true">
+          <span id="time-now">0:00</span><span id="time-all">0:00</span>
+        </div>
       </div>
     </div>
 
     <div class="pane-wrap">
-      <div class="lab-progress" id="progress" hidden aria-hidden="true"><div></div></div>
-      <div class="pane" id="pane" tabindex="0" role="region" aria-label="The written song">
+      <div class="lab-progress" id="progress" hidden aria-hidden="true">
+        <div></div>
+      </div>
+      <div
+        class="pane"
+        id="pane"
+        tabindex="0"
+        role="region"
+        aria-label="The written song"
+      >
         <!-- What a computer can't tell from the sound alone, each fixed in one press. The page stays under it. -->
         <div class="side" id="fix" hidden role="group" aria-label="Fix timing">
           <p class="lab-muted">
-            A computer can't always tell 60 beats a minute from 120, or where a bar starts. Each press writes the song
-            again at once, and the fix is kept for this song. To give it the beats yourself, press Play and tap along
-            with the song: the rest of the song follows your taps.
+            A computer can't always tell 60 beats a minute from 120, or where a
+            bar starts. Each press writes the song again at once, and the fix is
+            kept for this song. To give it the beats yourself, press Play and
+            tap along with the song: the rest of the song follows your taps.
           </p>
           <div class="lab-row">
             <button id="half" type="button">Half tempo</button>
             <button id="double" type="button">Double tempo</button>
             <button id="tap" type="button">Tap the beat</button>
-            <label>Beats in a bar
+            <label
+              >Beats in a bar
               <select id="choose-meter">
                 <option value="">As heard</option>
                 <option value="4/4">4/4</option>
@@ -774,17 +825,30 @@
         <div class="side" id="save" hidden role="group" aria-label="Save">
           <div class="saves">
             <button id="save-score" type="button">Full score, PDF</button>
-            <span class="lab-muted">Every line that was written down, as pages to print.</span>
+            <span class="lab-muted"
+              >Every line that was written down, as pages to print.</span
+            >
             <button id="save-lead" type="button">Lead sheet, PDF</button>
             <span class="lab-muted">The melody with the chords above it.</span>
             <button id="save-chart" type="button">Chord chart, PDF</button>
-            <span class="lab-muted">The chords alone, four bars to a line, to play from.</span>
+            <span class="lab-muted"
+              >The chords alone, four bars to a line, to play from.</span
+            >
             <button id="save-xml" type="button">MusicXML</button>
-            <span class="lab-muted">The score, to change in a notation program such as MuseScore, Sibelius or Dorico.</span>
+            <span class="lab-muted"
+              >The score, to change in a notation program such as MuseScore,
+              Sibelius or Dorico.</span
+            >
             <button id="save-midi" type="button">MIDI, as written</button>
-            <span class="lab-muted">The notes where the page has them, at one tempo, for a recording program or a keyboard.</span>
+            <span class="lab-muted"
+              >The notes where the page has them, at one tempo, for a recording
+              program or a keyboard.</span
+            >
             <button id="save-midi-played" type="button">MIDI, as played</button>
-            <span class="lab-muted">The notes when they were played in the recording, swing and pushes kept, with the tempo following the song.</span>
+            <span class="lab-muted"
+              >The notes when they were played in the recording, swing and
+              pushes kept, with the tempo following the song.</span
+            >
           </div>
           <p class="lab-muted" id="save-status" role="status"></p>
         </div>
@@ -797,38 +861,110 @@
             <p class="lab-muted" id="parts-status" role="status"></p>
           </div>
           <div id="parts-ask">
-            <button id="separate" type="button">Separate the instruments</button>
+            <button id="separate" type="button">
+              Separate the instruments
+            </button>
           </div>
         </div>
 
         <div class="side" id="parts-view" hidden>
           <div class="side" id="mixer" hidden>
             <p id="one-note" hidden>
-              No drums and no voice were heard, so this is written as one instrument. A separation only knows
-              voice, drums, bass and everything else: a guitar or a piano alone comes back in two halves, its
-              low notes under Bass and the rest under Other instruments.
+              No drums and no voice were heard, so this is written as one
+              instrument. A separation only knows voice, drums, bass and
+              everything else: a guitar or a piano alone comes back in two
+              halves, its low notes under Bass and the rest under Other
+              instruments.
             </p>
-            <p class="lab-muted" id="mixer-help">Solo plays one part alone. Mute leaves a part out, so you can play it yourself.</p>
-            <div class="tracks" id="hear" role="group" aria-label="Which instruments play">
+            <p class="lab-muted" id="mixer-help">
+              Solo plays one part alone. Mute leaves a part out, so you can play
+              it yourself.
+            </p>
+            <div
+              class="tracks"
+              id="hear"
+              role="group"
+              aria-label="Which instruments play"
+            >
               <div class="track" data-stem="vocals">
                 <span>Vocals<small class="nothing"> Nothing heard</small></span>
-                <button type="button" data-solo aria-pressed="false" aria-label="Solo vocals">Solo</button>
-                <button type="button" data-mute aria-pressed="false" aria-label="Mute vocals">Mute</button>
+                <button
+                  type="button"
+                  data-solo
+                  aria-pressed="false"
+                  aria-label="Solo vocals"
+                >
+                  Solo
+                </button>
+                <button
+                  type="button"
+                  data-mute
+                  aria-pressed="false"
+                  aria-label="Mute vocals"
+                >
+                  Mute
+                </button>
               </div>
               <div class="track" data-stem="drums">
                 <span>Drums<small class="nothing"> Nothing heard</small></span>
-                <button type="button" data-solo aria-pressed="false" aria-label="Solo drums">Solo</button>
-                <button type="button" data-mute aria-pressed="false" aria-label="Mute drums">Mute</button>
+                <button
+                  type="button"
+                  data-solo
+                  aria-pressed="false"
+                  aria-label="Solo drums"
+                >
+                  Solo
+                </button>
+                <button
+                  type="button"
+                  data-mute
+                  aria-pressed="false"
+                  aria-label="Mute drums"
+                >
+                  Mute
+                </button>
               </div>
               <div class="track" data-stem="bass">
                 <span>Bass<small class="nothing"> Nothing heard</small></span>
-                <button type="button" data-solo aria-pressed="false" aria-label="Solo bass">Solo</button>
-                <button type="button" data-mute aria-pressed="false" aria-label="Mute bass">Mute</button>
+                <button
+                  type="button"
+                  data-solo
+                  aria-pressed="false"
+                  aria-label="Solo bass"
+                >
+                  Solo
+                </button>
+                <button
+                  type="button"
+                  data-mute
+                  aria-pressed="false"
+                  aria-label="Mute bass"
+                >
+                  Mute
+                </button>
               </div>
               <div class="track" data-stem="other">
-                <span>Other<span class="more"> instruments</span><small class="what"> guitars, keys and the rest</small><small class="nothing"> Nothing heard</small></span>
-                <button type="button" data-solo aria-pressed="false" aria-label="Solo other instruments">Solo</button>
-                <button type="button" data-mute aria-pressed="false" aria-label="Mute other instruments">Mute</button>
+                <span
+                  >Other<span class="more"> instruments</span
+                  ><small class="what"> guitars, keys and the rest</small
+                  ><small class="nothing"> Nothing heard</small></span
+                >
+                <button
+                  type="button"
+                  data-solo
+                  aria-pressed="false"
+                  aria-label="Solo other instruments"
+                >
+                  Solo
+                </button>
+                <button
+                  type="button"
+                  data-mute
+                  aria-pressed="false"
+                  aria-label="Mute other instruments"
+                >
+                  Mute
+                </button>
               </div>
             </div>
             <div class="lab-row">
@@ -839,23 +975,48 @@
           </div>
           <div class="side" id="range">
             <span class="lab-label" id="focus-label">Bring out</span>
-            <div class="lab-chips" id="focus" role="group" aria-labelledby="focus-label">
-              <button type="button" data-focus="full" aria-pressed="true">Everything</button>
-              <button type="button" data-focus="low" aria-pressed="false">Bass</button>
-              <button type="button" data-focus="mid" aria-pressed="false">Middle</button>
-              <button type="button" data-focus="high" aria-pressed="false">Treble</button>
+            <div
+              class="lab-chips"
+              id="focus"
+              role="group"
+              aria-labelledby="focus-label"
+            >
+              <button type="button" data-focus="full" aria-pressed="true">
+                Everything
+              </button>
+              <button type="button" data-focus="low" aria-pressed="false">
+                Bass
+              </button>
+              <button type="button" data-focus="mid" aria-pressed="false">
+                Middle
+              </button>
+              <button type="button" data-focus="high" aria-pressed="false">
+                Treble
+              </button>
             </div>
-            <p class="lab-muted">Makes the low, middle or high sounds of the whole song stand out.</p>
+            <p class="lab-muted">
+              Makes the low, middle or high sounds of the whole song stand out.
+            </p>
           </div>
         </div>
 
         <div class="pane-tools" id="pane-tools" hidden>
           <span class="lab-muted" id="source-label">Play plays</span>
-          <div class="lab-chips" id="source" role="group" aria-labelledby="source-label">
-            <button type="button" data-source="written" aria-pressed="false">What is written</button>
-            <button type="button" data-source="recording" aria-pressed="true">The recording</button>
+          <div
+            class="lab-chips"
+            id="source"
+            role="group"
+            aria-labelledby="source-label"
+          >
+            <button type="button" data-source="written" aria-pressed="false">
+              What is written
+            </button>
+            <button type="button" data-source="recording" aria-pressed="true">
+              The recording
+            </button>
           </div>
-          <label class="written-as">Written as
+          <label class="written-as"
+            >Written as
             <select id="layout">
               <option value="auto">Work it out</option>
               <option value="line">One line: a voice, a tune</option>
@@ -864,7 +1025,8 @@
               <option value="band">A band, or a singer with chords</option>
             </select>
           </label>
-          <label class="written-as" id="strums-choice" hidden>Chords written
+          <label class="written-as" id="strums-choice" hidden
+            >Chords written
             <select id="strums">
               <option value="each">Each strum</option>
               <option value="held">Held</option>
@@ -876,7 +1038,9 @@
         </div>
         <p class="lab-muted wait" id="pending" hidden></p>
         <div id="chords-view">
-          <p class="lab-muted wait" id="wait">Listening… The chords come first, then the notes.</p>
+          <p class="lab-muted wait" id="wait">
+            Listening… The chords come first, then the notes.
+          </p>
           <p class="progression" id="progression"></p>
           <div id="grid"></div>
         </div>
@@ -890,7 +1054,8 @@
 
     <div class="foot">
       <div class="quick">
-        <label>Speed
+        <label
+          >Speed
           <select id="speed">
             <option value="0.25">25%</option>
             <option value="0.5">50%</option>
@@ -905,7 +1070,8 @@
             <option value="1.5">150%</option>
           </select>
         </label>
-        <label>Key
+        <label
+          >Key
           <select id="shift-key">
             <option value="-6">−6 semitones</option>
             <option value="-5">−5 semitones</option>
@@ -922,7 +1088,8 @@
             <option value="6">+6 semitones</option>
           </select>
         </label>
-        <label>Loop
+        <label
+          >Loop
           <select id="loop">
             <option value="off" selected>Off</option>
             <option value="1">1 bar</option>
@@ -934,7 +1101,10 @@
         </label>
       </div>
       <div class="note">
-        <p class="lab-muted"><span id="status" role="status"></span> <span class="lab-num" id="percent" aria-hidden="true"></span></p>
+        <p class="lab-muted">
+          <span id="status" role="status"></span>
+          <span class="lab-num" id="percent" aria-hidden="true"></span>
+        </p>
         <button id="cancel" type="button" hidden>Cancel</button>
       </div>
     </div>
@@ -945,9 +1115,16 @@
       <section class="set" aria-labelledby="set-page">
         <h3 id="set-page">The page</h3>
         <div class="lab-settings">
-          <label><span class="lab-label">Title</span> <input id="title" type="text" maxlength="80" autocomplete="off" /></label>
-          <label><span class="lab-label">Composer</span> <input id="composer" type="text" maxlength="60" autocomplete="off" /></label>
-          <label><span class="lab-label">Paper</span>
+          <label
+            ><span class="lab-label">Title</span>
+            <input id="title" type="text" maxlength="80" autocomplete="off"
+          /></label>
+          <label
+            ><span class="lab-label">Composer</span>
+            <input id="composer" type="text" maxlength="60" autocomplete="off"
+          /></label>
+          <label
+            ><span class="lab-label">Paper</span>
             <select id="paper-size">
               <option value="letter">Letter</option>
               <option value="a4">A4</option>
@@ -958,13 +1135,15 @@
       <section class="set" aria-labelledby="set-chords">
         <h3 id="set-chords">Chords</h3>
         <div class="lab-settings">
-          <label><span class="lab-label">Chord names</span>
+          <label
+            ><span class="lab-label">Chord names</span>
             <select id="chord-style">
               <option value="text">Cmaj7, Cm7</option>
               <option value="jazz">C△7, C-7</option>
             </select>
           </label>
-          <label><span class="lab-label">Capo</span>
+          <label
+            ><span class="lab-label">Capo</span>
             <select id="capo">
               <option value="0">None</option>
               <option value="1">Fret 1</option>
@@ -976,24 +1155,44 @@
               <option value="7">Fret 7</option>
             </select>
           </label>
-          <label><input id="simple" type="checkbox" /> Simple chords: C for Cmaj7 and C6</label>
+          <label
+            ><input id="simple" type="checkbox" /> Simple chords: C for Cmaj7
+            and C6</label
+          >
           <label><input id="numerals" type="checkbox" /> Roman numerals</label>
         </div>
-        <p class="lab-muted">With a capo the chords are named as the shapes you play.</p>
+        <p class="lab-muted">
+          With a capo the chords are named as the shapes you play.
+        </p>
       </section>
       <section class="set" aria-labelledby="set-staves">
         <h3 id="set-staves">Staves in the score</h3>
         <div class="checks">
-          <label><input id="want-melody" type="checkbox" checked /> <span id="melody-name">Melody</span></label>
-          <label><input id="want-bass" type="checkbox" checked /> <span id="bass-name">Bass</span></label>
-          <label id="other-choice" hidden><input id="want-other" type="checkbox" checked /> Other instruments</label>
-          <label id="drums-choice" hidden><input id="want-drums" type="checkbox" checked /> Drums</label>
+          <label
+            ><input id="want-melody" type="checkbox" checked />
+            <span id="melody-name">Melody</span></label
+          >
+          <label
+            ><input id="want-bass" type="checkbox" checked />
+            <span id="bass-name">Bass</span></label
+          >
+          <label id="other-choice" hidden
+            ><input id="want-other" type="checkbox" checked /> Other
+            instruments</label
+          >
+          <label id="drums-choice" hidden
+            ><input id="want-drums" type="checkbox" checked /> Drums</label
+          >
         </div>
       </section>
       <div class="lab-row set-actions">
         <button id="again" type="button">Listen again</button>
-        <button id="player" type="button" aria-pressed="false">Show every player control</button>
-        <button id="markers" type="button" hidden>Add the sections as markers</button>
+        <button id="player" type="button" aria-pressed="false">
+          Show every player control
+        </button>
+        <button id="markers" type="button" hidden>
+          Add the sections as markers
+        </button>
       </div>
     </div>
   </lab-settings-section>
@@ -1005,7 +1204,14 @@
   // `taps`: seconds of the recording the musician tapped along to (sorted, at most TAP_MOST); `one`: the second a
   // bar starts, marked by the musician (null: not marked); `scale`: half or double the tapped beats (1, 0.5, 2 ...).
   // Never changed in place: NO_FIX is copied by reference.
-  const NO_FIX = { tempo: 0, meter: "", shift: 0, taps: [], one: null, scale: 1 };
+  const NO_FIX = {
+    tempo: 0,
+    meter: "",
+    shift: 0,
+    taps: [],
+    one: null,
+    scale: 1,
+  };
   const SCALES = [0.25, 0.5, 1, 2, 4];
   // <tap-helpers> (pure: tested by apps/web/src/sandbox/song-studio-taps.test.ts, which reads this block)
   /** At most this many taps are kept for a song. */
@@ -1016,7 +1222,10 @@
   function cleanTaps(list) {
     if (!Array.isArray(list)) return [];
     return list
-      .filter((t) => typeof t === "number" && Number.isFinite(t) && t >= 0 && t < 86400)
+      .filter(
+        (t) =>
+          typeof t === "number" && Number.isFinite(t) && t >= 0 && t < 86400,
+      )
       .sort((a, b) => a - b)
       .slice(0, TAP_MOST);
   }
@@ -1036,11 +1245,16 @@
    */
   function mergeTapRun(old, run) {
     if (!run.length) return old;
-    const gaps = run.slice(1).map((t, i) => t - run[i]).sort((a, b) => a - b);
+    const gaps = run
+      .slice(1)
+      .map((t, i) => t - run[i])
+      .sort((a, b) => a - b);
     const slack = gaps.length ? gaps[gaps.length >> 1] / 2 : 0.25;
     const from = run[0] - slack;
     const to = run[run.length - 1] + slack;
-    return [...old.filter((t) => t < from || t > to), ...run].sort((a, b) => a - b).slice(-TAP_MOST);
+    return [...old.filter((t) => t < from || t > to), ...run]
+      .sort((a, b) => a - b)
+      .slice(-TAP_MOST);
   }
   /**
    * Beats thinned to every `1 / scale`th (scale under 1: half tempo is 0.5), keeping the one nearest `one`
@@ -1063,7 +1277,9 @@
     const out = [];
     beats.forEach((b, i) => {
       out.push(b);
-      if (i + 1 < beats.length) for (let k = 1; k < scale; k++) out.push(b + ((beats[i + 1] - b) * k) / scale);
+      if (i + 1 < beats.length)
+        for (let k = 1; k < scale; k++)
+          out.push(b + ((beats[i + 1] - b) * k) / scale);
     });
     return out;
   }
@@ -1089,7 +1305,8 @@
       }
       rest.push(...run);
       used += run.length;
-      for (const t of rescaleBeats(got.beats, scale, one)) found.push({ t, p: (got.period || 0.5) * (scale > 0 ? 1 / scale : 1) });
+      for (const t of rescaleBeats(got.beats, scale, one))
+        found.push({ t, p: (got.period || 0.5) * (scale > 0 ? 1 / scale : 1) });
     }
     found.sort((a, b) => a.t - b.t);
     // Where two runs meet, a beat that crowds the one before it is left out.
@@ -1149,7 +1366,12 @@
   /** The screens that take the page's place, by their buttons' names. */
   const SCREENS = { parts: "Instruments", fix: "Fix timing", save: "Save" };
   /** A separated song's parts, as a sentence names them. */
-  const PARTS = { vocals: "vocals", drums: "drums", bass: "bass", other: "other instruments" };
+  const PARTS = {
+    vocals: "vocals",
+    drums: "drums",
+    bass: "bass",
+    other: "other instruments",
+  };
 
   let state = lab.media.state;
   let current = ""; // the open song, by name and length
@@ -1213,14 +1435,18 @@
   // The page is as tall as the screen has room for. The app sizes this tool to its content, so the tool
   // can't ask how tall the window is: the screen's height, less the browser's and the app's own bars and
   // this tool's rows, is the best it can know. A phone's page has its own height in the stylesheet.
-  const room = Math.round(Math.max(320, Math.min(640, (window.screen.availHeight || 800) - 570)));
+  const room = Math.round(
+    Math.max(320, Math.min(640, (window.screen.availHeight || 800) - 570)),
+  );
   document.documentElement.style.setProperty("--page", `${room}px`);
 
-  const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  const clock = (s) =>
+    `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   let standing = ""; // what the status line says when nothing else is going on
   const say = (text) => ($("status").textContent = text);
   const settle = (text) => say((standing = text));
-  const message = (error, otherwise) => (error instanceof Error && error.message ? error.message : otherwise);
+  const message = (error, otherwise) =>
+    error instanceof Error && error.message ? error.message : otherwise;
   const quiet = () => {};
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   /** Ticks (12 to a quarter note) in a bar and in a beat of the written song. */
@@ -1235,14 +1461,20 @@
     if (!swing) return at * second;
     const beat = Math.floor(at / 12) * 12;
     const into = at - beat;
-    return (beat + (into <= 6 ? (into * 8) / 6 : 8 + ((into - 6) * 4) / 6)) * second;
+    return (
+      (beat + (into <= 6 ? (into * 8) / 6 : 8 + ((into - 6) * 4) / 6)) * second
+    );
   }
   /** The musician chose one instrument's page: nothing guessed (no separated part) adds a staff to it. */
-  const chosenOne = () => ["line", "chords", "piano"].includes($("layout").value);
+  const chosenOne = () =>
+    ["line", "chords", "piano"].includes($("layout").value);
   /** How the page is laid out: the musician's choice, or one instrument playing chords when a separation found one. */
-  const laidOut = () => (single && $("layout").value === "auto" ? "chords" : $("layout").value);
+  const laidOut = () =>
+    single && $("layout").value === "auto" ? "chords" : $("layout").value;
   /** The notes must be heard again for the page chosen: the whole recording for one instrument, each part for a band. */
-  const hearAgain = () => lab.media.stems.status === "ready" && (chosenOne() ? !whole : !stemLines && !single);
+  const hearAgain = () =>
+    lab.media.stems.status === "ready" &&
+    (chosenOne() ? !whole : !stemLines && !single);
 
   // ---------- What is kept: the page as this musician likes it, and each song's own fixes ----------
   const KEPT = ["chord-style", "paper-size"];
@@ -1253,9 +1485,15 @@
     .load()
     .then((data) => {
       if (!data || typeof data !== "object") return;
-      saved = { ...data, songs: data.songs && typeof data.songs === "object" ? data.songs : {} };
-      for (const id of KEPT) if ([...$(id).options].some((o) => o.value === saved[id])) $(id).value = saved[id];
-      for (const id of KEPT_BOXES) if (typeof saved[id] === "boolean") $(id).checked = saved[id];
+      saved = {
+        ...data,
+        songs: data.songs && typeof data.songs === "object" ? data.songs : {},
+      };
+      for (const id of KEPT)
+        if ([...$(id).options].some((o) => o.value === saved[id]))
+          $(id).value = saved[id];
+      for (const id of KEPT_BOXES)
+        if (typeof saved[id] === "boolean") $(id).checked = saved[id];
       // A song opened before the answer came: its fixes and its page now.
       if (current && recall()) relayout();
       else if (score) refresh();
@@ -1290,8 +1528,21 @@
         },
         at: Date.now(),
       };
-      const newest = Object.keys(saved.songs).sort((a, b) => (saved.songs[b].at || 0) - (saved.songs[a].at || 0));
+      const newest = Object.keys(saved.songs).sort(
+        (a, b) => (saved.songs[b].at || 0) - (saved.songs[a].at || 0),
+      );
       for (const id of newest.slice(40)) delete saved.songs[id];
+      // A save over the limit (100,000 bytes) is refused whole, and every other setting with it: the taps
+      // of the songs opened longest ago go first (the song is then read as heard again).
+      for (
+        let i = newest.length - 1;
+        i > 0 && JSON.stringify(saved).length > 80000;
+        i--
+      ) {
+        const old = saved.songs[newest[i]];
+        if (old && old.fix && old.fix.taps && old.fix.taps.length)
+          old.fix = { ...old.fix, taps: [], one: null, scale: 1 };
+      }
     }
     Promise.resolve(lab.save(saved)).catch(quiet);
   }
@@ -1306,24 +1557,38 @@
       shift: Number.isInteger(was.shift) ? was.shift : 0,
       // Songs kept before the taps have none.
       taps: cleanTaps(was.taps),
-      one: typeof was.one === "number" && Number.isFinite(was.one) && was.one >= 0 ? was.one : null,
+      one:
+        typeof was.one === "number" && Number.isFinite(was.one) && was.one >= 0
+          ? was.one
+          : null,
       scale: SCALES.includes(was.scale) ? was.scale : 1,
     };
     run = null;
     $("choose-meter").value = fix.meter;
-    if (typeof mine.title === "string" && mine.title.trim()) $("title").value = mine.title.slice(0, 80);
-    if (typeof mine.composer === "string") $("composer").value = mine.composer.slice(0, 60);
-    if (mine.capo >= 0 && mine.capo <= 7) $("capo").value = String(Math.round(mine.capo));
-    if ([...$("layout").options].some((o) => o.value === mine.layout)) $("layout").value = mine.layout;
-    if (mine.strums === "each" || mine.strums === "held") $("strums").value = mine.strums;
+    if (typeof mine.title === "string" && mine.title.trim())
+      $("title").value = mine.title.slice(0, 80);
+    if (typeof mine.composer === "string")
+      $("composer").value = mine.composer.slice(0, 60);
+    if (mine.capo >= 0 && mine.capo <= 7)
+      $("capo").value = String(Math.round(mine.capo));
+    if ([...$("layout").options].some((o) => o.value === mine.layout))
+      $("layout").value = mine.layout;
+    if (mine.strums === "each" || mine.strums === "held")
+      $("strums").value = mine.strums;
     if (mine.staves && typeof mine.staves === "object")
       for (const [name, id] of Object.entries(STAVES))
-        if (typeof mine.staves[name] === "boolean") $(id).checked = mine.staves[name];
+        if (typeof mine.staves[name] === "boolean")
+          $(id).checked = mine.staves[name];
     $("file").textContent = title();
     return true;
   }
   /** The staves checkboxes, by the names a song's settings keep them under. */
-  const STAVES = { melody: "want-melody", bass: "want-bass", other: "want-other", drums: "want-drums" };
+  const STAVES = {
+    melody: "want-melody",
+    bass: "want-bass",
+    other: "want-other",
+    drums: "want-drums",
+  };
   /** A new song's page as it starts: worked out, with every staff (a routine's preset still chooses the lines). */
   function pageAsNew() {
     $("layout").value = "auto";
@@ -1353,15 +1618,23 @@
         stems: true,
         compact: !playerShown,
         loop: false,
-        prompt: open === "record" ? "Record yourself, then press Stop" : "Open a song you have",
+        prompt:
+          open === "record"
+            ? "Record yourself, then press Stop"
+            : "Open a song you have",
         ...more,
       })
       .catch((error) => {
-        $("start-help").textContent = message(error, "Couldn't open that here.");
+        $("start-help").textContent = message(
+          error,
+          "Couldn't open that here.",
+        );
       });
   };
   $("open").addEventListener("click", () => offer("file"));
-  $("record").addEventListener("click", () => offer("record", { record: true }));
+  $("record").addEventListener("click", () =>
+    offer("record", { record: true }),
+  );
   // Apps that open at once also list the musician's takes, loops and files (the tool never sees the list).
   $("saved").hidden = !lab.media.canOpen;
   $("saved").addEventListener("click", () => offer("saved"));
@@ -1372,7 +1645,9 @@
     if (link) offer("link", { link });
     else $("link").focus();
   });
-  $("stop-recording").addEventListener("click", () => lab.media.stopRecording());
+  $("stop-recording").addEventListener("click", () =>
+    lab.media.stopRecording(),
+  );
   $("another").addEventListener("click", () => {
     choosing = true;
     expecting = false;
@@ -1399,7 +1674,9 @@
     $("link-form").hidden = recording || !lab.media.canOpenLink;
     $("recording-now").hidden = !recording;
     $("back-to-song").hidden = !state.loaded || recording;
-    if (recording) $("recording-time").textContent = `Recording ${clock(state.recording.seconds)}`;
+    if (recording)
+      $("recording-time").textContent =
+        `Recording ${clock(state.recording.seconds)}`;
     // A recording made from a link is never saved or exported.
     $("save-toggle").hidden = state.source === "link";
     if (state.source === "link" && screen === "save") show("");
@@ -1432,7 +1709,10 @@
     draw();
   }
   function progress(fraction, text) {
-    $("progress").style.setProperty("--lab-progress", `${Math.round(fraction * 100)}%`);
+    $("progress").style.setProperty(
+      "--lab-progress",
+      `${Math.round(fraction * 100)}%`,
+    );
     if ($("status").textContent !== text) say(text);
     $("percent").textContent = `${Math.round(fraction * 100)}%`;
   }
@@ -1472,7 +1752,8 @@
           const heard = await lab.media.analyze({
             from: 0,
             to,
-            onProgress: (f) => late() || progress(f * 0.3, "Finding the beat and the chords…"),
+            onProgress: (f) =>
+              late() || progress(f * 0.3, "Finding the beat and the chords…"),
           });
           if (late()) return;
           analysis = heard;
@@ -1505,13 +1786,19 @@
   /** The notes: the whole song in one go, or each separated part on its own. `base`: how far the bar is. */
   async function hearNotes(to, late, base) {
     const at = (fraction) => base + (1 - base) * fraction;
-    const step = (from, share, text) => (f) => late() || progress(at(from + share * f), text);
+    const step = (from, share, text) => (f) =>
+      late() || progress(at(from + share * f), text);
     // Not separated, or the musician chose one instrument's page: the whole recording at once. (A separated
     // song's parts are kept for a band page; listening to them is untouched.)
     const separated = lab.media.stems.status === "ready";
     if (!separated || chosenOne()) {
       progress(at(0), "Writing down the notes…");
-      const heard = await lab.media.transcribe({ from: 0, to, lines: true, onProgress: step(0, 1, "Writing down the notes…") });
+      const heard = await lab.media.transcribe({
+        from: 0,
+        to,
+        lines: true,
+        onProgress: step(0, 1, "Writing down the notes…"),
+      });
       if (late()) return;
       notes = heard.notes;
       lines = heard.lines || null;
@@ -1525,7 +1812,13 @@
     const hearPart = async (stem, from, share) => {
       const text = `Writing down the ${PARTS[stem]}…`;
       progress(at(from), text);
-      const heard = await lab.media.transcribe({ from: 0, to, stem, lines: true, onProgress: step(from, share, text) });
+      const heard = await lab.media.transcribe({
+        from: 0,
+        to,
+        stem,
+        lines: true,
+        onProgress: step(from, share, text),
+      });
       if (typeof heard.level === "number") partLevels[stem] = heard.level;
       part[stem] = heard.lines ? heard.lines.solo : heard.notes;
     };
@@ -1550,7 +1843,12 @@
       single = true;
       const text = "Writing down the notes…";
       progress(at(1 / 3), text);
-      const heard = await lab.media.transcribe({ from: 0, to, lines: true, onProgress: step(1 / 3, 2 / 3, text) });
+      const heard = await lab.media.transcribe({
+        from: 0,
+        to,
+        lines: true,
+        onProgress: step(1 / 3, 2 / 3, text),
+      });
       if (late()) return;
       notes = heard.notes;
       lines = heard.lines || null;
@@ -1581,7 +1879,9 @@
     $("wait").hidden = true;
     if (!score) {
       // Never a dead end: what happened, and what still works.
-      settle(`${troubles[0] || "No clear notes or chords were heard."} You can still play, slow down and loop it, or listen again from Settings.`);
+      settle(
+        `${troubles[0] || "No clear notes or chords were heard."} You can still play, slow down and loop it, or listen again from Settings.`,
+      );
       draw();
       return;
     }
@@ -1602,8 +1902,12 @@
             : stemLines && !chosenOne()
               ? "Written down, each instrument from its own part: check it by ear."
               : "Written down from listening: check it by ear.",
-        state.duration > LIMIT ? `This is the first ${LIMIT / 60} minutes.` : "",
-      ].join(" ").trim(),
+        state.duration > LIMIT
+          ? `This is the first ${LIMIT / 60} minutes.`
+          : "",
+      ]
+        .join(" ")
+        .trim(),
     );
     drawParts();
     draw();
@@ -1612,8 +1916,16 @@
       `${title()} is written down: ${score.bars} bars${score.key ? `, ${score.key.name}` : ""}${staves > 1 ? `, ${staves} staves` : ""}.`,
     );
     lab.result({
-      summary: `${title()}: ${score.key ? score.key.name + ", " : ""}${score.tempo} BPM, ${score.bars} bars`.slice(0, 200),
-      measurements: { BPM: score.tempo, bars: score.bars, ...(map ? { sections: map.sections.length } : {}) },
+      summary:
+        `${title()}: ${score.key ? score.key.name + ", " : ""}${score.tempo} BPM, ${score.bars} bars`.slice(
+          0,
+          200,
+        ),
+      measurements: {
+        BPM: score.tempo,
+        bars: score.bars,
+        ...(map ? { sections: map.sections.length } : {}),
+      },
     });
   }
   $("again").addEventListener("click", () => listen());
@@ -1621,7 +1933,11 @@
     stopListening();
     stopped = true;
     $("wait").hidden = true;
-    settle(score ? "Stopped. These are the chords; Listen again in Settings writes the notes too." : "Stopped. Press Listen again in Settings to start over.");
+    settle(
+      score
+        ? "Stopped. These are the chords; Listen again in Settings writes the notes too."
+        : "Stopped. Press Listen again in Settings to start over.",
+    );
     draw();
   });
 
@@ -1637,7 +1953,12 @@
   /** The player's Transpose moves the notes as it moves the sound. */
   function moved(list) {
     const shift = Math.round(state.transpose || 0);
-    return shift && list ? list.map((n) => ({ ...n, midi: Math.max(0, Math.min(127, n.midi + shift)) })) : list;
+    return shift && list
+      ? list.map((n) => ({
+          ...n,
+          midi: Math.max(0, Math.min(127, n.midi + shift)),
+        }))
+      : list;
   }
 
   async function write() {
@@ -1666,7 +1987,13 @@
       // Beats the musician tapped along with the song are known beats: the rest of the song follows them, and
       // they set the tempo. Otherwise the tempo they chose, if any.
       ...(tapped
-        ? { grid: { beats: tapped.beats, loose: 0.045, downbeats: fix.one === null ? [] : [fix.one] } }
+        ? {
+            grid: {
+              beats: tapped.beats,
+              loose: 0.045,
+              downbeats: fix.one === null ? [] : [fix.one],
+            },
+          }
         : fix.tempo
           ? { tempo: fix.tempo }
           : {}),
@@ -1674,36 +2001,68 @@
       ...(fix.shift ? { shift: fix.shift } : {}),
       // `struck`: the notes whose attacks are sure, for writing each strum (apps from before it send none).
       ...(lines
-        ? { lines: { solo: moved(lines.solo), melody: moved(lines.melody), bass: moved(lines.bass), ...(lines.struck ? { struck: moved(lines.struck) } : {}) } }
+        ? {
+            lines: {
+              solo: moved(lines.solo),
+              melody: moved(lines.melody),
+              bass: moved(lines.bass),
+              ...(lines.struck ? { struck: moved(lines.struck) } : {}),
+            },
+          }
         : {}),
       ...(stemmed
         ? {
             melodyNotes: moved(stemLines.melody),
             bassNotes: moved(stemLines.bass),
-            ...(stemLines.other.length && $("want-other").checked ? { otherNotes: moved(stemLines.other) } : {}),
+            ...(stemLines.other.length && $("want-other").checked
+              ? { otherNotes: moved(stemLines.other) }
+              : {}),
             // The drums set the bars whether or not their part is written.
             drums: stemLines.drums,
             ...($("want-drums").checked ? {} : { drumPart: false }),
           }
         : {}),
     });
-    score = written.bars && (written.chords.length || written.parts.some((p) => p.notes.length)) ? written : null;
+    score =
+      written.bars &&
+      (written.chords.length || written.parts.some((p) => p.notes.length))
+        ? written
+        : null;
     // The two staves, by the names they have on the page.
     $("strums-choice").hidden = laid !== "chords";
-    $("melody-name").textContent = laid === "chords" ? "Upper staff" : laid === "piano" ? "Right hand" : "Melody";
-    $("bass-name").textContent = laid === "chords" ? "Lower staff" : laid === "piano" ? "Left hand" : "Bass";
-    const looped = loopFrom >= 0 ? [barTimes[loopFrom], barTimes[loopTo]] : null;
+    $("melody-name").textContent =
+      laid === "chords"
+        ? "Upper staff"
+        : laid === "piano"
+          ? "Right hand"
+          : "Melody";
+    $("bass-name").textContent =
+      laid === "chords"
+        ? "Lower staff"
+        : laid === "piano"
+          ? "Left hand"
+          : "Bass";
+    const looped =
+      loopFrom >= 0 ? [barTimes[loopFrom], barTimes[loopTo]] : null;
     // The loop is laid again on the new bars below: until then the Loop choice must not read it as gone.
     if (looped) loopSetAt = performance.now();
     refresh();
     // The bars may have moved under a loop: it stays on the same stretch of the recording.
     if (looped && score && barTimes.length > 1) {
       const nearest = (time) =>
-        barTimes.reduce((best, t, i) => (Math.abs(t - time) < Math.abs(barTimes[best] - time) ? i : best), 0);
+        barTimes.reduce(
+          (best, t, i) =>
+            Math.abs(t - time) < Math.abs(barTimes[best] - time) ? i : best,
+          0,
+        );
       const from = Math.min(nearest(looped[0]), score.bars - 1);
       const to = Math.max(from + 1, nearest(looped[1]));
       const same = from === loopFrom && to === loopTo;
-      if (!same || Math.abs(barTimes[from] - looped[0]) > 0.03 || Math.abs(barTimes[to] - looped[1]) > 0.03)
+      if (
+        !same ||
+        Math.abs(barTimes[from] - looped[0]) > 0.03 ||
+        Math.abs(barTimes[to] - looped[1]) > 0.03
+      )
         loopBars(from, to, false).catch(quiet);
     }
   }
@@ -1717,13 +2076,19 @@
     if (score) {
       $("wait").hidden = true;
       const capo = Number($("capo").value);
-      $("key").textContent = (score.key ? pretty(score.key.name) : "Key not clear") + (capo ? `, capo ${capo}` : "");
+      $("key").textContent =
+        (score.key ? pretty(score.key.name) : "Key not clear") +
+        (capo ? `, capo ${capo}` : "");
       $("tempo").textContent = `${score.tempo} BPM`;
       $("meter").textContent = `${score.meter.beats}/${score.meter.beatType}`;
-      $("bars").textContent = `${score.bars} ${score.bars === 1 ? "bar" : "bars"}`;
+      $("bars").textContent =
+        `${score.bars} ${score.bars === 1 ? "bar" : "bars"}`;
       // Only when the player must retune to play along.
       const cents = analysis ? Math.round(analysis.tuning) : 0;
-      $("tuning").textContent = Math.abs(cents) < 5 ? "" : ` · ${Math.abs(cents)} cents ${cents > 0 ? "sharp" : "flat"}`;
+      $("tuning").textContent =
+        Math.abs(cents) < 5
+          ? ""
+          : ` · ${Math.abs(cents)} cents ${cents > 0 ? "sharp" : "flat"}`;
       const fixable = !!notes && pitched();
       $("half").disabled = !fixable || score.tempo < 50;
       $("double").disabled = !fixable || score.tempo > 200;
@@ -1737,15 +2102,32 @@
   function available() {
     const notesToo = pitched();
     // The timing can only be fixed against notes that were heard.
-    for (const id of ["half", "double", "tap", "choose-meter", "bar-back", "bar-on", "bar-here", "as-heard"])
+    for (const id of [
+      "half",
+      "double",
+      "tap",
+      "choose-meter",
+      "bar-back",
+      "bar-on",
+      "bar-here",
+      "as-heard",
+    ])
       $(id).disabled = !notes || !notesToo;
     if (!notes || !notesToo)
       $("fix-status").textContent = working
         ? "The timing can be fixed once the notes are written down."
         : "The timing can only be fixed against notes that were heard.";
-    else if (/^The timing can/.test($("fix-status").textContent)) $("fix-status").textContent = "";
+    else if (/^The timing can/.test($("fix-status").textContent))
+      $("fix-status").textContent = "";
     $("save-chart").disabled = !shown || !shown.chords.length;
-    for (const id of ["save-lead", "save-score", "save-xml", "save-midi", "save-midi-played"]) $(id).disabled = !notesToo;
+    for (const id of [
+      "save-lead",
+      "save-score",
+      "save-xml",
+      "save-midi",
+      "save-midi-played",
+    ])
+      $(id).disabled = !notesToo;
     $("loop").disabled = !score;
   }
 
@@ -1770,7 +2152,11 @@
     "7sus4": ["sus4", "7sus4"],
     aug: ["aug", "+"],
   };
-  const pretty = (text) => text.replace(/([A-G])b/g, "$1♭").replace(/b(?=\d)/g, "♭").replace(/#/g, "♯");
+  const pretty = (text) =>
+    text
+      .replace(/([A-G])b/g, "$1♭")
+      .replace(/b(?=\d)/g, "♭")
+      .replace(/#/g, "♯");
   /** The chord as it sounds: whole, or the plain chord under it (C for Cmaj7 and C6, Am for Am7) without its bass note. */
   function sounding(text) {
     if (!$("simple").checked) return text;
@@ -1784,7 +2170,15 @@
   };
   /** How a chord's name is drawn on screen. */
   const face = (text) =>
-    pretty($("chord-style").value === "jazz" ? text.replace(CHORD, (all, root, kind, bass = "") => root + (KINDS[kind]?.[1] ?? kind) + bass) : text);
+    pretty(
+      $("chord-style").value === "jazz"
+        ? text.replace(
+            CHORD,
+            (all, root, kind, bass = "") =>
+              root + (KINDS[kind]?.[1] ?? kind) + bass,
+          )
+        : text,
+    );
 
   function rename() {
     if (!score) {
@@ -1810,12 +2204,22 @@
     if (score.timeOf) {
       let last = 0;
       for (let b = 0; b <= score.bars; b++) {
-        last = Math.max(last, Math.min(state.duration || Infinity, score.timeOf(b * perBar())));
+        last = Math.max(
+          last,
+          Math.min(state.duration || Infinity, score.timeOf(b * perBar())),
+        );
         barTimes.push(last);
       }
     }
-    const starts = score.sections.filter((s) => s.bar >= 0 && s.bar < score.bars);
-    if (!starts.length || starts[0].bar > 0) groups.push({ label: "", from: 0, to: starts.length ? starts[0].bar : score.bars });
+    const starts = score.sections.filter(
+      (s) => s.bar >= 0 && s.bar < score.bars,
+    );
+    if (!starts.length || starts[0].bar > 0)
+      groups.push({
+        label: "",
+        from: 0,
+        to: starts.length ? starts[0].bar : score.bars,
+      });
     starts.forEach((s, i) => {
       const to = i + 1 < starts.length ? starts[i + 1].bar : score.bars;
       if (to > s.bar) groups.push({ label: s.label, from: s.bar, to });
@@ -1842,7 +2246,12 @@
       if (root && mode) {
         const name = `${pretty(lab.patterns.transposeChord(root, n - at))}${mode === "minor" ? "m" : ""}`;
         option.textContent = n ? `${name} (${steps})` : name;
-        option.setAttribute("aria-label", n ? `${name.replace(/m$/, "")} ${mode}, ${n > 0 ? "up" : "down"} ${Math.abs(n)}` : `${name.replace(/m$/, "")} ${mode}, as recorded`);
+        option.setAttribute(
+          "aria-label",
+          n
+            ? `${name.replace(/m$/, "")} ${mode}, ${n > 0 ? "up" : "down"} ${Math.abs(n)}`
+            : `${name.replace(/m$/, "")} ${mode}, as recorded`,
+        );
       } else option.textContent = n ? steps : "As heard";
     }
     // And the capo choices by the key whose shapes they give: "Fret 3: play in A major".
@@ -1850,18 +2259,24 @@
       const fret = Number(option.value);
       if (!fret) continue;
       option.textContent =
-        root && mode ? `Fret ${fret}: play in ${pretty(lab.patterns.transposeChord(root, -fret))} ${mode}` : `Fret ${fret}`;
+        root && mode
+          ? `Fret ${fret}: play in ${pretty(lab.patterns.transposeChord(root, -fret))} ${mode}`
+          : `Fret ${fret}`;
     }
   }
 
   // ---------- The page: what is written, or the screen in its place ----------
   /** A page of notes with none to show says why, instead of staying empty. */
   function pendingText() {
-    if (working) return "Writing down the notes… This page fills in as soon as they are heard.";
-    if (stopped) return "Stopped before the notes were written down. Listen again, in Settings, writes them.";
+    if (working)
+      return "Writing down the notes… This page fills in as soon as they are heard.";
+    if (stopped)
+      return "Stopped before the notes were written down. Listen again, in Settings, writes them.";
     // The app's own sentence for what went wrong, never a page that only looks empty.
-    if (noteTrouble) return `${noteTrouble} Listen again, in Settings, tries once more.`;
-    if (score) return "No notes were clear enough to write down. The chords are under Chords.";
+    if (noteTrouble)
+      return `${noteTrouble} Listen again, in Settings, tries once more.`;
+    if (score)
+      return "No notes were clear enough to write down. The chords are under Chords.";
     return "Nothing was clear enough to write down.";
   }
   async function draw() {
@@ -1884,10 +2299,22 @@
     $("pane-tools").hidden = !!screen || view === "chords" || !noted;
     drawOffer();
     // What is written stops playing when its page is left.
-    if (screen || (chart && view !== "lead") || ($("sheet").playing && view !== "score")) stopScore();
+    if (
+      screen ||
+      (chart && view !== "lead") ||
+      ($("sheet").playing && view !== "score")
+    )
+      stopScore();
     else drawSource();
     if (page && view === "chords") drawGrid();
-    if (!page || !score || !noted || view === "chords" || drawn[view] === version) return;
+    if (
+      !page ||
+      !score ||
+      !noted ||
+      view === "chords" ||
+      drawn[view] === version
+    )
+      return;
     try {
       if (view === "score") {
         await loadScore();
@@ -1901,7 +2328,10 @@
       for (let i = 0; i < pages.pages; i++) {
         const img = document.createElement("img");
         if (!i) img.id = "page";
-        img.alt = `${title()}, lead sheet, page ${i + 1} of ${pages.pages}: ${shown.chords.slice(0, 16).map((c) => c.text).join(" ")}`;
+        img.alt = `${title()}, lead sheet, page ${i + 1} of ${pages.pages}: ${shown.chords
+          .slice(0, 16)
+          .map((c) => c.text)
+          .join(" ")}`;
         img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(pages.svg(i))}`;
         box.append(img);
       }
@@ -1917,7 +2347,9 @@
     if (drawn.score === at) return;
     const xml = lab.notation.toMusicXML(shown);
     const names = shown.parts.map((p) => p.name);
-    loading = loading.catch(quiet).then(() => (at === version ? $("sheet").load(xml) : null));
+    loading = loading
+      .catch(quiet)
+      .then(() => (at === version ? $("sheet").load(xml) : null));
     await loading;
     if (at !== version) return;
     drawn.score = at;
@@ -1931,7 +2363,9 @@
       view: kind,
       size: $("paper-size").value,
       chordStyle: $("chord-style").value,
-      ...($("composer").value.trim() ? { composer: $("composer").value.trim() } : {}),
+      ...($("composer").value.trim()
+        ? { composer: $("composer").value.trim() }
+        : {}),
       ...(capo ? { transpose: `Capo ${capo}` } : {}),
     });
   };
@@ -1945,7 +2379,8 @@
     draw().then(follow);
     if (screen) lab.announce(SCREENS[screen]);
   }
-  for (const name of Object.keys(SCREENS)) $(`${name}-toggle`).addEventListener("click", () => show(name));
+  for (const name of Object.keys(SCREENS))
+    $(`${name}-toggle`).addEventListener("click", () => show(name));
   $("done").addEventListener("click", () => {
     const from = $(`${screen}-toggle`);
     show("");
@@ -1976,13 +2411,20 @@
 
   // ---------- What is written, played: the lead sheet as its tune over its chords, the score as its staves ----------
   /** On this page Play plays what is written on it (not the recording). */
-  const writtenHere = () => !screen && (view === "lead" || view === "score") && pitched() && hearWritten[view];
+  const writtenHere = () =>
+    !screen &&
+    (view === "lead" || view === "score") &&
+    pitched() &&
+    hearWritten[view];
   let chart = null; // the lead sheet playing: { timer }
   const playingWritten = () => !!chart || !!$("sheet").playing;
   function drawSource() {
     const written = writtenHere();
     for (const button of $("source").querySelectorAll("button"))
-      button.setAttribute("aria-pressed", String((button.dataset.source === "written") === written));
+      button.setAttribute(
+        "aria-pressed",
+        String((button.dataset.source === "written") === written),
+      );
     $("transport").classList.toggle("written", written || playingWritten());
     $("play").playing = state.playing || playingWritten();
   }
@@ -2000,29 +2442,57 @@
    * (and again on every bar it lasts), at the written tempo and at the player's speed.
    */
   async function playChart() {
-    const tune = shown.parts.find((part) => part.notes.length && part.name !== "Drums");
+    const tune = shown.parts.find(
+      (part) => part.notes.length && part.name !== "Drums",
+    );
     const rate = state.rate > 0 ? state.rate : 1;
     const tick = 60 / ((score.tempo || 120) * 12 * rate); // seconds in a tick: 12 ticks to a quarter note
     const bar = perBar();
     const end = score.bars * bar;
-    const first = Math.min(0, ...(tune ? tune.notes.map((note) => note.start) : [0]));
+    const first = Math.min(
+      0,
+      ...(tune ? tune.notes.map((note) => note.start) : [0]),
+    );
     // Seconds from the first sound to a tick, and between two ticks: swung eighths played swung.
     const swing = !!score.swing && score.meter.beatType === 4;
-    const when = (at) => writtenSeconds(at, tick, swing) - writtenSeconds(first, tick, swing);
+    const when = (at) =>
+      writtenSeconds(at, tick, swing) - writtenSeconds(first, tick, swing);
     const lasts = (at, length) => when(at + length) - when(at);
     const events = [];
     for (const note of tune ? tune.notes : [])
-      events.push({ at: note.start, play: (time) => lab.sound.note(note.midi, Math.max(0.08, lasts(note.start, note.length)), time, { velocity: 0.85 }) });
+      events.push({
+        at: note.start,
+        play: (time) =>
+          lab.sound.note(
+            note.midi,
+            Math.max(0.08, lasts(note.start, note.length)),
+            time,
+            { velocity: 0.85 },
+          ),
+      });
     shown.chords.forEach((chord, i) => {
       const name = /^[A-G]/.test(chord.text) ? chord.text.split("/")[0] : "";
       if (!name) return;
-      const until = Math.min(end, shown.chords[i + 1] ? shown.chords[i + 1].start : end);
+      const until = Math.min(
+        end,
+        shown.chords[i + 1] ? shown.chords[i + 1].start : end,
+      );
       // Struck where it is written, then on each bar line while it lasts.
-      for (let at = chord.start; at < until; at = (Math.floor(at / bar) + 1) * bar) {
+      for (
+        let at = chord.start;
+        at < until;
+        at = (Math.floor(at / bar) + 1) * bar
+      ) {
         const length = Math.min(until, (Math.floor(at / bar) + 1) * bar) - at;
         events.push({
           at,
-          play: (time) => lab.sound.chord(name, Math.max(0.2, lasts(at, length) * 0.95), time, { octave: 3, instrument: "electric-piano", velocity: 0.5 }),
+          play: (time) =>
+            lab.sound.chord(
+              name,
+              Math.max(0.2, lasts(at, length) * 0.95),
+              time,
+              { octave: 3, instrument: "electric-piano", velocity: 0.5 },
+            ),
         });
       }
     });
@@ -2040,7 +2510,10 @@
     const feed = () => {
       if (chart !== run) return;
       const now = lab.clock.now();
-      while (next < events.length && start + when(events[next].at) < now + 1.5) {
+      while (
+        next < events.length &&
+        start + when(events[next].at) < now + 1.5
+      ) {
         const event = events[next++];
         event.play(Math.max(now + 0.02, start + when(event.at)));
       }
@@ -2091,17 +2564,30 @@
     nowBar = -1;
     const loop = map && map.progression;
     $("progression").textContent = loop
-      ? `Main progression: ${loop.loop.map((bar) => bar.split(" ").map((c) => face(shape(sounding(c)))).join(" ")).join(" – ")}${map.key ? ` (${loop.numerals.replaceAll(" | ", " – ")} in ${pretty(map.key.name)})` : ""}`
+      ? `Main progression: ${loop.loop
+          .map((bar) =>
+            bar
+              .split(" ")
+              .map((c) => face(shape(sounding(c))))
+              .join(" "),
+          )
+          .join(
+            " – ",
+          )}${map.key ? ` (${loop.numerals.replaceAll(" | ", " – ")} in ${pretty(map.key.name)})` : ""}`
       : "";
     if (!shown) return;
     if (!shown.chords.length) {
-      $("progression").textContent = "No chords were clear enough to name. The bars are still here to jump and loop by.";
+      $("progression").textContent =
+        "No chords were clear enough to name. The bars are still here to jump and loop by.";
     }
     const per = perBar();
     const numerals = $("numerals").checked && score.key;
     // Each bar's chords, and the one still sounding as the bar begins.
     const inBar = Array.from({ length: shown.bars }, () => []);
-    for (const c of shown.chords) inBar[Math.max(0, Math.min(shown.bars - 1, Math.floor(c.start / per)))].push(c);
+    for (const c of shown.chords)
+      inBar[
+        Math.max(0, Math.min(shown.bars - 1, Math.floor(c.start / per)))
+      ].push(c);
     let carried = null;
     for (const g of groups) {
       if (g.label) {
@@ -2135,20 +2621,29 @@
         const list = inBar[b];
         const late = !list.length || list[0].start > b * per + 0.5;
         const said = [];
-        for (const c of [...(late && carried ? [{ ...carried, old: true }] : []), ...list]) {
+        for (const c of [
+          ...(late && carried ? [{ ...carried, old: true }] : []),
+          ...list,
+        ]) {
           const name = document.createElement("span");
           name.textContent = face(c.text);
           if (c.old) name.className = "carried";
           else said.push(face(c.text));
           names.append(name);
           const numeral = document.createElement("span");
-          numeral.textContent = numerals && !c.old ? lab.theory.romanNumeral(c.heard, score.key) : "";
+          numeral.textContent =
+            numerals && !c.old
+              ? lab.theory.romanNumeral(c.heard, score.key)
+              : "";
           roman.append(numeral);
         }
         if (names.childElementCount > 2) names.classList.add("many");
         cell.append(number, names);
         if (numerals) cell.append(roman);
-        cell.setAttribute("aria-label", `Bar ${b + 1}: ${said.join(", ") || (carried ? `still ${face(carried.text)}` : "no chord")}`);
+        cell.setAttribute(
+          "aria-label",
+          `Bar ${b + 1}: ${said.join(", ") || (carried ? `still ${face(carried.text)}` : "no chord")}`,
+        );
         if (list.length) carried = list[list.length - 1];
         row.append(cell);
         cells[b] = cell;
@@ -2164,7 +2659,9 @@
   });
   // The musician moved the page: it stays where they put it for a while.
   for (const type of ["wheel", "touchmove", "keydown"])
-    $("pane").addEventListener(type, () => (touched = performance.now()), { passive: true });
+    $("pane").addEventListener(type, () => (touched = performance.now()), {
+      passive: true,
+    });
 
   /** To a bar; with Loop on, the loop moves there too. */
   async function toBar(bar) {
@@ -2180,7 +2677,12 @@
     }
   }
   function barAt(time) {
-    if (!barTimes.length || time < barTimes[0] - 0.03 || time > barTimes[barTimes.length - 1] + 0.03) return -1;
+    if (
+      !barTimes.length ||
+      time < barTimes[0] - 0.03 ||
+      time > barTimes[barTimes.length - 1] + 0.03
+    )
+      return -1;
     let low = 0;
     let high = barTimes.length - 2;
     while (low < high) {
@@ -2200,19 +2702,36 @@
     const wave = $("wave");
     wave.setAttribute("aria-valuemax", String(Math.round(length)));
     wave.setAttribute("aria-valuenow", String(Math.round(state.time || 0)));
-    wave.setAttribute("aria-valuetext", `${clock(state.time || 0)} of ${clock(length)}`);
-    if (!dragging) $("wave-head").style.left = `${length ? Math.min(100, ((state.time || 0) / length) * 100) : 0}%`;
+    wave.setAttribute(
+      "aria-valuetext",
+      `${clock(state.time || 0)} of ${clock(length)}`,
+    );
+    if (!dragging)
+      $("wave-head").style.left =
+        `${length ? Math.min(100, ((state.time || 0) / length) * 100) : 0}%`;
     const part = partLoop();
     $("wave-loop").hidden = !part;
     if (part) {
       $("wave-loop").style.left = `${(state.start / length) * 100}%`;
-      $("wave-loop").style.width = `${((state.end - state.start) / length) * 100}%`;
+      $("wave-loop").style.width =
+        `${((state.end - state.start) / length) * 100}%`;
     }
-    choice($("speed"), String(state.rate || 1), `${Math.round((state.rate || 1) * 100)}%`);
+    choice(
+      $("speed"),
+      String(state.rate || 1),
+      `${Math.round((state.rate || 1) * 100)}%`,
+    );
     const shift = Math.round(state.transpose || 0);
-    choice($("shift-key"), String(shift), `${shift > 0 ? "+" : "−"}${Math.abs(shift)} semitones`);
+    choice(
+      $("shift-key"),
+      String(shift),
+      `${shift > 0 ? "+" : "−"}${Math.abs(shift)} semitones`,
+    );
     for (const button of $("focus").querySelectorAll("button"))
-      button.setAttribute("aria-pressed", String(button.dataset.focus === (state.focus || "full")));
+      button.setAttribute(
+        "aria-pressed",
+        String(button.dataset.focus === (state.focus || "full")),
+      );
     syncLoop();
     const bar = barAt(state.time || 0);
     if (bar === nowBar) return;
@@ -2222,17 +2741,26 @@
     if (!cell) return;
     cell.setAttribute("aria-current", "true");
     // Keep the bar that is playing on the page, unless the musician just moved it or another screen is up.
-    if (screen || view !== "chords" || performance.now() - touched < 4000) return;
+    if (screen || view !== "chords" || performance.now() - touched < 4000)
+      return;
     const pane = $("pane");
     const top = cell.offsetTop;
-    if (top < pane.scrollTop + 4 || top + cell.offsetHeight > pane.scrollTop + pane.clientHeight - 4)
-      pane.scrollTo({ top: Math.max(0, top - pane.clientHeight * 0.3), behavior: calm.matches ? "auto" : "smooth" });
+    if (
+      top < pane.scrollTop + 4 ||
+      top + cell.offsetHeight > pane.scrollTop + pane.clientHeight - 4
+    )
+      pane.scrollTo({
+        top: Math.max(0, top - pane.clientHeight * 0.3),
+        behavior: calm.matches ? "auto" : "smooth",
+      });
   }
   /** Shows a value the player holds in a select, adding it when it isn't one of the choices. */
   function choice(select, value, label) {
     if (performance.now() - setAt < 900) return;
     if (![...select.options].some((o) => o.value === value)) {
-      const extra = select.querySelector("[data-extra]") || select.appendChild(document.createElement("option"));
+      const extra =
+        select.querySelector("[data-extra]") ||
+        select.appendChild(document.createElement("option"));
       extra.dataset.extra = "";
       extra.value = value;
       extra.textContent = label;
@@ -2272,7 +2800,10 @@
   }
   function drag(event) {
     const box = $("wave").getBoundingClientRect();
-    const at = Math.max(0, Math.min(1, (event.clientX - box.left) / Math.max(1, box.width)));
+    const at = Math.max(
+      0,
+      Math.min(1, (event.clientX - box.left) / Math.max(1, box.width)),
+    );
     $("wave-head").style.left = `${at * 100}%`;
     seekSoon(at * (state.duration || 0));
   }
@@ -2285,11 +2816,27 @@
     drag(event);
   });
   $("wave").addEventListener("pointermove", (event) => dragging && drag(event));
-  for (const type of ["pointerup", "pointercancel"]) $("wave").addEventListener(type, () => (dragging = false));
-  const STEPS = { ArrowLeft: -5, ArrowRight: 5, ArrowDown: -5, ArrowUp: 5, PageDown: -15, PageUp: 15 };
+  for (const type of ["pointerup", "pointercancel"])
+    $("wave").addEventListener(type, () => (dragging = false));
+  const STEPS = {
+    ArrowLeft: -5,
+    ArrowRight: 5,
+    ArrowDown: -5,
+    ArrowUp: 5,
+    PageDown: -15,
+    PageUp: 15,
+  };
   $("wave").addEventListener("keydown", (event) => {
-    if (!state.duration || event.metaKey || event.ctrlKey || event.altKey) return;
-    const to = event.key === "Home" ? 0 : event.key === "End" ? state.duration : event.key in STEPS ? state.time + STEPS[event.key] : null;
+    if (!state.duration || event.metaKey || event.ctrlKey || event.altKey)
+      return;
+    const to =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? state.duration
+          : event.key in STEPS
+            ? state.time + STEPS[event.key]
+            : null;
     if (to === null) return;
     event.preventDefault();
     event.stopPropagation();
@@ -2297,10 +2844,22 @@
   });
   // Left and right arrows go back and forward wherever the keyboard is, as in a video player.
   document.addEventListener("keydown", (event) => {
-    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (
+      event.defaultPrevented ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.altKey
+    )
+      return;
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     if ($("stage").hidden || !state.duration) return;
-    if (event.target.closest && event.target.closest("input, select, textarea, [role=slider], lab-sheet, dialog")) return;
+    if (
+      event.target.closest &&
+      event.target.closest(
+        "input, select, textarea, [role=slider], lab-sheet, dialog",
+      )
+    )
+      return;
     // A page wider than its pane scrolls sideways with the arrows when the pane has the keyboard.
     const pane = event.target.closest && event.target.closest("#pane");
     if (pane && pane.scrollWidth > pane.clientWidth + 1) return;
@@ -2319,11 +2878,15 @@
     lab.media.setTranspose(Number(event.target.value)).catch(quiet);
   });
   for (const button of $("focus").querySelectorAll("button"))
-    button.addEventListener("click", () => lab.media.setFocus(button.dataset.focus).catch(quiet));
+    button.addEventListener("click", () =>
+      lab.media.setFocus(button.dataset.focus).catch(quiet),
+    );
 
   /** A loop on part of the song, this tool's or one set in the player. */
   const partLoop = () =>
-    !!state.loop && state.duration > 0 && (state.start > 0.05 || state.end < state.duration - 0.05);
+    !!state.loop &&
+    state.duration > 0 &&
+    (state.start > 0.05 || state.end < state.duration - 0.05);
   /** The bars a loop of this size takes from this bar. */
   function span(bar, size) {
     if (size === "section") {
@@ -2341,7 +2904,8 @@
     mark();
     const end = Math.max(barTimes[from] + 0.2, barTimes[to]);
     await lab.media.set({ start: barTimes[from], end, loop: true });
-    if (jump || state.time < barTimes[from] - 0.05 || state.time > end) await lab.media.seek(barTimes[from]);
+    if (jump || state.time < barTimes[from] - 0.05 || state.time > end)
+      await lab.media.seek(barTimes[from]);
   }
   async function unloop() {
     loopFrom = loopTo = -1;
@@ -2352,20 +2916,26 @@
   $("loop").addEventListener("change", (event) => {
     const size = event.target.value;
     touched = 0;
-    (size === "off" || size === "custom" || !barTimes.length ? unloop() : loopAt(Math.max(0, nowBar), size)).catch((error) =>
-      say(message(error, "Couldn't set the loop.")),
-    );
+    (size === "off" || size === "custom" || !barTimes.length
+      ? unloop()
+      : loopAt(Math.max(0, nowBar), size)
+    ).catch((error) => say(message(error, "Couldn't set the loop.")));
   });
   /** The bars in the loop, outlined. */
   function mark() {
-    cells.forEach((cell, b) => cell.classList.toggle("in-loop", b >= loopFrom && b < loopTo));
+    cells.forEach((cell, b) =>
+      cell.classList.toggle("in-loop", b >= loopFrom && b < loopTo),
+    );
   }
   /** The Loop choice says what the player does, whoever set it. */
   function syncLoop() {
     if (performance.now() - loopSetAt < 900) return;
     const select = $("loop");
     const part = partLoop();
-    if (loopFrom >= 0 && !(part && Math.abs(state.start - barTimes[loopFrom]) < 0.1)) {
+    if (
+      loopFrom >= 0 &&
+      !(part && Math.abs(state.start - barTimes[loopFrom]) < 0.1)
+    ) {
       loopFrom = loopTo = -1;
       mark();
     }
@@ -2383,13 +2953,20 @@
   // ---------- Fix timing: read again from the same notes, at once ----------
   /** The beats the musician's taps give (and half or double tempo of them), or null when there are too few. */
   function tappedBeats() {
-    if (!fix.taps.length || typeof lab.notation.beatsFromTaps !== "function") return null;
-    const read = readTapRuns(fix.taps, lab.notation.beatsFromTaps, fix.scale, fix.one);
+    if (!fix.taps.length || typeof lab.notation.beatsFromTaps !== "function")
+      return null;
+    const read = readTapRuns(
+      fix.taps,
+      lab.notation.beatsFromTaps,
+      fix.scale,
+      fix.one,
+    );
     return read.beats.length >= 3 ? read : null;
   }
   /** Write the song again with this fix; `lead` begins what the status says, `loud: false` skips the announcement. */
   function refit(change, { lead = "", loud = true } = {}) {
-    const moved = "shift" in change && change.shift !== fix.shift && !("meter" in change);
+    const moved =
+      "shift" in change && change.shift !== fix.shift && !("meter" in change);
     const chordsWere = score ? JSON.stringify(score.chords) : "";
     fix = { ...fix, ...change };
     $("choose-meter").value = fix.meter;
@@ -2406,7 +2983,9 @@
         // A chord a beat from a bar line is written on it, so a one-beat move shows in the notes alone.
         const same = moved && chordsWere === JSON.stringify(score.chords);
         now = `${score.tempo} beats a minute, ${score.meter.beats}/${score.meter.beatType}, ${score.bars} bars.${
-          same ? " The notes moved a beat; the chords still start their bars." : ""
+          same
+            ? " The notes moved a beat; the chords still start their bars."
+            : ""
         }`;
         $("fix-status").textContent = `Now ${now}`;
       }
@@ -2418,7 +2997,10 @@
     if (tappedBeats()) {
       const next = fix.scale * by;
       if (!SCALES.includes(next)) {
-        $("fix-status").textContent = by < 1 ? "That is as slow as the taps go." : "That is as fast as the taps go.";
+        $("fix-status").textContent =
+          by < 1
+            ? "That is as slow as the taps go."
+            : "That is as fast as the taps go.";
         return;
       }
       refit({ scale: next });
@@ -2426,8 +3008,12 @@
   }
   $("half").addEventListener("click", () => scaleTempo(0.5));
   $("double").addEventListener("click", () => scaleTempo(2));
-  $("choose-meter").addEventListener("change", (event) => refit({ meter: event.target.value, shift: 0 }));
-  $("bar-back").addEventListener("click", () => refit({ shift: fix.shift - 1 }));
+  $("choose-meter").addEventListener("change", (event) =>
+    refit({ meter: event.target.value, shift: 0 }),
+  );
+  $("bar-back").addEventListener("click", () =>
+    refit({ shift: fix.shift - 1 }),
+  );
   $("bar-on").addEventListener("click", () => refit({ shift: fix.shift + 1 }));
   $("as-heard").addEventListener("click", () => {
     run = null;
@@ -2451,14 +3037,20 @@
   function heardAt(at) {
     if (!state.playing) return state.time || 0;
     const place = songClock.at(at);
-    return (place === null ? state.time || 0 : place) - outputDelay() * (state.rate || 1);
+    return (
+      (place === null ? state.time || 0 : place) -
+      outputDelay() * (state.rate || 1)
+    );
   }
   // The bar line goes to the beat nearest the place the song is at: pause on a beat 1, then press.
   $("bar-here").addEventListener("click", () => {
     if (!score || !score.timeOf) return;
     // Beats the musician tapped: the bar starts at the beat nearest this place, whatever the beats before it.
     if (tappedBeats()) {
-      const one = Math.max(0, Math.round(heardAt(performance.now()) * 1000) / 1000);
+      const one = Math.max(
+        0,
+        Math.round(heardAt(performance.now()) * 1000) / 1000,
+      );
       refit({ one, shift: 0 }, { lead: `A bar starts at ${clock(one)}.` });
       return;
     }
@@ -2471,7 +3063,9 @@
       else high = mid;
     }
     const inBar = perBar() / perBeat();
-    const beat = Math.round((((low % perBar()) + perBar()) % perBar()) / perBeat()) % inBar;
+    const beat =
+      Math.round((((low % perBar()) + perBar()) % perBar()) / perBeat()) %
+      inBar;
     if (!beat) {
       $("fix-status").textContent = "A bar line is already here.";
       return;
@@ -2493,16 +3087,24 @@
     try {
       do {
         fitAgain = false;
-        const read = readTapRuns(fix.taps, lab.notation.beatsFromTaps, fix.scale, fix.one);
+        const read = readTapRuns(
+          fix.taps,
+          lab.notation.beatsFromTaps,
+          fix.scale,
+          fix.one,
+        );
         if (read.dropped) {
           // A go too uneven to read is dropped; what was tapped before it stays.
           const mine = run ? run.taps : [];
-          const back = mine.some((t) => !read.rest.includes(t)) ? run.base : read.rest;
+          const back = mine.some((t) => !read.rest.includes(t))
+            ? run.base
+            : read.rest;
           run = null;
           fix = { ...fix, taps: back };
           keep();
           await write();
-          $("fix-status").textContent = "Those taps were too uneven to read. Try again.";
+          $("fix-status").textContent =
+            "Those taps were too uneven to read. Try again.";
           lab.announce("Those taps were too uneven to read. Try again.");
           return;
         }
@@ -2518,19 +3120,28 @@
     if (!state.playing) {
       run = null;
       if (fix.taps.length) {
-        $("fix-status").textContent = "Press Play and tap along with the song to add beats.";
+        $("fix-status").textContent =
+          "Press Play and tap along with the song to add beats.";
         return;
       }
-      if (quickTaps.length && at - quickTaps[quickTaps.length - 1] > 2500) quickTaps = [];
+      if (quickTaps.length && at - quickTaps[quickTaps.length - 1] > 2500)
+        quickTaps = [];
       quickTaps.push(at);
       if (quickTaps.length < 4) {
-        $("fix-status").textContent = `Press Play and tap along with the song for its beats, or tap ${4 - quickTaps.length} more here for the tempo.`;
+        $("fix-status").textContent =
+          `Press Play and tap along with the song for its beats, or tap ${4 - quickTaps.length} more here for the tempo.`;
         return;
       }
-      const gaps = quickTaps.slice(-8).map((t, i, all) => (i ? t - all[i - 1] : 0)).slice(1).sort((a, b) => a - b);
+      const gaps = quickTaps
+        .slice(-8)
+        .map((t, i, all) => (i ? t - all[i - 1] : 0))
+        .slice(1)
+        .sort((a, b) => a - b);
       const beat = gaps[gaps.length >> 1];
       // Tapped against a slowed song, and in quarter notes whatever the beat is.
-      const tempo = (60000 / beat / (state.rate || 1)) * (score.meter.beatType === 8 ? 1.5 : 1);
+      const tempo =
+        (60000 / beat / (state.rate || 1)) *
+        (score.meter.beatType === 8 ? 1.5 : 1);
       if (tempo > 25 && tempo < 320) refit({ tempo: Math.round(tempo) });
       return;
     }
@@ -2545,7 +3156,8 @@
     run.taps.push(t);
     run.last = at;
     if (run.taps.length < 6) {
-      $("fix-status").textContent = `Keep tapping along with the beat: ${6 - run.taps.length} more.`;
+      $("fix-status").textContent =
+        `Keep tapping along with the beat: ${6 - run.taps.length} more.`;
       return;
     }
     // This go over the taps already kept: it replaces them only where it overlaps them.
@@ -2553,10 +3165,12 @@
     fitTaps().catch(quiet);
   }
   // The press is read when it goes down (not when it comes up), and the button never takes the focus from Play.
-  let pressedAt = -1e9;
+  // A click follows every press a pointer or a key made: `seen` says this one was already read, however
+  // long the button was held.
+  let seen = false;
   const pressed = (event) => {
-    pressedAt = performance.now();
-    tapPress(event.timeStamp > 0 ? event.timeStamp : pressedAt);
+    seen = true;
+    tapPress(event.timeStamp > 0 ? event.timeStamp : performance.now());
   };
   $("tap").addEventListener("pointerdown", (event) => {
     if (event.button) return;
@@ -2565,13 +3179,21 @@
   });
   $("tap").addEventListener("mousedown", (event) => event.preventDefault());
   $("tap").addEventListener("keydown", (event) => {
-    if ((event.key !== "Enter" && event.key !== " ") || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (
+      (event.key !== "Enter" && event.key !== " ") ||
+      event.repeat ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.altKey
+    )
+      return;
     event.preventDefault();
     pressed(event);
   });
   // A press that neither of those saw (assistive technology): read when it arrives.
   $("tap").addEventListener("click", () => {
-    if (performance.now() - pressedAt > 1000) tapPress(performance.now());
+    if (!seen) tapPress(performance.now());
+    seen = false;
   });
 
   // ---------- Settings ----------
@@ -2600,12 +3222,21 @@
     $("player").setAttribute("aria-pressed", String(playerShown));
     $("markers").hidden = !playerShown || !map || !map.sections.length;
     await offer();
-    say(playerShown ? "The app's player is above the tool: markers, a loop between two marks, a gap and a speed trainer." : standing);
+    say(
+      playerShown
+        ? "The app's player is above the tool: markers, a loop between two marks, a gap and a speed trainer."
+        : standing,
+    );
   });
   $("markers").addEventListener("click", async () => {
     // The musician's own markers stay: the sections are added beside them.
-    const mine = (state.markers || []).filter((m) => !map.sections.some((s) => Math.abs(s.start - m.time) < 0.5));
-    const all = [...mine.map((m) => ({ time: m.time, name: m.name })), ...map.sections.map((s) => ({ time: s.start, name: s.label }))]
+    const mine = (state.markers || []).filter(
+      (m) => !map.sections.some((s) => Math.abs(s.start - m.time) < 0.5),
+    );
+    const all = [
+      ...mine.map((m) => ({ time: m.time, name: m.name })),
+      ...map.sections.map((s) => ({ time: s.start, name: s.label })),
+    ]
       .sort((a, b) => a.time - b.time)
       .slice(0, 100);
     await lab.media.set({ markers: all });
@@ -2628,13 +3259,19 @@
         await new Promise((resolve) => setTimeout(resolve, 1100));
         done = await lab.export({ name, type, data });
       }
-      $("save-status").textContent = done.saved ? `Saved ${done.name}.` : "Not saved.";
+      $("save-status").textContent = done.saved
+        ? `Saved ${done.name}.`
+        : "Not saved.";
     } catch (error) {
       $("save-status").textContent = message(error, "Couldn't save the file.");
     }
   }
-  $("save-chart").addEventListener("click", () => save("pdf", `${title()} chords`, async () => (await paper("chart")).pdf()));
-  $("save-lead").addEventListener("click", () => save("pdf", title(), async () => (await paper("lead")).pdf()));
+  $("save-chart").addEventListener("click", () =>
+    save("pdf", `${title()} chords`, async () => (await paper("chart")).pdf()),
+  );
+  $("save-lead").addEventListener("click", () =>
+    save("pdf", title(), async () => (await paper("lead")).pdf()),
+  );
   $("save-score").addEventListener("click", () =>
     save("pdf", `${title()} score`, async () => {
       // The score prints from the sheet it is drawn on: drawn out of sight while another screen is up.
@@ -2651,7 +3288,9 @@
       }
     }),
   );
-  $("save-xml").addEventListener("click", () => save("musicxml", title(), () => lab.notation.toMusicXML(shown)));
+  $("save-xml").addEventListener("click", () =>
+    save("musicxml", title(), () => lab.notation.toMusicXML(shown)),
+  );
   /**
    * The score as a MIDI file, from what the MusicXML is made of: as written (every note where the page has
    * it, with the score's meter and a bar for a pickup), or as played (when each note was played, over the
@@ -2659,12 +3298,25 @@
    */
   const midiSong = typeof lab.notation.toMidiSong === "function";
   function midi(played) {
-    if (midiSong) return lab.notation.toMidi(lab.notation.toMidiSong(shown, { performance: played }));
-    return lab.notation.toMidi({ bpm: shown.tempo || 120, title: shown.title, tracks: lab.notation.toMidiTracks(shown) });
+    if (midiSong)
+      return lab.notation.toMidi(
+        lab.notation.toMidiSong(shown, { performance: played }),
+      );
+    return lab.notation.toMidi({
+      bpm: shown.tempo || 120,
+      title: shown.title,
+      tracks: lab.notation.toMidiTracks(shown),
+    });
   }
-  $("save-midi-played").hidden = $("save-midi-played").nextElementSibling.hidden = !midiSong;
-  $("save-midi").addEventListener("click", () => save("midi", title(), () => midi(false)));
-  $("save-midi-played").addEventListener("click", () => save("midi", `${title()} as played`, () => midi(true)));
+  $("save-midi-played").hidden = $(
+    "save-midi-played",
+  ).nextElementSibling.hidden = !midiSong;
+  $("save-midi").addEventListener("click", () =>
+    save("midi", title(), () => midi(false)),
+  );
+  $("save-midi-played").addEventListener("click", () =>
+    save("midi", `${title()} as played`, () => midi(true)),
+  );
   /** The full score as it prints: drawn as pages for a moment, then back. */
   function scorePdf() {
     const sheet = $("sheet");
@@ -2689,7 +3341,8 @@
     const status = stems.status;
     const here = screen === "parts" || (!screen && view === "score");
     const canAsk = status === "ready-to-ask" || status === "asking";
-    $("offer").hidden = !here || status === "ready" || (status === "off" && !stems.message);
+    $("offer").hidden =
+      !here || status === "ready" || (status === "off" && !stems.message);
     $("parts-ask").hidden = !canAsk;
     $("parts-help").hidden = status === "off";
     $("parts-help").textContent =
@@ -2697,7 +3350,10 @@
         ? "Separating the song… about a minute, up to two for a long song. Then each part is written down by itself."
         : "Vocals, drums, bass and the other instruments each get a staff of their own in the score, and you can hear any part alone. The song is sent to Practice Lab's separation service for this and deleted there straight after.";
     $("parts-status").textContent =
-      stems.message || (status === "asking" ? "Press Separate the instruments in the app's player, above the tool." : "");
+      stems.message ||
+      (status === "asking"
+        ? "Press Separate the instruments in the app's player, above the tool."
+        : "");
     $("parts-status").hidden = !$("parts-status").textContent;
   }
   /** Instruments: the parts of a separated song, or until then a range of the whole song to bring out. */
@@ -2709,14 +3365,19 @@
     $("range").hidden = ready;
     // One instrument chosen has no drum or other staff to leave out.
     $("drums-choice").hidden = !ready || chosenOne();
-    $("other-choice").hidden = !ready || chosenOne() || !stemLines || !stemLines.other.length;
+    $("other-choice").hidden =
+      !ready || chosenOne() || !stemLines || !stemLines.other.length;
     if (!ready) return;
     // The player's own levels, when they were set somewhere else (its Instruments, with every control shown).
     const plays = (stem) => (alone ? stem === alone : !off.has(stem));
-    if (performance.now() - mixedAt > 900 && Object.keys(PARTS).some((stem) => stems.levels[stem] > 0 !== plays(stem))) {
+    if (
+      performance.now() - mixedAt > 900 &&
+      Object.keys(PARTS).some((stem) => stems.levels[stem] > 0 !== plays(stem))
+    ) {
       alone = "";
       off.clear();
-      for (const stem of Object.keys(PARTS)) if (!(stems.levels[stem] > 0)) off.add(stem);
+      for (const stem of Object.keys(PARTS))
+        if (!(stems.levels[stem] > 0)) off.add(stem);
     }
     $("one-note").hidden = !single;
     for (const track of $("hear").querySelectorAll(".track")) {
@@ -2724,10 +3385,15 @@
       // A part with nothing in it says so, and isn't offered to hear.
       const empty = partLevels[stem] < QUIET;
       track.classList.toggle("empty", empty);
-      for (const button of track.querySelectorAll("button")) button.disabled = empty;
+      for (const button of track.querySelectorAll("button"))
+        button.disabled = empty;
       track.classList.toggle("silent", !plays(stem));
-      track.querySelector("[data-solo]").setAttribute("aria-pressed", String(alone === stem));
-      track.querySelector("[data-mute]").setAttribute("aria-pressed", String(off.has(stem)));
+      track
+        .querySelector("[data-solo]")
+        .setAttribute("aria-pressed", String(alone === stem));
+      track
+        .querySelector("[data-mute]")
+        .setAttribute("aria-pressed", String(off.has(stem)));
     }
     const out = Object.keys(PARTS).filter((stem) => !plays(stem));
     $("hearing").textContent = alone
@@ -2745,17 +3411,22 @@
     mixedAt = performance.now();
     settled = true;
     const levels = {};
-    for (const stem of Object.keys(PARTS)) levels[stem] = (alone ? stem === alone : !off.has(stem)) ? 1 : 0;
+    for (const stem of Object.keys(PARTS))
+      levels[stem] = (alone ? stem === alone : !off.has(stem)) ? 1 : 0;
     // A part muted while another plays alone changes nothing yet: the player isn't asked for the same mix.
     const now = lab.media.stems.levels;
     if (Object.keys(PARTS).some((stem) => now[stem] !== levels[stem]))
-      Promise.resolve(lab.media.setStems(levels)).catch((error) => say(message(error, "Couldn't change the parts.")));
+      Promise.resolve(lab.media.setStems(levels)).catch((error) =>
+        say(message(error, "Couldn't change the parts.")),
+      );
     drawParts();
   }
   $("separate").addEventListener("click", async () => {
     settled = true;
     const asked = await lab.media.separate();
-    if (!asked) $("parts-status").textContent = "Separating isn't available for this song here.";
+    if (!asked)
+      $("parts-status").textContent =
+        "Separating isn't available for this song here.";
     $("parts-status").hidden = !$("parts-status").textContent;
   });
   $("hear").addEventListener("click", (event) => {
@@ -2785,7 +3456,8 @@
     if (!next.loaded || !next.playing) {
       songClock.reset();
       run = null;
-    } else if (songClock.see(next.time, performance.now(), next.rate || 1)) run = null;
+    } else if (songClock.see(next.time, performance.now(), next.rate || 1))
+      run = null;
     if (!next.loaded) {
       if (current) stopListening();
       current = "";
@@ -2799,7 +3471,9 @@
     if (id !== current && !next.recording) {
       current = id;
       choosing = false;
-      $("title").value = (next.name || "Song").replace(/\.[a-z0-9]{2,5}$/i, "").slice(0, 80);
+      $("title").value = (next.name || "Song")
+        .replace(/\.[a-z0-9]{2,5}$/i, "")
+        .slice(0, 80);
       $("composer").value = "";
       $("capo").value = "0";
       $("file").textContent = title();
@@ -2822,7 +3496,8 @@
         choosing &&
         expecting &&
         !next.recording &&
-        (lab.media.peaks !== peaksSeen || (!next.playing && next.time < 0.05 && before.time >= 0.05))
+        (lab.media.peaks !== peaksSeen ||
+          (!next.playing && next.time < 0.05 && before.time >= 0.05))
       )
         choosing = false;
       place();
@@ -2833,7 +3508,8 @@
           // Separated: a range brought out of the whole song is no longer wanted, and each line is
           // written again from its own part. The page stays where the musician is. One instrument the
           // musician chose stays as written: the parts are there to hear, and nothing is written again.
-          if (next.focus && next.focus !== "full") lab.media.setFocus("full").catch(quiet);
+          if (next.focus && next.focus !== "full")
+            lab.media.setFocus("full").catch(quiet);
           if (hearAgain() && !(working && chosenOne())) listen(true);
         }
       }
@@ -2853,10 +3529,12 @@
     // On a written page set to it, Play plays the page: the lead sheet's tune and chords, or the score.
     if (playingWritten()) return stopScore();
     if (event.detail.playing && writtenHere()) return void playWritten();
-    (event.detail.playing ? lab.media.play() : lab.media.pause()).catch((error) => {
-      $("play").playing = state.playing;
-      say(message(error, "Couldn't play it here."));
-    });
+    (event.detail.playing ? lab.media.play() : lab.media.pause()).catch(
+      (error) => {
+        $("play").playing = state.playing;
+        say(message(error, "Couldn't play it here."));
+      },
+    );
   });
 
   place();

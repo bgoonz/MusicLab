@@ -448,11 +448,17 @@ function carry(list: readonly Moment[], known: readonly number[]): number[] {
     let step = period;
     let t = way > 0 ? beats.at(-1)! : beats[0]!;
     const more = () => (way > 0 ? t < until + step * 0.1 : t > first - 0.02);
+    let from = way > 0 ? 0 : list.length;
     while (more() && beats.length < 5000) {
       t += way * step;
       let pull = 0;
       let weight = 0;
-      for (const m of list) {
+      // The notes are in time order and the beats move one way: the scan starts where the last one did.
+      if (way > 0)
+        while (from < list.length && list[from]!.time < t - step * 0.6) from++;
+      else while (from > 0 && list[from - 1]!.time >= t - step * 0.6) from--;
+      for (let i = from; i < list.length; i++) {
+        const m = list[i]!;
         if (m.time < t - step * 0.6) continue;
         if (m.time > t + step * 0.6) break;
         // The place this note is nearest to, in the beat before or the one that starts here.

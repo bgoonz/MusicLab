@@ -154,18 +154,27 @@ export function reduceChords(
     const pieces = options.raw ?? notes;
     // A single note of the chord, alone: from the joined notes, where a piece is not a note.
     const lone = options.raw ? moments(notes) : [];
-    const sounding = (midi: number, time: number) =>
-      Math.max(
-        0,
-        ...notes
-          .filter((n) => n.midi === midi && n.time <= time + 0.06)
-          .map((n) => n.time + n.duration),
-      );
+    // By pitch, once: a long song has thousands of strums and of notes.
+    const byPitch = new Map<number, TranscribedNote[]>();
+    for (const n of notes) {
+      const list = byPitch.get(n.midi);
+      if (list) list.push(n);
+      else byPitch.set(n.midi, [n]);
+    }
+    const sounding = (midi: number, time: number) => {
+      let end = 0;
+      for (const n of byPitch.get(midi) ?? [])
+        if (n.time <= time + 0.06) end = Math.max(end, n.time + n.duration);
+      return end;
+    };
     // A piece is a real attack when its pitch was silent just before it, or when it is about as loud as
     // that pitch's piece before it: the model starts a ringing string again, but more softly.
     const before = new Map<number, TranscribedNote[]>();
-    for (const n of [...pieces].sort((a, b) => a.time - b.time))
-      before.set(n.midi, [...(before.get(n.midi) ?? []), n]);
+    for (const n of [...pieces].sort((a, b) => a.time - b.time)) {
+      const list = before.get(n.midi);
+      if (list) list.push(n);
+      else before.set(n.midi, [n]);
+    }
     const struck = (n: TranscribedNote) => {
       let prev: TranscribedNote | undefined;
       for (const o of before.get(n.midi) ?? []) {
