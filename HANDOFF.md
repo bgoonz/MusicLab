@@ -98,8 +98,9 @@ Branch `claude/test-throughput-649efc`, merged into main. Tooling only, nothing 
   `PRACTICE_LAB_HEAVY_MAX_LOAD`), and says which gate it waits on (slots, memory, load), again when that
   changes. It passes its slot to the run (`PRACTICE_LAB_HEAVY_SLOT`). **Other worktrees keep the old heavy.sh
   until they merge main**: tonight four other suites ran without the gate and pushed the load to 115.
-- **Suites size themselves** (`scripts/e2e-workers.mjs`, `playwright.config.ts`): (cores − load) ÷ 2, at most an
-  equal share of 6 with the other held heavy slots, 2 to 6. WebKit specs (found by `browserName: "webkit"` or
+- **Suites size themselves** (`scripts/e2e-workers.mjs`, `playwright.config.ts`): (1.5 × cores − load) ÷ 2, at
+  most an equal share of 6 with the other held heavy slots, 2 to 6. Plain (cores − load) ÷ 2 gave 2 on a quiet
+  Mac, whose load sits at 5–7. WebKit specs (found by `browserName: "webkit"` or
   `webkit.launch(`) are their own project, capped at 2 (`PW_WEBKIT_WORKERS`). `--workers`/`PW_WORKERS` win.
   Playwright retries stay at 0.
 - **Failures rerun alone** (`scripts/e2e-rerun.mjs`, `checks.mjs`): a failed `browser-full`/`browser-affected`

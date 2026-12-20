@@ -1,8 +1,10 @@
 // How many browsers a Playwright suite runs at once on this Mac, chosen when it starts (playwright.config.ts).
 // 20 Dec: a fixed 2 left most of the Mac idle when one suite ran alone, and three suites at 2 each still
-// overloaded it when other work was busy. So a suite takes about half the free cores, (cores - 1-minute load)
-// / 2, and no more than its share of half the cores when other heavy.sh slots are held (each held slot takes
-// a share), clamped to 2..6. `--workers` on the command line or PW_WORKERS wins.
+// overloaded it when other work was busy. So a suite takes about half the free capacity, measured against the
+// ceiling heavy.sh's load gate uses: (1.5 x cores - 1-minute load) / 2. (Raw cores - load gave 2 on a quiet Mac:
+// apps, the Simulator and the sessions keep the load at 5-7 here.) No more than its share of half the cores
+// when other heavy.sh slots are held (each held slot takes a share), clamped to 2..6. `--workers` on the
+// command line or PW_WORKERS wins; the factor is heavy.sh's PRACTICE_LAB_HEAVY_MAX_LOAD.
 // WebKit specs run in their own project, capped at PW_WEBKIT_WORKERS (default 2).
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -12,14 +14,16 @@ import { join } from "node:path";
 export const MIN_WORKERS = 2;
 export const MAX_WORKERS = 6;
 export const WEBKIT_WORKERS = 2;
+/** heavy.sh's load ceiling, per core. */
+export const MAX_LOAD = 1.5;
 
 /**
  * The worker count for free capacity. Pure, for the tests.
- * @param {{ cores: number, load: number, others: number }} machine
- *   others: heavy.sh slots held by runs other than this one
+ * @param {{ cores: number, load: number, others: number, maxLoad?: number }} machine
+ *   others: heavy.sh slots held by runs other than this one; maxLoad: the load ceiling per core
  */
-export function chooseWorkers({ cores, load, others }) {
-  const free = Math.floor(Math.max(0, cores - load) / 2);
+export function chooseWorkers({ cores, load, others, maxLoad = MAX_LOAD }) {
+  const free = Math.floor(Math.max(0, cores * maxLoad - load) / 2);
   const share = Math.floor(cores / 2 / (1 + Math.max(0, others)));
   return Math.min(MAX_WORKERS, Math.max(MIN_WORKERS, Math.min(free, share)));
 }
@@ -92,7 +96,8 @@ export function suiteWorkers(argv = process.argv, env = process.env) {
     env.PL_E2E_WORKERS_CHOSEN = String(fixed);
     return { workers: fixed, note: `PW_WORKERS=${fixed}` };
   }
-  const machine = { cores: availableParallelism(), load: loadavg()[0], others: otherHeldSlots(env) };
+  const maxLoad = Number(env.PRACTICE_LAB_HEAVY_MAX_LOAD) || MAX_LOAD;
+  const machine = { cores: availableParallelism(), load: loadavg()[0], others: otherHeldSlots(env), maxLoad };
   const workers = chooseWorkers(machine);
   env.PL_E2E_WORKERS_CHOSEN = String(workers);
   return {

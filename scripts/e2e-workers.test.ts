@@ -14,14 +14,17 @@ import {
 } from "./e2e-workers.mjs";
 
 describe("chooseWorkers", () => {
-  it("takes about half the free cores when the Mac is quiet and nothing else runs", () => {
-    expect(chooseWorkers({ cores: 12, load: 2, others: 0 })).toBe(5);
-    expect(chooseWorkers({ cores: 12, load: 0.5, others: 0 })).toBe(5);
+  // Free capacity is measured against heavy.sh's ceiling, 1.5 x 12 cores = 18 here.
+  it("takes about half the free capacity when nothing else heavy runs", () => {
     expect(chooseWorkers({ cores: 12, load: 0, others: 0 })).toBe(6);
+    expect(chooseWorkers({ cores: 12, load: 6, others: 0 })).toBe(6);
+    // A quiet evening on this Mac: apps, the Simulator and sessions keep the load near 7.
+    expect(chooseWorkers({ cores: 12, load: 7.1, others: 0 })).toBe(5);
+    expect(chooseWorkers({ cores: 12, load: 10, others: 0 })).toBe(4);
   });
   it("never goes above 6 on a bigger machine, or below 2 on a busy one", () => {
     expect(chooseWorkers({ cores: 32, load: 0, others: 0 })).toBe(6);
-    expect(chooseWorkers({ cores: 12, load: 11, others: 0 })).toBe(2);
+    expect(chooseWorkers({ cores: 12, load: 13, others: 0 })).toBe(2);
     expect(chooseWorkers({ cores: 12, load: 40, others: 2 })).toBe(2);
   });
   it("gives each held heavy slot a share, even before its load shows", () => {
@@ -29,8 +32,11 @@ describe("chooseWorkers", () => {
     expect(chooseWorkers({ cores: 12, load: 1, others: 2 })).toBe(2);
   });
   it("follows the load when that is the tighter limit", () => {
-    expect(chooseWorkers({ cores: 12, load: 6, others: 0 })).toBe(3);
-    expect(chooseWorkers({ cores: 12, load: 6, others: 1 })).toBe(3);
+    expect(chooseWorkers({ cores: 12, load: 12, others: 0 })).toBe(3);
+    expect(chooseWorkers({ cores: 12, load: 12, others: 1 })).toBe(3);
+  });
+  it("uses heavy.sh's factor", () => {
+    expect(chooseWorkers({ cores: 12, load: 7, others: 0, maxLoad: 1 })).toBe(2);
   });
 });
 

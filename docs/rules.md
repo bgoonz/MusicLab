@@ -52,8 +52,9 @@ and in [docs/archive](archive/README.md).
   time). A run starts when one of three slots is free, at least 25% of memory is free, and the 1-minute load
   average is at most 1.5 × the cores (18 on this Mac; `PRACTICE_LAB_HEAVY_MAX_LOAD`). heavy.sh says which
   one it waits on. Start your release suite when your work is ready; the gate queues it.
-- **Browser suites size themselves** when they start (`scripts/e2e-workers.mjs`): about half the free cores,
-  (cores − load) ÷ 2, at most an equal share of 6 with the other held heavy slots, 2 to 6 workers. WebKit
+- **Browser suites size themselves** when they start (`scripts/e2e-workers.mjs`): about half the free
+  capacity under the gate's ceiling, (1.5 × cores − load) ÷ 2, at most an equal share of 6 with the other held
+  heavy slots, 2 to 6 workers. WebKit
   specs run in their own project capped at 2 (`PW_WEBKIT_WORKERS`). `--workers` or `PW_WORKERS` wins.
 - **Failures are rerun alone automatically.** When a `browser-full` or `browser-affected` run fails only on
   tests (at most 30), `checks.mjs` reruns just those, one worker, no retries. Each passes alone: the check
