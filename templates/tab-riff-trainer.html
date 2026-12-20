@@ -128,13 +128,20 @@
   }
   @media (max-width: 520px) {
     .riff {
-      gap: 6px;
+      gap: 4px;
     }
     .head,
     .transport {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      gap: 6px;
+      gap: 4px;
+    }
+    /* Practice / Write my own as tall as the buttons beside it. */
+    .head .lab-segmented {
+      padding: 2px;
+    }
+    .riff .head .lab-segmented > button {
+      min-height: 38px;
     }
     .head > div {
       display: flex;
@@ -147,15 +154,25 @@
       padding-inline: 10px;
     }
     .below {
-      height: 34px;
+      height: 32px;
       min-height: 0;
+    }
+    /* Play all bars and the technique menu keep to the line's height, over nothing under it. */
+    .riff .below :is(button, select) {
+      min-height: 0;
+      height: 32px;
+      padding-block: 0;
     }
     .below .status {
       font-size: var(--lab-text-sm);
     }
     /* The tab keeps one height, and scrolls inside, so nothing under it moves. */
     lab-tab {
-      height: 140px;
+      height: 120px;
+    }
+    /* The space over the first bar number goes, so one line of tab still shows whole. */
+    lab-tab > svg {
+      margin-top: -14px;
     }
     .tempo .lab-tempo-top {
       gap: 4px;
@@ -184,12 +201,12 @@
       height: 44px;
     }
     [data-mode="practice"] lab-fretboard .lab-fret {
-      height: 17px;
+      height: 15px;
     }
     [data-mode="practice"] lab-fretboard .lab-fret span {
-      min-width: 16px;
-      height: 16px;
-      font-size: 0.65rem;
+      min-width: 14px;
+      height: 14px;
+      font-size: 0.6rem;
     }
     [data-mode="write"] lab-fretboard .lab-fret {
       height: 25px;

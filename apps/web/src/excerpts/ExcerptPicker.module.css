@@ -124,3 +124,13 @@
     display: none;
   }
 }
+/* Phones: on a tool's page the picker follows the tool instead of leading it, so the tool starts at the top
+   and fits the first screen (Bryan, 19 December 2026); the passage menu, Import and Paste tab are all kept, one
+   short scroll down. Full page keeps it under the bar (passage-slot.tsx). */
+@media (max-width: 520px) {
+  :global(.tool-page) > :global(.tool-before):has(.excerpt-picker),
+  :global(.tool-page):has(> :global(.tool-before) .excerpt-picker)
+    > :not(:global(.tool-stage)):not(:global(.tool-before)) {
+    order: 5;
+  }
+}

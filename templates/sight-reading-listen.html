@@ -146,7 +146,15 @@
     }
     .reader,
     .along {
-      gap: var(--lab-space-2);
+      gap: 6px;
+    }
+    .choices label {
+      gap: 2px;
+    }
+    /* Start a finger tall, not a banner: the music and the keys get the room. */
+    .actions > lab-play-button > button.lab-play {
+      height: 48px;
+      min-height: 48px;
     }
     /* No card around the music: the staff gets the width. */
     .reader > .lab-card:not(#advanced),
@@ -160,7 +168,7 @@
       min-height: 120px;
     }
     lab-keyboard .lab-keys {
-      height: 88px;
+      height: 80px;
     }
     .along .lab-stats {
       gap: 0 18px;

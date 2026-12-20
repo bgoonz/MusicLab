@@ -249,7 +249,10 @@
   /* Phones: the whole round on one screen. */
   @media (max-width: 520px) {
     .rhythm {
-      gap: 8px;
+      gap: 6px;
+    }
+    .head {
+      gap: 6px;
     }
     .setup {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -318,35 +321,53 @@
       white-space: nowrap;
     }
     .score-card {
-      padding: 4px 8px;
+      padding: 2px 8px;
+    }
+    /* Two lines kept for what to do now, as on a desktop, at this size's line height. */
+    .feedback {
+      min-height: 36px;
     }
     .feedback #phase {
       font-size: 14px;
+      line-height: 1.25;
     }
     .feedback .last {
       font-size: var(--lab-text-md);
     }
     #pad.lab-pad {
-      min-height: 54px;
-      padding: 8px;
+      min-height: 48px;
+      padding: 6px;
     }
     .results {
-      padding: 6px 8px;
+      padding: 4px 8px;
       gap: 4px;
     }
     .timeline {
-      gap: 3px;
+      gap: 2px;
     }
     .tl-row {
       grid-template-columns: 2.8em 1fr 2.4em;
       gap: var(--lab-space-1h);
     }
     .tl-track {
-      height: 24px;
+      height: 20px;
     }
     .tl-dot,
     .tl-tick {
       top: 2px;
+    }
+    .tl-dot {
+      width: 8px;
+      height: 8px;
+      margin-left: -4px;
+    }
+    .tl-tick {
+      height: 8px;
+    }
+    .tl-ms {
+      bottom: 0;
+      font-size: 0.56rem;
+      line-height: 1;
     }
     .tl-bar,
     .tl-score {
