@@ -15,10 +15,9 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Now
 
-- **Live** (20 Dec, 02:35 UTC): rules, app, sandbox and Worker `55b65ec5` (the new look); golden path 21 of 21.
-  `npm run status` reads the live markers. Every deploy has a row in [docs/rollback.md](docs/rollback.md).
-- **On main, not deployed yet:** `68a93b42`, app only: Community and Your tools cards cut the bottom off each
-  drawing. Its rollback row is in (`7e007a75`).
+- **Live** (20 Dec, 03:30 UTC): app `486194e8` (the card fix: Community and Your tools cards show the whole
+  drawing; checked on the live Community page), golden path 21 of 21. Rules, sandbox and Worker `55b65ec5`
+  (the new look). `npm run status` reads the live markers. Every deploy has a row in [docs/rollback.md](docs/rollback.md).
 - **Who is on what** (one line each; add yours before you start, remove it when you stop). All paused on 19 Dec,
   about 22:20 local, when Bryan switched Claude accounts. State and order are in
   [Pick up here](#pick-up-here-19-december-2026-2220-local).
@@ -39,9 +38,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 Release one at a time, in this order. Merge main into the branch, run the full suite on that commit, then merge
 and deploy. Don't start a release while another is testing: at load 400 the suite times out.
 
-1. **Card fix** (`68a93b42`, on main, tested). Auto mode blocked the deploy, so **it needs Bryan's OK**. Any app
-   deploy from main carries it out. Then: `scripts/heavy.sh node scripts/deploy.mjs app` from main, and look at the
-   Community cards.
+1. **Card fix:** live on app `486194e8` (20 Dec 03:30 UTC), Community cards checked. Done.
 2. **Page-reload fix** (`779be262`, main `f7aa7357` merged in, app only). Leaving a page while its code downloads no
    longer reloads it. The release checks were started at 22:14: read them with
    `node scripts/checks.mjs list 779be262`. A browser part showing "FAILED … 0s" never finished: run it again.
@@ -60,7 +57,7 @@ and deploy. Don't start a release while another is testing: at load 400 the suit
 **Bryan decided on 19 December:** tool pictures on at $4 a month; people who build with credits pay for the picture
 inside the one build cost, with no separate line, and the totals shown must include it.
 
-**Waiting on Bryan:** the card fix deploy; E30 and E31; phone checks C22 and C25 on TestFlight build 41; releasing
+**Waiting on Bryan:** E30 and E31; phone checks C22 and C25 on TestFlight build 41; releasing
 iOS 1.0.2 (38) once Apple approves it. Build 42 waits until these releases are out.
 
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls (see Latest);
