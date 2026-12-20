@@ -1,6 +1,6 @@
 # Sheet music and practice ideas from Aria
 
-20 December 2026. Bryan decided A01–A28 on 20 December; A29–A34 are still open.
+20 December 2026. Bryan decided A01–A30 on 20 December; A31–A34 are still open.
 This is a feasibility review of Practice Lab at `cd4b335c` and [Aria at `2a60ff2`](https://github.com/hdi200/aria/tree/2a60ff2a6b4be0ec6881b38336c498ce5ee67f5f).
 No features, spending or model distribution have been approved.
 
@@ -19,6 +19,10 @@ Skip declined ideas. Dependencies are named where they matter. A skipped prerequ
 idea on hold unless a smaller alternative is given. Each accepted item should work on its own before
 starting another. Keep the current reader, MusicXML and tool screens. Add controls beside the relevant
 selection or in existing settings so the music still fits on one phone screen.
+
+**Wider scope (Bryan, 20 December).** This plan leans on Score Player and Song Studio, but the intent is
+broader: what can the whole app learn from Aria? Extend it with app-wide lessons, especially layout on
+phone screens and native iOS features such as haptics, with each idea as its own row to decide.
 
 <a id="simple-and-advanced"></a>
 
@@ -200,8 +204,8 @@ study can run earlier if Bryan chooses it.
 | ID | Decision | Question to investigate | Evidence needed before a build decision |
 |---|---|---|---|
 | A28 | **Yes, study** | **Can we temporarily transpose imported music?** | Try the installed calculator on piano, B♭ clarinet, E♭ sax and drums. Compare printed key, sounding MIDI and Wait targets. Restore the original exactly. If transposition doubles, restrict the trial to concert-pitch parts. |
-| A29 | Open | **Can one swing setting work across score and lead-sheet playback?** | Compare straight, light swing and 2:1 at both subdivisions with a tempo change and real triplets. Keep the original export unchanged. Stop if a second timing transformation moves bar lines. A12 can ship independently. |
-| A30 | Open | **Can handwritten marks survive resizing?** | Draw across two bars. Split strokes by measure, keep a common undo action and redraw after zoom, rotation and staff isolation. Reject misplaced ink. A19's text reminders still work without freehand drawing. |
+| A29 | **No** | **Can one swing setting work across score and lead-sheet playback?** | Compare straight, light swing and 2:1 at both subdivisions with a tempo change and real triplets. Keep the original export unchanged. Stop if a second timing transformation moves bar lines. A12 can ship independently. |
+| A30 | **No** | **Can handwritten marks survive resizing?** | Draw across two bars. Split strokes by measure, keep a common undo action and redraw after zoom, rotation and staff isolation. Reject misplaced ink. A19's text reminders still work without freehand drawing. |
 | A31 | Open | **Can we correct individual transcribed notes safely?** | On eight bars, change a pitch, remove a false attack and lengthen a tied note. Compare the recording, playback, PDF, MusicXML and MIDI. Reanalyze and undo. Stop if an edit lands on another attack. Reuse A22's identity work if available. |
 | A32 | Open | **Can a photograph become a useful practice passage?** | Run the scan trial below. Keep display of a PDF, recognition of notes and interaction with the original image as separate decisions. |
 | A33 | Open | **Can a short practice video export reliably on a phone?** | Try a 15-second highlighted score with generated audio. Check the first and last beats for drift, memory, cancellation and playable output on desktop and iPhone. If mobile fails, price a desktop-only version. |
