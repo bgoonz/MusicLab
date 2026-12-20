@@ -423,7 +423,19 @@ export function numeral(
 
 const MAJOR_TRIADS = ["I", "ii", "iii", "IV", "V", "vi", "vii°"];
 const MAJOR_SEVENTHS = ["IM7", "ii7", "iii7", "IVM7", "V7", "vi7", "viiø7"];
-const MINOR_TRIADS = ["i", "ii°", "III", "iv", "v", "V", "VI", "VII", "vii°"];
+/** Natural minor's chords, then harmonic minor's (the raised 7th): V, vii°, III+ and their sevenths. */
+const MINOR_TRIADS = [
+  "i",
+  "ii°",
+  "III",
+  "iv",
+  "v",
+  "V",
+  "VI",
+  "VII",
+  "vii°",
+  "III+",
+];
 const MINOR_SEVENTHS = [
   "i7",
   "iiø7",
@@ -434,6 +446,8 @@ const MINOR_SEVENTHS = [
   "VIM7",
   "VII7",
   "vii°7",
+  "iM7",
+  "III+M7",
 ];
 const MAJOR_TARGETS = ["ii", "iii", "IV", "V", "vi"];
 const MINOR_TARGETS = ["III", "iv", "V", "VI", "VII"];

@@ -374,6 +374,21 @@ describe("analyze", () => {
   });
 });
 
+describe("analyze: harmonic minor's own chords", () => {
+  it("names III+, iM7 and III+M7, which the raised 7th makes", () => {
+    expect(analyze(["C4", "E4", "G#4"], "a")).toMatchObject({
+      numeral: "III+",
+      kind: "diatonic",
+    });
+    expect(analyze(["E4", "G#4", "C5"], "a")?.numeral).toBe("III+6");
+    expect(analyze(["A3", "C4", "E4", "G#4"], "a")?.numeral).toBe("iM7");
+    expect(analyze(["Eb4", "G4", "B4", "D5"], "c")?.numeral).toBe("III+M7");
+    // Not a chord of the major key on the same tonic, nor of natural minor's neighbours.
+    expect(analyze(["C4", "E4", "G#4"], "A")).toBeNull();
+    expect(analyze(["C4", "E4", "G#4"], "C")).toBeNull();
+  });
+});
+
 describe("numerals", () => {
   it("lists diatonic first, then secondary, borrowed, Neapolitan and augmented sixths", () => {
     const list = numerals("C");
@@ -401,7 +416,7 @@ describe("numerals", () => {
         sevenths: false,
         inversions: false,
       }),
-    ).toEqual(["i", "ii°", "III", "iv", "v", "V", "VI", "VII", "vii°"]);
+    ).toEqual(["i", "ii°", "III", "iv", "v", "V", "VI", "VII", "vii°", "III+"]);
     expect(numerals("C", { kinds: ["augmented-sixth", "neapolitan"] })).toEqual(
       ["N", "N6", "It6", "Fr43", "Ger65", "Sw43"],
     );

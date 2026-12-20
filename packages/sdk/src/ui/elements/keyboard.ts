@@ -301,7 +301,7 @@ export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
       if (index < this.#start || index >= this.#start + this.#shown)
         this.#show(index - (index % 7));
     }
-    /** Fit the keys to the width: all of them when they fit, else a window of whole octaves. */
+    /** Fit the keys to the width: all of them when they fit, else a window of whole octaves (`fill`: of as many as fit). */
     #fit() {
       const view = this.querySelector<HTMLElement>(".lab-keys-view");
       const width = view?.clientWidth ?? 0;
@@ -313,7 +313,13 @@ export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
       const shown =
         fits >= total
           ? total
-          : Math.min(total, Math.max(7, Math.floor(fits / 7) * 7));
+          : Math.min(
+              total,
+              Math.max(
+                7,
+                this.hasAttribute("fill") ? fits : Math.floor(fits / 7) * 7,
+              ),
+            );
       if (shown === this.#shown) return;
       const first = this.#shown ? this.#start : null;
       this.#shown = shown;
