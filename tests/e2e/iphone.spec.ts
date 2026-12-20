@@ -129,11 +129,9 @@ test("fields are 16px or larger, so Safari doesn't zoom in on them", async ({
   }
   await open(page, "/practice/interval-ear-training");
   expect(await small(page), "practice page").toEqual([]);
-  // The tool's fields wait in its Settings panel on a phone.
-  await page.getByTestId("tool-panel").click();
+  // The Ear Trainer's fields are on its page, with no Settings panel (19 December 2026).
   await page
     .frameLocator('iframe[data-testid="tool-iframe"]')
-    .getByRole("dialog")
     .locator("select")
     .first()
     .waitFor();
