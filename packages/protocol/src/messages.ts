@@ -285,6 +285,12 @@ export const InitMessage = z.object({
    */
   mediaLines: z.boolean().optional(),
   /**
+   * lab.media.transcribe takes `instruments` and answers each one's notes apart (`parts`): MuScriptor on the app's
+   * service when the Worker offers it (from 20 December 2026), or on the developer's own computer in a
+   * development build (services/transcription/README.md). Other hosts leave it out.
+   */
+  mediaParts: z.boolean().optional(),
+  /**
    * The page has a passage picker that takes a file from the tool (lab.reading.pickPassage). Hosts from before
    * it, and pages without a picker, leave it out.
    */

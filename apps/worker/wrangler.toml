@@ -14,6 +14,16 @@ workers_dev = true
 command = "pnpm run build"
 
 [vars]
+# Song Studio notes: MuScriptor on Modal (services/transcription/app.py). Its tickets are signed with a key made
+# from STEMS_SECRET, so it needs no secret of its own. Remove this line to turn it off (the app then writes songs
+# the usual way); NOTES_MONTHLY_MAX = "0" does the same.
+NOTES_URL = "https://bryan-guner--practice-lab-notes-notes-web.us-east.modal.run/transcribe"
+# Its budget (Bryan, 20 December 2026): 2,000 songs a month for everyone, about a cent and a half each (~$30);
+# 200 a day for everyone, 15 per account or browser, 30 per network signed out (apps/worker/src/notes.ts).
+NOTES_MONTHLY_MAX = "2000"
+NOTES_DAILY_MAX = "200"
+NOTES_PER_DAY = "15"
+NOTES_NETWORK_DAILY = "30"
 FIREBASE_PROJECT_ID = "practice-lab-dev-9d0aa3"
 # The last two are the iOS and Android apps (Capacitor). They never buy: /free/checkout refuses them (app.ts).
 APP_ORIGINS = "https://practicelabmusic.com,https://practice-lab-dev-9d0aa3.web.app,https://practice-lab-dev-9d0aa3.firebaseapp.com,capacitor://localhost,https://localhost"

@@ -20,9 +20,16 @@ import {
   type SheetStave,
   type StaveBand,
 } from "./sheet-staves";
+import { partSounds, type SheetPartSound } from "./sheet-sounds";
 
 export type { SheetIsolation, SheetStave } from "./sheet-staves";
+export type { SheetPartSound } from "./sheet-sounds";
 export { isolationFromKey, isolationKey } from "./sheet-staves";
+
+/** OpenSheetMusicDisplay's title height (its default 4) for a title: one of about 38 characters fills an A4 page. */
+export function titleHeight(title: string): number {
+  return Math.min(4, (4 * 38) / Math.max(1, title.length));
+}
 
 /**
  * A whole MusicXML score that draws and plays: OpenSheetMusicDisplay (BSD-3) draws it, a cursor
@@ -42,8 +49,11 @@ export interface SheetVoice {
    * look-ahead and the output's delay). The cursor follows it; without it, the cursor follows `now()`.
    */
   heard?(): number;
-  /** Prepare a part per instrument in the score, before the first note. */
-  parts?(names: string[]): void | Promise<void>;
+  /**
+   * Prepare a part per instrument in the score, before the first note. `sounds`: what the score says each
+   * part is played on (sheet-sounds.ts), in the same order: a drum part's notes are its drums by where they sit.
+   */
+  parts?(names: string[], sounds?: SheetPartSound[]): void | Promise<void>;
   note(midi: number, time: number, seconds: number, part: number): void;
   click(time: number, accent: boolean): void;
   /** Called when playback stops, to cut notes still sounding. */
@@ -244,6 +254,8 @@ export function createSheet(
   const { voice } = options;
   let osmd: OpenSheetMusicDisplay | null = null;
   let info: SheetInfo | null = null;
+  /** What each part is played on, from the score's part list. */
+  let sounds: SheetPartSound[] = [];
   let steps: TimedStep[] = [];
   let zoom = 1;
   let layout: SheetLayout = "scroll";
@@ -414,12 +426,21 @@ export function createSheet(
             0,
             instruments.indexOf(note.ParentStaff.ParentInstrument),
           );
-          // OpenSheetMusicDisplay counts half tones from C0 = 0 an octave low: middle C is 48.
+          // OpenSheetMusicDisplay counts half tones from C0 = 0 an octave low: middle C is 48. A part written
+          // away from how it sounds (MusicXML <transpose>: a guitar or a bass guitar an octave up, a
+          // clarinet in B flat) plays as it sounds.
+          const transpose =
+            note.ParentStaff.ParentInstrument.PlaybackTranspose || 0;
           const staff = Math.max(
             0,
             instruments[part]?.Staves.indexOf(note.ParentStaff) ?? 0,
           );
-          notes.push({ midi: note.halfTone + 12, length, part, staff });
+          notes.push({
+            midi: note.halfTone + 12 + transpose,
+            length,
+            part,
+            staff,
+          });
         }
       }
       const at = iterator.CurrentEnrolledTimestamp.RealValue;
@@ -846,7 +867,7 @@ export function createSheet(
     range = stepRange(steps, from - 1, to - 1, measureLength);
     if (!range) return;
     const mine = run;
-    await voice.parts?.(info.parts);
+    await voice.parts?.(info.parts, sounds);
     if (mine !== run) return;
     playing = true;
     const first = steps[range.first]!;
@@ -896,6 +917,11 @@ export function createSheet(
       const xml = await sheetText(input);
       const view = await ensure();
       await view.load(xml);
+      sounds = partSounds(xml);
+      // A long title is set smaller, so it stays on the page (OpenSheetMusicDisplay doesn't wrap it).
+      view.EngravingRules.SheetTitleHeight = titleHeight(
+        view.Sheet.TitleString ?? "",
+      );
       isolated = null;
       shownAsLoaded = view.Sheet.Instruments.map((instrument) => ({
         voices: instrument.Voices.map((voice) => voice.Visible),

@@ -63,8 +63,15 @@ import {
   decodeOnce,
 } from "./media-transcribe";
 import { SAMPLE_RATE, monoSamples, transcribeSamples } from "./transcribe";
+import { createLocalParts, localPartsOrigin } from "./local-parts";
+import {
+  createHostedParts,
+  notesAreOffered,
+  notesOfferedNow,
+} from "./hosted-parts";
 import { SoundCheckBar, SoundCheckCover } from "./SoundCheck";
 import { judgesTaps, judgesTiming, type SoundCheckState } from "./sound-check";
+
 import { MicBlocked } from "./MicBlocked";
 import { SamplesFailed, StartError, StorageNotice } from "./ToolTrouble";
 import { Interrupted } from "./Interrupted";
@@ -92,7 +99,12 @@ import {
 } from "../services/failures";
 import { useConfirm } from "../app/ConfirmDialog";
 import { downloadBlob } from "../services/download";
-import { createExportGate, downloadFile, exportPrompt } from "./save-file";
+import {
+  createExportGate,
+  downloadFile,
+  exportPrompt,
+  stemSavePrompt,
+} from "./save-file";
 import type { TakeHost, TakeReference } from "./takes";
 import type { LooperHost } from "./looper";
 import { loadLatency } from "../services/latency";
@@ -104,6 +116,10 @@ import { ToolBar, useBackLeavesFullPage, type ToolBarParts } from "./tool-bar";
 import { StatusPill, StatusPillButton, StatusPillLabel } from "./StatusPill";
 import { LevelMeter } from "./LevelMeter";
 import { Button } from "../ui";
+
+// Whether the app's MuScriptor service is offered, asked as soon as tools can open: a tool learns it when its
+// page has loaded (partsMedia below), and by then the answer is in.
+if (typeof window !== "undefined") void notesAreOffered();
 
 // Loaded only for tools with the "record" permission, as the frame starts. The media and video panels
 // stay in this chunk: mounting them late let a tool drive its player before the panel was there.
@@ -760,6 +776,16 @@ export function ToolFrame({
             const decode = decodeOnce(async (file) =>
               monoSamples(await file.arrayBuffer()),
             );
+            // MuScriptor writing each instrument named: on this computer in a development build told where it
+            // runs, else on the app's service when the Worker offers it (asked as the tool starts).
+            const local = localPartsOrigin();
+            if (!local) void notesAreOffered();
+            const hearParts = local
+              ? createLocalParts(local)
+              : createHostedParts({
+                  idToken: () =>
+                    services?.auth.idToken() ?? Promise.resolve(null),
+                });
             return {
               transcribeMedia: createMediaTranscriber(
                 () => mediaFile.current,
@@ -768,9 +794,12 @@ export function ToolFrame({
                   decode,
                   transcribe: (samples, range) =>
                     transcribeSamples(samples, range),
+                  parts: hearParts,
+                  rate: SAMPLE_RATE,
                 },
                 () => mediaStems.current,
               ),
+              partsMedia: () => local !== null || notesOfferedNow() === true,
               analyzeMedia: createMediaAnalyser(
                 () => mediaFile.current,
                 () => mediaState.current,
@@ -1277,6 +1306,21 @@ export function ToolFrame({
                   monoSamples(await blob.arrayBuffer()),
                 )
               : null;
+          }}
+          onSaveStem={(name, blob, onePress) => {
+            // A part of the song, saved where recordings go. One press in the app's own templates; any
+            // other tool's press gets the app's own question first, as lab.export does.
+            const save = () =>
+              downloadBlob(name, blob, {
+                hint: { folder: "recordings", sub: tool.manifest.title },
+              });
+            if (onePress) return save();
+            void confirm({
+              ...stemSavePrompt(name, blob.size, tool.manifest.title),
+              tone: "primary",
+            }).then((ok) => {
+              if (ok) save();
+            });
           }}
           onOwnPause={() => {
             mediaOwnPauseAt.current = performance.now();

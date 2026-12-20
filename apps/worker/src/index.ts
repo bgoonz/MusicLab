@@ -1,4 +1,5 @@
 import { BuildCallStore } from "./build-calls";
+import { NotesUses } from "./notes";
 import { StemsUses } from "./stems";
 import { drawPicture, PictureUses } from "./picture";
 import { AdminReports } from "./admin-reports";
@@ -46,6 +47,8 @@ interface Env {
   /** Song Studio stems: the separation service's address and the shared ticket secret. */
   STEMS_URL?: string;
   STEMS_SECRET?: string;
+  /** Song Studio notes: MuScriptor's address (a var in wrangler.toml); its tickets' key comes from STEMS_SECRET. */
+  NOTES_URL?: string;
   /** Optional Cloudflare Email Routing binding for the daily alert, with ALERT_TO and ALERT_FROM (docs/features/admin-alerts.md). */
   ALERT_EMAIL?: SendEmail;
   /** Resend API key and the reply-to address for the welcome email (docs/features/welcome-email.md). */
@@ -181,6 +184,16 @@ export default {
               secret: env.STEMS_SECRET,
               uses: new StemsUses(env.DB),
               limits: config.stems,
+            },
+          }
+        : {}),
+      ...(env.NOTES_URL && env.STEMS_SECRET
+        ? {
+            notes: {
+              url: env.NOTES_URL,
+              secret: env.STEMS_SECRET,
+              uses: new NotesUses(env.DB),
+              limits: config.notes,
             },
           }
         : {}),

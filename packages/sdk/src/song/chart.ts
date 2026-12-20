@@ -351,9 +351,10 @@ export function songChart(
     score.key?.mode === "minor" ? score.key.tonic : null,
   );
   const chordStyle = options.chordStyle ?? "jazz";
-  const melodyPart =
-    score.parts.find((p) => p.clef === "treble" && p.notes.length) ??
-    score.parts.find((p) => p.clef !== "percussion" && p.notes.length);
+  const melodyPart = score.lead?.length
+    ? { clef: "treble" as const, notes: score.lead }
+    : (score.parts.find((p) => p.clef === "treble" && p.notes.length) ??
+      score.parts.find((p) => p.clef !== "percussion" && p.notes.length));
   // A lead sheet with no melody to write is a chord chart.
   const view = options.view === "lead" && melodyPart ? "lead" : "chart";
   const clef: "treble" | "bass" =

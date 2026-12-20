@@ -56,6 +56,8 @@ const KEPT: { file: string; title: string; why: Why }[] = [
   { file: "profiles/PostPages.tsx", title: '"Delete this post?"', why: "can't be brought back" },
   // lab.export from a tool the app didn't write, or without a press (save-file.ts: one press otherwise).
   { file: "sandbox/ToolFrame.tsx", title: "exportPrompt", why: "the app's own button for a tool it didn't write" },
+  // lab.media.saveStem from a tool the app didn't write (its own templates save at once on the press).
+  { file: "sandbox/ToolFrame.tsx", title: "stemSavePrompt", why: "the app's own button for a tool it didn't write" },
   { file: "sandbox/ToolFrame.tsx", title: 't("Reset {title}?"', why: "reset" },
   { file: "sandbox/ToolFrame.tsx", title: 't("Delete “{name}”?"', why: "can't be brought back" },
   { file: "sandbox/takes.ts", title: "`Delete “${take.name}”?`", why: "can't be brought back" },

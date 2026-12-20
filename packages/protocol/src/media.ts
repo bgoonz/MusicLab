@@ -1,5 +1,10 @@
 import "./zod-config";
-import { MediaStemsSchema, StemLevelsSchema } from "./stems";
+import {
+  MediaStemsSchema,
+  STEM_PARTS,
+  STEM_PEAKS,
+  StemLevelsSchema,
+} from "./stems";
 import { z } from "zod";
 import {
   AudioControlSchema,
@@ -276,11 +281,18 @@ export const MediaControlSchema = z.union([
    * Instruments to ask or say why.
    */
   z.object({ action: z.literal("separate") }),
+  /**
+   * Save one part of a separated song to the musician's device, as the app keeps it (an .m4a), named
+   * "<song> - <Part>". Only from a press in the tool, and only where the stems state lists `parts`.
+   */
+  z.object({ action: z.literal("save-stem"), stem: z.enum(STEM_PARTS) }),
   /** Stop the recording running in the player (open "record" or "link"); it opens in the player. */
   z.object({ action: z.literal("stop-recording") }),
   ...MARKER_CONTROLS,
 ]);
 export type MediaControl = z.infer<typeof MediaControlSchema>;
+
+const partPeaks = z.array(z.number().min(0).max(1)).max(STEM_PEAKS);
 
 export const MediaStateSchema = AudioStateSchema.extend({
   /** What's open: nothing yet, a recording, or a video. */
@@ -298,6 +310,17 @@ export const MediaStateSchema = AudioStateSchema.extend({
   recorded: z.boolean().optional(),
   /** Stems of the open recording; missing in apps from before stems. */
   stems: MediaStemsSchema.optional(),
+  /**
+   * Each separated part's waveform, as `peaks` is the whole song's: sent once when they are ready (and
+   * again only when they change). Hosts from before it leave it out.
+   */
+  stemPeaks: z
+    .object(
+      Object.fromEntries(
+        STEM_PARTS.map((name) => [name, partPeaks.optional()]),
+      ) as Record<(typeof STEM_PARTS)[number], z.ZodOptional<typeof partPeaks>>,
+    )
+    .optional(),
   /**
    * Where the open recording came from: a file the musician chose, one just recorded in the player, one
    * of their saved recordings, or a video link. A "link" recording is held in memory only (YouTube's
@@ -333,6 +356,7 @@ export function audioStateOf(state: MediaState): AudioState {
     recorded: _r,
     recording: _rec,
     source: _src,
+    stemPeaks: _sp,
     ...audio
   } = state;
   return audio;
