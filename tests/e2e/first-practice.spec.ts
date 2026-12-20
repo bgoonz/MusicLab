@@ -97,7 +97,7 @@ test("phone users can start a four-bar example and return to generated rhythms",
     "Eighths (Rhythm, 4 bars)",
   );
   await expect(page.getByTestId("how-to").locator("summary")).toContainText(
-    "Start the take",
+    "Press Start, read ahead",
   );
   await frame.locator("#take").click();
   await expect(frame.locator("#phase")).toContainText("Read it:");
@@ -110,21 +110,26 @@ test("phone users can start a four-bar example and return to generated rhythms",
   await expect(frame.locator("#mode")).toHaveValue("practice");
   const help = page.getByTestId("how-to");
   await expect(help.locator("summary")).toContainText("tap along");
+  // On phones the passage picker follows the tool (ExcerptPicker.module.css), then Previous and Next.
   await expect
     .poll(async () => {
       const tool = await page.getByTestId("tool-iframe").boundingBox();
+      const picker = await page.getByTestId("excerpt-picker").boundingBox();
       const previous = await page.getByTestId("previous-tool").boundingBox();
       const next = await page.getByTestId("next-tool").boundingBox();
       const hint = await help.boundingBox();
       return !!(
         tool &&
+        picker &&
         previous &&
         next &&
         hint &&
         previous.y === next.y &&
         previous.x + previous.width <= next.x &&
-        next.y >= tool.y + tool.height &&
-        next.y < tool.y + tool.height + 24 &&
+        picker.y >= tool.y + tool.height &&
+        picker.y < tool.y + tool.height + 24 &&
+        next.y >= picker.y + picker.height &&
+        next.y < picker.y + picker.height + 24 &&
         hint.y >= next.y + next.height &&
         hint.y < next.y + next.height + 60
       );

@@ -303,7 +303,10 @@
       gap: var(--lab-space-2);
     }
     /* The grand staff is taller: its answers take two rows of nine, like a phone's keyboard. */
-    :root[data-task="read"] .reader:has(#staff[clef="grand"]) .answers .lab-choices {
+    :root[data-task="read"]
+      .reader:has(#staff[clef="grand"])
+      .answers
+      .lab-choices {
       --lab-choice-repeat: 9;
       --lab-choice-min-phone: 0px;
       gap: 6px 4px;
@@ -1013,6 +1016,16 @@
         text += ` Its relative minor is a minor 3rd below: ${keyName(minor, true)}.`;
       return text[0].toUpperCase() + text.slice(1);
     }
+    // After "It's X major and Y minor." on a phone's grand staff: the rule alone, short enough for the screen.
+    function shortHint({ kind, count, major }) {
+      const minor = "then a minor 3rd down.";
+      if (!count) return `no sharps or flats is C major, ${minor}`;
+      const last = noteText(signatureOf({ kind, count }).at(-1));
+      if (kind === "sharps")
+        return `a half step above the last sharp (${last}), ${minor}`;
+      if (count === 1) return `one flat (${last}) is F major, ${minor}`;
+      return `the second-to-last flat (${noteText(major)}), ${minor}`;
+    }
 
     function check() {
       answered = true;
@@ -1051,17 +1064,19 @@
       const names = asks(way)
         .map((row) => keyName(want[row], row === "minor"))
         .join(" and ");
-      $("feedback").textContent = isRight
-        ? `Right: ${names}.`
-        : `It's ${names}. ${hint(signature, asks(way).includes("minor"))}`;
-      $("feedback").className =
-        `lab-feedback ${isRight ? "lab-good" : "lab-bad"}`;
-      // The first wrong key against the key picked. Not when both keys are asked on a phone's grand staff:
-      // the explanation above already fills that screen.
+      // Both keys asked on a phone's grand staff: the explanation is the short one, and the pair hint stays off.
       const crowded =
         way === "pair" &&
         $("clef").value === "grand" &&
         matchMedia("(max-width: 600px)").matches;
+      $("feedback").textContent = isRight
+        ? `Right: ${names}.`
+        : crowded
+          ? `It's ${names}: ${shortHint(signature)}`
+          : `It's ${names}. ${hint(signature, asks(way).includes("minor"))}`;
+      $("feedback").className =
+        `lab-feedback ${isRight ? "lab-good" : "lab-bad"}`;
+      // The first wrong key against the key picked.
       const missedRow = results.find(([, right]) => !right)?.[0];
       showPairHint(() =>
         isRight || crowded || !missedRow

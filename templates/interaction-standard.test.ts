@@ -75,7 +75,7 @@ const EXCEPTIONS: Record<string, Partial<Counts>> = {
   "gap-click-ramp.html": { transports: 3 }, // three drills in one file, one Start each (Off-beats shows its own once ready)
   "interval-ear.html": { transports: 4 }, // four modes in one file, one Start (Play in Progressions) each
   "looper.html": { transports: 2 }, // ▶ Play / ■ Stop beside the pedal: keeps its pedal (standard, Keys)
-  "rhythm-reading.html": { transports: 2 }, // Play, and "Start the take"
+  "rhythm-reading.html": { transports: 2 }, // Play, and Start (one take)
   "sight-reading-listen.html": { transports: 2 }, // Tunes and Wait for me: one Start each (two modes in one file)
 };
 
