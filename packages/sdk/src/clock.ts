@@ -145,6 +145,11 @@ export function createClock(
   // Our own flag: the transport only reports "started" once its scheduled start time arrives,
   // a few milliseconds after start() returns.
   let running = false;
+  // Which start() is current: an older one still waiting for audio or samples gives way to it.
+  let starts = 0;
+  // The audio time of the last stop. Tone still calls back for beats due in its look-ahead when play
+  // stopped; a tool that queues a whole bar or loop on one of those would play it after Stop.
+  let haltedAt = -Infinity;
   // The subdivision swing applies to, in ticks (Tone's default "8n").
   let swingTicks = transport.PPQ / 2;
 
@@ -319,7 +324,8 @@ export function createClock(
 
   /** Stop the transport and clear what this run scheduled (stop() without its event). */
   function halt() {
-    transport.stop();
+    haltedAt = Tone.now();
+    transport.stop(haltedAt);
     if (countInId !== null) transport.clear(countInId);
     countInId = null;
     for (const id of rangeIds) transport.clear(id);
@@ -343,6 +349,7 @@ export function createClock(
    * start event and no wait for samples, since play never stopped for the tool.
    */
   async function begin(options: StartOptions, quiet: boolean) {
+    const mine = ++starts;
     try {
       await sound.unlock();
     } catch (error) {
@@ -351,7 +358,7 @@ export function createClock(
       emit("stop");
       throw error;
     }
-    if (!running) return; // stopped while audio was starting
+    if (!running || mine !== starts) return; // stopped (and perhaps started again) while audio was starting
     // Samples asked for with lab.sound.loadNotes / loadDrums (lab.band's) still on their way: wait,
     // behind the play button's loading cue, so the first notes aren't synth stand-ins.
     const loading = sound as Partial<
@@ -364,7 +371,7 @@ export function createClock(
     ) {
       emit("loading");
       await loading.whenLoaded(START_LOAD_WAIT_MS);
-      if (!running) return; // stopped while waiting
+      if (!running || mine !== starts) return; // stopped while waiting
     }
     if (transport.state === "stopped") {
       lastStart = options;
@@ -375,6 +382,7 @@ export function createClock(
         const perBeat = ticksPerBeat(transport.PPQ, first);
         countInId = transport.scheduleRepeat(
           (time) => {
+            if (time < haltedAt) return;
             const info = infoAt(time, undefined, scheduledTick(time, perBeat));
             if (info.countingIn)
               sound.click(time, {
@@ -549,7 +557,8 @@ export function createClock(
     pause() {
       if (!running) return;
       running = false;
-      transport.pause();
+      haltedAt = Tone.now();
+      transport.pause(haltedAt);
       sound.cancelScheduled();
       emit("stop");
     },
@@ -573,6 +582,7 @@ export function createClock(
       if (!(stepTicks > 0))
         throw new RangeError(`Invalid interval "${interval}"`);
       const run = (time: number) => {
+        if (time < haltedAt) return;
         const info = infoAt(time, stepTicks, scheduledTick(time, stepTicks));
         if (info.done || (info.countingIn && !options.duringCountIn)) return;
         try {
@@ -685,6 +695,7 @@ export function createClock(
       id: null as number | null,
       step: 0,
       run: (time: number) => {
+        if (time < haltedAt) return;
         const info = infoAt(
           time,
           undefined,
@@ -737,6 +748,7 @@ export function createClock(
     return () => {
       transport = Tone.getTransport();
       draw = Tone.getDraw();
+      haltedAt = -Infinity; // the new context counts time from 0 again
       transport.bpm.value = saved.bpm;
       transport.timeSignature = saved.timeSignature;
       transport.swing = saved.swing;
