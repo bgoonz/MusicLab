@@ -169,6 +169,12 @@
     :root[data-task="read"] .answers .lab-label {
       margin-bottom: 2px;
     }
+    :root[data-task="read"] .prompt {
+      display: none;
+    }
+    :root[data-task="read"] #feedback.lab-ask {
+      font-weight: 700;
+    }
     :root[data-task="read"] #feedback {
       min-height: 2.6em;
       font-size: 14px;
@@ -295,6 +301,32 @@
       align-items: stretch;
       justify-content: center;
       gap: var(--lab-space-2);
+    }
+    /* The grand staff is taller: its answers take two rows of nine, like a phone's keyboard. */
+    :root[data-task="read"] .reader:has(#staff[clef="grand"]) .answers .lab-choices {
+      --lab-choice-repeat: 9;
+      --lab-choice-min-phone: 0px;
+      gap: 6px 4px;
+    }
+    :root[data-task="read"]
+      .reader:has(#staff[clef="grand"])
+      .answers
+      .lab-choices
+      > button {
+      position: relative;
+      padding-inline: 0;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+    }
+    :root[data-task="read"]
+      .reader:has(#staff[clef="grand"])
+      .answers
+      .lab-choices
+      > button:is(.lab-correct, .lab-wrong)::before {
+      position: absolute;
+      top: 1px;
+      left: 3px;
+      font-size: 10px;
     }
     :root[data-task="read"] .reader:has(#staff[clef="grand"]) #feedback {
       font-size: 13px;
@@ -558,7 +590,7 @@
           ? "2"
           : staff.getAttribute("clef") === "grand"
             ? "0.95"
-            : "1.6",
+            : "1.45",
       );
     fitPhone();
     mode.on(phone, "change", fitPhone);
@@ -884,8 +916,9 @@
       draw(false);
       $("prompt").textContent =
         way === "pair" ? "Which major and minor keys?" : `Which ${way} key?`;
-      $("feedback").textContent = "";
-      $("feedback").className = "lab-feedback";
+      // On a phone the question takes the feedback's line (the answer's place), so the staff and answers fit.
+      $("feedback").textContent = phone.matches ? $("prompt").textContent : "";
+      $("feedback").className = "lab-feedback lab-ask";
     }
 
     /** The note `pc` in the octave that puts it nearest the middle of the staff. */
