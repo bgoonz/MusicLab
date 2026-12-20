@@ -22,7 +22,6 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
   - Orchestrator (Claude Opus, main chat, 20 Dec): releasing items 2, 3 and 5 of Pick up here in order from `~/Developer/pl-release-main` (env files in place). Now: page-reload fix's `npm run checks -- release` running on `779be262` in its worktree (log `/tmp/claude-501/s/815034057587/scratchpad/checks-reload.log`). Library link: main merged in (`82e37cdb`), reviewed, suite next. Transcription (item 4) stays with its own T3 Code session.
   - Your tools link in the Library (T3 Code): `claude/your-tools-in-library`, `~/Developer/pl-your-tools-link`.
   - Template refactor, round 4: `claude/template-refactor-511756`, `.claude/worktrees/fervent-sanderson-6df882`.
-  - Song Studio stems screen + private MuScriptor engine (Claude Opus, 20 Dec): `claude/stems-view` then `claude/muscriptor-local`, `~/Developer/pl-stems-view`. MuScriptor stays local-only and off by default (weights CC BY-NC, permission asked of Kyutai 20 Dec).
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
@@ -62,6 +61,7 @@ item 1 is live.
 
 ## Recent
 
+- 20 Dec UTC — Test trim merged (`claude/trim-tests`): smaller bench runs in the suites, no unit timeouts, five duplicate browser tests gone; larger cuts wait for the template refactor ([report](docs/proposals/test-trim.md)).
 - 20 Dec — Mic on every AI prompt and Customize with AI in the tool bar (`claude/voice-input`), released in the 20 Dec Library merge (`8beb70bd`). Not yet tried with a real voice in Safari or on an iPhone. Detail in `5068f61c`.
 - 20 Dec UTC — Release checks run only the browser specs a change can reach (`scripts/release-select.mjs`); full suite when the map can't be trusted. Branch `claude/release-affected-tests-ef24d3` (since merged, `8acaa9f5`). Detail in `667e0297`.
 - 19 Dec — New look, shorter pages, drawn tool pictures, live on `55b65ec5`; Community card fix `68a93b42` was
@@ -86,27 +86,33 @@ item 1 is live.
 
 ## Latest
 
-### 20 December 2026 UTC — Test trim (Claude, branch `claude/trim-tests`, merged)
+### 20 December 2026 — Song Studio: Stems screen, MuScriptor (private), ringing notes (Claude Opus; three branches, not merged)
 
-**What changed** (tests and docs only, nothing to deploy). The browser suite passed 3 of 24 recorded full runs
-and unit tests 71 of 92; the full report, research and numbers are in
-[docs/proposals/test-trim.md](docs/proposals/test-trim.md).
-- The listening benches' smoke runs inside the suites are smaller. Clock: one condition (`slowed + hidden`)
-  per tool. Latency: `wired` and `bluetooth-250`. Chord bench: 3 Basic Pitch clips. Tuner: every third
-  instrument. `npm run listen:*` still runs the full sets (the env lists are now in `package.json`).
-- `hints.test.ts` and `randomizer.test.ts` no longer time out under load: numerals are worked out once,
-  diatonic pairs sample the 10 hardest keys, and the randomizer rolls 2,000 progressions.
-- Five browser tests that repeated another test or checked wording are gone (Community read failure,
-  free-play's few-seconds test, the looper's 390 px fit, radio count and hint wording, one Undo duplicate);
-  the Undo message test uses `page.clock`.
-- New: [which kind of test, and where](docs/code-architecture/10-testing.md#adding-a-test-which-kind-and-where),
-  linked from rules.md Committing.
+One line of branches in `~/Developer/pl-stems-view`, each on the one before: `claude/song-sustain` →
+`claude/stems-view` → `claude/muscriptor-local` (main merged in at `9dc03225`; standard checks pass there).
+**Nothing is merged into main or deployed.**
 
-**Checked:** `npm run checks` passed; the 8 changed browser specs passed 51 of 52, and the failure
-(`community.spec.ts:135`, untouched) passed 3 of 3 alone.
+- **`claude/song-sustain` (`ea958467`):** one instrument's notes ring as long as they were heard (tied), Work it
+  out writes a lone chord instrument as one, the lead sheet's Play plays its chords. Its browser tests were
+  carried into the next branch.
+- **`claude/stems-view` (`1bfba367`):** Instruments becomes **Stems**: a track per part (Vocals, Drums, Bass,
+  Guitar, Piano, Other) with its own waveform, Solo, Mute and Save; Speed and Loop apply, so a bass player can
+  solo the bass at 60%. The service runs Demucs `htdemucs_6s` and sends seven files (the old four unchanged), but
+  **the Modal service is not deployed**: that is Bryan's (E31.3 in human-tasks, commands in song-studio.md "Six
+  parts"); until then the app shows four tracks. Song Studio's whole browser spec passed (22 of 22).
+- **`claude/muscriptor-local` (`53ecf454`):** benchmarks first (`tests/bench/band/README.md`): on the eight band
+  songs MuScriptor medium with the instruments named scored note F1 0.73 (Basic Pitch 0.41, best before 0.65),
+  bass part 0.94, melody 0.75; small and large were worse; naming too many instruments costs, guidance 2.0 hurts,
+  and small can go silent on an instrument it doesn't hear. Built on that: `services/transcription/local_server.py`
+  (MuScriptor on 127.0.0.1) and Song Studio's **Instruments in the song** in Settings, which exists only in a
+  development build told where the model runs (`localStorage["practice-lab:local-parts"]="1"`). Checked against
+  the real model: an 85 s band song written in 16 s, right key and tempo, Melody, Instruments, Bass, Drums.
+  **Licence:** weights CC BY-NC 4.0; Bryan asked Kyutai on 20 Dec. Until a written yes it never leaves a
+  developer's computer; removal steps are in `services/transcription/README.md`.
+- Research (no downloads): better test sets, ranked, in `tests/bench/band/README.md`. The best real band set (RWC)
+  is CC BY-NC: Bryan's call; the CC BY guitar sets (Guitar-TECHS 2.3 GB, EGSet12 110 MB) need no call.
 
-**Left / next step:** the larger cuts are in spec files the template refactor rewrites, so they wait until it
-is merged: one phone sweep instead of `phone-fit` and `iphone` (about 100 s), sharing one transcription
-across Song Studio's tests (200 to 300 s; ask the stems session first), the template-load loop folded into
-`usability`, and folding the work-round specs (`merge-*`, `u1-*`, `friction-*`) into their feature specs. The
-list, with what was checked and kept, is in the report's last two sections.
+**Next step:** Bryan tries MuScriptor locally (the README's "Running it"), then release the three branches
+together from `claude/muscriptor-local` (`npm run checks -- release`: the SDK and protocol changed, so expect the
+full suite; MuScriptor stays compiled out of the live build). Then: a staff per named instrument, MuScriptor's own
+beat grid for the bars, and a real-recording benchmark.
