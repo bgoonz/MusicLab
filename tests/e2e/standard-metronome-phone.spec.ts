@@ -5,7 +5,7 @@ import { toolFrame } from "./helpers";
 const { defaultBrowserType: _, ...iPhone } = devices["iPhone 15 Pro"];
 test.use({ ...iPhone, browserName: "webkit", launchOptions: {} });
 
-test("the main controls fit one screen while it plays, and the rest waits in Settings", async ({
+test("every control fits one screen while it plays; only a pattern of your own waits in Settings", async ({
   page,
 }) => {
   await page.goto("/templates/standard-metronome");
@@ -22,6 +22,11 @@ test("the main controls fit one screen while it plays, and the rest waits in Set
     "lab-beats",
     "lab-tempo",
     "lab-play-button",
+    "#grouping",
+    "#pattern",
+    "#silent",
+    "#stopAfter",
+    "#speedUp",
   ]) {
     const box = await view.locator(control).boundingBox();
     expect(box, control).not.toBeNull();
@@ -29,7 +34,7 @@ test("the main controls fit one screen while it plays, and the rest waits in Set
       page.viewportSize()!.height,
     );
   }
-  await expect(view.locator("#pattern")).toBeHidden();
+  await expect(view.locator("#steps")).toBeHidden();
   await view.getByRole("button", { name: "Stop" }).click();
   const frame = page.locator('iframe[data-testid="tool-iframe"]');
   const bottom = await frame.evaluate(

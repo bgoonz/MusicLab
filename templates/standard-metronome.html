@@ -1,12 +1,12 @@
 <script type="application/lab-manifest">
   {
     "id": "standard-metronome",
-    "version": 11,
+    "version": 12,
     "sdkVersion": "0",
     "title": "Standard Metronome",
-    "description": "A plain, everyday metronome. Pick a tempo and a time signature from 1/4 to 12/8 (with 2/2, and 5/8 and 7/8 groupings), add eighths, triplets or sixteenths, tap a beat to accent or silence it, and load a groove pattern or save your own.",
+    "description": "An everyday metronome with everything in view: any tempo, time signatures from 1/4 to 12/8, eighths, triplets or sixteenths, and a tap on any beat to accent or silence it. Let it go silent for a few bars to test your time, speed up as you play, or click a groove.",
     "category": "Metronome",
-    "instructions": "Set the tempo with − / +, the slider, the number or Tap tempo, then press Play. Choose the time signature and subdivision above the dots. Tap a dot to make that beat an accent, silent or normal. In 2/2 the tempo counts half notes; in 6/8, 9/8 and 12/8 it counts dotted quarters; in 3/8, 5/8 and 7/8 it counts eighths. Patterns, your own pattern, sounds, the flash, the count-in, the speed trainer, a practice timer and random silent beats are in Settings. For bars of silence, use the Timing Trainer.",
+    "instructions": "Set the tempo with − / +, the slider, the number or Tap tempo, then press Play. Tap a dot to make that beat an accent, silent or normal. Go silent drops the click for whole bars, or for beats at random: keep playing, and hear whether you are still together when it comes back. Speed up raises the tempo every few bars until it reaches yours, and puts it back when you stop. Pattern clicks a groove in place of plain beats; to make your own, open Settings. In 2/2 the tempo counts half notes; in 6/8, 9/8 and 12/8 it counts dotted quarters; in 3/8, 5/8 and 7/8 it counts eighths.",
     "settings": [
       { "key": "bpm", "label": "Tempo", "type": "number", "default": 70, "min": 20, "max": 400, "unit": "BPM" },
       { "key": "signature", "label": "Time signature", "type": "select", "default": "4/4",
@@ -33,8 +33,6 @@
         ] },
       { "key": "sound", "label": "Click sound", "type": "select", "default": "beep",
         "options": [{ "value": "beep", "label": "Beep" }, { "value": "wood", "label": "Wood" }, { "value": "woodblock", "label": "Woodblock" }, { "value": "claves", "label": "Claves" }, { "value": "rim", "label": "Rim click" }] },
-      { "key": "flash", "label": "Flash", "type": "select", "default": "off",
-        "options": [{ "value": "off", "label": "Off" }, { "value": "bar", "label": "First beat only" }, { "value": "beat", "label": "Every beat" }] },
       { "key": "countIn", "label": "Count-in", "type": "number", "default": 0, "min": 0, "max": 2, "unit": "bars" },
       { "key": "trainer", "label": "Speed trainer", "type": "boolean", "default": false },
       { "key": "trainerStep", "label": "Speed up by", "type": "number", "default": 4, "min": 1, "max": 20, "unit": "BPM" },
@@ -43,7 +41,9 @@
       { "key": "stopAfter", "label": "Stop after", "type": "select", "default": "0",
         "options": [{ "value": "0", "label": "Off" }, { "value": "1", "label": "1 minute" }, { "value": "2", "label": "2 minutes" }, { "value": "5", "label": "5 minutes" }, { "value": "10", "label": "10 minutes" }, { "value": "15", "label": "15 minutes" }, { "value": "20", "label": "20 minutes" }] },
       { "key": "silentBeats", "label": "Random silent beats", "type": "select", "default": "0",
-        "options": [{ "value": "0", "label": "Off" }, { "value": "0.1", "label": "10%" }, { "value": "0.25", "label": "25%" }, { "value": "0.5", "label": "50%" }] }
+        "options": [{ "value": "0", "label": "Off" }, { "value": "0.1", "label": "10%" }, { "value": "0.25", "label": "25%" }, { "value": "0.5", "label": "50%" }] },
+      { "key": "silentBars", "label": "Silent bars", "type": "select", "default": "0",
+        "options": [{ "value": "0", "label": "Off" }, { "value": "3-1", "label": "1 bar in 4" }, { "value": "2-2", "label": "2 bars in 4" }, { "value": "1-1", "label": "Every other bar" }, { "value": "4-4", "label": "4 bars in 8" }] }
     ]
   }
 </script>
@@ -52,9 +52,6 @@
   .metro {
     display: grid;
     gap: var(--lab-space-4);
-    border-radius: var(--lab-radius-lg);
-    padding-block: var(--lab-space-2);
-    transition: background-color 60ms;
   }
   .meter-row {
     display: flex;
@@ -113,13 +110,6 @@
     margin: 0;
     min-height: 1.4em;
   }
-  /* The flash: a short glow behind the whole metronome on each beat. */
-  .metro.flash {
-    background: color-mix(in srgb, var(--lab-highlight) 22%, transparent);
-  }
-  .metro.flash.strong {
-    background: color-mix(in srgb, var(--lab-highlight) 42%, transparent);
-  }
   /* The custom pattern: one button per step, the bar's beats spaced apart. */
   .steps {
     display: flex;
@@ -147,23 +137,50 @@
     border-style: dashed;
     color: var(--lab-muted);
   }
-  .settings {
-    --lab-settings-min: 180px;
+  /* Every choice, under Play: what clicks, then what makes it practice. */
+  .choices {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--lab-space-3);
+  }
+  .choices label {
+    display: grid;
+    gap: var(--lab-space-1);
+    min-width: 0;
+  }
+  .choices select {
+    width: 100%;
+    min-width: 0;
+  }
+  .speed-up {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--lab-space-2);
+  }
+  .speed-up label {
+    display: flex;
+    align-items: center;
+    gap: var(--lab-space-1h);
+  }
+  .speed-up input[type="number"] {
+    width: 3.75rem;
+    text-align: center;
+  }
+  .speed-up:not(.on) .speed-numbers {
+    opacity: 0.55;
+  }
+  .speed-numbers {
+    display: flex;
+    align-items: center;
+    gap: var(--lab-space-1h);
+    white-space: nowrap;
   }
   .metro lab-tempo .lab-tempo-step {
     width: 48px;
     height: 48px;
     font-size: 1.5rem;
-  }
-  /* No flash with reduced motion: the dots are enough. */
-  @media (prefers-reduced-motion: reduce) {
-    .metro {
-      transition: none;
-    }
-    .metro.flash,
-    .metro.flash.strong {
-      background: transparent;
-    }
   }
   @media (max-width: 520px) {
     .metro {
@@ -172,10 +189,31 @@
     .metro lab-tempo .lab-tempo-number {
       font-size: 2.75rem;
     }
+    .metro lab-tempo .lab-tempo-bottom {
+      margin-top: 2px;
+    }
+    .choices {
+      gap: 8px;
+    }
+    .choices .lab-label {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .choices select {
+      padding-inline: 8px;
+    }
+    .speed-up {
+      gap: 4px 8px;
+    }
+    .speed-up input[type="number"] {
+      width: 3.25rem;
+      padding-inline: 2px;
+    }
   }
 </style>
 
-<div class="metro" id="metro">
+<div class="metro">
   <div class="meter-row">
     <select id="signature" aria-label="Time signature">
       <option>1/4</option>
@@ -194,6 +232,7 @@
       <option>12/8</option>
     </select>
     <select id="subdivision" aria-label="Subdivision"></select>
+    <select id="grouping" aria-label="Grouping" hidden></select>
   </div>
 
   <div class="dots">
@@ -209,122 +248,112 @@
   </div>
   <p class="lab-feedback lab-quiet lab-num" id="status" role="status"></p>
 
-  <lab-settings-section plain>
-    <div class="settings lab-settings">
-      <label class="lab-wide"
-        ><input type="checkbox" id="accent" checked /> Accent the first
-        beat</label
-      >
-      <label id="groupingField"
-        ><span class="lab-label">Grouping</span>
-        <select id="grouping"></select>
-      </label>
-      <label
-        ><span class="lab-label">Pattern</span>
-        <select id="pattern"></select>
-      </label>
-      <label
-        ><span class="lab-label">Swing</span>
-        <select id="swing">
-          <option value="0">Straight</option>
-          <option value="0.5">Light</option>
-          <option value="1">Full (triplet)</option>
-        </select>
-      </label>
-      <div class="lab-wide">
-        <span class="lab-label"
-          >Your pattern: tap a step for accent, normal, soft or silent</span
-        >
-        <div
-          class="steps"
-          id="steps"
-          role="group"
-          aria-label="Steps of the bar"
-        ></div>
-        <div class="lab-row">
-          <button type="button" id="saveCustom">Save as my pattern</button>
-          <span class="lab-muted" id="customNote"></span>
-        </div>
-      </div>
-      <label
-        ><span class="lab-label">Click sound</span>
-        <select id="sound">
-          <option value="beep">Beep</option>
-          <option value="wood">Wood</option>
-          <option value="woodblock">Woodblock</option>
-          <option value="claves">Claves</option>
-          <option value="rim">Rim click</option>
-        </select>
-      </label>
-      <label
-        ><span class="lab-label">Flash</span>
-        <select id="flash">
-          <option value="off">Off</option>
-          <option value="bar">First beat only</option>
-          <option value="beat">Every beat</option>
-        </select>
-      </label>
-      <label
-        ><span class="lab-label">Count-in</span>
-        <select id="countIn">
-          <option value="0">None</option>
-          <option value="1">1 bar</option>
-          <option value="2">2 bars</option>
-        </select>
-      </label>
-      <label class="lab-wide"
-        ><input type="checkbox" id="trainer" /> Speed trainer: speed up as you
-        play</label
-      >
-      <lab-slider
+  <div class="choices" data-lab-inline>
+    <label
+      ><span class="lab-label">Pattern</span>
+      <select id="pattern"></select>
+    </label>
+    <label
+      ><span class="lab-label">Swing</span>
+      <select id="swing">
+        <option value="0">Straight</option>
+        <option value="0.5">Light</option>
+        <option value="1">Full (triplet)</option>
+      </select>
+    </label>
+    <label
+      ><span class="lab-label">Click sound</span>
+      <select id="sound">
+        <option value="beep">Beep</option>
+        <option value="wood">Wood</option>
+        <option value="woodblock">Woodblock</option>
+        <option value="claves">Claves</option>
+        <option value="rim">Rim click</option>
+      </select>
+    </label>
+    <label
+      ><span class="lab-label">Go silent</span>
+      <select id="silent">
+        <option value="0">Never</option>
+        <optgroup label="Whole bars">
+          <option value="3-1">1 bar in 4</option>
+          <option value="2-2">2 bars in 4</option>
+          <option value="1-1">Every other bar</option>
+          <option value="4-4">4 bars in 8</option>
+        </optgroup>
+        <optgroup label="Beats at random">
+          <option value="0.1">1 beat in 10</option>
+          <option value="0.25">1 beat in 4</option>
+          <option value="0.5">Half the beats</option>
+        </optgroup>
+      </select>
+    </label>
+    <label
+      ><span class="lab-label">Count-in</span>
+      <select id="countIn">
+        <option value="0">None</option>
+        <option value="1">1 bar</option>
+        <option value="2">2 bars</option>
+      </select>
+    </label>
+    <label
+      ><span class="lab-label">Stop after</span>
+      <select id="stopAfter">
+        <option value="0">Never</option>
+        <option value="1">1 minute</option>
+        <option value="2">2 minutes</option>
+        <option value="5">5 minutes</option>
+        <option value="10">10 minutes</option>
+        <option value="15">15 minutes</option>
+        <option value="20">20 minutes</option>
+      </select>
+    </label>
+  </div>
+  <div class="speed-up" id="speedUp" data-lab-inline>
+    <label><input type="checkbox" id="trainer" /> Speed up</label>
+    <span class="speed-numbers">
+      +<input
+        type="number"
         id="trainerStep"
-        label="Speed up by"
+        aria-label="Speed up by, in BPM"
         min="1"
         max="20"
         value="4"
-        unit="BPM"
-      ></lab-slider>
-      <lab-slider
+      />
+      every<input
+        type="number"
         id="trainerEvery"
-        label="Every"
+        aria-label="Speed up every, in bars"
         min="1"
         max="16"
         value="4"
-        unit="bars"
-      ></lab-slider>
-      <lab-slider
+      />
+      bars to<input
+        type="number"
         id="trainerTop"
-        label="Up to"
+        aria-label="Speed up to, in BPM"
         min="20"
         max="400"
         value="112"
-        unit="BPM"
-      ></lab-slider>
-      <label
-        ><span class="lab-label">Stop after</span>
-        <select id="stopAfter">
-          <option value="0">Off</option>
-          <option value="1">1 minute</option>
-          <option value="2">2 minutes</option>
-          <option value="5">5 minutes</option>
-          <option value="10">10 minutes</option>
-          <option value="15">15 minutes</option>
-          <option value="20">20 minutes</option>
-        </select>
-      </label>
-      <label
-        ><span class="lab-label">Random silent beats</span>
-        <select id="silentBeats">
-          <option value="0">Off</option>
-          <option value="0.1">10%</option>
-          <option value="0.25">25%</option>
-          <option value="0.5">50%</option>
-        </select>
-      </label>
-      <p class="lab-muted lab-wide">
-        More metronome drills in the library: the Timing Trainer (silent bars,
-        offbeats and tempo switching).
-      </p>
+      />
+    </span>
+  </div>
+
+  <lab-settings-section plain>
+    <div>
+      <span class="lab-label"
+        >Your own pattern: tap a step for accent, normal, soft or silent</span
+      >
+      <div
+        class="steps"
+        id="steps"
+        role="group"
+        aria-label="Steps of the bar"
+      ></div>
+      <div class="lab-row">
+        <button type="button" id="saveCustom">Save as my pattern</button>
+        <span class="lab-muted" id="customNote"></span>
+      </div>
     </div>
   </lab-settings-section>
 </div>
@@ -614,6 +643,13 @@
   /** Random silent beats: whether this beat of the bar goes silent (never beat 1). */
   const silentBeat = (beat, share, random = Math.random) =>
     beat > 0 && share > 0 && random() < share;
+
+  /** Silent bars, as "bars that click - bars that don't" ("3-1"): whether `bar` (from 0) is silent. */
+  function silentBar(bar, plan) {
+    const [clicks, silent] = String(plan).split("-").map(Number);
+    if (!(clicks > 0 && silent > 0) || bar < 0) return false;
+    return bar % (clicks + silent) >= clicks;
+  }
   /* pattern-math:end */
 
   const $ = (id) => document.getElementById(id);
@@ -623,20 +659,17 @@
     beats = $("beats"),
     feel = $("feel"),
     status = $("status"),
-    metro = $("metro"),
-    accent = $("accent"),
     pattern = $("pattern"),
     swing = $("swing"),
     stepsBox = $("steps"),
     sound = $("sound"),
-    flash = $("flash"),
     countIn = $("countIn"),
     trainer = $("trainer"),
     trainerStep = $("trainerStep"),
     trainerEvery = $("trainerEvery"),
     trainerTop = $("trainerTop"),
     stopAfter = $("stopAfter"),
-    silentBeats = $("silentBeats"),
+    silent = $("silent"),
     timeLeft = $("timeLeft");
   const playButton = document.querySelector("lab-play-button");
   const tempo = document.querySelector("lab-tempo");
@@ -646,6 +679,7 @@
   let steps = barSteps(plan, "1");
   let levels = standardLevels(steps, null);
   let byBeat = [];
+  let accentFirst = true; // a plain bar starts with an accent, unless its first dot was tapped off
   // While it plays, a changed bar waits for the next downbeat so the one being heard isn't cut short:
   // `held` keeps the bar being heard until then. A new meter goes in as a tempo-map meter mark on that
   // downbeat, so the bars count on from there (setMeter would re-count them all from bar 0).
@@ -674,7 +708,7 @@
     plan = meterPlan(signature.value, wantedGroup);
     const meter = SIGNATURES[plan.signature];
     // The grouping choice shows only where there is one to make.
-    $("groupingField").hidden = !(meter.groupings?.length > 1);
+    grouping.hidden = !(meter.groupings?.length > 1);
     grouping.replaceChildren(
       ...(meter.groupings ?? []).map(
         (g) => new Option(g.replaceAll("+", " + "), g),
@@ -704,7 +738,7 @@
         : standardLevels(
             steps,
             dots?.length === plan.pulses.length ? dots : null,
-            accent.checked,
+            accentFirst,
           );
     byBeat = Array.from({ length: plan.clockBeats }, () => []);
     steps.forEach((step, i) => byBeat[Math.floor(step.at + 1e-9)]?.push(i));
@@ -727,11 +761,11 @@
     held = null;
   }
 
-  /** Dots, the accent box, the pattern editor and the line under the dots, from `levels`. */
+  /** Dots, the pattern editor and the line under the dots, from `levels`. */
   function showBar() {
     beats.setAttribute("beats", String(plan.pulses.length));
     beats.levels = dotLevels(steps, levels);
-    accent.checked = levels[0] === 3;
+    accentFirst = levels[0] === 3;
     feel.textContent =
       (plan.kind === "eighths" && plan.grouping
         ? `Groups ${plan.grouping.replaceAll("+", " + ")} · `
@@ -798,22 +832,34 @@
     signature: plan.signature,
     grouping: grouping.value || undefined,
     subdivision: subdivision.value,
-    accent: accent.checked,
+    accent: accentFirst,
     pattern: pattern.value,
     swing: Number(swing.value),
     levels,
     custom,
     sound: sound.value,
-    flash: flash.value,
     countIn: Number(countIn.value),
     trainer: trainer.checked,
-    trainerStep: trainerStep.value,
-    trainerEvery: trainerEvery.value,
-    trainerTop: trainerTop.value,
+    ...trainerNumbers(),
     stopAfter: stopAfter.value,
-    silentBeats: silentBeats.value,
+    silentBars: silent.value.includes("-") ? silent.value : "0",
+    silentBeats: silent.value.includes("-") ? "0" : silent.value,
   });
   const save = () => lab.save(preferences());
+
+  /** The speed-up numbers, each a whole number inside its field's limits (an emptied field keeps its last). */
+  const asked = { trainerStep: 4, trainerEvery: 4, trainerTop: 112 };
+  function trainerNumbers() {
+    for (const field of [trainerStep, trainerEvery, trainerTop]) {
+      const value = Math.round(Number(field.value));
+      if (field.value !== "" && Number.isFinite(value))
+        asked[field.id] = Math.min(
+          Number(field.max),
+          Math.max(Number(field.min), value),
+        );
+    }
+    return { ...asked };
+  }
 
   // Load just the selected click, including both woodblocks for accents.
   // The count-in clicks with the same sound as the beat.
@@ -828,9 +874,8 @@
   const barsWord = (n) => (n === 1 ? "bar" : "bars");
 
   function idle() {
-    status.textContent = trainer.checked
-      ? `Speed trainer: +${trainerStep.value} BPM every ${trainerEvery.value} ${barsWord(trainerEvery.value)}, up to ${trainerTop.value}.`
-      : "";
+    $("speedUp").classList.toggle("on", trainer.checked);
+    status.textContent = "";
   }
 
   // A routine opens it with its own settings; otherwise the musician's last ones come back.
@@ -845,7 +890,7 @@
     fillPatterns();
     lab.clock.bpm = start.bpm;
     signature.value = SIGNATURES[start.signature] ? start.signature : "4/4";
-    accent.checked = start.accent !== false;
+    accentFirst = start.accent !== false;
     swing.value = ["0", "0.5", "1"].includes(String(start.swing))
       ? String(start.swing)
       : "0";
@@ -854,9 +899,6 @@
     )
       ? start.sound
       : "beep";
-    flash.value = ["off", "bar", "beat"].includes(start.flash)
-      ? start.flash
-      : "off";
     countIn.value = String(
       Math.min(2, Math.max(0, Math.round(Number(start.countIn) || 0))),
     );
@@ -864,16 +906,17 @@
     trainerStep.value = start.trainerStep;
     trainerEvery.value = start.trainerEvery;
     trainerTop.value = start.trainerTop;
+    trainerNumbers();
     stopAfter.value = ["0", "1", "2", "5", "10", "15", "20"].includes(
       String(start.stopAfter),
     )
       ? String(start.stopAfter)
       : "0";
-    silentBeats.value = ["0", "0.1", "0.25", "0.5"].includes(
-      String(start.silentBeats),
-    )
-      ? String(start.silentBeats)
-      : "0";
+    const silences = [...silent.options].map((option) => option.value);
+    silent.value =
+      [start.silentBars, start.silentBeats]
+        .map(String)
+        .find((value) => value !== "0" && silences.includes(value)) ?? "0";
     const mine = lab.settings.preset ? null : saved?.levels;
     const id = String(start.pattern ?? "standard");
     if (id === "custom" ? custom : PRESETS.some((p) => p.id === id)) {
@@ -932,11 +975,6 @@
     showBar();
     save();
   });
-  accent.addEventListener("change", () => {
-    levels[0] = accent.checked ? 3 : 2;
-    showBar();
-    save();
-  });
   stepsBox.addEventListener("click", (event) => {
     const button = event.target.closest("button[data-step]");
     if (!button) return;
@@ -944,7 +982,7 @@
     levels[i] = nextStepLevel(levels[i]);
     paintStep(button, i);
     beats.levels = dotLevels(steps, levels);
-    accent.checked = levels[0] === 3;
+    accentFirst = levels[0] === 3;
     save();
   });
   $("saveCustom").addEventListener("click", () => {
@@ -965,18 +1003,19 @@
     useSound(); // also the count-in's click
     save();
   });
-  flash.addEventListener("change", save);
   countIn.addEventListener("change", () => {
     useCountIn();
     save();
   });
   trainer.addEventListener("change", () => {
-    if (!lab.clock.running) idle();
+    $("speedUp").classList.toggle("on", trainer.checked);
     save();
   });
-  for (const slider of [trainerStep, trainerEvery, trainerTop])
-    slider.addEventListener("change", () => {
-      if (!lab.clock.running) idle();
+  for (const field of [trainerStep, trainerEvery, trainerTop])
+    field.addEventListener("change", () => {
+      field.value = trainerNumbers()[field.id]; // inside its limits, as it plays
+      trainer.checked = true; // a number someone sets is one they want
+      $("speedUp").classList.add("on");
       save();
     });
   // A tempo change is saved once the − / + hold settles, so a reload keeps it. Changed while it
@@ -1035,7 +1074,7 @@
     showTimeLeft();
     save();
   });
-  silentBeats.addEventListener("change", save);
+  silent.addEventListener("change", save);
 
   // ---------- Playing ----------
   function report() {
@@ -1049,17 +1088,6 @@
       reps: sessionBars,
       measurements: { BPM: startBpm, "top BPM": reached, bars: sessionBars },
     });
-  }
-
-  let flashTimer = 0;
-  function flashNow(strong) {
-    metro.classList.add("flash");
-    metro.classList.toggle("strong", strong);
-    window.clearTimeout(flashTimer);
-    flashTimer = window.setTimeout(
-      () => metro.classList.remove("flash", "strong"),
-      110,
-    );
   }
 
   lab.clock.on("start", () => {
@@ -1105,10 +1133,11 @@
       const heard = held ?? { steps, levels, byBeat };
       // Speed trainer: the new tempo lands exactly on the downbeat it starts.
       if (beat === 0 && trainer.checked) {
+        const { trainerStep, trainerEvery, trainerTop } = trainerNumbers();
         const next = trainerTempo(bar, Math.round(writtenBpm), {
-          step: trainerStep.value,
-          every: trainerEvery.value,
-          top: trainerTop.value,
+          step: trainerStep,
+          every: trainerEvery,
+          top: trainerTop,
         });
         if (next !== null) {
           lab.clock.setBpm(next, time);
@@ -1117,8 +1146,10 @@
         }
       }
       const seconds = 60 / bpm;
-      // Random silent beats: the dots keep moving, the player keeps the pulse.
-      const hushed = silentBeat(beat, Number(silentBeats.value));
+      // Silent bars go dark as well as quiet: the count is the player's. Random silent beats keep the dots.
+      const silentNow = silentBar(bar, silent.value);
+      const hushed =
+        silentNow || silentBeat(beat, Number(silent.value) || 0);
       for (const i of hushed ? [] : (heard.byBeat[beat] ?? [])) {
         const level = heard.levels[i];
         if (!level) continue;
@@ -1132,25 +1163,23 @@
         ? -1
         : steps.findIndex((step) => step.pulse >= 0 && step.at === beat);
       const pulse = pulseStart >= 0 ? steps[pulseStart].pulse : -1;
-      const sounded = pulseStart >= 0 && levels[pulseStart] > 0 && !hushed;
       const tempoNow = Math.round(bpm / lab.clock.speed);
       ui(() => {
-        if (pulse >= 0) {
-          beats.highlight(pulse);
-          if (
-            sounded &&
-            (flash.value === "beat" || (flash.value === "bar" && pulse === 0))
-          )
-            flashNow(pulse === 0);
-        }
+        if (silentNow) {
+          if (beat === 0) beats.clear();
+        } else if (pulse >= 0) beats.highlight(pulse);
         if (beat !== 0) return;
-        const left = trainerEvery.value - (bar % trainerEvery.value);
-        status.textContent = trainer.checked
-          ? `Bar ${bar + 1} · ${tempoNow} BPM · ` +
-            (tempoNow < trainerTop.value
-              ? `+${trainerStep.value} in ${left} ${barsWord(left)}`
-              : "top speed")
-          : `Bar ${bar + 1}`;
+        const { trainerStep, trainerEvery, trainerTop } = trainerNumbers();
+        const left = trainerEvery - (bar % trainerEvery);
+        status.textContent =
+          `Bar ${bar + 1}` +
+          (silentNow ? " · silent, keep going" : "") +
+          (!trainer.checked
+            ? ""
+            : ` · ${tempoNow} BPM · ` +
+              (tempoNow < trainerTop
+                ? `+${trainerStep} in ${left} ${barsWord(left)}`
+                : "top speed"));
         if (bar === 0) report();
       });
     },
@@ -1166,7 +1195,6 @@
     }
     useMeter();
     beats.clear();
-    metro.classList.remove("flash", "strong");
     if (sessionBars) report();
     // The timer keeps what's left for the next Play, unless it ran out.
     timerLeft = timeUp
