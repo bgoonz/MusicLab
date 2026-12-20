@@ -1,0 +1,1062 @@
+/**
+ * Real guitar recordings (GuitarSet) through the app's score writer: note models and beat sources compared.
+ *
+ *   npx tsx tests/bench/guitarset/select.ts            # manifest.json + the run clips' audio (once)
+ *   python -I tests/bench/guitarset/run_models.py ...  # guitar-gaps, Dettato, Beat This! (see report.md)
+ *   scripts/heavy.sh npx tsx tests/bench/guitarset/bench.ts   # Basic Pitch (cached), metrics, report.md
+ *
+ * Systems: A Basic Pitch as the app runs it (the shipped model, tests/bench/chords/recording-path.ts, the
+ * app's decodePoly / decodeLine and toNotes), B guitar-gaps, C Dettato (both from run_models.py's cache).
+ * D YourMT3+ (trained on GuitarSet among others: its numbers here are not a fair test).
+ * O: the truth notes themselves (the writer's ceiling: every loss there is the writer's or the beats').
+ * Beat sources: the app's own analysis (chord-features.ts `analyseChords`, then `songMap`), Beat This!, and
+ * the truth click beats. Everything is written by `songScore` as Song Studio's write() calls it.
+ * Makes no sound. Caches under ~/.cache/practice-lab-guitarset-bench.
+ */
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { ChordAnalysis, TranscribedNote } from "@practice-lab/protocol";
+import { analyseChords } from "../../../apps/web/src/sandbox/chord-features";
+import {
+  decodeLine,
+  decodePoly,
+  loudness,
+  NOTES,
+  rises,
+  SOLO,
+  type Posterior,
+} from "../../../apps/web/src/sandbox/note-lines";
+import { SAMPLE_RATE, toNotes } from "../../../apps/web/src/sandbox/transcribe";
+import { songMap, type SongMap } from "../../../packages/sdk/src/song/form";
+import {
+  songScore,
+  toMusicXML,
+  type SongScore,
+} from "../../../packages/sdk/src/song/score";
+import { barTicks } from "../../../packages/sdk/src/song/types";
+import { hearClip, resample } from "../chords/recording-path";
+import { CACHE, STYLE_NAME, audioPath, readTruth, type Truth } from "./clips";
+
+const HERE = import.meta.dirname;
+const manifest = JSON.parse(
+  readFileSync(join(HERE, "manifest.json"), "utf8"),
+) as {
+  run: {
+    id: string;
+    mode: "comp" | "solo";
+    style: string;
+    pace: string;
+    tempo: number;
+  }[];
+};
+const TAKE = join(
+  process.env.HOME!,
+  ".cache/practice-lab-note-models/audio/bryan-guitar-take.wav",
+);
+
+// ---------- audio ----------
+/** A PCM WAV (16/24-bit integer or 32-bit float), mixed to mono. */
+function readWav(path: string): { audio: Float32Array; rate: number } {
+  const b = readFileSync(path);
+  let o = 12;
+  let fmt = 1,
+    ch = 1,
+    rate = 0,
+    bits = 16;
+  while (o + 8 <= b.length) {
+    const id = b.toString("ascii", o, o + 4);
+    const size = b.readUInt32LE(o + 4);
+    const body = o + 8;
+    if (id === "fmt ") {
+      fmt = b.readUInt16LE(body);
+      if (fmt === 0xfffe) fmt = b.readUInt16LE(body + 24);
+      ch = b.readUInt16LE(body + 2);
+      rate = b.readUInt32LE(body + 4);
+      bits = b.readUInt16LE(body + 14);
+    } else if (id === "data") {
+      const bytes = bits / 8;
+      const frames = Math.floor(Math.min(size, b.length - body) / (bytes * ch));
+      const audio = new Float32Array(frames);
+      for (let i = 0; i < frames; i++) {
+        let s = 0;
+        for (let c = 0; c < ch; c++) {
+          const at = body + (i * ch + c) * bytes;
+          s +=
+            fmt === 3
+              ? b.readFloatLE(at)
+              : bits === 16
+                ? b.readInt16LE(at) / 32768
+                : bits === 24
+                  ? b.readIntLE(at, 3) / 8388608
+                  : b.readInt32LE(at) / 2147483648;
+        }
+        audio[i] = s / ch;
+      }
+      return { audio, rate };
+    }
+    o = body + size + (size % 2);
+  }
+  throw new Error(`${path}: no data chunk`);
+}
+
+// ---------- the app's listening (cached) ----------
+interface Heard {
+  analysis: ChordAnalysis | null;
+  map: SongMap | null;
+  notes: Record<string, TranscribedNote[]>;
+  solo: TranscribedNote[] | undefined; // Basic Pitch's decodeLine(SOLO), as lab.media.transcribe({lines}) gives
+  secs: Record<string, number>;
+}
+
+function savePosterior(path: string, p: Posterior) {
+  const head = Buffer.alloc(16);
+  head.write("BPPG", 0, "ascii");
+  head.writeUInt32LE(p.length, 4);
+  head.writeUInt32LE(NOTES, 8);
+  writeFileSync(
+    path,
+    Buffer.concat([
+      head,
+      Buffer.from(p.frames.buffer),
+      Buffer.from(p.onsets.buffer),
+    ]),
+  );
+}
+function loadPosterior(path: string): Posterior {
+  const bytes = readFileSync(path);
+  const length = bytes.readUInt32LE(4);
+  const n = length * NOTES;
+  const body = new Float32Array(
+    bytes.buffer.slice(bytes.byteOffset + 16, bytes.byteOffset + 16 + n * 8),
+  );
+  return { length, frames: body.slice(0, n), onsets: body.slice(n, 2 * n) };
+}
+
+const SYSTEMS = [
+  "basic-pitch",
+  "guitar-gaps",
+  "dettato",
+  "yourmt3",
+  "oracle",
+] as const;
+type System = (typeof SYSTEMS)[number];
+const LABEL: Record<System, string> = {
+  "basic-pitch": "A Basic Pitch (app)",
+  "guitar-gaps": "B guitar-gaps",
+  dettato: "C Dettato",
+  yourmt3: "D YourMT3+",
+  oracle: "O truth notes",
+};
+
+async function hear(id: string, wav: string): Promise<Heard> {
+  const dir = join(CACHE, "app");
+  mkdirSync(dir, { recursive: true });
+  const { audio, rate } = readWav(wav);
+  const samples = resample(audio, rate, SAMPLE_RATE);
+  const aFile = join(dir, `${id}.analysis.json`);
+  const pFile = join(dir, `${id}.posterior.bin`);
+  const tFile = join(dir, `${id}.secs.json`);
+  if (!existsSync(aFile)) {
+    let stored: { analysis: ChordAnalysis | null; error?: string };
+    try {
+      stored = { analysis: await analyseChords(samples, SAMPLE_RATE) };
+    } catch (e) {
+      stored = { analysis: null, error: String(e) };
+    }
+    writeFileSync(aFile, JSON.stringify(stored));
+  }
+  if (!existsSync(pFile)) {
+    const t0 = performance.now();
+    savePosterior(pFile, await hearClip(audio, rate));
+    writeFileSync(
+      tFile,
+      JSON.stringify({ secs: (performance.now() - t0) / 1000 }),
+    );
+  }
+  let analysis = (
+    JSON.parse(readFileSync(aFile, "utf8")) as {
+      analysis: ChordAnalysis | null;
+    }
+  ).analysis;
+  if (analysis && analysis.beats.length < 2) analysis = null;
+  let map: SongMap | null = null;
+  if (analysis)
+    try {
+      map = songMap(analysis);
+      if (!map.bars.length) map = null;
+    } catch {
+      map = null;
+    }
+  const raw = loadPosterior(pFile);
+  const posterior = { ...raw, rise: rises(samples, raw.length) };
+  const alone = { ...posterior, level: loudness(samples, raw.length) };
+  const notes: Record<string, TranscribedNote[]> = {
+    "basic-pitch": toNotes(decodePoly(posterior), 0),
+  };
+  const secs: Record<string, number> = {
+    "basic-pitch": (JSON.parse(readFileSync(tFile, "utf8")) as { secs: number })
+      .secs,
+  };
+  for (const s of SYSTEMS.slice(1)) {
+    const f = join(CACHE, s, `${id}.json`);
+    if (!existsSync(f)) continue;
+    const r = JSON.parse(readFileSync(f, "utf8")) as {
+      notes: TranscribedNote[];
+      secs: number;
+    };
+    notes[s] = toNotes(r.notes, 0);
+    secs[s] = r.secs;
+  }
+  return {
+    analysis,
+    map,
+    notes,
+    solo: toNotes(decodeLine(alone, SOLO), 0),
+    secs,
+  };
+}
+
+// ---------- beat grids ----------
+interface Grid {
+  beats: number[];
+  downbeats: number[];
+}
+function beatThis(
+  id: string,
+  which = "final0",
+): (Grid & { secs: number }) | null {
+  const f = join(CACHE, `beat-this-${which}`, `${id}.json`);
+  if (!existsSync(f)) return null;
+  const r = JSON.parse(readFileSync(f, "utf8")) as {
+    beats: number[];
+    downbeats: number[];
+    secs: number;
+  };
+  return { beats: r.beats, downbeats: r.downbeats, secs: r.secs };
+}
+
+/**
+ * The app's analysis and map with another grid's beats and bar lines in place of its own. What changes:
+ * `analysis.beats` (the given beats, plus 4 at the last spacing so notes ringing past the end have room, as
+ * tests/bench/roundtrip/pipeline.ts withTrueBeats does), `analysis.chroma/bass/energy` re-indexed to the new
+ * beats (each takes the app's value at its nearest own beat; they feed chords and the last-bar test only),
+ * `analysis.tempo` (from the median beat spacing), and `map.bars`: one per given downbeat that falls within
+ * 70 ms of a given beat, `beat` = that beat's index, `time` = the beat's time, `chords` copied from the app's
+ * own bar sounding at that time. Key, sections (by time) and everything else stay the app's.
+ */
+function withGrid(
+  analysis: ChordAnalysis,
+  map: SongMap,
+  grid: Grid,
+): { analysis: ChordAnalysis; map: SongMap } {
+  const beats = [...grid.beats];
+  const step = beats.at(-1)! - beats.at(-2)!;
+  for (let i = 0; i < 4; i++) beats.push(beats.at(-1)! + step);
+  const nearest = (list: readonly number[], t: number) => {
+    let best = 0;
+    for (let i = 1; i < list.length; i++)
+      if (Math.abs(list[i]! - t) < Math.abs(list[best]! - t)) best = i;
+    return best;
+  };
+  const own = analysis.beats;
+  const at = beats.map((t) => nearest(own, t));
+  const gaps = grid.beats
+    .slice(1)
+    .map((t, i) => t - grid.beats[i]!)
+    .sort((a, b) => a - b);
+  const next: ChordAnalysis = {
+    ...analysis,
+    beats,
+    tempo: 60 / gaps[Math.floor(gaps.length / 2)]!,
+    chroma: at.map((i) => analysis.chroma[i]!),
+    bass: at.map((i) => analysis.bass[i]!),
+    energy: at.map((i) => analysis.energy[i]!),
+  };
+  const bars: SongMap["bars"] = [];
+  for (const d of grid.downbeats) {
+    const i = nearest(grid.beats, d);
+    if (Math.abs(grid.beats[i]! - d) > 0.07 || bars.at(-1)?.beat === i)
+      continue;
+    let k = 0;
+    while (k + 1 < map.bars.length && map.bars[k + 1]!.time <= d + 0.07) k++;
+    bars.push({ ...map.bars[k]!, beat: i, time: grid.beats[i]! });
+  }
+  return { analysis: next, map: { ...map, bars } };
+}
+
+// ---------- metrics ----------
+/** Beat F-measure at ±70 ms (mir_eval.beat.f_measure, but without its 5 s trim: the clips are 12-40 s). */
+function beatF(ref: readonly number[], est: readonly number[], tol = 0.07) {
+  if (!ref.length || !est.length) return 0;
+  let i = 0,
+    j = 0,
+    hit = 0;
+  const r = [...ref].sort((a, b) => a - b),
+    e = [...est].sort((a, b) => a - b);
+  while (i < r.length && j < e.length) {
+    if (Math.abs(r[i]! - e[j]!) <= tol) {
+      hit++;
+      i++;
+      j++;
+    } else if (e[j]! < r[i]!) j++;
+    else i++;
+  }
+  const p = hit / e.length,
+    rc = hit / r.length;
+  return p + rc ? (2 * p * rc) / (p + rc) : 0;
+}
+
+/** Onset-only note matching at ±50 ms, same pitch (or pitch class), one to one: per pitch, a sorted sweep. */
+function matchNotes(
+  ref: readonly { midi: number; time: number; duration: number }[],
+  est: readonly TranscribedNote[],
+  key: (m: number) => number,
+  tol = 0.05,
+) {
+  const pairs: [number, number][] = [];
+  const by = new Map<number, { r: number[]; e: number[] }>();
+  ref.forEach((n, i) => {
+    const k = key(n.midi);
+    if (!by.has(k)) by.set(k, { r: [], e: [] });
+    by.get(k)!.r.push(i);
+  });
+  est.forEach((n, i) => {
+    const k = key(n.midi);
+    if (!by.has(k)) by.set(k, { r: [], e: [] });
+    by.get(k)!.e.push(i);
+  });
+  for (const { r, e } of by.values()) {
+    r.sort((a, b) => ref[a]!.time - ref[b]!.time);
+    e.sort((a, b) => est[a]!.time - est[b]!.time);
+    let i = 0,
+      j = 0;
+    while (i < r.length && j < e.length) {
+      const d = est[e[j]!]!.time - ref[r[i]!]!.time;
+      if (Math.abs(d) <= tol) {
+        pairs.push([r[i]!, e[j]!]);
+        i++;
+        j++;
+      } else if (d < 0) j++;
+      else i++;
+    }
+  }
+  return pairs;
+}
+const f1 = (hits: number, nr: number, ne: number) =>
+  nr + ne ? (2 * hits) / (nr + ne) : 0;
+
+interface NoteMetrics {
+  f1: number;
+  p: number;
+  r: number;
+  chroma: number;
+  spurious: number;
+  durRatio: number;
+  est: number;
+  ref: number;
+}
+function noteMetrics(truth: Truth, est: TranscribedNote[]): NoteMetrics {
+  const exact = matchNotes(truth.notes, est, (m) => m);
+  const pc = matchNotes(truth.notes, est, (m) => ((m % 12) + 12) % 12);
+  // Spurious: no truth note of the same pitch class sounding at its onset (from 50 ms before its start to its end).
+  const spurious = est.filter(
+    (n) =>
+      !truth.notes.some(
+        (t) =>
+          (t.midi - n.midi) % 12 === 0 &&
+          n.time >= t.time - 0.05 &&
+          n.time <= t.time + t.duration,
+      ),
+  ).length;
+  const ratios = exact
+    .map(
+      ([r, e]) => est[e]!.duration / Math.max(0.01, truth.notes[r]!.duration),
+    )
+    .sort((a, b) => a - b);
+  return {
+    f1: f1(exact.length, truth.notes.length, est.length),
+    p: est.length ? exact.length / est.length : 0,
+    r: exact.length / truth.notes.length,
+    chroma: f1(pc.length, truth.notes.length, est.length),
+    spurious: est.length ? spurious / est.length : 0,
+    durRatio: ratios.length
+      ? ratios.reduce((s, v) => s + v, 0) / ratios.length
+      : 0,
+    est: est.length,
+    ref: truth.notes.length,
+  };
+}
+
+const swung = (style: string) => style === "Jazz";
+/** Truth position in 12-tick quarters from the first true bar line: nearest sixteenth, or triplet eighth for Jazz. */
+function truthTick(truth: Truth, time: number, triplet: boolean): number {
+  const b = truth.beats;
+  let i = 0;
+  while (i + 2 < b.length && b[i + 1]! <= time) i++;
+  const frac = (time - b[i]!) / (b[i + 1]! - b[i]!);
+  const unit = triplet ? 4 : 3;
+  return (i - truth.barBeats[0]!) * 12 + Math.round((frac * 12) / unit) * unit;
+}
+
+interface Page {
+  exact: number; // share of truth notes written at the right (bar, tick, midi)
+  offset: number; // the whole-beat offset that aligned best
+  strum?: {
+    recall: number;
+    precision: number;
+    sixteenth: number;
+    written: number;
+    truth: number;
+  };
+}
+/** Written notes against truth positions, the system's bars aligned to the truth's by the best whole-beat offset. */
+function pageMetrics(
+  truth: Truth,
+  score: SongScore,
+  style: string,
+  comp: boolean,
+): Page {
+  const notes = score.parts.flatMap((p) => p.notes);
+  const perBar = barTicks(score.meter);
+  const triplet = swung(style);
+  const fix = (t: number) =>
+    triplet && score.swing && ((t % 12) + 12) % 12 === 8 ? t - 2 : t;
+  const ref = truth.notes.map((n) => ({
+    tick: fix(truthTick(truth, n.time, triplet)),
+    midi: n.midi,
+  }));
+  const pos = (g: number, per: number) =>
+    `${Math.floor(g / per)}:${((g % per) + per) % per}`;
+  let best = { exact: -1, offset: 0 };
+  for (let o = -8; o <= 8; o++) {
+    const pool = new Map<string, number>();
+    for (const n of notes) {
+      const k = `${pos(n.start + o * 12, perBar)}:${n.midi}`;
+      pool.set(k, (pool.get(k) ?? 0) + 1);
+    }
+    let hit = 0;
+    for (const r of ref) {
+      const k = `${pos(r.tick, 48)}:${r.midi}`;
+      const c = pool.get(k) ?? 0;
+      if (c) {
+        hit++;
+        pool.set(k, c - 1);
+      }
+    }
+    if (hit > best.exact) best = { exact: hit, offset: o };
+  }
+  const page: Page = { exact: best.exact / ref.length, offset: best.offset };
+  if (comp) {
+    // Written attacks: each start tick once, at the earliest played time among its notes; a strum = ≥2 notes.
+    const at = new Map<number, { time: number; n: number }>();
+    for (const n of notes) {
+      const a = at.get(n.start) ?? { time: Infinity, n: 0 };
+      at.set(n.start, {
+        time: Math.min(a.time, n.time ?? Infinity),
+        n: a.n + 1,
+      });
+    }
+    const chords = [...at.entries()].filter(([, a]) => a.n >= 2);
+    const wt = chords
+      .map(([, a]) => a.time)
+      .filter(Number.isFinite)
+      .sort((a, b) => a - b);
+    const hits = matchNotes(
+      truth.strums.map((t) => ({ midi: 0, time: t, duration: 0 })),
+      wt.map((t) => ({ midi: 0, time: t, duration: 0, velocity: 1 })),
+      () => 0,
+      0.06,
+    ).length;
+    const ticks = new Set(chords.map(([s]) => s + best.offset * 12));
+    const onSixteenth = truth.strums.filter((t) =>
+      ticks.has(fix(truthTick(truth, t, triplet))),
+    ).length;
+    page.strum = {
+      recall: truth.strums.length ? hits / truth.strums.length : 0,
+      precision: wt.length ? hits / wt.length : 0,
+      sixteenth: truth.strums.length ? onSixteenth / truth.strums.length : 0,
+      written: wt.length,
+      truth: truth.strums.length,
+    };
+  }
+  return page;
+}
+
+interface Rhythmic {
+  tempoOk: boolean;
+  halfDouble: boolean;
+  tempo: number;
+  meterOk: boolean;
+  meter: string;
+  barLines: number;
+  phase: number;
+  beatF: number;
+}
+/** The rhythm the score chose, in seconds, against the truth. */
+function rhythmMetrics(truth: Truth, score: SongScore): Rhythmic {
+  const perBar = barTicks(score.meter);
+  const perBeat = (12 * 4) / score.meter.beatType;
+  const lines: number[] = [];
+  for (let k = 0; k <= score.bars; k++) lines.push(score.timeOf!(k * perBar));
+  const beats: number[] = [];
+  for (
+    let k = -Math.ceil(score.pickup / perBeat);
+    k * perBeat <= score.bars * perBar;
+    k++
+  )
+    beats.push(score.timeOf!(k * perBeat));
+  const inRange = lines.filter(
+    (t) => t >= truth.beats[0]! - 0.07 && t <= truth.beats.at(-1)! + 0.07,
+  );
+  const near = inRange.filter((t) =>
+    truth.downbeats.some((d) => Math.abs(d - t) <= 0.07),
+  ).length;
+  // Phase: each bar line's nearest true beat, counted from the bar line before it (0 = on the downbeat).
+  const phases = new Map<number, number>();
+  for (const t of inRange) {
+    let i = 0;
+    for (let k = 1; k < truth.beats.length; k++)
+      if (Math.abs(truth.beats[k]! - t) < Math.abs(truth.beats[i]! - t)) i = k;
+    let ph = (((i - truth.barBeats[0]!) % 4) + 4) % 4;
+    if (ph === 3) ph = -1;
+    phases.set(ph, (phases.get(ph) ?? 0) + 1);
+  }
+  const phase =
+    [...phases.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? NaN;
+  const ratio = score.tempo / truth.tempo;
+  return {
+    tempo: score.tempo,
+    tempoOk: Math.abs(ratio - 1) <= 0.04,
+    halfDouble: Math.abs(ratio - 0.5) <= 0.02 || Math.abs(ratio - 2) <= 0.08,
+    meterOk:
+      score.meter.beats === truth.meter.beats &&
+      score.meter.beatType === truth.meter.beatType,
+    meter: `${score.meter.beats}/${score.meter.beatType}`,
+    barLines: inRange.length ? near / inRange.length : 0,
+    phase,
+    beatF: beatF(truth.beats, beats),
+  };
+}
+
+// ---------- run ----------
+const GRIDS = ["own", "beat-this", "truth"] as const;
+type GridName = (typeof GRIDS)[number];
+interface Row {
+  id: string;
+  mode: "comp" | "solo";
+  style: string;
+  pace: string;
+  system: System;
+  grid: GridName;
+  variant: string;
+  page: Page;
+  rhythm: Rhythmic | null;
+}
+const rows: Row[] = [];
+const noteRows: {
+  id: string;
+  mode: string;
+  style: string;
+  system: System;
+  m: NoteMetrics;
+  secs: number;
+}[] = [];
+const beatRows: {
+  id: string;
+  mode: string;
+  style: string;
+  source: string;
+  beatF: number;
+  downF: number;
+  secs?: number;
+}[] = [];
+const strumCounts: { id: string; strums: number; singles: number }[] = [];
+const examples: string[] = [];
+
+function write(
+  notes: TranscribedNote[],
+  h: Heard,
+  grid: GridName,
+  truth: Truth | null,
+  bt: Grid | null,
+  options: Parameters<typeof songScore>[3],
+) {
+  let analysis = h.analysis,
+    map = h.map;
+  if (grid !== "own" && analysis && map) {
+    const g =
+      grid === "truth"
+        ? { beats: truth!.beats, downbeats: truth!.downbeats }
+        : bt;
+    if (!g) return null;
+    ({ analysis, map } = withGrid(analysis, map, g));
+  }
+  return songScore(notes, analysis, map, options);
+}
+
+/** First bars of a score as text: per bar, each start tick and its pitches. */
+function sketch(score: SongScore, bars = 8): string {
+  const per = barTicks(score.meter);
+  const notes = score.parts.flatMap((p) => p.notes);
+  const out: string[] = [
+    `${score.meter.beats}/${score.meter.beatType}, ♩=${score.tempo}${score.swing ? ", swing" : ""}, pickup ${score.pickup} ticks, ${score.bars} bars`,
+  ];
+  for (let b = score.pickup ? -1 : 0; b < Math.min(bars, score.bars); b++) {
+    const at = new Map<number, number[]>();
+    for (const n of notes)
+      if (Math.floor(n.start / per) === b)
+        at.set(n.start - b * per, [
+          ...(at.get(n.start - b * per) ?? []),
+          n.midi,
+        ]);
+    out.push(
+      `  bar ${b + 1}: ` +
+        ([...at.entries()]
+          .sort((x, y) => x[0] - y[0])
+          .map(([t, m]) => `${t}:${m.sort((x, y) => x - y).join(".")}`)
+          .join("  ") || "rest"),
+    );
+  }
+  return out.join("\n");
+}
+
+for (const clip of manifest.run) {
+  const truth = readTruth(clip.id);
+  const h = await hear(clip.id, audioPath(clip.id));
+  h.notes.oracle = truth.notes.map((n) => ({
+    midi: n.midi,
+    time: n.time,
+    duration: n.duration,
+    velocity: 0.7,
+  }));
+  h.secs.oracle = 0;
+  const bt = beatThis(clip.id);
+  const bts = beatThis(clip.id, "small0");
+  const comp = clip.mode === "comp";
+  if (comp)
+    strumCounts.push({
+      id: clip.id,
+      strums: truth.strums.length,
+      singles: truth.singles.length,
+    });
+  beatRows.push({
+    id: clip.id,
+    mode: clip.mode,
+    style: clip.style,
+    source: "app analysis",
+    beatF: beatF(truth.beats, h.analysis?.beats ?? []),
+    downF: beatF(truth.downbeats, h.map?.bars.map((b) => b.time) ?? []),
+  });
+  if (bt)
+    beatRows.push({
+      id: clip.id,
+      mode: clip.mode,
+      style: clip.style,
+      source: "Beat This! final0",
+      beatF: beatF(truth.beats, bt.beats),
+      downF: beatF(truth.downbeats, bt.downbeats),
+      secs: bt.secs,
+    });
+  if (bts)
+    beatRows.push({
+      id: clip.id,
+      mode: clip.mode,
+      style: clip.style,
+      source: "Beat This! small0",
+      beatF: beatF(truth.beats, bts.beats),
+      downF: beatF(truth.downbeats, bts.downbeats),
+      secs: bts.secs,
+    });
+  for (const system of SYSTEMS) {
+    const notes = h.notes[system];
+    if (!notes) continue;
+    noteRows.push({
+      id: clip.id,
+      mode: clip.mode,
+      style: clip.style,
+      system,
+      m: noteMetrics(truth, notes),
+      secs: h.secs[system]!,
+    });
+    const variants: [string, Parameters<typeof songScore>[3]][] = comp
+      ? [
+          ["chords+strums", { layout: "chords", strums: true }],
+          ["chords held", { layout: "chords", strums: false }],
+        ]
+      : [
+          [
+            "line",
+            {
+              layout: "line",
+              ...(system === "basic-pitch" && h.solo
+                ? { lines: { solo: h.solo, melody: [], bass: [] } }
+                : {}),
+            },
+          ],
+        ];
+    for (const grid of GRIDS)
+      for (const [variant, options] of variants) {
+        const score = write(notes, h, grid, truth, bt, options);
+        if (!score) continue;
+        const page = pageMetrics(truth, score, clip.style, comp);
+        rows.push({
+          id: clip.id,
+          mode: clip.mode,
+          style: clip.style,
+          pace: clip.pace,
+          system,
+          grid,
+          variant,
+          page,
+          rhythm: score.timeOf ? rhythmMetrics(truth, score) : null,
+        });
+        if (grid === "own" && variant !== "chords held")
+          examples.push(
+            `### ${clip.id} · ${LABEL[system]} · ${variant} · own beats\n\nTruth: ${truth.meter.beats}/4, ♩=${truth.tempo}; page ${(page.exact * 100).toFixed(0)}% exact at offset ${page.offset} beats\n\n\`\`\`\n${sketch(score, 4)}\n\`\`\``,
+          );
+      }
+  }
+  console.log(clip.id, "done");
+}
+
+// ---------- the guitar take (no truth) ----------
+const takeOut: string[] = [];
+if (existsSync(TAKE)) {
+  const h = await hear("bryan-guitar-take", TAKE);
+  const dir = join(CACHE, "take");
+  mkdirSync(dir, { recursive: true });
+  for (const system of SYSTEMS.slice(0, 3)) {
+    const notes = h.notes[system];
+    if (!notes) continue;
+    const score = songScore(notes, h.analysis, h.map, {
+      title: `Guitar take (${LABEL[system]})`,
+      layout: "chords",
+      strums: true,
+    });
+    writeFileSync(join(dir, `${system}.musicxml`), toMusicXML(score));
+    takeOut.push(
+      `#### ${LABEL[system]}: ${notes.length} notes → ${join(dir, `${system}.musicxml`)}\n\n\`\`\`\n${sketch(score)}\n\`\`\``,
+    );
+  }
+}
+
+// ---------- report ----------
+const pct = (v: number) => (Number.isFinite(v) ? (v * 100).toFixed(0) : "–");
+const mean = (xs: number[]) =>
+  xs.length ? xs.reduce((s, v) => s + v, 0) / xs.length : NaN;
+const table = (head: string[], body: (string | number)[][]) =>
+  [
+    `| ${head.join(" | ")} |`,
+    `|${head.map(() => " --- ").join("|")}|`,
+    ...body.map((r) => `| ${r.join(" | ")} |`),
+  ].join("\n");
+const groups = (mode?: string) =>
+  [
+    ["all", (r: { mode: string }) => !mode || r.mode === mode],
+    ...["comp", "solo"].map(
+      (m) => [m, (r: { mode: string }) => r.mode === m] as const,
+    ),
+  ] as const;
+
+const out: string[] = [];
+out.push(
+  `# GuitarSet through the score writer\n\nGenerated ${new Date().toISOString().slice(0, 16)} by tests/bench/guitarset/bench.ts on ${manifest.run.length} clips (manifest.json; 12 comp, 12 solo). Truth: the GuitarSet JAMS (hexaphonic pickup notes, click-track beats). Higher is better except spurious.\n`,
+);
+
+// Notes
+const noteBody: (string | number)[][] = [];
+for (const system of SYSTEMS)
+  for (const [g, f] of groups()) {
+    const rs = noteRows.filter((r) => r.system === system && f(r));
+    if (!rs.length) continue;
+    noteBody.push([
+      LABEL[system],
+      g,
+      rs.length,
+      pct(mean(rs.map((r) => r.m.f1))),
+      pct(mean(rs.map((r) => r.m.p))),
+      pct(mean(rs.map((r) => r.m.r))),
+      pct(mean(rs.map((r) => r.m.chroma))),
+      pct(mean(rs.map((r) => r.m.spurious))),
+      mean(rs.map((r) => r.m.durRatio)).toFixed(2),
+      `${Math.round(mean(rs.map((r) => r.m.est)))}/${Math.round(mean(rs.map((r) => r.m.ref)))}`,
+    ]);
+  }
+out.push(
+  "## Notes (onset ±50 ms, exact pitch, ends ignored; mean over clips)\n\n" +
+    table(
+      [
+        "System",
+        "Clips",
+        "n",
+        "F1 %",
+        "P %",
+        "R %",
+        "Chroma F1 % (pitch class)",
+        "Spurious %",
+        "Dur ratio (matched)",
+        "Notes est/ref per clip",
+      ],
+      noteBody,
+    ),
+);
+const styleBody: (string | number)[][] = [];
+for (const style of Object.keys(STYLE_NAME))
+  styleBody.push([
+    STYLE_NAME[style]!,
+    ...SYSTEMS.map((s) =>
+      pct(
+        mean(
+          noteRows
+            .filter((r) => r.system === s && r.style === style)
+            .map((r) => r.m.f1),
+        ),
+      ),
+    ),
+  ]);
+out.push(
+  "Note F1 % by style:\n\n" +
+    table(["Style", ...SYSTEMS.map((s) => LABEL[s])], styleBody),
+);
+
+// Beats
+const beatBody: (string | number)[][] = [];
+for (const source of ["app analysis", "Beat This! final0", "Beat This! small0"])
+  for (const [g, f] of groups()) {
+    const rs = beatRows.filter((r) => r.source === source && f(r));
+    if (rs.length)
+      beatBody.push([
+        source,
+        g,
+        rs.length,
+        pct(mean(rs.map((r) => r.beatF))),
+        pct(mean(rs.map((r) => r.downF))),
+      ]);
+  }
+out.push(
+  "## Beat sources (F at ±70 ms, no 5 s trim)\n\n" +
+    table(["Source", "Clips", "n", "Beat F %", "Downbeat F %"], beatBody) +
+    "\n\nApp downbeats = the song map's bar times (`songMap(analysis).bars`).",
+);
+
+// Rhythm chosen
+const rhythmBody: (string | number)[][] = [];
+for (const system of SYSTEMS)
+  for (const grid of GRIDS)
+    for (const [g, f] of groups()) {
+      const rs = rows.filter(
+        (r) =>
+          r.system === system &&
+          r.grid === grid &&
+          r.variant !== "chords held" &&
+          r.rhythm &&
+          f(r),
+      );
+      if (!rs.length) continue;
+      const rr = rs.map((r) => r.rhythm!);
+      rhythmBody.push([
+        LABEL[system],
+        grid,
+        g,
+        rs.length,
+        `${rr.filter((r) => r.tempoOk).length}`,
+        `${rr.filter((r) => r.halfDouble).length}`,
+        `${rr.filter((r) => r.meterOk).length}`,
+        pct(mean(rr.map((r) => r.barLines))),
+        `${rr.filter((r) => r.phase === 0).length}`,
+        pct(mean(rr.map((r) => r.beatF))),
+      ]);
+    }
+out.push(
+  "## The rhythm the score writer chose (comp: chords+strums; solo: line)\n\n" +
+    table(
+      [
+        "System",
+        "Beat hints",
+        "Clips",
+        "n",
+        "Tempo ±4%",
+        "Half/double",
+        "Meter right",
+        "Bar lines on a true downbeat %",
+        "Bar phase 0 (clips)",
+        "Written beats F %",
+      ],
+      rhythmBody,
+    ) +
+    "\n\n`own` = the app's analysis and map as Song Studio passes them; `beat-this` and `truth` = `withGrid` (see bench.ts): the app's analysis with `beats` replaced and `map.bars` rebuilt from that source's downbeats. In `line` layout `songScore` passes only `hints.beats` (no bars), as in the app.",
+);
+
+// Page
+const pageBody: (string | number)[][] = [];
+for (const system of SYSTEMS)
+  for (const [g, f] of groups())
+    for (const variant of ["chords+strums", "chords held", "line"]) {
+      const cell = (grid: GridName) =>
+        rows.filter(
+          (r) =>
+            r.system === system &&
+            r.grid === grid &&
+            r.variant === variant &&
+            f(r),
+        );
+      const own = cell("own");
+      if (!own.length) continue;
+      pageBody.push([
+        LABEL[system],
+        g,
+        variant,
+        own.length,
+        ...GRIDS.map((grid) => pct(mean(cell(grid).map((r) => r.page.exact)))),
+        own.map((r) => r.page.offset).join(" "),
+      ]);
+    }
+out.push(
+  "## Page: truth notes written with the right pitch in the right bar and tick\n\n" +
+    table(
+      [
+        "System",
+        "Clips",
+        "Layout",
+        "n",
+        "Own beats %",
+        "Beat This! %",
+        "Truth beats %",
+        "Best offsets (beats), own",
+      ],
+      pageBody,
+    ) +
+    "\n\nTruth notes are placed on the truth beat grid at the nearest sixteenth (Jazz: nearest triplet eighth, its late eighth counted as the straight eighth when the score is marked swing). The written score's ticks are shifted by the whole-beat offset (−8…8) that matches most notes, then (bar, tick in bar, MIDI) must agree exactly, each written note used once.",
+);
+
+// Strums
+const strumBody: (string | number)[][] = [];
+for (const system of SYSTEMS)
+  for (const grid of GRIDS)
+    for (const variant of ["chords+strums", "chords held"]) {
+      const rs = rows.filter(
+        (r) =>
+          r.system === system &&
+          r.grid === grid &&
+          r.variant === variant &&
+          r.page.strum,
+      );
+      if (!rs.length) continue;
+      const s = rs.map((r) => r.page.strum!);
+      strumBody.push([
+        LABEL[system],
+        grid,
+        variant,
+        pct(mean(s.map((x) => x.recall))),
+        pct(mean(s.map((x) => x.precision))),
+        pct(mean(s.map((x) => x.sixteenth))),
+        `${Math.round(mean(s.map((x) => x.written)))}/${Math.round(mean(s.map((x) => x.truth)))}`,
+      ]);
+    }
+out.push(
+  `## Strums (comp clips)\n\nTruth strum = ≥2 note onsets within 50 ms; ${strumCounts.reduce((s, c) => s + c.strums, 0)} strums and ${strumCounts.reduce((s, c) => s + c.singles, 0)} single attacks over the 12 comp clips (${strumCounts.map((c) => `${c.id.split("_")[1]}: ${c.strums}/${c.singles}`).join(", ")}). Written strum = a start tick with ≥2 notes, at its earliest played time.\n\n` +
+    table(
+      [
+        "System",
+        "Beat hints",
+        "Layout",
+        "Recall ±60 ms %",
+        "Precision %",
+        "On the right sixteenth %",
+        "Written/true per clip",
+      ],
+      strumBody,
+    ),
+);
+
+// Runtime
+const rtBody = SYSTEMS.filter((s) => s !== "oracle").map((s) => {
+  const rs = noteRows.filter((r) => r.system === s);
+  const audio = manifest.run.reduce((t, c) => t + readTruth(c.id).seconds, 0);
+  return [
+    LABEL[s],
+    rs.length,
+    mean(rs.map((r) => r.secs)).toFixed(1),
+    (rs.reduce((t, r) => t + r.secs, 0) / audio).toFixed(2),
+  ];
+});
+out.push(
+  "## Runtime on this Mac\n\n" +
+    table(["System", "Clips", "Mean s per clip", "s per audio s"], rtBody) +
+    "\n\nA: TensorFlow.js CPU backend in Node (a browser uses WebGL). B: CPU. C, D: Apple MPS. The Mac was shared with other sessions' test runs (load average 12-23), so these are upper bounds. Weights: A 1 MB (apps/web/public/models/basic-pitch); B 99 MB (guitar-gaps.pth); C 88 MB pitched (kobimusic/dettato 58 + evidence 19 + grouper 11; drums 19 more, unused); D 538 MB; Beat This! final0 77 MB, small0 8 MB.",
+);
+
+// Per clip
+const perClip: (string | number)[][] = [];
+for (const clip of manifest.run)
+  for (const system of SYSTEMS) {
+    const nr = noteRows.find((r) => r.id === clip.id && r.system === system);
+    if (!nr) continue;
+    const main = clip.mode === "comp" ? "chords+strums" : "line";
+    const g = (grid: GridName) =>
+      rows.find(
+        (r) =>
+          r.id === clip.id &&
+          r.system === system &&
+          r.grid === grid &&
+          r.variant === main,
+      );
+    const own = g("own");
+    perClip.push([
+      clip.id,
+      system,
+      pct(nr.m.f1),
+      pct(nr.m.chroma),
+      pct(nr.m.spurious),
+      own?.rhythm ? `${own.rhythm.tempo} ${own.rhythm.meter}` : "–",
+      own?.rhythm ? pct(own.rhythm.barLines) : "–",
+      pct(own?.page.exact ?? NaN),
+      pct(g("beat-this")?.page.exact ?? NaN),
+      pct(g("truth")?.page.exact ?? NaN),
+      own?.page.strum
+        ? `${pct(own.page.strum.recall)}/${pct(own.page.strum.sixteenth)}`
+        : "",
+    ]);
+  }
+out.push(
+  "## Per clip\n\n" +
+    table(
+      [
+        "Clip",
+        "System",
+        "Note F1",
+        "Chroma F1",
+        "Spurious",
+        "Tempo, meter (own)",
+        "Bar lines on downbeat",
+        "Page own",
+        "Page Beat This!",
+        "Page truth",
+        "Strum recall/sixteenth (own)",
+      ],
+      perClip,
+    ) +
+    `\n\nTrue tempi: ${manifest.run.map((c) => `${c.id.split("_")[1]}`).join(", ")}.`,
+);
+
+if (takeOut.length)
+  out.push(
+    "## Bryan's guitar take (no truth): chords layout, strums on, app beats\n\nFirst 8 bars, each `tick:pitches` (12 ticks a quarter).\n\n" +
+      takeOut.join("\n\n"),
+  );
+writeFileSync(join(CACHE, "examples.md"), examples.join("\n\n"));
+writeFileSync(
+  join(CACHE, "rows.json"),
+  JSON.stringify({ rows, noteRows, beatRows, strumCounts }),
+);
+// The hand-written findings after the marker survive a rerun.
+const MARK = "<!-- findings: written by hand, kept on rerun -->";
+const prior = existsSync(join(HERE, "report.md"))
+  ? readFileSync(join(HERE, "report.md"), "utf8")
+  : "";
+const report =
+  out.join("\n\n") +
+  "\n" +
+  (prior.includes(MARK) ? `\n${MARK}${prior.split(MARK)[1]}` : "");
+console.log(report);
+writeFileSync(join(HERE, "report.md"), report);
