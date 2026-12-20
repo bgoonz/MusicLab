@@ -9,9 +9,12 @@ test("the starting action is visible with the full instructions folded", async (
   await expect(help.locator("summary")).toContainText(
     "Press Play and count one beat per click.",
   );
-  await expect(help.locator("p")).toBeHidden();
+  // What the tool is, then how to use it: both stay folded.
+  const steps = help.locator("p").filter({ hasText: "Tap tempo" });
+  for (const line of await help.locator("p").all())
+    await expect(line).toBeHidden();
   await help.locator("summary").press("Enter");
-  await expect(help.locator("p")).toContainText("Tap tempo");
+  await expect(steps).toBeVisible();
   await expect(page.getByText(/Set 4\/4 at 70 BPM/)).toBeVisible();
 });
 

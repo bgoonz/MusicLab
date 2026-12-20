@@ -243,7 +243,7 @@ test("a build that finishes after you left the Workshop doesn't pull you back (b
   await expect(page).toHaveURL(/\/templates$/);
   await page.waitForTimeout(3500);
   await expect(page).toHaveURL(/\/templates$/);
-  // Still saved to the library.
-  await page.goto("/");
+  // Still saved with your tools.
+  await page.goto("/tools");
   await expect(page.getByText("Tap Trainer").first()).toBeVisible();
 });
