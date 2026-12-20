@@ -54,7 +54,7 @@ const TOOLS = (
   "standard-metronome,gap-click-ramp,chord-play-along,looper"
 ).split(",");
 // In the suite this bench only proves it still runs (it judges nothing), so one condition per tool
-// does: the other two added about 200 s (20 December test trim).
+// does: the other two added about 130 s (20 December test trim).
 const CONDITIONS = (process.env.LISTEN_CONDITIONS ?? "slowed + hidden").split(
   ",",
 );
