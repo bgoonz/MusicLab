@@ -109,11 +109,14 @@ Branch `claude/test-throughput-649efc`, merged into main. Tooling only, nothing 
 - **"One release at a time" is gone** from Pick up here and the rules; deploys stay one at a time.
 
 **Measured** (side-session notes, `test-throughput.md`): a 210-test sample took 5.8 min at 2 workers, 3.5 at 4,
-2.1–2.2 at 6, under heavy outside load. The full suite through `checks.mjs browser` on `154d74ce`: 34.3 min at
-2 workers (it started at load 17.5, so it picked 2), 1,142 passed; of 3 failures, 2 passed alone and
-**`first-practice.spec.ts:88` (phone four-bar example) fails alone, on main's config too**: a real failure, not
-this work's. One 6-worker run lost its dev server to a Node 26.13.1 V8 abort (gotcha in testing.md).
+2.1–2.2 at 6, under heavy outside load. **Full suite** through `checks.mjs browser` on `83bd56da` (merged
+`main`): **22.5 min at 3 workers** (load 10.8 at its start), 1,129 passed; its one failure
+(`templates.spec.ts:273`, chord shapes) passed alone, so the check passed and recorded it as flaky. The same
+suite at 2 workers took 34.3 min. That 2-worker run's `first-practice.spec.ts:88` failure was real but main had
+already fixed it (`3cdd9c9c`). One 6-worker sample run lost its dev server to a Node 26.13.1 V8 abort (gotcha in
+testing.md).
 
-**Left / next step:** fix or hand off `first-practice.spec.ts:88`. Watch `checks/flaky.log` and the first
-release suites at 4–6 workers; if the dev-server abort recurs, set `MAX_WORKERS` to 4 in `e2e-workers.mjs`.
-A suite sizes itself only at its start: one started just after a busy spell runs at 2 throughout.
+**Left / next step:** watch `checks/flaky.log` (shared folder) and the first release suites at 4–6 workers; if
+the dev-server abort recurs, set `MAX_WORKERS` to 4 in `e2e-workers.mjs`. A suite sizes itself only at its
+start, so one started just after a busy spell stays small. Worktrees made before this merge still use the old
+heavy.sh until they merge main.
