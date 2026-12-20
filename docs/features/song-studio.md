@@ -85,6 +85,13 @@ stacked under anything else.
   these, so the musician does, and the song is written again at once from the same notes. **The fixes are kept
   for the song** and used when it is opened again. (A chord a beat from a bar line is written on it, so a one-beat
   move shows in the notes, not the chord grid.)
+  **Tap the beat, with the song playing** gives the beats themselves: each press is the recording's own position
+  in seconds (the player's answer, about ten a second, kept up to date between answers, less the output's delay),
+  and from six taps in a go `lab.notation.beatsFromTaps` reads the beats of each tapped stretch. The rest of the
+  song follows from them (`songScore`'s `grid`, taps held to 45 ms); a later go replaces taps only where it
+  overlaps the old ones, so stretches add up, and the taps are kept for the song. **A bar starts here** then
+  marks a bar on the beat nearest that second, and Half and Double tempo thin the tapped beats or add midpoints.
+  Not playing, four presses still set a tempo. As heard clears the taps too.
 - **Save** (a screen): full score, lead sheet and chord chart as PDF (`lab.notation.songChart`, the preview and
   the PDF from one drawing; the full score prints from its sheet, drawn out of sight), MusicXML, and MIDI two
   ways, each with a line saying what it is for and each one press: **MIDI, as written** (every note where the

@@ -371,6 +371,80 @@ test("a song's timing fix is kept for the next time it is opened", async ({ page
   await expect(frame.locator("#tempo")).toHaveText(`${Number(heard) * 2} BPM`);
 });
 
+// Tap along with the song: the taps are the recording's own seconds, they give the beats, a marked bar holds,
+// and all of it is there when the song is opened again.
+test("tapping along with the song gives its beats; a marked bar holds, and the taps are kept", async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.goto("/templates/song-studio/edit");
+  await expect(status(page)).toHaveText("running");
+  let frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  await expect(frame.locator("#status")).toContainText("Written down", { timeout: 200_000 });
+  const heard = Number((await frame.locator("#tempo").innerText()).replace(" BPM", ""));
+  const tempo = async () => Number((await frame.locator("#tempo").innerText()).replace(" BPM", ""));
+  await frame.getByRole("button", { name: "Fix timing" }).press("Enter");
+  // Not playing: the status says to press Play and tap along.
+  await frame.getByRole("button", { name: "Tap the beat" }).press("Enter");
+  await expect(frame.locator("#fix-status")).toContainText("Press Play and tap along");
+
+  // Play, then eight taps at the song's own tempo, by the page's clock.
+  await frame.locator("#play button").click();
+  await expect(frame.locator("#time-now")).not.toHaveText("0:00", { timeout: 20_000 });
+  const period = 60_000 / heard;
+  await frame.locator("#tap").evaluate(
+    (button, ms) =>
+      new Promise<void>((done) => {
+        const start = performance.now() + 200;
+        for (let i = 0; i < 8; i++)
+          setTimeout(() => {
+            button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, button: 0 }));
+            if (i === 7) done();
+          }, start - performance.now() + i * ms);
+      }),
+    period,
+  );
+  await expect(frame.locator("#fix-status")).toHaveText(
+    /^8 beats tapped, \d+ beats a minute\. The rest of the song follows from your taps\.$/,
+  );
+  expect(Math.abs((await tempo()) - heard)).toBeLessThanOrEqual(3);
+  // The taps are seconds of the recording, a beat apart.
+  const taps = (await frame.locator("body").evaluate("fix.taps")) as number[];
+  expect(taps).toHaveLength(8);
+  for (let i = 1; i < taps.length; i++) expect(Math.abs((taps[i]! - taps[i - 1]!) * 1000 - period)).toBeLessThan(40);
+
+  // Pause on a beat, and mark a bar there: a bar line is on the beat nearest.
+  await frame.locator("#play button").click();
+  await expect(frame.getByRole("button", { name: "A bar starts here" })).toBeEnabled();
+  await frame.getByRole("button", { name: "A bar starts here" }).press("Enter");
+  await expect(frame.locator("#fix-status")).toContainText(/^A bar starts at \d+:\d\d\. 8 beats tapped/);
+  const one = (await frame.locator("body").evaluate("fix.one")) as number;
+  const bars = (await frame.locator("body").evaluate("barTimes")) as number[];
+  expect(Math.min(...bars.map((t) => Math.abs(t - one)))).toBeLessThan(period / 2000 + 0.06);
+
+  // Double tempo doubles the tapped beats, and the taps are kept for the next time.
+  await frame.getByRole("button", { name: "Double tempo" }).press("Enter");
+  await expect.poll(tempo).toBeGreaterThan(heard * 1.8);
+  await frame.getByRole("button", { name: "Half tempo" }).press("Enter");
+  await expect.poll(async () => Math.abs((await tempo()) - heard)).toBeLessThanOrEqual(3);
+
+  await page.reload();
+  await expect(status(page)).toHaveText("running");
+  frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  await expect(frame.locator("#status")).toContainText("Written down", { timeout: 200_000 });
+  expect(await frame.locator("body").evaluate("fix.taps")).toEqual(taps);
+  expect(await frame.locator("body").evaluate("fix.one")).toBe(one);
+  expect(Math.abs((await tempo()) - heard)).toBeLessThanOrEqual(3);
+
+  // As heard clears the taps and the marked bar.
+  await frame.getByRole("button", { name: "Fix timing" }).press("Enter");
+  await frame.getByRole("button", { name: "As heard" }).press("Enter");
+  expect(await frame.locator("body").evaluate("fix.taps.length")).toBe(0);
+  expect(await frame.locator("body").evaluate("fix.one")).toBeNull();
+});
+
 // A phone: the whole tool on one screen, and its Play in reach.
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 375, height: 812 } });

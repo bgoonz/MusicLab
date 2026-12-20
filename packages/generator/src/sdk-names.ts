@@ -167,6 +167,7 @@ export const SDK_NAMESPACES: Readonly<Record<string, readonly string[] | "*">> =
       "voiceProgression",
     ],
     notation: [
+      "beatsFromTaps",
       "clefTopLine",
       "clefs",
       "keySignature",

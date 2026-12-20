@@ -56,6 +56,7 @@ import { notation } from "./notation";
 import { toMidi } from "./midi-file";
 import { songScore, toMidiSong, toMidiTracks, toMusicXML } from "./song/score";
 import { songChart } from "./song/load-chart";
+import { beatsFromTaps } from "./song/taps";
 import { createRender } from "./render";
 import { createPdf } from "./pdf";
 import { createBand, createParts } from "./parts";
@@ -471,6 +472,7 @@ function createLab(host: LabHost) {
       ...notation,
       toMidi,
       songScore,
+      beatsFromTaps,
       songChart,
       toMusicXML,
       toMidiTracks,

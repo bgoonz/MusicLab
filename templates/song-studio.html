@@ -745,7 +745,8 @@
         <div class="side" id="fix" hidden role="group" aria-label="Fix timing">
           <p class="lab-muted">
             A computer can't always tell 60 beats a minute from 120, or where a bar starts. Each press writes the song
-            again at once, and the fix is kept for this song.
+            again at once, and the fix is kept for this song. To give it the beats yourself, press Play and tap along
+            with the song: the rest of the song follows your taps.
           </p>
           <div class="lab-row">
             <button id="half" type="button">Half tempo</button>
@@ -1001,7 +1002,149 @@
 <script>
   const $ = (id) => document.getElementById(id);
   const LIMIT = 360; // the app listens to six minutes at once
-  const NO_FIX = { tempo: 0, meter: "", shift: 0 };
+  // `taps`: seconds of the recording the musician tapped along to (sorted, at most TAP_MOST); `one`: the second a
+  // bar starts, marked by the musician (null: not marked); `scale`: half or double the tapped beats (1, 0.5, 2 ...).
+  // Never changed in place: NO_FIX is copied by reference.
+  const NO_FIX = { tempo: 0, meter: "", shift: 0, taps: [], one: null, scale: 1 };
+  const SCALES = [0.25, 0.5, 1, 2, 4];
+  // <tap-helpers> (pure: tested by apps/web/src/sandbox/song-studio-taps.test.ts, which reads this block)
+  /** At most this many taps are kept for a song. */
+  const TAP_MOST = 2000;
+  /** A gap longer than this (seconds of the recording) ends a run of taps. */
+  const TAP_GAP = 2.5;
+  /** Taps from a saved song: finite, not before the start, sorted, at most TAP_MOST. */
+  function cleanTaps(list) {
+    if (!Array.isArray(list)) return [];
+    return list
+      .filter((t) => typeof t === "number" && Number.isFinite(t) && t >= 0 && t < 86400)
+      .sort((a, b) => a - b)
+      .slice(0, TAP_MOST);
+  }
+  /** The taps as runs: a gap of more than TAP_GAP seconds starts another. */
+  function tapRuns(taps) {
+    const runs = [];
+    for (const t of taps) {
+      const last = runs[runs.length - 1];
+      if (last && t - last[last.length - 1] <= TAP_GAP) last.push(t);
+      else runs.push([t]);
+    }
+    return runs;
+  }
+  /**
+   * A new run of taps over the old ones: it replaces the old taps only where it overlaps them in the song
+   * (and half a beat either side), and keeps the rest, so tapped stretches of a song add up.
+   */
+  function mergeTapRun(old, run) {
+    if (!run.length) return old;
+    const gaps = run.slice(1).map((t, i) => t - run[i]).sort((a, b) => a - b);
+    const slack = gaps.length ? gaps[gaps.length >> 1] / 2 : 0.25;
+    const from = run[0] - slack;
+    const to = run[run.length - 1] + slack;
+    return [...old.filter((t) => t < from || t > to), ...run].sort((a, b) => a - b).slice(-TAP_MOST);
+  }
+  /**
+   * Beats thinned to every `1 / scale`th (scale under 1: half tempo is 0.5), keeping the one nearest `one`
+   * when it is set, or with the midpoints added (scale over 1: double tempo is 2).
+   */
+  function rescaleBeats(beats, scale, one) {
+    if (scale === 1 || beats.length < 2) return beats;
+    if (scale < 1) {
+      const step = Math.round(1 / scale);
+      let keep = 0;
+      if (one !== null && one !== undefined) {
+        let best = 0;
+        beats.forEach((b, i) => {
+          if (Math.abs(b - one) < Math.abs(beats[best] - one)) best = i;
+        });
+        keep = best % step;
+      }
+      return beats.filter((_, i) => i % step === keep);
+    }
+    const out = [];
+    beats.forEach((b, i) => {
+      out.push(b);
+      if (i + 1 < beats.length) for (let k = 1; k < scale; k++) out.push(b + ((beats[i + 1] - b) * k) / scale);
+    });
+    return out;
+  }
+  /**
+   * The beats the taps give: each run of four taps or more read on its own (`read` is beatsFromTaps), then
+   * thinned or doubled, then all runs in time order. `rest` is the taps without a run that was too uneven to
+   * read, and `dropped` how many taps that took. Runs of fewer than four taps stay kept and are not used.
+   */
+  function readTapRuns(taps, read, scale = 1, one = null) {
+    const found = [];
+    const rest = [];
+    let used = 0;
+    let dropped = 0;
+    for (const run of tapRuns(taps)) {
+      if (run.length < 4) {
+        rest.push(...run);
+        continue;
+      }
+      const got = read(run);
+      if (!got) {
+        dropped += run.length;
+        continue;
+      }
+      rest.push(...run);
+      used += run.length;
+      for (const t of rescaleBeats(got.beats, scale, one)) found.push({ t, p: (got.period || 0.5) * (scale > 0 ? 1 / scale : 1) });
+    }
+    found.sort((a, b) => a.t - b.t);
+    // Where two runs meet, a beat that crowds the one before it is left out.
+    const beats = [];
+    let last = null;
+    for (const f of found) {
+      if (last && f.t - last.t < 0.5 * Math.min(f.p, last.p)) continue;
+      beats.push(f.t);
+      last = f;
+    }
+    return { beats, used, rest, dropped };
+  }
+  /**
+   * Where the recording is now, from what the player says. The player says its position about ten times a
+   * second, so between two answers the position is the last one plus the time that has passed. Each answer
+   * gives how far the recording is ahead of the page's own clock; the middle of the last few of those takes
+   * out a late answer or an early one.
+   */
+  function positionClock(keep = 8) {
+    let ahead = [];
+    let rate = 1;
+    let lastTime = -1;
+    const middle = () => {
+      const sorted = [...ahead].sort((a, b) => a - b);
+      return sorted[sorted.length >> 1];
+    };
+    const me = {
+      /** An answer: `time` (seconds of the recording) at `at` (ms, the page's clock). True when the song jumped. */
+      see(time, at, speed = 1) {
+        if (time === lastTime && speed === rate) return false;
+        let jumped = false;
+        if (speed !== rate) {
+          ahead = [];
+          rate = speed;
+        } else if (ahead.length && Math.abs(time - me.at(at)) > 0.25) {
+          jumped = true;
+          ahead = [];
+        }
+        lastTime = time;
+        ahead.push(time - (at * rate) / 1000);
+        if (ahead.length > keep) ahead.shift();
+        return jumped;
+      },
+      /** The recording's position at `at` (ms), or null before the first answer. */
+      at(at) {
+        return ahead.length ? middle() + (at * rate) / 1000 : null;
+      },
+      reset() {
+        ahead = [];
+        lastTime = -1;
+      },
+    };
+    return me;
+  }
+  // </tap-helpers>
   const METERS = ["", "4/4", "3/4", "2/4", "6/8"];
   /** The screens that take the page's place, by their buttons' names. */
   const SCREENS = { parts: "Instruments", fix: "Fix timing", save: "Save" };
@@ -1052,7 +1195,9 @@
   let dragging = false; // a finger is on the waveform
   let want = -1; // the place a drag last asked for
   let sending = 0;
-  let taps = []; // Tap the beat
+  let quickTaps = []; // Tap the beat while the song is not playing: wall-clock times (ms) of presses
+  let run = null; // the taps along with the song in this go: { base, taps, last }
+  const songClock = positionClock(); // where the song is, between the player's answers
   let setAt = 0; // when the musician last chose a speed or key here
   let alone = ""; // the separated part that plays alone (Solo)
   const off = new Set(); // the parts left out (Mute)
@@ -1159,7 +1304,12 @@
       tempo: was.tempo > 20 && was.tempo < 400 ? was.tempo : 0,
       meter: METERS.includes(was.meter) ? was.meter : "",
       shift: Number.isInteger(was.shift) ? was.shift : 0,
+      // Songs kept before the taps have none.
+      taps: cleanTaps(was.taps),
+      one: typeof was.one === "number" && Number.isFinite(was.one) && was.one >= 0 ? was.one : null,
+      scale: SCALES.includes(was.scale) ? was.scale : 1,
     };
+    run = null;
     $("choose-meter").value = fix.meter;
     if (typeof mine.title === "string" && mine.title.trim()) $("title").value = mine.title.slice(0, 80);
     if (typeof mine.composer === "string") $("composer").value = mine.composer.slice(0, 60);
@@ -1505,6 +1655,7 @@
     const [beats, beatType] = fix.meter.split("/").map(Number);
     // One instrument found by the separation is written as one, unless the musician says otherwise.
     const laid = laidOut();
+    const tapped = tappedBeats();
     const written = lab.notation.songScore(moved(notes) || [], analysis, map, {
       title: title(),
       layout: laid,
@@ -1512,7 +1663,13 @@
       ...(laid === "chords" ? { strums: $("strums").value !== "held" } : {}),
       melody: $("want-melody").checked,
       bass: $("want-bass").checked,
-      ...(fix.tempo ? { tempo: fix.tempo } : {}),
+      // Beats the musician tapped along with the song are known beats: the rest of the song follows them, and
+      // they set the tempo. Otherwise the tempo they chose, if any.
+      ...(tapped
+        ? { grid: { beats: tapped.beats, loose: 0.045, downbeats: fix.one === null ? [] : [fix.one] } }
+        : fix.tempo
+          ? { tempo: fix.tempo }
+          : {}),
       ...(beats ? { meter: { beats, beatType } } : {}),
       ...(fix.shift ? { shift: fix.shift } : {}),
       // `struck`: the notes whose attacks are sure, for writing each strum (apps from before it send none).
@@ -2224,32 +2381,87 @@
   }
 
   // ---------- Fix timing: read again from the same notes, at once ----------
-  function refit(change) {
+  /** The beats the musician's taps give (and half or double tempo of them), or null when there are too few. */
+  function tappedBeats() {
+    if (!fix.taps.length || typeof lab.notation.beatsFromTaps !== "function") return null;
+    const read = readTapRuns(fix.taps, lab.notation.beatsFromTaps, fix.scale, fix.one);
+    return read.beats.length >= 3 ? read : null;
+  }
+  /** Write the song again with this fix; `lead` begins what the status says, `loud: false` skips the announcement. */
+  function refit(change, { lead = "", loud = true } = {}) {
     const moved = "shift" in change && change.shift !== fix.shift && !("meter" in change);
     const chordsWere = score ? JSON.stringify(score.chords) : "";
     fix = { ...fix, ...change };
     $("choose-meter").value = fix.meter;
     keep();
-    write().then(() => {
+    return write().then(() => {
       if (!score) return;
-      // A chord a beat from a bar line is written on it, so a one-beat move shows in the notes alone.
-      const same = moved && chordsWere === JSON.stringify(score.chords);
-      const now = `${score.tempo} beats a minute, ${score.meter.beats}/${score.meter.beatType}, ${score.bars} bars.${
-        same ? " The notes moved a beat; the chords still start their bars." : ""
-      }`;
-      $("fix-status").textContent = `Now ${now}`;
-      lab.announce(now);
+      const tapped = tappedBeats();
+      let now;
+      if (tapped) {
+        // The beats are the musician's: say so, and that the rest of the song follows them.
+        now = `${tapped.used} beats tapped, ${Math.round(score.tempo)} beats a minute. The rest of the song follows from your taps.`;
+        $("fix-status").textContent = lead ? `${lead} ${now}` : now;
+      } else {
+        // A chord a beat from a bar line is written on it, so a one-beat move shows in the notes alone.
+        const same = moved && chordsWere === JSON.stringify(score.chords);
+        now = `${score.tempo} beats a minute, ${score.meter.beats}/${score.meter.beatType}, ${score.bars} bars.${
+          same ? " The notes moved a beat; the chords still start their bars." : ""
+        }`;
+        $("fix-status").textContent = `Now ${now}`;
+      }
+      if (loud) lab.announce(lead ? `${lead} ${now}` : now);
     });
   }
-  $("half").addEventListener("click", () => refit({ tempo: score.tempo / 2 }));
-  $("double").addEventListener("click", () => refit({ tempo: score.tempo * 2 }));
+  /** Half or double tempo: of the tapped beats when there are some, else of the tempo heard. */
+  function scaleTempo(by) {
+    if (tappedBeats()) {
+      const next = fix.scale * by;
+      if (!SCALES.includes(next)) {
+        $("fix-status").textContent = by < 1 ? "That is as slow as the taps go." : "That is as fast as the taps go.";
+        return;
+      }
+      refit({ scale: next });
+    } else refit({ tempo: score.tempo * by });
+  }
+  $("half").addEventListener("click", () => scaleTempo(0.5));
+  $("double").addEventListener("click", () => scaleTempo(2));
   $("choose-meter").addEventListener("change", (event) => refit({ meter: event.target.value, shift: 0 }));
   $("bar-back").addEventListener("click", () => refit({ shift: fix.shift - 1 }));
   $("bar-on").addEventListener("click", () => refit({ shift: fix.shift + 1 }));
-  $("as-heard").addEventListener("click", () => refit({ ...NO_FIX }));
+  $("as-heard").addEventListener("click", () => {
+    run = null;
+    refit({ ...NO_FIX });
+  });
+
+  /** The output's delay in seconds, as the SDK knows it (measured, else what the browser reports). */
+  function outputDelay() {
+    try {
+      const delay = Number(lab.timing.offset);
+      return Number.isFinite(delay) ? Math.min(0.5, Math.max(0, delay)) : 0;
+    } catch {
+      return 0;
+    }
+  }
+  /**
+   * Where in the recording the musician is hearing it at `at` (ms, the page's clock): the player's position,
+   * kept up to date between its answers, less the output's delay (the sound is heard that much after the
+   * player has it). Paused, the player's position as it is.
+   */
+  function heardAt(at) {
+    if (!state.playing) return state.time || 0;
+    const place = songClock.at(at);
+    return (place === null ? state.time || 0 : place) - outputDelay() * (state.rate || 1);
+  }
   // The bar line goes to the beat nearest the place the song is at: pause on a beat 1, then press.
   $("bar-here").addEventListener("click", () => {
     if (!score || !score.timeOf) return;
+    // Beats the musician tapped: the bar starts at the beat nearest this place, whatever the beats before it.
+    if (tappedBeats()) {
+      const one = Math.max(0, Math.round(heardAt(performance.now()) * 1000) / 1000);
+      refit({ one, shift: 0 }, { lead: `A bar starts at ${clock(one)}.` });
+      return;
+    }
     // The tick that sounds now: timeOf only rises, so halve the range until it is found.
     let low = -perBar();
     let high = (score.bars + 1) * perBar();
@@ -2266,20 +2478,100 @@
     }
     refit({ shift: fix.shift + (beat > inBar / 2 ? beat - inBar : beat) });
   });
-  // Tap along with the song: four taps or more set the tempo to yours.
-  $("tap").addEventListener("click", () => {
-    const now = performance.now();
-    if (taps.length && now - taps[taps.length - 1] > 2500) taps = [];
-    taps.push(now);
-    if (taps.length < 4) {
-      $("fix-status").textContent = `Tap along with the beat: ${4 - taps.length} more.`;
+
+  // Tap the beat. While the song plays, each press is where the recording is at that moment, in seconds of
+  // it: from six taps in a go the beats are read from them and the rest of the song follows (write()). Not
+  // playing, four presses set a tempo.
+  let fitting = false; // the song is being written again from the taps
+  let fitAgain = false; // more taps came in meanwhile
+  async function fitTaps() {
+    if (fitting) {
+      fitAgain = true;
       return;
     }
-    const gaps = taps.slice(-8).map((t, i, all) => (i ? t - all[i - 1] : 0)).slice(1).sort((a, b) => a - b);
-    const beat = gaps[gaps.length >> 1];
-    // Tapped against a slowed song, and in quarter notes whatever the beat is.
-    const tempo = (60000 / beat / (state.rate || 1)) * (score.meter.beatType === 8 ? 1.5 : 1);
-    if (tempo > 25 && tempo < 320) refit({ tempo: Math.round(tempo) });
+    fitting = true;
+    try {
+      do {
+        fitAgain = false;
+        const read = readTapRuns(fix.taps, lab.notation.beatsFromTaps, fix.scale, fix.one);
+        if (read.dropped) {
+          // A go too uneven to read is dropped; what was tapped before it stays.
+          const mine = run ? run.taps : [];
+          const back = mine.some((t) => !read.rest.includes(t)) ? run.base : read.rest;
+          run = null;
+          fix = { ...fix, taps: back };
+          keep();
+          await write();
+          $("fix-status").textContent = "Those taps were too uneven to read. Try again.";
+          lab.announce("Those taps were too uneven to read. Try again.");
+          return;
+        }
+        // Said out loud every eighth tap, so a screen reader is not read to at every beat.
+        await refit({}, { loud: !run || run.taps.length % 8 === 0 });
+      } while (fitAgain);
+    } finally {
+      fitting = false;
+    }
+  }
+  function tapPress(at) {
+    if (!score) return;
+    if (!state.playing) {
+      run = null;
+      if (fix.taps.length) {
+        $("fix-status").textContent = "Press Play and tap along with the song to add beats.";
+        return;
+      }
+      if (quickTaps.length && at - quickTaps[quickTaps.length - 1] > 2500) quickTaps = [];
+      quickTaps.push(at);
+      if (quickTaps.length < 4) {
+        $("fix-status").textContent = `Press Play and tap along with the song for its beats, or tap ${4 - quickTaps.length} more here for the tempo.`;
+        return;
+      }
+      const gaps = quickTaps.slice(-8).map((t, i, all) => (i ? t - all[i - 1] : 0)).slice(1).sort((a, b) => a - b);
+      const beat = gaps[gaps.length >> 1];
+      // Tapped against a slowed song, and in quarter notes whatever the beat is.
+      const tempo = (60000 / beat / (state.rate || 1)) * (score.meter.beatType === 8 ? 1.5 : 1);
+      if (tempo > 25 && tempo < 320) refit({ tempo: Math.round(tempo) });
+      return;
+    }
+    quickTaps = [];
+    // A pause of more than two and a half seconds ends a go.
+    if (run && at - run.last > TAP_GAP * 1000) run = null;
+    const t = Math.round(heardAt(at) * 1000) / 1000;
+    if (!(t >= 0)) return;
+    if (!run) run = { base: fix.taps, taps: [], last: at };
+    // A tap that doesn't come after the one before it (the position stepped back) is not one.
+    if (run.taps.length && t <= run.taps[run.taps.length - 1]) return;
+    run.taps.push(t);
+    run.last = at;
+    if (run.taps.length < 6) {
+      $("fix-status").textContent = `Keep tapping along with the beat: ${6 - run.taps.length} more.`;
+      return;
+    }
+    // This go over the taps already kept: it replaces them only where it overlaps them.
+    fix = { ...fix, taps: mergeTapRun(run.base, run.taps) };
+    fitTaps().catch(quiet);
+  }
+  // The press is read when it goes down (not when it comes up), and the button never takes the focus from Play.
+  let pressedAt = -1e9;
+  const pressed = (event) => {
+    pressedAt = performance.now();
+    tapPress(event.timeStamp > 0 ? event.timeStamp : pressedAt);
+  };
+  $("tap").addEventListener("pointerdown", (event) => {
+    if (event.button) return;
+    event.preventDefault();
+    pressed(event);
+  });
+  $("tap").addEventListener("mousedown", (event) => event.preventDefault());
+  $("tap").addEventListener("keydown", (event) => {
+    if ((event.key !== "Enter" && event.key !== " ") || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+    event.preventDefault();
+    pressed(event);
+  });
+  // A press that neither of those saw (assistive technology): read when it arrives.
+  $("tap").addEventListener("click", () => {
+    if (performance.now() - pressedAt > 1000) tapPress(performance.now());
   });
 
   // ---------- Settings ----------
@@ -2489,6 +2781,11 @@
   lab.media.onChange((next) => {
     const before = state;
     state = next;
+    // Where the song is, between answers; a pause or a jump in it ends a go of taps.
+    if (!next.loaded || !next.playing) {
+      songClock.reset();
+      run = null;
+    } else if (songClock.see(next.time, performance.now(), next.rate || 1)) run = null;
     if (!next.loaded) {
       if (current) stopListening();
       current = "";
@@ -2507,6 +2804,8 @@
       $("capo").value = "0";
       $("file").textContent = title();
       fix = { ...NO_FIX };
+      run = null;
+      quickTaps = [];
       $("choose-meter").value = "";
       loopFrom = loopTo = -1;
       alone = "";

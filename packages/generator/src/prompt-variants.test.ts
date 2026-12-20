@@ -47,6 +47,8 @@ const LEFT_TO_THE_REFERENCE = [
   "lab.carried",
   // Full page: Song Studio only (18 December); REFERENCE.md shows it.
   "lab.view",
+  // Song Studio only (20 December): a tap's place in the recording, less the output's delay; REFERENCE.md shows it.
+  "lab.timing",
 ];
 
 describe("curated examples (arm B)", () => {
