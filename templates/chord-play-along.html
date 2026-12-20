@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-play-along",
-    "version": 12,
+    "version": 13,
     "sdkVersion": "0",
     "title": "Chord Play-Along",
     "description": "Build a chord progression by pressing notes: root, kind and extension. A band plays it with you. Loop the hard bars, take it through the keys, see each chord's shape on guitar, ukulele or keyboard, or see the scale to improvise with.",
@@ -22,6 +22,9 @@
       { "key": "rampTo", "label": "Performance tempo", "type": "number", "default": 95, "min": 40, "max": 280, "unit": "BPM" },
       { "key": "keys", "label": "Through the keys", "type": "select", "default": "off",
         "options": [{ "value": "off", "label": "Stay in one key" }, { "value": "5", "label": "Up a 4th each time (all 12)" }, { "value": "1", "label": "Up a half step each time" }, { "value": "2", "label": "Up a whole step each time" }, { "value": "3", "label": "Up a minor 3rd each time" }, { "value": "random", "label": "A random key each time" }] },
+      { "key": "switch", "label": "Random progressions", "type": "boolean", "default": false, "help": "A new progression every few times through, each leading on from the last" },
+      { "key": "switchEvery", "label": "New progression after", "type": "select", "default": "4",
+        "options": [{ "value": "2", "label": "2 times through" }, { "value": "4", "label": "4 times through" }, { "value": "8", "label": "8 times through" }] },
       { "key": "bass", "label": "Bass line", "type": "select", "default": "roots",
         "options": [{ "value": "roots", "label": "Roots" }, { "value": "walking", "label": "Walking" }, { "value": "off", "label": "No bass (I'm the bassist)" }] },
       { "key": "chords", "label": "Band plays the chords", "type": "boolean", "default": true, "help": "Turn off to play the chords yourself" },
@@ -107,14 +110,28 @@
     padding: 0 2px;
     min-width: 0;
   }
-  :is(#roots, #kinds) button[aria-pressed="true"] {
+  #extensions {
+    display: flex;
+    gap: var(--lab-space-1);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  #extensions button {
+    flex: none;
+    min-height: 36px;
+    min-width: 44px;
+    padding: 0 8px;
+    font-size: var(--lab-text-sm);
+  }
+  :is(#roots, #kinds, #extensions) button[aria-pressed="true"] {
     background: var(--lab-accent);
     border-color: var(--lab-accent);
     color: var(--lab-accent-ink);
   }
   .more {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     gap: var(--lab-space-2);
   }
   .more select {
@@ -291,7 +308,7 @@
       padding-inline: 8px;
       font-size: var(--lab-text-sm);
     }
-    /* Band and Show in two equal columns; Ready-made under them, its name beside its menu. */
+    /* Ready-made across the top, its name beside its menu; Show and Band in two equal columns under it. */
     .setup.lab-settings {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 6px 8px;
@@ -335,10 +352,11 @@
       min-height: 44px;
       font-size: 13px;
     }
-    /* The extension gets a little more room than the bass note ("Bass: D"), so neither is cut off. */
     .more {
-      grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr) auto;
       gap: 4px;
+    }
+    #extensions button {
+      min-height: 36px;
     }
     .more select {
       padding-inline: 8px 22px;
@@ -546,38 +564,9 @@
   </div>
   <div class="setup lab-settings" data-lab-inline>
     <label
-      ><span class="lab-label">Band</span>
-      <select id="drums">
-        <option value="pop" selected>Pop</option>
-        <option value="rock">Rock</option>
-        <option value="ballad">Ballad</option>
-        <option value="funk">Funk</option>
-        <option value="shuffle">Shuffle</option>
-        <option value="swing">Swing</option>
-        <option value="bossa">Bossa nova</option>
-        <option value="waltz">Jazz waltz (3/4)</option>
-        <option value="off">No drums</option>
-      </select></label
-    >
-    <label
-      ><span class="lab-label">Show</span>
-      <select id="show">
-        <option value="none">Chord names</option>
-        <optgroup label="Chord shapes">
-          <option value="guitar">Guitar shapes</option>
-          <option value="ukulele">Ukulele shapes</option>
-          <option value="keyboard">Piano shapes</option>
-        </optgroup>
-        <optgroup label="The scale to improvise with">
-          <option value="scale-keyboard">Scale on piano</option>
-          <option value="scale-fretboard">Scale on guitar</option>
-        </optgroup>
-      </select></label
-    >
-    <label
       ><span class="lab-label">Ready-made</span>
       <select id="examples">
-        <option value="">Choose…</option>
+        <option value="" hidden>Your own chords</option>
         <optgroup label="Progressions">
           <option value="C G Am F" data-groove="pop" data-bass="roots">
             Pop I–V–vi–IV in C
@@ -695,6 +684,35 @@
         </optgroup>
       </select></label
     >
+    <label
+      ><span class="lab-label">Show</span>
+      <select id="show">
+        <option value="none">Chord names</option>
+        <optgroup label="Chord shapes">
+          <option value="guitar">Guitar shapes</option>
+          <option value="ukulele">Ukulele shapes</option>
+          <option value="keyboard">Piano shapes</option>
+        </optgroup>
+        <optgroup label="The scale to improvise with">
+          <option value="scale-keyboard">Scale on piano</option>
+          <option value="scale-fretboard">Scale on guitar</option>
+        </optgroup>
+      </select></label
+    >
+    <label
+      ><span class="lab-label">Band</span>
+      <select id="drums">
+        <option value="pop" selected>Pop</option>
+        <option value="rock">Rock</option>
+        <option value="ballad">Ballad</option>
+        <option value="funk">Funk</option>
+        <option value="shuffle">Shuffle</option>
+        <option value="swing">Swing</option>
+        <option value="bossa">Bossa nova</option>
+        <option value="waltz">Jazz waltz (3/4)</option>
+        <option value="off">No drums</option>
+      </select></label
+    >
   </div>
 
   <div
@@ -711,15 +729,18 @@
       <button type="button" id="undo" disabled>Undo</button>
       <button type="button" id="clear">Clear</button>
       <button type="button" id="type" aria-pressed="false">Type</button>
-      <button type="button" class="lab-primary" id="done" hidden>Done</button>
     </div>
     <div id="build">
       <div id="roots" role="group" aria-label="Root note"></div>
       <div id="kinds" role="group" aria-label="Kind of chord"></div>
+      <!-- One row that scrolls sideways, so the picker keeps its height whichever kind is chosen. -->
+      <div id="extensions" role="group" aria-label="Extension"></div>
       <div class="more">
-        <select id="extension" aria-label="Extension"></select>
         <select id="slash" aria-label="Bass note"></select>
         <button type="button" id="remove">Remove</button>
+        <button type="button" class="lab-primary" id="done" disabled>
+          Next chord
+        </button>
       </div>
     </div>
     <div id="typed" hidden>
@@ -848,6 +869,14 @@ C G Am F</textarea
             </select>
           </label>
           <label
+            ><span class="lab-label">New progression after</span>
+            <select id="switchEvery" aria-describedby="switch-hint">
+              <option value="2">2 times through</option>
+              <option value="4" selected>4 times through</option>
+              <option value="8">8 times through</option>
+            </select>
+          </label>
+          <label
             ><span class="lab-label">Play a loop</span>
             <select id="loopRepeat">
               <option value="2">2 times</option>
@@ -871,6 +900,21 @@ C G Am F</textarea
             ><input type="number" id="rampTo" min="40" max="280" value="95"
           /></label>
         </div>
+        <div class="toggles">
+          <label
+            ><input
+              type="checkbox"
+              id="switch"
+              aria-describedby="switch-hint"
+            />
+            Random progressions</label
+          >
+        </div>
+        <span class="lab-muted" id="switch-hint"
+          >Plays your progression, then a new one, each as many times as you
+          choose. Each new one leads on from the last: the same key or a close
+          one, never a jarring jump.</span
+        >
       </div>
 
       <div class="group">
@@ -1005,7 +1049,7 @@ C G Am F</textarea
   let isChart = false;
   let baseText = ""; // the chart text in the written key
   let chart = null; // lab.charts.parse of it
-  let charts = new Map(); // the chart in each key, by semitones up
+  let charts = new Map(); // the chart played, by version ("progression:semitones up")
 
   // Through the keys: the chart moved up by `shift` semitones (section names and marks stay).
   const transposeText = (text, shift) =>
@@ -1016,16 +1060,131 @@ C G Am F</textarea
             ? token
             : lab.patterns.transposeChord(token, shift),
         );
-  function chartFor(shift) {
-    if (!charts.has(shift))
+  /** The chart a version plays: "2:5" is the third progression of the run, up 5 semitones; a number is a key of the written one. */
+  function chartFor(version) {
+    const key = typeof version === "number" ? `0:${version}` : version;
+    if (!charts.has(key)) {
+      const [run, up] = key.split(":").map(Number);
       charts.set(
-        shift,
-        lab.charts.parse(transposeText(baseText, shift), {
+        key,
+        lab.charts.parse(transposeText(progressionText(run), up), {
           beatsPerBar: playingBeats,
         }),
       );
-    return charts.get(shift);
+    }
+    return charts.get(key);
   }
+
+  /* progression-switch:start */
+  // Random progressions: the written progression, then a new one every few times through. Each new one
+  // is in the key the last one was in, or a close key (its relative major or minor, or a 4th or 5th up),
+  // so one leads into the next. It has as many bars as the written one and changes chord as often.
+  const SWITCH_TONICS = {
+    major: "C Db D Eb E F F# G Ab A Bb B".split(" "),
+    minor: "C C# D Eb E F F# G G# A Bb B".split(" "),
+  };
+  /** The key of these chords ({ tonic, mode }), from the key that fits them best, else the first chord. */
+  function progressionKey(symbols) {
+    const named = chartKey(symbols);
+    const tonic =
+      named?.replace(/m$/, "") ??
+      lab.theory.Chord.get(symbols[0] ?? "C").tonic ??
+      "C";
+    const minor = named
+      ? named.endsWith("m")
+      : lab.theory.Chord.get(symbols[0] ?? "C").quality === "Minor";
+    const mode = minor ? "minor" : "major";
+    return { tonic: keyTonic(tonic, mode), mode };
+  }
+  /** A tonic spelt the way its key is usually written (D♭ major, C♯ minor). */
+  const keyTonic = (note, mode) =>
+    SWITCH_TONICS[mode][lab.theory.Note.chroma(note)] ?? "C";
+  /** The key the next progression is in: mostly the same, else a close one. */
+  function nextKey({ tonic, mode }, rng) {
+    const roll = rng.next();
+    if (roll < 0.4) return { tonic, mode };
+    const up = (interval, m) => ({
+      tonic: keyTonic(lab.theory.Note.transpose(tonic, interval), m),
+      mode: m,
+    });
+    if (roll < 0.6)
+      return mode === "major" ? up("6M", "minor") : up("3m", "major");
+    return up(roll < 0.8 ? "4P" : "5P", mode);
+  }
+  /**
+   * A new progression after `before` (its key and chords): `bars` bars, a chord every `per` bars, as chart
+   * text ("C | C | G | G"), with sevenths if the written one mostly has them.
+   */
+  function newProgression(before, bars, per, sevenths, rng) {
+    const key = nextKey(before.key, rng);
+    const chords = Math.max(1, Math.round(bars / per));
+    // At most 16 chords: a long progression repeats a shorter one that fits into it.
+    let count = chords;
+    if (count > 16)
+      count =
+        [16, 12, 8, 6, 4].find((k) => chords % k === 0) ?? Math.min(16, chords);
+    const level = sevenths
+      ? "sevenths"
+      : rng.chance(0.35)
+        ? "color"
+        : "diatonic";
+    let symbols = [];
+    // A different progression from the one before (a few tries).
+    for (let tries = 0; tries < 4; tries++) {
+      symbols = lab.randomizer
+        .seeded(Math.floor(rng.next() * 2 ** 31))
+        .progression({ key: key.tonic, mode: key.mode, level, bars: count })
+        .chords.map((chord) => chord.symbol);
+      if (symbols.join(" ") !== before.symbols.join(" ")) break;
+    }
+    const text = Array.from(
+      { length: bars },
+      (_, bar) => symbols[Math.floor(bar / per) % symbols.length],
+    ).join(" | ");
+    return { key, symbols, text };
+  }
+  /* progression-switch:end */
+
+  // The progressions of this run: the written one first, the rest made when first needed and kept until
+  // play starts again (so looking ahead to the next chord gives the chord that will come).
+  let runProgressions = [];
+  function progressionText(run) {
+    if (!run || !chart) return baseText;
+    if (!runProgressions.length) {
+      const symbols = chart.bars
+        .flatMap((bar) => bar.chords.map((chord) => chord.symbol))
+        .filter(Boolean);
+      runProgressions = [
+        { key: progressionKey(symbols), symbols, text: baseText },
+      ];
+    }
+    const sevenths =
+      runProgressions[0].symbols.filter((s) => /7|9|11|13/.test(s)).length *
+        2 >=
+      runProgressions[0].symbols.length;
+    const per = isChart ? 1 : Number($("barsPerChord").value);
+    while (runProgressions.length <= run)
+      runProgressions.push(
+        newProgression(
+          runProgressions.at(-1),
+          chart.bars.length,
+          per,
+          sevenths,
+          lab.random,
+        ),
+      );
+    return runProgressions[run].text;
+  }
+  /** Which progression of the run a bar plays: a new one every few times through, with Random progressions on. */
+  function progressionAt(bar, pass) {
+    if (!$("switch").checked || !chart) return 0;
+    const time = lab.clock.range?.bars
+      ? pass
+      : Math.floor(Math.max(0, bar) / chart.bars.length);
+    return Math.floor(time / Number($("switchEvery").value));
+  }
+  const versionAt = (bar, pass) =>
+    `${progressionAt(bar, pass)}:${keyShift(bar, pass)}`;
 
   // A random key each time around: drawn when first needed, never the key just played, and kept
   // until play starts again (so looking ahead to the next chord gives the key that will come).
@@ -1049,10 +1208,10 @@ C G Am F</textarea
   }
 
   // The key changes on the downbeat of a new time around, before the band plays that beat.
-  let shift = 0;
+  let shift = "0:0"; // the version playing (chartFor)
   lab.clock.onBeat(({ bar, pass }) => {
     if (!chart) return;
-    const next = keyShift(bar, pass);
+    const next = versionAt(bar, pass);
     if (next !== shift) {
       shift = next;
       band.set({ chart: chartFor(shift) });
@@ -1107,6 +1266,12 @@ C G Am F</textarea
     const text = $("progression").value;
     // The box grows to show a whole chart.
     fitBox();
+    // Ready-made shows the one being played, or "Your own chords".
+    const same = (a) => a.trim().replace(/\s+/g, " ");
+    $("examples").value =
+      [...$("examples").options].find(
+        (o) => o.value && same(o.value) === same(text),
+      )?.value ?? "";
     const chartLike = CHART_MARKS.test(text);
     let written = text;
     let problem = "";
@@ -1144,7 +1309,8 @@ C G Am F</textarea
     isChart = chartLike;
     baseText = written;
     chart = parsed;
-    charts = new Map([[0, parsed]]);
+    charts = new Map([["0:0", parsed]]);
+    runProgressions = [];
     // Time signatures in the chart (| 3/4 Dm7 |) go to the clock, so bars and the band follow them.
     useTempoMap();
     band.set({ chart: chartFor(shift) });
@@ -1878,7 +2044,8 @@ C G Am F</textarea
   /* chord-picker:end */
 
   let chosen = -1; // the chord the picker shapes (a place in chordTokens); -1 for the last one
-  let changing = false; // a chord pressed in the chart: a note changes it instead of adding one
+  let changing = false; // a chord being shaped (pressed in the chart, or just added): a note changes it
+  let adding = false; // the chord being shaped is a new one, until Next chord
   let chose = false; // the musician has picked something, so its shape or scale is the one to show
   const undoTexts = [];
 
@@ -1937,7 +2104,7 @@ C G Am F</textarea
     writeChords(withChange(text, token, symbol), symbol);
   }
 
-  /** A note: the next chord, or the new root of the chord being changed. */
+  /** A note: a new chord, or the new root of the chord being shaped (until Next chord). */
   function pressRoot(letter) {
     if (changing) {
       changeChosen(() => ({ root: letter, bass: "" }));
@@ -1947,6 +2114,17 @@ C G Am F</textarea
     // Something typed that isn't a chord would break a chart: say so, and add nothing.
     chosen = -1;
     writeChords(withChord(text, letter), letter);
+    const tokens = typedChords();
+    if (tokens.at(-1)?.text !== letter) return;
+    chosen = tokens.length - 1;
+    changing = adding = true;
+    showPicker();
+    markPicked();
+  }
+  /** Picking nothing: the next note adds a chord. */
+  function stopPicking() {
+    chosen = -1;
+    changing = adding = false;
   }
   function pressSharpFlat(sign) {
     changeChosen(({ root }) => ({
@@ -1980,6 +2158,7 @@ C G Am F</textarea
     const same = changing && index === chosenIndex(tokens);
     chosen = same ? -1 : index;
     changing = !same;
+    adding = false;
     chose = true;
     showTyped(false);
     showPicker();
@@ -1997,8 +2176,7 @@ C G Am F</textarea
     $("type").setAttribute("aria-pressed", String(on));
     $("type").textContent = on ? "Pick" : "Type";
     if (on) {
-      changing = false;
-      chosen = -1;
+      stopPicking();
       fitBox();
     }
     showPicker();
@@ -2026,9 +2204,6 @@ C G Am F</textarea
       button(name, name === "5" ? "Power chord (5)" : "", () => pressKind(i)),
     ),
   );
-  $("extension").addEventListener("change", () =>
-    changeChosen(() => ({ end: Number($("extension").value) })),
-  );
   $("slash").addEventListener("change", () =>
     changeChosen(() => ({ bass: $("slash").value })),
   );
@@ -2037,27 +2212,24 @@ C G Am F</textarea
     const tokens = chordTokens(text);
     const token = tokens[chosenIndex(tokens)];
     if (!token) return;
-    changing = false;
-    chosen = -1;
+    stopPicking();
     writeChords(withChange(text, token, ""));
   });
   $("clear").addEventListener("click", () => {
-    changing = false;
-    chosen = -1;
+    stopPicking();
     writeChords("");
   });
   $("undo").addEventListener("click", () => {
     if (!undoTexts.length) return;
-    changing = false;
-    chosen = -1;
+    stopPicking();
     $("progression").value = undoTexts.pop();
     read();
     applyLoop();
     persist();
   });
+  // Next chord (or Done, for a chord pressed in the chart): the next note adds a chord.
   $("done").addEventListener("click", () => {
-    changing = false;
-    chosen = -1;
+    stopPicking();
     showPicker();
     markPicked();
   });
@@ -2065,7 +2237,7 @@ C G Am F</textarea
 
   function markPicked() {
     const tokens = typedChords();
-    const index = $("typed").hidden ? chosenIndex(tokens) : -1;
+    const index = $("typed").hidden && changing ? chosenIndex(tokens) : -1;
     const per = isChart ? 1 : Number($("barsPerChord").value);
     for (const name of $("grid").querySelectorAll("[data-chord]"))
       name.classList.toggle(
@@ -2077,20 +2249,25 @@ C G Am F</textarea
   /** The picker shows the chord it shapes: its kind, its extensions and its bass note. */
   function showPicker() {
     const tokens = typedChords();
-    const index = chosenIndex(tokens);
-    const token = tokens[index];
+    const last = tokens[chosenIndex(tokens)];
+    changing = changing && Boolean(last);
+    adding = adding && changing;
+    // Nothing is shaped until a note adds a chord or a chord in the chart is pressed.
+    const token = changing ? last : null;
     const parts = token ? chordParts(token.text) : null;
-    changing = changing && Boolean(token);
-    $("picking").textContent = changing
-      ? `Change ${SHOW(token.text)}`
-      : $("typed").hidden
-        ? "Add a chord"
-        : "Type the chords";
-    $("done").hidden = !changing;
-    $("clear").hidden = $("type").hidden = changing;
+    $("picking").textContent = adding
+      ? `New chord: ${SHOW(token.text)}`
+      : changing
+        ? `Change ${SHOW(token.text)}`
+        : $("typed").hidden
+          ? "Add a chord"
+          : "Type the chords";
+    $("done").textContent = changing && !adding ? "Done" : "Next chord";
+    $("done").disabled = !changing;
     $("clear").disabled = !$("progression").value.trim();
     $("undo").disabled = !undoTexts.length;
-    $("remove").disabled = !token;
+    // Remove takes off the chord being shaped, or else the last one.
+    $("remove").disabled = !last;
     [...$("roots").children].forEach((b, i) => {
       if (i < 7)
         b.setAttribute(
@@ -2110,20 +2287,36 @@ C G Am F</textarea
       b.setAttribute("aria-pressed", String(parts?.kind === i));
     });
     const option = (value, label) => new Option(label, value);
-    const ends = KINDS[parts?.kind]?.ends ?? [];
-    $("extension").replaceChildren(
-      ...(ends.length
-        ? ends.map(([name, symbol], i) =>
-            option(
-              i,
-              name ? `${name} (${SHOW(parts.root + symbol)})` : "No extension",
-            ),
-          )
-        : [option("", token ? SHOW(token.text) : "No extension")]),
+    // Each extension of the chord's kind as the chord it makes (C, C6, C7 …); a major's, unpressable, before a chord is picked.
+    const ends = KINDS[parts?.kind]?.ends ?? (parts ? [] : KINDS[0].ends);
+    $("extensions").replaceChildren(
+      ...ends.map(([name, symbol], i) => {
+        const b = button(
+          parts ? SHOW(parts.root + symbol) : name || "Triad",
+          "",
+          () => changeChosen(() => ({ end: i })),
+        );
+        b.disabled = !parts;
+        b.setAttribute("aria-pressed", String(parts?.end === i));
+        return b;
+      }),
     );
-    $("extension").value = String(parts && parts.end >= 0 ? parts.end : "");
-    if (ends.length && parts.end >= 0) $("extension").value = String(parts.end);
-    $("extension").disabled = ends.length < 2;
+    if (parts && !ends.length)
+      $("extensions").replaceChildren(
+        Object.assign(
+          button(SHOW(token.text), "", () => {}),
+          { disabled: true },
+        ),
+      );
+    // The pressed extension scrolled into the row's view (sideways only: the page stays put).
+    const row = $("extensions");
+    const pressed = row.querySelector('[aria-pressed="true"]');
+    if (pressed) {
+      const box = row.getBoundingClientRect();
+      const at = pressed.getBoundingClientRect();
+      if (at.left < box.left) row.scrollLeft -= box.left - at.left;
+      else if (at.right > box.right) row.scrollLeft += at.right - box.right;
+    } else row.scrollLeft = 0;
     // The chord's own notes first (its inversions), then the rest.
     const own = token
       ? lab.theory.Chord.get(token.text.replace(/\/[A-G][#b]?$/, ""))
@@ -2158,11 +2351,14 @@ C G Am F</textarea
     topBpm = 0,
     passesPlayed = 0,
     choruses = 0,
-    shownShift = 0;
+    shownShift = "0:0";
   lab.clock.on("start", () => {
     topBpm = Math.max(topBpm, Math.round(lab.clock.bpm));
     // A random key order is new every time play starts; it begins in the written key.
     randomShifts = [0];
+    runProgressions = [];
+    for (const key of charts.keys())
+      if (!key.startsWith("0:")) charts.delete(key);
   });
   lab.clock.onBeat(
     ({ bar, beat, bpm, meter, pass, passStart, countingIn, ui }) => {
@@ -2193,7 +2389,7 @@ C G Am F</textarea
         if (!looping && index === 0 && bar > 0) choruses += 1;
       }
       if (looping && passStart) passesPlayed += 1;
-      const here = keyShift(bar, pass);
+      const here = versionAt(bar, pass);
       const shown = chartFor(here);
       const now = shown.chordAt(bar, beat);
       const start = looping
@@ -2208,7 +2404,7 @@ C G Am F</textarea
       for (let b = bar, at = beat; b <= bar + 2 && !upcoming; b++, at = 0) {
         const wraps = b > end;
         const playBar = wraps ? start + (b - end - 1) : b;
-        const ahead = chartFor(keyShift(playBar, wraps ? pass + 1 : pass));
+        const ahead = chartFor(versionAt(playBar, wraps ? pass + 1 : pass));
         for (; at < chart.meterAt(playBar).beats && !upcoming; at++) {
           const symbol = ahead.chordAt(playBar, at);
           if (symbol !== now) {
@@ -2224,7 +2420,7 @@ C G Am F</textarea
           ? ` · chorus ${Math.floor(bar / length) + 1}`
           : "";
       const keyText =
-        $("keys").value !== "off"
+        $("keys").value !== "off" || $("switch").checked
           ? ` · in ${asWritten(firstChord(shown))}`
           : "";
       ui(() => {
@@ -2263,8 +2459,8 @@ C G Am F</textarea
       applyParts();
     }
     // Back to the written key.
-    shift = 0;
-    shownShift = 0;
+    shift = "0:0";
+    shownShift = "0:0";
     if (chart) {
       band.set({ chart });
       renderGrid(chart);
@@ -2332,6 +2528,8 @@ C G Am F</textarea
       rampStep: Number($("rampStep").value),
       rampTo: Number($("rampTo").value),
       keys: $("keys").value,
+      switch: $("switch").checked,
+      switchEvery: $("switchEvery").value,
       scale: scaleKind(),
       pentatonic: $("pentatonic").checked,
       shapes: shapeKind(),
@@ -2339,8 +2537,7 @@ C G Am F</textarea
   }
 
   $("progression").addEventListener("input", () => {
-    chosen = -1;
-    changing = false;
+    stopPicking();
     read();
     applyLoop();
     persist();
@@ -2349,10 +2546,8 @@ C G Am F</textarea
     const option = event.target.selectedOptions[0];
     if (!option?.value) return;
     remember();
-    chosen = -1;
-    changing = false;
+    stopPicking();
     $("progression").value = option.value;
-    event.target.value = "";
     if (option.dataset.bass) $("bass").value = option.dataset.bass;
     setGroove(option.dataset.groove ?? $("drums").value);
     applyLoop();
@@ -2383,6 +2578,11 @@ C G Am F</textarea
     });
   }
   $("keys").addEventListener("change", persist);
+  $("switch").addEventListener("change", () => {
+    $("switchEvery").disabled = !$("switch").checked;
+    persist();
+  });
+  $("switchEvery").addEventListener("change", persist);
   $("pentatonic").addEventListener("change", () => {
     shownScale = "";
     showScale(
@@ -2527,6 +2727,11 @@ C G Am F</textarea
     )
       ? String(start.keys)
       : "off";
+    $("switch").checked = Boolean(start.switch);
+    $("switchEvery").value = ["2", "4", "8"].includes(String(start.switchEvery))
+      ? String(start.switchEvery)
+      : "4";
+    $("switchEvery").disabled = !$("switch").checked;
     $("pentatonic").checked = Boolean(saved?.pentatonic);
     $("show").value = ["guitar", "ukulele", "keyboard"].includes(start.shapes)
       ? start.shapes

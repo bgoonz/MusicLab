@@ -566,18 +566,28 @@ test("pressing notes builds the progression: the next chord, its kind, extension
   await expect(frame.locator("#error")).toHaveText(
     "Press a note to add the first chord, or pick a ready-made one.",
   );
-  // A note is a major chord at once, and it's heard; the rest changes that chord.
+  // A note is a major chord at once, and it's heard; the rest shapes that chord, until Next chord.
+  await expect(frame.locator("#done")).toBeDisabled();
   await press("D");
   await expect(cells).toHaveText(["D"]);
+  await expect(frame.locator("#picking")).toHaveText("New chord: D");
   await press("Minor");
-  await frame.getByLabel("Extension").selectOption({ label: "7 (Dm7)" });
+  await press("Dm7");
   await expect(cells).toHaveText(["Dm7"]);
+  // Another note changes the new chord's root; Next chord moves on.
+  await press("E");
+  await expect(cells).toHaveText(["Em7"]);
+  await press("D");
+  await press("Next chord");
+  await expect(frame.locator("#picking")).toHaveText("Add a chord");
   await press("G");
-  await frame.getByLabel("Extension").selectOption({ label: "7♭9 (G7♭9)" });
+  await press("G7♭9");
+  await press("Next chord");
   await press("B");
   await press("Flat");
-  await frame.getByLabel("Extension").selectOption({ label: "maj7 (B♭maj7)" });
+  await press("B♭maj7");
   await frame.getByLabel("Bass note").selectOption({ label: "Bass: D" });
+  await press("Next chord");
   await expect(cells).toHaveText(["Dm7", "G7b9", "Bbmaj7/D"]);
   await expect(frame.locator("#progression")).toHaveValue("Dm7 G7b9 Bbmaj7/D");
   expect(await sandbox.evaluate("band.chordAt(2)")).toBe("Bbmaj7/D");
@@ -840,6 +850,42 @@ test("the chord shapes follow the key when it goes through the keys", async ({
     timeout: 15_000,
   });
   await frame.locator("lab-play-button button").press("Enter");
+});
+
+test("random progressions: a new progression every few times through, the same length, back to the written one on Stop; Ready-made shows the one picked", async ({
+  page,
+}) => {
+  await page.goto(
+    `/practice/chord-progression-play-along?settings=${settingsParam({ progression: "C G", bpm: 280, switch: true, switchEvery: "2" })}`,
+  );
+  const frame = toolFrame(page);
+  const sandbox = sandboxFrame(page);
+  const cells = frame.locator("#grid .cell");
+  await expect(cells).toHaveText(["C", "G"], { timeout: 20_000 });
+  await openDetails(frame, "#advanced");
+  await expect(frame.locator("#switch")).toBeChecked();
+  await expect(frame.locator("#switchEvery")).toHaveValue("2");
+  await frame.locator("lab-play-button button").press("Enter");
+  // Twice through C G (4 bars), then the second progression of the run, shown in the chart.
+  await expect
+    .poll(() => sandbox.evaluate("runProgressions.length"), { timeout: 15_000 })
+    .toBeGreaterThanOrEqual(2);
+  const second = (await sandbox.evaluate("runProgressions[1].text")) as string;
+  await expect(cells).toHaveText(second.split(" | "), { timeout: 10_000 });
+  await expect(frame.locator("#bar")).toContainText(" · in ");
+  await frame.locator("lab-play-button button").press("Enter");
+  await expect(cells).toHaveText(["C", "G"]);
+
+  // Ready-made keeps the progression picked; one typed is "Your own chords".
+  await frame.locator("#examples").selectOption({ label: "12-bar blues in A" });
+  await expect(frame.locator("#examples")).toHaveValue(
+    "A7 D7 A7 A7 D7 D7 A7 A7 E7 D7 A7 E7",
+  );
+  await typeChords(frame, "C F");
+  await expect(frame.locator("#examples")).toHaveValue("");
+  await expect(frame.locator("#examples option:checked")).toHaveText(
+    "Your own chords",
+  );
 });
 
 // UX research of 7 December 2026 (ux-research/RANKED.md, section A).
