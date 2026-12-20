@@ -866,6 +866,7 @@
   playSelect.addEventListener("change", changeInput);
   inputSelect.addEventListener("change", () => {
     inputChosen = true;
+    calledOff = false;
     changeInput();
   });
   guide.addEventListener("change", () => lab.save(preferences()));

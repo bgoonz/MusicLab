@@ -7,7 +7,7 @@ const STOP_ICON =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
 
 /** The <lab-play-button> element, given the SDK services it uses. */
-export function playButton({ clock }: Pick<Deps, "clock">) {
+export function playButton({ clock, sound }: Pick<Deps, "clock" | "sound">) {
   // ---------- <lab-play-button clock> ----------
   class PlayButton extends LabElement {
     #button!: HTMLButtonElement;
@@ -32,6 +32,11 @@ export function playButton({ clock }: Pick<Deps, "clock">) {
         if (this.hasAttribute("clock")) {
           void clock.toggle({ countIn: numberAttr(this, "count-in", 0) });
         } else {
+          // Stop silences the music at once, whatever the tool does next: a note already ringing or asked
+          // for ahead of time never outlives the press (the clock's own Stop does the same). Not Record,
+          // which may stop while something else plays on. Drones are the tool's to stop.
+          if (this.playing && this.getAttribute("kind") !== "record")
+            sound.cancelScheduled();
           this.playing = !this.playing;
           emit(this, "toggle", { playing: this.playing });
         }

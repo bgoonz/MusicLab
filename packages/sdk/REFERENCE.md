@@ -1833,13 +1833,16 @@ Every Practice Lab tool works the same way, so a musician learns it once. The fu
 - **One Start**, the only bright button, visible without scrolling: `<lab-play-button kind="…">`, the icon
   with its words. `kind="play"` (Play / Stop) when the tool makes the music; `kind="start"` (Start / Stop)
   when it tests or listens to the musician; `kind="record"` (Record / Stop) only when a recording is kept.
-  It becomes Stop in the same spot and never becomes Next. Don't hand-write a Start button.
+  It becomes Stop in the same spot and never becomes Next, and its Stop silences every note at once (stop
+  your own drones too). Don't hand-write a Start button.
 - **Next** is its own `<button class="lab-next">Next</button>`, shown after an answer. A wrong answer waits
   for it. Enter presses it.
 - **Tempo:** `<lab-tempo>` beside Start.
-- **Quick settings:** three at most on screen, the ones changed between two goes. Everything else goes in
-  `<lab-settings-section>`, the one closed section named **Settings** (it moves into the phone's Settings
-  panel). Never "Advanced", "Options" or "Practice options".
+- **Settings on screen:** one phone page (375 × 812, no scrolling) is the test. What a musician changes
+  between two goes stays in view above or beside Start, in a container with `data-lab-inline`, as long as
+  the whole tool still fits that page. Only what doesn't fit goes in `<lab-settings-section>`, the one closed
+  section named **Settings** (it moves into the phone's Settings panel). Leave out a setting few would
+  change. Never "Advanced", "Options" or "Practice options".
 - **Progress:** `<lab-progress-row>` (Score, Streak, Best in one row); anything more goes inside it, and it
   shows that in a closed section named **Your progress**.
 - **Answers** come from `lab.answer`: "Correct" and "Not quite. It's X."; a finished run shows the result
