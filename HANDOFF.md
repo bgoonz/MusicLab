@@ -127,5 +127,13 @@ suites ran at once (four at 21:00 UTC on 20 Dec), at load 18–30.
 `checks -- release` or full suite on a branch; never merge into main by hand; finish with `npm run land`. Work
 that can't go live now stays on its branch under **Parked branches**.
 
-**Next step:** watch `land.jsonl` and `checks/flaky.log` over the next landings; the after-numbers of this
-landing are in the next Latest line.
+**Landed** as `4ae8851f` (tooling and docs, nothing to deploy). Its own landing, measured: standard checks
+then the full suite on `2b73f52f`, 1,050 passed in 37.5 min on 2 workers (three other sessions' release suites
+were still running, started on the old scripts, so no suite lock for them; load 17–35); 2 flaky under load
+(`community.spec.ts:695`, `sight-reading-listen.spec.ts:224`), both passed alone. Main moved during it (two
+docs commits): `land` merged them and checked again in **under a minute**, with 0 browser specs, counted from that
+fresh full pass. Before this change that second check would have been another full suite.
+
+**Next step:** watch `land.jsonl` (every landing's stage times) and `checks/flaky.log`. A full suite alone on
+a quiet Mac at 5–6 workers hasn't been measured yet (expected about 15 min); the first landing that runs one
+alone will show it.
