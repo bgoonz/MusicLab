@@ -346,6 +346,7 @@ export function CommunityPage() {
       {dialog}
       {deleteDialog}
       <PageHeader
+        glow="violet"
         className={c("intro")}
         eyebrow={t("Community")}
         title={t("Practice tools other musicians built and shared.")}

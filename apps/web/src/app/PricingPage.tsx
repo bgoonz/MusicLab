@@ -41,6 +41,7 @@ export function PricingPage() {
   return (
     <main className={c("page pricing")}>
       <PageHeader
+        glow="marigold"
         title={t(TITLE)}
         art={pricingScene}
         lede={t(

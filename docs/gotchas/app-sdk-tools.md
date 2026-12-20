@@ -5,6 +5,7 @@ The web app, the SDK (`packages/sdk`), templates, the AI builder's examples, vid
 _Read this file only when you touch its area. Add a gotcha as one dated bullet in the closest file. When a test
 starts enforcing one with a clear failure message, delete its bullet. All areas: [README](README.md)._
 
+- **A page header's glow is its own background, reaching 400px down** (20 December, page glow): `PageHeader glow` draws `--glow-image` as the header's background with `padding-bottom` and an equal negative `margin-bottom`, so nothing moves and the cards after it paint over it. Don't make it a `::before` layer: in the header's own stacking context it paints over the cards below, and without one it goes under `.app`'s background (the sidebar gradient) and vanishes. Keep later siblings of a glowing header opaque or plain paper, and don't give the header a background of its own.
 - **Chord shapes are a checked list first, then worked out** (19 December): `lab.voicings.guitar` takes standard
   guitar and ukulele shapes from `packages/sdk/src/chord-shapes.ts`, built from chords-db by
   `npx tsx scripts/build-chord-shapes.ts` (never edit the file). chords-db itself has wrong notes, shapes no hand

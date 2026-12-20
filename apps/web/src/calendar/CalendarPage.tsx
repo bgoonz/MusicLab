@@ -287,6 +287,7 @@ export function CalendarPage() {
   return (
     <main className={c("page calendar-page")}>
       <PageHeader
+        glow="peach"
         art={calendarScene}
         eyebrow="Plan and track"
         title="Calendar"

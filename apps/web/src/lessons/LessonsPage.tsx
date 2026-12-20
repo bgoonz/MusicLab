@@ -62,6 +62,7 @@ export function LessonsPage() {
   return (
     <main className={c("page lessons")}>
       <PageHeader
+        glow="violet"
         title="Lessons"
         actions={
           <>

@@ -1494,6 +1494,81 @@ a.button svg {
   vertical-align: middle;
   translate: 0 -1px;
 }
+/* A soft glow behind the top of a page, fading into the paper: the Library's marigold one (Bryan's mockup,
+   19 December), and a quieter one at the top of other pages (PageHeader's `glow`, 20 December). Defined once
+   here as --glow-image. Pure CSS, nothing moves and nothing animates. The hue comes from the drawings'
+   palette (marigold, peach, violet); dark paper takes much less of it. */
+:root {
+  --glow-strength: 1;
+}
+:root[data-theme="dark"] {
+  --glow-strength: 0.35;
+}
+.page-glow {
+  --glow-color: var(--highlight);
+  --glow-mix: 26%;
+  /* How much of the Library's glow this one is: 1 there, less at the top of other pages. */
+  --glow-amount: 1;
+  --glow-width: min(720px, 70%);
+  --glow-height: 480px;
+  --glow-image: radial-gradient(
+    closest-side,
+    color-mix(
+      in srgb,
+      var(--glow-color) calc(var(--glow-mix) * var(--glow-strength) * var(--glow-amount)),
+      transparent
+    ),
+    transparent
+  );
+}
+.page-glow.glow-peach {
+  --glow-color: #ff9c66;
+  --glow-mix: 20%;
+}
+.page-glow.glow-violet {
+  --glow-color: #a796f8;
+  --glow-mix: 22%;
+}
+/* A whole page (the Library's <main>): a layer behind it all (it is its own stacking context), from its top. */
+.page-glow:not(.page-header) {
+  position: relative;
+  isolation: isolate;
+}
+.page-glow:not(.page-header)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: calc(-1 * var(--space-10));
+  right: 0;
+  width: var(--glow-width);
+  height: var(--glow-height);
+  background: var(--glow-image);
+  pointer-events: none;
+}
+/* The top of another page: the header's own background, a little quieter. A layer like the Library's would
+   paint over the cards below the header (or, without its own stacking context, under the app's background),
+   so the header instead reaches down by the glow's height with padding and gives it back with a negative
+   margin: the glow has room to fade out, nothing moves, and the cards that follow paint over it. */
+.page-header.page-glow {
+  --glow-amount: 0.75;
+  --glow-height: 400px;
+  background: var(--glow-image) right top / var(--glow-width) var(--glow-height) no-repeat;
+  padding-bottom: var(--glow-height);
+  margin-bottom: calc(-1 * var(--glow-height));
+}
+/* A phone has room for a smaller glow only, so it doesn't stretch into a tall oval. */
+@media (max-width: 720px) {
+  .page-header.page-glow {
+    --glow-width: 85%;
+    --glow-height: 320px;
+  }
+}
+/* More contrast or less transparency asked for: plain paper. */
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .page-glow {
+    --glow-image: none;
+  }
+}
 .page-header.size-tool h1 {
   font-size: var(--title-tool);
 }
