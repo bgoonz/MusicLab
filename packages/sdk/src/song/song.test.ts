@@ -721,13 +721,29 @@ describe("transcription plan baseline", () => {
       ]).toEqual([0, 12, 18, 24]);
     });
 
-    it("Auto writes a Melody and a Bass, not one instrument", () => {
+    it("Auto writes one chord instrument (Upper and Lower staff), with each strum written", () => {
       const auto = songScore(even, null, null, { layout: "auto" });
-      expect(names(auto)).toEqual(["Melody", "Bass"]); // BASELINE: an extra bassist; phase 1 will make this one chord instrument
-      expect(attacks(auto)).toBe(4);
+      expect(names(auto)).toEqual(["Upper staff", "Lower staff"]);
+      expect(auto.layout).toBe("chords");
+      expect(attacks(auto)).toBe(4); // four strums of one chord: four attacks
       expect(
         names(songScore(syncopated, null, null, { layout: "auto" })),
-      ).toEqual(["Melody", "Bass"]); // BASELINE: same
+      ).toEqual(["Upper staff", "Lower staff"]);
+    });
+
+    it("Auto still writes a band (Melody and Bass) when there is a real bass under D2", () => {
+      // Strummed chords with a bass line around G1 to C2 on every beat: 4 of 20 notes under MIDI 38.
+      const bass = [0, 0.5, 1, 1.5].map((time, i) => ({
+        midi: [31, 33, 35, 36][i]!,
+        time,
+        duration: 0.4,
+        velocity: 0.7,
+      }));
+      const band = songScore([...even, ...bass], null, null, {
+        layout: "auto",
+      });
+      expect(names(band)).toEqual(["Melody", "Bass"]);
+      expect(band.layout).toBe("band");
     });
   });
 

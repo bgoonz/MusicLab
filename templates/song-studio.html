@@ -1008,10 +1008,10 @@
             role="group"
             aria-labelledby="source-label"
           >
-            <button type="button" data-source="written" aria-pressed="false">
+            <button type="button" data-source="written" aria-pressed="true">
               What is written
             </button>
-            <button type="button" data-source="recording" aria-pressed="true">
+            <button type="button" data-source="recording" aria-pressed="false">
               The recording
             </button>
           </div>
@@ -1385,7 +1385,7 @@
   let single = false; // a separated song with no drums and no voice: one instrument, written whole
   let partLevels = {}; // a separated song's parts, how loud each is against the whole (0–1), as far as known
   const QUIET = 0.03; // a part under this holds nothing (about 30 dB under the recording)
-  const hearWritten = { lead: true, score: false }; // on each written page: Play plays the page, or the recording
+  const hearWritten = { lead: true, score: true }; // on each written page: Play plays what is written (the default), or the recording
   let score = null; // the song as heard, with the musician's timing fixes
   let shown = null; // the same with its chords named as this musician wants them (simple, under a capo)
   let version = 0; // counts every rewrite, so a view knows whether it shows the latest
@@ -1981,7 +1981,7 @@
       title: title(),
       layout: laid,
       // One instrument's chords: written again at each strum, or once and held.
-      ...(laid === "chords" ? { strums: $("strums").value !== "held" } : {}),
+      strums: $("strums").value !== "held",
       melody: $("want-melody").checked,
       bass: $("want-bass").checked,
       // Beats the musician tapped along with the song are known beats: the rest of the song follows them, and
@@ -2028,20 +2028,17 @@
       (written.chords.length || written.parts.some((p) => p.notes.length))
         ? written
         : null;
-    // The two staves, by the names they have on the page.
-    $("strums-choice").hidden = laid !== "chords";
+    // The two staves, by the names they have on the page: as written (an older SDK says nothing: as asked).
+    const as = (written && written.layout) || laid;
+    $("strums-choice").hidden = as !== "chords";
     $("melody-name").textContent =
-      laid === "chords"
+      as === "chords"
         ? "Upper staff"
-        : laid === "piano"
+        : as === "piano"
           ? "Right hand"
           : "Melody";
     $("bass-name").textContent =
-      laid === "chords"
-        ? "Lower staff"
-        : laid === "piano"
-          ? "Left hand"
-          : "Bass";
+      as === "chords" ? "Lower staff" : as === "piano" ? "Left hand" : "Bass";
     const looped =
       loopFrom >= 0 ? [barTimes[loopFrom], barTimes[loopTo]] : null;
     // The loop is laid again on the new bars below: until then the Loop choice must not read it as gone.
@@ -2409,7 +2406,7 @@
     $("lead-view").style.setProperty("--zoom", String(leadZoom));
   }
 
-  // ---------- What is written, played: the lead sheet as its tune over its chords, the score as its staves ----------
+  // ---------- What is written, played: the lead sheet as its chords, the score as its staves ----------
   /** On this page Play plays what is written on it (not the recording). */
   const writtenHere = () =>
     !screen &&
@@ -2438,38 +2435,21 @@
     drawSource();
   }
   /**
-   * The lead sheet as a player reads it: the tune on a piano, and under it each chord struck on its bar
-   * (and again on every bar it lasts), at the written tempo and at the player's speed.
+   * The lead sheet as a player reads it: just its chords, each struck on its bar (and again on every bar
+   * it lasts), at the written tempo and at the player's speed. The tune is not played.
    */
   async function playChart() {
-    const tune = shown.parts.find(
-      (part) => part.notes.length && part.name !== "Drums",
-    );
     const rate = state.rate > 0 ? state.rate : 1;
     const tick = 60 / ((score.tempo || 120) * 12 * rate); // seconds in a tick: 12 ticks to a quarter note
     const bar = perBar();
     const end = score.bars * bar;
-    const first = Math.min(
-      0,
-      ...(tune ? tune.notes.map((note) => note.start) : [0]),
-    );
+    const first = 0;
     // Seconds from the first sound to a tick, and between two ticks: swung eighths played swung.
     const swing = !!score.swing && score.meter.beatType === 4;
     const when = (at) =>
       writtenSeconds(at, tick, swing) - writtenSeconds(first, tick, swing);
     const lasts = (at, length) => when(at + length) - when(at);
     const events = [];
-    for (const note of tune ? tune.notes : [])
-      events.push({
-        at: note.start,
-        play: (time) =>
-          lab.sound.note(
-            note.midi,
-            Math.max(0.08, lasts(note.start, note.length)),
-            time,
-            { velocity: 0.85 },
-          ),
-      });
     shown.chords.forEach((chord, i) => {
       const name = /^[A-G]/.test(chord.text) ? chord.text.split("/")[0] : "";
       if (!name) return;
@@ -2502,7 +2482,7 @@
     const run = { timer: 0 };
     chart = run;
     drawSource();
-    await lab.sound.load("piano", "electric-piano").catch(quiet);
+    await lab.sound.load("electric-piano").catch(quiet);
     if (chart !== run) return;
     const start = lab.clock.now() + 0.15;
     let next = 0;
@@ -2550,7 +2530,7 @@
     say(
       hearWritten[view]
         ? view === "lead"
-          ? "Play now plays the lead sheet: its tune over its chords."
+          ? "Play now plays the lead sheet's chords."
           : "Play now plays the score as written."
         : "Play now plays the recording.",
     );

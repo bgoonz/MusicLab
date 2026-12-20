@@ -168,8 +168,8 @@ test("one press opens a song; it is written down by itself, and saved as a PDF",
   await expect(frame.getByRole("button", { name: "Full score, PDF" })).toBeHidden();
   await frame.getByRole("button", { name: "Full score", exact: true }).press("Enter");
   await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 30_000 });
-  // On the score Play plays the recording until the musician says What is written.
-  await expect(frame.locator('#source [data-source="recording"]')).toHaveAttribute("aria-pressed", "true");
+  // On the score Play plays what is written until the musician says The recording (Bryan, 20 December).
+  await expect(frame.locator('#source [data-source="written"]')).toHaveAttribute("aria-pressed", "true");
   await expect(frame.getByRole("button", { name: "What is written" })).toBeVisible();
 
   // Every player control is one press away in Settings, and goes away again.

@@ -36,7 +36,10 @@ export type DrumName = "kick" | "snare" | "hat";
 export interface ScorePart {
   name: string;
   clef: "treble" | "bass" | "percussion";
-  /** In time order. Notes sharing a start and length are a chord; otherwise one at a time in a voice. */
+  /**
+   * In time order. Notes sharing a start and length are a chord. A line is one note or chord at a time;
+   * one instrument's staff (a guitar, a piano) may hold a note while others start, and the page ties it.
+   */
   notes: ScoreNote[];
   /** A drum part: which drums are hit at each tick (`notes` is empty). */
   hits?: { start: number; drums: DrumName[]; time?: number }[];
@@ -57,6 +60,16 @@ export interface SongScore {
   chords: { start: number; text: string }[];
   /** Named sections, by the full bar (from 0) each starts on. Empty when no form was found. */
   sections: { bar: number; label: string }[];
+  /**
+   * How it was written, when it was written from a recording: one line, one instrument's two staves
+   * ("chords", "piano") or a band's lines. With "auto" this is what was worked out.
+   */
+  layout?: "line" | "piano" | "chords" | "band";
+  /**
+   * The tune for a lead sheet, when the parts are one instrument's staves (chords and a line together):
+   * the top of what is played, one note at a time. Without it the lead sheet takes the first treble part.
+   */
+  lead?: ScoreNote[];
   /** Eighths are swung: written straight, with a swing mark. */
   swing?: boolean;
   /** When a tick sounds in the recording, in seconds, to follow the player. */

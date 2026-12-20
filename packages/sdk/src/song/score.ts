@@ -8,6 +8,7 @@ import { keyOfNotes } from "./key";
 import { findRhythm, moments, type Rhythm } from "./rhythm";
 import { joinNotes, pickLine } from "./lines";
 import { reduceChords } from "./reduce";
+import { gather, ring, topLine } from "./ring";
 import {
   barTicks,
   TICKS,
@@ -22,6 +23,7 @@ export type { DrumName, ScoreNote, ScorePart, SongScore } from "./types";
 export { keyOfNotes } from "./key";
 export { joinNotes, pickLine } from "./lines";
 export { reduceChords } from "./reduce";
+export { gather, ring, topLine } from "./ring";
 
 /**
  * A score from a song (Song Studio): the notes the app heard, read as rhythm (rhythm.ts) and written out as
@@ -135,6 +137,22 @@ export function thickness(notes: readonly TranscribedNote[]): number {
   return sounding ? sum / sounding : 1;
 }
 
+/** The lowest note a guitar in drop D plays: a band's bass, and a piano's left hand, go under it. */
+const LOWEST = 38;
+
+/**
+ * Chords with nothing under a guitar's range are one instrument (a guitar, a ukulele, a small keyboard
+ * part): a band has a bass under it. Measured on 20 December 2026: of 25 guitar recordings none had 2 % of
+ * its notes under D2 (the lowest was 0.4 % of the sound); eight band mixes and two low piano pieces all
+ * had (their fiftieth lowest note was B0 to G1). It can't tell a singer with one guitar from the guitar
+ * alone: both are written on two staves, the tune on top.
+ */
+export function oneInstrument(notes: readonly TranscribedNote[]): boolean {
+  if (notes.length < 8) return false;
+  const low = notes.filter((n) => n.midi < LOWEST).length;
+  return low < 0.02 * notes.length;
+}
+
 /** A part's clef by where most of its notes lie. */
 const clefFor = (notes: readonly { midi: number }[]): "treble" | "bass" => {
   const sorted = notes.map((n) => n.midi).sort((a, b) => a - b);
@@ -226,11 +244,16 @@ export function songScore(
         ? "band"
         : thickness(fundamentals(joined)) < 1.3
           ? "line"
-          : "band";
+          : oneInstrument(joined)
+            ? "chords"
+            : "band";
+  // An instrument worked out, not chosen, is written as it was played unless the caller says held.
+  const strums =
+    options.strums ?? (layout === "chords" && options.layout !== "chords");
   // Each strum written: from the notes whose attacks are sure (lines.struck), when the host sends them.
   // Every struck note is then written, so a note the model only thinks it heard would be on the page.
   const struck =
-    layout === "chords" && options.strums === true && options.lines?.struck
+    layout === "chords" && strums && options.lines?.struck
       ? options.lines.struck
       : null;
   const lines: {
@@ -331,25 +354,56 @@ export function songScore(
   const reduced =
     layout === "chords"
       ? reduceChords(struck ? joinNotes(struck) : joined, rhythm, {
-          strums: options.strums === true,
+          strums,
           raw: struck ?? notes,
           sure: !!struck,
         })
       : null;
+  // One instrument's staves (a guitar, a piano): its notes as long as they rang, the held ones tied under
+  // the ones that move (ring.ts). A line of a band is one voice.
+  const rung = layout === "chords" || layout === "piano";
+  const beatTicks = rhythm.meter.beatType === 8 ? 18 : TICKS;
+  const whole = rung
+    ? gather(
+        reduced ??
+          lines.flatMap((line) =>
+            rhythm.place(line.notes).map((r) => {
+              const note = line.notes[r.index]!;
+              return {
+                start: r.start,
+                length: r.length,
+                midi: note.midi,
+                time: note.time,
+                duration: note.duration,
+                velocity: note.velocity,
+              };
+            }),
+          ),
+      )
+    : null;
   const parts: ScorePart[] = lines.map((line) => {
-    const placed = reduced
-      ? reduced.filter((n) => (line.clef === "treble") === n.midi >= 60)
-      : rhythm.place(line.notes).map((r) => {
-          const note = line.notes[r.index]!;
-          return {
-            start: r.start,
-            length: r.length,
-            midi: note.midi,
-            time: note.time,
-            duration: note.duration,
-            velocity: note.velocity,
-          };
-        });
+    if (whole) {
+      // Middle C and above on the upper staff.
+      const own = whole.filter(
+        (n) => (line.clef === "treble") === n.midi >= 60,
+      );
+      return {
+        name: line.name,
+        clef: line.clef ?? clefFor(line.notes),
+        notes: ring(own, joined, rhythm, beatTicks),
+      };
+    }
+    const placed = rhythm.place(line.notes).map((r) => {
+      const note = line.notes[r.index]!;
+      return {
+        start: r.start,
+        length: r.length,
+        midi: note.midi,
+        time: note.time,
+        duration: note.duration,
+        velocity: note.velocity,
+      };
+    });
     return {
       name: line.name,
       clef: line.clef ?? clefFor(line.notes),
@@ -425,6 +479,8 @@ export function songScore(
       );
   }
   const all = parts.flatMap((p) => p.notes).sort((a, b) => a.start - b.start);
+  // The tune for a lead sheet: the top of what one instrument plays.
+  const lead = rung ? topLine(all) : [];
   return {
     title,
     key:
@@ -438,6 +494,8 @@ export function songScore(
     parts,
     chords,
     sections: form,
+    layout,
+    ...(lead.length ? { lead } : {}),
     ...(rhythm.swing ? { swing: true } : {}),
     timeOf: (tick) => rhythm.timeOf(tick - shift),
     tickAt: (time) => rhythm.ticksAt(time) + shift,

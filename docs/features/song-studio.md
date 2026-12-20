@@ -38,9 +38,10 @@ stacked under anything else.
     (the voice), Instruments (the other instruments, when the song is sung), bass and drums.
   - **Play plays the page or the recording** (19 December; Bryan: "it shouldn't play back the original audio").
     Over the lead sheet and the full score a switch says what Play plays: **What is written** or **The
-    recording**. The lead sheet starts on What is written: its tune on a piano over its chords, each struck on
-    its bar, at the written tempo and the player's speed (`playChart`, through `lab.sound`). The full score starts
-    on the recording and plays its staves as written when asked. While the page plays, the recording's waveform
+    recording**. Both pages start on What is written (20 December; Bryan: "I want what is written to be the
+    default"). The lead sheet plays its chords only (Bryan, 20 December: "it should just play the chords"): each
+    chord on an electric piano, struck on its bar and again on each bar line while it lasts, at the written tempo
+    and the player's speed (`playChart`, through `lab.sound`). The full score plays its staves as written. While the page plays, the recording's waveform
     is dimmed; leaving the page stops it. A swung song is written in straight eighths and the lead sheet plays
     them swung, the offbeat at two thirds of the beat (`writtenSeconds`, 19 December). The full score's own
     player (`<lab-sheet>`, `packages/sdk/src/sheet-timing.ts` `timeSteps`) still plays them straight: it reads
@@ -49,7 +50,9 @@ stacked under anything else.
     in Settings, where nobody found it. **The musician's choice is kept for the song and wins** (19 December):
     One line, One instrument and Piano are written from the whole recording, and a separation (now, later or
     from an earlier visit) adds no staff to them; its parts are still there to hear in Instruments. Work it
-    out and A band take the separated parts again. The staves chosen in Settings are kept for the song too.
+    out and A band take the separated parts again. Work it out also tells one instrument playing chords from a
+    band by whether anything sounds under a guitar's lowest note (D2); the score's `layout` ("line", "piano",
+    "chords" or "band") says what was written, and the staff names follow it. The staves chosen in Settings are kept for the song too.
   - **Chords written** sits beside it when the page is one instrument playing chords: **Each strum** (the
     default: the chord written again each time it is struck, its rests too; `songScore`'s `strums`) or **Held**
     (each chord once, held as long as it lasts). Kept for the song; a change writes the page again at once and
@@ -70,6 +73,10 @@ stacked under anything else.
   notes (its bass struck alone first, or left ringing) belongs to it; fewer than three is a line, which keeps
   its own notes (a run between two chords). Bryan's take comes out as Gm6 held two bars, Cm with its ninth, D,
   the run down, Gm6 four bars, and so on: 116 signs on the page. Middle C and above go on the upper staff.
+- **Notes ring as long as they were heard** (20 December; Bryan: sustained chords with a few moving notes came out
+  as two choppy lines). On one instrument's staves a note lasts as long as the model heard it ring, up to where
+  its pitch is struck again, and the page ties it under the notes that move (`packages/sdk/src/song/ring.ts`,
+  `musicxml.ts` `chordsOf`). The lead sheet's tune is the top of what is played (`score.lead`, `topLine`).
 - **The page is as tall as the screen has room for** (320 to 640 px on a computer, from `screen.availHeight`; the
   app sizes a tool to its content, so the tool can't ask the window). A phone keeps its own height, and Full
   screen gives the page the whole window.

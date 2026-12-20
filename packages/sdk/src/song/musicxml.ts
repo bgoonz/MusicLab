@@ -112,16 +112,50 @@ interface Sounding {
   start: number;
   length: number;
   midis: number[];
+  /** Where each of `midis` starts and ends as a note: one held past this stretch is tied. */
+  spans?: [start: number, end: number][];
   drums?: DrumName[];
 }
 
-/** Notes that share a start, as one stem. */
+/**
+ * What sounds, stretch by stretch: notes that share a start are one stem, and a note held while others
+ * start is cut there and tied across (a staff is one voice on the page).
+ */
 function chordsOf(notes: readonly ScoreNote[]): Sounding[] {
+  const edges = [
+    ...new Set(notes.flatMap((n) => [n.start, n.start + n.length])),
+  ].sort((a, b) => a - b);
+  const sorted = [...notes].sort(
+    (a, b) => a.start - b.start || a.midi - b.midi,
+  );
   const out: Sounding[] = [];
-  for (const n of notes) {
-    const last = out.at(-1);
-    if (last && last.start === n.start) last.midis.push(n.midi);
-    else out.push({ start: n.start, length: n.length, midis: [n.midi] });
+  let from = 0;
+  for (let i = 0; i + 1 < edges.length; i++) {
+    const a = edges[i]!;
+    const b = edges[i + 1]!;
+    while (
+      from < sorted.length &&
+      sorted[from]!.start + sorted[from]!.length <= a
+    )
+      from++;
+    const sounding = new Map<number, [number, number]>();
+    for (let k = from; k < sorted.length && sorted[k]!.start <= a; k++) {
+      const n = sorted[k]!;
+      if (n.start + n.length < b) continue;
+      const had = sounding.get(n.midi);
+      sounding.set(n.midi, [
+        Math.min(had?.[0] ?? Infinity, n.start),
+        Math.max(had?.[1] ?? 0, n.start + n.length),
+      ]);
+    }
+    if (!sounding.size) continue;
+    const midis = [...sounding.keys()].sort((x, y) => x - y);
+    out.push({
+      start: a,
+      length: b - a,
+      midis,
+      spans: midis.map((midi) => sounding.get(midi)!),
+    });
   }
   return out;
 }
@@ -227,15 +261,19 @@ export function toMusicXML(score: SongScore): string {
               body += `<note>${d ? "<chord/>" : ""}<unpitched><display-step>${step}</display-step><display-octave>${octave}</display-octave></unpitched><duration>${p.length}</duration><voice>1</voice><type>${p.type}</type>${dot}${ratio}<stem>up</stem>${head ? `<notehead>${head}</notehead>` : ""}${bracket && !d ? `<notations>${bracket}</notations>` : ""}</note>`;
             });
           } else {
-            const tieStop = pos > note.start;
-            const tieStart = pos + p.length < note.start + note.length;
-            const ties =
-              (tieStop ? '<tie type="stop"/>' : "") +
-              (tieStart ? '<tie type="start"/>' : "");
-            const tied =
-              (tieStop ? '<tied type="stop"/>' : "") +
-              (tieStart ? '<tied type="start"/>' : "");
             note.midis.forEach((midi, d) => {
+              const [began, ends] = note.spans?.[d] ?? [
+                note.start,
+                note.start + note.length,
+              ];
+              const tieStop = pos > began;
+              const tieStart = pos + p.length < ends;
+              const ties =
+                (tieStop ? '<tie type="stop"/>' : "") +
+                (tieStart ? '<tie type="start"/>' : "");
+              const tied =
+                (tieStop ? '<tied type="stop"/>' : "") +
+                (tieStart ? '<tied type="start"/>' : "");
               const { step, alter, octave } = spell(midi, flats);
               const marks = tied + (d ? "" : bracket);
               body += `<note>${d ? "<chord/>" : ""}<pitch><step>${step}</step>${alter ? `<alter>${alter}</alter>` : ""}<octave>${octave}</octave></pitch><duration>${p.length}</duration>${ties}<voice>1</voice><type>${p.type}</type>${dot}${ratio}${marks ? `<notations>${marks}</notations>` : ""}</note>`;
