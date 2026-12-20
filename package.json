@@ -51,6 +51,7 @@
     "tool": "tsx scripts/tool.ts",
     "status": "node scripts/status.mjs",
     "checks": "node scripts/checks.mjs",
+    "land": "node scripts/land.mjs",
     "claim": "node scripts/claim.mjs",
     "plans": "node scripts/plans.mjs",
     "board": "node scripts/board.mjs"

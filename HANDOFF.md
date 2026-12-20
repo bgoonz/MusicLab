@@ -19,19 +19,20 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **Who is on what** (one line each; add yours before you start, remove it when you stop). All paused on 19 Dec,
   about 22:20 local, when Bryan switched Claude accounts. State and order are in
   [Pick up here](#pick-up-here-19-december-2026-2220-local).
+  - Claude Opus (side session, 20 Dec): My files as the hub (add files, From My files picker, saves land in My files, `lab.files`); branch `claude/my-files-hub`, worktree `~/Developer/pl-my-files`.
   - Orchestrator (Claude Opus, main chat, 20 Dec): everything finished is live (`62f462fd`). Song Studio stems stack (`claude/muscriptor-local` `6925db5d`, `~/Developer/pl-stems-view`) is Bryan's ongoing Song Studio work: full suite passed on `6925db5d`, but merging main now conflicts in `packages/sdk/src/index.ts`, `packages/protocol/src/messages.ts`, `apps/sandbox/src/run.ts`, `apps/web/src/sandbox/ToolFrame.tsx`, `controller.ts` (template round 4). Not merged; left to the Song Studio session.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
-- **Waiting on Bryan:** his ranked list, [docs/human-tasks.md](docs/human-tasks.md). Top of mind: E31, E30 and C26
-  (Song Studio), C22 and C25 (phone checks), A25 and A32 (build quality).
+- **Waiting on Bryan:** his ranked list, [docs/human-tasks.md](docs/human-tasks.md). E30, E31, A32 and most of section E
+  were decided on 20 Dec (see Latest). Still open: E14 (admin panel), E29 (translation), C26, C22 and C25 (phone checks).
 - **Archived branches:** tags `archive/<branch>`; bring one back with `git branch <branch> archive/<branch>`.
 
 ## Pick up here (19 December 2026, 22:20 local)
 
-In this order. Merge main into the branch, run `npm run checks -- release` on that commit, then merge and deploy.
-Up to three suites can test at once: heavy.sh queues a run by slots, memory and load, and deploys go one at a
-time ([The Mac](docs/rules.md#the-mac)).
+In this order. From 21 Dec, finished work goes on main and live only through `npm run land -- <parts|none>
+"<what>"` in its own worktree: one landing at a time, checked on the exact commit, then deployed
+([Deploying](docs/rules.md#deploying)). Never merge into main by hand.
 
 1. **Card fix:** live on app `486194e8` (20 Dec 03:30 UTC), Community cards checked. Done.
 2. **Page-reload fix:** live on app `85eb20da` (20 Dec 03:59 UTC); full suite passed on `779be262`. Branch tagged `archive/claude/hopeful-albattani-e8e00c`. Done.
@@ -55,7 +56,15 @@ item 1 is live.
 
 ## Recent
 
-- 20 Dec UTC — Test trim round 2 merged (`ba9b26ee`): one phone sweep (`phone-fit.spec.ts`), one template sweep (`usability.spec.ts`), the 25 work-round specs folded into each tool's spec (1,179 browser tests → 1,052). Left: Song Studio's cut; the drone's measuring test flakes one run in six. Detail in `33d9915b`.
+- 21 Dec — Land queue, landed as `4ae8851f`: `npm run land -- <parts|none> "<what>"` is the only way onto main (one
+  landing at a time, release checks once on the landed commit, counted from the last passing release; one release
+  suite at a time). On a branch run only `npm run checks` and `npm run e2e:changed`. Watch `land.jsonl` and
+  `checks/flaky.log`; a full suite alone on a quiet Mac hasn't been timed yet (expected about 15 min).
+- 20 Dec — Codex's [Aria sheet-music plan](docs/plans/aria-sheet-music.md): 34 decisions by reach, the last
+  seven studies; no product change. Next for Bryan is [E32](docs/human-tasks.md#e32).
+- 20 Dec — Test trim round 2 merged as `ba9b26ee`, full release checks passed. Song Studio test trim remains.
+  The tool issues it found were addressed in `ea2311f8` and merged in `a0a7d4b2`. Prior detail in `33d9915b`.
+
 - 20 Dec — Template round 4 (releases A and B) live on `62f462fd`: seven tools off the list, reworked templates, automatic sound check, every tool fits a phone. Left: Polyrhythm Trainer in Tap mode and Staff Reader after a wrong interval run ~56/~65 px past a phone screen; Key Signatures' grand-staff answers want a real-phone look. Detail in `80ae5c5f`.
 - 20 Dec UTC — Test throughput merged (`c8085aeb`): heavy.sh load gate, suites size themselves (2–6 workers), failures rerun alone; watch `checks/flaky.log`. Detail in `f5cdc45f`.
 - 20 Dec — Song Studio: Stems screen, MuScriptor (private, CC BY-NC weights), ringing notes on three branches in `~/Developer/pl-stems-view` (`claude/song-sustain` → `claude/stems-view` → `claude/muscriptor-local`), not merged; Modal service not deployed (E31.3). Detail in `793781b9`.
@@ -84,6 +93,36 @@ item 1 is live.
 
 ## Latest
 
+### 20 December 2026 — Bryan's decisions, section E of the task list (Claude Opus)
+
+Bryan went through the open human decisions by voice; every answer is written into
+[docs/human-tasks.md](docs/human-tasks.md) under its item, dated 20 December. Docs only; nothing built or deployed.
+
+- **Decided no / skipped:** E30.1 (real-separation run), E31.1 bass model (MuScriptor already scores 0.94 on bass),
+  the six-part against four-part comparison, A32 and E5 (no more AI build comparisons), feedback review (stays
+  public at once), session-only OpenRouter keys, the Calendar planner folding, answer buttons only after Start.
+- **Done by Bryan:** the free OpenRouter key MusicLab is now $35 a month (A30 step 1). The licence email for the
+  GAPS guitar model went from his Gmail to j.x.riley and s.e.dixon at qmul.ac.uk; waiting for a reply.
+- **Queued, not started** (each needs a branch and `npm run land`):
+  1. Free AI cap $15 → $30 a month (A30; Bryan's OK given).
+  2. E18: Bryan's email out of the code, with the live `admin/config.adminEmails` write (OK given).
+  3. E1: copied takes keep their restriction, limited-use App Check tokens, per-user rate limit on `/free/moderate`.
+  4. E2: account deletion by Bryan's rule (private tools, likes, recaps, rooms deleted; published Community tools and
+     others' copies stay; comments stay as "deleted user"; privacy policy updated; re-sign-in first); author names
+     from the profile; a fresh sign-in before sensitive admin actions (no roles); a non-AI publish check if small;
+     enforce the CSP after checking the signed-in pages.
+  5. E6: one paid build (about $1) with Worker logs, for the zero-cost paid calls.
+  6. E7: retire "Your audio" to docs/archive and remove the `audio` flag.
+  7. E12 on phones: Recently opened strip, Community cards two across, Workshop tool first, build panel folds itself
+     once the tool is ready, Rhythm Reading's last take open and earlier takes folded, larger staff in Key
+     Signatures: Read and Write, slider fill, clearer disabled buttons; plus Bryan's **timing feedback rule**
+     (close to the target: "You got it" and a green circle, no milliseconds; the figure only when well off).
+  8. Song Studio, apart from its ongoing work: Beat This! measured on the benchmarks only; the guitar model as a
+     localhost experiment for "guitar alone" (ships only after Bryan tests it and the authors answer).
+- **Rules Bryan stated:** a tool must not change height while in use; it fits one phone screen.
+
+**Next step:** start the queued work in separate sessions (Bryan to confirm), then E14 and E29 with Bryan.
+
 ### 20 December 2026 — The test-trim tool bugs and the two phone-height gaps (Claude Opus, side session)
 
 Branch `claude/trim-tool-bugs`, on `main` as `a0a7d4b2` (the fixes plus a merge of the Song Studio release
@@ -110,6 +149,5 @@ Branch `claude/trim-tool-bugs`, on `main` as `a0a7d4b2` (the fixes plus a merge 
   `song-studio.spec.ts:711` flaky under load, passed alone). Versions raised for the seven templates changed
   in behaviour.
 
-**Not deployed by me:** the orchestrator deploys `main` (worker, sandbox, app) with the Song Studio release and
-checks these live. **Next step:** after that deploy, check the four fixes on the live site; then Song Studio's
-test cut (`docs/proposals/test-trim.md` Next 1).
+**Live:** the orchestrator deployed them with the Song Studio release as `7145e705` (worker, sandbox, app; golden
+path 21/21). **Next step:** Song Studio's test cut (`docs/proposals/test-trim.md` Next 1).

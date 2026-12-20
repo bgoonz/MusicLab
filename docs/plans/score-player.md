@@ -2,6 +2,8 @@
 
 [Completed work](../archive/archive-score-player.md)
 
+For the smaller improvements and feasibility studies, see [Sheet music and practice ideas from Aria](aria-sheet-music.md).
+
 ## Where it lives
 
 The proposed **host page**, `/scores/:id`, would sit alongside the current Score Player template and [bundled repertoire](score-library.md). It would manage the musician's files (scores and
