@@ -128,6 +128,15 @@ describe("kickBass", () => {
     expect(Math.abs(second.beat - 2)).toBeLessThan(0.14);
     expect(pc(second.midi)).toBe(7);
   });
+  it("stays on the bass note of a slash chord, not on a fifth above it", () => {
+    for (let bar = 0; bar < 12; bar++)
+      for (const note of kickBass(
+        recordedBar(pop, { bar, next: mulberry32(bar), noFill: true }),
+        [{ symbol: "C/G", beat: 0, beats: 4, next: "C/G" }],
+        { style: "pop", next: mulberry32(bar + 5) },
+      ))
+        if (note.velocity > 0.45) expect(pc(note.midi)).toBe(7);
+  });
   it("returns nothing when there is no kick to follow", () => {
     expect(
       kickBass(

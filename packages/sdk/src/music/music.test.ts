@@ -37,6 +37,13 @@ describe("lab.music voicings", () => {
     expect(pcs(voiceFor("G7b9", { style: "rootless" }))).not.toContain("A");
   });
 
+  it("leaves the major key's 13th out of a V7b9, the V of a minor key", () => {
+    expect(new Set(pcs(voiceFor("G7b9", { style: "rootless" })))).toEqual(
+      new Set(["B", "D", "F", "Ab"]),
+    );
+    expect(voicingDegrees("G13b9", "rootless")).toContain(9);
+  });
+
   it("moves a ii–V–I by small steps (voice leading)", () => {
     const [dm, g, c] = voiceProgression(["Dm7", "G7", "Cmaj7"], {
       style: "rootless",
@@ -93,6 +100,12 @@ describe("lab.music voicings", () => {
 });
 
 describe("lab.music bass lines", () => {
+  it("stays on the bass note of a slash chord", () => {
+    for (const style of ["ballad", "pop", "rock"] as const)
+      for (const note of bassLine(style, "C/G", "C/G"))
+        expect(note.midi % 12, style).toBe(7);
+  });
+
   it("leads into the next chord with an approach note on the last eighth", () => {
     const line = bassLine("pop", "C", "F");
     const last = line.at(-1)!;

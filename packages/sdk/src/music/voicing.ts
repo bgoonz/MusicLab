@@ -60,7 +60,16 @@ export function voicingDegrees(symbol: string, style: VoicingStyle): number[] {
   if (!d) return [];
   const t = (n: number) => d.tensions.includes(n);
   const ninth = t(1) ? 1 : t(3) && d.dominant ? 3 : 2;
-  const fifthOr13 = d.fifth !== null && d.fifth !== 7 ? d.fifth : t(8) ? 8 : 9;
+  // A dominant's fifth gives way to the 13th, but not over a flat ninth: a V7b9 (the V of a minor key) keeps
+  // its fifth, since a natural 13th there is the major key's third.
+  const fifthOr13 =
+    d.fifth !== null && d.fifth !== 7
+      ? d.fifth
+      : t(8)
+        ? 8
+        : t(1) && !t(9)
+          ? 7
+          : 9;
   const triadic = d.tones.filter((s) =>
     [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].includes(s),
   );

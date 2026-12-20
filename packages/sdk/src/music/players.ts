@@ -240,6 +240,8 @@ export function kickBass(
         midi = approachTo(target, root, next, style !== "funk");
         degree = "A";
       } else {
+        // Over a slash chord (C/G) the bass stays on its note or the octave: the fifth, seventh and third
+        // are measured from the root, which it isn't playing.
         const weights =
           style === "funk"
             ? onBeat
@@ -255,7 +257,11 @@ export function kickBass(
         const names = ["R", "5", "8", "7", "3"];
         // Not the same colour note twice running.
         const adjusted = weights.map((w, k) =>
-          k > 0 && names[k] === lastDegree ? w * 0.2 : w,
+          chord.bass !== chord.tonic && names[k] !== "R" && names[k] !== "8"
+            ? 0
+            : k > 0 && names[k] === lastDegree
+              ? w * 0.2
+              : w,
         );
         degree = names[pickWeighted(adjusted, next)]!;
         midi =
