@@ -19,7 +19,6 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **Who is on what** (one line each; add yours before you start, remove it when you stop). All paused on 19 Dec,
   about 22:20 local, when Bryan switched Claude accounts. State and order are in
   [Pick up here](#pick-up-here-19-december-2026-2220-local).
-  - Claude Opus (side session, 20 Dec): the four tool bugs test trim round 2 found, plus Polyrhythm Tap and Staff Reader phone fit; branch `claude/trim-tool-bugs`, worktree `~/Developer/pl-trim-bugs`.
   - Claude Opus (side session, 20 Dec): My files as the hub (add files, From My files picker, saves land in My files, `lab.files`); branch `claude/my-files-hub`, worktree `~/Developer/pl-my-files`.
   - Orchestrator (Claude Opus, main chat, 20 Dec): everything finished is live (`62f462fd`). The Song Studio stems stack was merged by the Song Studio session (`0f163762`) and is live on `7145e705`.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
@@ -155,3 +154,31 @@ about it". Branch `claude/page-glow-09be07`, landed with `npm run land -- app` (
 
 **Next step:** a look on a real iPhone in dark mode, where the glow is faintest. E7 (retiring Your audio) takes its
 `glow="peach"` with it.
+### 20 December 2026 — The test-trim tool bugs and the two phone-height gaps (Claude Opus, side session)
+
+Branch `claude/trim-tool-bugs`, on `main` as `a0a7d4b2` (the fixes plus a merge of the Song Studio release
+`80db9eb3`). Each bug was reproduced in a headless spec first, and the spec kept.
+
+- **Timing Trainer** (`gap-click-ramp`): a drill's `lab.clock.on("start"/"stop")` listeners outlived the drill
+  and threw "Cannot set properties of null (setting 'hidden')" once another drill played. The mode harness's
+  `tracked()` now drops `on` listeners as well as `on…` and `every`, in all six merged tools and
+  `scripts/merges/merge_template.py`. Interval Ear and Play It as Written had the same leak. `gap-click-ramp.spec.ts`
+  checks the console at the end of the drills test.
+- **Loop a Passage:** `<lab-keyboard>` fitted itself inside its ResizeObserver callback, changing its own height
+  (the octave buttons): a ResizeObserver loop error when a hidden keyboard first showed (My recording, file
+  opened). It now fits on the next frame (`packages/sdk/src/ui/elements/keyboard.ts`).
+- **Rhythm Reading:** 1 px too wide at 360 px in WebKit; the Play/tempo/New rhythm row tightens under 340 px of
+  frame. `STILL_TOO_WIDE_AT_360` is empty.
+- **Chord Play-Along: not a product bug.** On the spec's phone-sized page the Settings summary sits in the
+  panel, so its Enter went to the still-focused Play button and started the band; a 3/4 groove picked while
+  playing waits for the bar's end by design. The spec now picks the ready-mades after Play and Stop.
+- **Phone fit, now in `phone-fit.spec.ts`:** Polyrhythm Trainer in Tap (+52 → −6 px): its choices name themselves
+  on a phone ("Play low voice", "Tap the pads", "Moderate timing"), labels visually hidden. Staff Reader's
+  Intervals after a wrong answer (+65 → −10 px): clef and direction wait in the Settings panel on a phone, the
+  ✓/✗ sits on the short name's line, and the bracketed counts give way to the hint.
+- **Tested:** `npm run checks`; `npm run checks -- release` on `a0a7d4b2` with the full suite (1,051 passed;
+  `song-studio.spec.ts:711` flaky under load, passed alone). Versions raised for the seven templates changed
+  in behaviour.
+
+**Live:** the orchestrator deployed them with the Song Studio release as `7145e705` (worker, sandbox, app; golden
+path 21/21). **Next step:** Song Studio's test cut (`docs/proposals/test-trim.md` Next 1).
