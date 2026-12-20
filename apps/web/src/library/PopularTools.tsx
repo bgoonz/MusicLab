@@ -2,6 +2,8 @@ import { t } from "../i18n";
 import { Link } from "react-router";
 import { pageBySlug, type PracticePage } from "./seo";
 import { classes } from "../app/classes";
+import { Art } from "../art/Art";
+import { TEMPLATE_ART } from "../art/templates";
 import styles from "./PopularTools.module.css";
 import { useListedTemplates } from "./useTemplateStatus";
 
@@ -42,6 +44,12 @@ export function PopularTools({
       {shown.map((page) => (
         <li key={page.slug}>
           <Link to={`/practice/${page.slug}`} className={c("popular-card")}>
+            {TEMPLATE_ART[page.file] && (
+              <Art
+                drawing={TEMPLATE_ART[page.file]!}
+                className={c("popular-art")}
+              />
+            )}
             <strong>{t(page.searchTitle ?? page.title)}</strong>
             <span>{t(page.description)}</span>
           </Link>

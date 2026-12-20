@@ -31,6 +31,7 @@ import {
 } from "../services/moderation";
 import { classes } from "../app/classes";
 import { Card } from "../ui";
+import { CommunityPictures } from "./CommunityPictures";
 import { useConfirm } from "../app/ConfirmDialog";
 import { logAdminAction } from "./audit-log";
 import styles from "./AdminPage.module.css";
@@ -322,6 +323,11 @@ export function Moderation({ db }: { db: Firestore }) {
         onUnpublish={onUnpublishReport}
       />
       <h3>Published tools ({published.length})</h3>
+      <CommunityPictures
+        db={db}
+        published={published}
+        onDone={() => void refresh()}
+      />
       <PublishedGrid
         rows={published}
         onWarn={onWarn}

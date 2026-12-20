@@ -4,7 +4,15 @@ import { freeBuildsSummary, modelName } from "./free-ai";
 import { count, estimatedBuilds, money } from "./credit-math";
 import { classes } from "./classes";
 import styles from "./PricingPage.module.css";
-import { ButtonLink, Card, PageHeader, Section } from "../ui";
+import { Art } from "../art/Art";
+import {
+  checkedArt,
+  cloudArt,
+  coinsArt,
+  deviceArt,
+  pricingScene,
+} from "../art/scenes";
+import { ButtonLink, Card, PageHeader } from "../ui";
 import { msg, t } from "../i18n";
 import { Text } from "./RichText";
 import { modelAtEffort } from "./ai-progress";
@@ -34,6 +42,7 @@ export function PricingPage() {
     <main className={c("page pricing")}>
       <PageHeader
         title={t(TITLE)}
+        art={pricingScene}
         lede={t(
           "Practicing is free. You only pay if you want more AI tool builds than your account's free ones, and you pay once, for credits that never expire.",
         )}
@@ -46,6 +55,7 @@ export function PricingPage() {
           className={c("plan")}
           aria-labelledby="plan-free"
         >
+          <Art drawing={deviceArt} className={c("plan-art")} />
           <h2 id="plan-free">{t("Free, no account")}</h2>
           <p className={c("price")}>$0</p>
           <ul>
@@ -59,10 +69,7 @@ export function PricingPage() {
               )}
             </li>
           </ul>
-          <ButtonLink
-            to="/practice/metronome-with-silent-bars"
-            variant="secondary"
-          >
+          <ButtonLink to="/practice/metronome-with-silent-bars" size="lg">
             {t("Try a two-minute drill")}
           </ButtonLink>
         </Card>
@@ -70,9 +77,10 @@ export function PricingPage() {
         <Card
           as="section"
           pad="lg"
-          className={c("plan")}
+          className={c("plan picked")}
           aria-labelledby="plan-account"
         >
+          <Art drawing={cloudArt} className={c("plan-art")} />
           <h2 id="plan-account">{t("Free account")}</h2>
           <p className={c("price")}>$0</p>
           <ul>
@@ -96,7 +104,7 @@ export function PricingPage() {
               )}
             </li>
           </ul>
-          <ButtonLink to="/" variant="primary">
+          <ButtonLink to="/" variant="primary" size="lg">
             {t("Build a tool")}
           </ButtonLink>
         </Card>
@@ -107,6 +115,7 @@ export function PricingPage() {
           className={c("plan")}
           aria-labelledby="plan-credits"
         >
+          <Art drawing={coinsArt} className={c("plan-art")} />
           <h2 id="plan-credits">{t("Credit packs")}</h2>
           <p className={c("price")}>
             {packs.length
@@ -147,13 +156,14 @@ export function PricingPage() {
             <li>{t("Any recommended model, at the effort you choose")}</li>
             <li>{t("Credits never expire")}</li>
           </ul>
-          <ButtonLink to="/settings#billing" variant="secondary">
+          <ButtonLink to="/settings#billing" size="lg">
             {t("Plan & billing")}
           </ButtonLink>
         </Card>
       </div>
 
-      <Section title={t("Good to know")}>
+      <Card as="section" pad="lg" className={c("good")} aria-labelledby="good">
+        <h2 id="good">{t("Good to know")}</h2>
         <ul className={c("facts")}>
           {[
             t("**Prices include sales tax** where it applies."),
@@ -180,7 +190,8 @@ export function PricingPage() {
             )}
           </Text>
         </p>
-      </Section>
+        <Art drawing={checkedArt} className={c("good-art")} />
+      </Card>
     </main>
   );
 }

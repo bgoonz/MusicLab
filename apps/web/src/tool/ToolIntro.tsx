@@ -35,15 +35,18 @@ export const PERMISSION_NOTES: Record<Permission, string> = {
 };
 
 /**
- * Above a tool, one folded line: how to practice, and what the tool uses and what is shared. The
+ * Under a tool, one folded line: what it is, how to practice, and what it uses and what is shared. The
  * badges by the title already say what it uses; the detail is a click away, so the exercise comes first.
  */
 export function ToolIntro({
   permissions,
+  description,
   instructions,
   firstStep,
 }: {
   permissions: readonly Permission[];
+  /** What the tool is, already in the musician's language. */
+  description?: string;
   instructions?: string;
   firstStep?: string;
 }) {
@@ -58,6 +61,7 @@ export function ToolIntro({
           {firstStep && <span className={c("first-step")}>{firstStep}</span>}
           <Icon name="more" size={18} />
         </summary>
+        {description && <p>{description}</p>}
         {instructions && <p>{t(instructions)}</p>}
         {permissions.length > 0 && (
           <ul

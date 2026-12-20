@@ -79,8 +79,8 @@ const iframeSrc = (page: Page) =>
   page.getByTestId("tool-iframe").getAttribute("src");
 
 /** Leaves the page in the app, without a page load (none is possible offline). */
-async function leaveToLibrary(page: Page) {
-  await page.getByRole("link", { name: "Library" }).first().click();
+async function leaveToLibrary(page: Page, name = "Library") {
+  await page.getByRole("link", { name }).first().click();
   await expect(page.getByTestId("tool-iframe")).toHaveCount(0);
   // The dev server serves each module on demand; in the apps every file is already on the phone. Let the
   // library's lazy parts arrive before the network goes, or chunk recovery reloads the page. Not
@@ -184,7 +184,8 @@ test("a saved tool runs and saves its progress offline", async ({
   await expect(page).toHaveURL(/\/t\//);
   await expect(toolFrame(page).locator("#count")).toHaveText("0");
 
-  await leaveToLibrary(page);
+  // Saved tools are on Your tools, not on the home page.
+  await leaveToLibrary(page, "Your tools");
   await context.setOffline(true);
   await page
     .getByRole("link", { name: /offline-counter/ })

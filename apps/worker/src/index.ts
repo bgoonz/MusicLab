@@ -1,5 +1,6 @@
 import { BuildCallStore } from "./build-calls";
 import { StemsUses } from "./stems";
+import { drawPicture, PictureUses } from "./picture";
 import { AdminReports } from "./admin-reports";
 import { createOpenRouterModel } from "@practice-lab/generator";
 import { createFreeApp } from "./app";
@@ -183,6 +184,16 @@ export default {
             },
           }
         : {}),
+      pictures: {
+        uses: new PictureUses(env.DB),
+        // Paid with credits, it is drawn on the paid key, so the free key's limit stays for free AI.
+        draw: (request, paid) =>
+          drawPicture(request, {
+            apiKey:
+              (paid && env.OPENROUTER_PAID_KEY) || env.OPENROUTER_API_KEY!,
+            model: config.pictures.model,
+          }),
+      },
       verify: firebaseVerifier(config.firebaseProjectId),
       ...(env.APP_CHECK_PROJECT_NUMBER
         ? {

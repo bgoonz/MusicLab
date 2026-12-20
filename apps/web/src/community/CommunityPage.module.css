@@ -2,24 +2,40 @@
   gap: var(--space-8);
 }
 
-/* Search and filters in one card, lifted a little off the page. */
+/* Search, Category and More filters in one row, straight on the page. */
 .finder {
   margin: 0;
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  flex-direction: row;
+  gap: var(--space-3) var(--space-4);
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.finder-search {
+  flex: 1 1 280px;
+  max-width: 420px;
+}
+.finder > .finder-filters :global(.field) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
   gap: var(--space-3);
-  box-shadow: var(--shadow);
 }
 .more-filters summary {
   cursor: pointer;
   font-size: var(--text-md);
   font-weight: 600;
   color: var(--muted);
-  min-height: 32px;
+  min-height: 44px;
   display: flex;
   align-items: center;
 }
-.more-filters[open] summary {
-  margin-bottom: var(--space-2);
+.more-filters[open] {
+  flex-basis: 100%;
 }
 .finder-filters {
   display: grid;
@@ -60,22 +76,28 @@
 .tool {
   min-width: 0;
 }
-/* A tool built with AI: a picture of it across the top of its card, edge to edge. */
+/* The tool's drawn picture, or its category's drawing, on a marigold tile. */
 .picture {
-  display: block;
-  margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) 0;
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  display: grid;
+  place-items: center;
+  /* One row as tall as the tile: a row sized by the picture would overflow and cut its bottom off. */
+  grid-template-rows: minmax(0, 1fr);
+  aspect-ratio: 11 / 5;
+  border-radius: var(--radius);
   overflow: hidden;
-  border-bottom: 1px solid var(--line);
-  background: var(--surface-2);
+  background: var(--highlight-soft);
+  /* The drawing's own soft shape would vanish into the tile. */
+  --art-soft: color-mix(in srgb, var(--surface) 70%, var(--highlight-soft));
 }
 .picture img {
   display: block;
   width: 100%;
-  height: auto;
-  aspect-ratio: 40 / 21;
+  height: 100%;
   object-fit: cover;
-  object-position: top left;
+}
+.picture > :global(.art) {
+  height: 84%;
+  width: auto;
 }
 .tool.mine {
   border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
@@ -141,35 +163,61 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.fit {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--muted);
+.category {
+  background: var(--highlight-soft);
+  border-color: transparent;
+  color: var(--ink);
 }
 .byline {
+  flex: 1;
   margin: 0;
   font-family: var(--mono);
   font-size: var(--text-xs);
   color: var(--subtle);
   overflow-wrap: anywhere;
 }
-.tool > .byline {
+.fit {
+  display: block;
+  margin-top: var(--space-0);
+}
+/* Who made it on the left; add a copy (or manage yours) and open it on the right. */
+.foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: auto;
   padding-top: var(--space-3);
   border-top: 1px solid var(--line);
 }
-.tool-actions {
-  display: flex;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-  align-items: center;
-  margin-top: auto;
+.owner {
+  position: relative;
+}
+.owner summary {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 700;
+}
+.owner summary::-webkit-details-marker {
+  display: none;
+}
+.owner summary:hover {
+  background: var(--surface-2);
 }
 .owner-links {
-  flex: 1 0 100%;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-2);
+  position: absolute;
+  z-index: 5;
+  right: 0;
+  bottom: calc(100% + var(--space-1));
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+  min-width: 170px;
+  padding: var(--space-3);
 }
 
 /* Your published tools, and publishing another. */
@@ -276,18 +324,20 @@
   }
   /* A compact finder: search across, then Category and More filters side by side. */
   .finder {
-    padding: var(--space-3);
+    display: grid;
     gap: var(--space-2);
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: end;
   }
   .finder-search {
     grid-column: 1 / -1;
+    max-width: none;
   }
   .finder > .finder-filters {
     grid-template-columns: minmax(0, 1fr);
   }
   .finder > .finder-filters :global(.field) {
+    display: grid;
     gap: var(--space-1);
   }
   .more-filters summary {
@@ -306,15 +356,6 @@
   }
   .finder-filters {
     grid-template-columns: 1fr 1fr;
-  }
-  .picture {
-    margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 0;
-  }
-  .tool-actions > :global(.button),
-  .tool-actions > button:not(:global(.link)) {
-    flex: 1 1 auto;
-    justify-content: center;
-    white-space: nowrap;
   }
   .published-head h2 {
     font-size: var(--text-2xl);

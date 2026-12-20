@@ -15,6 +15,12 @@ import {
   type Mark,
 } from "./shared";
 
+interface Position {
+  string: number;
+  fret: number;
+  label?: string | number;
+}
+
 /** The <lab-fretboard> element, given the SDK services it uses. */
 export function fretboard({ sound }: Pick<Deps, "sound">) {
   // ---------- <lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" starts="0 0 0 0 0 0" sound instrument="nylon-guitar" labels names key> ----------
@@ -153,13 +159,11 @@ export function fretboard({ sound }: Pick<Deps, "sound">) {
     }
     /**
      * Mark positions: { string, fret } (string 0 = lowest), a note with octave ("A3": exact
-     * pitch), a pitch class ("A": every A) or a list of these.
+     * pitch), a pitch class ("A": every A) or a list of these. A position's `label` is shown in its
+     * dot until the mark is cleared, e.g. the finger that holds it.
      */
     mark(
-      target:
-        | { string: number; fret: number }
-        | Pitch
-        | ({ string: number; fret: number } | Pitch)[],
+      target: Position | Pitch | (Position | Pitch)[],
       mark: Mark = "active",
     ) {
       for (const item of Array.isArray(target) ? target : [target]) {
@@ -176,7 +180,13 @@ export function fretboard({ sound }: Pick<Deps, "sound">) {
               : chroma !== null
                 ? m % 12 === chroma
                 : m === midi;
-          if (hit) cell.classList.add(mark);
+          if (!hit) return;
+          cell.classList.add(mark);
+          if (typeof item === "object" && item.label !== undefined) {
+            const dot = cell.querySelector("span")!;
+            dot.dataset.name ??= dot.textContent;
+            dot.textContent = String(item.label);
+          }
         });
       }
       // On a neck wider than the screen, bring the marked position(s) into view, but only when they are
@@ -209,9 +219,17 @@ export function fretboard({ sound }: Pick<Deps, "sound">) {
       }
     }
     clear(mark?: Mark) {
-      this.querySelectorAll(".lab-fret").forEach((cell) =>
-        cell.classList.remove(...(mark ? [mark] : MARKS)),
-      );
+      this.querySelectorAll(".lab-fret").forEach((cell) => {
+        cell.classList.remove(...(mark ? [mark] : MARKS));
+        const dot = cell.querySelector("span");
+        if (
+          dot?.dataset.name === undefined ||
+          MARKS.some((m) => cell.classList.contains(m))
+        )
+          return;
+        dot.textContent = dot.dataset.name;
+        delete dot.dataset.name;
+      });
     }
   }
   return Fretboard;

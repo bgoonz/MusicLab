@@ -23,6 +23,7 @@ import {
 import { samePath, type FileEntry, type FileStore } from "./store";
 import { useAllFiles, useFilesState } from "./useFiles";
 import styles from "./MyFilesPage.module.css";
+import { filesScene } from "../art/pages";
 
 const c = classes(styles);
 
@@ -67,7 +68,7 @@ function Header({ state }: { state: FilesState }) {
           "Everything you save from Practice Lab, sorted into folders. They're also in the Files app, under Practice Lab.",
         )
       : t("Everything you save from Practice Lab, sorted into folders.");
-  return <PageHeader title={t("My files")} lede={lede} />;
+  return <PageHeader art={filesScene} title={t("My files")} lede={lede} />;
 }
 
 function Body({ state }: { state: FilesState }) {

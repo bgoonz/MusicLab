@@ -217,6 +217,9 @@ importers:
       '@tensorflow/tfjs':
         specifier: 3.21.0
         version: 3.21.0(seedrandom@3.0.5)
+      '@tombatossals/chords-db':
+        specifier: 0.5.1
+        version: 0.5.1
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.11
@@ -2064,6 +2067,9 @@ packages:
   '@tensorflow/tfjs@3.21.0':
     resolution: {integrity: sha512-khcARd3/872llL/oF4ouR40qlT71mylU66PGT8kHP/GJ5YKj44sv8lDRjU7lOVlJK7jsJFWEsNVHI3eMc/GWNQ==}
     hasBin: true
+
+  '@tombatossals/chords-db@0.5.1':
+    resolution: {integrity: sha512-5kLLtwOxmnFfpVTYfYiw1Q22NJ8msb5JeyDLre09XnUFx2l6KSeqPtJQPsVPOak4BUenlsv/j2H65KBVhB6qgQ==}
 
   '@tonaljs/abc-notation@4.9.7':
     resolution: {integrity: sha512-oUS4J6kCE7tri1Ucv+xTGfai3QhvlAV2Vy/l52YVVXRFOeZdCo2MXgM3cd1v65wTI3UeFPtx0TiDbAuDNSZg7A==}
@@ -7118,6 +7124,8 @@ snapshots:
     transitivePeerDependencies:
       - encoding
       - seedrandom
+
+  '@tombatossals/chords-db@0.5.1': {}
 
   '@tonaljs/abc-notation@4.9.7':
     dependencies:

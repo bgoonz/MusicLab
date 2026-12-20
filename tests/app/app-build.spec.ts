@@ -523,7 +523,7 @@ test.describe("the app's own build", () => {
       ).toHaveCount(0);
     }
     // Typed in by hand (an old link): the app says it's on the website.
-    await open(page, "/new");
+    await open(page, "/new?code");
     await expect(
       page.getByRole("heading", { name: "On the website" }),
     ).toBeVisible();

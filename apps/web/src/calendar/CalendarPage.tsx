@@ -38,6 +38,7 @@ import { showUndo } from "../app/undo";
 import { t } from "../i18n";
 import { MonthView } from "./MonthView";
 import { AgendaView } from "./AgendaView";
+import { calendarScene } from "../art/pages";
 
 const c = classes(styles);
 
@@ -286,6 +287,7 @@ export function CalendarPage() {
   return (
     <main className={c("page calendar-page")}>
       <PageHeader
+        art={calendarScene}
         eyebrow="Plan and track"
         title="Calendar"
         lede={view === "month" ? monthName : `Week of ${range}`}

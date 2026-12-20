@@ -8,6 +8,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useAi } from "../app/ai";
 import { useServices } from "../app/services";
+import { rememberBuildRun } from "../services/drawings";
 import { ServerError } from "../services/paid-limit";
 import type { VersionKind } from "../services/tools";
 import {
@@ -261,6 +262,7 @@ export function useGeneration(deps: GenerationDeps) {
       if (result.usage?.cost)
         analytics.count("gen_cost_micro_usd", result.usage.cost * 1e6);
       await deliver(result, {
+        ...(runId ? { runId } : {}),
         mode: request.mode,
         label,
         attempt,
@@ -346,6 +348,8 @@ export function useGeneration(deps: GenerationDeps) {
       step: DeliveryStep;
       /** The page the build was started on, when known. */
       startedOn?: string;
+      /** The Worker's id for a hosted build (its picture is paid the same way). */
+      runId?: string;
     },
   ) {
     const owner = user.id;
@@ -398,6 +402,7 @@ export function useGeneration(deps: GenerationDeps) {
       unsaved.current = null;
       clearUnsavedBuild(owner);
     }
+    if (run.runId) rememberBuildRun(saved.manifest.id, run.runId);
     const linked =
       run.mode === "create" && (await deps.linkCreated(saved.manifest.id));
     // A paused build on the page this one was started from is replaced by it; one paused on another
@@ -409,6 +414,9 @@ export function useGeneration(deps: GenerationDeps) {
       summary: `${result.summary || "Your tool is ready."}${linked ? " It's linked to your lesson plan." : ""}`,
       usage: result.usage,
       ...(result.cost ? { cost: result.cost } : {}),
+      ...(result.cost?.paid && run.runId
+        ? { costRun: run.runId, costPending: true }
+        : {}),
       ...(run.pick ? { pick: run.pick } : {}),
     });
     finishBuild(owner, run.historyId, {
@@ -466,6 +474,7 @@ export function useGeneration(deps: GenerationDeps) {
       await deliver(result, {
         mode: entry.mode,
         ...entry.run,
+        runId: entry.run.id,
         historyId: entry.id,
         ...(entry.prompt ? { prompt: entry.prompt } : {}),
         source: generator.kind === "free" ? ai.payer : generator.kind,

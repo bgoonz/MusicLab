@@ -36,6 +36,7 @@ import { Button, Card, Notice, PageHeader, Section } from "../ui";
 import { downloadBlob } from "../services/download";
 import { YOUR_AUDIO } from "../files/layout";
 import styles from "./AudioPracticePage.module.css";
+import { audioScene } from "../art/pages";
 
 const c = classes(styles);
 const RATES = [0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 1];
@@ -432,12 +433,12 @@ export function AudioPracticePage() {
   return (
     <main className={c("page audio-page")}>
       <PageHeader
+        art={audioScene}
         title="Practice with your own audio"
         lede={
           <>
-            Open a recording from your device (a song, a teacher's demo, your
-            own playing). It stays on this device. Loop a passage, slow it down
-            without changing the pitch, and record takes over it to compare.
+            Loop a passage, slow it down at the same pitch, and record takes
+            over it. The file stays on this device.
           </>
         }
       />

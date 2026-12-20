@@ -139,7 +139,7 @@ export function listKeys(root: Document = document): KeyLine[] {
 const STYLE = `
 dialog.lab-keys-dialog {
   width: min(28rem, calc(100vw - 2 * var(--lab-space-4, 16px))); max-width: none; padding: 0;
-  border: 1px solid var(--lab-line, #e2e2dc); border-radius: var(--lab-radius-lg, 16px);
+  border: 1px solid var(--lab-line, #e8e4db); border-radius: var(--lab-radius-lg, 16px);
   background: var(--lab-surface, #fff); color: var(--lab-ink, #16181d); box-shadow: var(--lab-shadow-pop, none);
 }
 dialog.lab-keys-dialog::backdrop { background: rgb(0 0 0 / 0.45); }
@@ -147,12 +147,12 @@ dialog.lab-keys-dialog::backdrop { background: rgb(0 0 0 / 0.45); }
 .lab-keys-body > * { margin: 0; }
 .lab-keys-body h2 { font-size: var(--lab-text-xl, 18px); }
 .lab-keys-body table { border-collapse: collapse; width: 100%; }
-.lab-keys-body th, .lab-keys-body td { text-align: start; vertical-align: top; padding: var(--lab-space-1h, 6px) 0; border-top: 1px solid var(--lab-line, #e2e2dc); }
+.lab-keys-body th, .lab-keys-body td { text-align: start; vertical-align: top; padding: var(--lab-space-1h, 6px) 0; border-top: 1px solid var(--lab-line, #e8e4db); }
 .lab-keys-body th { font-weight: 400; padding-inline-end: var(--lab-space-3, 12px); width: 40%; }
 .lab-keys-body kbd {
   display: inline-block; min-width: 1.6em; margin: 0 2px 2px 0; padding: 1px 6px; text-align: center;
-  border: 1px solid var(--lab-line-strong, #d6d6cf); border-bottom-width: 2px; border-radius: var(--lab-radius-xs, 4px);
-  background: var(--lab-sunken, #fafaf8);
+  border: 1px solid var(--lab-line-strong, #d8d3c8); border-bottom-width: 2px; border-radius: var(--lab-radius-xs, 4px);
+  background: var(--lab-sunken, #fcfbf8);
 }
 .lab-keys-body .lab-keys-actions { display: flex; justify-content: flex-end; }
 .lab-keys-body button { min-height: 44px; }

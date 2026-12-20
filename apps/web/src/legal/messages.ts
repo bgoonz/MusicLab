@@ -150,7 +150,7 @@ export const TERMS: LegalDocument = {
 };
 
 export const PRIVACY: LegalDocument = {
-  updated: "16 December 2026",
+  updated: "19 December 2026",
   meta: {
     title: "Privacy policy | Practice Lab",
     description:
@@ -190,6 +190,7 @@ export const PRIVACY: LegalDocument = {
           ],
         },
         "When you ask page help (the **Ask about this page** box under a page's **?**) a question, your question, the earlier questions and answers in that conversation, and a text outline of the page you're on go to the Practice Lab server, which forwards them to OpenRouter like other AI requests. The outline is the page's visible text, such as its headings, buttons and messages. It leaves out what you've typed into fields, keys, email addresses, and private parts of the app such as lesson notes and transcripts, live lessons and billing details.",
+        "When you are signed in and build or publish a tool, a screenshot of the tool, its title and its description are sent to OpenRouter, which returns a drawing for the tool's card. Turning on **No AI** stops this.",
         "How OpenRouter and the model providers keep or use data is governed by their own policies. Please check them before sending anything sensitive.",
       ],
     },

@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-play-along",
-    "version": 10,
+    "version": 11,
     "sdkVersion": "0",
     "title": "Chord Play-Along",
     "description": "Type a chord progression or a full chord chart with sections, repeats and endings, and a band plays it with you: loop the hard bars, take it through the keys, or drop out a part to play it yourself. Show the chord shapes on guitar, ukulele or keyboard, or the scale to improvise over.",
@@ -1423,7 +1423,7 @@ C G Am F</textarea>
             voicing.notes?.find((n) => lab.theory.Note.midi(n) === midi) ??
               lab.theory.Note.fromMidi(midi),
           );
-          return `${string} ${fret === 0 ? "open" : `fret ${fret}`} ${prettyNote(note)}`;
+          return `${string} ${fret === 0 ? "open" : `fret ${fret}`} ${prettyNote(note)}${fret ? ` (finger ${voicing.fingers[s]})` : ""}`;
         })
         .join(", ")}.`;
     }
@@ -1474,7 +1474,9 @@ C G Am F</textarea>
       if (voicing)
         neck.mark(
           voicing.frets.flatMap((fret, string) =>
-            fret === null ? [] : [{ string, fret }],
+            fret === null
+              ? []
+              : [{ string, fret, label: voicing.fingers[string] || "" }],
           ),
           "active",
         );

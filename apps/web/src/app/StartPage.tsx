@@ -1,43 +1,84 @@
 import { Link } from "react-router";
 import { useServices } from "./services";
-import { useAiOff } from "./settings";
-import { useHiddenPaths } from "./features";
+import { BETA_FEATURES } from "@practice-lab/protocol";
+import { IS_NATIVE } from "../platform";
+import { Art, type Drawing } from "../art/Art";
+import {
+  bookArt,
+  calendarArt,
+  deviceArt,
+  playArt,
+  shareArt,
+  timerArt,
+} from "../art/scenes";
+import { useAiOff, useUserSettings } from "./settings";
+import { useHiddenPaths, WEB_ONLY_BETA } from "./features";
 import { workflowsFor } from "./tour";
 import { classes } from "./classes";
 import { Icon, type IconName } from "./icons";
 import styles from "../guides/GuidesPage.module.css";
-import { Card, Section } from "../ui";
+import { Button, ButtonLink, Card, Section } from "../ui";
 import { msg, t } from "../i18n";
 import { Text } from "./RichText";
 
 const c = classes(styles);
 
-const LOOP: { to: string; label: string; text: string; icon: IconName }[] = [
-  {
-    to: "/",
-    label: msg("Library"),
-    text: msg("Tools to practice with"),
-    icon: "library",
-  },
-  {
-    to: "/calendar",
-    label: msg("Routines"),
-    text: msg("Tools with minutes for each"),
-    icon: "timer",
-  },
-  {
-    to: "/calendar",
-    label: msg("Calendar"),
-    text: msg("Routines on your days"),
-    icon: "calendar",
-  },
-  {
-    to: "/calendar",
-    label: msg("Play"),
-    text: msg("Practice with a timer; it's logged"),
-    icon: "play",
-  },
-];
+type Step = { to: string; label: string; text: string; art: Drawing };
+const PICK: Step = {
+  to: "/templates",
+  label: msg("Pick tools"),
+  text: msg("Ready to play"),
+  art: bookArt,
+};
+const ROUTINE: Step = {
+  to: "/tools",
+  label: msg("Make a routine"),
+  text: msg("Minutes for each tool"),
+  art: timerArt,
+};
+
+/** The core loop, without the calendar and with it. */
+const loopFor = (aiOff: boolean, calendar: boolean): readonly Step[] =>
+  calendar
+    ? [
+        PICK,
+        { ...ROUTINE, to: "/calendar" },
+        {
+          to: "/calendar",
+          label: msg("Plan your week"),
+          text: msg("Routines on your days"),
+          art: calendarArt,
+        },
+        {
+          to: "/calendar",
+          label: msg("Play"),
+          text: msg("Timed and logged"),
+          art: playArt,
+        },
+      ]
+    : [
+        PICK,
+        aiOff
+          ? {
+              to: "/community",
+              label: msg("Add more"),
+              text: msg("From the community"),
+              art: shareArt,
+            }
+          : {
+              to: "/",
+              label: msg("Build your own"),
+              text: msg("Describe it, AI makes it"),
+              art: deviceArt,
+            },
+        ROUTINE,
+        {
+          to: "/tools",
+          label: msg("Play"),
+          text: msg("With a timer"),
+          art: playArt,
+        },
+      ];
 
 const PATH_ICONS: Record<string, IconName> = {
   daily: "calendar",
@@ -46,48 +87,71 @@ const PATH_ICONS: Record<string, IconName> = {
   teach: "live",
 };
 
+/** The beta features this build offers: live lessons are on the website only. */
+const OFFERED = BETA_FEATURES.filter(
+  (name) => !IS_NATIVE || !(WEB_ONLY_BETA as readonly string[]).includes(name),
+);
+
 /**
- * How the parts of Practice Lab fit together: the core loop, then a few paths through the site that
- * link each page. The top of the Guides page (/guides); /start sends there.
+ * How the parts of Practice Lab fit together: the core loop, then a few paths through the site that link
+ * each page. It tells the story of what's in this person's menu: without the beta features, until the one
+ * button here turns them all on (Bryan, 19 December). The top of the Guides page (/guides); /start sends there.
  */
 export function HowItFits() {
   const aiOff = useAiOff();
   const { user } = useServices();
+  const { settings, update } = useUserSettings();
   const hidden = useHiddenPaths();
-  const workflows = workflowsFor({ aiOff, signedIn: !user.isGuest, hidden });
+  const beta = settings.betaFeatures;
+  const workflows = workflowsFor({
+    aiOff,
+    signedIn: !user.isGuest,
+    hidden,
+    beta,
+  });
+  const allOn = OFFERED.every((name) => beta.includes(name));
 
   return (
     <div className={c("start-page")} data-testid="start-page">
-      <Section
-        headingId="loop-title"
-        title={t("How do I plan and track my practice?")}
-        sub={t(
-          "Choose tools from the Library, give each drill a time limit in a routine, and schedule that routine on the calendar. Finished sessions are logged there.",
-        )}
-      >
-        <ol className={c("loop")}>
-          {LOOP.map((step, index) => (
-            <li key={step.label}>
-              <div className={c("loop-top")}>
-                <span className={c("loop-icon")}>
-                  <Icon name={step.icon} />
-                </span>
-                <span className={c("loop-num")}>0{index + 1}</span>
-              </div>
-              <Link to={step.to}>{t(step.label)}</Link>
-              <span>{t(step.text)}</span>
-            </li>
-          ))}
-        </ol>
-      </Section>
+      <ol className={c("loop")} aria-label={t("How it fits together")}>
+        {loopFor(aiOff, beta.includes("calendar")).map((step, index) => (
+          <li key={step.label}>
+            <span className={c("loop-num")} aria-hidden="true">
+              {index + 1}
+            </span>
+            <Art drawing={step.art} />
+            <Link to={step.to}>{t(step.label)}</Link>
+            <span>{t(step.text)}</span>
+          </li>
+        ))}
+      </ol>
 
-      <Section
-        headingId="paths-title"
-        title={t("Where should I start?")}
-        sub={t(
-          "For daily practice, start with a short routine. If you take lessons, start by adding notes from your latest lesson.",
+      <Card as="section" className={c("beta")} aria-labelledby="beta-title">
+        <div>
+          <h2 id="beta-title">
+            {allOn ? t("Beta features are on") : t("There's more in beta")}
+          </h2>
+          <p>
+            {IS_NATIVE
+              ? t("Calendar, lessons and a YouTube library.")
+              : t("Calendar, lessons, live lessons and a YouTube library.")}
+          </p>
+        </div>
+        {allOn ? (
+          <ButtonLink to="/settings#beta">{t("Change in Settings")}</ButtonLink>
+        ) : (
+          <Button
+            variant="primary"
+            size="lg"
+            data-testid="test-beta"
+            onClick={() => update({ betaFeatures: [...OFFERED] })}
+          >
+            {t("Test beta features")}
+          </Button>
         )}
-      >
+      </Card>
+
+      <Section headingId="paths-title" title={t("Where should I start?")}>
         <div className={c("paths")}>
           {workflows.map((workflow) => (
             <Card
@@ -139,14 +203,10 @@ export function HowItFits() {
 export function GoodToKnow() {
   const aiOff = useAiOff();
   return (
-    <Card
-      as="section"
-      tone="muted"
-      pad="lg"
-      className={c("notes")}
-      aria-labelledby="notes-title"
-    >
-      <h2 id="notes-title">{t("Good to know")}</h2>
+    <details className={`fold ${c("notes")}`} data-testid="good-to-know">
+      <summary>
+        <h2>{t("Good to know")}</h2>
+      </summary>
       <ul>
         <li>
           <Text>
@@ -185,6 +245,6 @@ export function GoodToKnow() {
           </Text>
         </li>
       </ul>
-    </Card>
+    </details>
   );
 }

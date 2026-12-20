@@ -99,7 +99,7 @@ test("the stream breaks mid-build, the build finishes on the server: the new ver
     };
   });
 
-  await page.goto("/new");
+  await page.goto("/new?code");
   await page.getByTestId("ai-prompt").fill("a tapping game");
   await page.getByTestId("ai-create").click();
   await expect(page.getByTestId("ai-progress-detail")).toHaveText(

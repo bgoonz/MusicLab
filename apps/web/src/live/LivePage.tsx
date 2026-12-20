@@ -19,6 +19,7 @@ import { Button, Card, EmptyState, Notice, PageHeader, Section } from "../ui";
 import { SIGN_IN_LABEL } from "../services/sign-in-method";
 import styles from "./Live.module.css";
 import { useConfirm } from "../app/ConfirmDialog";
+import { liveScene } from "../art/pages";
 
 const c = classes(styles);
 
@@ -34,6 +35,7 @@ export function LiveGate({
     return (
       <main className={c("page narrow")}>
         <PageHeader
+          art={liveScene}
           title="Live lessons"
           lede={
             <>
@@ -50,6 +52,7 @@ export function LiveGate({
     return (
       <main className={c("page narrow")}>
         <PageHeader
+          art={liveScene}
           title="Live lessons"
           lede="Sign in to start a video lesson or join one from a link. Both people need to be signed in."
         />
@@ -89,7 +92,7 @@ export function LivePage() {
   usePageMeta(
     "Live lessons | Practice Lab",
     "Video lessons with music-quality sound and a transcript.",
-    { index: false }
+    { index: false },
   );
   return <LiveGate>{(db, user) => <LiveHome db={db} user={user} />}</LiveGate>;
 }
@@ -123,9 +126,9 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
           ? list.map((r) =>
               r.id === room.id
                 ? { ...r, status: "ended", endedAt: Date.now() }
-                : r
+                : r,
             )
-          : list
+          : list,
       );
     } catch (e) {
       setEndProblem(`Couldn't end the lesson: ${(e as Error).message}`);
@@ -139,7 +142,7 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
       .catch(
         (e: unknown) =>
           live &&
-          setError(`Couldn't load your live lessons: ${(e as Error).message}`)
+          setError(`Couldn't load your live lessons: ${(e as Error).message}`),
       );
     return () => {
       live = false;
@@ -163,16 +166,10 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
   return (
     <main className={c("page live-home")}>
       <PageHeader
+        art={liveScene}
         crumbs={[{ label: "Lessons", to: "/lessons" }]}
         title="Live lessons"
-        lede={
-          <>
-            A video call made for music: full-range stereo sound without the
-            speech filters that mute held notes, a live transcript, and
-            recording to your computer. When the lesson ends, the transcript
-            becomes a lesson with notes and a practice plan.
-          </>
-        }
+        lede="A video call made for music. Its transcript becomes your notes and a practice plan."
       />
 
       <Card as="section" aria-labelledby="start-heading">
@@ -265,7 +262,7 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
                     )}
                     {room.status === "open" ? " · open" : ""}
                     {` · deleted ${new Date(
-                      liveExpiry(room.createdAt)
+                      liveExpiry(room.createdAt),
                     ).toLocaleDateString(undefined, {
                       month: "short",
                       day: "numeric",

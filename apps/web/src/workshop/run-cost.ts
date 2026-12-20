@@ -27,3 +27,14 @@ export function describeCost(cost: RunCost | undefined): string | null {
   if (cost.kind === "repair") return "Free fix: no charge";
   return null;
 }
+
+/** How long the cost line waits for the tool's picture, which is part of the build's cost. */
+export const COST_WAIT_MS = 120_000;
+
+/** The build's cost once its picture is done with: the total, or the build alone when no picture was charged. */
+export function withTotal<
+  S extends { cost?: RunCost; costRun?: string; costPending?: boolean },
+>(state: S, run: string | undefined, total?: RunCost): S {
+  if (!run || state.costRun !== run) return state;
+  return { ...state, costPending: false, ...(total ? { cost: total } : {}) };
+}

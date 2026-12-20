@@ -23,18 +23,9 @@ export const GUIDES_PAGE = {
   ),
   eyebrow: msg("Guides"),
   title: msg("How Practice Lab fits together"),
-  lede: msg(
-    "**Tools** are small practice exercises. A **routine** strings tools together with minutes for each, and the **calendar** plans routines across your week.",
-  ),
-  ledeEnd: {
-    aiOn: msg(" Lessons, the community and AI all feed into that plan."),
-    aiOff: msg(" Lessons and the community feed into that plan."),
-  },
+  lede: msg("Tools, then routines, then practice."),
   musicians: {
     title: msg("How do I use the practice tools?"),
-    intro: msg(
-      "Open a ready-made drill, then use these guides to plan your practice, save your work or share a tool.",
-    ),
   },
   glossaryTitle: msg("Words we use"),
   developersTitle: msg("For developers"),

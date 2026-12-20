@@ -30,6 +30,11 @@
   transform: translateY(-1px);
   box-shadow: var(--shadow);
 }
+.popular-art {
+  align-self: center;
+  width: 132px;
+  margin-bottom: var(--space-1);
+}
 .popular-card strong {
   font-size: var(--text-lg);
 }

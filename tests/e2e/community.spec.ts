@@ -292,9 +292,9 @@ test("tools in the library can be published straight from their card", async ({
       category: "Rhythm",
     }),
   );
-  await page.goto("/");
+  await page.goto("/tools");
   const card = page
-    .getByTestId("my-tools")
+    .getByTestId("all-tools")
     .getByTestId("tool-card")
     .filter({ hasText: "Card Drill" });
   await card.getByTestId("card-menu").click();
@@ -303,7 +303,7 @@ test("tools in the library can be published straight from their card", async ({
   await expect(page).toHaveURL(/\/t\/card-drill-abc123#publish$/);
   await page.getByTestId("confirm-publish").click();
   await expect(page.getByTestId("publish-panel")).toContainText("Published");
-  await page.goto("/");
+  await page.goto("/tools");
   await expect(card.getByRole("link", { name: /Published/ })).toBeVisible();
   await card.getByRole("link", { name: /Published/ }).click();
   await expect(page.getByTestId("community-title")).toHaveText("Card Drill");
@@ -453,6 +453,7 @@ test("your own tools have an Unpublish button on their community card", async ({
     .getByTestId("community-card")
     .filter({ hasText: "My Shuffle Drill" });
   await expect(card).toContainText("by you");
+  await card.getByTestId("card-manage").click();
   await expect(card.getByTestId("card-unpublish")).toBeVisible();
 
   // Someone else sees the card without the button.
@@ -469,6 +470,7 @@ test("your own tools have an Unpublish button on their community card", async ({
     owner,
   );
   await page.reload();
+  await card.getByTestId("card-manage").click();
   await card.getByTestId("card-unpublish").click();
   await page.getByTestId("confirm-ok").click();
   await expect(card).toHaveCount(0);
@@ -530,7 +532,7 @@ test("the Community page publishes one of your tools, lists it under yours, and 
     .filter({ hasText: "Alternate Picking Drill" });
   await expect(card).toContainText("Yours");
   await expect(card).toContainText("Guitar");
-  await expect(card.getByTestId("card-unpublish")).toBeVisible();
+  await expect(card.getByTestId("card-manage")).toBeVisible();
   await expect(
     yours.getByRole("link", { name: "View in community" }),
   ).toBeVisible();
@@ -742,7 +744,7 @@ test("a reported community tool stays public but leaves search until it has been
   await expect(page.getByTestId("report")).toBeVisible();
 });
 
-test("Unpublish and Delete sit on their own row at opposite edges on the card; Delete is last and apart in the tool page's ⋯", async ({
+test("Unpublish and Delete are in the card's ⋯, Delete last; Delete is last and apart in the tool page's ⋯", async ({
   page,
 }) => {
   await runTool(
@@ -760,33 +762,19 @@ test("Unpublish and Delete sit on their own row at opposite edges on the card; D
     "Published (version 1)",
   );
 
-  // Left edges line up with the card's other content, right edges with its other edge; same row.
-  async function opposite(
-    scope: import("@playwright/test").Locator,
-    unpublishId: string,
-  ) {
-    const unpublish = await scope.getByTestId(unpublishId).boundingBox();
-    const del = await scope
-      .getByTestId(
-        unpublishId === "card-unpublish" ? "card-delete" : "delete-tool",
-      )
-      .boundingBox();
-    const row = await scope
-      .getByTestId(unpublishId)
-      .locator("..")
-      .boundingBox();
-    expect(unpublish && del && row).toBeTruthy();
-    expect(Math.abs(unpublish!.y - del!.y)).toBeLessThan(4);
-    expect(unpublish!.x - row!.x).toBeLessThan(4);
-    expect(row!.x + row!.width - (del!.x + del!.width)).toBeLessThan(4);
-  }
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/community");
     const card = page
       .getByTestId("community-card")
       .filter({ hasText: "Edge Check Drill" });
-    await opposite(card, "card-unpublish");
+    await card.getByTestId("card-manage").click();
+    const unpublish = (await card.getByTestId("card-unpublish").boundingBox())!;
+    const del = (await card.getByTestId("card-delete").boundingBox())!;
+    expect(del.y).toBeGreaterThanOrEqual(unpublish.y + unpublish.height);
+    // The whole menu is on the screen, also on a phone.
+    expect(del.x).toBeGreaterThanOrEqual(0);
+    expect(del.x + del.width).toBeLessThanOrEqual(width);
     if (process.env.SHOT_DIR)
       await card.screenshot({
         path: `${process.env.SHOT_DIR}/card-${width}.png`,
@@ -816,7 +804,7 @@ test("Unpublish and Delete sit on their own row at opposite edges on the card; D
 /** Entries put straight into this device's community catalog (DeviceCommunity), as if published. */
 async function seedCommunity(
   page: Page,
-  entries: { id: string; title: string; image?: string }[],
+  entries: { id: string; title: string; drawing?: string }[],
 ) {
   // Any page opens the catalog, so its object stores exist.
   await page.goto("/community");
@@ -854,7 +842,7 @@ async function seedCommunity(
                 },
                 html: `<p id="ok">${row.title}</p>`,
               },
-              ...(row.image ? { image: row.image } : {}),
+              ...(row.drawing ? { drawing: row.drawing } : {}),
               publishedAt: 1_700_000_000_000 + i,
               // Newest first: the first row is the newest.
               updatedAt: 1_700_000_000_000 + rows.length - i,
@@ -882,7 +870,7 @@ test("the Community list shows 24 cards at a time, with the pictures of those on
     Array.from({ length: 30 }, (_, i) => ({
       id: `someone-paged-drill-${String(i).padStart(2, "0")}`,
       title: `Paged Drill ${String(i).padStart(2, "0")}`,
-      ...(i === 0 || i === 27 ? { image: PICTURE } : {}),
+      ...(i === 0 || i === 27 ? { drawing: PICTURE } : {}),
     })),
   );
   await page.goto("/community");

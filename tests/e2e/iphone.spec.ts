@@ -16,7 +16,7 @@ test.use({ ...iPhoneSE, browserName: "webkit", launchOptions: {} });
 const PAGES = [
   "/",
   "/tools",
-  "/new",
+  "/new?code",
   "/templates",
   "/community",
   "/settings",
@@ -119,7 +119,7 @@ test("fields are 16px or larger, so Safari doesn't zoom in on them", async ({
     );
   for (const route of [
     "/settings",
-    "/new",
+    "/new?code",
     "/lessons/new",
     "/templates",
     "/community",

@@ -38,6 +38,7 @@ import {
 import { ActionError, useAction, useSignIn } from "../app/action";
 import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
+import { writeScene } from "../art/pages";
 
 const c = classes(styles);
 
@@ -421,12 +422,12 @@ export function PostEditorPage() {
   }, [db, user, postId, attempt]);
 
   if (loadError) return <PageLoadFailed error={loadError} onRetry={retry} />;
-  if (profile === undefined)
-    return <PageLoading slow={slow} onRetry={retry} />;
+  if (profile === undefined) return <PageLoading slow={slow} onRetry={retry} />;
   if (!profile)
     return (
       <main className={c("page narrow")}>
         <PageHeader
+          art={writeScene}
           size="small"
           title="Posts"
           lede={
@@ -464,6 +465,7 @@ export function PostEditorPage() {
   return (
     <main className={c("page narrow")}>
       <PageHeader
+        art={writeScene}
         size="small"
         crumbs={[{ label: "Your profile", to: `/u/${profile.username}` }]}
         title={postId ? "Edit post" : "New post"}

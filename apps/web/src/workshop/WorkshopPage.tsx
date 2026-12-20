@@ -6,7 +6,13 @@ import {
   type Tool,
 } from "@practice-lab/protocol";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router";
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useNavigate,
+  useParams,
+} from "react-router";
 import { useAi, useModels } from "../app/ai";
 import { useAiOff } from "../app/settings";
 import { useServices } from "../app/services";
@@ -21,6 +27,7 @@ import { PermissionBadges } from "../tool/PermissionBadges";
 import { AiBar } from "./AiBar";
 import { AiProgress } from "../app/AiProgress";
 import { usePromptImages } from "./PromptPictures";
+import { COST_WAIT_MS, withTotal } from "./run-cost";
 import { useGeneration } from "./useGeneration";
 import { useLessonLink } from "./useLessonLink";
 import { useToolRun } from "./useToolRun";
@@ -29,7 +36,12 @@ import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
 import { Badge, Button, Card, Notice, PageHeader, type Crumb } from "../ui";
 import styles from "./WorkshopPage.module.css";
-import { useWorkshopPresence } from "../services/build-history";
+import {
+  collectableBuilds,
+  useWorkshopPresence,
+} from "../services/build-history";
+import { loadPausedBuild } from "../services/paused-build";
+import { loadUnsavedBuild } from "../services/unsaved-build";
 import { SignInNudge } from "../app/SignInNudge";
 import { useDeleteTool } from "../tool/useDeleteTool";
 import { useLeaveWarning } from "../app/leave-warning";
@@ -52,6 +64,47 @@ const STATUS_TONES: Record<string, "good" | "bad"> = {
   unavailable: "bad",
 };
 
+/** What another page sends to /new with its link. */
+type Handoff = {
+  prompt?: string;
+  lesson?: string;
+  lessonLink?: LessonLink;
+  images?: string[];
+};
+
+/**
+ * /new opens the Workshop only with something to do: a request from the Library's box, a lesson or the
+ * planner, a build to finish (running, paused for credits, or not saved yet), or `?code`, for a tool
+ * written or pasted as code. An empty /new was a second copy of the Library's box, so it goes there
+ * (Bryan, 19 December 2026).
+ */
+export function WorkshopPage() {
+  const { user } = useServices();
+  const location = useLocation();
+  // Decided on arriving at an address, not again while there: the request leaves the address once it runs.
+  const decide = () => {
+    if (location.pathname !== "/new") return false;
+    const params = new URLSearchParams(location.search);
+    const handoff = location.state as Handoff | null;
+    return !(
+      handoff?.prompt ||
+      handoff?.lessonLink ||
+      params.has("code") ||
+      params.has("credits") ||
+      loadPausedBuild(user.id, "/new") ||
+      loadUnsavedBuild(user.id, "/new") ||
+      collectableBuilds(user.id).length
+    );
+  };
+  const [gate, setGate] = useState(() => ({
+    path: location.pathname,
+    empty: decide(),
+  }));
+  if (gate.path !== location.pathname)
+    setGate({ path: location.pathname, empty: decide() });
+  return gate.empty ? <Navigate to="/" replace /> : <Workshop />;
+}
+
 /**
  * Build and change tools: AI prompt, live sandbox, tool file editor and console. Works on a new
  * tool (/new), one of yours (/t/:id/edit) or a template (/templates/:file/edit). Every result is
@@ -60,7 +113,7 @@ const STATUS_TONES: Record<string, "good" | "bad"> = {
  * The parts live in hooks: useToolRun (sandbox and console), useToolVersions (what's open and its
  * versions), useGeneration (AI builds and automatic fixes) and useLessonLink.
  */
-export function WorkshopPage() {
+function Workshop() {
   usePageMeta(
     "Build a tool | Practice Lab",
     "Describe what you want to practice and AI builds a tool for it.",
@@ -87,19 +140,17 @@ export function WorkshopPage() {
   const [parseError, setParseError] = useState("");
   // The code editor and console stay out of the way unless you open them; the choice is remembered.
   const [showCode, setShowCodeState] = useState(
-    () => localStorage.getItem(CODE_KEY) === "open",
+    () =>
+      localStorage.getItem(CODE_KEY) === "open" ||
+      (location.pathname === "/new" &&
+        new URLSearchParams(location.search).has("code")),
   );
   const setShowCode = (open: boolean) => {
     localStorage.setItem(CODE_KEY, open ? "open" : "closed");
     setShowCodeState(open);
   };
 
-  const handoff = location.state as {
-    prompt?: string;
-    lesson?: string;
-    lessonLink?: LessonLink;
-    images?: string[];
-  } | null;
+  const handoff = location.state as Handoff | null;
   const pendingPrompt = useRef<string | null>(handoff?.prompt ?? null);
   const pendingLesson = useRef<string | null>(handoff?.lesson ?? null);
   const pictures = usePromptImages(handoff?.images);
@@ -183,7 +234,18 @@ export function WorkshopPage() {
   const snapshot = useThumbnailCapture(
     subject.kind === "saved" ? subject.record : null,
     tool,
+    (run, cost) => setGen((state) => withTotal(state, run, cost)),
   );
+  // No picture came of it (the tool never ran, or it is taking too long): say what is known.
+  const { costRun, costPending } = gen;
+  useEffect(() => {
+    if (!costPending) return;
+    const timer = setTimeout(
+      () => setGen((state) => withTotal(state, costRun)),
+      COST_WAIT_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [costRun, costPending, setGen]);
 
   /** Run what's in the editor, saving it as a version if it changed. */
   async function runSource(text = source) {
