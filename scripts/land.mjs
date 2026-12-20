@@ -13,14 +13,35 @@
 // 5. Writes the rollback row and deploys the parts through heavy.sh (scripts/deploy.mjs release).
 // A failure before step 4 leaves main untouched. Each landing is logged to land.jsonl in the shared folder.
 import { spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
-import { hostname } from "node:os";
+import {
+  appendFileSync,
+  existsSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
+import { homedir, hostname } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { BROWSER, identity, readResults, STANDARD } from "./checks.mjs";
 import { checkParts, partsFor } from "./deploy-parts.mjs";
 import { readSources } from "./release-select.mjs";
 import { git, sharedDir, topLevel } from "./shared-dir.mjs";
+
+/**
+ * Where the deploy runs: a worktree of main that holds the env files the live build needs. Branch worktrees
+ * don't have them (agents never copy them; 20 Dec: page glow landed, then its deploy stopped). Set
+ * PL_DEPLOY_DIR, else ~/Developer/pl-release-main; only its files' presence is checked, never their contents.
+ * Without one, the deploy runs in the branch's worktree as before.
+ * @param {string} fallback
+ */
+export function deployDir(fallback, env = process.env) {
+  const dir =
+    env.PL_DEPLOY_DIR || join(homedir(), "Developer", "pl-release-main");
+  return existsSync(join(dir, ".env")) &&
+    existsSync(join(dir, "apps/web/.env.local"))
+    ? dir
+    : fallback;
+}
 
 /** How long a landing waits in line for the one before it (seconds). */
 const WAIT = Number(process.env.PL_LAND_MAX_WAIT) || 4 * 3600;
@@ -61,14 +82,17 @@ export function passedRelease(results, key) {
     results[c.name]?.ok === true && results[c.name]?.key === key(c);
   const browser =
     ok(BROWSER) ||
-    (results["browser-affected"]?.ok === true && results["browser-affected"]?.key === key(BROWSER));
+    (results["browser-affected"]?.ok === true &&
+      results["browser-affected"]?.key === key(BROWSER));
   return STANDARD.every(ok) && browser;
 }
 
 /** The main checkout: the worktree with `main` checked out. @param {string} root */
 export function mainCheckout(root) {
   let path = null;
-  for (const line of git(root, ["worktree", "list", "--porcelain"]).split("\n")) {
+  for (const line of git(root, ["worktree", "list", "--porcelain"]).split(
+    "\n",
+  )) {
     if (line.startsWith("worktree ")) path = line.slice(9);
     else if (line === "branch refs/heads/main") return path;
   }
@@ -92,7 +116,8 @@ function isAncestor(root, a, b) {
  * @returns {number}
  */
 const run = (cwd, cmd, env = process.env) =>
-  spawnSync(cmd[0] ?? "", cmd.slice(1), { cwd, stdio: "inherit", env }).status ?? 1;
+  spawnSync(cmd[0] ?? "", cmd.slice(1), { cwd, stdio: "inherit", env })
+    .status ?? 1;
 
 /**
  * Why this landing can't go ahead, or null: the named parts must cover what the change needs, and live data
@@ -100,14 +125,24 @@ const run = (cwd, cmd, env = process.env) =>
  * @param {string} root @param {{ parts: string, bryanOk?: string }} args @param {string} base
  */
 function landingNeeds(root, args, base) {
-  const changed = git(root, ["diff", "--name-only", "--no-renames", base, "HEAD"]).split("\n").filter(Boolean);
+  const changed = git(root, [
+    "diff",
+    "--name-only",
+    "--no-renames",
+    base,
+    "HEAD",
+  ])
+    .split("\n")
+    .filter(Boolean);
   const need = partsFor(changed, readSources(root));
   const named = checkParts(args.parts, need.parts);
   if (named.error) return named.error;
   if (named.missing.length)
     return (
       `land: this change also needs ${named.missing.join(", ")} deployed, so main doesn't hold work that isn't live:\n` +
-      named.missing.map((p) => `  ${p}: ${(need.why.get(p) ?? []).slice(0, 4).join(", ")}`).join("\n") +
+      named.missing
+        .map((p) => `  ${p}: ${(need.why.get(p) ?? []).slice(0, 4).join(", ")}`)
+        .join("\n") +
       `\nLand with ${need.parts.join(",")} (plus any others you named).`
     );
   if (need.needsBryan.length && !args.bryanOk)
@@ -137,30 +172,42 @@ function main(argv, cwd) {
     /* detached */
   }
   if (!branch || branch === "main") {
-    console.error("land: run it in your own worktree, on your branch (not main, not a detached HEAD).");
+    console.error(
+      "land: run it in your own worktree, on your branch (not main, not a detached HEAD).",
+    );
     return 1;
   }
   if (git(root, ["status", "--porcelain", "--untracked-files=normal"]) !== "") {
-    console.error("land: commit everything first (the landing tests exactly a commit).");
+    console.error(
+      "land: commit everything first (the landing tests exactly a commit).",
+    );
     return 1;
   }
   const mainRoot = mainCheckout(root);
   if (!mainRoot) {
-    console.error("land: no checkout has main checked out; the main checkout should.");
+    console.error(
+      "land: no checkout has main checked out; the main checkout should.",
+    );
     return 1;
   }
 
   // In line: wait for the landing before this one, outside the lock's own process. The parts are checked
   // first against today's main, so a missing part fails now rather than after the wait.
   if (process.env.PL_LAND_HELD !== "1") {
-    const early = landingNeeds(root, args, git(root, ["merge-base", "main", "HEAD"]));
+    const early = landingNeeds(
+      root,
+      args,
+      git(root, ["merge-base", "main", "HEAD"]),
+    );
     if (early) {
       console.error(early);
       return 1;
     }
     const busy =
       existsSync(lock) &&
-      spawnSync("lockf", ["-k", "-s", "-t", "0", lock, "true"], { stdio: "ignore" }).status === 75;
+      spawnSync("lockf", ["-k", "-s", "-t", "0", lock, "true"], {
+        stdio: "ignore",
+      }).status === 75;
     if (busy) {
       let holder = "another landing";
       try {
@@ -173,27 +220,47 @@ function main(argv, cwd) {
     }
     const r = spawnSync(
       "lockf",
-      ["-k", "-t", String(WAIT), lock, process.execPath, import.meta.filename, ...argv],
+      [
+        "-k",
+        "-t",
+        String(WAIT),
+        lock,
+        process.execPath,
+        import.meta.filename,
+        ...argv,
+      ],
       { cwd, stdio: "inherit", env: { ...process.env, PL_LAND_HELD: "1" } },
     );
-    if (r.status === 75) console.error(`land: gave up after ${WAIT} s in line.`);
+    if (r.status === 75)
+      console.error(`land: gave up after ${WAIT} s in line.`);
     return r.status ?? 1;
   }
 
   const started = Date.now();
   writeFileSync(
     holderFile,
-    JSON.stringify({ branch, parts: args.parts, since: new Date().toISOString(), host: hostname() }) + "\n",
+    JSON.stringify({
+      branch,
+      parts: args.parts,
+      since: new Date().toISOString(),
+      host: hostname(),
+    }) + "\n",
   );
   /** @type {Record<string, number>} */
   const seconds = {};
-  const timed = (/** @type {string} */ name, /** @type {() => number} */ step) => {
+  const timed = (
+    /** @type {string} */ name,
+    /** @type {() => number} */ step,
+  ) => {
     const t = Date.now();
     const code = step();
     seconds[name] = (seconds[name] ?? 0) + Math.round((Date.now() - t) / 1000);
     return code;
   };
-  const log = (/** @type {string} */ result, /** @type {Record<string, unknown>} */ more = {}) =>
+  const log = (
+    /** @type {string} */ result,
+    /** @type {Record<string, unknown>} */ more = {},
+  ) =>
     appendFileSync(
       join(shared, "land.jsonl"),
       JSON.stringify({
@@ -201,7 +268,10 @@ function main(argv, cwd) {
         branch,
         parts: args.parts,
         result,
-        seconds: { ...seconds, total: Math.round((Date.now() - started) / 1000) },
+        seconds: {
+          ...seconds,
+          total: Math.round((Date.now() - started) / 1000),
+        },
         ...more,
       }) + "\n",
     );
@@ -212,18 +282,26 @@ function main(argv, cwd) {
     // as before), built without touching the main checkout; the branch fast-forwards to it.
     const before = git(root, ["rev-parse", "HEAD"]);
     const mainAt = git(root, ["rev-parse", "main"]);
-    const parents = git(root, ["rev-list", "--parents", "-n", "1", before]).split(" ").slice(1);
+    const parents = git(root, ["rev-list", "--parents", "-n", "1", before])
+      .split(" ")
+      .slice(1);
     if (parents.length === 2 && parents[0] === mainAt) {
       // An earlier landing of this branch built it and main hasn't moved since: the same commit, so the
       // checks recorded on it count.
       head = before;
-      say(`landing ${head.slice(0, 8)} again (main is still ${mainAt.slice(0, 8)}).`);
+      say(
+        `landing ${head.slice(0, 8)} again (main is still ${mainAt.slice(0, 8)}).`,
+      );
     } else {
       say(`merging ${branch} onto main (${mainAt.slice(0, 8)}).`);
-      const merged = spawnSync("git", ["merge-tree", "--write-tree", "--name-only", mainAt, before], {
-        cwd: root,
-        encoding: "utf8",
-      });
+      const merged = spawnSync(
+        "git",
+        ["merge-tree", "--write-tree", "--name-only", mainAt, before],
+        {
+          cwd: root,
+          encoding: "utf8",
+        },
+      );
       if (merged.status !== 0) {
         console.error(
           `land: ${branch} and main conflict${merged.stdout ? ` in:\n  ${merged.stdout.split("\n").slice(1).filter(Boolean).slice(0, 8).join("\n  ")}` : ""}\n` +
@@ -238,22 +316,50 @@ function main(argv, cwd) {
         log("nothing");
         return 0;
       }
-      head = git(root, ["commit-tree", tree, "-p", mainAt, "-p", before, "-m", `Merge branch '${branch}': ${args.what}`]);
+      head = git(root, [
+        "commit-tree",
+        tree,
+        "-p",
+        mainAt,
+        "-p",
+        before,
+        "-m",
+        `Merge branch '${branch}': ${args.what}`,
+      ]);
       if (run(root, ["git", "merge", "--ff-only", "--quiet", head]) !== 0) {
         console.error("land: couldn't move the branch to the landing commit.");
         log("merge");
         return 1;
       }
     }
-    const lockChanged = git(root, ["diff", "--name-only", before, head, "--", "pnpm-lock.yaml"]) !== "";
-    if (lockChanged && run(root, ["pnpm", "install", "--frozen-lockfile", "--offline"]) !== 0) {
+    const lockChanged =
+      git(root, [
+        "diff",
+        "--name-only",
+        before,
+        head,
+        "--",
+        "pnpm-lock.yaml",
+      ]) !== "";
+    if (
+      lockChanged &&
+      run(root, ["pnpm", "install", "--frozen-lockfile", "--offline"]) !== 0
+    ) {
       console.error("land: pnpm install failed after the merge.");
       log("install");
       return 1;
     }
 
     // 2. The parts cover the change.
-    const changed = git(root, ["diff", "--name-only", "--no-renames", mainAt, head]).split("\n").filter(Boolean);
+    const changed = git(root, [
+      "diff",
+      "--name-only",
+      "--no-renames",
+      mainAt,
+      head,
+    ])
+      .split("\n")
+      .filter(Boolean);
     const refused = landingNeeds(root, args, mainAt);
     if (refused) {
       console.error(refused);
@@ -264,10 +370,22 @@ function main(argv, cwd) {
     // 3. The release checks on this exact commit, unless they already passed on it.
     const results = readResults(sharedDir(cwd, "checks"), head);
     if (passedRelease(results, (c) => identity(root, c))) {
-      say(`the release checks already passed on ${head.slice(0, 8)}; not running them again.`);
+      say(
+        `the release checks already passed on ${head.slice(0, 8)}; not running them again.`,
+      );
     } else {
-      say(`release checks on ${head.slice(0, 8)} (${changed.length} files main gains).`);
-      if (timed("checks", () => run(root, [process.execPath, join(root, "scripts/checks.mjs"), "release"])) !== 0) {
+      say(
+        `release checks on ${head.slice(0, 8)} (${changed.length} files main gains).`,
+      );
+      if (
+        timed("checks", () =>
+          run(root, [
+            process.execPath,
+            join(root, "scripts/checks.mjs"),
+            "release",
+          ]),
+        ) !== 0
+      ) {
         console.error(
           "land: the release checks failed; main is untouched. Fix it on your branch and land again " +
             "(a test listed as failing alone is a real failure; see docs/gotchas/testing.md).",
@@ -279,13 +397,16 @@ function main(argv, cwd) {
 
     // 4. Main moves to exactly that commit.
     if (git(mainRoot, ["symbolic-ref", "--short", "HEAD"]) !== "main") {
-      console.error(`land: the main checkout (${mainRoot}) isn't on main; nothing landed.`);
+      console.error(
+        `land: the main checkout (${mainRoot}) isn't on main; nothing landed.`,
+      );
       log("main-checkout");
       return 1;
     }
     const mainBefore = git(mainRoot, ["rev-parse", "HEAD"]);
     if (isAncestor(mainRoot, mainBefore, head)) {
-      if (run(mainRoot, ["git", "merge", "--ff-only", "--quiet", head]) === 0) break;
+      if (run(mainRoot, ["git", "merge", "--ff-only", "--quiet", head]) === 0)
+        break;
       console.error(
         `land: the checks passed on ${head.slice(0, 8)}, but the main checkout (${mainRoot}) wouldn't fast-forward ` +
           "(uncommitted files there?). Nothing landed; once it's clear, land again: the checks won't run twice.",
@@ -295,11 +416,15 @@ function main(argv, cwd) {
     }
     // Someone put work on main outside the line: merge it and check the small difference again.
     if (attempt >= TRIES) {
-      console.error(`land: main kept moving under the landing (${TRIES} tries); nothing landed. Land again.`);
+      console.error(
+        `land: main kept moving under the landing (${TRIES} tries); nothing landed. Land again.`,
+      );
       log("main-moved");
       return 1;
     }
-    say("main moved during the checks (a merge outside `npm run land`); merging it and checking again.");
+    say(
+      "main moved during the checks (a merge outside `npm run land`); merging it and checking again.",
+    );
   }
   say(`main is now ${head.slice(0, 8)}.`);
 
@@ -312,7 +437,14 @@ function main(argv, cwd) {
   const parts = checkParts(args.parts, []).parts;
   if (
     timed("deploy", () =>
-      run(mainRoot, [process.execPath, "scripts/deploy.mjs", "row", parts.join(","), args.what, ...(args.bryanOk ? ["--notes", `Bryan: ${args.bryanOk}`] : [])]),
+      run(mainRoot, [
+        process.execPath,
+        "scripts/deploy.mjs",
+        "row",
+        parts.join(","),
+        args.what,
+        ...(args.bryanOk ? ["--notes", `Bryan: ${args.bryanOk}`] : []),
+      ]),
     ) !== 0 ||
     run(root, ["git", "merge", "--ff-only", "--quiet", "main"]) !== 0
   ) {
@@ -323,9 +455,22 @@ function main(argv, cwd) {
     log("row-failed", { commit: head });
     return 1;
   }
+  const where = deployDir(root);
+  if (
+    where !== root &&
+    (run(where, ["git", "checkout", "--quiet", "--detach", "main"]) !== 0 ||
+      run(where, ["pnpm", "install", "--frozen-lockfile", "--silent"]) !== 0)
+  ) {
+    console.error(
+      `land: on main as ${head.slice(0, 8)} but ${where} couldn't be moved to it; nothing deployed. ` +
+        `Deploy from main by hand (node scripts/deploy.mjs release ${parts.join(",")}).`,
+    );
+    log("deploy-failed", { commit: head });
+    return 1;
+  }
   const deployed = timed("deploy", () =>
-    run(root, [
-      join(root, "scripts/heavy.sh"),
+    run(where, [
+      join(where, "scripts/heavy.sh"),
       process.execPath,
       "scripts/deploy.mjs",
       "release",
@@ -342,7 +487,9 @@ function main(argv, cwd) {
     log("deploy-failed", { commit: head });
     return 1;
   }
-  say(`landed and live: ${parts.join(", ")} from ${git(root, ["rev-parse", "--short", "HEAD"])}.`);
+  say(
+    `landed and live: ${parts.join(", ")} from ${git(root, ["rev-parse", "--short", "HEAD"])}.`,
+  );
   log("live", { commit: head });
   return 0;
 }
