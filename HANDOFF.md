@@ -23,7 +23,6 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
   [Pick up here](#pick-up-here-19-december-2026-2220-local).
   - Orchestrator (Claude Opus, main chat, 20 Dec): releasing items 2, 3 and 5 of Pick up here in order from `~/Developer/pl-release-main` (env files in place). Now: page-reload fix's `npm run checks -- release` running on `779be262` in its worktree (log `/tmp/claude-501/s/815034057587/scratchpad/checks-reload.log`). Library link: main merged in (`82e37cdb`), reviewed, suite next. Transcription (item 4) stays with its own T3 Code session.
   - Your tools link in the Library (T3 Code): `claude/your-tools-in-library`, `~/Developer/pl-your-tools-link`.
-  - Release checks run only affected browser specs (Claude Opus, side session of the orchestrator, 20 Dec): `claude/release-affected-tests-ef24d3`, `.claude/worktrees/guitar-chord-voicing-logic-ccff45`. `scripts/checks.mjs`, `scripts/e2e-changed.mjs`, docs/rules.md.
   - Template refactor, round 4: `claude/template-refactor-511756`, `.claude/worktrees/fervent-sanderson-6df882`.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
@@ -82,6 +81,35 @@ item 1 is live.
   last state is in [docs/status.md](docs/status.md) and [docs/resume/](docs/resume/README.md) (both retired).
 
 ## Latest
+
+### 20 December 2026 UTC — Release checks run only the browser specs a change can reach (Claude, branch `claude/release-affected-tests-ef24d3`)
+
+**Not merged or deployed.** Commits `667e0297` and the handoff on `claude/release-affected-tests-ef24d3`
+(worktree `.claude/worktrees/guitar-chord-voicing-logic-ccff45`). The orchestrator reviews and merges it.
+
+**What changed:** `npm run checks -- release` still runs typecheck, lint, unit and Worker tests, then asks
+`scripts/release-select.mjs` for a plan. Baseline: the nearest ancestor with a passing `browser-full`. The
+files changed since then map to specs by e2e:changed's name match, by the files that import them up to the
+app's frame, by the addresses of the router's pages among those (from `App.tsx`'s `<Route>`s), by the specs
+that walk `templates/` (any template change), and to `languages.spec.ts` for a translation. It runs those as
+`browser-affected` (spec list and baseline in the record), never as `browser-full`. Full suite instead, with
+every reason printed: last full pass over 24 h old, 150 commits back or 3 affected releases ago, other test
+tools, a foundation (packages, sandbox, `main.tsx`/`App.tsx` and everything every page loads at startup,
+`ui`, i18n code, configs, helpers, lockfile, build and check scripts), an unmapped file, or `--full`.
+`node scripts/checks.mjs plan [--base <rev>]` prints the plan. `deploy.mjs` never read check results, so it
+needed no change. Rules: [docs/rules.md](docs/rules.md#deploying).
+
+**Measured** (replays; tables in the side-session notes, `release-affected-tests.md`): of the last eight
+releases, two would run affected: the card fix (60 of 159 specs, 37% of the suite's time) and Song Studio
+Stop (5 specs, 20%). Six still run full (SDK or protocol, `main.tsx`, Sidebar). Of 39 merges into `main`
+since 17 Dec: 15 affected (docs-only ones run nothing), mean 66% of the full time. Known real failures
+(flashcards quiz, SDK keys dialog, template refactor's phone-fit) all land in full runs. A trial on throwaway
+commits with a temporary results folder ran the whole flow: standard checks, then 1 spec, recorded as
+`browser-affected`; the fourth release asked for full.
+
+**Left / next step:** the orchestrator merges, then the first release after it runs full (this change
+touches the check scripts), which becomes the first baseline. Only `browser-full` from `checks.mjs` counts:
+hand-run shards (`run browser-full-1of3`) don't.
 
 ### 20 December 2026 UTC — Song Studio transcription, phases 0 to 2 and benches (Claude, branch `claude/song-transcription`)
 

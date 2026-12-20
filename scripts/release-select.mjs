@@ -454,6 +454,8 @@ export function findBaseline(root, dir, head, base) {
 export function releasePlan(o) {
   const head = git(o.root, ["rev-parse", "HEAD"]);
   const baseline = findBaseline(o.root, o.dir, head, o.base);
+  // A base chosen by hand without a recorded pass is a what-if: its test tools are taken to be today's.
+  if (o.base && baseline && !baseline.key) baseline.key = o.key;
   const changed = baseline
     ? git(o.root, [
         "diff",
@@ -493,6 +495,8 @@ export function describePlan(p) {
     lines.push(
       `Browser mode: AFFECTED, ${p.specs.length} of ${p.total} specs (recorded as browser-affected, not browser-full).`,
     );
+    if (!p.specs.length)
+      lines.push("  No browser spec reaches these changes: nothing to run.");
     for (const [file, found] of p.why)
       lines.push(
         `  ${file} → ${found.map((s) => s.replace("tests/e2e/", "")).join(", ")}`,
