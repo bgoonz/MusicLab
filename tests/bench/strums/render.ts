@@ -57,6 +57,10 @@ export interface TruthAttack {
   /** Quarter beats from the first bar line, as written (swung eighths straight). */
   beat: number;
   kind: Kind;
+  /** Stroke direction. */
+  dir: "D" | "U";
+  /** Every string of the shape sounds (a whole strum, not the top strings or a few). */
+  whole: boolean;
   midis: number[];
   chord: string;
   bar: number;
@@ -83,14 +87,23 @@ const GUITAR: Record<string, number[]> = {
   Bm: [47, 54, 59, 62, 66],
 };
 
-const PC: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const PC: Record<string, number> = {
+  C: 0,
+  D: 2,
+  E: 4,
+  F: 5,
+  G: 7,
+  A: 9,
+  B: 11,
+};
 /** Piano: bass octave, then the triad close above middle C. */
 function pianoShape(chord: string): number[] {
   const root = PC[chord[0]!]!;
   const minor = chord.endsWith("m");
   const pcs = [root, (root + (minor ? 3 : 4)) % 12, (root + 7) % 12];
   const right: number[] = [];
-  for (let m = 57; right.length < 3; m++) if (pcs.includes(m % 12)) right.push(m);
+  for (let m = 57; right.length < 3; m++)
+    if (pcs.includes(m % 12)) right.push(m);
   return [36 + root, 48 + root, ...right];
 }
 const shape = (spec: ClipSpec, chord: string) =>
@@ -101,7 +114,8 @@ function pick(
   strings: NonNullable<Stroke["strings"]>,
   piano: boolean,
 ): number[] {
-  if (Array.isArray(strings)) return strings.map((i) => voicing[Math.min(i, voicing.length - 1)]!);
+  if (Array.isArray(strings))
+    return strings.map((i) => voicing[Math.min(i, voicing.length - 1)]!);
   if (strings === "all") return voicing;
   if (piano) return voicing.slice(2);
   return voicing.slice(-(strings === "top3" ? 3 : 4));
@@ -127,7 +141,16 @@ function sampleFile(path: string): Float32Array {
   if (known) return known;
   mkdirSync(WORK, { recursive: true });
   const wav = join(WORK, "decoded.wav");
-  execFileSync("afconvert", ["-f", "WAVE", "-d", `LEF32@${RATE}`, "-c", "1", path, wav]);
+  execFileSync("afconvert", [
+    "-f",
+    "WAVE",
+    "-d",
+    `LEF32@${RATE}`,
+    "-c",
+    "1",
+    path,
+    wav,
+  ]);
   const bytes = readFileSync(wav);
   let offset = 12;
   let samples = new Float32Array(0);
@@ -136,7 +159,8 @@ function sampleFile(path: string): Float32Array {
     const size = bytes.readUInt32LE(offset + 4);
     if (id === "data") {
       samples = new Float32Array(Math.floor(size / 4));
-      for (let i = 0; i < samples.length; i++) samples[i] = bytes.readFloatLE(offset + 8 + i * 4);
+      for (let i = 0; i < samples.length; i++)
+        samples[i] = bytes.readFloatLE(offset + 8 + i * 4);
       break;
     }
     offset += 8 + size + (size % 2);
@@ -185,7 +209,10 @@ export function renderClip(spec: ClipSpec): Clip {
         voices.push({
           midi,
           time: times[i]!,
-          vel: Math.min(1, (s.vel ?? (dir === "U" ? 0.5 : 0.8)) * jitter * accent),
+          vel: Math.min(
+            1,
+            (s.vel ?? (dir === "U" ? 0.5 : 0.8)) * jitter * accent,
+          ),
           hold: s.hold ?? 6,
           stroke,
           chord: played,
@@ -198,6 +225,8 @@ export function renderClip(spec: ClipSpec): Clip {
         first: times[0]!,
         beat: position,
         kind: s.muted ? "muted" : order.length >= 3 ? "strum" : "single",
+        dir,
+        whole: order.length === shape(spec, played).length,
         midis,
         chord: played,
         bar: b,
@@ -233,7 +262,9 @@ export function renderClip(spec: ClipSpec): Clip {
   const out = new Float32Array(Math.ceil(seconds * RATE));
   voices.forEach((v, i) => {
     const available = manifest.instruments[spec.instrument]!.notes;
-    const nearest = available.reduce((a, c) => (Math.abs(c - v.midi) < Math.abs(a - v.midi) ? c : a));
+    const nearest = available.reduce((a, c) =>
+      Math.abs(c - v.midi) < Math.abs(a - v.midi) ? c : a,
+    );
     const source = sampleFile(`${SOUNDS}${spec.instrument}/${nearest}.mp3`);
     const rate = 2 ** ((v.midi - nearest) / 12);
     const start = Math.round(v.time * RATE);
@@ -247,8 +278,12 @@ export function renderClip(spec: ClipSpec): Clip {
       if (k + 1 >= source.length) break;
       const o = start + n;
       if (o >= out.length) break;
-      const release = n > fadeAt ? Math.max(0, 1 - (n - fadeAt) / (fade * RATE)) : 1;
-      out[o]! += (source[k]! + (source[k + 1]! - source[k]!) * (at - k)) * gain * release;
+      const release =
+        n > fadeAt ? Math.max(0, 1 - (n - fadeAt) / (fade * RATE)) : 1;
+      out[o]! +=
+        (source[k]! + (source[k + 1]! - source[k]!) * (at - k)) *
+        gain *
+        release;
     }
   });
   let peak = 0;
@@ -262,9 +297,19 @@ export function renderClip(spec: ClipSpec): Clip {
 
 const eighths = (down: number[], up: number[], vel = 0.8): Stroke[] => [
   ...down.map((at) => ({ at, dir: "D" as const, vel })),
-  ...up.map((at) => ({ at, dir: "U" as const, strings: "top4" as const, vel: vel * 0.6 })),
+  ...up.map((at) => ({
+    at,
+    dir: "U" as const,
+    strings: "top4" as const,
+    vel: vel * 0.6,
+  })),
 ];
-const D = (at: number, vel = 0.8, extra: Partial<Stroke> = {}): Stroke => ({ at, dir: "D", vel, ...extra });
+const D = (at: number, vel = 0.8, extra: Partial<Stroke> = {}): Stroke => ({
+  at,
+  dir: "D",
+  vel,
+  ...extra,
+});
 const U = (at: number, vel = 0.5, extra: Partial<Stroke> = {}): Stroke => ({
   at,
   dir: "U",
@@ -311,7 +356,13 @@ export const CLIPS: ClipSpec[] = [
     bpm: 110,
     beats: 4,
     bars: ["Em", "C", "G", "D", "Em", "C", "G", "D"],
-    bar: () => [D(0, 0.85), D(1.5, 0.7), U(2, 0.5), D(2.5, 0.7), D(3.5, 0.75, { chord: "next" })],
+    bar: () => [
+      D(0, 0.85),
+      D(1.5, 0.7),
+      U(2, 0.5),
+      D(2.5, 0.7),
+      D(3.5, 0.75, { chord: "next" }),
+    ],
     seed: 4,
   },
   {
@@ -336,7 +387,10 @@ export const CLIPS: ClipSpec[] = [
     bpm: 80,
     beats: 4,
     bars: ["Am", "Dm", "Am", "E", "Am", "Dm", "E", "Am"],
-    bar: () => [0.5, 1.5, 2.5, 3.5].map((at) => D(at, 0.75, { strings: "top4", hold: 0.14, spread: 0.012 })),
+    bar: () =>
+      [0.5, 1.5, 2.5, 3.5].map((at) =>
+        D(at, 0.75, { strings: "top4", hold: 0.14, spread: 0.012 }),
+      ),
     seed: 6,
   },
   {
@@ -354,7 +408,8 @@ export const CLIPS: ClipSpec[] = [
         const at = i / 4;
         if (c === "D") strokes.push(D(at, 0.8, { hold: 0.25 }));
         else if (c === "U") strokes.push(U(at, 0.55, { hold: 0.25 }));
-        else if (c === "x") strokes.push(D(at, 0.35, { muted: true, hold: 0.05 }));
+        else if (c === "x")
+          strokes.push(D(at, 0.35, { muted: true, hold: 0.05 }));
       });
       return strokes;
     },
@@ -367,7 +422,10 @@ export const CLIPS: ClipSpec[] = [
     bpm: 76,
     beats: 4,
     bars: ["Am", "C", "G", "Em", "Am", "C", "G", "Em"].slice(0, 6),
-    bar: () => [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5].map((at, i) => D(at, 0.6, { strings: [[0, 3, 2, 4, 1, 4, 2, 3][i]!], spread: 0 })),
+    bar: () =>
+      [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5].map((at, i) =>
+        D(at, 0.6, { strings: [[0, 3, 2, 4, 1, 4, 2, 3][i]!], spread: 0 }),
+      ),
     seed: 8,
   },
   {
@@ -412,7 +470,11 @@ export const CLIPS: ClipSpec[] = [
     bpm: 150,
     beats: 4,
     bars: ["Em", "C", "G", "D", "Em", "C", "G", "D"],
-    bar: () => eighths([0, 1, 2, 3], [0.5, 1.5, 2.5, 3.5], 0.8).map((s) => ({ ...s, spread: 0.012 })),
+    bar: () =>
+      eighths([0, 1, 2, 3], [0.5, 1.5, 2.5, 3.5], 0.8).map((s) => ({
+        ...s,
+        spread: 0.012,
+      })),
     seed: 12,
   },
   {
@@ -437,7 +499,12 @@ export const CLIPS: ClipSpec[] = [
     bpm: 76,
     beats: 4,
     bars: ["C", "Am", "F", "G", "C", "Am", "F", "G"].slice(0, 6),
-    bar: () => [D(0, 0.7, { spread: 0.012 }), D(1, 0.55, { strings: [2, 3, 4], spread: 0.01 }), D(2, 0.6, { spread: 0.012 }), D(3, 0.55, { strings: [2, 3, 4], spread: 0.01 })],
+    bar: () => [
+      D(0, 0.7, { spread: 0.012 }),
+      D(1, 0.55, { strings: [2, 3, 4], spread: 0.01 }),
+      D(2, 0.6, { spread: 0.012 }),
+      D(3, 0.55, { strings: [2, 3, 4], spread: 0.01 }),
+    ],
     seed: 14,
   },
 ];
