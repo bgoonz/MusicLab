@@ -20,6 +20,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
   about 22:20 local, when Bryan switched Claude accounts. State and order are in
   [Pick up here](#pick-up-here-19-december-2026-2220-local).
   - Claude Opus (side session, 20 Dec): the four tool bugs test trim round 2 found, plus Polyrhythm Tap and Staff Reader phone fit; branch `claude/trim-tool-bugs`, worktree `~/Developer/pl-trim-bugs`.
+  - Claude Opus (side session, 20 Dec): My files as the hub (add files, From My files picker, saves land in My files, `lab.files`); branch `claude/my-files-hub`, worktree `~/Developer/pl-my-files`.
   - Orchestrator (Claude Opus, main chat, 20 Dec): everything finished is live (`62f462fd`). Song Studio stems stack (`claude/muscriptor-local` `6925db5d`, `~/Developer/pl-stems-view`) is Bryan's ongoing Song Studio work: full suite passed on `6925db5d`, but merging main now conflicts in `packages/sdk/src/index.ts`, `packages/protocol/src/messages.ts`, `apps/sandbox/src/run.ts`, `apps/web/src/sandbox/ToolFrame.tsx`, `controller.ts` (template round 4). Not merged; left to the Song Studio session.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
@@ -56,6 +57,9 @@ item 1 is live.
 
 ## Recent
 
+- 20 Dec — Test trim round 2 merged as `ba9b26ee`, full release checks passed. Song Studio test trim remains.
+  The tool issues it found were addressed in `ea2311f8` and merged in `a0a7d4b2`. Prior detail in `33d9915b`.
+
 - 20 Dec — Template round 4 (releases A and B) live on `62f462fd`: seven tools off the list, reworked templates, automatic sound check, every tool fits a phone. Left: Polyrhythm Trainer in Tap mode and Staff Reader after a wrong interval run ~56/~65 px past a phone screen; Key Signatures' grand-staff answers want a real-phone look. Detail in `80ae5c5f`.
 - 20 Dec UTC — Test throughput merged (`c8085aeb`): heavy.sh load gate, suites size themselves (2–6 workers), failures rerun alone; watch `checks/flaky.log`. Detail in `f5cdc45f`.
 - 20 Dec — Song Studio: Stems screen, MuScriptor (private, CC BY-NC weights), ringing notes on three branches in `~/Developer/pl-stems-view` (`claude/song-sustain` → `claude/stems-view` → `claude/muscriptor-local`), not merged; Modal service not deployed (E31.3). Detail in `793781b9`.
@@ -84,30 +88,10 @@ item 1 is live.
 
 ## Latest
 
-### 20 December 2026 — Test trim round 2: one phone sweep, one template sweep, no work-round specs (Claude Opus, with subagents)
+### 20 December 2026 — Sheet music and practice ideas from Aria (Codex)
 
-The cuts listed in [test-trim.md](docs/proposals/test-trim.md) once the template refactor merged, tests only.
-
-- **One phone sweep:** `phone-fit.spec.ts` checks every template's height and, in the same load, no sideways
-  scrolling at 393 and 360 px and no ResizeObserver loop error; `iphone.spec.ts` checks app pages at 375 and
-  360 px. Gone: `iphone.spec.ts`'s per-template loop, `narrow-320.spec.ts`, `mobile.spec.ts`'s 360 px pass and
-  the per-tool "fits a phone" tests.
-- **One template sweep:** `usability.spec.ts` fails on any error or warning from a tool while it loads (an init
-  script in the tool's frame); `templates.spec.ts`'s every-template loop went.
-- **The 25 work-round specs** (`friction-*`, `merge-*`, `u1/u2/u4-*`, `ux-batch-*`, `quick-wins`,
-  `looper-bug-hunt`) are folded into the spec named for each tool or page, with same-page tests merged (about
-  70 page loads). Every moved `expect` was checked by script; the drops are listed in the report. 1,179 browser
-  tests in 162 files became 1,052 in 151.
-- **Not done:** Song Studio's cut (the stems stack rewrites `song-studio.spec.ts`; do it after that merges).
-- **Tested:** merged into `main` as `ba9b26ee`; `npm run checks -- release` passed on it with the full browser
-  suite (1,043 passed in 31.7 min; Staff Paper's PDF save flaky under load, passed alone), a fresh full pass for
-  the next releases. Tests and docs only: nothing to deploy.
-
-**Found, not fixed (product code):** Rhythm Reading 1 px too wide at 360 px in WebKit (allowed in
-`STILL_TOO_WIDE_AT_360`); Chord Play-Along keeps 4/4 when a 3/4 ready-made is picked after playing; Timing
-Trainer logs "Cannot set properties of null (setting 'hidden')" after leaving a drill while it plays, then
-changing meter and tempo; Video Loop Practice logs a ResizeObserver loop error after a video, My recording and
-back; the drone's measuring test fails about one run in six (the listening sign stays). Details in the report.
-
-**Next step:** fix those four tool bugs, each with the test that now steps around it; then Song Studio's cut
-once `claude/muscriptor-local` is merged.
+The [plan](docs/plans/aria-sheet-music.md) orders 34 decisions by how much of Practice Lab they touch.
+It is in the docs index and linked from Score Player and Song Studio transcription. The final seven are
+studies. A silent two-bar timing probe confirmed that the reader recognizes 2:1 eighth swing and misses
+the sixteenth direction the writer emits. No product changes or deployment. Next for Bryan is
+[E32](docs/human-tasks.md#e32).

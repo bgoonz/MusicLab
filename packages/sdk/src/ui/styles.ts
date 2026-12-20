@@ -239,6 +239,17 @@ label:has(> :is(input, select, textarea):disabled) { color: var(--lab-muted); cu
 .lab-progress { display: block; height: 8px; border-radius: var(--lab-radius-pill); background: var(--lab-surface-2); overflow: hidden; }
 .lab-progress > * { display: block; height: 100%; width: var(--lab-progress, 0%); border-radius: inherit; background: var(--lab-accent); transition: width 0.2s; }
 @media (prefers-reduced-motion: reduce) { .lab-progress > * { transition: none; } }
+/* Something loading: the website's own spinner (apps/web global.css .spinner), beside the words that say what is
+   loading. .lab-busy lays the two out in a row. Without motion it fades instead of turning. */
+.lab-spinner {
+  display: inline-block; flex: none; width: 1.25em; height: 1.25em; box-sizing: border-box; border-radius: 50%;
+  border: 0.17em solid color-mix(in srgb, currentColor 26%, transparent); border-top-color: currentColor;
+  border-inline-end-color: currentColor; vertical-align: -0.25em; animation: lab-spin 0.8s linear infinite;
+}
+@keyframes lab-spin { to { transform: rotate(360deg); } }
+@keyframes lab-busy-fade { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .lab-spinner { border-color: currentColor; animation: lab-busy-fade 1.6s ease-in-out infinite; } }
+.lab-busy { display: inline-flex; align-items: center; gap: var(--lab-space-2); }
 
 /* A strip of steps (chords, bars, levels): .now is where you are, .next comes next. */
 .lab-tiles { display: grid; gap: var(--lab-space-2); grid-template-columns: repeat(auto-fit, minmax(min(var(--lab-tile-min, 96px), 100%), 1fr)); }

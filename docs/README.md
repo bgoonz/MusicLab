@@ -29,6 +29,7 @@ with a line saying how it ended.
 
 **In progress** (each plan's status is the first paragraph under its title, and only there; `npm run plans` lists them all with it)
 
+- [Sheet music and practice ideas from Aria](plans/aria-sheet-music.md)
 - [Song Studio transcription for practice](plans/song-studio-transcription.md)
 - [Practice improvements for returning musicians](plans/practice-improvements.md)
 - [My files: every save in one organized folder](plans/my-files.md)

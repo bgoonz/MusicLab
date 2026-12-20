@@ -344,14 +344,20 @@ export function sheet({
       input: string | Blob | ArrayBuffer | Uint8Array,
       name = input instanceof File ? input.name : "",
     ) {
-      this.#status.textContent = "Drawing the score…";
+      // The website's spinner beside the words, while the score is drawn (the first time, its drawing code loads).
+      const spinner = document.createElement("span");
+      spinner.className = "lab-spinner";
+      spinner.setAttribute("aria-hidden", "true");
+      this.#status.replaceChildren(spinner, "Drawing the score…");
       this.#status.classList.remove("lab-bad");
+      this.#status.classList.add("lab-busy");
       try {
         const engine = this.#engine();
         const info = await engine.load(input);
         this.#xml = typeof input === "string" ? input : await sheetText(input);
         this.#fileName = name;
         this.#status.textContent = "";
+        this.#status.classList.remove("lab-busy");
         this.#line = -1;
         this.#view.scrollTop = 0;
         this.#ready(info);
@@ -365,6 +371,7 @@ export function sheet({
         this.#status.textContent = inside
           ? error.message
           : "This file couldn't be drawn as a score. Export it again as MusicXML (.musicxml or .mxl) and try once more.";
+        this.#status.classList.remove("lab-busy");
         this.#status.classList.add("lab-bad");
         throw error;
       }
