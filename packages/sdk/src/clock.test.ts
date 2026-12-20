@@ -307,3 +307,42 @@ describe("jumping to a range while playing (pass 3 T-8)", () => {
     expect(events).toEqual(["stop"]);
   });
 });
+
+describe("stopping", () => {
+  it("drops the beats still due in the look-ahead, so nothing is queued after Stop", async () => {
+    const tone = Tone as unknown as { now: () => number };
+    const c = clock();
+    const heard: number[] = [];
+    const before = transport.repeats.length;
+    c.onBeat(({ time }) => heard.push(time));
+    c.every("4n", ({ time }) => heard.push(time));
+    const [beat, every] = transport.repeats.slice(before);
+    const now = vi.spyOn(tone, "now").mockReturnValue(1000);
+    (transport as unknown as { state: string }).state = "started";
+    c.stop();
+    (transport as unknown as { state: string }).state = "stopped";
+    now.mockRestore();
+    beat!(192 * 5); // before the stop's time (1000)
+    every!(192 * 5);
+    expect(heard).toEqual([]);
+    beat!(192 * 6);
+    every!(192 * 6);
+    expect(heard).toEqual([192 * 6, 192 * 6]);
+  });
+
+  it("starts once when Stop and Start are pressed while the sound is loading", async () => {
+    const c = createClock({
+      cancelScheduled: () => {},
+      unlock: async () => {},
+      click: () => {},
+    } as never);
+    let begun = 0;
+    c.on("start", () => begun++);
+    const first = c.start({ countIn: 1 });
+    c.stop();
+    const second = c.start({ countIn: 1 });
+    await Promise.all([first, second]);
+    expect(begun).toBe(1);
+    c.stop();
+  });
+});
