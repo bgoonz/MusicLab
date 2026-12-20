@@ -1059,6 +1059,166 @@ describe("strummed chords (strums: true)", () => {
   });
 });
 
+describe("strums as a note model hears them (raw notes)", () => {
+  const GM6 = [43, 52, 58, 62];
+  const C = [48, 55, 60, 64];
+  const AM = [57, 60, 64, 69];
+  /**
+   * One strum as a model hears it: each string in two pieces back to back (the attack, then a re-attack
+   * 130 ms later while it rings), the strings a few ms apart. `rings` is how long it sounds in all.
+   */
+  const heard = (
+    time: number,
+    chord: number[],
+    { velocity = 0.8, rings = 0.41, spread = 0.006 } = {},
+  ): Heard[] =>
+    chord.flatMap((midi, i) => {
+      const at = time + i * spread;
+      if (rings <= 0.13) return [{ midi, time: at, duration: rings, velocity }];
+      return [
+        { midi, time: at, duration: 0.12, velocity },
+        {
+          midi,
+          time: at + 0.13,
+          duration: rings - 0.13,
+          velocity: velocity * 0.7,
+        },
+      ];
+    });
+  const every = (count: number, step: number, from = 0) =>
+    Array.from({ length: count }, (_, i) => from + i * step);
+  const options = {
+    layout: "chords" as const,
+    strums: true,
+    meter: { beats: 4, beatType: 4 as const },
+    tempo: 120,
+  };
+  const lower = (notes: Heard[], extra = {}) =>
+    songScore(notes, null, null, { ...options, ...extra }).parts[1]!;
+  const upper = (notes: Heard[], extra = {}) =>
+    songScore(notes, null, null, { ...options, ...extra }).parts[0]!;
+  const starts = (part: ScorePart) => [
+    ...new Set(part.notes.map((n) => n.start)),
+  ];
+  const at = (part: ScorePart, start: number) =>
+    part.notes.filter((n) => n.start === start).map((n) => n.midi);
+  const four = every(16, 0.5).flatMap((t) => heard(t, GM6));
+
+  it("rule 5: a moment in which most of the chord's pitches start is a strum, written as the whole chord", () => {
+    const score = songScore(four, null, null, options);
+    const [high, low] = score.parts as [ScorePart, ScorePart];
+    expect(starts(low)).toEqual(every(16, 12));
+    for (const tick of starts(low)) {
+      expect(at(low, tick)).toEqual([43, 52, 58]);
+      expect(at(high, tick)).toEqual([62]);
+    }
+  });
+
+  it("rule 5: one note of the chord starting alone, as loud as usual, is that note alone (the bass before the strum)", () => {
+    const bar = (b: number): Heard[] => [
+      { midi: 43, time: b * 2, duration: 0.4, velocity: 0.8 },
+      ...heard(b * 2 + 0.5, GM6),
+      ...heard(b * 2 + 1, GM6),
+      ...heard(b * 2 + 1.5, GM6),
+    ];
+    const notes = every(4, 1).flatMap(bar);
+    expect(at(lower(notes), 0)).toEqual([43]);
+    expect(at(upper(notes), 0)).toEqual([]);
+    expect(at(lower(notes), 12)).toEqual([43, 52, 58]);
+  });
+
+  it("rule 6: a strum two sixteenths before a chord change is written with the next chord", () => {
+    // Four bars of C, then Am; the first Am strum is 0.25 s (two sixteenths) before the bar line at 8 s.
+    const notes = [
+      ...every(16, 0.5).flatMap((t) => heard(t, C)),
+      ...heard(7.75, AM),
+      ...every(15, 0.5, 8.5).flatMap((t) => heard(t, AM)),
+    ];
+    const low = lower(notes);
+    const early = starts(low).filter((t) => t > 180 && t < 192);
+    expect(early).toHaveLength(1);
+    expect(at(low, early[0]!)).toEqual([57]);
+    expect(at(upper(notes), early[0]!)).toEqual([60, 64, 69]);
+    expect(low.notes.some((n) => n.start >= early[0]! && n.midi === 48)).toBe(
+      false,
+    );
+  });
+
+  it("rule 7: each strum lasts until the next when its strings ring that long", () => {
+    // 0.5 s apart, ringing 0.38 s: most of the way, so each fills the space to the next.
+    const notes = every(16, 0.5).flatMap((t) => heard(t, GM6));
+    const low = lower(notes);
+    expect(low.notes.every((n) => n.length === 12)).toBe(true);
+  });
+
+  it("rule 7: a rest is written when the strings stop", () => {
+    // A strum on beats 1 and 4, ringing 0.12 s: a rest to beat 4, and one to the bar.
+    const times = every(8, 2).flatMap((b) => [b, b + 1.5]);
+    const notes = times.flatMap((t) => heard(t, GM6, { rings: 0.12 }));
+    const low = lower(notes);
+    expect(starts(low).slice(0, 4)).toEqual([0, 36, 48, 84]);
+    expect(
+      low.notes.filter((n) => n.start === 0).every((n) => n.length <= 12),
+    ).toBe(true);
+    expect(
+      low.notes.filter((n) => n.start === 36).every((n) => n.length <= 12),
+    ).toBe(true);
+  });
+
+  it("rule 7: a chord in which no strum was heard is still written held", () => {
+    // Four bars of strummed Gm6, then Am whose strings come in one by one, 100 ms apart and softly, and ring on.
+    const slow = AM.map((midi, i) => ({
+      midi,
+      time: 8 + i * 0.1,
+      duration: 8,
+      velocity: 0.3,
+    }));
+    const notes = [...four.filter((n) => n.time < 8), ...slow];
+    const low = lower(notes);
+    expect(starts(low).filter((t) => t >= 192)).toEqual([192]);
+    expect(at(low, 192)).toEqual([57]);
+    expect(low.notes.find((n) => n.start === 192)!.length).toBe(192);
+  });
+
+  it("four strums of one chord in a bar are written as four chords, not one held", () => {
+    const low = lower(four);
+    expect(starts(low).filter((t) => t < 48)).toEqual([0, 12, 24, 36]);
+    expect(starts(low)).not.toEqual([0]);
+  });
+
+  it("pieces restarted within 0.2 s of a strum, fewer and softer, are not a second strum", () => {
+    const notes = every(8, 1).flatMap((t) => [
+      ...heard(t, GM6, { rings: 0.12 }),
+      // The model starts three of the ringing strings again 130 ms later, softer.
+      ...GM6.slice(0, 3).map((midi) => ({
+        midi,
+        time: t + 0.13,
+        duration: 0.4,
+        velocity: 0.4,
+      })),
+    ]);
+    const low = lower(notes);
+    expect(starts(low).filter((t) => t < 96)).toEqual([0, 24, 48, 72]);
+  });
+
+  it("known limit: a string picked over ringing strings reads as strums at the picked notes' times", () => {
+    // C struck once and left ringing; then a fingerpicked pattern. Each picked note makes the model start
+    // the ringing pitches again, so they look like strums. (Current behaviour, not the wanted one.)
+    const picked = [0.5, 1, 1.5].flatMap((t, i) => [
+      ...C.slice(0, 3).map((midi) => ({
+        midi,
+        time: t,
+        duration: 0.4,
+        velocity: 0.8,
+      })),
+      { midi: 64, time: t + 0.005 * i, duration: 0.4, velocity: 0.8 },
+    ]);
+    const notes = [...heard(0, C, { rings: 0.4 }), ...picked];
+    const low = lower(notes);
+    expect(starts(low)).toEqual(expect.arrayContaining([0, 12, 24, 36]));
+  });
+});
+
 /** A tiny independent Standard MIDI File reader: tempo changes and note-ons, and ticks as seconds over the tempo map. */
 function readSmf(bytes: Uint8Array) {
   const u32 = (at: number) =>
@@ -1622,5 +1782,34 @@ describe("SongScore.tickAt", () => {
     const score = songScore(swung, null, null, { layout: "line" });
     roundTrip(score, 0, score.bars * 24);
     expect(score.tickAt!(0.333) / TICKS).toBeCloseTo(0.666, 2);
+  });
+
+  it("undoes timeOf across known beats that slow down, and keeps the notes' own seconds", () => {
+    // Forty beats, each 0.4% longer than the one before: the tempo drifts about 15% over the song.
+    const beats = pulse(40, 0.5, (i) => 0.5 * 1.004 ** i);
+    const notes = beats.slice(0, 40).map((time, i) => ({
+      midi: 60 + (i % 5),
+      time: time + 0.01,
+      duration: 0.3,
+      velocity: 0.4 + (i % 4) * 0.1,
+    }));
+    const score = songScore(notes, null, null, {
+      layout: "line",
+      grid: { beats },
+    });
+    roundTrip(score, -score.pickup, score.bars * 48);
+    // The seconds are the recording's, not a fixed tempo's: the last bar starts later than 120 BPM would say.
+    expect(score.timeOf!(score.bars * 48) - score.timeOf!(0)).toBeGreaterThan(
+      score.bars * 2 * 1.05,
+    );
+    const written = score.parts[0]!.notes;
+    expect(written.length).toBe(notes.length);
+    for (const n of written) {
+      const input = notes.find((x) => Math.abs(x.time - n.time!) < 1e-9)!;
+      expect(input).toBeDefined();
+      expect(n.duration).toBeCloseTo(input.duration, 9);
+      expect(n.velocity).toBeCloseTo(input.velocity, 9);
+      expect(score.tickAt!(n.time!)).toBeCloseTo(n.start, 0);
+    }
   });
 });
