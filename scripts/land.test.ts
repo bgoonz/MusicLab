@@ -1,0 +1,179 @@
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { BROWSER, STANDARD } from "./checks.mjs";
+import { checkParts, partsFor } from "./deploy-parts.mjs";
+import { parseArgs, passedRelease } from "./land.mjs";
+
+const sources = new Map([
+  ["apps/web/src/main.tsx", 'import { styles } from "@practice-lab/sdk/styles";'],
+  ["apps/sandbox/src/run.ts", 'import { clock } from "@practice-lab/sdk";'],
+  [
+    "packages/sdk/package.json",
+    JSON.stringify({ name: "@practice-lab/sdk", exports: { ".": "./src/index.ts", "./styles": "./src/styles.ts" } }),
+  ],
+  ["packages/sdk/src/index.ts", 'export * from "./clock";'],
+  ["packages/sdk/src/clock.ts", "export const clock = 1;"],
+  ["packages/sdk/src/styles.ts", "export const styles = 1;"],
+]);
+
+describe("partsFor", () => {
+  const parts = (changed: string[]) => partsFor(changed, sources).parts;
+
+  it("ships each app where its code runs", () => {
+    expect(parts(["apps/web/src/app/Sidebar.tsx"])).toEqual(["app"]);
+    expect(parts(["templates/metronome.html"])).toEqual(["app"]);
+    expect(parts(["apps/sandbox/src/run.ts"])).toEqual(["sandbox"]);
+    expect(parts(["apps/worker/src/app.ts"])).toEqual(["worker"]);
+    expect(parts(["firestore.rules"])).toEqual(["rules"]);
+  });
+
+  it("ships package code to whichever bundles hold it, and the builder's sources to the Worker", () => {
+    expect(parts(["packages/sdk/src/clock.ts"])).toEqual(["sandbox"]);
+    expect(parts(["packages/sdk/src/styles.ts"])).toEqual(["app"]);
+    expect(parts(["packages/sdk/REFERENCE.md"])).toEqual(["worker"]);
+    expect(parts(["packages/generator/src/prompt.ts"])).toEqual(["worker"]);
+    expect(parts(["packages/protocol/src/messages.ts"])).toContain("worker");
+  });
+
+  it("ships nothing for notes, tests and tooling", () => {
+    expect(
+      parts(["docs/rules.md", "HANDOFF.md", "scripts/land.mjs", "tests/e2e/home.spec.ts", "apps/web/src/x.test.ts"]),
+    ).toEqual([]);
+  });
+
+  it("marks live data and paid services as Bryan's", () => {
+    const r = partsFor(["apps/worker/migrations/0025_x.sql", "services/stems/app.py", "apps/worker/src/a.ts"], sources);
+    expect(r.needsBryan).toEqual(["apps/worker/migrations/0025_x.sql", "services/stems/app.py"]);
+    expect(r.parts).toEqual(["worker"]);
+  });
+});
+
+describe("checkParts", () => {
+  it("accepts named parts that cover the change, in any order", () => {
+    expect(checkParts("app,sandbox", ["sandbox", "app"])).toEqual({ parts: ["sandbox", "app"], missing: [] });
+    expect(checkParts("none", [])).toEqual({ parts: [], missing: [] });
+  });
+
+  it("lists what's missing, and refuses an unknown part", () => {
+    expect(checkParts("app", ["sandbox", "app"]).missing).toEqual(["sandbox"]);
+    expect(checkParts("none", ["worker"]).missing).toEqual(["worker"]);
+    expect(checkParts("site", []).error).toContain("not a part: site");
+  });
+});
+
+describe("land's arguments", () => {
+  it("takes the parts, what goes out and Bryan's words", () => {
+    expect(parseArgs(["app", "Card fix"])).toEqual({ parts: "app", what: "Card fix" });
+    expect(parseArgs(["worker", "Notes", "--bryan-ok", "yes, apply 0025"])).toEqual({
+      parts: "worker",
+      what: "Notes",
+      bryanOk: "yes, apply 0025",
+    });
+    expect(parseArgs(["app"])).toHaveProperty("error");
+    expect(parseArgs(["app", "x", "--bryan-ok"])).toHaveProperty("error");
+  });
+});
+
+describe("passedRelease", () => {
+  const key = (c: { name: string }) => "k:" + (c.name.startsWith("browser") ? "browser" : c.name);
+  const pass = (name: string, k = key({ name })) => ({ name, ok: true, key: k });
+  const standard = Object.fromEntries(STANDARD.map((c) => [c.name, pass(c.name)]));
+
+  it("needs the four standard checks and a browser run, full or affected, with today's tools", () => {
+    expect(passedRelease({ ...standard, [BROWSER.name]: pass(BROWSER.name) }, key)).toBe(true);
+    expect(passedRelease({ ...standard, "browser-affected": pass("browser-affected", "k:browser") }, key)).toBe(true);
+    expect(passedRelease(standard, key)).toBe(false);
+    expect(passedRelease({ ...standard, [BROWSER.name]: pass(BROWSER.name, "old tools") }, key)).toBe(false);
+    const { lint: _lint, ...noLint } = standard;
+    expect(passedRelease({ ...noLint, [BROWSER.name]: pass(BROWSER.name) }, key)).toBe(false);
+  });
+});
+
+describe("npm run land, end to end in a scratch repository", () => {
+  // A main checkout and a worktree on a branch; scripts/checks.mjs is a stub that passes unless FAIL exists.
+  const setup = () => {
+    const base = mkdtempSync(join(tmpdir(), "pl-land-"));
+    const main = join(base, "main");
+    const wt = join(base, "wt");
+    const shared = join(base, "shared");
+    const git = (cwd: string, ...args: string[]) =>
+      execFileSync("git", ["-c", "user.name=fixture", "-c", "user.email=test@example.invalid", "-c", "commit.gpgSign=false", ...args], {
+        cwd,
+        encoding: "utf8",
+      }).trim();
+    mkdirSync(join(main, "scripts"), { recursive: true });
+    git(base, "init", "-q", "-b", "main", main);
+    writeFileSync(join(main, "scripts/checks.mjs"), 'import { existsSync } from "node:fs";\nprocess.exit(existsSync("FAIL") ? 1 : 0);\n');
+    writeFileSync(join(main, "a.txt"), "a\n");
+    git(main, "add", ".");
+    git(main, "commit", "-qm", "start");
+    git(main, "worktree", "add", "-q", "-b", "feat", wt);
+    const land = (...args: string[]) =>
+      spawnSync(process.execPath, [join(import.meta.dirname, "land.mjs"), ...args], {
+        cwd: wt,
+        encoding: "utf8",
+        env: { ...process.env, PRACTICE_LAB_SHARED_DIR: shared, PL_LAND_HELD: "" },
+      });
+    return { base, main, wt, git, land };
+  };
+  const made: string[] = [];
+  afterEach(() => {
+    for (const d of made.splice(0)) rmSync(d, { recursive: true, force: true });
+  });
+
+  it("puts the branch on main as one merge commit, main first, and leaves main alone when checks fail", () => {
+    const r = setup();
+    made.push(r.base);
+    // main moves on while the branch works
+    writeFileSync(join(r.main, "m.txt"), "m\n");
+    r.git(r.main, "add", "m.txt");
+    r.git(r.main, "commit", "-qm", "on main");
+    const mainBefore = r.git(r.main, "rev-parse", "HEAD");
+    writeFileSync(join(r.wt, "FAIL"), "");
+    writeFileSync(join(r.wt, "b.txt"), "b\n");
+    r.git(r.wt, "add", "FAIL", "b.txt");
+    r.git(r.wt, "commit", "-qm", "work");
+
+    const failed = r.land("none", "Notes");
+    expect(failed.status, failed.stderr).toBe(1);
+    expect(failed.stderr).toContain("main is untouched");
+    expect(r.git(r.main, "rev-parse", "HEAD")).toBe(mainBefore);
+
+    r.git(r.wt, "rm", "-q", "FAIL");
+    r.git(r.wt, "commit", "-qm", "fix");
+    const ok = r.land("none", "Notes");
+    expect(ok.status, ok.stdout + ok.stderr).toBe(0);
+    const head = r.git(r.main, "rev-parse", "HEAD");
+    expect(r.git(r.main, "log", "-1", "--format=%s")).toBe("Merge branch 'feat': Notes");
+    expect(r.git(r.main, "rev-parse", "HEAD^1")).toBe(mainBefore);
+    expect(r.git(r.wt, "rev-parse", "HEAD")).toBe(head);
+    expect(r.git(r.main, "status", "--porcelain")).toBe("");
+    expect(readFileSync(join(r.main, "b.txt"), "utf8")).toBe("b\n");
+    const logged = readFileSync(join(r.base, "shared/land.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+    expect(logged.map((l) => l.result)).toEqual(["checks-failed", "landed"]);
+  });
+
+  it("refuses parts that don't cover the change before waiting in line, and a conflict without touching main", () => {
+    const r = setup();
+    made.push(r.base);
+    mkdirSync(join(r.wt, "apps/worker/src"), { recursive: true });
+    writeFileSync(join(r.wt, "apps/worker/src/app.ts"), "export {};\n");
+    writeFileSync(join(r.wt, "a.txt"), "branch\n");
+    r.git(r.wt, "add", ".");
+    r.git(r.wt, "commit", "-qm", "worker");
+    const refused = r.land("none", "Worker change");
+    expect(refused.status).toBe(1);
+    expect(refused.stderr).toContain("also needs worker");
+
+    writeFileSync(join(r.main, "a.txt"), "main\n");
+    r.git(r.main, "commit", "-qam", "conflicting");
+    const mainBefore = r.git(r.main, "rev-parse", "HEAD");
+    const conflict = r.land("worker", "Worker change");
+    expect(conflict.status).toBe(1);
+    expect(conflict.stderr).toContain("conflict");
+    expect(r.git(r.main, "rev-parse", "HEAD")).toBe(mainBefore);
+  });
+});
