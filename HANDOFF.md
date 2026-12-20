@@ -25,6 +25,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
   - Your tools link in the Library (T3 Code): `claude/your-tools-in-library`, `~/Developer/pl-your-tools-link`.
   - Template refactor, round 4: `claude/template-refactor-511756`, `.claude/worktrees/fervent-sanderson-6df882`.
   - Song Studio stems screen + private MuScriptor engine (Claude Opus, 20 Dec): `claude/stems-view` then `claude/muscriptor-local`, `~/Developer/pl-stems-view`. MuScriptor stays local-only and off by default (weights CC BY-NC, permission asked of Kyutai 20 Dec).
+  - Test trim (Claude Opus, 20 Dec): `claude/trim-tests`, `~/Developer/pl-trim-tests`. Benches and duplicate tests only in spec files no open branch touches; the rest waits for the template refactor ([report](docs/proposals/test-trim.md) on the branch).
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
