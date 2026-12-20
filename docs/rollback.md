@@ -46,6 +46,7 @@ updated stays updated after a rollback, and that's harmless.
 
 | When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
 |---|---|---|---|---|---|
+| 20 Dec 17:05 UTC | Template round 4: seven tools off the list, reworked templates, automatic sound check, every tool fits a phone | sandbox, app | `6046e9c1` + this row | sandbox `cfd2e22e`, app `cfd2e22e` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
 | 20 Dec 07:01 UTC | Your tools linked from the Library (not the sidebar); Standard Metronome with no flashing and its features on the page, Stop ends ringing notes; mic on every AI prompt | sandbox, worker, app | `8beb70bd` + this row | sandbox `a5b347ad`, worker `55b65ec5`, app `a5b347ad` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
 | 20 Dec 06:53 UTC | Mic on every AI prompt; Customize with AI has its own button on tool pages | app | `dd5db7de` + this row | app `a5b347ad` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
 | 20 Dec 04:29 UTC | Song Studio writes every struck note, and you can tap the beat | sandbox, app | `434d8b14` + this row | sandbox `55b65ec5`, app `85eb20da` | Roll back together or apart: the app sends lines.struck, optional both ways; saved songs gain taps, one, scale in fix, ignored by older code |

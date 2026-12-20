@@ -86,9 +86,9 @@ describe("<lab-timing>", () => {
     changeTiming({ kind: "speaker", measured: false });
     const el = make();
     expect(part(el, ".lab-timing-status").textContent).toBe(
-      "Timing: not measured for these speakers or headphones.",
+      "Timing: not checked on these speakers or headphones.",
     );
-    expect(part(el, ".lab-timing-measure").textContent).toBe("Measure");
+    expect(part(el, ".lab-timing-measure").textContent).toBe("Check timing");
     expect(part(el, ".lab-timing-hint").hidden).toBe(true);
     changeTiming({ kind: "bluetooth" });
     expect(part(el, ".lab-timing-hint").hidden).toBe(false);
@@ -102,7 +102,7 @@ describe("<lab-timing>", () => {
     expect(part(el, ".lab-timing-status").textContent).toBe(
       "Timing: sound arrives 186 ms late on Bluetooth headphones.",
     );
-    expect(part(el, ".lab-timing-measure").textContent).toBe("Measure again");
+    expect(part(el, ".lab-timing-measure").textContent).toBe("Check again");
     expect(part(el, ".lab-timing-hint").hidden).toBe(true);
     changeTiming({ kind: "speaker", offset: -0.01 });
     expect(part(el, ".lab-timing-status").textContent).toBe(

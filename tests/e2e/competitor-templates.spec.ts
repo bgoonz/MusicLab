@@ -346,27 +346,6 @@ for (const [file, rootOf, nameOf, fixedRoot] of [
     const frame = await openTemplate(page, file);
     const sandbox = sandboxFrame(page);
     await page.waitForTimeout(500); // the saved settings finish loading
-    await frame.locator("details#advanced > summary").click();
-    // Opening Advanced makes the tool taller and the app resizes its frame: wait until the frame
-    // and the page around it stop moving, or a click lands where the checkbox was.
-    const iframe = page.locator('iframe[data-testid="tool-iframe"]');
-    const where = async () =>
-      JSON.stringify([
-        await iframe.boundingBox(),
-        await frame.locator("#fixed").boundingBox(),
-      ]);
-    let last = "";
-    await expect
-      .poll(
-        async () => {
-          const now = await where();
-          const same = now === last;
-          last = now;
-          return same;
-        },
-        { intervals: [250] },
-      )
-      .toBe(true);
     await frame.locator("#fixed").check();
     await frame.locator("#auto").check();
     await frame.locator("#start").click();

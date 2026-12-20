@@ -4,16 +4,20 @@ import {
   TEMPLATE_STATUS_COLLECTION,
   TEMPLATE_STATUS_DOC,
   parseTemplateStatus,
+  templateIsExample,
   templateListed,
   templateState,
   withTemplateState,
+  type StoredTemplateState,
   type TemplateState,
   type TemplateStatus,
 } from "../../../../templates/catalog-status";
 
 export {
+  templateIsExample,
   templateListed,
   templateState,
+  type StoredTemplateState,
   type TemplateState,
   type TemplateStatus,
 };
@@ -88,7 +92,7 @@ export function followTemplateStatus(loadDb: () => Promise<Firestore>) {
 export async function setTemplateState(
   db: Firestore,
   file: string,
-  state: TemplateState,
+  state: StoredTemplateState,
 ): Promise<TemplateStatus> {
   const { doc, runTransaction } = await import("firebase/firestore");
   const ref = doc(db, TEMPLATE_STATUS_COLLECTION, TEMPLATE_STATUS_DOC);

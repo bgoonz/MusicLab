@@ -301,6 +301,11 @@ test("tools in the library can be published straight from their card", async ({
   await card.getByTestId("card-publish").click();
   // The card opens the tool page's one Publish form (U2).
   await expect(page).toHaveURL(/\/t\/card-drill-abc123#publish$/);
+  // The same form as ⋯ › Publish: name, category, instrument and level.
+  await expect(page.getByTestId("publish-name")).toBeVisible();
+  await expect(page.getByTestId("publish-category")).toBeVisible();
+  await expect(page.getByTestId("publish-instrument")).toBeVisible();
+  await expect(page.getByTestId("publish-level")).toBeVisible();
   await page.getByTestId("confirm-publish").click();
   await expect(page.getByTestId("publish-panel")).toContainText("Published");
   await page.goto("/tools");

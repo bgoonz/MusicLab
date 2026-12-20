@@ -13,7 +13,7 @@ import { status, toolFrame } from "./helpers";
  * One stave on its own (Bryan, 10 December: "If there are multiple staves I should be able to click one
  * that I want to isolate. Then it should hide the rest while still playing their audio."). Tapping a stave
  * draws only it; every part's notes are still sent to the sound, and the cursor and loop carry on. A tap
- * on it again, Show all staves, or the Show list under Practice options brings the rest back.
+ * on it again, Show all staves, or the Show list in Settings brings the rest back.
  */
 
 const library = (file: string) =>
@@ -47,7 +47,7 @@ async function openScore(
       return note(midi, seconds, time, options);
     };
   });
-  await view.locator('lab-sheet input[type="file"]').setInputFiles(file);
+  await view.locator("#file").setInputFiles(file);
   await expect(sheet.locator("svg").first()).toBeVisible({ timeout: 20_000 });
   return {
     view,
@@ -60,8 +60,7 @@ async function openScore(
 /**
  * Tap the `index`th stave (top to bottom) of the score's first line, on its first bar. OpenSheetMusicDisplay
  * doesn't draw staves in that order, so it's found by where it is. The tap is sent at that point on the
- * screen (the score works out the stave from it); a pointer click would land on the sticky Practice
- * options bar when the frame scrolls under it.
+ * screen (the score works out the stave from it), wherever its box is scrolled to.
  */
 async function tapStave(score: Locator, index: number) {
   await score
@@ -87,13 +86,6 @@ async function tapStave(score: Locator, index: number) {
     }, index);
 }
 
-/** The Practice options (folded on a phone). */
-async function options(sheet: ReturnType<Frame["locator"]>) {
-  const more = sheet.locator(".lab-sheet-more");
-  if ((await more.getAttribute("open")) === null)
-    await more.locator("summary").click();
-}
-
 test("a quartet: tap a stave to show it alone while all four parts play on, then show them all again", async ({
   page,
 }) => {
@@ -107,18 +99,19 @@ test("a quartet: tap a stave to show it alone while all four parts play on, then
   ).toBeHidden();
 
   // Play two bars round and round, quickly.
-  await options(sheet);
-  await sheet.getByLabel("Last bar").fill("2");
-  await sheet.getByLabel("Last bar").press("Enter");
-  await sheet.getByRole("checkbox", { name: "Count-in" }).uncheck();
-  await sheet.getByRole("checkbox", { name: "Loop" }).check();
-  await sheet.getByRole("button", { name: "Play" }).press("Enter");
+  await view.locator("#advanced summary").press("Enter");
+  await view.getByLabel("Count-in").uncheck();
+  await view.getByRole("button", { name: "Loop bars" }).press("Enter");
+  await view.getByLabel("Last bar").fill("2");
+  await view.getByLabel("Last bar").press("Enter");
+  await view.locator("#play button").press("Enter");
   await expect(sheet).toHaveAttribute("playing", "");
   await expect(sheet).toHaveAttribute("data-bar", /\d/);
 
-  // Tap the first violin's stave: only it is drawn, and it keeps playing.
+  // While it loops a tap is for the loop's bars, so one stave is shown from Settings: only it is drawn,
+  // and it keeps playing.
   const firstStaves = await sheet.locator("svg g.vf-stave").count();
-  await tapStave(sheet, 0);
+  await view.locator("#show").selectOption({ label: "Violin I" });
   await expect(sheet).toHaveAttribute("isolated", "");
   await expect.poll(staves).toBe(1);
   expect(await sheet.locator("svg g.vf-stave").count()).toBeLessThan(
@@ -127,13 +120,13 @@ test("a quartet: tap a stave to show it alone while all four parts play on, then
   await expect(
     sheet.getByRole("button", { name: "Show all staves" }),
   ).toBeVisible();
-  await expect(sheet.locator('[data-f="show"]')).toHaveValue("0");
+  await expect(view.locator("#show")).toHaveValue("0.0");
   await expect(sheet).toHaveAttribute("playing", "");
 
   // Every part still sounds: the cello's D3 (the lowest note of each chord) and the first violin's high notes
   // are both sent after the change, and the cursor carries on round the loop.
   const before = (await notes()).length;
-  await expect(sheet.locator('[data-f="where"]')).toContainText("pass", {
+  await expect(view.locator("#now")).toContainText("pass", {
     timeout: 15_000,
   });
   await expect
@@ -141,44 +134,46 @@ test("a quartet: tap a stave to show it alone while all four parts play on, then
     .toEqual(expect.arrayContaining([50]));
   const after = (await notes()).slice(before);
   expect(after.some((midi) => midi >= 67)).toBe(true);
-  await expect(sheet.locator('[data-f="speedLabel"]')).toHaveText("100%");
+  await expect(view.locator("#rate")).toHaveValue("100");
 
-  // The same stave again: all four back, still playing.
+  // Playing straight on, a tap on a stave shows it alone; the same stave again, all four, still playing.
+  await view.getByRole("button", { name: "Show all staves" }).press("Enter");
+  await view.getByRole("button", { name: "Loop bars" }).press("Enter");
+  await expect(sheet).toHaveAttribute("playing", "");
+  await tapStave(sheet, 0);
+  await expect(sheet).toHaveAttribute("isolated", "");
+  await expect(sheet).toHaveAttribute("playing", "");
   await tapStave(sheet, 0);
   await expect(sheet).not.toHaveAttribute("isolated", "");
   await expect.poll(staves).toBe(4);
   await expect(sheet).toHaveAttribute("playing", "");
 
   // From the Show list, then the Show all staves button.
-  await sheet.locator('[data-f="show"]').selectOption({ label: "Viola" });
+  await view.locator("#show").selectOption({ label: "Viola" });
   await expect(sheet).toHaveAttribute("isolated", "");
   await expect.poll(staves).toBe(1);
   await sheet.getByRole("button", { name: "Show all staves" }).press("Enter");
   await expect(sheet).not.toHaveAttribute("isolated", "");
   await expect.poll(staves).toBe(4);
-  await expect(sheet.locator('[data-f="show"]')).toHaveValue("all");
+  await expect(view.locator("#show")).toHaveValue("");
 
   // Kept with the score: shown alone again next time.
-  await sheet.locator('[data-f="show"]').selectOption({ label: "Cello" });
-  await sheet.getByRole("button", { name: "Stop" }).press("Enter");
+  await view.locator("#show").selectOption({ label: "Cello" });
+  await view.locator("#play button").press("Enter");
   await page.waitForTimeout(600); // the score's settings are kept after a short pause
   await page.reload();
   await expect(status(page)).toHaveText("running");
   const again = toolFrame(page).locator("lab-sheet");
-  await expect(toolFrame(page).locator("#note")).toContainText(
-    "from last time",
-    { timeout: 20_000 },
-  );
+  await toolFrame(page).locator("#scores .lab-shelf-open").press("Enter");
   await expect(again).toHaveAttribute("isolated", "");
   await expect(again).toHaveAttribute("data-staves", "1");
-  await expect(again.locator('[data-f="show"]')).toHaveValue("3");
-  void view;
+  await expect(toolFrame(page).locator("#show")).toHaveValue("3.0");
 });
 
 test("a piano grand staff: tap one hand's stave to show it alone, again to show both", async ({
   page,
 }) => {
-  const { sheet, staves } = await openScore(
+  const { view, sheet, staves } = await openScore(
     page,
     library("bach-invention-4-piano.musicxml"),
   );
@@ -187,9 +182,8 @@ test("a piano grand staff: tap one hand's stave to show it alone, again to show 
   await tapStave(sheet, 1);
   await expect(sheet).toHaveAttribute("isolated", "");
   await expect.poll(staves).toBe(1);
-  await expect(sheet.locator('[data-f="show"]')).toHaveValue("0.1");
-  // A one-part score has no "both staves" choice: that is all of it.
-  await expect(sheet.locator('[data-f="show"] option')).toHaveText([
+  await expect(view.locator("#show")).toHaveValue("0.1");
+  await expect(view.locator("#show option")).toHaveText([
     "All staves",
     /upper staff/,
     /lower staff/,
@@ -200,14 +194,16 @@ test("a piano grand staff: tap one hand's stave to show it alone, again to show 
 });
 
 test("one-stave scores have nothing to isolate", async ({ page }) => {
-  const { sheet } = await openScore(
+  const { view, sheet } = await openScore(
     page,
     library("soldiers-joy-fiddle.musicxml"),
   );
   await expect(sheet).toHaveAttribute("data-staves", "1");
   await tapStave(sheet, 0);
   await expect(sheet).not.toHaveAttribute("isolated", "");
-  await expect(sheet.locator('[data-f="show"]')).toBeHidden();
+  await view.locator("#advanced summary").press("Enter");
+  await expect(view.getByLabel("Count-in")).toBeVisible();
+  await expect(view.locator("#show")).toBeHidden();
 });
 
 /** A guitar part written twice, as notation over tab: one part, two staves. */
@@ -233,7 +229,7 @@ function guitarWithTab() {
 test("a guitar part with notation and tab: either stave shows alone", async ({
   page,
 }) => {
-  const { sheet, staves } = await openScore(page, {
+  const { view, sheet, staves } = await openScore(page, {
     name: "guitar-and-tab.musicxml",
     mimeType: "application/vnd.recordare.musicxml+xml",
     buffer: Buffer.from(guitarWithTab()),
@@ -242,7 +238,9 @@ test("a guitar part with notation and tab: either stave shows alone", async ({
   await tapStave(sheet, 1);
   await expect(sheet).toHaveAttribute("isolated", "");
   await expect.poll(staves).toBe(1);
-  await expect(sheet.locator('[data-f="show"]')).toHaveValue("0.1");
+  await expect(view.locator("#show")).toHaveValue("0.1");
+  // Notation and tab are the same notes twice, not two hands to switch off.
+  await expect(view.locator("#parts")).toBeHidden();
   await sheet.getByRole("button", { name: "Show all staves" }).press("Enter");
   await expect.poll(staves).toBe(2);
 });

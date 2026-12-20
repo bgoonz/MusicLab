@@ -226,7 +226,7 @@ describe("routines", () => {
           },
         ),
       ),
-    ).toEqual({ read: "intervals", race: "20q", clef: "bass" });
+    ).toEqual({ read: "intervals", challenge: "20q", clef: "bass" });
     expect(
       drillSettings(
         newDrill({ kind: "template", file: "chord-reader" }, "Chords", 5, null),
@@ -288,15 +288,12 @@ describe("routines", () => {
       }),
     ).toEqual({
       read: "scales",
-      race: "20q",
       scaleTypes: "modes",
       scaleDirection: "down",
+      challenge: "20q", // gone from the Reader: opening the tool drops it
       clef: "bass",
     });
-    expect(drill("scale-reader", null)).toEqual({
-      read: "scales",
-      race: "60s",
-    });
+    expect(drill("scale-reader", null)).toEqual({ read: "scales" });
     // The Ear Trainer: Chord Quality's "mode" (how the chord is played) is "chordPlay" now.
     expect(
       drill("chord-quality-ear", {
@@ -355,7 +352,7 @@ describe("routines", () => {
       passage: "ode",
       hand: "left",
       waitMode: "time",
-      waitOctaves: false,
+      octaves: false,
       input: "keys",
     });
   });

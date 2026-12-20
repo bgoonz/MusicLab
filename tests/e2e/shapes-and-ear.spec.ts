@@ -196,3 +196,160 @@ test("keyboard shapes: a challenge locks the mode and Name it / Build it, and sa
   await expect(note).toBeHidden();
   await expect(frame.locator('[data-direction="build"]')).toBeEnabled();
 });
+
+// Template reduction round 2 (docs/plans/template-reduction-2.md): Fretboard Finder became Fretboard Shapes'
+// Find notes mode on 11 December 2026. Every mode is one press away, switching leaves no errors, the old tool's
+// saved progress comes into its mode, and the old public address opens it.
+
+/** Opens a template in the workshop and waits for it to run. */
+async function openWorkshop(page: Page, file: string) {
+  await page.goto(`/templates/${file}/edit`);
+  await expect(status(page)).toHaveText("running", { timeout: 20_000 });
+  return toolFrame(page);
+}
+
+/** Open a template in the workshop, where the tests can reach the tool's own script. */
+async function openTemplate(page: Page, file: string, title: string) {
+  await page.goto(`/templates/${file}/edit`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+  await expect(status(page)).toHaveText("running");
+  return toolFrame(page);
+}
+
+const sandboxFrame = (page: Page) =>
+  page.frames().find((f) => f.url().includes("/run"))!;
+
+/** The mode switch's button for `mode`. */
+const modeButton = (page: Page, mode: string) =>
+  toolFrame(page).locator(`[data-switch="${mode}"]`);
+
+async function choose(page: Page, mode: string) {
+  await modeButton(page, mode).press("Enter");
+  await expect(modeButton(page, mode)).toHaveAttribute("aria-pressed", "true");
+}
+
+/** Settings as a shared link carries them (tool/settings-link.ts), the way the old addresses redirect. */
+const settingsParam = (values: Record<string, unknown>) =>
+  Buffer.from(JSON.stringify(values))
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+
+/** Open the Advanced section (retrying, in case the tool was still starting when first clicked). */
+async function openAdvanced(frame: ReturnType<typeof toolFrame>) {
+  const details = frame.locator("#advanced");
+  await expect(async () => {
+    if ((await details.getAttribute("open")) === null)
+      await details.locator("summary").click();
+    await expect(details).toHaveAttribute("open", "", { timeout: 1_000 });
+  }).toPass();
+}
+
+test.describe("Fretboard Shapes with Find notes (Fretboard Finder until 11 December 2026)", () => {
+  test("both modes are one press away, switching back and forth leaves no errors, and Fretboard Finder's saved progress comes into Find notes", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.evaluate(() =>
+      localStorage.setItem(
+        "practice-lab:progress:fretboard-finder",
+        JSON.stringify({ best: 11 }),
+      ),
+    );
+    const frame = await openWorkshop(page, "fretboard-shapes");
+    await expect(modeButton(page, "shapes")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(frame.locator("lab-fretboard .lab-fret.active")).toHaveCount(
+      2,
+    );
+    await choose(page, "finder");
+    await expect(frame.locator("#best")).toHaveText("11");
+    await expect(frame.locator("#feedback")).toHaveText("What note is this?");
+    await expect(frame.locator("#names button")).toHaveCount(12);
+    await expect(frame.locator("#mode-find")).toBeVisible();
+    await choose(page, "shapes");
+    await expect(frame.locator("#qualities")).toBeVisible();
+    await expect(frame.locator("#mode-find")).toHaveCount(0);
+    await choose(page, "finder");
+    await expect(frame.locator("#names button")).toHaveCount(12);
+    await openCode(page);
+    await expect(consolePanel(page).locator("li.error")).toHaveCount(0);
+  });
+
+  // From the reading group's friction pass: the finder opens on the question, the neck and the answers, and
+  // the whole neck fits a phone (the sweeps check its width in finder mode).
+  test.describe(() => {
+    test.use({ viewport: { width: 1280, height: 800 } });
+
+    test("the old address opens Find notes on the question, the neck and the answers, and the whole neck fits a phone", async ({
+      page,
+    }) => {
+      // The old addresses, guitar-fretboard-notes among them, redirect here (firebase.json).
+      await page.goto(
+        `/practice/guitar-fretboard-intervals-chords?settings=${settingsParam({ tool: "finder", finderFrets: 7 })}`,
+      );
+      const frame = toolFrame(page);
+      await expect(modeButton(page, "finder")).toHaveAttribute(
+        "aria-pressed",
+        "true",
+        { timeout: 20_000 },
+      );
+      await expect(frame.locator("#names button")).toHaveCount(12);
+      await expect(frame.locator("#feedback")).toHaveText("What note is this?");
+      await expect(frame.locator("#feedback")).toBeInViewport();
+      await expect(frame.locator("#names button").first()).toBeInViewport({
+        ratio: 1,
+      });
+      await expect(frame.locator("#advanced")).not.toHaveAttribute("open", "");
+      await expect(frame.locator("#maxFret")).toBeHidden();
+      // On a phone: the whole neck, with the twelfth fret on screen.
+      await page.setViewportSize({ width: 390, height: 844 });
+      const neck = frame.locator("#neck");
+      await expect(neck.locator(".lab-fret")).toHaveCount(78);
+      // The neck doesn't scroll inside itself (the page's own width is the phone sweep's).
+      await expect
+        .poll(() => neck.evaluate((el) => el.scrollWidth - el.clientWidth))
+        .toBeLessThanOrEqual(1);
+      await expect(
+        neck.locator('.lab-fret[data-string="5"][data-fret="12"]'),
+      ).toBeInViewport();
+    });
+  });
+
+  test("the fretboard finder waits for Next after a wrong answer", async ({
+    page,
+  }) => {
+    const frame = await openTemplate(
+      page,
+      "fretboard-shapes",
+      "Fretboard Shapes",
+    );
+    await frame.locator('[data-switch="finder"]').press("Enter");
+    const sandbox = sandboxFrame(page);
+    await expect(frame.locator("#feedback")).toHaveText("What note is this?");
+    const right = (await sandbox.evaluate(
+      "NAMES[current.midi % 12]",
+    )) as string;
+    await frame
+      .locator("#names button")
+      .filter({ hasNotText: new RegExp(`^${right.replace("#", "\\#")}$`) })
+      .first()
+      .click();
+    await expect(frame.locator("#feedback")).toHaveText(
+      `Not quite. It's ${right}. Here is every ${right} on the neck.`,
+    );
+    await page.waitForTimeout(3_000);
+    await expect(frame.locator("#feedback")).toContainText(
+      `Not quite. It's ${right}`,
+    );
+    await frame.locator("#next").click();
+    await expect(frame.locator("#feedback")).toHaveText("What note is this?");
+    await expect(frame.locator("#next")).toBeHidden();
+    // The fret range is under Advanced and still asks only within it.
+    await openAdvanced(frame);
+    await expect(frame.locator("#maxFret")).toBeVisible();
+  });
+});

@@ -5,15 +5,14 @@ import { rawSettingsParam, withSettingsParam } from "./settings-link";
 
 /** The templates each template may open with lab.openTool: its partner, and no other. */
 const PARTNERS: Readonly<Record<string, readonly string[]>> = {
-  "note-reader": ["staff-writer"],
   "staff-writer": ["note-reader"],
   // Loop a Passage's chord chart opens in Chord Play-Along as its progression (Task 11).
   "video-loop-practice": ["chord-play-along"],
 };
 
 /**
- * lab.openTool, for a built-in template's own pages: Staff Reader and Staff Writer open each other on the
- * same subject and clef (docs/plans/template-reduction-2.md, Task 9). A public practice page opens the
+ * lab.openTool, for a built-in template's own pages: Staff Writer opens Staff Reader on the same subject and
+ * clef (docs/plans/template-reduction-2.md, Task 9; not the other way since Staff Writer left the list). A public practice page opens the
  * other's practice page; a template page (/templates/…) opens the other's template page. The settings go
  * as a shared settings link, so the page says so and offers the musician's own.
  */

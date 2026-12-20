@@ -455,7 +455,7 @@ recorded loop.
   0.005, before make-up gain: `inputPeak`), too loud (0.98 or more), the microphone late, or the quiet
   trimmed.
 - **B3. Overdub timing under Advanced:** "Overdub timing: measured, 38 ms" or "not measured on this
-  device", with **Measure** (8 clicks from the speaker). The Looper now has the `"microphone"` permission
+  device", with **Measure** (8 clicks from the speaker; since 19 December the sound check's chirps). The Looper now has the `"microphone"` permission
   for it.
 - **B4. Wireless headphones:** once a visit, before the first overdub, when the output's name says
   AirPods, Bluetooth, Buds or wireless: "Wireless headphones add a delay the app can't see, so overdubs can

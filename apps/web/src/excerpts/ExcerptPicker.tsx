@@ -1,5 +1,5 @@
-import type { Excerpt } from "@practice-lab/protocol";
-import { useEffect, useRef, useState } from "react";
+import { LIMITS_EXCERPT, type Excerpt } from "@practice-lab/protocol";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { useServices } from "../app/services";
 import { classes } from "../app/classes";
 import {
@@ -72,6 +72,12 @@ D|-2-------|---------|
 A|-0-------|---------|
 E|---------|---------|`;
 
+/** Opens a score file chosen in the tool, as Import does; rejects with words for the musician. */
+export type PassageFileOpener = (file: File) => Promise<void>;
+
+/** A file with one part and no more bars than this, opened from the tool, is used whole, with no form to confirm. */
+const WHOLE_FILE_BARS = 32;
+
 /**
  * Pick the passage of real music a tool works with (tools with "excerpt": true): one of your
  * imported excerpts, or import a file (MusicXML, Guitar Pro or text tab), paste text tab or open
@@ -81,9 +87,12 @@ E|---------|---------|`;
 export function ExcerptPicker({
   toolKey,
   onChange,
+  opener,
 }: {
   toolKey: string;
   onChange: (excerpt: Excerpt | null) => void;
+  /** Filled with a way to open a file from outside (the tool's own "Open a file"). */
+  opener?: RefObject<PassageFileOpener | null>;
 }) {
   const { confirm, dialog } = useConfirm();
   const { excerpts } = useServices();
@@ -100,6 +109,7 @@ export function ExcerptPicker({
   const [library, setLibrary] = useState<LibraryEntry[] | null>(null);
   const [libraryPick, setLibraryPick] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
+  const card = useRef<HTMLDivElement>(null);
   const latest = useRef(onChange);
   latest.current = onChange;
 
@@ -144,15 +154,41 @@ export function ExcerptPicker({
   }
 
   function startEditing(score: ParsedScore, fileName: string) {
-    setEditing({
-      mode: "new",
-      score,
-      fileName,
-      part: 0,
-      ...firstBars(score.parts[0]!),
-      title: null,
-    });
+    setEditing(newPassage(score, fileName));
   }
+
+  // The tool's own "Open a file": a short file with one part is used as it is (Change bars is there after);
+  // otherwise the form above the tool asks for the part and bars. Errors are the tool's to show.
+  useEffect(() => {
+    if (!opener) return;
+    opener.current = async (file) => {
+      setError(null);
+      setPasting(false);
+      setBrowsing(false);
+      setBusy(true);
+      try {
+        const score = await readScoreFile(file);
+        const part = score.parts[0]!;
+        const bars = part.measures.length;
+        const passage = newPassage(score, file.name);
+        if (
+          score.parts.length === 1 &&
+          bars <= WHOLE_FILE_BARS &&
+          part.notes.length <= LIMITS_EXCERPT.notes
+        )
+          return await keep({ ...passage, from: 0, to: bars - 1 });
+        setEditing(passage);
+        requestAnimationFrame(() =>
+          card.current?.scrollIntoView({ block: "nearest" }),
+        );
+      } finally {
+        setBusy(false);
+      }
+    };
+    return () => {
+      opener.current = null;
+    };
+  });
 
   async function onFile(file: File | undefined) {
     if (fileInput.current) fileInput.current.value = "";
@@ -174,10 +210,7 @@ export function ExcerptPicker({
       ? editing.score.parts[editing.part]!
       : editing.record.source
     : null;
-  const defaultTitle =
-    editing?.mode === "new" && editingPart
-      ? `${editing.score.title}, ${barsLabel({ source: editingPart, from: editing.from, to: editing.to })}`
-      : "";
+  const defaultTitle = editing?.mode === "new" ? passageTitle(editing) : "";
   const noteCount =
     editing && editingPart
       ? editingPart.notes.filter(
@@ -233,36 +266,42 @@ export function ExcerptPicker({
     }
   }
 
+  /** Save the passage, choose it for the tool and close the form. */
+  async function keep(passage: Editing) {
+    const { from, to } = passage;
+    const record =
+      passage.mode === "new"
+        ? newExcerptRecord("", {
+            title: passage.title ?? passageTitle(passage),
+            pieceTitle: passage.score.title,
+            fileName: passage.fileName,
+            part: passage.score.parts[passage.part]!,
+            from,
+            to,
+          })
+        : {
+            ...passage.record,
+            title:
+              passage.title.trim().slice(0, 120) || passage.record.pieceTitle,
+            from,
+            to,
+          };
+    toExcerpt(record); // check it fits before saving
+    const saved = await excerpts.save(record);
+    setRecords((list) => [
+      saved,
+      ...(list ?? []).filter((r) => r.id !== saved.id),
+    ]);
+    choose(saved.id);
+    setEditing(null);
+  }
+
   async function save() {
-    if (!editing || !editingPart) return;
+    if (!editing) return;
     setError(null);
     setBusy(true);
     try {
-      const record =
-        editing.mode === "new"
-          ? newExcerptRecord("", {
-              title: editing.title ?? defaultTitle,
-              pieceTitle: editing.score.title,
-              fileName: editing.fileName,
-              part: editingPart,
-              from: editing.from,
-              to: editing.to,
-            })
-          : {
-              ...editing.record,
-              title:
-                editing.title.trim().slice(0, 120) || editing.record.pieceTitle,
-              from: editing.from,
-              to: editing.to,
-            };
-      toExcerpt(record); // check it fits before saving
-      const saved = await excerpts.save(record);
-      setRecords((list) => [
-        saved,
-        ...(list ?? []).filter((r) => r.id !== saved.id),
-      ]);
-      choose(saved.id);
-      setEditing(null);
+      await keep(editing);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -292,6 +331,7 @@ export function ExcerptPicker({
 
   return (
     <Card
+      ref={card}
       as="section"
       pad="sm"
       className={c("excerpt-picker")}
@@ -640,6 +680,22 @@ export function ExcerptPicker({
     </Card>
   );
 }
+
+type NewPassage = Extract<Editing, { mode: "new" }>;
+
+/** A file just read, with its first part and first bars chosen. */
+const newPassage = (score: ParsedScore, fileName: string): NewPassage => ({
+  mode: "new",
+  score,
+  fileName,
+  part: 0,
+  ...firstBars(score.parts[0]!),
+  title: null,
+});
+
+/** "Minuet, bars 1–8". */
+const passageTitle = ({ score, part, from, to }: NewPassage) =>
+  `${score.title}, ${barsLabel({ source: score.parts[part]!, from, to })}`;
 
 /** Up to eight bars starting at the part's first note (a score often opens with empty bars). */
 function firstBars(part: ParsedPart): { from: number; to: number } {

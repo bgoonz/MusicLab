@@ -6,6 +6,7 @@ import {
   stepRange,
   timeSteps,
   type Step,
+  type StepNote,
   type TimedStep,
 } from "./sheet-timing";
 import {
@@ -100,12 +101,31 @@ export interface SheetInfo {
   bpm: number;
 }
 
+/** One bar as drawn, in pixels from the top left of everything in the container (scrolled or not). */
+export interface SheetBar {
+  /** Bars it stands for, from 1: the same bar twice, or the first and last bar of a joined rest. */
+  from: number;
+  to: number;
+  /** Its line of music, from 0. */
+  line: number;
+  left: number;
+  right: number;
+  /** The staves, with a little room around them. */
+  top: number;
+  bottom: number;
+  /** The whole line, with what's written above and below the staves. */
+  lineTop: number;
+  lineBottom: number;
+}
+
 export interface SheetOptions {
   voice: SheetVoice;
   /** Colour of the notes and text. Default near-black. */
   ink?: string;
   /** Colour of the notes playing (their heads, stems and flags). */
   cursor?: string;
+  /** Draw the title over the music. Default true; false where the page already shows it. */
+  title?: boolean;
   /** Colour of the paper in the "pages" layout. Default white. */
   paper?: string;
   /** Each time the cursor moves: its box relative to the container, and the bar. */
@@ -162,8 +182,9 @@ export interface Sheet {
     >,
   ): void;
   stop(): void;
-  mute(part: number, muted?: boolean): void;
-  isMuted(part: number): boolean;
+  /** Silence a part, or only one stave of it (`staff` from 0: a piano's left hand is 1). */
+  mute(part: number, muted?: boolean, staff?: number): void;
+  isMuted(part: number, staff?: number): boolean;
   /**
    * Show only one part (`{ part }`) or one stave of it (`{ part, staff }`, staff from 0), or every stave
    * again (null). Only the drawing changes: every part still plays, and playing, the cursor, the loop and
@@ -179,14 +200,21 @@ export interface Sheet {
     clientX: number,
     clientY: number,
   ): { part: number; staff: number } | null;
+  /** Where every bar is drawn, in order. */
+  drawnBars(): SheetBar[];
+  /** The bar drawn at a point on the screen (client pixels), or null off the music. */
+  barAt(clientX: number, clientY: number): SheetBar | null;
+  /** Shade bars `from`–`to` (from 1) until it's called again; null for none. Kept when the score redraws. */
+  markBars(range: { from: number; to: number } | null): void;
   /**
-   * Wait mode: the cursor stops on each note until it's played (`played(midi)`), with no clock.
-   * It waits for the parts in `parts` (indexes), or every part. Returns false without a score.
+   * Wait mode: the cursor stops on each note until it's played (`played(midi)`), with no clock. It waits
+   * for the parts in `parts` (indexes) or the staves in `staves`, or every part. Returns false without a score.
    */
   wait(options?: {
     from?: number;
     to?: number;
     parts?: number[];
+    staves?: { part: number; staff: number }[];
     loop?: boolean;
   }): boolean;
   readonly waiting: boolean;
@@ -232,7 +260,12 @@ export function createSheet(
   let zoom = 1;
   let layout: SheetLayout = "scroll";
   let drawnWidth = 0;
-  const muted = new Set<number>();
+  /** Muted parts ("0") and staves ("0.1"). */
+  const muted = new Set<string>();
+  const muteKey = (part: number, staff?: number) =>
+    staff === undefined ? String(part) : `${part}.${staff}`;
+  let marked: { from: number; to: number } | null = null;
+  let marks: HTMLElement | null = null;
   let isolated: SheetIsolation | null = null;
   /** The score's own visibility as loaded (a part or voice the file hides stays hidden). */
   let shownAsLoaded: { voices: boolean[]; staves: boolean[] }[] = [];
@@ -250,6 +283,8 @@ export function createSheet(
 
   // Playback state.
   let playing = false;
+  /** Counts play() and stop(): a play() whose sounds were still loading when Stop was pressed never starts. */
+  let run = 0;
   let timer: ReturnType<typeof setInterval> | null = null;
   let frame = 0;
   let cursorIndex = 0;
@@ -264,7 +299,8 @@ export function createSheet(
     first: number;
     end: number;
     index: number;
-    parts: Set<number> | null;
+    /** The notes waited for, by part or stave (muteKey), or null for all of them. */
+    keys: Set<string> | null;
     loop: boolean;
     pass: number;
     got: Set<number>;
@@ -280,7 +316,7 @@ export function createSheet(
       // Redrawn here instead (watchWidth), so the scale follows the width too.
       autoResize: false,
       backend: "svg",
-      drawTitle: true,
+      drawTitle: options.title ?? true,
       drawingParameters: "compacttight",
       defaultColorMusic: ink,
       defaultColorLabel: ink,
@@ -323,6 +359,7 @@ export function createSheet(
     osmd.zoom = zoom * sheetScale(layout, drawnWidth);
     osmd.render();
     relight();
+    drawMarks();
     if (playing || waitState) {
       try {
         osmd.cursor.update();
@@ -392,9 +429,18 @@ export function createSheet(
           // OpenSheetMusicDisplay counts half tones from C0 = 0 an octave low: middle C is 48. A part written
           // away from how it sounds (MusicXML <transpose>: a guitar or a bass guitar an octave up, a
           // clarinet in B flat) plays as it sounds.
-          const sounds =
+          const transpose =
             note.ParentStaff.ParentInstrument.PlaybackTranspose || 0;
-          notes.push({ midi: note.halfTone + 12 + sounds, length, part });
+          const staff = Math.max(
+            0,
+            instruments[part]?.Staves.indexOf(note.ParentStaff) ?? 0,
+          );
+          notes.push({
+            midi: note.halfTone + 12 + transpose,
+            length,
+            part,
+            staff,
+          });
         }
       }
       const at = iterator.CurrentEnrolledTimestamp.RealValue;
@@ -465,13 +511,106 @@ export function createSheet(
     return osmd?.Sheet.SourceMeasures[measure]?.Duration.RealValue ?? 1;
   }
 
+  /** Whether a set of parts and staves holds this note. */
+  const hasNote = (keys: Set<string>, note: StepNote) =>
+    keys.has(muteKey(note.part)) || keys.has(muteKey(note.part, note.staff));
+
+  /** Every bar drawn, in container pixels. Measured each time: it's asked for on a tap and once a line. */
+  function drawnBars(): SheetBar[] {
+    if (!osmd || !info) return [];
+    const unit = 10 * osmd.zoom;
+    const outer = container.getBoundingClientRect();
+    const list: SheetBar[] = [];
+    let line = 0;
+    (osmd.GraphicSheet?.MusicPages ?? []).forEach((page, p) => {
+      const svg = (
+        osmd!.Drawer?.Backends?.[p] as
+          | { getSvgElement?(): SVGElement }
+          | undefined
+      )?.getSvgElement?.();
+      if (!svg) return;
+      const box = svg.getBoundingClientRect();
+      const x =
+        box.left - outer.left - container.clientLeft + container.scrollLeft;
+      const y = box.top - outer.top - container.clientTop + container.scrollTop;
+      for (const system of page.MusicSystems) {
+        const tops = system.StaffLines.map(
+          (staff) => staff.PositionAndShape.AbsolutePosition.y,
+        );
+        if (!tops.length) continue;
+        const shape = system.PositionAndShape;
+        const top = Math.min(...tops);
+        const bottom = Math.max(
+          ...system.StaffLines.map((staff, i) => tops[i]! + staff.StaffHeight),
+        );
+        for (const staves of system.GraphicalMeasures) {
+          const measure = staves.find((one) => one?.isVisible?.() ?? !!one);
+          const source = measure?.parentSourceMeasure;
+          // A change of key or time drawn at the end of a line has no bar of its own.
+          if (!measure || !source || measure.IsExtraGraphicalMeasure) continue;
+          const width = measure.PositionAndShape.Size.width;
+          if (!(width > 0)) continue;
+          const from = source.measureListIndex + 1;
+          const rest = measure.isMultiRestMeasure()
+            ? source.multipleRestMeasures
+            : 1;
+          const left = measure.PositionAndShape.AbsolutePosition.x;
+          list.push({
+            from,
+            to: from + Math.max(1, rest || 1) - 1,
+            line,
+            left: x + left * unit,
+            right: x + (left + width) * unit,
+            top: y + (top - 1.5) * unit,
+            bottom: y + (bottom + 1.5) * unit,
+            lineTop: y + (shape.AbsolutePosition.y + shape.BorderTop) * unit,
+            lineBottom:
+              y + (shape.AbsolutePosition.y + shape.BorderBottom) * unit,
+          });
+        }
+        line++;
+      }
+    });
+    return list;
+  }
+
+  /** The shading of markBars: one box a line, over the drawing. */
+  function drawMarks() {
+    marks?.remove();
+    marks = null;
+    if (!marked || !info) return;
+    const lines = new Map<number, SheetBar>();
+    for (const bar of drawnBars()) {
+      if (bar.to < marked.from || bar.from > marked.to) continue;
+      const before = lines.get(bar.line);
+      lines.set(
+        bar.line,
+        before ? { ...before, right: Math.max(before.right, bar.right) } : bar,
+      );
+    }
+    if (getComputedStyle(container).position === "static")
+      container.style.position = "relative";
+    marks = document.createElement("div");
+    marks.className = "lab-sheet-marks";
+    marks.setAttribute("aria-hidden", "true");
+    for (const { left, top, right, bottom } of lines.values()) {
+      const box = document.createElement("div");
+      box.style.left = `${left}px`;
+      box.style.top = `${top}px`;
+      box.style.width = `${right - left}px`;
+      box.style.height = `${bottom - top}px`;
+      marks.append(box);
+    }
+    container.append(marks);
+  }
+
   function waitNotes(index: number) {
     const step = steps[index];
     if (!step || !waitState) return [];
     return [
       ...new Set(
         step.notes
-          .filter((n) => !waitState!.parts || waitState!.parts.has(n.part))
+          .filter((n) => !waitState!.keys || hasNote(waitState!.keys, n))
           .map((n) => n.midi),
       ),
     ];
@@ -677,7 +816,7 @@ export function createSheet(
         for (let b = 0; b < beats; b++) voice.click(at + b * beat, b === 0);
       }
       for (const note of step.notes) {
-        if (muted.has(note.part)) continue;
+        if (hasNote(muted, note)) continue;
         voice.note(
           note.midi,
           at,
@@ -727,7 +866,9 @@ export function createSheet(
     };
     range = stepRange(steps, from - 1, to - 1, measureLength);
     if (!range) return;
+    const mine = run;
     await voice.parts?.(info.parts, sounds);
+    if (mine !== run) return;
     playing = true;
     const first = steps[range.first]!;
     const beat = secondsPerBeat(first.measure, first.bpm) / current.rate;
@@ -753,6 +894,7 @@ export function createSheet(
   }
 
   function stop() {
+    run++;
     if (timer) clearInterval(timer);
     timer = null;
     cancelAnimationFrame(frame);
@@ -769,6 +911,9 @@ export function createSheet(
     async load(input) {
       stop();
       waitState = null;
+      marked = null;
+      marks?.remove();
+      marks = null;
       const xml = await sheetText(input);
       const view = await ensure();
       await view.load(xml);
@@ -850,14 +995,15 @@ export function createSheet(
         waitState = null;
         options.onStop?.();
       }
-      osmd?.cursor.hide();
+      osmd?.cursor?.hide();
       unlight();
     },
-    mute(part, on = true) {
-      if (on) muted.add(part);
-      else muted.delete(part);
+    mute(part, on = true, staff) {
+      const key = muteKey(part, staff);
+      if (on) muted.add(key);
+      else muted.delete(key);
     },
-    isMuted: (part) => muted.has(part),
+    isMuted: (part, staff) => muted.has(muteKey(part, staff)),
     get isolated() {
       return isolated ? { ...isolated } : null;
     },
@@ -881,6 +1027,7 @@ export function createSheet(
       osmd.zoom = zoom * sheetScale(layout, drawnWidth);
       osmd.render();
       relight();
+      drawMarks();
       const showing = playing || waitState !== null;
       const at = cursorIndex;
       walkStops(osmd);
@@ -926,6 +1073,23 @@ export function createSheet(
       }
       return null;
     },
+    drawnBars,
+    barAt(clientX, clientY) {
+      const outer = container.getBoundingClientRect();
+      const x =
+        clientX - outer.left - container.clientLeft + container.scrollLeft;
+      const y = clientY - outer.top - container.clientTop + container.scrollTop;
+      const near = (bar: SheetBar) =>
+        y < bar.top ? bar.top - y : y > bar.bottom ? y - bar.bottom : 0;
+      const hits = drawnBars()
+        .filter((bar) => x >= bar.left && x < bar.right && near(bar) <= 40)
+        .sort((a, b) => near(a) - near(b));
+      return hits[0] ?? null;
+    },
+    markBars(range) {
+      marked = range ? { ...range } : null;
+      drawMarks();
+    },
     wait(request = {}) {
       if (!osmd || !info || !steps.length) return false;
       stop();
@@ -933,12 +1097,17 @@ export function createSheet(
       const to = clampInt(request.to ?? info.bars, from, info.bars);
       const found = stepRange(steps, from - 1, to - 1, measureLength);
       if (!found) return false;
-      const parts = request.parts?.length ? new Set(request.parts) : null;
+      const keys = new Set([
+        ...(request.parts ?? []).map((part) => muteKey(part)),
+        ...(request.staves ?? []).map(({ part, staff }) =>
+          muteKey(part, staff),
+        ),
+      ]);
       waitState = {
         first: found.first,
         end: found.end,
         index: found.first,
-        parts,
+        keys: keys.size ? keys : null,
         loop: request.loop ?? false,
         pass: 0,
         got: new Set(),

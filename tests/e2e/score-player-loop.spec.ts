@@ -68,12 +68,15 @@ test("loops the bar with a wrong note in Wait for me, then in time up to speed, 
   await expect(status(page)).toHaveText("running");
   const frame = toolFrame(page);
   const sheet = frame.locator("lab-sheet");
-  await frame.locator("#sample").press("Enter"); // Ode to Joy (sample): 8 bars, melody and bass
+  await frame.getByRole("button", { name: "Try a sample" }).press("Enter");
+  await frame.locator("#sampleList button").first().press("Enter"); // Ode to Joy: 8 bars, melody and bass
   await expect(sheet.locator("svg").first()).toBeVisible({ timeout: 20_000 });
   // Full speed would take 13 passes in time; 80% takes six.
-  await sheet.locator('[data-f="speed"]').fill("80");
-  await sheet.getByRole("checkbox", { name: "Wait for me (MIDI)" }).press("Space");
-  await sheet.getByRole("button", { name: "Play" }).press("Enter");
+  await frame.locator("#rate").selectOption("80");
+  await frame.locator("#advanced summary").press("Enter");
+  await frame.getByRole("checkbox", { name: /Wait for me/ }).press("Space");
+  const play = frame.locator("#play button");
+  await play.press("Enter");
   await expect(sheet).toHaveAttribute("waiting", "");
 
   // The whole sample, with a wrong key in bar 3.
@@ -94,7 +97,7 @@ test("loops the bar with a wrong note in Wait for me, then in time up to speed, 
   const stepsInBar = async () => {
     // Steps in one pass: play until the pass number changes.
     let n = 0;
-    const where = () => sheet.locator('[data-f="where"]').textContent();
+    const where = () => frame.locator("#now").textContent();
     const start = await where();
     while ((await where()) === start && n < 20) {
       await playSteps(page, sheet, 1);
@@ -114,7 +117,7 @@ test("loops the bar with a wrong note in Wait for me, then in time up to speed, 
   await expect(frame.locator("#drillNote")).toContainText("Now in time: Bar 3 from 55%");
   await expect(sheet).not.toHaveAttribute("waiting", "");
   await expect(sheet).toHaveAttribute("playing", "");
-  await expect(sheet.locator('[data-f="where"]')).toContainText("80%", { timeout: 60_000 });
+  await expect(frame.locator("#now")).toContainText("80%", { timeout: 60_000 });
   // One whole pass at 80%, then back to the whole piece.
   await expect(frame.locator("#drillNote")).toHaveText(
     "Bar 3 in time at 80%. Back to the whole piece: press Play.",
@@ -122,6 +125,8 @@ test("loops the bar with a wrong note in Wait for me, then in time up to speed, 
   );
   await expect(sheet).not.toHaveAttribute("playing", "");
   await expect(frame.locator("#wholePiece")).toBeHidden();
-  // The practice options are the musician's own again.
-  expect(await sheet.evaluate((el) => (el as HTMLElement & { options: { from: number; rate: number } }).options)).toMatchObject({ from: 1, rate: 0.8 });
+  // The controls are the musician's own again: from the top, at their speed.
+  await expect(play).toContainText("Play");
+  await expect(frame.locator("#rate")).toHaveValue("80");
+  await expect(frame.locator("#now")).toContainText("Bar 1 of 8");
 });

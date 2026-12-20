@@ -38,7 +38,7 @@ export function timingElement({ timing }: Pick<Deps, "timing">) {
     protected build() {
       this.innerHTML = `
         <p class="lab-timing-status" aria-live="polite"></p>
-        <p class="lab-timing-hint" hidden>Bluetooth headphones delay the sound, often by 150 to 250 ms. Measure once so your timing is judged fairly.</p>
+        <p class="lab-timing-hint" hidden>Bluetooth headphones play late, often by a quarter of a second. Check them once so your timing is judged fairly.</p>
         <div class="lab-timing-row">
           <button type="button" class="lab-timing-measure"></button>
           <label class="lab-timing-strictness" hidden>
@@ -90,12 +90,12 @@ export function timingElement({ timing }: Pick<Deps, "timing">) {
       const measured = timing.measured;
       const ms = measured ? Math.round(timing.offset * 1000) : 0;
       this.#status.textContent = !measured
-        ? "Timing: not measured for these speakers or headphones."
+        ? "Timing: not checked on these speakers or headphones."
         : ms <= 0
           ? `Timing: no delay to allow for on ${KIND_PHRASES[kind]}.`
           : `Timing: sound arrives ${ms} ms late on ${KIND_PHRASES[kind]}.`;
       this.#hint.hidden = measured || kind !== "bluetooth";
-      this.#measure.textContent = measured ? "Measure again" : "Measure";
+      this.#measure.textContent = measured ? "Check again" : "Check timing";
     }
   }
   return LabTiming;

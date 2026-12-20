@@ -9,6 +9,11 @@ import { runTool, toolFile } from "./helpers";
  * iPhone Safari on a 390pt phone shows about 393×659 of page. Opening a tool's page lands on the tool,
  * and the whole tool is on that first screen: its frame ends above the bottom edge, and nothing scrolls
  * inside it. How to lay a tool out for this: templates/README.md (Conventions) and REFERENCE.md (Phones).
+ *
+ * This is the one phone sweep (test trim, 20 December 2026): the same page load also checks that neither the
+ * page nor the tool scrolls sideways, at 393 px and at 360 px (Android's common width, narrower than the iPhone
+ * SE's 375), and that WebKit logs no ResizeObserver loop error. A per-tool "fits a phone" test repeats this one;
+ * a tool's own spec checks a phone only for a state this sweep doesn't reach (a mode, an open card, a result).
  */
 const { defaultBrowserType: _, ...iPhone } = devices["iPhone 15 Pro"];
 // The config's Chromium flags (fake microphone) mean nothing to WebKit.
@@ -20,6 +25,12 @@ test.use({ ...iPhone, browserName: "webkit", launchOptions: {} });
  * Empty since 8 December: every template fits, its settings in the Settings panel.
  */
 const STILL_TOO_TALL: Record<string, number> = {};
+
+/**
+ * Tools whose frame scrolls sideways at 360 px, and by how many pixels (the same rule: each number only goes
+ * down). Found by this sweep on 20 December 2026: Rhythm Reading's tool runs 1 px past a 360 px screen in WebKit.
+ */
+const STILL_TOO_WIDE_AT_360: Record<string, number> = { "rhythm-reading": 1 };
 
 const templatesDir = fileURLToPath(
   new URL("../../templates/", import.meta.url),
@@ -65,8 +76,32 @@ async function innerScroll(page: Page) {
   );
 }
 
+/** How far the page and the tool are wider than the screen (≤ 0: no sideways scrolling). */
+async function sideways(page: Page) {
+  const width = () =>
+    document.documentElement.scrollWidth - document.documentElement.clientWidth;
+  const frame = page
+    .frames()
+    .find((f) => f !== page.mainFrame() && f.url().includes("/run"));
+  return {
+    page: await page.evaluate(width),
+    tool: frame ? await frame.evaluate(width) : 0,
+  };
+}
+
 for (const id of TEMPLATES) {
-  test(`${id} fits one phone screen`, async ({ page }) => {
+  test(`${id} fits one phone screen, with no sideways scrolling at 393 or 360 px`, async ({
+    page,
+  }) => {
+    // Staff Paper and Staff Writer once logged a ResizeObserver loop error in WebKit (16 December).
+    const loops: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error" && /ResizeObserver/i.test(msg.text()))
+        loops.push(msg.text());
+    });
+    page.on("pageerror", (error) => {
+      if (/ResizeObserver/i.test(error.message)) loops.push(error.message);
+    });
     await page.goto(`/templates/${id}`);
     const below = await overflowBelow(page);
     expect(
@@ -78,6 +113,30 @@ for (const id of TEMPLATES) {
       below,
       `${id} runs ${below}px past the first screen (allowed ${allowed})`,
     ).toBeLessThanOrEqual(allowed);
+    const wide = await sideways(page);
+    expect(
+      wide.page,
+      "the page scrolls sideways at 393 px",
+    ).toBeLessThanOrEqual(0);
+    expect(
+      wide.tool,
+      "the tool scrolls sideways at 393 px",
+    ).toBeLessThanOrEqual(0);
+    await page.setViewportSize({
+      width: 360,
+      height: page.viewportSize()!.height,
+    });
+    await overflowBelow(page);
+    const narrow = await sideways(page);
+    expect(
+      narrow.page,
+      "the page scrolls sideways at 360 px",
+    ).toBeLessThanOrEqual(0);
+    expect(
+      narrow.tool,
+      `the tool scrolls sideways at 360 px (allowed ${STILL_TOO_WIDE_AT_360[id] ?? 0})`,
+    ).toBeLessThanOrEqual(STILL_TOO_WIDE_AT_360[id] ?? 0);
+    expect(loops, "ResizeObserver loop errors").toEqual([]);
   });
 }
 
@@ -89,7 +148,7 @@ const toolPage = (page: Page) =>
 
 /**
  * Template reduction round 2 (docs/plans/template-reduction-2.md): a merged tool's other modes fit too, not
- * only the one it opens in. The mode is chosen as a person would, with its button (on a phone some modes keep
+ * only the one it opens in, without sideways scrolling. The mode is chosen as a person would, with its button (on a phone some modes keep
  * the switch in the Settings panel: the button is pressed there all the same). Until 11 December a mode
  * opened later kept its settings on the screen until the panel was first opened (ui/panel.ts).
  */
@@ -107,6 +166,8 @@ const MERGED_MODES: [string, string][] = [
   // Round 3 (docs/plans/template-reduction-3.md).
   ["video-loop-practice", "recording"],
   ["chromatic-tuner", "drone"],
+  // Key Signatures' Write the signature (friction-theory's phone check until 20 December 2026).
+  ["key-signature-reader", "write"],
 ];
 for (const [id, mode] of MERGED_MODES) {
   test(`${id} in ${mode} fits one phone screen`, async ({ page }) => {
@@ -114,14 +175,16 @@ for (const [id, mode] of MERGED_MODES) {
     await overflowBelow(page);
     await toolPage(page).evaluate((mode) => {
       const button = document.querySelector<HTMLElement>(
-        `[data-switch="${mode}"], #read-switch [data-read="${mode}"]`,
+        `[data-switch="${mode}"], #read-switch [data-read="${mode}"], #task-switch [data-task="${mode}"]`,
       )!;
       button.click();
     }, mode);
     await expect(
       page
         .frameLocator('iframe[data-testid="tool-iframe"]')
-        .locator(`[data-switch="${mode}"], #read-switch [data-read="${mode}"]`),
+        .locator(
+          `[data-switch="${mode}"], #read-switch [data-read="${mode}"], #task-switch [data-task="${mode}"]`,
+        ),
     ).toHaveAttribute("aria-pressed", "true");
     const below = await overflowBelow(page);
     expect(
@@ -132,6 +195,9 @@ for (const [id, mode] of MERGED_MODES) {
       below,
       `${id} in ${mode} runs ${below}px past the first screen`,
     ).toBeLessThanOrEqual(0);
+    const { page: pageWide, tool: toolWide } = await sideways(page);
+    expect(pageWide, "the page scrolls sideways").toBeLessThanOrEqual(0);
+    expect(toolWide, "the tool scrolls sideways").toBeLessThanOrEqual(0);
   });
 }
 
@@ -340,9 +406,14 @@ async function toolControls(page: Page) {
 }
 
 /** Controls a phone shows only after one press on a switch the desktop doesn't need, and which switch. */
+// The one-row tempo beside Play: its − and + (hold to run) and the number stay; the slider and Tap tempo go.
+const ONE_ROW_TEMPO = [" Tempo", " Tap tempo"];
 const PHONE_LEAVES_OUT: Record<string, string[]> = {
-  // Phones show the tab or the neck, switched by Tab | Neck above them.
-  "tab-riff-trainer": ["part #neck"],
+  "chord-play-along": ONE_ROW_TEMPO,
+  "groove-pads": ONE_ROW_TEMPO,
+  "polyrhythm-trainer": ONE_ROW_TEMPO,
+  "rhythm-reading": ONE_ROW_TEMPO,
+  "trade-fours": ONE_ROW_TEMPO,
 };
 
 for (const id of TEMPLATES) {
@@ -382,3 +453,91 @@ for (const id of TEMPLATES) {
     );
   });
 }
+
+// ---- Merged tools on a phone (template reduction round 2, docs/plans/template-reduction-2.md) ----------
+// A merged tool still fits one screen (the sweep above checks every template), and every mode is reachable.
+// Moved from merge-round-2-phone.spec.ts (test trim, 20 December 2026).
+
+const modeFrame = (page: Page) =>
+  page.frameLocator('iframe[data-testid="tool-iframe"]');
+
+test("Fretboard Shapes on a phone: Find notes is in the Settings panel beside What to practise", async ({
+  page,
+}) => {
+  await page.goto("/templates/fretboard-shapes");
+  const frame = modeFrame(page);
+  await expect(frame.locator("lab-fretboard .lab-fret.active")).toHaveCount(2, {
+    timeout: 15_000,
+  });
+  // Not on the screen: Shapes has no height to spare on a phone.
+  await expect(frame.locator(".tool-bar")).toBeHidden();
+  const panelButton = page.getByTestId("tool-panel");
+  await panelButton.click();
+  const panel = frame.getByRole("dialog", { name: "Settings" });
+  await expect(panel.getByRole("button", { name: "Find notes" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Shapes" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await panel.getByRole("button", { name: "Find notes" }).click();
+  await panel.getByRole("button", { name: "Done" }).click();
+  // Find notes has the height: its switch is on screen, to go back.
+  await expect(frame.locator("#feedback")).toHaveText("What note is this?");
+  await expect(frame.locator('[data-switch="finder"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(frame.locator('[data-switch="shapes"]')).toBeInViewport();
+  await frame.locator('[data-switch="shapes"]').click();
+  await expect(frame.locator("lab-fretboard .lab-fret.active")).toHaveCount(2);
+  await expect(frame.locator(".tool-bar")).toBeHidden();
+});
+
+test("Play It as Written on a phone: Tunes and Wait for me are on the screen", async ({
+  page,
+}) => {
+  await page.goto("/templates/sight-reading-listen");
+  const frame = modeFrame(page);
+  await expect(frame.locator("#score svg").first()).toBeVisible({
+    timeout: 15_000,
+  });
+  const tunes = frame.locator('[data-switch="tunes"]');
+  await expect(tunes).toHaveAttribute("aria-pressed", "true");
+  await frame.locator('[data-switch="wait"]').click();
+  await expect(frame.locator("#go")).toHaveText("Start");
+  await expect(frame.locator("#passage")).toBeVisible();
+  await tunes.click();
+  await expect(frame.locator("#start")).toHaveText("Start");
+});
+
+/** A tool that draws its settings again with innerHTML each time Redraw is pressed, as AI-built tools often do. */
+const REDRAWN = toolFile(
+  "panel-redraw-sample",
+  `<div id="host"></div><button class="lab-primary" id="redraw">Redraw</button>` +
+    `<script>` +
+    `const host = document.getElementById("host"); let times = 0;` +
+    `function draw() { times += 1; host.innerHTML = '<div class="lab-settings" data-lab-settings><label><span class="lab-label">Speed</span><select id="speed"><option>Drawn ' + times + ' times</option></select></label></div>'; }` +
+    `draw(); document.getElementById("redraw").addEventListener("click", draw);` +
+    `</script>`,
+  { title: "Panel Redraw Sample", description: "Draws its settings again." },
+);
+
+test("a tool that draws its settings again has one copy of them in the Settings panel", async ({
+  page,
+}) => {
+  await runTool(page, REDRAWN);
+  await page.goto("/t/panel-redraw-sample");
+  const panelButton = page.getByTestId("tool-panel");
+  // The first drawing is in the panel before the tool draws again.
+  await expect(panelButton).toHaveAccessibleName("Settings", {
+    timeout: 15_000,
+  });
+  const frame = modeFrame(page);
+  await frame.getByRole("button", { name: "Redraw" }).click();
+  await frame.getByRole("button", { name: "Redraw" }).click();
+  await panelButton.click();
+  const panel = frame.getByRole("dialog", { name: "Settings" });
+  await expect(panel.getByLabel("Speed")).toHaveCount(1);
+  await expect(panel.getByLabel("Speed")).toContainText("Drawn 3 times");
+  await expect(frame.locator("#speed")).toHaveCount(1);
+});

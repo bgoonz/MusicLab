@@ -358,8 +358,10 @@ export function bassLine(
         ? 8
         : 7;
   const seventh = p.semis.has(10) ? 10 : p.semis.has(11) ? 11 : 10;
+  // Over a slash chord (C/G) the bass is already a chord tone: it stays on it, as a pedal.
+  const pedal = p.bass !== p.tonic;
   const up = (semitones: number) => {
-    const m = root + semitones;
+    const m = pedal ? root : root + semitones;
     return m > HIGH ? m - 12 : m;
   };
   const resolve = (degree: Degree, at: number): number => {

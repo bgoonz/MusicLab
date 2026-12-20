@@ -34,7 +34,7 @@ export type StorageMethod = (typeof STORAGE_METHODS)[number];
 
 /**
  * Requests a tool can make of the host: its storage, musical input the host listens to for it, and
- * measuring this device's microphone latency (the host plays clicks and listens; needs "microphone"),
+ * measuring this device's microphone latency (the host's sound check plays chirps and listens; needs "microphone", or a press in the tool),
  * saving a file the musician confirms in the app's own dialog ("file.export", see export.ts), and
  * recording and replaying takes in the app ("takes", see takes.ts), the app's looper ("looper", see looper.ts),
  * and the items a tool keeps between visits ("memory", see memory.ts).
@@ -61,6 +61,8 @@ export const REQUEST_METHODS = [
   "tool.open",
   /** After 1.0: only asked of a host whose init says `mediaAnalyze` (transcribe.ts). */
   "media.analyze",
+  /** After 1.0: only asked of a host whose init says `pickPassage` (lab.reading.pickPassage). */
+  "excerpt.open",
 ] as const;
 export type RequestMethod = (typeof REQUEST_METHODS)[number];
 
@@ -82,6 +84,13 @@ export const ToolOpenRequestSchema = z.object({
   check: z.boolean().optional(),
 });
 export type ToolOpenRequest = z.infer<typeof ToolOpenRequestSchema>;
+
+/** lab.reading.pickPassage: a score file the musician chose in the tool, for the app's passage picker to read. */
+export const ExcerptOpenRequestSchema = z.object({
+  file: z.custom<File>(
+    (file) => typeof File !== "undefined" && file instanceof File,
+  ),
+});
 
 export const INPUT_SOURCES = ["microphone", "midi"] as const;
 export type InputSource = (typeof INPUT_SOURCES)[number];
@@ -276,11 +285,16 @@ export const InitMessage = z.object({
    */
   mediaLines: z.boolean().optional(),
   /**
-   * lab.media.transcribe takes `instruments` and answers each one's notes apart (`parts`): MuScriptor on the
-   * developer's own computer, in a development build only, while its licence is asked about
-   * (services/transcription/README.md). Every other host leaves it out.
+   * lab.media.transcribe takes `instruments` and answers each one's notes apart (`parts`): MuScriptor on the app's
+   * service when the Worker offers it (from 20 December 2026), or on the developer's own computer in a
+   * development build (services/transcription/README.md). Other hosts leave it out.
    */
   mediaParts: z.boolean().optional(),
+  /**
+   * The page has a passage picker that takes a file from the tool (lab.reading.pickPassage). Hosts from before
+   * it, and pages without a picker, leave it out.
+   */
+  pickPassage: z.boolean().optional(),
   /**
    * A browser (the website): the SDK takes Play and Stop from headset, remote and lock-screen buttons through
    * `navigator.mediaSession` (sdk/src/remote.ts, pass 3 H2). The phone apps leave it out: they have their own
@@ -504,7 +518,7 @@ export const SoundFailedMessage = z.object({
 });
 
 /**
- * The musician measured this output's timing in the tool (lab.timing: tapping along to clicks). The host
+ * A tool measured this output's timing by itself (lab.timing.begin: tapping along to clicks). The host
  * keeps it for the output device in use, so every tool gets it. `kind` is what they said they were
  * listening on when the app couldn't tell. A host from before it (the 1.0 phone app) drops the message;
  * the tool still uses the measurement until it is closed.

@@ -1,13 +1,13 @@
 <script type="application/lab-manifest">
   {
     "id": "score-player",
-    "version": 10,
+    "version": 11,
     "sdkVersion": "0",
     "title": "Score Player",
-    "description": "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: a cursor follows the notes, and you can loop bars, slow it down, count in and mute parts, or show one stave on its own while every part plays.",
+    "description": "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: the notes light up as they sound, and you can slow it down, loop the bars you tap, and silence a part or a hand to play it yourself.",
     "category": "Play-along",
     "permissions": ["midi"],
-    "instructions": "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML), or Try a sample score. Press Play or the space bar; under Practice options, loop a few bars, slow them down and speed up each pass. In a score with several staves, tap one (or its name) to show it alone while every part still plays; tap it again or press Show all staves to bring the rest back. Untick a part to play it yourself, or with a MIDI keyboard tick Wait for me so the cursor waits for your notes; after a run with wrong notes, Loop bar… waits on the bars you slipped on until they're clean twice, then plays them in time from 70%, faster each pass up to your speed, and goes back to the whole piece. Every score you open is kept under Your scores (on a phone, in Settings), with its own speed, loop and stave shown, so next time it's one press away.",
+    "instructions": "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML), or press Try a sample and pick one. Play, Stop and the speed are under the music; drag the slider to start from another bar. Press Loop bars, then tap the first and the last bar of the passage. Under Hear, switch off the part or hand you want to play yourself. Tap a stave to see it on its own while everything still plays. Settings has the count-in, a click, a little faster each loop, the note size, and Wait for me, which holds the music until you play each note on a MIDI keyboard; after a run with wrong notes it offers to loop the bars you slipped on. Every score you open is kept under Your scores with its own speed and loop.",
     "settings": [
       { "key": "speed", "label": "Speed", "type": "number", "default": 100, "min": 25, "max": 200, "unit": "%" },
       { "key": "loop", "label": "Loop", "type": "select", "default": "off",
@@ -17,123 +17,599 @@
       { "key": "keyboard", "label": "Keyboard", "type": "select", "default": "off",
         "options": [{ "value": "off", "label": "Score only" }, { "value": "on", "label": "Light the notes on a keyboard" }] },
       { "key": "from", "label": "First bar", "type": "number", "default": 1, "min": 1, "max": 999 },
-      { "key": "to", "label": "Last bar (0 for the end)", "type": "number", "default": 0, "min": 0, "max": 999 },
-      { "key": "instrument", "label": "Sound", "type": "select", "default": "piano",
-        "options": [{ "value": "piano", "label": "Piano" }, { "value": "electric-piano", "label": "Electric piano" }, { "value": "keys", "label": "Keys (instant)" }] }
+      { "key": "to", "label": "Last bar (0 for the end)", "type": "number", "default": 0, "min": 0, "max": 999 }
     ]
   }
 </script>
 
 <style>
-  .player {
+  .view {
     display: grid;
     gap: var(--lab-space-3);
     min-width: 0;
   }
-  .player > * {
+  .view > * {
     min-width: 0;
-  }
-  .note {
     margin: 0;
   }
-  .drill {
-    display: flex;
-    flex-wrap: wrap;
+  /* First screen: one big place to open a score. */
+  #drop {
+    display: grid;
+    justify-items: center;
     gap: var(--lab-space-2);
-    align-items: center;
+    padding: var(--lab-space-8) var(--lab-space-4);
+    text-align: center;
+    border: 2px dashed var(--lab-line-strong);
+    border-radius: var(--lab-radius-lg);
+    background: var(--lab-sunken);
+    cursor: pointer;
   }
-  .drill[hidden],
-  .drill [hidden] {
-    display: none;
+  #drop:hover,
+  #drop.over {
+    border-color: var(--lab-accent);
+    background: var(--lab-surface-2);
   }
-  .drill button {
+  #drop p {
+    margin: 0;
+    max-width: 34em;
+  }
+  #open {
+    min-height: 56px;
+    padding-inline: var(--lab-space-8);
+    font-size: var(--lab-text-xl);
+  }
+  #trySample {
+    justify-self: center;
     min-height: 44px;
   }
-  #library h2 {
-    margin: 0 0 var(--lab-space-2);
+  #scores .lab-shelf-list {
+    max-height: 17rem;
+    overflow-y: auto;
   }
-  /* Phones: the score scrolls in its own box under the controls, so Play and Stop stay on screen with it
-     (the cursor's line is kept in view, see "move" below). Full page still gives it the whole screen. */
+  #scores .lab-shelf-item {
+    border-color: var(--lab-line);
+  }
+  #scores .lab-shelf-name {
+    white-space: normal;
+  }
+  /* A view's title row: back, then what it shows. */
+  .head {
+    display: flex;
+    align-items: center;
+    gap: var(--lab-space-3);
+  }
+  .head button {
+    flex: none;
+    min-height: 44px;
+  }
+  .head h2 {
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #sampleList {
+    display: grid;
+    gap: var(--lab-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-height: 28rem;
+    overflow-y: auto;
+  }
+  #sampleList button {
+    display: grid;
+    gap: var(--lab-space-0);
+    width: 100%;
+    min-height: 52px;
+    text-align: start;
+    border-color: var(--lab-line);
+  }
+  #kinds {
+    justify-self: start;
+  }
+  #kinds button {
+    min-height: 44px;
+  }
+  /* An open score: the music scrolls in its own box, so Play stays right under it. */
+  #sheet {
+    display: flex;
+    flex-direction: column;
+    --lab-sheet-height: max(
+      150px,
+      var(--room, 400px) - var(--credit, 0px) - var(--drill, 0px) -
+        var(--keys, 0px)
+    );
+  }
+  #sheet .lab-sheet-status {
+    order: 1;
+    margin: var(--lab-space-2) 0 0;
+  }
+  #sheet .lab-sheet-view {
+    border: 1px solid var(--lab-line);
+    border-radius: var(--lab-radius);
+  }
+  #hint {
+    grid-column: 1 / -1;
+    margin: 0;
+    min-height: 1.5em;
+    text-align: center;
+  }
+  #transport {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: var(--lab-space-3) var(--lab-space-5);
+  }
+  #transport button,
+  #transport select,
+  #transport input[type="number"] {
+    min-height: 44px;
+  }
+  #where {
+    display: grid;
+    gap: var(--lab-space-1);
+  }
+  #now {
+    text-align: center;
+    white-space: nowrap;
+    font-size: var(--lab-text-sm);
+  }
+  #passage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--lab-space-2);
+  }
+  #passage input {
+    width: 4.2em;
+    text-align: center;
+  }
+  #position {
+    height: 44px;
+    margin: 0;
+  }
+  #speed {
+    display: flex;
+    align-items: center;
+    gap: var(--lab-space-1);
+  }
+  #speed button {
+    width: 44px;
+    padding: 0;
+    font-size: var(--lab-text-xl);
+  }
+  #loop[aria-pressed="true"] {
+    background: var(--lab-accent-soft);
+    border-color: var(--lab-accent);
+  }
+  #parts {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: var(--lab-space-2);
+    overflow-x: auto;
+  }
+  #parts .lab-chips {
+    flex-wrap: nowrap;
+  }
+  #parts label {
+    min-height: 44px;
+    white-space: nowrap;
+  }
+  .lines {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--lab-space-2) var(--lab-space-3);
+  }
+  .lines button {
+    min-height: 44px;
+  }
+  /* A sample's Keep, at the end of its title row. */
+  #keep {
+    margin-inline-start: auto;
+  }
+  /* A free score's credit, always shown with it. */
+  #creditText {
+    text-align: center;
+    font-size: var(--lab-text-xs);
+  }
+  #creditText:empty {
+    display: none;
+  }
   @media (max-width: 520px) {
-    .player {
+    .view {
       gap: var(--lab-space-2);
     }
-    #sheet:not([full-page]) .lab-sheet-view {
-      max-height: 230px;
-      overflow-y: auto;
-      overscroll-behavior: contain;
+    #home {
+      gap: var(--lab-space-5);
     }
-    .note {
-      letter-spacing: 0.03em;
-      line-height: 1.35;
+    #drop {
+      padding: var(--lab-space-8) var(--lab-space-3);
+    }
+    /* One phone page (iPhone Safari shows 393 × 659, about 524 of it the tool): the music gives way to what shows under it. */
+    #reader {
+      --room: 242px;
+    }
+    #reader:has(#creditText:not(:empty)) {
+      --credit: 44px;
+    }
+    #reader:has(#drill:not([hidden])) {
+      --drill: 84px;
+    }
+    #reader:has(#keys:not([hidden])) {
+      --keys: 140px;
+    }
+    #scores .lab-shelf-list {
+      max-height: 13rem;
+    }
+    #sampleList {
+      max-height: 24rem;
+    }
+    #transport {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--lab-space-2);
+    }
+    #where {
+      flex: 1 1 calc(100% - 9rem);
+      min-width: 0;
+    }
+    #play .lab-play {
+      min-width: 7.2rem;
+    }
+    #passage {
+      gap: var(--lab-space-1h);
+    }
+    #passage input {
+      width: 3.6em;
+    }
+    #loop {
+      margin-inline-start: auto;
+    }
+    #parts,
+    #hint {
+      flex: 1 0 100%;
+      min-width: 0;
+    }
+    .wide {
+      display: none;
+    }
+  }
+  /* Full screen (the button above the tool): the music takes all the room, with the controls under it. */
+  :root[data-lab-full-page] #reader {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    grid-template-rows: auto minmax(0, 1fr);
+    align-content: start;
+    padding: var(--lab-space-2)
+      max(var(--lab-space-3), env(safe-area-inset-right))
+      max(var(--lab-space-2), env(safe-area-inset-bottom))
+      max(var(--lab-space-3), env(safe-area-inset-left));
+    background: var(--lab-bg);
+  }
+  :root[data-lab-full-page] #reader #sheet {
+    position: static;
+    padding: 0;
+    min-height: 0;
+    --lab-sheet-height: none;
+  }
+  :root[data-lab-full-page] #reader :is(#creditText, lab-settings-section) {
+    display: none;
+  }
+  /* On a phone the app's bar has the name already, so the music takes the title row too. */
+  @media (max-width: 520px), (max-height: 480px) {
+    :root[data-lab-full-page] #reader {
+      grid-template-rows: minmax(0, 1fr);
+    }
+    :root[data-lab-full-page] #reader .head {
+      display: none;
+    }
+  }
+  /* On its side: only the music, and one row to play it. */
+  @media (max-height: 480px) {
+    :root[data-lab-full-page] #reader :is(#hint, #parts) {
+      display: none;
     }
   }
 </style>
 
-<div class="player">
-  <lab-sheet id="sheet" controls picker wait></lab-sheet>
-  <p class="lab-muted" id="staveHint" hidden></p>
+<input
+  id="file"
+  type="file"
+  hidden
+  accept=".musicxml,.xml,.mxl,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml"
+/>
+
+<section class="view" id="home">
+  <div id="drop">
+    <button type="button" class="lab-primary" id="open">Open a score</button>
+    <p>
+      Choose a MusicXML file (.musicxml or .mxl)<span class="wide"
+        >, or drop it here</span
+      >.
+    </p>
+    <p class="lab-muted">
+      In MuseScore: File, Export, MusicXML. Sibelius, Finale and Dorico export
+      it too.
+    </p>
+  </div>
+  <p class="lab-bad" id="problem" role="alert" hidden></p>
+  <button type="button" id="trySample">Try a sample</button>
+  <h2>Your scores</h2>
+  <lab-shelf
+    id="scores"
+    shelf="scores"
+    no-size
+    empty="No scores yet. The ones you open are kept here, each with its own speed and loop."
+  ></lab-shelf>
+</section>
+
+<section class="view" id="samples" hidden>
+  <div class="head">
+    <button type="button" data-home>← Back</button>
+    <h2>Samples</h2>
+  </div>
+  <div class="lab-segmented" id="kinds" role="group" aria-label="Show">
+    <button type="button" value="" aria-pressed="true">All</button>
+    <button type="button" value="piano" aria-pressed="false">Piano</button>
+    <button type="button" value="songs" aria-pressed="false">Songs</button>
+    <button type="button" value="strings" aria-pressed="false">Strings</button>
+  </div>
+  <ul id="sampleList"></ul>
+</section>
+
+<section class="view" id="reader" hidden>
+  <div class="head">
+    <button type="button" data-home>← Your scores</button>
+    <h2 id="title"></h2>
+    <button type="button" id="keep" aria-label="Keep in your scores" hidden>
+      Keep<span class="wide"> in your scores</span>
+    </button>
+  </div>
+  <lab-sheet id="sheet" scrolls no-title></lab-sheet>
   <!-- After a Wait for me run with wrong notes: loop the weakest bars until clean, then in time. -->
-  <div class="drill" id="drill" hidden>
+  <div class="lines" id="drill" hidden>
     <span id="drillNote" role="status"></span>
     <button id="loopWeak" type="button" hidden></button>
-    <button id="wholePiece" type="button" hidden>Back to the whole piece</button>
+    <button id="wholePiece" type="button" hidden>
+      Back to the whole piece
+    </button>
   </div>
-  <div class="lab-row" id="starter">
-    <span class="lab-muted">No file to hand?</span>
-    <button id="sample" type="button">Try a sample score</button>
+  <div id="transport">
+    <lab-play-button id="play" kind="play"></lab-play-button>
+    <div id="where">
+      <input type="range" id="position" min="1" value="1" aria-label="Bar" />
+      <div id="passage" hidden>
+        Bars
+        <input
+          type="number"
+          inputmode="numeric"
+          id="from"
+          min="1"
+          aria-label="First bar"
+        />
+        to
+        <input
+          type="number"
+          inputmode="numeric"
+          id="to"
+          min="1"
+          aria-label="Last bar"
+        />
+      </div>
+      <span class="lab-muted lab-num" id="now"></span>
+    </div>
+    <div id="speed" role="group" aria-label="Speed">
+      <button type="button" data-step="-5" aria-label="Slower">−</button>
+      <select id="rate" aria-label="Speed"></select>
+      <button type="button" data-step="5" aria-label="Faster">+</button>
+    </div>
+    <button type="button" id="loop" aria-pressed="false">Loop bars</button>
+    <p class="lab-muted" id="hint" role="status"></p>
+    <div id="parts" hidden>
+      <span class="lab-muted">Hear</span>
+      <div
+        class="lab-chips"
+        id="hear"
+        role="group"
+        aria-label="Parts you hear"
+      ></div>
+    </div>
   </div>
-  <section
-    class="lab-card"
-    id="library"
-    aria-labelledby="library-title"
-    data-lab-settings
-    hidden
-  >
-    <h2 class="lab-label" id="library-title">Your scores</h2>
-    <lab-shelf
-      id="scores"
-      shelf="scores"
-      empty="Scores you open are kept here."
-    ></lab-shelf>
-  </section>
   <lab-keyboard
     id="keys"
-    from="A0"
-    to="C8"
+    from="C2"
+    to="C7"
     labels="c"
     computer-keys="off"
     hidden
   ></lab-keyboard>
-  <p class="lab-label note" id="note"></p>
-</div>
+  <p class="lab-muted" id="creditText"></p>
+  <lab-settings-section>
+    <label><input type="checkbox" id="countIn" checked /> Count-in</label>
+    <label><input type="checkbox" id="click" /> Click on every beat</label>
+    <label
+      ><input type="checkbox" id="ramp" /> A little faster each loop
+      <span class="lab-muted"
+        >5% each time round, up to full speed.</span
+      ></label
+    >
+    <label
+      ><input type="checkbox" id="wait" /> Wait for me
+      <span class="lab-muted"
+        >The music waits until you play each note on a MIDI keyboard: the parts
+        switched off under Hear, or all of them.</span
+      ></label
+    >
+    <label
+      ><input type="checkbox" id="keyboard" /> Show the notes on a
+      keyboard</label
+    >
+    <label
+      ><span class="lab-label">Note size</span>
+      <select id="size">
+        <option value="0.8">Small</option>
+        <option value="1">Normal</option>
+        <option value="1.3">Large</option>
+        <option value="1.6">Largest</option>
+      </select></label
+    >
+    <label id="showField" hidden
+      ><span class="lab-label">Show</span>
+      <select id="show"></select
+    ></label>
+  </lab-settings-section>
+</section>
 
 <script>
-  const sheet = document.getElementById("sheet");
-  const note = document.getElementById("note");
-  const values = lab.settings.values;
-  const keys = document.getElementById("keys");
-  keys.hidden = values.keyboard !== "on";
-  let passes = 0,
-    played = false,
-    bestSpeed = 0;
+  const $ = (id) => document.getElementById(id);
+  const sheet = $("sheet");
+  const keys = $("keys");
+  const preset = lab.settings.preset ? lab.settings.values : null;
+  const shelf = lab.memory("scores"); // the musician's own scores: gzipped MusicXML, with practice() as data
 
-  sheet.setAttribute("instrument", values.instrument);
-  sheet.configure({
-    rate: Number(values.speed) / 100,
-    loop: values.loop === "on",
-    ramp: values.ramp === "on" ? 0.05 : 0,
-    from: Number(values.from) || 1,
-    to: Number(values.to) || undefined,
+  // What's open, and how it's being practiced.
+  let open = null; // { id (kept) or sample (its id), credit }
+  let rate = 1;
+  let start = 1; // the bar Play starts from
+  let once = null; // { from, to }: bars a routine asks to play without looping
+  let loop = null; // { from, to }
+  let firstTap = null; // the first bar of a new loop, waiting for the last
+  let silent = []; // the parts or hands switched off: { part, staff? }
+  let running = false;
+  let saved = { last: null, samples: {} };
+
+  // ---- The three views ----
+  function show(view) {
+    for (const id of ["home", "samples", "reader"]) $(id).hidden = id !== view;
+  }
+  function goHome(problem = "") {
+    stop();
+    flush();
+    open = null;
+    opening++;
+    $("scores").current = "";
+    $("problem").textContent = problem;
+    $("problem").hidden = !problem;
+    show("home");
+  }
+  for (const button of document.querySelectorAll("[data-home]"))
+    button.addEventListener("click", () => goHome());
+
+  // ---- Opening a score ----
+  let opening = 0; // counts scores asked for: a slow one overtaken by another, or by Back, is dropped
+  /** Draw a score in the reader. Resolves with false when it couldn't be, or is no longer wanted. */
+  async function draw(input, { fileName, title, data, ...what }) {
+    stop();
+    flush();
+    const mine = ++opening;
+    hideDrill();
+    $("problem").hidden = true;
+    $("title").textContent = title ?? "";
+    show("reader");
+    try {
+      await sheet.load(await input, fileName);
+    } catch {
+      if (mine === opening) goHome(cantOpen(fileName));
+      return false;
+    }
+    if (mine !== opening) return false;
+    open = what;
+    $("title").textContent = title || sheet.info.title || fileName;
+    setPractice(data ?? {});
+    showCredit();
+    return true;
+  }
+  function cantOpen(fileName = "") {
+    if (/\.mscz?x?$/i.test(fileName))
+      return "That is MuseScore's own file. In MuseScore, choose File, Export, MusicXML, then open the new file here.";
+    if (/\.(pdf|png|jpe?g)$/i.test(fileName))
+      return "That is a picture of the score. Open a MusicXML file (.musicxml or .mxl), exported from the program the score was written in.";
+    return `"${fileName || "That score"}" couldn't be opened. Export it again as MusicXML (.musicxml or .mxl).`;
+  }
+
+  $("drop").addEventListener("click", () => $("file").click());
+  $("file").addEventListener("change", () => {
+    openFile($("file").files[0]);
+    $("file").value = "";
+  });
+  document.addEventListener("dragover", (event) => {
+    event.preventDefault();
+    $("drop").classList.add("over");
+  });
+  document.addEventListener("dragleave", () =>
+    $("drop").classList.remove("over"),
+  );
+  document.addEventListener("drop", (event) => {
+    event.preventDefault();
+    $("drop").classList.remove("over");
+    openFile(event.dataTransfer.files[0]);
   });
 
-  // Every score the musician opens is kept on the "scores" shelf (lab.memory): the MusicXML,
-  // gzipped, as the item's file, and that score's speed, loop and speed trainer as its data.
-  const shelf = lab.memory("scores");
-  const library = document.getElementById("library");
-  const list = document.getElementById("scores");
-  let current = null; // the kept score that's open, or null (the sample, or none yet)
-  let opening = false; // a kept score is being drawn: don't keep it again
+  /** A file of the musician's own: drawn, then kept (over the one kept from a file of that name). */
+  async function openFile(file) {
+    if (!file) return;
+    const same = (await shelf.list().catch(() => [])).find(
+      (item) => item.file?.name === `${file.name}.gz`,
+    );
+    const before = same && (await shelf.get(same).catch(() => null));
+    if (
+      await draw(file, {
+        fileName: file.name,
+        title: same?.name,
+        data: before?.data,
+      })
+    )
+      await keep(same);
+  }
+  async function openKept(item) {
+    if (!item.file?.here)
+      return goHome(
+        `"${item.name}" was kept on another device. Open the file here to keep it on this one too.`,
+      );
+    const [file, kept] = await Promise.all([shelf.file(item), shelf.get(item)]);
+    if (!file || !kept) return goHome("That score isn't kept any more.");
+    const shown = await draw(gunzip(file), {
+      id: item.id,
+      fileName: item.file.name.replace(/\.gz$/, ""),
+      title: item.name,
+      data: kept.data,
+      credit: kept.data?.credit,
+    });
+    if (shown) persist();
+  }
+  $("scores").addEventListener("open", (event) => openKept(event.detail.item));
+
+  /** Keep the score that's open under Your scores: a new item, or in place of `same`. */
+  async function keep(same) {
+    const mine = open;
+    const item = {
+      name: $("title").textContent,
+      data: practice(),
+      file: await gzip(sheet.xml),
+      fileName: `${sheet.fileName}.gz`,
+      fileType: "application/gzip",
+    };
+    try {
+      const kept = await (same ? shelf.update(same, item) : shelf.add(item));
+      mine.id = kept.id;
+      delete mine.sample;
+    } catch (error) {
+      hint(`It couldn't be kept for next time: ${error.message}`);
+    }
+    if (mine === open) showCredit();
+    persist();
+  }
+  $("keep").addEventListener("click", () => keep());
+  function showCredit() {
+    $("creditText").textContent = open.credit ?? "";
+    $("keep").hidden = !open.sample;
+  }
 
   async function gzip(text) {
     const stream = new Blob([text])
@@ -141,97 +617,83 @@
       .pipeThrough(new CompressionStream("gzip"));
     return new Uint8Array(await new Response(stream).arrayBuffer());
   }
-  async function gunzip(blob) {
-    return new Response(
+  const gunzip = (blob) =>
+    new Response(
       blob.stream().pipeThrough(new DecompressionStream("gzip")),
     ).text();
-  }
-  // Older versions kept one score in lab.save as base64.
-  async function unpackBase64(base64) {
-    return gunzip(
-      new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))]),
-    );
-  }
-  // A kept score's own practice: speed, loop, speed trainer, and the stave shown alone (or null).
-  const practice = () => {
-    const { rate, loop, ramp } = sheet.options;
-    return { rate, loop, ramp, isolate: sheet.isolated };
+
+  // ---- Samples: the free scores that come with Practice Lab, and one short two-part tune ----
+  const KINDS = { piano: "piano", voice: "songs" }; // the rest are strings
+  const LEVELS = ["easy", "medium", "hard"];
+  const ode = {
+    id: "ode-to-joy",
+    title: "Ode to Joy",
+    composer: "Ludwig van Beethoven",
+    instrument: "piano",
+    level: "easy",
   };
+  const library = lab.library
+    .list({ format: "musicxml" })
+    .then((entries) => [
+      ode,
+      ...entries.sort(
+        (a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level),
+      ),
+    ]);
+  const baseName = (entry) =>
+    entry.file?.split("/").pop() ?? `${entry.id}.musicxml`;
+  const capital = (text) => text[0].toUpperCase() + text.slice(1);
 
-  list.addEventListener("change", (event) => {
-    library.hidden = event.detail.items.length === 0;
-  });
-  list.addEventListener("open", (event) => {
-    openKept(event.detail.item).catch((error) => {
-      note.textContent = error.message;
-    });
-  });
-
-  /** Draw a kept score with its own speed and loop (unless a routine set them). */
-  async function openKept(item, fromLastTime = false) {
-    if (!item.file) return;
-    if (!item.file.here) {
-      note.textContent = `"${item.name}" was kept on another device. Open the file here to keep it on this one too.`;
-      return;
-    }
-    const [file, kept] = await Promise.all([shelf.file(item), shelf.get(item)]);
-    if (!file || !kept) {
-      note.textContent = "That score isn't kept any more.";
-      return;
-    }
-    if (sheet.playing) sheet.stop();
-    flush();
-    if (!lab.settings.preset && kept.data?.rate) sheet.configure(kept.data);
-    opening = true;
-    try {
-      await sheet.load(await gunzip(file), item.file.name.replace(/\.gz$/, ""));
-    } catch {
-      note.textContent = `"${item.name}" couldn't be opened. Open the file again.`;
-      return;
-    } finally {
-      opening = false;
-    }
-    current = item.id;
-    list.current = item.id;
-    if (kept.data?.isolate) sheet.isolate(kept.data.isolate);
-    if (fromLastTime)
-      note.textContent = `${note.textContent} (${item.name}, from last time)`;
-    persist();
-  }
-
-  /** Keep the score just opened from a file: a new item, or the one already kept from a file of that name. */
-  async function keepOpened(info) {
-    const name = info.title || sheet.fileName;
-    const file = await gzip(sheet.xml);
-    const fileName = `${sheet.fileName}.gz`;
-    const same = (await shelf.list()).find(
-      (item) => item.file?.name === fileName,
+  async function listSamples(kind) {
+    for (const button of $("kinds").children)
+      button.setAttribute("aria-pressed", String(button.value === kind));
+    const entries = (await library).filter(
+      (entry) => !kind || (KINDS[entry.instrument] ?? "strings") === kind,
     );
-    // The same file opened again: show the stave it showed last time.
-    if (same) {
-      const kept = await shelf.get(same).catch(() => null);
-      if (kept?.data?.isolate) sheet.isolate(kept.data.isolate);
-    }
-    const item = same
-      ? await shelf.update(same, {
-          name,
-          file,
-          fileName,
-          fileType: "application/gzip",
-          data: practice(),
-        })
-      : await shelf.add({
-          name,
-          data: practice(),
-          file,
-          fileName,
-          fileType: "application/gzip",
-        });
-    current = item.id;
-    list.current = item.id;
+    $("sampleList").replaceChildren(
+      ...entries.map((entry) => {
+        const row = document.createElement("li");
+        const button = document.createElement("button");
+        button.type = "button";
+        const name = document.createElement("strong");
+        name.textContent = entry.title;
+        const about = document.createElement("span");
+        about.className = "lab-muted";
+        about.textContent = [
+          entry.composer,
+          entry.instrument === "voice"
+            ? "Voice and piano"
+            : capital(entry.instrument),
+          capital(entry.level),
+        ].join(" · ");
+        button.append(name, about);
+        button.addEventListener("click", () => openSample(entry));
+        row.append(button);
+        return row;
+      }),
+    );
   }
-
-  // A short built-in score (two parts, so muting one shows), for trying the player without a file.
+  $("trySample").addEventListener("click", () => {
+    show("samples");
+    listSamples("");
+  });
+  $("kinds").addEventListener("click", (event) => {
+    if (event.target.matches("button")) listSamples(event.target.value);
+  });
+  async function openSample(entry) {
+    const shown = await draw(sampleFile(entry), {
+      sample: entry.id,
+      fileName: baseName(entry),
+      title: entry.title,
+      data: saved.samples[entry.id],
+      credit:
+        entry.credit &&
+        `${entry.composer}. ${entry.credit} (${entry.license}).`,
+    });
+    if (shown) persist();
+  }
+  const sampleFile = (entry) =>
+    entry === ode ? sampleScore() : lab.library.open(entry);
   function sampleScore() {
     const types = { 1: "eighth", 2: "quarter", 3: "quarter", 4: "half" };
     const note = (token) => {
@@ -251,90 +713,340 @@
       "E4:2 E4:2 F4:2 G4:2 | G4:2 F4:2 E4:2 D4:2 | C4:2 C4:2 D4:2 E4:2 | E4:3 D4:1 D4:4 | E4:2 E4:2 F4:2 G4:2 | G4:2 F4:2 E4:2 D4:2 | C4:2 C4:2 D4:2 E4:2 | D4:3 C4:1 C4:4";
     const bass =
       "C3:4 G2:4 | B2:4 G2:4 | C3:4 C3:4 | G2:4 G2:4 | C3:4 G2:4 | B2:4 G2:4 | C3:4 G2:4 | G2:4 C3:4";
-    return `<?xml version="1.0" encoding="UTF-8"?><score-partwise version="4.0"><work><work-title>Ode to Joy (sample)</work-title></work><part-list><score-part id="P1"><part-name>Melody</part-name></score-part><score-part id="P2"><part-name>Bass</part-name></score-part></part-list>${part("P1", "G", melody)}${part("P2", "F", bass)}</score-partwise>`;
+    return `<?xml version="1.0" encoding="UTF-8"?><score-partwise version="4.0"><work><work-title>Ode to Joy</work-title></work><part-list><score-part id="P1"><part-name>Melody</part-name></score-part><score-part id="P2"><part-name>Bass</part-name></score-part></part-list>${part("P1", "G", melody)}${part("P2", "F", bass)}</score-partwise>`;
   }
-  // Under a score with two or more staves: what a click on a stave does, or how to bring the rest back.
-  let staves = 0;
-  function showStaveHint() {
-    const hint = document.getElementById("staveHint");
-    hint.hidden = staves < 2;
-    hint.textContent = sheet.isolated
-      ? "Showing one stave. Click it again, or Show all staves, to bring the rest back."
-      : "Click a stave to show just that one. Every part still plays.";
+  // ---- Practice: what Play plays ----
+  for (let percent = 25; percent <= 200; percent += 5)
+    $("rate").append(new Option(`${percent}%`, percent));
+  const toEnd = (bar) =>
+    Math.min(sheet.info.bars, Math.max(1, Math.round(bar) || 1));
+
+  /** A score's own practice, kept with it. */
+  const practice = () => ({
+    kept: true,
+    rate,
+    loop: !!loop,
+    ...loop,
+    ramp: $("ramp").checked ? 0.05 : 0,
+    isolate: sheet.isolated,
+    silent,
+    ...(open?.credit ? { credit: open.credit } : {}),
+  });
+  /** Set it for the score just drawn. A routine's or link's own settings win. */
+  function setPractice(data) {
+    const range = (from, to) => ({
+      from: toEnd(from ?? 1),
+      to: toEnd(to || sheet.info.bars),
+    });
+    rate = data.rate ?? 1;
+    loop = data.loop ? range(data.from, data.to) : null;
+    start = loop?.from ?? 1;
+    once = null;
+    $("ramp").checked = data.ramp > 0;
+    if (preset) {
+      const { from, to } = range(Number(preset.from), Number(preset.to));
+      rate = Number(preset.speed) / 100;
+      loop = preset.loop === "on" ? { from, to } : null;
+      once = !loop && to - from < sheet.info.bars - 1 ? { from, to } : null;
+      start = from;
+      $("ramp").checked = preset.ramp === "on";
+    }
+    firstTap = null;
+    listParts(data.silent ?? []);
+    if (data.isolate) sheet.isolate(data.isolate);
+    $("position").max = $("from").max = $("to").max = sheet.info.bars;
+    render();
   }
-  document.getElementById("sample").addEventListener("click", () => {
-    sheet.load(sampleScore()).catch((error) => {
-      note.textContent = error.message;
+
+  // The parts to hear: one switch each, and one for each hand of a piano.
+  function listParts(off) {
+    const { parts, staves } = sheet.info;
+    const tab = /<sign>TAB</.test(sheet.xml); // the same notes written twice, not two hands
+    const hands = (part) =>
+      !tab && staves.filter((stave) => stave.part === part).length === 2;
+    const pianos = parts.filter((_, part) => hands(part)).length;
+    const list = parts.flatMap((name, part) =>
+      hands(part)
+        ? ["Right hand", "Left hand"].map((hand, staff) => ({
+            part,
+            staff,
+            name: pianos > 1 ? `${name}, ${hand.toLowerCase()}` : hand,
+          }))
+        : [{ part, name }],
+    );
+    $("parts").hidden = list.length < 2;
+    for (const { part, staff } of silent) sheet.mute(part, false, staff); // the last score's
+    silent = [];
+    const set = (one, on) => {
+      const { part, staff } = one;
+      silent = silent.filter(
+        (other) => other.part !== part || other.staff !== staff,
+      );
+      if (!on) silent.push({ part, staff });
+      sheet.mute(part, !on, staff);
+    };
+    $("hear").replaceChildren(
+      ...list.map((one) => {
+        const label = document.createElement("label");
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.checked = !off.some(
+          (other) => other.part === one.part && other.staff === one.staff,
+        );
+        set(one, box.checked);
+        box.addEventListener("change", () => {
+          change(() => set(one, box.checked), $("wait").checked);
+        });
+        label.append(box, ` ${one.name}`);
+        return label;
+      }),
+    );
+    $("showField").hidden = staves.length < 2;
+    $("show").replaceChildren(
+      new Option("All staves", ""),
+      ...staves.map(
+        (stave) => new Option(stave.name, `${stave.part}.${stave.staff}`),
+      ),
+    );
+  }
+
+  /** Everything the controls say, from the state above. */
+  function render() {
+    if (!sheet.info) return;
+    const { bars, bpm, staves } = sheet.info;
+    $("play").playing = running;
+    $("loop").setAttribute("aria-pressed", String(!!loop));
+    $("position").hidden = !!loop;
+    $("passage").hidden = !loop;
+    $("position").value = start;
+    $("position").setAttribute("aria-valuetext", `Bar ${start} of ${bars}`);
+    if (loop) {
+      $("from").value = loop.from;
+      $("to").value = loop.to;
+    }
+    const percent = Math.round(rate * 100);
+    if (
+      ![...$("rate").options].some((option) => option.value === String(percent))
+    )
+      $("rate").append(new Option(`${percent}%`, percent));
+    $("rate").value = percent;
+    if (!running)
+      $("now").textContent =
+        `Bar ${start} of ${bars} · ♩ = ${Math.round(bpm * rate)}`;
+    const marked =
+      drill ??
+      loop ??
+      once ??
+      (start > 1 && !running ? { from: start, to: start } : null);
+    sheet.markBars(firstTap ? { from: firstTap, to: firstTap } : marked);
+    if (loop) sheet.setAttribute("tap", "bars");
+    else sheet.removeAttribute("tap");
+    $("show").value = sheet.isolated
+      ? `${sheet.isolated.part}.${sheet.isolated.staff ?? 0}`
+      : "";
+    hint(
+      firstTap
+        ? `From bar ${firstTap}. Now tap the last bar.`
+        : loop
+          ? "Tap the first and the last bar to loop."
+          : once
+            ? `Plays bars ${once.from} to ${once.to}, once.`
+            : sheet.isolated
+              ? "Every part still plays. Tap the stave again to see them all."
+              : staves.length > 1
+                ? "Tap a stave to see it on its own."
+                : "",
+    );
+  }
+  function hint(text) {
+    if ($("hint").textContent !== text) $("hint").textContent = text;
+  }
+
+  // ---- Play and Stop ----
+  let switching = false; // stopping on purpose, to start again at once
+  /** Stop the music, the count-in and every note already on its way. */
+  function silence() {
+    sheet.stop();
+    lab.sound.cancelScheduled();
+  }
+  async function play() {
+    hideDrill();
+    firstTap = null;
+    running = true;
+    render();
+    const range = loop
+      ? { ...loop, loop: true }
+      : (once ?? { from: start, to: sheet.info.bars });
+    if ($("wait").checked) {
+      wrongBars = new Map();
+      running = await sheet.wait({
+        ...range,
+        parts: silent
+          .filter((one) => one.staff === undefined)
+          .map((one) => one.part),
+        staves: silent.filter((one) => one.staff !== undefined),
+      });
+      return render();
+    }
+    await sheet.play({
+      ...range,
+      rate,
+      countIn: $("countIn").checked ? 1 : 0,
+      click: $("click").checked,
+      ramp: loop && $("ramp").checked ? 0.05 : 0,
+    });
+  }
+  function stop() {
+    running = false;
+    silence();
+    render();
+  }
+  $("play").addEventListener("toggle", (event) => {
+    if (event.detail.playing) play();
+    else stop();
+  });
+
+  /** Make a change; while it plays, start again with it when it needs that (`again`). */
+  function change(apply, again = true) {
+    const restart = running && again && !drill;
+    if (restart) {
+      switching = true;
+      silence();
+      switching = false;
+    }
+    apply();
+    if (restart) play();
+    else render();
+    persist();
+  }
+
+  // The bar: drag to start from another one.
+  let dragging = false;
+  $("position").addEventListener("input", () => {
+    dragging = true;
+    start = Number($("position").value);
+    sheet.showBar(start);
+    if (!running) render();
+  });
+  $("position").addEventListener("change", () => {
+    dragging = false;
+    const bar = Number($("position").value);
+    change(() => {
+      start = bar;
+      once = null;
     });
   });
 
-  sheet.addEventListener("load", async (event) => {
-    const info = event.detail;
-    document.getElementById("starter").hidden = true;
-    note.textContent = `${info.title || sheet.fileName || "Score"}: ${info.bars} bars, ${info.parts.length} part${info.parts.length === 1 ? "" : "s"}, marked ♩ = ${info.bpm}.`;
-    staves = info.staves.length;
-    showStaveHint();
-    if (opening) return;
-    current = null;
-    list.current = "";
-    if (!sheet.fileName) return;
-    try {
-      await keepOpened(info);
-    } catch (error) {
-      note.textContent += ` It couldn't be kept for next time: ${error.message}`;
+  // Looping: the button loops four bars from where you are, then two taps on the music choose others.
+  $("loop").addEventListener("click", () => {
+    change(() => {
+      firstTap = once = null;
+      if (loop) start = loop.from;
+      loop = loop ? null : { from: start, to: toEnd(start + 3) };
+    });
+  });
+  sheet.addEventListener("bar", (event) => {
+    const { bar, to } = event.detail;
+    if (!loop) return;
+    if (!firstTap) {
+      firstTap = bar;
+      return render();
     }
+    const first = firstTap;
+    firstTap = null;
+    setLoop(Math.min(first, bar), Math.max(first, to));
+  });
+  function setLoop(from, to) {
+    change(() => {
+      loop = { from: toEnd(from), to: Math.max(toEnd(from), toEnd(to)) };
+      start = loop.from;
+    });
+  }
+  for (const id of ["from", "to"])
+    $(id).addEventListener("change", () =>
+      setLoop(Number($("from").value), Number($("to").value)),
+    );
+
+  // Speed, click and the speed trainer change while it plays, from the next bar line or pass.
+  function adjust() {
+    sheet.adjust({
+      rate,
+      click: $("click").checked,
+      ramp: $("ramp").checked ? 0.05 : 0,
+    });
+    render();
+    persist();
+  }
+  $("rate").addEventListener("change", () => {
+    rate = Number($("rate").value) / 100;
+    adjust();
+  });
+  $("speed").addEventListener("click", (event) => {
+    const step = Number(event.target.dataset.step);
+    if (!step) return;
+    rate = Math.min(2, Math.max(0.25, Math.round(rate * 100 + step) / 100));
+    adjust();
+  });
+  for (const id of ["click", "ramp"]) $(id).addEventListener("change", adjust);
+  $("countIn").addEventListener("change", persist);
+  $("wait").addEventListener("change", () => change(() => {}));
+  $("size").addEventListener("change", () => {
+    sheet.zoom = Number($("size").value);
+    persist();
+  });
+  $("keyboard").addEventListener("change", () => {
+    keys.hidden = !$("keyboard").checked;
+    persist();
+  });
+  $("show").addEventListener("change", () => {
+    const [part, staff] = $("show").value.split(".").map(Number);
+    sheet.isolate($("show").value ? { part, staff } : null);
+  });
+  sheet.addEventListener("isolate", () => {
+    if (!open) return;
+    render();
     persist();
   });
 
+  // ---- While it plays ----
+  let passes = 0,
+    played = false,
+    bestSpeed = 0;
   sheet.addEventListener("move", (event) => {
+    const { bar, pass, rate: speed, notes } = event.detail;
     played = true;
-    passes = Math.max(passes, event.detail.pass);
-    bestSpeed = Math.max(bestSpeed, Math.round(event.detail.rate * 100));
-    if (!keys.hidden && event.detail.notes.length) {
+    passes = Math.max(passes, pass);
+    bestSpeed = Math.max(bestSpeed, Math.round(speed * 100));
+    if (!loop && !drill && !dragging) {
+      start = bar;
+      $("position").value = bar;
+    }
+    $("now").textContent = [
+      pass ? `Bar ${bar}` : `Bar ${bar} of ${sheet.info.bars}`,
+      pass && `pass ${pass + 1}`,
+      speed &&
+        (pass
+          ? `${Math.round(speed * 100)}%`
+          : `♩ = ${Math.round(sheet.info.bpm * speed)}`),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    if (!keys.hidden && notes.length) {
       keys.clear("active");
-      keys.highlight(event.detail.notes, "active");
+      keys.highlight(notes, "active");
     }
-  });
-  // The score's own box scrolls on a phone (see the style): keep the cursor's line in it. Full page does this itself.
-  sheet.addEventListener("move", () => {
-    const view = sheet.querySelector(".lab-sheet-view");
-    const cursor = view?.querySelector('img[id^="cursorImg"]');
-    if (
-      !view ||
-      !cursor ||
-      sheet.hasAttribute("full-page") ||
-      view.scrollHeight <= view.clientHeight
-    )
-      return;
-    const top =
-      cursor.getBoundingClientRect().top -
-      view.getBoundingClientRect().top +
-      view.scrollTop;
-    if (
-      top < view.scrollTop ||
-      top + cursor.offsetHeight > view.scrollTop + view.clientHeight
-    ) {
-      view.scrollTo({
-        top: Math.max(0, top - view.clientHeight * 0.2),
-        behavior: "smooth",
-      });
-    }
-  });
-  sheet.addEventListener("layout", () => persist());
-  // A stave shown alone (or all of them again): kept with this score, and the line under the score says so.
-  sheet.addEventListener("isolate", () => {
-    showStaveHint();
-    persist();
-  });
-  // Speed, loop and speed trainer changed in the practice options: kept with this score.
-  sheet.addEventListener("change", (event) => {
-    if (event.target.type !== "file") persist();
   });
   sheet.addEventListener("stop", (event) => {
     keys.clear();
-    persist();
+    if (switching) return;
+    // It came to the end by itself: next time from the top again.
+    if (once) start = once.from;
+    else if (running && !loop) start = 1;
+    running = false;
     report(event.detail);
     afterRun(event.detail);
+    render();
+    persist();
   });
 
   /* drill-math:start */
@@ -360,25 +1072,31 @@
   }
   /** After a pass of the loop in Wait for me: { drill, step } where step is "again" or "in time". */
   function waitPass(drill, clean) {
-    const next = { ...drill, clean: clean ? drill.clean + 1 : 0, passes: drill.passes + 1 };
-    return { drill: next, step: next.clean >= DRILL.clean ? "in time" : "again" };
+    const next = {
+      ...drill,
+      clean: clean ? drill.clean + 1 : 0,
+      passes: drill.passes + 1,
+    };
+    return {
+      drill: next,
+      step: next.clean >= DRILL.clean ? "in time" : "again",
+    };
   }
   /** In time: start at 70% of the musician's speed (in 5% steps, at least 25%), up to their speed. */
   function timeRates(target) {
-    const start = Math.max(0.25, Math.round((target * DRILL.slower) / 0.05) * 0.05);
+    const start = Math.max(
+      0.25,
+      Math.round((target * DRILL.slower) / 0.05) * 0.05,
+    );
     return { rate: Math.min(target, Number(start.toFixed(2))), rampTo: target };
   }
   /* drill-math:end */
-
   // ---- Looping the weakest bars ----
-  const $ = (id) => document.getElementById(id);
   let wrongBars = new Map(); // bar → wrong notes in this Wait for me run (or this pass of the loop)
   let drill = null; // { from, to, phase: "wait" | "time", clean, passes, pass, target, top }
   let offer = null; // { from, to }
-  let switching = false; // the loop is stopping on purpose, to start its next phase
   const barLabel = (b) =>
     b.from === b.to ? `bar ${b.from}` : `bars ${b.from}–${b.to}`;
-  const capital = (text) => text[0].toUpperCase() + text.slice(1);
   function showDrill(text) {
     $("drill").hidden = false;
     $("drillNote").textContent = text;
@@ -387,6 +1105,7 @@
       $("loopWeak").textContent = `Loop ${barLabel(offer)}, waiting for you`;
     $("wholePiece").hidden = drill === null;
     if (text) lab.announce(text);
+    render();
   }
   function hideDrill() {
     drill = offer = null;
@@ -397,12 +1116,8 @@
     const bar = Number(sheet.dataset.bar);
     if (bar) wrongBars.set(bar, (wrongBars.get(bar) ?? 0) + 1);
   });
-  sheet.addEventListener("load", () => {
-    wrongBars = new Map();
-    hideDrill();
-  });
   sheet.addEventListener("move", (event) => {
-    const { pass, rate } = event.detail;
+    const { pass, rate: speed } = event.detail;
     if (!drill || pass <= drill.pass) return;
     if (drill.phase === "wait") {
       const { drill: next, step } = waitPass(drill, wrongBars.size === 0);
@@ -418,27 +1133,29 @@
     }
     // In time: a whole pass at the musician's speed, then back to the whole piece.
     if (drill.top !== null && pass > drill.top) return void finishDrill();
-    if (rate >= drill.target - 1e-6 && drill.top === null) drill.top = pass;
+    if (speed >= drill.target - 1e-6 && drill.top === null) drill.top = pass;
     drill.pass = pass;
   });
+  /** Stop without ending the run: the drill's next phase follows. */
+  function pause() {
+    switching = true;
+    silence();
+    switching = false;
+  }
   async function startWaitLoop(bars) {
-    if (sheet.playing) {
-      switching = true;
-      sheet.stop();
-      switching = false;
-    }
+    pause();
     drill = {
       ...bars,
       phase: "wait",
       clean: 0,
       passes: 0,
       pass: 0,
-      target: sheet.options.rate ?? 1,
+      target: rate,
       top: null,
     };
     wrongBars = new Map();
-    const ok = await sheet.wait({ from: bars.from, to: bars.to, loop: true });
-    if (!ok) {
+    running = await sheet.wait({ from: bars.from, to: bars.to, loop: true });
+    if (!running) {
       drill = null;
       return showDrill("Wait for me needs a MIDI keyboard.");
     }
@@ -447,37 +1164,34 @@
     );
   }
   async function startInTime() {
-    switching = true;
-    sheet.stop();
-    switching = false;
-    const { rate, rampTo } = timeRates(drill.target);
+    pause();
+    const { rate: from, rampTo } = timeRates(drill.target);
     drill = { ...drill, phase: "time", pass: 0, top: null };
+    showDrill(
+      `Clean twice. Now in time: ${capital(barLabel(drill))} from ${Math.round(from * 100)}%, faster each pass up to ${Math.round(rampTo * 100)}%.`,
+    );
     await sheet.play({
       from: drill.from,
       to: drill.to,
       loop: true,
       countIn: 1,
-      rate,
+      rate: from,
       ramp: DRILL.ramp,
       rampTo,
     });
-    showDrill(
-      `Clean twice. Now in time: ${capital(barLabel(drill))} from ${Math.round(rate * 100)}%, faster each pass up to ${Math.round(rampTo * 100)}%.`,
-    );
   }
   function finishDrill() {
     const done = drill;
-    switching = true;
-    sheet.stop();
-    switching = false;
+    pause();
+    running = false;
     drill = offer = null;
+    start = 1;
     showDrill(
       `${capital(barLabel(done))} in time at ${Math.round(done.target * 100)}%. Back to the whole piece: press Play.`,
     );
   }
   /** A run stopped: the next step of the loop, or the offer of one after a Wait for me run. */
   function afterRun(detail) {
-    if (switching) return;
     if (drill) {
       // Stopped by hand: the loop ends, and can start again.
       offer = { from: drill.from, to: drill.to };
@@ -485,25 +1199,23 @@
       return showDrill("");
     }
     if (detail?.right === undefined) return;
-    const range = sheet.options;
-    const first = range.from ?? 1;
-    const last = range.to ?? sheet.info?.bars ?? first;
-    offer = weakestBars(wrongBars, first, last);
+    offer = weakestBars(
+      wrongBars,
+      loop?.from ?? 1,
+      loop?.to ?? sheet.info.bars,
+    );
     wrongBars = new Map();
     if (offer) showDrill("");
-    else $("drill").hidden = true;
   }
   $("loopWeak").addEventListener("click", () => {
     if (offer) startWaitLoop(offer);
   });
   $("wholePiece").addEventListener("click", () => {
-    switching = true;
-    if (sheet.playing) sheet.stop();
-    switching = false;
     hideDrill();
+    stop();
   });
 
-  // Which kept score was open and the layout, for next time; the open score's speed and loop go with it.
+  // ---- Keeping it for next time ----
   let saving = null,
     pending = null;
   function flush() {
@@ -513,76 +1225,101 @@
     pending = null;
     shelf.update(id, { data }).catch(() => {});
   }
+  /** Which score was open and the musician's settings; the open score's own practice goes with it. */
   function persist() {
-    lab.save({ last: current, layout: sheet.layout }).catch(() => {});
-    // Another score's change still waiting goes now, so it isn't lost.
-    if (pending && pending.id !== current) flush();
-    if (!current) return;
-    pending = { id: current, data: practice() };
+    if (open?.id) saved.last = open.id;
+    else if (open?.sample) saved.samples[open.sample] = practice();
+    saved.settings = {
+      countIn: $("countIn").checked,
+      click: $("click").checked,
+      keyboard: $("keyboard").checked,
+      size: $("size").value,
+    };
+    lab.save(saved).catch(() => {});
+    if (!open?.id) return;
+    pending = { id: open.id, data: practice() };
     clearTimeout(saving);
     saving = setTimeout(flush, 400);
   }
 
   function report(waited) {
     if (!played) return;
-    const info = sheet.info;
-    if (waited && waited.right !== undefined) {
-      const total = waited.right + waited.wrong;
+    const title = $("title").textContent;
+    if (waited?.right !== undefined) {
       lab.result({
-        summary: `${info?.title || "Score"}: ${waited.right} right notes, ${waited.wrong} wrong, waiting for you`,
-        attempts: total,
+        summary: `${title}: ${waited.right} right notes, ${waited.wrong} wrong, waiting for you`,
+        attempts: waited.right + waited.wrong,
         correct: waited.right,
       });
       return;
     }
     lab.result({
-      summary: `${info?.title || "Score"}: ${passes + 1} pass${passes ? "es" : ""}, up to ${bestSpeed}% speed`,
+      summary: `${title}: ${passes + 1} pass${passes ? "es" : ""}, up to ${bestSpeed}% speed`,
       attempts: passes + 1,
       measurements: { "top speed": bestSpeed },
     });
   }
 
-  // Space plays and stops, once however long it's held; on a focused control (Practice options too) it
-  // presses that control.
-  document.addEventListener("keydown", (event) => {
-    if (
-      event.key !== " " ||
-      event.target.closest(
-        "input, select, textarea, button, summary, a[href], [tabindex]:not([tabindex='-1'])",
-      ) ||
-      !sheet.info
-    )
-      return;
-    event.preventDefault();
-    if (event.repeat) return;
-    if (sheet.playing) sheet.stop();
-    else sheet.play();
-  });
-
-  lab.load().then(async (saved) => {
-    if (saved?.layout === "pages") sheet.layout = "pages";
-    let last = saved?.last ?? null;
-    // Version 2 kept one score in its saved data: move it onto the shelf once.
-    if (saved?.gz && saved.name) {
-      try {
-        const text = await unpackBase64(saved.gz);
-        const item = await shelf.add({
-          name: saved.name,
-          data: { rate: saved.rate, loop: saved.loop, ramp: saved.ramp },
-          file: await gzip(text),
-          fileName: `${saved.name}.gz`,
-          fileType: "application/gzip",
-        });
-        last = item.id;
-        await lab.save({ last, layout: saved.layout });
-      } catch {
-        /* leave it; the musician can open the file again */
-      }
+  lab.load().then(async (before) => {
+    saved = { ...saved, ...before };
+    const {
+      countIn = true,
+      click = false,
+      keyboard = false,
+      size = "1",
+    } = saved.settings ?? {};
+    $("countIn").checked = countIn;
+    $("click").checked = click;
+    $("keyboard").checked = preset ? preset.keyboard === "on" : keyboard;
+    keys.hidden = !$("keyboard").checked;
+    $("size").value = size;
+    if (size !== "1") sheet.zoom = Number(size);
+    // Version 2 kept one score in its saved data, as base64: move it onto the shelf once.
+    if (saved.gz && saved.name) {
+      const { gz, name, rate, loop, ramp, ...rest } = saved;
+      const item = await shelf.add({
+        name,
+        data: { rate, loop, ramp },
+        file: Uint8Array.from(atob(gz), (c) => c.charCodeAt(0)),
+        fileName: `${name}.gz`,
+        fileType: "application/gzip",
+      });
+      saved = { ...rest, last: item.id };
+      await lab.save(saved);
     }
-    const items = await shelf.list();
-    const item = items.find((kept) => kept.id === last);
-    if (item?.file?.here) await openKept(item, true).catch(() => {});
-    else if (item)
-      note.textContent = `Last time: ${item.name}. Pick it under Your scores (in Settings on a phone), or open the file again.`;
+    await sortOutSamples().catch(() => {}); // the rest another time
+    // A step of a routine goes on with the score that was open last.
+    const last =
+      preset && (await shelf.list()).find((item) => item.id === saved.last);
+    if (last?.file?.here && !open) openKept(last);
   });
+  /**
+   * Until version 11 every sample opened was kept among Your scores: put those back with the samples, once.
+   * Only an exact copy goes: one the musician changed and opened under the same name is their own score.
+   */
+  async function sortOutSamples() {
+    const entries = await library;
+    if (saved.sorted || entries.length < 2) return;
+    let all = true;
+    for (const item of await shelf.list()) {
+      const entry = entries.find(
+        (one) => item.file?.name === `${baseName(one)}.gz`,
+      );
+      const data = entry && (await shelf.get(item))?.data;
+      if (!entry || data?.kept) continue;
+      const file = item.file.here && (await shelf.file(item));
+      if (!file) {
+        all = false; // its file is on another device: nothing to compare here
+        continue;
+      }
+      const sample = await sheet.textOf(await sampleFile(entry));
+      if ((await gunzip(file)) !== sample) continue;
+      saved.samples[entry.id] ??= data ?? {};
+      await lab.save(saved);
+      await shelf.remove(item);
+    }
+    if (!all) return;
+    saved.sorted = true;
+    await lab.save(saved);
+  }
 </script>

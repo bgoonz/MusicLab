@@ -11,6 +11,9 @@ The [17 December review](../log/2026-12-17-investigation-plans.md) records the h
 | [01 · First practice](01-first-practice.md) and [05 · Discovery](05-practice-discovery.md) | [First practice and retention](../plans/first-practice-and-retention.md) · [Study kit](01-05-study-kit.md) · [Copy proposals](01-05-copy-proposals.md) | Where do new players stop, and which exercise brings them back? |
 | [02 · Teacher assignments](02-teacher-assignment.md) | [Deferred teacher pilot](../plans/tester-outreach.md#first-30-days-assignments-and-testimonials) | Will learners repeat the exercise and teachers assign another? |
 
+[Theory Calculator audit](theory-calculator-audit.md) (19 December): what the template got wrong, and which of its
+functions earn their place.
+
 ## Archived research
 
 - [07 · Builder token spend](../archive/07-token-spend.md) informed [cheaper and faster builds](../plans/ai-build-cost-and-speed.md).

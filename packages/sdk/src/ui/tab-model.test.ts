@@ -3,9 +3,12 @@ import {
   bendLabel,
   formatTab,
   nextOnString,
+  noteValue,
   parseTab,
+  speakLength,
   speakPosition,
   tabTuning,
+  writeTab,
 } from "./tab-model";
 
 describe("tab model", () => {
@@ -166,5 +169,63 @@ describe("tab model", () => {
     expect(
       speakPosition({ string: 3, fret: 12, midi: 67, harmonic: true }),
     ).toBe("string 3 harmonic at fret 12");
+  });
+});
+
+describe("writing tab", () => {
+  const note = (fret: number, beats: number) => ({
+    positions: [{ string: 5, fret }],
+    beats,
+  });
+  it("puts a bar line every four beats, and one after a full last bar", () => {
+    expect(writeTab([note(0, 1), note(2, 2), note(3, 1)])).toBe(
+      "0@5 2@5:2 3@5 |",
+    );
+    expect(writeTab([note(0, 3), note(2, 1), note(3, 0.5)])).toBe(
+      "0@5:3 2@5 | 3@5:1/2",
+    );
+    expect(writeTab([note(0, 3), note(2, 1)], 3)).toBe("0@5:3 | 2@5");
+    expect(writeTab([])).toBe("");
+  });
+  it("keeps a note that rings over the bar line in the bar it starts in", () => {
+    expect(writeTab([note(0, 3.5), note(2, 1), note(3, 1)])).toBe(
+      "0@5:7/2 2@5 | 3@5",
+    );
+  });
+  it("writes rests, chords and techniques, top string first", () => {
+    expect(
+      writeTab([
+        {
+          positions: [
+            { string: 6, fret: 0, palmMute: true },
+            { string: 5, fret: 2, bend: 1 },
+          ],
+          beats: 0.5,
+        },
+        { positions: [], beats: 0.25 },
+      ]),
+    ).toBe("2@5b1+0@6m:1/2 z:1/4");
+  });
+  it("counts triplets to the bar line", () => {
+    const text = writeTab(
+      Array.from({ length: 13 }, () => note(1, Number((1 / 3).toFixed(6)))),
+    );
+    expect(text.split("|")[1]!.trim().split(" ")).toHaveLength(1);
+  });
+  it("names a length as it's written", () => {
+    expect(noteValue(1.5)).toEqual({ value: 1, dotted: true, triplet: false });
+    expect(noteValue(1 / 3)).toEqual({
+      value: 0.5,
+      dotted: false,
+      triplet: true,
+    });
+    expect([4, 2, 1, 0.75, 0.25, 2 / 3].map(speakLength)).toEqual([
+      "whole",
+      "half",
+      "quarter",
+      "dotted eighth",
+      "sixteenth",
+      "quarter triplet",
+    ]);
   });
 });

@@ -1,9 +1,12 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import {
   EMPTY_TEMPLATE_STATUS,
+  UNLISTED_TEMPLATES,
   fetchTemplateStatus,
   parseTemplateStatus,
   parseTemplateStatusRest,
+  templateIsExample,
   templateListed,
   templateState,
   templateStatusUrl,
@@ -56,6 +59,36 @@ describe("template catalog status", () => {
     expect(templateListed(status, "looper")).toBe(false);
     expect(templateListed(status, "looper", true)).toBe(true);
     expect(templateListed(status, "staff-paper", true)).toBe(false);
+  });
+
+  it("keeps a tool taken off the list out of it for admins too, but still an example for the builder", () => {
+    const file = "staff-writer";
+    expect(templateState(EMPTY_TEMPLATE_STATUS, file)).toBe("unlisted");
+    expect(templateListed(EMPTY_TEMPLATE_STATUS, file, true)).toBe(false);
+    expect(templateIsExample(EMPTY_TEMPLATE_STATUS, file)).toBe(true);
+    // Hidden or deleted by an admin as well: that says more, and the builder leaves it out.
+    const hidden = withTemplateState(EMPTY_TEMPLATE_STATUS, file, "hidden");
+    expect(templateState(hidden, file)).toBe("hidden");
+    expect(templateListed(hidden, file, true)).toBe(false);
+    expect(templateIsExample(hidden, file)).toBe(false);
+    expect(templateIsExample(EMPTY_TEMPLATE_STATUS, "looper")).toBe(true);
+  });
+
+  it("keeps every unlisted tool's file, and a copy of it in the archive", () => {
+    for (const file of UNLISTED_TEMPLATES) {
+      expect(existsSync(new URL(`./${file}.html`, import.meta.url)), file).toBe(
+        true,
+      );
+      expect(
+        existsSync(
+          new URL(
+            `../docs/archive/retired-templates/${file}.html`,
+            import.meta.url,
+          ),
+        ),
+        file,
+      ).toBe(true);
+    }
   });
 
   it("fetches the status: a missing document is nothing hidden, a failure is null", async () => {

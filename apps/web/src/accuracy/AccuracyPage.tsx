@@ -247,18 +247,19 @@ function TimingSection() {
     >
       <p>
         Speakers and headphones play a sound late, and Bluetooth headphones play
-        it very late. The timing tools can measure that delay for the output you
-        are using, so the beat lights, the tap scoring and the microphone times
-        line up with what you hear. The tables show the error with no
-        measurement and with one.
+        it very late. Practice Lab measures that delay for the output you are
+        using, so the beat lights, the tap scoring and the microphone times line
+        up with what you hear. The tables show the error with no measurement and
+        with one.
       </p>
       <p>
-        <strong>How the measuring works.</strong> You tap along to the clicks (
-        {environment.latencyMeasurementClicks}). The middle tap-minus-click time
-        of the taps that count is the delay. It is kept for that output on that
-        device. <strong>Where the Measure button is.</strong> Open a rhythm
-        tool, such as the Timing Trainer, and press Measure timing in its
-        Advanced settings.
+        <strong>How the measuring works.</strong> The first time a rhythm tool
+        listens to you on these speakers or headphones, the app plays a few
+        chirps, finds them in what the microphone hears, and keeps the delay for
+        that output on that device. You don&apos;t tap along. The bench that
+        made these tables used the earlier way: tapping along to the clicks (
+        {environment.latencyMeasurementClicks}), with the middle tap-minus-click
+        time as the delay.
       </p>
       <p>
         The bench checks these limits, and fails if any is passed. Taps score

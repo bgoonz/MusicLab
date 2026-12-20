@@ -23,7 +23,8 @@ import type { Sound } from "./sound";
  * lights wait for it (clock.ts `ui`), taps are read back by it (clock.ts `inputTime`), and with
  * headphones microphone times get the part the browser didn't report (input/mic.ts).
  *
- * Until it is measured the offset is what the browser reports (`outputLatency`, else `baseLatency`,
+ * The app measures it by itself (its sound check: chirps found in what the microphone hears). Until then the
+ * offset is what the browser reports (`outputLatency`, else `baseLatency`,
  * else 0), which is what the SDK did before: a guess, good on most speakers and wrong on Bluetooth
  * in Safari, which reports nothing (the iPhone app passes iOS's own figure for the route instead).
  * Measuring replaces the guess. The app keeps one
@@ -44,6 +45,8 @@ export interface TimingHost {
   /** The output in use and its stored measurement, from the app. */
   output?: OutputInfo | null;
   onInput(listener: (event: InputEvent) => void): void;
+  /** Ask the app for its automatic sound check. Resolves with a CalibrationResult. */
+  checkSound?(): Promise<unknown>;
   /** Hand the app a new measurement to keep for this output. Apps from before it drop it. */
   saveOutputOffset?(measurement: {
     offsetMs: number;
@@ -98,7 +101,7 @@ export function createTiming(
 ) {
   let output = readOutput(host.output);
   const listeners = new Set<() => void>();
-  // The app's "Measure" (the notice it shows when the output changes) lands here.
+  // Apps from before the automatic sound check ask for a tap measurement here.
   const measureRequests = new Set<() => void>();
   let current: TapMeasurement | null = null;
   // What opens the measuring dialog (ui/timing-dialog.ts, wired where the lab-* elements are defined).
@@ -267,20 +270,36 @@ export function createTiming(
     },
 
     /**
-     * Open the SDK's measuring dialog: the musician listens to four clicks and taps along with
-     * eight. Resolves with the result, or null when they close it first. <lab-timing> calls it.
+     * Measure these speakers or headphones. The app does it by itself: it plays a few chirps and finds them
+     * in what the microphone hears (a few seconds; headphones may have to be held to the microphone).
+     * Resolves with the result (`latencyMs` is the new offset), or null when it was skipped or the
+     * microphone is off. Only where there is no app to do it (an exported tool, the 1.0 phone app) does the
+     * SDK's own dialog open and have the musician tap along. Call it from a press. <lab-timing> does.
      */
-    measure(): Promise<CalibrationResult | null> {
+    async measure(): Promise<CalibrationResult | null> {
+      stopClock();
+      sound.cancelScheduled();
+      if (host.checkSound) {
+        try {
+          const result = (await host.checkSound()) as CalibrationResult;
+          return result.ok
+            ? { ...result, latencyMs: Math.round(timing.offset * 1000) }
+            : result;
+        } catch (error) {
+          // An app from before the automatic check, or none: tap along instead. Anything else (the
+          // microphone was refused, the check was skipped) has been shown by the app already.
+          if (!/manifest permissions|Open this tool in Practice Lab/.test(String(error)))
+            return null;
+        }
+      }
       if (!presenter)
-        return Promise.reject(
-          new Error(
-            "lab.timing.measure() needs the SDK's components: call begin() for your own screen.",
-          ),
+        throw new Error(
+          "lab.timing.measure() needs the app or the SDK's components: call begin() for your own screen.",
         );
       return presenter();
     },
 
-    /** Internal: what measure() opens. Returns a function that removes it. */
+    /** Internal: what measure() opens without an app to do it. Returns a function that removes it. */
     setPresenter(present: () => Promise<CalibrationResult | null>) {
       presenter = present;
       return () => {

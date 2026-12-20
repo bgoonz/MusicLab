@@ -3,9 +3,8 @@ import { devices, expect, test } from "@playwright/test";
 import { toolFrame } from "./helpers";
 
 /**
- * <lab-shelf> on a phone (templates/README.md Conventions, REFERENCE.md Phones): Score Player's
- * "Your scores" is not part of playing, so it goes into the Settings panel, and the tool still fits one
- * screen once scores are kept.
+ * <lab-shelf> on a phone, on the tool's own screen: Score Player's first screen is Open a score and Your
+ * scores (Bryan, 19 December 2026), and still fits one screen once scores are kept.
  */
 const { defaultBrowserType: _, ...iPhone } = devices["iPhone 15 Pro"];
 test.use({ ...iPhone, browserName: "webkit", launchOptions: {} });
@@ -15,25 +14,26 @@ const fixture = (name: string) =>
     new URL(`../../apps/web/src/excerpts/fixtures/${name}`, import.meta.url),
   );
 
-test("Score Player keeps Your scores in the Settings panel on a phone, and still fits", async ({
+test("Score Player lists Your scores on its first screen, with room to press, and still fits", async ({
   page,
 }) => {
   await page.goto("/templates/score-player");
   const iframe = page.locator('iframe[data-testid="tool-iframe"]');
   await expect(iframe).toBeVisible({ timeout: 15_000 });
   const frame = toolFrame(page);
-  for (const name of ["trio.musicxml", "melody.musicxml"]) {
-    await frame
-      .locator('lab-sheet input[type="file"]')
-      .setInputFiles(fixture(name));
-    await expect(frame.locator("lab-sheet svg").first()).toBeVisible({
-      timeout: 20_000,
-    });
+  const shelf = frame.locator("lab-shelf");
+  for (const [name, title] of [
+    ["trio.musicxml", "Trio"],
+    ["melody.musicxml", "Little Tune"],
+  ] as const) {
+    await frame.locator("#file").setInputFiles(fixture(name));
+    await expect(
+      shelf.locator(".lab-shelf-name", { hasText: title }),
+    ).toHaveCount(1, { timeout: 20_000 });
+    await frame.getByRole("button", { name: "← Your scores" }).press("Enter");
   }
-  await expect(frame.locator("lab-shelf .lab-shelf-item")).toHaveCount(2);
-  // Not on the tool's screen: inside the closed panel.
-  await expect(frame.locator(".lab-panel #library")).toHaveCount(1);
-  await expect(frame.locator("#library")).not.toBeInViewport();
+  await expect(shelf.locator(".lab-shelf-item")).toHaveCount(2);
+  await expect(frame.locator("#scores")).toBeInViewport();
 
   // The frame ends above the bottom of the first screen once its height settles.
   let last = -1;
@@ -56,19 +56,15 @@ test("Score Player keeps Your scores in the Settings panel on a phone, and still
   });
   expect(below).toBeLessThanOrEqual(0);
 
-  // Settings opens the panel with the scores, Open and Rename at least 44px tall.
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
-  const shelf = frame.locator(".lab-panel lab-shelf");
-  await expect(shelf).toBeVisible();
-  await expect(shelf).toContainText("Trio");
-  await expect(shelf).toContainText("Little Tune");
   for (const button of [
     shelf.locator(".lab-shelf-open").first(),
     shelf.getByRole("button", { name: "Rename" }).first(),
   ]) {
     expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
-  // Opening a kept score from the panel loads it.
   await shelf.locator(".lab-shelf-open", { hasText: "Trio" }).click();
-  await expect(frame.locator("#note")).toContainText("Trio");
+  await expect(frame.locator("#title")).toHaveText("Trio");
+  await expect(frame.locator("lab-sheet svg").first()).toBeVisible({
+    timeout: 20_000,
+  });
 });

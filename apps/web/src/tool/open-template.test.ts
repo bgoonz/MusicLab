@@ -1,28 +1,27 @@
 import { describe, expect, it } from "vitest";
 import { decodeSettings } from "./settings-link";
 import { templateOpener } from "./open-template";
+import { practiceSlug } from "../library/practice-routes";
 import { templateManifest } from "../library/templates";
 
-// lab.openTool on a template's own pages: Staff Reader and Staff Writer open each other (Task 9 of
-// docs/plans/template-reduction-2.md).
+// lab.openTool on a template's own pages: Staff Writer opens Staff Reader (Task 9 of
+// docs/plans/template-reduction-2.md); Staff Reader opens nothing since Staff Writer left the list.
 describe("templateOpener", () => {
   it("opens a template's practice page with the settings as a shared link", () => {
     const went: string[] = [];
-    const opener = templateOpener("practice", "note-reader", (path) =>
+    const opener = templateOpener("practice", "staff-writer", (path) =>
       went.push(path),
     );
-    expect(opener.can("staff-writer")).toBe(true);
+    expect(opener.can("note-reader")).toBe(true);
     expect(opener.can("no-such-template")).toBe(false);
-    opener.open("staff-writer", { mode: "scale", clef: "bass" });
+    opener.open("note-reader", { read: "scales", clef: "bass" });
     const url = new URL(went[0]!, "https://x.invalid");
-    expect(url.pathname).toBe(
-      "/practice/write-notes-intervals-chords-on-staff",
-    );
-    // The Writer reads them as its own settings.
-    const writer = templateManifest("staff-writer")!;
+    expect(url.pathname).toBe(`/practice/${practiceSlug("note-reader")}`);
+    // The Reader reads them as its own settings.
+    const reader = templateManifest("note-reader")!;
     expect(
-      decodeSettings(writer.settings, url.searchParams.get("settings")),
-    ).toMatchObject({ mode: "scale", clef: "bass" });
+      decodeSettings(reader.settings, url.searchParams.get("settings")),
+    ).toMatchObject({ read: "scales", clef: "bass" });
   });
 
   it("opens a template page from a template page, and leaves the link plain with no settings", () => {
@@ -43,7 +42,7 @@ describe("templateOpener", () => {
         went.push(path),
       );
       // A retired template is still a template id (TEMPLATE_IDS), but its page is gone.
-      for (const file of ["interval-ear", "scale-reader", "note-reader"]) {
+      for (const file of ["interval-ear", "scale-reader", "staff-writer"]) {
         expect(reader.can(file)).toBe(false);
         reader.open(file, undefined);
       }

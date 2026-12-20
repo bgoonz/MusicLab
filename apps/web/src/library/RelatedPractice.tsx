@@ -1,6 +1,6 @@
 import { t } from "../i18n";
 import type { Category } from "@practice-lab/protocol";
-import { PRACTICE_PAGES, type PracticePage, type Skill } from "./seo";
+import { LISTED_PRACTICE_PAGES, type PracticePage, type Skill } from "./seo";
 import { PopularTools } from "./PopularTools";
 import { Section } from "../ui";
 
@@ -40,7 +40,7 @@ export function relatedPracticePages(
       0,
     );
   // Only pages that practice the category count; the instrument then lifts the ones for it.
-  return PRACTICE_PAGES.map((page, index) => ({
+  return LISTED_PRACTICE_PAGES.map((page, index) => ({
     page,
     index,
     fit: fit(page),

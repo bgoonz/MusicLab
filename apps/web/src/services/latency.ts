@@ -1,7 +1,7 @@
 import { clampLatencyMs } from "@practice-lab/sdk/calibration";
 
 /**
- * (How late each output plays, measured by tapping along, is kept per output in output-device.ts.)
+ * (How late each output plays is kept per output in output-device.ts; sandbox/sound-check.ts measures both.)
  *
  * This device's microphone latency: the delay between a sound and the microphone hearing it that
  * the browser doesn't already report. It belongs to the device (speakers, microphone, sound card),
@@ -9,9 +9,9 @@ import { clampLatencyMs } from "@practice-lab/sdk/calibration";
  */
 export interface DeviceLatency {
   latencyMs: number;
-  /** "measured" by playing clicks, or "manual" when the musician typed or nudged it. */
+  /** "measured" by the sound check, or "manual" when the musician typed or nudged it. */
   source: "measured" | "manual";
-  /** For measured values: how much the clicks varied, in ms. */
+  /** For measured values: how much the chirps varied, in ms. */
   spreadMs?: number;
   /** ISO time it was set. */
   at: string;

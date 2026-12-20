@@ -1,16 +1,19 @@
 <script type="application/lab-manifest">
   {
     "id": "groove-pads",
-    "version": 8,
+    "version": 9,
     "sdkVersion": "0",
     "title": "Groove Pads",
-    "description": "A 16-step drum machine to practice along with. Start from one of 14 grooves (rock, funk, disco, reggae, samba, Motown and more), edit it, add swing, and let the band drop out for a few bars to check your inner time.",
+    "description": "A drum machine to practice along with. Start from one of 14 grooves (rock, funk, disco, reggae, samba, Motown and more), make it 1, 2 or 4 bars long, edit it, add swing, and let the band drop out for a few bars to check your inner time.",
     "category": "Play-along",
     "permissions": ["export"],
-    "instructions": "Press play and play along; click a step to cycle it off, on or accent (your pattern saves itself). You can undo a groove load until you edit a step. Choose a drop-out to have the band go silent for a few bars: keep tapping the beat (Space or Tap the beat) and when it comes back you'll see how far you drifted. Settings saves four bars as MIDI or audio.",
+    "instructions": "Press Play and play along. Press a step to turn it on, accent it, or turn it off; your pattern saves itself. Choose 2 or 4 bars to make the pattern longer: the new bars start as copies, so change the ones you like. Pick a bar to see its steps, or tick Follow to see the bar that is playing. You can undo a groove load until you change a step. To test your time, let the band drop out for a few bars: keep pressing Tap the beat, and when it comes back you see how far you drifted. Settings copies one bar to all the others, and saves four bars as MIDI or audio.",
     "settings": [
       { "key": "groove", "label": "Groove", "type": "select", "default": "saved",
         "options": [{ "value": "saved", "label": "My saved pattern" }, { "value": "rock", "label": "Rock" }, { "value": "funk", "label": "Funk" }, { "value": "halftime", "label": "Half-time" }, { "value": "bossa", "label": "Bossa nova" }, { "value": "pop", "label": "Pop" }, { "value": "disco", "label": "Disco" }, { "value": "motown", "label": "Motown" }, { "value": "hip-hop", "label": "Hip-hop" }, { "value": "reggae", "label": "Reggae one-drop" }, { "value": "samba", "label": "Samba" }, { "value": "cha-cha", "label": "Cha-cha" }, { "value": "country", "label": "Country" }, { "value": "train", "label": "Train beat" }, { "value": "ballad", "label": "Ballad" }] },
+      { "key": "bars", "label": "Bars", "type": "select", "default": "1",
+        "help": "How long the pattern is. My saved pattern keeps its own length.",
+        "options": [{ "value": "1", "label": "1 bar" }, { "value": "2", "label": "2 bars" }, { "value": "4", "label": "4 bars" }] },
       { "key": "bpm", "label": "Tempo", "type": "number", "default": 70, "min": 40, "max": 220, "unit": "BPM" },
       { "key": "swing", "label": "Swing", "type": "number", "default": 0, "min": 0, "max": 80, "unit": "%" },
       { "key": "dropout", "label": "The band drops out", "type": "select", "default": "off",
@@ -22,27 +25,35 @@
 <style>
   .groove {
     display: grid;
-    gap: var(--lab-space-5);
+    gap: var(--lab-space-4);
   }
-  .controls {
+  /* The choices, always in view, beside Play and the tempo where there is room, above them on a phone. */
+  .head {
     display: grid;
-    grid-template-columns: auto 1fr 1fr;
-    gap: var(--lab-space-6);
-    align-items: center;
+    gap: 8px;
   }
-  @media (max-width: 640px) {
-    .controls {
-      grid-template-columns: 1fr;
-      justify-items: center;
+  .head .setup {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (min-width: 760px) {
+    .head {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--lab-space-5);
+      align-items: center;
     }
   }
-  .field {
-    display: grid;
-    gap: var(--lab-space-1h);
+  .top {
+    display: flex;
+    align-items: center;
+    gap: var(--lab-space-5);
+  }
+  .top lab-tempo {
+    flex: 1;
+    max-width: none;
   }
   .dropout {
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: 1fr auto;
     gap: var(--lab-space-4);
     align-items: center;
   }
@@ -68,7 +79,6 @@
     min-height: 1.4em;
   }
   .groove-load {
-    grid-column: 1 / -1;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -77,14 +87,47 @@
   .groove-load:has(#groove-status:empty) {
     position: absolute;
   }
+  /* Room for the playing step's outline, and for ten rows on a laptop. */
+  #pads {
+    padding-block: 3px;
+  }
+  @media (min-width: 760px) {
+    #pads .lab-pad {
+      height: 36px;
+    }
+  }
+  /* Which bar's steps show, when the pattern is longer than one. A dot marks the bar that is playing. */
+  .pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lab-space-2) var(--lab-space-4);
+  }
+  .pager[hidden] {
+    display: none;
+  }
+  #bar-pick > button {
+    position: relative;
+    min-width: 72px;
+  }
+  #bar-pick > button.playing::after {
+    content: "";
+    position: absolute;
+    bottom: 3px;
+    left: calc(50% - 3px);
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
   .save {
     display: flex;
     flex-wrap: wrap;
     gap: var(--lab-space-2);
     align-items: center;
   }
-  #advanced > lab-timing {
-    margin-top: var(--lab-space-3);
+  #copy-row {
+    margin-bottom: var(--lab-space-3);
   }
   @media (max-width: 640px) {
     .dropout {
@@ -95,87 +138,71 @@
   .drum-pick {
     display: none;
   }
-  /* Phones: the whole tool on one screen. Play and the tempo side by side, the two pickers in a row,
+  /* Phones: the whole tool on one screen. The four choices two to a row, Play with the tempo,
      and one drum's steps at a time (picked above them; a dot marks a drum that has notes). */
   @media (max-width: 520px) {
-    .groove {
-      gap: 10px;
+    .groove,
+    .head {
+      gap: 6px;
     }
-    .controls.lab-card {
+    .setup.lab-settings {
+      gap: 6px 8px;
+    }
+    .setup > label {
+      gap: 2px !important;
+    }
+    /* Play and the tempo in one row: − and + (held, they run), no slider. */
+    .top.lab-card {
       padding: 0;
       border: 0;
       background: none;
+      gap: 8px;
     }
-    .controls {
-      grid-template-columns: auto minmax(0, 1fr);
-      gap: 10px 12px;
-      justify-items: stretch;
+    .top .lab-play.lab-play-words {
+      height: 48px;
+      min-width: 8.5rem;
     }
-    .controls > lab-play-button {
-      justify-self: center;
-    }
-    .controls > .picks {
-      grid-column: 1 / -1;
-    }
-    .controls lab-tempo {
-      max-width: none;
+    .top lab-tempo {
+      min-width: 0;
       margin: 0;
-      display: grid;
-      gap: 4px 8px;
-      align-items: center;
-      grid-template-columns: auto minmax(0, 1fr) auto;
-      grid-template-areas: "minus value plus" "bottom bottom bottom";
     }
-    .controls lab-tempo .lab-tempo-top {
-      display: contents;
+    .top .lab-tempo-bottom {
+      display: none;
     }
-    .controls lab-tempo .lab-tempo-step:first-child {
-      grid-area: minus;
-    }
-    .controls lab-tempo .lab-tempo-step:last-child {
-      grid-area: plus;
-    }
-    .controls lab-tempo .lab-tempo-step {
-      width: 44px;
-      height: 44px;
-    }
-    .controls lab-tempo .lab-tempo-value {
-      grid-area: value;
-      display: flex;
-      align-items: baseline;
-      justify-content: center;
+    .top .lab-tempo-top {
       gap: 4px;
     }
-    .controls lab-tempo .lab-tempo-number {
+    .top .lab-tempo-value {
+      display: grid;
+      justify-items: center;
+      line-height: 1;
+    }
+    .top .lab-tempo-number {
       width: 3ch;
       margin: 0;
-      font-size: 2rem;
+      font-size: 1.6rem;
     }
-    .controls lab-tempo .lab-tempo-bottom {
-      grid-area: bottom;
-      margin: 0;
+    /* The bars and Follow share a row. */
+    .pager {
+      flex-wrap: nowrap;
+      gap: 8px;
     }
-    .controls lab-tempo input[type="range"] {
+    .pager .wide {
+      display: none;
+    }
+    .pager > label {
+      flex-wrap: nowrap;
+      min-height: 44px;
+    }
+    #bar-pick {
+      flex: 1;
+      flex-wrap: nowrap;
+    }
+    #bar-pick > button {
+      flex: 1;
       min-width: 0;
-    }
-    .controls lab-tempo .lab-tempo-tap {
-      padding-inline: 10px;
-    }
-    .picks {
-      gap: 10px;
-    }
-    .picks .lab-label {
-      letter-spacing: 0.02em;
-    }
-    .drum-pick {
-      display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr));
-    }
-    .drum-pick > button {
-      min-width: 0;
-      padding: 2px;
-      font-size: var(--lab-text-sm);
-      line-height: 1.1;
+      min-height: 44px;
+      padding-inline: 0;
     }
     .drum-pick > button.has::after {
       content: "";
@@ -199,7 +226,10 @@
     #pads[data-show="3"] .lab-pads-row:nth-child(4),
     #pads[data-show="4"] .lab-pads-row:nth-child(5),
     #pads[data-show="5"] .lab-pads-row:nth-child(6),
-    #pads[data-show="6"] .lab-pads-row:nth-child(7) {
+    #pads[data-show="6"] .lab-pads-row:nth-child(7),
+    #pads[data-show="7"] .lab-pads-row:nth-child(8),
+    #pads[data-show="8"] .lab-pads-row:nth-child(9),
+    #pads[data-show="9"] .lab-pads-row:nth-child(10) {
       display: grid;
     }
     .dropout.lab-card {
@@ -209,16 +239,13 @@
       gap: 10px;
       grid-template-columns: 1fr auto;
     }
-    /* The band's state and the drift read as one short paragraph, its four lines kept so nothing jumps. */
+    /* The band's state and the drift read as one short paragraph, its three lines kept so nothing jumps. */
     .dropout .live {
       display: block;
-      min-height: 5.2em;
+      min-height: 3.9em;
       font-size: var(--lab-text-sm);
       line-height: 1.3;
       align-self: center;
-    }
-    .dropout .live[hidden] {
-      display: none;
     }
     .dropout .state {
       font-size: inherit;
@@ -231,17 +258,16 @@
     }
     #tap {
       min-width: 0;
+      min-height: 48px;
       max-width: 132px;
       line-height: 1.25;
-    }
-    #advanced > #swing {
-      display: block;
-      margin-top: var(--lab-space-4);
     }
     /* Each drum's name on one line, the longer names a little wider; ten drums take two rows. */
     .drum-pick {
       display: flex;
       flex-wrap: wrap;
+      gap: 0;
+      padding: 0;
     }
     .drum-pick > button {
       flex: 1 1 17%;
@@ -257,19 +283,9 @@
 </style>
 
 <div class="groove">
-  <div class="controls lab-card">
-    <lab-play-button clock></lab-play-button>
-    <lab-tempo clock min="40" max="220" value="70"></lab-tempo>
-    <div class="picks lab-stack">
-      <lab-slider
-        id="swing"
-        label="Swing"
-        min="0"
-        max="80"
-        value="0"
-        unit="%"
-      ></lab-slider>
-      <label class="field"
+  <div class="head">
+    <div class="setup lab-settings" data-lab-inline>
+      <label
         ><span class="lab-label">Load a groove</span>
         <select id="preset">
           <option value="">Choose…</option>
@@ -295,11 +311,52 @@
           </optgroup>
         </select>
       </label>
+      <label
+        ><span class="lab-label">Bars</span>
+        <select id="bars">
+          <option value="1">1 bar</option>
+          <option value="2">2 bars</option>
+          <option value="4">4 bars</option>
+        </select></label
+      >
+      <lab-slider
+        id="swing"
+        label="Swing"
+        min="0"
+        max="80"
+        value="0"
+        unit="%"
+      ></lab-slider>
+      <label
+        ><span class="lab-label">The band drops out</span>
+        <select id="dropout">
+          <option value="off">Never</option>
+          <option value="3-1">1 bar in 4</option>
+          <option value="2-2">2 bars in 4</option>
+          <option value="4-4">4 bars in 8</option>
+        </select></label
+      >
     </div>
-    <div class="groove-load">
-      <span class="lab-muted" id="groove-status" role="status"></span>
-      <button id="undo-groove" type="button" hidden>Undo groove load</button>
+    <div class="lab-card top">
+      <lab-play-button clock kind="play" escape-stops></lab-play-button>
+      <lab-tempo clock min="40" max="220" value="70"></lab-tempo>
     </div>
+  </div>
+  <div class="groove-load">
+    <span class="lab-muted" id="groove-status" role="status"></span>
+    <button id="undo-groove" type="button" hidden>Undo groove load</button>
+  </div>
+  <div class="pager" id="pager" hidden>
+    <div
+      class="lab-segmented"
+      id="bar-pick"
+      role="group"
+      aria-label="Bar to see and change"
+    ></div>
+    <label class="lab-row"
+      ><input type="checkbox" id="follow" checked />
+      <span>Follow<span class="wide"> the playing bar</span></span></label
+    >
   </div>
   <div
     class="drum-pick lab-segmented"
@@ -313,32 +370,26 @@
     steps="16"
     data-show="0"
   ></lab-pads>
-  <div class="lab-card dropout" id="dropout-card">
-    <label class="field"
-      ><span class="lab-label">The band drops out</span>
-      <select id="dropout">
-        <option value="off">Never</option>
-        <option value="3-1">1 bar in 4</option>
-        <option value="2-2">2 bars in 4</option>
-        <option value="4-4">4 bars in 8</option>
-      </select>
-    </label>
-    <div class="lab-stack live" id="dropout-live" hidden>
+  <div class="lab-card dropout" id="dropout-card" hidden>
+    <div class="lab-stack live">
       <span class="state" id="state">Band playing</span>
       <span class="drift lab-muted" id="drift" role="status"
         >Keep tapping the beat while it's silent.</span
       >
     </div>
-    <button id="tap" hidden>Tap the beat (Space)</button>
+    <button id="tap">Tap the beat</button>
   </div>
   <lab-settings-section plain>
+    <div class="save" id="copy-row" hidden>
+      <button id="copy-bar" type="button">Copy to all bars</button>
+      <span id="copy-status" class="lab-muted" role="status"></span>
+    </div>
     <div class="save">
       <span class="lab-label">Export four bars</span>
       <button id="save-midi" type="button">Save MIDI</button>
       <button id="save-wav" type="button">Save audio</button>
       <span id="save-status" class="lab-muted" role="status"></span>
     </div>
-    <lab-timing></lab-timing>
   </lab-settings-section>
 </div>
 
@@ -449,6 +500,26 @@
       ),
     );
 
+  /* bars:start */
+  const copyRows = (rows) => rows.map((row) => [...row]);
+  const sameRows = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  /**
+   * The pattern (a list of bars, each a list of rows) going from `from` bars to `to`. New bars repeat
+   * what's there, so it sounds the same. Bars past the end stay in the list, to come back when it grows
+   * again, unless they were only repeats: those are dropped, and made afresh from what's there then.
+   */
+  function resizeBars(pattern, from, to) {
+    const next = pattern.map(copyRows);
+    while (
+      next.length > to &&
+      sameRows(next.at(-1), next[(next.length - 1) % to])
+    )
+      next.pop();
+    while (next.length < to) next.push(copyRows(next[next.length % from]));
+    return next;
+  }
+  /* bars:end */
+
   const pads = document.getElementById("pads");
   // Phones show one drum's steps at a time: these buttons pick it, and a dot marks the drums that have notes.
   const drumPick = document.getElementById("drum-pick");
@@ -469,42 +540,69 @@
       drumPick.append(button);
     });
   const markDrums = () => {
-    const rows = pads.value;
-    drumPick
-      .querySelectorAll("button")
-      .forEach((b, r) =>
-        b.classList.toggle("has", (rows[r] ?? []).some(Boolean)),
-      );
+    const used = pattern.slice(0, barCount());
+    drumPick.querySelectorAll("button").forEach((b, r) =>
+      b.classList.toggle(
+        "has",
+        used.some((rows) => rows[r].some(Boolean)),
+      ),
+    );
   };
+
+  // ---------- Bars: the pads show one bar of the pattern at a time ----------
+  const $bars = document.getElementById("bars");
+  const barPick = document.getElementById("bar-pick");
+  const follow = document.getElementById("follow");
+  const barCount = () => Number($bars.value);
+  let pattern = [toRows(PRESETS.rock)]; // each bar's rows; bars past the count wait here for this visit
+  let shown = 0; // the bar on the pads
+  for (let i = 0; i < 4; i++) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = `Bar ${i + 1}`;
+    button.addEventListener("click", () => {
+      follow.checked = false; // the musician picked one: stay on it
+      showBar(i);
+    });
+    barPick.append(button);
+  }
+  function showBar(index) {
+    shown = index;
+    document.getElementById("copy-bar").textContent =
+      `Copy Bar ${shown + 1} to all bars`;
+    if (!sameRows(pads.value, pattern[shown])) pads.value = pattern[shown];
+    [...barPick.children].forEach((b, i) => {
+      b.hidden = i >= barCount();
+      b.setAttribute("aria-pressed", String(i === shown));
+    });
+  }
+  /** Draw a changed pattern or number of bars. */
+  function showPattern() {
+    document.getElementById("pager").hidden = barCount() === 1;
+    document.getElementById("copy-row").hidden = barCount() === 1;
+    showBar(Math.min(shown, barCount() - 1));
+    markDrums();
+  }
+  /** The bar sounding now (or null, stopped): its dot, and its steps while following. */
+  function showPlaying(index) {
+    [...barPick.children].forEach((b, i) =>
+      b.classList.toggle("playing", i === index),
+    );
+    if (index !== null && follow.checked && index !== shown) showBar(index);
+  }
+  let count = 1; // what the number of bars was before it changed
+  $bars.addEventListener("change", () => {
+    pattern = resizeBars(pattern, count, barCount());
+    count = barCount();
+    clearGrooveUndo();
+    showPattern();
+    persist();
+  });
   // The groove plays through a part, so it can drop out (and come back) exactly on a downbeat.
   const band = lab.parts.create("groove");
   lab.sound.load("drums");
   const swing = document.getElementById("swing");
   const $dropout = document.getElementById("dropout");
-  // Phones only: the drop-out picker sits beside Load a groove and Swing waits under Settings, so the tool
-  // fits one screen. Wider screens keep Swing above the groove picker and the drop-out picker in its own card
-  // under the pads. One copy of each control, moved.
-  const phone = matchMedia("(max-width: 520px)");
-  const placeControls = () => {
-    const picks = document.querySelector(".picks");
-    const dropoutField = $dropout.closest("label");
-    if (phone.matches) {
-      picks.className = "picks lab-settings";
-      picks.append(dropoutField);
-      document.getElementById("advanced").append(swing);
-    } else {
-      picks.className = "picks lab-stack";
-      picks.prepend(swing);
-      document.getElementById("dropout-card").prepend(dropoutField);
-    }
-    document.getElementById("dropout-card").hidden =
-      phone.matches && $dropout.value === "off";
-  };
-  if (phone.matches) placeControls();
-  phone.addEventListener("change", () => {
-    placeControls();
-    showDropout();
-  });
   let saveTimer;
   const persist = () => {
     markDrums();
@@ -512,7 +610,10 @@
     saveTimer = setTimeout(
       () =>
         lab.save({
-          pattern: pads.value,
+          // Bar 1 is kept where a one-bar pattern always was, the rest beside it.
+          pattern: pattern[0],
+          moreBars: pattern.slice(1, barCount()),
+          bars: $bars.value,
           swing: swing.value,
           bpm: Math.round(lab.clock.bpm),
           dropout: $dropout.value,
@@ -521,17 +622,22 @@
     );
   };
 
-  pads.value = toRows(PRESETS.rock);
-  markDrums();
+  showPattern();
   // A routine can open a preset groove at its own tempo; "My saved pattern" keeps the player's own.
   lab.load().then((saved) => {
     const start = lab.settings.preset
       ? lab.settings.values
       : { ...lab.settings.values, ...saved };
     const preset = lab.settings.preset ? grooveRows(start.groove) : null;
-    if (preset) pads.value = preset;
-    else if (Array.isArray(saved?.pattern)) pads.value = fill(saved.pattern);
-    markDrums();
+    // A saved pattern keeps its own length; one from before version 9 is a single bar.
+    const bars = preset ? start.bars : (saved?.bars ?? start.bars);
+    if (preset) pattern = [preset];
+    else if (Array.isArray(saved?.pattern))
+      pattern = [saved.pattern, ...(saved.moreBars ?? [])].map(fill);
+    $bars.value = ["1", "2", "4"].includes(String(bars)) ? String(bars) : "1";
+    count = barCount();
+    pattern = resizeBars(pattern, pattern.length, count);
+    showPattern();
     swing.value = Number(start.swing);
     $dropout.value = String(start.dropout ?? "off");
     showDropout();
@@ -596,7 +702,7 @@
         ? "right on it"
         : `${Math.abs(ms)} ms ${ms < 0 ? "early" : "late"}`;
     $("drift").textContent =
-      `While it was out: ${result.matched} of ${result.notes} beats, average ${where(result.meanOffsetMs)}; when it came back you were ${where(Math.round(last.offsetMs))}.`;
+      `While silent: ${result.matched} of ${result.notes} beats, ${where(result.meanOffsetMs)}. On its return: ${where(Math.round(last.offsetMs))}.`;
   }
 
   function tap(time = lab.clock.inputTime()) {
@@ -609,6 +715,9 @@
     button.classList.add("hit");
   }
   const $ = (id) => document.getElementById(id);
+  // Space is named only where there is a keyboard to press it on.
+  if (!matchMedia("(pointer: coarse)").matches)
+    $("tap").textContent = "Tap the beat (Space)";
   $("tap").addEventListener("pointerdown", (event) => {
     event.preventDefault();
     tap();
@@ -627,10 +736,7 @@
   });
   // The drop-out's status and Tap the beat only mean something while the band can drop out.
   function showDropout() {
-    const off = $dropout.value === "off";
-    $("dropout-card").hidden = off && phone.matches;
-    $("dropout-live").hidden = off;
-    $("tap").hidden = off;
+    $("dropout-card").hidden = $dropout.value === "off";
   }
   $dropout.addEventListener("change", () => {
     band.unmute({ now: true });
@@ -673,16 +779,23 @@
     });
   });
 
-  lab.clock.every("16n", ({ time, step, ui }) => {
-    const rows = pads.value;
-    rows.forEach((row, r) => {
-      const value = row[step % row.length];
+  lab.clock.every("16n", ({ time, bar, step, ui }) => {
+    const index = bar % barCount();
+    pattern[index].forEach((row, r) => {
+      const value = row[step % 16];
       if (value)
         band.drum(DRUMS[r], time, { velocity: value === 2 ? 1 : 0.55 });
     });
-    ui(() => pads.highlight(step % 16));
+    ui(() => {
+      if (step === 0) showPlaying(index < barCount() ? index : null);
+      if (shown === index) pads.highlight(step % 16);
+      else pads.clear();
+    });
   });
-  lab.clock.on("stop", () => pads.clear());
+  lab.clock.on("stop", () => {
+    pads.clear();
+    showPlaying(null);
+  });
 
   // ---- Save four bars of the groove as a MIDI file or as audio (the app asks before saving). ----
   function groove(bars = 4) {
@@ -690,7 +803,7 @@
     const late = ((swing.value / 100) * 0.25) / 3;
     const events = [];
     for (let bar = 0; bar < bars; bar++) {
-      pads.value.forEach((row, r) =>
+      pattern[bar % barCount()].forEach((row, r) =>
         row.forEach((value, step) => {
           if (value)
             events.push({
@@ -744,14 +857,27 @@
   const groovePicker = $("preset");
   const grooveStatus = $("groove-status");
   const undoGroove = $("undo-groove");
-  let previousPattern = null;
+  let previous = null; // the bars before a groove load or a copy
   function clearGrooveUndo(message = "") {
-    previousPattern = null;
+    previous = null;
     undoGroove.hidden = true;
     grooveStatus.textContent = message;
+    $("copy-status").textContent = "";
+  }
+  /** Put a new pattern in place of the one there, with an undo until the next change. */
+  function replacePattern(next, message, undo) {
+    previous = pattern;
+    pattern = next;
+    showPattern();
+    grooveStatus.textContent = message;
+    undoGroove.textContent = undo;
+    undoGroove.hidden = false;
+    persist();
   }
 
   pads.addEventListener("change", () => {
+    pattern[shown] = pads.value;
+    if (lab.clock.running && barCount() > 1) follow.checked = false; // stay on the bar being changed
     clearGrooveUndo();
     persist();
   });
@@ -763,17 +889,26 @@
   groovePicker.addEventListener("change", () => {
     const preset = grooveRows(groovePicker.value);
     if (preset) {
-      previousPattern = pads.value;
-      pads.value = preset;
-      grooveStatus.textContent = `${groovePicker.selectedOptions[0].textContent} loaded.`;
-      undoGroove.hidden = false;
-      persist();
+      replacePattern(
+        Array.from({ length: barCount() }, () => copyRows(preset)),
+        `${groovePicker.selectedOptions[0].textContent} loaded.`,
+        "Undo groove load",
+      );
     }
     groovePicker.value = "";
   });
+  $("copy-bar").addEventListener("click", () => {
+    replacePattern(
+      Array.from({ length: barCount() }, () => copyRows(pattern[shown])),
+      `Bar ${shown + 1} copied to all bars.`,
+      "Undo copy",
+    );
+    $("copy-status").textContent = "Copied."; // the message above is behind a phone's Settings
+  });
   undoGroove.addEventListener("click", () => {
-    if (!previousPattern) return;
-    pads.value = previousPattern;
+    if (!previous) return;
+    pattern = previous;
+    showPattern();
     groovePicker.focus();
     clearGrooveUndo("Previous pattern restored.");
     persist();

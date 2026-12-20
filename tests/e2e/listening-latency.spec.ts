@@ -13,8 +13,6 @@ import {
   DRIFT_LIMIT_MS_PER_MIN,
   DRIFT_SIGMAS,
   MEASURE_EXACT_LIMIT_MS,
-  MEASURE_JITTER_LIMIT_MS,
-  STEADY_PERSON_JITTER_MS,
   TAP_MEDIAN_LIMIT_MS,
   TAP_P95_LIMIT_MS,
   VISUAL_MEDIAN_LIMIT_MS,
@@ -36,29 +34,36 @@ import {
   type LatencyPhase,
   type LatencyRun,
 } from "../bench/clock/latency-report";
+import { roomScript } from "../bench/clock/room";
 import { CONTEXT_SCRIPT, TAPPER_SCRIPT } from "../bench/clock/tapper";
 import { CHROMIUM_MUTE } from "../mute";
 import { toolFrame } from "./helpers";
 
 /**
- * Latency bench (docs/features/listening-bench.md): does measuring an output's delay once
- * (lab.timing, the measuring dialog behind <lab-timing>) make an on-time tap read as on time and put
- * the beat lights on the heard click?
+ * Latency bench (docs/features/listening-bench.md): does checking an output's delay once (the app's
+ * automatic sound check, which <lab-timing>'s Check timing and lab.timing.measure() ask for) make an
+ * on-time tap read as on time and put the beat lights on the heard click?
  *
  * THE OUTPUTS ARE SIMULATED. Nothing delays the audio: the bench runs muted headless Chromium with
  * its fake audio output and has no speakers. A simulated listener on an output that is L seconds
  * late is assumed to hear each click at its scheduled audio time + L, and acts then: an in-frame
  * tapper (tests/bench/clock/tapper.ts) polls the audio clock and dispatches the input a musician
- * would make (pointerdown on the Timing Trainer's pad, or on the dialog's Tap button) when the clock
- * reaches beat + L. Beat lights are scored against beat + L too. What a real speaker, wired or
- * Bluetooth output adds, and how a real person taps, are not in it.
+ * would make (pointerdown on the Timing Trainer's pad) when the clock reaches beat + L. Beat lights are
+ * scored against beat + L too. The sound check's chirps reach the app's microphone L late the same way
+ * (tests/bench/clock/room.ts), and the browser names the output (so the app knows its kind). What a real
+ * speaker, wired or Bluetooth output adds, and how a real person taps, are not in it.
  *
- * For each simulated output, in a fresh page with empty localStorage, on the Timing Trainer's
- * Silent bars drill (tap input, 80 BPM, one bar on and one off so a cycle is scored in a short run):
- *  1. before measuring: play LISTEN_SECONDS tapping exactly when each beat is heard;
- *  2. measure twice with the tool's Measure button: a steady person (±15 ms seeded scatter), then
- *     exact taps (so the exact measurement is the one kept);
- *  3. after measuring: play again, exact taps;
+ * On a speaker a round trip can't tell the speaker's unreported delay from the microphone's: the check keeps
+ * it all as the microphone's, and taps are judged on what the browser reports for the speaker
+ * (apps/web/src/sandbox/sound-check.ts). The speaker case passes only while the browser's figure is within
+ * the limit of L.
+ *
+ * For each simulated output, in a fresh page (the microphone's own delay stored as 0, playwright.config.ts),
+ * on the Timing Trainer's Silent bars drill (tap input, 80 BPM, one bar on and one off so a cycle is scored
+ * in a short run):
+ *  1. before checking: play LISTEN_SECONDS tapping exactly when each beat is heard;
+ *  2. Check timing, then Check again (the one kept);
+ *  3. after checking: play again, exact taps;
  *  4. reload: the app must hand the measurement back (stored per output).
  * It asserts the feature's stated tolerance (tests/bench/clock/latency.ts, named constants there).
  *   LISTEN_SECONDS   play time of each play phase after the count-in (default 12; `npm run listen:latency` uses 60)
@@ -90,6 +95,12 @@ const OUTPUTS: {
   { name: "bluetooth-200", kind: "bluetooth", latencyMs: 200, seed: 1404 },
   { name: "bluetooth-250", kind: "bluetooth", latencyMs: 250, seed: 1505 },
 ];
+/** What the browser calls each kind of output (the app reads the kind from the name). */
+const OUTPUT_NAMES: Record<string, string> = {
+  speaker: "MacBook Pro Speakers",
+  wired: "External Headphones",
+  bluetooth: "AirPods Pro",
+};
 // The suite runs the two ends of the range: the other three take the same code path and added
 // about 150 s and most of this bench's load failures (20 December test trim).
 const CHOSEN = (process.env.LISTEN_OUTPUTS ?? "wired,bluetooth-250").split(",");
@@ -223,23 +234,36 @@ async function play(
   };
 }
 
-/** One measurement through the tool's Measure button (Advanced), tapping the eight clicks that count. */
+/**
+ * One measurement through the tool's Check timing button (Advanced): the app's automatic sound check plays
+ * its chirps, the room hands them to the microphone L late (tests/bench/clock/room.ts), and the app works
+ * out the delay by itself. Nobody taps. `extraMs` is added to the room's delay to see the check follow a
+ * change (a second check on the same output must replace the first, not average with it).
+ */
 async function measure(
+  page: Page,
   view: FrameLocator,
   frame: Frame,
   output: (typeof OUTPUTS)[number],
-  jitterMs: number,
   limitMs: number,
+  extraMs = 0,
 ): Promise<{ result: LatencyMeasurement; taken: Taken }> {
-  const latency = output.latencyMs / 1000;
-  await frame.evaluate(
-    `window.__latency.begin("measure", ${latency}, ${jitterMs}, ${output.seed})`,
+  const inputLatency = (await page.evaluate(
+    "window.__room.inputLatency",
+  )) as number;
+  await page.evaluate(
+    (ms) =>
+      (
+        window as unknown as { __room: { setDelay(ms: number): void } }
+      ).__room.setDelay(ms),
+    output.latencyMs + extraMs + inputLatency * 1000,
   );
+  await frame.evaluate(`window.__latency.checks = []`);
   const advanced = view.locator("#advanced");
   if (!(await advanced.evaluate((d) => (d as HTMLDetailsElement).open)))
     await advanced.locator("summary").click();
-  // Count the clicks that reach the Measure button, and note where the last click in the frame landed,
-  // to tell a lost click from a dialog that didn't open.
+  // Count the clicks that reach the button, and note where the last click in the frame landed, to tell a
+  // lost click from a check that didn't start.
   await frame.evaluate(`(() => {
     if (window.__measureClicks === undefined) {
       window.__measureClicks = 0;
@@ -252,89 +276,82 @@ async function measure(
     }
   })()`);
   const button = view.locator("lab-timing .lab-timing-measure");
-  const dialog = view.locator("dialog.lab-timing-dialog");
+  const cover = page.getByTestId("sound-check");
+  const started = () =>
+    frame.evaluate(
+      "window.__measureClicks > 0 || window.__latency.checks.length > 0",
+    ) as Promise<boolean>;
   const seen = async () =>
     (await frame.evaluate(
-      `({ clicks: window.__measureClicks, last: window.__lastClick, dialogs: document.querySelectorAll("dialog").length })`,
-    )) as { clicks: number; last: string; dialogs: number };
-  // The Measure button opens the SDK's dialog. In some serial runs (15 December) a press didn't reach
-  // the button at all (no click event in the frame, no dialog, nothing over the iframe), right after the
-  // tool's content changed height: likely the app resizing the iframe between press and release. Press
-  // again, and failing that open it the way a tool's own code would. The run says which.
-  let opened = "Measure button";
+      `({ clicks: window.__measureClicks, last: window.__lastClick })`,
+    )) as { clicks: number; last: string };
+  // In some serial runs (15 December) a press didn't reach the button at all (no click event in the frame),
+  // right after the tool's content changed height: likely the app resizing the iframe between press and
+  // release. Press again, and failing that ask the way a tool's own code would. The run says which.
+  await frame.evaluate("window.__measureClicks = 0");
+  let opened = "Check timing button";
   const misses: string[] = [];
   for (let attempt = 0; attempt < 2; attempt++) {
     const before = await seen();
     await button.click();
     try {
-      await expect(dialog).toBeVisible({ timeout: 4_000 });
+      await expect.poll(started, { timeout: 4_000 }).toBe(true);
       break;
     } catch {
       const after = await seen();
-      // What the app's own page has at the button's centre (an overlay there would take the click).
-      const box = await button.boundingBox();
-      const onTop = box
-        ? await frame.page().evaluate(
-            ([x, y]) => {
-              const el = document.elementFromPoint(x!, y!);
-              return el
-                ? `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}${el.getAttribute("data-testid") ? `[data-testid=${el.getAttribute("data-testid")}]` : ""}${typeof el.className === "string" && el.className ? `.${el.className.trim().split(/\s+/).slice(0, 3).join(".")}` : ""}`
-                : "nothing";
-            },
-            [box.x + box.width / 2, box.y + box.height / 2],
-          )
-        : "no box";
       mkdirSync(OUT, { recursive: true });
-      await frame
-        .page()
+      await page
         .screenshot({
           path: join(
             OUT,
-            `${output.name}-lost-press-${jitterMs}-${attempt + 1}.png`,
+            `${output.name}-lost-press-${extraMs}-${attempt + 1}.png`,
           ),
         })
         .catch(() => undefined);
       misses.push(
-        `press ${attempt + 1}: ${after.clicks - before.clicks} click reached the button, last click in the frame on ${after.last}, ${after.dialogs} dialogs, the app's page has ${onTop} at the button's centre`,
+        `press ${attempt + 1}: ${after.clicks - before.clicks} click reached the button, last click in the frame on ${after.last}`,
       );
     }
   }
   if (misses.length)
-    opened = `Measure button after ${misses.length} lost press (${misses.join("; ")})`;
+    opened = `Check timing button after ${misses.length} lost press (${misses.join("; ")})`;
   if (misses.length === 2) {
     opened = `lab.timing.measure() (${misses.join("; ")})`;
     await frame.evaluate("void lab.timing.measure().catch(() => undefined)");
-    await expect(dialog).toBeVisible();
   }
-  // Headless Chromium names no output, so the dialog asks what the musician is listening on.
-  const radio = dialog.locator(`input[type="radio"][value="${output.kind}"]`);
-  if (await radio.count()) await radio.check();
-  await dialog.locator('[data-action="start"]').click();
   await expect
-    .poll(() => frame.evaluate("window.__latency.results.length"), {
+    .poll(() => frame.evaluate("window.__latency.checks.length"), {
       timeout: 20_000,
     })
     .toBeGreaterThan(0);
-  const taken = (await frame.evaluate("window.__latency.end()")) as Taken;
-  expect(taken.errors).toEqual([]);
-  await dialog.locator('[data-action="close"]').first().click();
-  await expect(dialog).toHaveCount(0);
-  const r = taken.results[0]!;
+  await expect(cover).toHaveCount(0);
+  const r = (
+    (await frame.evaluate("window.__latency.checks")) as Taken["results"]
+  )[0]!;
+  // What the tool uses from now on: lab.timing.offset, which the check's result reports.
   const offsetMs = r.ok ? r.latencyMs! : null;
+  const trueMs = output.latencyMs + extraMs;
   return {
     result: {
       ok: r.ok,
       offsetMs,
-      errorMs: offsetMs === null ? null : offsetMs - output.latencyMs,
-      spreadMs: r.ok ? r.spreadMs! : null,
+      errorMs: offsetMs === null ? null : offsetMs - trueMs,
+      spreadMs: r.ok ? (r.spreadMs ?? null) : null,
       heard: r.heard ?? null,
-      jitterMs,
+      jitterMs: extraMs,
       seed: output.seed,
       limitMs,
       opened,
       kindAfter: (await frame.evaluate("lab.timing.kind")) as string,
     },
-    taken,
+    taken: {
+      taps: [],
+      beats: [],
+      flashes: [],
+      drift: [],
+      results: [r],
+      errors: [],
+    },
   };
 }
 
@@ -385,6 +402,9 @@ for (const output of OUTPUTS.filter((o) => CHOSEN.includes(o.name)))
   }) => {
     test.setTimeout((SECONDS * 2 + 150) * 1000);
     await page.addInitScript(CONTEXT_SCRIPT);
+    await page.addInitScript(roomScript, {
+      output: OUTPUT_NAMES[output.kind]!,
+    });
     const L = output.latencyMs / 1000;
     let { view, frame } = await openTool(page);
     // One bar of clicks and one silent, so a cycle is scored even in a 12 s run (the tool's own maths).
@@ -418,15 +438,21 @@ for (const output of OUTPUTS.filter((o) => CHOSEN.includes(o.name)))
     expect(reported.measured).toBe(false);
     const probe = await clockAndFrames(frame);
 
-    // 2. Measure: a steady person first, then exact taps (the one kept).
+    // 2. Check timing, then Check again (the one kept): the app's automatic sound check both times.
     const jittered = await measure(
+      page,
       view,
       frame,
       output,
-      STEADY_PERSON_JITTER_MS,
-      MEASURE_JITTER_LIMIT_MS,
+      MEASURE_EXACT_LIMIT_MS,
     );
-    const exact = await measure(view, frame, output, 0, MEASURE_EXACT_LIMIT_MS);
+    const exact = await measure(
+      page,
+      view,
+      frame,
+      output,
+      MEASURE_EXACT_LIMIT_MS,
+    );
     const appliedMs = Math.round(
       ((await frame.evaluate("lab.timing.offset")) as number) * 1000,
     );
@@ -477,20 +503,20 @@ for (const output of OUTPUTS.filter((o) => CHOSEN.includes(o.name)))
         : "none";
     const checks: LatencyRun["checks"] = [
       {
-        what: "measured offset, exact taps, |error|",
+        what: "sound check, |error|",
+        limit: `${MEASURE_EXACT_LIMIT_MS} ms`,
+        value: ms(jittered.result.errorMs, 0),
+        pass:
+          jittered.result.errorMs !== null &&
+          Math.abs(jittered.result.errorMs) <= MEASURE_EXACT_LIMIT_MS,
+      },
+      {
+        what: "sound check again (the one kept), |error|",
         limit: `${MEASURE_EXACT_LIMIT_MS} ms`,
         value: ms(exact.result.errorMs, 0),
         pass:
           exact.result.errorMs !== null &&
           Math.abs(exact.result.errorMs) <= MEASURE_EXACT_LIMIT_MS,
-      },
-      {
-        what: `measured offset, ±${STEADY_PERSON_JITTER_MS} ms taps, |error|`,
-        limit: `${MEASURE_JITTER_LIMIT_MS} ms`,
-        value: ms(jittered.result.errorMs, 0),
-        pass:
-          jittered.result.errorMs !== null &&
-          Math.abs(jittered.result.errorMs) <= MEASURE_JITTER_LIMIT_MS,
       },
       {
         what: "after: median |tap error|",
@@ -539,7 +565,7 @@ for (const output of OUTPUTS.filter((o) => CHOSEN.includes(o.name)))
         pass: kept.measured && kept.offsetMs === kept.expectedMs,
       },
       {
-        what: "the output is the kind the musician chose, after measuring and after a reload",
+        what: "the output is the kind the browser names, after the check and after a reload",
         limit: output.kind,
         value: `${exact.result.kindAfter} / ${kept.kind}`,
         pass:
@@ -584,8 +610,6 @@ for (const output of OUTPUTS.filter((o) => CHOSEN.includes(o.name)))
       dispatch: dispatchJitter(allTaps.filter((t) => !t.missing)),
       limits: {
         MEASURE_EXACT_LIMIT_MS,
-        MEASURE_JITTER_LIMIT_MS,
-        STEADY_PERSON_JITTER_MS,
         TAP_MEDIAN_LIMIT_MS,
         TAP_P95_LIMIT_MS,
         VISUAL_MEDIAN_LIMIT_MS,

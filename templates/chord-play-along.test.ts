@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createTheory } from "../packages/sdk/src/theory";
-import { guitar } from "../packages/sdk/src/voicings";
+import { parseChart } from "../packages/sdk/src/charts";
+import { guitar, keyboardVoicings } from "../packages/sdk/src/voicings";
 
 /**
  * The Chord Voicing Lab's shape in words: spellShape (cut out of the template and run with the SDK's
@@ -96,5 +97,100 @@ describe("Chord Play-Along: the number view", () => {
   it("spells the tonic as the chart does", () => {
     const numeral = numeralsFor(words("C# F# G# C#"))!;
     expect(numeral("F#")).toBe("IV");
+  });
+});
+
+/** The chord picker: what each button makes, cut out between its marks and run with the SDK's theory. */
+type Parts = { root: string; kind: number; end: number; bass: string };
+const picker = new Function(
+  "lab",
+  `${/const CHART_MARKS = [^;]*;/.exec(source)![0]}
+  ${source.split("/* chord-picker:start */")[1]!.split("/* chord-picker:end */")[0]}
+  return { KINDS, chordParts, chordSymbol, chordTokens, withChord, withChange };`,
+)({ theory: createTheory() }) as {
+  KINDS: { name: string; ends: [string, string][] }[];
+  chordParts: (symbol: string) => Parts;
+  chordSymbol: (parts: Parts) => string;
+  chordTokens: (text: string) => { at: number; text: string }[];
+  withChord: (text: string, symbol: string) => string;
+  withChange: (
+    text: string,
+    token: { at: number; text: string },
+    symbol: string,
+  ) => string;
+};
+
+describe("Chord Play-Along: the chord picker", () => {
+  const theory = createTheory();
+  const all = picker.KINDS.flatMap((kind, k) =>
+    kind.ends.map((_, end) => ({ kind: k, end })),
+  );
+
+  it("makes only chords the band can read and play, and reads each one back", () => {
+    for (const root of ["C", "F#", "Bb", "Eb"])
+      for (const bass of ["", "E"])
+        for (const { kind, end } of all) {
+          const symbol = picker.chordSymbol({ root, kind, end, bass });
+          expect(theory.Chord.get(symbol).empty, symbol).toBe(false);
+          expect(picker.chordParts(symbol), symbol).toEqual({
+            root,
+            kind,
+            end,
+            bass,
+          });
+          expect(parseChart(`| ${symbol} |`).bars[0]!.chords[0]!.symbol).toBe(
+            symbol,
+          );
+          expect(
+            keyboardVoicings(symbol.split("/")[0]!, { range: ["C3", "C5"] })
+              .length,
+            symbol,
+          ).toBeGreaterThan(0);
+        }
+  });
+
+  it("reads other spellings of the same chord", () => {
+    const read = (symbol: string) => {
+      const { root, kind, end } = picker.chordParts(symbol);
+      return [
+        root,
+        picker.KINDS[kind]?.name,
+        picker.KINDS[kind]?.ends[end]![0],
+      ];
+    };
+    expect(read("C-7")).toEqual(["C", "Minor", "7"]);
+    expect(read("CM7")).toEqual(["C", "Major", "maj7"]);
+    expect(read("Bo7")).toEqual(["B", "Dim", "7"]);
+    expect(read("G/B")).toEqual(["G", "Major", ""]);
+  });
+
+  it("adds the next chord to a list, or the next bar to a chart", () => {
+    expect(picker.withChord("", "C")).toBe("C");
+    expect(picker.withChord("C G", "Am")).toBe("C G Am");
+    expect(picker.withChord("| Dm7 | G7 |", "C")).toBe("| Dm7 | G7 | C |");
+    expect(picker.withChord("| Dm7 | G7", "C")).toBe("| Dm7 | G7 | C |");
+  });
+
+  it("changes or removes one chord and leaves the rest as written", () => {
+    const at = (text: string, i: number) => picker.chordTokens(text)[i]!;
+    const chart = "[A] |: Dm7 | G7 C :| [B] 3/4 F | % |";
+    expect(picker.chordTokens(chart).map((t) => t.text)).toEqual([
+      "Dm7",
+      "G7",
+      "C",
+      "F",
+    ]);
+    expect(picker.withChange("C G Am F", at("C G Am F", 2), "A7")).toBe(
+      "C G A7 F",
+    );
+    expect(picker.withChange("C G Am F", at("C G Am F", 1), "")).toBe("C Am F");
+    expect(picker.withChange("C G", at("C G", 1), "")).toBe("C");
+    expect(picker.withChange("C", at("C", 0), "")).toBe("");
+    expect(picker.withChange("| C | G | F |", at("| C | G | F |", 1), "")).toBe(
+      "| C | F |",
+    );
+    expect(picker.withChange(chart, at(chart, 1), "E7")).toBe(
+      "[A] |: Dm7 | E7 C :| [B] 3/4 F | % |",
+    );
   });
 });

@@ -1,0 +1,116 @@
+/* Over the tool while the app checks the sound: the tool waits for it, so nothing in it can be pressed. */
+.cover {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: var(--space-4);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+.card {
+  /* A tall tool: the card stays in view while the page scrolls. */
+  position: sticky;
+  top: calc(var(--space-12) * 2);
+  width: min(100%, 380px);
+  margin: 0 auto;
+  padding: var(--space-5);
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+.card:focus {
+  outline: none;
+}
+.card h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+.card p {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: 1.45;
+}
+.dots {
+  display: flex;
+  gap: var(--space-2);
+}
+.dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--line-strong);
+  animation: listen 1s ease-in-out infinite alternate;
+}
+.dots i:nth-child(2) {
+  animation-delay: 0.3s;
+}
+.dots i:nth-child(3) {
+  animation-delay: 0.6s;
+}
+.dots[data-done] i {
+  background: var(--good);
+  animation: none;
+}
+@keyframes listen {
+  to {
+    background: var(--accent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dots i {
+    animation: none;
+  }
+}
+
+/* Under the tool: one quiet line, or a note that asks something. */
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+}
+.prompt {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  border-top: 1px solid color-mix(in srgb, var(--accent) 25%, var(--line));
+}
+.prompt > span:first-child {
+  flex: 1 1 320px;
+}
+.quiet {
+  justify-content: flex-end;
+  color: var(--muted);
+  padding: var(--space-1) var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.quiet :global(button.link) {
+  padding: var(--space-0);
+}
+.actions {
+  display: inline-flex;
+  gap: var(--space-2);
+}
+/* The details under a failed check: small, selectable, for a screenshot. */
+.details {
+  flex-basis: 100%;
+  margin: 0;
+  padding: var(--space-2);
+  max-height: 40vh;
+  overflow: auto;
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+  -webkit-user-select: text;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}

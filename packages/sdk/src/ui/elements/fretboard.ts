@@ -23,7 +23,7 @@ interface Position {
 
 /** The <lab-fretboard> element, given the SDK services it uses. */
 export function fretboard({ sound }: Pick<Deps, "sound">) {
-  // ---------- <lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" starts="0 0 0 0 0 0" sound instrument="nylon-guitar" labels names key> ----------
+  // ---------- <lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" starts="0 0 0 0 0 0" sound instrument="nylon-guitar" labels names key strings> ----------
   class Fretboard extends LabElement {
     #tuning: number[] = [];
     /** The fret each string starts at (a banjo's short fifth string starts at 5); 0 for most. */
@@ -56,10 +56,14 @@ export function fretboard({ sound }: Pick<Deps, "sound">) {
       // Wide enough for a finger per fret; narrower screens scroll the neck sideways.
       this.style.setProperty("--neck-width", `${48 + frets * 40}px`);
       const showLabels = this.hasAttribute("labels");
+      // Only the open strings' names, at the nut, so a beginner finds the A string.
+      const showStrings = this.hasAttribute("strings");
       // Inlays on the neck itself, like a real guitar: one dot at 3, 5, 7, 9, 15…, two at 12 and 24.
-      // They sit between strings (rows are 30px tall, after 4px of padding) and under the buttons.
+      // They sit between strings (equal rows inside 4px of padding, whatever a phone or tool makes them)
+      // and under the buttons.
       const strings = this.#tuning.length;
-      const between = (row: number) => `${4 + 30 * row}px`;
+      const between = (row: number) =>
+        `calc(4px + (100% - 8px) * ${(row / strings).toFixed(4)})`;
       const INLAYS = [3, 5, 7, 9, 12, 15, 17, 19, 21, 24];
       let html = `<div class="lab-frets" style="grid-template-columns:${columns}">`;
       for (const f of INLAYS.filter((f) => f <= frets)) {
@@ -86,8 +90,9 @@ export function fretboard({ sound }: Pick<Deps, "sound">) {
           const name = Note.fromMidi(open + f - start);
           // Players number strings from the highest (1) to the lowest. The note is only named when the
           // board shows note names, so a quiz's marked position doesn't give the answer away.
-          const label = `String ${this.#tuning.length - s}, ${f === start ? "open" : `fret ${f}`}${showLabels ? `, ${nameLabel(this, name, true)}` : ""}`;
-          html += `<button type="button" class="lab-fret${f === start ? " open" : ""}" style="--string:${thickness}px" data-string="${s}" data-fret="${f}" aria-label="${label}"><span>${showLabels ? nameLabel(this, name, false) : ""}</span></button>`;
+          const named = showLabels || (showStrings && f === start);
+          const label = `String ${this.#tuning.length - s}, ${f === start ? "open" : `fret ${f}`}${named ? `, ${nameLabel(this, name, true)}` : ""}`;
+          html += `<button type="button" class="lab-fret${f === start ? " open" : ""}" style="--string:${thickness}px" data-string="${s}" data-fret="${f}" aria-label="${label}"><span>${named ? nameLabel(this, name, false) : ""}</span></button>`;
         }
       }
       html += `</div><div class="lab-inlays" aria-hidden="true" style="grid-template-columns:${columns}">`;

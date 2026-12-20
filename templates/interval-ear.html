@@ -1,12 +1,12 @@
 <script type="application/lab-manifest">
   {
     "id": "interval-ear",
-    "version": 12,
+    "version": 13,
     "sdkVersion": "0",
     "title": "Ear Trainer",
     "description": "Train your ear four ways: name an interval, a chord's quality, a scale or mode, or a chord progression a band loops. Each keeps your accuracy and asks the ones you miss more often.",
     "category": "Ear training",
-    "instructions": "Pick Intervals, Chords, Scales or Progressions at the top. Press Start (Play for Progressions), listen, and name what you hear; keys 1–9 work too, and Replay plays it again. Intervals: start with the perfect ones, going up. Chords: begin with major and minor, broken then block, then add the rest. Scales: begin with major, Dorian and Mixolydian over the drone and listen for the note that changes. Progressions: stay on one genre until you name ten in a row. Each mode keeps its own scores; the ones you miss come up more often.",
+    "instructions": "Pick Intervals, Chords, Scales or Progressions at the top. Press Start (Play for Progressions), listen, and name what you hear; keys 1–9 work too, and Replay plays it again. After you answer, tap any other answer to hear it and compare. Intervals: start with the perfect ones, going up. Chords: begin with major and minor, broken then block, then add the rest. Scales: begin with major, Dorian and Mixolydian over the drone and listen for the note that changes. Progressions: stay on one style until you name ten in a row, and listen to the bass first. Each mode keeps its own scores; the ones you miss come up more often.",
     "review": true,
     "settings": [
         {"key": "hear", "label": "Hear", "type": "select", "default": "intervals", "options": [{"value": "intervals", "label": "Intervals"}, {"value": "chords", "label": "Chords"}, {"value": "scales", "label": "Scales and modes"}, {"value": "progressions", "label": "Chord progressions"}]},
@@ -18,11 +18,8 @@
         {"key": "voicing", "label": "Chords: voicing", "type": "select", "default": "root", "options": [{"value": "root", "label": "Root position"}, {"value": "inversions", "label": "Inversions too"}, {"value": "open", "label": "Open (spread out)"}]},
         {"key": "scales", "label": "Scales: which", "type": "select", "default": "bright-modes", "options": [{"value": "bright-modes", "label": "Major, Dorian and Mixolydian"}, {"value": "basics", "label": "Major, minor and pentatonics"}, {"value": "minors", "label": "The three minors"}, {"value": "modes", "label": "The modes"}, {"value": "blues", "label": "Pentatonics and blues"}, {"value": "collections", "label": "Whole tone, octatonic, hexatonic"}, {"value": "all", "label": "Everything"}]},
         {"key": "drone", "label": "Scales: drone on the root", "type": "boolean", "default": true},
-        {"key": "set", "label": "Progressions: genre", "type": "select", "default": "jazz", "options": [{"value": "all", "label": "All genres"}, {"value": "pop", "label": "Pop"}, {"value": "rock", "label": "Rock"}, {"value": "jazz", "label": "Jazz"}, {"value": "blues", "label": "Blues"}, {"value": "classical", "label": "Classical"}, {"value": "country", "label": "Country"}, {"value": "latin", "label": "Latin"}, {"value": "gospel", "label": "Gospel"}, {"value": "film", "label": "Film"}, {"value": "groove", "label": "Funk, hip-hop, reggae"}]},
-        {"key": "start", "label": "Progressions: where the loop starts", "type": "select", "default": "home", "options": [{"value": "home", "label": "On its usual first chord"}, {"value": "any", "label": "Any starting chord"}]},
-        {"key": "swaps", "label": "Progressions: substitutions", "type": "select", "default": "off", "options": [{"value": "off", "label": "Off"}, {"value": "on", "label": "Common substitutions"}]},
-        {"key": "style", "label": "Progressions: band", "type": "select", "default": "pop", "options": [{"value": "pop", "label": "Pop"}, {"value": "rock", "label": "Rock"}, {"value": "ballad", "label": "Ballad"}, {"value": "motown", "label": "Motown"}, {"value": "medium swing", "label": "Swing"}, {"value": "shuffle", "label": "Shuffle"}, {"value": "bossa", "label": "Bossa"}, {"value": "country", "label": "Country"}, {"value": "funk", "label": "Funk"}, {"value": "reggae", "label": "Reggae"}, {"value": "gospel", "label": "Gospel"}]},
-        {"key": "bpm", "label": "Progressions: tempo", "type": "number", "default": 70, "min": 60, "max": 160, "unit": "BPM"}
+        {"key": "set", "label": "Progressions: style", "type": "select", "default": "jazz", "options": [{"value": "all", "label": "All styles"}, {"value": "pop", "label": "Pop and rock"}, {"value": "jazz", "label": "Jazz"}, {"value": "blues", "label": "Blues"}, {"value": "country", "label": "Country and folk"}, {"value": "gospel", "label": "Gospel and soul"}, {"value": "bossa", "label": "Bossa nova"}, {"value": "classical", "label": "Classical"}]},
+        {"key": "slow", "label": "Progressions: slower", "type": "boolean", "default": false}
     ]
   }
 </script>
@@ -32,7 +29,7 @@
   .hear-bar {
     display: flex;
     justify-content: center;
-    margin-bottom: var(--lab-space-3);
+    margin-bottom: var(--lab-space-4);
   }
   #hear-switch {
     flex-wrap: nowrap;
@@ -41,312 +38,185 @@
   #hear-switch > button {
     padding-inline: var(--lab-space-3);
   }
-  #stage .hear-bar {
-    margin: 0;
+  /* Every mode, top to bottom: its few settings, the button, the feedback, the answers, the scores. */
+  .ear {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--lab-space-4);
+    max-width: 680px;
+    margin: 0 auto;
   }
-  .hear-copy {
-    display: none;
+  .quick {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: end;
+    gap: var(--lab-space-2) var(--lab-space-4);
+  }
+  .quick > label:not(.check) {
+    display: grid;
     gap: var(--lab-space-1);
+    min-width: 0;
+  }
+  .check {
+    display: flex;
+    gap: var(--lab-space-1h);
+    align-items: center;
+    min-height: 44px;
+  }
+  .pick {
+    border: 1px solid var(--lab-line);
+    border-radius: var(--lab-radius);
+    padding: var(--lab-space-2) var(--lab-space-3);
+  }
+  /* Start stays in the middle, Replay on its left and Next on its right. */
+  .transport {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+  .transport > #replay {
+    justify-self: end;
+  }
+  .transport > lab-play-button {
+    grid-column: 2;
+  }
+  .transport > #next {
+    justify-self: start;
+  }
+  .lab-choices {
+    --lab-choice-min: 150px;
+  }
+  .notes {
+    min-height: 1.4em;
+    text-align: center;
+    font-family: var(--lab-mono);
+    color: var(--lab-muted);
+  }
+  #progress summary .lab-muted {
+    font-weight: 400;
+  }
+  #progress lab-accuracy {
+    margin-top: var(--lab-space-3);
+  }
+  /* Progressions: the bars of the loop, and each answer's numerals under its name. */
+  .bars {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .bars.long {
+    gap: var(--lab-space-1);
+  }
+  .bars.long > * {
+    padding: var(--lab-space-1h) var(--lab-space-0);
+  }
+  .bars.long > * > strong {
+    font-size: var(--lab-text-lg);
+  }
+  .bars > .spare {
+    visibility: hidden;
+  }
+  .ear:has(#bars) .lab-choices {
+    --lab-choice-repeat: auto-fit;
+    --lab-choice-min: 190px;
+  }
+  /* Next and Replay keep their places while hidden, so pressing Start (or answering) moves nothing (U3). */
+  .transport > :is(#next, #replay)[hidden] {
+    display: inline-block !important; /* over the SDK's [hidden] rule */
+    visibility: hidden;
   }
   @media (max-width: 520px) {
     .hear-bar {
       margin-bottom: var(--lab-space-2);
     }
     #hear-switch > button {
-      min-height: 40px;
+      min-height: 44px;
       padding-inline: var(--lab-space-2);
     }
-  }
-  /* Intervals (interval-ear until 11 December 2026). */
-  :root[data-hear="intervals"] .ear {
-    display: grid;
-    gap: var(--lab-space-5);
-    max-width: 640px;
-    margin: 0 auto;
-  }
-  :root[data-hear="intervals"] .pick {
-    border: 1px solid var(--lab-line);
-    border-radius: var(--lab-radius);
-    padding: var(--lab-space-2) var(--lab-space-3);
-  }
-  :root[data-hear="intervals"] .pick > div {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: var(--lab-space-1h) var(--lab-space-3);
-  }
-  :root[data-hear="intervals"] .pick label {
-    display: flex;
-    gap: var(--lab-space-1h);
-    align-items: center;
-  }
-  :root[data-hear="intervals"] .options {
-    display: grid;
-    gap: var(--lab-space-2);
-  }
-  :root[data-hear="intervals"] .options label {
-    display: flex;
-    gap: var(--lab-space-1h);
-    align-items: center;
-  }
-  :root[data-hear="intervals"] #progress summary .lab-muted {
-    font-weight: 400;
-  }
-  :root[data-hear="intervals"] #progress lab-accuracy {
-    margin-top: var(--lab-space-3);
-  }
-  :root[data-hear="intervals"] .weighting {
-    display: flex;
-    gap: var(--lab-space-1h);
-    align-items: center;
-    margin-top: var(--lab-space-3);
-    font-size: var(--lab-text-sm);
-  }
-  @media (max-width: 520px) {
-    :root[data-hear="intervals"] .ear {
+    .ear {
       gap: 8px;
     }
-    :root[data-hear="intervals"] .lab-stats strong {
-      font-size: var(--lab-text-2xl);
+    .quick {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 10px;
     }
-    :root[data-hear="intervals"] #feedback {
+    .quick:has(#slow) {
+      grid-template-columns: 8fr 5fr;
+    }
+    .quick > label > select {
+      width: 100%;
+    }
+    .quick > .wide {
+      grid-column: 1 / -1;
+    }
+    .transport {
+      gap: 8px;
+    }
+    /* A long list of answers in small print, four to a row, so it stays on one screen. */
+    .lab-choices:has(> :nth-child(7 of :not([hidden], .placeholder))) > button {
+      font-size: var(--lab-text-xs);
+      padding-inline: 2px;
+    }
+    /* Choose your own: the chip itself lights up, without a box, three to a row. */
+    .pick {
+      padding: var(--lab-space-1) var(--lab-space-2) var(--lab-space-2);
+    }
+    .pick > .lab-chips {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .pick > .lab-chips > label {
+      position: relative;
+      justify-content: center;
+      padding: 4px;
+      text-align: center;
+      line-height: 1.2;
+    }
+    .pick > .lab-chips > label:has(> :focus-visible) {
+      outline: 2px solid var(--lab-accent);
+      outline-offset: 2px;
+    }
+    .pick > .lab-chips input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+    }
+    .transport lab-play-button button.lab-play-words {
+      height: 52px;
+      min-width: 7.5rem;
+      padding-inline: var(--lab-space-6);
+    }
+    #feedback {
       min-height: 2.9em;
       line-height: 1.45;
     }
-    :root[data-hear="intervals"] #start,
-    :root[data-hear="intervals"] #replay {
-      flex: 0 1 auto;
-      min-width: 8.5em;
+    /* The scores on one line: "Score 3 / 4". */
+    .lab-stats > * {
+      display: flex;
+      align-items: baseline;
+      gap: var(--lab-space-1);
     }
-    :root[data-hear="intervals"] .ear > .lab-row {
-      row-gap: var(--lab-space-2);
+    .ear:has(#bars) .lab-choices {
+      --lab-choice-min-phone: 45%;
     }
-    :root[data-hear="intervals"] .ear > .lab-row select {
-      flex: 1 1 40%;
-      min-width: 0;
+    .bars {
+      gap: var(--lab-space-1);
     }
-    :root[data-hear="intervals"] #focus {
-      flex-basis: 100%;
-      order: 1;
+    .bars.long > * {
+      padding-block: var(--lab-space-0);
     }
-    :root[data-hear="intervals"] #direction,
-    :root[data-hear="intervals"] #sound {
-      order: 2;
-    }
-  }
-  /* Chords (chord-quality-ear until 11 December 2026). */
-  :root[data-hear="chords"] .ear {
-    display: grid;
-    gap: var(--lab-space-5);
-    max-width: 680px;
-    margin: 0 auto;
-  }
-  :root[data-hear="chords"] .lab-choices {
-    --lab-choice-min: 140px;
-  }
-  :root[data-hear="chords"] .types {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--lab-space-1h) var(--lab-space-4);
-  }
-  :root[data-hear="chords"] .types label {
-    display: flex;
-    gap: var(--lab-space-1h);
-    align-items: center;
-    font-size: var(--lab-text-md);
-  }
-  :root[data-hear="chords"] .field {
-    display: flex;
-    gap: var(--lab-space-1h);
-    align-items: center;
-  }
-  :root[data-hear="chords"] .options {
-    display: grid;
-    gap: var(--lab-space-2);
-  }
-  :root[data-hear="chords"] .options label {
-    display: flex;
-    gap: var(--lab-space-1h);
-    align-items: center;
-  }
-  :root[data-hear="chords"] #progress summary .lab-muted {
-    font-weight: 400;
-  }
-  :root[data-hear="chords"] #progress lab-accuracy {
-    margin-top: var(--lab-space-3);
-  }
-  :root[data-hear="chords"] .weighting {
-    display: flex;
-    gap: var(--lab-space-1h);
-    align-items: center;
-    margin-top: var(--lab-space-3);
-    font-size: var(--lab-text-sm);
-  }
-  @media (max-width: 520px) {
-    :root[data-hear="chords"] .ear {
-      gap: 8px;
-    }
-    :root[data-hear="chords"] .lab-stats strong {
-      font-size: var(--lab-text-2xl);
-    }
-    :root[data-hear="chords"] #feedback {
-      min-height: 2.9em;
-      line-height: 1.45;
-    }
-    :root[data-hear="chords"] .selects:not(:has(> *)) {
+    .bars.twelve > * > span {
       display: none;
     }
-    :root[data-hear="chords"] .field {
-      display: grid;
-      gap: 4px;
+  }
+  @media (max-width: 340px) {
+    #hear-switch > button {
+      padding-inline: var(--lab-space-1);
+      font-size: var(--lab-text-sm);
     }
-    :root[data-hear="chords"] .field > select {
-      width: 100%;
-    }
-  }
-  /* Scales (scale-ear until 11 December 2026). */
-  :root[data-hear="scales"] .ear {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--lab-space-5);
-    max-width: 680px;
-    margin: 0 auto;
-  }
-  :root[data-hear="scales"] .lab-choices {
-    --lab-choice-min: 150px;
-  }
-  :root[data-hear="scales"] .notes {
-    min-height: 1.4em;
-    text-align: center;
-    font-family: var(--lab-mono);
-    color: var(--lab-muted);
-  }
-  :root[data-hear="scales"] .types {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--lab-space-1h) var(--lab-space-4);
-  }
-  :root[data-hear="scales"] .types label {
-    display: flex;
-    gap: var(--lab-space-1h);
-    align-items: center;
-    font-size: var(--lab-text-md);
-  }
-  :root[data-hear="scales"] .field {
-    display: flex;
-    gap: var(--lab-space-1h);
-    align-items: center;
-    min-width: 0;
-    max-width: 100%;
-  }
-  :root[data-hear="scales"] .field select {
-    min-width: 0;
-  }
-  :root[data-hear="scales"] .settings {
-    display: grid;
-    gap: var(--lab-space-3);
-  }
-  :root[data-hear="scales"] #progress summary .lab-muted {
-    font-weight: 400;
-  }
-  :root[data-hear="scales"] #progress lab-accuracy {
-    margin-top: var(--lab-space-3);
-  }
-  :root[data-hear="scales"] .weighting {
-    display: flex;
-    gap: var(--lab-space-1h);
-    align-items: center;
-    margin-top: var(--lab-space-3);
-    font-size: var(--lab-text-sm);
-  }
-  @media (max-width: 520px) {
-    :root[data-hear="scales"] .ear {
-      gap: 8px;
-    }
-    :root[data-hear="scales"] .lab-stats strong {
-      font-size: var(--lab-text-2xl);
-    }
-    :root[data-hear="scales"] #feedback {
-      min-height: 2.9em;
-      line-height: 1.45;
-    }
-    :root[data-hear="scales"] .selects:not(:has(> *)) {
-      display: none;
-    }
-    :root[data-hear="scales"] label.field:has(> select) {
-      display: grid;
-      gap: 4px;
-    }
-    :root[data-hear="scales"] label.field > select {
-      width: 100%;
-    }
-  }
-  /* Progressions (pop-schema-ear until 11 December 2026). */
-  :root[data-hear="progressions"] .ear {
-    display: grid;
-    gap: var(--lab-space-4);
-    max-width: 680px;
-    margin: 0 auto;
-  }
-  :root[data-hear="progressions"] .bars {
-    grid-template-columns: repeat(4, 1fr);
-  }
-  :root[data-hear="progressions"] .bars.long {
-    gap: var(--lab-space-1);
-  }
-  :root[data-hear="progressions"] .bars.long .bar {
-    padding: var(--lab-space-2) var(--lab-space-0);
-  }
-  :root[data-hear="progressions"] .bars.long .bar strong {
-    font-size: var(--lab-text-lg);
-  }
-  :root[data-hear="progressions"] .bars.long .bar span {
-    font-size: var(--lab-text-xs);
-  }
-  :root[data-hear="progressions"] .lab-choices {
-    --lab-choice-repeat: auto-fit;
-    --lab-choice-min: 170px;
-  }
-  :root[data-hear="progressions"] .lab-choices small {
-    font-size: var(--lab-text-md);
-    margin-top: var(--lab-space-0);
-  }
-  :root[data-hear="progressions"] .field {
-    display: flex;
-    gap: var(--lab-space-1h);
-    align-items: center;
-  }
-  :root[data-hear="progressions"] .lab-settings {
-    --lab-settings-min: 200px;
-  }
-  @media (max-width: 520px) {
-    :root[data-hear="progressions"] .lab-choices {
-      --lab-choice-min-phone: 30%;
-    }
-    :root[data-hear="progressions"] .lab-choices > button {
-      min-height: 56px;
-      padding-block: 6px;
-    }
-    :root[data-hear="progressions"] .ear {
-      gap: 10px;
-    }
-    :root[data-hear="progressions"] .lab-stats strong {
-      font-size: var(--lab-text-2xl);
-    }
-    :root[data-hear="progressions"] .play-row + .lab-row:not(:has(*)) {
-      display: none;
-    }
-    :root[data-hear="progressions"] .field {
-      display: grid;
-      gap: 4px;
-    }
-    :root[data-hear="progressions"] .field > select {
-      width: 100%;
-    }
-  }
-  /* Next and Replay keep their places while hidden, so pressing Start (or answering) moves nothing (U3). */
-  #stage .lab-row > :is(#next, #replay)[hidden] {
-    display: inline-block !important; /* over the SDK's [hidden] rule */
-    visibility: hidden;
   }
 </style>
 
@@ -390,6 +260,51 @@
 
 <template id="tpl-intervals">
   <div class="ear">
+    <div class="quick" data-lab-inline>
+      <label class="wide"
+        ><span class="lab-label">Intervals</span>
+        <select id="focus">
+          <option value="all">All, up to an octave</option>
+          <option value="small">Seconds and thirds</option>
+          <option value="perfect">4ths, 5ths, octave</option>
+          <option value="large">6ths and 7ths</option>
+          <option value="compound">9ths to 2 octaves</option>
+          <option value="custom">Choose your own…</option>
+        </select>
+      </label>
+      <label
+        ><span class="lab-label">Direction</span>
+        <select id="direction">
+          <option value="up">Ascending</option>
+          <option value="down">Descending</option>
+          <option value="mixed">Up or down</option>
+          <option value="together">Together</option>
+        </select>
+      </label>
+      <label
+        ><span class="lab-label">Instrument</span>
+        <select id="sound">
+          <option value="piano">Piano</option>
+          <option value="nylon-guitar">Guitar</option>
+          <option value="violin">Violin</option>
+          <option value="flute">Flute</option>
+          <option value="alto-sax">Alto sax</option>
+        </select>
+      </label>
+      <label class="check"
+        ><input type="checkbox" id="fixed" /> Always from C</label
+      >
+      <label class="check"
+        ><input type="checkbox" id="auto" /> Next by itself</label
+      >
+    </div>
+    <div class="lab-row transport">
+      <button id="replay" hidden>Replay</button>
+      <lab-play-button kind="start" id="start"></lab-play-button>
+      <button class="lab-next" id="next" hidden>Next</button>
+    </div>
+    <div class="lab-feedback" id="feedback" role="status"></div>
+    <div class="lab-choices" id="choices"></div>
     <div class="lab-stats">
       <div>
         <span class="lab-label">Score</span><strong id="score">0 / 0</strong>
@@ -401,81 +316,24 @@
         <span class="lab-label">Best streak</span><strong id="best">0</strong>
       </div>
     </div>
-    <div class="lab-row" style="justify-content: center">
-      <lab-play-button kind="start" id="start"></lab-play-button>
-      <button class="lab-next" id="next" hidden>Next</button>
-      <button id="replay" hidden>Replay</button>
-      <select id="focus" aria-label="Intervals" data-lab-settings>
-        <option value="all">All intervals</option>
-        <option value="small">Seconds and thirds</option>
-        <option value="perfect">4ths, 5ths, octave</option>
-        <option value="large">6ths and 7ths</option>
-        <option value="compound">9ths to 2 octaves</option>
-        <option value="custom">Choose your own…</option>
-      </select>
-      <select id="direction" aria-label="Direction" data-lab-settings>
-        <option value="up">Ascending</option>
-        <option value="down">Descending</option>
-        <option value="mixed">Mixed</option>
-        <option value="together">Together</option>
-      </select>
-      <select id="sound" aria-label="Instrument" data-lab-settings>
-        <option value="piano">Piano</option>
-        <option value="nylon-guitar">Guitar</option>
-        <option value="violin">Violin</option>
-        <option value="flute">Flute</option>
-        <option value="alto-sax">Alto sax</option>
-      </select>
-    </div>
-    <fieldset class="pick" id="pick" hidden data-lab-settings>
-      <legend class="lab-label">Practice these intervals (at least two)</legend>
-      <div id="pick-list"></div>
+    <fieldset class="pick" id="pick" hidden data-lab-inline>
+      <legend class="lab-label">Pick at least two</legend>
+      <div class="lab-chips" id="pick-list"></div>
     </fieldset>
-    <div class="lab-feedback" id="feedback" role="status"></div>
-    <div class="lab-choices" id="choices"></div>
     <p class="lab-hint" id="pairHint" role="status"></p>
     <details class="lab-card" id="progress">
       <summary>
         Your intervals <span class="lab-muted" id="weak"></span>
       </summary>
       <lab-accuracy id="accuracy"></lab-accuracy>
-      <label class="weighting"
-        ><input type="checkbox" id="weighted" checked /> Ask the ones I miss
-        more often</label
-      >
     </details>
-    <lab-settings-section plain>
-      <div class="options">
-        <label><input type="checkbox" id="fixed" /> Always start from C</label>
-        <label
-          ><input type="checkbox" id="auto" /> Go on to the next one after a
-          right answer</label
-        >
-      </div>
-    </lab-settings-section>
   </div>
 </template>
 
 <template id="tpl-chords">
   <div class="ear">
-    <div class="lab-stats">
-      <div>
-        <span class="lab-label">Score</span><strong id="score">0 / 0</strong>
-      </div>
-      <div>
-        <span class="lab-label">Streak</span><strong id="streak">0</strong>
-      </div>
-      <div>
-        <span class="lab-label">Best streak</span><strong id="best">0</strong>
-      </div>
-    </div>
-    <div class="lab-row" style="justify-content: center">
-      <lab-play-button kind="start" id="start"></lab-play-button>
-      <button class="lab-next" id="next" hidden>Next</button>
-      <button id="replay" hidden>Replay</button>
-    </div>
-    <div class="lab-row selects" style="justify-content: center">
-      <label class="field" data-lab-settings
+    <div class="quick" data-lab-inline>
+      <label class="wide"
         ><span class="lab-label">Chords</span>
         <select id="set">
           <option value="major-minor">Major and minor</option>
@@ -486,60 +344,35 @@
           <option value="custom">Choose your own…</option>
         </select>
       </label>
-      <label class="field" data-lab-settings
+      <label
         ><span class="lab-label">Play</span>
         <select id="mode">
           <option value="block">Block chord</option>
-          <option value="broken" selected>Broken, then block</option>
+          <option value="broken">Broken first</option>
         </select>
       </label>
-      <label class="field" data-lab-settings
+      <label
         ><span class="lab-label">Voicing</span>
         <select id="voicing">
           <option value="root">Root position</option>
           <option value="inversions">Inversions too</option>
-          <option value="open">Open</option>
+          <option value="open">Open (spread out)</option>
         </select>
       </label>
+      <label class="check"
+        ><input type="checkbox" id="fixed" /> Always on C</label
+      >
+      <label class="check"
+        ><input type="checkbox" id="auto" /> Next by itself</label
+      >
+    </div>
+    <div class="lab-row transport">
+      <button id="replay" hidden>Replay</button>
+      <lab-play-button kind="start" id="start"></lab-play-button>
+      <button class="lab-next" id="next" hidden>Next</button>
     </div>
     <div class="lab-feedback" id="feedback" role="status"></div>
     <div class="lab-choices" id="choices"></div>
-    <p class="lab-hint" id="pairHint" role="status"></p>
-    <details class="lab-card" id="progress" data-lab-settings>
-      <summary>Your chords <span class="lab-muted" id="weak"></span></summary>
-      <lab-accuracy id="accuracy"></lab-accuracy>
-      <label class="weighting"
-        ><input type="checkbox" id="weighted" checked /> Ask the ones I miss
-        more often</label
-      >
-    </details>
-    <lab-settings-section plain>
-      <p class="lab-label" style="margin: 0 0 var(--lab-space-2)">
-        Chord types (at least two)
-      </p>
-      <div class="types" id="types"></div>
-      <p
-        class="lab-label"
-        style="margin: var(--lab-space-4) 0 var(--lab-space-2)"
-      >
-        Questions
-      </p>
-      <div class="options">
-        <label
-          ><input type="checkbox" id="fixed" /> Always build the chord on
-          C</label
-        >
-        <label
-          ><input type="checkbox" id="auto" /> Go on to the next one after a
-          right answer</label
-        >
-      </div>
-    </lab-settings-section>
-  </div>
-</template>
-
-<template id="tpl-scales">
-  <div class="ear">
     <div class="lab-stats">
       <div>
         <span class="lab-label">Score</span><strong id="score">0 / 0</strong>
@@ -551,13 +384,22 @@
         <span class="lab-label">Best streak</span><strong id="best">0</strong>
       </div>
     </div>
-    <div class="lab-row" style="justify-content: center">
-      <lab-play-button kind="start" id="start"></lab-play-button>
-      <button class="lab-next" id="next" hidden>Next</button>
-      <button id="replay" hidden>Replay</button>
-    </div>
-    <div class="lab-row selects" style="justify-content: center">
-      <label class="field" data-lab-settings
+    <fieldset class="pick" id="pick" hidden data-lab-inline>
+      <legend class="lab-label">Pick at least two</legend>
+      <div class="lab-chips" id="types"></div>
+    </fieldset>
+    <p class="lab-hint" id="pairHint" role="status"></p>
+    <details class="lab-card" id="progress">
+      <summary>Your chords <span class="lab-muted" id="weak"></span></summary>
+      <lab-accuracy id="accuracy"></lab-accuracy>
+    </details>
+  </div>
+</template>
+
+<template id="tpl-scales">
+  <div class="ear">
+    <div class="quick" data-lab-inline>
+      <label class="wide"
         ><span class="lab-label">Scales</span>
         <select id="set">
           <option value="bright-modes">Major, Dorian, Mixolydian</option>
@@ -570,40 +412,25 @@
           <option value="custom">Choose your own…</option>
         </select>
       </label>
-      <label class="field" data-lab-settings
+      <label
+        ><span class="lab-label">Play</span>
+        <select id="direction">
+          <option value="up">Ascending</option>
+          <option value="updown">Up and down</option>
+        </select>
+      </label>
+      <label class="check"
         ><input type="checkbox" id="drone" checked /> Root drone</label
       >
+    </div>
+    <div class="lab-row transport">
+      <button id="replay" hidden>Replay</button>
+      <lab-play-button kind="start" id="start"></lab-play-button>
+      <button class="lab-next" id="next" hidden>Next</button>
     </div>
     <div class="lab-feedback" id="feedback" role="status"></div>
     <div class="notes" id="notes"></div>
     <div class="lab-choices" id="choices"></div>
-    <p class="lab-hint" id="pairHint" role="status"></p>
-    <details class="lab-card" id="progress" data-lab-settings>
-      <summary>Your scales <span class="lab-muted" id="weak"></span></summary>
-      <lab-accuracy id="accuracy"></lab-accuracy>
-      <label class="weighting"
-        ><input type="checkbox" id="weighted" checked /> Ask the ones I miss
-        more often</label
-      >
-    </details>
-    <lab-settings-section plain>
-      <div class="settings">
-        <label class="field"
-          ><span class="lab-label">Play the scale</span>
-          <select id="direction">
-            <option value="up">Ascending</option>
-            <option value="updown">Up and down</option>
-          </select>
-        </label>
-        <span class="lab-label">Scales and modes (at least two)</span>
-        <div class="types" id="types"></div>
-      </div>
-    </lab-settings-section>
-  </div>
-</template>
-
-<template id="tpl-progressions">
-  <div class="ear">
     <div class="lab-stats">
       <div>
         <span class="lab-label">Score</span><strong id="score">0 / 0</strong>
@@ -615,76 +442,96 @@
         <span class="lab-label">Best streak</span><strong id="best">0</strong>
       </div>
     </div>
+    <fieldset class="pick" id="pick" hidden data-lab-inline>
+      <legend class="lab-label">Pick at least two</legend>
+      <div class="lab-chips" id="types"></div>
+    </fieldset>
+    <p class="lab-hint" id="pairHint" role="status"></p>
+    <details class="lab-card" id="progress">
+      <summary>Your scales <span class="lab-muted" id="weak"></span></summary>
+      <lab-accuracy id="accuracy"></lab-accuracy>
+    </details>
+  </div>
+</template>
+
+<template id="tpl-progressions">
+  <div class="ear">
+    <div class="quick" data-lab-inline>
+      <label
+        ><span class="lab-label">Style</span>
+        <select id="set">
+          <option value="pop">Pop and rock</option>
+          <option value="jazz">Jazz</option>
+          <option value="blues">Blues</option>
+          <option value="country">Country and folk</option>
+          <option value="gospel">Gospel and soul</option>
+          <option value="bossa">Bossa nova</option>
+          <option value="classical">Classical</option>
+          <option value="all">All styles</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="slow" /> Slower</label>
+    </div>
     <div
       class="bars lab-tiles"
       id="bars"
       aria-label="The loop, bar by bar"
     ></div>
-    <div class="lab-row play-row" style="justify-content: center">
+    <div class="lab-row transport">
       <lab-play-button kind="play" id="play"></lab-play-button>
       <button class="lab-next" id="next" hidden>Next</button>
     </div>
-    <div class="lab-row" style="justify-content: center">
-      <label class="field" data-lab-settings
-        ><span class="lab-label">Genre</span>
-        <select id="set">
-          <option value="all">All genres</option>
-          <option value="pop">Pop</option>
-          <option value="rock">Rock</option>
-          <option value="jazz" selected>Jazz</option>
-          <option value="blues">Blues</option>
-          <option value="classical">Classical</option>
-          <option value="country">Country</option>
-          <option value="latin">Latin</option>
-          <option value="gospel">Gospel</option>
-          <option value="film">Film</option>
-          <option value="groove">Funk, hip-hop, reggae</option>
-        </select>
-      </label>
-    </div>
-    <div class="lab-feedback" id="feedback" role="status">
-      Press Play, listen to the loop, and name it.
-    </div>
+    <div class="lab-feedback" id="feedback" role="status"></div>
     <div class="lab-choices" id="choices"></div>
-    <p class="lab-hint" id="pairHint" role="status"></p>
-    <lab-settings-section plain>
-      <div class="lab-settings">
-        <label
-          ><span class="lab-label">Where the loop starts</span>
-          <select id="start">
-            <option value="home">On its usual first chord</option>
-            <option value="any">Any starting chord</option>
-          </select>
-        </label>
-        <label
-          ><span class="lab-label">Substitutions</span>
-          <select id="swaps">
-            <option value="off">Off</option>
-            <option value="on">Common substitutions</option>
-          </select>
-        </label>
-        <label
-          ><span class="lab-label">Band style</span>
-          <select id="style">
-            <option value="pop">Pop</option>
-            <option value="rock">Rock</option>
-            <option value="ballad">Ballad</option>
-            <option value="motown">Motown</option>
-            <option value="medium swing">Swing</option>
-            <option value="shuffle">Shuffle</option>
-            <option value="bossa">Bossa</option>
-            <option value="country">Country</option>
-            <option value="funk">Funk</option>
-            <option value="reggae">Reggae</option>
-            <option value="gospel">Gospel</option>
-          </select>
-        </label>
+    <div class="lab-stats">
+      <div>
+        <span class="lab-label">Score</span><strong id="score">0 / 0</strong>
       </div>
-    </lab-settings-section>
+      <div>
+        <span class="lab-label">Streak</span><strong id="streak">0</strong>
+      </div>
+      <div>
+        <span class="lab-label">Best streak</span><strong id="best">0</strong>
+      </div>
+    </div>
+    <p class="lab-hint" id="pairHint" role="status"></p>
   </div>
 </template>
 
 <script>
+  /**
+   * The line under the answers after a wrong one: what separates the pick from the right answer
+   * (lab.theory.hint). Call what this returns after the feedback is set; the line clears itself when the
+   * feedback changes (the next question). A hint that can't be made is left out.
+   */
+  function pairHint() {
+    const feedback = document.getElementById("feedback");
+    const line = document.getElementById("pairHint");
+    let shownFor = null;
+    function show(make) {
+      try {
+        line.textContent = make() || "";
+      } catch {
+        line.textContent = "";
+      }
+      shownFor = line.textContent ? feedback.textContent : null;
+    }
+    new MutationObserver(() => {
+      if (shownFor !== null && feedback.textContent !== shownFor)
+        show(() => "");
+    }).observe(feedback, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+    return show;
+  }
+
+  /** "Choose your own…": bring the list into view, below the answers so Start stays where it is. */
+  function showPick() {
+    document.getElementById("pick").scrollIntoView({ block: "nearest" });
+  }
+
   function intervalsMode(
     lab,
     __mode,
@@ -693,33 +540,7 @@
     clearTimeout,
     clearInterval,
   ) {
-    // The line after the quiz's last control (so no button moves) after a wrong answer: what separates the pick from the right answer
-    // (lab.theory.hint). Call it after the feedback is set; it clears itself when the feedback changes
-    // (the next question). A hint that can't be made is left out.
-    let pairHintFor = null;
-    function showPairHint(make) {
-      let text = "";
-      try {
-        text = make() || "";
-      } catch {
-        text = "";
-      }
-      document.getElementById("pairHint").textContent = text;
-      pairHintFor = text
-        ? document.getElementById("feedback").textContent
-        : null;
-    }
-    new MutationObserver(() => {
-      if (
-        pairHintFor !== null &&
-        document.getElementById("feedback").textContent !== pairHintFor
-      )
-        showPairHint(() => "");
-    }).observe(document.getElementById("feedback"), {
-      childList: true,
-      characterData: true,
-      subtree: true,
-    });
+    const showPairHint = pairHint();
     // Past the octave, the names musicians use (a minor 9th, not "minor 2nd + 1 octave").
     const COMPOUND_NAMES = {
       13: "minor 9th",
@@ -782,7 +603,6 @@
       direction: $("direction").value,
       focus: $("focus").value,
       custom,
-      weighted: $("weighted").checked,
       fixed: $("fixed").checked,
       auto: $("auto").checked,
       tally: tally.toJSON(),
@@ -796,7 +616,6 @@
     lab.load().then((saved) => {
       best = saved?.best ?? 0;
       tally = lab.tally(saved?.tally);
-      if (saved?.weighted === false) $("weighted").checked = false;
       $("fixed").checked = saved?.fixed === true;
       $("auto").checked = saved?.auto === true;
       const start = lab.settings.preset
@@ -815,17 +634,13 @@
       lab.sound.load($("sound").value);
       render();
     });
-    for (const id of [
-      "sound",
-      "direction",
-      "focus",
-      "weighted",
-      "fixed",
-      "auto",
-    ]) {
+    for (const id of ["sound", "direction", "focus", "fixed", "auto"]) {
       $(id).addEventListener("change", () => {
         if (id === "sound") lab.sound.load($("sound").value);
-        if (id === "focus") applyFocus();
+        if (id === "focus") {
+          applyFocus();
+          if ($("focus").value === "custom") showPick();
+        }
         lab.save(preferences());
       });
     }
@@ -921,6 +736,7 @@
 
     /** Play the question; after an answer, any choice plays from the same note so you can compare. */
     function play(interval = current.interval) {
+      lab.sound.cancelScheduled();
       const { root } = current;
       const top = root + interval.semitones;
       const mode = current.direction;
@@ -949,12 +765,9 @@
       );
       const review =
         due.length && lab.random.chance(0.5) ? lab.random.pick(due) : null;
-      // The ones missed lately come up more often, unless the player turned that off.
+      // The ones missed lately come up more often.
       const interval =
-        review?.interval ??
-        ($("weighted").checked
-          ? tally.pick(pool, (i) => i.name, current?.interval)
-          : lab.random.pickNew(pool, current?.interval));
+        review?.interval ?? tally.pick(pool, (i) => i.name, current?.interval);
       const direction =
         review?.direction ??
         (chosen === "mixed" ? lab.random.pick(["up", "down"]) : chosen);
@@ -1036,6 +849,7 @@
     // Start asks the first question and becomes Stop; Stop ends the run with its result (then Start again).
     $("start").addEventListener("toggle", (event) => {
       if (event.detail.playing) return next();
+      lab.sound.stopAll();
       cancelAuto();
       answered = true;
       $("next").hidden = true;
@@ -1058,33 +872,7 @@
     clearTimeout,
     clearInterval,
   ) {
-    // The line after the quiz's last control (so no button moves) after a wrong answer: what separates the pick from the right answer
-    // (lab.theory.hint). Call it after the feedback is set; it clears itself when the feedback changes
-    // (the next question). A hint that can't be made is left out.
-    let pairHintFor = null;
-    function showPairHint(make) {
-      let text = "";
-      try {
-        text = make() || "";
-      } catch {
-        text = "";
-      }
-      document.getElementById("pairHint").textContent = text;
-      pairHintFor = text
-        ? document.getElementById("feedback").textContent
-        : null;
-    }
-    new MutationObserver(() => {
-      if (
-        pairHintFor !== null &&
-        document.getElementById("feedback").textContent !== pairHintFor
-      )
-        showPairHint(() => "");
-    }).observe(document.getElementById("feedback"), {
-      childList: true,
-      characterData: true,
-      subtree: true,
-    });
+    const showPairHint = pairHint();
     const QUALITIES = [
       { name: "Major", symbol: "M", on: true },
       { name: "Minor", symbol: "m", on: true },
@@ -1199,7 +987,7 @@
               return;
             }
             quality.on = box.checked;
-            $("set").value = matchingSet();
+            $("set").value = "custom";
             buildChoices();
             persist();
           });
@@ -1224,10 +1012,8 @@
     }
 
     function useSet(name) {
-      if (name === "custom") {
-        $("advanced").open = true;
-        return;
-      }
+      $("pick").hidden = name !== "custom";
+      if (name === "custom") return showPick();
       QUALITIES.forEach((quality) => {
         quality.on =
           TYPE_SETS[name].includes(quality.symbol) || REVIEW.includes(quality);
@@ -1245,6 +1031,7 @@
 
     /** Play the question; after an answer, any choice plays on the same root so you can compare. */
     function play(quality = current.quality) {
+      lab.sound.cancelScheduled();
       const notes = voice(
         lab.theory
           .chordNotes(current.root + quality.symbol, 3)
@@ -1281,9 +1068,7 @@
       const quality =
         REVIEW.length && lab.random.chance(0.5)
           ? lab.random.pick(REVIEW)
-          : $("weighted").checked
-            ? tally.pick(pool, (q) => q.name, current?.quality)
-            : lab.random.pickNew(pool, current?.quality);
+          : tally.pick(pool, (q) => q.name, current?.quality);
       const tones = lab.theory.chordNotes(`C${quality.symbol}`, 3).length;
       current = {
         root: $("fixed").checked
@@ -1374,7 +1159,6 @@
         enabled: enabled().map((quality) => quality.symbol),
         mode: $("mode").value,
         voicing: $("voicing").value,
-        weighted: $("weighted").checked,
         fixed: $("fixed").checked,
         auto: $("auto").checked,
         tally: tally.toJSON(),
@@ -1384,6 +1168,7 @@
     // Start asks the first question and becomes Stop; Stop ends the run with its result (then Start again).
     $("start").addEventListener("toggle", (event) => {
       if (event.detail.playing) return next();
+      lab.sound.stopAll();
       cancelAuto();
       answered = true;
       $("next").hidden = true;
@@ -1396,7 +1181,6 @@
     $("replay").addEventListener("click", () => current && play());
     $("mode").addEventListener("change", persist);
     $("voicing").addEventListener("change", persist);
-    $("weighted").addEventListener("change", persist);
     $("fixed").addEventListener("change", persist);
     $("auto").addEventListener("change", persist);
     $("set").addEventListener("change", () => useSet($("set").value));
@@ -1405,7 +1189,6 @@
     lab.load().then((saved) => {
       best = saved?.best ?? 0;
       tally = lab.tally(saved?.tally);
-      if (saved?.weighted === false) $("weighted").checked = false;
       $("fixed").checked = saved?.fixed === true;
       $("auto").checked = saved?.auto === true;
       const symbols = lab.settings.preset
@@ -1425,6 +1208,7 @@
           ? lab.settings.values.voicing
           : (saved?.voicing ?? lab.settings.values.voicing)) || "root";
       $("set").value = matchingSet();
+      $("pick").hidden = $("set").value !== "custom";
       buildTypes();
       buildChoices();
       render();
@@ -1443,33 +1227,7 @@
     clearTimeout,
     clearInterval,
   ) {
-    // The line after the quiz's last control (so no button moves) after a wrong answer: what separates the pick from the right answer
-    // (lab.theory.hint). Call it after the feedback is set; it clears itself when the feedback changes
-    // (the next question). A hint that can't be made is left out.
-    let pairHintFor = null;
-    function showPairHint(make) {
-      let text = "";
-      try {
-        text = make() || "";
-      } catch {
-        text = "";
-      }
-      document.getElementById("pairHint").textContent = text;
-      pairHintFor = text
-        ? document.getElementById("feedback").textContent
-        : null;
-    }
-    new MutationObserver(() => {
-      if (
-        pairHintFor !== null &&
-        document.getElementById("feedback").textContent !== pairHintFor
-      )
-        showPairHint(() => "");
-    }).observe(document.getElementById("feedback"), {
-      childList: true,
-      characterData: true,
-      subtree: true,
-    });
+    const showPairHint = pairHint();
     const SCALES = [
       { name: "Major", scale: "major", on: true },
       { name: "Natural minor", scale: "minor", on: false },
@@ -1593,7 +1351,7 @@
               return;
             }
             scale.on = box.checked;
-            $("set").value = matchingSet();
+            $("set").value = "custom";
             buildChoices();
             persist();
           });
@@ -1618,10 +1376,8 @@
     }
 
     function useSet(name) {
-      if (name === "custom") {
-        $("advanced").open = true;
-        return;
-      }
+      $("pick").hidden = name !== "custom";
+      if (name === "custom") return showPick();
       SCALES.forEach((s) => {
         s.on = SCALE_SETS[name].includes(s.scale) || REVIEW.includes(s);
       });
@@ -1645,7 +1401,7 @@
 
     /** Play the question; after an answer, any choice plays from the same root so you can compare. */
     function play(scale = current.scale) {
-      drone?.stop();
+      lab.sound.stopAll();
       drone = $("drone").checked
         ? lab.sound.drone(`${current.root}2`, {
             waveform: "triangle",
@@ -1672,9 +1428,7 @@
         scale:
           REVIEW.length && lab.random.chance(0.5)
             ? lab.random.pick(REVIEW)
-            : $("weighted").checked
-              ? tally.pick(enabled(), (s) => s.name, current?.scale)
-              : lab.random.pickNew(enabled(), current?.scale),
+            : tally.pick(enabled(), (s) => s.name, current?.scale),
       };
       answered = false;
       buildChoices();
@@ -1730,7 +1484,9 @@
       $("notes").textContent = lab.theory
         .scaleNotes(`${current.root} ${current.scale.scale}`, 3)
         .map((n) => lab.theory.Note.pitchClass(n))
-        .join(" ");
+        .join(" ")
+        .replaceAll("#", "♯")
+        .replaceAll("b", "♭");
       $("next").hidden = false;
       render();
     }
@@ -1741,7 +1497,6 @@
         enabled: enabled().map((s) => s.scale),
         direction: $("direction").value,
         drone: $("drone").checked,
-        weighted: $("weighted").checked,
         tally: tally.toJSON(),
       });
     }
@@ -1749,6 +1504,7 @@
     // Start asks the first question and becomes Stop; Stop ends the run with its result (then Start again).
     $("start").addEventListener("toggle", (event) => {
       if (event.detail.playing) return next();
+      lab.sound.stopAll();
       answered = true;
       $("next").hidden = true;
       $("replay").hidden = true;
@@ -1760,14 +1516,12 @@
     $("replay").addEventListener("click", () => current && play());
     $("direction").addEventListener("change", persist);
     $("drone").addEventListener("change", persist);
-    $("weighted").addEventListener("change", persist);
     $("set").addEventListener("change", () => useSet($("set").value));
 
     // A routine opens the trainer with its own scales; otherwise use the player's last choices.
     lab.load().then((saved) => {
       best = saved?.best ?? 0;
       tally = lab.tally(saved?.tally);
-      if (saved?.weighted === false) $("weighted").checked = false;
       const values = lab.settings.values;
       const scales = lab.settings.preset
         ? SCALE_SETS[values.scales]
@@ -1782,6 +1536,7 @@
         ? values.drone
         : (saved?.drone ?? values.drone);
       $("set").value = matchingSet();
+      $("pick").hidden = $("set").value !== "custom";
       buildTypes();
       buildChoices();
       render();
@@ -1800,348 +1555,338 @@
     clearTimeout,
     clearInterval,
   ) {
-    // The line after the quiz's last control (so no button moves) after a wrong answer: what separates the pick from the right answer
-    // (lab.theory.hint). Call it after the feedback is set; it clears itself when the feedback changes
-    // (the next question). A hint that can't be made is left out.
-    let pairHintFor = null;
-    function showPairHint(make) {
-      let text = "";
-      try {
-        text = make() || "";
-      } catch {
-        text = "";
-      }
-      document.getElementById("pairHint").textContent = text;
-      pairHintFor = text
-        ? document.getElementById("feedback").textContent
-        : null;
+    const showPairHint = pairHint();
+    const $ = (id) => document.getElementById(id);
+    // The styles: each has its own band (lab.band), tempo and the progressions that define it. Every
+    // progression of a style is played by the same band at the same tempo, so only the harmony gives it away.
+    //
+    // Bars are split by "|"; chords in a bar share it. A numeral's case gives the third (II major, ii minor)
+    // and the rest is the chord symbol's ("V7", "Imaj7", "iiø7"); flats and sharps count from the major
+    // scale, in minor too. In `figured` styles the numbers are figured bass (v6 = in first inversion).
+    // `tell` is what to listen for in a form too long to spell on a button; `was` is its name before
+    // 19 December 2026, for review items saved then.
+    const STYLES = {
+      pop: {
+        bpm: 100,
+        band: {
+          style: "pop",
+          instrument: "piano",
+          bassInstrument: "electric-bass",
+        },
+        list: [
+          {
+            name: "Four chords",
+            bars: "I | V | vi | IV",
+            song: "With or Without You",
+          },
+          {
+            name: "Four chords from vi",
+            was: "Singer/songwriter",
+            bars: "vi | IV | I | V",
+            song: "One of Us",
+          },
+          { name: "Doo-wop", bars: "I | vi | IV | V", song: "Earth Angel" },
+          {
+            name: "Three-chord rock",
+            was: "Rock vamp",
+            bars: "I | IV | V | IV",
+            song: "Wild Thing",
+          },
+          {
+            name: "Flat-seven rock",
+            was: "Mixolydian",
+            bars: "I | bVII | IV | I",
+            song: "Sympathy for the Devil",
+          },
+          {
+            name: "Minor rock",
+            was: "Aeolian shuttle",
+            bars: "i | bVII | bVI | bVII",
+            minor: true,
+            song: "All Along the Watchtower",
+          },
+        ],
+      },
+      // Walking bass, swung cymbal, the piano in rootless voicings with ninths and thirteenths.
+      jazz: {
+        bpm: 126,
+        band: {
+          style: "medium swing",
+          instrument: "piano",
+          bassInstrument: "acoustic-bass",
+        },
+        list: [
+          {
+            name: "ii–V–I",
+            bars: "ii7 | V7 | Imaj7 | Imaj7",
+            song: "Tune Up",
+          },
+          {
+            name: "Minor ii–V–i",
+            was: "Minor ii–V",
+            bars: "iiø7 | V7b9 | i7 | i7",
+            minor: true,
+          },
+          {
+            name: "Turnaround",
+            bars: "Imaj7 | VI7b9 | ii7 | V7",
+            song: "I Got Rhythm",
+          },
+          {
+            name: "Backdoor",
+            bars: "iv7 | bVII7 | Imaj7 | Imaj7",
+            song: "Lady Bird",
+          },
+          {
+            name: "Tritone sub",
+            bars: "ii7 | bII7 | Imaj7 | Imaj7",
+          },
+          {
+            name: "Rhythm bridge",
+            bars: "III7 | VI7 | II7 | V7",
+            song: "Oleo",
+          },
+        ],
+      },
+      // A shuffle with a walking bass; the piano plays the third and seventh of every chord.
+      blues: {
+        bpm: 116,
+        band: {
+          style: "shuffle",
+          instrument: "piano",
+          bassInstrument: "acoustic-bass",
+        },
+        list: [
+          {
+            name: "Twelve-bar blues",
+            bars: "I7 | I7 | I7 | I7 | IV7 | IV7 | I7 | I7 | V7 | IV7 | I7 | V7",
+            tell: "I7 for the first four bars",
+          },
+          {
+            name: "Quick change",
+            bars: "I7 | IV7 | I7 | I7 | IV7 | IV7 | I7 | I7 | V7 | IV7 | I7 | V7",
+            tell: "IV7 already in bar 2",
+            song: "Sweet Home Chicago",
+          },
+          {
+            name: "Minor blues",
+            bars: "i7 | i7 | i7 | i7 | iv7 | iv7 | i7 | i7 | bVI7 | V7 | i7 | i7",
+            minor: true,
+            tell: "minor, then ♭VI7–V7",
+            song: "The Thrill Is Gone",
+          },
+          {
+            name: "Jazz blues",
+            bars: "I7 | IV7 | I7 | I7 | IV7 | #iv°7 | I7 | VI7 | ii7 | V7 | I7 VI7 | ii7 V7",
+            tell: "ii7–V7 in bars 9 and 10",
+            song: "Billie's Bounce",
+          },
+          {
+            name: "Eight-bar blues",
+            bars: "I7 | V7 | IV7 | IV7 | I7 | V7 | I7 | V7",
+            tell: "V7 already in bar 2",
+            song: "Key to the Highway",
+          },
+        ],
+      },
+      // Boom-chick: the bass on 1 and 3 (root, fifth), a steel-string guitar between.
+      country: {
+        bpm: 108,
+        band: {
+          style: "country",
+          instrument: "steel-guitar",
+          bassInstrument: "acoustic-bass",
+        },
+        list: [
+          { name: "Three chords", bars: "I | IV | V7 | I" },
+          { name: "There and back", was: "Country", bars: "I | IV | I | V7" },
+          {
+            name: "Two chords",
+            was: "Train beat",
+            bars: "I | I | V7 | V7",
+            song: "Jambalaya",
+          },
+          {
+            name: "Honky-tonk",
+            bars: "I | II7 | V7 | I",
+            song: "Hey, Good Lookin'",
+          },
+          {
+            name: "Old-time minor",
+            was: "Minor subtonic",
+            bars: "i | i | bVII | bVII",
+            minor: true,
+            song: "Drunken Sailor",
+          },
+        ],
+      },
+      // 12/8: the piano in triplets, sliding into chords from a half step above.
+      gospel: {
+        bpm: 72,
+        band: {
+          style: "gospel",
+          instrument: "piano",
+          bassInstrument: "electric-bass",
+        },
+        list: [
+          {
+            name: "Amen vamp",
+            was: "Plagal",
+            bars: "I | IV | I | IV",
+            song: "Oh Happy Day",
+          },
+          { name: "6–2–5–1", bars: "vi7 | ii7 | V7 | Imaj7" },
+          { name: "Walk-up", bars: "I7 | IV | #iv°7 | I/5" },
+          {
+            name: "Soul ballad",
+            bars: "I | vi | IV | I",
+            song: "People Get Ready",
+          },
+          {
+            name: "Minor four",
+            bars: "I | I7 | IV | iv",
+            song: "Desperado",
+          },
+          {
+            name: "Big finish",
+            was: "Heroic cadence",
+            bars: "bVI | bVII | I | I",
+          },
+        ],
+      },
+      // Nylon-string guitar, the bass on 1 and 3 with a push into each.
+      bossa: {
+        bpm: 126,
+        band: {
+          style: "bossa",
+          instrument: "nylon-guitar",
+          bassInstrument: "acoustic-bass",
+        },
+        list: [
+          {
+            name: "Bossa loop",
+            was: "Bossa",
+            bars: "ii7 | V7 | Imaj7 | VI7b9",
+          },
+          {
+            name: "Ipanema",
+            bars: "Imaj7 | Imaj7 | II7 | II7 | ii7 | bII7 | Imaj7 | bII7",
+            tell: "Imaj7, II7, then ii7–♭II7",
+          },
+          {
+            name: "Blue Bossa",
+            bars: "i7 | i7 | iv7 | iv7 | iiø7 | V7b9 | i7 | i7",
+            minor: true,
+            tell: "i7, iv7, then iiø7–V7♭9",
+          },
+          {
+            name: "Black Orpheus",
+            bars: "i7 | iiø7 V7b9 | i7 | iiø7 V7b9",
+            minor: true,
+            tell: "iiø7–V7♭9 in one bar",
+          },
+          { name: "One Note Samba", bars: "iii7 | bIII7 | ii7 | bII7" },
+        ],
+      },
+      // Four voices at the piano, as in a hymn or a textbook: written out in C (bass first) so the voices
+      // lead properly, and a bar's rest before the phrase comes round, or every half cadence would resolve.
+      classical: {
+        bpm: 84,
+        figured: true,
+        band: { groove: "off", comping: "off", bass: false },
+        list: [
+          {
+            name: "Authentic",
+            bars: "I | IV | V7 | I",
+            voices: "C3 G3 E4 C5 | F2 A3 F4 C5 | G2 D4 F4 B4 | C3 C4 E4 C5",
+          },
+          {
+            name: "Half",
+            bars: "I | vi | IV | V",
+            voices: "C3 G3 E4 C5 | A2 A3 E4 C5 | F2 A3 F4 C5 | G2 G3 D4 B4",
+          },
+          {
+            name: "Plagal",
+            bars: "I | vi | IV | I",
+            voices: "C3 G3 E4 C5 | A2 A3 E4 C5 | F2 A3 F4 C5 | C3 G3 E4 C5",
+          },
+          {
+            name: "Deceptive",
+            bars: "I | IV | V7 | vi",
+            voices: "C3 G3 E4 C5 | F2 A3 F4 C5 | G2 D4 F4 B4 | A2 C4 E4 C5",
+          },
+          {
+            name: "Lament",
+            bars: "i | v6 | iv6 | V",
+            minor: true,
+            voices: "C3 G3 Eb4 C5 | Bb2 G3 D4 D5 | Ab2 C4 F4 C5 | G2 B3 D4 D5",
+          },
+          {
+            name: "Canon",
+            bars: "I V | vi iii | IV I | IV V",
+            voices:
+              "C3 G4 C5 E5, G2 G4 B4 D5 | A2 E4 A4 C5, E2 E4 G4 B4 | F2 C4 F4 A4, C3 C4 E4 G4 | F2 C4 F4 A4, G2 G3 D4 B4",
+          },
+        ],
+      },
+    };
+    // A style chosen before 19 December 2026 that has since joined another.
+    const MOVED = {
+      rock: "pop",
+      film: "pop",
+      groove: "gospel",
+      latin: "bossa",
+    };
+
+    // The twelve keys, each spelled the way charts spell it.
+    const MAJOR_KEYS = "C Db D Eb E F F# G Ab A Bb B".split(" ");
+    const MINOR_KEYS = "C C# D Eb E F F# G G# A Bb B".split(" ");
+    const MINOR_CHORDS = { "": "m", 7: "m7", ø7: "m7b5", "°7": "dim7" };
+    /** The chord a numeral is in a key: "ii7" in C is Dm7, "bVII7" Bb7, "I/5" C/G; figured, "v6" in c is Gm/Bb. */
+    function chordFor(numeral, key, { minor = false, figured = false } = {}) {
+      if (figured)
+        return lab.theory.numeral(numeral, minor ? `${key} minor` : key).chord;
+      const [, accidental, roman, kind, bass] =
+        /^([b#]?)([IViv]+)([^/]*)(?:\/(\d))?$/.exec(numeral);
+      // E double flat (♭II in D♭) is written D on any chart.
+      const degree = (name) => {
+        const { root } = lab.theory.numeral(name, key);
+        return /bb|##/.test(root) ? lab.theory.Note.enharmonic(root) : root;
+      };
+      const upper = roman.toUpperCase();
+      return (
+        degree(accidental + upper) +
+        (roman === upper ? kind : MINOR_CHORDS[kind]) +
+        (bass
+          ? `/${degree(["I", "II", "III", "IV", "V", "VI", "VII"][bass - 1])}`
+          : "")
+      );
     }
-    new MutationObserver(() => {
-      if (
-        pairHintFor !== null &&
-        document.getElementById("feedback").textContent !== pairHintFor
-      )
-        showPairHint(() => "");
-    }).observe(document.getElementById("feedback"), {
-      childList: true,
-      characterData: true,
-      subtree: true,
-    });
-    // One group per genre. `rotate` is only set when starting on another chord is still this
-    // progression and not a different one in the list (a plagal vamp turned around is a train beat).
-    // `show` is the spelling on the button when it differs from the numeral that is played.
-    const SCHEMAS = [
-      {
-        name: "Doo-wop",
-        group: "pop",
-        numerals: ["I", "vi", "IV", "V"],
-        rotate: true,
-        swap: {
-          numerals: ["I", "vi", "ii", "V"],
-          note: "ii standing in for IV",
-        },
-      },
-      {
-        name: "Singer/songwriter",
-        group: "pop",
-        numerals: ["vi", "IV", "I", "V"],
-        rotate: true,
-      },
-      {
-        name: "Hopscotch",
-        group: "pop",
-        numerals: ["IV", "V", "vi", "I"],
-        swap: {
-          numerals: ["bVI", "V", "i", "bIII"],
-          relative: true,
-          note: "V standing in for VII",
-        },
-      },
-      { name: "Puff", group: "pop", numerals: ["I", "iii", "IV", "I"] },
-      {
-        name: "Chromatic puff",
-        group: "pop",
-        numerals: ["I", "III", "IV", "iv"],
-        show: ["I", "III♯", "IV", "iv"],
-      },
-      {
-        name: "Royal road",
-        group: "pop",
-        numerals: ["IV", "V", "iii", "vi"],
-        rotate: true,
-      },
-      {
-        name: "Pentatonic loop",
-        group: "pop",
-        numerals: ["I", "V", "bVII", "IV"],
-        rotate: true,
-      },
-
-      {
-        name: "Rock vamp",
-        group: "rock",
-        numerals: ["I", "IV", "V", "IV"],
-        rotate: true,
-      },
-      { name: "Plagal", group: "rock", numerals: ["I", "IV", "I", "IV"] },
-      { name: "Plagal sigh", group: "rock", numerals: ["I", "IV", "iv", "I"] },
-      {
-        name: "Double plagal",
-        group: "rock",
-        numerals: ["bVII", "IV", "I", "I"],
-      },
-      {
-        name: "Extended plagal",
-        group: "rock",
-        numerals: ["bVI", "bIII", "bVII", "IV", "I"],
-      },
-      {
-        name: "Subtonic shuttle",
-        group: "rock",
-        numerals: ["I", "bVII", "I", "bVII"],
-      },
-      {
-        name: "Minor subtonic",
-        group: "rock",
-        numerals: ["i", "bVII", "i", "bVII"],
-        minor: true,
-      },
-      {
-        name: "Aeolian shuttle",
-        group: "rock",
-        numerals: ["i", "bVII", "bVI", "bVII"],
-        minor: true,
-        rotate: true,
-      },
-      {
-        name: "Aeolian cadence",
-        group: "rock",
-        numerals: ["bVI", "bVII", "i", "i"],
-        minor: true,
-      },
-      {
-        name: "Lydian shuttle",
-        group: "rock",
-        numerals: ["I", "II", "I", "II"],
-        show: ["I", "II♯", "I", "II♯"],
-      },
-      {
-        name: "Lydian cadence",
-        group: "rock",
-        numerals: ["II", "IV", "I", "I"],
-        show: ["II♯", "IV", "I", "I"],
-      },
-      { name: "Mixolydian", group: "rock", numerals: ["I", "bVII", "IV", "I"] },
-
-      {
-        name: "ii–V–I",
-        group: "jazz",
-        numerals: ["iim7", "V7", "Imaj7", "Imaj7"],
-        show: ["ii7", "V7", "IΔ", "IΔ"],
-      },
-      {
-        name: "Minor ii–V",
-        group: "jazz",
-        numerals: ["iim7b5", "V7", "im7", "im7"],
-        show: ["iiø7", "V7", "i7", "i7"],
-        minor: true,
-      },
-      {
-        name: "Tritone sub",
-        group: "jazz",
-        numerals: ["iim7", "bII7", "Imaj7", "Imaj7"],
-        show: ["ii7", "♭II7", "IΔ", "IΔ"],
-      },
-      { name: "Backdoor", group: "jazz", numerals: ["iv", "bVII", "I", "I"] },
-      {
-        name: "Rhythm bridge",
-        group: "jazz",
-        numerals: ["III", "VI", "II", "V"],
-        rotate: true,
-      },
-      { name: "Turnaround", group: "jazz", numerals: ["I", "VI", "ii", "V"] },
-
-      {
-        name: "Twelve-bar blues",
-        group: "blues",
-        numerals: [
-          "I",
-          "IV",
-          "I",
-          "I",
-          "IV",
-          "IV",
-          "I",
-          "I",
-          "V",
-          "IV",
-          "I",
-          "V",
-        ],
-      },
-      {
-        name: "Minor blues",
-        group: "blues",
-        numerals: [
-          "i",
-          "i",
-          "i",
-          "i",
-          "iv",
-          "iv",
-          "i",
-          "i",
-          "V",
-          "iv",
-          "i",
-          "V",
-        ],
-        minor: true,
-      },
-      {
-        name: "Eight-bar blues",
-        group: "blues",
-        numerals: ["I", "V", "IV", "IV", "I", "V", "I", "V"],
-      },
-
-      {
-        name: "Lament",
-        group: "classical",
-        numerals: ["i", "bVII", "bVI", "V"],
-        minor: true,
-        swap: {
-          numerals: ["i", "bVII", "bVI", "v"],
-          note: "minor v instead of V",
-        },
-      },
-      {
-        name: "Circle of fifths",
-        group: "classical",
-        numerals: ["i", "iv", "bVII", "bIII"],
-        minor: true,
-      },
-      {
-        name: "Canon",
-        group: "classical",
-        numerals: ["I", "V", "vi", "iii", "IV", "I", "IV", "V"],
-      },
-      {
-        name: "Authentic",
-        group: "classical",
-        numerals: ["I", "IV", "V", "I"],
-      },
-      {
-        name: "Deceptive",
-        group: "classical",
-        numerals: ["I", "IV", "V", "vi"],
-      },
-      {
-        name: "Folia",
-        group: "classical",
-        numerals: ["i", "V", "i", "bVII", "bIII", "bVII", "i", "V"],
-        minor: true,
-      },
-      {
-        name: "Phrygian",
-        group: "classical",
-        numerals: ["i", "bII", "i", "bII"],
-        minor: true,
-      },
-      {
-        name: "Diatonic fifths",
-        group: "classical",
-        numerals: ["I", "IV", "viio", "iii", "vi", "ii", "V", "I"],
-        show: ["I", "IV", "vii°", "iii", "vi", "ii", "V", "I"],
-      },
-      {
-        name: "Passamezzo",
-        group: "classical",
-        numerals: ["i", "bVII", "i", "V"],
-        minor: true,
-      },
-
-      { name: "Country", group: "country", numerals: ["I", "IV", "I", "V"] },
-      { name: "Train beat", group: "country", numerals: ["I", "V", "I", "V"] },
-
-      { name: "Bossa", group: "latin", numerals: ["ii", "V", "I", "VI"] },
-      {
-        name: "Flamenco",
-        group: "latin",
-        numerals: ["i", "bVII", "bVI", "bII"],
-        minor: true,
-      },
-      {
-        name: "Tango",
-        group: "latin",
-        numerals: ["i", "iv", "V", "i"],
-        minor: true,
-      },
-
-      { name: "Gospel", group: "gospel", numerals: ["I", "iii", "IV", "V"] },
-      {
-        name: "Soul turnaround",
-        group: "gospel",
-        numerals: ["ii", "V", "I", "vi"],
-      },
-
-      {
-        name: "Heroic cadence",
-        group: "film",
-        numerals: ["bVI", "bVII", "I", "I"],
-      },
-      {
-        name: "Chromatic mediant",
-        group: "film",
-        numerals: ["I", "bVI", "I", "bIII"],
-      },
-
-      {
-        name: "Dorian shuttle",
-        group: "groove",
-        numerals: ["i", "IV", "i", "IV"],
-        minor: true,
-      },
-      {
-        name: "Hip-hop",
-        group: "groove",
-        numerals: ["i", "iv", "v", "iv"],
-        minor: true,
-        rotate: true,
-      },
-      {
-        name: "Reggae",
-        group: "groove",
-        numerals: ["i", "iv", "i", "iv"],
-        minor: true,
-        rotate: true,
-      },
-    ];
-    const KEYS = [
-      "C",
-      "Db",
-      "D",
-      "Eb",
-      "E",
-      "F",
-      "Gb",
-      "G",
-      "Ab",
-      "A",
-      "Bb",
-      "B",
-    ];
-    // Four choices once a set is longer than this, so the buttons stay on one screen.
-    const SHOW_ALL = 8;
-    // Chord symbols (B♭7, Dm7♭5) and Roman numerals (♭VII, vii°) as they're printed.
+    // Chord symbols (B♭7, Dm7♭5) and Roman numerals (♭VII7, V7♭9) as they're printed.
     const pretty = (text) =>
       text
-        .replace(/b(?=[A-G]|[IV]|\d|$)/g, "♭")
+        .replace(/b(?=[A-G]|[IViv]|\d|$)/g, "♭")
         .replace(/(?<=[A-G])b/g, "♭")
-        .replace(/#/g, "♯")
-        .replace(/o(?![a-z])/g, "°");
-    const $ = (id) => document.getElementById(id);
+        .replace(/#/g, "♯");
+    const split = (bars) => bars.split("|").map((bar) => bar.trim().split(" "));
+    /** What an answer's button says under its name: its numerals (a chord held two bars once), or its tell. */
+    const legend = (schema) =>
+      schema.tell ??
+      split(schema.bars)
+        .flat()
+        .filter((numeral, i, all) => numeral !== all[i - 1])
+        .map(pretty)
+        .join("–");
+    const item = (name) => `${name} progression`;
+    /** How a progression may be named in lab.review: as reported, as a bare name (before I-4), and as it was. */
+    const reviewNames = (schema) =>
+      [schema.name, schema.was]
+        .filter(Boolean)
+        .flatMap((name) => [item(name), name]);
 
-    let current = null,
+    let current = null, // the question: { schema, style, tonic, … } (see spell)
+      sounding = null, // what plays now: the question, or another answer being compared with it
+      upcoming = "", // the style whose answers are on show before its first question
       answered = true,
       correct = 0,
       total = 0,
@@ -2150,133 +1895,92 @@
       sessionBest = 0;
     const missed = new Map();
     const right = new Set();
-    const item = (name) => `${name} progression`;
 
-    const CONTROLS = ["set", "start", "swaps", "style"];
-    const options = () => ({
-      ...lab.settings.values,
-      ...Object.fromEntries(CONTROLS.map((key) => [key, $(key).value])),
-    });
-    const band = lab.band({
-      chords: ["C", "Am", "F", "G"],
-      barsPerChord: 1,
-      style: lab.settings.values.style,
-      crash: false,
-    });
+    const band = lab.band({ ...STYLES.jazz.band, crash: false });
     const persist = () =>
-      lab.save({
-        best,
-        ...Object.fromEntries(CONTROLS.map((key) => [key, $(key).value])),
-      });
+      lab.save({ best, set: $("set").value, slow: $("slow").checked });
 
-    function rotate(list, by) {
-      return list.map((_, i) => list[(i + by) % list.length]);
+    /** A progression in a key (`tonic` 0–11 from C), its chords bar by bar. */
+    function spell(schema, style, tonic) {
+      const key = (schema.minor ? MINOR_KEYS : MAJOR_KEYS)[tonic];
+      const numerals = split(schema.bars);
+      const how = { minor: schema.minor, figured: STYLES[style].figured };
+      return {
+        schema,
+        style,
+        tonic,
+        key,
+        numerals,
+        chords: numerals.map((bar) => bar.map((n) => chordFor(n, key, how))),
+      };
     }
 
-    function pool() {
-      const set = options().set;
-      return set === "all"
-        ? SCHEMAS
-        : SCHEMAS.filter((schema) => schema.group === set);
-    }
-
-    function legend(schema) {
-      return (schema.show ?? schema.numerals).map(pretty).join("–");
-    }
-
-    function pickChoices(schema, schemas) {
-      if (schemas.length <= SHOW_ALL) return schemas;
-      const others = schemas.filter((item) => item !== schema);
-      const same = others.filter(
-        (item) => item.numerals.length === schema.numerals.length,
-      );
-      const rest = others.filter(
-        (item) => item.numerals.length !== schema.numerals.length,
-      );
-      const distractors = lab.random.sample(same, 3);
-      if (distractors.length < 3)
-        distractors.push(...lab.random.sample(rest, 3 - distractors.length));
-      return lab.random.shuffle([schema, ...distractors]);
-    }
+    const pickStyle = () =>
+      $("set").value === "all"
+        ? lab.random.pickNew(Object.keys(STYLES), current?.style)
+        : $("set").value;
 
     function makeItem() {
-      const o = options();
-      const schemas = pool();
-      // I-4: reported as "Phrygian progression" (it's a scale too); a bare name from before still counts.
-      const review = schemas.filter(
-        (schema) =>
-          lab.review.includes(item(schema.name)) ||
-          lab.review.includes(schema.name),
+      const style = upcoming || pickStyle();
+      upcoming = "";
+      const { list } = STYLES[style];
+      const review = list.filter((schema) =>
+        reviewNames(schema).some((name) => lab.review.includes(name)),
       );
       const schema =
         review.length && lab.random.chance(0.5)
           ? lab.random.pick(review)
-          : lab.random.pickNew(schemas, current?.schema);
-      const useSwap = o.swaps === "on" && schema.swap && lab.random.chance(0.5);
-      const home = useSwap ? schema.swap.numerals : schema.numerals;
-      const homeShow = useSwap
-        ? (schema.swap.show ?? home)
-        : (schema.show ?? schema.numerals);
-      const by =
-        o.start === "any" && schema.rotate
-          ? lab.random.int(0, home.length - 1)
-          : 0;
-      const source = lab.random.pickNew(KEYS, current?.source);
-      let key = source;
-      let minor = !!schema.minor;
-      if (useSwap && schema.swap.relative) {
-        key = lab.theory.Note.transpose(source, "-3m");
-        minor = true;
-      }
-      return {
-        schema,
-        source,
-        key,
-        minor,
-        numerals: rotate(home, by),
-        shown: rotate(homeShow, by),
-        chords: lab.theory.Progression.fromRomanNumerals(key, rotate(home, by)),
-        choices: pickChoices(schema, schemas),
-        rotated: by !== 0,
-        note: useSwap ? schema.swap.note : "",
-      };
+          : lab.random.pickNew(list, current?.schema);
+      const tonic = lab.random.pickNew([...MAJOR_KEYS.keys()], current?.tonic);
+      return spell(schema, style, tonic);
     }
 
-    function drawBars(bar = -1) {
-      const numerals = current?.shown ?? [];
-      const count = numerals.length || 4;
-      // Twelve-bar and eight-bar forms read as rows of four, the way a chart is written.
-      const cols = count > 6 ? 4 : count;
-      $("bars").classList.toggle("long", count > 6);
-      $("bars").style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+    /**
+     * The loop's bars: numbered while it's a question, its chords once answered. There are always as many as
+     * the style's longest form, so the count doesn't give an eight-bar blues away.
+     */
+    function drawBars() {
+      const { list } = STYLES[sounding?.style ?? upcoming];
+      const count = Math.max(...list.map(({ bars }) => split(bars).length));
+      $("bars").classList.toggle("long", count > 4);
+      $("bars").classList.toggle("twelve", count > 8);
       $("bars").replaceChildren(
         ...Array.from({ length: count }, (_, i) => {
-          const cell = document.createElement("div");
-          cell.className = "bar" + (i === bar ? " now" : "");
-          cell.innerHTML =
-            current && answered
-              ? `<strong>${pretty(numerals[i])}</strong><span>${pretty(current.chords[i])}</span>`
-              : `<strong>?</strong><span>Bar ${i + 1}</span>`;
-          return cell;
+          const tile = document.createElement("div");
+          const shown = answered && sounding;
+          const big = document.createElement("strong");
+          const small = document.createElement("span");
+          big.textContent = shown
+            ? pretty((sounding.numerals[i] ?? []).join(" "))
+            : "?";
+          small.textContent = shown
+            ? pretty((sounding.chords[i] ?? []).join(" "))
+            : `Bar ${i + 1}`;
+          tile.classList.toggle("spare", Boolean(shown) && !big.textContent);
+          tile.append(big, small);
+          return tile;
         }),
       );
     }
 
-    function choiceButton(schema, disabled) {
-      const button = document.createElement("button");
-      button.dataset.name = schema.name;
-      button.innerHTML = `${schema.name}<small>${legend(schema)}</small>`;
-      button.disabled = disabled;
-      button.addEventListener("click", () => answer(schema, button));
-      return button;
+    function light(bar) {
+      [...$("bars").children].forEach((tile, i) =>
+        tile.classList.toggle("now", i === bar),
+      );
     }
 
-    function showLegend() {
-      const schemas = pool();
+    function drawChoices(style, disabled) {
       $("choices").replaceChildren(
-        ...(schemas.length <= SHOW_ALL
-          ? schemas.map((schema) => choiceButton(schema, true))
-          : []),
+        ...STYLES[style].list.map((schema) => {
+          const button = document.createElement("button");
+          const small = document.createElement("small");
+          button.dataset.name = schema.name;
+          small.textContent = legend(schema);
+          button.append(schema.name, small);
+          button.disabled = disabled;
+          button.addEventListener("click", () => answer(schema, button));
+          return button;
+        }),
       );
     }
 
@@ -2286,41 +1990,76 @@
       $("best").textContent = best;
     }
 
-    function play() {
-      const o = options();
-      band.set({ chords: current.chords, style: o.style });
-      if (lab.clock.running) lab.clock.stop();
-      lab.clock.setBpm(Number(o.bpm));
-      lab.clock.setRange({ bars: current.numerals.length });
+    /** The voices of the four-part styles, one list of MIDI notes per chord of each bar, in the key asked. */
+    function voicesOf({ schema, tonic }) {
+      const shift = ((tonic + 5) % 12) - 5; // the nearest way from C: up to F sharp, down to G
+      return schema.voices.split("|").map((bar) =>
+        bar.split(",").map((chord) =>
+          chord
+            .trim()
+            .split(" ")
+            .map((note) => lab.theory.Note.midi(note) + shift),
+        ),
+      );
+    }
+
+    /** Play the question from its first bar; after an answer, any choice plays in the same key to compare. */
+    function play(schema = current.schema) {
+      lab.clock.stop();
+      sounding = spell(schema, current.style, current.tonic);
+      const { bpm, band: players } = STYLES[sounding.style];
+      sounding.voices = schema.voices ? voicesOf(sounding) : null;
+      if (sounding.voices)
+        lab.sound.loadNotes("piano", sounding.voices.flat(2));
+      band.set({
+        ...players,
+        chart:
+          sounding.chords.map((bar) => `| ${bar.join(" ")} `).join("") + "|",
+      });
+      drawBars();
+      lab.clock.setBpm(bpm);
+      lab.clock.setRange({
+        bars: sounding.numerals.length + (sounding.voices ? 1 : 0),
+      });
       lab.clock.start({ countIn: 0 });
     }
 
     function next() {
       current = makeItem();
       answered = false;
-      drawBars();
-      $("choices").replaceChildren(
-        ...current.choices.map((schema) => choiceButton(schema, false)),
-      );
+      drawChoices(current.style, false);
       $("feedback").textContent = "Which progression is this?";
       $("feedback").className = "lab-feedback";
-      showPairHint(() => "");
       $("next").hidden = true;
       play();
     }
 
+    /** Before the first question: what the answers will be. */
+    function rest() {
+      current = sounding = null;
+      answered = true;
+      upcoming = pickStyle();
+      drawBars();
+      drawChoices(upcoming, true);
+      $("feedback").textContent =
+        "Press Play, listen to the loop, and name it.";
+      $("feedback").className = "lab-feedback";
+      $("next").hidden = true;
+    }
+
     function answer(schema, button) {
-      if (answered) return;
+      if (answered) return play(schema);
       answered = true;
       total += 1;
-      const ok = schema === current.schema;
+      const { schema: asked, key } = current;
+      const ok = schema === asked;
       if (ok) {
         correct += 1;
         streak += 1;
         sessionBest = Math.max(sessionBest, streak);
-        right.add(item(schema.name));
-        // A bare item saved before I-4 clears when it's answered right.
-        if (lab.review.includes(schema.name)) right.add(schema.name);
+        for (const name of reviewNames(asked))
+          if (name === item(asked.name) || lab.review.includes(name))
+            right.add(name);
         if (streak > best) {
           best = streak;
           persist();
@@ -2328,45 +2067,35 @@
       } else {
         streak = 0;
         button.classList.add("lab-wrong");
-        missed.set(
-          item(current.schema.name),
-          (missed.get(item(current.schema.name)) ?? 0) + 1,
-        );
+        missed.set(item(asked.name), (missed.get(item(asked.name)) ?? 0) + 1);
       }
-      for (const choice of $("choices").children) {
-        if (choice.dataset.name === current.schema.name)
+      for (const choice of $("choices").children)
+        if (choice.dataset.name === asked.name)
           choice.classList.add("lab-correct");
-        choice.disabled = true;
-      }
-      const loop = current.shown.map(pretty).join("–");
-      const keyName = `${pretty(current.key)}${current.minor ? " minor" : ""}`;
-      const extra = [
-        current.rotated ? "starting partway through the loop" : "",
-        current.note,
-      ]
-        .filter(Boolean)
-        .join(", ");
-      const heard = `${loop} in ${keyName}${extra ? ", " + extra : ""}`;
+      const heard = `in ${pretty(key)}${asked.minor ? " minor" : ""}: ${legend(asked)}${asked.song ? `, as in “${asked.song}”` : ""}`;
       const text = ok
-        ? `${lab.answer.text(true)}: ${heard}.`
-        : `${lab.answer.text(false, current.schema.name)} You heard ${heard}.`;
+        ? `${lab.answer.text(true)}, ${heard}.`
+        : lab.answer.text(false, `${asked.name}, ${heard}`);
       $("feedback").textContent = text;
       $("feedback").className = `lab-feedback ${ok ? "lab-good" : "lab-bad"}`;
-      showPairHint(() =>
-        ok
-          ? ""
-          : lab.theory.hint.progression(
-              current.schema.numerals,
-              schema.numerals,
-            ),
+      const numerals = ({ bars }) => split(bars).flat().map(pretty);
+      showPairHint(
+        () =>
+          `${
+            ok
+              ? ""
+              : asked.tell || schema.tell
+                ? `${schema.name}: ${legend(schema)}. `
+                : `${lab.theory.hint.progression(numerals(asked), numerals(schema))} `
+          }Tap any answer to hear it.`,
       );
       lab.announce(text);
       $("next").hidden = false;
-      drawBars(
-        lab.clock.running
-          ? lab.clock.position().bar % current.numerals.length
-          : -1,
+      const lit = [...$("bars").children].findIndex((tile) =>
+        tile.classList.contains("now"),
       );
+      drawBars();
+      light(lit);
       render();
       report();
     }
@@ -2384,47 +2113,77 @@
       });
     }
 
-    lab.clock.onBeat(({ bar, beat, ui }) => {
-      if (!current || beat !== 0) return;
-      ui(() => drawBars(bar % current.numerals.length));
+    lab.clock.onBeat(({ time, bar, beat, bpm, ui }) => {
+      if (!sounding) return;
+      if (beat === 0) ui(() => light(bar));
+      // The four-part styles: the bass holds its chord, the upper voices sing in half notes.
+      const chords = sounding.voices?.[bar];
+      if (!chords || beat % 2) return;
+      const [bass, ...upper] = chords[chords.length > 1 ? beat / 2 : 0];
+      const half = 120 / bpm;
+      const instrument = "piano";
+      if (beat === 0 || chords.length > 1)
+        lab.sound.note(bass, chords.length > 1 ? half : half * 2, time, {
+          instrument,
+          velocity: 0.7,
+        });
+      lab.sound.notes(upper, half * 0.97, time, {
+        instrument,
+        velocity: beat === 0 ? 0.6 : 0.5,
+      });
     });
-    // Play plays the loop (the first one asks the first question) and becomes Stop, which pauses it; Play
-    // again carries on with the same loop. Next is its own button, shown after an answer.
+    // Play asks the first question and becomes Stop; Play again repeats the same loop from its first bar.
+    // Next is its own button, shown after an answer.
     lab.clock.on("start", () => {
       $("play").playing = true;
     });
     lab.clock.on("stop", () => {
       $("play").playing = false;
-      if (current) drawBars();
+      light(-1);
     });
-
     $("next").addEventListener("click", next);
     $("play").addEventListener("toggle", (event) => {
-      if (!event.detail.playing) lab.clock.pause();
-      else if (!current) next();
-      else lab.clock.start({ countIn: 0 });
+      if (!event.detail.playing) {
+        lab.clock.stop();
+        lab.sound.stopAll();
+      } else if (current) play();
+      else next();
     });
 
-    for (const key of CONTROLS)
-      $(key).addEventListener("change", () => {
-        if (key === "style") band.set({ style: $(key).value });
-        if (key === "set" && answered) showLegend();
-        persist();
-      });
+    // Another style starts with its own question: at once while the band plays, else at the next Play.
+    $("set").addEventListener("change", () => {
+      persist();
+      upcoming = "";
+      if (lab.clock.running) next();
+      else rest();
+    });
+    const setSpeed = () => (lab.clock.speed = $("slow").checked ? 0.75 : 1);
+    $("slow").addEventListener("change", () => {
+      setSpeed();
+      persist();
+    });
 
     // A routine's preset wins; otherwise the player's last choices.
-    for (const key of CONTROLS) $(key).value = lab.settings.values[key];
+    function choose({ set, slow }) {
+      const style = MOVED[set] ?? set;
+      $("set").value =
+        STYLES[style] || style === "all" ? style : lab.settings.values.set;
+      $("slow").checked = slow === true;
+      setSpeed();
+      rest();
+    }
+    choose(lab.settings.values);
+    render();
     lab.load().then((saved) => {
       best = saved?.best ?? 0;
-      if (!lab.settings.preset)
-        for (const key of CONTROLS) if (saved?.[key]) $(key).value = saved[key];
       render();
-      showLegend();
+      if (!lab.settings.preset && saved && !current)
+        choose({ ...lab.settings.values, ...saved });
     });
-    drawBars();
-    showLegend();
-    render();
-    __mode.stop = () => band.remove();
+    __mode.stop = () => {
+      band.remove();
+      lab.clock.speed = 1;
+    };
     __mode.expose = { current: () => current };
   }
 
@@ -2446,13 +2205,6 @@
   };
   const stage = document.getElementById("stage");
   const switchButtons = [...document.querySelectorAll("#hear-switch button")];
-  const bar = document.querySelector(".hear-bar");
-  // Where a mode puts the switch: in a row of its own (no entry), or at the start of one of its rows (a row
-  // whose controls go into the Settings panel on a phone, so the switch costs no height there).
-  const BAR_IN = {};
-  // Modes whose switch is in the Settings panel on a phone, beside the mode's own settings (no height there).
-  const PANEL_SWITCH = [];
-  const PANEL_PARTS = "[data-lab-settings], .lab-settings, details#advanced";
 
   // Saved data: { hear, slots: { mode: its data } }. What interval-ear saved before the merge is its slot.
   let store = { slots: {} };
@@ -2492,10 +2244,7 @@
     scales: "bright-modes",
     drone: true,
     set: "jazz",
-    start: "home",
-    swaps: "off",
-    style: "pop",
-    bpm: 70,
+    slow: false,
   };
   /** The settings one mode understands, from the shared ones. */
   function settingsFor(name) {
@@ -2515,13 +2264,7 @@
         values = { scales: v.scales, drone: v.drone };
         break;
       case "progressions":
-        values = {
-          set: v.set,
-          start: v.start,
-          swaps: v.swaps,
-          style: v.style,
-          bpm: v.bpm,
-        };
+        values = { set: v.set, slow: v.slow };
         break;
     }
     const frozen = Object.freeze(values);
@@ -2599,41 +2342,12 @@
       for (const id of old.intervals) window.clearInterval(id);
       for (const id of old.timeouts) window.clearTimeout(id);
       for (const observer of old.observers) observer.disconnect();
-      // On phones the Settings panel may hold this mode's settings: take them out too.
-      for (const part of old.parts)
-        if (!stage.contains(part))
-          (part.closest(".lab-panel-field") ?? part).remove();
       quiet();
     }
-    stage.before(bar);
     stage.replaceChildren(
       document.getElementById(`tpl-${name}`).content.cloneNode(true),
     );
-    const host = BAR_IN[name] && stage.querySelector(BAR_IN[name]);
-    if (host) host.prepend(bar);
-    // A mode whose switch sits in the Settings panel on a phone gets a copy there (CSS shows one of the two).
-    if (PANEL_SWITCH.includes(name)) {
-      const copy = document.createElement("div");
-      copy.className = "hear-copy";
-      copy.dataset.labSettings = "";
-      const label = document.createElement("span");
-      label.className = "lab-label";
-      label.textContent = bar.firstElementChild.getAttribute("aria-label");
-      const group = bar.firstElementChild.cloneNode(true);
-      group.removeAttribute("id");
-      for (const button of group.querySelectorAll("button")) {
-        button.dataset.switchTo = button.dataset.switch;
-        button.removeAttribute("data-switch");
-        button.setAttribute(
-          "aria-pressed",
-          String(button.dataset.switchTo === name),
-        );
-      }
-      copy.append(label, group);
-      (host ?? stage.firstElementChild ?? stage).prepend(copy);
-    }
     stage.dataset.hear = name;
-    document.documentElement.dataset.hear = name;
     for (const button of switchButtons)
       button.setAttribute("aria-pressed", String(button.dataset.hear === name));
     const mode = {
@@ -2642,7 +2356,6 @@
       intervals: new Set(),
       timeouts: new Set(),
       observers: [],
-      parts: [...stage.querySelectorAll(PANEL_PARTS)],
       on(target, type, listener, options) {
         target.addEventListener(type, listener, options);
         mode.offs.push(() =>
@@ -2760,11 +2473,6 @@
   }
   for (const button of switchButtons)
     button.addEventListener("click", () => choose(button.dataset.hear));
-  // The copy of the switch in the Settings panel (it moves out of #stage, so listen on the document).
-  document.addEventListener("click", (event) => {
-    const button = event.target.closest?.("[data-switch-to]");
-    if (button) choose(button.dataset.switchTo);
-  });
 
   // A routine opens the mode it was given; otherwise the last one used.
   loaded.then(() => {

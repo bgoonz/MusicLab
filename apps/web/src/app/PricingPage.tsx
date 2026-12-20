@@ -69,7 +69,7 @@ export function PricingPage() {
               )}
             </li>
           </ul>
-          <ButtonLink to="/practice/metronome-with-silent-bars" size="lg">
+          <ButtonLink to="/practice/online-metronome" size="lg">
             {t("Try a two-minute drill")}
           </ButtonLink>
         </Card>

@@ -11,6 +11,8 @@ import { expect, test, type Frame, type Page } from "@playwright/test";
  * 2. Start is on the first screen at 1280x800 and 375x812.
  * 3. Nothing moves when Start is pressed: not the controls, not the frame, not the page's scroll.
  * 4. The tool's top edge is under its limit (U2 measured the frame at y = 90 on a laptop, 135 on a phone).
+ * 5. The tool loads without errors or warnings (templates.spec.ts's own every-template loop until 20 December
+ *    2026, which read the Workshop's console; this reads the tool's frame, see TOOL_PROBLEMS).
  *
  * What the old script got wrong, corrected here: it guessed the Start button from its words. This spec finds
  * it with the shared part's own selector (`lab-play-button button.lab-play`, U3), and the few tools that keep a
@@ -51,7 +53,6 @@ const START_OF: Record<string, string | null> = {
   "tab-riff-trainer": "#start",
   "theory-calculator": null,
   "video-loop-practice": null, // opens a video first; its Play comes after
-  "vocal-warm-ups": "#start",
 };
 
 /**
@@ -137,11 +138,34 @@ const BRIGHT = `(() => {
 const bright = (where: Page | Frame) =>
   where.evaluate(BRIGHT) as Promise<string[]>;
 
+/**
+ * In the tool's frame only: keeps what the Workshop's console would list as an error or a warning (the tool's
+ * console.error and console.warn, uncaught errors and rejections, the sandbox's blocked requests) in
+ * window.__toolProblems. Runs before the sandbox's own code, which still sends each one on.
+ */
+const TOOL_PROBLEMS = `(() => {
+  if (!location.pathname.startsWith("/run")) return;
+  const problems = (window.__toolProblems = []);
+  const text = (args) => args.map((a) => (a instanceof Error ? a.message : String(a))).join(" ").slice(0, 200);
+  for (const level of ["warn", "error"]) {
+    const original = console[level].bind(console);
+    console[level] = (...args) => { problems.push(level + ": " + text(args)); original(...args); };
+  }
+  addEventListener("error", (e) => problems.push("error: " + (e.message || text([e.error]))));
+  addEventListener("unhandledrejection", (e) => problems.push("rejection: " + text([e.reason])));
+  document.addEventListener("securitypolicyviolation", (e) => {
+    // As the sandbox does (apps/sandbox/src/run.ts): its own files and source maps fetched by dev tools aren't the tool's.
+    if (e.effectiveDirective === "connect-src" && (e.blockedURI.startsWith(location.origin + "/assets/") || /\\.map(\\?|#|$)/.test(e.blockedURI))) return;
+    problems.push("blocked: " + e.effectiveDirective + " " + e.blockedURI);
+  });
+})()`;
+
 test.beforeEach(async ({ page }) => {
   // The community stays on this device, so no test reads the shared catalog.
   await page.addInitScript(() =>
     localStorage.setItem("practice-lab:community", "device"),
   );
+  await page.addInitScript(TOOL_PROBLEMS);
 });
 
 test.describe("one bright button per page", () => {
@@ -180,10 +204,17 @@ for (const view of VIEWS) {
     for (const id of templates) {
       const start = id in START_OF ? START_OF[id] : SHARED_START;
 
-      test(`${id}: one bright button, Start on the first screen, nothing moves, top edge`, async ({
+      test(`${id}: loads cleanly, one bright button, Start on the first screen, nothing moves, top edge`, async ({
         page,
       }) => {
         const { iframe, frame } = await openTemplate(page, id);
+
+        // 5. No errors or warnings while it loads (before Start, as templates.spec.ts checked).
+        await page.waitForTimeout(500);
+        expect(
+          await frame.evaluate("window.__toolProblems"),
+          "errors and warnings from the tool",
+        ).toEqual([]);
 
         // 4. The frame's top edge.
         const top = (await iframe.boundingBox())!.y;
