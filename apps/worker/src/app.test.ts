@@ -5691,8 +5691,11 @@ describe("drawn pictures of tools (picture.ts)", () => {
     expect(await left()).toBe(4_780_000);
     expect(await charges()).toEqual([-220_000]);
     expect((await ledger.history("ann"))[0]!.balanceAfterMicro).toBe(4_780_000);
-    // Asked again, it is never charged again.
-    expect((await withRun("run-credits")).status).toBe("none");
+    // Asked again (the tab closed before it arrived), it is drawn at our cost: never charged twice.
+    expect(await withRun("run-credits")).toEqual({
+      status: "drawn",
+      image: "data:image/jpeg;base64,AAAA",
+    });
     expect(await left()).toBe(4_780_000);
 
     // Free AI, their own key (no such run) and someone else's run: the owners pay.
@@ -5701,7 +5704,7 @@ describe("drawn pictures of tools (picture.ts)", () => {
     for (const run of ["run-free-ai", "run-of-bobs", "no-such-run"])
       expect((await withRun(run)).status).toBe("drawn");
     expect(await left()).toBe(4_780_000);
-    expect(paidFor).toEqual([true, false, false, false]);
+    expect(paidFor).toEqual([true, false, false, false, false]);
 
     // A picture that didn't come costs them nothing: the build alone, and the hold comes back.
     drawn = { ok: false, free: false };

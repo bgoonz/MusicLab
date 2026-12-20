@@ -34,7 +34,8 @@ The picture is part of what building a tool costs (Bryan, 19 December 2026), nev
   `picture:<the build's ref>`.
 - **Who paid** comes from the Worker's own record of the run (`run_results`), never from the app. No run, or someone
   else's: Practice Lab pays.
-- **Once a build.** A build's picture is never charged twice. One that failed is drawn again at our cost. Too few credits
+- **Once a build.** A build's picture is never charged twice. One that failed, or never reached the app, is drawn again
+  at our cost. Too few credits
   left: no picture then; publishing the tool later draws it at our cost.
 
 ## The monthly cap

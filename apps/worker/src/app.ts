@@ -2946,9 +2946,9 @@ export function createFreeApp(deps: FreeAppDeps) {
     const build = chargedBuild(run);
     const holdId = build && `${PICTURE_HOLD_PREFIX}${build.ref}`;
     const before = holdId ? await deps.ledger!.holdState(holdId) : null;
-    // One picture a build: never charged twice. One that failed is drawn again at the owners' cost.
-    if (before === "open" || before === "ok")
-      return c.json({ status: "none", reason: "limit" });
+    // One picture a build: never charged twice. One that failed, or never reached the app (the tab was
+    // closed), is drawn again at the owners' cost.
+    if (before === "open") return c.json({ status: "none", reason: "limit" });
     if (build && holdId && before === null && deps.ledger) {
       const at = now().getTime();
       if (
