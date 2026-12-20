@@ -94,7 +94,8 @@ checked against the old files by script; the ones not found are the drops below.
 | **Push-downs:** the polyrhythm count line's exact strings (`polyrhythm-trainer.test.ts` "says the count a teacher would"); the exact first tempo of Rhythm Reading (`default-tempo.test.ts`); the admin Home's worst-first order (`admin/home.test.ts`), and the admin Home test folded into the change-log test, which opens the same page. `[` and `]` in Video Loop Practice already checked only the wiring | The unit tests check the logic; the browser tests keep the wiring |
 | The "old address opens X" tests in `merge-round-2/3` were kept | They don't open old addresses: they open the new one with an old routine's settings, and check the tool reads `lab.settings` into a mode. `legacy-links.test.ts` checks the redirect table only |
 
-Found on the way (not fixed here; product code was out of scope):
+Found on the way (not fixed here; product code was out of scope). The first four were fixed or explained on
+20 December 2026, `claude/trim-tool-bugs` (HANDOFF.md):
 
 - **Rhythm Reading's tool runs 1 px wider than a 360 px screen in WebKit.** Listed in `phone-fit.spec.ts`'s
   `STILL_TOO_WIDE_AT_360`, which can only shrink.
