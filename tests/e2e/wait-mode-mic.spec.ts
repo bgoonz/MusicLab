@@ -86,9 +86,7 @@ test("by default it listens: right notes move on, a wrong note counts, another o
   await fakeMic(sandbox);
   const notes = await melody(sandbox);
   await frame.locator("#go button").press("Enter");
-  await expect(frame.locator("#midi-status")).toHaveText(
-    "Listening: play on your instrument. Headphones help.",
-  );
+  await expect(frame.locator("#last")).toHaveText("Listening. Headphones help.");
   await expect(frame.locator("#phase")).toHaveText("Play E4");
 
   // E4 (a little sharp), then a wrong note, then F4 an octave up.
@@ -142,15 +140,57 @@ test("a refused microphone falls back to the keys on screen", async ({
   await fakeMic(sandbox, "The microphone isn't allowed.");
   const notes = await melody(sandbox);
   await frame.locator("#go button").press("Enter");
-  await expect(frame.locator("#midi-status")).toContainText(
-    "The microphone isn't allowed. Play the keys on screen instead",
-  );
+  await expect(frame.locator("#last")).toHaveText("The microphone isn't allowed.");
   await expect(frame.locator("#phase")).toHaveText("Play E4");
   const key = (midi: number) =>
     frame.locator(`lab-keyboard [data-midi="${midi}"]`).first();
   await key(notes[0]!).click();
   await expect(frame.locator("#step")).toHaveText("2 / 15");
   await frame.locator("#go button").press("Enter") /* Stop */;
+  // In time there are no keys on screen, and nothing to listen to: it says what to do.
+  await frame.locator("#mode").selectOption("time");
+  await expect(frame.locator("lab-keyboard")).toBeHidden();
+  await frame.locator("#go button").press("Enter");
+  await expect(frame.locator("#phase")).toHaveText(
+    "Nothing to listen to. Set Timing to Waits to play it on screen.",
+  );
+  await expect(frame.locator("#go")).toHaveText("Start");
+});
+
+test("a key tapped on screen counts with the microphone on too", async ({
+  page,
+}) => {
+  const { frame, sandbox } = await open(page);
+  await fakeMic(sandbox);
+  const notes = await melody(sandbox);
+  await frame.locator("#go button").press("Enter");
+  await expect(frame.locator("#phase")).toHaveText("Play E4");
+  await frame
+    .locator(`lab-keyboard .lab-key[data-midi="${notes[0]}"]`)
+    .dispatchEvent("pointerdown");
+  await expect(frame.locator("#step")).toHaveText("2 / 15");
+  await frame.locator("#go button").press("Enter") /* Stop */;
+});
+
+test("Stop silences the other hand, and Hear it has its own Stop", async ({
+  page,
+}) => {
+  const { frame, sandbox } = await open(page);
+  await fakeMic(sandbox);
+  await sandbox.evaluate(
+    "window.silenced = 0; { const stop = lab.sound.stopAll.bind(lab.sound); lab.sound.stopAll = () => { silenced += 1; stop(); }; }",
+  );
+  await frame.locator("#hear").press("Enter");
+  await expect(frame.locator("#hear")).toHaveText("Stop");
+  await frame.locator("#hear").press("Enter");
+  await expect(frame.locator("#hear")).toHaveText("Hear it");
+  const after = (await sandbox.evaluate("silenced")) as number;
+  expect(after).toBeGreaterThan(0);
+  await frame.locator("#go button").press("Enter");
+  await expect(frame.locator("#phase")).toHaveText("Play E4");
+  await frame.locator("#go button").press("Enter");
+  await expect(frame.locator("#go")).toHaveText("Resume");
+  expect(await sandbox.evaluate("silenced")).toBeGreaterThan(after);
 });
 
 test("in time, by microphone: notes right, wrong and the timing spread", async ({

@@ -3,8 +3,8 @@ import { DEFAULT_REQUEST_TIMEOUT_MS, requestTimeout } from "./request-timeouts";
 
 describe("requestTimeout", () => {
   it("lets lab.mic.start / lab.midi.start wait as long as the browser's prompt may be open", () => {
-    expect(requestTimeout("input.start")).toBe(60_000);
-    expect(requestTimeout("latency.calibrate")).toBe(60_000);
+    expect(requestTimeout("input.start")).toBe(120_000);
+    expect(requestTimeout("latency.calibrate")).toBe(120_000);
   });
 
   it("lets the app listen to a whole song", () => {

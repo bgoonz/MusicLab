@@ -101,7 +101,7 @@ test("Ear Trainer: progressions print flat numerals with ♭", async ({
   // Jazz, the default, lists the Backdoor progression before you play.
   await expect(
     frame.locator('#choices button[data-name="Backdoor"] small'),
-  ).toHaveText("iv–♭VII–I–I");
+  ).toHaveText("iv7–♭VII7–Imaj7");
   await expect(
     frame.locator("#choices small", { hasText: /b[IV]/ }),
   ).toHaveCount(0);

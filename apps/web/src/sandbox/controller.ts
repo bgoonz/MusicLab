@@ -14,6 +14,7 @@ import {
   MemoryRequestSchema,
   ViewRequestSchema,
   LinkOpenRequestSchema,
+  ExcerptOpenRequestSchema,
   ToolOpenRequestSchema,
   mayOpenLink,
   openableLink,
@@ -64,11 +65,19 @@ import { loadLatency, onLatencyChange } from "../services/latency";
 import {
   onOutputChange,
   outputForTool,
+  refreshOutput,
   saveOutputOffset,
 } from "../services/output-device";
 import { isCapturing, onCaptureChange } from "../services/audio-session";
 import { lockScreenSound } from "../services/phone-sound";
-import { measureLatency } from "./calibration";
+import {
+  judgesTiming,
+  needsSoundCheck,
+  outputMayHaveChanged,
+  runSoundCheck,
+  skipSoundCheck,
+  type SoundCheckState,
+} from "./sound-check";
 import { InputBroker } from "./input";
 import { cancelSongTranscription } from "./transcribe";
 import { sandboxPage } from "./offline-sandbox";
@@ -108,6 +117,11 @@ export type SandboxEvent =
   | { kind: "input-blocked"; source: InputSource }
   /** The microphone couldn't be opened for this tool for another reason (none, busy, broken). */
   | { kind: "input-failed"; source: InputSource }
+  /** The automatic sound check (sound-check.ts): where it is, how it ended, or null when it was stopped. */
+  | {
+      kind: "sound-check";
+      state: SoundCheckState | { kind: "failed"; message: string } | null;
+    }
   /**
    * The tool started or stopped making music: its lab.clock or a lab.sound (reported by the SDK), or
    * the app listening to the microphone or MIDI for it (not while measuring latency). Sounds are only
@@ -204,6 +218,11 @@ export interface SandboxOptions {
     can: (file: string) => boolean;
     open: (file: string, settings: SettingValues | undefined) => void;
   };
+  /**
+   * lab.reading.pickPassage: give a score file chosen in the tool to the page's passage picker. Rejects, with
+   * words for the musician, when it can't be read. Without it, the page has no picker.
+   */
+  openPassage?: (file: File) => Promise<void>;
   /**
    * The app draws a Settings button above the tool, so on a phone the tool's settings and "How to use" may
    * move into a panel it opens (sendPanel). Off where there is no bar (the tuner popup).
@@ -343,8 +362,10 @@ export class SandboxController {
   #phone: MediaQueryList | null = null;
   /** A file the musician is being asked about; one at a time, so a tool can't queue up dialogs. */
   #exporting = false;
-  /** While measuring latency for the tool, its own microphone would hear the clicks; hold its attacks back. */
+  /** While the sound check runs, the tool's own microphone would hear the chirps; hold its attacks back. */
   #calibrating: AbortController | null = null;
+  /** The musician put the headphones back on after holding one side to the microphone. */
+  #checkReady: (() => void) | null = null;
   /** The app's level meter (LevelMeter.tsx): the microphone's level, as the tool gets it. */
   #levelListeners = new Set<(level: number) => void>();
   /** A new latency measured anywhere on this device reaches a running tool that listens. */
@@ -361,7 +382,10 @@ export class SandboxController {
    * The speakers or headphones in use changed, or a tool measured their timing: every running tool's
    * clock uses the new offset at once (lab.timing).
    */
-  #stopOutputWatch = onOutputChange(() => this.#sendOutput());
+  #stopOutputWatch = onOutputChange((change) => {
+    if (change === "maybe-device") outputMayHaveChanged();
+    this.#sendOutput();
+  });
 
   /**
    * Whether any microphone is open on the app page reaches the tool, whose SDK sets the iPhone's
@@ -668,28 +692,52 @@ export class SandboxController {
   }
 
   /**
-   * Measure this device's microphone latency for this tool (the app's calibration bar and the
-   * tool's lab.mic.calibrate() both come here): the app plays clicks and listens, with the listening
-   * indicator showing and the tool's own attacks held back so it doesn't react to the clicks. A good
-   * result is saved for the device and sent to the tool at once.
+   * The automatic sound check (sound-check.ts): before a tool that judges timing starts listening, from the
+   * app's Check again, and from the tool's lab.mic.calibrate() and lab.timing.measure(). The listening sign
+   * shows, and the tool's own attacks are held back so it doesn't react to the chirps. What it measures is
+   * saved for the device and sent to the tool at once.
    */
-  async calibrate(onProgress?: (played: number) => void) {
+  async checkSound() {
     if (this.#calibrating) throw new Error("Already measuring.");
     const calibrating = new AbortController();
     this.#calibrating = calibrating;
+    const tell = (
+      state: SoundCheckState | { kind: "failed"; message: string } | null,
+    ) => this.#options.onEvent({ kind: "sound-check", state });
     this.#options.onEvent({
       kind: "input",
       source: "microphone",
       active: true,
     });
     try {
-      return await measureLatency({
+      const result = await runSoundCheck({
         signal: calibrating.signal,
         broker: this.#input,
-        ...(onProgress ? { onProgress } : {}),
+        onState: tell,
+        // Time to put the headphones back on: their press, or a few seconds.
+        ready: () =>
+          new Promise<void>((resolve) => {
+            const done = () => {
+              window.clearTimeout(timer);
+              resolve();
+            };
+            const timer = window.setTimeout(done, 8_000);
+            this.#checkReady = done;
+            calibrating.signal.addEventListener("abort", done, { once: true });
+          }),
       });
+      tell(result.ok ? null : { kind: "failed", message: result.message });
+      return result;
+    } catch (error) {
+      tell(
+        calibrating.signal.aborted
+          ? null
+          : { kind: "failed", message: (error as Error).message },
+      );
+      throw error;
     } finally {
       this.#calibrating = null;
+      this.#checkReady = null;
       if (this.#status !== "stopped")
         this.#options.onEvent({
           kind: "input",
@@ -699,23 +747,24 @@ export class SandboxController {
     }
   }
 
+  /** The musician pressed Skip: the tool starts on the device's own figures, and isn't asked again for a week. */
+  skipSoundCheck() {
+    if (!this.#calibrating) return;
+    skipSoundCheck();
+    this.#calibrating.abort();
+  }
+
+  /** The headphones are back on: start the tool now. */
+  soundCheckReady() {
+    this.#checkReady?.();
+  }
+
   #sendOutput() {
     if (this.#ready && this.#status === "running")
       this.#post({
         type: "input",
         event: { kind: "output", output: outputForTool() },
       });
-  }
-
-  /** Ask the tool to open its tap measurement (the app's notice after the output changed). */
-  measureOutput() {
-    if (this.#ready && this.#status === "running")
-      this.#post({ type: "input", event: { kind: "timing-measure" } });
-  }
-
-  /** Stop a measurement in progress. */
-  stopCalibrating() {
-    this.#calibrating?.abort();
   }
 
   #halt(status: SandboxStatus, reason?: string) {
@@ -921,6 +970,7 @@ export class SandboxController {
           mediaOpen: true,
           ...(this.#options.mediaLink ? { mediaLink: true } : {}),
           ...(this.#options.transcribeMedia ? { mediaLines: true } : {}),
+          ...(this.#options.openPassage ? { pickPassage: true } : {}),
           // Headset and lock-screen Play and Stop through the browser (pass 3 H2); the phone app has its own.
           ...(IS_NATIVE ? {} : { mediaSession: true }),
         });
@@ -1420,6 +1470,14 @@ export class SandboxController {
         opener!.open(parsed.data.file, parsed.data.settings);
         return respond(true, true);
       }
+      if (method === "excerpt.open") {
+        const parsed = ExcerptOpenRequestSchema.safeParse(params);
+        const open = this.#options.openPassage;
+        if (!parsed.success || !open)
+          return respond(false, undefined, "Files can't be opened here.");
+        await open(parsed.data.file);
+        return respond(true);
+      }
       if (method === "view") {
         const parsed = ViewRequestSchema.safeParse(params);
         if (!parsed.success)
@@ -1462,13 +1520,31 @@ export class SandboxController {
             `This tool needs "${source}" in its manifest permissions.`,
           );
         }
-        if (method === "input.start")
-          await this.#broker().start(source, parsed.data.chords);
-        else this.#input?.stop(source);
+        if (method === "input.stop") {
+          if (source === "microphone") this.#calibrating?.abort();
+          this.#input?.stop(source);
+          return respond(true);
+        }
+        await this.#broker().start(source, parsed.data.chords);
+        // A tool that judges when a note was played waits for the sound check, once for each speaker or
+        // pair of headphones. Nothing it finds, or doesn't, keeps the tool from starting.
+        if (
+          source === "microphone" &&
+          !parsed.data.chords &&
+          !this.#calibrating &&
+          judgesTiming(this.#options.tool.html) &&
+          needsSoundCheck(await refreshOutput())
+        )
+          await this.checkSound().catch(() => undefined);
         return respond(true);
       }
       if (method === "latency.calibrate") {
-        if (!this.#options.tool.manifest.permissions.includes("microphone")) {
+        // A tool that only takes taps may ask for it too (lab.timing.measure), from a press in it: the app
+        // listens to its own chirps, and the tool gets numbers, never what was heard.
+        if (
+          !this.#options.tool.manifest.permissions.includes("microphone") &&
+          !this.#pressedInTool()
+        ) {
           return respond(
             false,
             undefined,
@@ -1477,7 +1553,7 @@ export class SandboxController {
         }
         if (this.#calibrating)
           return respond(false, undefined, "Already measuring.");
-        return respond(true, await this.calibrate());
+        return respond(true, await this.checkSound());
       }
       if (method === "memory") {
         const parsed = MemoryRequestSchema.safeParse(params);

@@ -12,7 +12,25 @@
  *   restored); its own pages send visitors to /templates.
  * Either way the HTML file stays: routines, saved copies and links that use it keep working. Removing a
  * file for good is still a code change (REMOVED_TEMPLATES in apps/web/src/library/templates.ts).
+ *
+ * A third state is in the code, not the document: UNLISTED_TEMPLATES below ("unlisted").
  */
+
+/**
+ * Tools taken off the templates list for everyone, admins too (Bryan, 19 December 2026): out of lists,
+ * search, suggestions, the planner and the sitemap. Their pages, routines, saved copies and links keep
+ * working (marked noindex), and the AI builder still reads them as examples, since everything they use stays
+ * in the SDK for tools people make. A copy of each as it left the list is in docs/archive/retired-templates.
+ */
+export const UNLISTED_TEMPLATES: ReadonlySet<string> = new Set([
+  "chord-change-minute", // Chord-Change Minute
+  "gap-click-ramp", // Timing Trainer
+  "keyboard-shapes", // Keyboard Shapes
+  "practice-randomizer", // Random Chord Progression and Rhythm
+  "sing-back", // Sing-Back Intervals and Melodies
+  "staff-writer", // Staff Writer
+  "video-loop-practice", // Loop a Passage: its looping is in the YouTube library
+]);
 
 export const TEMPLATE_STATUS_COLLECTION = "templateCatalog";
 export const TEMPLATE_STATUS_DOC = "status";
@@ -24,7 +42,9 @@ export interface TemplateStatus {
   deleted: string[];
 }
 
-export type TemplateState = "listed" | "hidden" | "deleted";
+/** What an admin can set a template to. */
+export type StoredTemplateState = "listed" | "hidden" | "deleted";
+export type TemplateState = StoredTemplateState | "unlisted";
 
 export const EMPTY_TEMPLATE_STATUS: TemplateStatus = {
   hidden: [],
@@ -81,14 +101,14 @@ export function templateState(
 ): TemplateState {
   if (status.deleted.includes(file)) return "deleted";
   if (status.hidden.includes(file)) return "hidden";
-  return "listed";
+  return UNLISTED_TEMPLATES.has(file) ? "unlisted" : "listed";
 }
 
 /** The status with one template moved to `state` (listed restores it). */
 export function withTemplateState(
   status: TemplateStatus,
   file: string,
-  state: TemplateState,
+  state: StoredTemplateState,
 ): TemplateStatus {
   const hidden = status.hidden.filter((f) => f !== file);
   const deleted = status.deleted.filter((f) => f !== file);
@@ -99,7 +119,7 @@ export function withTemplateState(
 
 /**
  * Whether a template shows in lists, search and suggestions: admins see hidden ones (marked), nobody
- * sees deleted ones.
+ * sees deleted or unlisted ones.
  */
 export const templateListed = (
   status: TemplateStatus,
@@ -107,7 +127,19 @@ export const templateListed = (
   isAdmin = false,
 ): boolean => {
   const state = templateState(status, file);
-  return state === "listed" || (state === "hidden" && isAdmin);
+  return (
+    state === "listed" ||
+    (state === "hidden" && isAdmin && !UNLISTED_TEMPLATES.has(file))
+  );
+};
+
+/** Whether the AI builder may read a template as an example: all but those an admin hid or deleted. */
+export const templateIsExample = (
+  status: TemplateStatus,
+  file: string,
+): boolean => {
+  const state = templateState(status, file);
+  return state === "listed" || state === "unlisted";
 };
 
 /** The REST address of the status document (public read, so no key is needed). */

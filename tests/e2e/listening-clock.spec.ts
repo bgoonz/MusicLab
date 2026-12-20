@@ -144,7 +144,7 @@ const DRIVERS: Record<string, Driver> = {
           el.dispatchEvent(new Event("input", { bubbles: true }));
         };
         set("click", true);
-        set("drumsOn", false);
+        set("drums", "off");
         set("chords", false);
         set("bass", "off");
       });

@@ -245,7 +245,7 @@ const PAGE_LIST: {
   ).map((p) => ({
     path: `/practice/${p.slug}`,
     jsonLd: () => practiceJsonLd(p, site),
-    noindex: templateState(catalog, p.file) === "hidden",
+    noindex: templateState(catalog, p.file) !== "listed",
   })),
 ];
 /** Each page's own picture, the same one its sitemap entry lists (pageImagePath). */

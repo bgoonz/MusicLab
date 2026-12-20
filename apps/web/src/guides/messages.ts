@@ -109,7 +109,7 @@ export const GUIDES: readonly Guide[] = [
     body: [
       { h2: msg("How do I set up a gap click?") },
       msg(
-        "Open the [Metronome with Silent Bars](/practice/metronome-with-silent-bars). Begin with two bars of clicks followed by two bars of silence. If the gap feels too long, set **Clicks on** to four bars and **Silent** to one bar. Pick a comfortable tempo and repeat a short phrase or tap quarter notes through the silence.",
+        "Open the [metronome](/practice/online-metronome) and set **Go silent** to 2 bars in 4. If the gap feels too long, choose 1 bar in 4. Pick a comfortable tempo and repeat a short phrase or clap quarter notes through the silence.",
       ),
       { h2: msg("How can I tell if I rushed or slowed down?") },
       msg(
@@ -117,14 +117,14 @@ export const GUIDES: readonly Guide[] = [
       ),
       { h2: msg("Can I do this in two minutes?") },
       msg(
-        "Set **80 BPM**, **Clicks on** to two bars, **Silent** to two bars, and **Speed up each cycle by** to 0 BPM. Press play. After the count-in, tap or play quarter notes for the two bars of clicks and keep going through the two silent bars. Check where you land when the click returns. Repeat three times, then try the same drill with a short phrase from a song you're learning.",
+        "Set **80 BPM** and **Go silent** to 2 bars in 4, then press Play. Clap or play quarter notes for the two bars of clicks and keep going through the two silent bars. Check where you land when the click returns. Repeat three times, then try the same drill with a short phrase from a song you're learning.",
       ),
       msg(
-        "To measure how early or late you land, tap the beat on the pad (or press Space) while it plays. After each cycle the tool shows whether you rushed or dragged. Under **Advanced** you can clap into the microphone instead.",
+        "To see how early or late you are in milliseconds, use [Groove Pads](/practice/online-drum-machine): let the band drop out, and keep pressing **Tap the beat** until it comes back.",
       ),
       { h2: msg("When should I make it harder?") },
       msg(
-        "Once you land with the click three times in a row, add a silent bar or shorten the audible section. When you can hold the pulse through several silent bars, try setting **Speed up each cycle by** to 2 BPM to build up to your target tempo.",
+        "Once you land with the click three times in a row, choose a longer gap, up to 4 bars in 8. When you can hold the pulse through it, turn on **Speed up** to build up to your target tempo.",
       ),
     ],
   },

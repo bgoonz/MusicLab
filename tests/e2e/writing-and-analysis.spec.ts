@@ -72,29 +72,157 @@ test("staff writer: the challenge length is locked during a challenge, so a best
   await expect(frame.locator("#locked")).toHaveJSProperty("hidden", true);
 });
 
-test("theory calculator: typed notes are named as a chord and a Roman numeral in the key", async ({
+test("theory calculator: notes pressed or typed are named, with their job in the key", async ({
   page,
 }) => {
   const { frame } = await open(page, "theory-calculator");
-  await expect(frame.locator("#headline")).toHaveText("C");
+  const key = (midi: number) => frame.locator(`.lab-key[data-midi="${midi}"]`);
+  await expect(frame.locator("#headline")).toHaveText("C major");
+  // The first press takes the example's place; pressing a key again takes its note off.
+  await key(64).click();
+  await expect(frame.locator("#headline")).toHaveText("E");
+  await key(67).click();
+  await expect(frame.locator("#headline")).toHaveText("Minor 3rd");
+  await key(72).click();
+  await expect(frame.locator("#headline")).toHaveText("C major");
+  await expect(frame.locator("#symbol")).toHaveText("C/E");
+  await expect(frame.locator("#sub")).toHaveText(
+    "E at the bottom: first inversion (6)",
+  );
+  await expect(frame.locator("#facts")).toContainText("Fm (V6");
+  await key(67).click();
+  await expect(frame.locator(".lab-key.active")).toHaveCount(2);
+  // Typed, the spelling counts.
   await frame.locator("#typed").fill("F#3 A3 C4 D4");
-  await expect(frame.locator("#headline")).toHaveText("D7/F♯");
-  await expect(frame.locator("#facts")).toContainText("first inversion (6/5)");
+  await expect(frame.locator("#symbol")).toHaveText("D7/F♯");
+  await frame.locator("#key").selectOption("C");
   await expect(frame.locator("#facts")).toContainText("V65/V");
-  await frame.locator("#key").selectOption("G");
-  await expect(frame.locator("#facts")).toContainText("In G major");
-  await expect(
-    frame.locator("#facts dd").filter({ hasText: "V65" }).first(),
-  ).not.toContainText("/V");
-  // Spelled with F♯, A♭ C E♭ is an augmented sixth, not A♭7.
+  await expect(frame.locator("#facts")).toContainText("it leads to G (V)");
+  await expect(frame.locator("#facts")).toContainText("C Dm Em F G Am Bdim");
   await frame.locator("#key").selectOption("C minor");
   await frame.locator("#typed").fill("Ab3 C4 Eb4 F#4");
-  await expect(frame.locator("#headline")).toHaveText("German augmented sixth");
-  // Build: a scale is written out one note after another.
-  await frame.locator('#builds button[data-build="scale"]').click();
-  await expect(frame.locator("#headline")).toHaveText("C major");
-  await expect(frame.locator("#typed")).toHaveValue(
-    /^C\d D\d E\d F\d G\d A\d B\d C\d$/,
-  );
+  await expect(frame.locator("#headline")).toHaveText("German augmented 6th");
+  await frame.locator("#typed").fill("C E H");
+  await expect(frame.locator("#legend")).toContainText("Not a note: H");
   await noConsoleErrors(page);
+});
+
+test("theory calculator: guitar, bass and staff take the same notes", async ({
+  page,
+}) => {
+  const { frame } = await open(page, "theory-calculator");
+  const fret = (string: number, at: number) =>
+    frame.locator(`.lab-fret[data-string="${string}"][data-fret="${at}"]`);
+  await frame.locator("#instruments").getByText("Guitar").click();
+  await expect(frame.locator("#headline")).toHaveText("C major");
+  await expect(frame.locator(".lab-fret.active")).toHaveCount(3);
+  for (const [string, at] of [
+    [1, 0],
+    [2, 2],
+    [3, 2],
+    [4, 1],
+  ])
+    await fret(string!, at!).click();
+  await expect(frame.locator("#headline")).toHaveText("A minor");
+  // One note a string: another fret on it replaces the note, the same fret takes it off.
+  await fret(4, 2).click();
+  await expect(frame.locator("#headline")).toHaveText("A major");
+  await expect(frame.locator(".lab-fret.active")).toHaveText([
+    "C♯",
+    "A",
+    "E",
+    "A",
+  ]);
+  await fret(4, 2).click();
+  await expect(frame.locator("#headline")).toHaveText("A power chord");
+  // A bass takes several notes on a string, since it plays them one at a time.
+  await frame.locator("#instruments").getByText("Bass").click();
+  await frame.locator("#clear").click();
+  await expect(frame.locator("#headline")).toHaveText("Press some notes");
+  for (const at of [3, 7]) await fret(1, at).click();
+  await fret(2, 5).click();
+  await expect(frame.locator("#headline")).toHaveText("C major");
+  await expect(frame.locator("#play-other")).toHaveText("Together");
+  // The staff shows them, and a note written there joins them.
+  await frame.locator("#instruments").getByText("Staff").click();
+  await expect(frame.locator("#headline")).toHaveText("C major");
+  await expect(frame.locator("lab-staff-input svg").first()).toBeVisible();
+  await frame.locator(".lab-staff-input-staff").focus();
+  await page.keyboard.press("b");
+  await expect(frame.locator("#headline")).toHaveText("C major 7th");
+  await noConsoleErrors(page);
+});
+
+test("theory calculator: Find it shows a chord, a scale and an interval on the instrument", async ({
+  page,
+}) => {
+  const { frame } = await open(page, "theory-calculator");
+  await frame.locator("#modes").getByText("Find it").click();
+  await frame.locator("#ch-root").selectOption("F#");
+  await frame.locator("#ch-type").selectOption("m7");
+  await expect(frame.locator("#headline")).toHaveText("F♯ A C♯ E");
+  await expect(frame.locator("#symbol")).toHaveText("F♯m7");
+  await expect(frame.locator(".lab-key.active")).toHaveCount(4);
+  await frame.locator("#instruments").getByText("Guitar").click();
+  await expect(frame.locator("#legend")).toContainText(
+    /^Shape 1 of \d: [\dx ]+\./,
+  );
+  const first = await frame.locator("#legend").textContent();
+  await frame.locator("#shape").click();
+  await expect(frame.locator("#legend")).not.toHaveText(first!);
+  await frame.locator("#kinds").getByText("Scale").click();
+  await frame.locator("#sc-tonic").selectOption("Bb");
+  await expect(frame.locator("#headline")).toHaveText("B♭ C D E♭ F G A");
+  await expect(frame.locator("#chords button")).toHaveText([
+    "B♭I",
+    "Cmii",
+    "Dmiii",
+    "E♭IV",
+    "FV",
+    "Gmvi",
+    "Adimvii°",
+  ]);
+  // A chord of the scale sounds and shows for a moment, then the scale is back.
+  const scale = await frame.locator(".lab-fret.hint").count();
+  await frame.locator("#chords button").nth(4).click();
+  await expect(frame.locator("#legend")).toContainText("Shape 1");
+  await expect(frame.locator(".lab-fret.hint")).toHaveCount(scale);
+  await expect(frame.locator("#legend")).toContainText("Filled: B♭");
+  await frame.locator("#kinds").getByText("Interval").click();
+  await frame.locator("#iv-name").selectOption("6m");
+  await expect(frame.locator("#headline")).toHaveText("A♭");
+  await noConsoleErrors(page);
+});
+
+test("theory calculator: a phone shows ten white keys, so a chord and its inversions stay in view", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const { frame } = await open(page, "theory-calculator");
+  await expect(frame.locator(".lab-keys-nav")).toContainText("C4–E5");
+});
+
+test("theory calculator: a link from the last version still opens on its notes", async ({
+  page,
+}) => {
+  const settings = Buffer.from(
+    JSON.stringify({
+      key: "G",
+      clef: "french-violin",
+      notes: "F#3 A3 C4 D4",
+      build: "numeral",
+      layout: "line",
+      keysig: true,
+      names: "movable-do",
+    }),
+  ).toString("base64url");
+  await page.goto(`/templates/theory-calculator?settings=${settings}`);
+  const frame = page.frameLocator("iframe").first();
+  await expect(frame.locator("#symbol")).toHaveText("D7/F♯", {
+    timeout: 15_000,
+  });
+  await expect(frame.locator("#key")).toHaveValue("G");
+  await expect(frame.locator("#clef")).toHaveValue("treble");
+  await expect(frame.locator("#names")).toHaveValue("letter");
+  await expect(frame.locator("#facts")).toContainText("V65");
 });

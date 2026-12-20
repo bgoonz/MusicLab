@@ -100,8 +100,7 @@ test("loops the weakest bar slower, retries a miss, speeds up after two clean ta
   expect(await sandbox.evaluate("loopOffer")).toEqual({ from: 1, to: 1 });
 
   await frame.locator("#loop").press("Enter");
-  await expect(frame.locator("#about")).toHaveText("Looping bar 2");
-  await expect(frame.locator("#tempo-info")).toHaveText("63 BPM");
+  await expect(frame.locator("#about")).toHaveText("Looping bar 2 at 63 BPM");
   await expect(frame.locator("#loop")).toHaveText("Back to the whole piece");
   const loopNotes = (await sandbox.evaluate("written.length")) as number;
   expect(loopNotes).toBe(inBar2.filter(Boolean).length);
@@ -115,12 +114,13 @@ test("loops the weakest bar slower, retries a miss, speeds up after two clean ta
   // Clean again: a step faster.
   await take(page, frame, (pitch) => pitch);
   await expect(frame.locator("#feedback")).toHaveText("Clean twice. Bar 2 now at 80%.");
-  await expect(frame.locator("#tempo-info")).toHaveText("72 BPM");
+  await expect(frame.locator("#about")).toHaveText("Looping bar 2 at 72 BPM");
   expect(await sandbox.evaluate("[drill.speed, drill.takes]")).toEqual([80, 3]);
 
   // Back to the whole piece at the musician's own speed.
   await frame.locator("#loop").press("Enter");
   await expect(frame.locator("#loop")).toBeHidden();
-  await expect(frame.locator("#tempo-info")).toHaveText("90 BPM");
+  await expect(frame.locator("#about")).toBeHidden();
+  await expect(frame.locator("#speed option:checked")).toHaveText("90 BPM");
   expect(await sandbox.evaluate("[written.length, drill]")).toEqual([wholeNotes, null]);
 });

@@ -128,19 +128,20 @@ test("the chord quality ear trainer starts on major and minor, broken, and offer
     "Minor 7th",
     "Half-diminished",
   ]);
-  // Choosing your own opens Advanced, and ticking a box there shows as "Choose your own…".
+  // Choosing your own shows the whole list on the page, and ticking a box there stays "Choose your own…".
+  await expect(frame.locator("#types")).toBeHidden();
   await frame.locator("#set").selectOption("custom");
-  await expect(frame.locator("details#advanced")).toHaveAttribute("open", "");
+  await expect(frame.locator("#types")).toBeVisible();
   const major = frame
     .locator("#types label")
     .filter({ hasText: "Major" })
     .first()
     .locator("input");
-  await major.press("Space"); // by keyboard: the frame grows as Advanced opens, so a click can miss
+  await major.press("Space"); // by keyboard: the frame grows with the list, so a click can miss
   await expect(major).toBeChecked();
   await expect(frame.locator("#set")).toHaveValue("custom");
   await expect(frame.locator("#choices button")).toHaveCount(5);
-  // The frame grows as Advanced opens (and the tool's fonts load), so a click can miss: press Enter instead.
+  // The frame has just grown, so a click can miss: press Enter instead.
   await frame.locator("#start button").press("Enter");
   await expect(frame.locator("#replay")).toBeVisible();
   await frame.locator("#choices button").first().press("Enter"); // a click can miss while the frame grows
@@ -161,9 +162,11 @@ test("the scale ear trainer starts on major, Dorian and Mixolydian over a drone,
   ]);
   await frame.locator("#set").selectOption("modes");
   await expect(frame.locator("#choices button")).toHaveCount(7);
-  await expect(frame.locator("#direction")).toBeHidden();
-  await frame.locator("#advanced summary").press("Enter");
+  // Every setting is on the page (19 December 2026); the list shows for a set of your own.
+  await expect(frame.locator("#advanced")).toHaveCount(0);
   await expect(frame.locator("#direction")).toBeVisible();
+  await expect(frame.locator("#types")).toBeHidden();
+  await frame.locator("#set").selectOption("custom");
   await expect(frame.locator("#types input:checked")).toHaveCount(7);
   await frame.locator("#start button").press("Enter"); // by keyboard: the frame has just grown
   await expect(frame.locator("#replay")).toBeVisible();
@@ -172,18 +175,16 @@ test("the scale ear trainer starts on major, Dorian and Mixolydian over a drone,
   await expect(frame.locator("#feedback")).toHaveText(/^(Correct|Not quite)/);
 });
 
-test("the chord progression ear trainer starts on jazz with a labelled genre and its other settings under Advanced", async ({
+test("the chord progression ear trainer starts on jazz, with its two settings on the page", async ({
   page,
 }) => {
   const frame = await openTemplate(page, "interval-ear:progressions");
   await expect(frame.locator("#set")).toHaveValue("jazz");
-  await expect(frame.getByLabel("Genre")).toBeVisible();
-  for (const id of ["#start", "#swaps", "#style"])
-    await expect(frame.locator(id)).toBeHidden();
-  await frame.locator("#advanced summary").press("Enter");
-  await expect(frame.getByLabel("Where the loop starts")).toBeVisible();
-  await expect(frame.getByLabel("Substitutions")).toBeVisible();
-  await expect(frame.getByLabel("Band style")).toBeVisible();
+  await expect(frame.getByLabel("Style")).toBeVisible();
+  await expect(frame.getByLabel("Slower")).toBeVisible();
+  // A style brings its own band and tempo, so nothing else is asked (19 December 2026).
+  await expect(frame.locator("#stage select")).toHaveCount(1);
+  await expect(frame.locator("#advanced")).toHaveCount(0);
   // The legend lists the six jazz progressions before you play.
   await expect(frame.locator("#choices button")).toHaveCount(6);
   await frame.locator("#play button").press("Enter");
@@ -206,79 +207,111 @@ test("the chord progression ear trainer starts on jazz with a labelled genre and
   await expect(frame.locator("#play button")).toHaveText("Play");
 });
 
-// Updated copy of templates.spec.ts's test: the default genre is now Jazz, so pick All genres first.
-test("the chord progression ear trainer names a progression from several genres", async ({
+/** What the Progressions mode is asking: its name, style and how many bars and chords it has. */
+const asked = (page: Page) =>
+  sandboxFrame(page).evaluate(
+    "({ name: current.schema.name, style: current.style, bars: current.numerals.length, chords: current.chords.flat() })",
+  ) as Promise<{
+    name: string;
+    style: string;
+    bars: number;
+    chords: string[];
+  }>;
+
+test("the chord progression ear trainer names a progression from several styles", async ({
   page,
 }) => {
   const frame = await openTemplate(page, "interval-ear:progressions");
   const sandbox = sandboxFrame(page);
+  const bar = frame.locator("#bars > * > strong").first();
   await frame.locator("#set").selectOption("all");
   await frame.locator("#play button").click();
-  await expect(frame.locator("#bars .bar strong").first()).toHaveText("?");
-  await expect(frame.locator("#choices button")).toHaveCount(4);
-  expect(await sandbox.evaluate("lab.clock.running")).toBe(true);
-  const item = (await sandbox.evaluate(
-    "({ name: current.schema.name, numerals: current.numerals, chords: current.chords })",
-  )) as { name: string; numerals: string[]; chords: string[] };
-  expect(item.chords).toHaveLength(item.numerals.length);
+  await expect(bar).toHaveText("?");
+  await expect.poll(() => sandbox.evaluate("lab.clock.running")).toBe(true);
+  const item = await asked(page);
+  // The answers are that style's own.
+  await expect(
+    frame.locator(`#choices button[data-name="${item.name}"]`),
+  ).toBeEnabled();
   // The bars redraw every bar, so press the buttons rather than aim a click (see docs/gotchas/testing.md).
   await frame
     .locator(`#choices button[data-name="${item.name}"]`)
     .press("Enter");
   await expect(frame.locator("#feedback")).toContainText("Correct");
-  await expect(frame.locator("#bars .bar strong").first()).not.toHaveText("?");
+  await expect(bar).not.toHaveText("?");
   await expect(frame.locator("#score")).toHaveText("1 / 1");
-  // Pop shows every progression in that genre. A wrong answer names the right one.
+
+  // Choosing a style while the band plays asks one of its progressions at once. A wrong answer names the
+  // right one, and any answer then plays, in the same key, to compare.
   await frame.locator("#set").selectOption("pop");
-  await frame.locator("#next").press("Enter");
-  await expect(frame.locator("#choices button")).toHaveCount(7);
-  const pop = (await sandbox.evaluate(
-    "({ name: current.schema.name, chords: current.chords })",
-  )) as { name: string; chords: string[] };
-  expect([
-    "Doo-wop",
-    "Singer/songwriter",
-    "Hopscotch",
-    "Puff",
-    "Chromatic puff",
-    "Royal road",
-    "Pentatonic loop",
-  ]).toContain(pop.name);
+  await expect(frame.locator("#feedback")).toHaveText(
+    "Which progression is this?",
+  );
+  await expect(frame.locator("#choices button")).toHaveCount(6);
+  const pop = await asked(page);
+  expect(pop.style).toBe("pop");
   expect(pop.chords).toHaveLength(4);
-  await frame
+  const wrong = frame
     .locator(`#choices button:not([data-name="${pop.name}"])`)
-    .first()
-    .press("Enter");
+    .first();
+  await wrong.press("Enter");
   await expect(frame.locator("#feedback")).toContainText(
     `Not quite. It's ${pop.name}`,
   );
-  // Blues is a twelve-bar or an eight-bar, not another four-chord loop.
+  await expect(frame.locator("#score")).toHaveText("1 / 2");
+  const right = await frame.locator("#bars").textContent();
+  await wrong.press("Enter");
+  await expect(frame.locator("#bars")).not.toHaveText(right!);
+  await expect(frame.locator("#score")).toHaveText("1 / 2");
+  expect(await sandbox.evaluate("lab.clock.running")).toBe(true);
+
+  // Blues forms are twelve or eight bars, and twelve places show either way, so the count gives nothing away.
   await frame.locator("#set").selectOption("blues");
-  await frame.locator("#next").press("Enter");
-  await expect(frame.locator("#choices button")).toHaveCount(3);
-  const blues = (await sandbox.evaluate(
-    "({ name: current.schema.name, chords: current.chords, numerals: current.numerals })",
-  )) as { name: string; chords: string[]; numerals: string[] };
-  expect(["Twelve-bar blues", "Minor blues", "Eight-bar blues"]).toContain(
-    blues.name,
-  );
-  expect(blues.chords).toHaveLength(blues.numerals.length);
-  expect([8, 12]).toContain(blues.chords.length);
-  // Stop pauses the loop and Play carries on from the same place.
+  await expect(frame.locator("#choices button")).toHaveCount(5);
+  await expect(frame.locator("#bars > *")).toHaveCount(12);
+  const blues = await asked(page);
+  expect(blues.style).toBe("blues");
+  expect([8, 12]).toContain(blues.bars);
+
+  // Stop ends the sound; Play asks the same loop again from its first bar.
   const play = frame.locator("#play button");
   await expect(play).toHaveText("Stop");
   await play.press("Enter");
   expect(await sandbox.evaluate("lab.clock.running")).toBe(false);
   await expect(play).toHaveText("Play");
-  const pausedAt = (await sandbox.evaluate(
-    "lab.clock.position().bar",
-  )) as number;
   await play.press("Enter");
   await expect.poll(() => sandbox.evaluate("lab.clock.running")).toBe(true);
   await expect(play).toHaveText("Stop");
-  expect(
-    await sandbox.evaluate("lab.clock.position().bar"),
-  ).toBeGreaterThanOrEqual(pausedAt);
+  expect((await asked(page)).name).toBe(blues.name);
   await play.press("Enter");
   expect(await sandbox.evaluate("lab.clock.running")).toBe(false);
+});
+
+test("a genre the chord progressions no longer have opens the style it joined", async ({
+  page,
+}) => {
+  for (const [old, now] of [
+    ["rock", "pop"],
+    ["latin", "bossa"],
+    ["groove", "gospel"],
+    ["nonsense", "jazz"],
+  ]) {
+    await page.addInitScript(
+      ([set]) =>
+        localStorage.setItem(
+          "practice-lab:progress:interval-ear",
+          JSON.stringify({
+            hear: "progressions",
+            slots: {
+              progressions: { best: 4, set, start: "any", style: "pop" },
+            },
+          }),
+        ),
+      [old],
+    );
+    await page.goto("/templates/interval-ear");
+    const frame = toolFrame(page);
+    await expect(frame.locator("#set")).toHaveValue(now!);
+    await expect(frame.locator("#best")).toHaveText("4");
+  }
 });

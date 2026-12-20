@@ -135,8 +135,7 @@ test("chord play-along shows the scale for each chord on a keyboard while it pla
     "chord-play-along",
     "Chord Play-Along",
   );
-  await openDetails(frame, "#advanced");
-  await frame.getByLabel("Show the scale on").selectOption("keyboard");
+  await frame.locator("#show").selectOption("scale-keyboard");
   await frame.locator("lab-play-button button").press("Enter");
   await expect(frame.locator("#scale-view lab-keyboard")).toBeVisible();
   await expect(
@@ -161,7 +160,7 @@ test("chord play-along takes a vamp through the keys, showing each chord's scale
   await expect(frame.locator("#progression")).toHaveValue("Cm7 F7");
   await openDetails(frame, "#advanced");
   await frame.locator("#keys").selectOption("5");
-  await frame.locator("#scale").selectOption("keyboard");
+  await frame.locator("#show").selectOption("scale-keyboard");
   await expect(frame.locator("#scale-line")).toHaveText(
     "C dorian: C D E♭ F G A B♭",
   );
@@ -193,7 +192,7 @@ test("chord play-along takes a vamp through the keys, showing each chord's scale
   await expect(frame.locator("#scale-line")).toHaveText(
     "F dorian: F G A♭ B♭ C D E♭",
   );
-  await frame.locator("#scale").selectOption("fretboard");
+  await frame.locator("#show").selectOption("scale-fretboard");
   await expect(
     frame.locator("#scale-view lab-fretboard .lab-fret.active"),
   ).not.toHaveCount(0);
@@ -485,9 +484,8 @@ test("the wait-mode play-along opens on Start above the music, with the extras u
     await expect(frame.locator(id)).toBeHidden();
   // One status line, not the instructions again.
   await expect(frame.locator("#phase")).toHaveText(
-    /^\d+ steps, each waiting for you\.$/,
+    "Press Start and play each note as it lights.",
   );
-  await expect(frame.locator("#midi-status")).toBeHidden();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(frame.locator("#go")).toBeVisible();
@@ -514,25 +512,18 @@ test("the wait-mode play-along's Start becomes Stop, and Resume carries on from 
   // Played on a MIDI keyboard here (the microphone is the default; wait-mode-mic.spec.ts covers it).
   // Pressed, not clicked: the frame shrinks as Advanced closes, and a click can miss.
   await frame.locator("#advanced summary").press("Enter");
-  await frame.locator("#input").selectOption("keys");
+  await frame.locator("#input").selectOption("midi");
   await frame.locator("#advanced summary").press("Enter");
   await expect(frame.locator("#advanced")).not.toHaveAttribute("open", "");
   const go = frame.locator("#go button");
   await go.press("Enter");
   await expect(go).toHaveText("Stop");
   await expect(frame.locator("#phase")).toHaveText("Play E4");
-  // What's being scored is locked while it runs (it used to half-apply: batch 9).
-  for (const id of ["#passage", "#hand", "#mode"])
-    await expect(frame.locator(id)).toBeDisabled();
-  await expect(frame.getByText("Stop to change these.")).toBeVisible();
   await playMidi(page, melody.slice(0, 3));
   await expect(frame.locator("#step")).toHaveText("4 / 15");
 
   await go.click();
   await expect(frame.locator("#phase")).toHaveText("Stopped at step 4 of 15.");
-  for (const id of ["#passage", "#hand", "#mode"])
-    await expect(frame.locator(id)).toBeEnabled();
-  await expect(frame.getByText("Stop to change these.")).toBeHidden();
   await expect(go).toHaveText("Resume");
   await expect(frame.getByRole("button", { name: "Start over" })).toBeVisible();
   // Notes played while stopped don't count.
@@ -556,5 +547,8 @@ test("the wait-mode play-along's Start becomes Stop, and Resume carries on from 
   await frame.getByRole("button", { name: "Start over" }).click();
   await expect(frame.locator("#step")).toHaveText("1 / 15");
   await expect(frame.locator("#phase")).toHaveText("Play E4");
-  await go.click(); // Stop
+  // A new hand while it runs ends the run, so nothing half-applies (batch 9).
+  await frame.locator("#hand").selectOption("left");
+  await expect(go).toHaveText("Start");
+  await expect(frame.locator("#step")).toHaveText(/^0 \//);
 });

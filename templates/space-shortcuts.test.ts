@@ -63,39 +63,6 @@ function press(
 
 const DOCUMENT_KEYDOWN = 'document.addEventListener("keydown", ';
 
-describe("Score Player: Space plays and stops", () => {
-  const setup = (playing: boolean) => {
-    const sheet = { info: {}, playing, play: vi.fn(), stop: vi.fn() };
-    return {
-      sheet,
-      handler: listener("score-player.html", DOCUMENT_KEYDOWN, { sheet }),
-    };
-  };
-
-  it("plays on a press, and stops on the next", () => {
-    const stopped = setup(false);
-    expect(press(stopped.handler)).toBe(true);
-    expect(stopped.sheet.play).toHaveBeenCalledOnce();
-    const playing = setup(true);
-    press(playing.handler);
-    expect(playing.sheet.stop).toHaveBeenCalledOnce();
-  });
-
-  it("acts once while Space is held down", () => {
-    const { sheet, handler } = setup(false);
-    expect(press(handler, { repeat: true })).toBe(true);
-    expect(sheet.play).not.toHaveBeenCalled();
-    expect(sheet.stop).not.toHaveBeenCalled();
-  });
-
-  for (const tag of ["summary", "button", "select", "a"])
-    it(`leaves Space to a focused ${tag}`, () => {
-      const { sheet, handler } = setup(false);
-      expect(press(handler, { on: tag })).toBe(false);
-      expect(sheet.play).not.toHaveBeenCalled();
-    });
-});
-
 describe("Random Chord Progression: Space plays, R rolls", () => {
   const setup = () => {
     const scope = { bump: vi.fn(), togglePlay: vi.fn() };

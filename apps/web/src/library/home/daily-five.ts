@@ -1,5 +1,5 @@
 import type { Drawing } from "../../art/Art";
-import { chords, looper, metronome, passage, tuner } from "../../art/tools";
+import { chords, earTrainer, looper, metronome, tuner } from "../../art/tools";
 import { msg } from "../../i18n";
 
 /**
@@ -25,13 +25,13 @@ export const DAILY_FIVE: readonly {
   },
   {
     file: "chord-play-along",
-    blurb: msg("Type the chords; a band plays them with you."),
+    blurb: msg("Choose the chords; a band plays them with you."),
     art: chords,
   },
   {
-    file: "video-loop-practice",
-    blurb: msg("Loop a hard bar of a video or recording."),
-    art: passage,
+    file: "interval-ear",
+    blurb: msg("Name intervals, chords, scales and progressions."),
+    art: earTrainer,
   },
   {
     file: "looper",

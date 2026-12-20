@@ -1,22 +1,20 @@
 <script type="application/lab-manifest">
   {
     "id": "rhythm-reading",
-    "version": 7,
+    "version": 8,
     "sdkVersion": "0",
     "title": "Rhythm Reading",
     "description": "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.",
     "category": "Rhythm",
-    "instructions": "Press Play: after a bar of count-in the rhythm plays once as a warm-up. Tap along with it, then keep tapping for four bars, which are scored; tap on the pad, or Space, F or J on a computer (two hands, if you like). Each dot shows where your note landed (left is early, right is late); aim for under 30 ms average, then raise the tempo. Settings has harder levels, slower practice speeds, the microphone and one-take sight-reading, which also reads a passage you import from MusicXML above the tool.",
+    "instructions": "Press Play: after a bar of count-in the rhythm plays once as a warm-up. Tap along with it, then keep tapping for four bars, which are scored; tap the pad, or Space, F or J on a computer (two hands, if you like). Each dot shows where your note landed (left is early, right is late); aim for under 30 ms average, then raise the tempo. The choices at the top set a harder level, the microphone instead of taps, and sight-reading: four new bars in one take, or a passage you import from MusicXML above the tool.",
     "permissions": ["microphone"],
     "excerpt": true,
     "settings": [
-      { "key": "bpm", "label": "Tempo", "type": "number", "default": 70, "min": 50, "max": 140, "unit": "BPM" },
-      { "key": "speed", "label": "Practice speed", "type": "select", "default": "100", "help": "Plays everything slower without changing the written tempo",
-        "options": [{ "value": "50", "label": "50%" }, { "value": "70", "label": "70%" }, { "value": "85", "label": "85%" }, { "value": "100", "label": "100%" }] },
+      { "key": "bpm", "label": "Tempo", "type": "number", "default": 70, "min": 30, "max": 140, "unit": "BPM" },
       { "key": "level", "label": "Level", "type": "select", "default": "1",
         "options": [{ "value": "1", "label": "Quarters and eighths" }, { "value": "2", "label": "Sixteenths" }, { "value": "3", "label": "Dotted and off-beats" }] },
       { "key": "mode", "label": "Mode", "type": "select", "default": "practice",
-        "options": [{ "value": "practice", "label": "Practice one bar" }, { "value": "one-take", "label": "One-take sight-reading" }] },
+        "options": [{ "value": "practice", "label": "One bar, four times" }, { "value": "one-take", "label": "Sight-read four bars" }] },
       { "key": "passage", "label": "Passage number", "type": "number", "default": 1, "min": 1, "max": 9999, "help": "The same number always gives the same passage" },
       { "key": "scan", "label": "Reading time", "type": "number", "default": 8, "min": 0, "max": 30, "unit": "s" },
       { "key": "strictness", "label": "How strict", "type": "select", "default": "moderate", "help": "How close a note must be to count as good or ok",
@@ -28,23 +26,66 @@
 <style>
   .rhythm {
     display: grid;
-    gap: var(--lab-space-4);
+    gap: var(--lab-space-3);
+  }
+  /* The choices, always in view: four across, two by two on a phone (where each says what it is). */
+  .setup {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--lab-space-3);
+  }
+  .head {
+    display: grid;
+    gap: 8px;
+  }
+  /* With room, the choices sit beside Play and the tempo. */
+  @media (min-width: 760px) {
+    .head {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--lab-space-5);
+      align-items: center;
+    }
+    .head .setup {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .setup label {
+    display: grid;
+    gap: var(--lab-space-1h);
+    align-content: start;
+  }
+  .setup :is(select, input) {
+    width: 100%;
+    min-width: 0;
   }
   .top {
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
     gap: var(--lab-space-3);
-    flex-wrap: wrap;
+  }
+  .top lab-tempo {
+    flex: 1;
+    max-width: 420px;
   }
   .score-card {
     display: grid;
     place-items: center;
-    min-height: 150px;
+    padding-block: var(--lab-space-2);
   }
   lab-staff {
     width: 100%;
     max-width: 560px;
+  }
+  #passage-score {
+    min-height: 96px;
+  }
+  .excerpt-name {
+    margin: 0;
+  }
+  #pad.lab-pad {
+    min-height: 60px;
   }
   #pad.hit {
     background: var(--lab-good-soft);
@@ -68,33 +109,34 @@
     outline: 2px solid var(--lab-accent);
     outline-offset: -2px;
   }
-  /* lab-stats, four across (two on phones). */
-  .stats {
+  /* What to do now, with the last tap's timing beside it; after a run, its summary and Hear your timing.
+     Two lines are kept for it, so nothing moves once it starts. */
+  .feedback {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--lab-space-3);
+    min-height: 44px;
+  }
+  .feedback #phase {
+    text-align: start;
+    line-height: 1.3;
   }
   .last {
-    text-align: center;
     font-family: var(--lab-mono);
-    min-height: 1.4em;
+    text-align: end;
   }
-  /* Under Settings: the output's timing, then the microphone's (shown while it's the input). */
-  #advanced > lab-timing {
-    margin-top: var(--lab-space-3);
-  }
-  .mic-timing {
+  #replay,
+  .summed .last {
     display: none;
-    align-items: center;
-    gap: var(--lab-space-2);
-    flex-wrap: wrap;
-    margin-top: var(--lab-space-3);
-    font-size: var(--lab-text-md);
   }
-  .mic-timing.on {
-    display: flex;
+  .summed #replay {
+    display: block;
   }
-  .replay-row {
-    justify-content: center;
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding-block: var(--lab-space-2);
   }
 
   /* One row per tapping bar: written notes as ticks, played notes as dots offset early/late. */
@@ -119,7 +161,7 @@
   }
   .tl-track {
     position: relative;
-    height: 34px;
+    height: 28px;
     border-radius: var(--lab-radius-sm);
     background: var(--lab-surface-2);
   }
@@ -132,16 +174,16 @@
   }
   .tl-tick {
     position: absolute;
-    top: 5px;
+    top: 3px;
     width: 2px;
-    height: 14px;
+    height: 10px;
     margin-left: -1px;
     background: var(--lab-muted);
     opacity: 0.6;
   }
   .tl-dot {
     position: absolute;
-    top: 7px;
+    top: 3px;
     width: 10px;
     height: 10px;
     margin-left: -5px;
@@ -168,7 +210,7 @@
     border-radius: var(--lab-space-0);
     transform: rotate(45deg);
   }
-  /* The early/late figure under each dot stays smaller than --lab-text-xs so it fits under the dot in the 34px track. */
+  /* The early/late figure under each dot stays smaller than --lab-text-xs so it fits under the dot in the track. */
   .tl-ms {
     position: absolute;
     bottom: 1px;
@@ -194,240 +236,152 @@
     margin-right: var(--lab-space-1);
     vertical-align: -1px;
   }
-  .best-line {
-    text-align: center;
-    margin: 0;
-  }
-  .take-row {
-    display: flex;
-    gap: var(--lab-space-3);
-    align-items: end;
-    flex-wrap: wrap;
-  }
-  .take-row label {
-    display: grid;
-    gap: var(--lab-space-1h);
-  }
-  .take-row input {
-    width: 5.5em;
-  }
-  .settings {
-    --lab-settings-min: 200px;
+  .results {
+    padding-block: var(--lab-space-3);
+    gap: var(--lab-space-2);
   }
   [data-mode="practice"] .one-take-only,
-  [data-mode="one-take"] .practice-only {
-    display: none !important;
-  }
-  #passage-score {
-    min-height: 120px;
-  }
+  [data-mode="one-take"] .practice-only,
   [data-source="excerpt"] .generated-only,
   [data-source="generated"] .excerpt-only {
     display: none !important;
   }
-  /* Phones: play, tempo and New rhythm stack centred the same way at every width; score in 2 x 2;
-     the timing rows give the track more of the width. */
-  @media (max-width: 520px) {
-    .top,
-    .top > .lab-row {
-      justify-content: center;
-    }
-    .top > .lab-row {
-      width: 100%;
-    }
-    .stats {
-      grid-template-columns: repeat(2, 1fr);
-    }
-    .last:empty {
-      display: none;
-    }
-    .tl-row {
-      grid-template-columns: 2.8em 1fr 2.8em;
-      gap: var(--lab-space-1h);
-    }
-  }
-  /* Phones: the whole round on one screen. Play beside a compact tempo; a smaller staff; what you
-     just tapped beside the prompt; New rhythm beside Hear your timing; slimmer timing rows and the
-     score in one row. Room is kept for every message, so nothing moves once it starts. */
+  /* Phones: the whole round on one screen. */
   @media (max-width: 520px) {
     .rhythm {
       gap: 6px;
     }
-    /* Play beside New rhythm and Hear your timing; the tempo in one row under them. */
-    .top {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.35fr);
-      gap: 8px;
+    .head {
+      gap: 6px;
+    }
+    .setup {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 8px;
+    }
+    /* The choices name themselves here ("Level 1: …"); their labels are still read out. */
+    .setup .lab-label:not(.shown) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .setup label {
+      position: relative;
+    }
+    .setup label:has(> .shown) {
+      grid-template-columns: 1fr 4em;
       align-items: center;
     }
-    .top > .lab-row {
-      display: contents;
-    }
-    .top > .lab-row > :is(lab-play-button, #take) {
-      grid-column: 1;
-      grid-row: 1;
-      justify-self: start;
-    }
-    .top lab-play-button .lab-play {
-      width: 50px;
-      height: 50px;
-    }
-    .top #take {
-      min-height: 48px;
-      padding-inline: 10px;
-      font-size: var(--lab-text-md);
-    }
-    .top #new {
-      grid-column: 2;
-      grid-row: 1;
-    }
-    .top #replay {
-      grid-column: 3;
-      grid-row: 1;
-    }
-    .top :is(#new, #replay) {
-      min-width: 0;
-      padding-inline: 6px;
-      white-space: nowrap;
-      overflow: hidden;
+    .setup select {
+      padding-left: 0.6em;
+      padding-right: 1.7em;
+      background-position: right 0.55em center;
       text-overflow: ellipsis;
     }
-    .top lab-tempo {
-      grid-column: 1 / -1;
-      grid-row: 2;
-      max-width: none;
-      min-width: 0;
-      margin: 0;
-      display: flex;
-      align-items: center;
+    /* Play, the tempo and New rhythm in one row: − and + (held, they run), no slider. */
+    .top {
       gap: 8px;
     }
+    .top lab-play-button .lab-play {
+      width: 52px;
+      height: 52px;
+    }
+    .top lab-tempo {
+      min-width: 0;
+      margin: 0;
+    }
+    .top lab-tempo .lab-tempo-bottom {
+      display: none;
+    }
     .top lab-tempo .lab-tempo-top {
-      gap: 6px;
-      flex: none;
+      gap: 4px;
+      justify-content: center;
     }
     .top lab-tempo .lab-tempo-step {
       width: 44px;
       height: 44px;
     }
     .top lab-tempo .lab-tempo-value {
-      display: flex;
-      align-items: baseline;
-      gap: 3px;
-      min-width: 0;
+      display: grid;
+      justify-items: center;
+      line-height: 1;
     }
     .top lab-tempo .lab-tempo-value .lab-label {
       font-size: 12px;
+      line-height: 1;
     }
     .top lab-tempo .lab-tempo-number {
       width: 3ch;
       margin: 0;
       font-size: 1.6rem;
     }
-    .top lab-tempo .lab-tempo-bottom {
-      flex: 1;
-      min-width: 0;
-      margin: 0;
-      gap: 8px;
-    }
-    .top lab-tempo input[type="range"] {
-      min-width: 0;
-    }
-    .top lab-tempo .lab-tempo-tap {
-      padding-inline: 8px;
-    }
-    /* One take: Start the take has the row; New passage and Hear your timing share the next, uncut. */
-    [data-mode="one-take"] .top {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    [data-mode="one-take"] .top > .lab-row > #take {
-      grid-column: 1 / -1;
-      justify-self: stretch;
-    }
-    [data-mode="one-take"] .top #new {
-      grid-column: 1;
-      grid-row: 2;
-    }
-    [data-mode="one-take"] .top #replay {
-      grid-column: 2;
-      grid-row: 2;
-    }
-    .top #speed-info {
-      grid-column: 1 / -1;
-      text-align: center;
-      font-size: var(--lab-text-sm);
-    }
-    .top #speed-info:empty {
-      display: none;
+    .top > button {
+      padding-inline: 10px;
+      white-space: nowrap;
     }
     .score-card {
-      min-height: 0;
-      padding: 4px 8px;
+      padding: 2px 8px;
     }
-    .take-row {
-      gap: 8px;
+    /* Two lines kept for what to do now, as on a desktop, at this size's line height. */
+    .feedback {
+      min-height: 36px;
     }
-    #passage-score {
-      min-height: 96px;
-    }
-    .feedback-row {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center;
-      gap: 8px;
-      min-height: 37px;
-    }
-    .feedback-row #phase {
-      text-align: start;
+    .feedback #phase {
       font-size: 14px;
-      line-height: 1.3;
+      line-height: 1.25;
     }
-    /* A run's summary takes the whole row (two lines), so the last tap's timing steps aside until the next run. */
-    .summed .feedback-row .last {
-      display: none;
-    }
-    .feedback-row .last {
-      min-height: 0;
+    .feedback .last {
       font-size: var(--lab-text-md);
-      text-align: end;
-    }
-    .feedback-row .last:empty {
-      display: block;
     }
     #pad.lab-pad {
-      min-height: 54px;
-      padding: 8px;
+      min-height: 48px;
+      padding: 6px;
     }
-    .replay-row {
-      display: none;
-    }
-    .practice-only.lab-card:has(> .timeline) {
-      padding: 6px 8px;
-      gap: 0;
-    }
-    .timeline {
+    .results {
+      padding: 4px 8px;
       gap: 4px;
     }
     .timeline {
-      gap: 3px;
+      gap: 2px;
+    }
+    .tl-row {
+      grid-template-columns: 2.8em 1fr 2.4em;
+      gap: var(--lab-space-1h);
     }
     .tl-track {
-      height: 24px;
+      height: 20px;
     }
-    .tl-dot {
-      top: 2px;
-    }
+    .tl-dot,
     .tl-tick {
       top: 2px;
-      height: 10px;
+    }
+    .tl-dot {
+      width: 8px;
+      height: 8px;
+      margin-left: -4px;
+    }
+    .tl-tick {
+      height: 8px;
+    }
+    .tl-ms {
+      bottom: 0;
+      font-size: 0.56rem;
+      line-height: 1;
     }
     .tl-bar,
     .tl-score {
       font-size: 12px;
     }
+    .legend {
+      gap: 2px 10px;
+      font-size: 12px;
+    }
+    .legend .wide {
+      display: none;
+    }
     .stats.lab-card {
       padding: 2px 4px;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 2px;
     }
     .stats > div {
@@ -441,82 +395,86 @@
     .stats strong {
       font-size: var(--lab-text-lg);
     }
-    .best-line {
-      font-size: var(--lab-text-sm);
-      margin: 0;
-    }
-    /* The tempo, the best average and one-take's passage number wait in the Settings panel. */
-    .lab-panel lab-tempo {
-      max-width: none;
-    }
-    .lab-panel .best-line {
-      text-align: start;
-    }
-    .lab-panel #speed-info:empty {
-      display: none;
-    }
-    .phone-more-legend {
-      display: block;
-      margin-top: var(--lab-space-3);
-    }
   }
 </style>
 
 <div class="rhythm" id="root" data-mode="practice" data-source="generated">
-  <div class="top">
-    <div class="lab-row">
+  <div class="head">
+    <div class="setup" data-lab-inline>
+      <label
+        ><span class="lab-label">Read</span>
+        <select id="mode">
+          <option value="practice">Practice 1 bar</option>
+          <option value="one-take">Sight-read 4 bars</option>
+        </select>
+      </label>
+      <label class="generated-only"
+        ><span class="lab-label">Level</span>
+        <select id="level">
+          <option value="1">Level 1: eighths</option>
+          <option value="2">Level 2: sixteenths</option>
+          <option value="3">Level 3: off-beats</option>
+        </select>
+      </label>
+      <label
+        ><span class="lab-label">You play</span>
+        <select id="input">
+          <option value="tap">Tap along</option>
+          <option value="mic">Use the microphone</option>
+        </select>
+      </label>
+      <label class="practice-only"
+        ><span class="lab-label">How strict</span>
+        <select id="strictness">
+          <option value="lenient">Timing: lenient</option>
+          <option value="moderate">Timing: moderate</option>
+          <option value="strict">Timing: strict</option>
+        </select>
+      </label>
+      <label class="one-take-only"
+        ><span class="lab-label shown">Reading time (s)</span
+        ><input type="number" id="scan" min="0" max="30" value="8"
+      /></label>
+    </div>
+    <div class="top">
       <lab-play-button
         id="play"
         class="practice-only"
         clock
         count-in="1"
       ></lab-play-button>
-      <button id="take" class="lab-primary one-take-only">
-        Start the take
-      </button>
-      <lab-tempo
-        clock
-        min="50"
-        max="140"
-        value="70"
-        data-lab-settings
-      ></lab-tempo>
+      <button id="take" class="lab-primary one-take-only">Start</button>
+      <lab-tempo clock min="30" max="140" value="70"></lab-tempo>
       <button id="new">New rhythm</button>
     </div>
-    <span class="lab-muted" id="speed-info" data-lab-settings></span>
   </div>
   <div class="lab-card score-card practice-only">
-    <lab-staff id="staff" scale="1.6"></lab-staff>
+    <lab-staff id="staff" scale="1.4"></lab-staff>
   </div>
   <div class="lab-card lab-stack one-take-only">
-    <div class="take-row one-take-only" data-lab-settings>
-      <label class="generated-only"
-        ><span class="lab-label">Passage</span
-        ><input type="number" id="passage" min="1" max="9999" value="1"
-      /></label>
-      <span class="lab-muted excerpt-only" id="excerpt-name"></span>
-      <label
-        ><span class="lab-label">Reading time (s)</span
-        ><input type="number" id="scan" min="0" max="30" value="8"
-      /></label>
-    </div>
+    <p class="lab-muted excerpt-only excerpt-name" id="excerpt-name"></p>
     <lab-score id="passage-score" clock start-bar="0" scale="1.2"></lab-score>
   </div>
-  <div class="phase lab-feedback" id="phase">
-    Press play and tap along. The first bar is a warm-up.
+  <div class="feedback">
+    <div class="phase lab-feedback" id="phase">
+      Press play and tap along. The first bar is a warm-up.
+    </div>
+    <div class="last" id="last"></div>
+    <button id="replay">Hear your timing</button>
   </div>
   <button class="pad lab-pad" id="pad">Tap the rhythm</button>
-  <div class="last" id="last"></div>
-  <div class="lab-row replay-row">
-    <button id="replay" disabled>Hear your timing</button
-    ><span class="lab-muted" id="replay-note"></span>
-  </div>
-  <div class="lab-card lab-stack practice-only">
+  <div class="lab-card lab-stack results practice-only">
     <div class="timeline" id="timeline"></div>
     <div class="legend" id="legend">
-      <span><i class="good"></i>within <span id="good-ms">30</span> ms</span>
-      <span><i class="ok"></i>within <span id="ok-ms">60</span> ms</span>
-      <span><i class="off"></i>further off</span>
+      <span
+        ><i class="good"></i><span class="wide">within </span
+        ><span id="good-ms">30</span> ms</span
+      >
+      <span
+        ><i class="ok"></i><span class="wide">within </span
+        ><span id="ok-ms">60</span> ms</span
+      >
+      <span><i class="off"></i><span class="wide">further </span>off</span>
       <span><i class="missed"></i>missed</span>
       <span><i class="extra"></i>extra</span>
     </div>
@@ -526,90 +484,22 @@
     <div>
       <span class="lab-label">Missed</span><strong id="missed">–</strong>
     </div>
-    <div>
-      <span class="lab-label">Avg error</span><strong id="avg">–</strong>
-    </div>
+    <div><span class="lab-label">Avg off</span><strong id="avg">–</strong></div>
     <div><span class="lab-label">Score</span><strong id="score">–</strong></div>
+    <div><span class="lab-label">Best</span><strong id="best">–</strong></div>
   </div>
-  <p class="lab-muted best-line" data-lab-settings>
-    Best clean average: <strong id="best">–</strong>
-  </p>
-
-  <lab-settings-section plain>
-    <div class="settings lab-settings">
-      <label
-        ><span class="lab-label">Mode</span>
-        <select id="mode">
-          <option value="practice">Practice one bar</option>
-          <option value="one-take">One-take sight-reading</option>
-        </select>
-      </label>
-      <label class="generated-only"
-        ><span class="lab-label">Level</span>
-        <select id="level">
-          <option value="1">Level 1: quarters and eighths</option>
-          <option value="2">Level 2: sixteenths</option>
-          <option value="3">Level 3: dotted and off-beats</option>
-        </select>
-      </label>
-      <label
-        ><span class="lab-label">How you play</span>
-        <select id="input">
-          <option value="tap">Tap the pad or a key</option>
-          <option value="mic">Clap or play (microphone)</option>
-        </select>
-      </label>
-      <label
-        ><span class="lab-label">Practice speed</span>
-        <select id="speed">
-          <option value="50">50%</option>
-          <option value="70">70%</option>
-          <option value="85">85%</option>
-          <option value="100" selected>100% (written tempo)</option>
-        </select>
-      </label>
-    </div>
-    <!-- Two measurements: the speakers or headphones (by tapping), then the microphone (speakers on). -->
-    <lab-timing id="timing" strictness></lab-timing>
-    <div class="mic-timing lab-muted" id="mic-timing">
-      <span id="latency"></span>
-      <button id="calibrate">Measure mic timing (speakers on)</button>
-    </div>
-  </lab-settings-section>
 </div>
 
 <script>
-  // Phones only: the prompt beside the last tap, New rhythm and Hear your timing beside Play, a smaller
-  // staff and the timing legend under Settings. Wider screens keep the markup as written.
+  // A smaller staff on phones.
   {
     const phone = matchMedia("(max-width: 520px)");
-    const el = (id) => document.getElementById(id);
-    const row = document.createElement("div");
-    row.className = "feedback-row";
-    const legendHome = document.createElement("div");
-    legendHome.className = "phone-more-legend";
-    const place = () => {
-      if (phone.matches) {
-        el("phase").before(row);
-        row.append(el("phase"), el("last"));
-        el("new").after(el("replay"));
-        el("advanced").append(legendHome);
-        legendHome.append(el("legend"));
-        el("staff").setAttribute("scale", "0.92");
-      } else {
-        // Back where the markup has them.
-        row.before(el("phase"));
-        el("pad").after(el("last"));
-        document.querySelector(".top > .lab-row").append(el("new")); // after the tempo (which may be in the Settings panel)
-        el("replay-note").before(el("replay"));
-        el("timeline").after(el("legend"));
-        row.remove();
-        legendHome.remove();
-        el("staff").setAttribute("scale", "1.6");
-      }
-    };
-    if (phone.matches) place();
-    phone.addEventListener("change", place);
+    const size = () =>
+      document
+        .getElementById("staff")
+        .setAttribute("scale", phone.matches ? "0.92" : "1.4");
+    size();
+    phone.addEventListener("change", size);
   }
   // One-beat rhythm cells: ABC for one beat at L:1/16, and onsets as fractions of the beat.
   const CELLS = {
@@ -653,7 +543,7 @@
    * and still count. That one is never scaled: it decides what was played, not how well. lab.score.match
    * pairs within the larger of okMs and missMs, so it stays as at Moderate and the others stay inside it. */
   function windows() {
-    const scale = $("timing").scale;
+    const scale = lab.timing.scale($("strictness").value);
     const pair = Math.max(60, Math.min(150, secondsPerBeat * 1000 * 0.2));
     return {
       goodMs: Math.min(pair, Math.round(30 * scale)),
@@ -917,9 +807,8 @@
     lastRun = {
       expected: expected.map((e) => e.time),
       played: [...played],
-      bpm: lab.clock.bpm * lab.clock.speed,
+      bpm: lab.clock.bpm,
     };
-    $("replay").disabled = false;
     const missed = result.missed + result.extra;
     const avg = result.meanAbsOffsetMs;
     // Which way, and by how much on average: "you drag by 25 ms" says what to fix.
@@ -971,48 +860,16 @@
           ? ", tending to rush"
           : "";
     lab.result({
-      summary: `${session.clean} of ${session.runs} runs clean at ${playedTempo()}${sessionAvg !== null ? `, ${sessionAvg} ms average` : ""}${habit}`,
+      summary: `${session.clean} of ${session.runs} runs clean at ${Math.round(lab.clock.bpm)} BPM${sessionAvg !== null ? `, ${sessionAvg} ms average` : ""}${habit}`,
       attempts: session.notes,
       correct: session.hits,
       reps: session.runs,
       measurements: {
         ...(sessionAvg !== null ? { "average ms off": sessionAvg } : {}),
-        "tempo BPM": Math.round(lab.clock.bpm * lab.clock.speed),
-        "practice speed %": Math.round(lab.clock.speed * 100),
+        "tempo BPM": Math.round(lab.clock.bpm),
         "last score": result.score,
       },
     });
-  });
-
-  /** Mic timing: the device's measured latency is already applied to mic times; offer to measure it. */
-  function showLatency() {
-    const ms = Math.round(lab.mic.latency * 1000);
-    $("latency").textContent = ms
-      ? `Mic timing corrected by ${ms} ms.`
-      : "Mic timing not measured on this device.";
-    $("calibrate").textContent = ms
-      ? "Measure mic again (speakers on)"
-      : "Measure mic timing (speakers on)";
-  }
-  $("calibrate").addEventListener("click", async () => {
-    lab.clock.stop();
-    $("calibrate").disabled = true;
-    $("latency").textContent =
-      "Speakers on, no headphones, stay quiet: listening for 8 clicks…";
-    try {
-      const result = await lab.mic.calibrate();
-      showLatency();
-      $("phase").textContent = result.ok
-        ? `Measured ${result.latencyMs} ms. Claps are now scored with it.`
-        : result.message;
-      lab.announce($("phase").textContent);
-    } catch (error) {
-      showLatency();
-      $("phase").textContent = error.message;
-      lab.announce(error.message);
-    } finally {
-      $("calibrate").disabled = false;
-    }
   });
 
   /** A tap on the pad, Space, F or J: says what to do when nothing is being scored yet. */
@@ -1020,7 +877,7 @@
     if (!lab.clock.running) {
       if (!countdown)
         $("last").textContent = oneTake()
-          ? "Press Start the take first."
+          ? "Press Start first."
           : "Press Play first.";
       return;
     }
@@ -1077,15 +934,13 @@
   });
   $("input").addEventListener("change", async () => {
     padLabel();
-    $("mic-timing").classList.toggle("on", $("input").value === "mic");
-    showLatency();
     if ($("input").value === "mic") {
+      lab.clock.stop(); // the app may check the sound first, the first time on these speakers or headphones
       try {
         await lab.mic.start();
       } catch (error) {
         $("input").value = "tap";
         padLabel();
-        $("mic-timing").classList.remove("on");
         $("phase").textContent = error.message;
         lab.announce(error.message);
       }
@@ -1096,13 +951,14 @@
   $("new").addEventListener("click", () => {
     lab.clock.stop();
     if (oneTake()) {
-      $("passage").value = Number($("passage").value) + 1;
+      passageNumber += 1;
       newPassage();
     } else newRhythm();
   });
 
   // ---- One take: a seeded passage (the same number gives the same passage), a reading period, then go. ----
   let excerptEnd = Infinity;
+  let passageNumber = 1;
   function newPassage() {
     if (lab.excerpt) {
       // The imported passage, in its own meter and key, with real notes; the rhythm is what's scored.
@@ -1111,11 +967,11 @@
       $("excerpt-name").textContent =
         `${lab.excerpt.title} (${lab.excerpt.part}, ${lab.excerpt.bars} bars)`;
       resetStats();
-      $("phase").textContent = "Read it through, then start the take.";
+      $("phase").textContent = "Read it through, then press Start.";
       return;
     }
     const level = Number($("level").value);
-    const rng = lab.random.seeded(`rhythm-${level}-${$("passage").value}`);
+    const rng = lab.random.seeded(`rhythm-${level}-${passageNumber}`);
     const pool = cellsFor(level);
     passage = Array.from({ length: 4 }, () => {
       let cells;
@@ -1128,7 +984,7 @@
       `X:1\nM:4/4\nL:1/16\nK:C clef=treble\n${passage.map((cells) => cells.map((c) => c.abc).join(" ")).join(" | ")} |]`,
     );
     resetStats();
-    $("phase").textContent = "Read it through, then start the take.";
+    $("phase").textContent = "Read it through, then press Start.";
   }
   let countdown = null;
   $("take").addEventListener("click", () => {
@@ -1136,7 +992,7 @@
       clearInterval(countdown);
       countdown = null;
       lab.clock.stop();
-      $("take").textContent = "Start the take";
+      $("take").textContent = "Start";
       return;
     }
     $("passage-score").clear();
@@ -1156,7 +1012,7 @@
     }, 1000);
   });
   lab.clock.on("stop", () => {
-    $("take").textContent = "Start the take";
+    $("take").textContent = "Start";
   });
   function setMode() {
     lab.clock.stop();
@@ -1179,66 +1035,53 @@
     setMode();
     persist();
   });
-  $("passage").addEventListener("change", () => {
-    if (oneTake()) {
-      lab.clock.stop();
-      newPassage();
-      persist();
-    }
-  });
   $("scan").addEventListener("change", persist);
 
   // ---- Hear your timing: the written rhythm (rim) with what you played (clap) on top. ----
   let lastRun = null;
+  let replaying = 0; // the timer that ends a replay, while one sounds
+  function endReplay() {
+    if (!replaying) return;
+    window.clearTimeout(replaying);
+    replaying = 0;
+    lab.sound.stopAll();
+    $("replay").textContent = "Hear your timing";
+  }
+  lab.clock.on("start", endReplay);
   $("replay").addEventListener("click", async () => {
+    if (replaying) return endReplay();
     if (!lastRun || lab.clock.running) return;
     await lab.sound.unlock();
-    const first = Math.min(...lastRun.expected, ...lastRun.played);
-    const start = lab.clock.now() + 0.3 - first;
+    const times = [...lastRun.expected, ...lastRun.played];
+    const start = lab.clock.now() + 0.3 - Math.min(...times);
     for (const time of lastRun.expected)
       lab.sound.drum("rim", start + time, { velocity: 0.6 });
     for (const time of lastRun.played)
       lab.sound.drum("clap", start + time, { velocity: 0.9 });
-    $("replay-note").textContent =
-      "Rim: what's written. Clap: what you played.";
+    $("replay").textContent = "Stop";
+    $("phase").textContent = "Rim: what's written. Clap: what you played.";
+    replaying = window.setTimeout(
+      endReplay,
+      (Math.max(...times) - Math.min(...times) + 1) * 1000,
+    );
   });
-  // Practice speed: the written tempo (a passage's own, or the tempo control's) stays; the clock plays it slower.
-  const SPEEDS = ["50", "70", "85", "100"];
   // The tempo control's tap sets the tempo; the pad is for tapping the rhythm.
   customElements.whenDefined("lab-tempo").then(() => {
     const tapTempo = document.querySelector("lab-tempo .lab-tempo-tap");
     if (tapTempo) tapTempo.textContent = "Tap tempo";
   });
-  function playedTempo() {
-    const speed = lab.clock.speed;
-    const written = Math.round(lab.clock.bpm);
-    return speed < 1
-      ? `${Math.round(written * speed)} BPM (${Math.round(speed * 100)}% of ${written})`
-      : `${written} BPM`;
-  }
-  function showSpeed() {
-    $("speed-info").textContent =
-      lab.clock.speed < 1 ? `Playing at ${playedTempo()}` : "";
-  }
-  $("speed").addEventListener("change", () => {
-    lab.clock.speed = Number($("speed").value) / 100;
-    showSpeed();
-    persist();
-  });
-  document.querySelector("lab-tempo").addEventListener("change", showSpeed);
   function persist() {
     lab.save({
       best,
       level: $("level").value,
       bpm: lab.clock.bpm,
-      speed: $("speed").value,
       mode: $("mode").value,
-      passage: Number($("passage").value),
+      passage: passageNumber,
       scan: Number($("scan").value),
-      strictness: $("timing").strictness,
+      strictness: $("strictness").value,
     });
   }
-  $("timing").addEventListener("change", () => {
+  $("strictness").addEventListener("change", () => {
     showWindows();
     persist();
   });
@@ -1266,27 +1109,26 @@
     const start = lab.settings.preset
       ? lab.settings.values
       : { ...lab.settings.values, ...saved };
-    lab.clock.bpm = Number(start.bpm);
+    // Until version 8 a practice speed slowed the tempo; the tempo now says what is heard.
+    lab.clock.bpm = Math.max(
+      30,
+      Math.round((Number(start.bpm) * (Number(start.speed) || 100)) / 100),
+    );
     $("level").value = String(start.level);
-    $("passage").value = Number(start.passage ?? 1);
+    passageNumber = Number(start.passage ?? 1) || 1;
     $("scan").value = Number(start.scan ?? 8);
     $("mode").value = String(start.mode ?? "practice");
-    $("timing").strictness = start.strictness ?? "moderate";
+    $("strictness").value = start.strictness ?? "moderate";
     showWindows();
     // With a passage of real music, read it in one take at its own tempo (when it has one).
     if (lab.excerpt) {
       $("mode").value = "one-take";
       if (lab.excerpt.tempo && !lab.settings.preset)
         lab.clock.bpm = Math.max(
-          50,
+          30,
           Math.min(140, Math.round(lab.excerpt.tempo)),
         );
     }
-    $("speed").value = SPEEDS.includes(String(start.speed))
-      ? String(start.speed)
-      : "100";
-    lab.clock.speed = Number($("speed").value) / 100;
-    showSpeed();
     setMode();
     if (saved?.best) {
       best = saved.best;

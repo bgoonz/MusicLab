@@ -413,6 +413,14 @@ describe("headphoneDelay: how much later a looper layer hears the loop in headph
     expect(headphoneDelay(0, 0, airpods, stored)).toBeCloseTo(0.21);
   });
 
+  it("takes nothing off for a speaker the sound check measured: its headphones already leave the microphone out", () => {
+    const stored = [
+      entry(airpods.key, 210, "bluetooth"),
+      { ...entry("web:MacBook Pro Speakers", 30, "speaker"), totalMs: 60 },
+    ];
+    expect(headphoneDelay(0, 0.05, airpods, stored)).toBeCloseTo(0.21);
+  });
+
   it("stays between 0 and half a second", () => {
     expect(
       headphoneDelay(0.3, 0, airpods, [entry(airpods.key, 100, "bluetooth")]),

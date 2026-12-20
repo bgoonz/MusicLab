@@ -3,8 +3,7 @@ import type { RequestMethod } from "@practice-lab/protocol";
 /** How long most requests to the app may take before the tool's promise rejects. */
 export const DEFAULT_REQUEST_TIMEOUT_MS = 10_000;
 
-// Measuring latency plays clicks for several seconds, and may wait for a microphone prompt; saving a
-// file waits for the musician to answer the app's "Save …?" dialog.
+// Saving a file waits for the musician to answer the app's "Save …?" dialog.
 // lab.takes and lab.looper may wait for the microphone prompt, or for the musician to answer "Save …?" / "Delete …?".
 // lab.mic.start and lab.midi.start wait for the browser's prompt: with 10 s they timed out while it was
 // still open, and the app opened the microphone anyway once Allow was pressed.
@@ -15,9 +14,12 @@ const REQUEST_TIMEOUTS: Partial<Record<RequestMethod, number>> = {
   "media.transcribe": 900_000,
   // The app gives up by itself after ANALYZE_LIMITS.timeLimit (two minutes) and says so; decoding comes first.
   "media.analyze": 180_000,
-  "input.start": 60_000,
-  "latency.calibrate": 60_000,
+  // Both also wait for the app's sound check, the first time on these speakers or headphones.
+  "input.start": 120_000,
+  "latency.calibrate": 120_000,
   "file.export": 600_000,
+  // Reading a Guitar Pro file loads its reader first.
+  "excerpt.open": 60_000,
   takes: 600_000,
   looper: 600_000,
 };

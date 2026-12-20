@@ -163,10 +163,10 @@ test("a request a template already covers offers the template first, and buildin
       "A metronome that drops out every four bars so I can check my timing",
     );
   const card = page.getByTestId("template-suggestion");
-  await expect(card).toContainText("Timing Trainer already does this");
+  await expect(card).toContainText("Standard Metronome already does this");
   await expect(page.getByTestId("template-suggestion-open")).toHaveAttribute(
     "href",
-    /gap-click-ramp|\/practice\//,
+    /standard-metronome|\/practice\//,
   );
   await page.getByTestId("template-suggestion-build").click();
   await expect(page).toHaveURL(/\/t\/beat-keeper-1a2b3c\/edit$/);
@@ -339,8 +339,10 @@ test("guides are listed and each opens", async ({ page }) => {
     })
     .click();
   await page
-    .getByRole("link", { name: "Metronome with Silent Bars", exact: true })
+    .getByTestId("guide")
+    .getByRole("link", { name: "metronome", exact: true })
     .click();
+  await expect(page).toHaveURL(/\/practice\/online-metronome$/);
   await page.getByText("What it trains").click();
   await expect(
     page.getByRole("link", {

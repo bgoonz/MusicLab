@@ -9,6 +9,8 @@ export interface StepNote {
   length: number;
   /** Index of the instrument (part) in the score. */
   part: number;
+  /** Index of its stave in the part (a piano's lower staff is 1). */
+  staff?: number;
 }
 
 export interface Step {

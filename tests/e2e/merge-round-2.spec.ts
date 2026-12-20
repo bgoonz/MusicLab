@@ -125,8 +125,8 @@ test.describe("Staff Reader with Scales (Scale Reader until 11 December 2026)", 
     await expect(read(page, "scales")).toHaveAttribute("aria-pressed", "true", {
       timeout: 20_000,
     });
+    // Its "race": "60s" is a setting the Reader no longer has (19 December 2026): the rest still opens.
     await expect(frame.locator("#types")).toHaveValue("pentatonic");
-    await expect(frame.locator("#challengeKind")).toHaveValue("60s");
   });
 });
 
@@ -428,7 +428,7 @@ test.describe("Play It as Written with Wait for me (Wait-Mode Play-Along until 1
     await choose(page, "wait");
     await expect(frame.locator("#go")).toHaveText("Start");
     await expect(frame.locator("#phase")).toHaveText(
-      /^\d+ steps, each waiting for you\.$/,
+      "Press Start and play each note as it lights.",
     );
     await choose(page, "tunes");
     await expect(frame.locator("#score svg").first()).toBeVisible();
@@ -472,7 +472,7 @@ test.describe("Play It as Written with Wait for me (Wait-Mode Play-Along until 1
     const frame = await open(page, "sight-reading-listen");
     await choose(page, "wait");
     await expect(frame.locator("#hand")).toHaveValue("left");
-    await expect(frame.locator("#best")).toHaveText("87% clean");
+    await expect(frame.locator("#best")).toHaveText("87%");
   });
 
   test("the old address opens Wait for me", async ({ page }) => {
@@ -489,33 +489,8 @@ test.describe("Play It as Written with Wait for me (Wait-Mode Play-Along until 1
   });
 });
 
-// Task 9: the two stay apart, and each opens the other on the same subject and clef.
-test.describe("Staff Reader and Staff Writer open each other", () => {
-  test("from the Reader's page, Write scales opens the Writer on scales in bass clef", async ({
-    page,
-  }) => {
-    await page.goto("/practice/note-reading-practice");
-    const frame = toolFrame(page);
-    const scales = frame.locator('#read-switch [data-read="scales"]');
-    // Enter, not a click: the frame grows as the staff redraws, and a click can land where a button was.
-    await scales.press("Enter", { timeout: 20_000 });
-    await expect(scales).toHaveAttribute("aria-pressed", "true");
-    await frame.locator("#clef").selectOption("bass");
-    const write = frame.getByRole("button", { name: "Write scales instead" });
-    await expect(write).toBeVisible();
-    await write.press("Enter");
-    await expect(page).toHaveURL(
-      /\/practice\/write-notes-intervals-chords-on-staff\?settings=/,
-    );
-    await expect(page.getByTestId("shared-settings-notice")).toBeVisible();
-    await expect(frame.locator('#modes [data-mode="scale"]')).toHaveAttribute(
-      "aria-pressed",
-      "true",
-      { timeout: 20_000 },
-    );
-    await expect(frame.locator("#clef")).toHaveValue("bass");
-  });
-
+// The Reader's own button went on 19 December 2026, with the Staff Writer leaving the catalog.
+test.describe("Staff Writer opens the Staff Reader", () => {
   test("from the Writer's template page, Read chords opens the Reader on chords", async ({
     page,
   }) => {
@@ -531,14 +506,5 @@ test.describe("Staff Reader and Staff Writer open each other", () => {
     await expect(
       frame.locator('#read-switch [data-read="chords"]'),
     ).toHaveAttribute("aria-pressed", "true", { timeout: 20_000 });
-  });
-
-  test("in the workshop the button isn't there: the tool can't leave the page", async ({
-    page,
-  }) => {
-    const frame = await open(page, "note-reader");
-    await expect(frame.locator("#feedback")).not.toHaveText("");
-    await expect(frame.locator("#pair")).toBeHidden();
-    await noErrors(page);
   });
 });

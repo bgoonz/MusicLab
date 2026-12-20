@@ -1,6 +1,6 @@
 import { t } from "../i18n";
 import { Link } from "react-router";
-import { PRACTICE_PAGES, SITE_NAME } from "./seo";
+import { LISTED_PRACTICE_PAGES, SITE_NAME } from "./seo";
 import { PopularTools } from "./PopularTools";
 import { Icon } from "../app/icons";
 import { classes } from "../app/classes";
@@ -30,7 +30,7 @@ export function HomeIntro({ aiOff }: { aiOff: boolean }) {
           `${t("When no ready-made tool fits, describe the drill and AI builds one for you.")} `}
         <Link to="/about">{t("More about Practice Lab")}</Link> ·{" "}
         <Link to="/templates">
-          {t("All {count} free tools", { count: PRACTICE_PAGES.length })}
+          {t("All {count} free tools", { count: LISTED_PRACTICE_PAGES.length })}
         </Link>
       </p>
       <PopularTools testId="home-popular" />

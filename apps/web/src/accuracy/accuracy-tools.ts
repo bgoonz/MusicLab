@@ -5,7 +5,6 @@
  */
 export const ACCURACY_TOOLS = [
   { file: "chromatic-tuner", name: "Tuner and Drone", measures: "pitch" },
-  { file: "gap-click-ramp", name: "Timing Trainer", measures: "timing" },
   { file: "rhythm-reading", name: "Rhythm Reading", measures: "timing" },
   { file: "trade-fours", name: "Trade Fours", measures: "timing" },
   {

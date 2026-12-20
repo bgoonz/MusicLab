@@ -257,6 +257,7 @@ export function PracticePage() {
             settings={toolSetup.settings}
             excerpt={excerpt ?? null}
             onFullPageSlot={passage.onFullPageSlot}
+            openPassage={passage.openFile}
             openTool={templateOpener("practice", page.file, navigate)}
             bar={bar}
             onEvent={(event) => {

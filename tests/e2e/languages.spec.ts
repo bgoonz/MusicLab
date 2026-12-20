@@ -23,8 +23,8 @@ test.describe("Spanish browser", () => {
       "¿Cómo configuro un clic con silencios?",
     );
     await expect(
-      page.getByRole("link", { name: "Metrónomo con compases en silencio" }),
-    ).toHaveAttribute("href", "/practice/metronome-with-silent-bars");
+      page.getByTestId("guide").getByRole("link", { name: "metrónomo" }),
+    ).toHaveAttribute("href", "/practice/online-metronome");
   });
 
   test("Saved videos are in Spanish", async ({ page }) => {

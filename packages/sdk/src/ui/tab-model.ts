@@ -287,6 +287,74 @@ export function formatTab(tokens: readonly TabToken[]) {
     .join(" ");
 }
 
+/** A note as `<lab-tab>.notes` gives it, or one written by hand: no positions (or `rest`) is a rest. */
+export interface TabNote {
+  positions: readonly Omit<TabPosition, "midi">[];
+  beats: number;
+}
+
+/**
+ * Notes and rests back to text, with bar lines every `bar` beats: a note belongs to the bar it starts in and
+ * may ring over the bar line. A full last bar ends with "|", so the next note starts a new one.
+ */
+export function writeTab(notes: readonly TabNote[], bar = 4) {
+  const tokens: TabToken[] = [];
+  let beat = 0;
+  let current = 0;
+  const reach = () => {
+    const at = Math.floor(beat / bar + 1e-6);
+    if (at > current) tokens.push({ kind: "bar" });
+    current = at;
+  };
+  for (const { positions, beats } of notes) {
+    reach();
+    tokens.push(
+      positions.length
+        ? {
+            kind: "note",
+            positions: [...positions]
+              .sort((a, b) => a.string - b.string)
+              .map((p) => ({ midi: 0, ...p })),
+            beats,
+          }
+        : { kind: "rest", beats },
+    );
+    beat += beats;
+  }
+  reach();
+  return formatTab(tokens);
+}
+
+/** How a length is written: its note value in beats (4, 2, 1, 0.5, 0.25, 0.125), dotted or in a triplet. */
+export function noteValue(beats: number) {
+  let best = { value: 1, dotted: false, triplet: false, off: Infinity };
+  for (const value of [4, 2, 1, 0.5, 0.25, 0.125])
+    for (const [times, dotted, triplet] of [
+      [1, false, false],
+      [1.5, true, false],
+      [2 / 3, false, true],
+    ] as const) {
+      const off = Math.abs(beats - value * times);
+      if (off < best.off - 1e-6) best = { value, dotted, triplet, off };
+    }
+  const { value, dotted, triplet } = best;
+  return { value, dotted, triplet };
+}
+
+const VALUE_NAMES: Record<number, string> = {
+  4: "whole",
+  2: "half",
+  1: "quarter",
+  0.5: "eighth",
+  0.25: "sixteenth",
+  0.125: "thirty-second",
+};
+/** "dotted quarter", "eighth triplet". */
+export function speakLength(beats: number) {
+  const { value, dotted, triplet } = noteValue(beats);
+  return `${dotted ? "dotted " : ""}${VALUE_NAMES[value]}${triplet ? " triplet" : ""}`;
+}
+
 /**
  * The next note on the same string after token `index`, for a hammer-on, pull-off or slide to land
  * on (bar lines are passed over; a rest ends the phrase). Null when there is none.

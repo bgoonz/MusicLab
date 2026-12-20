@@ -48,7 +48,7 @@ test("a guest's kept score moves into the account, follows it to another device,
   // As a guest, open a score: Score Player keeps it on its shelf, on this device.
   await openScorePlayer(page);
   await tool(page)
-    .locator('lab-sheet input[type="file"]')
+    .locator('input[type="file"]')
     .setInputFiles(fixture("trio.musicxml"));
   await expect(tool(page).locator("lab-sheet svg").first()).toBeVisible({
     timeout: 20_000,

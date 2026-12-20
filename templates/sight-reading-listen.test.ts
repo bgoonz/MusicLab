@@ -86,7 +86,7 @@ describe("Play It as Written: first run", () => {
   const settings = parseToolFile(source).manifest.settings!;
   it("starts Wait for me at 70 BPM, built-in passages at 70 or less", () => {
     expect(settings.find((s) => s.key === "bpm")!.default).toBe(70);
-    expect(source).toMatch(/<lab-tempo clock min="40" max="160" value="70">/);
+    expect(source).toMatch(/<lab-tempo\s+clock\s+min="40"\s+max="160"\s+value="70"/);
     const passages = [...source.matchAll(/\n\s+bpm: (\d+),\n\s+right:/g)].map((m) => Number(m[1]));
     expect(passages).toEqual([66, 70, 60]);
     expect(source).toMatch(/\n {4}bpm: 70,\n {4}accompany: true,/);

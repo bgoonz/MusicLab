@@ -275,7 +275,7 @@ test("on a phone, Start is the big button and the first screen holds everything 
   expect(start!.height).toBeGreaterThanOrEqual(44);
   expect(start!.width).toBeGreaterThan(hear!.width * 1.5);
   expect(start!.x).toBeLessThan(hear!.x); // first
-  for (const id of ["#tune", "#next", "#score", "#feedback"])
+  for (const id of ["#tune", "#speed", "#score", "#feedback"])
     await expect(frame.locator(id)).toBeVisible();
   const sandbox = sandboxFrame(page);
   await expect

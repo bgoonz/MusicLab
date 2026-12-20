@@ -1,3 +1,4 @@
+import { UNLISTED_TEMPLATES } from "../../../../templates/catalog-status";
 import { isTemplateAvailable } from "../../../../templates/feature-flags";
 import { practiceRoute } from "./practice-routes";
 import { practiceDetail } from "./search-details";
@@ -83,12 +84,16 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     title: "Online Metronome – Any Time Signature, Free",
     searchTitle: "Online Metronome",
     description:
-      "A free online metronome with tap tempo, 1/4 to 12/8, 5/8 and 7/8 groupings, subdivisions, accents, groove patterns and a speed trainer. No account needed.",
+      "A free online metronome with tap tempo, 1/4 to 12/8, subdivisions, accents, silent bars, groove patterns and a speed trainer. No account needed.",
     trains:
-      "Steady time at any tempo and in any meter. Hear the beat you count, with the subdivisions between, and accent or silence beats to practise feeling the bar rather than hearing every click.",
+      "Steady time at any tempo and in any meter. Hear the beat you count, with the subdivisions between, and silence beats or whole bars to practise feeling the time rather than hearing every click.",
     firstStep: "Press Play and count one beat per click.",
     example:
       "Set 4/4 at 70 BPM. Count “one, two, three, four” and clap on two and four. Once that feels steady, keep clapping and say the numbers silently.",
+    guide: {
+      slug: "practice-with-a-gap-click",
+      label: "How to practice with a metronome that drops out",
+    },
     skills: ["timing", "rhythm"],
   },
   {
@@ -103,10 +108,6 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
       "In Silent bars, press Play and keep tapping when the clicks stop.",
     example:
       "Try two bars with the click and two without at 70 BPM. Tap the pad on every beat after the count-in. If you come back early, give each beat a little more space on the next pass.",
-    guide: {
-      slug: "practice-with-a-gap-click",
-      label: "How to practice with a metronome that drops out",
-    },
     skills: ["timing", "rhythm"],
   },
   {
@@ -114,12 +115,12 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     title: "Chord Progression Play-Along with Bass and Drums",
     searchTitle: "Chord Progression Play-Along",
     description:
-      "Type any chord progression and play along with a band, see each chord's shape on guitar, ukulele or keyboard, or improvise over jam tracks in all 12 keys.",
+      "Build any chord progression by pressing notes and play along with a band, see each chord's shape on guitar, ukulele or piano, or improvise in all 12 keys.",
     trains:
       "Clean chord changes in time, and improvising in every key. Seeing the next chord ahead and hearing a band keeps you changing on the downbeat; the chord shapes, chosen so your fingers move as little as possible, show a playable voicing for each chord, and the scale for each chord shows which notes to solo with.",
     firstStep: "Press Play and change chords as each new bar lights up.",
     example:
-      "In Examples, choose Pop I–V–vi–IV in C. Play C, G, Am and F once each, counting four beats per chord. Tap the G bar and then the Am bar to loop just that change.",
+      "Under Ready-made, choose Pop I–V–vi–IV in C. Play C, G, Am and F once each, counting four beats per chord. Press Loop bars, then the G bar and the Am bar, to repeat just that change.",
     skills: ["harmony", "timing", "guitar", "piano"],
   },
   {
@@ -127,7 +128,7 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     title: "Online Drum Machine for Practice – 16-Step Grooves",
     searchTitle: "Online Drum Machine for Practice",
     description:
-      "A free 16-step drum machine to practice along with. Start from a preset groove, edit the steps, add swing and accents.",
+      "A free 16-step drum machine to practice along with. Start from a preset groove, make it up to four bars long, edit the steps, add swing and accents.",
     trains:
       "Playing in the pocket with a groove instead of a bare click, and hearing how kick, snare and hi-hat patterns shape a feel.",
     firstStep: "Press Play, then tap a square to change the beat.",
@@ -207,7 +208,7 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     ...practiceRoute("tab-riff-trainer"),
     title: "Guitar and Bass Tab Riff Trainer",
     description:
-      "Learn a riff from tab: each note falls onto its string and fret while it loops with a click. Raise the tempo as it gets clean.",
+      "Learn a riff from tab: each note falls onto its string and fret as it loops. Pick one, open a file, or write your own by pressing the neck.",
     trains:
       "Reading tab and getting a riff under your fingers. Seeing the next note land on the neck, at a tempo you can play cleanly, builds accuracy before speed.",
     firstStep: "Press Start and play each fret on the string shown.",
@@ -220,13 +221,13 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     title: "Trade Fours – Rhythm Call and Response Trainer",
     searchTitle: "Trade Fours Rhythm Trainer",
     description:
-      "Trade phrases with a virtual bandmate over a backing band. Echo its rhythm back or answer with your own, and see how each trade lines up with the beat.",
+      "Trade phrases with a virtual bandmate over a backing band. Echo its rhythm or its notes, or answer with your own, and see how each trade lines up.",
     trains:
       "Hearing a rhythm and playing it straight back, and keeping your own ideas on the grid while the band keeps going, as in a jam or jazz solo trades.",
     firstStep:
-      "In Echo, press Start, listen to the bandmate, then tap the rhythm back.",
+      "In Echo the rhythm, press Start, listen to the bandmate, then tap it back.",
     example:
-      "Choose one bar each and Echo the phrase. Count four beats while you listen, then keep counting as you tap. Leave the same gaps you heard. Move to two bars when you can echo three phrases cleanly.",
+      "Choose Echo the rhythm and 1 bar. Count four beats while you listen, then keep counting as you tap. Leave the same gaps you heard. Move to two bars when you can echo three phrases cleanly.",
     skills: ["rhythm", "timing", "ear"],
   },
   {
@@ -303,13 +304,13 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     title: "MusicXML Score Player – Loop, Slow Down and Play Along",
     searchTitle: "MusicXML Score Player",
     description:
-      "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico. It plays with a cursor: loop bars, slow down, mute a part, or wait for your notes.",
+      "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico. The notes light up as it plays: loop bars, slow down, mute a part, or let it wait for you.",
     trains:
       "Learning a real piece from its score: hearing it, looping the hard bars slowly, and playing your part while the others sound.",
     firstStep:
-      "Select “Try a sample score”, then press Play to follow the cursor.",
+      "Press Try a sample, pick one, then press Play: the notes light up as they sound.",
     example:
-      "In the sample, loop bars 1 and 2 under Practice options. Slow the music to 75% and play the melody along with it. Then mute the melody part and play it with just the accompaniment.",
+      "In Ode to Joy, press Loop bars, then tap bar 1 and bar 2. Slow the music to 75% and play the melody along with it. Then switch off Melody under Hear and play it with just the bass.",
     skills: ["reading", "piano"],
   },
   {
@@ -411,13 +412,13 @@ const PRACTICE_PAGE_SOURCES: Omit<PracticePage, "detail">[] = [
     title: "Music Theory Calculator – Intervals, Chords, Numerals",
     searchTitle: "Music Theory Calculator",
     description:
-      "Enter notes on the staff, the keys or by typing and see the interval, chord and inversion, scale, and Roman numeral in your key. Or build any of them.",
+      "Press notes on a keyboard, guitar, bass or staff and see the chord, interval or scale and its keys. Or find any chord or scale on your instrument.",
     trains:
-      "Checking your theory work and spelling: what a set of notes is called, how a chord is spelled in a key, and which numeral it is.",
+      "Knowing what you play: what a set of notes is called, which keys it belongs to, its job in each, and where a chord or scale lies on your instrument.",
     firstStep:
-      "Press Play together to hear the chord, then Play one by one to hear each note.",
+      "Press a key to start your own chord, and read its name as you add notes.",
     example:
-      "Type C E G, then change it to C Eb G. Listen again and notice how lowering just the middle note turns the major chord into C minor. On a phone, open “Piano keys, or type them” to find the text box.",
+      "Press C, E and G: C major. Press E again to take it off, then press E♭. Lowering just the middle note turns the major chord into C minor. Press Play to hear it.",
     skills: ["harmony", "reading"],
   },
 ];
@@ -429,10 +430,15 @@ export const PRACTICE_PAGES: PracticePage[] = PRACTICE_PAGE_SOURCES.filter(
   detail: practiceDetail(page.file),
 }));
 
+/** The pages of the tools on the templates list (not the ones taken off it, templates/catalog-status.ts). */
+export const LISTED_PRACTICE_PAGES = PRACTICE_PAGES.filter(
+  ({ file }) => !UNLISTED_TEMPLATES.has(file),
+);
+
 /** A passage changes the rhythm drill to one take, with a different start button. */
 export function firstPracticeStep(page: PracticePage, hasPassage: boolean) {
   if (page.file === "rhythm-reading" && hasPassage)
-    return "Press Start the take, read ahead, then tap the notes after the count-in.";
+    return "Press Start, read ahead, then tap the notes after the count-in.";
   return page.firstStep;
 }
 
@@ -450,7 +456,7 @@ export function relatedPages(
   limit = 3,
   listed: (file: string) => boolean = () => true,
 ): PracticePage[] {
-  const others = PRACTICE_PAGES.filter(
+  const others = LISTED_PRACTICE_PAGES.filter(
     (other) => other.slug !== page.slug && listed(other.file),
   );
   const sharing = others

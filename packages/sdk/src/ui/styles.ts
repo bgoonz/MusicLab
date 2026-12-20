@@ -438,6 +438,8 @@ lab-fretboard .lab-fret-none::before { display: none; }
 lab-fretboard .lab-fret.open:not([data-fret="0"]) { border-right-width: 2px; }
 lab-fretboard .lab-fret.open:not([data-fret="0"])::before { left: 50%; }
 lab-fretboard .lab-fret span { position: relative; display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 50%; }
+/* The open strings' names (strings): on the neck's own colour, so the string doesn't cross them out. */
+lab-fretboard:where([strings]) .lab-fret.open span { background: color-mix(in srgb, #b07a43 22%, var(--lab-surface)); color: var(--lab-ink); font-weight: 600; }
 lab-fretboard .lab-fret.active span, lab-fretboard .lab-fret.pressed span { background: var(--lab-accent); color: var(--lab-accent-ink); }
 lab-fretboard .lab-fret.good span { background: var(--lab-good); color: var(--lab-good-ink); }
 lab-fretboard .lab-fret.bad span { background: var(--lab-bad); color: var(--lab-bad-ink); }
@@ -466,6 +468,12 @@ lab-sheet .lab-sheet-isolate button { pointer-events: auto; margin: 6px 6px 0 0;
 lab-sheet .lab-sheet-isolate button[hidden] { display: none; }
 lab-sheet[layout="pages"] .lab-sheet-view { display: grid; gap: 16px; padding: 12px 0; }
 lab-sheet[layout="pages"] .lab-sheet-view svg { box-shadow: 0 1px 3px rgb(0 0 0 / 0.18), 0 6px 18px rgb(0 0 0 / 0.08); }
+/* scrolls: the score scrolls in its own box, so the tool's Play stays beside it (--lab-sheet-height sets the box). */
+lab-sheet[scrolls] .lab-sheet-view { max-height: var(--lab-sheet-height, 440px); overflow: auto; -webkit-overflow-scrolling: touch; }
+lab-sheet[tap="bars"] .lab-sheet-view { cursor: pointer; }
+/* markBars(): the bars shaded. */
+lab-sheet .lab-sheet-marks { position: absolute; inset: 0 auto auto 0; pointer-events: none; }
+lab-sheet .lab-sheet-marks > div { position: absolute; border-radius: var(--lab-radius-xs); background: color-mix(in srgb, var(--lab-key-lit) 16%, transparent); }
 /* Phones and tablets: fingers, not a mouse. 16px inputs stop iPhone Safari zooming in on focus. */
 @media (pointer: coarse) {
   lab-sheet button, lab-sheet .lab-sheet-more > summary { min-height: 44px; }

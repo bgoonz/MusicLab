@@ -27,12 +27,11 @@ test("tab riff trainer: on a phone the bar being played stays centered and shade
   await expect
     .poll(() => tab.evaluate((el) => el.scrollHeight > el.clientHeight))
     .toBe(true);
-  // The sound switch waits under Advanced on a phone; the riff plays silently.
-  await frame.locator("#sound").evaluate((box) => {
-    (box as HTMLInputElement).checked = false;
-    box.dispatchEvent(new Event("change", { bubbles: true }));
+  await frame.locator("#tone").selectOption("off");
+  await frame.locator("lab-tempo").evaluate((tempo) => {
+    (tempo as HTMLInputElement).value = "200";
+    tempo.dispatchEvent(new Event("change"));
   });
-  await frame.locator("lab-tempo input[type=range]").fill("200");
   // Start and the tab are on one screen together.
   const start = frame.locator("#start");
   await start.press("Enter");

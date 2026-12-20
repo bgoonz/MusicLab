@@ -130,6 +130,15 @@ async function microphoneAllowed(): Promise<boolean> {
   }
 }
 
+/** A stretch of what the microphone heard, for the app's own sound check. Tools never get samples. */
+export interface InputFrame {
+  samples: Float32Array;
+  /** When the last sample was captured, on the microphone's audio context. */
+  endsAt: number;
+  /** The same moment in wall-clock ms, as the attacks and pitches sent to tools are dated. */
+  wallClockAt: number;
+}
+
 export class InputBroker {
   #send: (event: InputEvent) => void;
   #onChange: (source: InputSource, active: boolean) => void;
@@ -179,13 +188,22 @@ export class InputBroker {
   #taps = new Set<(event: InputEvent) => void>();
 
   /**
-   * Every event this broker sends, before the tool's own filtering (calibration hears the attacks the
-   * controller holds back from the tool). Returns an unsubscribe function.
+   * Every event this broker sends, before the tool's own filtering (some are held back during a sound check). Returns an unsubscribe function.
    */
   listen(listener: (event: InputEvent) => void) {
     this.#taps.add(listener);
     return () => {
       this.#taps.delete(listener);
+    };
+  }
+
+  #frameTaps = new Set<(frame: InputFrame) => void>();
+
+  /** The microphone's samples, about 47 times a second, each frame overlapping the last (sound-check.ts). */
+  listenFrames(listener: (frame: InputFrame) => void) {
+    this.#frameTaps.add(listener);
+    return () => {
+      this.#frameTaps.delete(listener);
     };
   }
 
@@ -196,7 +214,7 @@ export class InputBroker {
 
   /**
    * The open microphone's audio context and track. The context is already running (iOS lets a page
-   * that is capturing play without a new tap), so calibration plays its clicks on it rather than a
+   * that is capturing play without a new tap), so the sound check plays its chirps on it rather than a
    * context of its own, on the same clock as the attacks.
    */
   get microphone(): {
@@ -363,6 +381,13 @@ export class InputBroker {
         return;
       }
       const samples = message.samples!;
+      if (this.#frameTaps.size) {
+        // currentTime is the start of the 128-sample block that filled the frame.
+        const endsAt = message.time + 128 / context.sampleRate;
+        const wallClockAt = toWallClock(endsAt);
+        for (const tap of [...this.#frameTaps])
+          tap({ samples, endsAt, wallClockAt });
+      }
       this.#send({ kind: "level", value: Math.min(1, rms(samples) * 4) });
       const pitch = detectPitch(samples, context.sampleRate);
       if (pitch && pitch.clarity >= 0.85) {

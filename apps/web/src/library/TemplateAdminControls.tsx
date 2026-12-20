@@ -5,11 +5,11 @@ import { Badge, Button } from "../ui";
 import {
   setTemplateState,
   templateState,
-  type TemplateState,
+  type StoredTemplateState,
 } from "./template-status";
 import { useTemplateStatus } from "./useTemplateStatus";
 
-const ACTIONS: Record<TemplateState, string> = {
+const ACTIONS: Record<StoredTemplateState, string> = {
   listed: "Restored a template",
   hidden: "Hid a template",
   deleted: "Deleted a template",
@@ -25,7 +25,11 @@ export function useTemplateAdmin() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
-  async function change(file: string, title: string, state: TemplateState) {
+  async function change(
+    file: string,
+    title: string,
+    state: StoredTemplateState,
+  ) {
     if (!loadDb) return;
     if (
       state === "deleted" &&
@@ -87,6 +91,8 @@ export function TemplateAdminControls({
   const status = useTemplateStatus(true);
   const state = templateState(status, file);
   const { change, busy, message, dialog } = useTemplateAdmin();
+  // Off the list in the code (UNLISTED_TEMPLATES): nothing to hide.
+  if (state === "unlisted") return null;
   return (
     <div
       className="template-admin"

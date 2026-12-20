@@ -1,4 +1,5 @@
 import { expect, test, type Frame, type Page } from "@playwright/test";
+import { ENABLE_TAB_RIFF_TRAINER } from "../../templates/feature-flags";
 import { status, toolFrame } from "./helpers";
 
 // Listen to what reaches the speakers: every connection to an AudioContext's destination is also fed
@@ -89,3 +90,137 @@ test("Stop silences the band at once, even the bar it had already queued", async
   await expect(frame.locator("#current")).toHaveText("C", { timeout: 10_000 });
   expect(await peakOver(sandbox, 600)).toBeGreaterThan(0.01);
 });
+
+// Bryan, 19 December 2026: Stop silences everything at once, whatever state it is in.
+test("Score Player's Stop silences the count-in and the notes at once, and works while sounds load", async ({
+  page,
+}) => {
+  await page.addInitScript(tapScript);
+  await page.goto("/templates/score-player/edit");
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Try a sample" }).press("Enter");
+  await frame.locator("#sampleList button").first().press("Enter");
+  await expect(frame.locator("#sheet svg").first()).toBeVisible({
+    timeout: 20_000,
+  });
+  await frame.locator("#rate").selectOption("50"); // a count-in of seven seconds
+  const sheet = frame.locator("lab-sheet");
+  const play = frame.locator("#play button");
+  const sandbox = sandboxFrame(page);
+  const silent = async () => {
+    // The 30 ms fade and the key press's round trip, then nothing.
+    await page.waitForTimeout(150);
+    expect(await peakOver(sandbox, 2500)).toBeLessThan(0.002);
+    await expect(play).toContainText("Play");
+    await expect(sheet).not.toHaveAttribute("playing", "");
+  };
+
+  // In the count-in: its later clicks were already asked for.
+  await play.press("Enter");
+  await expect(sheet).toHaveAttribute("playing", "");
+  expect(await peakOver(sandbox, 1200)).toBeGreaterThan(0.005);
+  await play.press("Enter");
+  await silent();
+
+  // On a held note.
+  await frame.locator("#advanced summary").press("Enter");
+  await frame.getByLabel("Count-in").press("Space");
+  await frame.locator("#position").fill("4");
+  await play.press("Enter");
+  expect(await peakOver(sandbox, 800)).toBeGreaterThan(0.005);
+  await play.press("Enter");
+  await silent();
+
+  // While its sounds still load: it never starts.
+  await sandbox.evaluate(() => {
+    const { sound } = (
+      window as unknown as {
+        lab: { sound: { load(...names: string[]): Promise<unknown> } };
+      }
+    ).lab;
+    const load = sound.load;
+    sound.load = async (...names) => {
+      sound.load = load;
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      return load(...names);
+    };
+  });
+  await play.press("Enter");
+  await expect(play).toContainText("Stop");
+  await play.press("Enter");
+  await silent();
+});
+
+test("Tab Riff Trainer's Stop silences the count-in and the riff at once", async ({
+  page,
+}) => {
+  test.skip(
+    !ENABLE_TAB_RIFF_TRAINER,
+    "Tab Riff Trainer is off in the default build",
+  );
+  await page.addInitScript(tapScript);
+  await page.goto("/templates/tab-riff-trainer/edit");
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  const start = frame.locator("#start");
+  const sandbox = sandboxFrame(page);
+  const stopped = async () => {
+    await start.press("Enter");
+    // The 30 ms fade and the key press's round trip, then nothing.
+    await page.waitForTimeout(150);
+    expect(await peakOver(sandbox, 1500)).toBeLessThan(0.002);
+    await expect(start).toHaveText("Start");
+  };
+
+  await start.press("Enter");
+  await expect(frame.locator("#status")).toContainText("Count-in", {
+    timeout: 10_000,
+  });
+  expect(await peakOver(sandbox, 900)).toBeGreaterThan(0.005);
+  await stopped();
+
+  // Mid-phrase, without the click: the notes themselves stop ringing.
+  await frame.locator("#click").press("Enter");
+  await start.press("Enter");
+  await expect(frame.locator("#status")).toContainText("Loop 1", {
+    timeout: 10_000,
+  });
+  expect(await peakOver(sandbox, 900)).toBeGreaterThan(0.005);
+  await stopped();
+});
+
+// Functions, not strings: the sandbox's CSP has no 'unsafe-eval', so a string predicate can't run there.
+type SandboxWindow = typeof globalThis & {
+  lab: { clock: { running: boolean } };
+  audioPeak: () => number;
+};
+const clockRunning = () => (globalThis as SandboxWindow).lab.clock.running;
+const sounding = () => (globalThis as SandboxWindow).audioPeak() > 0.01;
+for (const [file, playing] of [
+  [
+    "trade-fours",
+    () => document.getElementById("turn")?.dataset.phase === "band",
+  ],
+  ["groove-pads", () => document.querySelector("#pads .now") !== null],
+  ["standard-metronome", clockRunning],
+  ["polyrhythm-trainer", clockRunning],
+  ["rhythm-reading", clockRunning],
+  // These play by themselves: sounding is enough.
+  ["vocal-warm-ups", sounding],
+  ["interval-ear", sounding],
+] as const)
+  test(`${file}: Stop silences everything at once`, async ({ page }) => {
+    await page.addInitScript(tapScript);
+    await page.goto(`/templates/${file}/edit`);
+    await expect(status(page)).toHaveText("running");
+    const play = toolFrame(page).locator("lab-play-button button").first();
+    const sandbox = sandboxFrame(page);
+    await play.press("Enter");
+    await sandbox.waitForFunction(playing, null, { timeout: 15_000 });
+    expect(await peakOver(sandbox, 600)).toBeGreaterThan(0.01);
+    await play.press("Enter");
+    // The 30 ms fade and the key press's round trip, then nothing.
+    await page.waitForTimeout(150);
+    expect(await peakOver(sandbox, 2000)).toBeLessThan(0.002);
+  });

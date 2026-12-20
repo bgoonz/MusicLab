@@ -475,18 +475,18 @@ describe("scale degrees and progressions", () => {
           expect(steps).toContain(DEGREES.indexOf(r));
       }
   });
-  it("every pair of the pop schema ear's own progressions", () => {
+  it("every pair of the Ear Trainer's own progressions", () => {
     const html = readFileSync(
       new URL("../../../templates/interval-ear.html", import.meta.url),
       "utf8",
     );
-    const loops = [...html.matchAll(/numerals: \[([^\]]+)\]/g)].map((m) =>
-      [...m[1]!.matchAll(/"([^"]+)"/g)].map((c) => c[1]!),
+    const loops = [...html.matchAll(/\bbars: "([^"]+)"/g)].map((m) =>
+      m[1]!.split(/[\s|]+/).filter(Boolean),
     );
     expect(loops.length).toBeGreaterThan(20);
     for (const [r, p] of pairs(loops)) {
       if (r.join() === p.join()) continue;
-      check("progressions (pop schema ear's list)", hint.progression(r, p));
+      check("progressions (the Ear Trainer's list)", hint.progression(r, p));
     }
   });
   it("every pair of four-chord loops from I ii iii IV V vi (pop schema ear)", () => {

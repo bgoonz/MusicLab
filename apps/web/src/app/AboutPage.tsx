@@ -15,7 +15,7 @@ import { Icon } from "./icons";
 import { useAiOff } from "./settings";
 import { IS_NATIVE } from "../platform";
 import { PopularTools } from "../library/PopularTools";
-import { PRACTICE_PAGES } from "../library/seo";
+import { LISTED_PRACTICE_PAGES } from "../library/seo";
 import { msg, t } from "../i18n";
 import { Sentence, Text } from "./RichText";
 import { aboutScene } from "../art/pages";
@@ -64,7 +64,7 @@ export function AboutPage() {
         actions={
           <div className={c("about-actions")}>
             <ButtonLink
-              to="/practice/metronome-with-silent-bars"
+              to="/practice/online-metronome"
               variant="primary"
               size="lg"
               icon={<Icon name="play" size={18} />}
@@ -73,7 +73,9 @@ export function AboutPage() {
               {t("Try a two-minute drill")}
             </ButtonLink>
             <ButtonLink to="/templates" size="lg" data-testid="about-browse">
-              {t("Browse {count} free tools", { count: PRACTICE_PAGES.length })}
+              {t("Browse {count} free tools", {
+                count: LISTED_PRACTICE_PAGES.length,
+              })}
             </ButtonLink>
             {!aiOff && (
               <ButtonLink

@@ -11,7 +11,7 @@ const c = classes(styles);
 
 /** Free tools that work with no account, in the order a new visitor is most likely to want them. */
 const POPULAR = [
-  "metronome-with-silent-bars",
+  "online-metronome",
   "interval-ear-training",
   "chromatic-tuner",
   "online-drum-machine",

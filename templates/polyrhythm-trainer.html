@@ -1,13 +1,13 @@
 <script type="application/lab-manifest">
   {
     "id": "polyrhythm-trainer",
-    "version": 9,
+    "version": 10,
     "sdkVersion": "0",
     "title": "Polyrhythm Trainer",
     "description": "Two voices play a polyrhythm such as 3 against 2 or 4 against 3. Mute one and play it yourself, or play both with two hands, tapping or clapping into the microphone, and every note is scored early or late.",
     "category": "Rhythm",
     "permissions": ["microphone"],
-    "instructions": "Press play and listen to one cycle of 3 against 2, then play the low voice yourself while the tool plays the high one. On a phone, clap or play into the microphone; on a computer, tap the pad or Space. Switch to the high voice, or both (F with your left hand for high, J with your right for low). To change how you play, use How you play under Settings. Each clap counts for the nearest note, the tool's own notes coming back through the speaker are ignored, and headphones make it surest. Measure mic timing there once on a new device. Score 90 or more for a few cycles, then raise the tempo.",
+    "instructions": "Press play and listen to one cycle of 3 against 2, then play the low voice yourself while the tool plays the high one. On a phone, clap or play into the microphone; on a computer, tap the pad or Space. Switch to the high voice, or both (F with your left hand for high, J with your right for low). The choices at the top say which voice you play and how. Each clap counts for the nearest note, the tool's own notes coming back through the speaker are ignored, and headphones make it surest. Score 90 or more for a few cycles, then raise the tempo.",
     "settings": [
       { "key": "ratio", "label": "Polyrhythm", "type": "select", "default": "3:2",
         "options": [{ "value": "3:2", "label": "3 against 2" }, { "value": "2:3", "label": "2 against 3" }, { "value": "4:3", "label": "4 against 3" }, { "value": "3:4", "label": "3 against 4" }, { "value": "5:4", "label": "5 against 4" }, { "value": "5:3", "label": "5 against 3" }, { "value": "7:4", "label": "7 against 4" }] },
@@ -28,24 +28,57 @@
 <style>
   .poly {
     display: grid;
-    gap: var(--lab-space-5);
+    gap: var(--lab-space-4);
   }
-  .top {
+  /* The choices, always in view: four across, two by two on a phone. */
+  .setup {
     display: grid;
-    grid-template-columns: auto 1fr 1fr;
-    gap: var(--lab-space-6);
-    align-items: center;
-  }
-  .choose {
-    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--lab-space-3);
   }
-  .choose > label {
+  .head {
+    display: grid;
+    gap: 10px;
+  }
+  /* With room, the choices sit beside Play and the tempo. */
+  @media (min-width: 760px) {
+    .head {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--lab-space-5);
+      align-items: center;
+    }
+    .head .setup {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .setup label {
     display: grid;
     gap: var(--lab-space-1h);
   }
-  .choose select {
+  .setup select {
     width: 100%;
+    min-width: 0;
+    text-overflow: ellipsis;
+  }
+  .top {
+    display: flex;
+    align-items: center;
+    gap: var(--lab-space-5);
+  }
+  .top lab-tempo {
+    flex: 1;
+    max-width: none;
+  }
+  .options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lab-space-2) var(--lab-space-5);
+  }
+  .options label {
+    display: flex;
+    align-items: center;
+    gap: var(--lab-space-2);
   }
   .rows {
     display: grid;
@@ -78,7 +111,7 @@
     border-width: 4px;
   }
   .dot.lit {
-    background: var(--lab-accent);
+    background: var(--lab-highlight);
     transform: scale(1.25);
   }
   .row.yours .dot {
@@ -98,11 +131,6 @@
   }
   .mark.ok {
     background: var(--lab-warn);
-  }
-  /* Under Settings: the output's timing, then the microphone's (shown while it's the input). */
-  #advanced > lab-timing,
-  #mic-timing {
-    margin: var(--lab-space-3) 0 0;
   }
   .mark.off {
     background: var(--lab-bad);
@@ -153,30 +181,31 @@
   }
   .feedback {
     display: grid;
-    gap: var(--lab-space-1h);
+    gap: var(--lab-space-1);
     text-align: center;
   }
   .feedback strong {
     font-size: var(--lab-text-2xl);
   }
   .status {
-    min-height: 1.3em;
     font-size: var(--lab-text-md);
   }
+  .status:empty {
+    display: none;
+  }
   @media (max-width: 640px) {
-    .top {
-      grid-template-columns: 1fr;
-      justify-items: center;
-    }
     .row {
       grid-template-columns: 5.5em 1fr;
     }
   }
-  /* Phones: the whole trainer on one screen. Play beside the two pickers, the tempo in one row under
-     them, a slimmer diagram and pad, and the score in a fixed space so nothing moves while it runs. */
+  /* Phones: the whole trainer on one screen: the choices, Play with the tempo, a slimmer diagram and pad,
+     the score in a fixed space so nothing moves while it runs, and the switches under it. */
   @media (max-width: 520px) {
     .poly,
     .act {
+      gap: 8px;
+    }
+    .head {
       gap: 8px;
     }
     .top.lab-card,
@@ -186,44 +215,37 @@
       border: 0;
       background: none;
     }
-    /* You play waits in the Settings panel (name above, full width): Play and the polyrhythm share the top row. */
-    .top {
-      grid-template-columns: auto minmax(0, 1fr);
-      gap: 10px 12px;
-      justify-items: stretch;
-      align-items: end;
+    .setup {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 8px;
     }
-    label:has(> #play) {
-      display: grid;
-      gap: 4px;
+    .setup label {
+      gap: 0;
     }
-    #play {
-      width: 100%;
-    }
-    .top > lab-play-button {
-      grid-row: 1;
-      grid-column: 1;
-    }
-    .top lab-play-button .lab-play {
-      width: 58px;
-      height: 58px;
-    }
-    .top > .choose {
-      display: contents;
-    }
-    .top > lab-tempo {
-      grid-row: 2;
-      grid-column: 1 / -1;
-    }
-    .choose select {
-      padding-left: 0.5em;
+    .setup select {
+      padding-left: 0.6em;
       padding-right: 1.7em;
       background-position: right 0.55em center;
     }
-    .choose .lab-label {
-      letter-spacing: 0.03em;
+    /* The three switches two to a row, in smaller type: each still a 44px tap target. */
+    .options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0 8px;
     }
-    /* The tempo in one row: − 60 + , its slider, Tap tempo. */
+    .options label {
+      min-height: 44px;
+      font-size: var(--lab-text-sm);
+      line-height: 1.25;
+    }
+    .top {
+      gap: 10px;
+    }
+    .top lab-play-button .lab-play {
+      width: 52px;
+      height: 52px;
+    }
+    /* The tempo beside Play: − 60 + and its slider (Tap tempo is for wider screens). */
     .top lab-tempo {
       max-width: none;
       margin: 0;
@@ -263,10 +285,7 @@
       min-width: 0;
     }
     .top lab-tempo .lab-tempo-tap {
-      padding-inline: 8px;
-    }
-    .rows {
-      gap: 6px;
+      display: none;
     }
     .row {
       grid-template-columns: 4.8em 1fr;
@@ -277,10 +296,11 @@
     }
     .row > .lab-label {
       letter-spacing: 0.02em;
-      line-height: 1.2;
+      line-height: 1.05;
+      font-size: 11px;
     }
     .track {
-      height: 24px;
+      height: 22px;
     }
     .dot {
       width: 18px;
@@ -311,7 +331,7 @@
     /* Room for the longest messages, kept from the start. */
     .feedback {
       gap: 2px;
-      min-height: 92px;
+      min-height: 76px;
       align-content: start;
     }
     .feedback #state {
@@ -329,26 +349,12 @@
       font-size: var(--lab-text-sm);
       line-height: 1.3;
     }
-    .status:empty {
-      display: none;
-    }
-  }
-  /* The narrowest phones: − 60 + and Tap tempo fill the row, so the slider (a few pixels wide there) goes. */
-  @media (max-width: 319px) {
-    .top lab-tempo input[type="range"] {
-      display: none;
-    }
-    .top lab-tempo .lab-tempo-bottom {
-      justify-content: flex-end;
-    }
   }
 </style>
 
 <div class="poly" id="poly">
-  <div class="lab-card top">
-    <lab-play-button clock count-in="1"></lab-play-button>
-    <lab-tempo clock min="30" max="160" value="60"></lab-tempo>
-    <div class="choose">
+  <div class="head">
+    <div class="setup" data-lab-inline>
       <label
         ><span class="lab-label">Polyrhythm</span>
         <select id="ratio">
@@ -361,15 +367,34 @@
           <option value="7:4">7 against 4</option>
         </select>
       </label>
-      <label data-lab-settings
+      <label
         ><span class="lab-label">You play</span>
         <select id="play">
           <option value="b">The low voice</option>
           <option value="a">The high voice</option>
-          <option value="both">Both voices (two hands)</option>
-          <option value="none">Nothing: just listen</option>
+          <option value="both">Both voices</option>
+          <option value="none">Nothing: listen</option>
         </select>
       </label>
+      <label
+        ><span class="lab-label">How you play</span>
+        <select id="input">
+          <option value="tap">Tap</option>
+          <option value="mic">Microphone</option>
+        </select>
+      </label>
+      <label
+        ><span class="lab-label">How strict</span>
+        <select id="strictness">
+          <option value="lenient">Lenient</option>
+          <option value="moderate">Moderate</option>
+          <option value="strict">Strict</option>
+        </select>
+      </label>
+    </div>
+    <div class="lab-card top">
+      <lab-play-button clock count-in="1"></lab-play-button>
+      <lab-tempo clock min="30" max="160" value="60"></lab-tempo>
     </div>
   </div>
 
@@ -407,32 +432,17 @@
 
   <div class="status lab-bad" id="error" role="status"></div>
 
-  <lab-settings-section plain>
-    <div class="options lab-settings">
-      <label
-        ><span class="lab-label">How you play</span>
-        <select id="input">
-          <option value="tap">Tap the pad or keys</option>
-          <option value="mic">Clap or play (microphone)</option>
-        </select>
-      </label>
-      <label
-        ><input type="checkbox" id="listen-first" /> Listen to one cycle
-        first</label
-      >
-      <label><input type="checkbox" id="guide" /> Play my voice quietly</label>
-      <label
-        ><input type="checkbox" id="speed-up" /> Speed up when clean (+4 BPM
-        after 4 cycles of 90 or more)</label
-      >
-    </div>
-    <!-- Two measurements: the speakers or headphones (by tapping), then the microphone (speakers on). -->
-    <lab-timing id="timing" strictness></lab-timing>
-    <p class="lab-muted" id="mic-timing" hidden>
-      <span id="latency"></span>
-      <button id="calibrate">Measure mic timing (speakers on)</button>
-    </p>
-  </lab-settings-section>
+  <div class="options" data-lab-inline>
+    <label
+      ><input type="checkbox" id="listen-first" /> Listen to one cycle
+      first</label
+    >
+    <label><input type="checkbox" id="guide" /> Play my voice quietly</label>
+    <label
+      ><input type="checkbox" id="speed-up" /> Speed up after 4 clean
+      cycles</label
+    >
+  </div>
 </div>
 
 <script>
@@ -611,8 +621,9 @@
     guide = $("guide"),
     listenFirst = $("listen-first"),
     speedUp = $("speed-up"),
-    timing = $("timing");
+    strictness = $("strictness");
   const PITCH = { a: "G5", b: "C4" };
+  const READY = "Press play. You get one bar of count-in.";
   lab.sound.load("marimba");
   // Phone app and mobile web: no keyboard, so the microphone is the default. A computer keeps the pad and keys.
   const phoneView = () =>
@@ -673,7 +684,7 @@
     guide: guide.checked,
     listenFirst: listenFirst.checked,
     speedUp: speedUp.checked,
-    strictness: timing.strictness,
+    strictness: strictness.value,
     best,
   });
   // A tempo change is saved as it happens (once the − / + hold settles), so a reload keeps it.
@@ -720,10 +731,10 @@
     guide.checked = Boolean(start.guide);
     listenFirst.checked = start.listenFirst !== false;
     speedUp.checked = start.speedUp === true;
-    timing.strictness = start.strictness ?? "moderate";
+    strictness.value = start.strictness ?? "moderate";
+    if (!strictness.value) strictness.value = "moderate";
     applyRatio();
     showPads();
-    showLatency();
   });
 
   function applyRatio() {
@@ -796,7 +807,6 @@
   async function useInput() {
     $("error").textContent = "";
     showPads();
-    showLatency();
     if (inputSelect.value !== "mic") {
       lab.mic.stop();
       return;
@@ -804,11 +814,47 @@
     try {
       await lab.mic.start();
     } catch (error) {
+      if (calledOff) return; // stopped while the browser was asking: no news
       inputSelect.value = "tap";
       showPads();
       $("error").textContent = error.message;
     }
   }
+
+  // Play with the microphone: it opens first (and the app checks the sound, the first time on these speakers
+  // or headphones), then the count-in starts. A second press meanwhile calls it off.
+  const playButton = document.querySelector("lab-play-button");
+  let opening = false;
+  let calledOff = false;
+  playButton.addEventListener(
+    "click",
+    async (event) => {
+      if (
+        lab.clock.running ||
+        inputSelect.value !== "mic" ||
+        !yours().length ||
+        (lab.mic.active && !opening)
+      )
+        return;
+      event.stopPropagation();
+      if (opening) {
+        opening = false;
+        calledOff = true;
+        lab.mic.stop();
+        $("state").textContent = READY;
+        return;
+      }
+      opening = true;
+      calledOff = false;
+      $("state").textContent = "Opening the microphone…";
+      await lab.sound.unlock();
+      await useInput();
+      if (!opening) return lab.mic.stop(); // called off while the browser was asking
+      opening = false;
+      await lab.clock.start({ countIn: 1 });
+    },
+    { capture: true },
+  );
 
   ratioSelect.addEventListener("change", () => {
     // While it plays, the new polyrhythm starts on the next downbeat, playing on.
@@ -828,6 +874,7 @@
   playSelect.addEventListener("change", changeInput);
   inputSelect.addEventListener("change", () => {
     inputChosen = true;
+    calledOff = false;
     changeInput();
   });
   guide.addEventListener("change", () => lab.save(preferences()));
@@ -836,53 +883,24 @@
     cleanRun = 0;
     lab.save(preferences());
   });
-  timing.addEventListener("change", () => lab.save(preferences()));
+  strictness.addEventListener("change", () => lab.save(preferences()));
 
   const signed = (ms) =>
     ms > 0 ? `${ms} ms late` : ms < 0 ? `${-ms} ms early` : "dead on";
   const missMs = () =>
     Math.min(150, (((60 / lab.clock.bpm) * b) / Math.max(a, b)) * 400);
-  // How strict (Settings) scales what counts as on time (green) or close (amber): lab.score.match's
+  // How strict scales what counts as on time (green) or close (amber): lab.score.match's
   // own 35 and 75 ms at Moderate. Not the window that pairs a hit with a note (match uses the larger of
   // okMs and missMs): it stays as at Moderate, and the scaled windows stay inside it.
   const windows = () => {
     const pair = Math.max(75, missMs());
+    const scale = lab.timing.scale(strictness.value);
     return {
       missMs: pair,
-      goodMs: Math.min(pair, 35 * timing.scale),
-      okMs: Math.min(pair, 75 * timing.scale),
+      goodMs: Math.min(pair, 35 * scale),
+      okMs: Math.min(pair, 75 * scale),
     };
   };
-
-  /** Mic timing: the device's measured latency is already applied to mic times; offer to measure it. */
-  function showLatency() {
-    $("mic-timing").hidden = inputSelect.value !== "mic";
-    const ms = Math.round(lab.mic.latency * 1000);
-    $("latency").textContent = ms
-      ? `Mic timing corrected by ${ms} ms.`
-      : "Mic timing not measured on this device.";
-    $("calibrate").textContent = ms
-      ? "Measure mic again (speakers on)"
-      : "Measure mic timing (speakers on)";
-  }
-  $("calibrate").addEventListener("click", async () => {
-    lab.clock.stop();
-    $("calibrate").disabled = true;
-    $("latency").textContent =
-      "Speakers on, no headphones, stay quiet: listening for 8 clicks…";
-    try {
-      const result = await lab.mic.calibrate();
-      showLatency();
-      $("last").textContent = result.ok
-        ? `Measured ${result.latencyMs} ms. Claps are now scored with it.`
-        : result.message;
-    } catch (error) {
-      showLatency();
-      $("last").textContent = error.message;
-    } finally {
-      $("calibrate").disabled = false;
-    }
-  });
 
   /** Marks where a clap or tap landed on its note's track, for the cycle on screen. */
   function markHit(voice, note) {
@@ -1091,13 +1109,6 @@
     $("last").textContent = "";
     $("cycle").textContent = "";
     $("poly").classList.add("running");
-    if (inputSelect.value === "mic" && yours().length && !lab.mic.active) {
-      lab.mic.start().catch((error) => {
-        inputSelect.value = "tap";
-        showPads();
-        $("error").textContent = error.message;
-      });
-    }
     requestAnimationFrame(draw);
   });
 
@@ -1240,7 +1251,7 @@
     document
       .querySelectorAll(".dot.lit")
       .forEach((dot) => dot.classList.remove("lit"));
-    $("state").textContent = "Press play. You get one bar of count-in.";
+    $("state").textContent = READY;
     lab.save(preferences());
   });
 </script>

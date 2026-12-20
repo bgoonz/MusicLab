@@ -66,7 +66,16 @@ export function sheet({
     /** A tap on a stave (or its name) shows it alone; on the stave shown alone, shows them all again. */
     #tapped(event: MouseEvent) {
       const engine = this.#sheet;
-      if (!engine?.info || engine.info.staves.length < 2) return;
+      if (!engine?.info) return;
+      if (this.getAttribute("tap") === "bars") {
+        const bar = engine.barAt(event.clientX, event.clientY);
+        if (bar)
+          this.dispatchEvent(
+            new CustomEvent("bar", { detail: { bar: bar.from, to: bar.to } }),
+          );
+        return;
+      }
+      if (engine.info.staves.length < 2) return;
       const hit = engine.staveAt(event.clientX, event.clientY);
       if (!hit) return;
       const shown = engine.isolated;
@@ -201,18 +210,52 @@ export function sheet({
       this.#sheet?.redraw();
     }
 
-    /** In full page the score scrolls by itself, keeping the cursor's line in view. */
-    #follow(box: { top: number; bottom: number }) {
+    /**
+     * Where the score scrolls in its own box (full page, or `scrolls`), keep the music playing in view.
+     * `box` is where the notes are now, from the top of what shows.
+     */
+    #follow(bar: number, box: { top: number; bottom: number }) {
+      if (this.hasAttribute("scrolls")) return this.showBar(bar);
       if (!this.hasAttribute("full-page")) return;
-      const scroller = this.#view;
-      const top = box.top - scroller.scrollTop;
-      const room = scroller.clientHeight;
-      if (top < 0 || box.bottom - scroller.scrollTop > room) {
-        scroller.scrollTo({
-          top: Math.max(0, box.top - room * 0.2),
-          behavior: "smooth",
-        });
-      }
+      const room = this.#view.clientHeight;
+      if (box.top < 0 || box.bottom > room)
+        this.#scrollTo(this.#view.scrollTop + box.top - room * 0.2);
+    }
+    #scrollTo(top: number) {
+      this.#view.scrollTo({
+        top: Math.max(0, top),
+        behavior: globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")
+          .matches
+          ? "auto"
+          : "smooth",
+      });
+    }
+    /** The line of music showBar() showed last: scrolling by hand within a line is left alone. */
+    #line = -1;
+    /**
+     * With `scrolls`: bring the line of music holding `bar` into view, with the line after it where there
+     * is room, so the eye can read ahead. Does nothing while the music stays on the same line.
+     */
+    showBar(bar: number) {
+      const engine = this.#sheet;
+      if (!engine?.info) return;
+      const bars = engine.drawnBars();
+      const here = bars.find((one) => bar >= one.from && bar <= one.to);
+      if (!here || here.line === this.#line) return;
+      this.#line = here.line;
+      const { scrollTop, clientHeight } = this.#view;
+      const after = bars.find((one) => one.line === here.line + 1);
+      const bottom = (after ?? here).lineBottom;
+      if (here.lineTop < scrollTop || bottom > scrollTop + clientHeight)
+        this.#scrollTo(here.lineTop - 8);
+    }
+    /** The MusicXML text of a file (.mxl too) without drawing it: what `.xml` would be once loaded. */
+    async textOf(input: string | Blob | ArrayBuffer | Uint8Array) {
+      return typeof input === "string" ? input : sheetText(input);
+    }
+    /** Shade bars `from`–`to` (from 1), the passage being looped for example; null for none. */
+    markBars(range: { from: number; to: number } | null) {
+      this.#sheet?.markBars(range);
     }
 
     #engine() {
@@ -230,6 +273,7 @@ export function sheet({
       this.#sheet = createSheet(this.#view, {
         ink: style.color || undefined,
         cursor: accent,
+        title: !this.hasAttribute("no-title"),
         ...(paper ? { paper } : {}),
         voice: {
           now: () => clock.now(),
@@ -243,7 +287,7 @@ export function sheet({
           click: (time, accent) => sound.click(time, { accent }),
         },
         onMove: (position, box) => {
-          this.#follow(box);
+          this.#follow(position.bar, box);
           if (this.#fields.where)
             this.#fields.where.textContent = `Bar ${position.bar}${position.pass ? ` · pass ${position.pass + 1}` : ""}${position.rate !== 1 ? ` · ${Math.round(position.rate * 100)}%` : ""}`;
           this.dataset.bar = String(position.bar);
@@ -283,6 +327,8 @@ export function sheet({
         this.#xml = typeof input === "string" ? input : await sheetText(input);
         this.#fileName = name;
         this.#status.textContent = "";
+        this.#line = -1;
+        this.#view.scrollTop = 0;
         this.#ready(info);
         this.dispatchEvent(new CustomEvent("load", { detail: info }));
         return info;
@@ -321,7 +367,8 @@ export function sheet({
 
     /**
      * Wait mode: the cursor waits on each note until it's played on a MIDI keyboard. Waits for the
-     * `parts` given (indexes in info.parts), or with controls for the parts unticked there, or every part.
+     * `parts` given (indexes in info.parts) and `staves` (`{ part, staff }`, one hand of a piano), or with
+     * controls for the parts unticked there, or every part.
      * Needs "midi" in the tool's permissions.
      */
     async wait(
@@ -330,17 +377,21 @@ export function sheet({
         to?: number;
         loop?: boolean;
         parts?: number[];
+        staves?: { part: number; staff: number }[];
       } = {},
     ) {
       const engine = this.#sheet;
       if (!engine?.info) return false;
+      const run = ++this.#run;
       try {
         await midi.start();
+        if (run !== this.#run) return false;
       } catch (error) {
         this.#status.textContent =
           error instanceof Error ? error.message : "Couldn't start MIDI.";
         return false;
       }
+      this.#line = -1;
       const values = this.#controlValues();
       const unticked = engine.info.parts
         .map((_, i) => i)
@@ -376,11 +427,24 @@ export function sheet({
         await this.wait();
         return;
       }
+      // Stop pressed while the sounds load: it never starts.
+      const run = ++this.#run;
       await sound.unlock();
+      if (run !== this.#run) return;
+      this.#line = -1;
       await engine.play({ ...this.#controlValues(), ...options });
       this.#setPlaying(engine.playing);
     }
+    #run = 0;
+    /**
+     * Change the speed, click, loop or speed trainer while it plays, without starting again: the speed and
+     * click from the next bar line, the rest at the end of the pass. Without `controls`.
+     */
+    adjust(options: Parameters<Sheet["adjust"]>[0]) {
+      this.#sheet?.adjust(options);
+    }
     stop() {
+      this.#run++;
       this.#sheet?.stop();
     }
     /** Set the controls (with `controls`): { from, to, loop, countIn, click, rate }. Bars past the score's end are trimmed when it loads. */
@@ -405,9 +469,10 @@ export function sheet({
       this.#configured = { ...this.#configured, ...options };
     }
     #configured: SheetPlayOptions = {};
-    /** Silence a part (by index in info.parts), or bring it back with false. */
-    mute(part: number, on = true) {
-      this.#sheet?.mute(part, on);
+    /** Silence a part (by index in info.parts), or one stave of it (`staff` from 0); bring it back with false. */
+    mute(part: number, on = true, staff?: number) {
+      this.#sheet?.mute(part, on, staff);
+      if (staff !== undefined) return;
       const box = this.#fields[`part-${part}`];
       if (box) box.checked = !on;
     }

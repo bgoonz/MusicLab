@@ -56,8 +56,20 @@ export async function readMelody(
 }
 
 /** `lab.reading`: check a melody played on any instrument against what's written. */
-export function createReading(mic: Mic) {
+export function createReading(mic: Mic, pickPassage?: (file: File) => Promise<unknown>) {
   return Object.freeze({
+    /** Whether this page's passage picker takes a file from the tool (`pickPassage`). Show the button only then. */
+    canPickPassage: !!pickPassage,
+    /**
+     * Give a score file the musician chose in the tool (Guitar Pro, MusicXML or text tab, whole scores with any
+     * number of parts) to the app's passage picker above the tool. A short file with one part is used at once;
+     * otherwise the picker asks for the part and bars. Either way the tool starts again with it as
+     * `lab.excerpt`. Rejects with words to show when the file can't be read. Needs `"excerpt": true`.
+     */
+    async pickPassage(file: File) {
+      if (!pickPassage) throw new Error("Use Import above the tool to open a file.");
+      await pickPassage(file);
+    },
     /**
      * Notes heard on the microphone, made from `lab.mic`'s pitch readings and attacks. Start the
      * microphone yourself (`await lab.mic.start()` in a click). `.notes(now?)` gives them so far,

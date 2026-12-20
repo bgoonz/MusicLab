@@ -20,7 +20,6 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
   about 22:20 local, when Bryan switched Claude accounts. State and order are in
   [Pick up here](#pick-up-here-19-december-2026-2220-local).
   - Orchestrator (Claude Opus, main chat, 20 Dec): finishing what's in progress. Live `cfd2e22e`. Now: release checks on the Song Studio stems stack (`claude/muscriptor-local` at `6925db5d`, `~/Developer/pl-stems-view`; ringing notes + Stems screen, MuScriptor dev-only and compiled out); then deploy it and the template refactor (its own session) one after the other.
-  - Template refactor, round 4: `claude/template-refactor-511756`, `.claude/worktrees/fervent-sanderson-6df882`.
 - **Parked branches** (kept on purpose; pick one up by checking it out in a worktree):
   - `origin/claude/copy-polish-2026-12-12` (tag `archive/claude/copy-polish-2026-12-12`): plain wording
     across the app; 854 commits behind, easier to redo on current main.
@@ -39,12 +38,7 @@ time ([The Mac](docs/rules.md#the-mac)).
 3. **Your tools link** (`8b12503e`, T3 Code): a link beside Build on the Library in place of the sidebar entry. Its
    test state isn't known here; ask T3 Code or run the suite.
 4. **Song Studio transcription:** live on sandbox and app `a5b347ad` (20 Dec 04:33 UTC), golden path 21 of 21; Bryan OK'd it. Done.
-5. **Template refactor** (`4e76506c`, main `f7aa7357` merged in). **Not ready to release.** Bryan's feedback word for
-   word, what is done, left and untested, and the next step are in
-   `docs/log/2026-12-20-template-refactor-state.md` on that branch. The phone-fit spec was stopped part-way with 14
-   failures (tools too tall for a phone); other browser specs and dark mode are unchecked. It takes seven tools off the list
-   (pages and links keep working): expect clashes with item 3 in `LibraryPage.tsx`, and with item 4 in `sheet.ts`,
-   `sheet-timing.ts`, `index.ts` and `REFERENCE.md`.
+5. **Template refactor:** release A (the metronome) live on `cfd2e22e`; release B ready on `claude/template-refactor-511756`, handed to the orchestrator to merge and deploy (sandbox, app). See Latest.
 
 **Bryan decided on 19 December:** tool pictures on at $4 a month; people who build with credits pay for the picture
 inside the one build cost, with no separate line, and the totals shown must include it.
@@ -61,6 +55,7 @@ item 1 is live.
 
 ## Recent
 
+- 20 Dec UTC — Test throughput merged (`c8085aeb`): heavy.sh load gate, suites size themselves (2–6 workers), failures rerun alone; watch `checks/flaky.log`. Detail in `f5cdc45f`.
 - 20 Dec — Song Studio: Stems screen, MuScriptor (private, CC BY-NC weights), ringing notes on three branches in `~/Developer/pl-stems-view` (`claude/song-sustain` → `claude/stems-view` → `claude/muscriptor-local`), not merged; Modal service not deployed (E31.3). Detail in `793781b9`.
 - 20 Dec UTC — Test trim merged (`claude/trim-tests`): smaller bench runs in the suites, no unit timeouts, five duplicate browser tests gone; larger cuts wait for the template refactor ([report](docs/proposals/test-trim.md)).
 - 20 Dec — Mic on every AI prompt and Customize with AI in the tool bar (`claude/voice-input`), released in the 20 Dec Library merge (`8beb70bd`). Not yet tried with a real voice in Safari or on an iPhone. Detail in `5068f61c`.
@@ -87,35 +82,34 @@ item 1 is live.
 
 ## Latest
 
-### 20 December 2026 — Test throughput: load gate, suites sized to the Mac, failures rerun alone (Claude Opus)
+### 20 December 2026 — Template round 4: release A live, release B ready (Claude Opus, with subagents)
 
-Bryan asked to "eliminate bottlenecks" with a middle ground between one suite at a time and everything at once.
-Branch `claude/test-throughput-649efc`, merged into main. Tooling only, nothing to deploy. Rules:
-[The Mac](docs/rules.md#the-mac).
+Bryan's round-4 feedback (word for word in `docs/log/2026-12-20-template-refactor-state.md`) in two releases.
 
-- **`scripts/heavy.sh`:** a run also waits while the 1-minute load is above 1.5 × the cores (18 here;
-  `PRACTICE_LAB_HEAVY_MAX_LOAD`), and says which gate it waits on (slots, memory, load), again when that
-  changes. It passes its slot to the run (`PRACTICE_LAB_HEAVY_SLOT`). **Other worktrees keep the old heavy.sh
-  until they merge main**: tonight four other suites ran without the gate and pushed the load to 115.
-- **Suites size themselves** (`scripts/e2e-workers.mjs`, `playwright.config.ts`): (1.5 × cores − load) ÷ 2, at
-  most an equal share of 6 with the other held heavy slots, 2 to 6. Plain (cores − load) ÷ 2 gave 2 on a quiet
-  Mac, whose load sits at 5–7. WebKit specs (found by `browserName: "webkit"` or
-  `webkit.launch(`) are their own project, capped at 2 (`PW_WEBKIT_WORKERS`). `--workers`/`PW_WORKERS` win.
-  Playwright retries stay at 0.
-- **Failures rerun alone** (`scripts/e2e-rerun.mjs`, `checks.mjs`): a failed `browser-full`/`browser-affected`
-  run with at most 30 failed tests and no errors outside tests reruns just those (`--last-failed --workers=1
-  --retries=0`). All pass alone: the check passes, `flaky` in the record, the output and `checks/flaky.log`.
-- **"One release at a time" is gone** from Pick up here and the rules; deploys stay one at a time.
+- **Release A, live on `cfd2e22e`** (in the orchestrator's batch): Standard Metronome with no flashing anywhere,
+  pattern, swing, sound, Go silent, count-in, stop after and speed up on the page, fits one phone screen; Stop ends
+  queued and ringing notes in every tool (`clock.ts`, `samples.ts`). Checked live: no flash.
+- **Release B, branch `claude/template-refactor-511756`** (main `c8085aeb` merged in): seven tools off the list
+  (links, routines, SDK and builder keep them), Chord Play-Along picker, Groove Pads bars, Score Player start,
+  Ear Trainer progressions, Tab Riff write-your-own, simpler Vocal Warm-Ups, Theory Calculator views, automatic
+  sound check for every tool that listens. Since the state note: every tool fits one phone screen (on phones the
+  passage picker sits under the tool), Trade Fours shows Get ready in the count-in, Tab Riff's write-only card
+  leaves practice mode, a good sound check now marks the speakers checked, Key Signatures' pair-mode hint is short
+  on a phone's grand staff, preview pictures redrawn (`PREVIEW_REVISION` 3; Ear Trainer keeps its old one).
+- **Tested:** full release suite 1,177 passed; its 11 failures were 7 flakes and 4 real (fixed, rerun). After the
+  last main merge: standard checks pass, plus the specs that merge touched. Dark and light at 393 × 659 and
+  1280 × 800 looked at for every changed tool.
+- **Bryan decided (20 Dec): ship as is** — on laptop speakers the automatic check takes the browser's reported
+  speaker delay, so taps can be a few ms under-corrected (bench: 30 ms speaker measured 21, median tap error 11.7
+  against 10 ms). `listening-latency`'s speaker case fails for that reason; the suite now runs only wired and
+  bluetooth-250. Headphones and Bluetooth measure exactly.
 
-**Measured** (side-session notes, `test-throughput.md`): a 210-test sample took 5.8 min at 2 workers, 3.5 at 4,
-2.1–2.2 at 6, under heavy outside load. **Full suite** through `checks.mjs browser` on `83bd56da` (merged
-`main`): **22.5 min at 3 workers** (load 10.8 at its start), 1,129 passed; its one failure
-(`templates.spec.ts:273`, chord shapes) passed alone, so the check passed and recorded it as flaky. The same
-suite at 2 workers took 34.3 min. That 2-worker run's `first-practice.spec.ts:88` failure was real but main had
-already fixed it (`3cdd9c9c`). One 6-worker sample run lost its dev server to a Node 26.13.1 V8 abort (gotcha in
-testing.md).
+**Left:** Polyrhythm Trainer in Tap mode and Staff Reader after a wrong interval with its hint run ~56 and ~65 px
+past a phone screen (no test checks those states). Key Signatures' grand-staff answers are two rows of nine,
+about 33 px wide: worth Bryan's look on a real phone. `scripts/accuracy-data.ts` still calls the bench's first
+check "steadyPerson". Tell Bryan at release: the old Timing Trainer ads page is `noindex` (A5); retired tools
+still open from old links.
 
-**Left / next step:** watch `checks/flaky.log` (shared folder) and the first release suites at 4–6 workers; if
-the dev-server abort recurs, set `MAX_WORKERS` to 4 in `e2e-workers.mjs`. A suite sizes itself only at its
-start, so one started just after a busy spell stays small. Worktrees made before this merge still use the old
-heavy.sh until they merge main.
+**Next step:** the orchestrator merges B into main and deploys sandbox and app, with a rollback row, then checks
+a retired tool's old link and the Chord Play-Along picker live.
+

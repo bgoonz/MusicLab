@@ -31,7 +31,7 @@ interface MicMath {
   bleedOnset(time: number, sounding: Sounding[]): boolean;
   prune(sounding: Sounding[], now: number): Sounding[];
   nearestStep(time: number, times: number[], window: number): number | null;
-  heardAs(pitch: number, pitches: number[], octaves: boolean): number;
+  heardAs(pitch: number, pitches: number[]): number;
   spread(offsets: number[]): number;
 }
 const math = new Function(
@@ -48,11 +48,11 @@ describe("the manifest", () => {
     expect(manifest.permissions).toEqual(["microphone", "midi"]);
     const input = manifest.settings!.find((s) => s.key === "input")!;
     expect(input.default).toBe("mic");
-    // Shared with Tunes; Wait for me takes "midi" and "keys" as its "keys" (a MIDI keyboard or the keys on screen).
+    // Shared with Tunes. In Wait for me the keys on screen always count, so "keys" there is a MIDI keyboard.
     expect(
       (input as { options: { value: string }[] }).options.map((o) => o.value),
     ).toEqual(["mic", "midi", "keys"]);
-    expect(source).toContain('input: v.input === "mic" ? "mic" : "keys"');
+    expect(source).toContain(`if (start.input === "keys") start.input = "midi";`);
     expect(manifest.instructions).toMatch(/headphones/i);
     expect(manifest.instructions).toMatch(/one note at a time/);
   });
@@ -74,12 +74,12 @@ describe("judgeHeard", () => {
 
 describe("heardAs (in time)", () => {
   it("counts any note of the step as its top note", () => {
-    expect(math.heardAs(C4, [C4, E4, G4], true)).toBe(G4);
-    expect(math.heardAs(E4 - 12, [C4, E4, G4], true)).toBe(G4);
+    expect(math.heardAs(C4, [C4, E4, G4])).toBe(G4);
+    expect(math.heardAs(E4 - 12, [C4, E4, G4])).toBe(G4);
   });
-  it("keeps a wrong note, and another octave when octaves don't count", () => {
-    expect(math.heardAs(62.2, [C4, E4], true)).toBe(62);
-    expect(math.heardAs(C4 + 12, [C4], false)).toBe(72);
+  it("keeps a wrong note, and counts another octave", () => {
+    expect(math.heardAs(62.2, [C4, E4])).toBe(62);
+    expect(math.heardAs(C4 + 12, [C4])).toBe(C4);
   });
 });
 
