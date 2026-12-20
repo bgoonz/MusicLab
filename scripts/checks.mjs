@@ -32,6 +32,7 @@ import { pathToFileURL } from "node:url";
 import { git, sharedDir, topLevel } from "./shared-dir.mjs";
 import { describePlan, releasePlan } from "./release-select.mjs";
 import { RERUN_ARGS, rerunPlan, rerunVerdict } from "./e2e-rerun.mjs";
+import { acquireLock, describeLock, releaseLock } from "./deploy-guard.mjs";
 
 /**
  * @typedef {{ name: string, key?: string, ok: boolean, commit: string, at: string, command: string, seconds: number, baseline?: string, specs?: string[], flaky?: string[] }} CheckResult
@@ -194,6 +195,41 @@ const readJson = (file) => {
  * @returns {Promise<{ ok: boolean, flaky?: string[] }>}
  */
 export async function runBrowser(root, check) {
+  const lock = join(sharedDir(root), "release-suite.lock");
+  await takeSuiteLock(lock, root, check.name);
+  try {
+    return await suiteThenRerun(root, check);
+  } finally {
+    releaseLock(lock, process.pid);
+  }
+}
+
+/**
+ * One release browser run at a time on this Mac (21 Dec): two or three suites at once pushed the load to
+ * 20-115, and the timeouts that followed cost more than the wait. A run waits here for the one before it
+ * (its suite and its rerun alone); a lock whose process is gone is taken over.
+ */
+async function takeSuiteLock(lock, root, name) {
+  const info = {
+    pid: process.pid,
+    who: name,
+    commit: git(root, ["rev-parse", "HEAD"]),
+    startedAt: new Date().toISOString(),
+    cwd: root,
+  };
+  let said = false;
+  for (;;) {
+    const got = acquireLock(lock, info);
+    if (got.ok) return;
+    if (!said) {
+      console.log(`checks: another release browser run is going (${describeLock(got.holder)}); waiting for it.`);
+      said = true;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 10_000));
+  }
+}
+
+async function suiteThenRerun(root, check) {
   const folder = mkdtempSync(join(tmpdir(), "practice-lab-e2e-"));
   const files = (name) => ({
     PL_E2E_JSON: join(folder, name + ".json"),
@@ -421,7 +457,7 @@ async function main(argv, cwd) {
         recordResult(dir, commit, {
           name: check.name,
           command: plan
-            ? `${BROWSER.command.join(" ")} <${plan.specs.length} specs affected since ${plan.baseline?.commit.slice(0, 8)}>`
+            ? `${BROWSER.command.join(" ")} <${plan.specs.length} specs affected since ${(plan.baseline?.from ?? plan.baseline?.commit)?.slice(0, 8)}>`
             : standard || browser
               ? check.command.join(" ")
               : "custom",
@@ -431,7 +467,7 @@ async function main(argv, cwd) {
           at: new Date().toISOString(),
           seconds,
           ...(plan && {
-            baseline: plan.baseline?.commit,
+            baseline: plan.baseline?.from ?? plan.baseline?.commit,
             specs: plan.specs,
           }),
           ...(flaky?.length && { flaky }),

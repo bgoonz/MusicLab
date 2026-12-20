@@ -222,6 +222,67 @@ describe("planBrowser falls back to the full suite", () => {
   });
 });
 
+describe("planBrowser follows package code through the import graph", () => {
+  // The sandbox runs every tool; the app's builder page uses the generator, which reads the SDK reference.
+  const withPackages = new Map([
+    ...sources,
+    ["packages/sdk/package.json", JSON.stringify({ name: "@practice-lab/sdk", exports: { ".": "./src/index.ts", "./sheet": "./src/sheet.ts" } })],
+    ["packages/sdk/src/index.ts", 'export * from "./clock";\nexport const later = () => import("./heavy");'],
+    ["packages/sdk/src/clock.ts", "export const clock = 1;"],
+    ["packages/sdk/src/heavy.ts", "export const heavy = 1;"],
+    ["packages/sdk/src/sheet.ts", "export const sheet = 1;"],
+    ["packages/sdk/REFERENCE.md", "# lab"],
+    ["packages/generator/package.json", JSON.stringify({ name: "@practice-lab/generator", exports: { ".": "./src/index.ts" } })],
+    ["packages/generator/src/index.ts", 'export { prompt } from "./prompt";'],
+    ["packages/generator/src/prompt.ts", "export const prompt = 1;"],
+    ["packages/generator/examples/quiz.html", "<p>quiz</p>"],
+    ["apps/sandbox/src/run.ts", 'import { clock } from "@practice-lab/sdk";'],
+    [
+      "apps/web/src/files/FilesPage.tsx",
+      [
+        'import { Card } from "../library/ToolCard";',
+        'import { prompt } from "@practice-lab/generator";',
+        'import { sheet } from "@practice-lab/sdk/sheet";',
+        'import reference from "../../../../packages/sdk/REFERENCE.md?raw";',
+        'const examples = import.meta.glob<string>("../../../../packages/generator/examples/*.html", { query: "?raw" });',
+      ].join("\n"),
+    ],
+  ]);
+  const pkgPlan = (changed: string[]) => plan(changed, { sources: withPackages });
+
+  it("runs the suite for what the sandbox can load, statically or on demand", () => {
+    for (const file of ["packages/sdk/src/clock.ts", "packages/sdk/src/heavy.ts", "packages/sdk/src/index.ts"]) {
+      const p = pkgPlan([file]);
+      expect(p.mode).toBe("full");
+      expect(p.reasons.join()).toContain("sandbox loads for every tool");
+    }
+  });
+
+  it("runs only the pages' specs for package code and text only the app's pages use", () => {
+    for (const file of [
+      "packages/generator/src/prompt.ts",
+      "packages/sdk/src/sheet.ts",
+      "packages/sdk/REFERENCE.md",
+      "packages/generator/examples/quiz.html",
+    ]) {
+      const p = pkgPlan([file]);
+      expect(p.mode, file).toBe("affected");
+      expect(p.specs, file).toEqual(["tests/e2e/my-stuff.spec.ts"]);
+    }
+  });
+
+  it("runs the suite for a package module nothing imports, or one deleted, but not for its notes", () => {
+    expect(pkgPlan(["packages/generator/src/orphan.ts"]).mode).toBe("full");
+    expect(pkgPlan(["packages/generator/README.md"]).mode).toBe("affected");
+    expect(pkgPlan(["packages/sdk/package.json"]).mode).toBe("full");
+  });
+
+  it("runs nothing for package unit tests and deleted specs", () => {
+    const p = pkgPlan(["packages/sdk/src/clock.test.ts", "tests/e2e/gone.spec.ts"]);
+    expect(p).toMatchObject({ mode: "affected", specs: [] });
+  });
+});
+
 describe("findBaseline", () => {
   const dirs: string[] = [];
   afterEach(() => {
@@ -275,11 +336,13 @@ describe("findBaseline", () => {
     record(b, "browser-full", false);
     record(b, "browser-affected", true);
     record(c, "browser-affected", false);
+    // The changes count from the nearest passing affected release on top of the full pass.
     expect(findBaseline(root, dir, head)).toMatchObject({
       commit: a,
       commits: 3,
       affected: 1,
       key: "k",
+      from: b,
     });
     record(c, "browser-full", true);
     expect(findBaseline(root, dir, head)).toMatchObject({
@@ -290,6 +353,7 @@ describe("findBaseline", () => {
     // A pass on HEAD itself is no baseline for HEAD; --base picks one outright.
     record(head, "browser-full", true);
     expect(findBaseline(root, dir, head)?.commit).toBe(c);
+    expect(findBaseline(root, dir, head)?.from).toBe(c);
     expect(findBaseline(root, dir, head, a)).toMatchObject({
       commit: a,
       commits: 3,
