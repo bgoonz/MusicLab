@@ -32,7 +32,10 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Recent
 
-- 20 Dec UTC: Codex wrote the [Song Studio transcription plan](docs/plans/song-studio-transcription.md); no code, nothing deployed.
+- 20 Dec UTC — Guitar and ukulele chord shapes live on `0822a9e0`, golden path 21/21. Bryan's guitar check
+  and the latency test notes are in `5925f75b`.
+- 20 Dec UTC — Codex wrote [the Song Studio plan](docs/plans/song-studio-transcription.md). Local fixes first,
+  no spending or model distribution. The two timing probes are in `032c4cbe`.
 - 20 Dec UTC — Song Studio Stop works during lead-sheet sample loading, live on app `17dddc29`.
   Phone build 42 is pending. Test details and prior open items are in `36fccdbb`.
 - 19 Dec: Song Studio release B live on `ef0219b3` (T3 Code): one chord namer for the SDK, one instrument written
@@ -73,27 +76,11 @@ Bryan approved the Sunburst mockups page by page; this builds them. Branch `clau
 
 **Deploy order:** rules, sandbox, Worker (migration 0023 first; the deploy script applies it), then app. The old rules refuse a `drawing` field.
 
-### 20 December 2026 UTC — Guitar chord shapes people can play (Claude)
+### 20 December 2026 UTC — Song Studio live-band rhythm research (Codex)
 
-Bryan found some guitar voicings unplayable, and they were. Live on `0822a9e0`
-(sandbox, Worker, app).
+[Research report](docs/proposals/live-band-rhythm.md) only. Read the transcription worktree through
+`3bb1a98f` and compared 24 guitar rows at `71f9a76b`. Beat This! trained on GuitarSet comping. The page
+metric forgives whole-beat shifts. No app changes, new model runs, reserved clips, uploads or deployment.
 
-`lab.voicings.guitar` now takes standard guitar and ukulele shapes from a checked list
-(`packages/sdk/src/chord-shapes.ts`, built from chords-db, MIT, by `scripts/build-chord-shapes.ts`). chords-db has
-its own mistakes, so the script screens every shape for wrong or missing notes, unisons and grips no hand holds.
-Other tunings and rarer chords are still worked out, now with a model of the hand (`fretting.ts`): fingers in
-order, real barres, stretches in millimetres. Shapes carry `fingers`, and `<lab-fretboard>`'s `mark` takes a
-`label`, so Chord Play-Along (v11) and Chord-Change Minute (v11) show finger numbers. Smooth voice leading counts
-how far the hand travels. Fretboard Shapes and AI-built tools get the same shapes with no change of their own.
-
-**Cost** — about 15 KB more compressed JavaScript in every tool.
-
-**Tested:** the full release run on `32e67da0` (the live code; only notes and the rollback row came after) passed
-1,134 and failed three: `friction-intonation:215` (then 3 of 3 alone) and `listening-latency:381` wired and
-bluetooth-250. The two latency benches then failed once each in three reruns beside other heavy work, and passed
-10 of 10 side by side with the old live code, also 10 of 10: the bench's known load problem. The first live check
-was 20 of 21 (the metronome never got ready in Firefox); the second, 21 of 21. Seen live: C x32010, Bm as a
-barre with fingers 1-3-4-2-1.
-
-**Next** — Bryan tries the shapes on a guitar. One that feels wrong: `USUAL` or `EXTRAS` in
-`scripts/build-chord-shapes.ts`, then rebuild the list. The branch is merged: tag and remove it when tidying.
+Next on the transcription branch, compare fixed-origin results for the 137 BPM jazz solo and 90 BPM rock solo
+with one unfamiliar band recording. Check the accented count and the target attacks separately.
