@@ -65,7 +65,7 @@ const TIPS: [pattern: string, tip: PageTip][] = [
           ai: true,
         },
         {
-          text: "Your tools, in the menu, keeps what you've made, your routines and what you used last.",
+          text: "Your tools, on this page, keeps what you've made, your routines and what you used last.",
         },
       ],
       pairs: [
@@ -929,7 +929,6 @@ export const SIDEBAR: {
     { to: "/", label: "Library" },
     { to: "/community", label: "Community" },
     { to: "/templates", label: "Templates" },
-    { to: "/tools", label: "Your tools" },
   ],
   more: [
     { to: "/calendar", label: "Calendar" },
