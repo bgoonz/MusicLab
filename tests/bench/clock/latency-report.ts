@@ -29,13 +29,13 @@ export interface LatencyMeasurement {
   errorMs: number | null;
   spreadMs: number | null;
   heard: number | null;
-  /** The scatter added to each tap (± ms, uniform, seeded). */
+  /** The scatter added to each tap (± ms, uniform, seeded); 0 since the app checks the sound itself. */
   jitterMs: number;
   seed: number;
   limitMs: number;
-  /** How the dialog was opened: the tool's Measure button, or lab.timing.measure() when the button didn't. */
+  /** How the check was started: the tool's Check timing button, or lab.timing.measure() when the button didn't. */
   opened?: string;
-  /** lab.timing.kind once the measurement was applied (the musician chose the simulated kind). */
+  /** lab.timing.kind once the measurement was applied (the browser names the simulated output). */
   kindAfter?: string;
 }
 
@@ -58,6 +58,11 @@ export interface LatencyRun {
     frameMs: number | null;
   };
   before: LatencyPhase;
+  /**
+   * The app's automatic sound check, twice: `jittered` is the first (the name is from the tap measurement,
+   * with a steady person's scatter, that it replaced; scripts/accuracy-data.ts reads it), `exact` the second,
+   * which is kept.
+   */
   measure: { exact: LatencyMeasurement; jittered: LatencyMeasurement };
   after: LatencyPhase;
   /** After a reload: did the app hand the exact measurement back? */
@@ -116,10 +121,10 @@ export function latencyMarkdown(runs: LatencyRun[]) {
     "",
     "The outputs are simulated: nothing delays the audio. The simulated listener hears each click at its",
     "scheduled audio time plus L and taps then; beat lights are scored against that moment. Errors are",
-    "signed medians (positive = late) unless marked |…|. Measured offsets: exact taps, then a steady",
-    "person's ±15 ms seeded scatter.",
+    "signed medians (positive = late) unless marked |…|. Measured offsets: the app's automatic sound",
+    "check, twice (its chirps reach the microphone L late); the second is kept.",
     "",
-    "| Output | L ms | Browser reports (output / base) ms | SDK used before ms | Before: tap median ms | Before: visual median ms | Measured exact ms (error) | Measured ±15 ms (error, spread) | After: tap |median| / 95th ms | After: visual |median| / 95th ms | Visual drift ms/min (± SE) | Kept after reload | Bench dispatch median / 95th ms |",
+    "| Output | L ms | Browser reports (output / base) ms | SDK used before ms | Before: tap median ms | Before: visual median ms | Check again ms (error) | First check ms (error, spread) | After: tap |median| / 95th ms | After: visual |median| / 95th ms | Visual drift ms/min (± SE) | Kept after reload | Bench dispatch median / 95th ms |",
     "| --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --- | --: |",
   ];
   for (const r of runs) {

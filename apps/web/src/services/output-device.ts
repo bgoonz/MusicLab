@@ -319,8 +319,12 @@ export function headphoneDelay(
     : reported > 0
       ? reported
       : (output.guessMs ?? 0) / 1000;
-  // The newest speaker measurement on this device: its unreported part is in the microphone's latency.
-  const speaker = offsets.find((entry) => entry.kind === "speaker");
+  // The newest speaker tap measurement on this device: its unreported part is in the microphone's latency.
+  // The sound check's (with `totalMs`) is the browser's own figure, and its headphones already leave the
+  // microphone's part out.
+  const speaker = offsets.find(
+    (entry) => entry.kind === "speaker" && entry.totalMs === undefined,
+  );
   const inMicLatency = speaker
     ? Math.max(
         0,

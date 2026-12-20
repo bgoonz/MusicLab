@@ -167,30 +167,32 @@ app's source.
 ## Latency bench
 
 **What it checks.** The output timing feature (`lab.timing`, `packages/sdk/src/timing.ts`): every speaker
-or pair of headphones plays some time L late, which the browser may not report. The musician taps along
-with 12 clicks once (4 to settle in, 8 that count, 0.6 s apart); the median tap minus click becomes that
-output's offset; from then on beat lights wait for it (`info.ui()` runs at beat time + offset) and taps are
+or pair of headphones plays some time L late, which the browser may not report. The app's automatic sound
+check (`apps/web/src/sandbox/sound-check.ts`) plays a few chirps and finds them in what the microphone hears;
+on headphones what it finds beyond the browser's figure becomes that output's offset, and on a speaker
+(where a round trip can't tell the speaker's unreported delay from the microphone's) the browser's own
+figure is kept and the rest goes to the microphone's latency. From then on beat lights wait for it (`info.ui()` runs at beat time + offset) and taps are
 read back by it (`lab.clock.inputTime()` = audio clock − offset), and the app keeps one offset per output.
 
 **What it runs** (`tests/e2e/listening-latency.spec.ts`). The Timing Trainer (`gap-click-ramp`) on its
 practice page in muted headless Chromium (`--mute-audio`, `--disable-audio-output`), Silent bars, tap
 input, 80 BPM, one bar of clicks and one silent (so the tool scores a cycle even in a short run). Five
-simulated outputs, each in a fresh page with empty storage: speaker 30 ms, wired 12 ms, Bluetooth 150,
+simulated outputs, each in a fresh page (the microphone's own delay stored as 0): speaker 30 ms, wired 12 ms, Bluetooth 150,
 200 and 250 ms (typical figures, not measured devices). For each:
 
-1. before measuring: Play for `LISTEN_SECONDS`, tapping every beat (silent ones too) when it is heard;
-2. measure twice with the tool's own Measure button in Advanced (the dialog asks what you're listening on,
-   since headless Chromium's output name says nothing; the bench picks the simulated kind): first with a
-   steady person's taps (±15 ms uniform, seeded), then with exact taps, so the exact one is kept;
-3. after measuring: Play again, exact taps;
+1. before checking: Play for `LISTEN_SECONDS`, tapping every beat (silent ones too) when it is heard;
+2. press the tool's own Check timing in Advanced, then Check again (the second is kept). The browser names
+   the output ("MacBook Pro Speakers", "External Headphones", "AirPods Pro"), so the app knows its kind;
+3. after checking: Play again, exact taps;
 4. reload the page: the app must hand the kept measurement back.
 
 **How it "hears".** It doesn't. The outputs are simulated: nothing delays the audio, and the bench has no
 speakers. A listener on an output L late is assumed to hear each click at its scheduled audio time + L.
 `tests/bench/clock/tapper.ts`, injected into the tool's frame, polls the audio clock (the playing
 context's `currentTime`) on a 1 ms interval and on a MessageChannel loop from 20 ms before each target,
-and when the clock reaches beat + L dispatches what a musician does: `pointerdown` on the tool's pad, or
-on the dialog's Tap button for the eight clicks that count. Taps timed from Playwright would carry tens of
+and when the clock reaches beat + L dispatches what a musician does: `pointerdown` on the tool's pad. The sound check's chirps reach the app's microphone L late the same way
+(`tests/bench/clock/room.ts`: the microphone is a node in the chirps' own audio context, delayed by L plus
+the input latency the app allows for). Taps timed from Playwright would carry tens of
 milliseconds of jitter between processes; in the frame, a tap goes out within one step of the audio clock
 (128 samples, 2.7 ms) of its target, and the bench reports its own dispatch lateness. It also records, in
 the frame: what the tool computed for each tap (`lab.clock.inputTime` is wrapped), every beat's light (a
@@ -204,8 +206,7 @@ error over time. The tolerance it asserts, the feature's own claim:
 
 | Check                        | Limit                                      | Why                                                                                        |
 | ---------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| Measured offset, exact taps  | within 10 ms of L                          | leaves most of a tool's ±30–50 ms "good" window to the player                              |
-| Measured offset, ±15 ms taps | within 20 ms of L                          | the median of 8 scattered taps moves by a few ms                                           |
+| Sound check, both times      | within 10 ms of L                          | leaves most of a tool's ±30–50 ms "good" window to the player                              |
 | After: tap error             | median \|error\| 10 ms, 95th 20 ms         | the offset is the only correction                                                          |
 | After: beat lights           | median \|error\| 20 ms, 95th 35 ms         | a light changes on a 60 Hz frame (16.7 ms) and Tone.Draw fires up to 8 ms early            |
 | After: light drift           | 2 ms/min plus 3 standard errors of the fit | a short run's slope is uncertain; the allowance shrinks toward 2 ms/min as runs get longer |
@@ -213,8 +214,8 @@ error over time. The tolerance it asserts, the feature's own claim:
 | Before, L = 200 ms           | tap error at least 100 ms                  | proves the bench sees the fault the feature fixes                                          |
 
 **What it can't see.** Real outputs: what a speaker, wired or Bluetooth output really adds, and Bluetooth
-delay that changes during a session. Real people: their scatter (often more than ±15 ms) and their habit
-of tapping early (the measurement includes it by design). The screen: a light is "shown" when its
+delay that changes during a session. Real people: their scatter, and their habit of tapping early. A real
+microphone's unreported delay (the bench's is exactly what the app allows for). The screen: a light is "shown" when its
 callback runs, not when the display lights it. Other browsers and phones: Safari reports no output delay
 at all, which is the case the feature exists for, and is not run here. The app's notice when the output
 changes. The microphone path (`lab.timing.unreported`).

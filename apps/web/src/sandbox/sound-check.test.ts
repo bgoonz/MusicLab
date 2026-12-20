@@ -155,7 +155,10 @@ describe("the automatic sound check", () => {
     // Heard 50 ms after it was scheduled, of which the browser already reports 20.
     expect(result).toMatchObject({ ok: true, latencyMs: 30, heard: 5, clicks: 5 });
     expect(loadLatency()).toMatchObject({ latencyMs: 30, source: "measured" });
-    expect(listOutputOffsets()).toEqual([]);
+    // Checked for taps and beat lights too: the ear hears it when the browser says (the rest is the microphone's).
+    expect(listOutputOffsets()).toMatchObject([
+      { offsetMs: 20, totalMs: 50, kind: "speaker" },
+    ]);
     expect(states).toEqual(["checking first", "checking first", "done first"]);
     expect(needsSoundCheck()).toBe(false);
   });
@@ -170,7 +173,10 @@ describe("the automatic sound check", () => {
     const { result } = await check();
     expect(result).toMatchObject({ ok: true, latencyMs: 30 });
     // 250 ms in all, 30 of it the microphone's: the sound reaches the ear 220 ms late.
-    expect(listOutputOffsets()).toMatchObject([{ offsetMs: 220, totalMs: 250, kind: "bluetooth" }]);
+    expect(listOutputOffsets()).toMatchObject([
+      { offsetMs: 220, totalMs: 250, kind: "bluetooth" },
+      { offsetMs: 20, kind: "speaker" },
+    ]);
     expect(loadLatency()!.latencyMs).toBe(30);
     expect(needsSoundCheck()).toBe(false);
   });
@@ -195,7 +201,10 @@ describe("the automatic sound check", () => {
     await use("MacBook Pro Speakers");
     delay = 0.05;
     await check();
-    expect(listOutputOffsets()).toMatchObject([{ offsetMs: 220 }]);
+    expect(listOutputOffsets()).toMatchObject([
+      { offsetMs: 20, kind: "speaker" },
+      { offsetMs: 220, kind: "bluetooth" },
+    ]);
   });
 
   it("works out what is in use where the browser won't say (Safari)", async () => {

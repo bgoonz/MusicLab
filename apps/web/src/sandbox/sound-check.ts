@@ -253,6 +253,17 @@ function keep(
     return microphone;
   }
   const saved = saveLatency({ latencyMs, source: "measured", spreadMs });
+  // The speaker counts as checked for taps and beat lights too (lab.timing.measured, <lab-timing>), or a
+  // tool keeps saying "not checked" and asking again after a good check. A round trip can't tell the
+  // speaker's unreported delay from the microphone's, and the microphone's latency now holds both, so what
+  // reaches the ear is taken to be what the browser reports. `totalMs` marks it as the sound check's.
+  saveOutputOffset({
+    offsetMs: reportedMs,
+    totalMs: reportedMs + saved.latencyMs,
+    spreadMs,
+    taps: heard.heard,
+    kind: "speaker",
+  });
   rebaseOutputOffsets(saved.latencyMs);
   return saved.latencyMs;
 }

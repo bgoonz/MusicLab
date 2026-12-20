@@ -8,8 +8,9 @@
  *
  * - "tool": `pointerdown` on the Timing Trainer's pad (#pad), for every beat the clock plays after the
  *   count-in, clicked or silent (a musician keeps the pulse through the silent bars);
- * - "measure": `pointerdown` on the measuring dialog's tap button (.lab-timing-tap), for the eight
- *   clicks that count (the dialog says to listen to the first four).
+ * - "measure": `pointerdown` on the SDK's own measuring dialog's tap button (.lab-timing-tap), for the
+ *   eight clicks that count. The dialog opens only where there is no app; in the app, Check timing runs the
+ *   app's automatic sound check, which nobody taps along to (the bench reads its result from `checks`).
  *
  * It records, inside the frame: each tap's target, the audio clock when it went out (the bench's own
  * dispatch jitter), and the time the tool computed for it (lab.clock.inputTime() is wrapped; lab
@@ -129,7 +130,20 @@ export const TAPPER_SCRIPT = `(() => {
     try { state.drift.push(JSON.parse(JSON.stringify(result))); } catch {}
     return result;
   };
-  // Every measurement's result, however it was started (the dialog, <lab-timing>, measure()).
+  // Every measurement's result: the app's automatic sound check, which <lab-timing>'s button and
+  // lab.timing.measure() ask for (state.checks), and the SDK's own tap dialog where there is no app.
+  const realMeasure = lab.timing.measure;
+  state.checks = [];
+  lab.timing.measure = async function () {
+    try {
+      const result = await realMeasure.apply(this, arguments);
+      state.checks.push(result === null ? { ok: false, reason: "null" } : result);
+      return result;
+    } catch (error) {
+      state.checks.push({ ok: false, reason: String(error) });
+      throw error;
+    }
+  };
   const realBegin = lab.timing.begin;
   lab.timing.begin = async function () {
     const measurement = await realBegin.apply(this, arguments);
