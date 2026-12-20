@@ -286,6 +286,7 @@ function runTool(
   mediaOpen?: boolean,
   mediaLink?: boolean,
   mediaLines?: boolean,
+  mediaParts?: boolean,
 ) {
   applyTheme(theme);
   document.title = tool.manifest.title;
@@ -312,6 +313,7 @@ function runTool(
     mediaOpen,
     mediaLink,
     mediaLines,
+    mediaParts,
   });
 
   const parsed = new DOMParser().parseFromString(tool.html, "text/html");
@@ -414,6 +416,7 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
         message.mediaOpen,
         message.mediaLink,
         message.mediaLines,
+        message.mediaParts,
       );
       break;
     case "ping":

@@ -110,6 +110,7 @@ export const SDK_NAMESPACES: Readonly<Record<string, readonly string[] | "*">> =
       "addMarker",
       "analyze",
       "canAnalyze",
+      "canHearParts",
       "canOpen",
       "canOpenLink",
       "cancelAnalysis",

@@ -1334,6 +1334,102 @@
   let whole = null; // the whole recording's notes { notes, lines }, once heard: what one instrument is written from
   let single = false; // a separated song with no drums and no voice: one instrument, written whole
   let partLevels = {}; // a separated song's parts, how loud each is against the whole (0–1), as far as known
+  let namedHeard = ""; // the instruments MuScriptor wrote stemLines for (their names joined), or ""
+  let partsTrouble = ""; // why MuScriptor didn't write the instruments named, said beside the page written instead
+
+  // ---------- The instruments in the song: MuScriptor writes each apart (private test) ----------
+  // Only where the app runs MuScriptor on this computer (lab.media.canHearParts: a development build told
+  // where it runs; services/transcription/README.md). Its weights are for non-commercial use and permission
+  // is asked, not given (20 December 2026), so nothing of this shows on the live site. On the eight band
+  // songs it wrote the bass part at 94% and the melody at 75% with the instruments named
+  // (tests/bench/band/README.md); with one instrument alone the usual way did as well, so it is for a band.
+  const INSTRUMENTS = [
+    ["voice", "Voice"],
+    ["acoustic_piano", "Piano"],
+    ["electric_piano", "Electric piano"],
+    ["organ", "Organ"],
+    ["acoustic_guitar", "Acoustic guitar"],
+    ["clean_electric_guitar", "Electric guitar, clean"],
+    ["distorted_electric_guitar", "Electric guitar, distorted"],
+    ["electric_bass", "Bass guitar"],
+    ["acoustic_bass", "Double bass"],
+    ["drums", "Drums"],
+    ["violin", "Violin"],
+    ["cello", "Cello"],
+    ["string_ensemble", "Strings"],
+    ["flutes", "Flute"],
+    ["clarinet", "Clarinet"],
+    ["soprano_and_alto_sax", "Alto or soprano sax"],
+    ["tenor_sax", "Tenor sax"],
+    ["trumpet", "Trumpet"],
+    ["trombone", "Trombone"],
+    ["chromatic_percussion", "Vibraphone, marimba, bells"],
+    ["synth_lead", "Synth lead"],
+    ["synth_pad", "Synth pad"],
+  ];
+  const BASSES = ["electric_bass", "acoustic_bass", "contrabass"];
+  /** Who carries the tune, first found first: the voice, then the instruments that usually play a line. */
+  const LEADS = [
+    "voice",
+    "flutes",
+    "soprano_and_alto_sax",
+    "tenor_sax",
+    "trumpet",
+    "clarinet",
+    "violin",
+    "synth_lead",
+    "trombone",
+    "chromatic_percussion",
+    "cello",
+  ];
+  const canName = !!lab.media.canHearParts;
+  let namedTimer = 0;
+  /** The instruments ticked, in the list's order. */
+  const named = () =>
+    canName
+      ? INSTRUMENTS.map(([id]) => id).filter(
+          (id) => $(`heard-${id}`) && $(`heard-${id}`).checked,
+        )
+      : [];
+  /** A band to write apart: two pitched instruments, or one with drums. One instrument alone: the usual way. */
+  const namedBand = () => {
+    const all = named();
+    const pitched = all.filter((id) => id !== "drums");
+    return pitched.length >= 2 ||
+      (pitched.length === 1 && all.includes("drums"))
+      ? all
+      : null;
+  };
+  if (canName) {
+    // Made here, not in the page: where the app can't, there is no trace of it.
+    const set = document.createElement("section");
+    set.className = "set";
+    set.setAttribute("aria-labelledby", "set-heard-title");
+    set.innerHTML =
+      '<h3 id="set-heard-title">Instruments in the song</h3>' +
+      '<p class="lab-muted">Private test: MuScriptor, on this computer, writes a band with each instrument ' +
+      "you tick on its own staff. Tick none for the usual way.</p>" +
+      '<div class="checks" id="heard-instruments"></div>';
+    document.querySelector(".set-actions").before(set);
+    for (const [id, name] of INSTRUMENTS) {
+      const label = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.id = `heard-${id}`;
+      label.append(box, ` ${name}`);
+      $("heard-instruments").append(label);
+      // Ticked several at once: written again once, a moment after the last.
+      box.addEventListener("change", () => {
+        clearTimeout(namedTimer);
+        namedTimer = setTimeout(() => {
+          keep();
+          // Written again from the instruments now named (or the usual way when they make no band); the
+          // chords stay.
+          if (current && state.loaded) listen(true);
+        }, 700);
+      });
+    }
+  }
   const QUIET = 0.03; // a part under this holds nothing (about 30 dB under the recording)
   const hearWritten = { lead: true, score: true }; // on each written page: Play plays what is written (the default), or the recording
   let score = null; // the song as heard, with the musician's timing fixes
@@ -1476,6 +1572,7 @@
           other: $("want-other").checked,
           drums: $("want-drums").checked,
         },
+        ...(canName ? { instruments: named() } : {}),
         at: Date.now(),
       };
       const newest = Object.keys(saved.songs).sort(
@@ -1529,6 +1626,9 @@
       for (const [name, id] of Object.entries(STAVES))
         if (typeof mine.staves[name] === "boolean")
           $(id).checked = mine.staves[name];
+    if (canName && Array.isArray(mine.instruments))
+      for (const [id] of INSTRUMENTS)
+        $(`heard-${id}`).checked = mine.instruments.includes(id);
     $("file").textContent = title();
     return true;
   }
@@ -1546,6 +1646,8 @@
     $("want-melody").checked = wanted !== "bass";
     $("want-bass").checked = wanted !== "melody";
     $("want-other").checked = $("want-drums").checked = true;
+    for (const [id] of canName ? INSTRUMENTS : [])
+      $(`heard-${id}`).checked = false;
   }
   /**
    * The page written again for how it is to be laid out. One instrument chosen is written from the whole
@@ -1637,6 +1739,7 @@
   function reset(place = true) {
     analysis = map = notes = lines = stemLines = whole = score = shown = null;
     single = false;
+    namedHeard = "";
     partLevels = {};
     analysed = false;
     version++;
@@ -1694,6 +1797,7 @@
     const troubles = [];
     stopped = false;
     noteTrouble = "";
+    partsTrouble = "";
     busy(true);
     if (!keep) {
       progress(0, "Listening…");
@@ -1719,10 +1823,10 @@
     if (late()) return;
     draw();
     try {
-      await hearNotes(to, late, keep ? 0 : 0.3);
+      await hearNotes(to, late, keep ? 0 : 0.3, troubles);
       // The instruments were separated meanwhile (each line from its own part), or the musician chose
       // another page meanwhile that needs other notes.
-      if (!late() && hearAgain()) await hearNotes(to, late, 0.3);
+      if (!late() && hearAgain()) await hearNotes(to, late, 0.3, troubles);
     } catch (error) {
       if (late()) return;
       noteTrouble = message(error, "Couldn't hear the notes.");
@@ -1733,14 +1837,79 @@
     await finish(troubles);
   }
 
+  /** The parts MuScriptor wrote, as the page's lines: the tune, the bass, the rest, and the drums. */
+  function namedLines(heard) {
+    const byName = new Map(
+      (heard.parts || []).map((p) => [p.instrument, p.notes]),
+    );
+    const has = (id) => (byName.get(id) || []).length >= 8;
+    const melodyFrom = LEADS.find(has);
+    const bass = [];
+    const other = [];
+    for (const [id, list] of byName) {
+      if (id === melodyFrom) continue;
+      (BASSES.includes(id) ? bass : other).push(...list);
+    }
+    const byTime = (a, b) => a.time - b.time || a.midi - b.midi;
+    return {
+      melody: melodyFrom ? byName.get(melodyFrom) : [],
+      bass: bass.sort(byTime),
+      other: other.sort(byTime),
+      drums: heard.drums || [],
+    };
+  }
+  /** The song written from the instruments named, by MuScriptor: true when it is, false to go the usual way. */
+  async function hearNamed(band, to, late, at, troubles) {
+    const key = band.join(",");
+    if (namedHeard === key && stemLines) return true;
+    progress(
+      at(0),
+      "Writing down each instrument (MuScriptor, on this computer)…",
+    );
+    let heard;
+    try {
+      heard = await lab.media.transcribe({ from: 0, to, instruments: band });
+    } catch (error) {
+      if (late()) return true;
+      partsTrouble = `${message(error, "MuScriptor couldn't write it.")} Written the usual way instead.`;
+      troubles.push(partsTrouble);
+      return false;
+    }
+    if (late()) return true;
+    const parted = namedLines(heard);
+    if (!parted.melody.length && !parted.bass.length && !parted.other.length) {
+      partsTrouble =
+        "MuScriptor heard no notes of the instruments named. Written the usual way instead.";
+      troubles.push(partsTrouble);
+      return false;
+    }
+    single = false;
+    stemLines = parted;
+    namedHeard = key;
+    notes = [...parted.melody, ...parted.bass];
+    lines = null;
+    return true;
+  }
+
   /** The notes: the whole song in one go, or each separated part on its own. `base`: how far the bar is. */
-  async function hearNotes(to, late, base) {
+  async function hearNotes(to, late, base, troubles = []) {
     const at = (fraction) => base + (1 - base) * fraction;
     const step = (from, share, text) => (f) =>
       late() || progress(at(from + share * f), text);
+    // The instruments named: MuScriptor writes the band apart, separated or not (no separation needed).
+    const band = chosenOne() ? null : namedBand();
+    if (band && (await hearNamed(band, to, late, at, troubles))) return;
+    namedHeard = "";
     // Not separated, or the musician chose one instrument's page: the whole recording at once. (A separated
     // song's parts are kept for a band page; listening to them is untouched.)
     const separated = lab.media.stems.status === "ready";
+    if ((!separated || chosenOne()) && whole) {
+      // Heard already (the instruments named were unticked): the same notes, written again.
+      notes = whole.notes;
+      lines = whole.lines;
+      if (!separated) stemLines = null;
+      return;
+    }
     if (!separated || chosenOne()) {
       progress(at(0), "Writing down the notes…");
       const heard = await lab.media.transcribe({
@@ -1849,9 +2018,12 @@
             : "Only the chords were clear enough to write down."
           : single
             ? "Written down as one instrument (no drums and no voice were heard): check it by ear."
-            : stemLines && !chosenOne()
-              ? "Written down, each instrument from its own part: check it by ear."
-              : "Written down from listening: check it by ear.",
+            : namedHeard && stemLines && !chosenOne()
+              ? "Written down by MuScriptor, each instrument named on its own staff: check it by ear."
+              : stemLines && !chosenOne()
+                ? "Written down, each instrument from its own part: check it by ear."
+                : "Written down from listening: check it by ear.",
+        partsTrouble,
         state.duration > LIMIT
           ? `This is the first ${LIMIT / 60} minutes.`
           : "",
@@ -3477,9 +3649,10 @@
     $("mixer").hidden = !ready;
     $("range").hidden = ready;
     // One instrument chosen has no drum or other staff to leave out.
-    $("drums-choice").hidden = !ready || chosenOne();
+    const parted = ready || !!namedHeard;
+    $("drums-choice").hidden = !parted || chosenOne();
     $("other-choice").hidden =
-      !ready || chosenOne() || !stemLines || !stemLines.other.length;
+      !parted || chosenOne() || !stemLines || !stemLines.other.length;
     if (!ready) return;
     drawTracks();
     drawTrackWaves();

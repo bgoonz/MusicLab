@@ -244,9 +244,12 @@ export interface SandboxOptions {
       to?: number;
       stem?: StemSource;
       lines?: boolean;
+      instruments?: readonly string[];
     },
     onProgress: (fraction: number) => void,
   ) => Promise<Transcription>;
+  /** transcribeMedia answers `instruments` (MuScriptor on this computer, development only: local-parts.ts). */
+  partsMedia?: boolean;
   /**
    * The beat analysis of the file open in the media player (lab.media.analyze): the loop when neither
    * end is given, with progress; `cancel` stops it. Without it, tools are told this app can't.
@@ -922,6 +925,9 @@ export class SandboxController {
           mediaOpen: true,
           ...(this.#options.mediaLink ? { mediaLink: true } : {}),
           ...(this.#options.transcribeMedia ? { mediaLines: true } : {}),
+          ...(this.#options.transcribeMedia && this.#options.partsMedia
+            ? { mediaParts: true }
+            : {}),
           // Headset and lock-screen Play and Stop through the browser (pass 3 H2); the phone app has its own.
           ...(IS_NATIVE ? {} : { mediaSession: true }),
         });

@@ -63,6 +63,7 @@ import {
   decodeOnce,
 } from "./media-transcribe";
 import { SAMPLE_RATE, monoSamples, transcribeSamples } from "./transcribe";
+import { createLocalParts, localPartsOrigin } from "./local-parts";
 import { MicTiming, judgesTaps, judgesTiming } from "./MicTiming";
 import { OutputTiming } from "./OutputTiming";
 import { MicBlocked } from "./MicBlocked";
@@ -756,6 +757,8 @@ export function ToolFrame({
             const decode = decodeOnce(async (file) =>
               monoSamples(await file.arrayBuffer()),
             );
+            // MuScriptor on this computer: a development build told where it runs, or nothing.
+            const parts = localPartsOrigin();
             return {
               transcribeMedia: createMediaTranscriber(
                 () => mediaFile.current,
@@ -764,9 +767,13 @@ export function ToolFrame({
                   decode,
                   transcribe: (samples, range) =>
                     transcribeSamples(samples, range),
+                  ...(parts
+                    ? { parts: createLocalParts(parts), rate: SAMPLE_RATE }
+                    : {}),
                 },
                 () => mediaStems.current,
               ),
+              ...(parts ? { partsMedia: true } : {}),
               analyzeMedia: createMediaAnalyser(
                 () => mediaFile.current,
                 () => mediaState.current,

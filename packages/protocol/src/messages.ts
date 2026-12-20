@@ -276,6 +276,12 @@ export const InitMessage = z.object({
    */
   mediaLines: z.boolean().optional(),
   /**
+   * lab.media.transcribe takes `instruments` and answers each one's notes apart (`parts`): MuScriptor on the
+   * developer's own computer, in a development build only, while its licence is asked about
+   * (services/transcription/README.md). Every other host leaves it out.
+   */
+  mediaParts: z.boolean().optional(),
+  /**
    * A browser (the website): the SDK takes Play and Stop from headset, remote and lock-screen buttons through
    * `navigator.mediaSession` (sdk/src/remote.ts, pass 3 H2). The phone apps leave it out: they have their own
    * lock-screen controls (lockScreen above), and the 1.0 app knows nothing of it.

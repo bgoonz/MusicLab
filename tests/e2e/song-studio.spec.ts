@@ -398,6 +398,88 @@ test("a lone strummed guitar, worked out: one instrument on two staves, strums t
   await frame.locator("#play button").press("Enter");
 });
 
+test("MuScriptor on this computer (private test): the instruments named, each on its own staff, nothing separated", async ({
+  page,
+}) => {
+  // Bryan, 20 December 2026: Song Studio to use MuScriptor, the best on the band benchmark with the instruments
+  // named (tests/bench/band/README.md). Development builds only, switched on in the browser, and the model on
+  // this computer (here a stand-in for services/transcription/local_server.py).
+  test.setTimeout(300_000);
+  await page.addInitScript(() => localStorage.setItem("practice-lab:local-parts", "1"));
+  const asked: { url: string; wav: boolean }[] = [];
+  let down = false;
+  const beat = 0.5;
+  const at = (i: number) => 0.5 + i * beat;
+  const answer = {
+    notes: [
+      ...Array.from({ length: 16 }, (_, i) => ({ midi: 72 + (i % 5), time: at(i), duration: 0.4, instrument: "flutes" })),
+      ...Array.from({ length: 16 }, (_, i) => ({ midi: 36 + (i % 3) * 7, time: at(i), duration: 0.45, instrument: "electric_bass" })),
+      ...Array.from({ length: 16 }, (_, i) => [60, 64, 67].map((midi) => ({ midi, time: at(i), duration: 0.45, instrument: "acoustic_piano" }))).flat(),
+    ],
+    drums: Array.from({ length: 16 }, (_, i) => ({ drum: i % 2 ? "snare" : "kick", time: at(i), strength: 1 })),
+    beats: Array.from({ length: 16 }, (_, i) => at(i)),
+    downbeats: Array.from({ length: 4 }, (_, i) => at(i * 4)),
+    meter: 4,
+  };
+  const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Allow-Headers": "content-type" };
+  await page.route("http://127.0.0.1:8790/**", async (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    if (down) return route.abort("connectionrefused");
+    asked.push({ url: request.url(), wav: (request.postDataBuffer() ?? Buffer.alloc(0)).subarray(0, 4).toString() === "RIFF" });
+    return route.fulfill({ json: answer, headers: cors });
+  });
+
+  await page.goto("/templates/song-studio/edit");
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  await expect(frame.locator("#status")).toContainText("Written down", { timeout: 200_000 });
+  expect(asked).toEqual([]);
+
+  // Settings: the instruments in the song. Ticked one by one; a band is written once two are named.
+  await frame.locator("#advanced summary").press("Enter");
+  await expect(frame.getByRole("heading", { name: "Instruments in the song" })).toBeVisible();
+  const heardSet = frame.getByRole("region", { name: "Instruments in the song" });
+  const tick = (name: string) => heardSet.getByRole("checkbox", { name, exact: true });
+  for (const name of ["Piano", "Bass guitar", "Flute", "Drums"]) await tick(name).check();
+  await expect(frame.locator("#status")).toContainText("Written down by MuScriptor", { timeout: 60_000 });
+  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Melody, Instruments, Bass, Drums.");
+  // The whole song went, as a WAV, with the instruments named in the list's order.
+  const last = asked.at(-1)!;
+  expect(last.wav).toBe(true);
+  expect(new URL(last.url).searchParams.get("instruments")).toBe("acoustic_piano,electric_bass,drums,flutes");
+
+  // The model not running: the page is written the usual way, and the page says why.
+  down = true;
+  await tick("Flute").uncheck();
+  await expect(frame.locator("#status")).toContainText("MuScriptor isn't running on this computer", { timeout: 60_000 });
+  await expect(frame.locator("#status")).toContainText("Written the usual way instead");
+  await expect(frame.locator("#staves")).toHaveText("Staves, top to bottom: Upper staff, Lower staff.");
+
+  // None ticked: Song Studio as it always was, nothing asked of the model.
+  down = false;
+  const before = asked.length;
+  for (const name of ["Piano", "Bass guitar", "Drums"]) await tick(name).uncheck();
+  await expect(frame.locator("#status")).toContainText("Written down", { timeout: 60_000 });
+  await expect(frame.locator("#status")).not.toContainText("MuScriptor");
+  expect(asked.length).toBe(before);
+});
+
+test("without MuScriptor switched on, Settings has no instruments to name", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto("/templates/song-studio/edit");
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  await expect(frame.locator("#open")).toBeVisible();
+  await expect(frame.locator("#heard-instruments")).toHaveCount(0);
+  const can = await frame
+    .locator("body")
+    .evaluate(() => (window as unknown as { lab: { media: { canHearParts: boolean } } }).lab.media.canHearParts);
+  expect(can).toBe(false);
+});
+
 test("a song's timing fix is kept for the next time it is opened", async ({ page }) => {
   test.setTimeout(300_000);
   await page.goto("/templates/song-studio/edit");

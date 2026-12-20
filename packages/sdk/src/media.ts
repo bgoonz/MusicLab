@@ -7,6 +7,7 @@ import {
   type MediaControl,
   type MediaFocus,
   type MediaOffer,
+  type MediaPartInstrument,
   type MediaSettings,
   type MediaState,
   type MediaStems,
@@ -72,6 +73,8 @@ export function createMedia(
   opens: { open: boolean; link: boolean } = { open: false, link: false },
   /** The host's media.transcribe takes `lines` and sends progress (its init said mediaLines). */
   hearsLines = false,
+  /** The host's media.transcribe takes `instruments` (its init said mediaParts). */
+  hearsParts = false,
 ) {
   let state: MediaState = EMPTY;
   /** The progress listener of the analysis running now. */
@@ -267,11 +270,25 @@ export function createMedia(
         to?: number;
         stem?: StemSource;
         lines?: boolean;
+        /** The recording's instruments (MEDIA_PART_INSTRUMENTS), where canHearParts: each one's notes apart. */
+        instruments?: readonly MediaPartInstrument[];
         onProgress?: (fraction: number) => void;
       } = {},
     ): Promise<Transcription> {
       check();
-      const { onProgress, lines, ...range } = options;
+      const { onProgress, lines, instruments, ...range } = options;
+      if (instruments && hearsParts) {
+        heard = onProgress ?? null;
+        const listener = heard;
+        try {
+          return (await request("media.transcribe", {
+            ...range,
+            instruments: [...instruments],
+          })) as Transcription;
+        } finally {
+          if (heard === listener) heard = null;
+        }
+      }
       const listener = onProgress ?? null;
       if (!lines || hearsLines) {
         heard = listener;
@@ -309,6 +326,15 @@ export function createMedia(
      */
     get canAnalyze(): boolean {
       return allowed && canAnalyze;
+    },
+    /**
+     * Whether transcribe takes `instruments` here: name the instruments in the recording and each one's notes
+     * come back apart (`parts`), with the drums' hits (`drums`) and the beats and bar lines (`grid`). Today
+     * only a development build running MuScriptor on the developer's own computer says yes
+     * (services/transcription/README.md); everywhere else it is false and `instruments` is left out.
+     */
+    get canHearParts(): boolean {
+      return allowed && hearsParts;
     },
     /**
      * What a chord chart needs from the open file, heard by the app: `{ beats, tempo, tuning, chroma,

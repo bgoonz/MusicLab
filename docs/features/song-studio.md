@@ -339,3 +339,36 @@ five such requests the only container running had no GPU). Big WAVs on slow conn
   `modal app stop practice-lab-stems` stops the service itself.
 - The shared secret is in Modal (secret `stems`), the Worker (`STEMS_SECRET`) and the Mac's Keychain
   (`practice-lab-stems-secret`), so it can be set again without anyone reading it.
+
+## MuScriptor, the instruments named (private test, 20 December 2026; never on the live site)
+
+Bryan, 20 December 2026: Song Studio to use whatever did best on the benchmarks, keeping the separation for
+hearing and practising each part. On the eight band songs that was MuScriptor medium told the song's instruments:
+whole-mix note F1 0.73 (Basic Pitch 0.41), the bass part 0.94 and the melody 0.75, with nothing separated
+([tests/bench/band/README.md](../../tests/bench/band/README.md)). On one guitar alone the usual way did as well
+or better ([../../tests/bench/guitarset/muscriptor.md](../../tests/bench/guitarset/muscriptor.md)), so it is used
+for a band only.
+
+MuScriptor's weights are CC BY-NC 4.0 and Bryan asked Kyutai for permission on 20 December; until a written yes it
+runs only on a developer's computer ([services/transcription/README.md](../../services/transcription/README.md):
+setup, licence, rollback). The separation is unchanged: it gives the sound of each part (Stems: Solo, Mute, Save,
+slowed down); MuScriptor gives only notes and never stands in for a part's sound.
+
+- **Switching it on:** start `services/transcription/local_server.py`, then in a development build's browser
+  `localStorage.setItem("practice-lab:local-parts", "1")` and reload. `local-parts.ts` returns nothing in a
+  production build, or for an address not on this computer, so the app's init never says `mediaParts` there and
+  `lab.media.canHearParts` is false.
+- **In Song Studio:** Settings gets **Instruments in the song** (made only where `canHearParts`, so nowhere else
+  shows a trace of it). Tick two pitched instruments, or one and Drums, and the song is written again by MuScriptor
+  (the chords stay): the tune from the voice or the first lead instrument that played (flute, sax, trumpet,
+  clarinet, violin, synth lead, ...), the bass from the bass guitar or double bass, everything else on the
+  Instruments staff, the drums' kicks, snares and hats as the drum part. Kept for the song. One instrument alone,
+  or a page chosen as One line, One instrument or Piano, is written the usual way. When MuScriptor isn't running
+  or hears none of the instruments named, the page is written the usual way and the status says why.
+- **On the wire** (all optional): `TranscribeRange.instruments` (MuScriptor's group names,
+  `MEDIA_PART_INSTRUMENTS`); `Transcription.parts`, `drums` and `grid` (its beats, bar lines and meter: sent, not
+  used yet); init `mediaParts`. `media-transcribe.ts` sends the decoded whole song (mono, 22,050 Hz) as one WAV.
+- **Not done yet:** a staff per instrument (today the tune, Instruments, bass and drums), its own beat grid for the
+  bars, its notes in the Lead sheet's tune, a tab from its guitar part, and real-recording benchmarks.
+- Tests: `apps/web/src/sandbox/local-parts.test.ts`, `media-transcribe.test.ts`, and two in
+  `tests/e2e/song-studio.spec.ts` (the instruments named, with a stand-in model; and no trace of it when off).

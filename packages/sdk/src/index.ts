@@ -272,6 +272,8 @@ export interface LabHost {
   mediaLink?: boolean | null;
   /** lab.media.transcribe takes `lines` and sends progress (hosts from before it hear 90 s at a time). */
   mediaLines?: boolean | null;
+  /** lab.media.transcribe takes `instruments` (MuScriptor on a developer's computer only; services/transcription). */
+  mediaParts?: boolean | null;
   /**
    * A browser: headset, remote and lock-screen Play and Stop come through `navigator.mediaSession`
    * (remote.ts). The website and downloaded tool files say so; the phone app, which has its own lock
@@ -553,6 +555,7 @@ function createLab(host: LabHost) {
       !!host.mediaAnalyze,
       { open: !!host.mediaOpen, link: !!host.mediaLink },
       !!host.mediaLines,
+      !!host.mediaParts,
     ),
     /**
      * Takes: the app records the musician and plays takes back, lined up with the clock or the
