@@ -60,6 +60,10 @@ starts enforcing one with a clear failure message, delete its bullet. All areas:
 - **Design system (7 Dec):** style new UI with `apps/web/src/ui` components and the tokens in [design-system.md](../design-system.md), and tools with the SDK `lab-*` classes; no raw colours, radii, font sizes or shadows in modules or templates. Old SDK class names are never removed (AI-made tools use them).
 - **Tables use `DataGrid`** (`apps/web/src/ui/DataGrid.tsx`; import from `ui/DataGrid`, not `ui/index`, so the grid stays lazy). Build columns in `useMemo` and use `initialSort`, not `sort`, or a re-render resets the user's sort; keep callbacks stable. AG Grid v36 DOM has no `.ag-center-cols-container`: in e2e use `.ag-row` for data rows and `.ag-cell-last-left-pinned` for the pinned column. Community has no master/detail, so row details go in a panel under the grid.
 - **Code-split with `lazyChunk`, not bare `lazy()` (7 Dec):** `lazyChunk(() => import("./X"), (m) => m.X)` and `lazyRoute(load, pick)` (`app/chunk-recovery.ts`) turn a chunk missing after a deploy into a reload of the same address, or a "just updated" message; a bare `lazy()` shows "Something went wrong". Don't `preventDefault` `vite:preloadError`: the importer then gets an empty module.
+- **A failed import can mean the page is being left, not a deploy** (19 December): Safari and Firefox fail a page's
+  unfinished imports a few milliseconds after a full page load starts, seconds before `pagehide`. Anything that
+  reloads or shows an error on a failed chunk asks `isLeaving()` (`app/chunk-recovery.ts`) first. Safari on the
+  iPhone never sends `beforeunload`; the Navigation API's `navigate` does come first there (Safari 26.2 and later).
 - **Lazy pages and templates** (mobile branch): a new page goes in `<Routes>` _and_ `LAZY_PAGES` in
   `App.tsx` (preloaded on landing, so the pre-rendered page isn't blanked). Template lists use
   manifests only (`?lab-manifest`, `apps/web/template-manifests.ts`, also in `vitest.config.ts`); a page

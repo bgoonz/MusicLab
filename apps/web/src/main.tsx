@@ -12,7 +12,7 @@ import { App, preloadPage } from "./app/App";
 import { createPlatform } from "./app/services";
 import { holdForFirstTool } from "./services/after-startup";
 import { IS_NATIVE } from "./platform";
-import { recoverFromStaleChunk } from "./app/chunk-recovery";
+import { recoverFromStaleChunk, watchForLeaving } from "./app/chunk-recovery";
 import { installCaptureTracking } from "./services/audio-session";
 import { setLanguage, startingLanguage } from "./i18n";
 
@@ -26,6 +26,8 @@ const START_WAIT_MS = 4000;
 window.addEventListener("vite:preloadError", () => {
   recoverFromStaleChunk();
 });
+// Except while the page is being left, which makes its downloads fail too.
+watchForLeaving(window);
 
 // Count every microphone this page opens, so the iPhone's shared audio session can follow it
 // (services/audio-session.ts). Before anything can ask for one. It also takes the page out of "auto",
