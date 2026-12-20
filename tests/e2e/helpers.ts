@@ -178,3 +178,14 @@ export async function menuCommand(page: Page, testId: string) {
   await page.getByTestId("tool-menu").click();
   return page.getByTestId("tool-menu-list").getByTestId(testId);
 }
+
+/** Chord Play-Along: opens Type on the chord picker and types the chords (the picker is what's shown first). */
+export async function typeChords(
+  frame: ReturnType<typeof toolFrame>,
+  text: string,
+) {
+  const type = frame.locator("#type");
+  if ((await type.getAttribute("aria-pressed")) !== "true")
+    await type.press("Enter");
+  await frame.locator("#progression").fill(text);
+}

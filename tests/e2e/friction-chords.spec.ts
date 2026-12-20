@@ -242,8 +242,7 @@ test("the chord shapes mark only the shape, and follow the chord the band plays"
   page,
 }) => {
   const frame = await openTool(page, "chord-play-along", "Chord Play-Along");
-  await openAdvanced(frame);
-  await frame.locator("#shapes").selectOption("guitar");
+  await frame.locator("#show").selectOption("guitar");
   await expect(frame.locator("#shape-card")).toBeVisible();
   const play = frame.locator("lab-play-button button");
   // Only the shape's frets are marked, with the finger that holds each: nothing on the other frets.

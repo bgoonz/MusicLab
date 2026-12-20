@@ -8,7 +8,14 @@ import { expect, test, type Page } from "@playwright/test";
 import { parseToolFile } from "../../packages/protocol/src/index";
 import type {} from "../../packages/sdk/src/index"; // window.lab typing
 import { SANDBOX_ORIGIN } from "./origins";
-import { consolePanel, openCode, runTool, status, toolFrame } from "./helpers";
+import {
+  consolePanel,
+  openCode,
+  runTool,
+  status,
+  toolFrame,
+  typeChords,
+} from "./helpers";
 
 const TEMPLATE_DIR = join(import.meta.dirname, "..", "..", "templates");
 const TEMPLATES = readdirSync(TEMPLATE_DIR)
@@ -255,52 +262,42 @@ test.describe("trade fours on a touch screen", () => {
 /** Chord Play-Along with its chord shapes on (Chord Voicing Lab until 12 December 2026). */
 async function openShapes(page: Page, kind = "guitar") {
   const frame = await openTemplate(page, "Chord Play-Along");
-  const advanced = frame.locator("#advanced");
-  await expect(async () => {
-    if ((await advanced.getAttribute("open")) === null)
-      await advanced.locator("summary").click();
-    await expect(advanced).toHaveAttribute("open", "", { timeout: 1_000 });
-  }).toPass();
-  await frame.locator("#shapes").selectOption(kind);
+  await frame.locator("#show").selectOption(kind);
   await expect(frame.locator("#shape-card")).toBeVisible();
   return frame;
 }
 
-/** Untick Smooth voice leading; the card growing can move it as it's clicked, so try again. */
-async function roughShapes(frame: ReturnType<typeof toolFrame>) {
-  const smooth = frame.locator("#smooth");
-  await expect(async () => {
-    if (await smooth.isChecked()) await smooth.press("Space");
-    await expect(smooth).not.toBeChecked({ timeout: 1_000 });
-  }).toPass();
+/** The arrows until the first chord shows the shape `frets`. */
+async function shapeUntil(frame: ReturnType<typeof toolFrame>, frets: string) {
+  const shown = frame.locator(".shape-chip .shape").first();
+  await frame.locator(".shape-chip").first().press("Enter");
+  for (let i = 0; i < 10 && (await shown.textContent()) !== frets; i++)
+    await frame.locator("#shape-next").press("Enter");
+  await expect(shown).toHaveText(frets);
 }
 
 test("the chord shapes voice a progression smoothly and show each shape", async ({
   page,
 }) => {
   const frame = await openShapes(page);
-  await frame.locator("#progression").fill("C Am F G");
+  await typeChords(frame, "C Am F G");
   await expect(frame.locator(".shape-chip")).toHaveCount(4);
-  await roughShapes(frame);
-  // Easiest shapes: the open chords.
-  await expect(frame.locator(".shape-chip .shape").nth(0)).toHaveText("x32010");
-  await expect(frame.locator(".shape-chip .shape").nth(1)).toHaveText("x02210");
-  await frame.locator(".shape-chip").nth(0).click();
+  await shapeUntil(frame, "x32010");
   await expect(
     frame.locator("#shape-view lab-fretboard .lab-fret.active"),
   ).toHaveCount(5);
+  const which = await frame.locator("#shape-which").textContent();
   await frame.locator("#shape-next").click();
-  await expect(frame.locator("#shape-which")).toHaveText(/^2 of \d+$/);
-  await frame.locator("#smooth").check();
+  await expect(frame.locator("#shape-which")).not.toHaveText(which!);
   await expect(frame.locator("#shape-movement")).toContainText(
     "semitones in total",
   );
-  await frame.locator("#shapes").selectOption("keyboard");
+  await frame.locator("#show").selectOption("keyboard");
   await expect(frame.locator("#shape-view lab-keyboard")).toBeVisible();
   await expect(
     frame.locator(".shape-chip").first().locator(".shape"),
   ).toHaveText(/^[A-G]#?\d( [A-G]#?\d){2}$/);
-  await frame.locator("#shapes").selectOption("ukulele");
+  await frame.locator("#show").selectOption("ukulele");
   await expect(
     frame.locator(".shape-chip").first().locator(".shape"),
   ).toHaveText("0 0 0 3");
@@ -409,9 +406,8 @@ test("the chord shapes spell the chord tones and the shape in words", async ({
   page,
 }) => {
   const frame = await openShapes(page);
-  await frame.locator("#progression").fill("C G");
-  await roughShapes(frame);
-  await frame.locator(".shape-chip").nth(0).click();
+  await typeChords(frame, "C G");
+  await shapeUntil(frame, "x32010");
   await expect(frame.locator("#shape-spelled")).toHaveText(
     "C: C (root), E (major 3rd), G (5th). Strings, low to high: 6 muted, 5 fret 3 C (finger 3), 4 fret 2 E (finger 2), 3 open G, 2 fret 1 C (finger 1), 1 open E.",
   );

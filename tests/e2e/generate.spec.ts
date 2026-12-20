@@ -224,11 +224,9 @@ test("a tall Workshop preview scrolls with the desktop page", async ({
         .evaluate((el) => (el as HTMLDetailsElement).open))
     )
       await tool.locator("#advanced summary").click();
-    await expect(tool.getByLabel("Show the scale on")).toBeVisible({
-      timeout: 1_000,
-    });
+    await expect(tool.locator("#pentatonic")).toBeVisible({ timeout: 1_000 });
   }).toPass();
-  await tool.getByLabel("Show the scale on").selectOption("fretboard");
+  await tool.locator("#show").selectOption("scale-fretboard");
   await expect(tool.locator("lab-fretboard")).toBeVisible();
 
   const verticalOverflow = () =>
@@ -240,7 +238,7 @@ test("a tall Workshop preview scrolls with the desktop page", async ({
   await expect.poll(verticalOverflow).toBeLessThanOrEqual(1);
 
   const pentatonic = tool.getByRole("checkbox", {
-    name: "Simpler scale (pentatonic)",
+    name: "Five-note scales to improvise with",
   });
   // Opening the code moves the frame too: retry until the click lands.
   await expect(async () => {

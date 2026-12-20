@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import type {} from "../../packages/sdk/src/index"; // window.lab typing
-import { status, toolFrame } from "./helpers";
+import { status, toolFrame, typeChords } from "./helpers";
 
 const sandboxFrame = (page: Page) =>
   page.frames().find((f) => f.url().includes("/run"))!;
@@ -14,18 +14,18 @@ async function openPlayAlong(page: Page) {
   return toolFrame(page);
 }
 
-test("the play-along opens on Play, tempo, the chords box and Examples, counts in where you can see it, and keeps the rest under Advanced", async ({
+test("the play-along opens on Play, tempo, the band, the bars and the chord picker, and counts in where you can see it", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const frame = await openPlayAlong(page);
   const play = frame.locator("lab-play-button button");
-  // The transport and the chords box come first in the tool, right under the chord display.
+  // Play comes first in the tool, right under the chord display, then the bars and the picker.
   await frame
     .locator(".now")
     .evaluate((el) => el.scrollIntoView({ block: "start" }));
   await expect(play).toBeInViewport({ ratio: 1 });
-  await expect(frame.locator("#progression")).toBeInViewport();
+  await expect(frame.locator("#picker")).toBeInViewport({ ratio: 1 });
   const top = (selector: string) =>
     frame
       .locator(selector)
@@ -35,16 +35,16 @@ test("the play-along opens on Play, tempo, the chords box and Examples, counts i
           document.body.getBoundingClientRect().top,
       );
   expect(await top("lab-play-button")).toBeLessThan(200);
-  expect(await top("#progression")).toBeLessThan(await top("#grid"));
-  await expect(frame.getByLabel("Examples")).toBeVisible();
+  expect(await top("#grid")).toBeLessThan(await top("#picker"));
+  await expect(frame.getByLabel("Ready-made")).toBeVisible();
   await expect(frame.locator("#progression")).toHaveValue("C G Am F");
   await expect(frame.locator("#grid .cell")).toHaveText(["C", "G", "Am", "F"]);
   await expect(frame.locator("#advanced")).not.toHaveAttribute("open", "");
-  await expect(frame.locator("#loop")).toBeHidden();
-  await expect(frame.locator("#drums")).toBeHidden();
-  await expect(frame.locator("#loop-summary")).toBeHidden();
+  await expect(frame.locator("#loop")).not.toBeChecked();
+  await expect(frame.locator("#drums")).toBeVisible();
+  await expect(frame.locator("#loop-line")).toBeHidden();
 
-  await frame.locator("lab-tempo input[type=range]").fill("120");
+  await frame.locator("lab-tempo .lab-tempo-number").fill("120");
   await play.press("Enter");
   await expect(play).toHaveAttribute("data-playing", "true");
   // The count-in shows its beats big, where the chord will be.
@@ -64,7 +64,7 @@ test("the play-along follows a typed progression and flags bad symbols", async (
   page,
 }) => {
   const frame = await openPlayAlong(page);
-  await frame.locator("#progression").fill("C Q7 G");
+  await typeChords(frame, "C Q7 G");
   await expect(frame.locator("#error")).toHaveText("Not recognized: Q7");
   await expect(frame.locator("#grid .cell")).toHaveText(["C", "G"]);
   await frame.locator("lab-play-button button").press("Enter");
@@ -83,26 +83,24 @@ test("the play-along loops the hard part, ramping the tempo each pass", async ({
   page,
 }) => {
   const frame = await openPlayAlong(page);
-  await frame.locator("#progression").fill("C G Am F");
-  // Press the first and last bar of the hard part: Am and F are bars 3–4. Every press in this file is by
-  // keyboard: the frame can move under a mouse click while the tool resizes.
+  await typeChords(frame, "C G Am F");
+  // Loop bars, then the first and last bar of the hard part: Am and F are bars 3–4. Every press in this
+  // file is by keyboard: the frame can move under a mouse click while the tool resizes.
+  await frame.locator("#loop").press("Space");
   await frame.locator("#grid .cell", { hasText: "Am" }).press("Enter");
   await frame.locator("#grid .cell", { hasText: "F" }).press("Enter");
-  await expect(frame.locator("#loop-summary")).toBeVisible();
   await expect(frame.locator("#loop-line")).toHaveText(
-    "Looping: Bars 3–4, 4 times.",
+    "Looping bars 3–4 4 times. Press the first and last bar.",
   );
   await frame.locator("#advanced summary").press("Enter");
   await expect(frame.locator("#loop")).toBeChecked();
-  await expect(frame.locator("#loopFrom")).toHaveValue("3");
-  await expect(frame.locator("#loopTo")).toHaveValue("4");
   await expect(frame.locator("#grid .cell.in-loop")).toHaveText(["Am", "F"]);
   await frame.locator("#loopRepeat").selectOption("2");
   await frame.locator("#rampStep").selectOption("10");
   await frame.locator("#rampTo").fill("195");
   await frame.locator("#rampTo").dispatchEvent("change");
-  await expect(frame.locator("#loop-info")).toHaveText(
-    "Bars 3–4, 2 times, +10 BPM a pass up to 195.",
+  await expect(frame.locator("#loop-line")).toHaveText(
+    "Looping bars 3–4 2 times, +10 BPM each time up to 195. Press the first and last bar.",
   );
   await frame.locator("lab-tempo input[type=range]").fill("180");
   await frame.locator("lab-play-button button").press("Enter");
@@ -122,24 +120,20 @@ test("the play-along loops the hard part, ramping the tempo each pass", async ({
     { timeout: 8_000 },
   );
   await expect(frame.locator("lab-tempo .lab-tempo-number")).toHaveValue("180");
-  // Stop looping is one click, outside Advanced.
-  await frame.locator("#loop-off").press("Enter");
+  // Loop bars again turns the loop off.
+  await frame.locator("#loop").press("Space");
   await expect(frame.locator("#loop")).not.toBeChecked();
   await expect(frame.locator("#grid .cell.in-loop")).toHaveCount(0);
 });
 
-test("the play-along takes the progression through the keys at a practice speed", async ({
+test("the play-along takes the progression through the keys", async ({
   page,
 }) => {
   const frame = await openPlayAlong(page);
   const sandbox = sandboxFrame(page);
-  await frame.locator("#progression").fill("C G");
+  await typeChords(frame, "C G");
   await frame.locator("lab-tempo input[type=range]").fill("200");
   await frame.locator("#advanced summary").press("Enter");
-  await frame.locator("#speed").selectOption("70");
-  await expect(frame.locator("#speed-info")).toHaveText(
-    "Playing at 140 BPM (70% of 200)",
-  );
   await frame.locator("#keys").selectOption("5");
   await frame.locator("lab-play-button button").press("Enter");
   await expect(frame.locator("#bar")).toHaveText(/in C$/, { timeout: 8_000 });
@@ -153,9 +147,6 @@ test("the play-along takes the progression through the keys at a practice speed"
   await expect(frame.locator("#bar")).toHaveText(/^Bar 1 of 2 .* in Bb$/, {
     timeout: 8_000,
   });
-  expect(
-    await sandbox.evaluate("[lab.clock.speed, Math.round(lab.clock.bpm)]"),
-  ).toEqual([0.7, 200]);
   await frame.locator("lab-play-button button").press("Enter");
   await expect(frame.locator("#grid .cell")).toHaveText(["C", "G"]);
   expect(await sandbox.evaluate("band.chordAt(0)")).toBe("C");
@@ -177,10 +168,10 @@ test("the play-along band plays a drum groove with a crash at the top, and its f
     };
     (window as unknown as { hits: typeof hits }).hits = hits;
   });
-  await frame.locator("#progression").fill("C G");
+  await typeChords(frame, "C G");
   await frame.locator("#advanced summary").press("Enter");
   await frame.locator("#drums").selectOption("rock");
-  await expect(frame.locator("#style")).toHaveValue("pulse");
+  expect(await tool.evaluate("band.options.comping")).toBe("pulse");
   await frame.locator("lab-tempo input[type=range]").fill("200");
   await tool.evaluate(() => window.lab.sound.unlock());
   await frame.locator("lab-play-button button").press("Enter");
@@ -200,7 +191,7 @@ test("the play-along band plays a drum groove with a crash at the top, and its f
 
   await frame.locator("#drums").selectOption("swing");
   expect(await tool.evaluate(() => window.lab.clock.swing)).toBeCloseTo(0.5);
-  await expect(frame.locator("#style")).toHaveValue("charleston");
+  expect(await tool.evaluate("band.options.comping")).toBe("charleston");
   await frame.locator("#drums").selectOption("off");
   expect(await tool.evaluate(() => window.lab.clock.swing)).toBe(0);
 });
@@ -210,7 +201,7 @@ test("a groove in another meter, picked while it plays, starts at the next bar w
 }) => {
   const frame = await openPlayAlong(page);
   const tool = sandboxFrame(page);
-  await frame.locator("#progression").fill("C G Am F");
+  await typeChords(frame, "C G Am F");
   await frame.locator("#advanced summary").press("Enter");
   await frame.locator("lab-tempo input[type=range]").fill("240");
   await tool.evaluate(() => {
@@ -277,10 +268,10 @@ test("a groove in another meter, picked while a loop plays, starts the loop agai
 }) => {
   const frame = await openPlayAlong(page);
   const tool = sandboxFrame(page);
-  await frame.locator("#progression").fill("C G Am F");
+  await typeChords(frame, "C G Am F");
+  await frame.locator("#loop").press("Space");
   await frame.locator("#grid .cell", { hasText: "Am" }).press("Enter");
   await frame.locator("#grid .cell", { hasText: "F" }).press("Enter");
-  await frame.locator("#advanced summary").press("Enter");
   await expect(frame.locator("#loop")).toBeChecked();
   await frame.locator("lab-tempo input[type=range]").fill("240");
   await tool.evaluate(() => window.lab.sound.unlock());
@@ -310,11 +301,11 @@ test("the play-along reads a chart with sections and repeats, walks the bass, an
 }) => {
   const frame = await openPlayAlong(page);
   const sandbox = sandboxFrame(page);
-  await frame.locator("#progression").fill("| C | Q7 |");
+  await typeChords(frame, "| C | Q7 |");
   await expect(frame.locator("#error")).toHaveText(
     `Can't read the chart: bar 2: "Q7" isn't a chord symbol`,
   );
-  await frame.locator("#progression").fill("[A] |: Dm7 | G7 :| [B] C / / A7 |");
+  await typeChords(frame, "[A] |: Dm7 | G7 :| [B] C / / A7 |");
   await expect(frame.locator("#error")).toHaveText("");
   await expect(frame.locator("#grid .cell")).toHaveText([
     "ADm7",
@@ -358,18 +349,8 @@ test("the play-along reads a chart with sections and repeats, walks the bass, an
       ),
     )
     .toEqual([true, 3, 3]);
-  // Practice speed plays the written tempo slower and says what it's really playing.
-  await frame.locator("#speed").selectOption("70");
-  await expect(frame.locator("#speed-info")).toHaveText(
-    "Playing at 140 BPM (70% of 200)",
-  );
-  expect(await sandbox.evaluate("[lab.clock.bpm, lab.clock.speed]")).toEqual([
-    200, 0.7,
-  ]);
   // A section can name its style; a part the player took stays off in it.
-  await frame
-    .locator("#progression")
-    .fill("[A: bossa] | C | [B: medium swing] | F |");
+  await typeChords(frame, "[A: bossa] | C | [B: medium swing] | F |");
   await expect(frame.locator("#grid .cell")).toHaveText([
     "A · bossaC",
     "B · medium swingF",
@@ -380,7 +361,7 @@ test("the play-along reads a chart with sections and repeats, walks the bass, an
     ),
   ).toEqual(["bossa", "swing", false]);
   // A time signature in the chart goes to the clock (the waltz groove made bar 1 three beats).
-  await frame.locator("#progression").fill("| C | 4/4 F | G |");
+  await typeChords(frame, "| C | 4/4 F | G |");
   await expect(frame.locator("#grid .cell")).toHaveText(["C", "4/4F", "G"]);
   expect(
     await sandbox.evaluate(
@@ -392,23 +373,25 @@ test("the play-along reads a chart with sections and repeats, walks the bass, an
   await expect(frame.locator("#bars-note")).toBeVisible();
 });
 
-test("the play-along's Examples load a jazz chart with its groove and walking bass, or a pop progression", async ({
+test("the play-along's Ready-made menu loads a jazz chart with its groove and walking bass, or a pop progression", async ({
   page,
 }) => {
   const frame = await openPlayAlong(page);
-  await frame.getByLabel("Examples").selectOption({ label: "Jazz blues in F" });
+  await frame
+    .getByLabel("Ready-made")
+    .selectOption({ label: "Jazz blues in F" });
   await expect(frame.locator("#progression")).toHaveValue(/^F7 \| Bb7/);
   await expect(frame.locator("#grid .cell")).toHaveCount(12);
   await frame.locator("#advanced summary").press("Enter");
   await expect(frame.locator("#drums")).toHaveValue("swing");
   await expect(frame.locator("#bass")).toHaveValue("walking");
   await frame
-    .getByLabel("Examples")
+    .getByLabel("Ready-made")
     .selectOption({ label: "Cycle of fifths waltz (3/4)" });
   await expect(frame.locator("#drums")).toHaveValue("waltz");
   expect(await sandboxFrame(page).evaluate("lab.clock.meter.beats")).toBe(3);
   await frame
-    .getByLabel("Examples")
+    .getByLabel("Ready-made")
     .selectOption({ label: "Pop I–V–vi–IV in C" });
   await expect(frame.locator("#progression")).toHaveValue("C G Am F");
   await expect(frame.locator("#drums")).toHaveValue("pop");
@@ -432,25 +415,26 @@ const barSeen = (frame: ReturnType<typeof toolFrame>) =>
     .locator("#bar")
     .evaluate(() => (window as unknown as { barSeen: string[] }).barSeen);
 
-test("a bar clicked or an arrow key mid-song moves there at once, with no count-in (pass 3 T-8)", async ({
+test("a bar looped or an arrow key mid-song moves there at once, with no count-in (pass 3 T-8)", async ({
   page,
 }) => {
   const frame = await openPlayAlong(page);
-  await frame.locator("#progression").fill("C G Am F");
+  await typeChords(frame, "C G Am F");
   await frame.locator("lab-tempo input[type=range]").fill("100");
   const play = frame.locator("lab-play-button button");
   await play.press("Enter");
   await expect(frame.locator("#current")).toHaveText("C", { timeout: 8_000 });
   await watchBar(frame);
-  // Bar 3 picked while playing: the band goes there, still playing, without counting in again.
+  // Bar 3 looped while playing: the band goes there, still playing, without counting in again.
+  await frame.locator("#loop").press("Space");
   await frame.locator("#grid .cell", { hasText: "Am" }).press("Enter");
   await expect(frame.locator("#current")).toHaveText("Am", { timeout: 1_500 });
   await expect(play).toHaveAttribute("data-playing", "true");
   expect(await barSeen(frame)).not.toContain("Count-in");
   expect(await barSeen(frame)).not.toContain("Ready");
   // Looping off plays on; then → moves a bar on, and ← back.
-  await frame.locator("#loop-off").press("Enter");
-  await frame.locator("#loop-off").evaluate((b: HTMLElement) => b.blur());
+  await frame.locator("#loop").press("Space");
+  await frame.locator("#loop").evaluate((b: HTMLElement) => b.blur());
   await frame.locator("body").press("ArrowRight");
   await expect(frame.locator("#current")).toHaveText(/^(F|C)$/, {
     timeout: 1_500,
@@ -469,7 +453,7 @@ test("the play-along's count-in can be off or two bars, and the chart can read f
 }) => {
   const frame = await openPlayAlong(page);
   const sandbox = sandboxFrame(page);
-  await frame.locator("#progression").fill("C G Am F");
+  await typeChords(frame, "C G Am F");
   await frame.locator("#advanced summary").press("Enter");
   await frame.locator("#countIn").selectOption("2");
   await expect(frame.locator("lab-play-button")).toHaveAttribute(
@@ -496,13 +480,8 @@ test("the play-along's count-in can be off or two bars, and the chart can read f
     "IV",
   ]);
   // No key to be found: letters, and nothing said.
-  await frame.locator("#progression").fill("C F# Bb E");
-  await expect(frame.locator("#grid .cell")).toHaveText([
-    "D",
-    "G#",
-    "C",
-    "F#",
-  ]);
+  await typeChords(frame, "C F# Bb E");
+  await expect(frame.locator("#grid .cell")).toHaveText(["D", "G#", "C", "F#"]);
   await expect(frame.locator("#error")).toHaveText("");
   // Per-part levels are settings: each one sets its part's volume.
   await frame.locator("#bassVolume").evaluate((slider: HTMLInputElement) => {
@@ -520,13 +499,112 @@ test("the play-along's count-in can be off or two bars, and the chart can read f
   ).toEqual([0.4, 0.6, 0.7]);
 });
 
-test("on a 320 px phone the tempo slider keeps a usable width", async ({
+test("on a 320 px phone Play, the tempo and Loop bars share a row", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   const frame = await openPlayAlong(page);
-  const width = await frame
-    .locator("lab-tempo input[type=range]")
-    .evaluate((el) => el.getBoundingClientRect().width);
-  expect(width).toBeGreaterThanOrEqual(120);
+  const boxes = await frame
+    .locator("lab-play-button button, .lab-tempo-number, #loop")
+    .evaluateAll((all) =>
+      all.map((el) => {
+        const { left, right, top, bottom } = el.getBoundingClientRect();
+        return { left, right, middle: (top + bottom) / 2 };
+      }),
+    );
+  for (const { left, right, middle } of boxes) {
+    expect(left).toBeGreaterThanOrEqual(0);
+    expect(right).toBeLessThanOrEqual(320);
+    expect(Math.abs(middle - boxes[0]!.middle)).toBeLessThan(12);
+  }
+});
+
+test("pressing notes builds the progression: the next chord, its kind, extension and bass note", async ({
+  page,
+}) => {
+  const frame = await openPlayAlong(page);
+  const sandbox = sandboxFrame(page);
+  const cells = frame.locator("#grid .cell");
+  const press = (name: string) =>
+    frame.getByRole("button", { name, exact: true }).press("Enter");
+  await sandbox.evaluate(
+    `(() => { window.heard = []; const notes = lab.sound.notes.bind(lab.sound); lab.sound.notes = (n, ...rest) => { heard.push(n.join(" ")); return notes(n, ...rest); }; })()`,
+  );
+  await press("Clear");
+  await expect(cells).toHaveText(["N.C."]);
+  await expect(frame.locator("#error")).toHaveText(
+    "Press a note to add the first chord, or pick a ready-made one.",
+  );
+  // A note is a major chord at once, and it's heard; the rest changes that chord.
+  await press("D");
+  await expect(cells).toHaveText(["D"]);
+  await press("Minor");
+  await frame.getByLabel("Extension").selectOption({ label: "7 (Dm7)" });
+  await expect(cells).toHaveText(["Dm7"]);
+  await press("G");
+  await frame.getByLabel("Extension").selectOption({ label: "7♭9 (G7♭9)" });
+  await press("B");
+  await press("Flat");
+  await frame.getByLabel("Extension").selectOption({ label: "maj7 (B♭maj7)" });
+  await frame.getByLabel("Bass note").selectOption({ label: "D in the bass" });
+  await expect(cells).toHaveText(["Dm7", "G7b9", "Bbmaj7/D"]);
+  await expect(frame.locator("#progression")).toHaveValue("Dm7 G7b9 Bbmaj7/D");
+  expect(await sandbox.evaluate("band.chordAt(2)")).toBe("Bbmaj7/D");
+  expect(await sandbox.evaluate("heard.at(-1)")).toMatch(/^D2 /);
+
+  // A chord pressed in the chart is the one the picker changes, until Done.
+  await cells.nth(1).press("Enter");
+  await expect(frame.locator("#picking")).toHaveText("Change G7♭9");
+  await expect(
+    frame.getByRole("button", { name: "G", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await press("A");
+  await expect(cells).toHaveText(["Dm7", "A7b9", "Bbmaj7/D"]);
+  await press("Minor");
+  await expect(cells).toHaveText(["Dm7", "Am", "Bbmaj7/D"]);
+  await press("Done");
+  await expect(frame.locator("#picking")).toHaveText("Add a chord");
+  // Remove takes the last chord off; Undo brings back each step.
+  await press("Remove");
+  await expect(cells).toHaveText(["Dm7", "Am"]);
+  await press("Undo");
+  await expect(cells).toHaveText(["Dm7", "Am", "Bbmaj7/D"]);
+  // While the band plays, a new chord joins in at the end and only the band is heard.
+  await frame.locator("lab-play-button button").press("Enter");
+  await expect(frame.locator("#current")).toHaveText("Dm7", { timeout: 8_000 });
+  const before = await sandbox.evaluate("heard.length");
+  await press("C");
+  await expect(cells).toHaveText(["Dm7", "Am", "Bbmaj7/D", "C"]);
+  expect(await sandbox.evaluate("heard.length")).toBe(before);
+  await expect(frame.locator("lab-play-button button")).toHaveAttribute(
+    "data-playing",
+    "true",
+  );
+  await frame.locator("lab-play-button button").press("Enter");
+  // Kept for next time.
+  await page.waitForTimeout(800);
+  await page.reload();
+  await expect(frame.locator("#grid .cell")).toHaveText([
+    "Dm7",
+    "Am",
+    "Bbmaj7/D",
+    "C",
+  ]);
+});
+
+test("the picker adds a bar to a chart, and a chart with repeats is changed where it's typed", async ({
+  page,
+}) => {
+  const frame = await openPlayAlong(page);
+  const cells = frame.locator("#grid .cell");
+  await typeChords(frame, "| Dm7 | G7 |");
+  await frame.locator("#type").press("Enter");
+  await frame.getByRole("button", { name: "C", exact: true }).press("Enter");
+  await expect(cells).toHaveText(["Dm7", "G7", "C"]);
+  await expect(frame.locator("#progression")).toHaveValue("| Dm7 | G7 | C |");
+  await typeChords(frame, "|: Dm7 | G7 :| C |");
+  await frame.locator("#type").press("Enter");
+  await expect(frame.locator("#progression")).toBeHidden();
+  await cells.nth(2).press("Enter");
+  await expect(frame.locator("#progression")).toBeVisible();
 });

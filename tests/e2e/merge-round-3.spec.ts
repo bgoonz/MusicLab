@@ -99,13 +99,11 @@ test.describe("Loop a Passage (Video Loop Practice and Transcribe by Ear until 1
     await expect(page.getByTestId("video-panel")).toHaveCount(0);
     await frame.getByRole("button", { name: "Open a recording" }).click();
     const panel = page.getByTestId("media-panel");
-    await panel
-      .getByTestId("media-panel-file")
-      .setInputFiles({
-        name: "solo.wav",
-        mimeType: "audio/wav",
-        buffer: wav(),
-      });
+    await panel.getByTestId("media-panel-file").setInputFiles({
+      name: "solo.wav",
+      mimeType: "audio/wav",
+      buffer: wav(),
+    });
     await expect(frame.locator("#file")).toHaveText("solo.wav");
 
     // Back to the video: the recording's panel goes, and the saved link puts the video back.
@@ -275,13 +273,12 @@ test.describe("Tuner and Drone (Chromatic Tuner and Intonation Drone until 12 De
 });
 
 test.describe("Chord Play-Along's chord shapes (Chord Voicing Lab until 12 December 2026)", () => {
-  test("off by default, on from Advanced, and an arrow's shape stays while the band plays", async ({
+  test("off by default, on from Show, and an arrow's shape stays while the band plays", async ({
     page,
   }) => {
     const frame = await open(page, "chord-play-along");
     await expect(frame.locator("#shape-card")).toBeHidden();
-    await frame.locator("#advanced summary").press("Enter");
-    await frame.locator("#shapes").selectOption("guitar");
+    await frame.locator("#show").selectOption("guitar");
     await expect(frame.locator("#shape-card")).toBeVisible();
     // The default C G Am F: one card a chord.
     await expect(frame.locator(".shape-chip strong")).toHaveText([

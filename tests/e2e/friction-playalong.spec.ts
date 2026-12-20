@@ -135,8 +135,7 @@ test("chord play-along shows the scale for each chord on a keyboard while it pla
     "chord-play-along",
     "Chord Play-Along",
   );
-  await openDetails(frame, "#advanced");
-  await frame.getByLabel("Show the scale on").selectOption("keyboard");
+  await frame.getByLabel("Show").selectOption("scale-keyboard");
   await frame.locator("lab-play-button button").press("Enter");
   await expect(frame.locator("#scale-view lab-keyboard")).toBeVisible();
   await expect(
@@ -161,7 +160,7 @@ test("chord play-along takes a vamp through the keys, showing each chord's scale
   await expect(frame.locator("#progression")).toHaveValue("Cm7 F7");
   await openDetails(frame, "#advanced");
   await frame.locator("#keys").selectOption("5");
-  await frame.locator("#scale").selectOption("keyboard");
+  await frame.locator("#show").selectOption("scale-keyboard");
   await expect(frame.locator("#scale-line")).toHaveText(
     "C dorian: C D E♭ F G A B♭",
   );
@@ -193,7 +192,7 @@ test("chord play-along takes a vamp through the keys, showing each chord's scale
   await expect(frame.locator("#scale-line")).toHaveText(
     "F dorian: F G A♭ B♭ C D E♭",
   );
-  await frame.locator("#scale").selectOption("fretboard");
+  await frame.locator("#show").selectOption("scale-fretboard");
   await expect(
     frame.locator("#scale-view lab-fretboard .lab-fret.active"),
   ).not.toHaveCount(0);
