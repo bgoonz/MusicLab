@@ -29,6 +29,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Recent
 
+- 20 Dec UTC — Song Studio Stop works during lead-sheet sample loading, live on app `17dddc29`.
+  Phone build 42 is pending. Test details and prior open items are in `36fccdbb`.
 - 19 Dec: Song Studio release B live on `ef0219b3` (T3 Code): one chord namer for the SDK, one instrument written
   as held chords, Play plays the page. [Feature note](docs/features/song-studio.md),
   [note-model research](docs/proposals/note-models.md).
@@ -42,27 +44,17 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest
 
-### 20 December 2026 — Song Studio: Stop while the lead sheet loads (Claude, Main chat)
+### 20 December 2026 UTC — Song Studio transcription plan (Codex)
 
-**Why:** reviewing release B turned up a bug. Pressing Stop on the lead sheet while its piano sounds were still
-loading did nothing, and the music then started; changing page or opening another song had the same cause.
+Wrote [the plan](docs/plans/song-studio-transcription.md) and indexed it. The app, model files, live
+services and prices are unchanged. No deployment. Two local score probes with exact note events showed
+repeated Gm6 strums collapsing to one attack and performance swing disappearing from MIDI track timing.
+The plan keeps the first improvements local and separates an optional future paid job from existing stems.
 
-**What changed** (`eaa4a272`, live in app `17dddc29`): `playChart` in `templates/song-studio.html` counts as
-playing from the press, and gives up if it was stopped while loading. The one-instrument spec in
-`tests/e2e/song-studio.spec.ts` covers Stop; it fails without the fix.
+Standard checks passed. The plan index resolves and no new broken relative links were found. The existing
+34 broken links elsewhere remain. Open items include [E30](docs/human-tasks.md#e30),
+[E31](docs/human-tasks.md#e31) and [C26](docs/human-tasks.md#c26). No paid comparisons or model
+distribution were authorized.
 
-**Tested:** standard checks pass on `eaa4a272`. The full browser suite ran on the same code in two halves side by
-side (`pnpm run test:e2e --shard=1/2` and `2/2`, about 22 minutes): 1,134 passed, 8 skipped, 3 failed (latency
-bench wired and bluetooth-200, `settings.spec.ts:20`). Those three passed 3 of 3 alone. The latency benches
-measure timing, so run them on a quiet Mac; the settings spec reads `lab` before the tool has made it.
-
-**Left:**
-
-- Phones get release B and this fix in their next build (42, not started).
-- From release B: one instrument is only recognised after a separation; the lead sheet's Play has no marker and
-  ignores the loop; the full score writes an added ninth as "Cm(9)".
-- Guitar shapes: the chat "Guitar chord voicing logic" found unplayable suggestions from `voicings.ts` and waits
-  for Bryan's yes to use chords-db first.
-
-**Next step:** Bryan answers [E31](docs/human-tasks.md#e31). If yes to measuring: run the bass and guitar models
-through the full-score bench (`scripts/heavy.sh npx tsx tests/bench/roundtrip/band-report.ts`).
+If implementation is requested, begin with phase 0. Capture the two timing examples as regression cases,
+freeze the free baseline and review real eight-bar passages before selecting models.
